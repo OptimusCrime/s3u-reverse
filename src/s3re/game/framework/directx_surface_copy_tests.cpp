@@ -22,7 +22,9 @@
 
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/surface_copy.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -44,15 +46,14 @@ namespace s3re::game {
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 
-struct SurfaceCopyRect;
-using CopyRect = SurfaceCopyRect;
+using CopyRect = RECT;
 using RowCopyTestFn = std::uint32_t(__fastcall*)(std::uint8_t* srcBits, std::int32_t srcPitch, std::uint8_t* dstBits,
                                                  std::int32_t dstPitch, std::int32_t bytesPerPixel,
                                                  std::uint32_t count, const CopyRect* srcRects,
                                                  const CopyRect* dstRects);
 using LockedCopyTestFn = std::uint32_t(__fastcall*)(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count,
                                                     const CopyRect* srcRects, const CopyRect* dstRects,
-                                                    std::uintptr_t rowCopy);
+                                                    RowCopyTestFn rowCopy);
 
 std::uint32_t __fastcall SurfaceCopy_CopyRectsMovs(std::uint8_t*, std::int32_t, std::uint8_t*, std::int32_t,
                                                    std::int32_t, std::uint32_t, const CopyRect*, const CopyRect*);
@@ -60,8 +61,9 @@ std::uint32_t __fastcall SurfaceCopy_CopyRectsFpu(std::uint8_t*, std::int32_t, s
                                                   std::int32_t, std::uint32_t, const CopyRect*, const CopyRect*);
 std::uint32_t __fastcall SurfaceCopy_CopyRectsMmx(std::uint8_t*, std::int32_t, std::uint8_t*, std::int32_t,
                                                   std::int32_t, std::uint32_t, const CopyRect*, const CopyRect*);
+using CopyRectsFn = decltype(&SurfaceCopy_CopyRectsMovs);
 std::uint32_t __fastcall SurfaceCopy_LockedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const CopyRect* srcRects,
-                                                const CopyRect* dstRects, std::uintptr_t rowCopy);
+                                                const CopyRect* dstRects, CopyRectsFn rowCopy);
 extern RowCopyTestFn Original_SurfaceCopy_CopyRectsMovs;
 extern RowCopyTestFn Original_SurfaceCopy_CopyRectsFpu;
 extern RowCopyTestFn Original_SurfaceCopy_CopyRectsMmx;
@@ -239,7 +241,7 @@ int CatchGameException(unsigned code) { return code == 0xE06D7363 ? EXCEPTION_EX
 bool CallLocked(LockedCopyTestFn f, FakeSurfaces& fakes, std::uint32_t count, std::uint32_t* eax) {
     __try {
         *eax = f(&fakes.surfaces[0], &fakes.surfaces[1], count, reinterpret_cast<const CopyRect*>(0x5ec00010),
-                 reinterpret_cast<const CopyRect*>(0x5ec00020), reinterpret_cast<std::uintptr_t>(&FakeRowCopy));
+                 reinterpret_cast<const CopyRect*>(0x5ec00020), &FakeRowCopy);
         return false;
     } __except (CatchGameException(GetExceptionCode())) {
         return true;
@@ -287,7 +289,7 @@ int CompareLocked(test::Context& ctx, LockedCopyTestFn candidate, int cases) {
 
 // Wrong: the destination is not unlocked when the copy throws.
 std::uint32_t __fastcall WrongLockedCopy(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const CopyRect* srcRects,
-                                         const CopyRect* dstRects, std::uintptr_t rowCopy) {
+                                         const CopyRect* dstRects, CopyRectsFn rowCopy) {
     if (g_throwInCopy) {
         // run the copy without any unlock on the way out
         ddraw::SurfaceDesc desc{};
@@ -416,15 +418,15 @@ S3RE_TEST(SurfaceCopy_Cpu_ComparisonDetectsWrongImplementation) {
 
 using CopyRoutineTestFn = std::uint32_t(__fastcall*)(framework::CSimpleSurface* src, framework::CSimpleSurface* dst, std::uint32_t count, const CopyRect* srcRects,
                                                      const CopyRect* dstRects);
-using MeasureTimeTestFn = std::uint32_t(__fastcall*)(std::uintptr_t routine, framework::CSimpleSurface* src, framework::CSimpleSurface* dst, double* out);
-using SelectFastestTestFn = std::uintptr_t(__fastcall*)(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);
+using MeasureTimeTestFn = std::uint32_t(__fastcall*)(framework::SurfaceCopyFn routine, framework::CSimpleSurface* src, framework::CSimpleSurface* dst, double* out);
+using SelectFastestTestFn = framework::SurfaceCopyFn(__fastcall*)(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);
 std::uint32_t __fastcall SurfaceCopy_Movs(framework::CSimpleSurface*, framework::CSimpleSurface*, std::uint32_t, const CopyRect*, const CopyRect*);
 std::uint32_t __fastcall SurfaceCopy_Fpu(framework::CSimpleSurface*, framework::CSimpleSurface*, std::uint32_t, const CopyRect*, const CopyRect*);
 std::uint32_t __fastcall SurfaceCopy_Mmx(framework::CSimpleSurface*, framework::CSimpleSurface*, std::uint32_t, const CopyRect*, const CopyRect*);
 std::uint32_t __fastcall SurfaceCopy_Blt(framework::CSimpleSurface*, framework::CSimpleSurface*, std::uint32_t, const CopyRect*, const CopyRect*);
 std::uint32_t __fastcall SurfaceCopy_BltFast(framework::CSimpleSurface*, framework::CSimpleSurface*, std::uint32_t, const CopyRect*, const CopyRect*);
-void __fastcall SurfaceCopy_MeasureTime(std::uintptr_t routine, framework::CSimpleSurface* src, framework::CSimpleSurface* dst, double* out);
-std::uintptr_t __fastcall SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);
+void __fastcall SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpleSurface* src, framework::CSimpleSurface* dst, double* out);
+framework::SurfaceCopyFn __fastcall SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);
 extern CopyRoutineTestFn Original_SurfaceCopy_Movs;
 extern CopyRoutineTestFn Original_SurfaceCopy_Fpu;
 extern CopyRoutineTestFn Original_SurfaceCopy_Mmx;
@@ -638,7 +640,7 @@ MeasureOutcome RunMeasure(MeasureTimeTestFn f, const MeasureScript& script, Time
     double result = 0.0;
     {
         ImportPatches patches;
-        out.eax = f(reinterpret_cast<std::uintptr_t>(&FakeRoutine), &fakes.surfaces[0], &fakes.surfaces[1], &result);
+        out.eax = f(&FakeRoutine, &fakes.surfaces[0], &fakes.surfaces[1], &result);
     }
     std::memcpy(&out.out, &result, 8);
     g_copyLog = nullptr;
@@ -673,7 +675,7 @@ int CompareMeasure(test::Context& ctx, MeasureTimeTestFn candidate, int cases) {
 }
 
 // Wrong: the mean over one call more.
-std::uint32_t __fastcall WrongMeasure(std::uintptr_t routine, framework::CSimpleSurface* src, framework::CSimpleSurface* dst, double* out) {
+std::uint32_t __fastcall WrongMeasure(framework::SurfaceCopyFn routine, framework::CSimpleSurface* src, framework::CSimpleSurface* dst, double* out) {
     SurfaceCopy_MeasureTime(routine, src, dst, out);
     const std::uint32_t eax = 0;
     *out = *out * 0.5;
@@ -700,7 +702,7 @@ std::uintptr_t RunSelect(SelectFastestTestFn f, std::vector<test::StubCall>* cal
     });
     const std::uint32_t savedMmx = g_cpuHasMmx.get();
     g_timeIndex = 0;
-    const std::uintptr_t eax = f(&fakes.surfaces[0], &fakes.surfaces[1]);
+    const auto eax = reinterpret_cast<std::uintptr_t>(f(&fakes.surfaces[0], &fakes.surfaces[1]));
     g_cpuHasMmx.get() = savedMmx;
     *calls = stubs.Take();
     for (test::StubCall& c : *calls) {
@@ -737,9 +739,10 @@ int CompareSelect(test::Context& ctx, SelectFastestTestFn candidate, int cases) 
 }
 
 // Wrong: ties go to the later routine.
-std::uintptr_t __fastcall WrongSelect(framework::CSimpleSurface* src, framework::CSimpleSurface* dst) {
-    const std::uintptr_t chosen = SurfaceCopy_SelectFastest(src, dst);
-    return g_times[0] == g_times[1] && chosen == 0x005c3a40 ? 0x005c3d40 : chosen;
+framework::SurfaceCopyFn __fastcall WrongSelect(framework::CSimpleSurface* src, framework::CSimpleSurface* dst) {
+    const framework::SurfaceCopyFn chosen = SurfaceCopy_SelectFastest(src, dst);
+    const framework::SurfaceCopyFn movs = S3RE_CALL(0x005c3a40, SurfaceCopy_Movs);
+    return g_times[0] == g_times[1] && chosen == movs ? S3RE_CALL(0x005c3d40, SurfaceCopy_Fpu) : chosen;
 }
 
 }  // namespace

@@ -8,9 +8,10 @@
 //   +0x44 is 0, +0x8c when it is 1, else the Console.cpp assert "Invalid
 //   GameState" (line 0x251; Win32::ThrowAssertmentFailed 0x6119b0 throws)
 //   (vtable slot 7).
-// App_DecrementIndex (0x00409e50): (n) ret 4 -> n - 1, ECX unused. Callers:
+// String_Refcnt (0x00409e50): (text) ret 4 -> text - 1, ECX (the string) unused:
+//   MSVC 6's basic_string<char>::_Refcnt. Callers:
 //   CConsoleThread::vf04 and CGameSetupDialog's constructor. Was
-//   App_sub_409e50.
+//   App_sub_409e50, then App_DecrementIndex.
 // WCValOrderedVector_String::Equals (0x00409bd0): (const std::string* a,
 //   const std::string* b) ret 8 -> 1 when both have the same length and
 //   characters (a's text pointer used as it is, b's null text read as the
@@ -99,9 +100,13 @@
 //   App_sub_40f4a0 on g_config (probably the registry write), the event
 //   g_mouseTypeChanged (0x7a7c90) deleted through its +4 subobject and
 //   cleared, then App_sub_407c30 on the thread.
-// CConsoleThread::ForwardUnhandledException (0x0040a7f0; ECX = thread +
-//   0xe8): (a, b) ret 8 -> Win32::CApplication::HandleUnhandledException
-//   0x60f010 on the thread + 0xd8. Was App_sub_40a7f0.
+// Win32::CWindowedApp::HandleUnhandledException (0x0040a7f0; ECX = the
+//   application's CThread part, +0x20 in a CWindowedApp: the derived
+//   classes' vtordisp thunks subtract the difference, 0xb8 in the console
+//   thread's): (kind, exception) ret 8 -> Win32::CApplication::
+//   HandleUnhandledException 0x60f010 on ECX - 0x10, the place of the
+//   CThread part in a CApplication. Was CConsoleThread::
+//   ForwardUnhandledException.
 // CConsoleThread::DestroyMembers (0x0040a860; ECX = thread + 0xdc): the
 //   three Win32::CWin32Waitable members at +0xc4, +0x7c and +0x68 destroyed
 //   (0x60bfe0; the events' parts), then ~CGameAppDraw 0x5b59d0 on the
@@ -112,6 +117,7 @@
 //   Win32::CThread::~CThread 0x60dff0 on the thread + 0xdc, operator delete
 //   with bit 0 of flags. Was App_sub_40a820.
 
+#include "game/framework/old_stream.h"
 #include "game/framework/main_window_layout.h"
 #include "msvc6/leftover_register.h"
 #include "game/net/menu_net_thread_layout.h"
@@ -161,11 +167,6 @@ namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::msvc6 {
-void __cdecl JmpThunk_5befd0();  // ../msvc6/thunks_adjustor.cpp
-}  // namespace s3re::msvc6
-
-// Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6::old_ios {
 Ostream* __fastcall Host_Ostream_Flush(Ostream* self, void*);  // ../msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
@@ -173,8 +174,8 @@ Ostream* __fastcall Host_Ostream_Flush(Ostream* self, void*);  // ../msvc6/host_
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*edx*/, std::uint32_t message,
-                                                            std::uint32_t wParam,
+std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
+                                                            void* /*edx*/, std::uint32_t message, std::uint32_t wParam,
                                                             std::uint32_t lParam);  // framework/win32_app_start.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);                     // framework/console_thread_members.cpp
@@ -203,13 +204,14 @@ std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/
                                            s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer, std::uint32_t startWParam,
                                            std::uint32_t lobby);                     // graphics/draw_thread_steps.cpp
 CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*/);  // logic/logic_thread_ctor.cpp
-void __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
-void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
+void __fastcall DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self, void* /*edx*/);  // framework/directx_game_app.cpp
+void __fastcall Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception);  // framework/win32_unhandled.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);      // framework/win32_thread_destructors.cpp
 void __fastcall DirectX_CGameAppDraw_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self,
                                                          void* /*edx*/);  // framework/win32_app_destructors.cpp
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);        // framework/win32_thread_destructors.cpp
+void __fastcall Win32_CObject_Destroy(framework::CObject* self, void* /*edx*/);                 // framework/win32_classes.cpp
 
 namespace {
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
@@ -242,9 +244,10 @@ s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const Con
     }
 }
 
-// Purpose: Turns a one-based number into an index (n - 1).
-std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n) {
-    return n - 1;
+// Purpose: Where a string's text keeps the count of its other users: the
+// byte just before it.
+const char* __fastcall String_Refcnt(const msvc6::String* /*self*/, void*, const char* text) {
+    return text - 1;
 }
 
 // Purpose: The string vector's equality test (same length, same characters).
@@ -259,7 +262,8 @@ std::uint32_t __stdcall WCValOrderedVector_String_Equals(const msvc6::String* a,
 
 // Purpose: Applies an output-stream manipulator (std::endl and the like) to
 // a stream.
-void* __fastcall ostream_ApplyManipulator(void* self, void*, void(__cdecl* manipulator)(void* stream)) {
+msvc6::old_ios::Ostream* __fastcall ostream_ApplyManipulator(msvc6::old_ios::Ostream* self, void*,
+                                                            StreamManipulator manipulator) {
     manipulator(self);
     return self;
 }
@@ -275,8 +279,6 @@ constexpr std::uintptr_t kMenuSharedDestroy = 0x00467070;   // CMenuSharedData::
 constexpr std::uintptr_t kNetLeave = 0x00470170;            // Net_sub_470170 (network code)
 constexpr std::uintptr_t kIsMultiplayer = 0x004318d0;       // GameSettings::IsMultiplayer (ours)
 constexpr std::uintptr_t kSettingsReset = 0x00433810;       // GameSettings::Reset (ours)
-constexpr std::uint32_t kThreadToMessageTarget = 0x104;     // OnThreadMessage's ECX: the thread + 0x104
-constexpr std::uint32_t kThreadToWindowedApp = 0x4c;        // the CWindowedApp part: the thread + 0x4c
 constexpr std::uint32_t kMessageStartupStep = 0x800;
 constexpr std::uint32_t kMessageSetGameState = 0x801;
 constexpr std::uint32_t kStepsUntilReady = 4;
@@ -285,16 +287,9 @@ constexpr std::uint32_t kWmClose = 16;
 constexpr std::uint32_t kValueFromStateOneWithFlag = 14;
 constexpr std::uint32_t kValueFromStateOne = 15;
 
-using MemberFn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using MemberFn1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using MemberFn2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uintptr_t AddressOf(const void* p) {
-    return reinterpret_cast<std::uintptr_t>(p);
-}
-
 // Deletes a waitable object (through its handle part, as the compiler does).
-void DeleteWaitable(void* object) {
-    static_cast<framework::CWaitable*>(object)->handle.Virtual().DeletingDestructor(1);
+void DeleteWaitable(framework::CWaitable* object) {
+    object->handle.Virtual().DeletingDestructor(1);
 }
 
 }  // namespace
@@ -332,11 +327,12 @@ std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, 
 
 // Purpose: The console thread's handler of its thread messages (startup
 // steps and state changes; the rest goes to the application base class).
-std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t target, void*, std::uint32_t message,
-                                                        std::uint32_t wParam, std::uint32_t lParam) {
+std::uint32_t __fastcall CConsoleThread_OnThreadMessage(framework::QueueOverrideThis<ConsoleThreadFields>* target,
+                                                        void*, std::uint32_t message, std::uint32_t wParam,
+                                                        std::uint32_t lParam) {
     [[maybe_unused]] constexpr std::uintptr_t kCountStartupStep = 0x00405d90;  // ours, through its hook
     [[maybe_unused]] constexpr std::uintptr_t kSetGameState = 0x00405de0;      // ours, through its hook
-    auto* thread = reinterpret_cast<ConsoleThreadFields*>(target - kThreadToMessageTarget);
+    ConsoleThreadFields* const thread = framework::ObjectFromQueue(target);
     if (message == kMessageStartupStep) {
         return thread->CountStartupStep(wParam);
     }
@@ -346,7 +342,8 @@ std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t target, v
         const std::uint32_t flag = (lParam & 0xffffff00u) | (lParam != 0 ? 1u : 0u);
         return thread->SetGameState(wParam, flag);
     }
-    return S3RE_CALL(kAppOnThreadMessage, Win32_CWindowedApp_OnThreadMessage)(reinterpret_cast<void*>(AddressOf(thread) + kThreadToWindowedApp), nullptr, message, wParam, lParam);
+    return S3RE_CALL(kAppOnThreadMessage, Win32_CWindowedApp_OnThreadMessage)(
+        framework::QueueOverridePlace<framework::CWindowedApp>(thread), nullptr, message, wParam, lParam);
 }
 
 // Purpose: Tears down what a running game needed when the console thread
@@ -597,27 +594,17 @@ constexpr std::uintptr_t kConsoleOnExitTail = 0x00407c30;     // App_sub_407c30 
 constexpr std::uintptr_t kHandleUnhandled = 0x0060f010;       // Win32::CApplication::HandleUnhandledException
 constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;       // Win32::CWin32Waitable::~CWin32Waitable (verified)
 constexpr std::uintptr_t kGameAppDrawDestroy = 0x005b59d0;    // DirectX::CGameAppDraw::~CGameAppDraw
-constexpr std::uintptr_t kMessageTargetDestroy = 0x005befd0;  // JmpThunk_5befd0
+constexpr std::uintptr_t kMessageTargetDestroy = 0x005befd0;  // jmp Win32::CObject::~CObject
 constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;         // Win32::CThread::~CThread (verified)
-constexpr std::uint32_t kOnExitPart = 0xd8;    // OnExit's ECX: the thread + 0xd8
-constexpr std::uint32_t kForwardPart = 0xe8;   // ForwardUnhandledException's ECX: the thread + 0xe8
-constexpr std::uint32_t kMembersPart = 0xdc;   // DestroyMembers' ECX: the thread + 0xdc
-constexpr std::uint32_t kGameAppPart = 0x40;   // the DirectX::CGameApp part
-constexpr std::uint32_t kWaitableC4 = 0xc4;
-constexpr std::uint32_t kMessageTargetPart = 0x104;
-
-ConsoleThreadFields* ThreadFrom(std::uintptr_t part, std::uint32_t offset) {
-    return reinterpret_cast<ConsoleThreadFields*>(part - offset);
-}
 
 }  // namespace
 
 // Purpose: The console thread's exit: stops the application, saves the
 // configuration (probably) and frees the mouse event.
-void __fastcall CConsoleThread_OnExit(std::uintptr_t part, void*) {
-    ConsoleThreadFields* self = ThreadFrom(part, kOnExitPart);
+void __fastcall CConsoleThread_OnExit(framework::ThreadOverrideThis<ConsoleThreadFields>* part, void*) {
+    ConsoleThreadFields* const self = framework::ObjectFromThread(part);
     self->exiting_b1 = 1;
-    S3RE_CALL(kGameAppOnExit, DirectX_CGameApp_OnExit)(reinterpret_cast<void*>(AddressOf(self) + kGameAppPart), nullptr);
+    S3RE_CALL(kGameAppOnExit, DirectX_CGameApp_OnExit)(framework::ThreadOverridePlace<framework::CGameApp>(self), nullptr);
     g_config.get().WriteSettings();
     framework::CEvent*& mouseEvent = g_mouseTypeChanged.get();
     if (mouseEvent != nullptr) {
@@ -627,44 +614,41 @@ void __fastcall CConsoleThread_OnExit(std::uintptr_t part, void*) {
     self->RunPatches();
 }
 
-// Purpose: Passes an exception nobody caught on to the application's
-// handler.
-void __fastcall CConsoleThread_ForwardUnhandledException(std::uintptr_t part, void*, std::uint32_t a,
-                                                                  std::uint32_t b) {
-    ConsoleThreadFields* self = ThreadFrom(part, kForwardPart);
-    S3RE_CALL(kHandleUnhandled, Win32_CApplication_HandleUnhandledException)(reinterpret_cast<framework::CThread*>(AddressOf(self) + kOnExitPart), nullptr, a, reinterpret_cast<void*>(b));
+// Purpose: Passes an exception nobody caught in a windowed application's
+// thread on to the application's handler.
+void __fastcall Win32_CWindowedApp_HandleUnhandledException(
+    framework::ThreadOverrideThis<framework::CWindowedApp>* self, void*, std::uint32_t kind, void* exception) {
+    S3RE_CALL(kHandleUnhandled, Win32_CApplication_HandleUnhandledException)(
+        framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)), nullptr, kind,
+        exception);
 }
 
 // Purpose: Destroys the console thread's members (the events and the
 // application base).
-void __fastcall CConsoleThread_DestroyMembers(std::uintptr_t part, void*) {
-    ConsoleThreadFields* self = ThreadFrom(part, kMembersPart);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(reinterpret_cast<framework::CWin32Handle*>(AddressOf(self) + kWaitableC4), nullptr);
+void __fastcall CConsoleThread_DestroyMembers(framework::ThreadThis<ConsoleThreadFields>* part, void*) {
+    ConsoleThreadFields* const self = framework::ObjectFromThread(part);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->mutex_c0.handle, nullptr);
     S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78.handle, nullptr);
     S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64.handle, nullptr);
     S3RE_CALL(kGameAppDrawDestroy, DirectX_CGameAppDraw_Destructor)(framework::ThreadPlace<framework::CGameAppDraw>(self), nullptr);
 }
 
 // Purpose: Destroys the console thread and frees it when asked.
-ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(ConsoleThreadFields* part, void*,
-                                                                        std::uint32_t flags) {
-    [[maybe_unused]] constexpr std::uintptr_t kDestroyMembers = 0x0040a860;  // ours, through its hook
-    ConsoleThreadFields* self = ThreadFrom(reinterpret_cast<std::uintptr_t>(part), kMembersPart);
-    part->DestroyMembers();
-    S3RE_CALL_AS(kMessageTargetDestroy, msvc6::JmpThunk_5befd0, MemberFn0)(AddressOf(self) + kMessageTargetPart,
-                                                                           nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(reinterpret_cast<framework::CWin32Handle*>(part), nullptr);
+ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(
+    framework::ThreadThis<ConsoleThreadFields>* part, void*, std::uint32_t flags) {
+    ConsoleThreadFields* const self = framework::ObjectFromThread(part);
+    S3RE_CALL(0x0040a860, CConsoleThread_DestroyMembers)(part, nullptr);
+    S3RE_CALL(kMessageTargetDestroy, Win32_CObject_Destroy)(framework::QueuePartOf(self), nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(part, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
     return self;
 }
 
-using PartFn = void(__fastcall*)(std::uintptr_t part, void* edx);
-using ForwardFn = std::uint32_t(__fastcall*)(std::uintptr_t part, void* edx, std::uint32_t a, std::uint32_t b);
 S3RE_HOOK(0x00404b10, CConsoleThread_OnExit, decltype(&CConsoleThread_OnExit), Original_CConsoleThread_OnExit, CConsoleThread_OnExit);
-S3RE_HOOK(0x0040a7f0, CConsoleThread_ForwardUnhandledException, decltype(&CConsoleThread_ForwardUnhandledException),
-          Original_CConsoleThread_ForwardUnhandledException, CConsoleThread_ForwardUnhandledException);
+S3RE_HOOK(0x0040a7f0, Win32_CWindowedApp_HandleUnhandledException, decltype(&Win32_CWindowedApp_HandleUnhandledException),
+          Original_Win32_CWindowedApp_HandleUnhandledException, Win32_CWindowedApp_HandleUnhandledException);
 S3RE_HOOK(0x0040a860, CConsoleThread_DestroyMembers, decltype(&CConsoleThread_DestroyMembers), Original_CConsoleThread_DestroyMembers,
           CConsoleThread_DestroyMembers);
 using DeletingFn = decltype(&CConsoleThread_ScalarDeletingDestructor);
@@ -694,8 +678,7 @@ using Vf06Fn = decltype(&CConsoleThread_vf06);
 S3RE_HOOK(0x00405b00, CConsoleThread_vf06, Vf06Fn, Original_CConsoleThread_vf06, CConsoleThread_vf06);
 using Vf07Fn = decltype(&CConsoleThread_vf07);
 S3RE_HOOK(0x00405b10, CConsoleThread_vf07, Vf07Fn, Original_CConsoleThread_vf07, CConsoleThread_vf07);
-using DecrementFn = decltype(&App_DecrementIndex);
-S3RE_HOOK(0x00409e50, App_DecrementIndex, DecrementFn, Original_App_DecrementIndex, App_DecrementIndex);
+S3RE_HOOK(0x00409e50, String_Refcnt, decltype(&String_Refcnt), Original_String_Refcnt, String_Refcnt);
 using EqualsFn = decltype(&WCValOrderedVector_String_Equals);
 S3RE_HOOK(0x00409bd0, WCValOrderedVector_String_Equals, EqualsFn, Original_WCValOrderedVector_String_Equals,
           WCValOrderedVector_String_Equals);
@@ -719,12 +702,13 @@ S3RE_HOOK(0x00406410, ostream_Flush, StreamFn, Original_ostream_Flush, ostream_F
 #if S3RE_WITH_TESTS
 namespace {
 
-void* g_manipulated = nullptr;
+msvc6::old_ios::Ostream* g_manipulated = nullptr;
 std::uint32_t g_manipulations = 0;
 
-void __cdecl RecordManipulator(void* stream) {
+msvc6::old_ios::Ostream* __cdecl RecordManipulator(msvc6::old_ios::Ostream* stream) {
     g_manipulated = stream;
     ++g_manipulations;
+    return stream;
 }
 
 // ostream::flush replaced by a recorder for the flush manipulator's test.
@@ -799,17 +783,18 @@ S3RE_TEST(ConsoleThreadSmall_MatchOriginal) {
         fields.game_state = ctx.rng().Below(2);
         std::uint8_t outA = 0x5a;
         std::uint8_t outB = 0x5a;
-        const std::int32_t n = static_cast<std::int32_t>(ctx.rng().Next32());
+        const auto* const text = reinterpret_cast<const char*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
         if (!S3RE_EXPECT_EQ(Original_CConsoleThread_vf06(&fields, nullptr, &outA),
                             CConsoleThread_vf06(&fields, nullptr, &outB)) ||
             !S3RE_EXPECT_EQ(outA, outB) ||
             !S3RE_EXPECT_EQ(Original_CConsoleThread_vf07(&fields, nullptr), CConsoleThread_vf07(&fields, nullptr)) ||
-            !S3RE_EXPECT_EQ(Original_App_DecrementIndex(nullptr, nullptr, n), App_DecrementIndex(nullptr, nullptr, n))) {
+            !S3RE_EXPECT_EQ(Original_String_Refcnt(nullptr, nullptr, text), String_Refcnt(nullptr, nullptr, text))) {
             return;
         }
     }
     S3RE_EXPECT_EQ(0, CountEqualsDifferences(ctx, &WCValOrderedVector_String_Equals, 3000));
-    std::uint8_t stream[16] = {};
+    msvc6::old_ios::Ostream object{};
+    msvc6::old_ios::Ostream* const stream = &object;
     g_manipulations = 0;
     S3RE_EXPECT(Original_ostream_ApplyManipulator(stream, nullptr, &RecordManipulator) == stream);
     S3RE_EXPECT(ostream_ApplyManipulator(stream, nullptr, &RecordManipulator) == stream);
@@ -1047,6 +1032,10 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
     return out;
 }
 
+// (EAX, HandleUnhandledException's own, is compared too.)
+using ForwardFn = std::uint32_t(__fastcall*)(framework::ThreadOverrideThis<framework::CWindowedApp>* self, void* edx,
+                                             std::uint32_t kind, void* exception);
+
 struct StateFunctions {
     CountStepHookFn countStep;
     SetStateHookFn setState;
@@ -1055,9 +1044,9 @@ struct StateFunctions {
     LeaveFn leaveMenus;
     EnterMenusFn enterMenus;
     EnterGameFn enterGame;
-    PartFn onExit;
+    decltype(&CConsoleThread_OnExit) onExit;
     ForwardFn forward;
-    PartFn destroyMembers;
+    decltype(&CConsoleThread_DestroyMembers) destroyMembers;
     DeletingFn deleting;
 };
 
@@ -1067,7 +1056,7 @@ const StateFunctions& OriginalStateFunctions() {
                                           Original_CConsoleThread_OnThreadMessage, Original_CConsoleThread_LeaveGame,
                                           Original_CConsoleThread_LeaveMenus, Original_CConsoleThread_EnterMenus,
                                           Original_CConsoleThread_EnterGame, Original_CConsoleThread_OnExit,
-                                          test::AnyFunction(Original_CConsoleThread_ForwardUnhandledException),
+                                          test::AnyFunction(Original_Win32_CWindowedApp_HandleUnhandledException),
                                           Original_CConsoleThread_DestroyMembers,
                                           Original_CConsoleThread_ScalarDeletingDestructor};
     return functions;
@@ -1096,8 +1085,7 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
                 case 1:
                     return f.setState(thread, nullptr, a, b);
                 case 2:
-                    return f.onMessage(reinterpret_cast<std::uintptr_t>(image) + kThreadToMessageTarget, nullptr,
-                                       message, a, b);
+                    return f.onMessage(framework::QueueOverridePlace(thread), nullptr, message, a, b);
                 case 3:
                     f.leaveGame(thread, nullptr);
                     return 0;
@@ -1110,16 +1098,17 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
                     f.enterGame(thread, nullptr);
                     return 0;
                 case 7:
-                    f.onExit(reinterpret_cast<std::uintptr_t>(image) + kOnExitPart, nullptr);
+                    f.onExit(framework::ThreadOverridePlace(thread), nullptr);
                     return 0;
                 case 8:
-                    return f.forward(reinterpret_cast<std::uintptr_t>(image) + kForwardPart, nullptr, a, b);
+                    return f.forward(framework::ThreadOverridePlace<framework::CWindowedApp>(thread), nullptr, a,
+                                     reinterpret_cast<void*>(static_cast<std::uintptr_t>(b)));
                 case 9:
-                    f.destroyMembers(reinterpret_cast<std::uintptr_t>(image) + kMembersPart, nullptr);
+                    f.destroyMembers(framework::ThreadPlace(thread), nullptr);
                     return 0;
                 default:
                     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                               f.deleting(reinterpret_cast<ConsoleThreadFields*>(image + kMembersPart), nullptr, b)) -
+                               f.deleting(framework::ThreadPlace(thread), nullptr, b)) -
                            reinterpret_cast<std::uintptr_t>(image));
                 }
             }, false);
@@ -1170,7 +1159,7 @@ S3RE_TEST(ConsoleThreadState_MatchOriginal) {
                  {&CConsoleThread_CountStartupStep, &CConsoleThread_SetGameState, &CConsoleThread_OnThreadMessage,
                   &CConsoleThread_LeaveGame, &CConsoleThread_LeaveMenus, &CConsoleThread_EnterMenus,
                   &CConsoleThread_EnterGame, &CConsoleThread_OnExit,
-                  test::AnyFunction(&CConsoleThread_ForwardUnhandledException),
+                  test::AnyFunction(&Win32_CWindowedApp_HandleUnhandledException),
                   &CConsoleThread_DestroyMembers, &CConsoleThread_ScalarDeletingDestructor},
                  2000);
 }
@@ -1181,7 +1170,7 @@ S3RE_TEST(ConsoleThreadState_ComparisonDetectsWrongImplementation) {
                  {&WrongCountStartupStep, &CConsoleThread_SetGameState, &CConsoleThread_OnThreadMessage,
                   &CConsoleThread_LeaveGame, &CConsoleThread_LeaveMenus, &CConsoleThread_EnterMenus,
                   &CConsoleThread_EnterGame, &CConsoleThread_OnExit,
-                  test::AnyFunction(&CConsoleThread_ForwardUnhandledException),
+                  test::AnyFunction(&Win32_CWindowedApp_HandleUnhandledException),
                   &CConsoleThread_DestroyMembers, &CConsoleThread_ScalarDeletingDestructor},
                  500);
     S3RE_EXPECT(probe.failures() > 0);

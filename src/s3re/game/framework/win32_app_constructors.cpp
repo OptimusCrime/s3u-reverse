@@ -86,7 +86,7 @@ constexpr std::uintptr_t kHandleSet = 0x0060bf00;          // Win32::CWin32Handl
 constexpr std::uintptr_t kGetCurrentThreadId = 0x00622a41;  // jmp [GetCurrentThreadId]
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::int32_t kLineSecondApplication = 245;
-constexpr std::uint32_t kListUnk04 = 0x7f;  // the bag list's +4 as the constructor leaves it
+constexpr std::uint32_t kAllExceptions = 0x7f;  // the bag list's +4 as the constructor leaves it
 
 
 using framework::CApplication;
@@ -95,14 +95,9 @@ using framework::CGameApp;
 using framework::CGameAppDraw;
 using framework::CMessagedThread;
 using framework::CWindowedApp;
+using framework::VbtableAt;
 using framework::VirtualBase;
 using framework::Vtordisp;
-
-// The virtual-base table at `address` (vbtables:: holds the addresses as
-// numbers).
-const std::int32_t* VbtableAt(std::uint32_t address) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(address));
-}
 
 // The most derived class's part: its two vbptrs (its CApplication's and its
 // CMessagedThread's) and its two virtual bases.
@@ -262,18 +257,12 @@ s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_Construct(s3re::gam
     }
     S3RE_CALL(kDirectXApplicationConstruct, DirectX_CApplication_Construct)(self, nullptr, instance, commandLine,
                                                                             showCommand, 0);
-    framework::CWaitableBag* const bag = &self->threads;
+    framework::CGameThreadBag* const bag = &self->threads;
     bag->Construct();
-    framework::PtrSList& list = bag->waitables;
-    list.unk04 = 0;
-    list.last = nullptr;
-    list.count = 0;
-    list.allocator = nullptr;
-    list.deallocator = nullptr;
-    list.vtable = vtables::kGameThreadBagList;
+    auto* const list = ::new (bag->waitables.get()) watcom::WCPtrSList<framework::CGameThread>();
     bag->vtable = vtables::kGameThreadBag;
-    list.vtable = vtables::kGameThreadPtrSList;
-    list.unk04 = kListUnk04;
+    msvc6::StoreVtableWord(list, vtables::kGameThreadPtrSList);  // the bag's second vtable
+    list->exceptions = kAllExceptions;
     StoreVtables(self, kGameApp);
     return self;
 }
@@ -432,7 +421,7 @@ void* __fastcall WrongGameApp(void* self, void* edx, std::uint32_t instance, std
                               std::uint32_t mostDerived) {
     auto* const app = static_cast<CGameApp*>(self);
     CGameApp* const r = DirectX_CGameApp_Construct(app, edx, instance, reinterpret_cast<const char*>(b), c, mostDerived);
-    app->threads.waitables.unk04 = 0;  // wrong: the list's +4 not 0x7f
+    app->threads.waitables->exceptions = 0;  // wrong: the list's +4 not 0x7f
     return r;
 }
 

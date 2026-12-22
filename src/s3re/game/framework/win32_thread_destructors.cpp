@@ -114,7 +114,7 @@ void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle
     waitable->vtable = vtables::kCWin32Waitable;
     waitable->handle.vtable = vtables::kCWin32Waitable_sub4;
     if (waitable->bag != nullptr) {
-        waitable->bag->waitables.ClearAndDestroy();
+        waitable->bag->waitables->ClearAndDestroy();
         if (waitable->bag != nullptr) {
             waitable->bag->Virtual().DeletingDestructor(kDeleteFlag);
         }

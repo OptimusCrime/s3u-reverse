@@ -30,7 +30,7 @@ using msvc6::String;
 
 s3re::game::framework::CSoundFile* __fastcall DirectX_CSoundFile_Construct(s3re::game::framework::CSoundFile* self, void* edx, const String* name);
 void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* self, void* edx);
-void* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
+framework::CMemorySoundFile* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
 std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, void* format,
@@ -40,7 +40,7 @@ s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundExc
                                                          std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void* edx, String* result);
 void __fastcall DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void* edx);
-void __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void* edx);
+void __fastcall DirectX_CAppNotActiveException_Destroy(framework::CException* self, void* edx);
 void __fastcall Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void* edx);
 s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);

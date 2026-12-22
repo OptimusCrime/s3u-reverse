@@ -131,7 +131,7 @@ void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
 // timer, releases the graphics lock, frees the draw data and deletes the
 // computer players.
 void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
-    S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(&self->wait_set.waitables, nullptr);
+    S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(self->wait_set.waitables.get(), nullptr);
     S3RE_CALL(kStopMusic, CLogicThread_StopMusic)(self, nullptr);
     S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
     S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)(g_graphicsDataLock.get(), nullptr, kReleaseOne);

@@ -117,6 +117,98 @@ CPP_CLASSES = {
     "HOUSE_GROUND_REQUEST_NOTE": ("::s3re::game::ai::HouseGroundRequestNote", "game/ai/ai_layout.h"),
     "HOUSE_REQUEST_NOTE": ("::s3re::game::ai::HouseRequestNote", "game/ai/ai_layout.h"),
     "T_DO_BUILD_HOUSE_NOTE": ("::s3re::game::ai::DoBuildHouseNote", "game/ai/ai_layout.h"),
+    # Watcom's list iterators
+    "WCListIterBase":
+        ("::s3re::watcom::IsvSListIter", "watcom/isv_slist.h"),
+    "WCPtrSListIter<class Win32::CWin32Waitable>":
+        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+    "WCPtrConstSListIter<class Win32::CWin32Waitable>":
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+    "WCValListIterBase<class DirectX::CGameThread *,class WCPtrSList<class DirectX::CGameThread>,class WCNIsvSLink<class DirectX::CGameThread *> >":
+        ("::s3re::watcom::WCValListIterBase<::s3re::game::framework::CGameThread*>", "watcom/value_slist_iter.h"),
+    "WCPtrSListIter<class DirectX::CGameThread>":
+        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CGameThread>", "watcom/value_slist_iter.h"),
+    "WCPtrConstSListIter<class DirectX::CGameThread>":
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CGameThread>", "watcom/value_slist_iter.h"),
+    "WCPtrConstSListIter<class DirectX::CSurface>":
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CSurface>", "watcom/value_slist_iter.h"),
+    "WCPtrConstSListIter<class DirectX::CPalette>":
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CPalette>", "watcom/value_slist_iter.h"),
+    # Watcom's lists
+    "WCIsvListBase":
+        ("::s3re::watcom::IsvListBase", "watcom/isv_slist.h"),
+    "WCIsvSListBase<class WCNIsvSLink<bool> >":
+        ("::s3re::watcom::WCIsvSListBase<bool>", "watcom/value_slist.h"),
+    "WCValListBase<bool,class WCIsvSListBase<class WCNIsvSLink<bool> >,class WCNIsvSLink<bool> >":
+        ("::s3re::watcom::WCValListBase<bool>", "watcom/value_slist.h"),
+    "WCValSList<bool>":
+        ("::s3re::watcom::WCValSList<bool>", "watcom/value_slist.h"),
+    "WCStack<bool,class WCValSList<bool> >":
+        ("::s3re::watcom::WCStack<bool>", "watcom/value_slist.h"),
+    "WCIsvSListBase<class WCNIsvSLink<class CScreenElement *> >":
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::ui::CScreenElement*>", "game/ui/screen_element_layout.h"),
+    "WCValListBase<class CScreenElement *,class WCIsvSListBase<class WCNIsvSLink<class CScreenElement *> >,class WCNIsvSLink<class CScreenElement *> >":
+        ("::s3re::watcom::WCValListBase<::s3re::game::ui::CScreenElement*>", "game/ui/screen_element_layout.h"),
+    "WCValSList<class CScreenElement *>":
+        ("::s3re::watcom::WCValSList<::s3re::game::ui::CScreenElement*>", "game/ui/screen_element_layout.h"),
+    "WCStack<class CScreenElement *,class WCValSList<class CScreenElement *> >":
+        ("::s3re::watcom::WCStack<::s3re::game::ui::CScreenElement*>", "game/ui/screen_element_layout.h"),
+    "WCIsvSListBase<class WCNIsvSLink<class MsgConsole> >":
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::ui::Message>", "game/ui/screen_element_layout.h"),
+    "WCValListBase<class MsgConsole,class WCIsvSListBase<class WCNIsvSLink<class MsgConsole> >,class WCNIsvSLink<class MsgConsole> >":
+        ("::s3re::watcom::WCValListBase<::s3re::game::ui::Message>", "game/ui/screen_element_layout.h"),
+    "WCValSList<class MsgConsole>":
+        ("::s3re::watcom::WCValSList<::s3re::game::ui::Message>", "game/ui/screen_element_layout.h"),
+    "WCQueue<class MsgConsole,class WCValSList<class MsgConsole> >":
+        ("::s3re::watcom::WCQueue<::s3re::game::ui::Message>", "game/ui/screen_element_layout.h"),
+    "WCIsvSListBase<class WCNIsvSLink<class LobbyClient::CStatusMessage> >":
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::lobby::StatusMessage>", "game/net/lobby_client_layout.h"),
+    "WCValListBase<class LobbyClient::CStatusMessage,class WCIsvSListBase<class WCNIsvSLink<class LobbyClient::CStatusMessage> >,class WCNIsvSLink<class LobbyClient::CStatusMessage> >":
+        ("::s3re::watcom::WCValListBase<::s3re::game::lobby::StatusMessage>", "game/net/lobby_client_layout.h"),
+    "WCValSList<class LobbyClient::CStatusMessage>":
+        ("::s3re::watcom::WCValSList<::s3re::game::lobby::StatusMessage>", "game/net/lobby_client_layout.h"),
+    "WCQueue<class LobbyClient::CStatusMessage,class WCValSList<class LobbyClient::CStatusMessage> >":
+        ("::s3re::watcom::WCQueue<::s3re::game::lobby::StatusMessage>", "game/net/lobby_client_layout.h"),
+    "WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >":
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+    "WCValListBase<class Win32::CWin32Waitable *,class WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >,class WCNIsvSLink<class Win32::CWin32Waitable *> >":
+        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+    "WCValSList<class Win32::CWin32Waitable *>":
+        ("::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+    "WCPtrListBase<class Win32::CWin32Waitable,class WCValSList<class Win32::CWin32Waitable *> >":
+        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+    "WCPtrSList<class Win32::CWin32Waitable>":
+        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+    "WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >":
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CGameThread*>", "game/framework/thread_layout.h"),
+    "WCValListBase<class DirectX::CGameThread *,class WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >,class WCNIsvSLink<class DirectX::CGameThread *> >":
+        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CGameThread*>", "game/framework/thread_layout.h"),
+    "WCValSList<class DirectX::CGameThread *>":
+        ("::s3re::watcom::WCValSList<::s3re::game::framework::CGameThread*>", "game/framework/thread_layout.h"),
+    "WCPtrListBase<class DirectX::CGameThread,class WCValSList<class DirectX::CGameThread *> >":
+        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CGameThread>", "game/framework/thread_layout.h"),
+    "WCPtrSList<class DirectX::CGameThread>":
+        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CGameThread>", "game/framework/thread_layout.h"),
+    "WCIsvSListBase<class WCNIsvSLink<class DirectX::CSurface *> >":
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CSurface*>", "game/framework/thread_layout.h"),
+    "WCValListBase<class DirectX::CSurface *,class WCIsvSListBase<class WCNIsvSLink<class DirectX::CSurface *> >,class WCNIsvSLink<class DirectX::CSurface *> >":
+        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CSurface*>", "game/framework/thread_layout.h"),
+    "WCValSList<class DirectX::CSurface *>":
+        ("::s3re::watcom::WCValSList<::s3re::game::framework::CSurface*>", "game/framework/thread_layout.h"),
+    "WCPtrListBase<class DirectX::CSurface,class WCValSList<class DirectX::CSurface *> >":
+        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CSurface>", "game/framework/thread_layout.h"),
+    "WCPtrSList<class DirectX::CSurface>":
+        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CSurface>", "game/framework/thread_layout.h"),
+    "WCIsvSListBase<class WCNIsvSLink<class DirectX::CPalette *> >":
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CPalette*>", "game/framework/thread_layout.h"),
+    "WCValListBase<class DirectX::CPalette *,class WCIsvSListBase<class WCNIsvSLink<class DirectX::CPalette *> >,class WCNIsvSLink<class DirectX::CPalette *> >":
+        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CPalette*>", "game/framework/thread_layout.h"),
+    "WCValSList<class DirectX::CPalette *>":
+        ("::s3re::watcom::WCValSList<::s3re::game::framework::CPalette*>", "game/framework/thread_layout.h"),
+    "WCPtrListBase<class DirectX::CPalette,class WCValSList<class DirectX::CPalette *> >":
+        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CPalette>", "game/framework/thread_layout.h"),
+    "WCPtrSList<class DirectX::CPalette>":
+        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CPalette>", "game/framework/thread_layout.h"),
 }
 
 

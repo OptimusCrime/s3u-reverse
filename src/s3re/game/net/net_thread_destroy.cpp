@@ -187,7 +187,7 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
         }
     }
     Empty(&thread->acknowledge_vector);
-    thread->waits.waitables.ClearAndDestroy();
+    thread->waits.waitables->ClearAndDestroy();
     if (thread->event_file != 0) {
         framework::DestructorOf(thread->event_file).DeletingDestructor(kDeleteFlag);
     }

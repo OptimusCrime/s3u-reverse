@@ -330,7 +330,7 @@ CLASSES = [
 TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s3re::game::framework::CGameThread",
          "CGraphicsData": "s3re::game::gfx::CGraphicsData", "menus::CDrawThread": "s3re::game::menus::CDrawThread",
          "MenuSharedData": "s3re::game::MenuSharedData", "CSurface": "s3re::game::framework::CSurface",
-         "SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
+         "SurfaceDesc": "s3re::game::ddraw::SurfaceDesc", "PixelFormat": "s3re::game::ddraw::PixelFormat", "Guid": "s3re::game::framework::Guid", "String": "s3re::msvc6::String", "WString": "s3re::msvc6::WString",
          "CMapFile": "s3re::game::fileformats::CMapFile", "ChunkHeader": "s3re::game::fileformats::ChunkHeader", "VectorBase": "s3re::watcom::VectorBase", "StringVector": "s3re::watcom::StringVector",
          "PtrVector": "s3re::watcom::PtrVector", "TerrainGrid": "s3re::game::TerrainGrid",
          "MapEffect": "s3re::game::layout::MapEffect", "CGameData": "s3re::game::CGameData",
@@ -409,6 +409,8 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CConnectionShortcut": "s3re::game::framework::CConnectionShortcut",
          "CDirectSoundException": "s3re::game::framework::CDirectSoundException",
          "CFileMapping": "s3re::game::framework::CFileMapping",
+         "DirectSound": "s3re::game::framework::DirectSound",
+         "DirectSoundBuffer": "s3re::game::framework::DirectSoundBuffer",
          "CGameDrawThread": "s3re::game::framework::CGameDrawThread",
          "CGameNetSession": "s3re::game::framework::CGameNetSession",
          "CHResult": "s3re::game::framework::CHResult",
@@ -523,6 +525,10 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "Win32_CMessagedThread_OnStart", "Win32_CMessagedThread_Main", "Win32_CMessagedThread_Destructor",
                "Win32_CMessagedThread_DeletingDestructor",
                "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy",
+               # (entered at a virtual base's place: framework::ThreadThis, ThreadOverrideThis, QueueOverrideThis)
+               "CConsoleThread_OnStart", "CConsoleThread_Main", "CConsoleThread_OnExit",
+               "CConsoleThread_OnThreadMessage", "CConsoleThread_DestroyMembers",
+               "CConsoleThread_ScalarDeletingDestructor",
                # virtual functions of real classes, called as such
                "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init",
                # and constructors and destructors

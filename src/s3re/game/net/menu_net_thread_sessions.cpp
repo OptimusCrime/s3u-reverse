@@ -81,7 +81,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 ::s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(
-    framework::CDirectPlay* self, void*, ::s3re::watcom::VectorBase* result, SessionDescValue desc,
+    framework::CDirectPlay* self, void*, ::s3re::watcom::VectorBase* result, framework::SessionDescription desc,
     std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
                                                 const char* where);  // game/graphics/directx_surface.cpp
@@ -211,16 +211,14 @@ void DropDescription(framework::CException* caught) {
 std::int32_t EnumerateSessions(const menus::CNetThread* thread, SessionDescription* desc, VectorBase* list) {
     std::memset(desc, 0, sizeof(*desc));
     desc->size = sizeof(*desc);
-    std::memcpy(&desc->application, &g_applicationGuid, sizeof(desc->application));
+    desc->application = g_applicationGuid.get();
     desc->password = thread->password.ptr != nullptr ? thread->password.ptr
                                                      : g_stringNullBuffer.get();
     framework::CException* caught = nullptr;
     __try {
         VectorBase result{};
-        SessionDescValue value;
-        std::memcpy(&value, desc, sizeof(value));
         const VectorBase* const found = S3RE_CALL(kEnumSessions, DirectX_CDirectPlay_EnumSessions)(
-            thread->session, nullptr, &result, value, kEnumFlags);
+            thread->session, nullptr, &result, *desc, kEnumFlags);
         if (found != list) {
             S3RE_CALL(kSessionsResize, RunningSessionVector_Resize)(list, nullptr, 0);
             S3RE_CALL(kSessionsAssign, RunningSessionVector_Assign)(list, nullptr, found);
@@ -496,12 +494,14 @@ std::uint32_t __fastcall PlayerVectorCtorStub(std::uint32_t self, void*, std::ui
 }
 // EnumSessions(result, desc by value, flags): the description hashed (its
 // password pointer normalized), the result made; throws when chosen.
-std::uint32_t __fastcall EnumStub(std::uint32_t self, void*, std::uint32_t result, SessionDescValue desc, std::uint32_t flags) {
+std::uint32_t __fastcall EnumStub(std::uint32_t self, void*, std::uint32_t result, SessionDescription desc, std::uint32_t flags) {
+    std::uint32_t words[sizeof(desc) / sizeof(std::uint32_t)];
+    std::memcpy(words, &desc, sizeof(desc));
     std::uint32_t h = 0;
     for (int i = 0; i < 20; ++i) {
-        h = Mix(h, i == 13 ? kit::Normalize(desc.words[i]) : desc.words[i]);
+        h = Mix(h, i == 13 ? kit::Normalize(words[i]) : words[i]);
     }
-    const std::uint32_t args[4] = {result, flags, h, desc.words[13] == Word(g_stringNullBuffer.get()) ? 1u : 0u};
+    const std::uint32_t args[4] = {result, flags, h, desc.password == g_stringNullBuffer.get() ? 1u : 0u};
     kit::Record(static_cast<std::uint32_t>(kEnumSessions), self, args, 4, false);
     if (g_case.enum_throws) {
         Throw();

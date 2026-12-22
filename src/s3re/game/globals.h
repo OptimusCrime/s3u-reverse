@@ -12,11 +12,15 @@
 // settler_groups.h) to use the
 // fields.
 
+#include "game/graphics/span_types.h"
 #include "game/class_types.h"
+#include "game/framework/guid.h"
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/crt_file.h"
+#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -126,9 +130,10 @@ struct GameConfig {
                                        //       stores the dword the DirectPlay object's +4 getter returns)
     std::uint8_t has_direct_input;     // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
                                        //       by CConsoleThread::OnStart)
-    std::uint8_t byte39;               // +0x39 (0x412100)
+    std::uint8_t winsock_works;        // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
     std::uint8_t unk03a[2];
-    std::uint8_t object3c[0x58 - 0x3c];  // +0x3c its address from 0x412110
+    watcom::VectorBase index_servers;  // +0x3c a WCValOrderedVector<string>: registry "IndexServer0"..: the lobby's
+                                       //       index servers (ReadIndexServers; address from 0x412110; was object3c)
     std::uint8_t bytes58[8];           // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
                                        //       +0x59 registry "GDIMouse", +0x5c "WaitVBlank"
     std::uint8_t unk060[4];            // +0x60 registry "Intro" (a byte)
@@ -168,7 +173,7 @@ struct GameConfig {
     std::uint8_t byte15a;              // +0x15a (0x414020)
     std::uint8_t unk15b;
     msvc6::String start_map;           // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
-    std::uint8_t campaign_ids[0x1c];   // +0x16c a WCValSortedVector<int> (watcom::VectorBase; HasCampaignId 0x413ee0 /
+    watcom::VectorBase campaign_ids;   // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
                                        //       SetCampaignId 0x413f20; probably the campaign missions done)
     std::uint8_t campaign_ids_changed; // +0x188 set by SetCampaignId
     std::uint8_t unk189;               // +0x189 registry "Newbie"; weakens computer players in campaigns
@@ -188,6 +193,7 @@ struct GameConfig {
     std::uint32_t Byte5F() const;
     std::uint32_t Byte6C() const;
     std::uint32_t CampaignMissionCD(std::int32_t mission);
+    void CheckWinsock();
     void ClearStartMap();
     s3re::game::GameConfig* Construct();
     void Destruct();
@@ -213,7 +219,7 @@ struct GameConfig {
     std::uint32_t HasMissionCD() const;
     std::uint32_t IsValidSerial(const s3re::msvc6::String* serial);
     std::uint32_t LobbyValue68() const;
-    std::uint32_t Object3C() const;
+    const s3re::watcom::VectorBase* Object3C() const;
     void ParseCommandLine(const s3re::msvc6::String* line);
     std::int32_t PathIndexForFileKind(std::int32_t kind);
     s3re::msvc6::String* PathString(s3re::msvc6::String* out, std::uint32_t index) const;
@@ -250,7 +256,7 @@ struct GameConfig {
 static_assert(offsetof(GameConfig, serial) == 0x04);
 static_assert(offsetof(GameConfig, clan_flag) == 0x24);
 static_assert(offsetof(GameConfig, directplay) == 0x34);
-static_assert(offsetof(GameConfig, object3c) == 0x3c);
+static_assert(offsetof(GameConfig, index_servers) == 0x3c);
 static_assert(offsetof(GameConfig, bytes58) == 0x58);
 static_assert(offsetof(GameConfig, notification_level) == 0x64);
 static_assert(offsetof(GameConfig, game_zone_selection) == 0x68);
@@ -313,7 +319,7 @@ struct ShadowSpanState {
     std::uint32_t unk0c;       // +0x0c not written by SetShadowSpan
     std::uint32_t mask18;      // +0x10
     std::uint32_t mask1c;      // +0x14
-    std::uint32_t span;        // +0x18 the span function the shadow blitters call (0x5fd0c0 or 0x5fd080)
+    ShadowSpanFn span;         // +0x18 the span function the shadow blitters call (0x5fd0c0 or 0x5fd080)
 };
 static_assert(sizeof(ShadowSpanState) == 0x1c);
 
@@ -484,7 +490,7 @@ S3RE_GLOBAL(g_savedGameName, 0x7a8f38, msvc6::String);
 S3RE_GLOBAL(g_versionNumber, 0x6970f0, std::int32_t);
 // The game's DirectPlay application GUID (the sessions' guidApplication;
 // CNetSession::OpenGame 0x46ff80).
-S3RE_CONSTANT(g_applicationGuid, 0x6970f8, const std::uint32_t[4]);
+S3RE_CONSTANT(g_applicationGuid, 0x6970f8, const framework::Guid);
 // Two build values (CConsoleThread::OnStart from 0x60eff0), saved in chunk 0.
 S3RE_GLOBAL(g_buildInfo, 0x7a8000, std::uint32_t[2]);
 
@@ -516,8 +522,8 @@ S3RE_GLOBAL(g_shadeMasks, 0x7e8dd8, ShadeMasks);
 S3RE_GLOBAL(g_shadowSpan, 0x7e8e08, ShadowSpanState);
 // The span functions the 16-bit sprite blitters call, picked by brightness
 // (SelectBrightnessSpans 0x5fb4c0 from g_shadeSpans / g_maskedSpans).
-S3RE_GLOBAL(g_maskedSpan, 0x7e8c70, std::uint32_t);
-S3RE_GLOBAL(g_shadeSpan, 0x7e8c74, std::uint32_t);
+S3RE_GLOBAL(g_maskedSpan, 0x7e8c70, MaskedSpanFn);
+S3RE_GLOBAL(g_shadeSpan, 0x7e8c74, ShadeSpanFn);
 // Minimap: width (and height) in pixels, colour mode, what it shows, and
 // which of its 64 slices were recomputed.
 S3RE_GLOBAL(g_minimapWidth, 0x730f28, std::int32_t);
@@ -1338,7 +1344,7 @@ S3RE_GLOBAL(g_protectCdImageSize, 0x79db58, std::uint32_t);
 S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
 // MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
 // writes the report there when nobody is told).
-S3RE_GLOBAL(g_cerr, 0x7e92d0, std::uint8_t[0x58]);
+S3RE_GLOBAL(g_cerr, 0x7e92d0, msvc6::old_ios::OstreamObject);
 // (end of framework-r12)
 // libs-r12: the C runtime's _newmode (set by _set_new_mode; malloc passes it
 // to _nh_malloc: non-zero calls the new handler when the heap is full).
@@ -1402,7 +1408,7 @@ S3RE_IMPORT(g_importShellExecuteExA, 0x6552a4, ShellExecuteExAImport);  // SHELL
 
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
 S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
-S3RE_GLOBAL(g_cout, 0x7e9230, std::uint8_t[0x58]);           // MSVCIRT's cout (an ostream_withassign)
+S3RE_GLOBAL(g_cout, 0x7e9230, msvc6::old_ios::OstreamObject);           // MSVCIRT's cout (an ostream_withassign)
 // The map type directories of CMapSelectDialog (static strings; r19-part5).
 S3RE_GLOBAL(g_mapDirSingle, 0x7a9688, msvc6::String);      // "Single" (map type 1)
 S3RE_GLOBAL(g_mapDirMulti, 0x7a9678, msvc6::String);       // "Multi" (2)

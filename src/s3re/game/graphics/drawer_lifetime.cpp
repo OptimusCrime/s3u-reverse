@@ -31,6 +31,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
 
+#include "game/sound/sound_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -71,28 +72,25 @@ constexpr std::uintptr_t kSoundConstruct = 0x005fdb60;         // CSoundData::CS
 constexpr std::uintptr_t kApplyScreenLayout = 0x004c6d40;      // CDrawer::ApplyScreenLayout() ret
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory(name, file; line)
 
-constexpr std::uint32_t kGraphicsDataSize = 0xc44;  // sizeof(gfx::CGraphicsData)
-constexpr std::uint32_t kSoundDataSize = 0x14c;     // sizeof(CSoundData)
 constexpr std::uint32_t kGraphicsLine = 204;        // Draw.cpp, the lpGraphicsData check
 constexpr std::uint32_t kSoundLine = 207;           // Draw.cpp, the lpSoundData check
 constexpr std::int32_t kNoCursor = -1;
 constexpr std::uint32_t kSlotDelete = 0;
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-// operator new(size), then the constructor on the block (null stays null);
+// operator new, then the constructor on the block (null stays null);
 // the block is freed when the constructor throws (unwind states 1 / 2).
-void* NewConstructed(std::uint32_t size, std::uintptr_t constructor) {
-    void* const block = msvc6::GameOperatorNew(size);
+template <typename T>
+T* NewConstructed(T*(__fastcall* constructor)(T* self, void* edx)) {
+    void* const block = msvc6::GameOperatorNew(sizeof(T));
     if (block == nullptr) {
         return nullptr;
     }
     bool constructed = false;
-    void* object = nullptr;
+    T* object = nullptr;
     __try {
-        object = reinterpret_cast<void*>(
-            static_cast<std::uintptr_t>(reinterpret_cast<MemberFn>(constructor)(block, nullptr)));
+        object = constructor(static_cast<T*>(block), nullptr);
         constructed = true;
     } __finally {
         if (!constructed) {
@@ -105,13 +103,13 @@ void* NewConstructed(std::uint32_t size, std::uintptr_t constructor) {
 // 0x42c84a..0x42c995: everything after the base constructor.
 void ConstructMembers(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lobby) {
     for (ShadowRecord& record : self->shadows.records) {
-        reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite)->Construct(0);
+        record.sprite.Construct(0);
     }
     for (SpriteRecord& record : self->sprites.records) {
-        record.sprite = 0;  // (GfxDword's constructor inlined)
+        record.sprite.image = 0;  // (GfxDword's constructor inlined)
     }
     for (ColourRecord& record : self->colour_layers.records) {
-        reinterpret_cast<s3re::game::gfx::GfxDword*>(&record.sprite)->Construct(0);
+        record.sprite.Construct(0);
     }
     self->unk05f6b4 = -1;
     self->graphics = nullptr;
@@ -127,16 +125,14 @@ void ConstructMembers(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lob
     self->cursor_id = kNoCursor;
     self->text_surface = nullptr;
     self->flip_callback = nullptr;
-    self->landscape_blit = 0;
+    self->landscape_blit = nullptr;
     self->vtable = vtables::kCDrawer;
-    self->graphics = static_cast<gfx::CGraphicsData*>(
-        NewConstructed(kGraphicsDataSize, CallAddress(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct))));
+    self->graphics = NewConstructed(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct));
     if (self->graphics == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
                                                                 kGraphicsLine);
     }
-    self->sound = reinterpret_cast<game::sound::CSoundData*>(
-        NewConstructed(kSoundDataSize, CallAddress(S3RE_CALL(kSoundConstruct, CSoundData_Construct))));
+    self->sound = NewConstructed(S3RE_CALL(kSoundConstruct, CSoundData_Construct));
     if (self->sound == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kSoundDataNotNull, texts::kDrawFile,
                                                                 kSoundLine);
@@ -175,7 +171,7 @@ void DeleteDataGuarded(CDrawer* self) {
 
 }  // namespace
 
-void* __fastcall CDrawer_Construct(CDrawer* self, void* edx, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
+void* __fastcall CDrawer_Construct(CDrawer* self, void* edx, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
 void __fastcall CDrawer_Destroy(CDrawer* self, void* edx);
 
 using ConstructFn = decltype(&CDrawer_Construct);
@@ -186,9 +182,9 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, decltype(&CDrawer_Destroy), Original_CDra
 
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
-void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
+void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
     self->CGameDrawer::Construct(directDraw);
-    ConstructMembersGuarded(self, reinterpret_cast<game::gfx::CDrawThread*>(thread), lobby);
+    ConstructMembersGuarded(self, thread, lobby);
     return self;
 }
 
@@ -284,7 +280,7 @@ struct Guarded {
 std::uint32_t CallTarget(const Guarded* g) {
     if (g->construct) {
         const std::uint32_t* a = g->args;
-        const void* result = g->constructFn(g->drawer, nullptr, reinterpret_cast<void*>(a[0]),
+        const void* result = g->constructFn(g->drawer, nullptr, test::AnyPointer(a[0]),
                                             reinterpret_cast<const framework::CDirectDraw*>(a[1]), a[2]);
         return result == g->drawer ? 1 : 0;
     }

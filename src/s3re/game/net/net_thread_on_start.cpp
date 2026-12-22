@@ -192,7 +192,7 @@ void ResetPlayers(NetThread* thread, const VectorBase& ids) {
 
 // 0x46a948..0x46a9f7: one link of the waitable bag's list for `value`.
 void AddWaitable(net::NetThread* view, void* value) {
-    framework::PtrSList* const waitables = &view->waits.waitables;
+    watcom::IsvSList* const waitables = view->waits.waitables.get();
     watcom::SLink* const link = framework::AllocateLink(waitables);
     if (link != nullptr) {
         S3RE_CALL(kLinkInit, Net_LinkInit)(link, nullptr, &value);
@@ -377,7 +377,7 @@ void OnStartSetup(test::Rng& r, std::uint8_t* b) {
     r.Fill(&g_on.list, sizeof(VectorBase));
     g_on.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
     g_on.list.length = count;
-    kit::Put(b, kThis + offsetof(net::NetThread, waits.waitables.allocator), 0);
+    kit::Put(b, kThis + offsetof(net::NetThread, waits.waitables) + offsetof(watcom::IsvSList, allocator), 0);
     b[kThis + offsetof(NetThread, debug_log)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : 1 + r.Below(255));
     b[kThis + offsetof(NetThread, recording)] = static_cast<std::uint8_t>(r.Chance(1, 3) ? 1 : 0);
     b[kThis + offsetof(NetThread, playing)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 1 : 0);

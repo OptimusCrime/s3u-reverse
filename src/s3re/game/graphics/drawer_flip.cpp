@@ -59,9 +59,6 @@ constexpr std::size_t kVsyncEnabled = 4;     // GameConfig::bytes58[4] (+0x5c): 
 constexpr std::size_t kUseFlipCallback = 2;  // bytes58[2] (+0x5a): copy with the flip callback (else flip)
 constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
 
-using FlipCallbackFn = std::uint32_t(__fastcall*)(void* destination, void* source, std::uint32_t count,
-                                                  const RECT* sourceRects, const RECT* destinationRects);
-
 int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
@@ -84,12 +81,12 @@ void WaitForVerticalBlank(CDrawer* self) {
 }
 
 // The CSurface base of a surface object with a virtual base (vbtable[1]).
-void* SurfaceBase(void* object) {
+framework::CSimpleSurface* SurfaceBase(void* object) {
     if (object == nullptr) {
         return nullptr;
     }
     const auto* vbtable = *static_cast<const std::int32_t* const*>(object);
-    return static_cast<std::uint8_t*>(object) + vbtable[1];
+    return reinterpret_cast<framework::CSimpleSurface*>(static_cast<std::uint8_t*>(object) + vbtable[1]);
 }
 
 std::uint32_t Flip(CDrawer* self) {
@@ -100,8 +97,7 @@ std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kVsyncEnabled] != 0) {
         WaitForVerticalBlank(self);
     }
-    return reinterpret_cast<FlipCallbackFn>(self->flip_callback)(self->draw_surface, SurfaceBase(self->back_surface),
-                                                                 1, &rect, &rect);
+    return self->flip_callback(self->draw_surface, SurfaceBase(self->back_surface), 1, &rect, &rect);
 }
 
 void LogFlipCrash() {
@@ -142,7 +138,7 @@ std::uint32_t Rel(const void* p) {
     return p == nullptr ? 0 : reinterpret_cast<std::uint32_t>(p) - g_flipBase;
 }
 
-std::uint32_t __fastcall RecordFlip(void* destination, void* source, std::uint32_t count, const RECT* sourceRects,
+std::uint32_t __fastcall RecordFlip(framework::CSimpleSurface* destination, framework::CSimpleSurface* source, std::uint32_t count, const RECT* sourceRects,
                                     const RECT* destinationRects) {
     g_flipLog->insert(g_flipLog->end(), {0xf11b, Rel(destination), Rel(source), count,
                                          static_cast<std::uint32_t>(sourceRects == destinationRects)});
@@ -193,7 +189,7 @@ FlipResult RunFlip(DoFlipFn fn, test::Rng& rng, std::uint64_t seed, std::uint8_t
     local.Fill(&memory, sizeof(memory));
     CDrawer* const drawer = &memory.drawer;
     g_flipBase = reinterpret_cast<std::uint32_t>(&memory);
-    drawer->flip_callback = reinterpret_cast<void*>(&RecordFlip);
+    drawer->flip_callback = &RecordFlip;
     drawer->primary_surface = &memory.primary;
     drawer->draw_surface = &memory.draw;
     drawer->back_surface = backSurface ? memory.back : nullptr;

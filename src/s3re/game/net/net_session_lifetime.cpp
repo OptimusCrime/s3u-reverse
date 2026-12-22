@@ -135,8 +135,7 @@ S3RE_HOOK(0x00470170, CNetSession_CloseSession,decltype(&CNetSession_CloseSessio
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
 s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void*) {
-    self->CGameNetSession::Construct(
-        reinterpret_cast<const framework::Guid*>(g_applicationGuid.address()));
+    self->CGameNetSession::Construct(&g_applicationGuid.get());
     ResetPlayerFields(self);
     MakeEmpty(&self->long_name);
     MakeEmpty(&self->short_name);

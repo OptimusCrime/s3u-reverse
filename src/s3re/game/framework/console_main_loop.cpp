@@ -17,7 +17,7 @@
 //         }
 //       } catch (DirectX::CDirectInputException* e) { HandleInputError }
 //       window->FlushMouseDelta();
-//       while (Win32::HasPendingMessage(queue) (0x60d9e0))
+//       while (Win32::CMessageQueue::HasPendingMessage(queue) (0x60d9e0))
 //         if (queue->ProcessMessage(&code) (0x60d740) == 1) {
 //           window->ReleaseCursorClip() (0x45d2a0); PostQuitMessage(code);
 //         }
@@ -80,12 +80,9 @@ void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* s
                                                      void*);  // framework/main_window_input.cpp
 void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*,
                                                const DIDEVICEOBJECTDATA* data);  // framework/main_window.cpp
-std::uint32_t __cdecl Win32_HasPendingMessage();                                   // framework/win32_synchronize.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
 namespace {
-
-constexpr std::uint32_t kMainPart = 0xd8;  // Main's ECX: the thread + 0xd8
 
 constexpr std::uintptr_t kWindowActive = 0x004120d0;       // GameConfig::HasDirectDraw (folded: the byte +0x30)
 constexpr std::uintptr_t kHasBufferedData = 0x005ba260;    // DirectX::CDIMouse::HasBufferedData
@@ -95,7 +92,7 @@ constexpr std::uintptr_t kFlushMouseDelta = 0x0045ce90;    // CSiedlerMainWindow
 constexpr std::uintptr_t kReleaseCursorClip = 0x0045d2a0;  // CSiedlerMainWindow::ReleaseCursorClip
 constexpr std::uintptr_t kDIAcquire = 0x005b9f90;          // DirectX::CDirectInputDevice::DIAcquire
 constexpr std::uintptr_t kIsActive = 0x005b8c40;           // DirectX::CApplication::IsActive
-constexpr std::uintptr_t kHasPendingMessage = 0x0060d9e0;  // Win32::HasPendingMessage
+constexpr std::uintptr_t kHasPendingMessage = 0x0060d9e0;  // Win32::CMessageQueue::HasPendingMessage
 constexpr std::uintptr_t kProcessMessage = 0x0060d740;     // Win32::CMessageQueue::ProcessMessage
 
 constexpr std::uint32_t kInputLost = 0x8007001Eu;    // DIERR_INPUTLOST
@@ -103,7 +100,6 @@ constexpr std::uint32_t kNotAcquired = 0x8007000Cu;  // DIERR_NOTACQUIRED
 constexpr std::uint32_t kQuitMessage = 1;            // ProcessMessage: WM_QUIT was read
 constexpr std::uint32_t kEventsAsked = 2;            // events read per call
 constexpr std::size_t kEventSlots = 16;              // the original's buffer
-constexpr std::uint32_t kSlotMouseWait = 8;          // the mouse's +4 subobject: slot 2 (byte offset)
 constexpr std::uint32_t kWaitForever = 0xffffffffu;
 constexpr std::uint32_t kWaitArgument = 0xff;
 
@@ -112,25 +108,10 @@ constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@
 // One buffered mouse event (16 bytes in DirectInput 3, direct_input.h).
 using MouseEvent = DIDEVICEOBJECTDATA;
 
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Ptr(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
-
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-ConsoleThreadFields* ThreadOf(void* part) {
-    return reinterpret_cast<ConsoleThreadFields*>(static_cast<std::uint8_t*>(part) - kMainPart);
-}
-
 // The virtual base Win32::CMessageQueue: the vbptr at the thread's +4,
 // its entry [2] the displacement from there.
 framework::CMessageQueue* QueueOf(ConsoleThreadFields* thread) {
-    const std::uint32_t vbptrAt = Word(thread) + 4;
-    const auto* vbtable = static_cast<const std::int32_t*>(Ptr(*static_cast<const std::uint32_t*>(Ptr(vbptrAt))));
-    return reinterpret_cast<game::framework::CMessageQueue*>(vbptrAt + static_cast<std::uint32_t>(vbtable[2]));
+    return framework::VirtualBase<framework::CMessageQueue>(&thread->CApplication::vbtable, 2);
 }
 
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
@@ -175,13 +156,13 @@ void TryAcquire(ConsoleThreadFields* thread) {
 
 // The catch blocks 0x404909 / 0x404a4e.
 void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
-    const std::uint32_t self = Word(caught.object);
-    if (reinterpret_cast<framework::CException*>(self)->GetCode() == kInputLost) {
+    auto* const exception = static_cast<framework::CException*>(caught.object);
+    if (exception->GetCode() == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
         S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
         return;
     }
-    if (reinterpret_cast<framework::CException*>(self)->GetCode() == kNotAcquired) {
+    if (exception->GetCode() == kNotAcquired) {
         msvc6::DeleteCaughtException(caught.object);
         TryAcquire(thread);
         return;
@@ -222,12 +203,9 @@ void GuardedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events, bool fe
     }
 }
 
-// 0x40489c..0x4048ac: slot 2 of the vtable at the mouse's +4.
+// 0x40489c..0x4048ac: until the mouse has new data or the thread a message.
 void WaitForMouse(ConsoleThreadFields* thread) {
-    const std::uint32_t waitable = reinterpret_cast<std::uintptr_t>(thread->mouse) + 4;
-    const std::uint32_t vtable = *static_cast<const std::uint32_t*>(Ptr(waitable));
-    const std::uintptr_t slot = *static_cast<const std::uint32_t*>(Ptr(vtable + kSlotMouseWait));
-    CallThis(slot, waitable, kWaitForever, kWaitArgument);
+    thread->mouse->waitable.Virtual().MsgWaitFor(kWaitForever, kWaitArgument);
 }
 
 }  // namespace
@@ -236,8 +214,8 @@ void WaitForMouse(ConsoleThreadFields* thread) {
 // passes the buffered DirectInput mouse events to the window and handles
 // the window messages; otherwise it empties the mouse buffer and waits for
 // the next message. Returns the WM_QUIT exit code.
-std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
-    ConsoleThreadFields* const thread = ThreadOf(part);
+std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<ConsoleThreadFields>* part, void*) {
+    ConsoleThreadFields* const thread = framework::ObjectFromThread(part);
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1
     for (;;) {
@@ -245,7 +223,7 @@ std::uint32_t __fastcall CConsoleThread_Main(void* part, void*) {
             WaitForMouse(thread);
             GuardedMouseEvents(thread, events, true);
             thread->main_window->FlushMouseDelta();
-            while (AlOf(CallThis(S3RE_CALL(kHasPendingMessage, Win32_HasPendingMessage), reinterpret_cast<std::uintptr_t>(QueueOf(thread))))) {
+            while (AlOf(QueueOf(thread)->HasPendingMessage())) {
                 if (QueueOf(thread)->ProcessMessage(&code) == kQuitMessage) {
                     S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
                     g_importPostQuitMessage.get()(static_cast<std::int32_t>(code));
@@ -283,6 +261,10 @@ S3RE_HOOK(0x00404860, CConsoleThread_Main, MainFn, Original_CConsoleThread_Main,
 namespace {
 
 namespace scene = test::scene;
+
+std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+
+constexpr std::uint32_t kSlotMouseWait = 8;  // the mouse's +4 subobject: slot 2 (byte offset)
 
 constexpr std::size_t kThreadOffset = 0x200;
 constexpr std::size_t kVbTableOffset = 0x1000;
@@ -425,7 +407,8 @@ void MainCompare(test::Context& ctx, MainFn ours, int cases) {
             g_mainCase.throwCode[which] = kCodes[fill.Below(5)];
             g_mainCase.foreign[which] = fill.Chance(1, 10);
         }
-        void* const part = scene::ScenePtr(kThreadOffset + kMainPart);
+        auto* const part =
+            framework::ThreadOverridePlace<ConsoleThreadFields>(test::AnyPointer(scene::ScenePtr(kThreadOffset)));
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
@@ -444,7 +427,7 @@ void MainCompare(test::Context& ctx, MainFn ours, int cases) {
 }
 
 // Wrong: a lost input does not release the cursor clip.
-std::uint32_t __fastcall WrongMain(void* part, void* edx) {
+std::uint32_t __fastcall WrongMain(framework::ThreadOverrideThis<ConsoleThreadFields>* part, void* edx) {
     const std::uint32_t saved = g_mainCase.throwCode[0];
     if (g_mainCase.throwCode[0] == kInputLost && g_mainCase.throwAt[0] != 0 && !g_mainCase.foreign[0]) {
         g_mainCase.throwCode[0] = kNotAcquired;

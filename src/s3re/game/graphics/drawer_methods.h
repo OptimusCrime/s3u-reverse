@@ -17,7 +17,7 @@ void __fastcall CDrawer_BlitMessageTexts(s3re::game::CDrawer* self, void* edx, c
 void __fastcall CDrawer_BlitTextRect(s3re::game::CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
 std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(s3re::game::CDrawer* self, void* edx, std::uint32_t type);
 void __fastcall CDrawer_ClearTextRect(s3re::game::CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
-void* __fastcall CDrawer_Construct(s3re::game::CDrawer* self, void* edx, void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
+void* __fastcall CDrawer_Construct(s3re::game::CDrawer* self, void* edx, s3re::game::gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
 std::uint32_t __fastcall CDrawer_CreateSurfaces(s3re::game::CDrawer* self, void* edx, std::uint32_t flag);
 void __fastcall CDrawer_Destroy(s3re::game::CDrawer* self, void* edx);
 std::uint32_t __fastcall CDrawer_DoFlip(s3re::game::CDrawer* self, void* edx);
@@ -41,8 +41,8 @@ void __fastcall CDrawer_PanelTextIndentedArg(s3re::game::CDrawer* self, void* ed
 void __fastcall CDrawer_PanelTextLeftHalf(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::int32_t lines, std::uint32_t id);
 void __fastcall CDrawer_PanelTextRightHalf(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::int32_t lines, std::uint32_t id);
 void __fastcall CDrawer_QueueBuilding(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
-void __fastcall CDrawer_QueueCellObject(s3re::game::CDrawer* self, void* edx, const std::uint8_t* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall CDrawer_QueueColourLayer(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);
+void __fastcall CDrawer_QueueCellObject(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
+std::uint32_t __fastcall CDrawer_QueueColourLayer(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, const std::uint16_t* palette);
 void __fastcall CDrawer_QueueLandscapeObject(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);
 void __fastcall CDrawer_QueueSettler(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);
 void __fastcall CDrawer_QueueShadow(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);
@@ -83,7 +83,7 @@ __forceinline std::uint32_t CDrawer::BuildingAnimationSlot(std::uint32_t type) {
 __forceinline void CDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
     return S3RE_CALL(0x004d65e0, CDrawer_ClearTextRect)(this, nullptr, x, y, width, height);
 }
-__forceinline void* CDrawer::Construct(void* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
+__forceinline void* CDrawer::Construct(s3re::game::gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
     return S3RE_CALL(0x0042c820, CDrawer_Construct)(this, nullptr, thread, directDraw, lobby);
 }
 __forceinline std::uint32_t CDrawer::CreateSurfaces(std::uint32_t flag) {
@@ -155,11 +155,11 @@ __forceinline void CDrawer::PanelTextRightHalf(std::int32_t row, std::int32_t li
 __forceinline void CDrawer::QueueBuilding(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x004a9960, CDrawer_QueueBuilding)(this, nullptr, data, column, row, x, y);
 }
-__forceinline void CDrawer::QueueCellObject(const std::uint8_t* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y) {
+__forceinline void CDrawer::QueueCellObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x004d5a50, CDrawer_QueueCellObject)(this, nullptr, data, column, row, x, y);
 }
-__forceinline std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param) {
-    return S3RE_CALL(0x004d8170, CDrawer_QueueColourLayer)(this, nullptr, row, x, y, sprite, param);
+__forceinline std::uint32_t CDrawer::QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, const std::uint16_t* palette) {
+    return S3RE_CALL(0x004d8170, CDrawer_QueueColourLayer)(this, nullptr, row, x, y, sprite, palette);
 }
 __forceinline void CDrawer::QueueLandscapeObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object) {
     return S3RE_CALL(0x004d3050, CDrawer_QueueLandscapeObject)(this, nullptr, data, column, row, x, y, object);

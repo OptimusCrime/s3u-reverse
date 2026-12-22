@@ -309,10 +309,7 @@ bool HasSequenceHitArea(std::uint8_t type) {
 // The frame of an image list, as GfxDword::ListImageChecked and the
 // original's inlined copies: frame 0 out of range.
 std::uint32_t InlineFrame(std::uint32_t list, std::int32_t frame) {
-    const auto* bytes = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(list));
-    const auto* offsets = reinterpret_cast<const std::uint32_t*>(bytes + 8);
-    const std::int32_t count = bytes[7];
-    return list + (frame >= 0 && frame < count ? offsets[frame] : offsets[0]);
+    return gfx::FrameOf({list}, frame).image;
 }
 
 struct Drawing {
@@ -338,7 +335,7 @@ struct Drawing {
     static std::uint32_t FrameOf(std::uint32_t animation, std::uint32_t frame) {
         return gfx::ListImageChecked_4b19c0({animation}, frame).image;
     }
-    std::uint32_t Palette(std::uint32_t player) const {
+    const std::uint16_t* Palette(std::uint32_t player) const {
         return self->graphics->PalettePointer(g_playerColourIndex[player] + 0x10000u, param);
     }
 
@@ -350,7 +347,7 @@ struct Drawing {
         self->QueueSprite(queueRow, sx, sy, image, spriteParam);
     }
     std::uint32_t QueueColourLayer(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image,
-                                   std::uint32_t palette) const {
+                                   const std::uint16_t* palette) const {
         return self->QueueColourLayer(queueRow, sx, sy, image, palette);
     }
     void QueueSpriteWithColour(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image,
@@ -442,21 +439,21 @@ void QueueNumberLabel(const Drawing& d, bool checkRace) {
         return;
     }
     CDrawer& drawer = *d.self;
-    drawer.number_label_top = labelY - 5;
-    drawer.number_label_bottom = labelY + 5;
-    drawer.number_label_left = d.x - 5;
-    drawer.number_label_right = d.x + 5;
-    const std::int32_t left = drawer.number_label_left;
-    d.self->ClearTextRect(left, drawer.number_label_top, d.x + 5 - left,
-                          drawer.number_label_bottom - drawer.number_label_top);
+    drawer.number_label.top = labelY - 5;
+    drawer.number_label.bottom = labelY + 5;
+    drawer.number_label.left = d.x - 5;
+    drawer.number_label.right = d.x + 5;
+    const std::int32_t left = drawer.number_label.left;
+    d.self->ClearTextRect(left, drawer.number_label.top, d.x + 5 - left,
+                          drawer.number_label.bottom - drawer.number_label.top);
     TextRect result;
     S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(drawer.text_surface, &result, kLabelFont,
-                                              reinterpret_cast<const TextRect*>(&drawer.number_label_left),
+                                              &drawer.number_label,
                                               kLabelFlags, texts::kFormatUnsigned, d.cell->good);
     // (the rect is read back after the drawing)
-    d.self->BlitTextRect(drawer.number_label_left, drawer.number_label_top,
-                         drawer.number_label_right - drawer.number_label_left,
-                         drawer.number_label_bottom - drawer.number_label_top);
+    d.self->BlitTextRect(drawer.number_label.left, drawer.number_label.top,
+                         drawer.number_label.right - drawer.number_label.left,
+                         drawer.number_label.bottom - drawer.number_label.top);
 }
 
 // The status markers of flags 1, 2, 4, 8, 0x80 (types with a class), 0x10
@@ -490,7 +487,7 @@ void QueueStatusMarkers(const Drawing& d, bool sequence) {
 void QueueTriple(const Drawing& d, std::uint32_t slot) {
     const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
     d.QueueShadow(d.row, d.x, d.y, Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(slot)), frame));
-    const std::uint32_t palette = d.Palette(d.owner);
+    const std::uint16_t* const palette = d.Palette(d.owner);
     const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), frame);
     const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
     d.QueueSpriteWithColour(d.row, d.x, d.y, Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame), layer);
@@ -533,7 +530,7 @@ void QueuePassengers(const Drawing& d, std::uint32_t firstOrder, std::uint32_t q
         const ShipPlace& seat = g_ferrySeats[base + seats - place.index - 1];
         const std::int32_t sx = seat.dx + d.x;
         const std::int32_t sy = seat.dy + d.y;
-        const std::uint32_t palette = d.Palette(d.owner);
+        const std::uint16_t* const palette = d.Palette(d.owner);
         const std::uint32_t image = frame * 12 + kCarrierPassengerFrame;
         const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), image);
         const std::uint32_t layer = d.QueueColourLayer(queueRow, sx, sy, colour, palette);
@@ -609,7 +606,7 @@ void QueueShip(Drawing& d) {
             QueuePassengers(d, kPassengerOrdersBehind, d.row - 1);
         }
     }
-    const std::uint32_t palette = d.Palette(d.owner);
+    const std::uint16_t* const palette = d.Palette(d.owner);
     const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 3)), frame);
     const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
     const std::uint32_t hull = trade ? Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame)
@@ -723,7 +720,7 @@ void QueueSequence(Drawing& d) {
     if ((shadow.IsValid() & 0xff) != 0) {
         d.QueueShadow(row, d.x, d.y, shadow.image);
     }
-    const std::uint32_t palette = d.Palette(cell.player);
+    const std::uint16_t* const palette = d.Palette(cell.player);
     gfx::GfxDword colourSlot{};
     gfx::GfxDword colour = *frame.ColorIndexedImage(&colourSlot);
     std::uint32_t layer = 0;
@@ -984,10 +981,10 @@ void RunQueueSettler(QueueSettlerFn fn, CDrawer* drawer, const DrawDataView* dat
     });
     fn(drawer, nullptr, data, column, row, x, y);
     log.values.insert(log.values.end(),
-                      {99, static_cast<std::uint32_t>(drawer->number_label_left),
-                       static_cast<std::uint32_t>(drawer->number_label_top),
-                       static_cast<std::uint32_t>(drawer->number_label_right),
-                       static_cast<std::uint32_t>(drawer->number_label_bottom)});
+                      {99, static_cast<std::uint32_t>(drawer->number_label.left),
+                       static_cast<std::uint32_t>(drawer->number_label.top),
+                       static_cast<std::uint32_t>(drawer->number_label.right),
+                       static_cast<std::uint32_t>(drawer->number_label.bottom)});
     g_textLog = nullptr;
 }
 

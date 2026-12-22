@@ -490,13 +490,20 @@ SPECS += [Spec("SkipListDestructor_609aa0", 0x00609aa0, "thiscall", [], presets=
 
 
 # -- list destructors (slist_destructors.cpp, wip/watcom-r6) ----------------
-# clearAndDestroy and ~WCIsvListBase (ours, own specs) probed; the list's
-# last link 0 or not.
+# clearAndDestroy and ~WCIsvListBase (ours, own specs) probed, with what they
+# leave: an empty list; WCExcept's vtable and EAX = the last link. The
+# list's last link 0 or not.
 def slist_last(rng, pool, args):
     return [(8, rng.choice([0, 0, rng.getrandbits(32)]), 4)]
 
 
-SLIST_CALLEES = {0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe")}
+def slist_clear(machine, ecx, args, h):
+    machine.guest_write(ecx + 8, bytes(8))
+    return 0
+
+
+SLIST_CALLEES = {0x0060b560: (0, "thiscall", "probe", slist_clear),
+                 0x0060b5a0: LIST_BASE_DESTROY}
 SPECS += [Spec(f"SListDestructor_{a:x}", a, "thiscall", [], presets=slist_last, callees=SLIST_CALLEES)
           for a in (0x427ea0, 0x427f10, 0x428290, 0x4628f0, 0x462bc0, 0x462f80, 0x5b7950, 0x5b79c0, 0x5b7a30,
                     0x5b7d90, 0x5b7e50, 0x5ddaf0, 0x5ddd70, 0x5dfe80)]

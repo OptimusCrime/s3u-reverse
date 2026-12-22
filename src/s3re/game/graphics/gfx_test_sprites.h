@@ -102,6 +102,12 @@ inline void CollectGui(const MappedFile& file, std::uint32_t tableOffset, std::v
     }
 }
 
+// Where a sprite image's RLE rows start (GfxDword::SpriteRleData).
+inline test::AnyPointer SpriteRle(std::uint32_t image) {
+    const std::uint8_t* const header = test::AnyPointer(image);
+    return test::AnyPointer((image + 0xd + header[0xc] + 1) & ~1u);
+}
+
 inline const GfxSprites& LoadGfxSprites() {
     static GfxSprites sprites;
     static bool loaded = false;

@@ -38,6 +38,7 @@
 //   and 3: the low byte of `exception`), a message box with it and
 //   exit(-1). Never returns.
 
+#include "game/framework/old_stream.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
@@ -81,18 +82,12 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // framework/win32_synchronize.cpp
-void* __fastcall ostream_ApplyManipulator(
-    void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
 
 namespace {
 
 using msvc6::String;
 
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT, cdecl)
-constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;      // ostream::operator<<(const char*) (MSVCIRT)
-constexpr std::uintptr_t kStreamPut = 0x0061c4f0;          // ostream::put(char) (MSVCIRT)
-constexpr std::uintptr_t kApplyManipulator = 0x004063f0;   // ostream_ApplyManipulator
-S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush);   // flush(ostream&) (jumps to MSVCIRT's)
 
 enum ExceptionKind : std::uint32_t {
     kKindException = 0,   // Win32::CException*
@@ -103,28 +98,8 @@ enum ExceptionKind : std::uint32_t {
 
 constexpr std::uint32_t kMessageUnhandledException = 0x600;  // posted to the parent thread
 constexpr std::uint32_t kDeleteFlags = 1;
-constexpr std::uint32_t kAppMessagedThread = 0x0c;           // the application's CMessagedThread part
 constexpr std::uint32_t kErrorBoxStyle = MB_ICONHAND | MB_SYSTEMMODAL;  // 0x1010
 constexpr int kExitCode = -1;
-constexpr char kNewline = '\n';
-
-template <typename T>
-std::uint32_t ArgWord(T value) {
-    if constexpr (std::is_pointer_v<T>) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value));
-    } else {
-        return static_cast<std::uint32_t>(value);
-    }
-}
-
-template <typename T>
-using WordOf = std::uint32_t;
-
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, WordOf<Args>...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, ArgWord(args)...);
-}
 
 // exception->Describe(&result) (slot 1); returns the string it filled.
 const String* Describe(void* exception, String* result) {
@@ -159,10 +134,10 @@ void BuildUnusedLogLine(void* exception) {
 
 // The thread to tell about the exception (0x60e6a1): the parent if it is a
 // messaged thread, else the application's messaged-thread part, else none.
-void* FindMessagedThread(const framework::CThread* thread) {
+framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread) {
     auto* const parent = thread->unk24;
     if (parent != nullptr && parent->Virtual().IsMessagedThread() != 0) {
-        void* const messaged = msvc6::DynamicCast<void>(parent, type_descriptor::kCThread, type_descriptor::kCMessagedThread);
+        auto* const messaged = msvc6::DynamicCast<framework::CMessagedThread>(parent, type_descriptor::kCThread, type_descriptor::kCMessagedThread);
         if (messaged != nullptr) {
             return messaged;
         }
@@ -173,11 +148,8 @@ void* FindMessagedThread(const framework::CThread* thread) {
     if (appThread->Virtual().IsMessagedThread() == 0) {
         return nullptr;
     }
-    const auto appAgain = reinterpret_cast<std::uintptr_t>(g_app.get());
-    if (appAgain == 0 || appAgain + kAppMessagedThread == 0) {  // (the original tests both)
-        return nullptr;
-    }
-    return reinterpret_cast<void*>(appAgain + kAppMessagedThread);
+    // (The conversion to the part at +0xc keeps a null application null.)
+    return static_cast<framework::CWindowedApp*>(g_app.get());
 }
 
 // The message for an exception nobody is told about (0x60e765 / 0x60f055):
@@ -215,13 +187,13 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
 }  // namespace
 
 void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind, void* exception);
-void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind,
+void __fastcall Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self, void* edx, std::uint32_t kind,
                                                             void* exception);
 using HandleUnhandledFn = decltype(&Win32_CThread_HandleUnhandledException);
 
 S3RE_HOOK(0x0060e5e0, Win32_CThread_HandleUnhandledException, HandleUnhandledFn,
           Original_Win32_CThread_HandleUnhandledException, Win32_CThread_HandleUnhandledException);
-S3RE_HOOK(0x0060f010, Win32_CApplication_HandleUnhandledException, HandleUnhandledFn,
+S3RE_HOOK(0x0060f010, Win32_CApplication_HandleUnhandledException, decltype(&Win32_CApplication_HandleUnhandledException),
           Original_Win32_CApplication_HandleUnhandledException, Win32_CApplication_HandleUnhandledException);
 
 // Purpose: reports an exception that ended a framework thread: tells the
@@ -240,10 +212,10 @@ void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self,
         GameDebugLog(texts::kThreadUnknownException);
     }
 
-    if (void* const target = FindMessagedThread(thread); target != nullptr) {
+    if (framework::CMessagedThread* const target = FindMessagedThread(thread); target != nullptr) {
         if (kind != kKindStructured) {
-            static_cast<framework::CMessagedThread*>(target)->Post(
-                kMessageUnhandledException, kind, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(exception)));
+            target->Post(kMessageUnhandledException, kind,
+                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(exception)));
             framework::EraseAndFree(&message);
             return;
         }
@@ -254,17 +226,15 @@ void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self,
     }
 
     DescribeForReport(&message, kind, exception, static_cast<std::uint8_t>(kind));
-    const void* const stream = &g_cerr.get();
-    CallThis(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText), stream, TextOf(&message));
-    const auto* const afterNewline = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(
-        CallThis(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar), stream, kNewline)));
-    CallThis(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator), afterNewline, kFlushManipulator);
+    msvc6::old_ios::Ostream* const stream = &g_cerr.get();
+    msvc6::old_ios::PutText(stream, TextOf(&message));
+    EndLine(stream);
     framework::EraseAndFree(&message);
 }
 
 // Purpose: the application's last resort for an exception nobody caught:
 // shows its description in an error box and ends the process.
-void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* /*self*/, void* /*edx*/, std::uint32_t kind,
+void __fastcall Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception) {
     const auto allocator = msvc6::AllocatorByteFrom(exception);
     String message;

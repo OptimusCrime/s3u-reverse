@@ -47,7 +47,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);  // framework/win32_detach.cpp
+std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const msvc6::String* location);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
@@ -111,7 +111,7 @@ void MakeLocation(String* location) {
 }
 
 // DetachMemory, with a negative result reported as ThrowHResult.
-std::int32_t Detach(std::uintptr_t start, std::uint32_t size, std::uint32_t line) {
+std::int32_t Detach(std::uint8_t* start, std::uint32_t size, std::uint32_t line) {
     const std::int32_t result = static_cast<std::int32_t>(S3RE_CALL(kDetachMemory, Win32_DetachMemory)(start, size));
     if (result < 0) {
         String location;
@@ -162,11 +162,11 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
     if ((flags & driveBit) == 0) {
         return kFalse;
     }
-    const auto* base = static_cast<const std::uint8_t*>(module);
+    auto* const base = static_cast<std::uint8_t*>(module);
     const std::uint8_t* nt = base + Read<std::int32_t>(base, kLfanew);
     std::int32_t result = 0;
     if ((flags & kDetachHeader) != 0) {
-        result = Detach(reinterpret_cast<std::uintptr_t>(base), Read<std::uint32_t>(nt, kSizeOfHeaders), kLineHeader);
+        result = Detach(base, Read<std::uint32_t>(nt, kSizeOfHeaders), kLineHeader);
     } else {
         GameDebugLog(texts::kNotDetachingHeader);
     }
@@ -175,7 +175,7 @@ std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
         const std::uint8_t* section = nt + kFirstSection + Read<std::uint16_t>(nt, kOptionalSize) + i * kSectionSize;
         if ((flags & S3RE_CALL(kGetSectionDetachFlag, Win32_GetSectionDetachFlag)(section, nt)) !=
             0) {
-            result = Detach(reinterpret_cast<std::uintptr_t>(base) + Read<std::uint32_t>(section, kSectionAddress),
+            result = Detach(base + Read<std::uint32_t>(section, kSectionAddress),
                             Read<std::uint32_t>(section, kSectionVirtualSize), kLineSection);
         } else {
             GameDebugLog(texts::kNotDetachingSection);

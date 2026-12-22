@@ -6,6 +6,7 @@
 // sidebar sizes. Compared: the blit's ECX (relative), EDX, the count, the
 // first `count` source and destination rects and EAX.
 
+#include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -16,7 +17,7 @@
 
 namespace s3re::game {
 
-void __fastcall CLandscapeSurface_BlitVisibleArea(void* self, void* edx);
+void __fastcall CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self, void* edx);
 using BlitVisibleAreaFn = decltype(&CLandscapeSurface_BlitVisibleArea);
 extern decltype(&CLandscapeSurface_BlitVisibleArea) Original_CLandscapeSurface_BlitVisibleArea;
 
@@ -45,7 +46,7 @@ std::vector<std::uint32_t> Run(BlitVisibleAreaFn fn, const std::uint8_t* bytes) 
     std::vector<std::uint32_t> log;
     g_blitLog = &log;
     g_blitBase = reinterpret_cast<std::uint32_t>(surface);
-    fn(surface, nullptr);
+    fn(test::AnyPointer(surface), nullptr);
     const std::uint32_t eax = 0;
     log.push_back(eax);
     log.insert(log.end(), reinterpret_cast<const std::uint32_t*>(surface),
@@ -89,8 +90,8 @@ void Compare(test::Context& ctx, BlitVisibleAreaFn candidate, int cases) {
 }
 
 // Wrong: the wrapped rows don't move down.
-std::uint32_t __fastcall WrongBlitVisibleArea(void* self, void* edx) {
-    auto* const bytes = static_cast<std::uint8_t*>(self);
+std::uint32_t __fastcall WrongBlitVisibleArea(framework::CLandscapeSurface* self, void* edx) {
+    auto* const bytes = reinterpret_cast<std::uint8_t*>(self);
     std::uint32_t width = 0;
     std::uint32_t scrollX = 0;
     std::memcpy(&width, bytes + 0x50, 4);

@@ -28,8 +28,10 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
+#include "game/file_view.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
+#include "game/framework/skip_list_values.h"
 #include "game/sound/sound_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -40,6 +42,7 @@
 #include "test/fake_dsound.h"
 #include "test/fake_win32.h"
 #include "watcom/skip_list.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -71,7 +74,7 @@ void __fastcall CSoundData_Restore(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_SetVolume(sound::CSoundData* self, void* edx, std::int32_t volume);
 std::int32_t __fastcall CSoundData_GetVolume(sound::CSoundData* self, void* edx);
 void __fastcall CSoundData_DetachFromMedium(sound::CSoundData* self, void* edx, std::uint32_t otherwise);
-String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
+String* __fastcall CSoundData_FindDirectoryContainingFile(void* self, void* edx, String* result, watcom::StringVector* folders,
                                                          const String* file);
 void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_t window, const String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
@@ -141,15 +144,7 @@ constexpr std::uintptr_t kPrimaryConstruct = 0x005c2180;
 constexpr std::uintptr_t kEffectDestroy = 0x005c2b00;
 constexpr std::uintptr_t kEffectRestore = 0x005c2d20;
 
-struct StringVector {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    String* data;
-    std::uint32_t capacity;
-    std::int32_t filled;
-    std::uint32_t length;
-    std::uint32_t grow;
-};
+using watcom::StringVector;
 
 std::string Text(const String& s) {
     return s.ptr != nullptr ? std::string(s.ptr, s.len) : std::string();
@@ -246,13 +241,14 @@ void Normalize(CSoundData* s, const CSoundData* original) {
     // The node levels are random (the skip list's level generator runs on
     // global state that the two objects' inserts consume differently):
     // only level 0 is compared.
-    for (fileformats::SkipListDict* dict : {&s->effects, &s->lastUse}) {
-        dict->header_ptr -= base;
-        dict->header[0] = dict->header[0] != 0;
-        for (std::size_t level = 1; level < 20; ++level) {
-            dict->header[level] = 0;
+    for (watcom::SkipNonTempBase* dict :
+         {static_cast<watcom::SkipNonTempBase*>(&s->effects), static_cast<watcom::SkipNonTempBase*>(&s->lastUse)}) {
+        dict->header = test::AnyPointer(reinterpret_cast<std::uint32_t>(dict->header) - base);
+        dict->headerNode.next[0] = test::AnyPointer(static_cast<std::uintptr_t>(dict->headerNode.next[0] != nullptr ? 1 : 0));
+        for (watcom::SkipLinks*& next : dict->headerNodeMore) {
+            next = nullptr;
         }
-        dict->top_level = 0;
+        dict->level = 0;
     }
     s->primary = reinterpret_cast<framework::CDirectSoundBuffer*>(s->primary != nullptr ? 1 : 0);
 }
@@ -305,32 +301,26 @@ State RandomState(test::Rng& rng) {
     return st;
 }
 
-// dict[key] = value, as GetEffect's inlined operator[] does it.
-void DictSet(fileformats::SkipListDict* dict, std::uint32_t key, std::uint32_t value) {
-    dict->key_slot = key;
-    *watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(dict)->FindOrInsert(&dict->key_slot)) = value;
-}
-
 void ApplyState(CSoundData* s, const State& st) {
     for (std::size_t i = 0; i < sound::kFiles; ++i) {
-        s->views[i] = st.views[i];
-        s->tables[i] = st.views[i] + 0x1c;
+        s->views[i] = test::AnyPointer(static_cast<std::uintptr_t>(st.views[i]));
+        s->tables[i] = test::AnyPointer(static_cast<std::uintptr_t>(st.views[i] + 0x1c));
     }
-    s->sound = st.sound ? FakeDSound::Sound() : nullptr;
+    s->sound = test::AnyPointer(st.sound ? FakeDSound::Sound() : nullptr);
     if (st.primary) {
         auto* const buffer = static_cast<framework::CDirectSoundBuffer*>(msvc6::GameOperatorNew(0xc));
         S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(buffer, nullptr);
-        buffer->buffer = st.primaryBuffer;
+        buffer->buffer = test::AnyPointer(st.primaryBuffer);
         buffer->createFlags = st.createFlags;
         s->primary = buffer;
     }
     for (std::size_t i = 0; i < st.effects; ++i) {
         auto* const effect = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(0x10));
         effect[0] = static_cast<std::uint32_t>(i + 1);
-        DictSet(&s->effects, st.effectKeys[i], reinterpret_cast<std::uint32_t>(effect));
+        *framework::ValueOf(&s->effects, st.effectKeys[i]) = test::AnyPointer(effect);
     }
     if (st.effects > 0 && st.effectKeys[0] != 0) {
-        DictSet(&s->lastUse, st.effectKeys[0], 1234);
+        *framework::ValueOf(&s->lastUse, st.effectKeys[0]) = 1234;
     }
     s->enabled = st.enabled ? 1 : 0;
 }
@@ -435,7 +425,7 @@ bool CompareLifetime(test::Context& ctx, const Functions& ours) {
         for (CSoundData* s : {a, b}) {
             // A released primary buffer would be released again (unchecked).
             if (s->primary != nullptr && s->primary->buffer == nullptr) {
-                s->primary->buffer = FakeDSound::Buffer(0);
+                s->primary->buffer = test::AnyPointer(FakeDSound::Buffer(0));
             }
         }
         Run(&originals, &cleanup);
@@ -461,20 +451,20 @@ bool CompareLifetime(test::Context& ctx, const Functions& ours) {
 // --------------------------------------------------------------------------
 
 void BuildFolders(StringVector* folders, test::Rng& rng, int count) {
-    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_5fda00)(reinterpret_cast<watcom::VectorBase*>(folders),
+    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_5fda00)(folders,
                                                                        nullptr, 10, 5);
     static const char* const kFolders[] = {".", "Snd", ".\\Snd", "", "..", "D:\\S3\\Snd", "C:\\x"};
     for (int i = 0; i < count; ++i) {
         String folder{};
         msvc6::String_AssignText(&folder, nullptr, kFolders[rng.Below(7)]);
         S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-            reinterpret_cast<watcom::PtrVector*>(folders), nullptr, static_cast<std::int32_t>(folders->length), &folder);
+            folders, nullptr, static_cast<std::int32_t>(folders->length), &folder);
         msvc6::String_Destroy(&folder, nullptr);
     }
 }
 
 void DestroyFolders(StringVector* folders) {
-    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(reinterpret_cast<watcom::VectorBase*>(folders), nullptr);
+    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(folders, nullptr);
 }
 
 bool CompareFind(test::Context& ctx, const Functions& ours) {
@@ -524,7 +514,7 @@ bool CompareFind(test::Context& ctx, const Functions& ours) {
     same &= S3RE_EXPECT_EQ(fa.length, fb.length);
     same &= S3RE_EXPECT_EQ(fa.capacity, fb.capacity);
     for (std::uint32_t i = 0; i < fa.length && i < fb.length && same; ++i) {
-        same &= S3RE_EXPECT(Text(fa.data[i]) == Text(fb.data[i]));
+        same &= S3RE_EXPECT(Text(fa.Strings()[i]) == Text(fb.Strings()[i]));
     }
     if (!same) {
         ctx.Fail(__FILE__, __LINE__, "  folders %d, fail chance %u", count, config.failChance);
@@ -547,7 +537,7 @@ bool CompareDetach(test::Context& ctx, const Functions& ours) {
     static CSoundData b;
     rng.Fill(&a, sizeof(a));
     for (std::size_t i = 0; i < sound::kFiles; ++i) {
-        a.views[i] = rng.Chance(2, 3) ? low + rng.Below(0x20000) : 0;
+        a.views[i] = rng.Chance(2, 3) ? static_cast<std::uint8_t*>(area) + rng.Below(0x20000) : nullptr;
         a.fileSizes[i] = rng.Below(0x18000);
     }
     a.enabled = rng.Chance(3, 4) ? 1 : 0;
@@ -640,12 +630,12 @@ bool SameOpen(test::Context& ctx, const CSoundData* a, const CSoundData* b, cons
         same &= S3RE_EXPECT_MEM_EQ(a->primary, b->primary, sizeof(framework::CDirectSoundBuffer));
     }
     for (std::size_t i = 0; i < sound::kFiles; ++i) {
-        same &= S3RE_EXPECT_EQ(a->views[i] != 0, b->views[i] != 0);
+        same &= S3RE_EXPECT_EQ(a->views[i] != nullptr, b->views[i] != nullptr);
         same &= S3RE_EXPECT_EQ(a->fileSizes[i], b->fileSizes[i]);
-        if (a->views[i] != 0 && b->views[i] != 0) {
-            same &= S3RE_EXPECT_EQ(a->tables[i] - a->views[i], b->tables[i] - b->views[i]);
-            same &= S3RE_EXPECT_MEM_EQ(reinterpret_cast<const void*>(a->views[i]),
-                                       reinterpret_cast<const void*>(b->views[i]), 0x1c);
+        if (a->views[i] != nullptr && b->views[i] != nullptr) {
+            same &= S3RE_EXPECT_EQ(reinterpret_cast<const std::uint8_t*>(a->tables[i]) - a->views[i],
+                                   reinterpret_cast<const std::uint8_t*>(b->tables[i]) - b->views[i]);
+            same &= S3RE_EXPECT_MEM_EQ(a->views[i], b->views[i], 0x1c);
         }
     }
     return same;
@@ -674,7 +664,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
     }
     int mapped = 0;
     for (std::size_t i = 0; i < sound::kFiles; ++i) {
-        mapped += a->views[i] != 0 ? 1 : 0;
+        mapped += a->views[i] != nullptr ? 1 : 0;
     }
     if (failChance == 0 && (format == 1 || format == 2 || format == 4)) {
         S3RE_EXPECT_EQ(a->enabled, static_cast<std::uint8_t>(1));  // the whole path ran
@@ -687,7 +677,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
     quiet.Install();
     for (CSoundData* s : {a, b}) {
         if (s->primary != nullptr && s->primary->buffer == nullptr) {
-            s->primary->buffer = FakeDSound::Buffer(0);
+            s->primary->buffer = test::AnyPointer(FakeDSound::Buffer(0));
         }
         s->vtable = vtables::kCSoundData;
         g_directSound = s;
@@ -740,7 +730,7 @@ void CompareScripted(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: the folder without the trailing backslash.
-String* __fastcall WrongFind(void* self, void* edx, String* result, void* folders, const String* file) {
+String* __fastcall WrongFind(void* self, void* edx, String* result, watcom::StringVector* folders, const String* file) {
     CSoundData_FindDirectoryContainingFile(self, edx, result, folders, file);
     if (result->len > 0) {
         msvc6::String_Erase(result, nullptr, result->len - 1, 1);
@@ -760,8 +750,8 @@ void __fastcall WrongOpen(void* self, void* edx, std::uint32_t window, const Str
                           std::uint32_t detachMode, std::uint32_t format) {
     CSoundData_Open(reinterpret_cast<sound::CSoundData*>(self), edx, window, basePath, detachMode, format);
     CSoundData* const sound = static_cast<CSoundData*>(self);
-    if (sound->views[0] != 0) {
-        sound->unk148 = reinterpret_cast<const sound::SndFileHeader*>(sound->views[0])->unk14;
+    if (sound->views[0] != nullptr) {
+        sound->unk148 = AtFileOffset<sound::SndFileHeader>(sound->views[0], 0)->unk14;
     }
 }
 
@@ -808,7 +798,7 @@ sound::CSoundData* __fastcall WrongSoundConstruct(sound::CSoundData* self, void*
 
 // The search without the trailing backslash (self-test of the result's
 // ignored allocator byte).
-msvc6::String* __fastcall WrongSoundFindDirectory(void* self, void* edx, msvc6::String* result, void* folders,
+msvc6::String* __fastcall WrongSoundFindDirectory(void* self, void* edx, msvc6::String* result, watcom::StringVector* folders,
                                                   const msvc6::String* file) {
     CSoundData_FindDirectoryContainingFile(self, edx, result, folders, file);
     if (result->len > 0) {

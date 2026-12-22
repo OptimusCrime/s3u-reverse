@@ -7,6 +7,7 @@
 // points into the object, so a bitwise move is a move).
 
 #include "game/class_types.h"
+#include "game/framework/guid.h"
 #include "msvc6/string.h"
 
 #include <cstddef>
@@ -15,12 +16,6 @@
 namespace s3re::game::framework {
 
 #pragma pack(push, 1)
-
-// A GUID as DirectPlay passes it (16 bytes, copied as four dwords).
-struct Guid {
-    std::uint32_t words[4];
-};
-static_assert(sizeof(Guid) == 16);
 
 // DirectX::CConnectionShortcut (0x40 bytes, vtable 0x65ccb0): one DirectPlay
 // connection (service provider) as EnumConnections reports it, with a copy

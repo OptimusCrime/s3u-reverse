@@ -74,8 +74,6 @@ constexpr std::uintptr_t kEventConstruct = 0x0060c510;        // Win32::CEvent::
 constexpr std::uintptr_t kMutexConstruct = 0x0060c9e0;        // Win32::CMutex::CMutex
 constexpr std::uintptr_t kStringAssign = 0x00401d60;          // std::string::assign(x, pos, n)
 
-constexpr std::uint32_t kThreadPart = 0xd8;
-constexpr std::uint32_t kQueuePart = 0x104;
 constexpr std::int32_t kThreadDistance = 0xd4;
 constexpr std::int32_t kQueueDistance = 0x100;
 constexpr std::uint32_t kWholeString = 0xffffffffu;  // the literal -1 some calls push instead of npos
@@ -95,13 +93,6 @@ std::uint32_t Call(Target fn, const void* self, A... args) {
     return reinterpret_cast<Fn>(fn)(self, nullptr, args...);
 }
 #endif  // S3RE_WITH_TESTS
-
-void Store(std::uint8_t* at, std::uint32_t value) { std::memcpy(at, &value, sizeof(value)); }
-std::int32_t Entry(const std::uint8_t* vbptr, int index) {
-    std::uint32_t table;
-    std::memcpy(&table, vbptr, sizeof(table));
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(table))[index];
-}
 
 void NewString(String* s) {
     std::memset(s, 0, sizeof(String));
@@ -169,13 +160,12 @@ __declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*
 // framework bases, its events, mutex and state, and the game folder.
 void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* self, void*, std::uint32_t instance, const char* cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived) {
-    auto* object = reinterpret_cast<std::uint8_t*>(self);
     ConsoleThreadFields* const fields = self;
     if (mostDerived != 0) {
-        Store(object + 4, vbtables::kCConsoleThread);
-        Store(object + 0xc, vbtables::kCConsoleThread_messaged);
-        reinterpret_cast<framework::CThread*>(object + kThreadPart)->Construct(0u, 0u);
-        reinterpret_cast<framework::CMessageQueue*>(object + kQueuePart)->Construct(0u);
+        self->CApplication::vbtable = framework::VbtableAt(vbtables::kCConsoleThread);
+        self->CMessagedThread::vbtable = framework::VbtableAt(vbtables::kCConsoleThread_messaged);
+        framework::ThreadPartOf(self)->Construct(0u, 0u);
+        framework::QueuePartOf(self)->Construct(0u);
     }
     S3RE_CALL(kGameAppDrawConstruct, DirectX_CGameAppDraw_Construct)(self, nullptr, instance, cmdLine, showCmd, 0u);
     fields->game_state = 0;
@@ -184,7 +174,7 @@ void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* s
     fields->object50 = 0;
     fields->main_window = 0;
     fields->direct_draw = 0;
-    fields->mouse = 0;
+    fields->mouse = nullptr;
     fields->object60 = 0;
     fields->event64.Construct();
     fields->event78.Construct();
@@ -204,13 +194,13 @@ void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* s
     S3RE_CALL(kMutexConstruct, Win32_CMutex_Construct)(&fields->mutex_c0, nullptr);
 
     // The vtables and vtordisps (0x40450e).
-    std::uint8_t* const vbptr = object + 4;
-    Store(object, vtables::kCConsoleThread);
-    Store(vbptr + Entry(vbptr, 1), vtables::kCConsoleThread_thread);
-    Store(vbptr + Entry(vbptr, 1) + 4, vtables::kCConsoleThread_handle);
-    Store(vbptr + Entry(vbptr, 2), vtables::kCConsoleThread_queue);
-    Store(object + Entry(vbptr, 1), static_cast<std::uint32_t>(Entry(vbptr, 1) - kThreadDistance));
-    Store(object + Entry(vbptr, 2), static_cast<std::uint32_t>(Entry(vbptr, 2) - kQueueDistance));
+    const std::int32_t* const* const vbptr = &self->CApplication::vbtable;
+    self->vtable = vtables::kCConsoleThread;
+    framework::VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCConsoleThread_thread;
+    framework::VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables::kCConsoleThread_handle;
+    framework::VirtualBase<framework::CMessageQueue>(vbptr, 2)->vtable = vtables::kCConsoleThread_queue;
+    framework::Vtordisp(vbptr, 1) = (*vbptr)[1] - kThreadDistance;
+    framework::Vtordisp(vbptr, 2) = (*vbptr)[2] - kQueueDistance;
     fields->value_bc = kValueBc;
 
     // The game folder (0x404569).
@@ -310,6 +300,7 @@ void Compare(test::Context& ctx, ConsoleThreadConstructFn ours, int cases) {
             b = static_cast<std::uint8_t>(ctx.rng().Next32());
         }
         // The vbptr the base constructor would leave (the stub doesn't).
+        const auto Store = [](std::uint8_t* at, std::uint32_t value) { std::memcpy(at, &value, sizeof(value)); };
         Store(arena + 0x40 + 4, vbtables::kCConsoleThread);
         Store(arena + 0x40 + 0xc, vbtables::kCConsoleThread_messaged);
         for (auto& b : g_fill) {

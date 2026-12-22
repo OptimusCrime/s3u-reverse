@@ -6,7 +6,8 @@
 // threads derive from these. Free of <windows.h>, so the simulation's
 // headers can include it. Every struct is packed and checked.
 
-#include "watcom/isv_slist.h"
+#include "msvc6/virtual_class.h"
+#include "watcom/value_slist.h"
 #include "game/framework/object.h"
 #include "game/class_types.h"
 #include "game/framework/virtuals.h"
@@ -94,31 +95,42 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
     return reinterpret_cast<Object*>(reinterpret_cast<std::uintptr_t>(handle) - offsetof(CWaitable, handle));
 }
 
-// Watcom's intrusive singly linked list as the framework uses it
-// (WCPtrSList<T>: links of next + pointer; +8 the last link, its next the
-// first; vtable slot 1 destroys a link, slot 2 compares two elements;
-// watcom/isv_slist.cpp).
-struct PtrSList : watcom::IsvSList {
-    // +0x14 the link deallocator (ECX = the link, EDX = its size), or 0: operator delete.
-    std::uint32_t(__fastcall* deallocator)(watcom::SLink* link, std::uint32_t size);
+// A Watcom list as plain memory, for a class that isn't converted yet (the
+// lobby session's status list; watcom/value_slist.h has the real classes).
+struct PtrSList {
+    std::uint32_t vtable;                       // +0x00
+    std::uint32_t unk04;
+    watcom::SLink* last;                        // +0x08
+    std::int32_t count;                         // +0x0c
+    watcom::IsvSList::Allocator allocator;      // +0x10
+    watcom::IsvSList::Deallocator deallocator;  // +0x14
+
+    watcom::IsvSList& Virtual() { return *reinterpret_cast<watcom::IsvSList*>(this); }
+    std::uint32_t Insert(watcom::SLink* link) { return Virtual().Insert(link); }
+    watcom::SLink* Get(std::int32_t index) { return Virtual().Get(index); }
 };
-static_assert(sizeof(PtrSList) == 0x18);
+static_assert(sizeof(PtrSList) == sizeof(watcom::IsvSList));
 
 // Win32::CWin32WaitableBag: the objects a thread's loop waits for.
 // A Win32::CObject (its constructor and destructor run on it).
 struct CWaitableBag : CObject {
-    PtrSList waitables;    // +0x04 of CWaitable*
+    msvc6::ObjectBytes<watcom::WCPtrSList<CWaitable>> waitables;  // +0x04
 
     DestructorVirtuals& Virtual() { return *reinterpret_cast<DestructorVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
-    void CGameThread_Destructor();
     std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);
     std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);
     void Waitable_Destructor();
     // </generated methods>
 };
 static_assert(sizeof(CWaitableBag) == 0x1c);
+
+// Win32::CWin32WaitableBag<DirectX::CGameThread>: the application's threads.
+struct CGameThreadBag : CObject {
+    msvc6::ObjectBytes<watcom::WCPtrSList<CGameThread>> waitables;  // +0x04
+};
+static_assert(sizeof(CGameThreadBag) == sizeof(CWaitableBag));
 
 // Win32::CEvent: a CWaitable whose handle is a Windows event.
 struct CEvent : CWaitable {
@@ -189,7 +201,7 @@ struct CGameThread : CThread {
     GameThreadVirtuals& Virtual() { return *reinterpret_cast<GameThreadVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct();
+    s3re::game::framework::CGameThread* Construct();
     std::uint32_t Main();
     std::uint32_t OnActivate(std::uint32_t active);
     void OnExit();
@@ -258,6 +270,8 @@ struct CWindowedApp : CApplication, CMessagedThread {
     const char* commandLine;       // +0x14 the constructor's second argument: the program's command line
                                    //       (CConsoleThread's ParseCommandLine reads it)
     std::uint32_t showCommand;     // +0x18 the constructor's third argument (WinMain's nCmdShow)
+
+    AppVirtuals& Virtual() { return *reinterpret_cast<AppVirtuals*>(this); }
 };
 static_assert(sizeof(CWindowedApp) == 0x1c);
 
@@ -270,7 +284,7 @@ static_assert(sizeof(CDirectXApplication) == 0x20);
 
 // DirectX::CGameApp: the application with its game threads.
 struct CGameApp : CDirectXApplication {
-    CWaitableBag threads;          // +0x20 a CWin32WaitableBag<CGameThread>
+    CGameThreadBag threads;        // +0x20
 };
 static_assert(sizeof(CGameApp) == 0x3c);
 
@@ -285,54 +299,60 @@ struct CGameAppDraw : CGameApp {
 };
 static_assert(sizeof(CGameAppDraw) == 0x44);
 
-// The "this" of these classes' destructors and deleting destructors: MSVC
-// passes not the object but the place where its CThread part's
-// CWin32Handle lies in a complete object of exactly that class (after the
-// class's part, the vtordisp and CThread's vtable). In an object of a
-// derived class something else may be there (~CApplication gets
-// CWindowedApp's +0x14), so that place has its own pointer type,
-// ThreadThis<Object>* (class_types.h, never defined), as ui::ElementThis
-// has for the screen elements. These are the only conversions.
-inline constexpr std::size_t kThreadThisDistance = sizeof(std::int32_t) + offsetof(CWaitable, handle);
+// A complete object of exactly Object, one of the classes above: its part,
+// then the virtual base CThread after a vtordisp dword (MSVC's layout; the
+// CMessageQueue after it: CompleteApp, framework_layout.h). The
+// constructors, destructors and virtual functions of Object find its
+// virtual bases by this layout, not through the virtual-base table.
+struct ThreadVtordisp {
+    std::int32_t threadVtordisp;  // what the vtordisp thunks subtract from `this`
+};
+template <typename Object>
+struct CompleteThreadObject : Object, ThreadVtordisp, CThread {};
+static_assert(sizeof(CompleteThreadObject<CMessagedThread>) == 0x34);
+static_assert(sizeof(CompleteThreadObject<CGameAppDraw>) == 0x70);
 
+// MSVC passes these classes' own functions not the object but a place in
+// it, which lies in a complete object of exactly that class at one of its
+// virtual bases. In an object of a derived class something else may be
+// there (~CApplication gets CWindowedApp's +0x14), so each place has its
+// own pointer type; the functions below are the only conversions.
+//
+// The "this" of the destructors and deleting destructors: the CThread
+// part's CWin32Handle.
+template <typename Object>
+struct ThreadThis : CWin32Handle {};
+// The "this" of the overrides of CThread's virtual functions (OnStart,
+// Main, OnExit, HandleUnhandledException): the CThread part.
+template <typename Object>
+struct ThreadOverrideThis : CThread {};
+
+// The CThread part of a complete object of exactly Object.
+template <typename Object>
+CThread* ThreadPartOf(Object* object) {
+    return &static_cast<CThread&>(static_cast<CompleteThreadObject<Object>&>(*object));
+}
 template <typename Object>
 ThreadThis<Object>* ThreadPlace(Object* object) {
-    return reinterpret_cast<ThreadThis<Object>*>(reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) +
-                                                 kThreadThisDistance);
+    return &static_cast<ThreadThis<Object>&>(ThreadPartOf(object)->handle);
+}
+template <typename Object>
+ThreadOverrideThis<Object>* ThreadOverridePlace(Object* object) {
+    return &static_cast<ThreadOverrideThis<Object>&>(*ThreadPartOf(object));
+}
+template <typename Object>
+Object* ObjectFromThread(ThreadOverrideThis<Object>* self) {
+    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(static_cast<CThread&>(*self)));
 }
 template <typename Object>
 Object* ObjectFromThread(ThreadThis<Object>* self) {
-    return reinterpret_cast<Object*>(reinterpret_cast<std::uintptr_t>(self) - kThreadThisDistance - sizeof(Object));
+    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(*ObjectOfHandle<CThread>(self)));
 }
-// In a complete object of exactly Object the place is its CThread part's
-// CWin32Handle (the deleting destructors pass it on to ~CThread).
-template <typename Object>
-CWin32Handle* ThreadHandleAt(ThreadThis<Object>* self) {
-    return reinterpret_cast<CWin32Handle*>(self);
-}
-// The virtual bases of a complete object of exactly Object (the
-// constructors and deleting destructors of Object itself use these places):
-// CThread after Object's part and a vtordisp, then CMessageQueue, after its
-// own vtordisp except in a CMessagedThread.
-template <typename Object>
-inline constexpr std::size_t kQueueVtordisp = sizeof(std::int32_t);
-template <>
-inline constexpr std::size_t kQueueVtordisp<CMessagedThread> = 0;
 
-template <typename Object>
-CThread* ThreadPartOf(Object* object) {
-    return reinterpret_cast<CThread*>(reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) +
-                                      sizeof(std::int32_t));
-}
-template <typename Object>
-CMessageQueue* QueuePartOf(Object* object) {
-    return reinterpret_cast<CMessageQueue*>(reinterpret_cast<std::uintptr_t>(ThreadPartOf(object)) + sizeof(CThread) +
-                                            kQueueVtordisp<Object>);
-}
-template <typename Object>
-CMessageQueue* QueuePartAt(ThreadThis<Object>* self) {
-    return reinterpret_cast<CMessageQueue*>(reinterpret_cast<std::uintptr_t>(self) - offsetof(CWaitable, handle) +
-                                            sizeof(CThread) + kQueueVtordisp<Object>);
+// The virtual-base table at `address` in S3.EXE (vbtables:: holds the
+// addresses as numbers).
+inline const std::int32_t* VbtableAt(std::uint32_t address) {
+    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(address));
 }
 
 // The virtual base `entry` of the vbtable that the vbptr at `vbptr` points
@@ -361,3 +381,11 @@ inline std::int32_t& Vtordisp(const std::int32_t* const* vbptr, int entry) {
 #include "game/framework/game_draw_thread_methods.h"
 #include "game/framework/messaged_thread_methods.h"
 #include "game/framework/waitable_bag_methods.h"
+
+namespace s3re::watcom {
+template <>
+inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread& a,
+                                                             game::framework::CGameThread& b) {
+    return a.Equal(&b) != 0;  // Win32::CThread::operator== 0x60ec00
+}
+}  // namespace s3re::watcom

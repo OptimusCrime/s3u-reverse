@@ -34,6 +34,7 @@
 #include "game/graphics/draw_data_layout.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/file_view.h"
 #include "game/globals.h"
 #include "game/raw.h"
 #include "hooks.h"
@@ -105,10 +106,10 @@ std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* se
     const std::uint32_t group = id >> 16;
     const std::uint32_t index = id & 0xffff;
     const CGraphicsData* const gfx = self;
-    const std::uint32_t view = gfx->views[group];
+    const std::uint8_t* const view = gfx->views[group];
     const std::uint32_t entry = gfx->sequenceTables[group]->sequences[index];
-    // 32-bit address arithmetic (entry + view), as the original.
-    return (view & 0xffff0000u) | *reinterpret_cast<const std::uint16_t*>(entry + view);
+    // (EAX: the view's upper half stays above the 16-bit count)
+    return (reinterpret_cast<std::uintptr_t>(view) & 0xffff0000u) | *AtFileOffset<std::uint16_t>(view, entry);
 }
 
 using SetDwordFn = decltype(&GfxDword_Construct);
@@ -196,7 +197,7 @@ const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*
     }
     const gfx::TextTable* const table = gfx->textTables[group];
     const std::uint32_t index = table->textsPerLanguage * variant + (id & 0xffff);
-    return reinterpret_cast<const char*>(table->offsets[index] + gfx->views[group]);
+    return AtFileOffset<char>(gfx->views[group], table->offsets[index]);
 }
 
 using PutPixelFn = decltype(&Render_PutPixel16);
@@ -271,7 +272,7 @@ void CompareGraphics(test::Context& ctx, const GraphicsFunctions& candidate, int
             // Any offset (its upper half shows in EAX); the entry points so
             // that entry + offset lands in the buffer.
             const std::uint32_t offset = ctx.rng().Next32();
-            As<CGraphicsData>(object)->views[group] = offset;
+            As<CGraphicsData>(object)->views[group] = test::AnyPointer(static_cast<std::uintptr_t>(offset));
             table->sequences[index] = reinterpret_cast<std::uint32_t>(data) + 0x1000 + ctx.rng().Below(0x1000) - offset;
             same &= S3RE_EXPECT_EQ(original.frameCount(test::AnyPointer(object), nullptr, group << 16 | index),
                                    candidate.frameCount(test::AnyPointer(object), nullptr, group << 16 | index));

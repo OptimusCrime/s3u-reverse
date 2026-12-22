@@ -61,7 +61,7 @@ using msvc6::String;
 s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(s3re::game::gfx::CGraphicsData* self, void* edx);
 gfx::CGraphicsData* __fastcall CGraphicsData_DeletingDestroy(s3re::game::gfx::CGraphicsData* self, void* edx, std::uint32_t flags);
 void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* edx);
-String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, void* folders,
+String* __fastcall CGraphicsData_FindDirectoryContainingFile(void* self, void* edx, String* result, watcom::StringVector* folders,
                                                             const String* file);
 void __fastcall CGraphicsData_DetachFromMedium(gfx::CGraphicsData* self, void* edx, std::uint32_t otherwise);
 void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* edx, const void* format, const String* basePath,
@@ -149,7 +149,8 @@ struct Call {
 std::uint32_t Dispatch(const Functions* f, const Call* call) {
     switch (call->op) {
     case Op::Find:
-        return reinterpret_cast<std::uint32_t>(f->find(call->self, nullptr, call->result, call->folders, call->file));
+        return reinterpret_cast<std::uint32_t>(
+            f->find(call->self, nullptr, call->result, test::AnyPointer(call->folders), call->file));
     case Op::Detach: return (f->detach(test::AnyPointer(call->self), nullptr, call->a), 0u);
     case Op::Open: f->open(test::AnyPointer(call->self), nullptr, call->format, call->basePath, call->b, call->c); return 0;
     }
@@ -227,7 +228,8 @@ bool CompareLifetime(test::Context& ctx, const Functions& ours) {
     // a name with a buffer or not.
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
         const bool mapped = g == 0 ? rng.Chance(2, 3) : rng.Chance(1, 2);
-        a->views[g] = b->views[g] = mapped ? (rng.Next32() | 1) : 0;
+        a->views[g] = b->views[g] =
+            mapped ? test::AnyPointer(static_cast<std::uintptr_t>(rng.Next32() | 1)) : test::AnyPointer(nullptr);
     }
     if (rng.Chance(1, 2)) {
         const char* const text = rng.Chance(1, 2) ? "C:\\Games\\S3\\Gfx\\" : "";
@@ -361,7 +363,7 @@ bool CompareDetach(test::Context& ctx, const Functions& ours) {
     static CGraphicsData b;
     rng.Fill(&a, sizeof(a));
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
-        a.views[g] = rng.Chance(1, 3) ? low + rng.Below(0x20000) : 0;
+        a.views[g] = rng.Chance(1, 3) ? static_cast<std::uint8_t*>(area) + rng.Below(0x20000) : nullptr;
         a.fileSizes[g] = rng.Below(0x18000);
     }
     std::memcpy(&b, &a, sizeof(a));
@@ -463,30 +465,29 @@ bool SameOpen(test::Context& ctx, const CGraphicsData* a, const CGraphicsData* b
     same &= S3RE_EXPECT_EQ(a->languageCount, b->languageCount);
     same &= S3RE_EXPECT_EQ(a->language, b->language);
     for (std::size_t g = 0; g < gfx::kGroups && same; ++g) {
-        const std::uint32_t va = a->views[g];
-        const std::uint32_t vb = b->views[g];
-        same &= S3RE_EXPECT_EQ(va != 0, vb != 0);
+        const std::uint8_t* const va = a->views[g];
+        const std::uint8_t* const vb = b->views[g];
+        same &= S3RE_EXPECT_EQ(va != nullptr, vb != nullptr);
         same &= S3RE_EXPECT_EQ(a->fileSizes[g], b->fileSizes[g]);
-        if (va == 0 || vb == 0) {
+        if (va == nullptr || vb == nullptr) {
             continue;
         }
         same &= S3RE_EXPECT_EQ(*reinterpret_cast<const std::uint32_t*>(va),
                                *reinterpret_cast<const std::uint32_t*>(vb));
         // Every table as an offset from its view.
-        const std::uint32_t tablesA[] = {
-            reinterpret_cast<std::uint32_t>(a->textTables[g]), reinterpret_cast<std::uint32_t>(a->animationTables[g]),
-            reinterpret_cast<std::uint32_t>(a->guiImageTables[g]),
-            reinterpret_cast<std::uint32_t>(a->landscapeTextureTables[g]),
-            reinterpret_cast<std::uint32_t>(a->colorIndexedTables[g]), reinterpret_cast<std::uint32_t>(a->shadowTables[g]),
-            reinterpret_cast<std::uint32_t>(a->paletteTables[g]), reinterpret_cast<std::uint32_t>(a->sequenceTables[g])};
-        const std::uint32_t tablesB[] = {
-            reinterpret_cast<std::uint32_t>(b->textTables[g]), reinterpret_cast<std::uint32_t>(b->animationTables[g]),
-            reinterpret_cast<std::uint32_t>(b->guiImageTables[g]),
-            reinterpret_cast<std::uint32_t>(b->landscapeTextureTables[g]),
-            reinterpret_cast<std::uint32_t>(b->colorIndexedTables[g]), reinterpret_cast<std::uint32_t>(b->shadowTables[g]),
-            reinterpret_cast<std::uint32_t>(b->paletteTables[g]), reinterpret_cast<std::uint32_t>(b->sequenceTables[g])};
+        const void* const tablesA[] = {
+            a->textTables[g], a->animationTables[g],
+            a->guiImageTables[g], a->landscapeTextureTables[g],
+            a->colorIndexedTables[g], a->shadowTables[g],
+            a->paletteTables[g], a->sequenceTables[g]};
+        const void* const tablesB[] = {
+            b->textTables[g], b->animationTables[g],
+            b->guiImageTables[g], b->landscapeTextureTables[g],
+            b->colorIndexedTables[g], b->shadowTables[g],
+            b->paletteTables[g], b->sequenceTables[g]};
         for (int t = 0; t < 8; ++t) {
-            same &= S3RE_EXPECT_EQ(tablesA[t] - va, tablesB[t] - vb);
+            same &= S3RE_EXPECT_EQ(static_cast<const std::uint8_t*>(tablesA[t]) - va,
+                                   static_cast<const std::uint8_t*>(tablesB[t]) - vb);
         }
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  group %u", static_cast<unsigned>(g));
@@ -516,7 +517,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, const PixelFormat
     }
     int mapped = 0;
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
-        mapped += a->views[g] != 0 ? 1 : 0;
+        mapped += a->views[g] != nullptr ? 1 : 0;
     }
     Original_CGraphicsData_DeletingDestroy(a, nullptr, 1);
     Original_CGraphicsData_DeletingDestroy(b, nullptr, 1);
@@ -565,7 +566,7 @@ void CompareScripted(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: the folder without the trailing backslash.
-String* __fastcall WrongFind(void* self, void* edx, String* result, void* folders, const String* file) {
+String* __fastcall WrongFind(void* self, void* edx, String* result, watcom::StringVector* folders, const String* file) {
     CGraphicsData_FindDirectoryContainingFile(self, edx, result, folders, file);
     if (result->len > 0) {
         msvc6::String_Erase(result, nullptr, result->len - 1, 1);
@@ -592,7 +593,7 @@ void __fastcall WrongOpen(void* self, void* edx, const void* format, const Strin
     CGraphicsData_Open(reinterpret_cast<gfx::CGraphicsData*>(self), edx, format, basePath, detachMode, groupSet);
     CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
     for (std::size_t g = 0; g < gfx::kGroups; ++g) {
-        if (gfx->views[g] != 0 && gfx->textTables[g]->languages != 0) {
+        if (gfx->views[g] != nullptr && gfx->textTables[g]->languages != 0) {
             gfx->languageCount = gfx->textTables[g]->languages + 1;
         }
     }
@@ -637,7 +638,7 @@ gfx::CGraphicsData* __fastcall WrongGfxConstruct(gfx::CGraphicsData* self, void*
 
 // The search without the trailing backslash (self-test of the result's
 // ignored allocator byte).
-msvc6::String* __fastcall WrongFindDirectory(void* self, void* edx, msvc6::String* result, void* folders,
+msvc6::String* __fastcall WrongFindDirectory(void* self, void* edx, msvc6::String* result, watcom::StringVector* folders,
                                              const msvc6::String* file) {
     CGraphicsData_FindDirectoryContainingFile(self, edx, result, folders, file);
     if (result->len > 0) {

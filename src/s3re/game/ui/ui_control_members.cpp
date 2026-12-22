@@ -228,7 +228,7 @@ void __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32
 
 // Purpose: Whether a screen has UI messages waiting.
 std::uint32_t __fastcall CScreen_HasQueuedMessages(const ui::CScreen* self, void*) {
-    return self->messages.last != nullptr ? 1 : 0;
+    return self->messages->last != nullptr ? 1 : 0;
 }
 
 // Purpose: Left click on an edit field: a disabled one ignores it, an

@@ -245,7 +245,7 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
 // 0x493622..0x49370d: the timer, the event queue and the net event go into the
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
-    framework::PtrSList* const list = &thread->waits.waitables;
+    watcom::IsvSList* const list = thread->waits.waitables.get();
     void* const timer = thread->timer;
     watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {
@@ -425,7 +425,7 @@ void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
         thread->menuState = states[fill.Below(8)];
         scene::Put32(kTestVbTable, 0xfffffffcu);
         scene::Put32(kTestVbTable + 4, 0x20);
-        scene::Put32(kTestThis + kWaitListOffset + offsetof(framework::PtrSList, allocator),
+        scene::Put32(kTestThis + kWaitListOffset + offsetof(watcom::IsvSList, allocator),
                      fill.Chance(1, 2) ? 0 : scene::Address(reinterpret_cast<const void*>(&AllocatorStub)));
         std::memcpy(initial, scene::Current().scene, sizeof(initial));
         auto* self = reinterpret_cast<CDrawThread*>(scene::SceneAt(kTestThis));

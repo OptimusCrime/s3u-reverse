@@ -91,8 +91,8 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(framework::CDirec
                                                                framework::CGameNetSession* context, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(framework::CDirectPlay* self, void* edx, const void* connection,
                                                                     std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, void* description, std::uint32_t* size);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* edx, const void* description, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(framework::CDirectPlay* self, void* edx, framework::SessionDescription* description, std::uint32_t* size);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(framework::CDirectPlay* self, void* edx, const framework::SessionDescription* description, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(framework::CDirectPlay* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(framework::CDirectPlay* self, void* edx, std::uint32_t player, const void* data,
                                                              std::uint32_t size, std::uint32_t flags);
@@ -487,7 +487,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 
 // Wrong: DPGetCaps calls GetSessionDesc's slot.
 std::uint32_t __fastcall WrongGetCaps(framework::CDirectPlay* self, void* edx, void* caps, std::uint32_t flags) {
-    return DirectX_CDirectPlay_DPGetSessionDesc(self, edx, caps,
+    return DirectX_CDirectPlay_DPGetSessionDesc(self, edx, test::AnyPointer(caps),
                                                 reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(flags)));
 }
 

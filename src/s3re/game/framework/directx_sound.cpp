@@ -79,6 +79,7 @@
 // if the exception's constructor throws; ours has none (as
 // DirectX_ThrowIfDDFailed, directx_surface.cpp).
 
+#include "game/framework/direct_sound.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/framework/directx_sound_layout.h"
@@ -121,39 +122,8 @@ constexpr std::int32_t kNotImplemented = static_cast<std::int32_t>(0x80004001); 
 constexpr std::int32_t kBufferLost = static_cast<std::int32_t>(0x88780096);      // DSERR_BUFFERLOST
 constexpr std::uint32_t kStatusPlaying = 1;                                     // DSBSTATUS_PLAYING
 
-// COM methods (byte offsets into the interface's vtable).
-constexpr std::uint32_t kAddRef = 0x04;
-constexpr std::uint32_t kRelease = 0x08;
-constexpr std::uint32_t kSoundCreateSoundBuffer = 0x0c;
-constexpr std::uint32_t kSoundDuplicateSoundBuffer = 0x14;
-constexpr std::uint32_t kBufferGetStatus = 0x24;
-constexpr std::uint32_t kBufferGetVolume = 0x18;
-constexpr std::uint32_t kBufferRestore = 0x50;
-
-// DSBUFFERDESC (DirectX 5): dwSize, dwFlags, dwBufferBytes, dwReserved,
-// lpwfxFormat.
-struct BufferDesc {
-    std::uint32_t size;
-    std::uint32_t flags;
-    std::uint32_t bytes;
-    std::uint32_t reserved;
-    const void* format;
-};
-static_assert(sizeof(BufferDesc) == 0x14);
 constexpr std::uint32_t kPrimaryFlags = 0x81;    // DSBCAPS_PRIMARYBUFFER | DSBCAPS_CTRLVOLUME
 constexpr std::uint32_t kSecondaryFlags = 0xe0;  // DSBCAPS_CTRLFREQUENCY | DSBCAPS_CTRLPAN | DSBCAPS_CTRLVOLUME
-
-template <typename Fn>
-Fn ComMethod(void* object, std::uint32_t offset) {
-    return *reinterpret_cast<Fn*>(*static_cast<std::uint8_t**>(object) + offset);
-}
-
-using ComFn = std::uint32_t(__stdcall*)(void* object);
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-std::uint32_t ComRelease(void* object) {
-    return ComMethod<ComFn>(object, kRelease)(object);
-}
 
 }  // namespace
 
@@ -178,7 +148,6 @@ std::uint32_t __fastcall DirectX_CheckDSResult(void* /*self*/, void* /*edx*/, st
     if (hr != 0) {
         void* exception = msvc6::GameOperatorNew(kExceptionBytes);
         if (exception != nullptr) {
-            using CtorFn = void*(__fastcall*)(void* self, void* edx, std::int32_t hr, const char* where, std::uint32_t c);
             exception = S3RE_CALL(kDirectSoundExceptionCtor, DirectX_CDirectSoundException_Construct)(static_cast<framework::CDirectSoundException*>(exception), nullptr, hr, where, 1);
         }
         msvc6::ThrowObject(&exception, throw_info::kDirectSoundException);
@@ -195,7 +164,7 @@ S3RE_HOOK(0x005c1cc0, DirectX_CDirectSound_Construct, decltype(&DirectX_CDirectS
 
 // Purpose: constructor of the DirectSound object (not connected yet); it
 // becomes the one the sound buffers use.
-void* __fastcall DirectX_CDirectSound_Construct(s3re::game::framework::CDirectSound* self, void* /*edx*/) {
+framework::CDirectSound* __fastcall DirectX_CDirectSound_Construct(s3re::game::framework::CDirectSound* self, void* /*edx*/) {
     self->sound = nullptr;
     self->vtable = vtables::kCDirectSound;
     g_directSound = self;
@@ -209,7 +178,7 @@ S3RE_HOOK(0x005c1da0, DirectX_CDirectSound_Disconnect,decltype(&DirectX_CDirectS
 // its buffers).
 void __fastcall DirectX_CDirectSound_Disconnect(framework::CDirectSound* self, void* /*edx*/) {
     self->Virtual().ReleaseBuffers();
-    ComRelease(self->sound);
+    self->sound->Release();
     self->sound = nullptr;
 }
 
@@ -256,7 +225,7 @@ std::uint32_t __fastcall DirectX_CDirectSound_Connect(framework::CDirectSound* s
     void* sound = self;  // the original's local is the stack slot that held ECX (deliberate)
     const std::int32_t hr = create(device, &sound, nullptr);
     DirectX_CheckDSResult(&self->sound, nullptr, hr, texts::kDSConnect3);
-    self->sound = sound;
+    self->sound = static_cast<framework::DirectSound*>(sound);
     return 0;
 }
 
@@ -265,11 +234,10 @@ S3RE_HOOK(0x005c1f40, DirectX_CDirectSound_DSDuplicateSoundBuffer, decltype(&Dir
 
 // Purpose: makes a second DirectSound buffer that shares an existing one's
 // sound data (to play the same effect several times at once).
-std::uint32_t __fastcall DirectX_CDirectSound_DSDuplicateSoundBuffer(framework::CDirectSound* self, void* /*edx*/, void* original,
-                                                                    void** copy) {
-    void* const sound = self->sound;
-    using DuplicateFn = std::int32_t(__stdcall*)(void* sound, void* original, void** copy);
-    const std::int32_t hr = ComMethod<DuplicateFn>(sound, kSoundDuplicateSoundBuffer)(sound, original, copy);
+std::uint32_t __fastcall DirectX_CDirectSound_DSDuplicateSoundBuffer(framework::CDirectSound* self, void* /*edx*/,
+                                                                    framework::DirectSoundBuffer* original,
+                                                                    framework::DirectSoundBuffer** copy) {
+    const std::int32_t hr = self->sound->DuplicateSoundBuffer(original, copy);
     return DirectX_CheckDSResult(&self->sound, nullptr, hr, texts::kDSDuplicateSoundBuffer);
 }
 
@@ -282,10 +250,19 @@ S3RE_HOOK(0x005c2030, DirectX_CDirectSoundBuffer_Release, decltype(&DirectX_CDir
 
 // Purpose: releases the DirectSound buffer and forgets it.
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(framework::CDirectSoundBuffer* self, void* /*edx*/) {
-    const std::uint32_t references = ComRelease(self->buffer);
+    const std::uint32_t references = self->buffer->Release();
     self->buffer = nullptr;
     return references;
 }
+
+// Purpose: releases the DirectPlay object and forgets it (the same code: an
+// interface at +4).
+std::uint32_t __fastcall DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self, void* /*edx*/) {
+    const std::uint32_t references = self->play->Release();
+    self->play = nullptr;
+    return references;
+}
+S3RE_FOLDED(0x005c2030, DirectX_CDirectSoundBuffer_Release, DirectX_CDirectPlay_DPDisconnect);
 
 S3RE_HOOK(0x005c1fe0, DirectX_CDirectSoundBuffer_Destroy,decltype(&DirectX_CDirectSoundBuffer_Destroy), Original_DirectX_CDirectSoundBuffer_Destroy,
           DirectX_CDirectSoundBuffer_Destroy);
@@ -332,9 +309,9 @@ void CopyBuffer(CDirectSoundBuffer* to, const CDirectSoundBuffer* from) {
     to->createFlags = from->createFlags;
 }
 
-void AddRefBuffer(void* buffer) {
+void AddRefBuffer(framework::DirectSoundBuffer* buffer) {
     if (buffer != nullptr) {
-        ComMethod<ComFn>(buffer, kAddRef)(buffer);
+        buffer->AddRef();
     }
 }
 
@@ -392,13 +369,12 @@ S3RE_HOOK(0x005c2060, DirectX_CDirectSoundBuffer_DSCreateSoundBuffer, decltype(&
 
 // Purpose: creates the DirectSound buffer from a buffer description
 // through the game's DirectSound object.
-void* __fastcall DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(framework::CDirectSoundBuffer* self, void* /*edx*/, void* desc) {
-    static_cast<BufferDesc*>(desc)->flags |= self->createFlags;
+framework::DirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(framework::CDirectSoundBuffer* self, void* /*edx*/, framework::SoundBufferDescription* description) {
+    description->flags |= self->createFlags;
     CDirectSound* const owner = g_directSound.get();
-    void* const sound = owner->sound;
-    void* buffer = desc;  // the original's local is the desc argument's stack slot (deliberate)
-    using CreateFn = std::int32_t(__stdcall*)(void* sound, void* desc, void** buffer, void* outer);
-    const std::int32_t hr = ComMethod<CreateFn>(sound, kSoundCreateSoundBuffer)(sound, desc, &buffer, nullptr);
+    // The original's local is the argument's stack slot (deliberate).
+    auto* buffer = static_cast<framework::DirectSoundBuffer*>(static_cast<void*>(description));
+    const std::int32_t hr = owner->sound->CreateSoundBuffer(description, &buffer, nullptr);
     DirectX_CheckDSResult(&owner->sound, nullptr, hr, texts::kDSCreateSoundBuffer);
     self->buffer = buffer;
     return buffer;
@@ -409,11 +385,9 @@ S3RE_HOOK(0x005c20b0, DirectX_CDirectSoundBuffer_DSGetStatus, decltype(&DirectX_
 
 // Purpose: whether the buffer is playing.
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSGetStatus(framework::CDirectSoundBuffer* self, void* /*edx*/) {
-    void* const buffer = self->buffer;
     // The original's local is the stack slot that held ECX (deliberate).
     std::uint32_t status = reinterpret_cast<std::uint32_t>(self);
-    using GetStatusFn = std::int32_t(__stdcall*)(void* buffer, std::uint32_t* status);
-    const std::int32_t hr = ComMethod<GetStatusFn>(buffer, kBufferGetStatus)(buffer, &status);
+    const std::int32_t hr = self->buffer->GetStatus(&status);
     DirectX_CDirectSoundBuffer_CheckResult(self, nullptr, hr, texts::kDSGetStatus);
     return (status & kStatusPlaying) != 0 ? 1 : 0;
 }
@@ -432,8 +406,7 @@ S3RE_HOOK(0x005c2100, DirectX_CDirectSoundBuffer_DSRestore, decltype(&DirectX_CD
 
 // Purpose: restores the memory of a lost DirectSound buffer.
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSRestore(framework::CDirectSoundBuffer* self, void* /*edx*/) {
-    void* const buffer = self->buffer;
-    const std::int32_t hr = ComMethod<std::int32_t(__stdcall*)(void*)>(buffer, kBufferRestore)(buffer);
+    const std::int32_t hr = self->buffer->Restore();
     return static_cast<std::uint32_t>(DirectX_CDirectSoundBuffer_CheckResult(self, nullptr, hr, texts::kDSRestore));
 }
 
@@ -443,9 +416,7 @@ S3RE_HOOK(0x005c2150, DirectX_CDirectSoundBuffer_DSGetVolume, decltype(&DirectX_
 // Purpose: reads the buffer's volume (the game's master volume when used
 // on the primary buffer).
 std::int32_t __fastcall DirectX_CDirectSoundBuffer_DSGetVolume(framework::CDirectSoundBuffer* self, void* /*edx*/, std::int32_t* volume) {
-    void* const buffer = self->buffer;
-    using GetVolumeFn = std::int32_t(__stdcall*)(void* buffer, std::int32_t* volume);
-    const std::int32_t hr = ComMethod<GetVolumeFn>(buffer, kBufferGetVolume)(buffer, volume);
+    const std::int32_t hr = self->buffer->GetVolume(volume);
     return DirectX_CDirectSoundBuffer_CheckResult(self, nullptr, hr, texts::kDSGetVolume);
 }
 
@@ -468,8 +439,8 @@ S3RE_HOOK(0x005c21c0, DirectX_CPrimaryBuffer_Create, decltype(&DirectX_CPrimaryB
           DirectX_CPrimaryBuffer_Create);
 
 // Purpose: creates the primary DirectSound buffer.
-void* __fastcall DirectX_CPrimaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/) {
-    BufferDesc desc{sizeof(BufferDesc), kPrimaryFlags, 0, 0, nullptr};
+framework::DirectSoundBuffer* __fastcall DirectX_CPrimaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/) {
+    framework::SoundBufferDescription desc{sizeof(framework::SoundBufferDescription), kPrimaryFlags, 0, 0, nullptr};
     return DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(self, nullptr, &desc);
 }
 
@@ -488,8 +459,8 @@ S3RE_HOOK(0x005c2220, DirectX_CSecondaryBuffer_Create, decltype(&DirectX_CSecond
 
 // Purpose: creates a secondary DirectSound buffer for samples of the given
 // format and size, with volume, pan and frequency control.
-void* __fastcall DirectX_CSecondaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/, framework::WaveFormat* format, std::uint32_t bytes) {
-    BufferDesc desc{sizeof(BufferDesc), kSecondaryFlags, bytes, 0, format};
+framework::DirectSoundBuffer* __fastcall DirectX_CSecondaryBuffer_Create(s3re::game::framework::CDirectSoundBuffer* self, void* /*edx*/, framework::WaveFormat* format, std::uint32_t bytes) {
+    framework::SoundBufferDescription desc{sizeof(framework::SoundBufferDescription), kSecondaryFlags, bytes, 0, format};
     return DirectX_CDirectSoundBuffer_DSCreateSoundBuffer(self, nullptr, &desc);
 }
 
@@ -498,11 +469,11 @@ S3RE_HOOK(0x005c28b0, DirectX_CSoundEffectBuffer_Construct, decltype(&DirectX_CS
 
 // Purpose: constructor of the buffer of one playing sound effect (it
 // remembers its effect for restoring).
-framework::CSoundEffectBuffer* __fastcall DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, void* /*edx*/, const void* effect) {
+framework::CSoundEffectBuffer* __fastcall DirectX_CSoundEffectBuffer_Construct(s3re::game::framework::CSoundEffectBuffer* self, void* /*edx*/, framework::CSoundEffect* effect) {
     DirectX_CSecondaryBuffer_Construct(self, nullptr);
     CSoundEffectBuffer* const object = self;
     object->vtable = vtables::kCSoundEffectBuffer;
-    object->effect = reinterpret_cast<game::framework::CSoundEffect*>(const_cast<void*>(effect));
+    object->effect = effect;
     return self;
 }
 

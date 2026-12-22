@@ -46,6 +46,7 @@
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "watcom/slist_test_stubs.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -105,11 +106,9 @@ constexpr std::uintptr_t kGameDrawThreadDestroy = 0x005b65a0;  // DirectX::CGame
 constexpr std::uint32_t kHandlePart = 4;     // the destructor's `this`, from the object
 constexpr std::uint32_t kScreenVbPtr = 0x58;
 constexpr std::uint32_t kElementPart = 0x150;
-constexpr std::uint32_t kListGrowth = 127;
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 5052;       // Dirk\netdialogs.cpp
 constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (startInSetup)
-
 
 // The class's vtables (also the virtual base's through the vbptr at +0x58,
 // with its vtordisp).
@@ -146,10 +145,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     self->menuState = menuState;
     framework::CWaitableBag& waits = self->waits;
     waits.Construct();
-    waits.waitables = {};  // (the base's vtable first, then the list's own)
-    waits.vtable = vtables::kCWin32WaitableBag;
-    waits.waitables.vtable = vtables::kWaitablePtrSList;
-    waits.waitables.unk04 = kListGrowth;
+    framework::ConstructWaitableList(&waits);
     self->message_box = nullptr;
     self->unk134 = 0;
     self->modal_depth = 0;
@@ -182,8 +178,7 @@ void __fastcall MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* han
         framework::DestructorOf(&timer->handle).DeletingDestructor(1);
     }
     framework::DestroyWaitableBag(&self->waits);
-    framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
-                                vtables::kWCIsvSListBase_MsgConsole);
+    watcom::DestroyInPlace(self->screen.messages.get());
     self->screen.CScreenGroup::Destroy();
     S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(&self->handle, nullptr);
 }
@@ -287,6 +282,13 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, kObject + kScreenPart + kScreenMessages + 8, r.Chance(1, 2) ? 0 : r.Next32());
 }
 
+std::uint32_t __fastcall ListBaseDestroyStub(std::uint32_t self, void*) {
+    const std::uint32_t none[1] = {0};
+    const std::uint32_t eax = kit::Record(static_cast<std::uint32_t>(kIsvListBaseDestroy), self, none, 0, false);
+    watcom::LeaveDestroyedListBase(self);
+    return eax;
+}
+
 struct Functions {
     ConstructFn construct = &MenusDrawThread_Construct;
     Member0 destroy = test::AnyFunction(&MenusDrawThread_Destroy);
@@ -304,11 +306,11 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kListGet, 1>()
         .This<kListClearAndDestroy, 0>()
         .This<kContainerHook, 0>()
-        .This<kIsvListBaseDestroy, 0>()
         .This<kObjectDestroy, 0>()
         .This<kScreenGroupDestroy, 0>()
         .This<kGameDrawThreadDestroy, 0>()
         .This<kDestroyLink, 1>();
+    test::ScopedJump listBaseDestroy(kIsvListBaseDestroy, reinterpret_cast<const void*>(&ListBaseDestroyStub));
     const std::int32_t savedMission = g_campaignMission.get();
     const auto construct = [](ConstructFn fn, std::uintptr_t base, test::Rng& r) {
         reinterpret_cast<std::uint8_t*>(base)[kNewFails] = static_cast<std::uint8_t>(r.Next32());
@@ -355,8 +357,7 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t handlePart, void*) {
     Dword(object + kBagList + 8) = 0;
     framework::DestroyWaitableBag(&self->waits);
     const std::uintptr_t screen = object + kScreenPart;
-    framework::DestroyListBases(&self->screen.messages, vtables::kWCValListBase_MsgConsole,
-                                vtables::kWCIsvSListBase_MsgConsole);
+    watcom::DestroyInPlace(self->screen.messages.get());
     Call0(kScreenGroupDestroy, screen + kScreenGroup);
     return Call0(kGameDrawThreadDestroy, handlePart);
 }

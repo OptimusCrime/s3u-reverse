@@ -560,7 +560,7 @@ std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* vector, void*,
 // Purpose: The menu network thread's shutdown: drops its pending entries
 // and stops its timer.
 void __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
-    self->waits.waitables.ClearAndDestroy();
+    self->waits.waitables->ClearAndDestroy();
     S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
     self->CGameThread::OnExit();
 }
@@ -587,7 +587,7 @@ s3re::game::framework::CWaitable* __fastcall Menu_RemoveWaitable(s3re::watcom::I
         return nullptr;
     }
     auto* const value = static_cast<framework::CWaitable*>(node->element);
-    self->Virtual().DestroyLink(node);
+    self->DestroyLink(node);
     return value;
 }
 

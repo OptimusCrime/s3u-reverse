@@ -64,7 +64,7 @@ watcom::SLink* TakeFirst(watcom::IsvSList& list) {
 }
 
 std::uint32_t DeleteLink(watcom::IsvSList& list, watcom::SLink* link) {
-    return list.Virtual().DestroyLink(link);
+    return list.DestroyLink(link);
 }
 
 std::uint8_t HasQueued(const ui::CScreen* screen) {
@@ -102,7 +102,7 @@ void __fastcall CScreen_ProcessQueuedMessage(ui::CScreen* self, void*) {
         return;
     }
     Message message;  // uninitialized when the queue has no link (as the original; can't happen)
-    TakeMessage(self->messages, message);
+    TakeMessage(*self->messages.get(), message);
     Dispatch(self->Element(), message);
 }
 
@@ -113,7 +113,7 @@ std::uint32_t __fastcall CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, v
     std::uint32_t result = 0;
     while (HasQueued(screen) != 0) {
         Message queued = message;  // a null link hands over the argument
-        TakeMessage(screen->messages, queued);
+        TakeMessage(*screen->messages.get(), queued);
         result = Dispatch(screen->Element(), queued);
     }
     result = Dispatch(screen->Element(), message);
@@ -124,26 +124,26 @@ std::uint32_t __fastcall CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, v
 // focus saved by PushModal and removes the child if PushModal added it.
 void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child) {
     ui::CScreenElement* captured = nullptr;
-    if (watcom::SLink* const link = TakeFirst(self->saved_captured); link != nullptr) {
+    if (watcom::SLink* const link = TakeFirst(*self->saved_captured.get()); link != nullptr) {
         captured = static_cast<ui::CScreenElement*>(link->element);
-        DeleteLink(self->saved_captured, link);
+        DeleteLink(*self->saved_captured.get(), link);
     }
     self->captured = captured;
 
-    if (watcom::SLink* const link = TakeFirst(self->saved_added); link != nullptr) {
+    if (watcom::SLink* const link = TakeFirst(*self->saved_added.get()); link != nullptr) {
         const auto added = static_cast<std::uint8_t>(link->data);
-        DeleteLink(self->saved_added, link);
+        DeleteLink(*self->saved_added.get(), link);
         if (added != 0) {
             self->GroupVirtual().RemoveChild(child);
         }
     }
 
-    watcom::SLink* const link = TakeFirst(self->saved_focus);
+    watcom::SLink* const link = TakeFirst(*self->saved_focus.get());
     if (link == nullptr) {
         return;
     }
     auto* const focus = static_cast<ui::CScreenElement*>(link->element);
-    DeleteLink(self->saved_focus, link);
+    DeleteLink(*self->saved_focus.get(), link);
     if (focus == nullptr) {
         return;
     }
@@ -282,7 +282,7 @@ std::uint32_t __fastcall WrongOnMessage(ui::ElementThis<ui::CScreen>* self, void
     ui::CScreen* const screen = ui::ObjectFromElement(self);
     if (HasQueued(screen) != 0) {  // only one queued message
         Message queued = message;
-        TakeMessage(screen->messages, queued);
+        TakeMessage(*screen->messages.get(), queued);
         Dispatch(screen->Element(), queued);
     }
     (void)edx;

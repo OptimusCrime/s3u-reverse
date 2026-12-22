@@ -118,12 +118,7 @@ void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle*
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-struct AllocatingSList;
 struct IsvSList;
-struct SListObject;
-AllocatingSList* __fastcall SListConstructor_4639e0(AllocatingSList* self, void*, std::uint32_t allocate,
-                                                    std::uint32_t deallocate);   // watcom/list_iterators.cpp
-std::uint32_t __fastcall SListDestructor_462f80(SListObject* self, void*);       // watcom/slist_destructors.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -135,8 +130,6 @@ using msvc6::String;
 constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;    // DirectX::CGameThread::~CGameThread (ours)
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;      // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject (ours)
-constexpr std::uintptr_t kWaitableListConstruct = 0x004639e0;  // WCPtrListBase<CWin32Waitable, ...> (ours)
-constexpr std::uintptr_t kWaitableListBaseDestroy = 0x00462f80;  // its base's destructor (ours)
 constexpr std::uintptr_t kRunningSessionInit = 0x005bb040;   // NetSession::Init_5bb040 (ours)
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::CTimer (ours)
 constexpr std::uintptr_t kTimerCreate = 0x0060d040;          // Win32::CTimer::Create (ours)
@@ -152,12 +145,12 @@ S3RE_CODE_CONSTANT std::uintptr_t kMessagedThreadDestroy = S3RE_CODE(0x0060f340,
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
 constexpr std::uint32_t kTimerPeriodMs = 500;
-constexpr std::uint32_t kListInitial = 0x7f;        // the list's +4 after the constructor
+constexpr std::uint32_t kAllExceptions = 0x7f;        // the list's +4 after the constructor
 constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-static_assert(sizeof(menus::CFTPThread) + framework::kThreadThisDistance == 0xac,
+static_assert(sizeof(menus::CFTPThread) + sizeof(std::int32_t) + offsetof(framework::CWaitable, handle) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
 #pragma pack(push, 1)
@@ -211,12 +204,10 @@ s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::m
     thread->shared = shared;
     thread->local_player = nullptr;
     thread->waits.Construct();
-    S3RE_CALL(kWaitableListConstruct, watcom::SListConstructor_4639e0)(
-        reinterpret_cast<watcom::AllocatingSList*>(&thread->waits.waitables), nullptr, 0, 0);
-    thread->waits.waitables.vtable = vtables::kWaitablePtrSListBase;
+    auto* const list = ::new (thread->waits.waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
     thread->waits.vtable = vtables::kCWin32WaitableBag;
-    thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
-    thread->waits.waitables.unk04 = kListInitial;
+    msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);  // the bag's second vtable
+    list->exceptions = kAllExceptions;
     thread->timer = nullptr;
     static_cast<framework::CRunningSession*>(&thread->chosen)->ConstructEmpty();
     thread->game_name.ptr = nullptr;
@@ -254,18 +245,17 @@ void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self
     framework::EraseAndFree(&thread->game_name);
     framework::EraseAndFree(&thread->chosen.name);
     framework::CWaitableBag* const bag = &thread->waits;
-    framework::PtrSList* const list = &thread->waits.waitables;
+    watcom::WCPtrSList<framework::CWaitable>* const list = thread->waits.waitables.get();
     thread->waits.vtable = vtables::kCWin32WaitableBag;
-    thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
-    while (thread->waits.waitables.last != nullptr) {
+    msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);
+    while (list->last != nullptr) {
         framework::CWaitable* const waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);
         if (waitable != nullptr) {
             waitable->handle.Virtual().DeletingDestructor(1);
         }
     }
     list->ClearAndDestroy();
-    thread->waits.waitables.vtable = vtables::kWaitableValListBase_Menu;
-    S3RE_CALL(kWaitableListBaseDestroy, watcom::SListDestructor_462f80)(reinterpret_cast<watcom::SListObject*>(list), nullptr);
+    watcom::DestroyInPlace(list);
     bag->Destroy();
     S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&thread->handle, nullptr);
 }
@@ -279,8 +269,8 @@ void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(self->shared->GetLock());
     __try {
-        framework::AppendWaitable(&self->waits.waitables, self->shared->net_to_event);
-        framework::AppendWaitable(&self->waits.waitables, self->timer);
+        framework::AppendWaitable(self->waits.waitables.get(), self->shared->net_to_event);
+        framework::AppendWaitable(self->waits.waitables.get(), self->timer);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -529,7 +519,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Stubs stubs;
         stubs.This<kGameThreadConstruct, 0>()
             .This<kObjectConstruct, 0>()
-            .This<kWaitableListConstruct, 2>()
             .This<kRunningSessionInit, 0>()
             .This<kTimerConstruct, 1>()
             .Fast<kThrowOutOfMemory, 1>()
@@ -543,7 +532,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Stubs stubs;
         stubs.This<kRemoveWaitable, 1>()
             .This<kListClearAndDestroy, 0>()
-            .This<kWaitableListBaseDestroy, 0>()
             .This<kObjectDestroy, 0>()
             .This<kGameThreadDestroy, 0>();
         Pair(ctx, "Menus::CNetThread::~CNetThread", cases, DestroySetup, static_cast<Member0>(test::AnyFunction(Original_MenuCNetThread_Destroy)), f.destroy,

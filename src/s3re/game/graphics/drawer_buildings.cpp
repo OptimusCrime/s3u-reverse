@@ -193,7 +193,7 @@ struct Drawing {
     std::uint32_t Shadow(std::uint32_t slot, std::uint32_t frame) const {
         return Drawing::ImageChecked(ShadowAnimation(RaceAnimation(slot)), frame);
     }
-    std::uint32_t Palette() const {
+    const std::uint16_t* Palette() const {
         return self->graphics->PalettePointer(g_playerColourIndex[cell->owner] + 0x10000u, param);
     }
 
@@ -212,7 +212,7 @@ struct Drawing {
     }
     // A sprite with a colour layer at (sx, sy).
     void QueueColoured(std::uint32_t queueRow, std::uint32_t sx, std::uint32_t sy, std::uint32_t colourImage,
-                       std::uint32_t palette, std::uint32_t sprite) const {
+                       const std::uint16_t* palette, std::uint32_t sprite) const {
         const std::uint32_t layer =
             self->QueueColourLayer(queueRow, sx, sy, colourImage, palette);
         self->QueueSpriteWithColour(queueRow, sx, sy, sprite, param, layer);
@@ -277,7 +277,7 @@ void QueueWorker(const Drawing& d) {
     const DrawDataView& data = *d.data;
     const std::uint32_t frame =
         ((data.clock >> 1) + data.origin_row + data.origin_column + d.column + d.row) % 12;
-    const std::uint32_t palette = d.Palette();
+    const std::uint16_t* const palette = d.Palette();
     const std::uint32_t colourImage = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(kWorkerColourSlot)), frame);
     const auto& offset = g_buildingWorkOffsets[d.Race() + d.cell->type * 4u];
     const std::uint32_t sx = d.x + static_cast<std::uint32_t>(offset[0]);
@@ -300,7 +300,7 @@ void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t coun
         const auto& entry = g_buildingWorkerSprites[d.Race()][first + i];
         const std::uint32_t sx = static_cast<std::uint32_t>(entry[0]) + d.x;
         const std::uint32_t sy = (static_cast<std::uint32_t>(entry[1]) - d.cell->lift) + d.y;
-        const std::uint32_t palette = d.Palette();
+        const std::uint16_t* const palette = d.Palette();
         const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(d.self, nullptr, owner);
         const std::uint32_t colour = d.ColourAnimation(g_raceAnimations[kExtraWorkerColourSlot][k]);
         const std::uint32_t colourImage = Drawing::ImageAt(colour, static_cast<std::uint32_t>(entry[2]));
@@ -381,7 +381,7 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
         if (coloured) {
             gfx::GfxDword out2{};
             const std::uint32_t colour = frame.ColorIndexedImage(&out2)->image;
-            const std::uint32_t palette = d.Palette();
+            const std::uint16_t* const palette = d.Palette();
             d.QueueColoured(d.Row2() + 1, sx, sy, colour, palette, body);
         } else {
             d.QueueSprite(d.Row2() + 1, sx, sy, body);
@@ -475,10 +475,6 @@ S3RE_HOOK(0x004a9960, CDrawer_QueueBuilding, QueueBuildingFn, Original_CDrawer_Q
 // drawing in the frame.
 void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
                                       std::uint32_t row, std::uint32_t x, std::uint32_t y) {
-    std::uint32_t locals[4];
-    for (std::uint32_t& local : locals) {
-        reinterpret_cast<s3re::game::gfx::GfxDword*>(&local)->Construct(0);
-    }
     const auto* cell = reinterpret_cast<const BuildingCell*>(reinterpret_cast<std::uintptr_t>(data) +
                                                              offsetof(DrawDataView, cells) +
                                                              (column * kDrawCellRows + row) * sizeof(BuildingCell));

@@ -27,11 +27,12 @@
 namespace s3re::game {
 
 void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind, void* exception);
-void __fastcall Win32_CApplication_HandleUnhandledException(framework::CThread* self, void* edx, std::uint32_t kind,
+void __fastcall Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* self,
+                                                            void* edx, std::uint32_t kind,
                                                             void* exception);
 using HandleUnhandledFn = decltype(&Win32_CThread_HandleUnhandledException);
 extern HandleUnhandledFn Original_Win32_CThread_HandleUnhandledException;
-extern HandleUnhandledFn Original_Win32_CApplication_HandleUnhandledException;
+extern decltype(&Win32_CApplication_HandleUnhandledException) Original_Win32_CApplication_HandleUnhandledException;
 
 namespace {
 
@@ -255,7 +256,7 @@ void __fastcall WrongThreadHandler(framework::CThread* self, void* edx, std::uin
     Win32_CThread_HandleUnhandledException(reinterpret_cast<framework::CThread*>(self), edx, kind, exception);
 }
 
-void __fastcall WrongApplicationHandler(framework::CThread* self, void* edx, std::uint32_t kind, void* exception) {
+void __fastcall WrongApplicationHandler(framework::ThreadOverrideThis<framework::CApplication>* self, void* edx, std::uint32_t kind, void* exception) {
     Win32_CApplication_HandleUnhandledException(self, edx, kind == 2 ? 3 : kind, exception);
 }
 
@@ -263,14 +264,14 @@ void __fastcall WrongApplicationHandler(framework::CThread* self, void* edx, std
 
 S3RE_TEST(Win32Unhandled_MatchOriginal) {
     Compare(ctx, Original_Win32_CThread_HandleUnhandledException, &Win32_CThread_HandleUnhandledException, 400);
-    Compare(ctx, Original_Win32_CApplication_HandleUnhandledException,
-            &Win32_CApplication_HandleUnhandledException, 200);
+    Compare(ctx, test::AnyFunction(Original_Win32_CApplication_HandleUnhandledException),
+            test::AnyFunction(&Win32_CApplication_HandleUnhandledException), 200);
 }
 
 S3RE_TEST(Win32Unhandled_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     S3RE_EXPECT(Compare(probe, test::AnyFunction(Original_Win32_CThread_HandleUnhandledException), test::AnyFunction(&WrongThreadHandler), 100) > 0);
-    S3RE_EXPECT(Compare(probe, Original_Win32_CApplication_HandleUnhandledException, test::AnyFunction(&WrongApplicationHandler),
+    S3RE_EXPECT(Compare(probe, test::AnyFunction(Original_Win32_CApplication_HandleUnhandledException), test::AnyFunction(&WrongApplicationHandler),
                         100) > 0);
 }
 

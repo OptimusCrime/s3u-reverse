@@ -299,8 +299,12 @@ bool CompareThrow(test::Context& ctx, CxxThrowFn ours) {
     test::Rng& rng = ctx.rng();
     bool same = true;
     for (int k = 0; k < 50; ++k) {
-        void* object = reinterpret_cast<void*>(static_cast<std::uintptr_t>(rng.Next32()));
-        const void* info = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(rng.Chance(1, 4) ? 0 : rng.Next32()));
+        // Addresses above 2 GB are never mapped here: the system reads the
+        // throw info while it dispatches, and a random address below hit a
+        // guard page once (0x80000001 instead of the C++ exception).
+        constexpr std::uint32_t kNeverMapped = 0x80000000u;
+        void* object = reinterpret_cast<void*>(static_cast<std::uintptr_t>(rng.Next32() | kNeverMapped));
+        const void* info = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(rng.Chance(1, 4) ? 0 : rng.Next32() | kNeverMapped));
         ThrownRecord a;
         ThrownRecord b;
         same &= S3RE_EXPECT(Throw(Original_Crt_CxxThrowException, object, info, &a));

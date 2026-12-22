@@ -31,7 +31,7 @@
 //     {0x14, 0x10, 0, DIPH_DEVICE, 0x80}) (0x5ba0a0); try { DIAcquire
 //     (0x5b9f90) } catch (CDirectInputException* e) { e deleted };
 //     window->SetMouse(+0x5c) (0x4276a0, folded as
-//     CListView::CColumn::SetTooltipTextId);
+//     CSiedlerMainWindow::SetMouse, folded with CColumn::SetTooltipTextId);
 //   with +0xb2 (DirectPlay):
 //     with +0xb3: a local WCValOrderedVector<String>(10, 5) (vtables
 //       0x655454, 0x655440) = g_config's server list (Object3C 0x412110;
@@ -134,8 +134,10 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(framework::CCDAudio* self, void*, v
                                              void* notifyWindow);            // framework/win32_cdaudio_init.cpp
 std::uint32_t __fastcall GetMemberDword90(const void* self, void*);          // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);          // framework/game_config_fields.cpp
-std::int32_t __fastcall App_DecrementIndex(const void*, void*, std::int32_t n);  // framework/console_thread_small.cpp
+const char* __fastcall String_Refcnt(const msvc6::String* self, void*, const char* text);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
+void __fastcall CSiedlerMainWindow_SetMouse(CSiedlerMainWindowFields* self, void*,
+                                            framework::CDIMouse* mouse);  // framework/main_window_members.cpp
 void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*,
                                           std::uint32_t flag);               // framework/console_thread_small.cpp
 void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*);  // framework/console_thread_small.cpp
@@ -152,7 +154,7 @@ constexpr std::uintptr_t kDetectDirectX = 0x00411540;      // GameConfig::Detect
 constexpr std::uintptr_t kHasDirectDraw = 0x004120d0;      // GameConfig::HasDirectDraw
 constexpr std::uintptr_t kHasDirectInput = 0x004120f0;     // GameConfig::HasDirectInput
 constexpr std::uintptr_t kHasDirectPlay = 0x004120e0;      // GameConfig::HasDirectPlay
-constexpr std::uintptr_t kCheckWinsock = 0x004116c0;       // CConsoleThread::CheckWinsock (on g_config)
+constexpr std::uintptr_t kCheckWinsock = 0x004116c0;       // GameConfig::CheckWinsock
 constexpr std::uintptr_t kWinsockWorks = 0x00412100;       // GameConfig::Byte39
 constexpr std::uintptr_t kEventQueue = 0x00430780;         // CEventQueue::CEventQueue
 constexpr std::uintptr_t kMainWindow = 0x0045aca0;         // CSiedlerMainWindow::CSiedlerMainWindow
@@ -168,7 +170,7 @@ constexpr std::uintptr_t kMouseInitialize = 0x005ba230;    // DirectX::CDIMouse:
 constexpr std::uintptr_t kSetCooperativeLevel = 0x005ba010;  // CDirectInputDevice::DISetCooperativeLevel
 constexpr std::uintptr_t kSetProperty = 0x005ba0a0;        // CDirectInputDevice::DISetProperty
 constexpr std::uintptr_t kDIAcquire = 0x005b9f90;          // CDirectInputDevice::DIAcquire
-constexpr std::uintptr_t kWindowSetMouse = 0x004276a0;     // CListView::CColumn::SetTooltipTextId (folded setter)
+constexpr std::uintptr_t kWindowSetMouse = 0x004276a0;     // CSiedlerMainWindow::SetMouse (folded setter)
 constexpr std::uintptr_t kServerList = 0x00412110;         // GameConfig::Object3C
 constexpr std::uintptr_t kVectorResize = 0x0040a580;       // WCValVector_String::resize
 constexpr std::uintptr_t kVectorBaseCopy = 0x0040a380;     // WCBareVectorBase_String::base_copy
@@ -184,8 +186,7 @@ constexpr std::uintptr_t kEnterMenus = 0x00405450;         // CConsoleThread::En
 constexpr std::uintptr_t kEnterGame = 0x00405630;          // CConsoleThread::EnterGame
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall)
-constexpr std::uintptr_t kDecrementIndex = 0x00409e50;     // App_DecrementIndex (n - 1)
-constexpr std::uintptr_t kGrow = 0x00401f80;               // std::string::_Grow
+constexpr std::uintptr_t kStringRefcnt = 0x00409e50;       // std::string::_Refcnt (text - 1)
 constexpr std::uintptr_t kMemmove = 0x0061e860;
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT)
 
@@ -217,30 +218,6 @@ constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
 constexpr std::uint8_t kSharedFrozen = 0xff;
 
 constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
-
-// DirectX::CDirectDraw (0xc bytes): its +4 is the IDirectDraw.
-struct DirectDrawObject {
-    std::uint32_t vtable;
-    std::uint32_t direct_draw;
-    std::uint32_t unk08;
-};
-static_assert(sizeof(DirectDrawObject) == 0xc);
-
-// A WCValOrderedVector<String> passed by value (0x1c bytes).
-struct VectorByValue {
-    std::uint32_t words[7];
-};
-static_assert(sizeof(VectorByValue) == sizeof(VectorBase));
-
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-void* Ptr(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
-
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
 
 GameConfig* ConfigAddress() { return &g_config.get(); }
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
@@ -287,7 +264,7 @@ void CheckDevices(ConsoleThreadFields* self) {
     if (self->network_b2 == 0) {
         GameDebugLog(texts::kNoDirectPlay6);
     }
-    reinterpret_cast<ConsoleThreadFields*>(ConfigAddress())->CheckWinsock();
+    ConfigAddress()->CheckWinsock();
     self->winsock_b3 =
         static_cast<std::uint8_t>(ConfigAddress()->Byte39());
 }
@@ -410,7 +387,7 @@ void CreateMouse(ConsoleThreadFields* self) {
     self->mouse->DISetCooperativeLevel(window, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
     self->mouse->DISetProperty(DIPROP_BUFFERSIZE, &bufferSize.diph);
     TryAcquire(self);
-    reinterpret_cast<game::ListColumn*>(self->main_window)->SetTooltipTextId(reinterpret_cast<std::uintptr_t>(self->mouse));
+    S3RE_CALL(kWindowSetMouse, CSiedlerMainWindow_SetMouse)(self->main_window, nullptr, self->mouse);
 }
 
 // 0x404fe5..0x405021: WCValOrderedVector<String>(10, 5).
@@ -439,8 +416,7 @@ void DestroyListString(String* s) {
     // The count byte (just before the buffer) is fetched twice through
     // 0x409e50, as the original does.
     const auto countByte = [s] {
-        return *static_cast<const std::uint8_t*>(Ptr(static_cast<std::uint32_t>(
-            S3RE_CALL(kDecrementIndex, App_DecrementIndex)(s, nullptr, reinterpret_cast<std::int32_t>(s->ptr)))));
+        return static_cast<std::uint8_t>(*S3RE_CALL(kStringRefcnt, String_Refcnt)(s, nullptr, s->ptr));
     };
     if (s->ptr != nullptr && countByte() != 0 && countByte() != kSharedFrozen) {
         char* const old = s->ptr;  // a shared buffer: the string gets its own copy
@@ -451,7 +427,7 @@ void DestroyListString(String* s) {
     if (erased > 0) {
         S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + erased, s->len - erased);
         const std::uint32_t length = s->len - erased;
-        if (AlOf(CallThis(S3RE_CALL(kGrow, msvc6::String_Grow), Word(s), length, 0))) {
+        if (s->Grow(length, 0)) {
             s->Eos(length);
         }
     }
@@ -472,10 +448,10 @@ void DestroyServerList(VectorBase* list) {
 }
 
 lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* list) {
-    VectorByValue copy;
-    S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(reinterpret_cast<s3re::watcom::VectorBase*>(&copy), nullptr, list);
+    VectorBase copy;
+    S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(&copy, nullptr, list);
     // The callee owns (and destroys) its by-value argument.
-    using Fn = lobby::LobbyClient*(__fastcall*)(lobby::LobbyClient*, void*, VectorByValue, const void*);
+    using Fn = lobby::LobbyClient*(__fastcall*)(lobby::LobbyClient*, void*, VectorBase, const framework::Guid*);
     return reinterpret_cast<Fn>(kLobbyClient)(block, nullptr, copy, &g_applicationGuid.get());
 }
 
@@ -484,8 +460,7 @@ void CreateLobby(ConsoleThreadFields* self) {
     VectorBase list;
     ConstructServerList(&list);
     __try {
-        AssignServerList(&list, static_cast<const VectorBase*>(
-                                    Ptr(ConfigAddress()->Object3C())));
+        AssignServerList(&list, ConfigAddress()->Object3C());
         if (self->lobby == nullptr) {
             self->lobby = NewObject<lobby::LobbyClient>(
                 kLobbyBytes, [&list](lobby::LobbyClient* block) { return ConstructLobby(block, &list); });
@@ -581,6 +556,9 @@ S3RE_HOOK(0x00404b60, CConsoleThread_EnterState, decltype(&CConsoleThread_EnterS
 namespace {
 
 namespace scene = test::scene;
+
+std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+void* Ptr(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
 constexpr std::size_t kThisOffset = 0x100;
 constexpr std::size_t kObjectsOffset = 0x400;   // existing objects (0x40 bytes each)
@@ -689,9 +667,10 @@ std::uint32_t __fastcall FakeSetProperty(std::uint32_t self, void*, std::uint32_
     return StateStep({22, N(self), property, value->diph.dwSize, value->diph.dwHeaderSize, value->diph.dwObj,
                       value->diph.dwHow, value->dwData});
 }
-std::uint32_t __fastcall FakeLobbyClient(std::uint32_t self, void*, VectorByValue list, std::uint32_t guid) {
-    StateStep({23, N(self), list.words[0], list.words[1], N(list.words[2]), list.words[3], list.words[4],
-               list.words[5], list.words[6], N(guid)},
+std::uint32_t __fastcall FakeLobbyClient(std::uint32_t self, void*, VectorBase list, std::uint32_t guid) {
+    std::uint32_t words[sizeof(VectorBase) / 4];
+    std::memcpy(words, &list, sizeof(words));
+    StateStep({23, N(self), words[0], words[1], N(words[2]), words[3], words[4], words[5], words[6], N(guid)},
               true);
     *static_cast<std::uint32_t*>(Ptr(self)) = scene::ThisVtableAddress();
     return self;

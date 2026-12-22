@@ -589,8 +589,8 @@ void StartTimers(CLogicThread* self) {
     self->SetPriority(1);
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);
-    framework::AppendWaitable(&self->wait_set.waitables, self->timer);
-    framework::AppendWaitable(&self->wait_set.waitables, self->draw_request_event);
+    framework::AppendWaitable(self->wait_set.waitables.get(), self->timer);
+    framework::AppendWaitable(self->wait_set.waitables.get(), self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);
     self->caption_format = 0;
     self->caption_text = -1;

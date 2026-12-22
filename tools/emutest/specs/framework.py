@@ -1959,7 +1959,7 @@ SPECS += [
          exempt_blocks=(0x60e179, 0x60e1cd, 0x60e1e3, 0x60e1ea, 0x60e1ef, 0x60e217, 0x60e21f, 0x60e221, 0x60e225,
                         0x60e24b, 0x60e257, 0x60e25f, 0x60e26d, 0x60e277, 0x60e27b, 0x60e281, 0x60e28a)),
     Spec("Win32_CWindowBase_Show", 0x0060fe40, "thiscall", [], presets=sync_world, eax_mask=0),
-    Spec("Win32_HasPendingMessage", 0x0060d9e0, "stdcall", []),
+    Spec("Win32_CMessageQueue_HasPendingMessage", 0x0060d9e0, "stdcall", []),
     Spec("Win32_CCriticalSection_Construct", 0x0060d650, "thiscall", []),
     Spec("DirectX_CGameThread_OnExit", 0x005b6470, "thiscall", []),
 ]
@@ -2212,8 +2212,7 @@ SPECS += [
     Spec("DirectX_CDirectDrawDevice_IsEqual", 0x005b69c0, "thiscall", [one_of(WORLD_BASE + SCRATCH)],
          presets=gdl_guids),
     Spec("DirectX_CGameDrawer_Construct", 0x005b6c80, "thiscall", [anything],
-         callees={0x005bead0: (1, "thiscall", "this"), 0x005b7d40: (2, "thiscall", "probe"),
-                  0x005b7e00: (2, "thiscall", "probe"), 0x005b7ec0: (2, "thiscall", "probe"),
+         callees={0x005bead0: (1, "thiscall", "this"), 0x005b7ec0: (2, "thiscall", "probe"),
                   0x005b7f40: (2, "thiscall", "probe")}),
     Spec("DirectX_CGameDrawer_Shutdown", 0x005b6f00, "thiscall", [], presets=gdl_shutdown,
          virtuals={0x08: 0, 0x104: 1, 0x200: 1},
@@ -2351,14 +2350,14 @@ SPECS += [
 ]
 
 
-# -- CConsoleThread::vf06 / vf07, App_DecrementIndex, the string vector's
+# -- CConsoleThread::vf06 / vf07, String_Refcnt, the string vector's
 # Equals, ostream_ApplyManipulator (console_thread_small.cpp, wip/console-r8).
 # `this` is the world; vf07's state +0x44 is 0, 1 or another value (the
 # assert is probed as a throw). Equals: two strings in scratch (string_world's
 # `this` and second string; a's text pointer is used without a null check,
 # as in the original, so a has a buffer whenever its length is not 0).
 # ApplyManipulator: the manipulator is a small verified function of S3.EXE
-# (App_DecrementIndex as a cdecl callee is not possible), so it is probed:
+# (String_Refcnt as a cdecl callee is not possible), so it is probed:
 # std::string::c_str 0x411fc0 (recorded with its stack argument).
 def cts_state(rng, pool, args):
     return [(0x44, rng.choice([0, 0, 1, 1, 2, rng.getrandbits(32)]), 4)]
@@ -2368,7 +2367,7 @@ SPECS += [
     Spec("CConsoleThread_vf06", 0x00405b00, "thiscall", [scratch(0)], max_cases=200),
     Spec("CConsoleThread_vf07", 0x00405b10, "thiscall", [], presets=cts_state,
          callees={0x006119b0: (1, "thiscall", "throw")}),
-    Spec("App_DecrementIndex", 0x00409e50, "thiscall", [anything], max_cases=200),
+    Spec("String_Refcnt", 0x00409e50, "thiscall", [anything], max_cases=200),
     Spec("WCValOrderedVector_String_Equals", 0x00409bd0, "stdcall",
          [lambda rng, pool: WORLD_BASE + STRING_SELF, lambda rng, pool: WORLD_BASE + STRING_OTHER],
          eax_mask=0xff, presets=string_world),
@@ -2524,7 +2523,7 @@ SPECS += [
 ]
 
 
-# -- CConsoleThread::OnExit / ForwardUnhandledException / DestroyMembers /
+# -- CConsoleThread::OnExit / CWindowedApp::HandleUnhandledException / DestroyMembers /
 # the scalar deleting destructor (console_thread_small.cpp, wip/console-r8).
 # The thread is the world (cst_thread); ECX is the part each one gets
 # ("fastcall": args[0] = world + 0xd8 / 0xe8 / 0xdc); g_mouseTypeChanged is
@@ -2555,7 +2554,7 @@ CST_EXIT_CALLEES = {
 SPECS += [
     Spec("CConsoleThread_OnExit", 0x00404b10, "fastcall", [lambda rng, pool: WORLD_BASE + 0xd8, anything],
          eax_mask=0, presets=cst_exit_thread, globals=cst_mouse_event, callees=CST_EXIT_CALLEES, virtuals={0: 1}),
-    Spec("CConsoleThread_ForwardUnhandledException", 0x0040a7f0, "fastcall",
+    Spec("Win32_CWindowedApp_HandleUnhandledException", 0x0040a7f0, "fastcall",
          [lambda rng, pool: WORLD_BASE + 0xe8, anything, anything, anything], callees=CST_EXIT_CALLEES, eax_mask=0),
     Spec("CConsoleThread_DestroyMembers", 0x0040a860, "fastcall", [lambda rng, pool: WORLD_BASE + 0xdc, anything],
          eax_mask=0, callees=CST_EXIT_CALLEES),
@@ -2583,8 +2582,8 @@ def gdd_presets(rng, pool, args):
 SPECS += [
     Spec("DirectX_CGameDrawer_Destroy_5b6d70", 0x005b6d70, "thiscall", [], presets=gdd_presets,
          callees={0x005b6f00: (0, "thiscall", "probe"), 0x005b8540: (1, "thiscall", "probe"),
-                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe"),
-                  0x005b7fe0: (0, "thiscall", "probe"), 0x005beb30: (0, "thiscall", "probe")}, eax_mask=0),
+                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY,
+                  0x005beb30: (0, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -4109,6 +4108,7 @@ def ad_world(vbptr_at):
 def ad_spec(name, address, self_offset, args=(), vbptr_at=4, **kwargs):
     callees = {a: (0, "thiscall", "probe") for a in AD_DESTRUCTORS if a != address}
     callees[0x0060b560] = (0, "thiscall", "probe", ad_clear_effect)
+    callees[0x0060b5a0] = LIST_BASE_DESTROY
     return Spec(name, address, "fastcall", [one_of(WORLD_BASE + AD_OBJECT + self_offset), anything, *args],
                 presets=ad_world(vbptr_at), callees=callees, virtuals={0x00: 1}, **kwargs)
 

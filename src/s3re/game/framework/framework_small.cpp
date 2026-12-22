@@ -87,15 +87,6 @@ T* As(void* self) {
 }
 
 #pragma pack(push, 1)
-// A Watcom intrusive circular list (WCIsvSList-like).
-struct IsvList {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t unk04;   // +0x04
-    std::uint32_t last;    // +0x08 the last node (its first dword is the next pointer); 0: empty
-    std::uint32_t count;   // +0x0c
-};
-static_assert(offsetof(IsvList, count) == 0x0c);
-
 // A Watcom vector of ints: the vector layout of watcom/ptr_vector.h plus one
 // field of the derived class.
 struct IntVector {
@@ -154,11 +145,10 @@ S3RE_HOOK(0x0060b5a0, WCIsvListBase_Destroy, decltype(&WCIsvListBase_Destroy), O
 // Purpose: Destructor of a Watcom intrusive list (the library would report
 // a list that still holds nodes; that hook is empty in this build).
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/) {
-    IsvList* const list = As<IsvList>(self);
-    list->vtable = vtables::kWCIsvListBase;
-    const std::uint32_t last = list->last;
-    list->vtable = vtables::kWCExcept;
-    return last;
+    S3RE_ORIGINAL_VTABLE(self, kWCIsvListBase);
+    watcom::SLink* const last = self->last;
+    S3RE_ORIGINAL_VTABLE(self, kWCExcept);
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(last));  // EAX = the last link (raw-ok)
 }
 
 S3RE_HOOK(0x0060b430, WCIsvList_Insert, decltype(&WCIsvList_Insert), Original_WCIsvList_Insert, WCIsvList_Insert);
@@ -343,7 +333,7 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphi
     const std::uint32_t frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = self;
     const std::uint32_t offset = gfx->guiImageTables[group]->offsets[frame];
-    *reinterpret_cast<std::uint32_t*>(out) = offset + gfx->views[group];
+    out->image = gfx::ImageAddress(gfx->views[group], offset);
     return out;
 }
 
@@ -362,7 +352,7 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraph
     }
     // Read again after the call, as the original does.
     const std::uint32_t offset = gfx->animationTables[group]->offsets[frame];
-    *reinterpret_cast<std::uint32_t*>(out) = offset + gfx->views[group];
+    out->image = gfx::ImageAddress(gfx->views[group], offset);
     return out;
 }
 
@@ -459,7 +449,7 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
             switch (op) {
                 case 1:  // last node: 0 or a node in the buffer, whose next is a node too
                     if (!linked) {
-                        As<IsvList>(buffer)->last = 0;
+                        As<watcom::IsvListBase>(buffer)->last = nullptr;
                     } else {
                         Link(buffer, 8, 0x20);
                         Link(buffer, 0x20, 0x28);

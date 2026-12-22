@@ -48,7 +48,7 @@ public:
         }
         ctx.rng().Fill(object_.data(), object_.size());
         object().sequenceTables[group] = &table();
-        object().views[group] = 0;
+        object().views[group] = nullptr;
         table().sequences[index] = Address(sprites() + ctx.rng().Below(0x1000));
         return true;
     }
@@ -57,7 +57,7 @@ public:
     void ShareTable() {
         for (std::uint32_t g = 0; g < kGroups; ++g) {
             object().sequenceTables[g] = &table();
-            object().views[g] = 0;
+            object().views[g] = nullptr;
         }
     }
 

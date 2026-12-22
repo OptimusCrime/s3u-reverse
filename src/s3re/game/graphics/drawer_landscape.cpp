@@ -171,14 +171,7 @@ struct Drawing {
     // The frame's image of an animation, inlined in the original: frame 0
     // when out of range.
     static std::uint32_t FrameOf(std::uint32_t animation, std::int32_t frame) {
-        const auto* bytes = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(animation));
-        std::uint32_t offset;
-        if (frame >= 0 && frame < static_cast<std::int32_t>(bytes[7])) {
-            std::memcpy(&offset, bytes + 8 + 4 * frame, sizeof(offset));
-        } else {
-            std::memcpy(&offset, bytes + 8, sizeof(offset));
-        }
-        return offset + animation;
+        return gfx::FrameOf({animation}, frame).image;
     }
 
     void QueueShadow(std::uint32_t queueRow, std::uint32_t image) const {
@@ -213,7 +206,8 @@ void QueueRaceMarker(Drawing& d, std::uint32_t slot, std::uint32_t frame, std::u
     const std::uint32_t owner = d.cell->owner;
     const std::uint32_t shadowAnimation = d.ShadowAnimation(g_raceAnimations[slot][d.Race(owner)]);
     d.QueueShadow(shadowRow, Drawing::ImageChecked(shadowAnimation, frame));
-    const std::uint32_t palette = d.self->graphics->PalettePointer(g_playerColourIndex[owner] + 0x10000u, d.param);
+    const std::uint16_t* const palette =
+        d.self->graphics->PalettePointer(g_playerColourIndex[owner] + 0x10000u, d.param);
     const std::uint32_t colourAnimation = d.ColourAnimation(g_raceAnimations[slot + 1][d.Race(owner)]);
     const std::uint32_t colourImage = Drawing::ImageAt(colourAnimation, frame);
     const std::uint32_t layer =
@@ -610,14 +604,8 @@ S3RE_HOOK(0x004d3050, CDrawer_QueueLandscapeObject, QueueLandscapeObjectFn, Orig
 void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
                                              std::uint32_t row, std::uint32_t x, std::uint32_t y,
                                              std::uint32_t object) {
-    std::uint32_t locals[4];
-    for (std::uint32_t& local : locals) {
-        reinterpret_cast<s3re::game::gfx::GfxDword*>(&local)->Construct(0);
-    }
     // 32-bit cell address arithmetic, as the original.
-    const auto* cell = reinterpret_cast<const DrawCell*>(reinterpret_cast<std::uintptr_t>(data) +
-                                                         offsetof(DrawDataView, cells) +
-                                                         (column * kDrawCellRows + row) * sizeof(DrawCell));
+    const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kNoParamMask) * 4, 0};
     QueueObject(d, object);
     QueueMarkers(d);

@@ -116,10 +116,10 @@ S3RE_VTABLE(kCLogicThread, 0x65a14c);       // CLogicThread
 S3RE_VTABLE(kCLogicThread_sub4, 0x65a140);  // its handle part at +4
 S3RE_VTABLE(kCWin32WaitableBag, 0x65733c);  // Win32::CWin32WaitableBag<CWin32Waitable>
 S3RE_VTABLE(kWaitablePtrSList, 0x65732c);   // its WCPtrSList<CWin32Waitable> at +4
-S3RE_VTABLE(kWaitablePtrSListIter, 0x65744c);  // WCPtrSListIter<CWin32Waitable> (the bag waits)
-S3RE_VTABLE(kWaitableValListBase, 0x657430);  // WCValListBase<CWin32Waitable*, ...>
-S3RE_VTABLE(kWaitableIsvSListBase, 0x657424);  // WCIsvSListBase<WCNIsvSLink<CWin32Waitable*>>
-S3RE_VTABLE(kWaitablePtrSListBase, 0x657344);  // WCPtrSList<CWin32Waitable> (CLogicThread ctor, before the bag's own; logic-r9)
+S3RE_VTABLE(kWCPtrConstSListIter_CWin32Waitable, 0x65744c);  // WCPtrSListIter<CWin32Waitable> (the bag waits)
+S3RE_VTABLE(kWCValListBase_CWin32WaitableP, 0x657430);  // WCValListBase<CWin32Waitable*, ...>
+S3RE_VTABLE(kWCIsvSListBase_CWin32WaitableP, 0x657424);  // WCIsvSListBase<WCNIsvSLink<CWin32Waitable*>>
+S3RE_VTABLE(kWCPtrSList_CWin32Waitable, 0x657344);  // WCPtrSList<CWin32Waitable> (CLogicThread ctor, before the bag's own; logic-r9)
 S3RE_VTABLE(kCEvent, 0x65d690);             // Win32::CEvent
 S3RE_VTABLE(kCEvent_sub4, 0x65d684);        // its handle part at +4
 S3RE_VTABLE(kCFile, 0x65d9b8);              // Win32::CFile
@@ -217,7 +217,7 @@ S3RE_VTABLE(kCNetBounceThread_sub4, 0x6576c4);  // its handle part at +4
 // Menus::CNetThread (net/menu_net_thread.cpp)
 S3RE_VTABLE(kMenuCNetThread, 0x6572fc);         // its own vtable (+0)
 S3RE_VTABLE(kMenuCNetThread_sub4, 0x6572f0);    // its handle part at +4
-S3RE_VTABLE(kWaitableValListBase_Menu, 0x657354);  // its bag's list as the base (~CNetThread)
+S3RE_VTABLE(kWCValSList_CWin32WaitableP, 0x657354);  // its bag's list as the base (~CNetThread)
 // Lobby::*
 S3RE_VTABLE(kCMemoryBlock, 0x65d4f4);    // Lobby::CMemoryBlock
 S3RE_VTABLE(kCLMMessageBlock, 0x65d4fc);  // Lobby::CLMMessageBlock
@@ -450,8 +450,8 @@ S3RE_VTABLE(kCOffscreenSurface, 0x65ce08);       // DirectX::COffscreenSurface
 S3RE_VTABLE(kCOverlaySurface, 0x65ce18);         // DirectX::COverlaySurface
 // CGameDrawer's list iterators (local objects of its surface / palette walks).
 S3RE_VTABLE(kWCListIterBase, 0x65cb44);          // WCListIterBase (its constructor's)
-S3RE_VTABLE(kSurfaceListIter, 0x65cb3c);         // WCPtrSListIter<DirectX::CSurface>
-S3RE_VTABLE(kPaletteListIter, 0x65cb4c);         // WCPtrSListIter<DirectX::CPalette>
+S3RE_VTABLE(kWCPtrConstSListIter_CSurface, 0x65cb3c);         // WCPtrSListIter<DirectX::CSurface>
+S3RE_VTABLE(kWCPtrConstSListIter_CPalette, 0x65cb4c);         // WCPtrSListIter<DirectX::CPalette>
 // wip/ui-gdi batch: the CScreenElement parts of two controls (an element's
 // parent is such a part; CListBox::FillBackground asks for its type).
 S3RE_VTABLE(kCDropdown_element, 0x656600);  // CDropdown's CScreenElement part (+0x66c)
@@ -543,9 +543,9 @@ S3RE_VTABLE(kCmyTaktbar, 0x65a900);
 // framework-r11: Win32::CFileNotFound (framework/win32_describe.cpp)
 S3RE_VTABLE(kCFileNotFound, 0x65d8a4);  // Win32::CFileNotFound
 // WCPtrSListIter<DirectX::CGameThread> (CGameApp's walks over its threads; framework/directx_game_app.cpp)
-S3RE_VTABLE(kGameThreadListIter, 0x65c938);
+S3RE_VTABLE(kWCPtrSListIter_CGameThread, 0x65c938);
 // WCValListIterBase<CGameThread*>'s derived iterator (CGameApp::StopThreads)
-S3RE_VTABLE(kGameThreadValListIter, 0x65c940);
+S3RE_VTABLE(kWCPtrConstSListIter_CGameThread, 0x65c940);
 // framework-r11: the application classes' vtables as their destructors
 // store them (framework/win32_app_destructors.cpp): the primary one, the
 // CThread virtual base's two (its own and its CWin32Handle part's) and the
@@ -568,7 +568,7 @@ S3RE_VTABLE(kCWindowedApp_queue, 0x65d7ec);
 // CWin32WaitableBag<DirectX::CGameThread> and its WCPtrSList<CGameThread>
 S3RE_VTABLE(kGameThreadBag, 0x65c8ec);
 S3RE_VTABLE(kGameThreadPtrSList, 0x65c8dc);
-S3RE_VTABLE(kGameThreadBagList, 0x65c8f4);  // the bag's list as CGameApp's constructor first stores it
+S3RE_VTABLE(kWCPtrSList_CGameThread, 0x65c8f4);  // the bag's list as CGameApp's constructor first stores it
 S3RE_VTABLE(kDirectXCApplication, 0x65cc08);  // DirectX::CApplication
 S3RE_VTABLE(kDirectXCApplication_thread, 0x65cbe0);
 S3RE_VTABLE(kDirectXCApplication_handle, 0x65cbd4);

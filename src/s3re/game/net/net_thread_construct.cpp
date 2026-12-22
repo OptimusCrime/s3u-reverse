@@ -51,10 +51,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-struct AllocatingSList;
 struct SkipNonTempBase;
-AllocatingSList* __fastcall SListConstructor_4639e0(AllocatingSList* self, void*, std::uint32_t allocate,
-                                                    std::uint32_t deallocate);  // watcom/list_iterators.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_4728a0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/bare_vectors.cpp
@@ -75,7 +72,6 @@ namespace {
 
 constexpr std::uintptr_t kNetThreadBaseConstruct = 0x0046a000;  // CNetThreadBase::CNetThreadBase (ours)
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;         // Win32::CObject::CObject (ours)
-constexpr std::uintptr_t kPtrListConstruct = 0x004639e0;        // WCPtrListBase<CWin32Waitable, ...>(0, 0) (ours)
 constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;    // WCSkipNonTempBase(probability, levels, dups)
 constexpr std::uintptr_t kExecuteVectorConstruct = 0x004728a0;  // WCPtrSortedVector<CExecuteType> base (ours)
 constexpr std::uintptr_t kVectorConstruct = 0x00468330;         // WCVectorBase<void*> (ours)
@@ -85,7 +81,7 @@ constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (ours)
 
-constexpr std::uint32_t kListLimit = 0x7f;
+constexpr std::uint32_t kAllExceptions = 0x7f;
 constexpr std::uint32_t kVectorGrow = 0x6f;  // the vectors' +4 after construction
 constexpr std::uint32_t kVectorLength = 10;
 constexpr std::uint32_t kVectorStep = 5;
@@ -126,13 +122,10 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->host_index = kNone;
     // The waitable bag.
     thread->waits.Construct();
-    S3RE_CALL(kPtrListConstruct, watcom::SListConstructor_4639e0)(
-        reinterpret_cast<watcom::AllocatingSList*>(&thread->waits.waitables),
-        nullptr, 0, 0);
-    thread->waits.waitables.vtable = vtables::kWaitablePtrSListBase;
+    auto* const waitables = ::new (thread->waits.waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
     thread->waits.vtable = vtables::kCWin32WaitableBag;
-    thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
-    thread->waits.waitables.unk04 = kListLimit;
+    msvc6::StoreVtableWord(waitables, vtables::kWaitablePtrSList);  // the bag's second vtable
+    waitables->exceptions = kAllExceptions;
     // The execute-type dictionary and the vectors.
     thread->execute_types.Construct(kSkipListProbability, kSkipListLevels, 0);
     thread->execute_types.vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
@@ -245,7 +238,6 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
         kit::Stubs stubs;
         stubs.This<kNetThreadBaseConstruct, 0>()
             .This<kObjectConstruct, 0>()
-            .This<kPtrListConstruct, 2>()
             .This<kSkipNonTempConstruct, 3>()
             .This<kExecuteVectorConstruct, 2>()
             .This<kVectorConstruct, 2>()
