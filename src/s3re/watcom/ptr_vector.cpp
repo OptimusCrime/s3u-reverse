@@ -33,7 +33,7 @@ bool Reallocate(PtrVector* self, std::uint32_t n) {
         }
         for (std::int32_t i = 0; i < keep; ++i) {
             // The original checks each destination for null (placement new).
-            auto* to = reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uintptr_t>(block) + 4u * i);
+            std::uint32_t* const to = block + i;
             if (to != nullptr) {
                 *to = self->Words()[i];
             }
@@ -105,7 +105,7 @@ std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void* /*edx*/, std::in
 
 std::uint32_t PtrVector_At(PtrVector* self, std::int32_t index) {
     const std::uint32_t i = PtrVector_Index(self, nullptr, index);
-    return *reinterpret_cast<const std::uint32_t*>(self->Bytes() + 4u * i);
+    return self->Words()[i];
 }
 
 #if S3RE_WITH_TESTS

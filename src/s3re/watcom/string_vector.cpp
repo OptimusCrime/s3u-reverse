@@ -89,7 +89,7 @@ void GameDelete(void* block) {
 }
 
 String* Entries(PtrVector* self) {
-    return reinterpret_cast<String*>(self->data);
+    return static_cast<String*>(self->data);
 }
 
 }  // namespace
@@ -110,7 +110,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/, std
             return 0;  // (the original calls the empty error hook 0x59f200 here)
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            auto* to = reinterpret_cast<String*>(reinterpret_cast<std::uintptr_t>(block) + 16u * i);
+            String* const to = block + i;
             if (to != nullptr) {
                 to->allocator = static_cast<std::uint8_t>(n);
                 msvc6::detail::Clear(to);
@@ -175,13 +175,6 @@ namespace {
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // StringVector_Resize (ours)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string (ours)
 
-#pragma pack(push, 1)
-struct StringVectorGrow {  // the growth step after the PtrVector fields
-    PtrVector vector;
-    std::uint32_t grow;  // +0x18
-};
-#pragma pack(pop)
-
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(String* to, std::uint8_t allocator, const String* from) {
     to->allocator = allocator;
@@ -200,7 +193,7 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, s
         index = 0;
     }
     if (self->length == self->capacity) {
-        const std::uint32_t grow = reinterpret_cast<StringVectorGrow*>(self)->grow;
+        const std::uint32_t grow = static_cast<VectorBase*>(self)->grow;
         if (grow == 0) {
             return 0;
         }
@@ -215,12 +208,12 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, s
     const auto at = static_cast<std::uint32_t>(index);
     String* const entries = Entries(self);
     if (at == self->length) {
-        String* const slot = reinterpret_cast<String*>(reinterpret_cast<std::uintptr_t>(entries) + 16u * at);
+        String* const slot = entries + at;
         if (slot != nullptr) {
             CopyConstruct(slot, static_cast<std::uint8_t>(index), value);  // (index's stack slot)
         }
     } else {
-        String* const last = reinterpret_cast<String*>(reinterpret_cast<std::uintptr_t>(entries) + 16u * self->length);
+        String* const last = entries + self->length;
         if (last != nullptr) {
             // (the allocator byte: the low byte of the slot's own address)
             last->allocator = msvc6::AllocatorByteFrom(last);
@@ -285,15 +278,14 @@ void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/, const s3r
     }
     const auto allocator = msvc6::AllocatorByteFrom(from);
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        auto* to = reinterpret_cast<String*>(self->Bytes() + static_cast<std::uint32_t>(i) * sizeof(String));
+        String* const to = static_cast<String*>(self->data) + i;
         if (to == nullptr) {
             continue;
         }
         to->allocator = allocator;
         msvc6::detail::Clear(to);
         msvc6::String_AssignSubstr(to, nullptr,
-                                   reinterpret_cast<const String*>(from->Bytes() + static_cast<std::uint32_t>(i) *
-                                                                                    sizeof(String)),
+                                   static_cast<const String*>(from->data) + i,
                                    0, msvc6::detail::Npos());
     }
 }
@@ -358,6 +350,13 @@ S3RE_HOOK(0x00459550, StringVectorDestructor_459550, decltype(&StringVectorDestr
 // strings share a buffer).
 
 namespace {
+
+#pragma pack(push, 1)
+struct StringVectorGrow {  // the growth step after the PtrVector fields
+    PtrVector vector;
+    std::uint32_t grow;  // +0x18
+};
+#pragma pack(pop)
 
 void Build(PtrVector& vector, std::uint32_t count, const std::uint32_t* lengths, const std::uint8_t* counts,
            const int* shareWith, const char* text, std::int32_t filled) {

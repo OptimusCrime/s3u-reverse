@@ -39,6 +39,7 @@
 #include "hooks.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -203,7 +204,7 @@ std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*, 
         const RunningSession* const element = Element(from->data, i);
         to->desc = element->desc;
         // (The allocator byte: the low byte of `from`'s address, in the same stack slot.)
-        CopyName(&to->name, &element->name, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(from)));
+        CopyName(&to->name, &element->name, msvc6::AllocatorByteFrom(from));
     }
     return static_cast<std::uint32_t>(self->filled);
 }
