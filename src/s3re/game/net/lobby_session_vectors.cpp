@@ -61,14 +61,14 @@ namespace s3re::game {
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-VectorBase* __fastcall BareVectorConstructor_458a60(VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
-VectorBase* __fastcall BareVectorConstructor_5df8d0(VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
+VectorBase* __fastcall BareVectorConstructor_458a60(VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_lobby.cpp
+VectorBase* __fastcall BareVectorConstructor_5df8d0(VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyPrivateChatVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*);  // watcom/element_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44cb20(VectorBase* self, void*);  // watcom/element_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_458d80(VectorBase* self, void*);  // watcom/element_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5dfd90(VectorBase* self, void*);  // watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+std::uint32_t __fastcall ElementVectorDestructor_44cb20(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+std::uint32_t __fastcall ElementVectorDestructor_458d80(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5dfd90(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t n);  // watcom/lobby_record_vectors.cpp

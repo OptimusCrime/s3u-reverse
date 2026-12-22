@@ -40,6 +40,17 @@ namespace s3re::game::lobby {
 
 #pragma pack(push, 1)
 
+// Lobby::CGamePlayerStatus (the six dwords the game status message sends).
+struct GamePlayerStatus {
+    std::uint32_t f00;
+    std::uint32_t f04;
+    std::uint32_t f08;
+    std::uint32_t f0c;
+    std::uint32_t f10;
+    std::uint32_t f14;
+};
+static_assert(sizeof(GamePlayerStatus) == 0x18);
+
 // CStatusMessage (RTTI: the element of the session's WCQueue): what the
 // lobby connection reports. 0x5dc820 sets the fields, 0x5dc840 compares
 // them, 0x5e1190 copies them into a list node.

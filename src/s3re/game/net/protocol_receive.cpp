@@ -162,22 +162,22 @@ namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                        std::int32_t index);  // watcom/protocol_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_protocol.cpp
 std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_protocol.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_609f50(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(::s3re::watcom::VectorBase* self, void*,
                                                        const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
 std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_5de270(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall ElementVectorDestructor_60a590(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_protocol.cpp
 std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                        std::uint32_t n);  // watcom/protocol_vectors.cpp
 }  // namespace s3re::watcom

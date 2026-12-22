@@ -12,10 +12,12 @@
 
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
+#include "game/framework/directdraw_device_layout.h"
 #include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -390,8 +392,8 @@ struct CDirectDraw : CObject {
 static_assert(offsetof(CDirectDraw, owns) == 8);
 
 // CGameDrawer's devices and display modes.
-using DeviceVector = watcom::ValueVector<DirectDrawDevice>;
-using ModeVector = watcom::ValueVector<ddraw::SurfaceDesc>;
+using DeviceVector = watcom::WCValOrderedVector<DirectDrawDevice>;
+using ModeVector = watcom::WCValOrderedVector<ddraw::SurfaceDesc>;
 
 // DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
 // with (CDrawer derives from it); registered in g_drawer.
@@ -400,8 +402,8 @@ struct CGameDrawer : CDirectDraw {
     void* window;                // +0x0c HWND (Initialize)
     msvc6::ObjectBytes<watcom::WCPtrSList<CSurface>> surfaces;  // +0x10 every surface (restored / released together)
     msvc6::ObjectBytes<watcom::WCPtrSList<CPalette>> palettes;  // +0x28
-    DeviceVector devices;    // +0x40 WCValOrderedVector<CDirectDrawDevice> (0x30-byte records)
-    ModeVector modes;      // +0x5c WCValOrderedVector<CDisplayMode> (DDSURFACEDESC records)
+    msvc6::ObjectBytes<DeviceVector> devices;  // +0x40 (0x30-byte records)
+    msvc6::ObjectBytes<ModeVector> modes;      // +0x5c CDisplayMode (DDSURFACEDESC records)
     void* primary;               // +0x78 the primary surface (a CPrimarySurface; its CSurface via the vbptr)
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 

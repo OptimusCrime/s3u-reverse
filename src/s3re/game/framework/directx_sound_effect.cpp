@@ -237,7 +237,7 @@ void StartIterator(SkipListIterBase* iter, CSoundEffect* effect) {
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5c34f0)(
         iter, nullptr,
         &effect->duplicates);
-    iter->vtable = vtables::kEffectBufferDictIter;
+    iter->vtable = vtables::kWCValSkipListDictIter_IntSoundEffectBuffer;
 }
 
 bool Next(SkipListIterBase* iter) {
@@ -394,10 +394,10 @@ framework::CSoundEffect* __fastcall DirectX_CSoundEffect_Construct(s3re::game::f
     CSoundEffect* const effect = self;
     EffectBufferDict* const dict = &effect->duplicates;
     dict->Construct(kDictProbability, kDictLevels, 0);
-    dict->vtable = vtables::kEffectBufferSkipListBase;
+    dict->vtable = vtables::kWCSkipListBase_IntSoundEffectBuffer;
     S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&dict->valueSlot, nullptr,
                                                                                           nullptr);
-    dict->vtable = vtables::kEffectBufferDict;
+    dict->vtable = vtables::kWCValSkipListDict_IntSoundEffectBuffer;
     S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&effect->master, nullptr,
                                                                                           effect);
     effect->bytes = 0;
@@ -526,7 +526,7 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
         PlayBuffer(S3RE_CALL(kDictIndex, EffectBufferDict_Index)(dict, nullptr, &key), flags);
     }
     effect->PurgeStoppedDuplicates();
-    iter.vtable = vtables::kEffectBufferDictIter;
+    iter.vtable = vtables::kWCValSkipListDictIter_IntSoundEffectBuffer;
     S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(&iter.vtable, nullptr);
     return key;
 }

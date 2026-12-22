@@ -95,19 +95,19 @@ void NoOp();                                                              // gam
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall ElementVectorDestructor_463730(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_sessions.cpp
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall VectorDestructor_462f10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_sessions.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_462c70(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
 std::uint32_t __fastcall VectorDestructor_462eb0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_sessions.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_462cf0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
 s3re::game::framework::CRunningSession* __fastcall ScalarDeletingDestructor_4639c0(s3re::game::framework::CRunningSession* self, void*,

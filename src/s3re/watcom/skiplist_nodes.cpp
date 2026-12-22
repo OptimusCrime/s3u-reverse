@@ -56,7 +56,7 @@ namespace s3re::watcom {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall StringVectorDestructor_459550(VectorKeyVal* self, void* edx);  // string_vector.cpp
-std::uint32_t __fastcall VectorDestructor_473290(VectorKeyVal* self, void* edx);        // bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_473290(VectorKeyVal* self, void* edx);        // vectors_net_thread.cpp
 
 using SkipNewNodeFn = SkipLinks*(__fastcall*)(SkipNonTempBase* self, void* edx, const StringKeyVal* pair,
                                                  std::int32_t level);

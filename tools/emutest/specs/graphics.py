@@ -3082,7 +3082,10 @@ SPECS += [
          [lambda rng, pool: msl_small(rng), lambda rng, pool: msl_small(rng)], presets=msl_world,
          callees=MSL_CALLEES, exempt_blocks=(0x004692ce,), eax_mask=0),
     msl_spec("CMouseSurface_IsOverlaySupported", 0x00469470, []),
-    Spec("CTextSurface_Construct", 0x004a77c0, "thiscall", [], presets=tsl_world, callees=TSL_CALLEES),
+    # (The font dictionary's base constructor 0x60b9f0 runs for real: ours has
+    # its caller's part before it.)
+    Spec("CTextSurface_Construct", 0x004a77c0, "thiscall", [], presets=tsl_world,
+         callees={address: callee for address, callee in TSL_CALLEES.items() if address != 0x0060b9f0}),
     Spec("CTextSurface_Destroy", 0x004a7860, "thiscall", [], presets=tsl_world,
          callees={**TSL_CALLEES, 0x004a7d30: (0, "thiscall", "probe")}, eax_mask=0),
     # Dead: 0x4a7dbd is the inlined iterator's "no dictionary or past the

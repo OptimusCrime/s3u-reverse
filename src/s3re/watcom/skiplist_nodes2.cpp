@@ -77,10 +77,10 @@ namespace s3re::watcom {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void* edx, std::uint32_t capacity,
-                                                std::uint32_t grow);  // bare_vectors.cpp
+                                                std::uint32_t grow);  // vectors_sessions.cpp
 VectorBase* __fastcall VectorConstructor_462c70(VectorBase* self, void* edx, std::uint32_t capacity,
-                                                std::uint32_t grow);                         // bare_vectors.cpp
-std::uint32_t __fastcall VectorDestructor_462eb0(VectorBase* self, void* edx);               // bare_vectors.cpp
+                                                std::uint32_t grow);                         // vectors_sessions.cpp
+std::uint32_t __fastcall VectorDestructor_462eb0(VectorBase* self, void* edx);               // vectors_sessions.cpp
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // below
 
 namespace vt = game::vtables;

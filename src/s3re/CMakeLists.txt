@@ -93,8 +93,14 @@ set(S3RE_SOURCES
     msvc6/wstring_assign_chars.cpp
 
     # watcom/: Watcom container library code
-    watcom/bare_vectors.cpp
-    watcom/element_vectors.cpp
+    watcom/vectors_lobby.cpp
+    watcom/vectors_protocol.cpp
+    watcom/vectors_sessions.cpp
+    watcom/vectors_net_thread.cpp
+    watcom/vectors_framework.cpp
+    watcom/vectors_ui.cpp
+    watcom/vectors_settings.cpp
+    watcom/vectors_values.cpp
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
@@ -114,6 +120,7 @@ set(S3RE_SOURCES
     watcom/ushort_vector.cpp
     watcom/vector_callbacks.cpp
     watcom/vector_index.cpp
+    watcom/vector_elements.cpp
     watcom/vector_init.cpp
     watcom/vector_insert.cpp
     watcom/vector_copies.cpp
