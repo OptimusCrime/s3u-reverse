@@ -2369,7 +2369,7 @@ SPECS += [
     Spec("CLogicThread_Destroy", 0x0053c7d0, "fastcall", [thread_self, anything], presets=lt_parts,
          callees={0x0061f18a: (4, "stdcall", "probe"), 0x0060b500: (1, "thiscall", "probe", lt_get_link),
                   0x005b7ff0: (1, "thiscall", "probe"), 0x0060b560: (0, "thiscall", "probe"),
-                  0x0059f200: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe"),
+                  0x0059f200: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY,
                   0x00610330: (0, "thiscall", "probe"), 0x005b60a0: (0, "thiscall", "probe")},
          virtuals={0: 1}, exempt_blocks=(0x0053c905,), eax_mask=0),
     Spec("CLogicThread_DeletingDestroy", 0x0053c7a0, "fastcall", [thread_self, anything, below(4)],

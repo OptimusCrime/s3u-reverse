@@ -260,8 +260,6 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
 
 namespace {
 
-constexpr std::uintptr_t kWaitableListConstruct = 0x0053ea60;    // WCIsvSListBase<WCNIsvSLink<CWin32Waitable>> (verified)
-
 constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;      // DirectX::CGameThread::CGameThread
 
 constexpr std::size_t kObjectBytes = 0x678;
@@ -282,7 +280,7 @@ struct Recorder {
 };
 Recorder* g_recorder = nullptr;
 bool g_timerFails = false;
-int g_throwAt = -1;  // the stubbed constructor call (0..5) that throws (-1: none)
+int g_throwAt = -1;  // the stubbed constructor call (0..4) that throws (-1: none)
 int g_constructorCalls = 0;
 std::uint32_t g_thrownValue = 0;
 
@@ -352,13 +350,6 @@ std::uint32_t __fastcall StubObject(void* self, void*) {
     MaybeThrow();
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
-std::uint32_t __fastcall StubList(void* self, void*) {
-    g_recorder->calls.push_back({kWaitableListConstruct, {g_recorder->Relative(static_cast<std::uint32_t>(
-                                                                   reinterpret_cast<std::uintptr_t>(self)))}});
-    std::memset(self, 0x44, 0x18);
-    MaybeThrow();
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
-}
 std::uint32_t __fastcall StubTimer(void* self, void*, std::uint32_t arg) {
     g_recorder->calls.push_back({kTimerConstruct, {0x7f000000u, arg}});
     std::memset(self, 0x55, kTimerBytes);
@@ -397,7 +388,6 @@ Run RunConstructor(LogicThreadConstructFn fn, const std::vector<std::uint8_t>& s
     test::ScopedJump gameThread{kGameThreadConstruct, reinterpret_cast<const void*>(&StubGameThread)};
     test::ScopedJump vector{kEhVectorConstructor, reinterpret_cast<const void*>(&StubVector)};
     test::ScopedJump object{kObjectConstruct, reinterpret_cast<const void*>(&StubObject)};
-    test::ScopedJump list{kWaitableListConstruct, reinterpret_cast<const void*>(&StubList)};
     test::ScopedJump timerConstruct{kTimerConstruct, reinterpret_cast<const void*>(&StubTimer)};
     auto* self = reinterpret_cast<CLogicThread*>(buffer.data());
     g_constructorCalls = 0;
@@ -448,15 +438,15 @@ void CompareConstructor(test::Context& ctx, LogicThreadConstructFn candidate, in
         for (auto& byte : start) {
             byte = static_cast<std::uint8_t>(ctx.rng().Next32());
         }
-        // Every second case throws: from one of the six stubbed
+        // Every second case throws: from one of the five stubbed
         // constructors, or (timer constructor returning null) the
         // out-of-memory check.
         g_throwAt = -1;
         g_timerFails = false;
         if (c % 2 == 1) {
-            const std::uint32_t pick = ctx.rng().Below(7);
-            g_throwAt = pick < 6 ? static_cast<int>(pick) : -1;
-            g_timerFails = pick == 6;
+            const std::uint32_t pick = ctx.rng().Below(6);
+            g_throwAt = pick < 5 ? static_cast<int>(pick) : -1;
+            g_timerFails = pick == 5;
         }
         const Run expected = RunConstructor(Original_CLogicThread_Construct, start);
         const Run actual = RunConstructor(candidate, start);
@@ -500,7 +490,7 @@ CLogicThread* __fastcall WrongMusicTrack(CLogicThread* self, void* edx) {
 // Wrong: the list vtables in the other order.
 CLogicThread* __fastcall WrongListVtable(CLogicThread* self, void* edx) {
     CLogicThread_Construct(self, edx);
-    self->wait_set.waitables.vtable = vtables::kWaitablePtrSListBase;
+    msvc6::StoreVtableWord(&self->wait_set.waitables, vtables::kWCPtrSList_CWin32Waitable);
     return self;
 }
 

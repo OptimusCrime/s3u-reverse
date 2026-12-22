@@ -956,3 +956,16 @@ def _write(machine, offset, value, size):
 TILE_RING_INDEX = 0xe07888
 CAMPAIGN_MISSION = 0x7dfdb0
 PLAYER_LIST_LENGTHS = 0x11940bc
+
+
+def list_base_destroy(machine, ecx, args, h):
+    """~WCIsvListBase 0x60b5a0 (probed): leaves WCExcept's vtable, as the real
+    one does (our C++ destructors store it after the call too), and returns
+    the last link. The vtable the caller had left is mixed into +4, so that
+    the comparison of the memory still sees it."""
+    vtable, exceptions, last = struct.unpack("<3I", machine.guest_read(ecx, 12))
+    machine.guest_write(ecx, struct.pack("<2I", 0x655438, exceptions ^ vtable))
+    return last
+
+
+LIST_BASE_DESTROY = (0, "thiscall", "probe", list_base_destroy)

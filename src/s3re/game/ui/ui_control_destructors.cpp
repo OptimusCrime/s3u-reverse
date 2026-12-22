@@ -39,6 +39,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "watcom/slist_test_stubs.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/error_hook.h"
@@ -125,15 +126,7 @@ void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* /*edx*
 // container.
 void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* /*edx*/) {
     auto* const screen = ObjectFromElement<CScreen>(self);
-    watcom::IsvSList& messages = screen->messages;
-    const auto list = reinterpret_cast<std::uintptr_t>(&messages);
-    messages.vtable = vtables::kWCValListBase_MsgConsole;
-    if (messages.last != nullptr) {
-        watcom::ErrorHook(&messages);
-        reinterpret_cast<watcom::IsvSList*>(list)->ClearAndDestroy();
-    }
-    messages.vtable = vtables::kWCIsvSListBase_MsgConsole;
-    reinterpret_cast<watcom::IsvSList*>(list)->Destroy();
+    watcom::DestroyInPlace(screen->messages.get());
     screen->CScreenGroup::Destroy();
 }
 
@@ -219,7 +212,10 @@ bool CompareDestructor(test::Context& ctx, const Case& c, int cases) {
             stubs.Install<0, kElementDestroy>(&Fixed);
             stubs.Install<0, kButtonDestroy>(&Fixed);
             stubs.Install<0, kClearAndDestroy>(&Fixed);
-            stubs.Install<0, kIsvListDestroy>(&Fixed);
+            stubs.Install<0, kIsvListDestroy>([](CGameData* world, std::uint32_t self, const std::uint32_t* args) {
+                watcom::LeaveDestroyedListBase(world, self);
+                return Fixed(world, self, args);
+            });
             stubs.Install<0, kNoOp>(&Fixed);
             stubs.SetWorld(reinterpret_cast<CGameData*>(g_buffer));
             for (int side = 0; side < 2; ++side) {

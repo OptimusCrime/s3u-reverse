@@ -384,10 +384,6 @@ struct CDirectDraw : CObject {
 };
 static_assert(offsetof(CDirectDraw, owns) == 8);
 
-// An iterator over a PtrSList (thread_layout.h).
-using PtrSListIter = watcom::IsvSListIter;
-
-
 // CGameDrawer's devices and display modes.
 using DeviceVector = watcom::ValueVector<DirectDrawDevice>;
 using ModeVector = watcom::ValueVector<ddraw::SurfaceDesc>;
@@ -397,8 +393,8 @@ using ModeVector = watcom::ValueVector<ddraw::SurfaceDesc>;
 struct CGameDrawer : CDirectDraw {
     std::uint8_t pad09[3];
     void* window;                // +0x0c HWND (Initialize)
-    PtrSList surfaces;           // +0x10 WCPtrSList<CSurface>: every surface (restored / released together)
-    PtrSList palettes;           // +0x28 WCPtrSList<CPalette>
+    msvc6::ObjectBytes<watcom::WCPtrSList<CSurface>> surfaces;  // +0x10 every surface (restored / released together)
+    msvc6::ObjectBytes<watcom::WCPtrSList<CPalette>> palettes;  // +0x28
     DeviceVector devices;    // +0x40 WCValOrderedVector<CDirectDrawDevice> (0x30-byte records)
     ModeVector modes;      // +0x5c WCValOrderedVector<CDisplayMode> (DDSURFACEDESC records)
     void* primary;               // +0x78 the primary surface (a CPrimarySurface; its CSurface via the vbptr)

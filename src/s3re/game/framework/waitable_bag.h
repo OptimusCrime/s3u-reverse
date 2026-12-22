@@ -10,17 +10,15 @@
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
-#include "watcom/isv_slist.h"
+#include "watcom/value_slist.h"
 #include "watcom/error_hook.h"
 
 #include <cstdint>
 
 namespace s3re::watcom {
-struct IsvListBase;
 // Our replacements called here (S3RE_CALL, game/call.h).
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void*, std::int32_t index);  // watcom/isv_slist.cpp
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void*);   // watcom/isv_slist.cpp
-IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);      // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -36,19 +34,15 @@ namespace s3re::game::framework {
 
 // The bag's own part, after its CObject base (0x610320) was constructed.
 inline void ConstructWaitableList(CWaitableBag* bag) {
-    constexpr std::uint32_t kListGrowth = 0x7f;  // (as WCPtrSList's constructor sets it)
-    PtrSList* const list = &bag->waitables;
-    S3RE_CALL(0x0053ea60, watcom::IsvListConstructor_53ea60)(reinterpret_cast<watcom::IsvListBase*>(list), nullptr);
-    list->allocator = nullptr;
-    list->deallocator = nullptr;
-    list->vtable = vtables::kWaitablePtrSListBase;
+    constexpr std::int32_t kExceptions = 0x7f;  // (every error throws; the error hook is empty here)
+    watcom::WCPtrSList<CWaitable>* const list = ::new (bag->waitables.get()) watcom::WCPtrSList<CWaitable>();
     bag->vtable = vtables::kCWin32WaitableBag;
-    list->vtable = vtables::kWaitablePtrSList;
-    list->unk04 = kListGrowth;
+    msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);  // the bag's second vtable
+    list->exceptions = kExceptions;
 }
 
 // Memory for a link, from the list's own allocator if it has one.
-inline watcom::SLink* AllocateLink(PtrSList* list) {
+inline watcom::SLink* AllocateLink(watcom::IsvSList* list) {
     if (list->allocator != nullptr) {
         return static_cast<watcom::SLink*>(list->allocator(sizeof(watcom::SLink)));
     }
@@ -57,7 +51,7 @@ inline watcom::SLink* AllocateLink(PtrSList* list) {
 
 // The end of WCPtrSList::append. Without memory for the link: the
 // containers' empty error hook.
-inline void AppendLink(PtrSList* list, watcom::SLink* link) {
+inline void AppendLink(watcom::IsvSList* list, watcom::SLink* link) {
     if (link == nullptr) {
         watcom::ErrorHook(list);
         return;
@@ -67,7 +61,7 @@ inline void AppendLink(PtrSList* list, watcom::SLink* link) {
 }
 
 // WCPtrSList::append.
-inline void AppendWaitable(PtrSList* list, CWaitable* waitable) {
+inline void AppendWaitable(watcom::IsvSList* list, CWaitable* waitable) {
     watcom::SLink* const link = AllocateLink(list);
     if (link != nullptr) {
         link->next = nullptr;
@@ -76,38 +70,24 @@ inline void AppendWaitable(PtrSList* list, CWaitable* waitable) {
     AppendLink(list, link);
 }
 
-// A Watcom list base's destructor as the compiler inlines it: the value
-// list's vtable (entries left: the error hook and clearAndDestroy), then
-// the intrusive list's vtable and ~WCIsvListBase.
-template <typename List>
-void DestroyListBases(List* list, std::uint32_t valueVtable, std::uint32_t isvVtable) {
-    list->vtable = valueVtable;
-    if (list->last != nullptr) {
-        watcom::ErrorHook(list);
-        reinterpret_cast<watcom::IsvSList*>(list)->ClearAndDestroy();
-    }
-    list->vtable = isvVtable;
-    reinterpret_cast<watcom::IsvSList*>(list)->Destroy();
-}
-
 // ~CWin32WaitableBag: deletes the objects the thread waited for.
 inline void DestroyWaitableBag(CWaitableBag* bag) {
-    PtrSList* const list = &bag->waitables;
+    watcom::WCPtrSList<CWaitable>* const list = bag->waitables.get();
     bag->vtable = vtables::kCWin32WaitableBag;
-    list->vtable = vtables::kWaitablePtrSList;
+    msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);
     while (list->last != nullptr) {
         watcom::SLink* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }
         auto* const waitable = static_cast<CWaitable*>(link->element);
-        list->Virtual().DestroyLink(link);  // slot 1 (+0x04)
+        list->DestroyLink(link);  // slot 1 (+0x04)
         if (waitable != nullptr) {
             waitable->handle.Virtual().DeletingDestructor(1);
         }
     }
     list->ClearAndDestroy();
-    DestroyListBases(list, vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase);
+    watcom::DestroyInPlace(list);
     bag->Destroy();
 }
 

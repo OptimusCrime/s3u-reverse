@@ -514,7 +514,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
         image->toNet = nullptr;
         image->lobby = nullptr;
         image->lobby_client = nullptr;
-        image->wait_set.waitables.last = nullptr;  // (a heap link)
+        image->wait_set.waitables->last = nullptr;  // (a heap link)
         for (ai::ComputerPlayer*& computer : image->computer_players) {
             const std::uintptr_t address = test::AnyPointer(computer);
             if (address >= kFakeComputer && address < kFakeComputer + 20) {

@@ -149,8 +149,8 @@ Outcome Run(const void* fn, std::uint32_t arity, void* self, std::uint32_t arg) 
 // The list at `at` in `arena`: the test vtable, the pool allocator, a circle
 // of the given elements (links from the pool; g_poolNext advanced).
 void BuildList(std::uint8_t* arena, std::size_t at, const std::vector<std::uint32_t>& elements, int side) {
-    auto* const list = reinterpret_cast<framework::PtrSList*>(arena + at);
-    list->vtable = Address(g_listVtable);
+    auto* const list = reinterpret_cast<watcom::IsvSList*>(arena + at);
+    msvc6::StoreVtableWord(list, Address(g_listVtable));
     list->allocator = &PoolAllocate;
     list->count = static_cast<std::int32_t>(elements.size());
     list->last = nullptr;
@@ -382,8 +382,8 @@ void Compare(test::Context& ctx, const std::vector<Op>& candidates, int cases) {
 // Wrong: a surface that isn't listed removes nothing.
 std::uint32_t __fastcall WrongRemoveSurface(framework::CGameDrawer* drawer, void* edx, void* surface) {
     bool listed = false;
-    if (drawer->surfaces.last != nullptr) {
-        const Link* const last = static_cast<const Link*>(drawer->surfaces.last);
+    if (drawer->surfaces->last != nullptr) {
+        const Link* const last = static_cast<const Link*>(drawer->surfaces->last);
         const Link* link = last;
         do {
             link = link->next;

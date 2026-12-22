@@ -2212,8 +2212,7 @@ SPECS += [
     Spec("DirectX_CDirectDrawDevice_IsEqual", 0x005b69c0, "thiscall", [one_of(WORLD_BASE + SCRATCH)],
          presets=gdl_guids),
     Spec("DirectX_CGameDrawer_Construct", 0x005b6c80, "thiscall", [anything],
-         callees={0x005bead0: (1, "thiscall", "this"), 0x005b7d40: (2, "thiscall", "probe"),
-                  0x005b7e00: (2, "thiscall", "probe"), 0x005b7ec0: (2, "thiscall", "probe"),
+         callees={0x005bead0: (1, "thiscall", "this"), 0x005b7ec0: (2, "thiscall", "probe"),
                   0x005b7f40: (2, "thiscall", "probe")}),
     Spec("DirectX_CGameDrawer_Shutdown", 0x005b6f00, "thiscall", [], presets=gdl_shutdown,
          virtuals={0x08: 0, 0x104: 1, 0x200: 1},
@@ -2583,8 +2582,8 @@ def gdd_presets(rng, pool, args):
 SPECS += [
     Spec("DirectX_CGameDrawer_Destroy_5b6d70", 0x005b6d70, "thiscall", [], presets=gdd_presets,
          callees={0x005b6f00: (0, "thiscall", "probe"), 0x005b8540: (1, "thiscall", "probe"),
-                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe"),
-                  0x005b7fe0: (0, "thiscall", "probe"), 0x005beb30: (0, "thiscall", "probe")}, eax_mask=0),
+                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY,
+                  0x005beb30: (0, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -4109,6 +4108,7 @@ def ad_world(vbptr_at):
 def ad_spec(name, address, self_offset, args=(), vbptr_at=4, **kwargs):
     callees = {a: (0, "thiscall", "probe") for a in AD_DESTRUCTORS if a != address}
     callees[0x0060b560] = (0, "thiscall", "probe", ad_clear_effect)
+    callees[0x0060b5a0] = LIST_BASE_DESTROY
     return Spec(name, address, "fastcall", [one_of(WORLD_BASE + AD_OBJECT + self_offset), anything, *args],
                 presets=ad_world(vbptr_at), callees=callees, virtuals={0x00: 1}, **kwargs)
 

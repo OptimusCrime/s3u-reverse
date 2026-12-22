@@ -16,10 +16,12 @@
 // without arguments (Spec.debug_log_bare).
 
 #include "game/call.h"
-#include "game/debug_log.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/ui_message.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
+#include "watcom/value_slist.h"
 
 #include <cstdint>
 #include <cstring>
@@ -27,47 +29,18 @@
 
 namespace s3re::watcom {
 
-namespace {
-
-constexpr std::uintptr_t kLinkDestructor = 0x00428720;  // the empty destructor (folded with DebugLog)
-
-#pragma pack(push, 1)
-}  // namespace
-
-struct ValListObject {
-    std::uint32_t vtable;      // +0x00
-    std::uint8_t unknown[16];  // +0x04 the intrusive list base's fields
-    void(__fastcall* deallocate)(void* link, std::uint32_t size);  // +0x14 the link deallocator (0: operator delete)
-};
-
-namespace {
-#pragma pack(pop)
-static_assert(sizeof(ValListObject) == 0x18);
-
-void DeleteLink(const ValListObject* list, void* link, std::uint32_t linkSize) {
-    if (link == nullptr) {
-        return;
-    }
-    S3RE_CALL(kLinkDestructor, game::EmptyDestructor)(link, nullptr);
-    if (list->deallocate != nullptr) {
-        list->deallocate(link, linkSize);
-        return;
-    }
-    msvc6::GameOperatorDelete(link);
-}
-
-}  // namespace
-
-using ListDeleteFn = void(__fastcall*)(const ValListObject* self, void* edx, void* link);
+using ListDeleteFn = std::uint32_t(__fastcall*)(IsvSList* self, void* edx, SLink* link);
 
 // Purpose: Frees a link of the console message queue (MsgConsole list).
-void __fastcall ValListDelete_429000(const ValListObject* self, void*, void* link) {
-    DeleteLink(self, link, 0x18);
+std::uint32_t __fastcall ValListDelete_429000(IsvSList* self, void*, SLink* link) {
+    using List = WCValListBase<game::ui::Message>;
+    return static_cast<List*>(self)->List::DestroyLink(link);
 }
 
 // Purpose: Frees a link of the lobby client's status message queue.
-void __fastcall ValListDelete_5dfe40(const ValListObject* self, void*, void* link) {
-    DeleteLink(self, link, 0x10);
+std::uint32_t __fastcall ValListDelete_5dfe40(IsvSList* self, void*, SLink* link) {
+    using List = WCValListBase<game::lobby::StatusMessage>;
+    return static_cast<List*>(self)->List::DestroyLink(link);
 }
 
 S3RE_HOOK(0x00429000, ValListDelete_429000, decltype(&ValListDelete_429000), Original_ValListDelete_429000, ValListDelete_429000);
@@ -98,9 +71,10 @@ const std::vector<ListDeletePair>& ListDeletePairs() {
 
 std::vector<std::uint32_t> g_deallocations;
 std::uintptr_t g_linkBase = 0;
-void __fastcall RecordDeallocate(void* link, std::uint32_t size) {
+std::uint32_t __fastcall RecordDeallocate(SLink* link, std::uint32_t size) {
     g_deallocations.push_back(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(link) - g_linkBase));
     g_deallocations.push_back(size);
+    return 0;
 }
 
 bool CompareListDelete(test::Context& ctx, const ListDeletePair& pair, int cases) {
@@ -108,15 +82,15 @@ bool CompareListDelete(test::Context& ctx, const ListDeletePair& pair, int cases
         const bool withDeallocator = ctx.rng().Chance(1, 2);
         const bool null = ctx.rng().Chance(1, 6);
         auto run = [&](ListDeleteFn fn) {
-            ValListObject list{};
+            msvc6::ObjectBytes<IsvSList> list{};
             std::uint8_t fixedLink[0x20] = {};
             if (withDeallocator) {
-                list.deallocate = &RecordDeallocate;
+                list->deallocator = &RecordDeallocate;
             }
             void* link = withDeallocator ? static_cast<void*>(fixedLink) : msvc6::GameOperatorNew(0x20);
             g_linkBase = reinterpret_cast<std::uintptr_t>(link);
             g_deallocations.clear();
-            fn(&list, nullptr, null ? nullptr : link);
+            fn(list.get(), nullptr, null ? nullptr : static_cast<SLink*>(link));
             if (null && !withDeallocator) {
                 msvc6::GameOperatorDelete(link);
             }
@@ -134,8 +108,8 @@ bool CompareListDelete(test::Context& ctx, const ListDeletePair& pair, int cases
 }
 
 // Wrong: the other list's link size.
-void __fastcall WrongListDelete(const ValListObject* self, void*, void* link) {
-    DeleteLink(self, link, 0x10);
+std::uint32_t __fastcall WrongListDelete(IsvSList* self, void*, SLink* link) {
+    return ValListDelete_5dfe40(self, nullptr, link);
 }
 
 }  // namespace

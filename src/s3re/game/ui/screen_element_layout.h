@@ -14,9 +14,11 @@
 
 #include "game/class_types.h"
 #include "game/ui/element_virtuals.h"
+#include "game/ui/ui_message.h"
 #include "msvc6/string.h"
-#include "watcom/isv_slist.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/value_slist.h"
 
 #include <windows.h>
 
@@ -135,12 +137,9 @@ struct CScreenGroup {
     std::uint32_t unk2c;           // 0x2c (this-0x54)
     CScreenElement* captured;      // 0x30 (this-0x50) child that captured the input
     // What PushModal saved for PopModal (WCStacks; the last pushed is first).
-    watcom::IsvSList saved_captured;  // 0x34 of CScreenElement*
-    std::uint32_t unk48;
-    watcom::IsvSList saved_focus;     // 0x4c of CScreenElement*
-    std::uint32_t unk60;
-    watcom::IsvSList saved_added;     // 0x64 of bool: PushModal added the child
-    std::uint32_t unk78;
+    msvc6::ObjectBytes<watcom::WCStack<CScreenElement*>> saved_captured;  // 0x34
+    msvc6::ObjectBytes<watcom::WCStack<CScreenElement*>> saved_focus;     // 0x4c
+    msvc6::ObjectBytes<watcom::WCStack<bool>> saved_added;                // 0x64 PushModal added the child
 
     GroupVirtuals& GroupVirtual() { return *reinterpret_cast<GroupVirtuals*>(this); }
     // The CScreenElement virtual base (the vbtable's displacement counts
@@ -185,8 +184,7 @@ static_assert(sizeof(CScreenGroup) == 0x7c);
 // part. Its group part's "this" (+0x80 of the CScreenGroup) is 0x18 bytes
 // before its own.
 struct CScreen : CScreenGroup {
-    watcom::IsvSList messages;   // 0x7c queued console messages (WCValSList<MsgConsole>)
-    std::uint32_t unk90;
+    msvc6::ObjectBytes<watcom::WCQueue<Message>> messages;  // 0x7c queued console messages
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CScreen* Construct(std::uint32_t mostDerived);

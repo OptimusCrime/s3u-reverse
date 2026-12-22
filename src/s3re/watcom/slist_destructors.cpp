@@ -2,7 +2,8 @@
 // WCValSList<T>, the WCStack / WCQueue built on them) and of their
 // intrusive list bases (template instantiations; only the vtables differ).
 // thiscall, no arguments. Every one ends in ~WCIsvListBase (0x60b5a0, ours)
-// and returns what it leaves in EAX.
+// and returns what it leaves in EAX. The destructors themselves are the
+// classes' (watcom/value_slist.h).
 //
 // WCValListBase<T, WCIsvSListBase<WCNIsvSLink<T>>, ...>::~ (inlined into
 // the list, stack and queue destructors): vtable = the value-list base's;
@@ -33,12 +34,16 @@
 // (0x00462f70 and 0x005dfe30 were named as constructors; they are these
 // destructors.)
 
-#include "watcom/isv_slist.h"
 #include "game/call.h"
+#include "game/framework/thread_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/ui_message.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "watcom/slist_test_stubs.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/value_slist.h"
 
 #include <cstdint>
 #include <cstring>
@@ -52,32 +57,39 @@ std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, voi
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; isv_slist.cpp).
-struct IsvSList;
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* edx);
 
 namespace vt = game::vtables;
 
-using SListDestructorFn = std::uint32_t(__fastcall*)(SListObject* self, void* edx);
+// The lobby session's constructor (game/net/lobby_session_construct.cpp)
+// declares 0x5ddaf0 with this name for its plain queue.
+struct SListObject;
+namespace framework = game::framework;
+namespace lobby = game::lobby;
+namespace ui = game::ui;
 
 namespace {
 
 constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;   // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kIsvListBaseDestroy = 0x0060b5a0;  // WCIsvListBase::~WCIsvListBase (ours)
 
-using ThisFn = std::uint32_t(__fastcall*)(SListObject* self, void* edx);
+using ThisFn = std::uint32_t(__fastcall*)(IsvSList* self, void* edx);
 
-std::uint32_t DestroyIsvSList(SListObject* self, std::uint32_t isvVtable) {
-    self->vtable = isvVtable;
-    return static_cast<IsvSList*>(self)->Destroy();
+// The destructor of List on an object in place. EAX: what ~WCIsvListBase
+// leaves, the last link, null by then (no caller uses it).
+template <typename List>
+std::uint32_t DestroyValueList(IsvSList* self) {
+    DestroyInPlace(static_cast<List*>(self));
+    return 0;
 }
 
-std::uint32_t DestroyValList(SListObject* self, std::uint32_t valueListVtable, std::uint32_t isvVtable) {
-    self->vtable = valueListVtable;
-    if (self->last != nullptr) {
-        // (the library's empty error hook 0x59f200: "not empty")
-        static_cast<IsvSList*>(self)->ClearAndDestroy();
-    }
-    return DestroyIsvSList(self, isvVtable);
+// The same for the intrusive bases, which don't destroy the links: EAX is
+// the last link they still have.
+template <typename T>
+SLink* DestroyIsvSList(IsvSList* self) {
+    SLink* const last = self->last;
+    DestroyInPlace(static_cast<WCIsvSListBase<T>*>(self));
+    return last;
 }
 
 }  // namespace
@@ -86,73 +98,73 @@ std::uint32_t DestroyValList(SListObject* self, std::uint32_t valueListVtable, s
 // the network thread's waitable lists, the draw thread's surface, palette
 // and thread lists and the lobby's status-message queues: destroy every
 // link, then the list base.
-std::uint32_t __fastcall SListDestructor_427ea0(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CScreenElementP, vt::kWCIsvSListBase_CScreenElementP);
+std::uint32_t __fastcall SListDestructor_427ea0(IsvSList* self, void*) {
+    return DestroyValueList<WCStack<ui::CScreenElement*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_427f10(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_bool, vt::kWCIsvSListBase_bool);
+std::uint32_t __fastcall SListDestructor_427f10(IsvSList* self, void*) {
+    return DestroyValueList<WCStack<bool>>(self);
 }
-std::uint32_t __fastcall SListDestructor_428290(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_MsgConsole, vt::kWCIsvSListBase_MsgConsole);
+std::uint32_t __fastcall SListDestructor_428290(IsvSList* self, void*) {
+    return DestroyValueList<WCQueue<ui::Message>>(self);
 }
-std::uint32_t __fastcall SListDestructor_4628f0(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWaitableValListBase, vt::kWaitableIsvSListBase);
+std::uint32_t __fastcall SListDestructor_4628f0(IsvSList* self, void*) {
+    return DestroyValueList<WCPtrSList<framework::CWaitable>>(self);
 }
-std::uint32_t __fastcall SListDestructor_462bc0(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWaitableValListBase, vt::kWaitableIsvSListBase);
+std::uint32_t __fastcall SListDestructor_462bc0(IsvSList* self, void*) {
+    return DestroyValueList<WCValSList<framework::CWaitable*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_462f80(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWaitableValListBase, vt::kWaitableIsvSListBase);
+std::uint32_t __fastcall SListDestructor_462f80(IsvSList* self, void*) {
+    return DestroyValueList<WCValListBase<framework::CWaitable*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b7950(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CGameThreadP, vt::kWCIsvSListBase_CGameThreadP);
+std::uint32_t __fastcall SListDestructor_5b7950(IsvSList* self, void*) {
+    return DestroyValueList<WCPtrSList<framework::CGameThread>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b79c0(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CSurfaceP, vt::kWCIsvSListBase_CSurfaceP);
+std::uint32_t __fastcall SListDestructor_5b79c0(IsvSList* self, void*) {
+    return DestroyValueList<WCPtrSList<framework::CSurface>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b7a30(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CPaletteP, vt::kWCIsvSListBase_CPaletteP);
+std::uint32_t __fastcall SListDestructor_5b7a30(IsvSList* self, void*) {
+    return DestroyValueList<WCPtrSList<framework::CPalette>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b7d90(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CSurfaceP, vt::kWCIsvSListBase_CSurfaceP);
+std::uint32_t __fastcall SListDestructor_5b7d90(IsvSList* self, void*) {
+    return DestroyValueList<WCValSList<framework::CSurface*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5b7e50(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CPaletteP, vt::kWCIsvSListBase_CPaletteP);
+std::uint32_t __fastcall SListDestructor_5b7e50(IsvSList* self, void*) {
+    return DestroyValueList<WCValSList<framework::CPalette*>>(self);
 }
 std::uint32_t __fastcall SListDestructor_5ddaf0(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CStatusMessage, vt::kWCIsvSListBase_CStatusMessage);
+    return DestroyValueList<WCQueue<lobby::StatusMessage>>(reinterpret_cast<IsvSList*>(self));
 }
-std::uint32_t __fastcall SListDestructor_5ddd70(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CStatusMessage, vt::kWCIsvSListBase_CStatusMessage);
+std::uint32_t __fastcall SListDestructor_5ddd70(IsvSList* self, void*) {
+    return DestroyValueList<WCValSList<lobby::StatusMessage>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5dfe80(SListObject* self, void*) {
-    return DestroyValList(self, vt::kWCValListBase_CStatusMessage, vt::kWCIsvSListBase_CStatusMessage);
+std::uint32_t __fastcall SListDestructor_5dfe80(IsvSList* self, void*) {
+    return DestroyValueList<WCValListBase<lobby::StatusMessage>>(self);
 }
 
 // Purpose: Destructors of the intrusive list bases of those lists.
-std::uint32_t __fastcall IsvSListDestructor_428fd0(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_CScreenElementP);
+SLink* __fastcall IsvSListDestructor_428fd0(IsvSList* self, void*) {
+    return DestroyIsvSList<ui::CScreenElement*>(self);
 }
-std::uint32_t __fastcall IsvSListDestructor_428fe0(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_bool);
+SLink* __fastcall IsvSListDestructor_428fe0(IsvSList* self, void*) {
+    return DestroyIsvSList<bool>(self);
 }
-std::uint32_t __fastcall IsvSListDestructor_428ff0(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_MsgConsole);
+SLink* __fastcall IsvSListDestructor_428ff0(IsvSList* self, void*) {
+    return DestroyIsvSList<ui::Message>(self);
 }
-std::uint32_t __fastcall IsvSListDestructor_462f70(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWaitableIsvSListBase);
+SLink* __fastcall IsvSListDestructor_462f70(IsvSList* self, void*) {
+    return DestroyIsvSList<framework::CWaitable*>(self);
 }
-std::uint32_t __fastcall IsvSListDestructor_5b7fd0(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_CGameThreadP);
+SLink* __fastcall IsvSListDestructor_5b7fd0(IsvSList* self, void*) {
+    return DestroyIsvSList<framework::CGameThread*>(self);
 }
-std::uint32_t __fastcall IsvSListDestructor_5b7fe0(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_CSurfaceP);
+SLink* __fastcall IsvSListDestructor_5b7fe0(IsvSList* self, void*) {
+    return DestroyIsvSList<framework::CSurface*>(self);
 }
-std::uint32_t __fastcall IsvSListDestructor_5b8030(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_CPaletteP);
+SLink* __fastcall IsvSListDestructor_5b8030(IsvSList* self, void*) {
+    return DestroyIsvSList<framework::CPalette*>(self);
 }
-std::uint32_t __fastcall IsvSListDestructor_5dfe30(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_CStatusMessage);
+SLink* __fastcall IsvSListDestructor_5dfe30(IsvSList* self, void*) {
+    return DestroyIsvSList<lobby::StatusMessage>(self);
 }
 
 S3RE_HOOK(0x00427ea0, SListDestructor_427ea0, decltype(&SListDestructor_427ea0), Original_SListDestructor_427ea0,
@@ -203,16 +215,15 @@ S3RE_HOOK(0x005dfe30, IsvSListDestructor_5dfe30, decltype(&IsvSListDestructor_5d
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: random objects (the last link null in a third of the cases);
-// clearAndDestroy and ~WCIsvListBase replaced by recording stubs that
-// return a value fixed per case. Compared: the calls (with the vtable the
+// clearAndDestroy and ~WCIsvListBase replaced by recording stubs. Compared: the calls (with the vtable the
 // object holds at each call), EAX and the object bytes.
 // ---------------------------------------------------------------------------
 
 namespace {
 
 struct SListPair {
-    SListDestructorFn original;
-    SListDestructorFn ours;
+    test::AnyFunction original;
+    test::AnyFunction ours;
     std::uint32_t address;
 };
 
@@ -221,33 +232,32 @@ struct SListPair {
 // before the hooks are installed, i.e. the hooked addresses (ours).
 const std::vector<SListPair>& SListPairs() {
     static const std::vector<SListPair> table = {
-        {Original_SListDestructor_427ea0, &SListDestructor_427ea0, 0x427ea0},
-        {Original_SListDestructor_427f10, &SListDestructor_427f10, 0x427f10},
-        {Original_SListDestructor_428290, &SListDestructor_428290, 0x428290},
-        {Original_SListDestructor_4628f0, &SListDestructor_4628f0, 0x4628f0},
-        {Original_SListDestructor_462bc0, &SListDestructor_462bc0, 0x462bc0},
-        {Original_SListDestructor_462f80, &SListDestructor_462f80, 0x462f80},
-        {Original_SListDestructor_5b7950, &SListDestructor_5b7950, 0x5b7950},
-        {Original_SListDestructor_5b79c0, &SListDestructor_5b79c0, 0x5b79c0},
-        {Original_SListDestructor_5b7a30, &SListDestructor_5b7a30, 0x5b7a30},
-        {Original_SListDestructor_5b7d90, &SListDestructor_5b7d90, 0x5b7d90},
-        {Original_SListDestructor_5b7e50, &SListDestructor_5b7e50, 0x5b7e50},
-        {Original_SListDestructor_5ddaf0, &SListDestructor_5ddaf0, 0x5ddaf0},
-        {Original_SListDestructor_5ddd70, &SListDestructor_5ddd70, 0x5ddd70},
-        {Original_SListDestructor_5dfe80, &SListDestructor_5dfe80, 0x5dfe80},
-        {Original_IsvSListDestructor_428fd0, &IsvSListDestructor_428fd0, 0x428fd0},
-        {Original_IsvSListDestructor_428fe0, &IsvSListDestructor_428fe0, 0x428fe0},
-        {Original_IsvSListDestructor_428ff0, &IsvSListDestructor_428ff0, 0x428ff0},
-        {Original_IsvSListDestructor_462f70, &IsvSListDestructor_462f70, 0x462f70},
-        {Original_IsvSListDestructor_5b7fd0, &IsvSListDestructor_5b7fd0, 0x5b7fd0},
-        {Original_IsvSListDestructor_5b7fe0, &IsvSListDestructor_5b7fe0, 0x5b7fe0},
-        {Original_IsvSListDestructor_5b8030, &IsvSListDestructor_5b8030, 0x5b8030},
-        {Original_IsvSListDestructor_5dfe30, &IsvSListDestructor_5dfe30, 0x5dfe30},
+        {test::AnyFunction(Original_SListDestructor_427ea0), test::AnyFunction(&SListDestructor_427ea0), 0x427ea0},
+        {test::AnyFunction(Original_SListDestructor_427f10), test::AnyFunction(&SListDestructor_427f10), 0x427f10},
+        {test::AnyFunction(Original_SListDestructor_428290), test::AnyFunction(&SListDestructor_428290), 0x428290},
+        {test::AnyFunction(Original_SListDestructor_4628f0), test::AnyFunction(&SListDestructor_4628f0), 0x4628f0},
+        {test::AnyFunction(Original_SListDestructor_462bc0), test::AnyFunction(&SListDestructor_462bc0), 0x462bc0},
+        {test::AnyFunction(Original_SListDestructor_462f80), test::AnyFunction(&SListDestructor_462f80), 0x462f80},
+        {test::AnyFunction(Original_SListDestructor_5b7950), test::AnyFunction(&SListDestructor_5b7950), 0x5b7950},
+        {test::AnyFunction(Original_SListDestructor_5b79c0), test::AnyFunction(&SListDestructor_5b79c0), 0x5b79c0},
+        {test::AnyFunction(Original_SListDestructor_5b7a30), test::AnyFunction(&SListDestructor_5b7a30), 0x5b7a30},
+        {test::AnyFunction(Original_SListDestructor_5b7d90), test::AnyFunction(&SListDestructor_5b7d90), 0x5b7d90},
+        {test::AnyFunction(Original_SListDestructor_5b7e50), test::AnyFunction(&SListDestructor_5b7e50), 0x5b7e50},
+        {test::AnyFunction(Original_SListDestructor_5ddaf0), test::AnyFunction(&SListDestructor_5ddaf0), 0x5ddaf0},
+        {test::AnyFunction(Original_SListDestructor_5ddd70), test::AnyFunction(&SListDestructor_5ddd70), 0x5ddd70},
+        {test::AnyFunction(Original_SListDestructor_5dfe80), test::AnyFunction(&SListDestructor_5dfe80), 0x5dfe80},
+        {test::AnyFunction(Original_IsvSListDestructor_428fd0), test::AnyFunction(&IsvSListDestructor_428fd0), 0x428fd0},
+        {test::AnyFunction(Original_IsvSListDestructor_428fe0), test::AnyFunction(&IsvSListDestructor_428fe0), 0x428fe0},
+        {test::AnyFunction(Original_IsvSListDestructor_428ff0), test::AnyFunction(&IsvSListDestructor_428ff0), 0x428ff0},
+        {test::AnyFunction(Original_IsvSListDestructor_462f70), test::AnyFunction(&IsvSListDestructor_462f70), 0x462f70},
+        {test::AnyFunction(Original_IsvSListDestructor_5b7fd0), test::AnyFunction(&IsvSListDestructor_5b7fd0), 0x5b7fd0},
+        {test::AnyFunction(Original_IsvSListDestructor_5b7fe0), test::AnyFunction(&IsvSListDestructor_5b7fe0), 0x5b7fe0},
+        {test::AnyFunction(Original_IsvSListDestructor_5b8030), test::AnyFunction(&IsvSListDestructor_5b8030), 0x5b8030},
+        {test::AnyFunction(Original_IsvSListDestructor_5dfe30), test::AnyFunction(&IsvSListDestructor_5dfe30), 0x5dfe30},
     };
     return table;
 }
 
-std::uint32_t g_stubResult = 0;
 std::vector<std::uint32_t> g_vtablesAtCalls;
 
 struct Run {
@@ -256,19 +266,28 @@ struct Run {
     std::vector<std::uint32_t> vtables;
 };
 
-Run RunDestructor(SListDestructorFn fn, SListObject& object) {
+using ListBytes = msvc6::ObjectBytes<IsvSList>;
+
+// clearAndDestroy empties the list, ~WCIsvListBase returns its last link, as
+// the real ones do.
+Run RunDestructor(test::AnyFunction function, ListBytes& object) {
+    const ThisFn fn = function;
     Run run;
     g_vtablesAtCalls.clear();
     test::CalleeStubs stubs;
-    const auto effect = [](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
-        // ECX comes relative to the world (here: the object).
-        g_vtablesAtCalls.push_back(*reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(world) + self));
-        return g_stubResult;
-    };
-    stubs.Install<0, kClearAndDestroy>(effect);
-    stubs.Install<0, kIsvListBaseDestroy>(effect);
-    stubs.SetWorld(reinterpret_cast<game::CGameData*>(&object));
-    run.eax = fn(&object, nullptr);
+    stubs.Install<0, kClearAndDestroy>([&](game::CGameData*, std::uint32_t, const std::uint32_t*) {
+        g_vtablesAtCalls.push_back(msvc6::VtableWord(&object));
+        object->last = nullptr;
+        object->count = 0;
+        return 0u;
+    });
+    stubs.Install<0, kIsvListBaseDestroy>([&](game::CGameData*, std::uint32_t, const std::uint32_t*) {
+        g_vtablesAtCalls.push_back(msvc6::VtableWord(&object));
+        LeaveDestroyedListBase(reinterpret_cast<std::uintptr_t>(object.get()));
+        return reinterpret_cast<std::uint32_t>(object->last);
+    });
+    stubs.SetWorld(reinterpret_cast<game::CGameData*>(&object));  // (ECX is recorded relative to it)
+    run.eax = fn(object.get(), nullptr);
     run.calls = stubs.Take();
     run.vtables = g_vtablesAtCalls;
     return run;
@@ -276,18 +295,18 @@ Run RunDestructor(SListDestructorFn fn, SListObject& object) {
 
 bool CompareSList(test::Context& ctx, const SListPair& pair, int cases) {
     for (int i = 0; i < cases; ++i) {
-        SListObject a, b;
+        ListBytes a, b;
         ctx.rng().Fill(&a, sizeof(a));
         if (ctx.rng().Chance(1, 3)) {
-            a.last = nullptr;
+            a->last = nullptr;
         }
+        const SLink* const last = a->last;
         std::memcpy(&b, &a, sizeof(a));
-        g_stubResult = ctx.rng().Next32();
         const Run ra = RunDestructor(pair.original, a);
         const Run rb = RunDestructor(pair.ours, b);
         if (!S3RE_EXPECT_EQ(ra.eax, rb.eax) || !S3RE_EXPECT(ra.calls == rb.calls) ||
             !S3RE_EXPECT(ra.vtables == rb.vtables) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
-            ctx.Fail(__FILE__, __LINE__, "  0x%x case %d: last %p", pair.address, i, static_cast<void*>(a.last));
+            ctx.Fail(__FILE__, __LINE__, "  0x%x case %d: last %p", pair.address, i, static_cast<const void*>(last));
             return false;
         }
     }
@@ -295,14 +314,15 @@ bool CompareSList(test::Context& ctx, const SListPair& pair, int cases) {
 }
 
 // Wrong: clearAndDestroy also for an empty list.
-std::uint32_t __fastcall WrongSListDestructor(SListObject* self, void*) {
-    self->vtable = vt::kWCValListBase_bool;
-    S3RE_CALL_AS(kClearAndDestroy, WCIsvSListBase_ClearAndDestroy, ThisFn)(self, nullptr);
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_bool);
+std::uint32_t __fastcall WrongSListDestructor(IsvSList* self, void*) {
+    if (self->last == nullptr) {
+        self->ClearAndDestroy();
+    }
+    return SListDestructor_427f10(self, nullptr);
 }
 // Wrong: the other list's base vtable.
-std::uint32_t __fastcall WrongIsvDestructor(SListObject* self, void*) {
-    return DestroyIsvSList(self, vt::kWCIsvSListBase_CSurfaceP);
+SLink* __fastcall WrongIsvDestructor(IsvSList* self, void*) {
+    return DestroyIsvSList<framework::CSurface*>(self);
 }
 
 }  // namespace
@@ -318,12 +338,12 @@ S3RE_TEST(WatcomSListDestructors_MatchOriginal) {
 S3RE_TEST(WatcomSListDestructors_ComparisonDetectsWrongImplementation) {
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareSList(probe, {Original_SListDestructor_427f10, &WrongSListDestructor, 0x427f10}, 50);
+        CompareSList(probe, {test::AnyFunction(Original_SListDestructor_427f10), test::AnyFunction(&WrongSListDestructor), 0x427f10}, 50);
         S3RE_EXPECT(probe.failures() > 0);
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareSList(probe, {Original_IsvSListDestructor_5b8030, &WrongIsvDestructor, 0x5b8030}, 20);
+        CompareSList(probe, {test::AnyFunction(Original_IsvSListDestructor_5b8030), test::AnyFunction(&WrongIsvDestructor), 0x5b8030}, 20);
         S3RE_EXPECT(probe.failures() > 0);
     }
 }

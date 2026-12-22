@@ -340,7 +340,7 @@ s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestruct
 // Purpose: The menu thread's cleanup when it ends: closes the current screen
 // and the menu resources, and remembers the chosen campaign mission.
 void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
-    self->waits.waitables.ClearAndDestroy();
+    self->waits.waitables->ClearAndDestroy();
     S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
     self->screen.GroupVirtual().RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {

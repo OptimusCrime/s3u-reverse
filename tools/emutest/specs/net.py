@@ -2934,7 +2934,7 @@ def ntc_globals(rng, pool, args):
 # netb-r17: CNetThread::CNetThread (net/net_thread_construct.cpp).
 SPECS += [
     Spec("CNetThread_Construct", 0x0046a0d0, "thiscall", [], globals=ntc_globals, new_fails=0.2,
-         callees={0x0046a000: net_probe(), 0x00610320: net_probe(), 0x004639e0: net_probe(2),
+         callees={0x0046a000: net_probe(), 0x00610320: net_probe(),
                   0x0060b9f0: net_probe(3), 0x004728a0: net_probe(2), 0x00468330: net_probe(2),
                   0x004727a0: net_probe(2), 0x00462c70: net_probe(2), 0x0049da20: (0, "thiscall", "this"),
                   0x00610960: (1, "thiscall", "throw"), 0x0046f100: net_probe()}),
@@ -4520,8 +4520,8 @@ SPECS += [
 
 
 # -- b2-part3: Menus::CNetThread's constructor and destructor
-# (net/menu_net_thread.cpp). Construct: the base constructors, the list
-# constructor, Init_5bb040 and CTimer's constructor probed, timeGetTime an
+# (net/menu_net_thread.cpp). Construct: the base constructors,
+# Init_5bb040 and CTimer's constructor probed, timeGetTime an
 # API probe, operator new failing in some cases (ThrowOutOfMemory: a throw
 # probe). Destroy: ECX = the handle part (world + 4); the timer +0x6c null
 # or at world 0x700 (its +4 part with the fake vtable), the strings +0xc0,
@@ -4547,12 +4547,12 @@ SPECS += [
     Spec("MenuCNetThread_Construct", 0x0045eee0, "thiscall", [anything, anything, one_of(0, 1, 0x100, 0xff)],
          new_fails=0.2,
          callees={0x005b5f60: (0, "thiscall", "this"), 0x00610320: (0, "thiscall", "this"),
-                  0x004639e0: (2, "thiscall", "this"), 0x005bb040: (0, "thiscall", "this"),
+                  0x005bb040: (0, "thiscall", "this"),
                   0x0060cc70: (1, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw")}),
     Spec("MenuCNetThread_Destroy", 0x0045f170, "fastcall", [one_of(WORLD_BASE + 4), anything], presets=b2d_world,
          globals=null_string_count, virtuals={0x00: 1},
          callees={0x00462ff0: (1, "thiscall", "probe", b2d_remove), 0x0060b560: net_probe(),
-                  0x00462f80: net_probe(), 0x00610330: net_probe(), 0x005b60a0: net_probe()},
+                  0x00610330: net_probe(), 0x005b60a0: net_probe()},
          # dead: the inlined erase(0, npos) leaves length 0, so _Grow(0,
          # false) 0x401f80 returns false and _Eos is never called
          exempt_blocks=(0x0045f207, 0x0045f26c, 0x0045f2d1), eax_mask=0),

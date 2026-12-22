@@ -879,8 +879,7 @@ UICTL_CALLEES = {0x415610: (0, "thiscall", "probe"), 0x415660: UICTL_RECT_PROBE,
                  0x4168c0: (0, "stdcall", "probe"), 0x5faaa0: (2, "thiscall", lambda h: uictl_text(h)),
                  0x5fad20: (1, "thiscall", "probe"), 0x41c3c0: (1, "thiscall", "probe"),
                  0x41abe0: (7, "thiscall", "probe"), 0x41a900: (0, "thiscall", "probe"),
-                 0x41b080: (0, "thiscall", "probe"), 0x428bd0: (0, "thiscall", "probe"),
-                 0x428bf0: (0, "thiscall", "probe"), 0x428e70: (1, "thiscall", "probe")}
+                 0x428e70: (1, "thiscall", "probe")}
 UICTL_TEXT = SCRATCH + 0x300  # TextAddress's text (random letters)
 
 
@@ -1949,7 +1948,7 @@ SPECS += [
     Spec("CScreenGroup_Destroy", 0x00416da0, "fastcall", [one_of(GM_OBJ + 0x80), anything],
          presets=gm_group_to_destroy,
          callees={0x00416fe0: (1, "thiscall", "probe", gm_remove_last_child),
-                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: (0, "thiscall", "probe")}, eax_mask=0),
+                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY}, eax_mask=0),
     Spec("CScreenGroup_ShowChild", 0x00417090, "fastcall", [one_of(GM_OBJ), anything, one_of(0, 1, 0x100, 0x80000000),
                                                             anything],
          presets=gm_group, virtuals=GM_VIRTUALS),
@@ -1985,7 +1984,8 @@ SPECS += [
 # where it is a call (_Grow(0) is false).
 CD_THIS = 0x800
 CD_CALLEES = {address: (0, "thiscall", "probe") for address in
-              (0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x0060b560, 0x0060b5a0)}
+              (0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x0060b560)}
+CD_CALLEES[0x0060b5a0] = LIST_BASE_DESTROY
 
 
 def cd_strings(*offsets):
@@ -6168,7 +6168,7 @@ SPECS += [
          presets=mdt_parts,
          callees={0x0060b500: (1, "thiscall", "probe", lt_get_link), 0x005b7ff0: (1, "thiscall", "probe"),
                   0x0060b560: (0, "thiscall", "probe"), 0x0059f200: (0, "thiscall", "probe"),
-                  0x0060b5a0: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe"),
+                  0x0060b5a0: LIST_BASE_DESTROY, 0x00610330: (0, "thiscall", "probe"),
                   0x00416da0: (0, "thiscall", "probe"), 0x005b65a0: (0, "thiscall", "probe")},
          virtuals={0: 1}, exempt_blocks=(0x0049322a,), eax_mask=0),
 ]

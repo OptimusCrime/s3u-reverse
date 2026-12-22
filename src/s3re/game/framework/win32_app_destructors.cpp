@@ -67,6 +67,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "watcom/slist_test_stubs.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -109,12 +110,12 @@ void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self,
 void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* /*edx*/);  // framework/win32_app_members.cpp
 
 void __fastcall DirectX_CGameApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* edx);
-void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWaitableBag* self, void* edx);
+void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CGameThreadBag* self, void* edx);
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWaitableBag* self, void* edx);
 void __fastcall DirectX_CGameAppDraw_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* edx);
 void __fastcall Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* edx);
 void __fastcall Win32_CWindowedApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* edx);
-std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::game::framework::PtrSList* self, void* edx, s3re::watcom::SLink* link);
+std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* link);
 s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* edx, std::uint32_t flags);
 s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* edx,
                                                                  std::uint32_t flags);
@@ -143,7 +144,6 @@ constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
 constexpr std::uintptr_t kListBaseDestroy = 0x0060b5a0;     // ~WCIsvListBase
 constexpr std::uintptr_t kErrorHook = 0x0059f200;
 constexpr std::uintptr_t kElementDestroy = 0x00428720;      // the element's (empty) destructor, folded into DebugLog
-constexpr std::uint32_t kLinkBytes = 8;
 constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -178,7 +178,7 @@ using Link = watcom::SLink;
 // folded into DebugLog, whose "format" is then the EDI it pushed (the list
 // in ~CGameApp, the thread in ~CWin32WaitableBag). Nothing reads it; the
 // emulator records DebugLog arguments, so ours passes the same.
-std::uint32_t CallDestroyLink(std::uintptr_t function, framework::PtrSList* list, watcom::SLink* link,
+std::uint32_t CallDestroyLink(std::uintptr_t function, watcom::IsvSList* list, watcom::SLink* link,
                               void* ediValue) {
     std::uint32_t result = 0;
     __asm {
@@ -193,50 +193,33 @@ std::uint32_t CallDestroyLink(std::uintptr_t function, framework::PtrSList* list
     return result;
 }
 
-// The vtables of one instance of CWin32WaitableBag<T>.
-struct BagVtables {
-    std::uint32_t bag;        // the bag
-    std::uint32_t list;       // its WCPtrSList<T> at +4
-    std::uint32_t val_list;   // the list as WCValListBase
-    std::uint32_t isv_list;   // the list as WCIsvSListBase
-};
-const BagVtables kGameThreadBagVtables{vtables::kGameThreadBag, vtables::kGameThreadPtrSList,
-                                           vtables::kWCValListBase_CGameThreadP,
-                                           vtables::kWCIsvSListBase_CGameThreadP};
-const BagVtables kWaitableBagVtables{vtables::kCWin32WaitableBag, vtables::kWaitablePtrSList,
-                                         vtables::kWaitableValListBase, vtables::kWaitableIsvSListBase};
-
 // ~CWin32WaitableBag<T> on `bag` (CGameThread's is also inlined into
-// ~CGameApp; `ediIsList`: see CallDestroyLink).
-std::uint32_t DestroyThreadBag(framework::CWaitableBag* bag, bool ediIsList,
-                               const BagVtables& bagVtables = kGameThreadBagVtables) {
-    bag->vtable = bagVtables.bag;
-    framework::PtrSList* const list = &bag->waitables;
-    list->vtable = bagVtables.list;
+// ~CGameApp; `ediIsList`: see CallDestroyLink). `bagVtable` and
+// `listVtable`: the bag's own two vtables.
+template <typename Bag>
+void DestroyThreadBag(Bag* bag, bool ediIsList, std::uint32_t bagVtable, std::uint32_t listVtable) {
+    bag->vtable = bagVtable;
+    auto* const list = bag->waitables.get();
+    msvc6::StoreVtableWord(list, listVtable);
     while (list->last != nullptr) {
         Link* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }
         auto* const waitable = static_cast<framework::CWaitable*>(link->element);
-        const auto destroyLink = reinterpret_cast<const std::uintptr_t*>(list->vtable)[1];
+        const auto destroyLink = reinterpret_cast<const std::uintptr_t*>(msvc6::VtableWord(list))[1];
         CallDestroyLink(destroyLink, list, link, ediIsList ? static_cast<void*>(list) : waitable);
         if (waitable != nullptr) {
             waitable->handle.Virtual().DeletingDestructor(kDeleteFlag);
         }
     }
     list->ClearAndDestroy();
-    // (the compiler's null check: the list of a null bag would be null)
-    framework::PtrSList* const base = bag != nullptr ? list : nullptr;
-    base->vtable = bagVtables.val_list;
-    if (base->last != nullptr) {
-        watcom::ErrorHook(base);
-        base->ClearAndDestroy();
-    }
-    base->vtable = bagVtables.isv_list;
-    const std::uint32_t eax = base->Destroy();
+    watcom::DestroyInPlace(list);
     bag->Destroy();
-    return eax;
+}
+
+void DestroyGameThreadBag(framework::CGameThreadBag* bag, bool ediIsList) {
+    DestroyThreadBag(bag, ediIsList, vtables::kGameThreadBag, vtables::kGameThreadPtrSList);
 }
 
 // The rest of a deleting destructor after the class's destructor: the
@@ -296,20 +279,20 @@ void __fastcall DirectX_CGameApp_Destructor(s3re::game::framework::ThreadThis<s3
     StoreVirtualBaseVtables(vbptr, {vtables::kCGameApp_thread, vtables::kCGameApp_handle, vtables::kCGameApp_queue});
     StoreVtordisp(vbptr, 1, 0x3c);
     StoreVtordisp(vbptr, 2, 0x68);
-    DestroyThreadBag(&app->threads, /*ediIsList=*/true);
+    DestroyGameThreadBag(&app->threads, /*ediIsList=*/true);
     S3RE_CALL(kWindowedAppDestroy, Win32_CWindowedApp_Destructor)(framework::ThreadPlace<CWindowedApp>(app), nullptr);
 }
 
 // Purpose: destructor of the game application's thread list: deletes the
 // threads still in it.
-void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWaitableBag* self, void* /*edx*/) {
-    DestroyThreadBag(self, /*ediIsList=*/false);
+void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CGameThreadBag* self, void* /*edx*/) {
+    DestroyGameThreadBag(self, /*ediIsList=*/false);
 }
 
 // Purpose: destructor of a bag of waitables (the menu's network thread
 // waits on one): deletes the waitables still in it.
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWaitableBag* self, void* /*edx*/) {
-    DestroyThreadBag(self, /*ediIsList=*/false, kWaitableBagVtables);
+    DestroyThreadBag(self, /*ediIsList=*/false, vtables::kCWin32WaitableBag, vtables::kWaitablePtrSList);
 }
 
 // Purpose: destructor of the drawing game application (then the game
@@ -358,17 +341,10 @@ void __fastcall Win32_CWindowedApp_Destructor(s3re::game::framework::ThreadThis<
 
 // Purpose: frees a link of the game-thread list (the list's own
 // deallocator if it has one).
-std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::game::framework::PtrSList* self, void* /*edx*/,
+std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::watcom::IsvSList* self, void* /*edx*/,
                                                                s3re::watcom::SLink* link) {
-    if (link == nullptr) {
-        return 0;  // the original leaves the caller's EAX (ignored)
-    }
-    S3RE_CALL(0x00428720, EmptyDestructor)(link, nullptr);
-    const auto deallocator = self->deallocator;
-    if (deallocator != nullptr) {
-        return deallocator(link, kLinkBytes);
-    }
-    return msvc6::GameOperatorDelete(link);  // the game's operator delete (EAX: its)
+    using List = watcom::WCValListBase<framework::CGameThread*>;
+    return static_cast<List*>(self)->List::DestroyLink(link);
 }
 
 // Purpose: deleting destructor of the game application.
@@ -547,7 +523,8 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
         stubs.Install<0, kObjectDestroyThunk>();
         stubs.Install<0, kThreadDestroy>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x7101u; });
         stubs.Install<0, kListClearAndDestroy>();
-        stubs.Install<0, kListBaseDestroy>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
+        stubs.Install<0, kListBaseDestroy>([](CGameData* world, std::uint32_t self, const std::uint32_t*) {
+            watcom::LeaveDestroyedListBase(world, self);
             return 0x7200u + self;
         });
         stubs.Install<0, kErrorHook>();

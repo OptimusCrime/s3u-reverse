@@ -38,9 +38,11 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
-#include "watcom/isv_slist.h"
 #include "watcom/skip_list.h"
+#include "watcom/value_slist.h"
+#include "watcom/value_slist_iter.h"
 
+#include <bit>
 #include <cstdint>
 #include <cstring>
 #include <functional>
@@ -50,29 +52,14 @@ namespace s3re::watcom {
 
 namespace vt = game::vtables;
 
-#pragma pack(push, 1)
-struct IsvListBase {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t last;   // +0x08 the last node (0: empty)
-    std::uint32_t count;  // +0x0c
-};
-struct AllocatingSList {
-    IsvListBase base;
-    std::uint32_t allocate;    // +0x10 the link allocator (0: operator new)
-    std::uint32_t deallocate;  // +0x14 the link deallocator (0: operator delete)
-};
-#pragma pack(pop)
-static_assert(sizeof(IsvListBase) == 0x10);
-static_assert(sizeof(AllocatingSList) == 0x18);
-
 namespace {
 
-IsvListBase* ConstructIsvList(IsvListBase* self, std::uint32_t vtable) {
-    self->unk04 = 0;
-    self->last = 0;
+// The constructor of an abstract list class (docs/virtual_classes_plan.md,
+// "Abstract classes"): only the derived lists' constructors run it, inlined.
+IsvListBase* ConstructIsvList(IsvListBase* self) {
+    self->exceptions = 0;
+    self->last = nullptr;
     self->count = 0;
-    self->vtable = vtable;
     return self;
 }
 
@@ -85,19 +72,6 @@ SkipListIterBase* ConstructSkipListIter(SkipListIterBase* self, SkipNonTempBase*
     return self;
 }
 
-// The list iterators share the layout; their state (+0x10) starts at 1.
-constexpr std::uint32_t kListIterBeforeFirst = 1;
-
-IsvSListIter* ConstructListIter(IsvSListIter* self, IsvSList* list, std::uint32_t vtable) {
-    self->unk04 = 0;
-    self->list = list;
-    self->current = nullptr;
-    self->state = 0;
-    self->vtable = vtable;
-    self->state = kListIterBeforeFirst;
-    return self;
-}
-
 }  // namespace
 
 using IsvListConstructFn = IsvListBase*(__fastcall*)(IsvListBase* self, void* edx);
@@ -105,50 +79,46 @@ using IsvListConstructFn = IsvListBase*(__fastcall*)(IsvListBase* self, void* ed
 // Purpose: Constructors of empty intrusive lists (the screen groups' child
 // lists, the network thread's waitables).
 IsvListBase* __fastcall IsvListConstructor_41b080(IsvListBase* self, void*) {
-    return ConstructIsvList(self, vt::kWCIsvListBase);
+    S3RE_ORIGINAL_VTABLE(self, kWCIsvListBase);
+    return ConstructIsvList(self);
 }
 IsvListBase* __fastcall IsvListConstructor_428bd0(IsvListBase* self, void*) {
-    return ConstructIsvList(self, vt::kWCIsvSListBase_CScreenElementP);
+    S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CScreenElementP);
+    return ConstructIsvList(self);
 }
 IsvListBase* __fastcall IsvListConstructor_428bf0(IsvListBase* self, void*) {
-    return ConstructIsvList(self, vt::kWCIsvSListBase_bool);
+    S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_bool);
+    return ConstructIsvList(self);
 }
 IsvListBase* __fastcall IsvListConstructor_5de110(IsvListBase* self, void*) {
-    return ConstructIsvList(self, vt::kWCIsvSListBase_CStatusMessage);
+    S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CStatusMessage);
+    return ConstructIsvList(self);
 }
 IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*) {
-    return ConstructIsvList(self, vt::kWaitableIsvSListBase);
+    S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CWin32WaitableP);
+    return ConstructIsvList(self);
 }
 
-using SListConstructFn = AllocatingSList*(__fastcall*)(AllocatingSList* self, void* edx, std::uint32_t allocate,
-                                                       std::uint32_t deallocate);
-
-namespace {
-AllocatingSList* ConstructSList(AllocatingSList* self, std::uint32_t allocate, std::uint32_t deallocate,
-                                std::uint32_t vtable) {
-    self->base.unk04 = 0;
-    self->base.last = 0;
-    self->base.count = 0;
-    self->allocate = allocate;
-    self->deallocate = deallocate;
-    self->base.vtable = vtable;
-    return self;
-}
-}  // namespace
+using SListConstructFn = IsvSList*(__fastcall*)(IsvSList* self, void* edx, IsvSList::Allocator allocate,
+                                                IsvSList::Deallocator deallocate);
 
 // Purpose: Constructors of the network thread's waitable list and the draw
 // thread's surface and palette lists (with their link allocators).
-AllocatingSList* __fastcall SListConstructor_4639e0(AllocatingSList* self, void*, std::uint32_t allocate,
-                                                    std::uint32_t deallocate) {
-    return ConstructSList(self, allocate, deallocate, vt::kWCPtrListBase_CWin32Waitable);
+IsvSList* __fastcall SListConstructor_4639e0(IsvSList* self, void*, IsvSList::Allocator allocate,
+                                              IsvSList::Deallocator deallocate) {
+    S3RE_ORIGINAL_VTABLE(self, kWCPtrListBase_CWin32Waitable);  // (abstract)
+    ConstructIsvList(self);
+    self->allocator = allocate;
+    self->deallocator = deallocate;
+    return self;
 }
-AllocatingSList* __fastcall SListConstructor_5b7d40(AllocatingSList* self, void*, std::uint32_t allocate,
-                                                    std::uint32_t deallocate) {
-    return ConstructSList(self, allocate, deallocate, vt::kWCValSList_CSurfaceP);
+IsvSList* __fastcall SListConstructor_5b7d40(IsvSList* self, void*, IsvSList::Allocator allocate,
+                                              IsvSList::Deallocator deallocate) {
+    return ::new (self) WCValSList<game::framework::CSurface*>(allocate, deallocate);
 }
-AllocatingSList* __fastcall SListConstructor_5b7e00(AllocatingSList* self, void*, std::uint32_t allocate,
-                                                    std::uint32_t deallocate) {
-    return ConstructSList(self, allocate, deallocate, vt::kWCValSList_CPaletteP);
+IsvSList* __fastcall SListConstructor_5b7e00(IsvSList* self, void*, IsvSList::Allocator allocate,
+                                              IsvSList::Deallocator deallocate) {
+    return ::new (self) WCValSList<game::framework::CPalette*>(allocate, deallocate);
 }
 
 // Purpose: Constructors of iterators over the skip-list dictionaries (the
@@ -175,10 +145,14 @@ SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(SkipListIterBase* se
 // Purpose: Constructors of iterators over the network thread's waitables
 // and the game threads' list.
 s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
-    return ConstructListIter(self, list, vt::kWCPtrSListIter_CWin32Waitable);
+    return ::new (self) WCPtrSListIter<game::framework::CWaitable>(list);
 }
 s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
-    return ConstructListIter(self, list, vt::kWCValListIterBase_CGameThreadP);
+    S3RE_ORIGINAL_VTABLE(self, kWCValListIterBase_CGameThreadP);  // (abstract)
+    self->exceptions = 0;
+    self->list = list;
+    self->Reset();
+    return self;
 }
 
 using BaseDestructorFn = void(__fastcall*)(std::uint32_t* self, void* edx);
@@ -271,14 +245,14 @@ template <typename Iter, typename Container>
 bool CompareIterConstructor(test::Context& ctx, Iter*(__fastcall* original)(Iter*, void*, Container*),
                             Iter*(__fastcall* ours)(Iter*, void*, Container*), int cases) {
     for (int i = 0; i < cases; ++i) {
-        Iter a, b;
+        msvc6::ObjectBytes<Iter> a, b;
         ctx.rng().Fill(&a, sizeof(a));
         std::memcpy(&b, &a, sizeof(a));
         // (only stored, never read)
         auto* const container = reinterpret_cast<Container*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
-        Iter* ra = original(&a, nullptr, container);
-        Iter* rb = ours(&b, nullptr, container);
-        if (!S3RE_EXPECT(ra == &a && rb == &b) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
+        Iter* ra = original(a.get(), nullptr, container);
+        Iter* rb = ours(b.get(), nullptr, container);
+        if (!S3RE_EXPECT(ra == a.get() && rb == b.get()) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return false;
         }
@@ -325,12 +299,12 @@ const std::vector<IterPair>& IterPairs() {
 
 bool CompareIsv(test::Context& ctx, const IsvPair& pair, int cases) {
     for (int i = 0; i < cases; ++i) {
-        IsvListBase a, b;
+        msvc6::ObjectBytes<IsvListBase> a, b;
         ctx.rng().Fill(&a, sizeof(a));
         std::memcpy(&b, &a, sizeof(a));
-        IsvListBase* ra = pair.original(&a, nullptr);
-        IsvListBase* rb = pair.ours(&b, nullptr);
-        if (!S3RE_EXPECT(ra == &a && rb == &b) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
+        IsvListBase* ra = pair.original(a.get(), nullptr);
+        IsvListBase* rb = pair.ours(b.get(), nullptr);
+        if (!S3RE_EXPECT(ra == a.get() && rb == b.get()) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return false;
         }
@@ -425,13 +399,15 @@ S3RE_TEST(WatcomListIteratorConstructors_MatchOriginal) {
 // The allocating lists' constructors on random objects and arguments.
 bool CompareSListConstruct(test::Context& ctx, SListConstructFn original, SListConstructFn ours, int cases) {
     for (int i = 0; i < cases; ++i) {
-        AllocatingSList a, b;
+        msvc6::ObjectBytes<IsvSList> a, b;
         ctx.rng().Fill(&a, sizeof(a));
         std::memcpy(&b, &a, sizeof(a));
-        const std::uint32_t allocate = ctx.rng().Next32(), deallocate = ctx.rng().Next32();
-        AllocatingSList* ra = original(&a, nullptr, allocate, deallocate);
-        AllocatingSList* rb = ours(&b, nullptr, allocate, deallocate);
-        if (!S3RE_EXPECT(ra == &a && rb == &b) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
+        // (only stored, never called)
+        const auto allocate = std::bit_cast<IsvSList::Allocator>(ctx.rng().Next32());
+        const auto deallocate = std::bit_cast<IsvSList::Deallocator>(ctx.rng().Next32());
+        IsvSList* ra = original(a.get(), nullptr, allocate, deallocate);
+        IsvSList* rb = ours(b.get(), nullptr, allocate, deallocate);
+        if (!S3RE_EXPECT(ra == a.get() && rb == b.get()) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return false;
         }
@@ -440,9 +416,10 @@ bool CompareSListConstruct(test::Context& ctx, SListConstructFn original, SListC
 }
 
 // Wrong: the allocators swapped.
-AllocatingSList* __fastcall WrongSListConstruct(AllocatingSList* self, void* edx, std::uint32_t allocate,
-                                                std::uint32_t deallocate) {
-    return SListConstructor_5b7d40(self, edx, deallocate, allocate);
+IsvSList* __fastcall WrongSListConstruct(IsvSList* self, void* edx, IsvSList::Allocator allocate,
+                                        IsvSList::Deallocator deallocate) {
+    return SListConstructor_5b7d40(self, edx, std::bit_cast<IsvSList::Allocator>(deallocate),
+                                   std::bit_cast<IsvSList::Deallocator>(allocate));
 }
 
 S3RE_TEST(WatcomSListConstructors_MatchOriginal) {

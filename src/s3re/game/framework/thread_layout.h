@@ -6,7 +6,8 @@
 // threads derive from these. Free of <windows.h>, so the simulation's
 // headers can include it. Every struct is packed and checked.
 
-#include "watcom/isv_slist.h"
+#include "msvc6/virtual_class.h"
+#include "watcom/value_slist.h"
 #include "game/framework/object.h"
 #include "game/class_types.h"
 #include "game/framework/virtuals.h"
@@ -94,31 +95,42 @@ Object* ObjectOfHandle(CWin32Handle* handle) {
     return reinterpret_cast<Object*>(reinterpret_cast<std::uintptr_t>(handle) - offsetof(CWaitable, handle));
 }
 
-// Watcom's intrusive singly linked list as the framework uses it
-// (WCPtrSList<T>: links of next + pointer; +8 the last link, its next the
-// first; vtable slot 1 destroys a link, slot 2 compares two elements;
-// watcom/isv_slist.cpp).
-struct PtrSList : watcom::IsvSList {
-    // +0x14 the link deallocator (ECX = the link, EDX = its size), or 0: operator delete.
-    std::uint32_t(__fastcall* deallocator)(watcom::SLink* link, std::uint32_t size);
+// A Watcom list as plain memory, for a class that isn't converted yet (the
+// lobby session's status list; watcom/value_slist.h has the real classes).
+struct PtrSList {
+    std::uint32_t vtable;                       // +0x00
+    std::uint32_t unk04;
+    watcom::SLink* last;                        // +0x08
+    std::int32_t count;                         // +0x0c
+    watcom::IsvSList::Allocator allocator;      // +0x10
+    watcom::IsvSList::Deallocator deallocator;  // +0x14
+
+    watcom::IsvSList& Virtual() { return *reinterpret_cast<watcom::IsvSList*>(this); }
+    std::uint32_t Insert(watcom::SLink* link) { return Virtual().Insert(link); }
+    watcom::SLink* Get(std::int32_t index) { return Virtual().Get(index); }
 };
-static_assert(sizeof(PtrSList) == 0x18);
+static_assert(sizeof(PtrSList) == sizeof(watcom::IsvSList));
 
 // Win32::CWin32WaitableBag: the objects a thread's loop waits for.
 // A Win32::CObject (its constructor and destructor run on it).
 struct CWaitableBag : CObject {
-    PtrSList waitables;    // +0x04 of CWaitable*
+    msvc6::ObjectBytes<watcom::WCPtrSList<CWaitable>> waitables;  // +0x04
 
     DestructorVirtuals& Virtual() { return *reinterpret_cast<DestructorVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
-    void CGameThread_Destructor();
     std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);
     std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);
     void Waitable_Destructor();
     // </generated methods>
 };
 static_assert(sizeof(CWaitableBag) == 0x1c);
+
+// Win32::CWin32WaitableBag<DirectX::CGameThread>: the application's threads.
+struct CGameThreadBag : CObject {
+    msvc6::ObjectBytes<watcom::WCPtrSList<CGameThread>> waitables;  // +0x04
+};
+static_assert(sizeof(CGameThreadBag) == sizeof(CWaitableBag));
 
 // Win32::CEvent: a CWaitable whose handle is a Windows event.
 struct CEvent : CWaitable {
@@ -272,7 +284,7 @@ static_assert(sizeof(CDirectXApplication) == 0x20);
 
 // DirectX::CGameApp: the application with its game threads.
 struct CGameApp : CDirectXApplication {
-    CWaitableBag threads;          // +0x20 a CWin32WaitableBag<CGameThread>
+    CGameThreadBag threads;        // +0x20
 };
 static_assert(sizeof(CGameApp) == 0x3c);
 
@@ -369,3 +381,11 @@ inline std::int32_t& Vtordisp(const std::int32_t* const* vbptr, int entry) {
 #include "game/framework/game_draw_thread_methods.h"
 #include "game/framework/messaged_thread_methods.h"
 #include "game/framework/waitable_bag_methods.h"
+
+namespace s3re::watcom {
+template <>
+inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread& a,
+                                                             game::framework::CGameThread& b) {
+    return a.Equal(&b) != 0;  // Win32::CThread::operator== 0x60ec00
+}
+}  // namespace s3re::watcom
