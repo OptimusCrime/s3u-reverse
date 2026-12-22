@@ -2857,7 +2857,7 @@ SPECS += [
     # ignore_bytes: the two strings' allocator bytes come from an
     # uninitialized byte of the original's frame (ours: 0).
     Spec("CNetSession_Construct", 0x0046f9c0, "thiscall", [],
-         callees={0x005bb410: net_probe(1), 0x0060b9f0: net_probe(3)}, ignore_bytes=(0x108, 0x118)),
+         callees={0x0060b9f0: net_probe(3)}, ignore_bytes=(0x108, 0x118)),
     Spec("CNetSession_CloseSession", 0x00470170, "thiscall", [],
          callees={0x005b6c20: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
                   0x00433810: net_probe(), 0x0060bd80: net_probe(), 0x005bb950: net_probe()},
@@ -2919,8 +2919,12 @@ SPECS += [
 # DirectX_CDirectDrawDevice_Destroy: _Grow(0) false and the count decrement
 # of the free after erase has split a shared buffer.
 SPECS += [
-    Spec("CNetSession_Destroy", 0x0046fad0, "thiscall", [], presets=member_strings((0x108, 0x118)),
-         callees={0x0059f200: net_probe(), 0x0060bd80: net_probe(), 0x005bb520: net_probe()},
+    # ~CGameNetSession (the base class) runs, with empty lists; its callees
+    # are probed.
+    Spec("CNetSession_Destroy", 0x0046fad0, "thiscall", [],
+         presets=lambda rng, pool, args: member_strings((0x108, 0x118))(rng, pool, args) + [(0x18, 0, 4), (0x34, 0, 4)],
+         callees={0x0059f200: net_probe(), 0x0060bd80: net_probe(), 0x005bb790: net_probe(),
+                  0x005ba7b0: net_probe(), 0x005c2030: net_probe(), 0x005c0870: net_probe()},
          exempt_blocks=(0x0046fba8, 0x0046fc3a, 0x0046fc5b), eax_mask=0),
 ]
 

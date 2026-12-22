@@ -158,7 +158,7 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->error_flag = 0;
     self->unk074 = 0;
     self->status_text = kStatusTextNone;
-    self->shortcut.ConstructEmpty();
+    self->shortcut->ConstructEmpty();
 
     const auto allocator = msvc6::AllocatorByteFrom(lobbyClient);  // the reused argument slot's low byte
     ConstructString(&self->text_bc, allocator);

@@ -12,6 +12,7 @@
 #include "game/framework/running_session.h"
 #include "game/framework/virtuals.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -35,28 +36,40 @@ struct SessionPlayerIndex {
 };
 static_assert(sizeof(SessionPlayerIndex) == 8);
 
-// DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0).
+// DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0). The
+// handlers (slots 3 to 11) get the DirectPlay system message (DPMSG_*).
 struct CGameNetSession : CDirectPlay {
+    explicit CGameNetSession(const Guid* applicationGuid);  // 0x5bb410
+    ~CGameNetSession() noexcept(false) override;            // slot 0: 0x5bb500; 0x5bb520
+    virtual std::uint32_t ReportError(std::uint32_t code);  // slot 1: 0x5bd060
+    virtual CPlayer* CreateRemotePlayer(std::uint32_t id, const DirectPlayName* name);  // slot 2: 0x5bc8e0
+    virtual std::uint32_t OnCreatePlayer(const CreatePlayerMessage* message);           // slot 3: 0x5bc950
+    virtual void OnDestroyPlayer(const std::uint32_t* message);   // slot 4: 0x5bcad0
+    virtual void OnCreateGroup(const std::uint32_t* message);     // slot 5: 0x582530 (empty)
+    virtual void OnDestroyGroup(const std::uint32_t* message);    // slot 6: 0x582530
+    virtual void OnSessionLost(const std::uint32_t* message);     // slot 7: 0x5bcd80
+    virtual void OnSetSessionDesc(const std::uint32_t* message);  // slot 8: 0x582530
+    virtual void OnSetPlayerData(const std::uint32_t* message);   // slot 9: 0x582530
+    virtual void OnSetGroupData(const std::uint32_t* message);    // slot 10: 0x582530
+    virtual void OnHost(const std::uint32_t* message);            // slot 11: 0x5bcda0
+
     watcom::ValueVector<SessionPlayerIndex> playerIndex;     // +0x10 WCValSortedVector<CPlayerIndex> (8-byte elements)
     watcom::ValueVector<CConnectionShortcut> shortcuts;       // +0x2c WCValOrderedVector<CConnectionShortcut>
     const Guid* application;            // +0x48 the constructor's argument: whose connections GetConnections asks for
     std::uint8_t open;                  // +0x4c a session is open (DPOpen / connected), DPClose clears it
     std::uint8_t lobbyConnected;        // +0x4d set when the lobby's connection settings were taken
     std::uint8_t pad4e[2];              // +0x4e
-    CConnectionShortcut shortcut;       // +0x50 the connection in use
+    msvc6::ObjectBytes<CConnectionShortcut> shortcut;  // +0x50 the connection in use
     watcom::VectorBase* playerList;     // +0x90 the list GetPlayers fills (EnumPlayers callback 0x5bc770)
     // FindSession 0x5bbed0 and its EnumSessions callback 0x5bc580:
     Guid findInstance;                  // +0x94 the guidInstance looked for
     SessionDescription foundDesc;       // +0xa4 the session found
     std::uint8_t found;                 // +0xf4 set by the callback when the session was seen
 
-    NetSessionVirtuals& Virtual() { return *reinterpret_cast<NetSessionVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
     s3re::game::framework::CConnectionShortcut* Connect(const s3re::game::framework::CConnectionShortcut* shortcut);
     s3re::game::framework::CGameNetSession* Construct(const s3re::game::framework::Guid* application);
-    s3re::game::framework::CPlayer* CreateRemotePlayer(std::uint32_t id, const s3re::game::framework::DirectPlayName* name);
     void DPClose();
     void Destroy();
     std::uint8_t FindSession(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
@@ -64,14 +77,9 @@ struct CGameNetSession : CDirectPlay {
     s3re::game::framework::CPlayer* GetPlayer(std::uint32_t id);
     s3re::game::framework::CRunningSession* GetSessionDesc(s3re::game::framework::CRunningSession* out);
     std::uint8_t IsLobbyConnected();
-    std::uint32_t OnCreatePlayer(const s3re::game::framework::CreatePlayerMessage* message);
-    void OnDestroyPlayer(const std::uint32_t* message);
-    void OnHost(std::uint32_t arg2);
-    void OnSessionLost(std::uint32_t arg2);
     void OnSystemMessage(const std::uint32_t* message, std::uint32_t arg3);
     std::uint32_t Open(s3re::game::framework::SessionDescription* desc, std::uint32_t flags);
     std::uint32_t OpenFromLobby(std::uint32_t value);
-    std::uint32_t ReportError(std::uint32_t code);
     s3re::game::framework::CGameNetSession* ScalarDeletingDestructor(std::uint32_t flags);
     bool Startup();
     // </generated methods>
@@ -85,6 +93,7 @@ static_assert(offsetof(CGameNetSession, playerList) == 0x90);
 static_assert(offsetof(CGameNetSession, findInstance) == 0x94);
 static_assert(offsetof(CGameNetSession, foundDesc) == 0xa4);
 static_assert(offsetof(CGameNetSession, found) == 0xf4);
+static_assert(sizeof(CGameNetSession) == 0xf8);
 
 #pragma pack(pop)
 

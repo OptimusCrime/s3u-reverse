@@ -122,6 +122,27 @@ void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original,
     }
 }
 
+// Runs `body` in a destructor. MSVC 6's frames destroy the bases for every
+// exception that unwinds through them, a Windows one (an access violation)
+// included; our compiler's (/EHsc) only for C++ exceptions. So when anything
+// but a C++ exception leaves `body`, `destroyBase` runs on the way out (for a
+// C++ exception the compiler's own frame destroys the base).
+template <typename Body, typename DestroyBase>
+void DestroyingBaseOnFault(Body body, DestroyBase destroyBase) {
+    constexpr unsigned long kCppException = 0xe06d7363;  // MSVC's exception code, the same in both compilers
+    bool fault = false;
+    __try {
+        __try {
+            body();
+        } __except (fault = GetExceptionCode() != kCppException, EXCEPTION_CONTINUE_SEARCH) {
+        }
+    } __finally {
+        if (AbnormalTermination() && fault) {
+            destroyBase();
+        }
+    }
+}
+
 // The vtable of a class template's instance in S3.EXE: each instance has its
 // own, so its constructor stores S3RE_ORIGINAL_INSTANCE_VTABLE(this), found
 // through S3RE_INSTANCE_VTABLE(constant, Class<...>) (in this namespace; an

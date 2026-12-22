@@ -135,7 +135,7 @@ void CopyFields(DirkPlayer* setup, framework::CLMGeneric* message) {
 void ReadInto(DirkPlayer* setup) {
     std::uint32_t size = kDataBytes;
     std::uint8_t data[kDataBytes];
-    setup->net_player->Virtual().GetPlayerData(data, &size, 0);  // slot 2 (kSlotGetPlayerData)
+    setup->net_player->GetPlayerData(data, &size, 0);
     if (size == 0) {
         return;
     }

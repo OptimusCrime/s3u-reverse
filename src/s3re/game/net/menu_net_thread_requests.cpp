@@ -135,19 +135,17 @@ void ClearPointers(MenuSharedData* shared) {
     watcom::ValueVector<framework::CPlayer*>& pointers = shared->players;
     for (std::uint32_t i = 0; i < pointers.length; ++i) {
         framework::CPlayer* const object = pointers[i];
-        if (object != nullptr) {
-            object->Virtual().DeletingDestructor(1);
-        }
+        delete object;
     }
     FreeVectorBlock(pointers);
 }
 
 }  // namespace
 
-using OpenConnectionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, framework::CConnectionShortcut shortcut);
+using OpenConnectionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
 using SelectSessionFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx, framework::CRunningSession session);
 
-void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void* edx, framework::CConnectionShortcut shortcut);
+void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);
 void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx, framework::CRunningSession session);
 
 S3RE_HOOK(0x004602d0, MenuCNetThread_OpenConnection,decltype(&MenuCNetThread_OpenConnection), Original_MenuCNetThread_OpenConnection,
@@ -157,10 +155,10 @@ S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession,decltype(&MenuCNetThread_Sele
 
 // Purpose: Opens the chosen connection (service provider) for the
 // multiplayer menus and forgets the sessions listed so far.
-void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
+void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut) {
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
-    thread->session->Connect(&shortcut);
+    thread->session->Connect(shortcut.get());
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->shared->GetLock());
     __try {
@@ -177,7 +175,7 @@ void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, fr
     }
     lock.Unlock();
     thread->shared->EndNetOperation(0);
-    shortcut.Destroy();
+    shortcut->Destroy();
 }
 
 // Purpose: Remembers the session the player chose in the multiplayer menu's
@@ -278,7 +276,7 @@ int CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .Cdecl<kMemmove, 3>()
         .Cdecl<msvc6::kOperatorDelete, 1>();
     const auto shortcut = [](test::Rng& r) {
-        framework::CConnectionShortcut arg;
+        msvc6::ObjectBytes<framework::CConnectionShortcut> arg;
         auto* const words = reinterpret_cast<std::uint32_t*>(&arg);
         for (std::size_t i = 0; i < sizeof(arg) / 4; ++i) {
             words[i] = r.Next32();
@@ -321,7 +319,7 @@ std::uint32_t __fastcall WrongSelect(menus::CNetThread* self, void* edx, framewo
     return result;
 }
 // Wrong: the shortcut is destroyed before the operation ends.
-std::uint32_t __fastcall WrongOpen(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
+std::uint32_t __fastcall WrongOpen(menus::CNetThread* self, void*, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut) {
     const menus::CNetThread* const thread = self;
     Call1(kBeginNetOperation, thread->shared, 0);
     Call1(kConnect, reinterpret_cast<MenuSharedData*>(thread->session), Word(&shortcut));

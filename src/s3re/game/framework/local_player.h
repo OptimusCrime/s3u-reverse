@@ -37,14 +37,25 @@ struct CLocalPlayer : CPlayer {
     static CWaitable* WaitableOf(CLocalPlayer* player) { return player != nullptr ? &player->waitable : nullptr; }
 };
 
-// DirectX::CRemotePlayer and the game's CGameRemotePlayer.
-struct RemotePlayerVirtuals : PlayerVirtuals {
-    virtual std::uint32_t DestroyPlayer() = 0;  // +0x0c
-};
+// DirectX::CRemotePlayer (vtable 0x65ce90): another computer's player. Its
+// destructor is CPlayer's (a jump, 0x5bd9e0).
 struct CRemotePlayer : CPlayer {
-    RemotePlayerVirtuals& Virtual() { return *reinterpret_cast<RemotePlayerVirtuals*>(this); }
+    CRemotePlayer(std::uint32_t playerId, const DirectPlayName* name);  // 0x5c14d0
+    ~CRemotePlayer() noexcept(false) override = default;                // slot 0: 0x5c14b0
+    virtual std::uint32_t DestroyPlayer();                              // slot 3: 0x5c1560
 };
 static_assert(sizeof(CRemotePlayer) == sizeof(CPlayer));
+
+// DirectX::CGameRemotePlayer (vtable 0x65cd58): the game's; its members log
+// and report DirectPlay's errors instead of throwing them.
+struct CGameRemotePlayer : CRemotePlayer {
+    CGameRemotePlayer(std::uint32_t playerId, const DirectPlayName* name);  // 0x5bd960
+    ~CGameRemotePlayer() noexcept(false) override;                          // slot 0: 0x5bd940; 0x5bd980
+    std::uint32_t Clear() override;                                         // slot 1: 0x5bd9f0
+    std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) override;  // slot 2: 0x5bdb10
+    std::uint32_t DestroyPlayer() override;                                 // slot 3: 0x5bda80
+};
+static_assert(sizeof(CGameRemotePlayer) == sizeof(CPlayer));
 
 // DirectX::CGameLocalPlayer (0x48 bytes).
 struct CGameLocalPlayer : CLocalPlayer {

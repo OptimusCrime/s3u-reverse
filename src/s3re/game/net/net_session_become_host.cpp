@@ -68,15 +68,17 @@ constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType
 
 }  // namespace
 
-void __fastcall CNetSession_BecomeHost(net::NetSession* self, void* edx, std::uint32_t unused);
+void __fastcall CNetSession_BecomeHost(net::NetSession* self, void* edx, const std::uint32_t* message);
 using BecomeHostFn = decltype(&CNetSession_BecomeHost);
 
 S3RE_HOOK(0x00470b40, CNetSession_BecomeHost, decltype(&CNetSession_BecomeHost), Original_CNetSession_BecomeHost, CNetSession_BecomeHost);
 
+void net::NetSession::OnSessionLost(const std::uint32_t* message) { CNetSession_BecomeHost(this, nullptr, message); }
+
 // Purpose: Probably called when the local player becomes the session's
 // host while the game runs: marks the game settings as host and every
 // other player as gone (once per session).
-void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32_t) {
+void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, const std::uint32_t* /*message*/) {
     watcom::IntVector ids;
     ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -187,19 +189,19 @@ void CompareAll(test::Context& ctx, BecomeHostFn ours, int cases) {
     kit::Compare(
         ctx, "CNetSession::BecomeHost", cases, Setup,
         [](std::uintptr_t base, test::Rng&) {
-            return Original_CNetSession_BecomeHost(reinterpret_cast<net::NetSession*>(base + kThis), nullptr, 0x1234);
+            return Original_CNetSession_BecomeHost(reinterpret_cast<net::NetSession*>(base + kThis), nullptr, test::AnyPointer(std::uintptr_t{0x1234}));
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return ours(test::AnyPointer(base + kThis), nullptr, 0x1234);
+            return ours(test::AnyPointer(base + kThis), nullptr, test::AnyPointer(std::uintptr_t{0x1234}));
         },
         0xffffffffu, Effect);
 }
 
 // Wrong: the local player's id compared by its low byte.
-std::uint32_t __fastcall WrongBecomeHost(net::NetSession* self, void* edx, std::uint32_t unused) {
+std::uint32_t __fastcall WrongBecomeHost(net::NetSession* self, void* edx, const std::uint32_t* message) {
     const std::uint32_t local = g_choices.local;
     g_choices.local = local & 0xff;
-    CNetSession_BecomeHost(self, edx, unused);
+    CNetSession_BecomeHost(self, edx, message);
     const std::uint32_t result = 0;
     g_choices.local = local;
     return result;

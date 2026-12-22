@@ -141,16 +141,16 @@ void ShowAddressControls(CConnectionDialog* self, bool show) {
 
 // The current shortcut = a default one (states 6 / 5).
 void ResetCurrentShortcut(MenuSharedData& shared) {
-    framework::CConnectionShortcut local;
-    const auto* const made = local.ConstructEmpty();
+    msvc6::ObjectBytes<framework::CConnectionShortcut> local;
+    const auto* const made = local->ConstructEmpty();
     __try {
-        static_cast<framework::CConnectionShortcut*>(&shared.shortcut)->Assign(made);
+        shared.shortcut->Assign(made);
     } __finally {
         if (AbnormalTermination()) {
-            local.Destroy();
+            local->Destroy();
         }
     }
-    local.Destroy();
+    local->Destroy();
 }
 
 // location = string(string("")), the text by _Tidy(false) + assign(ptr, n)
@@ -224,7 +224,7 @@ void PulseNetThread(MenuSharedData& shared) {
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
     const framework::CConnectionShortcut& chosen = ShortcutAt(shared.shortcuts, static_cast<std::uint32_t>(index));
-    if (shared.shortcut.SameConnection(&chosen)) {
+    if (shared.shortcut->SameConnection(&chosen)) {
         return;
     }
     const std::uint32_t element = ShortcutIndex(shared.shortcuts, index);

@@ -232,9 +232,9 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
         Flag(
             g_gameSettings->HasPlayerId(p))) {
         if (RemotePlayerOf(thread, p) != nullptr) {
-            RemotePlayerOf(thread, p)->Virtual().DestroyPlayer();
+            RemotePlayerOf(thread, p)->DestroyPlayer();
         } else {
-            thread->session->PlayerOfId(p)->Virtual().Clear();
+            thread->session->PlayerOfId(p)->Clear();
         }
     }
     if (thread->ttp_refused != 0 && thread->is_host != 0) {

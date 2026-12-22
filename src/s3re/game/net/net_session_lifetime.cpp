@@ -77,7 +77,6 @@ namespace s3re::game {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kGameNetSessionConstruct = S3RE_CODE(0x005bb410, DirectX_CGameNetSession_Construct);  // DirectX::CGameNetSession(value) (ours)
 constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;     // WCSkipNonTempBase(probability, levels, dups)
 S3RE_CODE_CONSTANT std::uintptr_t kSkipListClear = S3RE_CODE(0x0060bd80, WCSkipNonTempBase_Clear);            // WCSkipNonTempBase::clear (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kReturnThis = S3RE_CODE(0x005b6c20, ReturnThis);               // ReturnThis (ours)
@@ -87,7 +86,12 @@ S3RE_CODE_CONSTANT std::uintptr_t kSettingsReset = S3RE_CODE(0x00433810, GameSet
 S3RE_CODE_CONSTANT std::uintptr_t kDPClose = S3RE_CODE(0x005bb950, DirectX_CGameNetSession_DPClose);                  // DirectX::CGameNetSession::DPClose (ours)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);               // the Watcom containers' (empty) error hook
-S3RE_CODE_CONSTANT std::uintptr_t kGameNetSessionDestruct = S3RE_CODE(0x005bb520, DirectX_CGameNetSession_Destroy);  // DirectX::CGameNetSession::~CGameNetSession (ours)
+#if S3RE_WITH_TESTS
+constexpr std::uintptr_t kGameNetSessionClose = 0x005bb790;  // CGameNetSession::Close
+constexpr std::uintptr_t kShortcutDestroy = 0x005ba7b0;      // CConnectionShortcut::~CConnectionShortcut
+constexpr std::uintptr_t kReleasePlay = 0x005c2030;          // CDirectPlay::DPDisconnect
+constexpr std::uintptr_t kDPLDisconnect = 0x005c0870;
+#endif  // S3RE_WITH_TESTS
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
@@ -132,19 +136,21 @@ S3RE_HOOK(0x0046fad0, CNetSession_Destroy, decltype(&CNetSession_Destroy), Origi
 S3RE_HOOK(0x00470170, CNetSession_CloseSession,decltype(&CNetSession_CloseSession), Original_CNetSession_CloseSession,
           CNetSession_CloseSession);
 
+net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
+    S3RE_ORIGINAL_VTABLE(this, kCNetSession);
+    ResetPlayerFields(this);
+    MakeEmpty(&long_name);
+    MakeEmpty(&short_name);
+    sync_list.Construct(kSkipListProbability, kSkipListLevels, kSkipListDuplicates);
+    sync_list.info.flags = 0;
+    sync_list.info.unk04 = 0;
+    sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
+}
+
 // Purpose: builds the game's network session object (the DirectPlay
 // session with the game's GUID, its player names and the sync table).
 s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* self, void*) {
-    self->CGameNetSession::Construct(&g_applicationGuid.get());
-    ResetPlayerFields(self);
-    MakeEmpty(&self->long_name);
-    MakeEmpty(&self->short_name);
-    self->sync_list.Construct(kSkipListProbability, kSkipListLevels, kSkipListDuplicates);
-    self->sync_list.info.flags = 0;
-    self->sync_list.info.unk04 = 0;
-    self->sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
-    self->vtable = vtables::kCNetSession;
-    return self;
+    return ::new (self) net::NetSession();
 }
 
 namespace {
@@ -156,23 +162,24 @@ void EraseAll(msvc6::String* s) {
 
 }  // namespace
 
+net::NetSession::~NetSession() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCNetSession);
+    sync_list.vtable = vtables::kWCSkipListBase_ULongSyncInfo;
+    if (sync_list.count != 0) {
+        watcom::ErrorHook(&sync_list);
+    }
+    sync_list.Clear();
+    sync_list.vtable = vtables::kWCExcept;
+    EraseAll(&short_name);
+    msvc6::String_Tidy(&short_name, nullptr, 1);
+    EraseAll(&long_name);
+    msvc6::String_Tidy(&long_name, nullptr, 1);
+}
+
 // Purpose: destroys the game's network session object (frees the player
 // names and the sync table, then the DirectPlay session part).
 void __fastcall CNetSession_Destroy(net::NetSession* self, void*) {
-    self->vtable = vtables::kCNetSession;
-    net::SyncInfoDictionary* const sync = &self->sync_list;
-    net::SyncInfoDictionary* const syncAddress = sync;
-    sync->vtable = vtables::kWCSkipListBase_ULongSyncInfo;
-    if (sync->count != 0) {
-        watcom::ErrorHook(syncAddress);
-    }
-    syncAddress->Clear();
-    sync->vtable = vtables::kWCExcept;
-    EraseAll(&self->short_name);
-    msvc6::String_Tidy(&self->short_name, nullptr, 1);
-    EraseAll(&self->long_name);
-    msvc6::detail::TidyFreeReturningEax(&self->long_name);
-    self->CGameNetSession::Destroy();
+    self->NetSession::~NetSession();
 }
 
 // Purpose: closes the network session when a multiplayer game is left:
@@ -246,10 +253,25 @@ using kit::kThis;
 constexpr std::size_t kLongNameAllocator = kThis + 0x108;
 constexpr std::size_t kShortNameAllocator = kThis + 0x118;
 
+constexpr std::size_t kTexts = 0x3100;      // the strings' buffers (0x40 bytes each, the count byte first)
+constexpr std::size_t kNewBlocks = 0x3800;  // operator new's blocks (0x80 bytes each)
+constexpr std::size_t kNewCount = 0x37fc;   // how many were handed out
+
+// operator new hands out fixed blocks in the buffer; the rest are hashes.
+std::uint32_t DestroyEffects(const kit::Call& call, const std::uint32_t*) {
+    if (call.callee == kOperatorNew) {
+        auto* const count = reinterpret_cast<std::uint32_t*>(kit::Current().base + kNewCount);
+        return static_cast<std::uint32_t>(kit::Current().base + kNewBlocks + 0x80 * ((*count)++ % 8));
+    }
+    return call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
+}
+
 int CompareConstruct(test::Context& ctx, SessionFn ours, int cases) {
     const int before = ctx.failures();
     kit::Stubs stubs;
-    stubs.This<kGameNetSessionConstruct, 1>().This<kSkipNonTempConstruct, 3>();
+    // CGameNetSession's constructor (the base class) runs; operator new hands
+    // out blocks of the buffer.
+    stubs.This<kSkipNonTempConstruct, 3>().Cdecl<kOperatorNew, 1>();
     // The two allocator bytes are masked (the original's are frame bytes).
     const auto call = [](SessionFn fn, std::uintptr_t base) {
         fn(test::AnyPointer(base + kThis), nullptr);
@@ -259,9 +281,9 @@ int CompareConstruct(test::Context& ctx, SessionFn ours, int cases) {
         return eax;
     };
     kit::Compare(
-        ctx, "Construct", cases, [](test::Rng&, std::uint8_t*) {},
+        ctx, "Construct", cases, [](test::Rng&, std::uint8_t* b) { kit::Put(b, kNewCount, 0); },
         [&](std::uintptr_t base, test::Rng&) { return call(test::AnyFunction(Original_CNetSession_Construct), base); },
-        [&](std::uintptr_t base, test::Rng&) { return call(ours, base); });
+        [&](std::uintptr_t base, test::Rng&) { return call(ours, base); }, 0xffffffffu, &DestroyEffects);
     return ctx.failures() - before;
 }
 
@@ -323,23 +345,11 @@ int CompareCloseSession(test::Context& ctx, SessionFn ours, int cases,
     return ctx.failures() - before;
 }
 
-constexpr std::size_t kTexts = 0x3100;      // the strings' buffers (0x40 bytes each, the count byte first)
-constexpr std::size_t kNewBlocks = 0x3800;  // operator new's blocks (0x80 bytes each)
-constexpr std::size_t kNewCount = 0x37fc;   // how many were handed out
-
-// operator new hands out fixed blocks in the buffer; the rest are hashes.
-std::uint32_t DestroyEffects(const kit::Call& call, const std::uint32_t*) {
-    if (call.callee == kOperatorNew) {
-        auto* const count = reinterpret_cast<std::uint32_t*>(kit::Current().base + kNewCount);
-        return static_cast<std::uint32_t>(kit::Current().base + kNewBlocks + 0x80 * ((*count)++ % 8));
-    }
-    return call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
-}
-
 // The two strings: null, or a text of up to 0x30 characters with a
 // reference count byte (0 / 0xff: unshared, else shared).
 void DestroySetup(test::Rng& r, std::uint8_t* b) {
     kit::Put(b, kNewCount, 0);
+    kit::Put(b, kThis + offsetof(net::NetSession, shortcuts) + offsetof(watcom::VectorBase, filled), 0);
     if (r.Chance(1, 2)) {
         kit::Put(b, kThis + 0x928 + 0x74, 0);
     }
@@ -368,7 +378,10 @@ int CompareDestroy(test::Context& ctx, SessionFn ours, int cases) {
     kit::Stubs stubs;
     stubs.This<kErrorHook, 0>()
         .This<kSkipListClear, 0>()
-        .This<kGameNetSessionDestruct, 0>()
+        .This<kGameNetSessionClose, 0>()  // the callees of ~CGameNetSession, which runs
+        .This<kShortcutDestroy, 0>()
+        .This<kReleasePlay, 0>()
+        .This<kDPLDisconnect, 0>()
         .Cdecl<kOperatorNew, 1>()
         .Cdecl<kOperatorDelete, 1>();
     kit::Compare(

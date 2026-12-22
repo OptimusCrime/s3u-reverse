@@ -207,9 +207,7 @@ void DestroyShortcutList(VectorBase* list) {
 void ClearPointers(watcom::ValueVector<framework::CPlayer*>* pointers) {
     for (std::uint32_t i = 0; i < pointers->length; ++i) {
         framework::CPlayer* const object = (*pointers)[i];
-        if (object != nullptr) {
-            object->Virtual().DeletingDestructor(1);
-        }
+        delete object;
     }
     const std::int32_t filled = pointers->filled >= 0 ? 0 : pointers->filled;
     msvc6::GameOperatorDelete(pointers->data);

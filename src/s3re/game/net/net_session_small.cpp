@@ -261,28 +261,38 @@ void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     watcom::ErrorHook(self);
 }
 
+std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void* edx, const std::uint32_t* message);
+framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* self, void* edx, std::uint32_t id,
+                                                              const framework::DirectPlayName* data);
+
+constexpr std::size_t kMessagePlayerId = 2;  // DPMSG_SETPLAYERORGROUPDATA: the DirectPlay id (+8)
+
+void net::NetSession::OnSetPlayerData(const std::uint32_t* message) { CNetSession_SetPlayerData(this, nullptr, message); }
+
 // Purpose: Passes a remote player's changed data on to the game settings.
-std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*, const s3re::game::framework::CPlayer* player) {
+std::uint32_t __fastcall CNetSession_SetPlayerData(net::NetSession* self, void*, const std::uint32_t* message) {
     net::NetSession* const session = self;
     if (session->closed != 0) {
         return 0;
     }
-    const std::uint32_t id = player->id;
+    const std::uint32_t id = message[kMessagePlayerId];
     if (id == session->local_player->id) {
         return 0;
     }
     if (static_cast<std::uint8_t>(g_gameSettings->FirstSetupHasParty()) == 0) {
         return 0;
     }
-    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(
-        player->id);
+    const std::uint32_t index = g_gameSettings->NetIdOfPlayer(message[kMessagePlayerId]);
     if (index != 0xFFFFFFFFu) {
         g_gameSettings->UpdatePlayerFromNet(index);
         return 0;
     }
-    GameDebugLog(texts::kNetSetPlayerDataNoNetId,
-                 player->id);
+    GameDebugLog(texts::kNetSetPlayerDataNoNetId, message[kMessagePlayerId]);
     return 0;
+}
+
+framework::CPlayer* net::NetSession::CreateRemotePlayer(std::uint32_t id, const framework::DirectPlayName* name) {
+    return CNetSession_CreateRemotePlayer(this, nullptr, id, name);
 }
 
 // Purpose: Creates the record of a player who joined the session.

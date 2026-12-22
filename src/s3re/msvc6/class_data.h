@@ -15,6 +15,9 @@
 
 namespace s3re::game {
 extern const std::type_info* const g_class_0x69a4b0;  // .?AVCTextException@@: typeid(::s3re::thirdparty::CTextException)
+extern const std::type_info* const g_class_0x69d010;  // .?AVCPlayer@DirectX@@: typeid(::s3re::game::framework::CPlayer)
+extern const std::type_info* const g_class_0x69d030;  // .?AVCRemotePlayer@DirectX@@: typeid(::s3re::game::framework::CRemotePlayer)
+extern const std::type_info* const g_class_0x69d608;  // .?AVCGameRemotePlayer@DirectX@@: typeid(::s3re::game::framework::CGameRemotePlayer)
 extern const std::uintptr_t g_class_0x65541c[];
 extern const std::uintptr_t g_class_0x655428[];
 extern const std::uintptr_t g_class_0x655bac[];
@@ -2586,16 +2589,10 @@ extern std::uintptr_t g_class_0x69ce58[];
 extern std::uintptr_t g_class_0x69ce78[];
 extern std::uintptr_t g_class_0x69cea0[];
 extern std::uintptr_t g_class_0x69cec8[];
-extern std::uintptr_t g_class_0x69d010[];
-extern std::uintptr_t g_class_0x69d030[];
 extern std::uintptr_t g_class_0x69d1c0[];
 extern std::uintptr_t g_class_0x69d208[];
 extern std::uintptr_t g_class_0x69d260[];
 extern std::uintptr_t g_class_0x69d2a0[];
-extern std::uintptr_t g_class_0x69d2d0[];
-extern std::uintptr_t g_class_0x69d2f8[];
-extern std::uintptr_t g_class_0x69d320[];
-extern std::uintptr_t g_class_0x69d608[];
 extern std::uintptr_t g_class_0x69d670[];
 extern std::uintptr_t g_class_0x69d6c8[];
 extern std::uintptr_t g_class_0x69e708[];
@@ -2654,8 +2651,6 @@ extern std::uintptr_t g_class_0x7313f0[];
 extern std::uintptr_t g_class_0x731408[];
 extern std::uintptr_t g_class_0x731428[];
 extern std::uintptr_t g_class_0x733128[];
-extern std::uintptr_t g_class_0x733478[];
-extern std::uintptr_t g_class_0x7334a0[];
 extern std::uintptr_t g_class_0x79dc68[];
 extern std::uintptr_t g_class_0x79dca0[];
 extern std::uintptr_t g_class_0x79dd38[];
@@ -2678,8 +2673,6 @@ extern std::uintptr_t g_class_0x79ec08[];
 extern std::uintptr_t g_class_0x79eca0[];
 extern std::uintptr_t g_class_0x79ecd0[];
 extern std::uintptr_t g_class_0x79eea0[];
-extern std::uintptr_t g_class_0x79eee0[];
-extern std::uintptr_t g_class_0x79ef40[];
 extern std::uintptr_t g_class_0x79efa8[];
 extern std::uintptr_t g_class_0x79eff8[];
 extern std::uintptr_t g_class_0x79f040[];

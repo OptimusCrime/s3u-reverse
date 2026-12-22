@@ -89,10 +89,22 @@ struct Scanner {
 };
 static_assert(sizeof(Scanner) == 0x1c);
 
-// cpp::exo::text::_t_Scroller (RTTI): a cmy::impuls::Taktbar ("clockable")
-// that scrolls the layout; its timer calls Tick.
-struct Scroller {
-    std::uint32_t vtable;  // +0x00 0x65a8f8 (Taktbar's 0x65a900 while constructing)
+// cmy::impuls::Taktbar (RTTI; "clockable", vtable 0x65a900): what a Timer
+// ticks. A real C++ virtual class (docs/virtual_classes_plan.md).
+struct Taktbar {
+    Taktbar();
+    Taktbar(const Taktbar&) = delete;
+    Taktbar& operator=(const Taktbar&) = delete;
+    virtual void Tick(std::int32_t now) = 0;  // slot 0
+};
+
+// cpp::exo::text::_t_Scroller (RTTI; vtable 0x65a8f8): a Taktbar that
+// scrolls the layout; its timer calls Tick.
+struct Scroller : Taktbar {
+    Scroller(TextLayout* textLayout, std::int32_t interval);  // 0x5a1b70
+    void Tick(std::int32_t now) override;                     // slot 0: 0x5a1bb0
+
+    // (the vptr)         // +0x00
     TextLayout* layout;   // +0x04
     double offset;        // +0x08 how far the text is scrolled (negative: up)
     double speed;         // +0x10 added per tick (-1.0)

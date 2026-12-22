@@ -124,7 +124,7 @@ void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     DestroyString(&self->game_name);
     DestroyString(&self->session.name);
     DestroyString(&self->text_bc);
-    self->shortcut.Destroy();
+    self->shortcut->Destroy();
     DestroyVector(&self->players, kPlayerVectorVtable, kPlayerVectorDestroy);
     DestroyVector(&self->sessions, kSessionVectorVtable, kSessionVectorDestroy);
     DestroyVector(&self->shortcuts, kShortcutVectorVtable, kShortcutVectorDestroy);

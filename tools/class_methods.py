@@ -531,6 +531,12 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "CConsoleThread_ScalarDeletingDestructor",
                # virtual functions of real classes, called as such
                "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init",
+               "DirectX_CPlayer_Clear", "DirectX_CPlayer_GetPlayerData",
+               "DirectX_CGameNetSession_ReportError", "DirectX_CGameNetSession_CreateRemotePlayer",
+               "DirectX_CGameNetSession_OnCreatePlayer", "DirectX_CGameNetSession_OnDestroyPlayer",
+               "DirectX_CGameNetSession_OnSessionLost", "DirectX_CGameNetSession_OnHost",
+               "CNetSession_CreateRemotePlayer", "CNetSession_OnCreatePlayer", "CNetSession_OnDeletePlayer",
+               "CNetSession_BecomeHost", "CNetSession_SetPlayerData", "CNetSession_vf11",
                # and constructors and destructors
                "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy"}
 # The controls' and dialogs' functions whose `self` is the place of their

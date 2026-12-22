@@ -9,20 +9,31 @@
 #include "game/class_types.h"
 #include "game/framework/guid.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game::framework {
 
+struct DirectPlayName;
+
 #pragma pack(push, 1)
 
 // DirectX::CConnectionShortcut (0x40 bytes, vtable 0x65ccb0): one DirectPlay
 // connection (service provider) as EnumConnections reports it, with a copy
 // of its connection data (the DirectPlay address to InitializeConnection
-// with).
+// with). A real C++ virtual class (docs/virtual_classes_plan.md).
 struct CConnectionShortcut {
-    std::uint32_t vtable;            // +0x00
+    CConnectionShortcut();                                  // 0x5ba300
+    CConnectionShortcut(const Guid* provider, const void* data, std::uint32_t size, const DirectPlayName* name,
+                        std::uint32_t connectionFlags);     // 0x5ba380
+    CConnectionShortcut(const CConnectionShortcut& other);  // 0x5ba5f0
+    CConnectionShortcut& operator=(const CConnectionShortcut&) = delete;  // Assign 0x5ba9c0
+    virtual ~CConnectionShortcut() noexcept(false);         // slot 0 (0x5ba360); 0x5ba7b0
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)                    // +0x00
     Guid serviceProvider;            // +0x04 the service provider's GUID
     void* connection;                // +0x14 lpConnection, operator new'd copy of the address (0: none)
     std::uint32_t connectionSize;    // +0x18
@@ -46,6 +57,14 @@ static_assert(offsetof(CConnectionShortcut, connection) == 0x14);
 static_assert(offsetof(CConnectionShortcut, shortName) == 0x1c);
 static_assert(offsetof(CConnectionShortcut, longName) == 0x2c);
 static_assert(sizeof(CConnectionShortcut) == 0x40);
+
+// DirectX::CTCPConnectionShortcut (vtable 0x65ccb8): a TCP/IP connection to
+// a host. Its destructor is CConnectionShortcut's (a jump, 0x460110).
+struct CTCPConnectionShortcut : CConnectionShortcut {
+    explicit CTCPConnectionShortcut(const msvc6::String& host);    // 0x5bacb0
+    ~CTCPConnectionShortcut() noexcept(false) override = default;  // slot 0: 0x5bac90
+};
+static_assert(sizeof(CTCPConnectionShortcut) == sizeof(CConnectionShortcut));
 
 // DirectPlay's DPNAME.
 struct DirectPlayName {

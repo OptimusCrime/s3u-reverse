@@ -238,6 +238,8 @@ void BuildGameSetup(GameSetupPacket* packet) {
 
 }  // namespace
 
+std::uint32_t __fastcall DirectX_CGameNetSession_OnCreatePlayer(
+    framework::CGameNetSession* self, void* edx, const framework::CreatePlayerMessage* message);  // game/framework/directx_netsession_game.cpp
 using OnCreatePlayerFn = std::uint32_t(__fastcall*)(net::NetSession* self, void* edx,
                                                     const framework::CreatePlayerMessage* message);
 std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void* edx,
@@ -245,6 +247,10 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
 
 S3RE_HOOK(0x00470490, CNetSession_OnCreatePlayer, decltype(&CNetSession_OnCreatePlayer), Original_CNetSession_OnCreatePlayer,
           CNetSession_OnCreatePlayer);
+
+std::uint32_t net::NetSession::OnCreatePlayer(const framework::CreatePlayerMessage* message) {
+    return CNetSession_OnCreatePlayer(this, nullptr, message);
+}
 
 // Purpose: A player has joined the network session. While the game is
 // starting the host throws the newcomer out again; otherwise the client
@@ -256,13 +262,13 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
     const std::uint32_t id = message->id;
     if (self->closed != 0) {
         if (static_cast<std::uint8_t>(S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings, nullptr)) != 0) {
-            self->CGameNetSession::OnCreatePlayer(message);
+            S3RE_CALL(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer)(self, nullptr, message);
             GameDebugLog(texts::kNetKillPlayerDuringGameStart);
             KillJoiningPlayer(self, id, kKillReasonGameStart, texts::kNetGetPlayerFromIdOnAddPlayer1);
         }
     } else {
         GameDebugLog(texts::kNetOnAddPlayer, id);
-        self->CGameNetSession::OnCreatePlayer(message);
+        S3RE_CALL(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer)(self, nullptr, message);
         net::SyncInfoDictionary* const sync = &self->sync_list;
         sync->key = id;
         if (watcom::SkipListOf(sync)->BaseFind(&sync->key) != nullptr) {

@@ -190,6 +190,7 @@ framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::fram
 framework::CPlayer* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* edx, std::uint32_t id, String name0c, String name1c);
 void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* edx);
 void __fastcall DirectX_CPlayer_SetDirectPlay(framework::CPlayer* self, void* edx, s3re::game::framework::CDirectPlay* directPlay);
+std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);  // framework/framework_helpers.cpp
 const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* edx, void* data, std::uint32_t* size,
                                                        std::uint32_t flags);
@@ -206,32 +207,33 @@ std::uint32_t __fastcall DirectX_CPlayer_Less(framework::CPlayer* self, void* ed
 S3RE_HOOK(0x005c0700, DirectX_CDirectPlay_Construct, decltype(&DirectX_CDirectPlay_Construct), Original_DirectX_CDirectPlay_Construct,
           DirectX_CDirectPlay_Construct);
 
+framework::CDirectPlay::CDirectPlay() : play(nullptr), lobby(nullptr), version(0) {
+    S3RE_ORIGINAL_VTABLE(this, kCDirectPlay);
+}
+
 // Purpose: constructor of the DirectPlay object (nothing created yet; the
 // game makes one to check whether DirectPlay is installed and one per
 // network session).
 void* __fastcall DirectX_CDirectPlay_Construct(s3re::game::framework::CDirectPlay* self, void* /*edx*/) {
-    CDirectPlay* const play = self;
-    play->play = nullptr;
-    play->lobby = nullptr;
-    play->version = 0;
-    play->vtable = vtables::kCDirectPlay;
-    return self;
+    return ::new (self) CDirectPlay();
 }
 
 S3RE_HOOK(0x005c0740, DirectX_CDirectPlay_Destroy,decltype(&DirectX_CDirectPlay_Destroy), Original_DirectX_CDirectPlay_Destroy,
           DirectX_CDirectPlay_Destroy);
 
+framework::CDirectPlay::~CDirectPlay() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCDirectPlay);
+    if (play != nullptr) {
+        DPDisconnect();
+    }
+    if (lobby != nullptr) {
+        DPLDisconnect();
+    }
+}
+
 // Purpose: destructor of the DirectPlay object (releases both interfaces).
 void __fastcall DirectX_CDirectPlay_Destroy(framework::CDirectPlay* self, void* /*edx*/) {
-    CDirectPlay* const play = AsPlay(self);
-    play->vtable = vtables::kCDirectPlay;
-    if (play->play != nullptr) {
-        self->DPDisconnect();
-    }
-    if (play->lobby == nullptr) {
-        return;
-    }
-    DirectX_CDirectPlay_DPLDisconnect(self, nullptr);
+    self->CDirectPlay::~CDirectPlay();
 }
 
 namespace {
@@ -438,57 +440,66 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(framework:
 S3RE_HOOK(0x005c0b50, DirectX_CPlayer_ConstructDefault, decltype(&DirectX_CPlayer_ConstructDefault), Original_DirectX_CPlayer_ConstructDefault,
           DirectX_CPlayer_ConstructDefault);
 
-// Purpose: constructor of an empty network player record.
-framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* /*edx*/) {
-    CPlayer* const player = self;
+framework::CPlayer::CPlayer() {
+    S3RE_ORIGINAL_VTABLE(this, kCPlayer);
     // The original's allocator object shares the stack slot of the saved
     // ECX; the byte it copies is the top byte of `this`.
-    const auto allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
-    player->directPlay = nullptr;
-    player->id = 0;
-    for (String* name : {&player->name0c, &player->name1c}) {
+    const auto allocator = msvc6::AllocatorByteFrom(this, msvc6::LeftoverByte::High);
+    directPlay = nullptr;
+    id = 0;
+    for (String* name : {&name0c, &name1c}) {
         name->allocator = allocator;
         name->ptr = nullptr;
         name->len = 0;
         name->res = 0;
     }
-    player->vtable = vtables::kCPlayer;
-    return self;
+}
+
+// Purpose: constructor of an empty network player record.
+framework::CPlayer* __fastcall DirectX_CPlayer_ConstructDefault(s3re::game::framework::CPlayer* self, void* /*edx*/) {
+    return ::new (self) CPlayer();
 }
 
 S3RE_HOOK(0x005c0bb0, DirectX_CPlayer_Construct, decltype(&DirectX_CPlayer_Construct), Original_DirectX_CPlayer_Construct,
           DirectX_CPlayer_Construct);
 
+framework::CPlayer::CPlayer(std::uint32_t playerId, String& playerName, String& computerName) {
+    S3RE_ORIGINAL_VTABLE(this, kCPlayer);
+    const auto allocator = static_cast<std::uint8_t>(playerId);  // the argument's slot, reused by the compiler
+    id = playerId;
+    directPlay = nullptr;
+    framework::MakeEmpty(&name0c, allocator);
+    msvc6::String_AssignSubstr(&name0c, nullptr, &playerName, 0, 0xFFFFFFFFu);
+    framework::MakeEmpty(&name1c, allocator);
+    msvc6::String_AssignSubstr(&name1c, nullptr, &computerName, 0, 0xFFFFFFFFu);
+    EraseAndFree(&playerName);
+    EraseAndFree(&computerName);
+}
+
 // Purpose: constructor of a network player record from its DirectPlay id
 // and its two names (taken by value and destroyed here).
 framework::CPlayer* __fastcall DirectX_CPlayer_Construct(s3re::game::framework::CPlayer* self, void* /*edx*/, std::uint32_t id, String name0c,
                                            String name1c) {
-    CPlayer* const player = self;
-    const auto allocator = static_cast<std::uint8_t>(id);  // the argument's slot, reused by the compiler
-    player->id = id;
-    player->directPlay = nullptr;
-    framework::MakeEmpty(&player->name0c, allocator);
-    msvc6::String_AssignSubstr(&player->name0c, nullptr, &name0c, 0, 0xFFFFFFFFu);
-    framework::MakeEmpty(&player->name1c, allocator);
-    msvc6::String_AssignSubstr(&player->name1c, nullptr, &name1c, 0, 0xFFFFFFFFu);
-    player->vtable = vtables::kCPlayer;
-    EraseAndFree(&name0c);
-    EraseAndFree(&name1c);
+    // (the original stores the vtable after the assignments, which can throw)
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) CPlayer(id, name0c, name1c); });
     return self;
 }
 
 S3RE_HOOK(0x005c0d20, DirectX_CPlayer_Destroy,decltype(&DirectX_CPlayer_Destroy), Original_DirectX_CPlayer_Destroy, DirectX_CPlayer_Destroy);
 
+framework::CPlayer::~CPlayer() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCPlayer);
+    if (id != 0) {
+        S3RE_CALL(0x005c0ef0, DirectX_CPlayer_Clear)(this, nullptr);
+    }
+    EraseAndFree(&name1c);
+    EraseAndFree(&name0c);
+}
+
 // Purpose: destructor of a network player record (clears a registered
 // player first, then frees both names).
 void __fastcall DirectX_CPlayer_Destroy(s3re::game::framework::CPlayer* self, void* /*edx*/) {
-    CPlayer* const player = self;
-    player->vtable = vtables::kCPlayer;
-    if (player->id != 0) {
-        self->Clear();
-    }
-    EraseAndFree(&player->name1c);
-    EraseAndFree(&player->name0c);
+    self->CPlayer::~CPlayer();
 }
 
 S3RE_HOOK(0x005c0ee0, DirectX_CPlayer_SetDirectPlay,decltype(&DirectX_CPlayer_SetDirectPlay), Original_DirectX_CPlayer_SetDirectPlay,
@@ -509,11 +520,14 @@ const msvc6::String* __fastcall DirectX_CPlayer_GetName(framework::CPlayer* self
 S3RE_HOOK(0x005c0f30, DirectX_CPlayer_GetPlayerData, decltype(&DirectX_CPlayer_GetPlayerData), Original_DirectX_CPlayer_GetPlayerData,
           DirectX_CPlayer_GetPlayerData);
 
+std::uint32_t framework::CPlayer::GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) {
+    return DirectX_CDirectPlay_DPGetPlayerData(directPlay, nullptr, id, data, size, flags);
+}
+
 // Purpose: reads the data DirectPlay keeps for this player.
 std::uint32_t __fastcall DirectX_CPlayer_GetPlayerData(framework::CPlayer* self, void* /*edx*/, void* data,
                                                        std::uint32_t* size, std::uint32_t flags) {
-    CPlayer* const player = self;
-    return DirectX_CDirectPlay_DPGetPlayerData(player->directPlay, nullptr, player->id, data, size, flags);
+    return self->CPlayer::GetPlayerData(data, size, flags);
 }
 
 S3RE_HOOK(0x005c0f50, DirectX_CPlayer_SetPlayerData,decltype(&DirectX_CPlayer_SetPlayerData), Original_DirectX_CPlayer_SetPlayerData,

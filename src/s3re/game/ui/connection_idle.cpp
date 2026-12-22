@@ -274,7 +274,7 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
         const String* const name = ShortcutAt(self->shared->shortcuts, i).GetShortName();
         self->provider_list->AddItem(name, kScrollTo);
     }
-    if (IsTcpIp(self->shared->shortcut)) {
+    if (IsTcpIp(*self->shared->shortcut)) {
         // 0x47e524: the address controls, then the first TCP/IP shortcut.
         ui::CEditControl* const edit = self->address_edit;
         self->GroupVirtual().AddChild(edit == nullptr ? nullptr : edit->Element());
@@ -290,7 +290,7 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
     }
     // 0x47e5b1
     MenuSharedData* const shared = self->shared;
-    self->provider_list->SetSelection(Find(shared->shortcuts, &shared->shortcut, f), kSelect);
+    self->provider_list->SetSelection(Find(shared->shortcuts, shared->shortcut.get(), f), kSelect);
 }
 
 // A listed session's DirectPlay description (through a folded getter of the

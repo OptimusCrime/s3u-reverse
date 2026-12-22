@@ -89,7 +89,7 @@ namespace s3re::game::ui {
 }  // namespace s3re::game::ui
 namespace s3re::game {
 void __fastcall MenuCNetThread_OpenConnection(
-    menus::CNetThread* self, void* edx, framework::CConnectionShortcut shortcut);  // game/net/menu_net_thread_requests.cpp
+    menus::CNetThread* self, void* edx, msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut);  // game/net/menu_net_thread_requests.cpp
 void __fastcall MenuCNetThread_SelectSession(menus::CNetThread* self, void* edx,
                                                       framework::CRunningSession session);  // menu_net_thread_requests.cpp
 void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, framework::CRunningSession session,
@@ -168,7 +168,7 @@ enum SetupMessage : std::uint32_t {
 
 // DirectX::CConnectionShortcut and DirectX::CRunningSession, as passed by
 // value (no member points into the object, so a bitwise move is a move).
-using Shortcut = framework::CConnectionShortcut;
+using Shortcut = msvc6::ObjectBytes<framework::CConnectionShortcut>;
 using RunningSession = framework::CRunningSession;
 
 using BagWaitForFn = framework::CWaitable*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
@@ -238,7 +238,7 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
         MenuSharedData& shared = (*thread.shared);
         s.state = shared.net_state;
         s.requested = shared.requested_state;
-        static_cast<framework::CConnectionShortcut*>(&l.shortcut)->Assign(&shared.shortcut);
+        l.shortcut->Assign(shared.shortcut.get());
         l.session.desc = shared.session.desc;
         msvc6::String_AssignSubstr(&l.session.name, nullptr, &shared.session.name, 0, msvc6::detail::Npos());
         s.error_flag = shared.error_flag;
@@ -258,9 +258,9 @@ Snapshot TakeSnapshot(menus::CNetThread& thread, Locals& l) {
     return s;
 }
 
-void OpenConnection(menus::CNetThread& thread, const Shortcut& from) {
+void OpenConnection(menus::CNetThread& thread, const framework::CConnectionShortcut& from) {
     Shortcut copy;
-    static_cast<framework::CConnectionShortcut*>(&copy)->CopyConstruct(&from);
+    copy->CopyConstruct(&from);
     S3RE_CALL(kOpenConnection, MenuCNetThread_OpenConnection)(&thread, nullptr, copy);
 }
 
@@ -278,7 +278,7 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         thread.RefreshConnectionShortcuts();
         break;
     case static_cast<std::int32_t>(MenuNetState::kConnectionOpen):
-        OpenConnection(thread, l.shortcut);
+        OpenConnection(thread, *l.shortcut);
         break;
     case static_cast<std::int32_t>(MenuNetState::kSessionSelected): {
         // The inlined copy constructor; the allocator byte is the error
@@ -294,14 +294,14 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
         if (s.online == 0) {
             OpenSession(thread, l, 0);
         } else {
-            OpenConnection(thread, l.shortcut);
+            OpenConnection(thread, *l.shortcut);
             OpenSession(thread, l, 1);
         }
         break;
     case static_cast<std::int32_t>(MenuNetState::kCreate):
         if (s.online == 0) {
             if (s.state < static_cast<std::int32_t>(MenuNetState::kConnectionOpen)) {
-                OpenConnection(thread, l.shortcut);
+                OpenConnection(thread, *l.shortcut);
             }
         } else {
             // A TCP/IP connection with an empty address.
@@ -309,9 +309,9 @@ void StepUp(menus::CNetThread& thread, Locals& l, const Snapshot& s) {
             msvc6::String_FromChars(&address, nullptr, texts::kEmpty.c_str(), kAllChars);
             Shortcut tcp;
             const framework::CConnectionShortcut* const made = S3RE_CALL(
-                kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&tcp, nullptr, address);
+                kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(tcp.get(), nullptr, address);
             OpenConnection(thread, *made);
-            tcp.Destroy();
+            tcp->Destroy();
         }
         thread.CreateSession(&l.player_name, &l.game_name,
                             &l.password);
@@ -416,7 +416,7 @@ S3RE_HOOK(0x0045f4c0, MenuCNetThread_Step,decltype(&MenuCNetThread_Step), Origin
 void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
     auto& thread = *self;
     Locals l;
-    l.shortcut.ConstructEmpty();
+    l.shortcut->ConstructEmpty();
     l.session.ConstructEmpty();
     MakeEmpty(&l.game_name, 0);  // allocator bytes: see the header
     MakeEmpty(&l.player_name, 0);
@@ -442,7 +442,7 @@ void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
     framework::EraseAndFree(&l.player_name);
     framework::EraseAndFree(&l.game_name);
     framework::EraseAndFree(&l.session.name);
-    l.shortcut.Destroy();
+    l.shortcut->Destroy();
 }
 
 #if S3RE_WITH_TESTS
