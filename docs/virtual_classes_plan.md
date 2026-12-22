@@ -152,20 +152,15 @@ game, 203 Watcom, 16 CRT, 3 STL; 29 game roots):
   gets its own `S3RE_ORIGINAL_VTABLE(static_cast<Base*>(this), kX_sub4)`.
   The compiler makes the adjustor thunks the original has
   (msvc6/thunks_adjustor.cpp then serves only not-yet-converted classes).
-- **Virtual bases** (sweep 10: CScreenElement under the UI controls,
-  Win32::CApplication, the old iostreams, lobby sessions; 22 functions
-  read vbtables today): the same rules hold in principle (vbptr placement,
-  `vtordisp` under `/vd1`, both compilers' default), but constructors of
-  classes with virtual bases take MSVC's hidden "most derived" flag, and a
-  hooked base-only constructor call (flag 0) can't be written as
-  placement new. Convert them last, after a separate experiment;
-  until then their constructors stay free functions with
-  `StoreVtableWord` (see the intermediate step).
-- **Watcom containers** (203 classes, mostly template instances such as
-  WCValSkipList<...>): they are library classes we already model with
-  templates in `src/s3re/watcom/`; convert the template bases
-  (WCIsvSListBase, WCSkipListBase, WCExcept, ...) like any root, one
-  template at a time.
+- **Virtual bases** (sweep 10; 78 of 472 classes: 40 under CScreenElement,
+  22 exceptions with CTrace, 9 threads/applications, 3 surfaces, 7
+  iostreams): design, pilot and batches vb1-vb13 are in
+  `docs/virtual_bases_plan.md`. Until its batch comes, such a class's
+  constructors stay free functions with `StoreVtableWord`.
+- **Watcom containers** (203 classes, mostly template instances): the
+  lists and their iterators are real C++ class templates since
+  2026-12-22; vectors and skip lists are next, split and rules in
+  `docs/virtual_containers_plan.md`.
 - **CRT/STL classes** (exception, type_info, ios/streambuf): leave them as
   they are (they are the runtime's; `platform` or already modelled in
   msvc6/).
@@ -361,9 +356,9 @@ Order:
    converted" markers. Done by a script, `tools/typing/cobject_root.py`; see "The CObject batch" below, which also has the split of the subtree for
    parallel agents.
 3. **Watcom container templates** (by template base), about 5 batches.
-4. **Virtual bases** (sweep 10: the UI's CScreenElement family, about
-   60 classes; CApplication; iostreams; lobby sessions) after a design
-   experiment for the hidden "most derived" flag. About 10 batches.
+4. **Virtual bases** (sweep 10), batches vb1-vb13 of
+   `docs/virtual_bases_plan.md`. vb2 (iostreams) must prove the technique
+   in the real direct build before the UI batches start.
 
 **Counting: decided 2026-12-21 (user): a separate figure, a sub-goal of stage 4, which doesn't change the "ordinary C++" percentage; rule in `tools/idiomatic.py` (`--virtual`), shown on the "Ordinary C++" tab of `docs/progress.html`.** The proposal was: Recommended: a
 separate measure in `tools/idiomatic.py` / `docs/progress.html`, "virtual
@@ -801,6 +796,36 @@ don't share a `.cpp` file, except as noted:
   CHelperThread, CFTPThread, CApplication ... CConsoleThread and
   Menus::CDrawThread. Until then four areas can run in parallel; E is the
   smallest and can start at once.
+
+## Findings of the parallel round (2026-12-22)
+
+- **Hidden constructors after a merge.** A class that gets a constructor
+  on one branch makes every plain local or member of it on another branch
+  run C++ construction, without a text conflict or a warning
+  (`lobby::Group` in CLogicThread::OnStart; only the emulator saw it).
+  After each merge run `python tools/ctor_refs.py`: only files that build
+  or destroy the class may be listed. It knows templates since 2026-12-22.
+- **Numbers that became pointers.** `iterator->current - 0x10` scales once
+  `current` is a pointer, again without a conflict. After a merge, search
+  for arithmetic on the fields the other branch typed.
+- **Shared base destructors** that stay out of line (`~WCIsvListBase`
+  0x60b5a0) are called from the last level that has an original vtable.
+  Test stubs of them must leave what the real function leaves (WCExcept's
+  vtable) and keep the caller's vtable visible
+  (`watcom/slist_test_stubs.h`, `LIST_BASE_DESTROY` in specs/common.py).
+- **`ObjectBytes<T>` members** keep a plain struct trivially
+  constructible, destructible and copyable, and run nothing.
+- **Pointers to members** (`ui/functors.h`, measured with MSVC 2026 x86):
+  12 bytes {code, this delta, vbtable offset} for a class with a virtual
+  base, called as 0x44cd00 does; 4 bytes for a class without one, where
+  `__virtual_inheritance` is error C2292; the `pointers_to_members` pragma
+  gives another layout (16 bytes) and can't be switched back in a file. So
+  `ui::MemberPointer` spells out the 12 bytes until the dialogs have real
+  virtual bases.
+- **`tools/declare_callees.py`** can't resolve a `using` alias of a
+  template: write the type out in a hooked function's signature.
+- **`dialog->Element()` after Destroy** re-reads the vbtable pointer and
+  crashes: keep the element pointer that came in.
 
 ## Open questions for the user
 
