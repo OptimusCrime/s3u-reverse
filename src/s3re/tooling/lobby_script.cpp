@@ -438,7 +438,7 @@ void DumpSession(game::lobby::LobbySession* session) {
     for (std::uint32_t i = 0; i < chats.length; ++i) {
         const auto& c = Element<game::lobby::PrivateChat>(chats, i, kPrivateChatBytes);
         S3RE_LOG("lobby-dump: private chat with %u %s in group %u accepted=%u flag175=%u", c.partner->id,
-                 Quote(c.partner->name).c_str(), c.group.id, c.flag174, c.flag175);
+                 Quote(c.partner->name).c_str(), c.group->id, c.flag174, c.flag175);
     }
     S3RE_LOG("lobby-dump: text %d %s", static_cast<std::int32_t>(session->textId), Quote(session->text).c_str());
 }

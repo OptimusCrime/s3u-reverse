@@ -180,10 +180,10 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
 }
 
 void FillNoGames(CLobbyDialog* self, ui::CListView* list) {
-    Group group;
-    const Group* const got = self->shared->lobby_manager->GetStateGroup(&group, 0);
+    msvc6::ObjectBytes<Group> group;
+    const Group* const got = self->shared->lobby_manager->GetStateGroup(group.get(), 0);
     const bool flag = got->joined != 0;
-    group.Destroy();
+    group->Destroy();
     list->AddLine(gl::kNoLine, 0);
     const char* const text = self->graphics->TextAddress(flag ? gl::kTextNoSavedGames : gl::kTextNoGames, kAllChars);
     SetCell(list, 0, 0, text, TextTemp::kConstruct);

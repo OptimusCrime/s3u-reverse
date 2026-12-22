@@ -256,15 +256,15 @@ void __fastcall CLobbyManager_Destroy(CLobbyManager* manager, void*) {
     manager->chat_messages.vtable = vtables::kWCVectorBase_CChatMessage;
     S3RE_CALL(callee::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&manager->chat_messages, nullptr);
     EraseString(manager->last_chat_password);
-    DestroyGroups({&manager->last_chat_group, &manager->saved_group_b7c, &manager->group_a5c, &manager->group940,
-                   &manager->group824});
+    DestroyGroups({manager->last_chat_group.get(), manager->saved_group_b7c.get(), manager->group_a5c.get(),
+                   manager->group940.get(), manager->group824.get()});
     manager->game_groups.vtable = vtables::kWCVectorBase_CGroup;
     S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&manager->game_groups, nullptr);
-    manager->game_group.Destroy();
+    manager->game_group->Destroy();
     manager->zone_groups.vtable = vtables::kWCVectorBase_CGroup;
     S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&manager->zone_groups, nullptr);
-    DestroyGroups({&manager->group5ac, &manager->chat_group, &manager->group374, &manager->group258, &manager->group13c,
-                   &manager->lobby_group});
+    DestroyGroups({manager->group5ac.get(), manager->chat_group.get(), manager->group374.get(), manager->group258.get(),
+                   manager->group13c.get(), manager->lobby_group.get()});
     manager->player_name.Erase(0u, msvc6::detail::Npos());
     InlineTidy(manager->player_name);
 }

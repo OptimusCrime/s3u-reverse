@@ -78,10 +78,10 @@ s3re::game::CLobbyManager* __fastcall CLobbyManager_Start(CLobbyManager* self, v
     text.allocator = 0;  // the original's is an uninitialized frame byte (see the header)
     msvc6::String_Tidy(&text, nullptr, 0);
     // 0x451027..0x45105e: ChangeState(1, group, &text) with a default group.
-    lobby::Group group;
-    const game::lobby::Group* const made = group.ConstructDefault();
+    msvc6::ObjectBytes<lobby::Group> group;
+    const game::lobby::Group* const made = group->ConstructDefault();
     self->ChangeState(start::kStateLobby, made, &text);
-    group.Destroy();
+    group->Destroy();
     // 0x451063..0x4510d2: an inlined text.erase(0, npos), then the text freed.
     msvc6::String_Split(&text, nullptr);
     std::uint32_t count = g_stringNpos.get();

@@ -548,12 +548,12 @@ std::uint32_t __fastcall LobbyGroupVector_Find(VectorBase* self, void*, const s3
         AssignElement(out, ElementOf<Group>(self, index));
         return 1;
     }
-    Group none;
-    none.Construct();
+    msvc6::ObjectBytes<Group> none;
+    none->Construct();
     __try {
-        AssignElement(out, &none);
+        AssignElement(out, none.get());
     } __finally {
-        none.Destroy();
+        none->Destroy();
     }
     return 0;
 }

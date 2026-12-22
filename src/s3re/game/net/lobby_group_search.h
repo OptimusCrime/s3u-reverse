@@ -42,24 +42,24 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     String first{};
     String second{};
     lobby::GroupRecord entry{};
-    lobby::Group group{};
+    msvc6::ObjectBytes<lobby::Group> group{};
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, how.first);
     BuildString(c, &second, empty, how.second);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
     const std::uint32_t id = readId(message, nullptr);
-    group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
+    group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
+    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t index = 0;
     bool hit = false;
     if (groups->length != 0) {
-        hit = groups->Find(&group, how.mode, &index) != 0;
+        hit = groups->Find(group.get(), how.mode, &index) != 0;
     }
     found(hit, index);
     c.Pop();
-    group.Destroy();
+    group->Destroy();
     c.Pop();
     String& host = entry.address.host;
     if (how.inlineEntryHost) {

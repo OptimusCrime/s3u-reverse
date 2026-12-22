@@ -193,7 +193,7 @@ template <class Use>
 void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const AddGroupHandler& h, std::uint32_t topLevel, Use&& use) {
     lobby::GroupRecord received{};
     lobby::GroupRecord entry{};
-    lobby::Group group{};
+    msvc6::ObjectBytes<lobby::Group> group{};
     String text1{};
     String text2{};
     lobby::GroupRecord* entryRead = h.readEntry(message, nullptr, &received);
@@ -213,12 +213,11 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
     const void* const data = h.readData(message, nullptr);
     const std::uint32_t flags = message->DwordAt8();
     const std::uint32_t id = message->DwordAt4();
-    lobby::Group* const made = group.ConstructFull(
-        id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
-    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
+    lobby::Group* const made = group->ConstructFull(id, topLevel, text1Read, text2Read, flags, entryRead, data, value);
+    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
     use(made);
     c.Pop();
-    group.Destroy();
+    group->Destroy();
     c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     text1.Erase(0, Npos());
     c.Pop();
@@ -333,12 +332,12 @@ void HandleAddGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::
     LobbySession* const session = self->Session();
     Cleanups c;
     msvc6::ObjectBytes<lobby::Player> player{};
-    lobby::Group group{};
+    msvc6::ObjectBytes<lobby::Group> group{};
     Guarded(c, [&] {
         player->Construct();
         c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
-        group.Construct();
-        c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
+        group->Construct();
+        c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
         if (sender == session->server) {
             if (message->FirstDword() != 0) {
                 AddToParent(c, session, message, h);
@@ -346,10 +345,10 @@ void HandleAddGroup(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::
                 AddTopLevel(c, session, message, h);
             }
         } else {
-            OpenPrivateChat(c, session, sender, message, h, &group, player.get());
+            OpenPrivateChat(c, session, sender, message, h, group.get(), player.get());
         }
         c.Pop();
-        group.Destroy();
+        group->Destroy();
         c.Pop();
         player->Destroy();
     });

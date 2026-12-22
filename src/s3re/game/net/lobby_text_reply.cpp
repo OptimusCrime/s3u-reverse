@@ -613,7 +613,7 @@ struct FindFrame {
     msvc6::String secondA;  // +0x4c / +0x3c: the second string's
     msvc6::String secondB;
     lobby::GroupRecord entry;   // Lobby::CGroupEntry
-    lobby::Group group;  // LobbyClient::CGroup
+    msvc6::ObjectBytes<lobby::Group> group;  // LobbyClient::CGroup
 };
 
 // The EH map's stages of the find block (0x6866e0 states 10..21).
@@ -646,7 +646,7 @@ void UnwindFind(int stage, FindFrame* frame) {
         frame->first.TidyFree();
         return;
     case kGroupBuilt:
-        frame->group.Destroy();
+        frame->group->Destroy();
         [[fallthrough]];
     case kEntryBuilt:
         S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(&frame->entry, nullptr);
@@ -706,7 +706,7 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
         groupId == GroupIdOf::FirstDword
             ? message->FirstDword()
             : S3RE_CALL(kRemoveParentId, Lobby_CLMRemoveGroupFromGroup_GetDword4)(message, nullptr);
-    frame->group.ConstructFull(id, 0, &frame->second, &frame->first, 0, entry, 0, 0);
+    frame->group->ConstructFull(id, 0, &frame->second, &frame->first, 0, entry, 0, 0);
     *stage = kGroupBuilt;
     lobby::GroupVector* groups = &session->groups;
     if (parent >= 0) {  // vf36 / vf37: among the visible groups of the parent group
@@ -715,12 +715,12 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
     std::uint32_t found = 0;
     *index = kNotFound;
     if (groups->length > 0) {
-        if (groups->Find(&frame->group, kFindGroupMode, &found) != 0) {
+        if (groups->Find(frame->group.get(), kFindGroupMode, &found) != 0) {
             *index = found;
         }
     }
     *stage = kEntryBuilt;
-    frame->group.Destroy();
+    frame->group->Destroy();
     *stage = kSecondDone;
     frame->entry.address.host.Destroy();
     *stage = kErasingSecond;
@@ -1223,7 +1223,7 @@ struct RemoveFrame {
     msvc6::String first;   // +0x4c
     msvc6::String second;  // +0x3c
     lobby::GroupRecord entry;
-    lobby::Group group;
+    msvc6::ObjectBytes<lobby::Group> group;
 };
 
 enum RemoveStage : int { kRemoveNone = -1, kRemoveFirst = 28, kRemoveSecond = 29, kRemoveEntry = 30, kRemoveGroup = 31 };
@@ -1239,11 +1239,11 @@ void RemoveFromParentSteps(RemoveFrame* frame, lobby::GroupVector* groups, std::
     *stage = kRemoveEntry;
     const std::uint32_t id =
         S3RE_CALL(kRemoveChildId, Lobby_CLMRemoveGroupFromGroup_GetDword8)(message, nullptr);
-    frame->group.ConstructFull(id, 0, &frame->second, &frame->first, 0, entry, 0, 0);
+    frame->group->ConstructFull(id, 0, &frame->second, &frame->first, 0, entry, 0, 0);
     *stage = kRemoveGroup;
-    S3RE_CALL(kGroupRemoveVisible, Lobby_HideGroup)(&(*groups)[groups->FixIndex(index)], nullptr, &frame->group);
+    S3RE_CALL(kGroupRemoveVisible, Lobby_HideGroup)(&(*groups)[groups->FixIndex(index)], nullptr, frame->group.get());
     *stage = kRemoveEntry;
-    frame->group.Destroy();
+    frame->group->Destroy();
     *stage = kRemoveSecond;
     frame->entry.address.host.Destroy();
     *stage = kRemoveFirst;
@@ -1261,7 +1261,7 @@ void RemoveFromParent(lobby::GroupVector* groups, std::uint32_t index, s3re::gam
         if (AbnormalTermination()) {
             switch (stage) {
             case kRemoveGroup:
-                frame.group.Destroy();
+                frame.group->Destroy();
                 [[fallthrough]];
             case kRemoveEntry:
                 S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(&frame.entry, nullptr);

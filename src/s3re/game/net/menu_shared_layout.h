@@ -68,7 +68,7 @@ struct MenuSharedData {
     std::uint8_t unk15e[2];
     s3re::game::lobby::LobbyClient* lobby_client;        // +0x160 (constructor argument)
     s3re::game::CLobbyManager* lobby_manager;       // +0x164 (constructor argument)
-    lobby::Group lobby_group;          // +0x168 LobbyClient::CGroup
+    msvc6::ObjectBytes<lobby::Group> lobby_group;          // +0x168 LobbyClient::CGroup
     watcom::StringVector patch_servers;     // +0x284 WCValOrderedVector<String> the FTP servers of the patch
     watcom::StringVector patch_files;     // +0x2a0 WCValOrderedVector<String>
     watcom::IntVector patch_versions;       // +0x2bc WCValOrderedVector<unsigned int> one per file

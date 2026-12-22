@@ -167,23 +167,23 @@ CLobbyManager* __fastcall CLobbyManager_Construct(CLobbyManager* self, void*, lo
     // 0x45082c..0x450859: the lobby group from a default entry.
     lobby::GroupRecord entry;
     const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
-    self->lobby_group.ConstructFull(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, 0, 0);
+    self->lobby_group->ConstructFull(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, 0, 0);
     // 0x45085e..0x4508e4: the entry's host string and the locals destroyed.
     DestroyString(&entry.address.host);
     DestroyString(&second);
     DestroyString(&first);
 
     // 0x4508e9..0x4509f1: the groups and the two group vectors.
-    for (lobby::Group* group :
-         {&self->group13c, &self->group258, &self->group374, &self->chat_group, &self->group5ac}) {
+    for (lobby::Group* group : {self->group13c.get(), self->group258.get(), self->group374.get(),
+                                self->chat_group.get(), self->group5ac.get()}) {
         group->Construct();
     }
     ConstructVector(&self->zone_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
     self->option_mask = 0;
-    self->game_group.Construct();
+    self->game_group->Construct();
     ConstructVector(&self->game_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
-    for (lobby::Group* group :
-         {&self->group824, &self->group940, &self->group_a5c, &self->saved_group_b7c, &self->last_chat_group}) {
+    for (lobby::Group* group : {self->group824.get(), self->group940.get(), self->group_a5c.get(),
+                                self->saved_group_b7c.get(), self->last_chat_group.get()}) {
         group->Construct();
     }
 

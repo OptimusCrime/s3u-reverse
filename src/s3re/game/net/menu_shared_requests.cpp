@@ -457,7 +457,7 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
         msvc6::String_AssignSubstr(&shared.game_name, nullptr, gameName, 0, msvc6::detail::Npos());
         // 0x467a7e: the inlined operator= (assign(x, 0, npos)).
         msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
-        shared.lobby_group.Clear();
+        shared.lobby_group->Clear();
         PulseNetThread(shared, f.pulse, FirstCopy::kFromText, state, 4, 7, 8);
     } __finally {
         if (AbnormalTermination()) {
@@ -562,7 +562,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
             msvc6::String_Tidy(&f.text, nullptr, 1);
         }
         msvc6::String_AssignSubstr(&shared.password, nullptr, password, 0, msvc6::detail::Npos());
-        shared.lobby_group.Assign(game);
+        shared.lobby_group->Assign(game);
         PulseNetThread(shared, f.pulse, FirstCopy::kAssignChars, state, 6, 9, 10);
     } __finally {
         if (AbnormalTermination()) {

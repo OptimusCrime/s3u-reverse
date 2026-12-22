@@ -98,15 +98,15 @@ void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_
     lobby::StartEmpty(&name);
     lobby::StartEmpty(&description);
     lobby::StartEmpty(&password);
-    game::lobby::Group group;
-    group.Construct();
+    msvc6::ObjectBytes<game::lobby::Group> group;
+    group->Construct();
     // 0x44301f..0x443091: group = the manager's group 2, under the lock.
     WithSharedLock(self->shared, [&] {
-        game::lobby::Group copy;
-        group.Assign(self->shared->lobby_manager->GetStateGroup(&copy, cg::kStateGroupIndex));
-        copy.Destroy();
+        msvc6::ObjectBytes<game::lobby::Group> copy;
+        group->Assign(self->shared->lobby_manager->GetStateGroup(copy.get(), cg::kStateGroupIndex));
+        copy->Destroy();
     });
-    if (!group.IsValid()) {
+    if (!group->IsValid()) {
         // 0x4430a7..0x443192: the message box.
         const auto* source =
             self->graphics->TextAddress(cg::kTextNoGroup, cg::kAnyLanguage);
@@ -149,7 +149,7 @@ void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_
         }
     }
     // 0x443278..0x44331a: the locals destroyed.
-    group.Destroy();
+    group->Destroy();
     msvc6::String_Erase(&password, nullptr, 0, g_stringNpos.get());
     msvc6::String_Tidy(&password, nullptr, 1);
     msvc6::String_Erase(&description, nullptr, 0, g_stringNpos.get());

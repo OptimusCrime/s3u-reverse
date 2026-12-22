@@ -125,10 +125,10 @@ constexpr std::uint32_t kAnswerYes = 1;
 // temporary group or the setup (+0x3c), the strings (+0x4, +0x14 / +0x1c,
 // +0x2c).
 struct Frame {
-    lobby::Group group;
+    msvc6::ObjectBytes<lobby::Group> group;
     framework::CLock lock{};
     union {
-        lobby::Group current;  // the temporary group
+        msvc6::ObjectBytes<lobby::Group> current;  // the temporary group
         DirkPlayer setup;      // later the row's player
     };
     String text;
@@ -145,7 +145,7 @@ struct FrameUnwind {
 
 void* SlotAddress(Frame& frame, Slot slot) {
     switch (slot) {
-        case kGroup: return &frame.group;
+        case kGroup: return frame.group.get();
         case kLock: return &frame.lock;
         case kLocal: return &frame.setup;
         case kText: return &frame.text;
@@ -257,7 +257,7 @@ void SetPlayerType(CGameLaunchDialog* self, std::uint32_t row, std::uint32_t typ
 // The common start: the group, the lobby flag; false when the handler does
 // nothing more (the group then destroyed). States 0..2.
 bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inLobby) {
-    frame.group.Construct();
+    frame.group->Construct();
     state = 0;
     if (static_cast<std::uint8_t>(
             g_gameSettings.get().FirstSetupHasParty()) == 0) {
@@ -268,11 +268,11 @@ bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inL
     inLobby = self->shared->online != 0;
     const std::int32_t netState = self->shared->net_state;
     if (inLobby) {
-        const lobby::Group* const current = self->shared->lobby_manager->GetStateGroup(&frame.current, 0);
+        const lobby::Group* const current = self->shared->lobby_manager->GetStateGroup(frame.current.get(), 0);
         state = 2;
-        frame.group.Assign(current);
+        frame.group->Assign(current);
         state = 1;
-        frame.current.Destroy();
+        frame.current->Destroy();
     }
     state = 0;
     frame.lock.Unlock();
@@ -280,7 +280,7 @@ bool Begin(CGameLaunchDialog* self, Frame& frame, volatile int& state, bool& inL
         return false;
     }
     return !inLobby ||
-           frame.group.IsValid();
+           frame.group->IsValid();
 }
 
 // The setup of the row's player (state 3); true for the local player.
@@ -377,7 +377,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog*
             frame.setup.Destruct();
         }
         state = -1;
-        frame.group.Destroy();
+        frame.group->Destroy();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, state, kRemoveUnwind);
@@ -419,7 +419,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* se
             frame.setup.Destruct();
         }
         state = -1;
-        frame.group.Destroy();
+        frame.group->Destroy();
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(frame, state, kCloseUnwind);

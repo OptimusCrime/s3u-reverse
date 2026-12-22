@@ -227,25 +227,25 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     String first{};
     String second{};
     lobby::GroupRecord entry{};
-    lobby::Group group{};
+    msvc6::ObjectBytes<lobby::Group> group{};
     const char* const empty = texts::kEmpty.c_str();
     BuildString(c, &first, empty, kDefaultTemps);
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
     const std::uint32_t id = reinterpret_cast<framework::LobbyIdObject*>(readId())->GetId();
-    group.ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
-    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
+    group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
+    c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
     VectorBase* const groups = GroupsOf(session);
     std::uint32_t found = 0;
     std::uint32_t index = kNotFound;
     if (groups->length != 0) {
-        if (groups->Find(&group, kFindGroupMode, &found) != 0) {
+        if (groups->Find(group.get(), kFindGroupMode, &found) != 0) {
             index = found;
         }
     }
     c.Pop();
-    group.Destroy();
+    group->Destroy();
     c.Pop();
     entry.address.host.Destroy();
     EraseAndFree(c, &second);

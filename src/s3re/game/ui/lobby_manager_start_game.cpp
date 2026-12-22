@@ -86,10 +86,10 @@ void AssignOptionGroup(Group* option, std::uint32_t bit) {
     MakeEmpty(&first, how.first);
     MakeEmpty(&second, how.second);
     GroupRecord entry;
-    Group group;
-    BuildGroup(&group, &entry, sg::kFirstOptionType + bit, &second, &first);
-    option->Assign(&group);
-    group.Destroy();
+    msvc6::ObjectBytes<Group> group;
+    BuildGroup(group.get(), &entry, sg::kFirstOptionType + bit, &second, &first);
+    option->Assign(group.get());
+    group->Destroy();
     Destroy(&entry.address.host);
     EndString(&second, how.secondEnd);
     EndString(&first, how.firstEnd);
@@ -106,17 +106,17 @@ S3RE_HOOK(0x00455340, CLobbyManager_StartGame, decltype(&CLobbyManager_StartGame
 // chosen option in the game group, updates the game group (no longer
 // flag 0x1000, probably "open") and remembers the game as started.
 void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) {
-    Group option{};  // CGroup() leaves bytes unset: frame leftovers in the original
-    option.Construct();
+    msvc6::ObjectBytes<Group> option{};  // CGroup() leaves bytes unset: frame leftovers in the original
+    option->Construct();
     for (std::uint32_t bit = 0; bit < sg::kOptionBits; ++bit) {
         if ((mask & (1u << bit)) != 0) {
-            AssignOptionGroup(&option, bit);
+            AssignOptionGroup(option.get(), bit);
             break;
         }
     }
     LobbyClient* const client = self->client;
-    Group* const game = &self->game_group;
-    client->CreateGroup(&option, game);
+    Group* const game = self->game_group.get();
+    client->CreateGroup(option.get(), game);
     String a, b, c;
     FromEmptyText(&a);
     FromEmptyText(&b);
@@ -129,9 +129,9 @@ void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) 
     Destroy(&c);
     Destroy(&b);
     Destroy(&a);
-    S3RE_CALL(sg::kListInsert, watcom::LobbyGroupVector_Insert)(&self->game_groups, nullptr, &option);
+    S3RE_CALL(sg::kListInsert, watcom::LobbyGroupVector_Insert)(&self->game_groups, nullptr, option.get());
     self->game_flag821 = 1;
-    option.Destroy();
+    option->Destroy();
 }
 
 #if S3RE_WITH_TESTS

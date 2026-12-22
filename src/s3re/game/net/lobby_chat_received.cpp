@@ -162,12 +162,12 @@ void AssignOrDefault(Cleanups& c, Record* target, bool found, const Record* at,
         target->Assign(at);
         return;
     }
-    Record temporary{};
-    temporary.Construct();
-    c.Push(destroy, &temporary);
-    target->Assign(&temporary);
+    msvc6::ObjectBytes<Record> temporary{};
+    temporary->Construct();
+    c.Push(destroy, temporary.get());
+    target->Assign(temporary.get());
     c.Pop();
-    temporary.Destroy();
+    temporary->Destroy();
 }
 
 void OnGroupMessage(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, const ChatHandler& h,
@@ -282,18 +282,18 @@ void OnPrivateMessage(Cleanups& c, LobbySession* session, s3re::game::lobby::Soc
 void HandleChat(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message, const ChatHandler& h) {
     LobbySession* const session = self->Session();
     Cleanups c;
-    lobby::Group group{};
+    msvc6::ObjectBytes<lobby::Group> group{};
     msvc6::ObjectBytes<lobby::Player> player{};
     lobby::PrivateChat chat{};
     Guarded(c, [&] {
-        group.Construct();
-        c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), &group);
+        group->Construct();
+        c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
         player->Construct();
         c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
         chat.Construct();
         c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &chat);
         if (h.readGroupId(message, nullptr) != 0) {
-            OnGroupMessage(c, session, message, h, &group, player.get());
+            OnGroupMessage(c, session, message, h, group.get(), player.get());
         } else {
             OnPrivateMessage(c, session, sender, message, h, &chat);
         }
@@ -302,7 +302,7 @@ void HandleChat(s3re::game::lobby::MessageHandler* self, s3re::game::lobby::Sock
         c.Pop();
         player->Destroy();
         c.Pop();
-        group.Destroy();
+        group->Destroy();
     });
 }
 

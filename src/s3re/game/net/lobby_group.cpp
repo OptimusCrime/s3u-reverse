@@ -395,13 +395,10 @@ void BuildGroup(Group* group, volatile std::int32_t* state) {
     BuildVector(&group->images, S3RE_CALL(0x005de570, watcom::BareVectorConstructor_5de570),
                 vtables::kWCValOrderedVector_CImageDescription);
     *state = 7;
-    group->vtable = vtables::kLobbyClientCGroup;
-    group->Clear();
 }
 
 // ~CGroup's body;
 void DestroyGroup(Group* group, volatile std::int32_t* state) {
-    group->vtable = vtables::kLobbyClientCGroup;
     *state = 7;
     S3RE_CALL(kGroupsBareResize, watcom::LobbyGroupVector_BareResize)(
         &group->groups, nullptr, 0);
@@ -457,25 +454,36 @@ S3RE_HOOK(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups, decltype(&LobbyClient_
 // Purpose: builds an empty lobby group record (a chat room or game group
 // in the lobby).
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Construct(Group* self, void* /*edx*/) {
+    S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, kLobbyClientCGroup, ::new (self) Group());
+    return self;
+}
+
+lobby::Group::Group() {
     volatile std::int32_t state = -1;
     __try {
-        BuildGroup(self, &state);
+        BuildGroup(this, &state);
+        S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
+        Clear();
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(self, state);
+            Unwind(this, state);
         }
     }
-    return self;
 }
 
 // Purpose: destroys a lobby group record.
 void __fastcall LobbyClient_CGroup_Destroy(Group* self, void* /*edx*/) {
+    self->Group::~Group();
+}
+
+lobby::Group::~Group() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
     volatile std::int32_t state = -1;
     __try {
-        DestroyGroup(self, &state);
+        DestroyGroup(this, &state);
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(self, state);
+            Unwind(this, state);
         }
     }
 }
@@ -694,7 +702,6 @@ void BuildFullGroup(Group* group, std::uint32_t id, std::uint32_t unk28, const S
     BuildFullVector(&group->images, S3RE_CALL(0x005ddf10, watcom::VectorConstructor_5ddf10),
                     vtables::kWCValOrderedVector_CImageDescription);
     *state = 7;
-    group->vtable = vtables::kLobbyClientCGroup;
 }
 
 // A vector member copied: its WCVectorBase (0, 0), the vtable, the assign.
@@ -743,7 +750,6 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
     CopyVectorMember(&group->images, &other->images, S3RE_CALL(0x005ddf10, watcom::VectorConstructor_5ddf10),
                      vtables::kWCValOrderedVector_CImageDescription, S3RE_CALL(0x005de930, watcom::VectorAssign_5de930),
                      state, 10);
-    group->vtable = vtables::kLobbyClientCGroup;
 }
 
 }  // namespace
@@ -759,31 +765,42 @@ s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_ConstructFull(Group* gro
                                                          std::uint32_t unk28, const s3re::msvc6::String* name, const s3re::msvc6::String* text,
                                                          std::uint32_t unk2c, const s3re::game::lobby::GroupRecord* entry, const void* data,
                                                          std::uint32_t size) {
+    S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(group, kLobbyClientCGroup, ::new (group) Group(id, unk28, name, text, unk2c, entry, data, size));
+    return group;
+}
+
+lobby::Group::Group(std::uint32_t id_, std::uint32_t unk28, const msvc6::String* name_, const msvc6::String* text,
+                    std::uint32_t unk2c, const GroupRecord* entry_, const void* data, std::uint32_t size) {
     volatile std::int32_t state = -1;
     __try {
-        BuildFullGroup(group, id, unk28, name, text, unk2c, entry, &state);
-        if ((group->flags & kFlagAppendBlock) != 0) {
-            group->user_data.AppendBytes(data, size);
+        BuildFullGroup(this, id_, unk28, name_, text, unk2c, entry_, &state);
+        S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
+        if ((flags & kFlagAppendBlock) != 0) {
+            user_data.AppendBytes(data, size);
         }
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(group, state);
+            Unwind(this, state);
         }
     }
-    return group;
 }
 
 // Purpose: copies a lobby group record.
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Copy(lobby::Group* self, void* /*edx*/, const s3re::game::lobby::Group* other) {
+    S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, kLobbyClientCGroup, ::new (self) Group(*other));
+    return self;
+}
+
+lobby::Group::Group(const Group& other) {
     volatile std::int32_t state = -1;
     __try {
-        CopyGroup(self, other, &state);
+        CopyGroup(this, &other, &state);
+        S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
     } __finally {
         if (AbnormalTermination()) {
-            UnwindCopy(self, state);
+            UnwindCopy(this, state);
         }
     }
-    return self;
 }
 
 namespace {

@@ -119,7 +119,7 @@ void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     DestroyVector(&self->patch_versions, kUintVectorVtable, kUintVectorDestroy);
     DestroyVector(&self->patch_files, kStringVector2a0Vtable, kStringVectorDestroy);
     DestroyVector(&self->patch_servers, kStringVector284Vtable, kStringVectorDestroy);
-    self->lobby_group.Destroy();
+    self->lobby_group->Destroy();
     DestroyString(&self->password);
     DestroyString(&self->player_name);
     DestroyString(&self->game_name);

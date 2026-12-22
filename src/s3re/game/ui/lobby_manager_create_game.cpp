@@ -105,11 +105,11 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
     msvc6::String c;
     BuildEmpty(&c);
     lobby::GroupRecord entry;
-    lobby::Group group;
+    msvc6::ObjectBytes<lobby::Group> group;
     const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
-    group.ConstructFull(kNewGroupKind, 0, &c, &b, 0, builtEntry, 0, 0);
-    self->SwitchGroup(&group, &self->group258, &a);
-    group.Destroy();
+    group->ConstructFull(kNewGroupKind, 0, &c, &b, 0, builtEntry, 0, 0);
+    self->SwitchGroup(group.get(), self->group258.get(), &a);
+    group->Destroy();
     msvc6::String_Destroy(&entry.address.host, nullptr);
     EraseAndTidy(&c);
     EraseAndTidy(&b);
@@ -146,14 +146,14 @@ void __fastcall CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/
     } else {
         msvc6::String_AssignSubstr(&title, nullptr, description, 0, g_stringNpos.get());
     }
-    self->client->CreateGameGroup(&self->group258, name, &title, flags, password, kAllChars,
+    self->client->CreateGameGroup(self->group258.get(), name, &title, flags, password, kAllChars,
                                   reinterpret_cast<const framework::Guid*>(&g_guidNull.get()), 0, 0, 0, 0, 0, 0, 0);
     msvc6::String empty;
     msvc6::String_FromChars(&empty, nullptr, texts::kEmpty.c_str(), kAllChars);
-    lobby::Group group;
-    const game::lobby::Group* const made = group.ConstructDefault();
+    msvc6::ObjectBytes<lobby::Group> group;
+    const game::lobby::Group* const made = group->ConstructDefault();
     self->ChangeState(kStateGame, made, &empty);
-    group.Destroy();
+    group->Destroy();
     msvc6::String_Destroy(&empty, nullptr);
     msvc6::String_Destroy(&title, nullptr);
 }
@@ -386,8 +386,8 @@ constexpr std::uint32_t kHostFlags = 0x840401;  // raw-ok: flag bits, not an off
 
 struct HostFrame {
     framework::CLMGeneric description;  // a CLMGameDescription
-    lobby::Group group;
-    lobby::Group newGroup;
+    msvc6::ObjectBytes<lobby::Group> group;
+    msvc6::ObjectBytes<lobby::Group> newGroup;
     msvc6::String a;
     msvc6::String b;
 };
@@ -426,16 +426,16 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
     S3RE_CALL(hostcallee::kDescription, CLMGameDescription_Construct)(
         &frame->description, nullptr, args.map, args.teams, args.computers, args.mode != 0 ? 1u : 0u);
     *stage = 0;
-    frame->group.Construct();
+    frame->group->Construct();
     *stage = 1;
     switch (self->state) {
     case kStateZoneChat:
-        frame->group.Assign(&self->chat_group);
+        frame->group->Assign(self->chat_group.get());
         break;
     case kStateZoneList: {
         self->SetOptionMask(args.optionMask);
         const Dword index = self->zone_groups.FixIndex(0);
-        frame->group.Assign(self->zone_groups.Elements() + index);
+        frame->group->Assign(self->zone_groups.Elements() + index);
         break;
     }
     default:
@@ -449,7 +449,7 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
     const Dword size = frame->description.GetData()->Size();
     const std::uint8_t* const data = frame->description.GetData()->GetData();
     self->client->CreateGameGroup(
-        &frame->group, args.name, &frame->b, kHostFlags, &frame->a, args.humans, args.guid, args.mode,
+        frame->group.get(), args.name, &frame->b, kHostFlags, &frame->a, args.humans, args.guid, args.mode,
         g_buildInfo.get()[0], g_buildInfo.get()[1], static_cast<Dword>(g_versionNumber.get()), hostFlag,
         data, size);
     EraseAndTidy(&frame->b);
@@ -457,7 +457,7 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
     // 0x454a68: the game list emptied, the group inserted at 0.
     self->game_groups.BareResize(0);
     self->game_groups.length = 0;
-    self->game_groups.InsertAt(0, &frame->group);
+    self->game_groups.InsertAt(0, frame->group.get());
     // 0x454aad: S_c = "" (assign("", 0), then a copy through a temporary).
     msvc6::String* c = &frame->a;
     const std::uint8_t allocator = 0;  // an uninitialized frame byte in the original
@@ -475,14 +475,14 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
         msvc6::String_Tidy(&part, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
     }
-    const game::lobby::Group* const made = frame->newGroup.ConstructDefault();
+    const game::lobby::Group* const made = frame->newGroup->ConstructDefault();
     self->ChangeState(kStateHosting, made, c);
-    frame->newGroup.Destroy();
+    frame->newGroup->Destroy();
     EraseAndTidy(c);
     self->game_flag821 = 0;
     self->game_flag820 = 1;
     *stage = 0;
-    frame->group.Destroy();
+    frame->group->Destroy();
     *stage = -1;
     frame->description.Destroy();
 }
@@ -505,7 +505,7 @@ void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, std::
         if (AbnormalTermination()) {
             // The EH map's states 1 and 0 (only the ASSERT throws).
             if (stage >= 1) {
-                frame.group.Destroy();
+                frame.group->Destroy();
             }
             if (stage >= 0) {
                 frame.description.Destroy();
