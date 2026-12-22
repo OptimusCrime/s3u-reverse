@@ -78,3 +78,33 @@ most casts and change its callers with it.
 
 The helper scripts in `build/` are not in git (`r.sh`, `steps.sh`, `ctp.sh`,
 `emuwt.sh`); without them use the commands of CLAUDE.md's workflow.
+
+## Parallel batches (2026-12-22)
+
+Several agents work at once, one worktree and one area each; the main
+session merges and pushes. `bash tools/stage4_worktree.sh <worktree>
+<branch>` prepares a clean, merged worktree (branch from main, its own
+helper scripts, builds, `code_diff.py` reference; compiler processes
+capped by `S3RE_MP`). What differs from the steps above:
+
+- Work only in your worktree (every command starts there); never build,
+  edit or commit in the main checkout or another worktree.
+- Stay in your area's files. When a root type in a shared header has to
+  change, change it with all its users, keep that in a commit of its own
+  and name the header in the report. Leave roots that belong to another
+  running area alone and report them.
+- Emulator: `bash build/emuwt.sh --require-coverage > build/emu-<name>.txt
+  2>&1` (builds this worktree's Release DLL; no tree id).
+- One commit per finished batch on your branch, with its evidence; **no
+  push**, and no change to `LOGBOOK.md`, `docs/progress*`,
+  `docs/virtual_classes_plan.md`, `docs/todo/stage4_cast_patterns.md`:
+  put notes for them in the report. Skip `tools/progress.py`.
+- Run independent slow steps side by side (the in-process tests and the
+  emulator specs after the builds; `--require-coverage` specs by name in
+  parallel), but only one build at a time per worktree.
+- Every test of the steps above still runs, per batch.
+
+The main session, per round: merge the branches one by one (generated files:
+regenerate with `steps.sh`, don't merge by hand), build, run the changed
+tests and specs of the merged tree, `progress.py`, then the whole-game
+checks (all 14 per round), and push.
