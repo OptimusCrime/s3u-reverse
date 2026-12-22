@@ -355,8 +355,8 @@ Outcome Run(const std::vector<std::uint8_t>& start, std::uint64_t seed, std::uin
     out.releases = g_directDrawReleases;
     g_drawer = savedDrawer;
     if (construct) {  // (one that threw had freed them)
-        ForgetBlock(drawer->devices, throwAt == 0);
-        ForgetBlock(drawer->modes, throwAt == 0);
+        ForgetBlock(*drawer->devices, throwAt == 0);
+        ForgetBlock(*drawer->modes, throwAt == 0);
     }
     const auto base = reinterpret_cast<std::uint32_t>(drawer);
     for (test::StubCall& call : out.calls) {
