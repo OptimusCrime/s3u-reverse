@@ -100,7 +100,7 @@ void EnsureBag(Waitable* self, std::uint32_t line) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpBag.c_str(),
                                                                          texts::kSynchronizeFile.c_str(), line);
     }
-    framework::AppendWaitable(&self->bag->waitables, reinterpret_cast<framework::CWaitable*>(self));
+    framework::AppendWaitable(self->bag->waitables.get(), reinterpret_cast<framework::CWaitable*>(self));
 }
 
 }  // namespace
@@ -205,7 +205,7 @@ WaitRun RunWait(WaitDispatchingFn dispatching, MsgWaitForFn msgWait, bool hasBag
     if (!hasBag && waitable.bag != nullptr) {
         const auto w = reinterpret_cast<std::uintptr_t>(&waitable);
         const auto b = reinterpret_cast<std::uintptr_t>(waitable.bag);
-        const auto n = reinterpret_cast<std::uintptr_t>(waitable.bag->waitables.last);
+        const auto n = reinterpret_cast<std::uintptr_t>(waitable.bag->waitables->last);
         const auto* bagWords = reinterpret_cast<const std::uint32_t*>(waitable.bag);
         for (std::size_t i = 0; i < sizeof(CWaitableBag) / 4; ++i) {
             run.bag.push_back(Describe(bagWords[i], w, b, n));

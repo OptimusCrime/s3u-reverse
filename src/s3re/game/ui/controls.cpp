@@ -196,20 +196,12 @@ struct MessageLink {
     std::uint32_t message[5];
 };
 static_assert(sizeof(MessageLink) == 0x18);
-// A Watcom stack of CScreenGroup (WCStack over a WCValSList).
-struct GroupStack {
-    std::uint32_t vtable;           // 0x00
-    std::uint32_t list[3];          // 0x04 the list base (links, count)
-    std::uint32_t unk10;            // 0x10
-    std::uint32_t unk14;            // 0x14
-};
-static_assert(sizeof(GroupStack) == 0x18);
 #pragma pack(pop)
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 
-constexpr std::uint32_t kScreenQueueUnk04 = 127;
+constexpr std::uint32_t kAllExceptions = 127;
 constexpr LONG kScreenWidth = 800;   // a screen's rect: the menu resolution
 constexpr LONG kScreenHeight = 600;
 
@@ -247,9 +239,6 @@ constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::Graphic
 constexpr std::uintptr_t kStaticControlConstruct = 0x0041c3c0;  // CStaticControl::CStaticControl (ours)
 constexpr std::uintptr_t kImageButtonConstruct = 0x0041abe0;  // CImageButton::CImageButton (ours)
 constexpr std::uintptr_t kButtonDestroy = 0x0041a900;         // CButton::~CButton (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListBase = S3RE_CODE(0x0041b080, IsvListConstructor_41b080);              // WCIsvListBase::WCIsvListBase (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kElementListBase = S3RE_CODE(0x00428bd0, IsvListConstructor_428bd0);       // WCIsvSListBase<CScreenElement*> (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kBoolListBase = S3RE_CODE(0x00428bf0, IsvListConstructor_428bf0);          // WCIsvSListBase<bool> (ours)
 constexpr std::uintptr_t kChildVectorBase = 0x00428e70;       // WCBareVectorBase<CScreenElement*>(capacity) (ours)
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;           // CGraphicsData::TextAddress (ours)
 constexpr std::uintptr_t kSequenceFrameCount = 0x005fad20;    // CGraphicsData::SequenceFrameCount (ours)
@@ -441,7 +430,7 @@ MessageLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, co
 // Purpose: Queues a UI message on a screen (handled on its next update).
 std::uint32_t __fastcall CScreen_PostMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
-    watcom::IsvSList* const queue = &screen->messages;
+    watcom::IsvSList* const queue = screen->messages.get();
     MessageLink* const added = S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(queue, nullptr, &message);
     if (added == nullptr) {
         watcom::ErrorHook(queue);
@@ -455,34 +444,26 @@ std::uint32_t __fastcall CScreen_PostMessage(ui::ElementThis<ui::CScreen>* self,
 
 namespace {
 
-// The group's stacks from `first` on (built in order, each destroyed again
-// when a later part throws: EH states 2..4), then its vtables and rect.
-void ConstructStacksAndPlace(ui::CScreenGroup* group, const RECT* rect, int first) {
-    const struct {
-        std::uint8_t* stack;
-        std::uintptr_t base;
-        std::uint32_t vtable;
-        std::uintptr_t destroy;
-    } stacks[] = {{reinterpret_cast<std::uint8_t*>(&group->saved_captured), kListBase,
-                   vtables::kWCStack_CScreenElementP, kElementStackDestroy},
-                  {reinterpret_cast<std::uint8_t*>(&group->saved_focus), kElementListBase,
-                   vtables::kWCStack_CScreenElementP, kElementStackDestroy},
-                  {reinterpret_cast<std::uint8_t*>(&group->saved_added), kBoolListBase, vtables::kWCStack_bool,
-                   kBoolStackDestroy}};
-    if (first == 3) {
-        StoreVtables(group, vtables::kCScreenGroup, vtables::kCScreenGroup_element);
-        group->Element()->SetRect(rect);
-        return;
-    }
-    const auto& entry = stacks[first];
-    auto* stack = reinterpret_cast<GroupStack*>(entry.stack);
-    reinterpret_cast<Thiscall0>(entry.base)(reinterpret_cast<std::uintptr_t>(stack), nullptr);
-    stack->unk10 = 0;
-    stack->unk14 = 0;
-    stack->vtable = entry.vtable;
-    const std::uintptr_t destroy = entry.destroy;
-    framework::UndoOnUnwind([&] { ConstructStacksAndPlace(group, rect, first + 1); },
-                            [&] { reinterpret_cast<Thiscall0>(destroy)(reinterpret_cast<std::uintptr_t>(stack), nullptr); });
+// One of the group's stacks, then the parts after it; destroyed again when
+// one of those throws (EH states 2..4).
+template <typename Stack, typename Rest>
+void ConstructStack(msvc6::ObjectBytes<Stack>& member, std::uintptr_t destroy, Rest rest) {
+    Stack* const stack = ::new (member.get()) Stack();
+    framework::UndoOnUnwind(rest, [&] {
+        reinterpret_cast<Thiscall0>(destroy)(reinterpret_cast<std::uintptr_t>(stack), nullptr);
+    });
+}
+
+// The group's stacks, then its vtables and rect.
+void ConstructStacksAndPlace(ui::CScreenGroup* group, const RECT* rect) {
+    ConstructStack(group->saved_captured, kElementStackDestroy, [&] {
+        ConstructStack(group->saved_focus, kElementStackDestroy, [&] {
+            ConstructStack(group->saved_added, kBoolStackDestroy, [&] {
+                StoreVtables(group, vtables::kCScreenGroup, vtables::kCScreenGroup_element);
+                group->Element()->SetRect(rect);
+            });
+        });
+    });
 }
 
 // Everything after the virtual base: the children vector (destroyed again
@@ -499,7 +480,7 @@ void ConstructGroupParts(ui::CScreenGroup* group, const RECT* rect) {
     group->unk2c = 0;
     group->captured = nullptr;
     framework::UndoOnUnwind(
-        [&] { ConstructStacksAndPlace(group, rect, 0); },
+        [&] { ConstructStacksAndPlace(group, rect); },
         [&] {
             S3RE_CALL(kChildVectorDestroy, watcom::VectorDestructor_427e40)(
                 static_cast<watcom::VectorBase *>(&group->children), nullptr);
@@ -692,15 +673,9 @@ s3re::game::ui::CScreen* __fastcall CScreen_Construct(ui::CScreen* screen, void*
     const RECT whole{0, 0, kScreenWidth, kScreenHeight};
     framework::UndoOnUnwind([&] { screen->CScreenGroup::Construct(&whole, 0); },
                             [&] { DestroyBuiltElement(screen, mostDerived); });  // state 0
-    watcom::IsvSList& queue = screen->messages;
-    queue.unk04 = 0;
-    queue.last = nullptr;
-    queue.count = 0;
-    queue.allocator = nullptr;
-    screen->unk90 = 0;
-    queue.vtable = vtables::kWCQueue_MsgConsole;
+    auto* const queue = ::new (screen->messages.get()) watcom::WCQueue<Message>();
     StoreVtables(screen, vtables::kCScreen, vtables::kCScreen_element);
-    queue.unk04 = kScreenQueueUnk04;
+    queue->exceptions = kAllExceptions;
     return screen;
 }
 
@@ -907,9 +882,6 @@ void InstallStubs() {
     Install<kStaticControlConstruct, 1>();
     Install<kImageButtonConstruct, 7>();
     Install<kButtonDestroy, 0>();
-    Install<kListBase, 0>();
-    Install<kElementListBase, 0>();
-    Install<kBoolListBase, 0>();
     Install<kChildVectorBase, 1>();
     Install<kGroupConstruct, 2, 0>();
     Install<kElementDestroy, 0>();
@@ -925,7 +897,7 @@ void InstallStubs() {
 void RemoveStubs() {
     test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime));
     for (std::uintptr_t callee : {kStaticControlDestroy, kImageButtonDestroyThunk, kBoolStackDestroy, kElementStackDestroy,
-                                  kChildVectorDestroy, kElementDestroy, kGroupConstruct, kChildVectorBase, kBoolListBase, kElementListBase, kListBase, kButtonDestroy,
+                                  kChildVectorDestroy, kElementDestroy, kGroupConstruct, kChildVectorBase, kButtonDestroy,
                                   kImageButtonConstruct, kStaticControlConstruct, kSequenceFrameCount, kTextAddress,
                                   kGraphicsData, kListInsert, kNewLink, kButtonConstruct, kShowTooltip, kControlOnTimer,
                                   kControlDestroy, kControlConstruct, kIsOffScreen, kElementSetRect,

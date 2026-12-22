@@ -180,8 +180,8 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
 void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
-    Push(self->saved_focus, kPtrListNewLink, &self->focus);
-    Push(self->saved_captured, kPtrListNewLink, &self->captured);
+    Push(*self->saved_focus.get(), kPtrListNewLink, &self->focus);
+    Push(*self->saved_captured.get(), kPtrListNewLink, &self->captured);
     const watcom::PtrVector& children = self->children;
     std::int32_t index = 0;
     std::uint8_t added;
@@ -191,7 +191,7 @@ void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScree
         self->GroupVirtual().AddChild(element);
         added = 1;
     }
-    Push(self->saved_added, kBoolListNewLink, &added);
+    Push(*self->saved_added.get(), kBoolListNewLink, &added);
     const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(element, type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
     element->Virtual().SetFocus(group->focus);
     self->captured = element;

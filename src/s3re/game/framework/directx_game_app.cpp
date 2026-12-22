@@ -132,11 +132,10 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // 
 namespace {
 
 using framework::CGameAppDraw;
-using framework::PtrSList;
 using framework::PtrSListIter;
 
 static_assert(offsetof(CGameAppDraw, active) == 0x1c);
-static_assert(offsetof(CGameAppDraw, threads) + offsetof(framework::CWaitableBag, waitables) == 0x24);
+static_assert(offsetof(CGameAppDraw, threads) + offsetof(framework::CGameThreadBag, waitables) == 0x24);
 static_assert(offsetof(CGameAppDraw, mainWindow) == 0x3c);
 static_assert(offsetof(CGameAppDraw, ownsWindow) == 0x40);
 
@@ -199,8 +198,8 @@ PtrSListIter ThreadIterator(CGameAppDraw* app) {
     PtrSListIter iterator{};
     iterator.vtable = vtables::kGameThreadListIter;
     // (the compiler's null check of the bag: null only for a null object)
-    iterator.list =
-        reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads.waitables : nullptr;  // noqa-style: offsets
+    iterator.list = reinterpret_cast<std::uintptr_t>(app) + offsetof(CGameAppDraw, threads) != 0 ? app->threads.waitables.get()
+                                                                                              : nullptr;
     iterator.current = nullptr;
     iterator.state = kIteratorStart;
     return iterator;
@@ -303,7 +302,7 @@ std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGame
 // Purpose: adds a started game thread (logic, drawing, network) to the
 // application's list, so that activation and shutdown reach it.
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::CGameAppDraw* self, void* /*edx*/, s3re::game::framework::CGameThread* thread) {
-    PtrSList* const list = &self->threads.waitables;
+    watcom::IsvSList* const list = self->threads.waitables.get();
     Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(
         list, nullptr, reinterpret_cast<void* const*>(&thread));  // (the argument's own slot, as a void*)
     if (link != nullptr) {
@@ -369,16 +368,16 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGa
     CGameAppDraw* const app = self;
     PtrSListIter iterator;
     // (the compiler's null check of the bag: null only for a null object)
-    PtrSList* const list =
-        reinterpret_cast<std::uintptr_t>(app) + 0x20 != 0 ? &app->threads.waitables : nullptr;  // noqa-style: offsets
-    using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, PtrSList* list);
+    watcom::IsvSList* const list = reinterpret_cast<std::uintptr_t>(app) + offsetof(CGameAppDraw, threads) != 0 ? app->threads.waitables.get()
+                                                                                              : nullptr;
+    using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, watcom::IsvSList* list);
     S3RE_CALL(kThreadIterConstruct, watcom::ListIterConstructor_5b7d10)(&iterator, nullptr, list);
     iterator.vtable = vtables::kGameThreadValListIter;
     if (g_stoppingThreads != 0) {
         return 0;  // (EAX not used by the callers)
     }
     g_stoppingThreads = 1;
-    if (app->threads.waitables.count != 0) {
+    if (app->threads.waitables->count != 0) {
         while (Advance(&iterator) != 0) {
             CurrentThread(&iterator)->RequestQuit();
         }
@@ -393,12 +392,12 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGa
                 }
             }
         }
-        while (app->threads.waitables.last != nullptr) {
-            auto* const link = app->threads.waitables.Get(0);
+        while (app->threads.waitables->last != nullptr) {
+            auto* const link = app->threads.waitables->Get(0);
             framework::CGameThread* thread = nullptr;  // (a missing link reads +0x18 of null, as the original)
             if (link != nullptr) {
                 thread = static_cast<framework::CGameThread*>(link->element);
-                app->threads.waitables.Virtual().DestroyLink(link);
+                app->threads.waitables->DestroyLink(link);
             }
             if ((thread->state & kThreadRunning) != 0) {
                 GameDebugLog(texts::kLeavingDanglingThread);
@@ -406,7 +405,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGa
                 thread->handle.Virtual().DeletingDestructor(1);
             }
         }
-        app->threads.waitables.ClearAndDestroy();
+        app->threads.waitables->ClearAndDestroy();
     }
     g_stoppingThreads = 0;
     return 0;  // (EAX not used by the callers)
@@ -634,7 +633,7 @@ std::uint32_t __fastcall WrongSetActive(void* self, void* /*edx*/, std::uint32_t
 
 std::uint32_t __fastcall WrongAddThread(s3re::game::framework::CGameAppDraw* self, void* edx, framework::CGameThread* thread) {
     const std::uint32_t r = DirectX_CGameApp_AddThread(self, edx, thread);
-    AsApp(self)->threads.waitables.last = nullptr;  // wrong: the last link is not the new one
+    AsApp(self)->threads.waitables->last = nullptr;  // wrong: the last link is not the new one
     return r;
 }
 

@@ -72,6 +72,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "watcom/slist_test_stubs.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
@@ -171,22 +172,6 @@ S3RE_HOOK(0x0041ad30, CImageButton_OnMouseLeave, decltype(&CImageButton_OnMouseL
 using SetParentFn = decltype(&CDialog_SetParent);
 S3RE_HOOK(0x00427d20, CDialog_SetParent, SetParentFn, Original_CDialog_SetParent, CDialog_SetParent);
 
-namespace {
-
-// One Watcom list member's destructor (0x416e18..0x416ebe).
-void DestroyWatcomList(watcom::IsvSList& member, std::uint32_t derivedVtable, std::uint32_t baseVtable) {
-    auto* const list = &member;
-    list->vtable = derivedVtable;
-    if (list->last != nullptr) {
-        watcom::ErrorHook(list);
-        list->ClearAndDestroy();
-    }
-    list->vtable = baseVtable;
-    static_cast<watcom::IsvSList*>(list)->Destroy();
-}
-
-}  // namespace
-
 // Purpose: Destructor of a container of UI elements (dialogs, screens,
 // grouped controls): takes every child out, then frees its lists.
 void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void* /*edx*/) {
@@ -203,11 +188,9 @@ void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, vo
         group->GroupVirtual().RemoveChild(child);
     }
 
-    DestroyWatcomList(group->saved_added, vtables::kWCValListBase_bool, vtables::kWCIsvSListBase_bool);
-    DestroyWatcomList(group->saved_focus, vtables::kWCValListBase_CScreenElementP,
-                      vtables::kWCIsvSListBase_CScreenElementP);
-    DestroyWatcomList(group->saved_captured, vtables::kWCValListBase_CScreenElementP,
-                      vtables::kWCIsvSListBase_CScreenElementP);
+    watcom::DestroyInPlace(group->saved_added.get());
+    watcom::DestroyInPlace(group->saved_focus.get());
+    watcom::DestroyInPlace(group->saved_captured.get());
 
     // The children vector (0x416ec3..0x416ef6).
     children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
@@ -588,7 +571,10 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
                 return args[0] ^ 0x4e40u;
             });
             stubs.Install<0, kClearAndDestroy>();
-            stubs.Install<0, kIsvListDestroy>();
+            stubs.Install<0, kIsvListDestroy>([](CGameData* world, std::uint32_t self, const std::uint32_t*) {
+                watcom::LeaveDestroyedListBase(world, self);
+                return 0u;
+            });
             stubs.Install<0, kNoOp>();
         });
 

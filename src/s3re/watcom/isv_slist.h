@@ -1,7 +1,11 @@
 #pragma once
 
-// The Watcom container library's singly linked lists (isv_slist.cpp).
+// The Watcom container library's singly linked lists: the parts without a
+// template parameter (isv_slist.cpp; the templates: watcom/value_slist.h).
 
+#include "watcom/except.h"
+
+#include <cstddef>
 #include <cstdint>
 
 namespace s3re::watcom {
@@ -15,26 +19,31 @@ struct SLink {
     };
 };
 
-// The lists' virtual functions (WCPtrSList, WCValListBase).
-struct ListVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;              // +0x00
-    virtual std::uint32_t DestroyLink(SLink* link) = 0;                             // +0x04
-    virtual std::uint32_t Equivalent(const void* elementA, const void* elementB) = 0;  // +0x08
+// WCIsvListBase (vtable 0x655fa4): the base of every singly linked list.
+// Slot 0 the destructor, slot 1 DestroyLink, both pure.
+struct IsvListBase : WCExcept {
+    IsvListBase() : last(nullptr), count(0) { S3RE_ORIGINAL_VTABLE(this, kWCIsvListBase); }
+    ~IsvListBase() noexcept(false) override = 0;
+    // Frees a link that was taken off the list (the library's WCListDelete).
+    virtual std::uint32_t DestroyLink(SLink* link) = 0;
+
+    SLink* last;         // +0x08 the last link (its next is the first); 0: empty
+    std::int32_t count;  // +0x0c
 };
+// (The destructor's own code is IsvSList::Destroy, which ~WCIsvSListBase
+// calls, watcom/value_slist.h.)
+inline IsvListBase::~IsvListBase() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kWCIsvListBase); }
 
-// What every list has (WCIsvSListBase<Link>; a WCValSList is only this).
-struct SListObject {
-    std::uint32_t vtable;  // +0x00 slot 1 (0x04) destroys a link
-    std::uint32_t unk04;
-    SLink* last;           // +0x08 the last link (its next is the first); 0: empty
-    std::int32_t count;    // +0x0c
-};
+// The code every list template shares (the linker folded the instances), and
+// the link allocator of the value lists. Not a class of the original: a
+// level without a vtable of its own between WCIsvListBase and
+// WCIsvSListBase<Link> (watcom/value_slist.h).
+struct IsvSList : IsvListBase {
+    using Allocator = void*(__fastcall*)(std::uint32_t size);
+    using Deallocator = std::uint32_t(__fastcall*)(SLink* link, std::uint32_t size);
 
-struct IsvSList : SListObject {
-    // +0x10 WCPtrSList: the link allocator (ECX = size), or 0.
-    void*(__fastcall* allocator)(std::uint32_t size);
-
-    ListVirtuals& Virtual() { return *reinterpret_cast<ListVirtuals*>(this); }
+    Allocator allocator;      // +0x10 makes a link, or 0: operator new
+    Deallocator deallocator;  // +0x14 frees one, or 0: operator delete
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Destroy();
@@ -63,8 +72,8 @@ struct IsvSListIter {
 };
 #pragma pack(pop)
 static_assert(sizeof(SLink) == 8);
-static_assert(sizeof(SListObject) == 0x10);
-static_assert(sizeof(IsvSList) == 0x14);
+static_assert(sizeof(IsvListBase) == 0x10 && offsetof(IsvListBase, last) == 8);
+static_assert(sizeof(IsvSList) == 0x18 && offsetof(IsvSList, allocator) == 0x10);
 static_assert(sizeof(IsvSListIter) == 0x14);
 
 }  // namespace s3re::watcom

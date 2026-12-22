@@ -2268,7 +2268,7 @@ extern const std::uintptr_t g_vtable_0x65733c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004639a0, s3re::msvc6::ScalarDeletingDestructor_4639a0)),
 };
 
-// WCPtrSList<class Win32::CWin32Waitable>: kWaitablePtrSListBase
+// WCPtrSList<class Win32::CWin32Waitable>: kWCPtrSList_CWin32Waitable
 extern const std::uintptr_t g_vtable_0x657344[] = {
     S3RE_CLASS_DATA(0x662290),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00462b80, s3re::msvc6::ScalarDeletingDestructor_462b80)),
@@ -2276,7 +2276,7 @@ extern const std::uintptr_t g_vtable_0x657344[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004628d0, s3re::game::Menu_SameWaitable)),
 };
 
-// WCValSList<class Win32::CWin32Waitable *>: kWaitableValListBase_Menu
+// WCValSList<class Win32::CWin32Waitable *>: kWCValSList_CWin32WaitableP
 extern const std::uintptr_t g_vtable_0x657354[] = {
     S3RE_CLASS_DATA(0x6622d0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00462ba0, s3re::msvc6::ScalarDeletingDestructor_462ba0)),
@@ -2372,14 +2372,14 @@ extern const std::uintptr_t g_vtable_0x657410[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00462e60, s3re::watcom::OrderedFind_462e60)),
 };
 
-// WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >: kWaitableIsvSListBase
+// WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >: kWCIsvSListBase_CWin32WaitableP
 extern const std::uintptr_t g_vtable_0x657424[] = {
     S3RE_CLASS_DATA(0x6626f8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428300, s3re::game::WCIsvSListBase_ListDelete)),
 };
 
-// WCValListBase<class Win32::CWin32Waitable *,class WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >,class WCNIsvSLink<class Win32::CWin32Waitable *> >: kWaitableValListBase
+// WCValListBase<class Win32::CWin32Waitable *,class WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >,class WCNIsvSLink<class Win32::CWin32Waitable *> >: kWCValListBase_CWin32WaitableP
 extern const std::uintptr_t g_vtable_0x657430[] = {
     S3RE_CLASS_DATA(0x6626c0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
@@ -4231,7 +4231,7 @@ extern const std::uintptr_t g_vtable_0x65c8ec[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b8440, s3re::msvc6::ScalarDeletingDestructor_5b8440)),
 };
 
-// WCPtrSList<class DirectX::CGameThread>: kGameThreadBagList
+// WCPtrSList<class DirectX::CGameThread>: kWCPtrSList_CGameThread
 extern const std::uintptr_t g_vtable_0x65c8f4[] = {
     S3RE_CLASS_DATA(0x6656f0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b7c70, s3re::msvc6::ScalarDeletingDestructor_5b7c70)),

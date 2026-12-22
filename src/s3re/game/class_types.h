@@ -159,6 +159,7 @@ struct CThread;
 struct CTimer;
 struct CWaitable;
 struct CWaitableBag;
+struct CGameThreadBag;
 struct CWin32Handle;
 struct CWindowBase;
 struct CreatePlayerMessage;

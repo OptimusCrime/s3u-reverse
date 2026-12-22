@@ -47,6 +47,7 @@ struct CDirectXApplication;
 struct CGameApp;
 struct CGameAppDraw;
 struct CGameDrawer;
+struct CGameThreadBag;
 struct CInternetHandle;
 struct CLMGeneric;
 struct CMemoryBlock;
@@ -277,7 +278,7 @@ void __cdecl ImportThunk_5b8fb0();  // 0x5b8fb0 msvc6/import_thunks.cpp
 void __cdecl JmpThunk_60e5d0();  // 0x60e5d0 msvc6/thunks_adjustor.cpp
 std::uint32_t __fastcall CThread_ExecuteVbase(std::uint8_t* self, void*);  // 0x60f000 msvc6/static_stub_others.cpp
 s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags);  // 0x4639a0 msvc6/deleting_destructors.cpp
-s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags);  // 0x5b8440 msvc6/deleting_destructors.cpp
+s3re::game::framework::CGameThreadBag* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CGameThreadBag* self, void*, std::uint32_t flags);  // 0x5b8440 msvc6/deleting_destructors.cpp
 s3re::game::framework::CDirectInputDevice* __fastcall ScalarDeletingDestructor_5b9e00(s3re::game::framework::CDirectInputDevice* self, void*, std::uint32_t flags);  // 0x5b9e00 msvc6/deleting_destructors.cpp
 s3re::game::framework::CDIMouse* __fastcall ScalarDeletingDestructor_5ba1a0(s3re::game::framework::CDIMouse* self, void*, std::uint32_t flags);  // 0x5ba1a0 msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6

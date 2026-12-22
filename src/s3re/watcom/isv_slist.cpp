@@ -139,7 +139,7 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*
     SLink* link = self->Next(nullptr, 1);
     while (link != nullptr) {
         SLink* const following = self->Next(link, 0);
-        self->Virtual().DestroyLink(link);  // slot 1 (+0x04)
+        self->DestroyLink(link);  // slot 1 (+0x04)
         link = following;
     }
     return self->Clear();
@@ -355,7 +355,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
             for (std::uint32_t k = 0; k < links; ++k) {
                 linkAt(order[k])->next = linkAt(order[(k + 1) % links]);
             }
-            list->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_listVtable));
+            msvc6::StoreVtableWord(list, reinterpret_cast<std::uint32_t>(g_listVtable));
             list->last = links == 0 ? nullptr : linkAt(order[links - 1]);
             // (A wrong count is fine for a non-empty circle; an empty list
             // with a count would make both walk a null link.)

@@ -28,7 +28,6 @@
 
 namespace s3re::game {
 
-using framework::PtrSList;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);  // framework/framework_small.cpp
@@ -39,7 +38,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void
                                                                             std::uint32_t wakeMask);
 std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(void* self, void* edx, std::uint32_t timeout,
                                                             std::uint32_t wakeMask);
-std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(PtrSList* self, void* edx, std::uint32_t index);
+std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* self, void* edx, std::uint32_t timeout,
                                                          std::uint32_t throwOnTimeout);
 
@@ -47,7 +46,7 @@ using WaitDispatchingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std:
                                                      std::uint32_t timeout, std::uint32_t wakeMask);
 using MsgWaitForFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout,
                                                 std::uint32_t wakeMask);
-using FindFn = std::uint32_t(__fastcall*)(PtrSList* self, void* edx, std::uint32_t index);
+using FindFn = std::uint32_t(__fastcall*)(watcom::IsvSList* self, void* edx, std::uint32_t index);
 using WaitForFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout,
                                              std::uint32_t throwOnTimeout);
 extern WaitDispatchingFn Original_Win32_CWin32WaitableBag_WaitForDispatchingMessages;
@@ -64,7 +63,7 @@ constexpr std::uintptr_t kCrtEnd = 0x00700000;  // past S3.EXE's code (raw-ok: a
 
 struct BagView {
     std::uint32_t vtable;
-    PtrSList list;
+    msvc6::ObjectBytes<watcom::IsvSList> list;
 };
 static_assert(sizeof(BagView) == 0x1c);
 
@@ -81,13 +80,13 @@ struct TestBag {
 void BuildBag(test::Rng& rng, TestBag* t, std::uint32_t n) {
     std::memset(t, 0, sizeof(*t));
     t->bag.vtable = vtables::kCWin32WaitableBag;
-    t->bag.list.vtable = vtables::kWaitablePtrSList;
-    t->bag.list.unk04 = 0x7f;
+    msvc6::StoreVtableWord(&t->bag.list, vtables::kWaitablePtrSList);
+    t->bag.list->exceptions = 0x7f;
     for (std::uint32_t i = 0; i < n; ++i) {
         rng.Fill(&t->waitables[i], sizeof(Waitable));
         t->links[i].next = nullptr;
         t->links[i].element = &t->waitables[i];
-        t->bag.list.Insert(&t->links[i]);
+        t->bag.list->Insert(&t->links[i]);
     }
 }
 
@@ -298,8 +297,8 @@ int CompareFind(test::Context& ctx, FindFn ours, int cases) {
         TestBag bag;
         BuildBag(ctx.rng(), &bag, ctx.rng().Below(kMaxWaitables + 1));
         const auto index = static_cast<std::uint32_t>(ctx.rng().Range(-2, kMaxWaitables + 2));
-        if (!S3RE_EXPECT_EQ(Original_WCPtrSList_CWin32Waitable_Find(&bag.bag.list, nullptr, index),
-                            ours(&bag.bag.list, nullptr, index))) {
+        if (!S3RE_EXPECT_EQ(Original_WCPtrSList_CWin32Waitable_Find(bag.bag.list.get(), nullptr, index),
+                            ours(bag.bag.list.get(), nullptr, index))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: index %d", i, static_cast<int>(index));
             ++failures;
         }
@@ -319,7 +318,7 @@ std::uint32_t __fastcall WrongWaitFor(void* self, void* edx, std::uint32_t timeo
 }
 
 // Wrong: index 0 is "not found".
-std::uint32_t __fastcall WrongFind(PtrSList* self, void* edx, std::uint32_t index) {
+std::uint32_t __fastcall WrongFind(watcom::IsvSList* self, void* edx, std::uint32_t index) {
     return index == 0 ? 0 : WCPtrSList_CWin32Waitable_Find(self, edx, index);
 }
 

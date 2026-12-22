@@ -33,6 +33,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "watcom/slist_test_stubs.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -275,7 +276,10 @@ Outcome Run(const Case& c, bool deleting, DestroyFn destroy, TestDeletingFn dele
         });
         stubs.Install<0, kListClearAndDestroy>();
         stubs.Install<0, kNoOp>();
-        stubs.Install<0, kIsvListBaseDestroy>();
+        stubs.Install<0, kIsvListBaseDestroy>([](CGameData* world, std::uint32_t self, const std::uint32_t*) {
+            watcom::LeaveDestroyedListBase(world, self);
+            return 0u;
+        });
         stubs.Install<0, kObjectDestroy>();
         stubs.Install<1, 0x005b7ff0>();  // WCValListBase::base_destroy_link (the list's slot 1)
         void* const self = g_image + 4;
