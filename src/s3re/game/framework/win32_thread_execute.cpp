@@ -60,6 +60,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "game/call.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -191,18 +192,18 @@ void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
     const CStructuredException& source = *frame->caughtStructured;
     copy.vbase = vbtables::kCStructuredException;
     g_caughtStructuredGuard = static_cast<std::uint8_t>(guard | kGuardConstructed);
-    copy.vtable = vtables::kCObject;
+    ::new (static_cast<framework::CObject*>(&copy)) framework::CObject(source);
     msvc6::String* const message = &copy.message;
     message->allocator = frame->allocatorByte;
     frame->ehState = kEhStateCopyingMessage;
     msvc6::detail::Clear(message);
     msvc6::String_AssignSubstr(message, nullptr, &source.message, 0, kWholeString);
-    copy.vtable = vtables::kCRunTimeError;
+    msvc6::StoreVtableWord(&copy, vtables::kCRunTimeError);
     copy.code = source.code;
     std::memcpy(&copy.record, &source.record, sizeof(copy.record));
     std::memcpy(&copy.context, &source.context, sizeof(copy.context));
     frame->ehState = kEhStateInCatch;
-    copy.vtable = vtables::kCStructuredException;
+    msvc6::StoreVtableWord(&copy, vtables::kCStructuredException);
     S3RE_CALL(kAtExit, msvc6::Crt_atexit)(kDestroyCaughtStatic);
 }
 

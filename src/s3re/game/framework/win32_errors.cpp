@@ -63,6 +63,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -158,7 +159,7 @@ framework::CException* __fastcall Win32_CProgrammingError_Construct(s3re::game::
         self->vbase = vbtables::kCProgrammingError;
     }
     Win32_CException_Construct(self, nullptr, msg, 0);
-    self->vtable = vtables::kCProgrammingError;
+    msvc6::StoreVtableWord(self, vtables::kCProgrammingError);
     return self;
 }
 
@@ -233,7 +234,7 @@ framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_Construct(s3re:
     failed->expression = expression;
     failed->file = file;
     failed->line = line;
-    failed->vtable = vtables::kCAssertmentFailed;
+    msvc6::StoreVtableWord(failed, vtables::kCAssertmentFailed);
     String description;
     Win32_CAssertmentFailed_Describe(self, nullptr, &description);
     msvc6::String_Split(&description, nullptr);
@@ -267,7 +268,7 @@ framework::CException* __fastcall Win32_COutOfMemory_Construct(s3re::game::frame
         self->vbase = vbtables::kCOutOfMemory;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    self->vtable = vtables::kCOutOfMemory;
+    msvc6::StoreVtableWord(self, vtables::kCOutOfMemory);
     const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String fullStop;
     fullStop.allocator = allocator;
@@ -399,13 +400,13 @@ void CompareObjects(test::Context& ctx, const Candidate& candidate, int cases) {
 #pragma pack(push, 1)
     struct GuardedObject {
         std::uint8_t before[8];
-        CAssertmentFailed object;
+        msvc6::ObjectBytes<CAssertmentFailed> object;
         std::uint8_t after[8];
     };
 #pragma pack(pop)
     GuardedObject a, b;
-    CAssertmentFailed* const objectA = &a.object;
-    CAssertmentFailed* const objectB = &b.object;
+    CAssertmentFailed* const objectA = a.object.get();
+    CAssertmentFailed* const objectB = b.object.get();
     char text[64], expression[48], file[48];
     for (int i = 0; i < cases; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(4));

@@ -93,6 +93,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -748,7 +749,7 @@ S3RE_HOOK(0x005509d0, CComputerPlayer_Destroy, NoteVoidFn, Original_CComputerPla
 // CObject base, so it has no effect here.
 void __fastcall CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/) {
     ComputerPlayer* player = AsPlayer(self);
-    player->vtable = vtables::kCComputerPlayer;
+    msvc6::StoreVtableWord(player, vtables::kCComputerPlayer);
     player->world = nullptr;
     player->message_queue = nullptr;
     CComputerPlayer_Shutdown(self, nullptr);

@@ -36,6 +36,7 @@
 #include "game/tables.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -1604,26 +1605,26 @@ void CompareCheckGameEnd(test::Context& ctx, CheckGameEndFn candidate, int cases
     SavedGlobals saved;
     test::WorldPair worlds(ctx, sizeof(CGameData));
     SanitizeWorld(ctx, worlds);
-    CLogicThread threadA = {};
-    CLogicThread threadB = {};
-    threadA.world = worlds.original();
-    threadB.world = worlds.ours();
+    msvc6::ObjectBytes<CLogicThread> threadA = {};
+    msvc6::ObjectBytes<CLogicThread> threadB = {};
+    threadA->world = worlds.original();
+    threadB->world = worlds.ours();
     for (int i = 0; i < cases; ++i) {
-        SetUpGameEndCase(ctx, worlds, threadA, threadB);
+        SetUpGameEndCase(ctx, worlds, *threadA.get(), *threadB.get());
         const std::int32_t outcome = g_gameOutcome;
         const std::int32_t mission = g_campaignMission;
         GameEndResult expected{};
-        expected.al = Original_CLogicThread_CheckGameEnd(&threadA, nullptr);
+        expected.al = Original_CLogicThread_CheckGameEnd(threadA.get(), nullptr);
         expected.outcome = g_gameOutcome;
         expected.disabled = g_worldUpdateDisabled;
-        expected.last = threadA.last_game_end_check;
+        expected.last = threadA->last_game_end_check;
         g_gameOutcome = outcome;
         g_worldUpdateDisabled = 0;
         GameEndResult actual{};
-        actual.al = candidate(&threadB, nullptr);
+        actual.al = candidate(threadB.get(), nullptr);
         actual.outcome = g_gameOutcome;
         actual.disabled = g_worldUpdateDisabled;
-        actual.last = threadB.last_game_end_check;
+        actual.last = threadB->last_game_end_check;
         const bool same = S3RE_EXPECT_EQ(expected.al, actual.al) && S3RE_EXPECT_EQ(expected.outcome, actual.outcome) &&
                           S3RE_EXPECT_EQ(expected.disabled, actual.disabled) &&
                           S3RE_EXPECT_EQ(expected.last, actual.last);

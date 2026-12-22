@@ -105,6 +105,7 @@
 #include "game/replacements.h"
 #include "game/framework/console_thread_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -567,7 +568,7 @@ WindowOutcome RunWindow(const std::vector<std::uint8_t>& start, bool throwInSetP
     g_fakeWindowVtable[slot::kDispatch] = reinterpret_cast<std::uintptr_t>(&FakeDispatch);
     g_fakeThreadVtable[3] = reinterpret_cast<std::uintptr_t>(&FakeThreadSlot3);
     auto* window = reinterpret_cast<CSiedlerMainWindowFields*>(image);
-    window->vtable = AddressOf(g_fakeWindowVtable);
+    msvc6::StoreVtableWord(window, AddressOf(g_fakeWindowVtable));
     window->console_thread = reinterpret_cast<ConsoleThreadFields*>(g_windowBase + kThreadObject);
     const std::uint32_t threadVtable = AddressOf(g_fakeThreadVtable);
     std::memcpy(image + kThreadObject, &threadVtable, 4);
@@ -879,7 +880,7 @@ int CompareMessage(test::Context& ctx, WindowProcFn fn, int cases) {
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         rng.Fill(bytes.data(), bytes.size());
-        window->vtable = AddressOf(g_messageVtable);
+        msvc6::StoreVtableWord(window, AddressOf(g_messageVtable));
         std::uint32_t a[4];
         rng.Fill(a, sizeof(a));
         a[1] = rng.Chance(7, 8) ? kHandledMessages[rng.Below(static_cast<std::uint32_t>(std::size(kHandledMessages)))]

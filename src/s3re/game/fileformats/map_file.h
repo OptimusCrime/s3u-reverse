@@ -56,7 +56,7 @@ static_assert(sizeof(SkipListDict) == 0x80);
 struct CMapFileStream {
     std::uint8_t rethrow;          // +0x00 constructor argument: rethrow caught CHResult errors
     std::uint8_t pad01[3];         // +0x01
-    framework::CWin32Handle file;  // +0x04 Win32::CFile (vtable 0x65d9b8)
+    msvc6::ObjectBytes<framework::CWin32Handle> file;  // +0x04 Win32::CFile (vtable 0x65d9b8)
     std::uint32_t error;           // +0x10 0, or the error code of the caught exception
 
     // <generated methods: python tools/class_methods.py gen>

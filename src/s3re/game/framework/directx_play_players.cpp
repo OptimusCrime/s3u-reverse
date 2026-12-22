@@ -76,6 +76,7 @@
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -187,7 +188,7 @@ void DestroyIfExists(CPlayer* player) {
 void SetLocalVtables(CLocalPlayer* local) {
     local->vtable = vtables::kCLocalPlayer;
     local->waitable.vtable = vtables::kCLocalPlayer_waitable;
-    local->waitable.handle.vtable = vtables::kCLocalPlayer_handle;
+    msvc6::StoreVtableWord(&local->waitable.handle, vtables::kCLocalPlayer_handle);
 }
 
 // The unwinding of the original's exception frame (constructor 0x646e9e,

@@ -56,6 +56,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/replacements.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -126,8 +127,8 @@ void StoreVtables(Object* app, const ClassVtables& shape) {
     const std::int32_t* const* const vbptr = &app->CApplication::vbtable;
     app->vtable = shape.primary;
     VirtualBase<framework::CThread>(vbptr, 1)->vtable = shape.thread;
-    VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = shape.handle;
-    VirtualBase<framework::CMessageQueue>(vbptr, 2)->vtable = shape.queue;
+    msvc6::StoreVtableWord(&VirtualBase<framework::CThread>(vbptr, 1)->handle, shape.handle);
+    msvc6::StoreVtableWord(VirtualBase<framework::CMessageQueue>(vbptr, 2), shape.queue);
     Vtordisp(vbptr, 1) = (*vbptr)[1] - shape.threadDistance;
     Vtordisp(vbptr, 2) = (*vbptr)[2] - shape.queueDistance;
 }
@@ -187,8 +188,8 @@ s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_Constru
     self->startedEvent = nullptr;
     const std::int32_t* const* const vbptr = &self->vbtable;
     VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCMessagedThread_thread;
-    VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables::kCMessagedThread_handle;
-    VirtualBase<framework::CMessageQueue>(vbptr, 2)->vtable = vtables::kCMessagedThread_queue;
+    msvc6::StoreVtableWord(&VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCMessagedThread_handle);
+    msvc6::StoreVtableWord(VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables::kCMessagedThread_queue);
     Vtordisp(vbptr, 1) = (*vbptr)[1] - 0xc;
     return self;
 }
@@ -205,7 +206,7 @@ s3re::game::framework::CApplication* __fastcall Win32_CApplication_Construct(s3r
     const std::int32_t* const* const vbptr = &self->vbtable;
     self->vtable = vtables::kCApplication;
     VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCApplication_vbase;
-    VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables::kCApplication_vbase4;
+    msvc6::StoreVtableWord(&VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCApplication_vbase4);
     Vtordisp(vbptr, 1) = (*vbptr)[1] - 0xc;
     if (g_app.get() != nullptr) {
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
@@ -271,7 +272,7 @@ s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_Construct(s3re::gam
     list.allocator = nullptr;
     list.deallocator = nullptr;
     list.vtable = vtables::kGameThreadBagList;
-    bag->vtable = vtables::kGameThreadBag;
+    msvc6::StoreVtableWord(bag, vtables::kGameThreadBag);
     list.vtable = vtables::kGameThreadPtrSList;
     list.unk04 = kListUnk04;
     StoreVtables(self, kGameApp);

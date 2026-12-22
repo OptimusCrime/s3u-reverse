@@ -36,6 +36,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/replacements.h"
 #include "game/world.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -372,11 +373,11 @@ void SetUpVictoryCase(test::Context& ctx, test::WorldPair& worlds) {
 
 struct Threads {
     explicit Threads(test::WorldPair& worlds) {
-        original.world = worlds.original();
-        ours.world = worlds.ours();
+        original->world = worlds.original();
+        ours->world = worlds.ours();
     }
-    CLogicThread original = {};
-    CLogicThread ours = {};
+    msvc6::ObjectBytes<CLogicThread> original = {};
+    msvc6::ObjectBytes<CLogicThread> ours = {};
 };
 
 // Wrong: ignores the hold_places condition.
@@ -395,8 +396,8 @@ void CompareCheckVictoryConditions(test::Context& ctx, CheckVictoryConditionsFn 
     Threads threads(worlds);
     for (int i = 0; i < cases; ++i) {
         SetUpVictoryCase(ctx, worlds);
-        const std::int32_t expected = Original_CLogicThread_CheckVictoryConditions(&threads.original, nullptr);
-        const std::int32_t actual = candidate(&threads.ours, nullptr);
+        const std::int32_t expected = Original_CLogicThread_CheckVictoryConditions(threads.original.get(), nullptr);
+        const std::int32_t actual = candidate(threads.ours.get(), nullptr);
         if (!S3RE_EXPECT_EQ(expected, actual)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: mission %d", i, static_cast<std::int32_t>(g_campaignMission));
             return;

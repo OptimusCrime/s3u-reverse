@@ -33,6 +33,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -156,9 +157,9 @@ std::uint32_t __fastcall RecordFlip(void* destination, void* source, std::uint32
 
 // The drawer and its surfaces in one block (filled with random bytes).
 struct FlipMemory {
-    CDrawer drawer;
-    framework::CPrimaryFlipSurfaceObject primary;
-    framework::CSimpleSurface draw;
+    msvc6::ObjectBytes<CDrawer> drawer;
+    msvc6::ObjectBytes<framework::CPrimaryFlipSurfaceObject> primary;
+    msvc6::ObjectBytes<framework::CSimpleSurface> draw;
     std::int32_t back[16];  // a surface object with a virtual base: [0] its vbtable
 };
 
@@ -191,11 +192,11 @@ FlipResult RunFlip(DoFlipFn fn, test::Rng& rng, std::uint64_t seed, std::uint8_t
     test::Rng local(seed);
     FlipMemory& memory = *w.memory;
     local.Fill(&memory, sizeof(memory));
-    CDrawer* const drawer = &memory.drawer;
+    CDrawer* const drawer = memory.drawer.get();
     g_flipBase = reinterpret_cast<std::uint32_t>(&memory);
     drawer->flip_callback = reinterpret_cast<void*>(&RecordFlip);
-    drawer->primary_surface = &memory.primary;
-    drawer->draw_surface = &memory.draw;
+    drawer->primary_surface = memory.primary.get();
+    drawer->draw_surface = memory.draw.get();
     drawer->back_surface = backSurface ? memory.back : nullptr;
     const std::int32_t* vbtable = w.vbtable;
     std::memcpy(memory.back, &vbtable, 4);

@@ -112,6 +112,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -449,7 +450,7 @@ s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Const
     p->listener = a;
     p->unk40 = b;
     p->unk44 = c;
-    p->vtable = vtables::kCLobbyProtocol;
+    msvc6::StoreVtableWord(p, vtables::kCLobbyProtocol);
     index.unk04 = kIndexMark;
     // Each table with the total that follows it.
     std::uint32_t* const bytes = p->bytesById;
@@ -464,7 +465,7 @@ s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Const
 // Purpose: destroys the lobby protocol object and every player's entry.
 void __fastcall Lobby_CLobbyProtocol_Destroy(LobbyProtocol* p, void* edx) {
     static_cast<void>(edx);
-    p->vtable = vtables::kCLobbyProtocol;
+    msvc6::StoreVtableWord(p, vtables::kCLobbyProtocol);
     watcom::VectorBase& index = p->players;
     // WCValOrderedVector<CPlayerIndex>::clear, inlined.
     const std::int32_t keptFilled = index.filled < 0 ? index.filled : 0;

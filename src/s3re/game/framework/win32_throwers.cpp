@@ -100,6 +100,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -228,7 +229,7 @@ s3re::game::framework::CHResult* __fastcall Win32_CHResult_Construct(CHResult* e
     error->code = code;
     framework::MakeEmpty(&error->location, static_cast<std::uint8_t>(mostDerived));
     msvc6::String_AssignSubstr(&error->location, nullptr, location, 0, 0xFFFFFFFFu);
-    error->vtable = vtables::kCHResult;
+    msvc6::StoreVtableWord(error, vtables::kCHResult);
     DescribeAndDiscard(error, S3RE_CALL(0x006134d0, Win32_CHResult_Describe));
     return error;
 }
@@ -370,7 +371,7 @@ framework::CException* __fastcall Win32_CTimeout_Construct(s3re::game::framework
         self->vbase = vbtables::kCTimeout;
     }
     Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    self->vtable = vtables::kCTimeout;
+    msvc6::StoreVtableWord(self, vtables::kCTimeout);
     return self;
 }
 
@@ -404,7 +405,7 @@ void ConstructCodeException(Exception* error, const String* msg, std::uint32_t c
     }
     Win32_CRunTimeError_Construct(error, nullptr, msg, 0);
     error->code = code;
-    error->vtable = vtable;
+    msvc6::StoreVtableWord(error, vtable);
     DescribeAndDiscard(error, describe);
 }
 

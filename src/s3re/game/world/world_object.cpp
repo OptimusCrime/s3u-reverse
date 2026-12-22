@@ -14,6 +14,7 @@
 #include "game/world.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -32,7 +33,7 @@ S3RE_HOOK(0x004fce60, CGameData_DeletingDestroy, WorldDeletingDestructorFn, Orig
 
 // Purpose: Destructor of the world object (when a game ends).
 void __fastcall CGameData_Destroy(CGameData* self, void*) {
-    self->vtable = vtables::kCGameData;
+    msvc6::StoreVtableWord(self, vtables::kCGameData);
     self->CObject::Destroy();  // Win32::CObject::~CObject
 }
 
@@ -86,7 +87,7 @@ void CompareDestructors(test::Context& ctx, WorldDestructorFn destroy, WorldDele
 // Wrong: leaves the CGameData vtable (as if ~CObject weren't called).
 void __fastcall WrongDestroy(CGameData* self, void* edx) {
     CGameData_Destroy(self, edx);
-    self->vtable = vtables::kCGameData;
+    msvc6::StoreVtableWord(self, vtables::kCGameData);
 }
 
 }  // namespace

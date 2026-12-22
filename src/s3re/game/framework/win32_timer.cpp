@@ -64,6 +64,7 @@
 #include "game/replacements.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -218,7 +219,7 @@ void ConstructBody(CTimer* self, std::uint32_t resolution) {
     self->set_waitable_timer = nullptr;
     self->cancel_waitable_timer = nullptr;
     self->vtable = kTimerVtable;
-    self->handle.vtable = kHandleVtable;
+    msvc6::StoreVtableWord(&self->handle, kHandleVtable);
     void* const kernel = g_importGetModuleHandleA.get()(texts::kKernel32.c_str());
     if (kernel == nullptr) {
         ThrowLastError(texts::kVerifyKernelNotNull, kLineKernel);
@@ -273,7 +274,7 @@ namespace {
 void DestroyBody(framework::CWin32Handle* handlePart) {
     auto* self = reinterpret_cast<CTimer*>(reinterpret_cast<std::uint8_t*>(handlePart) - offsetof(CTimer, handle));
     self->vtable = kTimerVtable;
-    self->handle.vtable = kHandleVtable;
+    msvc6::StoreVtableWord(&self->handle, kHandleVtable);
     if (self->create_waitable_timer == nullptr) {
         if (self->timer_id != 0) {
             S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self, nullptr);

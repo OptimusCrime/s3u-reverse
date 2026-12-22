@@ -40,6 +40,7 @@
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/texts.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -238,7 +239,7 @@ Outcome Run(const Case& c, bool change, SetDisplayModeFn set, ChangeDisplayModeF
         slot = reinterpret_cast<void*>(&FakeSlot);
     }
     vtable[kSlotCreateSurfaces] = reinterpret_cast<void*>(&FakeSlot11);
-    drawer->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(vtable));
+    msvc6::StoreVtableWord(drawer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(vtable)));
     static std::uint8_t drawThread[0x60];
     g_drawThread = c.drawThread ? static_cast<void*>(drawThread) : nullptr;
     std::memcpy(&g_displayMode.get(), c.layout.data(), kLayoutBytes);
@@ -278,7 +279,7 @@ Outcome Run(const Case& c, bool change, SetDisplayModeFn set, ChangeDisplayModeF
             call.self = 1;  // (the static fake draw thread)
         }
     }
-    drawer->vtable = 0;
+    msvc6::StoreVtableWord(drawer, 0);
     out.log = script.log;
     out.layout.resize(kLayoutBytes + 4);
     std::memcpy(out.layout.data(), &g_displayMode.get(), kLayoutBytes);

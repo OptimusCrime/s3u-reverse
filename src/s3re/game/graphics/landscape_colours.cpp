@@ -14,6 +14,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/texts.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -76,11 +77,11 @@ namespace {
 // A landscape surface with only the table pointer set, and the table (257 slots: the
 // original reads slot 256) with guard bytes after it.
 struct ColourTest {
-    CLandscapeSurface object = {};
+    msvc6::ObjectBytes<CLandscapeSurface> object = {};
     std::uint16_t table[kSlots + 1 + 16] = {};
 
-    ColourTest() { object.colours = table; }
-    CLandscapeSurface* self() { return &object; }
+    ColourTest() { object->colours = table; }
+    CLandscapeSurface* self() { return object.get(); }
 };
 
 // Wrong: a full table overwrites slot 1 instead of 255.

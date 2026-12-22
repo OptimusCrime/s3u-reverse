@@ -71,6 +71,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 
 #include <cstddef>
@@ -161,8 +162,8 @@ struct VirtualBaseVtables {
 // `vbptr`).
 void StoreVirtualBaseVtables(const std::int32_t* const* vbptr, const VirtualBaseVtables& vtables) {
     VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables.thread;
-    VirtualBase<framework::CThread>(vbptr, 1)->handle.vtable = vtables.handle;
-    VirtualBase<framework::CMessageQueue>(vbptr, 2)->vtable = vtables.queue;
+    msvc6::StoreVtableWord(&VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables.handle);
+    msvc6::StoreVtableWord(VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables.queue);
 }
 
 // The vtordisp before the virtual base of `entry`: the entry minus
@@ -211,7 +212,7 @@ const BagVtables kWaitableBagVtables{vtables::kCWin32WaitableBag, vtables::kWait
 // ~CGameApp; `ediIsList`: see CallDestroyLink).
 std::uint32_t DestroyThreadBag(framework::CWaitableBag* bag, bool ediIsList,
                                const BagVtables& bagVtables = kGameThreadBagVtables) {
-    bag->vtable = bagVtables.bag;
+    msvc6::StoreVtableWord(bag, bagVtables.bag);
     framework::PtrSList* const list = &bag->waitables;
     list->vtable = bagVtables.list;
     while (list->last != nullptr) {

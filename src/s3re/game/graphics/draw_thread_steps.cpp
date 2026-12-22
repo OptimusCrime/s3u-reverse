@@ -62,6 +62,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -198,7 +199,7 @@ s3re::game::gfx::CDrawThread* __fastcall CDrawThread_Construct(s3re::game::gfx::
     self->no_drawer = 0;
     self->initialized = 0;
     self->lobby = 0;
-    self->handle.vtable = kDrawThreadHandleVtable;
+    msvc6::StoreVtableWord(&self->handle, kDrawThreadHandleVtable);
     self->wait_inactive = 1;
     return self;
 }
@@ -340,7 +341,7 @@ std::int32_t __stdcall FakeExchange(volatile std::int32_t* target, std::int32_t 
 }
 
 struct Fixture {
-    CDrawThread thread;
+    msvc6::ObjectBytes<CDrawThread> thread;
     std::uint8_t threadRest[0x20];
     const void* producerVtable;
     const void* exceptionVtable;
@@ -420,14 +421,14 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     threadVtable[kSlotOnStart] = reinterpret_cast<void*>(&FakeOnStart);
     static void* producerVtable[1] = {reinterpret_cast<void*>(&FakeWait)};
     static void* exceptionVtable[1] = {reinterpret_cast<void*>(&FakeExceptionDelete)};
-    fx.thread.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
+    fx.thread->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable));
     fx.producerVtable = producerVtable;
     fx.exceptionVtable = exceptionVtable;
-    fx.thread.producer = &fx.producerVtable;
-    fx.thread.shared_slot = &fx.slot;
+    fx.thread->producer = &fx.producerVtable;
+    fx.thread->shared_slot = &fx.slot;
     if (target == Target::OnExit) {
-        fx.thread.draw_data = c.hasData ? msvc6::GameOperatorNew(16) : nullptr;
-        script.block = reinterpret_cast<std::uint32_t>(fx.thread.draw_data);
+        fx.thread->draw_data = c.hasData ? msvc6::GameOperatorNew(16) : nullptr;
+        script.block = reinterpret_cast<std::uint32_t>(fx.thread->draw_data);
     }
 
     const void* sleep = reinterpret_cast<const void*>(&FakeSleep);
@@ -454,12 +455,12 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         if (target == Target::Draw) {
             stubs.Install<0, kFetchDrawData>([&](CGameData*, std::uint32_t, const std::uint32_t*) {
                 // (FetchDrawData's effect: sometimes no draw data)
-                fx.thread.draw_data = script.rng.Chance(1, 4) ? nullptr : reinterpret_cast<void*>(0xda7a);
+                fx.thread->draw_data = script.rng.Chance(1, 4) ? nullptr : reinterpret_cast<void*>(0xda7a);
                 return script.rng.Next32();
             });
         }
         DebugLogRecorder logs;
-        const Guarded g{&f, target, &fx.thread, c.args};
+        const Guarded g{&f, target, fx.thread.get(), c.args};
         GuardedCall(&g, &out.eax, &out.caught);
         out.logs = logs.Take();
         out.calls = stubs.Take();
@@ -488,13 +489,13 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
             field = reinterpret_cast<std::remove_reference_t<decltype(field)>>(0xf1000000u + (value - script.base));
         }
     };
-    unpoint(fx.thread.drawer);
-    unpoint(fx.thread.draw_data);
-    unpoint(fx.thread.producer);
-    unpoint(fx.thread.shared_slot);
-    unpoint(fx.thread.frame_done);
-    if (fx.thread.vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
-        fx.thread.vtable = 0;
+    unpoint(fx.thread->drawer);
+    unpoint(fx.thread->draw_data);
+    unpoint(fx.thread->producer);
+    unpoint(fx.thread->shared_slot);
+    unpoint(fx.thread->frame_done);
+    if (fx.thread->vtable == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(threadVtable))) {
+        fx.thread->vtable = 0;
     }
     fx.producerVtable = nullptr;
     fx.exceptionVtable = nullptr;
@@ -515,8 +516,8 @@ Case MakeCase(test::Rng& rng, Target target) {
     }
     c.args[0] = rng.Chance(1, 2) ? rng.Below(2) : c.args[0];
     c.hasData = rng.Chance(2, 3);
-    c.fixture.thread.no_drawer = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 0 : rng.Below(256));
-    c.fixture.thread.initialized = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 1 : rng.Below(2));
+    c.fixture.thread->no_drawer = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 0 : rng.Below(256));
+    c.fixture.thread->initialized = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 1 : rng.Below(2));
     c.throwInfo = 0;
     if ((target == Target::FetchDrawData || target == Target::CreateDrawer) && rng.Chance(1, 3)) {
         static const std::uintptr_t kInfos[] = {throw_info::kCTimeoutPointer, throw_info::kCTimeoutPointer,

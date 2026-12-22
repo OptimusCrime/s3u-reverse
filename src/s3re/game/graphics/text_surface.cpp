@@ -63,6 +63,7 @@
 #include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
 #include "game/graphics/text_surface.h"
+#include "msvc6/virtual_class.h"
 
 #include "game/globals.h"
 #include "game/tables.h"
@@ -317,7 +318,7 @@ std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, 
     surface->bits = nullptr;
     surface->pitch = 0;
     surface->busy = 0;
-    self->vtable = vtables::kCTextSurface;
+    msvc6::StoreVtableWord(self, vtables::kCTextSurface);
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
 }
 
@@ -326,7 +327,7 @@ S3RE_HOOK(0x004a7860, CTextSurface_Destroy, decltype(&CTextSurface_Destroy), Ori
 // Purpose: destructor of the text surface (frees the bitmap and the fonts).
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
-    self->vtable = vtables::kCTextSurface;
+    msvc6::StoreVtableWord(self, vtables::kCTextSurface);
     if (surface->bitmap != 0) {
         self->DestroyBitmapAndFonts();
     }

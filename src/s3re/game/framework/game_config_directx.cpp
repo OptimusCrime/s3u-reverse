@@ -38,6 +38,7 @@
 #include "game/framework/directx_sound.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -153,10 +154,10 @@ public:
         reinterpret_cast<framework::CDirectDraw*>(draw)->Construct(0);
         play.Construct();
         sound.Construct();
-        input.Construct();
+        input->Construct();
     }
     ~DirectXProbes() {
-        input.Destroy();
+        input->Destroy();
         sound.Destroy();
         play.Destroy();
         reinterpret_cast<framework::CDirectDraw*>(draw)->Destroy();
@@ -167,7 +168,7 @@ public:
     alignas(4) std::uint8_t draw[kDrawBytes];
     alignas(4) framework::CDirectPlay play;
     alignas(4) framework::CDirectSound sound;
-    alignas(4) framework::CDirectInputDevice input;
+    msvc6::ObjectBytes<framework::CDirectInputDevice> input;
 };
 
 // Purpose: At startup, finds out whether the DirectInput mouse, DirectDraw,
@@ -175,7 +176,7 @@ public:
 // each once.
 void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
     DirectXProbes probes;
-    TryInput(self, &probes.input);
+    TryInput(self, probes.input.get());
     TryDraw(self, reinterpret_cast<game::framework::CDirectDraw*>(probes.draw));
     TryPlay(self, &probes.play);
     TrySound(self, &probes.sound);

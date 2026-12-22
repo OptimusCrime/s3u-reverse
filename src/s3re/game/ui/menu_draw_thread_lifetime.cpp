@@ -45,6 +45,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/difftest.h"
 
@@ -115,7 +116,7 @@ constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (sta
 // with its vtordisp).
 void StoreVtables(CDrawThread* self) {
     self->vtable = vtables::kMenusCDrawThread;
-    self->handle.vtable = vtables::kMenusCDrawThread_handle;
+    msvc6::StoreVtableWord(&self->handle, vtables::kMenusCDrawThread_handle);
     self->screen.vtable = vtables::kMenusCDrawThread_screen;
     ui::CScreenElement* const element = self->screen.Element();
     element->vtable = vtables::kMenusCDrawThread_element;
@@ -148,7 +149,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     framework::CWaitableBag& waits = self->waits;
     waits.Construct();
     waits.waitables = {};  // (the base's vtable first, then the list's own)
-    waits.vtable = vtables::kCWin32WaitableBag;
+    msvc6::StoreVtableWord(&waits, vtables::kCWin32WaitableBag);
     waits.waitables.vtable = vtables::kWaitablePtrSList;
     waits.waitables.unk04 = kListGrowth;
     self->message_box = nullptr;

@@ -107,6 +107,7 @@
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -273,7 +274,7 @@ Exception* ConstructResultException(Exception* exception, std::int32_t hr, const
     EraseAndFree(&message);
     exception->result = hr;
     exception->where = where;
-    exception->vtable = vtable;
+    msvc6::StoreVtableWord(exception, vtable);
     // The description is made and thrown away (a removed log call).
     String description;
     getDescription(exception, nullptr, &description);
@@ -498,13 +499,13 @@ S3RE_HOOK(0x005b9d80, DirectX_CDirectInputDevice_Construct, decltype(&DirectX_CD
 s3re::game::framework::CDirectInputDevice* __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
     CDirectInputDevice* const device = self;
     device->CObject::Construct();
-    device->vtable = vtables::kCDirectInputDevice_construct;
+    msvc6::StoreVtableWord(device, vtables::kCDirectInputDevice_construct);
     S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(&device->waitable, nullptr, 0, 0);
     device->waitable.vtable = vtables::kCDirectInputDevice_waitable;
     device->directInput = nullptr;
     device->device = nullptr;
-    device->vtable = vtables::kCDirectInputDevice;
-    device->waitable.handle.vtable = vtables::kCDirectInputDevice_handle;
+    msvc6::StoreVtableWord(device, vtables::kCDirectInputDevice);
+    msvc6::StoreVtableWord(&device->waitable.handle, vtables::kCDirectInputDevice_handle);
     return self;
 }
 
@@ -515,8 +516,8 @@ S3RE_HOOK(0x005b9e40, DirectX_CDirectInputDevice_Destroy, decltype(&DirectX_CDir
 // waitable handle part.
 void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
     CDirectInputDevice* const device = self;
-    device->vtable = vtables::kCDirectInputDevice;
-    device->waitable.handle.vtable = vtables::kCDirectInputDevice_handle;
+    msvc6::StoreVtableWord(device, vtables::kCDirectInputDevice);
+    msvc6::StoreVtableWord(&device->waitable.handle, vtables::kCDirectInputDevice_handle);
     device->waitable.vtable = vtables::kCDirectInputDevice_waitable;
     if (device->device != nullptr) {
         static_cast<framework::CDirectInputDevice*>(self)->Release();
@@ -642,9 +643,9 @@ s3re::game::framework::CDIMouse* __fastcall DirectX_CDIMouse_Construct(s3re::gam
     CDIMouse* const mouse = self;
     self->CDirectInputDevice::Construct();
     mouse->event = nullptr;
-    mouse->vtable = vtables::kCDIMouse;
+    msvc6::StoreVtableWord(mouse, vtables::kCDIMouse);
     mouse->waitable.vtable = vtables::kCDIMouse_waitable;
-    mouse->waitable.handle.vtable = vtables::kCDIMouse_handle;
+    msvc6::StoreVtableWord(&mouse->waitable.handle, vtables::kCDIMouse_handle);
     framework::CEvent* event = framework::AllocateObject<framework::CEvent>(kEventBytes);
     if (event != nullptr) {
         event = event->Construct();
@@ -666,9 +667,9 @@ S3RE_HOOK(0x005ba1c0, DirectX_CDIMouse_Destroy, decltype(&DirectX_CDIMouse_Destr
 // Purpose: destructor of the DirectInput mouse (deletes its event).
 void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     CDIMouse* const mouse = self;
-    mouse->vtable = vtables::kCDIMouse;
+    msvc6::StoreVtableWord(mouse, vtables::kCDIMouse);
     mouse->waitable.vtable = vtables::kCDIMouse_waitable;
-    mouse->waitable.handle.vtable = vtables::kCDIMouse_handle;
+    msvc6::StoreVtableWord(&mouse->waitable.handle, vtables::kCDIMouse_handle);
     if (mouse->event != nullptr) {
         void* const handlePart = &mouse->event->handle;  // the event's CWin32Handle part
         framework::DestructorOf(handlePart).DeletingDestructor(1);

@@ -34,6 +34,7 @@
 #include "game/framework/app_thread.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -73,7 +74,7 @@ std::uintptr_t Address(net::NetThreadBase* p) {
 
 void SetVtables(NetThreadBase* self) {
     self->vtable = vtables::kCNetThreadBase;
-    self->handle.vtable = vtables::kCNetThreadBase_sub4;
+    msvc6::StoreVtableWord(&self->handle, vtables::kCNetThreadBase_sub4);
 }
 
 }  // namespace
@@ -229,9 +230,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 
 // Wrong: the handle part's vtable not stored.
 NetThreadBase* __fastcall WrongConstruct(NetThreadBase* self, void* edx) {
-    const std::uint32_t handle = self->handle.vtable;
+    const std::uint32_t handle = msvc6::VtableWord(&self->handle);
     CNetThreadBase_Construct(self, edx);
-    self->handle.vtable = handle;
+    msvc6::StoreVtableWord(&self->handle, handle);
     return self;
 }
 // Wrong: the queues swapped.

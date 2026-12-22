@@ -458,7 +458,7 @@ s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_C
     }
     S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(self, nullptr, text, 0);
     error->code = code;
-    error->vtable = vtables::kCLobbyClientError;
+    msvc6::StoreVtableWord(error, vtables::kCLobbyClientError);
     DescribeAndDropGuarded(self);
     return self;
 }

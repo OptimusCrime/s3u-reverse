@@ -8,6 +8,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/ui/credits_text.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -86,11 +87,11 @@ struct Outcome {
 void Run(bool init, InitFn initFn, ViewFn drawFn, std::uint64_t seed, const CreditsView& start, Outcome& out) {
     test::Rng rng(seed);
     FakeSurface iface{FakeVtable(), &rng, &out.log};
-    CSurface surface{};
-    surface.surface = reinterpret_cast<ddraw::Surface*>(&iface);
+    msvc6::ObjectBytes<CSurface> surface{};
+    surface->surface = reinterpret_cast<ddraw::Surface*>(&iface);
     Scroller scroller{};
     CreditsView view = start;
-    view.surface = &surface;
+    view.surface = surface.get();
     view.text.scroller = &scroller;
     test::Rng checkRng(seed ^ 0x5eed);
     test::CalleeStubs stubs;
@@ -107,7 +108,7 @@ void Run(bool init, InitFn initFn, ViewFn drawFn, std::uint64_t seed, const Cred
         out.loadedName = reinterpret_cast<const char*>(args[0]);
         return 1u;
     });
-    out.eax = init ? initFn(&view, nullptr, &surface) : (drawFn(&view, nullptr), 0u);
+    out.eax = init ? initFn(&view, nullptr, surface.get()) : (drawFn(&view, nullptr), 0u);
     out.calls = stubs.Take();
     for (test::StubCall& call : out.calls) {
         // Pointers to each run's own objects: ECX relative to the view.

@@ -34,6 +34,7 @@
 #include "test/world_buffer.h"
 #include "game/enums/commands.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -119,10 +120,10 @@ inline void* const kFakeQueueVtable[4] = {nullptr, nullptr, nullptr, reinterpret
 // The critical section and event of the queues (not part of the compared bytes).
 struct SharedQueueObjects {
     CRITICAL_SECTION lock;
-    game::framework::CEvent event{};  // its handle (+8) is signalled by Push
+    msvc6::ObjectBytes<game::framework::CEvent> event{};  // its handle (+8) is signalled by Push
     SharedQueueObjects() {
         InitializeCriticalSection(&lock);
-        event.handle.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
+        event->handle.handle = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     }
 };
 inline SharedQueueObjects& Shared() {
@@ -280,7 +281,7 @@ private:
         queue->read = 0;
         queue->write = count;
         queue->count = static_cast<std::int32_t>(count);
-        queue->event = &Shared().event;
+        queue->event = Shared().event.get();
         queue->lock = reinterpret_cast<game::framework::CCriticalSection*>(&Shared().lock);
         queue->peak = 0;
     }

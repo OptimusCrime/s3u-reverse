@@ -66,6 +66,15 @@ struct ObjectBytes {
     const T* operator->() const { return get(); }
 };
 
+// The bytes of an existing object, its vtable word included (a C++ copy would
+// make a new object with the vtable of its static type).
+template <typename T>
+ObjectBytes<T> BytesOf(const T& object) {
+    ObjectBytes<T> copy;
+    std::memcpy(copy.bytes, &object, sizeof(T));
+    return copy;
+}
+
 // A hooked constructor whose original stores the vtable after its last call
 // that can throw: `construct` (the placement new) runs, and when it throws
 // the vtable word gets back the value it had before, as in the original's

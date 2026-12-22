@@ -77,6 +77,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -389,19 +390,19 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framewor
 
 // Purpose: destructor of the window base class.
 void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
-    self->vtable = vtables::kCWindowBase;
+    msvc6::StoreVtableWord(self, vtables::kCWindowBase);
     self->CObject::Destroy();
 }
 
 // Purpose: destructor of a framework window.
 void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
-    self->vtable = vtables::kCWindow;
+    msvc6::StoreVtableWord(self, vtables::kCWindow);
     return self->Destructor();
 }
 
 // Purpose: destructor of the game's window (forgets the main window).
 void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/) {
-    self->vtable = vtables::kCGameMainWindow;
+    msvc6::StoreVtableWord(self, vtables::kCGameMainWindow);
     g_gameMainWindow = nullptr;
     S3RE_CALL(kWindowDestroy, Win32_CWindow_Destructor)(self, nullptr);
 }

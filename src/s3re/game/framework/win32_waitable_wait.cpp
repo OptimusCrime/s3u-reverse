@@ -33,6 +33,7 @@
 #include "game/framework/waitable_bag.h"
 #include "game/call.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -178,11 +179,11 @@ std::string Describe(std::uint32_t value, std::uintptr_t waitable, std::uintptr_
 WaitRun RunWait(WaitDispatchingFn dispatching, MsgWaitForFn msgWait, bool hasBag, const std::uint32_t* args) {
     WaitRun run;
     Waitable waitable{};
-    CWaitableBag oldBag{};
+    msvc6::ObjectBytes<CWaitableBag> oldBag{};
     if (hasBag) {
-        waitable.bag = &oldBag;
+        waitable.bag = oldBag.get();
     }
-    g_oldBag = hasBag ? reinterpret_cast<std::uintptr_t>(&oldBag) : 0;
+    g_oldBag = hasBag ? reinterpret_cast<std::uintptr_t>(oldBag.get()) : 0;
     g_waitLog = &run.log;
     g_waitSeed = args[3];
     {

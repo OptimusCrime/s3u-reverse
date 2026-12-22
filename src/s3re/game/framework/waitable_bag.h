@@ -10,6 +10,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/isv_slist.h"
 #include "watcom/error_hook.h"
 
@@ -42,7 +43,7 @@ inline void ConstructWaitableList(CWaitableBag* bag) {
     list->allocator = nullptr;
     list->deallocator = nullptr;
     list->vtable = vtables::kWaitablePtrSListBase;
-    bag->vtable = vtables::kCWin32WaitableBag;
+    msvc6::StoreVtableWord(bag, vtables::kCWin32WaitableBag);
     list->vtable = vtables::kWaitablePtrSList;
     list->unk04 = kListGrowth;
 }
@@ -93,7 +94,7 @@ void DestroyListBases(List* list, std::uint32_t valueVtable, std::uint32_t isvVt
 // ~CWin32WaitableBag: deletes the objects the thread waited for.
 inline void DestroyWaitableBag(CWaitableBag* bag) {
     PtrSList* const list = &bag->waitables;
-    bag->vtable = vtables::kCWin32WaitableBag;
+    msvc6::StoreVtableWord(bag, vtables::kCWin32WaitableBag);
     list->vtable = vtables::kWaitablePtrSList;
     while (list->last != nullptr) {
         watcom::SLink* const link = list->Get(0);

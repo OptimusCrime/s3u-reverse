@@ -28,6 +28,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
@@ -162,12 +163,12 @@ ShowRun RunShow(ShowTextScreenFn fn, std::uint64_t seed, const std::vector<std::
     struct FakeInterface {
         void** vtable;
     } iface{vtable};
-    CSimpleSurface surface{};
-    surface.surface = reinterpret_cast<ddraw::Surface*>(&iface);
+    msvc6::ObjectBytes<CSimpleSurface> surface{};
+    surface->surface = reinterpret_cast<ddraw::Surface*>(&iface);
     g_showLog = &run.log;
     g_showResults = results;
     g_showNext = 0;
-    const std::uint32_t surfaceWord = Word(&surface);
+    const std::uint32_t surfaceWord = Word(surface.get());
     {
         test::FakeGdi gdi(seed, /*failures=*/true);
         gdi.Install();
@@ -191,7 +192,7 @@ ShowRun RunShow(ShowTextScreenFn fn, std::uint64_t seed, const std::vector<std::
                             a[1], message->allocator, Word(message->ptr), message->len});
             return 0u;
         });
-        run.eax = (fn(test::AnyPointer(reinterpret_cast<void*>(0x1234)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(&surface), parameter), 0u);
+        run.eax = (fn(test::AnyPointer(reinterpret_cast<void*>(0x1234)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(surface.get()), parameter), 0u);
         run.gdi = gdi.log();
     }
     // EAX by kind: 0, the text's buffer, anything else (operator delete's).

@@ -19,6 +19,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -63,7 +64,7 @@ S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, decltype(&LobbyClient_CL
 // Purpose: tears the lobby client down: logs out and deletes the session,
 // then frees its texts and lists.
 void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
-    self->vtable = vtables::kCLobbyClient;
+    msvc6::StoreVtableWord(self, vtables::kCLobbyClient);
     if (self->session != nullptr) {
         self->Logout();
         if (self->session != nullptr) {

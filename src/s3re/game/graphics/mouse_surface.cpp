@@ -28,6 +28,7 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -241,7 +242,7 @@ s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(gfx::CMouseSu
     self->x = kStartX;
     self->y = kStartY;
     self->shown = 1;
-    self->vtable = vtables::kCMouseSurface;
+    msvc6::StoreVtableWord(self, vtables::kCMouseSurface);
     return self;
 }
 
@@ -389,12 +390,12 @@ std::vector<std::uint32_t> RunHotspot(SetHotspotFn fn, CMouseSurface* surface, s
 void CompareHotspot(test::Context& ctx, SetHotspotFn candidate, int cases) {
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
-        CMouseSurface a;
-        rng.Fill(&a, sizeof(a));
-        CMouseSurface b = a;
+        msvc6::ObjectBytes<CMouseSurface> a;
+        rng.Fill(a.get(), sizeof(a));
+        msvc6::ObjectBytes<CMouseSurface> b = a;
         const auto x = static_cast<std::int32_t>(rng.Next32());
         const auto y = static_cast<std::int32_t>(rng.Next32());
-        if (!S3RE_EXPECT(RunHotspot(Original_CMouseSurface_SetHotspot, &a, x, y) == RunHotspot(candidate, &b, x, y))) {
+        if (!S3RE_EXPECT(RunHotspot(Original_CMouseSurface_SetHotspot, a.get(), x, y) == RunHotspot(candidate, b.get(), x, y))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", n);
             break;
         }
@@ -486,17 +487,17 @@ void CompareClear(test::Context& ctx, ClearFn candidate, int cases) {
     std::vector<std::uint16_t> pa(kPixels), pb(kPixels);
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
-        CMouseSurface a;
-        rng.Fill(&a, sizeof(a));
-        CMouseSurface b = a;
+        msvc6::ObjectBytes<CMouseSurface> a;
+        rng.Fill(a.get(), sizeof(a));
+        msvc6::ObjectBytes<CMouseSurface> b = a;
         rng.Fill(pa.data(), pa.size() * 2);
         pb = pa;
         const std::uint32_t width = rng.Below(25);
         const std::uint32_t desc[4] = {rng.Below(25), width, 2 * (width + rng.Below(24)) + rng.Below(2),
                                        2 * rng.Below(16)};
         const std::uint32_t results = rng.Chance(1, 2) ? 0xaaaaaaaau ^ rng.Next32() : rng.Next32() & 0x55555555u;
-        const std::vector<std::uint32_t> la = RunClear(Original_CMouseSurface_Clear, &a, pa.data(), results, desc);
-        const std::vector<std::uint32_t> lb = RunClear(candidate, &b, pb.data(), results, desc);
+        const std::vector<std::uint32_t> la = RunClear(Original_CMouseSurface_Clear, a.get(), pa.data(), results, desc);
+        const std::vector<std::uint32_t> lb = RunClear(candidate, b.get(), pb.data(), results, desc);
         bool same = S3RE_EXPECT(la == lb);
         same = S3RE_EXPECT(pa == pb) && same;
         if (!same) {
@@ -566,7 +567,7 @@ struct alignas(16) MouseTarget {
 
 struct MouseRun {
     std::vector<std::uint32_t> log;
-    CMouseSurface object;
+    msvc6::ObjectBytes<CMouseSurface> object;
     std::uint32_t eax = 0;
 };
 
@@ -586,8 +587,8 @@ std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpre
 MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& start, MouseTarget* target,
                   const std::uint32_t caps[4], const std::int32_t args[5]) {
     MouseRun run;
-    run.object = start;
-    CMouseSurface* const surface = &run.object;
+    run.object = msvc6::BytesOf(start);
+    CMouseSurface* const surface = run.object.get();
     const std::uint32_t base = Word(surface);
     auto rel = [base, target](std::uint32_t p) {
         if (p >= base && p < base + sizeof(CMouseSurface)) {
@@ -693,22 +694,22 @@ void CompareMouse(test::Context& ctx, const MouseFunctions& candidate, int cases
     static MouseTarget target;
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
-        CMouseSurface start;
-        rng.Fill(&start, sizeof(start));
+        msvc6::ObjectBytes<CMouseSurface> start;
+        rng.Fill(start.get(), sizeof(start));
         rng.Fill(&target, sizeof(target));
         target.vbtable_slot = static_cast<std::int32_t>(Word(target.vbtable));
         target.vbtable[1] = static_cast<std::int32_t>(Word(target.base) - Word(&target));
-        start.shown = rng.Range(-2, 3);
-        start.target = rng.Chance(1, 5) ? nullptr : &target;
+        start->shown = rng.Range(-2, 3);
+        start->target = rng.Chance(1, 5) ? nullptr : &target;
         auto smallValue = [&rng]() { return rng.Chance(3, 4) ? rng.Range(-50, 900) : static_cast<std::int32_t>(rng.Next32()); };
-        for (std::int32_t& v : start.rect) {
+        for (std::int32_t& v : start->rect) {
             v = smallValue();
         }
-        for (std::int32_t& v : start.target_rect) {
+        for (std::int32_t& v : start->target_rect) {
             v = smallValue();
         }
-        start.hotspot_x = rng.Range(-8, 40);
-        start.hotspot_y = rng.Range(-8, 40);
+        start->hotspot_x = rng.Range(-8, 40);
+        start->hotspot_y = rng.Range(-8, 40);
         std::uint32_t caps[4];
         for (std::uint32_t& c : caps) {
             c = rng.Chance(1, 2) ? rng.Next32() : rng.Next32() & 0x6800;
@@ -724,13 +725,13 @@ void CompareMouse(test::Context& ctx, const MouseFunctions& candidate, int cases
         const auto op = static_cast<MouseOp>(rng.Below(static_cast<std::uint32_t>(MouseOp::kCount)));
         if (op == MouseOp::kCreate || op == MouseOp::kHide || op == MouseOp::kShow || op == MouseOp::kSetPosition) {
             if (op == MouseOp::kCreate) {
-                start.target = &target;
+                start->target = &target;
             }
         }
-        const MouseRun a = RunMouse(original, op, start, &target, caps, args);
-        const MouseRun b = RunMouse(candidate, op, start, &target, caps, args);
+        const MouseRun a = RunMouse(original, op, *start.get(), &target, caps, args);
+        const MouseRun b = RunMouse(candidate, op, *start.get(), &target, caps, args);
         bool same = S3RE_EXPECT(a.log == b.log);
-        same = S3RE_EXPECT(std::memcmp(&a.object, &b.object, sizeof(CMouseSurface)) == 0) && same;
+        same = S3RE_EXPECT(std::memcmp(a.object.get(), b.object.get(), sizeof(CMouseSurface)) == 0) && same;
         same = S3RE_EXPECT(a.eax == b.eax) && same;
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: op %u", n, static_cast<std::uint32_t>(op));

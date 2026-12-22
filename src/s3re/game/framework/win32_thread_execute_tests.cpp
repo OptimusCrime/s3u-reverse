@@ -41,6 +41,7 @@
 #include "test/stack_fill.h"
 #include "test/unwind_marker.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -176,7 +177,7 @@ void LogText(const char* text) {
 // heap; record and context from the plan, so both runs throw the same).
 void MakeStructured(CStructuredException* e, std::uint32_t code) {
     std::memset(e, 0, sizeof(*e));
-    e->vtable = vtables::kCStructuredException;
+    msvc6::StoreVtableWord(e, vtables::kCStructuredException);
     e->vbase = vbtables::kCStructuredException;
     const char* message = g_script->plan->message;
     msvc6::String_AssignChars(&e->message, nullptr, message, msvc6::detail::Length(message));
@@ -188,9 +189,9 @@ void MakeStructured(CStructuredException* e, std::uint32_t code) {
 
 
 [[noreturn]] void ThrowStructured(std::uint32_t code) {
-    alignas(4) framework::CStructuredException object;
-    MakeStructured(&object, code);
-    msvc6::ThrowObject(&object, throw_info::kCStructuredException);
+    msvc6::ObjectBytes<framework::CStructuredException> object;
+    MakeStructured(object.get(), code);
+    msvc6::ThrowObject(object.get(), throw_info::kCStructuredException);
     __assume(false);
 }
 
@@ -261,7 +262,7 @@ void __fastcall SlotHandleUnhandled(FakeThread* self, void*, std::uint32_t kind,
                                                                                                     : address});
     if (address == g_caughtStructuredException.address()) {
         const CStructuredException& e = g_caughtStructuredException.get();
-        Log({e.vtable, e.vbase, e.code, e.record.ExceptionCode, e.context.Eip});
+        Log({msvc6::VtableWord(&e), e.vbase, e.code, e.record.ExceptionCode, e.context.Eip});
         LogText(msvc6::detail::CStr(&e.message));
     }
     if (plan.handlerThrows) {
@@ -343,7 +344,7 @@ Outcome Run(ThreadExecuteFn fn, const Plan& plan) {
     if (plan.staticConstructed) {
         g_caughtStructuredGuard |= 1;
         std::memset(&copy, 0, sizeof(copy));  // an earlier copy (empty message)
-        copy.vtable = vtables::kCStructuredException;
+        msvc6::StoreVtableWord(&copy, vtables::kCStructuredException);
         copy.code = 0x5a5a5a5a;
     } else {
         g_caughtStructuredGuard &= static_cast<std::uint8_t>(~1u);

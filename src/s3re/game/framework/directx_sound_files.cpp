@@ -64,6 +64,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/framework/directx_sound.h"
 #include "game/framework/directx_sound_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include "game/texts.h"
 #include "game/vtables.h"
@@ -326,7 +327,7 @@ s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundExc
     EraseAndFree(&message);
     exception->result = hr;
     exception->where = where;
-    exception->vtable = vtables::kCDirectSoundException;
+    msvc6::StoreVtableWord(exception, vtables::kCDirectSoundException);
     // The description is made and thrown away (a removed log call).
     String description;
     S3RE_CALL(kExceptionDescribe, DirectX_CDirectSoundException_Describe)(exception, nullptr,
@@ -418,7 +419,7 @@ s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Con
         exception->vbase = vbtables::kCAppNotActiveException;
     }
     Win32_CRunTimeError_Construct(exception, nullptr, msg, 0);
-    exception->vtable = vtables::kCAppNotActiveException;
+    msvc6::StoreVtableWord(exception, vtables::kCAppNotActiveException);
     return exception;
 }
 

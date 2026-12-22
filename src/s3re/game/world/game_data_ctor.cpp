@@ -40,6 +40,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/world.h"
+#include "msvc6/virtual_class.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -160,7 +161,7 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     self->CObject::Construct();
     S3RE_CALL(kMapEffectsConstruct, MapEffects_Construct)(
         &self->map_effects, nullptr);
-    self->vtable = vtables::kCGameData;
+    msvc6::StoreVtableWord(self, vtables::kCGameData);
     GameDebugLog(texts::kInitialisingGlobals);
     self->pending_event_index = {0, 0};
     self->event_index = {0, 0};
