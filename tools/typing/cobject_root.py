@@ -128,8 +128,7 @@ ROOT_EDITS = [
      'Run(candidate, c, drawer.get(), start)',
      'Run(candidate, c, drawer->get(), start)'),
     ('src/s3re/msvc6/virtual_class.h',
-     '    const T* operator->() const { return get(); }\n};\n',
-     '    const T* operator->() const { return get(); }\n};\n\n'
+     '// A hooked constructor whose original stores the vtable after its last call\n',
      '// The bytes of an existing object, its vtable word included (a C++ copy would\n'
      '// make a new object with the vtable of its static type).\n'
      'template <typename T>\n'
@@ -137,7 +136,8 @@ ROOT_EDITS = [
      '    ObjectBytes<T> copy;\n'
      '    std::memcpy(copy.bytes, &object, sizeof(T));\n'
      '    return copy;\n'
-     '}\n'),
+     '}\n\n'
+     '// A hooked constructor whose original stores the vtable after its last call\n'),
     ('tools/class_data.py',
      'CPP_CLASSES = {\n',
      'CPP_CLASSES = {\n'
