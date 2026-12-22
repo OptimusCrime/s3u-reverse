@@ -64,7 +64,7 @@ void __cdecl Crt_srand(std::uint32_t seed);
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 VectorBase* __fastcall BareVectorConstructor_4377a0(VectorBase* self, void*, std::uint32_t capacity);
 VectorBase* __fastcall BareVectorConstructor_437c90(VectorBase* self, void*, std::uint32_t capacity);
 std::uint32_t __fastcall VectorDestructor_4146d0(VectorBase* self, void*);

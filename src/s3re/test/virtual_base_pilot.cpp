@@ -1,17 +1,15 @@
 // Pilot of the real C++ classes with virtual bases (docs/virtual_bases_plan.md,
-// msvc6/virtual_base.h): small copies of two of the game's hierarchies as
-// ordinary C++ classes, compared byte by byte with S3.EXE's own constructors
-// and destructors, as a whole object (hidden flag 1) and as a part of a
-// larger one (flag 0).
+// msvc6/virtual_base.h): small copies of the application classes of
+// Win32\Classes.cpp as ordinary C++ classes, compared byte by byte with
+// S3.EXE's own constructors and destructors, as a whole object (hidden flag
+// 1) and as a part of a larger one (flag 0): CMessagedThread (two virtual
+// bases), CApplication and CWindowedApp, which has both. The classes override
+// virtual functions of the virtual bases, so there are vtordisp fields. The
+// compared functions run at their trampolines, the ones these call at their
+// (hooked, verified) addresses.
 //
-// - The old iostreams (statically linked, not hooked: S3.EXE's own bytes
-//   run): ios, ostream, istream, ostream_withassign and iostream, whose two
-//   parts share one ios.
-// - The application classes of Win32\Classes.cpp: CMessagedThread (two
-//   virtual bases), CApplication and CWindowedApp, which has both. Their
-//   classes override virtual functions of the virtual bases, so there are
-//   vtordisp fields. The compared functions run at their trampolines, the
-//   ones these call at their (hooked, verified) addresses.
+// (Its other half, the old iostreams, are real classes now:
+// msvc6/host_crt_iostream_parts_tests.cpp.)
 //
 // The real classes convert in their own files (the plan's batches); this
 // file goes away when they have.
@@ -21,12 +19,11 @@
 #if S3RE_WITH_TESTS
 
 #include "game/globals.h"
-#include "msvc6/host_crt_iostream.h"
 #include "msvc6/virtual_base.h"
-#include "test/callee_stub.h"
+
+#include <windows.h>
 
 #include <cstring>
-#include <vector>
 
 // The application classes' own functions (framework/win32_app_constructors.cpp,
 // win32_app_destructors.cpp, win32_app_members.cpp): the trampolines.
@@ -40,173 +37,11 @@ struct CWindowedApp;
 
 namespace s3re::msvc6::virtual_base_pilot {
 
-namespace addr = old_ios::addr;
-
 // CWindowedApp and the like get some virtual functions from one of two
 // bases that share the virtual base ("dominance"), as the original's.
 #pragma warning(push)
 #pragma warning(disable : 4250)
 #pragma pack(push, 1)
-
-// ---------------------------------------------------------------------------
-// The old iostreams
-// ---------------------------------------------------------------------------
-
-struct Buffer {
-    virtual void* DeletingDestructor(std::uint32_t flags) = 0;  // streambuf's slot 0
-};
-
-struct ios {
-    explicit ios(FromMostDerived);      // 0x61cb24
-    virtual ~ios() noexcept(false);     // 0x61cb9e
-    void Init(Buffer* newBuffer);       // 0x61cbe8
-
-    Buffer* buffer;               // 0x04
-    std::int32_t state;           // 0x08
-    std::int32_t special[4];      // 0x0c the first two are set
-    std::int32_t deleteBuffer;    // 0x1c
-    void* tie;                    // 0x20
-    std::uint32_t flags;          // 0x24
-    std::int32_t precision;       // 0x28
-    char fill;                    // 0x2c
-    std::uint8_t pad2d[3];
-    std::int32_t width;           // 0x30
-    std::int32_t lockFlag;        // 0x34
-    std::uint8_t lock[old_ios::kCriticalSectionSize];  // 0x38
-};
-static_assert(sizeof(ios) == sizeof(old_ios::Ios));
-
-struct ostream : virtual ios {
-    explicit ostream(Buffer* buffer);       // 0x61c78e
-    virtual ~ostream() noexcept(false);     // 0x61c7f3
-    std::int32_t floatUsed;                 // 0x04
-};
-static_assert(sizeof(ostream) == old_ios::kOstreamSize);
-
-struct ostream_withassign : ostream {
-    explicit ostream_withassign(Buffer* buffer);    // 0x61c82d
-    virtual ~ostream_withassign() noexcept(false);  // 0x61c88b
-};
-static_assert(sizeof(ostream_withassign) == old_ios::kOstreamSize);
-
-struct istream : virtual ios {
-    explicit istream(Buffer* buffer);       // 0x61e310
-    virtual ~istream() noexcept(false);     // 0x61e386
-    std::int32_t getLine;                   // 0x04
-    std::int32_t gcount;                    // 0x08
-};
-static_assert(sizeof(istream) == old_ios::kIstreamSize);
-
-struct iostream : istream, ostream {
-    explicit iostream(Buffer* buffer);      // 0x61e1b2
-    virtual ~iostream() noexcept(false);    // 0x61e227
-};
-static_assert(sizeof(iostream) == old_ios::kIostreamSize);
-
-ios::ios(FromMostDerived) {
-    S3RE_ORIGINAL_VTABLE(this, kOldIos);
-    lockFlag = -1;
-    buffer = nullptr;
-    special[0] = 0;
-    special[1] = 0;
-    tie = nullptr;
-    flags = 0;
-    width = 0;
-    deleteBuffer = 0;
-    state = old_ios::kBadBit;
-    precision = 6;
-    fill = ' ';
-    old_ios::CallCdecl<void>(addr::kMtLockInit, static_cast<void*>(lock));
-    if (game::g_iosStaticLockUsers.get()++ == 0) {
-        old_ios::CallCdecl<void>(addr::kMtLockInit, static_cast<void*>(&game::g_iosStaticLock.get()));
-    }
-}
-
-ios::~ios() noexcept(false) {
-    S3RE_ORIGINAL_VTABLE(this, kOldIos);
-    lockFlag = -1;
-    if (--game::g_iosStaticLockUsers.get() == 0) {
-        old_ios::CallCdecl<void>(addr::kMtLockTerm, static_cast<void*>(&game::g_iosStaticLock.get()));
-    }
-    old_ios::CallCdecl<void>(addr::kMtLockTerm, static_cast<void*>(lock));
-    if (deleteBuffer != 0 && buffer != nullptr) {
-        buffer->DeletingDestructor(1);
-    }
-    buffer = nullptr;
-    state = old_ios::kBadBit;
-}
-
-void ios::Init(Buffer* newBuffer) {
-    if (deleteBuffer != 0 && buffer != nullptr) {
-        buffer->DeletingDestructor(1);
-    }
-    buffer = newBuffer;
-    if (newBuffer != nullptr) {
-        state &= ~old_ios::kBadBit;
-    } else {
-        state |= old_ios::kBadBit;
-    }
-}
-
-ostream::ostream(Buffer* newBuffer) : ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstream)) {
-    S3RE_PART_FUNCTION("@PilotOstream_ConstructPart@16");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldOstream);
-    Init(newBuffer);
-    floatUsed = 0;
-}
-ostream::~ostream() noexcept(false) {
-    S3RE_PART_FUNCTION("@PilotOstream_DestroyPart@4");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldOstream);
-}
-
-ostream_withassign::ostream_withassign(Buffer* newBuffer)
-    : ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstreamWithassign)), ostream(newBuffer) {
-    S3RE_PART_FUNCTION("@PilotOstreamWithassign_ConstructPart@16");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldOstreamWithassign);
-}
-ostream_withassign::~ostream_withassign() noexcept(false) {
-    S3RE_PART_FUNCTION("@PilotOstreamWithassign_DestroyPart@4");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldOstreamWithassign);
-}
-
-istream::istream(Buffer* newBuffer) : ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldIstream)) {
-    S3RE_PART_FUNCTION("@PilotIstream_ConstructPart@16");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldIstream);
-    Init(newBuffer);
-    flags |= old_ios::kSkipws;
-    gcount = 0;
-    getLine = 0;
-}
-istream::~istream() noexcept(false) {
-    S3RE_PART_FUNCTION("@PilotIstream_DestroyPart@4");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldIstream);
-}
-
-iostream::iostream(Buffer* newBuffer)
-    : ios((S3RE_ORIGINAL_VBTABLE(this, 0, kOldIostream),
-           S3RE_ORIGINAL_VBTABLE(this, old_ios::kIostreamOstreamPart, kOldIostream_ostream))),
-      istream(newBuffer),
-      ostream(newBuffer) {
-    S3RE_PART_FUNCTION("@PilotIostream_ConstructPart@16");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldIostream);
-}
-iostream::~iostream() noexcept(false) {
-    S3RE_PART_FUNCTION("@PilotIostream_DestroyPart@4");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldIostream);
-}
-
-// The mistake the plan warns of: the vbtable stored in the body.
-struct WrongOstream : virtual ios {
-    explicit WrongOstream(Buffer* buffer);
-    std::int32_t floatUsed;
-};
-WrongOstream::WrongOstream(Buffer* newBuffer) : ios(FromMostDerived{}) {
-    S3RE_PART_FUNCTION("@PilotWrongOstream_ConstructPart@16");
-    S3RE_ORIGINAL_VTABLE(static_cast<ios*>(this), kOldOstream);
-    Init(newBuffer);
-    floatUsed = 0;
-    S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstream);  // last, so that nothing follows it to a random ios
-}
 
 // ---------------------------------------------------------------------------
 // The application classes
@@ -261,7 +96,7 @@ struct CMessageQueue : CObject {
 
 struct CMessagedThread : virtual CThread, virtual CMessageQueue {
     CMessagedThread(std::uint32_t a, std::uint32_t b);  // 0x60f290
-    virtual ~CMessagedThread() noexcept(false);         // 0x60f340
+    virtual ~CMessagedThread();         // 0x60f340
     void IsMessagedThread() override {}
     void OnStart() override {}
     void Main() override {}
@@ -357,24 +192,15 @@ CWindowedApp::~CWindowedApp() noexcept(false) {
 // The constructors and destructors under their second names
 // (S3RE_PART_FUNCTION), as the hooked functions would call them.
 extern "C" {
-void* __fastcall PilotOstream_ConstructPart(void* self, void* edx, void* buffer, std::uint32_t mostDerived);
-void* __fastcall PilotOstreamWithassign_ConstructPart(void* self, void* edx, void* buffer, std::uint32_t mostDerived);
-void* __fastcall PilotIstream_ConstructPart(void* self, void* edx, void* buffer, std::uint32_t mostDerived);
-void* __fastcall PilotIostream_ConstructPart(void* self, void* edx, void* buffer, std::uint32_t mostDerived);
-void* __fastcall PilotWrongOstream_ConstructPart(void* self, void* edx, void* buffer, std::uint32_t mostDerived);
-void __fastcall PilotOstream_DestroyPart(void* self);
-void __fastcall PilotOstreamWithassign_DestroyPart(void* self);
-void __fastcall PilotIstream_DestroyPart(void* self);
-void __fastcall PilotIostream_DestroyPart(void* self);
 void* __fastcall PilotMessagedThread_ConstructPart(void* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                                   std::uint32_t mostDerived);
+                                                   std::uint32_t mostDerived) noexcept(false);
 void* __fastcall PilotApplication_ConstructPart(void* self, void* edx, std::uint32_t instance,
-                                                std::uint32_t mostDerived);
+                                                std::uint32_t mostDerived) noexcept(false);
 void* __fastcall PilotWindowedApp_ConstructPart(void* self, void* edx, std::uint32_t instance, std::uint32_t b,
-                                                std::uint32_t c, std::uint32_t mostDerived);
-void __fastcall PilotMessagedThread_DestroyPart(void* self);
-void __fastcall PilotApplication_DestroyPart(void* self);
-void __fastcall PilotWindowedApp_DestroyPart(void* self);
+                                                std::uint32_t c, std::uint32_t mostDerived) noexcept(false);
+void __fastcall PilotMessagedThread_DestroyPart(void* self) noexcept(false);
+void __fastcall PilotApplication_DestroyPart(void* self) noexcept(false);
+void __fastcall PilotWindowedApp_DestroyPart(void* self) noexcept(false);
 }
 
 // The trampolines of the application classes' functions.
@@ -399,58 +225,7 @@ constexpr std::size_t kTableAt = 0x1e0;  // the derived object's vbtables (flag 
 // Both runs use the same memory, so pointers into it compare equal.
 alignas(16) std::uint8_t g_arena[kArenaBytes];
 
-struct Log {
-    std::vector<std::uint32_t> calls;
-};
-Log* g_log = nullptr;
-
-template <std::uint32_t Which>
-void __cdecl LockStub(void* lock) {
-    g_log->calls.push_back(Which);
-    g_log->calls.push_back(reinterpret_cast<std::uint32_t>(lock));
-}
-
-struct FakeBuffer final : Buffer {
-    void* DeletingDestructor(std::uint32_t flags) override {
-        g_log->calls.push_back(3);
-        g_log->calls.push_back(flags);
-        return this;
-    }
-};
-FakeBuffer g_buffers[2];
-
-using StreamCtor = void*(__fastcall*)(void* self, void* edx, void* buffer, std::uint32_t mostDerived);
 using PartDtor = void(__fastcall*)(void* self);
-
-// The whole object, its virtual base too (C++'s explicit destructor call).
-template <typename Stream>
-void __fastcall DestroyWhole(void* stream) {
-    static_cast<Stream*>(stream)->Stream::~Stream();
-}
-
-struct StreamClass {
-    std::size_t iosOffset;
-    std::size_t vbptrs[2];  // the class's vbptrs (the second may repeat the first)
-    std::uintptr_t construct, destroy, deleting;  // S3.EXE's functions
-    StreamCtor ourConstruct;
-    PartDtor ourDestroy;
-    PartDtor ourDestroyWhole;
-};
-
-std::vector<StreamClass> StreamClasses() {
-    return {
-        {old_ios::kOstreamIos, {0, 0}, addr::kOstreamCtor, addr::kOstreamDtor, addr::kOstreamDeletingDtor,
-         &PilotOstream_ConstructPart, &PilotOstream_DestroyPart, &DestroyWhole<ostream>},
-        {old_ios::kOstreamIos, {0, 0}, addr::kOstreamWithassignCtor, addr::kOstreamWithassignDtor,
-         addr::kOstreamWithassignDeletingDtor, &PilotOstreamWithassign_ConstructPart,
-         &PilotOstreamWithassign_DestroyPart, &DestroyWhole<ostream_withassign>},
-        {old_ios::kIstreamIos, {0, 0}, addr::kIstreamCtor, addr::kIstreamDtor, addr::kIstreamDeletingDtor,
-         &PilotIstream_ConstructPart, &PilotIstream_DestroyPart, &DestroyWhole<istream>},
-        {old_ios::kIostreamIos, {0, old_ios::kIostreamOstreamPart}, addr::kIostreamCtor, addr::kIostreamDtor,
-         addr::kIostreamDeletingDtor, &PilotIostream_ConstructPart, &PilotIostream_DestroyPart,
-         &DestroyWhole<iostream>},
-    };
-}
 
 void Put(std::uint8_t* memory, std::size_t at, std::uint32_t value) { std::memcpy(memory + at, &value, 4); }
 std::uint32_t InArena(std::size_t at) { return reinterpret_cast<std::uint32_t>(g_arena + at); }
@@ -469,79 +244,8 @@ void PutDerivedTables(std::uint8_t* memory, const std::size_t (&vbptrs)[2], cons
 
 struct Outcome {
     std::uint32_t eax = 0;
-    std::vector<std::uint32_t> calls;
     std::uint8_t arena[kArenaBytes];
-    std::int32_t users = 0;
 };
-
-enum StreamStep : std::uint32_t { kConstructWhole, kConstructPart, kDestroyPart, kConstructAndDestroy, kStreamSteps };
-
-bool CompareStreams(test::Context& ctx, const std::vector<StreamClass>& classes, int cases) {
-    test::Rng& rng = ctx.rng();
-    const std::int32_t savedUsers = game::g_iosStaticLockUsers.get();
-    const test::ScopedJump init(addr::kMtLockInit, reinterpret_cast<const void*>(&LockStub<1>));
-    const test::ScopedJump term(addr::kMtLockTerm, reinterpret_cast<const void*>(&LockStub<2>));
-    bool same = true;
-    for (int i = 0; same && i < cases; ++i) {
-        const std::uint32_t which = rng.Below(static_cast<std::uint32_t>(classes.size()));
-        const StreamClass& k = classes[which];
-        const std::uint32_t step = rng.Below(kStreamSteps);
-        alignas(4) std::uint8_t input[kArenaBytes];
-        rng.Fill(input, sizeof(input));
-        std::size_t iosAt = kObjectAt + k.iosOffset;
-        if (step == kConstructPart || step == kDestroyPart) {
-            iosAt += 4 * rng.Below(0x20);  // the derived class's own fields before the ios
-            const auto distance = static_cast<std::uint32_t>(iosAt - kObjectAt);
-            PutDerivedTables(input, k.vbptrs, {distance, distance});
-        }
-        Put(input, iosAt + offsetof(old_ios::Ios, bp),
-            rng.Chance(1, 4) ? 0 : reinterpret_cast<std::uint32_t>(&g_buffers[0]));
-        if (rng.Chance(1, 2)) {
-            Put(input, iosAt + offsetof(old_ios::Ios, deleteBuffer), 0);
-        }
-        void* const buffer = rng.Chance(1, 4) ? nullptr : &g_buffers[1];
-        const std::int32_t users = rng.Range(0, 2);
-        const std::uint32_t mostDerived = step == kConstructPart ? 0 : rng.Next32() | 1;
-        Outcome out[2];
-        for (int run = 0; run < 2; ++run) {
-            const bool ours = run != 0;
-            Log log;
-            g_log = &log;
-            std::memcpy(g_arena, input, kArenaBytes);
-            game::g_iosStaticLockUsers.get() = users;
-            std::uint8_t* const object = g_arena + kObjectAt;
-            if (step != kDestroyPart) {
-                const auto construct = ours ? k.ourConstruct : reinterpret_cast<StreamCtor>(k.construct);
-                out[run].eax = reinterpret_cast<std::uint32_t>(construct(object, nullptr, buffer, mostDerived));
-            }
-            if (step == kDestroyPart) {
-                // `this` is where the class alone has its ios, wherever the
-                // derived object has it.
-                const auto destroy = ours ? k.ourDestroy : reinterpret_cast<PartDtor>(k.destroy);
-                destroy(object + k.iosOffset);
-            } else if (step == kConstructAndDestroy) {
-                if (ours) {
-                    k.ourDestroyWhole(object);
-                } else {
-                    old_ios::CallThis<void*>(k.deleting, object + k.iosOffset, 0u);
-                }
-            }
-            g_log = nullptr;
-            out[run].calls = log.calls;
-            out[run].users = game::g_iosStaticLockUsers.get();
-            std::memcpy(out[run].arena, g_arena, kArenaBytes);
-        }
-        same &= S3RE_EXPECT_EQ(out[0].eax, out[1].eax);
-        same &= S3RE_EXPECT(out[0].calls == out[1].calls);
-        same &= S3RE_EXPECT_EQ(out[0].users, out[1].users);
-        same &= S3RE_EXPECT_MEM_EQ(out[0].arena, out[1].arena, kArenaBytes);
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d, class %u, step %u", i, which, step);
-        }
-    }
-    game::g_iosStaticLockUsers.get() = savedUsers;
-    return same;
-}
 
 // The application classes: where their vbptrs and, alone, their CThread are.
 constexpr std::size_t kHandlePart = 4;  // the CWin32Handle in a CThread
@@ -577,7 +281,8 @@ void* ConstructApp(bool ours, std::uint32_t which, void* self, const std::uint32
     }
 }
 
-bool CompareApps(test::Context& ctx, int cases) {
+// `alwaysWhole`: ours ignores a flag of 0 (a deliberate mistake).
+bool CompareApps(test::Context& ctx, int cases, bool alwaysWhole = false) {
     test::Rng& rng = ctx.rng();
     game::framework::CApplication* const savedApp = game::g_app.get();
     bool same = true;
@@ -605,7 +310,7 @@ bool CompareApps(test::Context& ctx, int cases) {
             std::uint8_t* const object = g_arena + kObjectAt;
             if (step < 2) {
                 game::g_app = nullptr;
-                out[run].eax = reinterpret_cast<std::uint32_t>(ConstructApp(ours, which, object, arguments, flag));
+                out[run].eax = reinterpret_cast<std::uint32_t>(ConstructApp(ours, which, object, arguments, ours && alwaysWhole ? 1 : flag));
             } else {
                 game::g_app = test::AnyPointer(object);
                 // MSVC 6's destructor gets the CWin32Handle part, which
@@ -632,19 +337,14 @@ bool CompareApps(test::Context& ctx, int cases) {
 
 }  // namespace
 
-S3RE_TEST(VirtualBasePilot_StreamsMatchOriginal) {
-    CompareStreams(ctx, StreamClasses(), 20000);
-}
-
 S3RE_TEST(VirtualBasePilot_ApplicationsMatchOriginal) {
     CompareApps(ctx, 20000);
 }
 
+// Wrong: a part constructed as a whole object.
 S3RE_TEST(VirtualBasePilot_ComparisonDetectsWrongImplementation) {
-    std::vector<StreamClass> wrong = StreamClasses();
-    wrong[0].ourConstruct = &PilotWrongOstream_ConstructPart;
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(!CompareStreams(probe, wrong, 2000));
+    S3RE_EXPECT(!CompareApps(probe, 2000, /*alwaysWhole=*/true));
 }
 
 }  // namespace s3re::msvc6::virtual_base_pilot

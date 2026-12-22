@@ -43,8 +43,8 @@ COstream::~COstream() noexcept(false) {
 }
 
 extern "C" COstream* __fastcall COstream_ConstructPart(COstream* self, void* edx, CStreamBuffer* buffer,
-                                                       std::uint32_t mostDerived);
-extern "C" void __fastcall COstream_DestroyPart(ElementThis<COstream>* self);
+                                                       std::uint32_t mostDerived) noexcept(false);
+extern "C" void __fastcall COstream_DestroyPart(ElementThis<COstream>* self) noexcept(false);
 
 // The hooked functions stay thin functions with the original's signature.
 COstream* __fastcall COstream_Construct(COstream* self, void* edx, CStreamBuffer* buffer, std::uint32_t mostDerived) {
@@ -243,6 +243,15 @@ __fastcall` function) means this function if nothing else defines it. `N` is 8
 (ECX, EDX) plus 4 per stack argument, the flag included. `__thiscall` and
 `__fastcall` with an unused EDX are the same call here.
 
+**The declaration needs `noexcept(false)`** (found in vb2). We build with
+`/EHsc`, where the compiler takes every `extern "C"` function to throw nothing.
+Experiment (14.50, `/O2 /EHsc`): a constructor that throws, called through its
+second name inside a `try`. Declared plainly, the caller's cleanup and catch
+block are dropped and the program dies (exit code 127); with `noexcept(false)`
+the cleanup runs and the exception is caught. At `/Od` both work, so the Debug
+tests don't show it. `tools/typed_access_lint.py` (in `inventory.py check`)
+reports a `*_ConstructPart` / `*_DestroyPart` declaration without it.
+
 It is safe with our flags: no `/GL` (link-time code generation could change a
 constructor's calling convention), and the directive is written whenever the
 body is compiled. `/alternatename` is not documented by Microsoft, but the CRT
@@ -360,6 +369,8 @@ build). The file goes away when the real classes have converted.
 
 ## 7. Migration order and batches
 
+Done (2026-12-22): vb2 (section 9), vb3 and vb4 (section 10).
+
 Top-down in each family. The state in between works: a derived class that is
 not converted keeps calling the hooked constructor with flag 0.
 
@@ -391,12 +402,22 @@ to "whole object" there, which touches every dialog layout with a
 `WithElement<X>` member. Make `WithElement<X>` an alias of `X` for a converted
 class, and replace the uses in the dialogs' own batches.
 
-**Counting.** `tools/idiomatic.py --virtual` works unchanged: a converted class's
+**Counting.** `tools/idiomatic.py --virtual` needed a change in vb2: its patterns
+didn't recognise a store through `static_cast<Base*>(this)` and took the constant in
+`S3RE_ORIGINAL_VBTABLE` for a vtable's. Now a converted class's
 vtables are named only in `S3RE_ORIGINAL_VTABLE`. The vbtable constants
 (`vbtables::`) could be a second figure: uses outside `S3RE_ORIGINAL_VBTABLE`.
 
 ## 8. Pitfalls, collected
 
+- A part function declared without `noexcept(false)`: exceptions through it kill
+  the optimized program (section 3).
+- Hand-written declarations of the hooked destructors in other files
+  (`static_stub_callees.h`, the "Our replacements called here" blocks) with the
+  old `void*`: the injected builds link, only the direct build fails.
+- Where the original uses the constant distance to the virtual base of a whole
+  object (a local, a member), do the same (`IosOfWhole`); a `static_cast` reads
+  the vbtable, which a test's or a not yet built object may not have.
 - vbtable stored in the body (flag 0 breaks): use the initializer.
 - `self->X::~X()` in a hooked destructor destroys the virtual base too.
 - Thread family: `this` of the destructor differs by 4.
@@ -412,3 +433,78 @@ vtables are named only in `S3RE_ORIGINAL_VTABLE`. The vbtable constants
 - Constructors of virtual bases run in the most derived class only: arguments that
   an intermediate class passes (`CThread(0, 0)` in CMessagedThread) are ignored
   for CWindowedApp, in the original too.
+
+## 9. The first real classes: iostreams (vb2)
+
+`Ios`, `Ostream`, `OstreamWithassign`, `Ofstream`, `Ostrstream`, `Istream`,
+`Iostream` and `Fstream` of `msvc6/host_crt_iostream.*` are real C++ classes. The
+technique holds without a change to the design; new are only `noexcept(false)`
+on the part functions (section 3) and the points added to section 8.
+
+**The direct build.** `python tools/direct_objects.py` loads the built
+`s3re.exe` (direct-release) with its map into the Unicorn emulator and runs the
+program's own code on memory filled with 0xA5. For each of the 7 classes:
+
+| Call | Checked |
+|---|---|
+| constructor, flag 1 | `Ios::Ios` entered once; its lock made once, at the class's own place; every vbptr is the compiler's table and leads to the `Ios`; the class's own vtable; nothing written around the object |
+| deleting destructor, through vtable slot 0 | `Ios::~Ios` entered once; its lock ended once; the object freed once, last; its own buffer freed once |
+| constructor, flag 0, in a larger object whose `Ios` lies 0x40 further away | `Ios::Ios` not entered; the larger object's vbptrs kept; the vtable stored in the far `Ios`; nothing written where the `Ios` would lie alone |
+| destructor of the part | `Ios::~Ios` not entered; nothing written but the vtable word |
+
+All pass. With every flag 0 replaced by 1 the script reports failures in each of
+the 7 classes, so it can fail. `--asm Ostream` prints the compiler's code: the
+constructor compares the flag with 0, stores the vbptr and calls `Ios::Ios` only
+if it is set, then reaches the `Ios` through the vbtable in both cases;
+`~Ostream` stores the vtable word and returns; the deleting destructor adds
+`~Ios` and operator delete. The hooked functions are single jumps to them.
+
+Not real there: operator new and delete, the locks (Windows' critical section
+functions) are recording stand-ins. Not shown for the direct build: an exception
+that leaves a constructor (the emulator doesn't unwind). That rests on the
+`/EHsc` experiment of section 3 and on the in-process test
+`HostIosParts_MatchOriginal`.
+
+**Rule for the next batches:** add the converted classes to `STREAMS` or `EXCEPTIONS` (or a table
+like it) in `direct_objects.py`; it takes the class's own offset of the virtual
+base, its vbptrs and the constructor's arguments.
+
+## 10. The exceptions (vb3 and vb4, done together)
+
+`CTrace` and the 22 exceptions are real classes: `game/framework/exceptions.h`
+(the Win32 ones and CAppNotActiveException), `structured_exception.h`,
+`directx_input_layout.h`, `directx_sound_layout.h`, `net/lobby_errors_layout.h`,
+`logic/event_queue_overflow.h`. One batch, because the 8 classes of vb4 derive
+from CRunTimeError.
+
+- **Destructors need no part function here.** CTrace has no destructor, so
+  `self->X::~X()` in the hooked destructor destroys only the own part.
+- **CTrace is not copied**: its copy constructor is deleted, and each copy
+  constructor starts it with `S3RE_ORIGINAL_VBTABLE` like any other.
+- **Messages built from a text** (`CRunTimeError("")`) use the temporary
+  `framework::TextMessage` in the initializer; it is destroyed when the
+  initializer ends, also when the base's constructor throws.
+- **The allocator byte** of a string member is the flag's low byte in the
+  original (an uninitialized-argument artefact). C++ can't see the flag: the
+  hooked constructor stores it after the part function returns.
+- **C++ `dynamic_cast` on these objects gives null in the injected build**: they
+  carry S3.EXE's vtables, whose RTTI names S3.EXE's classes. Keep using
+  `msvc6::DynamicCast`. `catch (Base&)` in our own C++ does work, for objects
+  thrown by our own `throw`: that uses the static types.
+- **Throwing stays `msvc6::ThrowObject`** with S3.EXE's throw info in the injected
+  build. In the direct build `tools/class_data.py` writes `&typeid(X*)` into the
+  throw infos and the catch constants alike, so both sides agree by address.
+
+Shown for throwing and catching:
+
+- `ExceptionsThrownAndCaught_MatchOriginal` (in process): 7 throwers and the
+  structured exception translator, each with everything it calls as original
+  code or as ours, caught by the original's `CThread::Execute` (S3.EXE's own catch
+  tables) or by ours: four ways, the same catchable types, adjusted pointers (CTrace through
+  the vbtable), RTTI casts, `Describe` text, members, static copy. (Destructions are counted there for the original's functions
+  only; for ours in the direct build, below.)
+- `tools/direct_objects.py` (direct build): the 22 classes built with flag 1 and 0,
+  deleted through the vtable (the object freed once, nothing twice), the three copy constructors; for the 19 with a throw info
+  (thrown by pointer) the program's own `MatchPointerCatch` finds every base class
+  at the right place, and doesn't find CStructuredException. `Describe` is a stand-in
+  there.

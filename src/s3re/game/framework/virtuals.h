@@ -26,11 +26,6 @@ struct HandleVirtuals : DestructorVirtuals {
     virtual std::uint32_t Close() = 0;  // +0x04
 };
 
-// Win32::CException.
-struct ExceptionVirtuals : DestructorVirtuals {
-    virtual msvc6::String* Describe(msvc6::String* result) = 0;  // +0x04
-};
-
 // Win32::CWin32Waitable.
 struct WaitableVirtuals {
     virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // +0x00

@@ -545,7 +545,7 @@ void OnError(Frame& f, framework::CException* caught) {
         Tidy(message);
         String* text;
         if (empty) {
-            text = caught->Virtual().Describe(message);
+            text = caught->Describe(message);
             state = 51;
         } else {
             text = S3RE_CALL(kExceptionMessage, GetMemberString1c)(caught, nullptr, message);

@@ -321,8 +321,8 @@ Outcome Run(const std::vector<std::uint8_t>& start, std::uint64_t seed, std::uin
         drawer->directDraw = directDraw;
         drawer->surfaces.last = nullptr;
         drawer->palettes.last = nullptr;
-        drawer->devices.data = nullptr;
-        drawer->modes.data = nullptr;
+        drawer->devices->data = nullptr;
+        drawer->modes->data = nullptr;
     }
     g_directDrawReleases = 0;
     void* const savedDrawer = g_drawer;

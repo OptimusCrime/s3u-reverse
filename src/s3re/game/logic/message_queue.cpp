@@ -28,6 +28,7 @@
 // (the compiler reused the stack slot of the `signal` argument for it), the
 // location strings the `signal` byte itself.
 
+#include "game/logic/event_queue_overflow.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
@@ -55,7 +56,7 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-framework::CException* __fastcall CEventQueueOverflow_Construct(s3re::game::framework::CException* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
+s3re::game::CEventQueueOverflow* __fastcall CEventQueueOverflow_Construct(s3re::game::CEventQueueOverflow* self, void*, const msvc6::String* msg, std::uint32_t mostDerived);  // logic/event_queue_overflow.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error, const msvc6::String* location);  // framework/win32_throwers.cpp
 
 namespace {
@@ -102,7 +103,7 @@ void MakeEmpty(String* s, std::uint8_t allocator) {
         msvc6::String_AssignSubstr(&text, nullptr, &copy, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&fromText, nullptr, 1);
-        S3RE_CALL(kOverflowConstruct, CEventQueueOverflow_Construct)(static_cast<s3re::game::framework::CException*>(object), nullptr, &text, kOverflowFlag);
+        S3RE_CALL(kOverflowConstruct, CEventQueueOverflow_Construct)(static_cast<CEventQueueOverflow*>(object), nullptr, &text, kOverflowFlag);
     }
     msvc6::ThrowObject(&object, throw_info::kCEventQueueOverflowPointer);
     __assume(0);

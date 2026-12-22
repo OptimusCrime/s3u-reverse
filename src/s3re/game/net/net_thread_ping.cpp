@@ -59,7 +59,7 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // ga
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472920(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,

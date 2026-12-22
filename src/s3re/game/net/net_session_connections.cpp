@@ -75,15 +75,15 @@ void* __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self,
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
 std::uint32_t __fastcall ConnectionShortcutVector_CopyPart(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_sessions.cpp
 std::uint32_t __fastcall ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_sessions.cpp
 std::uint32_t __fastcall ElementVectorDestructor_468420(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -108,7 +108,7 @@ constexpr std::uintptr_t kVectorDestroy = 0x00468420;     // ~WCBareVectorBase<C
 constexpr std::uintptr_t kOrderedDestroy = 0x004627b0;    // ~WCValOrderedVector<CConnectionShortcut> (unwinding)
 constexpr std::uintptr_t kBareDestroy = 0x00472b10;       // ~WCBareVectorBase<CConnectionShortcut> (unwinding)
 
-const std::uint32_t kListVtable = vtables::kConnectionShortcutVector;
+const std::uint32_t kListVtable = vtables::kWCValOrderedVector_CConnectionShortcut;
 const std::uint32_t kListDestroyVtable = vtables::kWCVectorBase_CConnectionShortcut;
 constexpr std::uint32_t kShortcutBytes = 0x40;
 constexpr std::uint32_t kLocalCapacity = 10;

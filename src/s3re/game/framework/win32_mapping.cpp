@@ -316,7 +316,7 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFi
     mapping->file = nullptr;
     WCPtrOrderedVector* const views = &mapping->views;
     views->unk04 = 0;
-    views->vtable = vtables::kMappingViewVectorBase;
+    views->vtable = vtables::kWCBareVectorBase_voidp;
     views->capacity = kInitialViewCapacity;
     views->filled = 0;
     views->data = msvc6::GameOperatorNew(kInitialViewCapacity * 4);
@@ -325,7 +325,7 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFi
     }
     views->length = 0;
     views->grow = kViewGrowth;
-    views->vtable = vtables::kMappingViewVector;
+    views->vtable = vtables::kWCValOrderedVector_voidp;
     msvc6::StoreVtableWord(mapping, vtables::kCFileMapping);
     views->unk04 = kViewVectorFlags;
     return mapping;
@@ -347,8 +347,8 @@ void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* 
     views->data = 0;
     views->capacity = 0;
     views->length = 0;
-    views->vtable = vtables::kMappingViewVectorBase;
-    views->vtable = vtables::kMappingViewVectorRoot;
+    views->vtable = vtables::kWCBareVectorBase_voidp;
+    views->vtable = vtables::kWCExcept;
     self->CWin32Handle::Destroy();
 }
 

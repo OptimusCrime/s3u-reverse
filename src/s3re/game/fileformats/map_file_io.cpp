@@ -226,9 +226,9 @@ CMapFile::CMapFile(std::uint32_t rethrow) {
     path.len = 0;
     path.res = 0;
     watcom::SkipListOf(&chunks)->Construct(kDictMaxLevels, kDictProbability, 0);
-    chunks.vtable = vtables::kChunkDict;
+    chunks.vtable = vtables::kWCValSkipListDict_UIntVoidp;
     watcom::SkipListOf(&references)->Construct(kDictMaxLevels, kDictProbability, 0);
-    references.vtable = vtables::kReferenceDict;
+    references.vtable = vtables::kWCValSkipListDict_UIntInt;
     checksum = 0;
 }
 
@@ -239,8 +239,8 @@ CMapFile::~CMapFile() noexcept(false) {
         // Through its S3.EXE address (our Close, hooked there).
         Close();
     }
-    DestroyDict(&references, vtables::kReferenceSkipListBase);
-    DestroyDict(&chunks, vtables::kChunkSkipListBase);
+    DestroyDict(&references, vtables::kWCSkipListBase_UIntInt);
+    DestroyDict(&chunks, vtables::kWCSkipListBase_UIntVoidp);
     msvc6::String_Destroy(&path, nullptr);
     stream.file->Destroy();
 }

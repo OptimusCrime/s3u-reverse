@@ -315,15 +315,15 @@ std::vector<std::uint32_t> RunCase(const Functions& f, const Case& c, Slot* slot
             break;
         }
         case 6:
-            BuildVector(&gameDrawer->devices, c.devices, false);
+            BuildVector(gameDrawer->devices->Plain(), c.devices, false);
             eax = f.enumDevices(c.guidNull ? nullptr : c.guid, c.descriptionNull ? nullptr : c.description,
                                 c.nameNull ? nullptr : c.name, gameDrawer);
-            DescribeVector(out, gameDrawer->devices, false);
+            DescribeVector(out, *gameDrawer->devices->Plain(), false);
             break;
         default:
-            BuildVector(&gameDrawer->modes, c.modes, true);
+            BuildVector(gameDrawer->modes->Plain(), c.modes, true);
             eax = f.enumModes(c.modeNull ? nullptr : c.mode, gameDrawer);
-            DescribeVector(out, gameDrawer->modes, true);
+            DescribeVector(out, *gameDrawer->modes->Plain(), true);
             break;
     }
     out.push_back(eax == self ? 0x5e1f5e1fu : eax);

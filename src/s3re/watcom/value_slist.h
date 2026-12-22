@@ -59,7 +59,7 @@ struct WCValListBase : WCIsvSListBase<T> {
         StoreOriginalVtable(this);
     }
     ~WCValListBase() noexcept(false) override = 0;
-    std::uint32_t DestroyLink(SLink* link) override;                   // slot 1
+    std::uint32_t DestroyLink(SLink* link) override;                   // slot 1: 0x5b7ff0, 0x429000, 0x5dfe40
     virtual std::uint32_t Equivalent(const T* a, const T* b) = 0;      // slot 2
 
     // The value in a link of this list.
@@ -73,7 +73,7 @@ struct WCValSList : WCValListBase<T> {
         StoreOriginalVtable(this);
     }
     ~WCValSList() noexcept(false) override { StoreOriginalVtable(this); }
-    std::uint32_t Equivalent(const T* a, const T* b) override;
+    std::uint32_t Equivalent(const T* a, const T* b) override;  // slot 2: 0x427f80, 0x427fa0
 };
 
 // A list of pointers to T.
@@ -93,6 +93,7 @@ struct WCPtrSList : WCPtrListBase<T> {
         StoreOriginalVtable(this);
     }
     ~WCPtrSList() noexcept(false) override { StoreOriginalVtable(this); }
+    // slot 2: 0x4628d0
     std::uint32_t Equivalent(T* const* a, T* const* b) override {
         return ListedObject<T>::Same(**a, **b) ? 1 : 0;
     }

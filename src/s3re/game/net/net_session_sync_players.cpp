@@ -72,11 +72,11 @@ SkipListIterBase* __fastcall SkipListIterConstructor_472780(
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall Record8Vector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                 std::uint32_t index);  // watcom/record8_vector.cpp
 std::uint32_t __fastcall VectorDestructor_473060(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_net_thread.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
@@ -111,7 +111,7 @@ constexpr std::uintptr_t kSettingsSetPlayer = 0x00437080;  // Net_sub_437080(rec
 
 const std::uint32_t kSortedVtable = vtables::kWCValSortedVector_ulong;
 const std::uint32_t kSortedDestroyVtable = vtables::kWCSortedVectorBase_ulong;  // its destructor's
-const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ulong_CSyncInfo;
+const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ULongSyncInfo;
 const std::uint32_t kIterBaseVtable = vtables::kWCIterExcept;
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;

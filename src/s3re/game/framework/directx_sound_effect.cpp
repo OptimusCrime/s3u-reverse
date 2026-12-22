@@ -133,8 +133,8 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(watcom::SkipListIterBase* self, void* /*edx*/,
                                             s3re::game::framework::CSoundEffectBuffer* result);  // framework/directx_sound_effect.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
-s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(
-    s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
+s3re::game::framework::CAppNotActiveException* __fastcall DirectX_CAppNotActiveException_Construct(
+    s3re::game::framework::CAppNotActiveException* self, void* /*edx*/, const msvc6::String* msg,
     std::uint32_t mostDerived);                                                     // framework/directx_sound_files.cpp
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
@@ -237,7 +237,7 @@ void StartIterator(SkipListIterBase* iter, CSoundEffect* effect) {
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5c34f0)(
         iter, nullptr,
         &effect->duplicates);
-    iter->vtable = vtables::kEffectBufferDictIter;
+    iter->vtable = vtables::kWCValSkipListDictIter_IntSoundEffectBuffer;
 }
 
 bool Next(SkipListIterBase* iter) {
@@ -340,7 +340,7 @@ private:
         msvc6::String_AssignSubstr(&message, nullptr, &copy, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
-        object = S3RE_CALL(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct)(static_cast<framework::CException*>(object), nullptr, &message, 1);
+        object = S3RE_CALL(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct)(static_cast<framework::CAppNotActiveException*>(object), nullptr, &message, 1);
     }
     msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
     __assume(0);
@@ -394,10 +394,10 @@ framework::CSoundEffect* __fastcall DirectX_CSoundEffect_Construct(s3re::game::f
     CSoundEffect* const effect = self;
     EffectBufferDict* const dict = &effect->duplicates;
     dict->Construct(kDictProbability, kDictLevels, 0);
-    dict->vtable = vtables::kEffectBufferSkipListBase;
+    dict->vtable = vtables::kWCSkipListBase_IntSoundEffectBuffer;
     S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&dict->valueSlot, nullptr,
                                                                                           nullptr);
-    dict->vtable = vtables::kEffectBufferDict;
+    dict->vtable = vtables::kWCValSkipListDict_IntSoundEffectBuffer;
     S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&effect->master, nullptr,
                                                                                           effect);
     effect->bytes = 0;
@@ -526,7 +526,7 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
         PlayBuffer(S3RE_CALL(kDictIndex, EffectBufferDict_Index)(dict, nullptr, &key), flags);
     }
     effect->PurgeStoppedDuplicates();
-    iter.vtable = vtables::kEffectBufferDictIter;
+    iter.vtable = vtables::kWCValSkipListDictIter_IntSoundEffectBuffer;
     S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(&iter.vtable, nullptr);
     return key;
 }

@@ -280,10 +280,11 @@ void __fastcall DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawe
 
 std::uint32_t framework::CGameDrawer::Disconnect() {
     CDirectDraw::Disconnect();
+    framework::ModeVector& modes = *this->modes;
     const std::int32_t kept = modes.filled < 0 ? modes.filled : 0;
     msvc6::GameOperatorDelete(modes.Elements());
     modes.filled = kept;
-    modes.data = 0;
+    modes.data = nullptr;
     modes.capacity = 0;
     modes.length = 0;
     return 0;  // (no caller reads the original's leftover EAX)

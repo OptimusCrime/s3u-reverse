@@ -1090,7 +1090,7 @@ address,name,type,status,notes
 0x00697eb0,type_descriptor::kCTextButton,type descriptor,identified,"RTTI type descriptor "".?AVCTextButton@@"" (dynamic_cast operand of CListView::SetCellText). Declared in src/s3re/game/vtables.h; used by ui_list_view_setters.cpp."
 0x00698210,type_descriptor::kCStaticImage,type descriptor,identified,"RTTI type descriptor "".?AVCStaticImage@@"" (dynamic_cast operand of CListView::SetCellImage). Declared in src/s3re/game/vtables.h; used by ui_list_view_setters.cpp."
 0x00698250,type_descriptor::kCStaticColorIndexedFrame,type descriptor,identified,"RTTI type descriptor "".?AVCStaticColorIndexedFrame@@"" (dynamic_cast operand of CListView::SetCellFrame). Declared in src/s3re/game/vtables.h; used by ui_list_view_setters.cpp."
-0x00656950,vtables::kListViewCellsIter,vtable,identified,"vtable of WCValSkipListDictIter<int, CScreenElement*> (the iterator CListView::OnCellClicked 0x427240 builds over its cells). Declared in src/s3re/game/vtables.h; used by ui_list_view_setters.cpp."
+0x00656950,vtables::kWCValSkipListDictIter_IntScreenElement,vtable,identified,"vtable of WCValSkipListDictIter<int, CScreenElement*> (the iterator CListView::OnCellClicked 0x427240 builds over its cells). Declared in src/s3re/game/vtables.h; used by ui_list_view_setters.cpp."
 0x00698b84,texts::kLpCell,char[],identified,"String ""lpCell"" (CListView::CreateCell 0x425ca0's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_list_view_cell_create.cpp."
 0x00698b8c,texts::kLpUpDown,char[],identified,"String ""lpUpDown"" (CListView::CreateCell 0x425ca0's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_list_view_cell_create.cpp."
 0x00698b98,texts::kLpButton,char[],identified,"String ""lpButton"" (CListView::CreateCell 0x425ca0's out-of-memory check). Declared in src/s3re/game/texts.h; used by ui_list_view_cell_create.cpp."
@@ -1109,9 +1109,9 @@ address,name,type,status,notes
 0x006568a0,vtables::kCListView,vtable,identified,CListView (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
 0x00656894,vtables::kCListView_group,vtable,identified,CListView's CScreenGroup-part vtable (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
 0x00656810,vtables::kCListView_element,vtable,identified,CListView's CScreenElement-part vtable (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
-0x006568e8,vtables::kListViewColumns,vtable,identified,WCValOrderedVector<CListView::CColumn> (CListView +0xc8) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
-0x006568d4,vtables::kListViewLines,vtable,identified,WCValOrderedVector<CListView::CLine> (CListView +0xe4) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
-0x006568b8,vtables::kListViewCells,vtable,identified,"WCValSkipListDict<int, CScreenElement*> (CListView +0x100) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp."
+0x006568e8,vtables::kWCValOrderedVector_CColumn,vtable,identified,WCValOrderedVector<CListView::CColumn> (CListView +0xc8) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
+0x006568d4,vtables::kWCValOrderedVector_CLine,vtable,identified,WCValOrderedVector<CListView::CLine> (CListView +0xe4) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
+0x006568b8,vtables::kWCValSkipListDict_IntScreenElement,vtable,identified,"WCValSkipListDict<int, CScreenElement*> (CListView +0x100) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp."
 0x006568b0,vtables::kListViewScrollFunctor,vtable,identified,CListView's scroll-bar callback object (+0x4b0; calls 0x4271e0) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
 0x006568a8,vtables::kListViewCellFunctor,vtable,identified,CListView's cell callback object (+0x4c8; calls 0x427240) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
 0x006569f4,vbtables::kCDialog,vbtable,identified,CDialog (+4) (stored by its constructor). Declared in src/s3re/game/vtables.h; used by ui_control_constructors.cpp.
@@ -1492,8 +1492,8 @@ address,name,type,status,notes
 0x0065ccb0,vtables::kCConnectionShortcut,vtable,identified,"vtable: DirectX::CConnectionShortcut. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
 0x0065ccb8,vtables::kCTCPConnectionShortcut,vtable,identified,"vtable: DirectX::CTCPConnectionShortcut. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
 0x0065ccc0,vtables::kCGameNetSession,vtable,identified,"vtable: DirectX::CGameNetSession. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
-0x0065ccf4,vtables::kNetPlayerIndexVector,vtable,identified,"vtable: WCValSortedVector<CGameNetSession::CPlayerIndex>. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
-0x006574d0,vtables::kConnectionShortcutVector,vtable,identified,"vtable: WCValOrderedVector<CConnectionShortcut>. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
+0x0065ccf4,vtables::kWCValSortedVector_NetPlayerIndex,vtable,identified,"vtable: WCValSortedVector<CGameNetSession::CPlayerIndex>. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
+0x006574d0,vtables::kWCValOrderedVector_CConnectionShortcut,vtable,identified,"vtable: WCValOrderedVector<CConnectionShortcut>. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
 0x0065cd34,vtables::kCGameLocalPlayer,vtable,identified,"vtable: DirectX::CGameLocalPlayer. Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
 0x0065cd24,vtables::kCGameLocalPlayer_waitable,vtable,identified,"vtable: its Win32::CWaitable part (+0x2c). Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
 0x0065cd18,vtables::kCGameLocalPlayer_handle,vtable,identified,"vtable: its CWin32Handle part (+0x30). Declared in src/s3re/game/vtables.h; used by directx_netsession*.cpp."
@@ -1701,7 +1701,7 @@ address,name,type,status,notes
 0x0069d730,texts::kNetAddingAddSync,char[],identified,"String ""NET: Adding Add-Sync entry for dpid %x"" (CNetSession::SyncPlayerList 0x471a60). Declared in src/s3re/game/texts.h; used by net_session_sync_players.cpp."
 0x0069d708,texts::kNetAddingDelSync,char[],identified,"String ""NET: Adding Del-Sync entry for dpid %x"" (CNetSession::SyncPlayerList 0x471a60). Declared in src/s3re/game/texts.h; used by net_session_sync_players.cpp."
 0x00657688,vtables::kWCValSortedVector_ulong,vtable,identified,"vtable of WCValSortedVector<unsigned long> (slot 3 find). Declared in src/s3re/game/vtables.h; used by net_session_sync_players.cpp."
-0x00657784,vtables::kWCValSkipListDictIter_ulong_CSyncInfo,vtable,identified,"vtable of the iterator over CNetSession's sync dictionary (0x472780). Declared in src/s3re/game/vtables.h; used by net_session_sync_players.cpp."
+0x00657784,vtables::kWCValSkipListDictIter_ULongSyncInfo,vtable,identified,"vtable of the iterator over CNetSession's sync dictionary (0x472780). Declared in src/s3re/game/vtables.h; used by net_session_sync_players.cpp."
 0x0069cd30,texts::kNetOnNetAcknowledge,char[],identified,"String ""NET: OnNetAcknowledge %i %i %i"" (CNetThread::OnNetAcknowledge 0x46d190). Declared in src/s3re/game/texts.h; used by net_thread_acknowledge.cpp."
 0x0069cd04,texts::kNetAcknowledgeRefused,char[],identified,"String ""NET: Acknowledge due to TTP not accepted"" (CNetThread::OnNetAcknowledge 0x46d190). Declared in src/s3re/game/texts.h; used by net_thread_acknowledge.cpp."
 0x0069cd90,texts::kNetExecuteTo,char[],identified,"String ""NET: ExecuteTo: %u"" (CNetThread::OnNetExecuteTo 0x46d370). Declared in src/s3re/game/texts.h; used by net_thread_execute_to.cpp."
@@ -1941,7 +1941,7 @@ address,name,type,status,notes
 0x00656fec,vtables::kCLobbyDialog_group,vtable,identified,"vtable of CLobbyDialog's CScreenGroup part (+0x38); ~CLobbyDialog 0x441850 restores it. Declared in src/s3re/game/vtables.h; used by lobby_dialog_destroy.cpp."
 0x00656f68,vtables::kCLobbyDialog_element,vtable,identified,"vtable of CLobbyDialog's CScreenElement virtual base; ~CLobbyDialog 0x441850 restores it. Declared in src/s3re/game/vtables.h; used by lobby_dialog_destroy.cpp."
 0x006570f4,vtables::kWCOrderedVectorBase_CStatusMessage,vtable,identified,"vtable of WCOrderedVectorBase<LobbyClient::CStatusMessage> (RTTI); ~CLobbyDialog 0x441850 restores it. Declared in src/s3re/game/vtables.h; used by lobby_dialog_destroy.cpp."
-0x006570c8,vtables::kWCSortedVectorBase_LobbyCPlayer,vtable,identified,"vtable of WCSortedVectorBase<LobbyClient::CPlayer> (RTTI); ~CLobbyDialog 0x441850 restores it. Declared in src/s3re/game/vtables.h; used by lobby_dialog_destroy.cpp."
+0x006570c8,vtables::kWCSortedVectorBase_LobbyPlayer,vtable,identified,"vtable of WCSortedVectorBase<LobbyClient::CPlayer> (RTTI); ~CLobbyDialog 0x441850 restores it. Declared in src/s3re/game/vtables.h; used by lobby_dialog_destroy.cpp."
 0x007a7f58,g_noAlphaValueName,msvc6::String,identified,"Static std::string ""NoAlpha"": a registry value name of the settings (GameConfig::ReadSettings 0x40d700). Declared in src/s3re/game/globals.h; used by console_config_read_settings.cpp."
 0x007a7f68,g_noFlipValueName,msvc6::String,identified,"Static std::string ""NoFlip"": a registry value name of the settings (GameConfig::ReadSettings 0x40d700). Declared in src/s3re/game/globals.h; used by console_config_read_settings.cpp."
 0x007a7e68,g_systemBackBufferValueName,msvc6::String,identified,"Static std::string ""SystemBackBuffer"": a registry value name of the settings (GameConfig::ReadSettings 0x40d700). Declared in src/s3re/game/globals.h; used by console_config_read_settings.cpp."

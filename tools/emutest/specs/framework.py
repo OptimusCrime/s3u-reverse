@@ -2211,9 +2211,7 @@ def gdl_get_effect(machine, ecx, args, h):
 SPECS += [
     Spec("DirectX_CDirectDrawDevice_IsEqual", 0x005b69c0, "thiscall", [one_of(WORLD_BASE + SCRATCH)],
          presets=gdl_guids),
-    Spec("DirectX_CGameDrawer_Construct", 0x005b6c80, "thiscall", [one_of(0, WORLD_BASE + SCRATCH)],
-         callees={0x005b7ec0: (2, "thiscall", "probe"),
-                  0x005b7f40: (2, "thiscall", "probe")}),
+    Spec("DirectX_CGameDrawer_Construct", 0x005b6c80, "thiscall", [one_of(0, WORLD_BASE + SCRATCH)]),
     Spec("DirectX_CGameDrawer_Shutdown", 0x005b6f00, "thiscall", [], presets=gdl_shutdown,
          virtuals={0x08: 0, 0x104: 1, 0x200: 1},
          callees={0x0060b500: (1, "thiscall", "probe", gdl_get_effect), 0x0060b560: (0, "thiscall", "probe"),
