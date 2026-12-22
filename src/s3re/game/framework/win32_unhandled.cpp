@@ -97,13 +97,12 @@ enum ExceptionKind : std::uint32_t {
 };
 
 constexpr std::uint32_t kMessageUnhandledException = 0x600;  // posted to the parent thread
-constexpr std::uint32_t kDeleteFlags = 1;
 constexpr std::uint32_t kErrorBoxStyle = MB_ICONHAND | MB_SYSTEMMODAL;  // 0x1010
 constexpr int kExitCode = -1;
 
 // exception->Describe(&result) (slot 1); returns the string it filled.
 const String* Describe(void* exception, String* result) {
-    return static_cast<framework::CException*>(exception)->Virtual().Describe(result);
+    return static_cast<framework::CException*>(exception)->Describe(result);
 }
 
 // A string's text, the static empty string for none.
@@ -164,7 +163,7 @@ void DescribeForReport(String* message, std::uint32_t kind, void* exception, std
         msvc6::String_AssignSubstr(message, nullptr, description, 0, msvc6::detail::Npos());
         framework::CallEraseAndFree(&described);
         if (kind == kKindException && exception != nullptr) {
-            static_cast<framework::CException*>(exception)->Virtual().DeletingDestructor(kDeleteFlags);
+            delete static_cast<framework::CException*>(exception);
         }
         break;
     }

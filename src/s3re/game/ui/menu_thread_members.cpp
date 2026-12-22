@@ -147,7 +147,8 @@ void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self,
 // framework/directx_draw_thread.cpp
 // framework/directx_drawer.cpp
 // framework/directx_drawer_lifetime.cpp
-void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawer* self, void*, const s3re::game::framework::CDirectDraw* directDraw);
+std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void*, std::uint32_t unused);
+std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void*);
 // framework/directx_gamebase.cpp
 // framework/game_config_fields.cpp
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);
@@ -206,7 +207,8 @@ constexpr std::uintptr_t kDrawerSetCursor = 0x004986b0;        // Menus::priv::C
 constexpr std::uintptr_t kGetMemberDword90 = 0x00412360;       // the folded getter of +0x90 (ours)
 constexpr std::uintptr_t kGetMemberDword8C = 0x00412350;       // the folded getter of +0x8c (ours)
 constexpr std::uintptr_t kInitDialogs = 0x00417f30;            // CScreen::InitDialogs (ours)
-constexpr std::uintptr_t kGameDrawerConstruct = 0x005b6c80;    // DirectX::CGameDrawer::CGameDrawer (ours)
+constexpr std::uintptr_t kGameDrawerRestore = 0x005b72e0;      // DirectX::CGameDrawer::RestoreSurfaces (ours)
+constexpr std::uintptr_t kGameDrawerRelease = 0x005b7170;      // DirectX::CGameDrawer::ReleaseSurfaces (ours)
 constexpr std::uintptr_t kDDBltFast = 0x005bf130;              // DirectX::CSurface::DDBltFast (ours)
 
 constexpr std::uint32_t kElementPart = 0x150;      // the thread's CScreenElement (virtual base)
@@ -728,24 +730,26 @@ std::uint32_t __fastcall MenuDrawThread_SetCursor(menus::CDrawThread* self, void
 // configuration (640 x 480 when the config asks for it).
 s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void*, const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics,
                                               s3re::game::sound::CSoundData* c) {
-    self->CGameDrawer::Construct(a);
-    CDrawer* const drawer = self;
+    return ::new (self) CDrawer(a, graphics, c);
+}
+
+CDrawer::CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGraphics, sound::CSoundData* menuSound)
+    : CGameDrawer(other) {
     const GameConfig* const config = &g_config.get();
-    drawer->width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
-    drawer->height = static_cast<std::int32_t>(g_config.get().GetDisplayHeight());
-    drawer->depth = config->Dword94();
-    drawer->graphics = graphics;
-    drawer->primary = nullptr;
-    drawer->back = 0;
-    drawer->mouse_surface = 0;
-    drawer->sound = c;
-    drawer->cursor = 0;
-    msvc6::StoreVtableWord(drawer, vtables::kMenusCDrawer);
+    width = static_cast<std::int32_t>(g_config.get().GetDisplayWidth());
+    height = static_cast<std::int32_t>(g_config.get().GetDisplayHeight());
+    depth = config->Dword94();
+    graphics = menuGraphics;
+    primary = nullptr;
+    back = nullptr;
+    mouse_surface = nullptr;
+    sound = menuSound;
+    cursor = 0;
+    S3RE_ORIGINAL_VTABLE(this, kMenusCDrawer);
     if (static_cast<std::uint8_t>(config->Byte58()) != 0) {
-        drawer->width = kMenuWidthFixed;
-        drawer->height = kMenuHeightFixed;
+        width = kMenuWidthFixed;
+        height = kMenuHeightFixed;
     }
-    return self;
 }
 
 // Purpose: Draws a screen element into the back surface and copies it to
@@ -761,25 +765,37 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self
 
 // Purpose: Asks the window to change the display mode (message 0x804).
 std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* self, void*) {
-    return static_cast<std::uint32_t>(g_importSendMessageA.get()(
-        self->window, kMessageSetDisplayMode, 1, 0));
+    return self->CDrawer::SetConfiguredDisplayMode();
+}
+
+std::uint32_t CDrawer::SetConfiguredDisplayMode() {
+    return static_cast<std::uint32_t>(g_importSendMessageA.get()(window, kMessageSetDisplayMode, 1, 0));
 }
 
 // Purpose: Releases the menus' surfaces and graphics.
 std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(menus::CDrawer* drawer, void*, std::uint32_t flag) {
-    g_importPostMessageA.get()(drawer->window, kMessageReleaseSurfaces, 0, 0);
-    drawer->graphics->Close();
-    const std::uint32_t result = drawer->CGameDrawer::ReleaseSurfaces(flag);
-    drawer->primary = nullptr;
-    drawer->back = 0;
-    drawer->mouse_surface = 0;
+    return drawer->CDrawer::ReleaseSurfaces(flag);
+}
+
+std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
+    g_importPostMessageA.get()(window, kMessageReleaseSurfaces, 0, 0);
+    graphics->Close();
+    const std::uint32_t result =
+        S3RE_CALL(kGameDrawerRelease, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);
+    primary = nullptr;
+    back = nullptr;
+    mouse_surface = nullptr;
     return result;
 }
 
 // Purpose: Restores the menus' surfaces and the cursor.
 std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(menus::CDrawer* drawer, void*) {
-    drawer->CGameDrawer::RestoreSurfaces();
-    return drawer->SetCursor(drawer->cursor);
+    return drawer->CDrawer::RestoreSurfaces();
+}
+
+std::uint32_t CDrawer::RestoreSurfaces() {
+    S3RE_CALL(kGameDrawerRestore, DirectX_CGameDrawer_RestoreSurfaces)(this, nullptr);
+    return SetCursor(cursor);
 }
 
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t, std::uint32_t,
@@ -883,10 +899,6 @@ ui::CScreenElement* ElementOf(std::uint32_t object) {
 constexpr std::uint32_t kScreenGroupPart = 0x38;   // the group of a screen modal dialogs go to
 
 constexpr std::uint32_t kScreenVbptr = 0x58;       // the CScreen's vbptr
-
-constexpr std::uintptr_t kGameDrawerRestore = 0x005b72e0;      // DirectX::CGameDrawer::RestoreSurfaces (ours)
-
-constexpr std::uintptr_t kGameDrawerRelease = 0x005b7170;      // DirectX::CGameDrawer::ReleaseSurfaces (ours)
 
 constexpr std::uintptr_t kGraphicsClose = 0x005fa690;          // CGraphicsData::Close (ours)
 
@@ -1106,7 +1118,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kConfigDword94, 0>()
         .This<kConfigByte58, 0>()
         .This<kInitDialogs, 2>()
-        .This<kGameDrawerConstruct, 1>()
         .This<kDrawClipped, 2>()
         .This<kDDBltFast, 5>()
         .This<kGraphicsClose, 0>()
@@ -1187,11 +1198,15 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     Pair(ctx, "OnVideoFinished", cases, reinterpret_cast<Member0>(Original_MenuDrawThread_OnVideoFinished),
          reinterpret_cast<Member0>(&MenuDrawThread_OnVideoFinished), m0);
     Pair(ctx, "SetCursor", cases, reinterpret_cast<Member1>(Original_MenuDrawThread_SetCursor), reinterpret_cast<Member1>(&MenuDrawThread_SetCursor), m1);
+    // The base's constructor runs: it registers the drawer (g_drawer, restored).
+    void* const savedDrawer = g_drawer;
     Pair(ctx, "CDrawer()", cases, static_cast<Member3>(test::AnyFunction(Original_MenuDrawer_Construct)), f.drawer,
          [](Member3 fn, std::uintptr_t base, test::Rng& r) {
-             const std::uint32_t a = r.Next32(), b = r.Next32(), c = r.Next32();
-             return fn(base + kThis, nullptr, a, b, c);
+             const std::uint32_t a = r.Chance(1, 2) ? 0 : Ptr(base, kOut), b = r.Next32(), c = r.Next32();
+             const std::uint32_t eax = fn(base + kThis, nullptr, a, b, c);
+             return g_drawer.get() == reinterpret_cast<void*>(base + kThis) ? eax : 0;
          });
+    g_drawer = savedDrawer;
     Pair(ctx, "CDrawer::DrawAndFlip", cases, static_cast<Member1>(test::AnyFunction(Original_MenuDrawer_DrawAndFlip)), f.drawAndFlip,
          [](Member1 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr, Ptr(base, kElement)); });
     Pair(ctx, "CDrawer::SetDisplayMode", cases, static_cast<Member0>(test::AnyFunction(Original_MenuDrawer_SetDisplayMode)),

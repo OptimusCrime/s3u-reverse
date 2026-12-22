@@ -311,9 +311,7 @@ void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
 }
 
 void DeleteMouseSurface(CDrawer* self) {
-    if (self->mouse_surface != nullptr) {
-        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
-    }
+    delete self->mouse_surface;
     self->mouse_surface = nullptr;
 }
 
@@ -370,22 +368,26 @@ void WaitForMouseType() {
 // the menus are drawn into, the software mouse cursor), opens the graphics
 // and sound data and shows the wait cursor.
 std::uint32_t __fastcall MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t flag) {
+    return self->CDrawer::CreateSurfaces(flag);
+}
+
+std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
     const bool noSoftwareCursor = (Config()->Byte59() & 0xff) != 0;
-    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(self, nullptr, flag);
+    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(this, nullptr, keepGraphics);
     ddraw::SurfaceDesc desc;
-    CreateMainSurfaces(self, &desc);
-    OpenData(self, &desc);
-    if (!noSoftwareCursor && CreateMouseSurface(self, &desc)) {
+    CreateMainSurfaces(this, &desc);
+    OpenData(this, &desc);
+    if (!noSoftwareCursor && CreateMouseSurface(this, &desc)) {
         // 0x4985e9..: the mouse surface announced to the window.
-        self->CGameDrawer::AddSurface(self->mouse_surface);
-        g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0,
-                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->mouse_surface)));
+        AddSurface(mouse_surface);
+        g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0,
+                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(mouse_surface)));
     } else {
         // 0x4985a7..: no software cursor.
-        g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, 0);
+        g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0, 0);
     }
     WaitForMouseType();
-    return self->SetCursor(static_cast<std::uint32_t>(kCursorWait));
+    return SetCursor(static_cast<std::uint32_t>(kCursorWait));
 }
 
 using MenuDrawerInitSurfacesFn = decltype(&MenuDrawer_InitSurfaces);

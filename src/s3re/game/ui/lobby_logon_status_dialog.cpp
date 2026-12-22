@@ -74,7 +74,7 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);
 }  // namespace s3re::watcom
 

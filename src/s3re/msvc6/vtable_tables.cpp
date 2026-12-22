@@ -57,13 +57,13 @@ extern const std::uintptr_t g_vtable_0x6553fc[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00405b10, s3re::game::CConsoleThread_vf07)),
 };
 
-// WCExcept: kMappingViewVectorRoot, kWCExcept
+// WCExcept: kWCExcept
 extern const std::uintptr_t g_vtable_0x655438[] = {
     S3RE_CLASS_DATA(0x65edb0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00405360, s3re::msvc6::ScalarDeletingDestructor_405360)),
 };
 
-// WCValOrderedVector<class String>: kStringVector, kWCValOrderedVector_String
+// WCValOrderedVector<class String>: kWCValOrderedVector_String
 extern const std::uintptr_t g_vtable_0x655440[] = {
     S3RE_CLASS_DATA(0x65ee68),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0040a1b0, s3re::msvc6::ScalarDeletingDestructor_40a1b0)),
@@ -1277,7 +1277,7 @@ extern const std::uintptr_t g_vtable_0x6568b0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004281a0, s3re::game::CFunctor2_Invoke)),
 };
 
-// WCValSkipListDict<int,class CScreenElement *>: kListViewCells
+// WCValSkipListDict<int,class CScreenElement *>: kWCValSkipListDict_IntScreenElement
 extern const std::uintptr_t g_vtable_0x6568b8[] = {
     S3RE_CLASS_DATA(0x660338),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428360, s3re::msvc6::ScalarDeletingDestructor_428360)),
@@ -1288,7 +1288,7 @@ extern const std::uintptr_t g_vtable_0x6568b8[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCValOrderedVector<class CListView::CLine>: kListViewLines
+// WCValOrderedVector<class CListView::CLine>: kWCValOrderedVector_CLine
 extern const std::uintptr_t g_vtable_0x6568d4[] = {
     S3RE_CLASS_DATA(0x660478),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428340, s3re::msvc6::ScalarDeletingDestructor_428340)),
@@ -1297,7 +1297,7 @@ extern const std::uintptr_t g_vtable_0x6568d4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004295a0, s3re::game::WCOrderedVectorBase_base_find)),
 };
 
-// WCValOrderedVector<class CListView::CColumn>: kListViewColumns
+// WCValOrderedVector<class CListView::CColumn>: kWCValOrderedVector_CColumn
 extern const std::uintptr_t g_vtable_0x6568e8[] = {
     S3RE_CLASS_DATA(0x6603d8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428320, s3re::msvc6::ScalarDeletingDestructor_428320)),
@@ -1335,7 +1335,7 @@ extern const std::uintptr_t g_vtable_0x656934[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCValSkipListDictIter<int,class CScreenElement *>: kListViewCellsIter
+// WCValSkipListDictIter<int,class CScreenElement *>: kWCValSkipListDictIter_IntScreenElement
 extern const std::uintptr_t g_vtable_0x656950[] = {
     S3RE_CLASS_DATA(0x660608),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -1472,9 +1472,9 @@ extern const std::uintptr_t g_vtable_0x656ab0[] = {
 extern const std::uintptr_t g_vtable_0x656aec[] = {
     S3RE_CLASS_DATA(0x660ab0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042c9b0, s3re::msvc6::ScalarDeletingDestructor_42c9b0)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Create)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Destroy)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreSurfaces)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Connect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Disconnect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreLostSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042cb30, s3re::game::CDrawer_RestoreSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0042caa0, s3re::game::CDrawer_ReleaseSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b7390, s3re::game::DirectX_CGameDrawer_ReleasePalettes)),
@@ -1684,7 +1684,7 @@ extern const std::uintptr_t g_vtable_0x656d2c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
 };
 
-// WCValOrderedVector<unsigned int>: kUIntVector
+// WCValOrderedVector<unsigned int>: kWCValOrderedVector_uint
 extern const std::uintptr_t g_vtable_0x656d44[] = {
     S3RE_CLASS_DATA(0x6610e0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044cd90, s3re::msvc6::ScalarDeletingDestructor_44cd90)),
@@ -2005,7 +2005,7 @@ extern const std::uintptr_t g_vtable_0x6570b0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
 };
 
-// WCSortedVectorBase<class LobbyClient::CPlayer>: kWCSortedVectorBase_LobbyCPlayer
+// WCSortedVectorBase<class LobbyClient::CPlayer>: kWCSortedVectorBase_LobbyPlayer
 extern const std::uintptr_t g_vtable_0x6570c8[] = {
     S3RE_CLASS_DATA(0x661980),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
@@ -2083,7 +2083,7 @@ extern const std::uintptr_t g_vtable_0x657164[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0044dc90, s3re::watcom::InitUpTo_44dc90)),
 };
 
-// WCVectorBase<unsigned int>: kUIntVectorBase, kWCVectorBase_uint
+// WCVectorBase<unsigned int>: kWCVectorBase_uint
 extern const std::uintptr_t g_vtable_0x657170[] = {
     S3RE_CLASS_DATA(0x661bc0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
@@ -2387,7 +2387,7 @@ extern const std::uintptr_t g_vtable_0x657430[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
 };
 
-// WCBareVectorBase<void *>: kMappingViewVectorBase, kWCBareVectorBase_voidp
+// WCBareVectorBase<void *>: kWCBareVectorBase_voidp
 extern const std::uintptr_t g_vtable_0x657440[] = {
     S3RE_CLASS_DATA(0x662730),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
@@ -2452,7 +2452,7 @@ extern const std::uintptr_t g_vtable_0x6574bc[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00499da0, s3re::watcom::OrderedFind_499da0)),
 };
 
-// WCValOrderedVector<class DirectX::CConnectionShortcut>: kConnectionShortcutVector
+// WCValOrderedVector<class DirectX::CConnectionShortcut>: kWCValOrderedVector_CConnectionShortcut
 extern const std::uintptr_t g_vtable_0x6574d0[] = {
     S3RE_CLASS_DATA(0x662a78),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00468310, s3re::msvc6::ScalarDeletingDestructor_468310)),
@@ -2717,19 +2717,19 @@ extern const std::uintptr_t g_vtable_0x65776c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
 };
 
-// WCValSkipListDictIter<unsigned long,struct CNetSession::CSyncInfo>: kWCValSkipListDictIter_ulong_CSyncInfo
+// WCValSkipListDictIter<unsigned long,struct CNetSession::CSyncInfo>: kWCValSkipListDictIter_ULongSyncInfo
 extern const std::uintptr_t g_vtable_0x657784[] = {
     S3RE_CLASS_DATA(0x663398),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
 };
 
-// WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned long,class WCPtrSortedVector<class CExecuteType> > >: kWCSkipListIterBase_CExecuteTypes
+// WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned long,class WCPtrSortedVector<class CExecuteType> > >: kWCSkipListIterBase_ULongExecuteTypes
 extern const std::uintptr_t g_vtable_0x65778c[] = {
     S3RE_CLASS_DATA(0x6633e8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
 };
 
-// WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned long,struct CNetSession::CSyncInfo> >: kWCSkipListIterBase_CSyncInfo
+// WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned long,struct CNetSession::CSyncInfo> >: kWCSkipListIterBase_ULongSyncInfo
 extern const std::uintptr_t g_vtable_0x657794[] = {
     S3RE_CLASS_DATA(0x663438),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -3307,7 +3307,7 @@ extern const std::uintptr_t g_vtable_0x658100[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004281a0, s3re::game::CFunctor2_Invoke)),
 };
 
-// WCValSkipListDictIter<int,class String>: kStringDictIter
+// WCValSkipListDictIter<int,class String>: kWCValSkipListDictIter_IntString
 extern const std::uintptr_t g_vtable_0x658118[] = {
     S3RE_CLASS_DATA(0x664070),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -3621,9 +3621,9 @@ extern const std::uintptr_t g_vtable_0x658474[] = {
 extern const std::uintptr_t g_vtable_0x6584f8[] = {
     S3RE_CLASS_DATA(0x664528),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00497e20, s3re::msvc6::ScalarDeletingDestructor_497e20)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Create)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Destroy)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreSurfaces)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Connect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Disconnect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreLostSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00498690, s3re::game::MenuDrawer_RestoreSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00498640, s3re::game::MenuDrawer_ReleaseSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b7390, s3re::game::DirectX_CGameDrawer_ReleasePalettes)),
@@ -3689,7 +3689,7 @@ extern const std::uintptr_t g_vtable_0x658770[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a5b20, s3re::msvc6::ScalarDeletingDestructor_4a5b20)),
 };
 
-// WCValSkipListDict<unsigned int,int>: kReferenceDict
+// WCValSkipListDict<unsigned int,int>: kWCValSkipListDict_UIntInt
 extern const std::uintptr_t g_vtable_0x658778[] = {
     S3RE_CLASS_DATA(0x6647c8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a6c00, s3re::msvc6::ScalarDeletingDestructor_4a6c00)),
@@ -3700,7 +3700,7 @@ extern const std::uintptr_t g_vtable_0x658778[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCValSkipListDict<unsigned int,void *>: kChunkDict
+// WCValSkipListDict<unsigned int,void *>: kWCValSkipListDict_UIntVoidp
 extern const std::uintptr_t g_vtable_0x658794[] = {
     S3RE_CLASS_DATA(0x664838),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a6ca0, s3re::msvc6::ScalarDeletingDestructor_4a6ca0)),
@@ -3711,7 +3711,7 @@ extern const std::uintptr_t g_vtable_0x658794[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,void *> >: kChunkSkipListBase
+// WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,void *> >: kWCSkipListBase_UIntVoidp
 extern const std::uintptr_t g_vtable_0x6587b0[] = {
     S3RE_CLASS_DATA(0x6648a8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a6cc0, s3re::msvc6::ScalarDeletingDestructor_4a6cc0)),
@@ -3722,7 +3722,7 @@ extern const std::uintptr_t g_vtable_0x6587b0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,int> >: kReferenceSkipListBase
+// WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,int> >: kWCSkipListBase_UIntInt
 extern const std::uintptr_t g_vtable_0x6587cc[] = {
     S3RE_CLASS_DATA(0x664870),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a6c20, s3re::msvc6::ScalarDeletingDestructor_4a6c20)),
@@ -3731,6 +3731,12 @@ extern const std::uintptr_t g_vtable_0x6587cc[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a6d40, s3re::watcom::SkipNewNode_4a6d40)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a8f10, s3re::game::SkipListUInt_DestroyNode)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
+};
+
+// WCValSkipListDictIter<unsigned int,void *>: kWCValSkipListDictIter_UIntVoidp
+extern const std::uintptr_t g_vtable_0x6587e8[] = {
+    S3RE_CLASS_DATA(0x664910),  // raw-ok: RTTI complete object locator
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
 };
 
 // Dirk::CTextSurface: kCTextSurface
@@ -3759,6 +3765,12 @@ extern const std::uintptr_t g_vtable_0x658814[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a6d40, s3re::watcom::SkipNewNode_4a6d40)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004a8f10, s3re::game::SkipListUInt_DestroyNode)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
+};
+
+// WCValSkipListDictIter<int,struct HFONT__ *>: kWCValSkipListDictIter_IntHFONT
+extern const std::uintptr_t g_vtable_0x658830[] = {
+    S3RE_CLASS_DATA(0x664a70),  // raw-ok: RTTI complete object locator
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
 };
 
 // CGameData: kCGameData
@@ -4377,9 +4389,9 @@ extern const std::uintptr_t g_vtable_0x65ca40[] = {
 extern const std::uintptr_t g_vtable_0x65ca7c[] = {
     S3RE_CLASS_DATA(0x665c90),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6d50, s3re::msvc6::ScalarDeletingDestructor_5b6d50)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Create)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Destroy)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreSurfaces)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6f90, s3re::game::DirectX_CGameDrawer_Connect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b6fc0, s3re::game::DirectX_CGameDrawer_Disconnect)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreLostSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b72e0, s3re::game::DirectX_CGameDrawer_RestoreSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b7170, s3re::game::DirectX_CGameDrawer_ReleaseSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b7390, s3re::game::DirectX_CGameDrawer_ReleasePalettes)),
@@ -4665,7 +4677,7 @@ extern const std::uintptr_t g_vtable_0x65ccc0[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bcda0, s3re::game::DirectX_CGameNetSession_OnHost)),
 };
 
-// WCValSortedVector<class DirectX::CGameNetSession::CPlayerIndex>: kNetPlayerIndexVector
+// WCValSortedVector<class DirectX::CGameNetSession::CPlayerIndex>: kWCValSortedVector_NetPlayerIndex
 extern const std::uintptr_t g_vtable_0x65ccf4[] = {
     S3RE_CLASS_DATA(0x6666c8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bdc50, s3re::msvc6::ScalarDeletingDestructor_5bdc50)),
@@ -4732,7 +4744,7 @@ extern const std::uintptr_t g_vtable_0x65cd80[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005beb10, s3re::game::DirectX_CDirectDraw_DeletingDestroy)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bec00, s3re::game::DirectX_CDirectDraw_Connect)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bec50, s3re::game::DirectX_CDirectDraw_Disconnect)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreSurfaces)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreLostSurfaces)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0059f200, s3re::game::NoOp)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00582530, s3re::game::NoOp_ret4)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00582530, s3re::game::NoOp_ret4)),
@@ -4927,7 +4939,7 @@ extern const std::uintptr_t g_vtable_0x65cf4c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005c2ce0, s3re::game::DirectX_CSoundEffect_Unload)),
 };
 
-// WCValSkipListDict<int,class DirectX::CSoundEffectBuffer>: kEffectBufferDict
+// WCValSkipListDict<int,class DirectX::CSoundEffectBuffer>: kWCValSkipListDict_IntSoundEffectBuffer
 extern const std::uintptr_t g_vtable_0x65cf54[] = {
     S3RE_CLASS_DATA(0x667078),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005c34b0, s3re::msvc6::ScalarDeletingDestructor_5c34b0)),
@@ -4938,7 +4950,7 @@ extern const std::uintptr_t g_vtable_0x65cf54[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00499270, s3re::watcom::SkipInsert_499270)),
 };
 
-// WCSkipListBase<class WCSkipListDictKeyVal<int,class DirectX::CSoundEffectBuffer> >: kEffectBufferSkipListBase
+// WCSkipListBase<class WCSkipListDictKeyVal<int,class DirectX::CSoundEffectBuffer> >: kWCSkipListBase_IntSoundEffectBuffer
 extern const std::uintptr_t g_vtable_0x65cf70[] = {
     S3RE_CLASS_DATA(0x667008),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005c34d0, s3re::msvc6::ScalarDeletingDestructor_5c34d0)),
@@ -4949,13 +4961,13 @@ extern const std::uintptr_t g_vtable_0x65cf70[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00499270, s3re::watcom::SkipInsert_499270)),
 };
 
-// WCValSkipListDictIter<int,class DirectX::CSoundEffectBuffer>: kEffectBufferDictIter
+// WCValSkipListDictIter<int,class DirectX::CSoundEffectBuffer>: kWCValSkipListDictIter_IntSoundEffectBuffer
 extern const std::uintptr_t g_vtable_0x65cf8c[] = {
     S3RE_CLASS_DATA(0x667128),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
 };
 
-// WCSkipListIterBase<class WCSkipListDictKeyVal<int,class DirectX::CSoundEffectBuffer> >: kEffectBufferIterBase
+// WCSkipListIterBase<class WCSkipListDictKeyVal<int,class DirectX::CSoundEffectBuffer> >: kWCSkipListIterBase_IntSoundEffectBuffer
 extern const std::uintptr_t g_vtable_0x65cf94[] = {
     S3RE_CLASS_DATA(0x667178),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -5443,7 +5455,7 @@ extern const std::uintptr_t g_vtable_0x65d3ec[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005fdef0, s3re::game::CSoundData_Restore)),
 };
 
-// WCValSkipListDict<unsigned int,unsigned int>: kSoundUseDict
+// WCValSkipListDict<unsigned int,unsigned int>: kWCValSkipListDict_UIntUInt
 extern const std::uintptr_t g_vtable_0x65d400[] = {
     S3RE_CLASS_DATA(0x668390),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005ffbc0, s3re::msvc6::ScalarDeletingDestructor_5ffbc0)),
@@ -5454,7 +5466,7 @@ extern const std::uintptr_t g_vtable_0x65d400[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCValSkipListDict<unsigned int,class DirectX::CSoundEffect *>: kSoundEffectDict
+// WCValSkipListDict<unsigned int,class DirectX::CSoundEffect *>: kWCValSkipListDict_UIntSoundEffect
 extern const std::uintptr_t g_vtable_0x65d41c[] = {
     S3RE_CLASS_DATA(0x668400),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005ffb20, s3re::msvc6::ScalarDeletingDestructor_5ffb20)),
@@ -5465,7 +5477,7 @@ extern const std::uintptr_t g_vtable_0x65d41c[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,class DirectX::CSoundEffect *> >: kSoundEffectSkipListBase
+// WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,class DirectX::CSoundEffect *> >: kWCSkipListBase_UIntSoundEffect
 extern const std::uintptr_t g_vtable_0x65d438[] = {
     S3RE_CLASS_DATA(0x668470),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005ffb40, s3re::msvc6::ScalarDeletingDestructor_5ffb40)),
@@ -5476,7 +5488,7 @@ extern const std::uintptr_t g_vtable_0x65d438[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,unsigned int> >: kSoundUseSkipListBase
+// WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,unsigned int> >: kWCSkipListBase_UIntUInt
 extern const std::uintptr_t g_vtable_0x65d454[] = {
     S3RE_CLASS_DATA(0x668438),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005ffbe0, s3re::msvc6::ScalarDeletingDestructor_5ffbe0)),
@@ -5487,13 +5499,13 @@ extern const std::uintptr_t g_vtable_0x65d454[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428180, s3re::game::WCSkipListBase_insert)),
 };
 
-// WCValSkipListDictIter<unsigned int,class DirectX::CSoundEffect *>: kSoundEffectDictIter
+// WCValSkipListDictIter<unsigned int,class DirectX::CSoundEffect *>: kWCValSkipListDictIter_UIntSoundEffect
 extern const std::uintptr_t g_vtable_0x65d470[] = {
     S3RE_CLASS_DATA(0x6684d8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
 };
 
-// WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned int,class DirectX::CSoundEffect *> >: kSoundEffectIterBase
+// WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned int,class DirectX::CSoundEffect *> >: kWCSkipListIterBase_UIntSoundEffect
 extern const std::uintptr_t g_vtable_0x65d478[] = {
     S3RE_CLASS_DATA(0x668528),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -5645,7 +5657,7 @@ extern const std::uintptr_t g_vtable_0x65d5c4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005df140, s3re::watcom::VectorFind_5df140)),
 };
 
-// WCValSkipListDictIter<unsigned int,class Lobby::CLMMessageBlock>: kWCValSkipListDictIter_MessageBlock
+// WCValSkipListDictIter<unsigned int,class Lobby::CLMMessageBlock>: kWCValSkipListDictIter_UIntMessageBlock
 extern const std::uintptr_t g_vtable_0x65d5d8[] = {
     S3RE_CLASS_DATA(0x668bc8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -6098,7 +6110,7 @@ extern const std::uintptr_t g_vtable_0x65d9c4[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061a7a0, s3re::game::Win32_CFileMapping_Close)),
 };
 
-// WCValOrderedVector<void *>: kMappingViewVector
+// WCValOrderedVector<void *>: kWCValOrderedVector_voidp
 extern const std::uintptr_t g_vtable_0x65d9d0[] = {
     S3RE_CLASS_DATA(0x669af8),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061ab10, s3re::msvc6::ScalarDeletingDestructor_61ab10)),
@@ -6548,9 +6560,11 @@ const OurVtable kOurVtables[] = {
     {0x00658794, g_vtable_0x658794, 6},  // raw-ok
     {0x006587b0, g_vtable_0x6587b0, 6},  // raw-ok
     {0x006587cc, g_vtable_0x6587cc, 6},  // raw-ok
+    {0x006587e8, g_vtable_0x6587e8, 1},  // raw-ok
     {0x006587f0, g_vtable_0x6587f0, 1},  // raw-ok
     {0x006587f8, g_vtable_0x6587f8, 6},  // raw-ok
     {0x00658814, g_vtable_0x658814, 6},  // raw-ok
+    {0x00658830, g_vtable_0x658830, 1},  // raw-ok
     {0x00658c18, g_vtable_0x658c18, 1},  // raw-ok
     {0x0065a140, g_vtable_0x65a140, 2},  // raw-ok
     {0x0065a14c, g_vtable_0x65a14c, 11},  // raw-ok

@@ -797,8 +797,8 @@ S3RE_TEST(ConsoleThreadSmall_MatchOriginal) {
         }
     }
     S3RE_EXPECT_EQ(0, CountEqualsDifferences(ctx, &WCValOrderedVector_String_Equals, 3000));
-    msvc6::old_ios::Ostream object{};
-    msvc6::old_ios::Ostream* const stream = &object;
+    msvc6::ObjectBytes<msvc6::old_ios::Ostream> object{};
+    msvc6::old_ios::Ostream* const stream = object.get();
     g_manipulations = 0;
     S3RE_EXPECT(Original_ostream_ApplyManipulator(stream, nullptr, &RecordManipulator) == stream);
     S3RE_EXPECT(ostream_ApplyManipulator(stream, nullptr, &RecordManipulator) == stream);

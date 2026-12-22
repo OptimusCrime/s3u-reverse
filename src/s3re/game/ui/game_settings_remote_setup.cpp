@@ -108,7 +108,7 @@ String* __fastcall String_ConcatString(String* self, const String* left, const S
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
 // watcom/list_iterators.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);

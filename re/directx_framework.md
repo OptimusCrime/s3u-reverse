@@ -82,7 +82,7 @@ OnEraseBackground, 8 OnPaint, 9 OnSetCursor, 10 OnSysCommand
 (CSiedlerMainWindow continues to slot 30).
 
 CGameDrawer vtable: 0 deleting dtor, 1 Create(GUID*), 2 Destroy, 3
-CDirectDraw::vf03 (checks GetApplication()->IsActive()), 4 RestoreSurfaces,
+CDirectDraw::RestoreLostSurfaces (checks GetApplication()->IsActive()), 4 RestoreSurfaces,
 5 ReleaseSurfaces, 6 ReleasePalettes, 7 Initialize(HWND), 8 Shutdown, 9
 CreateOnDevice(device), 10 set up the display (pure; CDrawer 0x42ca70 sets
 the mode from globals 0x730f0c..), 11 (pure; CDrawer 0x42ca90 forwards to
@@ -273,7 +273,7 @@ function 0x5bfad0.
 
 `DirectX::CDirectDraw` (vtable 0x65cd80): slot 1 Connect 0x5bec00
 (CoCreateInstance CLSID_DirectDraw / IID_IDirectDraw2, Initialize),
-2 Disconnect 0x5bec50, 3 RestoreSurfaces 0x5bee30 (throws
+2 Disconnect 0x5bec50, 3 RestoreLostSurfaces 0x5bee30 (throws
 CAppNotActiveException when the app is not active, else slot 4),
 4 (CGameDrawer::vf04 0x5b72e0: RestoreIfLost on each surface of the
 WCPtrSList<CSurface> at drawer+0x10), 5/6 no-ops in CDirectDraw.
@@ -321,7 +321,7 @@ draws into, +0x5f6e4 = 1 in flip mode, +0x5f6f8 the selected copy routine.
   once after SURFACELOST).
 - **Lost surfaces**: every wrapper call routes its HRESULT through
   `CSurface::CheckResult` (verified, 0x5bf2e0): DDERR_SURFACELOST -> owner
-  slot 3 `CDirectDraw::RestoreSurfaces` -> (app active) slot 4 ->
+  slot 3 `CDirectDraw::RestoreLostSurfaces` -> (app active) slot 4 ->
   `RestoreIfLost` on every registered surface -> `DDRestore` (0x5bf400:
   IDirectDrawSurface::Restore +0x6c; DDERR_WRONGMODE / NOEXCLUSIVEMODE ->
   DebugLog "DDRAW: WrongMode oder NoExclusiveMode" and a thrown

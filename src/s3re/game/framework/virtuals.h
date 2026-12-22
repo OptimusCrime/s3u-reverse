@@ -26,11 +26,6 @@ struct HandleVirtuals : DestructorVirtuals {
     virtual std::uint32_t Close() = 0;  // +0x04
 };
 
-// Win32::CException.
-struct ExceptionVirtuals : DestructorVirtuals {
-    virtual msvc6::String* Describe(msvc6::String* result) = 0;  // +0x04
-};
-
 // Win32::CWin32Waitable.
 struct WaitableVirtuals {
     virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // +0x00
@@ -124,32 +119,6 @@ struct AppVirtuals {
 struct GameAppDrawVirtuals : AppVirtuals {
     virtual CWindowBase* CreateMainWindow(std::uint8_t* owns) = 0;  // +0x18
     virtual CGameDrawThread* GetDrawThread() = 0;                   // +0x1c
-};
-
-// DirectX::CDirectDraw.
-struct DirectDrawVirtuals : DestructorVirtuals {
-    virtual std::uint32_t Create(const void* guid) = 0;                  // +0x04
-    virtual void Disconnect() = 0;                                       // +0x08
-    virtual std::uint32_t RestoreLostSurfaces() = 0;                     // +0x0c CDirectDraw's RestoreSurfaces
-    virtual std::uint32_t RestoreSurfaces() = 0;                         // +0x10
-    virtual std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics) = 0;  // +0x14
-    virtual std::uint32_t ReleasePalettes(std::uint32_t unused) = 0;     // +0x18
-};
-
-// DirectX::CGameDrawer and the drawers derived from it.
-struct GameDrawerVirtuals : DirectDrawVirtuals {
-    virtual std::uint32_t Initialize(void* window) = 0;                  // +0x1c
-    virtual std::uint32_t Shutdown() = 0;                                // +0x20
-    virtual std::uint32_t CreateOnDevice(void* device) = 0;              // +0x24
-    virtual std::uint32_t SetConfiguredDisplayMode() = 0;                // +0x28
-    virtual std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) = 0;  // +0x2c
-    virtual std::uint32_t InitSurfaces(std::uint32_t keepGraphics) = 0;  // +0x30 (CDrawer and the menu's drawer)
-};
-
-// DirectX::CSurface.
-struct SurfaceVirtuals : DestructorVirtuals {
-    virtual std::uint32_t Release() = 0;        // +0x04
-    virtual std::uint32_t RestoreIfLost() = 0;  // +0x08
 };
 
 // A standard exception (std::exception).

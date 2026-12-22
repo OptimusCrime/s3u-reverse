@@ -85,7 +85,7 @@ std::uint32_t CallMember(Target address, void* self) {
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
 void BuildMessage(void* caught, String* described, String* message) {
-    const String* s = static_cast<framework::CException*>(caught)->Virtual().Describe(described);
+    const String* s = static_cast<framework::CException*>(caught)->Describe(described);
     msvc6::Join(message, texts::kCDOpenError.c_str(), s);
 }
 

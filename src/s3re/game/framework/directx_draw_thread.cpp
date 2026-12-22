@@ -128,9 +128,7 @@ struct __declspec(novtable) GameDrawThreadPart : CGameDrawThread {
 
 // 0x5b6641: catch (...) { delete drawer; CGameThread::OnExit; throw; }.
 void CleanUpFailedStart(CGameDrawThread* thread) {
-    if (thread->drawer != nullptr) {
-        thread->drawer->Virtual().DeletingDestructor(1);
-    }
+    delete thread->drawer;
     S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(thread, nullptr);
 }
 
@@ -144,7 +142,7 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
                 S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
                     texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
             }
-            result = thread->drawer->Virtual().Initialize(thread->window);
+            result = thread->drawer->Initialize(thread->window);
         },
         [&] { CleanUpFailedStart(thread); });
     return result;
@@ -286,10 +284,8 @@ void framework::CGameDrawThread::OnExit() {
     if (drawer == nullptr) {
         return;
     }
-    drawer->Virtual().Shutdown();
-    if (drawer != nullptr) {
-        drawer->Virtual().DeletingDestructor(1);
-    }
+    drawer->Shutdown();
+    delete drawer;
     drawer = nullptr;
     S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(this, nullptr);
 }

@@ -56,16 +56,16 @@ namespace s3re::watcom {
 struct SkipNonTempBase;
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_4728a0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_468330(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_4727a0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_462c70(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

@@ -15,22 +15,30 @@ namespace s3re::game::framework {
 // DirectX::CDirectInputException (0x20 bytes, vtable 0x65cc4c: 0 scalar
 // deleting destructor, 1 GetDescription; virtual base Win32::CRunTimeError
 // via the vbtable 0x65cc54).
-struct CDirectInputException : CException {
+struct CDirectInputException : CRunTimeError {
+    CDirectInputException(std::int32_t result, const char* where);         // 0x5b9160
+    msvc6::String* Describe(msvc6::String* result) override;  // 0x5b95c0
+
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name ("CDirectInputDevice::DIAcquire", ...)
 };
-static_assert(offsetof(CDirectInputException, result) == 0x18);
 static_assert(sizeof(CDirectInputException) == 0x20);
 
 // DirectX::CDirectPlayException (vtable 0x65ce28, vbtable 0x65ce30) and
 // DirectX::CDirectDrawException (vtable 0x65cd6c, vbtable 0x65cd74): the
 // same class compiled twice more (directx_input.cpp).
-struct CDirectPlayException : CException {
+struct CDirectPlayException : CRunTimeError {
+    CDirectPlayException(std::int32_t result, const char* where);          // 0x5bfdb0
+    msvc6::String* Describe(msvc6::String* result) override;  // 0x5c0110
+
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name
 };
 static_assert(sizeof(CDirectPlayException) == 0x20);
-struct CDirectDrawException : CException {
+struct CDirectDrawException : CRunTimeError {
+    CDirectDrawException(std::int32_t result, const char* where);          // 0x5be180
+    msvc6::String* Describe(msvc6::String* result) override;  // 0x5be4e0
+
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name
 };

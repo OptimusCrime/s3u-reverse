@@ -73,10 +73,15 @@ constexpr std::size_t kAmbientKinds = 17;
 
 // A DirectX::CGameDrawer (+0x0c the game window, SetDisplayMode sends it
 // 0x804; +0x7c surfacesMade: SetDisplayMode releases and recreates the
-// surfaces when set). Vtable slot 5 (+0x14) ReleaseSurfaces(bool), slot 11
-// (+0x2c) CreateSurfaces(bool).
+// surfaces when set).
 struct CDrawer : framework::CGameDrawer {
-    framework::GameDrawerVirtuals& Virtual() { return *reinterpret_cast<framework::GameDrawerVirtuals*>(this); }
+    CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag);  // 0x42c820
+    virtual ~CDrawer() noexcept(false);                                   // 0x42ca00; slot 0: 0x42c9b0
+    std::uint32_t RestoreSurfaces() override;                             // slot 4: 0x42cb30
+    std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics) override;   // slot 5: 0x42caa0
+    std::uint32_t SetConfiguredDisplayMode() override;                    // slot 10: 0x42ca70
+    std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;    // slot 11: 0x42ca90
+    virtual std::uint32_t InitSurfaces(std::uint32_t keepGraphics);       // slot 12: 0x42e430
 
     std::uint8_t unk07d[0x80 - 0x7d];
     ddraw::SurfaceDesc surface_descriptor;            // +0x080 of the locked draw surface; the GfxDword draw methods
@@ -152,7 +157,6 @@ struct CDrawer : framework::CGameDrawer {
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);
     void ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     void* Construct(s3re::game::gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
-    std::uint32_t CreateSurfaces(std::uint32_t flag);
     void Destroy();
     std::uint32_t DoFlip();
     std::uint32_t DrawFrame(s3re::game::DrawDataView* data, std::uint32_t fullRedraw);
@@ -160,7 +164,6 @@ struct CDrawer : framework::CGameDrawer {
     void DrawPanel(s3re::game::DrawDataView* data);
     void DrawStatisticsBar(std::uint32_t column, std::uint32_t row, std::uint32_t length);
     void InitPanelFonts();
-    std::uint32_t InitSurfaces(std::uint32_t keepGraphics);
     void PanelCaption(std::int32_t row, const char* text);
     std::uint32_t PanelHundredths(std::uint32_t font, std::int32_t x, std::int32_t y, std::uint32_t value);
     void PanelNumber(std::int32_t column, std::int32_t row, std::uint32_t value);
@@ -184,10 +187,7 @@ struct CDrawer : framework::CGameDrawer {
     void QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);
     void QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction);
     void QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);
-    std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics);
     void RenderMessageTexts(const s3re::game::DrawDataView* data);
-    std::uint32_t RestoreSurfaces();
-    std::uint32_t SetConfiguredDisplayMode();
     std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t arg6);
     std::uint32_t SetMouseCursor(std::int32_t id);
     void ShowPeerConnectionMessages(void* surface, s3re::game::gfx::CGraphicsData* graphics);

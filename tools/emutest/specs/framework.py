@@ -1385,7 +1385,7 @@ SPECS += [
              virtuals=ddw_com((0x2C, 3, {}))),
     ddw_spec("DirectX_CDirectDraw_DDWaitForVerticalBlank", 0x005bee00, [ddw_flags, anything], "draw",
              virtuals=ddw_com((0x58, 3, {}))),
-    ddw_spec("DirectX_CDirectDraw_RestoreSurfaces", 0x005bee30, [], "draw", new_fails=0.1, new_fails_size=0x18),
+    ddw_spec("DirectX_CDirectDraw_RestoreLostSurfaces", 0x005bee30, [], "draw", new_fails=0.1, new_fails_size=0x18),
     ddw_spec("DirectX_CSimpleSurface_DDLock", 0x005bf010, [ddw_at(DDW_RECT, 0.3), ddw_at(DDW_DESC), ddw_flags, anything],
              "surface", virtuals=ddw_com((0x64, 5, {}))),
     ddw_spec("DirectX_CSimpleSurface_Lock", 0x005bf050, [ddw_at(DDW_RECT, 0.3), ddw_at(DDW_DESC), ddw_flags], "surface",
@@ -1518,13 +1518,13 @@ SPECS += [
                        0x48: (2, {}, {"com": True, "returns": ddw_hresult}),
                        0x20: (5, {}, {"com": True, "returns": ddw_hresult})},
              virtual_effects={DDW_COCREATE_SLOT: ddw_write(4, lambda h: WORLD_BASE + DDW_COM)}),
-    dgd_spec("DirectX_CGameDrawer_Create", 0x005b6f90, [ddw_at(DDW_RECT, 0.5)],
+    dgd_spec("DirectX_CGameDrawer_Connect", 0x005b6f90, [ddw_at(DDW_RECT, 0.5)],
              virtuals={**DGD_VIRTUALS, DDW_COCREATE_SLOT: (5, {0: 16, 3: 16}, {"com": True, "returns": ddw_hresult}),
                        0x48: (2, {}, {"com": True, "returns": ddw_hresult}),
                        0x20: (5, {}, {"com": True, "returns": ddw_hresult})},
              virtual_effects={DDW_COCREATE_SLOT: ddw_write(4, lambda h: WORLD_BASE + DDW_COM)}),
     # Destroy's EAX is what operator delete left (callers ignore it).
-    dgd_spec("DirectX_CGameDrawer_Destroy", 0x005b6fc0, [], eax_mask=0),
+    dgd_spec("DirectX_CGameDrawer_Disconnect", 0x005b6fc0, [], eax_mask=0),
     dgd_spec("DirectX_CGameDrawer_AddSurface", 0x005b7000, [dgd_surface_arg], new_fails=0.2),
     # 0x5b704e: a null primary (both then crash reading its vbptr at 0x5b708b).
     dgd_spec("DirectX_CGameDrawer_SetPrimarySurface", 0x005b7040, [one_of(WORLD_BASE + DGD_PRIMARY)], new_fails=0.2,
@@ -2217,9 +2217,7 @@ def gdl_get_effect(machine, ecx, args, h):
 SPECS += [
     Spec("DirectX_CDirectDrawDevice_IsEqual", 0x005b69c0, "thiscall", [one_of(WORLD_BASE + SCRATCH)],
          presets=gdl_guids),
-    Spec("DirectX_CGameDrawer_Construct", 0x005b6c80, "thiscall", [anything],
-         callees={0x005bead0: (1, "thiscall", "this"), 0x005b7ec0: (2, "thiscall", "probe"),
-                  0x005b7f40: (2, "thiscall", "probe")}),
+    Spec("DirectX_CGameDrawer_Construct", 0x005b6c80, "thiscall", [one_of(0, WORLD_BASE + SCRATCH)]),
     Spec("DirectX_CGameDrawer_Shutdown", 0x005b6f00, "thiscall", [], presets=gdl_shutdown,
          virtuals={0x08: 0, 0x104: 1, 0x200: 1},
          callees={0x0060b500: (1, "thiscall", "probe", gdl_get_effect), 0x0060b560: (0, "thiscall", "probe"),
@@ -2573,11 +2571,11 @@ SPECS += [
 # -- DirectX::CGameDrawer::~CGameDrawer (directx_drawer_destroy.cpp, wip/landscape-r8)
 # The drawer at world 0: interface +0x04 set or not, the vectors' blocks
 # (+0x64 modes, +0x48 devices) world pointers or 0, 0..4 devices (or a
-# negative count), the lists' links set or not. Every callee (all verified)
-# is probed; operator delete is the harness's. Shutdown's throw path (the
+# negative count), the lists' links set or not. The members' and
+# CDirectDraw's destructors run, their callees are probed; operator delete is the harness's. Shutdown's throw path (the
 # unwind actions) is covered by the in-process test.
 def gdd_presets(rng, pool, args):
-    return [(0x04, rng.choice([0, rng.getrandbits(32)]), 4),
+    return [(0x04, rng.choice([0, WORLD_BASE + 0xa000]), 4), (0xa000, FAKE_VTABLE, 4),
             (0x5c + 8, rng.choice([0, WORLD_BASE + 0x8000]), 4),
             (0x40 + 8, rng.choice([0, WORLD_BASE + 0x9000]), 4),
             (0x40 + 0x10, rng.choice([0, 1, 2, 4, -3 & 0xFFFFFFFF]), 4),
@@ -2586,10 +2584,10 @@ def gdd_presets(rng, pool, args):
 
 
 SPECS += [
-    Spec("DirectX_CGameDrawer_Destroy_5b6d70", 0x005b6d70, "thiscall", [], presets=gdd_presets,
+    Spec("DirectX_CGameDrawer_Destroy", 0x005b6d70, "thiscall", [], presets=gdd_presets,
          callees={0x005b6f00: (0, "thiscall", "probe"), 0x005b8540: (1, "thiscall", "probe"),
-                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY,
-                  0x005beb30: (0, "thiscall", "probe")}, eax_mask=0),
+                  0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY},
+         virtuals={0x08: (1, {}, {"com": True})}, eax_mask=0),
 ]
 
 

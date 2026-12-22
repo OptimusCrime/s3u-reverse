@@ -1790,6 +1790,9 @@ PLAYER_RECORD_CALLEES = {
 ERROR_STRINGS = member_strings((0x08,))
 # _Grow(0) after the by-value address's erase never returns true.
 GROW_AFTER_ERASE_FULL = (0x005da061,)
+# The error's base classes are C++ classes whose constructor and destructor
+# ours calls directly: they run for real, only Describe is probed.
+CLIENT_ERROR_CALLEES = {0x005d9cc0: PLAYER_RECORD_CALLEES[0x005d9cc0]}
 DESCRIBE_CALLEES = {a: c for a, c in PLAYER_RECORD_CALLEES.items() if a != 0x005d9cc0}
 
 SPECS += [
@@ -1822,11 +1825,11 @@ SPECS += [
                         0x005da663, 0x005da667, 0x005da68f, 0x005da697)),
     # Dead: _Grow(0) after the local's erase never returns true (0x5d9b37),
     # and the erase's _Split leaves the local unshared (0x5d9b5c).
-    Spec("LobbyClient_CLobbyClientError_Construct", 0x005d9a30, "thiscall", [anything, anything, one_of(0, 1)],
-         presets=player_full_world, callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9b37, 0x005d9b5c)),
+    Spec("LobbyClient_CLobbyClientError_Construct", 0x005d9a30, "thiscall", [message_ptr, anything, mostly_derived],
+         presets=string_world, callees=CLIENT_ERROR_CALLEES, exempt_blocks=(0x005d9b37, 0x005d9b5c)),
     # Dead: as in the constructor (0x5d9c5d, 0x5d9c7f).
     Spec("LobbyClient_CLobbyClientError_Destroy", 0x005d9bc0, "thiscall", [], presets=ERROR_STRINGS,
-         callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9c5d, 0x005d9c7f), eax_mask=0),
+         callees=CLIENT_ERROR_CALLEES, exempt_blocks=(0x005d9c5d, 0x005d9c7f), eax_mask=0),
     # The result's allocator byte: an uninitialized byte of the original's
     # frame (docs/reimplementation_notes.md). Dead: freeing the locals'
     # buffers (0x5d9dc4, 0x5d9df5): the result still shares them.

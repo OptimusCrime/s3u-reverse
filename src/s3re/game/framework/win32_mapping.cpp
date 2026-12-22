@@ -319,7 +319,7 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFi
 framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) {
     WCPtrOrderedVector* const list = &views;
     list->unk04 = 0;
-    list->vtable = vtables::kMappingViewVectorBase;
+    list->vtable = vtables::kWCBareVectorBase_voidp;
     list->capacity = kInitialViewCapacity;
     list->filled = 0;
     list->data = msvc6::GameOperatorNew(kInitialViewCapacity * 4);
@@ -328,7 +328,7 @@ framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr
     }
     list->length = 0;
     list->grow = kViewGrowth;
-    list->vtable = vtables::kMappingViewVector;
+    list->vtable = vtables::kWCValOrderedVector_voidp;
     S3RE_ORIGINAL_VTABLE(this, kCFileMapping);
     list->unk04 = kViewVectorFlags;
 }
@@ -352,8 +352,8 @@ framework::CFileMapping::~CFileMapping() noexcept(false) {
     list->data = 0;
     list->capacity = 0;
     list->length = 0;
-    list->vtable = vtables::kMappingViewVectorBase;
-    list->vtable = vtables::kMappingViewVectorRoot;
+    list->vtable = vtables::kWCBareVectorBase_voidp;
+    list->vtable = vtables::kWCExcept;
 }
 
 S3RE_HOOK(0x0061a440, Win32_CFileMapping_DeletingDestroy, MappingDeletingFn,

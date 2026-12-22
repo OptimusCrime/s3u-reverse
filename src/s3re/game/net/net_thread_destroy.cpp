@@ -64,13 +64,13 @@ std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*); 
 s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall VectorDestructor_472bb0(::s3re::watcom::VectorBase* self,
-                                                 void*);                         // watcom/bare_vectors.cpp
+                                                 void*);                         // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall VectorDestructor_472660(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall VectorDestructor_472e00(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
-                                                 void*);                        // watcom/bare_vectors.cpp
+                                                 void*);                        // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {

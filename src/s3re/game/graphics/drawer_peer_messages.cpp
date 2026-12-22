@@ -66,7 +66,7 @@ struct DirkPlayer;
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall VectorDestructor_42f8c0(VectorBase* self, void*);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_42f8c0(VectorBase* self, void*);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

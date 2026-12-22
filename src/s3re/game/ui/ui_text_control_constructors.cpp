@@ -225,7 +225,6 @@ constexpr std::uint32_t kOffscreenSurfaceBytes = 0x50;
 constexpr std::uint32_t kLineLpSurface = 0x844;
 constexpr std::uint32_t kBltColorFill = 0x400;  // DDBLT_COLORFILL
 constexpr std::uint32_t kBltFxBytes = 100;      // sizeof(DDBLTFX)
-constexpr std::uint32_t kDeleteFlag = 1;        // the scalar deleting destructor's "free the memory"
 
 // CEditControl's.
 constexpr std::uint32_t kNone = 0xffffffffu;
@@ -314,9 +313,7 @@ void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
     control->vtable = vtables::kCStaticSurface;
     __try {
         framework::COffscreenSurface* const surface = control->surface;
-        if (surface != nullptr) {
-            surface->Virtual().DeletingDestructor(kDeleteFlag);
-        }
+        delete surface;
         framework::COffscreenSurface* const stale = control->surface;  // read before the cast, as compiled
         GameDrawer()->RemoveSurface(stale);
         control->surface = nullptr;

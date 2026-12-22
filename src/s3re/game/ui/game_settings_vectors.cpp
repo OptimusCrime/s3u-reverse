@@ -92,7 +92,7 @@ namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/ptr_vector.cpp
 std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void*, std::uint32_t n);
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 VectorBase* __fastcall BareVectorConstructor_4377a0(VectorBase* self, void*, std::uint32_t capacity);
 }  // namespace s3re::watcom
 

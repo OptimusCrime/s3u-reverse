@@ -16,8 +16,6 @@ std::uint32_t __fastcall DirectX_CSurface_DDGetSurfaceDesc(s3re::game::framework
 std::int32_t __fastcall DirectX_CSurface_DDRestore(s3re::game::framework::CSurface* self, void* edx);
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_DeletingDestroy(s3re::game::framework::CSurface* self, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_Release(s3re::game::framework::CSurface* self, void* edx);
-std::uint32_t __fastcall DirectX_CSurface_RestoreIfLost(s3re::game::framework::CSurface* self, void* edx);
 void __fastcall DirectX_CSurface_SetCaps(s3re::game::framework::CSurface* self, void* edx, std::uint32_t caps);
 void __fastcall DirectX_CSurface_SetPixelFormat(s3re::game::framework::CSurface* self, void* edx, const void* format);
 void __fastcall DirectX_CSurface_UseOwnInterfaceForDrawing(s3re::game::framework::CSurface* self, void* edx);
@@ -43,12 +41,6 @@ __forceinline s3re::game::framework::CSurface* CSurface::DeletingDestroy(std::ui
 }
 __forceinline void CSurface::Destroy() {
     return S3RE_CALL(0x005bf240, s3re::game::DirectX_CSurface_Destroy)(this, nullptr);
-}
-__forceinline std::uint32_t CSurface::Release() {
-    return S3RE_CALL(0x005bf2c0, s3re::game::DirectX_CSurface_Release)(this, nullptr);
-}
-__forceinline std::uint32_t CSurface::RestoreIfLost() {
-    return S3RE_CALL(0x005bf390, s3re::game::DirectX_CSurface_RestoreIfLost)(this, nullptr);
 }
 __forceinline void CSurface::SetCaps(std::uint32_t caps) {
     return S3RE_CALL(0x005bf3d0, s3re::game::DirectX_CSurface_SetCaps)(this, nullptr, caps);

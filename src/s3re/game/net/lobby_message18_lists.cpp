@@ -90,32 +90,32 @@ std::uint32_t __fastcall StringVectorDestructor_5df310(s3re::watcom::VectorBase*
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
                                                const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_4993f0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 void* __fastcall LobbyStringVector_Assign_44cf10(::s3re::watcom::VectorBase* self, void*,
                                                          const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall StringVectorDestructor_5df310(::s3re::watcom::VectorBase* self,
                                                        void*);  // watcom/string_vector.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_457ea0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 ::s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_40a280(::s3re::watcom::VectorBase* self,
                                                        void*);  // watcom/string_vector.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_466110(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorCopy_5f3e40(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/bare_vectors.cpp
+    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_44caa0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -366,7 +366,7 @@ VectorBase* __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* messag
         S3RE_CALL(kIdsConstruct, watcom::VectorConstructor_466110)(&list, nullptr, kListCapacity, kListGrow);
         c.PushIf(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), result, &resultConstructed);
         c.Push(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), &list);
-        list.vtable = vtables::kUIntVector;
+        list.vtable = vtables::kWCValOrderedVector_uint;
         StartLocalString(c, &s, frame + 0x17);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kDefaultTemps, kIdsSizeLine);

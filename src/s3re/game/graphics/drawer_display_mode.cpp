@@ -113,7 +113,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
     const std::uint32_t index = ModeIndex(width);
     const bool hadSurfaces = self->surfacesMade != 0;
     if (hadSurfaces) {
-        self->Virtual().ReleaseSurfaces(1);
+        self->ReleaseSurfaces(1);
     }
     SurfaceDesc current;
     self->DDGetDisplayMode(&current);
@@ -128,7 +128,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
             g_importSendMessageA.get()(self->window, kMessageSetDisplayMode, index, 0));
     }
     if (hadSurfaces) {
-        result = self->Virtual().CreateSurfaces(1);
+        result = self->CreateSurfaces(1);
         if (g_drawThread.get() != nullptr) {
             result = reinterpret_cast<framework::CGameDrawThread *>(g_drawThread.get())
                          ->RequestFullRedraw();

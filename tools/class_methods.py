@@ -165,6 +165,8 @@ CLASSES = [
           "game/framework/directsound_methods.h"),
     Class("CMemorySoundFile", "DirectX_CMemorySoundFile", "s3re::game::framework", "game/framework/directx_sound_layout.h",
           "game/framework/memory_sound_file_methods.h"),
+    Class("COverlaySurface", "DirectX_COverlaySurface", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/overlay_surface_methods.h"),
     Class("COffscreenSurface", "DirectX_COffscreenSurface", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/offscreen_surface_methods.h"),
     Class("NetSession", "CNetSession", "s3re::game::net", "game/net/net_session_layout.h",
@@ -283,7 +285,7 @@ CLASSES = [
           "game/framework/cd_audio_methods.h"),
     Class("DirectDrawDevice", "DirectX_CDirectDrawDevice", "s3re::game::framework", "game/framework/directdraw_device_layout.h",
           "game/framework/directdraw_device_methods.h"),
-    Class("CException", "Win32_CException", "s3re::game::framework", "game/framework/framework_layout.h",
+    Class("CException", "Win32_CException", "s3re::game::framework", "game/framework/exceptions.h",
           "game/framework/exception_methods.h"),
     Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/message_queue_methods.h"),
@@ -419,6 +421,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CMemorySoundFile": "s3re::game::framework::CMemorySoundFile",
          "CMessageQueue": "s3re::game::framework::CMessageQueue",
          "COffscreenSurface": "s3re::game::framework::COffscreenSurface",
+         "COverlaySurface": "s3re::game::framework::COverlaySurface",
          "CPrimaryFlipSurfaceObject": "s3re::game::framework::CPrimaryFlipSurfaceObject",
          "CPrimarySurfaceObject": "s3re::game::framework::CPrimarySurfaceObject",
          "CRegistryKey": "s3re::game::framework::CRegistryKey",
@@ -531,6 +534,15 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "CConsoleThread_OnThreadMessage", "CConsoleThread_DestroyMembers",
                "CConsoleThread_ScalarDeletingDestructor",
                # virtual functions of real classes, called as such
+               "DirectX_COffscreenSurface_RestoreIfLost", "DirectX_CGameDrawer_Connect", "DirectX_CGameDrawer_Disconnect",
+               "DirectX_CGameDrawer_RestoreSurfaces", "DirectX_CGameDrawer_ReleaseSurfaces",
+               "DirectX_CGameDrawer_ReleasePalettes", "DirectX_CGameDrawer_Initialize", "DirectX_CGameDrawer_Shutdown",
+               "DirectX_CGameDrawer_CreateOnDevice", "CDrawer_RestoreSurfaces", "CDrawer_ReleaseSurfaces",
+               "CDrawer_SetConfiguredDisplayMode", "CDrawer_CreateSurfaces", "CDrawer_InitSurfaces",
+               "MenuDrawer_RestoreSurfaces", "MenuDrawer_ReleaseSurfaces", "MenuDrawer_SetDisplayMode",
+               "MenuDrawer_InitSurfaces",
+               "DirectX_CSurface_Release", "DirectX_CSurface_RestoreIfLost", "DirectX_CDirectDraw_Connect",
+               "DirectX_CDirectDraw_Disconnect", "DirectX_CDirectDraw_RestoreLostSurfaces",
                "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init",
                # (Win32's handles, waitables and threads)
                "Win32_CWin32Handle_Close", "Win32_CWin32Waitable_Wait",
@@ -545,7 +557,9 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "MenuCNetThread_OnStart", "MenuCNetThread_OnExit", "MenuCNetThread_Step",
                "CDrawThread_OnStart", "CDrawThread_OnExit", "CDrawThread_CreateDrawer", "CDrawThread_Draw",
                # and constructors and destructors
-               "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy"}
+               "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy",
+               "Win32_CException_Construct", "Win32_CException_CopyConstruct", "Win32_CException_Destroy",
+               "Win32_CException_Describe"}
 # The controls' and dialogs' functions whose `self` is the place of their
 # CScreenElement, not the object: a ui::ElementThis<Class>* (ui::ElementPlace,
 # screen_element_layout.h).

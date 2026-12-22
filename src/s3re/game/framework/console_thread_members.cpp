@@ -242,9 +242,7 @@ void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }
-    if (self->direct_draw != 0) {
-        self->direct_draw->Virtual().DeletingDestructor(1);
-    }
+    delete self->direct_draw;
     self->direct_draw = 0;
 }
 

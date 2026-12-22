@@ -95,7 +95,7 @@ void StartDrawing(CDrawThread* self) {
 // destroyed.
 void LogDescription(void* caught) {
     msvc6::String text{};
-    const msvc6::String* described = static_cast<framework::CException*>(caught)->Virtual().Describe(&text);
+    const msvc6::String* described = static_cast<framework::CException*>(caught)->Describe(&text);
     GameDebugLog(texts::kDrawInitErrorText, msvc6::detail::CStr(described));
     msvc6::String_Destroy(&text, nullptr);
 }

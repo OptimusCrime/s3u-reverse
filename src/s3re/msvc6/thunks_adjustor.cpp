@@ -69,9 +69,9 @@ S3RE_FOLDED(0x00464de0, JmpThunk_464de0, s3re::game::Win32_CInternetHandle_Destr
 S3RE_THUNK_ADJUST(Menus_priv_CFTPThread_vf00_subd0_thunk, sub, 0x24, CallAddress(S3RE_CALL(0x00466240, s3re::game::CFTPThread_ScalarDeletingDestructor)));  // raw-ok
 S3RE_HOOK_NAKED(0x004663b0, Menus_priv_CFTPThread_vf00_subd0_thunk, ThunkFn, Original_Menus_priv_CFTPThread_vf00_subd0_thunk, Menus_priv_CFTPThread_vf00_subd0_thunk);
 // 0x00497e40: jmp 005B6D70
-S3RE_THUNK_JUMP(JmpThunk_497e40, CallAddress(S3RE_CALL(0x005b6d70, s3re::game::DirectX_CGameDrawer_Destroy_5b6d70)));  // raw-ok
+S3RE_THUNK_JUMP(JmpThunk_497e40, CallAddress(S3RE_CALL(0x005b6d70, s3re::game::DirectX_CGameDrawer_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x00497e40, JmpThunk_497e40, ThunkFn, Original_JmpThunk_497e40, JmpThunk_497e40);
-S3RE_FOLDED(0x00497e40, JmpThunk_497e40, s3re::game::DirectX_CGameDrawer_Destroy_5b6d70);
+S3RE_FOLDED(0x00497e40, JmpThunk_497e40, s3re::game::DirectX_CGameDrawer_Destroy);
 // 0x0054be60: jmp 005BF240
 S3RE_THUNK_JUMP(JmpThunk_54be60, CallAddress(S3RE_CALL(0x005bf240, s3re::game::DirectX_CSurface_Destroy)));  // raw-ok
 S3RE_HOOK_NAKED(0x0054be60, JmpThunk_54be60, ThunkFn, Original_JmpThunk_54be60, JmpThunk_54be60);
