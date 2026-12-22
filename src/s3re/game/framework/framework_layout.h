@@ -552,7 +552,7 @@ struct CDirectPlay {
     std::uint32_t DPEnumConnections(const s3re::game::framework::Guid* application, std::uint32_t callback, s3re::game::framework::CGameNetSession* context, std::uint32_t flags);
     std::uint32_t DPGetCaps(void* caps, std::uint32_t flags);
     std::uint32_t DPGetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags);
-    std::uint32_t DPGetSessionDesc(void* description, std::uint32_t* size);
+    std::uint32_t DPGetSessionDesc(s3re::game::framework::SessionDescription* description, std::uint32_t* size);
     std::uint32_t DPInitializeConnection(const void* connection, std::uint32_t flags);
     std::uint32_t DPLConnect();
     std::uint32_t DPLConnectApplication(std::uint32_t flags);
@@ -561,7 +561,7 @@ struct CDirectPlay {
     std::uint32_t DPLGetConnectionSettings(std::uint32_t application, void* settings, std::uint32_t* size);
     std::uint32_t DPLSetConnectionSettings(std::uint32_t flags, std::uint32_t application, const void* settings);
     std::uint32_t DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags);
-    std::uint32_t DPSetSessionDesc(const void* description, std::uint32_t flags);
+    std::uint32_t DPSetSessionDesc(const s3re::game::framework::SessionDescription* description, std::uint32_t flags);
     void Destroy();
     void Disconnect();
     s3re::watcom::VectorBase* GetPlayers(s3re::watcom::VectorBase* result, s3re::game::framework::CRunningSession* runningSession);

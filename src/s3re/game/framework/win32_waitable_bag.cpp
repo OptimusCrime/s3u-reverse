@@ -331,8 +331,7 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void*, std::
 // Purpose: The waitable at a position of the bag's list (null when there is
 // none).
 std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(PtrSList* self, void*, std::uint32_t index) {
-    const auto* link = reinterpret_cast<const Link*>(
-        static_cast<std::uintptr_t>(self->Find(index)));
+    const Link* const link = self->Find(index);
     return link != nullptr ? Word(link->element) : 0;
 }
 

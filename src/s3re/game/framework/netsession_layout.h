@@ -17,14 +17,6 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game {
-// The by-value DPSESSIONDESC2 of DirectX::CDirectPlay::EnumSessions.
-struct SessionDescValue {
-    std::uint32_t words[20];
-};
-static_assert(sizeof(SessionDescValue) == 0x50);
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 
 #pragma pack(push, 1)

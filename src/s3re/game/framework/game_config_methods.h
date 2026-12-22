@@ -49,7 +49,7 @@ std::uint32_t __fastcall GameConfig_HasDirectPlay(const s3re::game::GameConfig* 
 std::uint32_t __fastcall GameConfig_HasMissionCD(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_IsValidSerial(s3re::game::GameConfig* self, void* edx, const s3re::msvc6::String* serial);
 std::uint32_t __fastcall GameConfig_LobbyValue68(const s3re::game::GameConfig* self, void* edx);
-std::uint32_t __fastcall GameConfig_Object3C(const s3re::game::GameConfig* self, void* edx);
+const s3re::watcom::VectorBase* __fastcall GameConfig_Object3C(const s3re::game::GameConfig* self, void* edx);
 void __fastcall GameConfig_ParseCommandLine(s3re::game::GameConfig* self, void* edx, const s3re::msvc6::String* line);
 std::int32_t __fastcall GameConfig_PathIndexForFileKind(s3re::game::GameConfig* self, void* edx, std::int32_t kind);
 s3re::msvc6::String* __fastcall GameConfig_PathString(const s3re::game::GameConfig* self, void* edx, s3re::msvc6::String* out, std::uint32_t index);
@@ -208,7 +208,7 @@ __forceinline std::uint32_t GameConfig::IsValidSerial(const s3re::msvc6::String*
 __forceinline std::uint32_t GameConfig::LobbyValue68() const {
     return S3RE_CALL(0x00413b60, GameConfig_LobbyValue68)(this, nullptr);
 }
-__forceinline std::uint32_t GameConfig::Object3C() const {
+__forceinline const s3re::watcom::VectorBase* GameConfig::Object3C() const {
     return S3RE_CALL(0x00412110, GameConfig_Object3C)(this, nullptr);
 }
 __forceinline void GameConfig::ParseCommandLine(const s3re::msvc6::String* line) {

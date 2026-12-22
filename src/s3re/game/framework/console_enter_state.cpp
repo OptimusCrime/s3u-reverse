@@ -451,7 +451,7 @@ lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* 
     VectorBase copy;
     S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(&copy, nullptr, list);
     // The callee owns (and destroys) its by-value argument.
-    using Fn = lobby::LobbyClient*(__fastcall*)(lobby::LobbyClient*, void*, VectorBase, const void*);
+    using Fn = lobby::LobbyClient*(__fastcall*)(lobby::LobbyClient*, void*, VectorBase, const framework::Guid*);
     return reinterpret_cast<Fn>(kLobbyClient)(block, nullptr, copy, &g_applicationGuid.get());
 }
 
@@ -460,8 +460,7 @@ void CreateLobby(ConsoleThreadFields* self) {
     VectorBase list;
     ConstructServerList(&list);
     __try {
-        AssignServerList(&list, reinterpret_cast<const VectorBase*>(
-                                    static_cast<std::uintptr_t>(ConfigAddress()->Object3C())));
+        AssignServerList(&list, ConfigAddress()->Object3C());
         if (self->lobby == nullptr) {
             self->lobby = NewObject<lobby::LobbyClient>(
                 kLobbyBytes, [&list](lobby::LobbyClient* block) { return ConstructLobby(block, &list); });

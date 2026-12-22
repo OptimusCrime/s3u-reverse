@@ -1375,10 +1375,14 @@ bool __fastcall DirectX_CGameNetSession_Startup(framework::CGameNetSession* self
 
 // Purpose: the description of the open session.
 framework::CRunningSession* __fastcall DirectX_CGameNetSession_GetSessionDesc(framework::CGameNetSession* self, void*, framework::CRunningSession* out) {
-    std::uint8_t buffer[kConnectionSettingsBytes];
+    // DirectPlay writes the record and the texts it points to.
+    union {
+        std::uint8_t bytes[kConnectionSettingsBytes];
+        framework::SessionDescription desc;
+    } buffer;
     std::uint32_t size = kConnectionSettingsBytes;
-    self->DPGetSessionDesc(buffer, &size);
-    out->ConstructFromDescription(reinterpret_cast<const framework::SessionDescription*>(buffer));
+    self->DPGetSessionDesc(&buffer.desc, &size);
+    out->ConstructFromDescription(&buffer.desc);
     return out;
 }
 
@@ -1414,8 +1418,6 @@ std::uint8_t __fastcall DirectX_CGameNetSession_FindSession(framework::CGameNetS
     return found;
 }
 
-// SessionDescValue: framework/netsession_layout.h.
-
 namespace {
 
 // The temporary's unwinding (EH states 1 and 3 of 0x5bbd60): the result
@@ -1430,7 +1432,7 @@ int UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
 
 // IDirectPlay4::EnumSessions into `temp`; a failure thrown as
 // "CDirectPlay::DPEnumSessions" (inlined as in ThrowIfDPFailed).
-void EnumInto(CGameNetSession* session, VectorBase* temp, const SessionDescValue* desc, std::uint32_t flags) {
+void EnumInto(CGameNetSession* session, VectorBase* temp, const framework::SessionDescription* desc, std::uint32_t flags) {
     // The original reads the interface's vtable before its EH state says
     // the temporary is alive: a fault there (no interface) unwinds nothing.
     const volatile std::uint32_t vtable = *reinterpret_cast<const volatile std::uint32_t*>(session->play);
@@ -1467,7 +1469,7 @@ void CopyInto(VectorBase* result, VectorBase* temp) {
 // each copied name the low byte of the temporary's address as its
 // allocator byte; our temporary sits elsewhere on the stack, so that byte
 // of the result's elements differs (the test masks it).
-VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(framework::CDirectPlay* self, void*, VectorBase* result, SessionDescValue desc,
+VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(framework::CDirectPlay* self, void*, VectorBase* result, framework::SessionDescription desc,
                                                        std::uint32_t flags) {
     RunningSessionVector temp;
     S3RE_CALL(kRunningSessionsConstruct, watcom::BareVectorConstructor_499690)(&temp, nullptr, kRunningSessionsCapacity);
@@ -2523,9 +2525,9 @@ std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
                                         SceneAt(kSessions));
     }
     case Args::EnumSessions: {
-        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, SessionDescValue,
+        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, std::uint32_t, std::uint32_t, framework::SessionDescription,
                                               std::uint32_t);
-        SessionDescValue desc;
+        framework::SessionDescription desc;
         std::memcpy(&desc, ScenePtr(kDesc), sizeof(desc));
         return reinterpret_cast<Fn>(fn)(at, 0, SceneAt(kOut), desc, g_args[1]);
     }
@@ -2785,7 +2787,7 @@ void __fastcall WrongSystemMessage(framework::CGameNetSession* self, void* edx, 
 }
 
 // EnumSessions dropping the last session found.
-VectorBase* __fastcall WrongEnumSessions(framework::CGameNetSession* self, void* edx, VectorBase* result, SessionDescValue desc,
+VectorBase* __fastcall WrongEnumSessions(framework::CGameNetSession* self, void* edx, VectorBase* result, framework::SessionDescription desc,
                                          std::uint32_t flags) {
     VectorBase* const out = DirectX_CDirectPlay_EnumSessions(reinterpret_cast<framework::CDirectPlay*>(self), edx, result, desc, flags);
     if (out->length != 0) {

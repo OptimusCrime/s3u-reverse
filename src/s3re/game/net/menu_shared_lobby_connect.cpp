@@ -118,7 +118,7 @@ void AssignLocal(watcom::VectorBase& v, const watcom::VectorBase* from) {
 
 // The configuration's list of lobby servers.
 const watcom::VectorBase* ConfigServers() {
-    return reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(g_config.get().Object3C()));
+    return g_config.get().Object3C();
 }
 
 // 0x467802..0x467872: the inlined destructor.

@@ -102,7 +102,7 @@ std::uint32_t __fastcall CNetSession_OpenGame(net::NetSession* self, void*, s3re
     framework::SessionDescription desc{};
     desc.size = kDescBytes;
     desc.flags = kSessionMigrateHost | kSessionKeepAlive;
-    std::memcpy(&desc.application, &g_applicationGuid.get(), sizeof(desc.application));
+    desc.application = g_applicationGuid.get();
     desc.max_players =
         g_gameSettings->HumanPlayerCount();
     desc.name = TextOf(name);

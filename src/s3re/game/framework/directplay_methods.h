@@ -17,7 +17,7 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPDestroyPlayer(s3re::game::framewo
 std::uint32_t __fastcall DirectX_CDirectPlay_DPEnumConnections(s3re::game::framework::CDirectPlay* self, void* edx, const s3re::game::framework::Guid* application, std::uint32_t callback, s3re::game::framework::CGameNetSession* context, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetCaps(s3re::game::framework::CDirectPlay* self, void* edx, void* caps, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPGetPlayerData(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(s3re::game::framework::CDirectPlay* self, void* edx, void* description, std::uint32_t* size);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPGetSessionDesc(s3re::game::framework::CDirectPlay* self, void* edx, s3re::game::framework::SessionDescription* description, std::uint32_t* size);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPInitializeConnection(s3re::game::framework::CDirectPlay* self, void* edx, const void* connection, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(s3re::game::framework::CDirectPlay* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t flags);
@@ -26,7 +26,7 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLDisconnect(s3re::game::framework
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLGetConnectionSettings(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t application, void* settings, std::uint32_t* size);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLSetConnectionSettings(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t flags, std::uint32_t application, const void* settings);
 std::uint32_t __fastcall DirectX_CDirectPlay_DPSetPlayerData(s3re::game::framework::CDirectPlay* self, void* edx, std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags);
-std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(s3re::game::framework::CDirectPlay* self, void* edx, const void* description, std::uint32_t flags);
+std::uint32_t __fastcall DirectX_CDirectPlay_DPSetSessionDesc(s3re::game::framework::CDirectPlay* self, void* edx, const s3re::game::framework::SessionDescription* description, std::uint32_t flags);
 void __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* edx);
 void __fastcall DirectX_CDirectPlay_Disconnect(s3re::game::framework::CDirectPlay* self, void* edx);
 s3re::watcom::VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(s3re::game::framework::CDirectPlay* self, void* edx, s3re::watcom::VectorBase* result, s3re::game::framework::CRunningSession* runningSession);
@@ -56,7 +56,7 @@ __forceinline std::uint32_t CDirectPlay::DPGetCaps(void* caps, std::uint32_t fla
 __forceinline std::uint32_t CDirectPlay::DPGetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags) {
     return S3RE_CALL(0x005c09e0, s3re::game::DirectX_CDirectPlay_DPGetPlayerData)(this, nullptr, player, data, size, flags);
 }
-__forceinline std::uint32_t CDirectPlay::DPGetSessionDesc(void* description, std::uint32_t* size) {
+__forceinline std::uint32_t CDirectPlay::DPGetSessionDesc(s3re::game::framework::SessionDescription* description, std::uint32_t* size) {
     return S3RE_CALL(0x005c0900, s3re::game::DirectX_CDirectPlay_DPGetSessionDesc)(this, nullptr, description, size);
 }
 __forceinline std::uint32_t CDirectPlay::DPInitializeConnection(const void* connection, std::uint32_t flags) {
@@ -83,7 +83,7 @@ __forceinline std::uint32_t CDirectPlay::DPLSetConnectionSettings(std::uint32_t 
 __forceinline std::uint32_t CDirectPlay::DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags) {
     return S3RE_CALL(0x005c09a0, s3re::game::DirectX_CDirectPlay_DPSetPlayerData)(this, nullptr, player, data, size, flags);
 }
-__forceinline std::uint32_t CDirectPlay::DPSetSessionDesc(const void* description, std::uint32_t flags) {
+__forceinline std::uint32_t CDirectPlay::DPSetSessionDesc(const s3re::game::framework::SessionDescription* description, std::uint32_t flags) {
     return S3RE_CALL(0x005c0930, s3re::game::DirectX_CDirectPlay_DPSetSessionDesc)(this, nullptr, description, flags);
 }
 __forceinline void CDirectPlay::Destroy() {

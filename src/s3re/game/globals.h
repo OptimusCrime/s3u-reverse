@@ -14,6 +14,7 @@
 
 #include "game/graphics/span_types.h"
 #include "game/class_types.h"
+#include "game/framework/guid.h"
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/crt_file.h"
@@ -218,7 +219,7 @@ struct GameConfig {
     std::uint32_t HasMissionCD() const;
     std::uint32_t IsValidSerial(const s3re::msvc6::String* serial);
     std::uint32_t LobbyValue68() const;
-    std::uint32_t Object3C() const;
+    const s3re::watcom::VectorBase* Object3C() const;
     void ParseCommandLine(const s3re::msvc6::String* line);
     std::int32_t PathIndexForFileKind(std::int32_t kind);
     s3re::msvc6::String* PathString(s3re::msvc6::String* out, std::uint32_t index) const;
@@ -489,7 +490,7 @@ S3RE_GLOBAL(g_savedGameName, 0x7a8f38, msvc6::String);
 S3RE_GLOBAL(g_versionNumber, 0x6970f0, std::int32_t);
 // The game's DirectPlay application GUID (the sessions' guidApplication;
 // CNetSession::OpenGame 0x46ff80).
-S3RE_CONSTANT(g_applicationGuid, 0x6970f8, const std::uint32_t[4]);
+S3RE_CONSTANT(g_applicationGuid, 0x6970f8, const framework::Guid);
 // Two build values (CConsoleThread::OnStart from 0x60eff0), saved in chunk 0.
 S3RE_GLOBAL(g_buildInfo, 0x7a8000, std::uint32_t[2]);
 

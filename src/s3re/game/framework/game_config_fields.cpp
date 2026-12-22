@@ -242,8 +242,8 @@ void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t val
 }
 
 // Purpose: Gives the address of the configuration's list of index servers (strings).
-std::uint32_t __fastcall GameConfig_Object3C(const GameConfig* self, void*) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->index_servers));
+const watcom::VectorBase* __fastcall GameConfig_Object3C(const GameConfig* self, void*) {
+    return &self->index_servers;
 }
 
 // Purpose: Gives the address of the configuration's string at +0x14.
