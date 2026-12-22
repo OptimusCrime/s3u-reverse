@@ -7,7 +7,9 @@
 
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
+#include "game/net/skip_list_pair.h"
 #include "watcom/skip_list.h"
+#include "watcom/skip_list_nodes.h"
 #include "watcom/value_vectors.h"
 #include <cstddef>
 #include <cstdint>
@@ -25,7 +27,16 @@ namespace s3re::game::net {
 
 inline constexpr int kNetPlayers = 20;  // the per-player arrays
 
+struct ExecuteToMessage;
 struct NetSession;
+struct NewHostMessage;
+struct PingInfoMessage;
+
+// The commands of one ExecuteStep, and all of them by step:
+// WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>.
+using ExecuteTypes = watcom::PointerVector<CExecuteType>;
+using ExecuteTypesPair = watcom::KeyValue<ExecuteTypes>;
+struct ExecuteTypesDict : watcom::SkipListDict<ExecuteTypes> {};
 
 // CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
 // the derived threads' constructors can declare its constructor).
@@ -73,10 +84,8 @@ struct NetThread : NetThreadBase {
     std::uint8_t unk0a5[3];
     std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
     framework::CWaitableBag waits;  // +0xac what Step waits for
-    watcom::SkipNonTempBase execute_types;  // +0xc8 WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>:
-                                    //       the commands per ExecuteStep
-    std::uint32_t execute_key;      // +0x140 the key it is searched with
-    watcom::VectorBase execute_types_vector;  // +0x144 its value member
+    ExecuteTypesDict execute_types;  // +0xc8 the commands per ExecuteStep (last.key at +0x140: the key it is searched
+                                     //       with)
     watcom::PointerVector<CRequestType> outgoing;  // +0x160 CRequestType*: requests to send, our announces not seen back yet
     watcom::PointerVector<CRequestType> requests_sorted;  // +0x17c WCPtrSortedVector<CRequestType>
     watcom::PointerVector<CAnnounceType> pending;  // +0x198 sent, not yet acknowledged by everyone
@@ -116,12 +125,13 @@ struct NetThread : NetThreadBase {
 
     // <generated methods: python tools/class_methods.py gen>
     void BroadcastCorrectExecuteTo();
-    void BundleNetDataClient(std::uint32_t arg2, const std::uint8_t* arg3);
-    void BundleNetDataServer(std::uint32_t id, const std::uint8_t* message, std::uint32_t withStatus, const std::uint8_t* status);
+    void BundleNetDataClient(std::uint32_t arg2, const s3re::game::net::PingInfoMessage* arg3);
+    void BundleNetDataServer(std::uint32_t id, const s3re::game::net::ExecuteToMessage* message, std::uint32_t withStatus, const s3re::game::net::PingInfoMessage* status);
     std::uint32_t CheckPlayersOverdue();
     s3re::game::net::NetThread* Construct();
+    std::uint32_t CorrectExecuteTo(const s3re::game::net::ExecuteToMessage* message);
     std::uint32_t Crc32(const void* data, std::int32_t dwords);
-    void FillPingInfo(std::uint8_t* message);
+    void FillPingInfo(s3re::game::net::PingInfoMessage* message);
     void InitCrcTable();
     void MarkPlayerAndUpdate(const std::uint8_t* packet);
     std::uint32_t MinActivePlayerStep();
@@ -129,13 +139,13 @@ struct NetThread : NetThreadBase {
     void OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
     void OnNetAcknowledge(const std::uint8_t* message, std::uint32_t player);
     void OnNetCurrentStep(const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
-    void OnNetExecuteTo(const std::uint8_t* message);
-    void OnNetNewHost(const std::uint8_t* arg2, std::uint32_t player);
+    void OnNetExecuteTo(const s3re::game::net::ExecuteToMessage* message);
+    void OnNetNewHost(const s3re::game::net::NewHostMessage* arg2, std::uint32_t player);
     void OnPingTimeReceived(std::uint32_t player, std::uint32_t ping);
     void OnStart();
     void PassToLogic(const std::uint8_t* packet, std::uint32_t arg3);
     void PlayEventsFromFile();
-    void PostStatus(const std::uint8_t* message);
+    void PostStatus(const s3re::game::net::PingInfoMessage* message);
     void ProcessLogicMessages();
     void ReceivePackets();
     void ReportBadPacket(std::uint32_t index);
@@ -158,7 +168,8 @@ static_assert(offsetof(NetThread, local_player) == 0x98);
 static_assert(offsetof(NetThread, local_index) == 0x9c);
 static_assert(offsetof(NetThread, is_host) == 0xa4);
 static_assert(offsetof(NetThread, host_index) == 0xa8);
-static_assert(offsetof(NetThread, execute_key) == 0x140);
+static_assert(offsetof(NetThread, execute_types) == 0xc8);
+static_assert(offsetof(NetThread, execute_types.last) == 0x140);
 static_assert(offsetof(NetThread, outgoing) == 0x160);
 static_assert(offsetof(NetThread, pending) == 0x198);
 static_assert(offsetof(NetThread, player_steps) == 0x1d4);
@@ -202,6 +213,11 @@ struct ExecuteToMessage {
     std::uint8_t header[4];
     std::uint32_t step;  // +4
 };
+// "I am the new host" (OnNetNewHost 0x46d6a0, which doesn't read it).
+struct NewHostMessage {
+    std::uint8_t header[4];
+    std::uint32_t step;  // +4 the sender's last step
+};
 // A player's "current step" message (OnNetCurrentStep 0x46d610 reads +4).
 struct CurrentStepMessage {
     std::uint8_t header[4];
@@ -220,7 +236,27 @@ struct TickMessage {
     std::uint8_t unk3;
     std::uint32_t value;
 };
+// The ping information (FillPingInfo 0x46bfe0 writes it, PostStatus
+// 0x46db40 passes it on to the logic).
+struct PingTimes {
+    std::uint16_t average_ping;
+    std::uint16_t silence;  // ms since the player's last packet
+};
+struct PingInfoMessage {
+    std::uint8_t header[4];
+    PingTimes host;                  // +0x04 the host's (0 / 0 from the host itself)
+    PingTimes players[kNetPlayers];  // +0x08 filled in by the host
+};
+static_assert(sizeof(PingInfoMessage) == 0x58);
 #pragma pack(pop)
+
+// A packet as the thread puts it together: its messages are copied in as
+// bytes, the checksum (the first dword) is made over the dwords behind it.
+inline constexpr std::uint32_t kBundlePacketBytes = 0x9c40;
+union BundlePacket {
+    std::uint32_t dwords[kBundlePacketBytes / 4];
+    std::uint8_t bytes[kBundlePacketBytes];
+};
 static_assert(offsetof(NetMessageHead, players) == 8);
 
 }  // namespace s3re::game::net

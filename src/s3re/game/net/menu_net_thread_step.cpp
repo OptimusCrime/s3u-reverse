@@ -171,17 +171,11 @@ enum SetupMessage : std::uint32_t {
 using Shortcut = framework::CConnectionShortcut;
 using RunningSession = framework::CRunningSession;
 
-#pragma pack(push, 1)
-// Win32::CEvent: its CWin32Handle at +4, the handle at +8.
-struct EventView {
-    std::uint32_t vtable;
-    std::uint32_t handle_vtable;
-    void* handle;
-};
-#pragma pack(pop)
-
-using Member2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using BagWaitForFn = framework::CWaitable*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
+                                                        std::uint32_t throwOnTimeout);
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
 void Assert(const GameText& text, std::uint32_t line) {
     S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(text.c_str(), texts::kMenuNetThreadFile.c_str(),
@@ -360,10 +354,10 @@ void StepDown(menus::CNetThread& thread, const Snapshot& s) {
 // the menu dialogs waiting for the net thread. `allocator` is the frame
 // byte the original's strings take (the error flag, 0 on this path).
 void PulseMenus(menus::CNetThread& thread, std::uint8_t allocator) {
-    const auto* const event = reinterpret_cast<const EventView*>(thread.shared->net_from_event);
+    const framework::CEvent* const event = thread.shared->net_from_event;
     bool built = false;
     String location;
-    if (g_importPulseEvent.get()(event->handle) == 0) {
+    if (g_importPulseEvent.get()(event->handle.handle) == 0) {
         MakeEmpty(&location, allocator);
         String text;
         MakeEmpty(&text, allocator);
@@ -427,7 +421,7 @@ void __fastcall MenuCNetThread_Step(menus::CNetThread* self, void*) {
     MakeEmpty(&l.game_name, 0);  // allocator bytes: see the header
     MakeEmpty(&l.player_name, 0);
     MakeEmpty(&l.password, 0);
-    reinterpret_cast<Member2>(kBagWaitFor)(Word(&thread.waits), nullptr, kWaitMs, 0);
+    S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, BagWaitForFn)(&thread.waits, nullptr, kWaitMs, 0);
     ReceiveSetupMessages(thread);
     const Snapshot s = TakeSnapshot(thread, l);
     if (s.error_flag == 0 && s.state != static_cast<std::int32_t>(MenuNetState::kConnected)) {

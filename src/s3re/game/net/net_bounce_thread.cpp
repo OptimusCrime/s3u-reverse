@@ -131,13 +131,17 @@ void CopyBytes(std::uint8_t* to, const std::uint8_t* from, std::uint32_t count) 
         to[i] = from[i];
     }
 }
+// The bytes of the message that starts at dword `at` of the buffer.
+std::uint8_t* MessageBytes(BounceThread* thread, std::uint32_t at) {
+    return reinterpret_cast<std::uint8_t*>(&thread->messages[at]);
+}
 std::uint32_t QueueCount(const BounceThread* thread) {
     return static_cast<std::uint32_t>(thread->to_net_queue->count);
 }
 
 // 0x46f771..0x46f892: a command from the logic thread, at `at` in the buffer.
 void BounceCommand(BounceThread* thread, std::uint32_t at) {
-    std::uint8_t* const message = reinterpret_cast<std::uint8_t*>(&thread->messages[at]);
+    std::uint8_t* const message = MessageBytes(thread, at);
     message[0] = kMessageExecuted;
     if (thread->recording != 0) {
         thread->command_at = thread->count;
@@ -168,7 +172,7 @@ void BounceCommand(BounceThread* thread, std::uint32_t at) {
     }
     if (thread->recording != 0) {
         CopyBytes(thread->event + kEventHeaderBytes,
-                  reinterpret_cast<const std::uint8_t*>(&thread->messages[thread->command_at]),
+                  MessageBytes(thread, thread->command_at),
                   static_cast<std::uint32_t>(message[2]) - 4);
         thread->event_file->WriteEvent(thread->event);
         msvc6::GameOperatorDelete(thread->event);
@@ -194,7 +198,7 @@ void ReplayEvents(BounceThread* thread, std::uint32_t replayEnd) {
         std::uint32_t first;
         std::memcpy(&first, event, 4);
         thread->messages[thread->count] = first;
-        CopyBytes(reinterpret_cast<std::uint8_t*>(&thread->messages[thread->count + 1]), event + kEventHeaderBytes,
+        CopyBytes(MessageBytes(thread, thread->count + 1), event + kEventHeaderBytes,
                   static_cast<std::uint32_t>(event[2]) - 4);
         thread->count += static_cast<std::uint32_t>(event[2] >> 2);
         msvc6::GameOperatorDelete(event);
@@ -251,7 +255,7 @@ s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(BounceThrea
     thread->recording = g_optionRecord.get();
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {
-        net::CEventFile* const block = reinterpret_cast<net::CEventFile *>(msvc6::GameOperatorNew(kEventFileBytes));
+        net::CEventFile* const block = static_cast<net::CEventFile*>(msvc6::GameOperatorNew(kEventFileBytes));
         thread->event_file = block != 0 ? block->Construct() : 0;
         if (thread->event_file == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile.c_str(),

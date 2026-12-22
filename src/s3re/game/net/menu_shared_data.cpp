@@ -101,8 +101,9 @@ std::uintptr_t Address(framework::CCriticalSection* p) {
 
 
 // The settings lock, as the original asks for it (ReturnThis on g_gameSettings).
-framework::CCriticalSection* SettingsLock() { return reinterpret_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(
-            &g_gameSettings, nullptr)); }
+framework::CCriticalSection* SettingsLock() {
+    return static_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(&g_gameSettings, nullptr));
+}
 
 }  // namespace
 

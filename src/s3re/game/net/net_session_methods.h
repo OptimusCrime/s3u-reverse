@@ -20,8 +20,8 @@ s3re::game::framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(s3re::
 void __fastcall CNetSession_Destroy(s3re::game::net::NetSession* self, void* edx);
 s3re::watcom::VectorBase* __fastcall CNetSession_GetUsableConnections(s3re::game::net::NetSession* self, void* edx, s3re::watcom::VectorBase* result);
 void __fastcall CNetSession_KillPlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t target, std::uint32_t reason);
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, void* edx, std::uintptr_t player);
+std::uint32_t __fastcall CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void* edx, const s3re::game::framework::CreatePlayerMessage* message);
+std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, void* edx, const std::uint32_t* message);
 std::uint32_t __fastcall CNetSession_OpenGame(s3re::game::net::NetSession* self, void* edx, s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
 std::uint32_t __fastcall CNetSession_ReadConnectionSettings(s3re::game::net::NetSession* self, void* edx);
 std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(s3re::game::net::NetSession* self, void* edx);
@@ -71,11 +71,11 @@ __forceinline s3re::watcom::VectorBase* NetSession::GetUsableConnections(s3re::w
 __forceinline void NetSession::KillPlayer(std::uint32_t target, std::uint32_t reason) {
     return S3RE_CALL(0x004717e0, s3re::game::CNetSession_KillPlayer)(this, nullptr, target, reason);
 }
-__forceinline std::uint32_t NetSession::OnCreatePlayer(std::uint32_t player) {
-    return S3RE_CALL(0x00470490, s3re::game::CNetSession_OnCreatePlayer)(this, nullptr, player);
+__forceinline std::uint32_t NetSession::OnCreatePlayer(const s3re::game::framework::CreatePlayerMessage* message) {
+    return S3RE_CALL(0x00470490, s3re::game::CNetSession_OnCreatePlayer)(this, nullptr, message);
 }
-__forceinline std::uint32_t NetSession::OnDeletePlayer(std::uintptr_t player) {
-    return S3RE_CALL(0x00470980, s3re::game::CNetSession_OnDeletePlayer)(this, nullptr, player);
+__forceinline std::uint32_t NetSession::OnDeletePlayer(const std::uint32_t* message) {
+    return S3RE_CALL(0x00470980, s3re::game::CNetSession_OnDeletePlayer)(this, nullptr, message);
 }
 __forceinline std::uint32_t NetSession::OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate) {
     return S3RE_CALL(0x0046ff80, s3re::game::CNetSession_OpenGame)(this, nullptr, session, name, password, isPrivate);

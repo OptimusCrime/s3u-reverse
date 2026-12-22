@@ -66,6 +66,7 @@ struct ThreadThis;
 
 namespace s3re::game::menus {
 struct CDrawThread;
+struct CFTPThread;
 }  // namespace s3re::game::menus
 
 namespace s3re::game::ui {
@@ -211,7 +212,7 @@ void __fastcall DirectX_CGameDrawThread_Destroy(s3re::game::framework::CWin32Han
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // 0x602190 game/net/lobby_memory_block.cpp
 void __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*);  // 0x5ba7b0 game/framework/directx_netsession.cpp
 void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*);  // 0x618560 game/framework/win32_internet.cpp
-std::uint32_t __fastcall CFTPThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags);  // 0x466240 game/net/net_small.cpp
+s3re::game::menus::CFTPThread* __fastcall CFTPThread_ScalarDeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::menus::CFTPThread>* part, void*, std::uint32_t flags);  // 0x466240 game/net/net_small.cpp
 void __fastcall DirectX_CGameDrawer_Destroy_5b6d70(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
 void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void*);  // 0x5bf240 game/graphics/directx_surface.cpp
 void __fastcall Win32_CWindowedApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void*);  // 0x60f7c0 game/framework/win32_app_destructors.cpp

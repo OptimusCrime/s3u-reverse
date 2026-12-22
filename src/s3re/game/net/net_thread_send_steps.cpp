@@ -78,9 +78,7 @@ constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 
 #pragma pack(push, 1)
-struct StepMessage {
-    std::uint8_t header[4];  // {0x11, 0, 8, 1}
-    std::uint32_t value;
+struct StepMessage : net::ExecuteToMessage {  // header {0x11, 0, 8, 1}
     std::uint32_t flag;      // low byte only (see the known difference)
 };
 #pragma pack(pop)
@@ -115,42 +113,41 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
     watcom::IntVector ids{};
     ids.Construct(kLocalCapacity, kLocalGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
-    StepMessage message{{0x11, 0, 8, 1}, 0, 0};
-    alignas(4) std::uint8_t status[0x58];
-    std::memset(status, 0, sizeof(status));  // filled by FillPingInfo when used
+    StepMessage message{{{0x11, 0, 8, 1}, 0}, 0};
+    alignas(4) net::PingInfoMessage status;
+    std::memset(&status, 0, sizeof(status));  // filled by FillPingInfo when used
 
     if (self->is_host == 0) {
         if ((self->CheckPlayersOverdue() & 0xff) != 0) {
-            self->FillPingInfo(status);
-            self->PostStatus(status);
+            self->FillPingInfo(&status);
+            self->PostStatus(&status);
         }
-        self->BundleNetDataClient(0, status);
+        self->BundleNetDataClient(0, &status);
     } else {
         // 0x46b2db: the step the others may run to.
         const std::uint32_t limit = self->last_step;
         if (limit > self->MinActivePlayerStep() +
                         self->ping_steps228) {
-            message.value = limit;
+            message.step = limit;
         } else {
-            message.value =
+            message.step =
                 self->MinActivePlayerStep() +
                 self->ping_steps228;
         }
-        if (self->pending.length != 0 && message.value >= FirstPendingValue(self) - 1) {
-            message.value = FirstPendingValue(self) - 1;
+        if (self->pending.length != 0 && message.step >= FirstPendingValue(self) - 1) {
+            message.step = FirstPendingValue(self) - 1;
         }
         bool overdue = false;
         if ((self->CheckPlayersOverdue() & 0xff) != 0) {
-            self->FillPingInfo(status);
+            self->FillPingInfo(&status);
             overdue = true;
             message.flag = 1;
         }
         if (self->ttp_refused == 0) {
-            self
-                ->OnNetExecuteTo(reinterpret_cast<const std::uint8_t*>(&message));
+            self->OnNetExecuteTo(&message);
         }
         if (overdue) {
-            self->PostStatus(status);
+            self->PostStatus(&status);
         }
         // 0x46b393: the players.
         watcom::IntVector found;
@@ -174,8 +171,7 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
             if (At(ids, i) == self->local_index) {
                 continue;
             }
-            self->BundleNetDataServer(At(ids, i), reinterpret_cast<const std::uint8_t*>(&message), flag,
-                                      status);
+            self->BundleNetDataServer(At(ids, i), &message, flag, &status);
         }
     }
     // 0x46b586: the local vector's inlined destructor.

@@ -32,6 +32,7 @@
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -141,8 +142,7 @@ std::uint32_t RequestCreateSessionTcp(MenuSharedData* self, const msvc6::String*
     const framework::CConnectionShortcut* const made =
         S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(
             &shortcut, nullptr, name);
-    reinterpret_cast<framework::CConnectionShortcut*>(reinterpret_cast<std::uintptr_t>(self) + kCurrentShortcut)
-        ->Assign(made);
+    self->shortcut.Assign(made);
     shortcut.Destroy();
     (self)->RequestCreateSession(gameName, playerName);
     return (self)->Unlock();
@@ -158,7 +158,7 @@ std::uint32_t __fastcall CMenuSharedData_RequestCreateSessionTCP(MenuSharedData*
     // The shortcut's string allocator byte: the low byte of playerName's
     // address (a leftover register value in the original).
     return RequestCreateSessionTcp(self, gameName, playerName,
-                                   static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(playerName)));
+                                   msvc6::AllocatorByteFrom(playerName));
 }
 
 #if S3RE_WITH_TESTS

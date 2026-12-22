@@ -5,6 +5,8 @@
 
 #include "game/framework/framework_layout.h"
 #include "watcom/skip_list.h"
+#include "game/net/skip_list_pair.h"
+#include "watcom/skip_list_nodes.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
@@ -13,24 +15,34 @@
 namespace s3re::game::lobby_protocol {
 
 #pragma pack(push, 1)
-// A WCValSkipListDict<unsigned int, T> up to the key of its last lookup;
-// the value of the last lookup follows.
-struct SkipDict : watcom::SkipNonTempBase {
-    std::uint32_t key;  // +0x78
-};
-static_assert(sizeof(SkipDict) == 0x7c);
-
 // WCValSkipListDict<unsigned int, int>.
-struct CountDict : SkipDict {
-    std::uint32_t value;  // +0x7c
-};
+struct CountDict : watcom::SkipListDict<std::uint32_t> {};
 static_assert(sizeof(CountDict) == 0x80);
 
 // WCValSkipListDict<unsigned int, CLMMessageBlock>.
-struct BlockDict : SkipDict {
-    framework::CLMMessageBlock block;  // +0x7c
-};
+struct BlockDict : watcom::SkipListDict<framework::CLMMessageBlock> {};
 static_assert(sizeof(BlockDict) == 0xa0);
+
+// Its elements: a message block under its first message id.
+using MessageBlockPair = watcom::KeyValue<framework::CLMMessageBlock>;
+static_assert(sizeof(MessageBlockPair) == 0x28);
+
+using net::PairOf;
+
+// A time or a time span in ms, with members of its own (0x609900,
+// 0x604410, 0x609910, 0x609c30; protocol_players.cpp).
+struct TimeStamp {
+    std::uint32_t ms;
+};
+
+// A record both protocol classes hold, emptied by Lobby_ResetRecord_603ef0
+// (protocol_messages.cpp). What it is for is not known, except for the last
+// field of a CPlayerProtocol's.
+struct ProtocolRecord {
+    std::uint32_t unk00[6];          // +0x00 (the reset leaves +0x08..+0x10 alone)
+    std::uint32_t maxReceivedAhead;  // +0x18 CPlayerProtocol: the most ids received ahead of sequence
+};
+static_assert(sizeof(ProtocolRecord) == 0x1c);
 
 // Lobby::priv::CPlayerProtocol (0x2ac bytes).
 struct PlayerProtocol {
@@ -48,12 +60,11 @@ struct PlayerProtocol {
     std::uint8_t unknown1a1[3];          // +0x1a1
     BlockDict blocks;                    // +0x1a4 received ahead of their turn, held back
     std::uint32_t pendingBlocks;         // +0x244 the highest id of a block held back
-    std::uint32_t sinceStamp;            // +0x248
+    TimeStamp sinceStamp;                // +0x248
     std::uint32_t unk24c;                // +0x24c
     std::uint32_t stamp250;              // +0x250
     std::uint32_t timer;                 // +0x254
-    std::uint32_t cleared258[6];         // +0x258
-    std::uint32_t maxReceivedAhead;      // +0x270 the most ids received ahead of sequence
+    ProtocolRecord record258;            // +0x258
     std::uint32_t unk274;                // +0x274
     std::int32_t state;                  // +0x278 0 idle .. 8 (the list: protocol_player_state.cpp, re/structs.md)
     std::uint32_t arg27c;                // +0x27c
@@ -86,7 +97,7 @@ struct PlayerProtocol {
     void ReceivedCloseConnection();
     void ReceivedOpenConnection(std::uint32_t value, std::uint32_t flag);
     void Reset();
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::lobby_protocol::PlayerProtocol* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t Send(const s3re::game::framework::CLMGeneric* message);
     void SendAcknowledgements();
     void SendQueuedMessages(std::uint32_t value);
@@ -101,7 +112,7 @@ static_assert(offsetof(PlayerProtocol, sendQueue) == 0x4);
 static_assert(offsetof(PlayerProtocol, sentBlocks) == 0x20);
 static_assert(offsetof(PlayerProtocol, sends) == 0xc0);
 static_assert(offsetof(PlayerProtocol, receivedAhead) == 0x15c);
-static_assert(offsetof(PlayerProtocol, maxReceivedAhead) == 0x270);
+static_assert(offsetof(PlayerProtocol, record258) == 0x258);
 static_assert(offsetof(PlayerProtocol, ackedBytes) == 0x294);
 static_assert(offsetof(PlayerProtocol, acknowledgedAhead) == 0x140);
 static_assert(offsetof(PlayerProtocol, pending) == 0x178);
@@ -142,7 +153,7 @@ constexpr std::size_t kMessageIds = 256;
 // first).
 struct LobbyProtocol : framework::CObject {
     // vtable                                 +0x000 (CObject's)
-    std::uint8_t record[0x1c];             // +0x004 (reset by 0x603ef0)
+    ProtocolRecord record;                 // +0x004
     watcom::ValueVector<PlayerIndex> players;            // +0x020 WCValOrderedVector<CPlayerIndex>, sorted by key
     framework::MessageHandlerVirtuals* listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
     std::uint32_t unk40;                   // +0x040 passed on to each player's protocol, as the listener is
@@ -166,7 +177,7 @@ struct LobbyProtocol : framework::CObject {
     void OnOpenConnection(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t accept);
     void OpenPlayer(s3re::game::lobby::SocketAddress* key);
     void ReceiveData(s3re::game::lobby::SocketAddress* key, const void* data, std::uint32_t size);
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::lobby_protocol::LobbyProtocol* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SendMessage(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message, std::uint32_t direct);
     void UpdatePlayers();
     void Update_608ea0(s3re::game::lobby::SocketAddress* key);
@@ -179,18 +190,13 @@ static_assert(offsetof(LobbyProtocol, bytesById) == 0x4c);
 static_assert(offsetof(LobbyProtocol, countById) == 0x450);
 static_assert(sizeof(LobbyProtocol) == 0x854);
 
-// The dictionary's head (+0x70 of it): its first node.
-struct SkipListHead {
-    std::uint32_t first;
-};
-
-// WCValSkipListDictIter<unsigned int, CLMMessageBlock> (a local).
-struct BlockIterator {
-    std::uint32_t vtable;  // 0x65d5d8
-    std::uint32_t unk04;   // 0
-    std::uint32_t dict;    // the dictionary
-    watcom::SkipLinks* node;  // the current node (null: none)
-    std::uint32_t atEnd;   // 1 after running past the end
+// WCValSkipListDictIter<unsigned int, CLMMessageBlock> (a local; vtable
+// 0x65d5d8).
+struct BlockIterator : watcom::SkipListIterBase {
+    // The pair at the current node (there must be one).
+    const MessageBlockPair& Current() const {
+        return watcom::SkipNode<MessageBlockPair>::Of(current)->pair;
+    }
 };
 #pragma pack(pop)
 

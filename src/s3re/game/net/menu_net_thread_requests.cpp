@@ -37,6 +37,7 @@
 #include "game/framework/netsession_layout.h"
 #include "game/net/menu_net_thread_layout.h"
 #include "game/net/menu_shared_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/tables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
@@ -159,8 +160,7 @@ S3RE_HOOK(0x00460420, MenuCNetThread_SelectSession,decltype(&MenuCNetThread_Sele
 void __fastcall MenuCNetThread_OpenConnection(menus::CNetThread* self, void*, framework::CConnectionShortcut shortcut) {
     const menus::CNetThread* const thread = self;
     thread->shared->BeginNetOperation(0);
-    reinterpret_cast<framework::CGameNetSession*>(thread->session)
-        ->Connect(&shortcut);
+    thread->session->Connect(&shortcut);
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->shared->GetLock());
     __try {

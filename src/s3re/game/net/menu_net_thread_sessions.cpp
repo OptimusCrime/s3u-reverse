@@ -167,10 +167,6 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 #endif  // S3RE_WITH_TESTS
-std::uint32_t Virtual(std::uint32_t object, std::uint32_t slot) {
-    return reinterpret_cast<const std::uint32_t*>(
-        static_cast<std::uintptr_t>(*reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(object))))[slot];
-}
 // The shared data's lock for a scope (CLock on GetLock's object).
 class SharedLock {
 public:
@@ -327,6 +323,16 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
 
 }  // namespace
 
+// The frame area the enumeration's description and the first fresh one share.
+union DescriptionFrame {
+    CRunningSession first;
+    struct {
+        std::uint8_t unused[0x10];
+        SessionDescription desc;
+    } enumerated;
+};
+static_assert(sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
+
 using RefreshSessionListsFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
 void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
 
@@ -340,9 +346,10 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
     const menus::CNetThread* const thread = self;
     // The frame area the original's first fresh description shares with
     // the enumeration's description (at +0x10); the second one apart.
-    alignas(4) std::uint8_t frame[0x10 + kSessionDescBytes] = {};
-    auto* const desc = reinterpret_cast<SessionDescription*>(frame + 0x10);
-    auto* const first = reinterpret_cast<CRunningSession*>(frame);
+    DescriptionFrame frame;
+    std::memset(&frame, 0, sizeof(frame));
+    SessionDescription* const desc = &frame.enumerated.desc;
+    CRunningSession* const first = &frame.first;
     CRunningSession second;
     std::memset(&second, 0, sizeof(second));
 
