@@ -44,12 +44,26 @@ namespace s3re::game {
 
 using vtables::g_vtable_0x65db8c;  // type_info's
 
+extern const std::type_info* const g_class_0x695ce8 = &typeid(::s3re::game::framework::CDirectInputException*);  // .PAVCDirectInputException@DirectX@@
+extern const std::type_info* const g_class_0x695e30 = &typeid(::s3re::game::framework::CException*);  // .PAVCException@Win32@@
+extern const std::type_info* const g_class_0x695e78 = &typeid(::s3re::game::framework::CDirectDrawException*);  // .PAVCDirectDrawException@DirectX@@
+extern const std::type_info* const g_class_0x6968d8 = &typeid(::s3re::game::framework::CHResult*);  // .PAVCHResult@Win32@@
+extern const std::type_info* const g_class_0x697510 = &typeid(::s3re::game::framework::CDirectSoundException*);  // .PAVCDirectSoundException@DirectX@@
+extern const std::type_info* const g_class_0x697540 = &typeid(::s3re::game::framework::CDirectPlayException*);  // .PAVCDirectPlayException@DirectX@@
+extern const std::type_info* const g_class_0x697570 = &typeid(::s3re::game::lobby::CSocketError*);  // .PAVCSocketError@Lobby@@
 extern const std::type_info* const g_class_0x6976a0 = &typeid(::s3re::game::ui::CScreenElement);  // .?AVCScreenElement@@
 extern const std::type_info* const g_class_0x697cb8 = &typeid(::s3re::game::ui::CControl);  // .?AVCControl@@
 extern const std::type_info* const g_class_0x697fa8 = &typeid(::s3re::game::ui::CStaticText);  // .?AVCStaticText@@
 extern const std::type_info* const g_class_0x698210 = &typeid(::s3re::game::ui::CStaticImage);  // .?AVCStaticImage@@
 extern const std::type_info* const g_class_0x698230 = &typeid(::s3re::game::ui::CStaticFrame);  // .?AVCStaticFrame@@
 extern const std::type_info* const g_class_0x698250 = &typeid(::s3re::game::ui::CStaticColorIndexedFrame);  // .?AVCStaticColorIndexedFrame@@
+extern const std::type_info* const g_class_0x698298 = &typeid(::s3re::game::framework::CDirectDraw);  // .?AVCDirectDraw@DirectX@@
+extern const std::type_info* const g_class_0x6982c0 = &typeid(::s3re::game::framework::CGameDrawer);  // .?AVCGameDrawer@DirectX@@
+extern const std::type_info* const g_class_0x698dd0 = &typeid(::s3re::game::framework::CAppNotActiveException*);  // .PAVCAppNotActiveException@DirectX@@
+extern const std::type_info* const g_class_0x698e98 = &typeid(::s3re::game::framework::CTimeout*);  // .PAVCTimeout@Win32@@
+extern const std::type_info* const g_class_0x699168 = &typeid(::s3re::game::framework::CSimpleSurface);  // .?AVCSimpleSurface@DirectX@@
+extern const std::type_info* const g_class_0x699190 = &typeid(::s3re::game::framework::COffscreenSurface);  // .?AVCOffscreenSurface@DirectX@@
+extern const std::type_info* const g_class_0x6998d8 = &typeid(::s3re::game::lobby::CLobbyClientError*);  // .PAVCLobbyClientError@LobbyClient@@
 extern const std::type_info* const g_class_0x69a4b0 = &typeid(::s3re::thirdparty::CTextException);  // .?AVCTextException@@
 extern const std::type_info* const g_class_0x69f640 = &typeid(::s3re::game::menus::CDrawer);  // .?AVCDrawer@priv@Menus@@
 extern const std::type_info* const g_class_0x69f908 = &typeid(::s3re::game::framework::CFileNotFound*);  // .PAVCFileNotFound@Win32@@
@@ -8058,18 +8072,6 @@ std::uintptr_t g_class_0x697408[] = {  // type descriptor .?AV?$WCValSortedVecto
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
     0x6574726f, 0x63655664, 0x40726f74, 0x00404048,
 };
-std::uintptr_t g_class_0x697510[] = {  // type descriptor .PAVCDirectSoundException@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x5641502e, 0x72694443, 0x53746365,
-    0x646e756f, 0x65637845, 0x6f697470, 0x6944406e, 0x74636572, 0x00404058,
-};
-std::uintptr_t g_class_0x697540[] = {  // type descriptor .PAVCDirectPlayException@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x5641502e, 0x72694443, 0x50746365,
-    0x4579616c, 0x70656378, 0x6e6f6974, 0x72694440, 0x58746365, 0x00004040,
-};
-std::uintptr_t g_class_0x697570[] = {  // type descriptor .PAVCSocketError@Lobby@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x5641502e, 0x636f5343, 0x4574656b,
-    0x726f7272, 0x626f4c40, 0x40407962, 0x00000000,
-};
 std::uintptr_t g_class_0x6978e0[] = {  // type descriptor .?AV?$WCValSList@PAVCScreenElement@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
     0x7473694c, 0x56415040, 0x72635343, 0x456e6565, 0x656d656c, 0x4040746e, 0x00004040,
@@ -8128,14 +8130,6 @@ std::uintptr_t g_class_0x697e90[] = {  // type descriptor .?AVCAnimatedButton@@
 std::uintptr_t g_class_0x697eb0[] = {  // type descriptor .?AVCTextButton@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x78655443, 0x74754274,
     0x406e6f74, 0x00000040,
-};
-std::uintptr_t g_class_0x698298[] = {  // type descriptor .?AVCDirectDraw@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x72694443, 0x44746365,
-    0x40776172, 0x65726944, 0x40587463, 0x00000040,
-};
-std::uintptr_t g_class_0x6982c0[] = {  // type descriptor .?AVCGameDrawer@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6d614743, 0x61724465,
-    0x40726577, 0x65726944, 0x40587463, 0x00000040,
 };
 std::uintptr_t g_class_0x6982f0[] = {  // type descriptor .?AV?$CFunctor1Base@PAVCScreenElement@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4643243f, 0x74636e75,

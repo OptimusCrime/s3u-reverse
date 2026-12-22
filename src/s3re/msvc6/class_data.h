@@ -14,12 +14,26 @@
 #define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))
 
 namespace s3re::game {
+extern const std::type_info* const g_class_0x695ce8;  // .PAVCDirectInputException@DirectX@@: typeid(::s3re::game::framework::CDirectInputException*)
+extern const std::type_info* const g_class_0x695e30;  // .PAVCException@Win32@@: typeid(::s3re::game::framework::CException*)
+extern const std::type_info* const g_class_0x695e78;  // .PAVCDirectDrawException@DirectX@@: typeid(::s3re::game::framework::CDirectDrawException*)
+extern const std::type_info* const g_class_0x6968d8;  // .PAVCHResult@Win32@@: typeid(::s3re::game::framework::CHResult*)
+extern const std::type_info* const g_class_0x697510;  // .PAVCDirectSoundException@DirectX@@: typeid(::s3re::game::framework::CDirectSoundException*)
+extern const std::type_info* const g_class_0x697540;  // .PAVCDirectPlayException@DirectX@@: typeid(::s3re::game::framework::CDirectPlayException*)
+extern const std::type_info* const g_class_0x697570;  // .PAVCSocketError@Lobby@@: typeid(::s3re::game::lobby::CSocketError*)
 extern const std::type_info* const g_class_0x6976a0;  // .?AVCScreenElement@@: typeid(::s3re::game::ui::CScreenElement)
 extern const std::type_info* const g_class_0x697cb8;  // .?AVCControl@@: typeid(::s3re::game::ui::CControl)
 extern const std::type_info* const g_class_0x697fa8;  // .?AVCStaticText@@: typeid(::s3re::game::ui::CStaticText)
 extern const std::type_info* const g_class_0x698210;  // .?AVCStaticImage@@: typeid(::s3re::game::ui::CStaticImage)
 extern const std::type_info* const g_class_0x698230;  // .?AVCStaticFrame@@: typeid(::s3re::game::ui::CStaticFrame)
 extern const std::type_info* const g_class_0x698250;  // .?AVCStaticColorIndexedFrame@@: typeid(::s3re::game::ui::CStaticColorIndexedFrame)
+extern const std::type_info* const g_class_0x698298;  // .?AVCDirectDraw@DirectX@@: typeid(::s3re::game::framework::CDirectDraw)
+extern const std::type_info* const g_class_0x6982c0;  // .?AVCGameDrawer@DirectX@@: typeid(::s3re::game::framework::CGameDrawer)
+extern const std::type_info* const g_class_0x698dd0;  // .PAVCAppNotActiveException@DirectX@@: typeid(::s3re::game::framework::CAppNotActiveException*)
+extern const std::type_info* const g_class_0x698e98;  // .PAVCTimeout@Win32@@: typeid(::s3re::game::framework::CTimeout*)
+extern const std::type_info* const g_class_0x699168;  // .?AVCSimpleSurface@DirectX@@: typeid(::s3re::game::framework::CSimpleSurface)
+extern const std::type_info* const g_class_0x699190;  // .?AVCOffscreenSurface@DirectX@@: typeid(::s3re::game::framework::COffscreenSurface)
+extern const std::type_info* const g_class_0x6998d8;  // .PAVCLobbyClientError@LobbyClient@@: typeid(::s3re::game::lobby::CLobbyClientError*)
 extern const std::type_info* const g_class_0x69a4b0;  // .?AVCTextException@@: typeid(::s3re::thirdparty::CTextException)
 extern const std::type_info* const g_class_0x69f640;  // .?AVCDrawer@priv@Menus@@: typeid(::s3re::game::menus::CDrawer)
 extern const std::type_info* const g_class_0x69f908;  // .PAVCFileNotFound@Win32@@: typeid(::s3re::game::framework::CFileNotFound*)
@@ -2422,9 +2436,6 @@ extern std::uintptr_t g_class_0x697380[];
 extern std::uintptr_t g_class_0x6973b0[];
 extern std::uintptr_t g_class_0x6973e0[];
 extern std::uintptr_t g_class_0x697408[];
-extern std::uintptr_t g_class_0x697510[];
-extern std::uintptr_t g_class_0x697540[];
-extern std::uintptr_t g_class_0x697570[];
 extern std::uintptr_t g_class_0x6978e0[];
 extern std::uintptr_t g_class_0x697960[];
 extern std::uintptr_t g_class_0x697980[];
@@ -2439,8 +2450,6 @@ extern std::uintptr_t g_class_0x697e48[];
 extern std::uintptr_t g_class_0x697e60[];
 extern std::uintptr_t g_class_0x697e90[];
 extern std::uintptr_t g_class_0x697eb0[];
-extern std::uintptr_t g_class_0x698298[];
-extern std::uintptr_t g_class_0x6982c0[];
 extern std::uintptr_t g_class_0x6982f0[];
 extern std::uintptr_t g_class_0x698328[];
 extern std::uintptr_t g_class_0x6983a8[];
