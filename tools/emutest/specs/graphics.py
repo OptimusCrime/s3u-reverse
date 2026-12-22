@@ -2997,7 +2997,8 @@ SPECS += [
 # (CDirectDraw) at MSL_OWNER, +0x64 the target at MSL_TARGET (its vbptr
 # points at a vbtable whose [1] = 0x20: the CSurface base, rect +0x38);
 # rects and positions small numbers mostly. The section's Enter / Leave run
-# (API probes); the COverlaySurface calls, ~CSurface and DDGetCaps are
+# (API probes); the base classes' constructors and destructors run, the
+# COverlaySurface calls and DDGetCaps are
 # probed (UpdateOverlay's rects recorded by contents, DDGetCaps writes the
 # driver caps the case picks into its stack buffer).
 MSL_OWNER = SCRATCH + 97 * SCRATCH_SLOT_BYTES
@@ -3035,11 +3036,9 @@ def msl_rects(m, ecx, a):
 
 
 MSL_CALLEES = {
-    0x005bfba0: (0, "thiscall", "this"),     # COverlaySurface::COverlaySurface
     0x005bfbc0: (2, "thiscall", "probe"),    # COverlaySurface::Create(width, height)
     0x005bfc50: (1, "thiscall", "probe"),    # COverlaySurface::Hide(target)
     0x005bfc70: (5, "thiscall", "probe", None, msl_rects),  # COverlaySurface::UpdateOverlay
-    0x005bf240: (0, "thiscall", "probe"),    # CSurface::~CSurface
     0x005bedb0: (2, "thiscall", "probe", msl_caps_effect, lambda m, ecx, a: ()),  # CDirectDraw::DDGetCaps
 }
 
@@ -3071,7 +3070,8 @@ TSL_CALLEES = {0x00610320: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall",
 
 SPECS += [
     msl_spec("CMouseSurface_Construct", 0x00468fe0, [], callees={0x0060d650: (0, "thiscall", "probe")}),
-    msl_spec("CMouseSurface_Destroy", 0x00469070, [], callees={0x0060d660: (0, "thiscall", "probe")}),
+    Spec("CMouseSurface_Destroy", 0x00469070, "thiscall", [], presets=surface_release_world,
+         virtuals=RELEASE_VIRTUALS, callees={0x0060d660: (0, "thiscall", "probe")}, eax_mask=0),
     msl_spec("CMouseSurface_Create", 0x004690c0, [one_of(WORLD_BASE + MSL_TARGET), anything, anything, anything,
                                                   anything]),
     msl_spec("CMouseSurface_Show", 0x00469160, []),

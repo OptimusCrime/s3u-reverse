@@ -147,6 +147,7 @@ struct CMessageQueue;
 struct CMessagedThread;
 struct CObject;
 struct COffscreenSurface;
+struct COverlaySurface;
 struct CPlayer;
 struct CPrimaryFlipSurfaceObject;
 struct CPrimarySurfaceObject;

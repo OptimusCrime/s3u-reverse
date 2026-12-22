@@ -323,18 +323,34 @@ static_assert(offsetof(CSurface, unk48) == 0x48);
 static_assert(sizeof(CSurface) == 0x4c);
 
 // DirectX::COffscreenSurface (vtable 0x65ce08) and COverlaySurface
-// (0x65ce18): a CSurface; the offscreen one adds a flag.
+// (0x65ce18): a CSurface; the offscreen one adds a flag. Neither has a
+// destructor of its own: slot 0 (0x5bfad0, one folded function) calls
+// ~CSurface without storing a vtable first.
 struct COffscreenSurface : CSurface {
+    COffscreenSurface();                              // 0x5bfab0
+    std::uint32_t RestoreIfLost() override;           // slot 2: 0x5bfb80
+
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::COffscreenSurface* Construct();
     void Create(std::uint32_t width, std::uint32_t height);
     s3re::game::framework::COffscreenSurface* DeletingDestroy(std::uint32_t flags);
-    std::uint32_t RestoreIfLost();
     // </generated methods>
 };
 static_assert(sizeof(COffscreenSurface) == 0x50);
+
+struct COverlaySurface : CSurface {
+    COverlaySurface();  // 0x5bfba0
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::COverlaySurface* Construct();
+    void Create(std::uint32_t width, std::uint32_t height);
+    std::uint32_t DDUpdateOverlay(void* sourceRect, s3re::game::framework::CSurface* destination, void* destinationRect, std::uint32_t flags, void* fx);
+    std::uint32_t Hide(s3re::game::framework::CSurface* destination);
+    // </generated methods>
+};
+static_assert(sizeof(COverlaySurface) == 0x4c);
 
 // The surface classes with a virtual CSurface base (Ddraw.cpp): each part
 // starts with its vbptr; vbtable[1] is the offset of the CSurface.
@@ -452,6 +468,10 @@ struct CPalette {
 // 0x42efb0). Constructor 0x54bd30: +0x90 = its argument (CDrawer's
 // CGraphicsData), the four tables allocated (sizes below).
 struct CLandscapeSurface : COffscreenSurface {
+    explicit CLandscapeSurface(gfx::CGraphicsData* graphicsData);  // 0x54bd30
+    virtual ~CLandscapeSurface() noexcept(false);                  // 0x54be70; slot 0: 0x54be40
+    std::uint32_t RestoreIfLost() override;                        // slot 2: 0x54cbc0 (a jump to the base class's)
+
     std::int32_t width;        // +0x50 the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
     std::int32_t height;       // +0x54 (rows wrap at height - 40, the band below is never shown)
     std::int32_t view_width;   // +0x58 right - left of Create's rect (+0x74)
@@ -829,6 +849,7 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/lobby_server_methods.h"
 #include "game/framework/directsound_methods.h"
 #include "game/framework/offscreen_surface_methods.h"
+#include "game/framework/overlay_surface_methods.h"
 #include "game/framework/exception_methods.h"
 #include "game/framework/message_queue_methods.h"
 #include "game/framework/window_base_methods.h"

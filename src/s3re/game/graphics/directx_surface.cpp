@@ -664,14 +664,20 @@ S3RE_HOOK(0x0054be70, CLandscapeSurface_Destroy,decltype(&CLandscapeSurface_Dest
 // Purpose: Destructor of the landscape surface (the map terrain drawing
 // surface): frees its four tables, then the surface.
 void __fastcall CLandscapeSurface_Destroy(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/) {
-    CLandscapeSurface* const landscape = self;
-    msvc6::StoreVtableWord(landscape, vtables::kCLandscapeSurface);
-    msvc6::GameOperatorDelete(landscape->table94);
-    msvc6::GameOperatorDelete(landscape->table9c);
-    msvc6::GameOperatorDelete(landscape->colours);
-    msvc6::GameOperatorDelete(landscape->tableA4);
-    DirectX_CSurface_Destroy(self, nullptr);
+    self->CLandscapeSurface::~CLandscapeSurface();
 }
+
+framework::CLandscapeSurface::~CLandscapeSurface() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCLandscapeSurface);
+    msvc6::GameOperatorDelete(table94);
+    msvc6::GameOperatorDelete(table9c);
+    msvc6::GameOperatorDelete(colours);
+    msvc6::GameOperatorDelete(tableA4);
+}
+
+// (The original's slot 2 is a jump to the base class's function, 0x54cbc0,
+// hooked in framework/forwarding_thunks.cpp.)
+std::uint32_t framework::CLandscapeSurface::RestoreIfLost() { return COffscreenSurface::RestoreIfLost(); }
 
 S3RE_HOOK(0x0054be40, CLandscapeSurface_DeletingDestroy, decltype(&CLandscapeSurface_DeletingDestroy),
           Original_CLandscapeSurface_DeletingDestroy, CLandscapeSurface_DeletingDestroy);
@@ -831,13 +837,11 @@ S3RE_TEST(DirectXSurfaceDestroy_ComparisonDetectsWrongImplementation) {
 //   each checked with ThrowOutOfMemory (Volker\landscape.cpp): +0x94 0x364
 //   bytes ("patternpointer", line 31), +0x9c 1,000,000 ("patterndata", 33),
 //   +0xa0 0x202 ("palette", 35), +0xa4 0x10000 ("palettenarray", 37).
-//   When a check throws, the original's unwinding destroys the base
-//   (CSurface::~CSurface through the thunk 0x54be60); ours does the same
-//   with a guard.
+//   When a check throws, the unwinding destroys the base (in the original
+//   CSurface::~CSurface through the thunk 0x54be60).
 
 namespace {
 
-constexpr std::uintptr_t kLandscapeBaseDestroy = 0x0054be60;       // jmp CSurface::~CSurface
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;           // fastcall (expression, file; line)
 constexpr std::uintptr_t kOperatorNewAddress = 0x0061efb9;
 
@@ -852,32 +856,23 @@ void* GameNew(std::uint32_t bytes) {
     return S3RE_CALL(kOperatorNewAddress, msvc6::Crt_OperatorNew)(bytes);
 }
 
-// Destroys the base when the constructor is left by an exception.
-struct BaseGuard {
-    framework::CSurface* self;
-    bool done = false;
-    ~BaseGuard() {
-        if (!done) {
-            S3RE_CALL(kLandscapeBaseDestroy, DirectX_CSurface_Destroy)(self, nullptr);
-        }
-    }
-};
-
 }  // namespace
 
 // Purpose: Creates the landscape surface (the off-screen surface the map's
 // terrain is drawn into) and allocates its pattern and palette tables.
 s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void* /*edx*/, s3re::game::gfx::CGraphicsData* graphics) {
-    self->COffscreenSurface::Construct();
-    BaseGuard guard{self};
-    self->width = 0;
-    self->height = 0;
-    self->blit = nullptr;
-    self->unk88 = 0;
-    self->unk8c = 0;
-    self->graphics = graphics;
-    self->table9c = nullptr;
-    msvc6::StoreVtableWord(self, vtables::kCLandscapeSurface);
+    return ::new (self) CLandscapeSurface(graphics);
+}
+
+framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData) {
+    width = 0;
+    height = 0;
+    blit = nullptr;
+    unk88 = 0;
+    unk8c = 0;
+    graphics = graphicsData;
+    table9c = nullptr;
+    S3RE_ORIGINAL_VTABLE(this, kCLandscapeSurface);
     static constexpr LandscapeTable kTables[] = {
         {offsetof(CLandscapeSurface, table94), 0x364, texts::kPatternPointer.original(), 31},
         {offsetof(CLandscapeSurface, table9c), 1000000, texts::kPatternData.original(), 33},
@@ -886,14 +881,12 @@ s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct
     };
     for (const LandscapeTable& table : kTables) {
         void* const block = GameNew(table.bytes);
-        RawAt<void*>(self, table.field) = block;
+        RawAt<void*>(this, table.field) = block;
         if (block == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(GameText(table.name).c_str(), texts::kLandscapeFile.c_str(),
                                                                  static_cast<std::int32_t>(table.line));
         }
     }
-    guard.done = true;
-    return self;
 }
 
 using LandscapeConstructFn = decltype(&CLandscapeSurface_Construct);

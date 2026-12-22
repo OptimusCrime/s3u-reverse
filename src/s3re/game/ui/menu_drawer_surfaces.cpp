@@ -311,9 +311,7 @@ void SetUpMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
 }
 
 void DeleteMouseSurface(CDrawer* self) {
-    if (self->mouse_surface != nullptr) {
-        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
-    }
+    delete self->mouse_surface;
     self->mouse_surface = nullptr;
 }
 

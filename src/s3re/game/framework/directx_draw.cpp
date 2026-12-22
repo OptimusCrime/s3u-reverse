@@ -128,6 +128,7 @@ namespace {
 using framework::CDirectDraw;
 using framework::CFlipSurface;
 using framework::COffscreenSurface;
+using framework::COverlaySurface;
 using framework::CPalette;
 using framework::CSimpleSurface;
 using framework::CSurface;
@@ -877,11 +878,12 @@ S3RE_HOOK(0x005bfab0, DirectX_COffscreenSurface_Construct, decltype(&DirectX_COf
 // Purpose: Constructor of an off-screen surface wrapper (back buffers,
 // the landscape and static images are drawn into such surfaces).
 s3re::game::framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* /*edx*/) {
-    self->CSurface::Construct();
-    auto* const surface = self;
-    surface->contentsValid = 0;
-    msvc6::StoreVtableWord(surface, vtables::kCOffscreenSurface);
-    return self;
+    return ::new (self) COffscreenSurface();
+}
+
+framework::COffscreenSurface::COffscreenSurface() {
+    contentsValid = 0;
+    S3RE_ORIGINAL_VTABLE(this, kCOffscreenSurface);
 }
 
 S3RE_HOOK(0x005bfad0, DirectX_COffscreenSurface_DeletingDestroy,
@@ -933,10 +935,13 @@ S3RE_HOOK(0x005bfb80, DirectX_COffscreenSurface_RestoreIfLost, decltype(&DirectX
 // Purpose: Restores a lost off-screen surface and marks its contents as
 // gone, so the game redraws them.
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* /*edx*/) {
-    const std::uint32_t restored =
-        self->CSurface::RestoreIfLost();  // the base class's
+    return self->COffscreenSurface::RestoreIfLost();
+}
+
+std::uint32_t framework::COffscreenSurface::RestoreIfLost() {
+    const std::uint32_t restored = CSurface::RestoreIfLost();
     if (restored == 1) {
-        self->contentsValid = 0;
+        contentsValid = 0;
     }
     return restored;
 }
@@ -946,18 +951,18 @@ S3RE_HOOK(0x005bfba0, DirectX_COverlaySurface_Construct, decltype(&DirectX_COver
 
 // Purpose: Constructor of an overlay surface wrapper (the hardware mouse
 // cursor).
-s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(framework::CSurface* self, void* /*edx*/) {
-    self->Construct();
-    msvc6::StoreVtableWord(AsSurface(self), vtables::kCOverlaySurface);
-    return self;
+s3re::game::framework::COverlaySurface* __fastcall DirectX_COverlaySurface_Construct(framework::COverlaySurface* self, void* /*edx*/) {
+    return ::new (self) COverlaySurface();
 }
+
+framework::COverlaySurface::COverlaySurface() { S3RE_ORIGINAL_VTABLE(this, kCOverlaySurface); }
 
 S3RE_HOOK(0x005bfbc0, DirectX_COverlaySurface_Create,decltype(&DirectX_COverlaySurface_Create),
           Original_DirectX_COverlaySurface_Create, DirectX_COverlaySurface_Create);
 
 // Purpose: Creates the overlay surface (in video memory) with the given
 // size.
-void __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* /*edx*/, std::uint32_t width,
+void __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::COverlaySurface* self, void* /*edx*/, std::uint32_t width,
                                                         std::uint32_t height) {
     CreateSized(self, width, height, kCapsOverlay | kCapsVideoMemory);
 }
@@ -967,7 +972,7 @@ S3RE_HOOK(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay, decltype(&DirectX
 
 // Purpose: Shows, moves or hides the overlay on a destination surface (the
 // screen); retried once after a lost surface.
-std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::CSurface* self, void* /*edx*/, void* sourceRect,
+std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::COverlaySurface* self, void* /*edx*/, void* sourceRect,
                                                                  s3re::game::framework::CSurface* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx) {
     const auto update = [&](void* destinationInterface) {
@@ -994,7 +999,7 @@ S3RE_HOOK(0x005bfc50, DirectX_COverlaySurface_Hide, decltype(&DirectX_COverlaySu
           Original_DirectX_COverlaySurface_Hide, DirectX_COverlaySurface_Hide);
 
 // Purpose: Hides the overlay (the hardware mouse cursor).
-std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* /*edx*/, framework::CSurface* destination) {
+std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::COverlaySurface* self, void* /*edx*/, framework::CSurface* destination) {
     return S3RE_CALL(0x005bfc70, DirectX_COverlaySurface_DDUpdateOverlay)(self, nullptr, nullptr, destination, nullptr,
                                                                           kOverlayHide, nullptr);
 }

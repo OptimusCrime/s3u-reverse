@@ -67,11 +67,11 @@ framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_DeletingDestr
 void __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* edx, std::uint32_t width,
                                                           std::uint32_t height);
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* edx);
-s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::CSurface* self, void* edx);
-void __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* edx, std::uint32_t width,
+s3re::game::framework::COverlaySurface* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::COverlaySurface* self, void* edx);
+void __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::COverlaySurface* self, void* edx, std::uint32_t width,
                                                         std::uint32_t height);
-std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* edx, framework::CSurface* destination);
-std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::CSurface* self, void* edx, void* sourceRect,
+std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::COverlaySurface* self, void* edx, framework::CSurface* destination);
+std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::COverlaySurface* self, void* edx, void* sourceRect,
                                                                  s3re::game::framework::CSurface* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx);
 std::uint32_t __fastcall DirectX_CPalette_Release(s3re::game::framework::CPalette* self, void* edx);

@@ -434,9 +434,7 @@ void DropMouseSurface(void* caught, Setup& s) {
     CDrawer* const self = s.self;
     msvc6::DeleteCaughtException(caught);
     self->mouse_surface->Hide();
-    if (self->mouse_surface != nullptr) {
-        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
-    }
+    delete self->mouse_surface;
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
 }
@@ -488,9 +486,7 @@ void CreateMouseSurface(Setup& s) {
         TryMouseSurface(s);
         return;
     }
-    if (self->mouse_surface != nullptr) {
-        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
-    }
+    delete self->mouse_surface;
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
 }
@@ -629,32 +625,28 @@ void BuildSurfaces(Setup& s) {
     }
 }
 
-void DeleteIfAny(void* object) {
-    if (object != nullptr) {
-        framework::DestructorOf(object).DeletingDestructor(1);
-    }
-}
-
 // catch (...) { clean up; throw; } (0x42f7de..0x42f8b0).
 void CleanUpOnException(CDrawer* self) {
     GameDebugLog(texts::kDrawCreationError);
     g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, 0);
-    DeleteIfAny(self->mouse_surface);
+    delete self->mouse_surface;
     self->mouse_surface = nullptr;
-    DeleteIfAny(self->text_surface);
+    if (self->text_surface != nullptr) {
+        framework::DestructorOf(self->text_surface).DeletingDestructor(1);
+    }
     self->text_surface = nullptr;
-    DeleteIfAny(self->surface_5f6cc);
+    delete self->surface_5f6cc;
     self->surface_5f6cc = nullptr;
     self->graphics->Close();
     if (self->flipping != 0) {
         if (self->primary_surface != nullptr) {
-            framework::DestructorOf(VirtualBase(self->primary_surface)).DeletingDestructor(1);
+            delete VirtualBase(self->primary_surface);
         }
     } else {
         if (self->back_surface != nullptr) {
-            framework::DestructorOf(VirtualBase(self->back_surface)).DeletingDestructor(1);
+            delete VirtualBase(self->back_surface);
         }
-        DeleteIfAny(self->draw_surface);
+        delete self->draw_surface;
     }
     self->back_surface = nullptr;
     self->primary_surface = nullptr;

@@ -56,6 +56,10 @@ SMALL_OFFSET = 0x100000   # no object is that large
 # type descriptors are the compiler's (see the docstring).
 CPP_CLASSES = {
     "Win32::CObject": ("::s3re::game::framework::CObject", "game/framework/object.h"),
+    "CLandscapeSurface": ("::s3re::game::framework::CLandscapeSurface", "game/framework/framework_layout.h"),
+    "Dirk::CMouseSurface": ("::s3re::game::gfx::CMouseSurface", "game/graphics/mouse_surface_layout.h"),
+    "DirectX::COffscreenSurface": ("::s3re::game::framework::COffscreenSurface", "game/framework/framework_layout.h"),
+    "DirectX::COverlaySurface": ("::s3re::game::framework::COverlaySurface", "game/framework/framework_layout.h"),
     "DirectX::CDirectDraw": ("::s3re::game::framework::CDirectDraw", "game/framework/framework_layout.h"),
     "DirectX::CSimpleSurface": ("::s3re::game::framework::CSimpleSurface", "game/framework/framework_layout.h"),
     "DirectX::CSurface": ("::s3re::game::framework::CSurface", "game/framework/framework_layout.h"),

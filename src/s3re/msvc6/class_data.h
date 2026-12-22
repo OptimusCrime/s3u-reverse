@@ -16,6 +16,7 @@
 namespace s3re::game {
 extern const std::type_info* const g_class_0x698298;  // .?AVCDirectDraw@DirectX@@: typeid(::s3re::game::framework::CDirectDraw)
 extern const std::type_info* const g_class_0x699168;  // .?AVCSimpleSurface@DirectX@@: typeid(::s3re::game::framework::CSimpleSurface)
+extern const std::type_info* const g_class_0x699190;  // .?AVCOffscreenSurface@DirectX@@: typeid(::s3re::game::framework::COffscreenSurface)
 extern const std::type_info* const g_class_0x69a4b0;  // .?AVCTextException@@: typeid(::s3re::thirdparty::CTextException)
 extern const std::uintptr_t g_class_0x65541c[];
 extern const std::uintptr_t g_class_0x655428[];
@@ -2476,7 +2477,6 @@ extern std::uintptr_t g_class_0x698dd0[];
 extern std::uintptr_t g_class_0x698e98[];
 extern std::uintptr_t g_class_0x698eb8[];
 extern std::uintptr_t g_class_0x698ee8[];
-extern std::uintptr_t g_class_0x699190[];
 extern std::uintptr_t g_class_0x6991e8[];
 extern std::uintptr_t g_class_0x699200[];
 extern std::uintptr_t g_class_0x699220[];
@@ -2563,8 +2563,6 @@ extern std::uintptr_t g_class_0x69bff0[];
 extern std::uintptr_t g_class_0x69c1e8[];
 extern std::uintptr_t g_class_0x69c228[];
 extern std::uintptr_t g_class_0x69c270[];
-extern std::uintptr_t g_class_0x69c350[];
-extern std::uintptr_t g_class_0x69c378[];
 extern std::uintptr_t g_class_0x69c3a0[];
 extern std::uintptr_t g_class_0x69c3d0[];
 extern std::uintptr_t g_class_0x69c420[];
@@ -2651,7 +2649,6 @@ extern std::uintptr_t g_class_0x730c90[];
 extern std::uintptr_t g_class_0x730cd0[];
 extern std::uintptr_t g_class_0x730d08[];
 extern std::uintptr_t g_class_0x730d48[];
-extern std::uintptr_t g_class_0x731200[];
 extern std::uintptr_t g_class_0x7312c8[];
 extern std::uintptr_t g_class_0x7313f0[];
 extern std::uintptr_t g_class_0x731408[];
