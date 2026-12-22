@@ -21,7 +21,11 @@ static_assert(sizeof(TextRect) == 16);
 
 // RTTI base: Win32::CObject (re/classes.json).
 struct CTextSurface : framework::CObject {
-    // vtable +0x00 (CObject's; 0x6587f0)
+    CTextSurface();                          // 0x4a77c0
+    CTextSurface(const CTextSurface&) = delete;
+    virtual ~CTextSurface() noexcept(false);  // 0x4a7860; slot 0: 0x4a7840
+
+    // vptr +0x00 (CObject's; vtable 0x6587f0)
     watcom::SkipListDict<void*> fonts;  // +0x04 WCValSkipListDict<int, HFONT>: font id -> HFONT
     void* bitmap;                   // +0x84 HBITMAP of the DIB section (0x4a78f0 creates it)
     std::uint8_t* bits;             // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes

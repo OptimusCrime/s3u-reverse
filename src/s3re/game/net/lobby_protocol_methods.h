@@ -11,6 +11,7 @@
 namespace s3re::game {
 
 void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
+void __fastcall Lobby_CLobbyProtocol_Destroy(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
 void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages);
 s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_GetPlayerCount(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx);
@@ -34,6 +35,9 @@ namespace s3re::game::lobby_protocol {
 
 __forceinline void LobbyProtocol::AnswerPlayer(s3re::game::lobby::SocketAddress* key) {
     return S3RE_CALL(0x00608c90, s3re::game::Lobby_CLobbyProtocol_AnswerPlayer)(this, nullptr, key);
+}
+__forceinline void LobbyProtocol::Destroy() {
+    return S3RE_CALL(0x00606ef0, s3re::game::Lobby_CLobbyProtocol_Destroy)(this, nullptr);
 }
 __forceinline void LobbyProtocol::FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages) {
     return S3RE_CALL(0x006081b0, s3re::game::Lobby_CLobbyProtocol_FilterReceivedBlock)(this, nullptr, key, msg, messages);

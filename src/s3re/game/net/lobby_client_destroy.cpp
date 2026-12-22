@@ -28,11 +28,6 @@
 #include <cstring>
 #include <vector>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);                     // game/framework/win32_classes.cpp
-}  // namespace s3re::game
-
 namespace s3re::game {
 
 using msvc6::String;
@@ -61,28 +56,31 @@ void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient*
 S3RE_HOOK(0x005dca40, LobbyClient_CLobbyClient_Destroy, decltype(&LobbyClient_CLobbyClient_Destroy), Original_LobbyClient_CLobbyClient_Destroy,
           LobbyClient_CLobbyClient_Destroy);
 
-// Purpose: tears the lobby client down: logs out and deletes the session,
-// then frees its texts and lists.
-void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
-    msvc6::StoreVtableWord(self, vtables::kCLobbyClient);
-    if (self->session != nullptr) {
-        self->Logout();
-        if (self->session != nullptr) {
-            self->session->Virtual().DeletingDestructor(kDeleteFlag);
+lobby::LobbyClient::~LobbyClient() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCLobbyClient);
+    if (session != nullptr) {
+        Logout();
+        if (session != nullptr) {
+            session->Virtual().DeletingDestructor(kDeleteFlag);
         }
     }
-    for (String* text : {&self->serverName, &self->logon90}) {
+    for (String* text : {&serverName, &logon90}) {
         msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(text, nullptr, 1);
     }
-    for (String* text : {&self->logon80, &self->logon6c}) {
+    for (String* text : {&logon80, &logon6c}) {
         msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
         msvc6::detail::TidyFreeReturningEax(text);
     }
-    DestroyVector(&self->addresses, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
-    DestroyVector(&self->servers, vtables::kWCVectorBase_CLobbyServer, kServerVectorDestroy);
-    DestroyVector(&self->vector08, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
-    self->CObject::Destroy();
+    DestroyVector(&addresses, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
+    DestroyVector(&servers, vtables::kWCVectorBase_CLobbyServer, kServerVectorDestroy);
+    DestroyVector(&vector08, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
+}
+
+// Purpose: tears the lobby client down: logs out and deletes the session,
+// then frees its texts and lists.
+void __fastcall LobbyClient_CLobbyClient_Destroy(s3re::game::lobby::LobbyClient* self, void* /*edx*/) {
+    self->LobbyClient::~LobbyClient();
 }
 
 #if S3RE_WITH_TESTS

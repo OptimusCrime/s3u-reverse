@@ -855,9 +855,9 @@ SPECS += [
     Spec("CAnnounceType_Resends", 0x0049d8e0, "thiscall", [nd_player]),
     Spec("GetMemberDword2C", 0x0049d8f0, "thiscall", []),
     Spec("CEventFile_Construct", 0x0049da20, "thiscall", [],
-         callees={0x00610320: net_probe(), 0x0061d1cb: net_probe(1)}),
+         callees={0x0061d1cb: net_probe(1)}),
     Spec("CEventFile_Destroy", 0x0049dab0, "thiscall", [],
-         callees={0x0061d28c: net_probe(), 0x0061cb9e: net_probe(), 0x00610330: net_probe()}, eax_mask=0),
+         callees={0x0061d28c: net_probe(), 0x0061cb9e: net_probe()}, eax_mask=0),
 ]
 
 
@@ -2716,7 +2716,8 @@ SPECS += [
 
 # -- session-r17: the lobby protocol's constructors, CLobbyProtocol's
 # destructor, CPlayerIndex open / answer (net/protocol_lifetime.cpp). The
-# object at world 0; member constructors, CObject, the CPlayerProtocol
+# object at world 0 (CObject's constructor and destructor, the base class's,
+# run); member constructors, the CPlayerProtocol
 # constructor (returns this, or null in one case in four), Open / Answer and
 # ThrowOutOfMemory (returns as a probe) probed; timeGetTime is an API probe.
 LIFETIME_CALLEES = {
@@ -2727,8 +2728,6 @@ LIFETIME_CALLEES = {
     0x00609f50: (2, "thiscall", "probe"),   # WCSortedVectorBase<uint>(capacity, grow)
     0x00609f00: (0, "thiscall", "probe"),   # the message block node
     0x00603ef0: (0, "thiscall", "probe"),   # Lobby_ResetRecord_603ef0
-    0x00610320: (0, "thiscall", "probe"),   # Win32::CObject::CObject
-    0x00610330: (0, "thiscall", "probe"),   # Win32::CObject::~CObject
     0x00604420: (0, "thiscall", "probe"),   # CPlayerProtocol::Open
     0x006045c0: (2, "thiscall", "probe"),   # CPlayerProtocol::Answer
     0x00610960: (1, "thiscall", "probe"),   # Win32::ThrowOutOfMemory (fastcall text, file; line)

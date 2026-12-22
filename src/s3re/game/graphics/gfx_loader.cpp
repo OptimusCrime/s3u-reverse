@@ -104,6 +104,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <new>
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -386,48 +387,52 @@ using GfxOpenFn = decltype(&CGraphicsData_Open);
 S3RE_HOOK(0x005f67c0, CGraphicsData_Construct, decltype(&CGraphicsData_Construct), Original_CGraphicsData_Construct,
           CGraphicsData_Construct);
 
-// Purpose: constructor of the graphics data (one mapping object per
-// graphics file group, nothing loaded yet).
-s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(CGraphicsData* gfx, void* /*edx*/) {
-    Win32_CObject_Construct(gfx, nullptr);
-    gfx->name.allocator = 0;  // the original's is an uninitialized local (known difference)
-    msvc6::detail::Clear(&gfx->name);
-    gfx->languageCount = 0;
-    gfx->language = 0;
-    msvc6::StoreVtableWord(gfx, vtables::kCGraphicsData);
+gfx::CGraphicsData::CGraphicsData() {
+    S3RE_ORIGINAL_VTABLE(this, kCGraphicsData);
+    name.allocator = 0;  // the original's is an uninitialized local (known difference)
+    msvc6::detail::Clear(&name);
+    languageCount = 0;
+    language = 0;
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         auto* const block = static_cast<framework::CFileMapping*>(msvc6::GameOperatorNew(kMappingSize));
         framework::CFileMapping* mapping = nullptr;
         if (block != nullptr) {
             mapping = block->Construct();
         }
-        gfx->mappings[group] = mapping;
+        mappings[group] = mapping;
         if (mapping == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMapping, texts::kGraphicsDataFile, kLineNewMapping);
         }
-        gfx->views[group] = nullptr;
+        views[group] = nullptr;
     }
-    return gfx;
+}
+
+// Purpose: constructor of the graphics data (one mapping object per
+// graphics file group, nothing loaded yet).
+s3re::game::gfx::CGraphicsData* __fastcall CGraphicsData_Construct(CGraphicsData* self, void* /*edx*/) {
+    return ::new (self) CGraphicsData();
 }
 
 S3RE_HOOK(0x005f68b0, CGraphicsData_Destroy, GfxDestroyFn, Original_CGraphicsData_Destroy, CGraphicsData_Destroy);
 
-// Purpose: destructor of the graphics data: unmaps the files and deletes
-// the mapping objects.
-void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/) {
-    CGraphicsData* const gfx = self;
-    msvc6::StoreVtableWord(gfx, vtables::kCGraphicsData);
-    if (gfx->views[0] != nullptr) {
-        self->Close();
+gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCGraphicsData);
+    if (views[0] != nullptr) {
+        Close();
     }
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
-        framework::CFileMapping* const mapping = gfx->mappings[group];
+        framework::CFileMapping* const mapping = mappings[group];
         if (mapping != nullptr) {
             mapping->Virtual().DeletingDestructor(1);
         }
     }
-    msvc6::String_Destroy(&gfx->name, nullptr);
-    Win32_CObject_Destroy(self, nullptr);
+    msvc6::String_Destroy(&name, nullptr);
+}
+
+// Purpose: destructor of the graphics data: unmaps the files and deletes
+// the mapping objects.
+void __fastcall CGraphicsData_Destroy(s3re::game::gfx::CGraphicsData* self, void* /*edx*/) {
+    self->CGraphicsData::~CGraphicsData();
 }
 
 S3RE_HOOK(0x005f6890, CGraphicsData_DeletingDestroy, GfxDeletingFn, Original_CGraphicsData_DeletingDestroy,

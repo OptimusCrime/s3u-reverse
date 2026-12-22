@@ -15,7 +15,11 @@ namespace s3re::game::net {
 
 // CEventFile (Dirk\nethelp.cpp).
 struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classes.json)
-    // vtable +0x00 (CObject's)
+    CEventFile();                           // 0x49da20
+    CEventFile(const CEventFile&) = delete;
+    virtual ~CEventFile() noexcept(false);  // 0x49dab0; slot 0: 0x49da90
+
+    // vptr +0x00 (CObject's; vtable 0x658578)
     msvc6::old_ios::Istream istream;   // +0x04 the fstream's istream part (vbtable entry 1: the ios offset; gcount: bytes of the last read)
     msvc6::old_ios::Ostream ostream;   // +0x10 its ostream part
     msvc6::old_ios::Ios ios;           // +0x18 its ios, the virtual base

@@ -9,6 +9,7 @@
 
 #include "game/class_types.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/guid.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
@@ -353,12 +354,18 @@ static_assert(offsetof(PrivateChat, address) == 0x178);
 // LobbyClient::CLobbyClient (the part our code touches). RTTI base:
 // Win32::CObject (re/classes.json).
 struct LobbyClient : framework::CObject {
-    // vtable +0x00 (CObject's)
+    // The servers as "host:port" texts; `addressAllocator`: the allocator
+    // byte of the copied addresses' host names (lobby_client_construct.cpp).
+    LobbyClient(watcom::StringVector* serverTexts, const framework::Guid* game, std::uint8_t addressAllocator);  // 0x5dc870
+    LobbyClient(const LobbyClient&) = delete;
+    virtual ~LobbyClient() noexcept(false);  // 0x5dca40; slot 0: 0x5dca20
+
+    // vptr +0x00 (CObject's; vtable 0x65d284)
     LobbySession* session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
     watcom::VectorBase vector08;  // +0x08 handed to a new session (CLobbySession::SetVector60)
     watcom::ValueVector<framework::CLobbyServer> servers;    // +0x24 a Watcom vector of CLobbyServer (0x20 bytes; length at +0x38)
     watcom::VectorBase addresses;  // +0x40 WCValOrderedVector<CSocketAddress> (length at +0x54)
-    std::uint8_t unk5c[0x10];
+    framework::Guid application;  // +0x5c the game's GUID (a constructor argument)
     msvc6::String logon6c;    // +0x6c passed to CLobbySession::Logon (by LogonToServer 0x5dd090)
     std::uint32_t loginArg;   // +0x7c the second argument of the last GetPatchInfos (0x5dcc70)
     msvc6::String logon80;    // +0x80 passed to Logon
@@ -397,6 +404,7 @@ struct LobbyClient : framework::CObject {
 };
 static_assert(offsetof(LobbyClient, servers) == 0x24);
 static_assert(offsetof(LobbyClient, addresses) == 0x40);
+static_assert(offsetof(LobbyClient, application) == 0x5c);
 static_assert(offsetof(LobbyClient, logon6c) == 0x6c);
 static_assert(offsetof(LobbyClient, serverName) == 0xa0);
 static_assert(offsetof(LobbyClient, session) == 0x04);

@@ -166,7 +166,11 @@ constexpr std::size_t kMessageIds = 256;
 // (re/classes.json; the constructor 0x606e00 calls CObject's 0x610320
 // first).
 struct LobbyProtocol : framework::CObject {
-    // vtable                                 +0x000 (CObject's)
+    LobbyProtocol(framework::MessageHandlerVirtuals* handler, std::uint32_t b, std::uint32_t c);  // 0x606e00
+    LobbyProtocol(const LobbyProtocol&) = delete;
+    virtual ~LobbyProtocol() noexcept(false);  // 0x606ef0; slot 0: 0x606ed0
+
+    // vptr                                   +0x000 (CObject's; vtable 0x65d5f4)
     ProtocolRecord record;                 // +0x004
     watcom::ValueVector<PlayerIndex> players;            // +0x020 WCValOrderedVector<CPlayerIndex>, sorted by key
     framework::MessageHandlerVirtuals* listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
@@ -180,6 +184,7 @@ struct LobbyProtocol : framework::CObject {
 
     // <generated methods: python tools/class_methods.py gen>
     void AnswerPlayer(s3re::game::lobby::SocketAddress* key);
+    void Destroy();
     void FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages);
     s3re::game::lobby_protocol::PlayerProtocol* GetPlayer(s3re::game::lobby::SocketAddress* key);
     std::uint32_t GetPlayerCount();

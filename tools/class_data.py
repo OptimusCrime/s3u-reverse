@@ -57,6 +57,12 @@ SMALL_OFFSET = 0x100000   # no object is that large
 CPP_CLASSES = {
     "Win32::CObject": ("::s3re::game::framework::CObject", "game/framework/object.h"),
     "CGameData": ("::s3re::game::CGameData", "game/layout.h"),
+    "CComputerPlayer": ("::s3re::game::ai::ComputerPlayer", "game/ai/ai_layout.h"),
+    "CEventFile": ("::s3re::game::net::CEventFile", "game/net/event_file_layout.h"),
+    "CGraphicsData": ("::s3re::game::gfx::CGraphicsData", "game/graphics/gfx_layout.h"),
+    "Dirk::CTextSurface": ("::s3re::game::CTextSurface", "game/graphics/text_surface.h"),
+    "Lobby::CLobbyProtocol": ("::s3re::game::lobby_protocol::LobbyProtocol", "game/net/protocol_layout.h"),
+    "LobbyClient::CLobbyClient": ("::s3re::game::lobby::LobbyClient", "game/net/lobby_client_layout.h"),
     "CAnyBmp": ("::s3re::thirdparty::CAnyBmp", "thirdparty/paintlib_layout.h"),
     "CBmp": ("::s3re::thirdparty::CBmp", "thirdparty/paintlib_layout.h"),
     "CDataSource": ("::s3re::thirdparty::CDataSource", "thirdparty/paintlib_layout.h"),

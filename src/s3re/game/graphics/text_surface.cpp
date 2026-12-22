@@ -81,6 +81,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <new>
 
 namespace s3re::game {
 // Types of the declarations below.
@@ -286,38 +287,40 @@ using TextThisFn = decltype(&CTextSurface_Construct);
 
 S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_Construct, CTextSurface_Construct);
 
+CTextSurface::CTextSurface() {
+    S3RE_ORIGINAL_VTABLE(this, kCTextSurface);
+    fonts.Construct(kFontsProbability, kFontsLevels, 0);
+    fonts.vtable = vtables::kWCValSkipListDict_IntHFONT;
+    bitmap = nullptr;
+    bits = nullptr;
+    pitch = 0;
+    busy = 0;
+}
+
 // Purpose: constructor of the text surface (no bitmap yet, an empty font
 // dictionary).
 s3re::game::CTextSurface* __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* /*edx*/) {
-    CTextSurface* const surface = Surface(self);
-    self->CObject::Construct();
-    surface->fonts.Construct(kFontsProbability, kFontsLevels, 0);
-    surface->fonts.vtable = vtables::kWCValSkipListDict_IntHFONT;
-    surface->bitmap = nullptr;
-    surface->bits = nullptr;
-    surface->pitch = 0;
-    surface->busy = 0;
-    msvc6::StoreVtableWord(self, vtables::kCTextSurface);
-    return self;
+    return ::new (self) CTextSurface();
 }
 
 S3RE_HOOK(0x004a7860, CTextSurface_Destroy, decltype(&CTextSurface_Destroy), Original_CTextSurface_Destroy, CTextSurface_Destroy);
 
+CTextSurface::~CTextSurface() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCTextSurface);
+    if (bitmap != nullptr) {
+        DestroyBitmapAndFonts();
+    }
+    fonts.vtable = vtables::kWCSkipListBase_IntHFONT;
+    if (fonts.count != 0) {
+        watcom::ErrorHook(&fonts);
+    }
+    fonts.Clear();
+    fonts.vtable = vtables::kWCExcept;
+}
+
 // Purpose: destructor of the text surface (frees the bitmap and the fonts).
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx*/) {
-    CTextSurface* const surface = Surface(self);
-    msvc6::StoreVtableWord(self, vtables::kCTextSurface);
-    if (surface->bitmap != nullptr) {
-        self->DestroyBitmapAndFonts();
-    }
-    watcom::SkipNonTempBase* const fonts = &surface->fonts;
-    fonts->vtable = vtables::kWCSkipListBase_IntHFONT;
-    if (fonts->count != 0) {
-        watcom::ErrorHook(fonts);
-    }
-    fonts->Clear();
-    fonts->vtable = vtables::kWCExcept;
-    self->CObject::Destroy();
+    self->CTextSurface::~CTextSurface();
 }
 
 S3RE_HOOK(0x004a7d30, CTextSurface_DestroyBitmapAndFonts,decltype(&CTextSurface_DestroyBitmapAndFonts), Original_CTextSurface_DestroyBitmapAndFonts,

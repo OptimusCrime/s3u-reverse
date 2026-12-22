@@ -744,16 +744,17 @@ void __fastcall CComputerPlayer_Shutdown(ai::ComputerPlayer* self, void* /*edx*/
 using NoteVoidFn = decltype(&CComputerPlayer_Destroy);
 S3RE_HOOK(0x005509d0, CComputerPlayer_Destroy, NoteVoidFn, Original_CComputerPlayer_Destroy, CComputerPlayer_Destroy);
 
+ai::ComputerPlayer::~ComputerPlayer() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCComputerPlayer);
+    world = nullptr;
+    message_queue = nullptr;
+    CComputerPlayer_Shutdown(this, nullptr);
+}
+
 // Purpose: CComputerPlayer's destructor (a computer player leaves the
-// game, or the game ends). The original's exception frame only unwinds the
-// CObject base, so it has no effect here.
+// game, or the game ends).
 void __fastcall CComputerPlayer_Destroy(ai::ComputerPlayer* self, void* /*edx*/) {
-    ComputerPlayer* player = AsPlayer(self);
-    msvc6::StoreVtableWord(player, vtables::kCComputerPlayer);
-    player->world = nullptr;
-    player->message_queue = nullptr;
-    CComputerPlayer_Shutdown(self, nullptr);
-    Win32_CObject_Destroy(self, nullptr);
+    self->ComputerPlayer::~ComputerPlayer();
 }
 
 S3RE_HOOK(0x005509b0, CComputerPlayer_DeletingDestroy, decltype(&CComputerPlayer_DeletingDestroy), Original_CComputerPlayer_DeletingDestroy,
