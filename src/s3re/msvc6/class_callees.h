@@ -11,6 +11,7 @@
 namespace s3re::game::framework {
 struct CException;
 struct CObject;
+struct CRunTimeError;
 struct CStructuredException;
 }  // namespace s3re::game::framework
 
@@ -28,9 +29,9 @@ struct CTextException;
 namespace s3re::game {
 void* __fastcall CTrace_CopyConstruct(void* self, void*, const void*);  // 0x6103b0 game/framework/win32_structured_exception.cpp
 void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void*, const void* other);  // 0x610800 game/framework/win32_structured_exception.cpp
-s3re::game::framework::CException* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void*, const s3re::game::framework::CException* other, std::uint32_t mostDerived);  // 0x610690 game/framework/win32_exception_copies.cpp
-s3re::game::framework::CException* __fastcall Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CException* self, void*, const s3re::game::framework::CException* other, std::uint32_t mostDerived);  // 0x610510 game/framework/win32_exception_copies.cpp
-s3re::game::framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void*, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived);  // 0x6103c0 game/framework/win32_structured_exception.cpp
+s3re::game::framework::CException* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);  // 0x610690 game/framework/win32_exception_copies.cpp
+s3re::game::framework::CRunTimeError* __fastcall Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CRunTimeError* self, void* edx, const s3re::game::framework::CRunTimeError* other, std::uint32_t mostDerived);  // 0x610510 game/framework/win32_exception_copies.cpp
+s3re::game::framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived);  // 0x6103c0 game/framework/win32_structured_exception.cpp
 void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void*);  // 0x60e490 game/framework/win32_throwers.cpp
 }  // namespace s3re::game
 

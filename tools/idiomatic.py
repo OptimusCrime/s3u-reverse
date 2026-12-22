@@ -243,11 +243,13 @@ CONSTANT = re.compile(r"\bk[A-Z]\w*\b")
 # (or, for a constructor that stores it in mid-body, S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, constant, ...);
 # for a template's instance, S3RE_INSTANCE_VTABLE(constant, Class<...>))
 ORIGINAL_VTABLE = re.compile(
-    r"\bS3RE_(?:ORIGINAL_VTABLE\s*\([^,()]*,\s*(?=k\w+\s*\))|CONSTRUCT_UNTIL_VTABLE_STORED\s*\([^,()]*,\s*"
+    r"\bS3RE_(?:ORIGINAL_VTABLE\s*\((?:[^,()]|\([^,()]*\))*,\s*(?=k\w+\s*\))|CONSTRUCT_UNTIL_VTABLE_STORED\s*\([^,()]*,\s*"
     r"|INSTANCE_VTABLE\s*\(\s*)(k\w+)")
 # The other class data of game/vtables.h, whose constants may share a vtable's
-# name (throw_info::kCTextException): not a vtable.
-OTHER_CLASS_DATA = re.compile(r"\b(?:vbtables|throw_info|type_descriptor)::k\w+")
+# name (throw_info::kCTextException; S3RE_ORIGINAL_VBTABLE(this, offset, constant),
+# msvc6/virtual_base.h): not a vtable.
+OTHER_CLASS_DATA = re.compile(
+    r"\b(?:vbtables|throw_info|type_descriptor)::k\w+|\bS3RE_ORIGINAL_VBTABLE\s*\([^,()]*,[^,()]*,\s*k\w+")
 VIEW_DEFINITION = re.compile(r"\b\w+Virtuals\s*(?:const\s*)?[&*]\s*(?:\w+::)*(\w+)\s*\(")
 VIEW_CALL = re.compile(r"\b(\w*Virtual\w*|\w+Of|\w+At)\s*\(")
 VTABLES_HEADER = SOURCE + "/game/vtables.h"

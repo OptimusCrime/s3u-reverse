@@ -80,8 +80,8 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
                                                      void* parent);  // game/framework/win32_thread_members.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
-::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ofstream_Ctor(
-    ::s3re::msvc6::old_ios::Ostream* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
+Ofstream* __fastcall Host_Ofstream_Ctor(
+    Ofstream* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -357,9 +357,9 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
                         vtables::kWCValOrderedVector_String,
                         S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
         session->chatLogEnabled = 0;
-        S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(
-            reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(session->chatLog), nullptr, kIfstreamArg);
-        c.Push(S3RE_CALL(kIfstreamDestroy, msvc6::IfstreamCompleteDestructor), session->chatLog);
+        S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(session->chatLog.get(), nullptr,
+                                                                          kIfstreamArg);
+        c.Push(S3RE_CALL(kIfstreamDestroy, msvc6::IfstreamCompleteDestructor), session->chatLog.bytes);
         ConstructMember(c, session->chatBacklog, S3RE_CALL(0x0044ce90, watcom::VectorConstructor_44ce90),
                         vtables::kWCValOrderedVector_CChatMessage,
                         S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));

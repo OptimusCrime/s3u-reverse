@@ -81,6 +81,7 @@ set(S3RE_SOURCES
     msvc6/exceptions.cpp
     msvc6/host_crt_iostream.cpp
     msvc6/host_crt_iostream_tests.cpp
+    msvc6/host_crt_iostream_parts_tests.cpp
     msvc6/host_crt_streambuf.cpp
     msvc6/host_crt_eh.cpp
     msvc6/host_crt_eh_safeseh.asm
@@ -879,6 +880,7 @@ set(S3RE_SOURCES
     game/framework/win32_registry_tests.cpp
     game/framework/win32_throwers.cpp
     game/framework/win32_throwers_tests.cpp
+    game/framework/win32_exception_catch_tests.cpp
     game/framework/win32_structured_exception.cpp
     game/framework/win32_unhandled.cpp
     game/framework/win32_unhandled_tests.cpp

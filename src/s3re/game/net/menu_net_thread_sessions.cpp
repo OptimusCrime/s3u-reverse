@@ -199,7 +199,7 @@ std::uint32_t HResultOf(framework::CException* caught) {
 void DropDescription(framework::CException* caught) {
     String described{};
     String message{};
-    const String* const text = caught->Virtual().Describe(&described);
+    const String* const text = caught->Describe(&described);
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(), text);
     msvc6::String_Erase(&message, nullptr, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&message, nullptr, 1);

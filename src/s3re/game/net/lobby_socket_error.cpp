@@ -54,7 +54,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
-#include "msvc6/virtual_class.h"
+#include "msvc6/virtual_base.h"
 
 #include <windows.h>
 
@@ -79,8 +79,6 @@ std::int32_t __fastcall String_CompareChars(const String* self, void* edx, std::
 
 namespace s3re::game {
 
-framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
-                                               std::uint32_t mostDerived);
 
 namespace {
 
@@ -129,6 +127,12 @@ using DestroyFn = std::uint32_t(__fastcall*)(s3re::game::lobby::CSocketError*, v
 using ResolveFn = void(__fastcall*)(lobby::SocketAddress*, void*);
 
 using ConstructFn = decltype(&Lobby_CSocketError_Construct);
+// The constructors under their second names, with the most-derived flag
+// (S3RE_PART_FUNCTION).
+extern "C" {
+lobby::CSocketError* __fastcall Lobby_CSocketError_ConstructPart(lobby::CSocketError* self, void* edx, const String* message, std::int32_t code, std::uint32_t mostDerived) noexcept(false);
+}
+
 S3RE_HOOK(0x005ed800, Lobby_CSocketError_Construct, ConstructFn, Original_Lobby_CSocketError_Construct,
           Lobby_CSocketError_Construct);
 S3RE_HOOK(0x005ed990, Lobby_CSocketError_Destroy, decltype(&Lobby_CSocketError_Destroy), Original_Lobby_CSocketError_Destroy,
@@ -146,25 +150,20 @@ S3RE_HOOK(0x005ed710, Lobby_CSocketAddress_Resolve, decltype(&Lobby_CSocketAddre
 
 // Purpose: Constructor of the exception thrown when a WinSock call of the
 // lobby fails (keeps the message and the WinSock error code).
-lobby::CSocketError* __fastcall Lobby_CSocketError_Construct(s3re::game::lobby::CSocketError* self, void* /*edx*/, const String* message, std::int32_t code,
-                                              std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        self->vbase = vbtables::kCSocketError;
-    }
-    Win32_CRunTimeError_Construct(self, nullptr, message, 0);
-    self->code = code;
-    msvc6::StoreVtableWord(self, vtables::kCSocketError);
-    // The description is made and thrown away (a removed log call).
-    String description;
-    S3RE_CALL(kDescribe, Lobby_CSocketError_Describe)(self, nullptr, &description);
-    framework::EraseAndFree(&description);
-    return self;
+lobby::CSocketError* __fastcall Lobby_CSocketError_Construct(lobby::CSocketError* self, void* edx, const String* message, std::int32_t code, std::uint32_t mostDerived) {
+    return Lobby_CSocketError_ConstructPart(self, edx, message, code, mostDerived);
+}
+
+lobby::CSocketError::CSocketError(const String* text, std::int32_t code_)
+    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCSocketError)), CRunTimeError(text), code(code_) {
+    S3RE_PART_FUNCTION("@Lobby_CSocketError_ConstructPart@20");
+    S3RE_ORIGINAL_VTABLE(this, kCSocketError);
+    framework::DropDescription(this, S3RE_CALL(kDescribe, Lobby_CSocketError_Describe));
 }
 
 // Purpose: Destructor of the lobby's WinSock exception.
 void __fastcall Lobby_CSocketError_Destroy(s3re::game::lobby::CSocketError* self, void* /*edx*/) {
-    framework::EraseAndFree(&self->message);
-    static_cast<framework::CObject*>(self)->Destroy();
+    self->CSocketError::~CSocketError();
 }
 
 // Purpose: The deleting destructor of the lobby's WinSock exception.
@@ -178,7 +177,11 @@ lobby::CSocketError* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(s3re
 
 // Purpose: The error report's text of the lobby's WinSock exception:
 // "Winsock Error #<code> at <message>".
-String* __fastcall Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, void* /*edx*/, String* result) {
+String* __fastcall Lobby_CSocketError_Describe(lobby::CSocketError* self, void* /*edx*/, String* result) {
+    return self->CSocketError::Describe(result);
+}
+
+String* lobby::CSocketError::Describe(String* result) {
     const std::uint8_t allocator = 0;  // the original's are uninitialized stack bytes
     String at;
     framework::MakeEmpty(&at, allocator);
@@ -187,11 +190,11 @@ String* __fastcall Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* 
     framework::MakeEmpty(&head, allocator);
     framework::AssignThroughConstructors(&head, texts::kWinsockError.c_str(), &allocator);
     char digits[16];
-    const char* number = S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(static_cast<std::uint32_t>(self->code), digits, kDecimal);
+    const char* number = S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(static_cast<std::uint32_t>(code), digits, kDecimal);
     String withCode, withAt, whole;
     msvc6::String_ConcatChars(&withCode, &head, number);
     msvc6::String_ConcatString(&withAt, &withCode, &at);
-    msvc6::String_ConcatString(&whole, &withAt, &self->message);
+    msvc6::String_ConcatString(&whole, &withAt, &message);
     msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
     for (String* s : {&whole, &withAt, &withCode, &head, &at}) {
         framework::CallEraseAndFree(s);
@@ -294,7 +297,7 @@ bool SameString(test::Context& ctx, const String& a, const String& b, bool alloc
 
 bool SameError(test::Context& ctx, const CSocketError& a, const CSocketError& b) {
     bool same = S3RE_EXPECT_EQ(msvc6::VtableWord(&a), msvc6::VtableWord(&b));
-    same &= S3RE_EXPECT_EQ(a.vbase, b.vbase);
+    same &= S3RE_EXPECT_EQ(framework::VbtableWord(&a), framework::VbtableWord(&b));
     same &= S3RE_EXPECT_EQ(a.code, b.code);
     same &= SameString(ctx, a.message, b.message, true);
     return same;
@@ -348,7 +351,7 @@ bool SameThrow(test::Context& ctx, const Thrown& a, const Thrown& b) {
     if (same && a.threw) {
         same &= S3RE_EXPECT_EQ(a.info, b.info);
         same &= S3RE_EXPECT_EQ(msvc6::VtableWord(a.error.get()), msvc6::VtableWord(b.error.get()));
-        same &= S3RE_EXPECT_EQ(a.error->vbase, b.error->vbase);
+        same &= S3RE_EXPECT_EQ(framework::VbtableWord(a.error.get()), framework::VbtableWord(b.error.get()));
         same &= S3RE_EXPECT_EQ(a.error->code, b.error->code);
         same &= S3RE_EXPECT_EQ(a.error->message.len, b.error->message.len);
         same &= S3RE_EXPECT_EQ(a.error->message.res, b.error->message.res);

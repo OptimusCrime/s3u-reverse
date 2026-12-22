@@ -14,6 +14,7 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/lobby_errors_layout.h"
 #include "game/globals.h"
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
@@ -57,7 +58,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const String* location);
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const String* location);
-framework::CException* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+s3re::game::framework::CTimeout* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CTimeout* self, void* edx, const String* msg, std::uint32_t mostDerived);
 extern decltype(&Win32_CTimeout_Construct) Original_Win32_CTimeout_Construct;
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 s3re::game::framework::CMMException* __fastcall Win32_CMMException_Construct(s3re::game::framework::CMMException* self, void* edx, const String* msg, std::uint32_t code,
@@ -69,19 +70,19 @@ s3re::game::framework::CMCIException* __fastcall Win32_CMCIException_Construct(s
 String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 void __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CRunTimeError* self, void* edx);
+void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::COutOfMemory* self, void* edx);
+void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CProgrammingError* self, void* edx);
 void __fastcall Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void* edx);
-void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CTimeout* self, void* edx);
 void __fastcall Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void* edx);
 void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* edx);
 void __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void* edx);
 void __fastcall DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void* edx);
 void __fastcall DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void* edx);
-void __fastcall Lobby_CDataError_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Lobby_CSyncError_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Lobby_CReparseError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Lobby_CDataError_Destroy(s3re::game::lobby::CDataError* self, void* edx);
+void __fastcall Lobby_CSyncError_Destroy(s3re::game::lobby::CSyncError* self, void* edx);
+void __fastcall Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* self, void* edx);
 
 extern decltype(&Win32_CHResult_Construct) Original_Win32_CHResult_Construct;
 extern decltype(&Win32_CHResult_Describe) Original_Win32_CHResult_Describe;
@@ -766,7 +767,7 @@ void __fastcall LeakingThrowTimeout(const char* text, const char* file, std::int
     String message;
     Win32_BuildPlaceMessage(&message, text, file, line);
     void* const block = msvc6::GameOperatorNew(0x18);
-    void* thrown = block != nullptr ? Win32_CTimeout_Construct(static_cast<s3re::game::framework::CException*>(block), nullptr, &message, 1) : nullptr;
+    void* thrown = block != nullptr ? Win32_CTimeout_Construct(static_cast<framework::CTimeout*>(block), nullptr, &message, 1) : nullptr;
     msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
 }
 

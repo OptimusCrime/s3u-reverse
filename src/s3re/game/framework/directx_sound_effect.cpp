@@ -133,8 +133,8 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(watcom::SkipListIterBase* self, void* /*edx*/,
                                             s3re::game::framework::CSoundEffectBuffer* result);  // framework/directx_sound_effect.cpp
 void NoOp();                                                // ai/ai_constant_slots.cpp
-s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(
-    s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
+s3re::game::framework::CAppNotActiveException* __fastcall DirectX_CAppNotActiveException_Construct(
+    s3re::game::framework::CAppNotActiveException* self, void* /*edx*/, const msvc6::String* msg,
     std::uint32_t mostDerived);                                                     // framework/directx_sound_files.cpp
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                                     // framework/directx_gamebase.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
@@ -340,7 +340,7 @@ private:
         msvc6::String_AssignSubstr(&message, nullptr, &copy, 0, msvc6::detail::Npos());
         msvc6::String_Tidy(&copy, nullptr, 1);
         msvc6::String_Tidy(&text, nullptr, 1);
-        object = S3RE_CALL(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct)(static_cast<framework::CException*>(object), nullptr, &message, 1);
+        object = S3RE_CALL(kAppNotActiveConstruct, DirectX_CAppNotActiveException_Construct)(static_cast<framework::CAppNotActiveException*>(object), nullptr, &message, 1);
     }
     msvc6::ThrowObject(&object, throw_info::kAppNotActiveException);
     __assume(0);
