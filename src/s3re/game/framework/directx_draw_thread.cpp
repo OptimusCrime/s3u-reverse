@@ -119,9 +119,7 @@ CGameDrawThread* AsThread(framework::CGameDrawThread* self) { return self; }
 
 // 0x5b6641: catch (...) { delete drawer; CGameThread::OnExit; throw; }.
 void CleanUpFailedStart(CGameDrawThread* thread) {
-    if (thread->drawer != nullptr) {
-        thread->drawer->Virtual().DeletingDestructor(1);
-    }
+    delete thread->drawer;
     static_cast<framework::CGameThread*>(thread)->OnExit();
 }
 
@@ -135,7 +133,7 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
                 S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
                     texts::kDrawerNotNull, texts::kGamebaseFile, kDrawerCheckLine);
             }
-            result = thread->drawer->Virtual().Initialize(thread->window);
+            result = thread->drawer->Initialize(thread->window);
         },
         [&] { CleanUpFailedStart(thread); });
     return result;
@@ -259,10 +257,8 @@ void __fastcall DirectX_CGameDrawThread_OnExit(framework::CGameDrawThread* self,
     if (self->drawer == nullptr) {
         return;
     }
-    self->drawer->Virtual().Shutdown();
-    if (self->drawer != nullptr) {
-        self->drawer->Virtual().DeletingDestructor(1);
-    }
+    self->drawer->Shutdown();
+    delete self->drawer;
     self->drawer = nullptr;
     static_cast<framework::CGameThread*>(self)->OnExit();
 }

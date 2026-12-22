@@ -62,7 +62,6 @@
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
-#include "game/framework/skip_list_values.h"
 #include "game/graphics/text_surface.h"
 #include "msvc6/virtual_class.h"
 
@@ -74,8 +73,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "watcom/skip_list.h"
-#include "watcom/error_hook.h"
+#include "watcom/value_skip_list.h"
 
 #include <cstdarg>
 #include <cstddef>
@@ -232,7 +230,7 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
 // is the node's value. (An insert that fails returns null and the original
 // then reads address 0: it would crash.)
 void* FontHandle(CTextSurface* surface, std::int32_t font) {
-    return *framework::ValueOf(&surface->fonts, static_cast<std::uint32_t>(font));
+    return *surface->fonts->ValueOf(font);
 }
 
 // `target` = string(string(text)) as the original inlines it into an empty
@@ -291,8 +289,7 @@ S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_
 s3re::game::CTextSurface* __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
     self->CObject::Construct();
-    surface->fonts.Construct(kFontsProbability, kFontsLevels, 0);
-    surface->fonts.vtable = vtables::kWCValSkipListDict_IntHFONT;
+    ::new (surface->fonts.get()) CTextSurface::FontDict(kFontsProbability, kFontsLevels);
     surface->bitmap = nullptr;
     surface->bits = nullptr;
     surface->pitch = 0;
@@ -310,13 +307,7 @@ void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx
     if (surface->bitmap != nullptr) {
         self->DestroyBitmapAndFonts();
     }
-    watcom::SkipNonTempBase* const fonts = &surface->fonts;
-    fonts->vtable = vtables::kWCSkipListBase_IntHFONT;
-    if (fonts->count != 0) {
-        watcom::ErrorHook(fonts);
-    }
-    fonts->Clear();
-    fonts->vtable = vtables::kWCExcept;
+    watcom::DestroyInPlace(surface->fonts.get());
     self->CObject::Destroy();
 }
 
@@ -330,12 +321,11 @@ void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* /*e
     const auto deleteObject = g_importDeleteObject.get();
     deleteObject(surface->bitmap);
     surface->bitmap = nullptr;
-    using FontNode = watcom::SkipNode<watcom::KeyValue<void*>>;
-    for (const watcom::SkipLinks* links = surface->fonts.header->next[0]; links != nullptr;) {
-        deleteObject(FontNode::Of(links)->pair.value);
+    for (const watcom::SkipLinks* links = surface->fonts->header->next[0]; links != nullptr;) {
+        deleteObject(CTextSurface::FontDict::Node::Of(links)->pair.value);
         links = links->next[0];
     }
-    surface->fonts.Clear();
+    surface->fonts->Clear();
 }
 
 using DrawWideTextFn = decltype(&CTextSurface_DrawWideText);
@@ -421,7 +411,7 @@ void __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int
         created = defaultFont;
     }
     // A failed insert (null) makes the original write to address 0.
-    *framework::ValueOf(&self->fonts, static_cast<std::uint32_t>(font)) = created;
+    *self->fonts->ValueOf(font) = static_cast<HFONT__*>(created);
 }
 
 using LockFn = decltype(&CTextSurface_Lock);

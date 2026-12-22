@@ -1344,7 +1344,7 @@ S3RE_GLOBAL(g_protectCdImageSize, 0x79db58, std::uint32_t);
 S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
 // MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
 // writes the report there when nobody is told).
-S3RE_GLOBAL(g_cerr, 0x7e92d0, msvc6::old_ios::OstreamObject);
+S3RE_GLOBAL(g_cerr, 0x7e92d0, msvc6::old_ios::OstreamWithassign);
 // (end of framework-r12)
 // libs-r12: the C runtime's _newmode (set by _set_new_mode; malloc passes it
 // to _nh_malloc: non-zero calls the new handler when the heap is full).
@@ -1408,7 +1408,7 @@ S3RE_IMPORT(g_importShellExecuteExA, 0x6552a4, ShellExecuteExAImport);  // SHELL
 
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
 S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
-S3RE_GLOBAL(g_cout, 0x7e9230, msvc6::old_ios::OstreamObject);           // MSVCIRT's cout (an ostream_withassign)
+S3RE_GLOBAL(g_cout, 0x7e9230, msvc6::old_ios::OstreamWithassign);           // MSVCIRT's cout (an ostream_withassign)
 // The map type directories of CMapSelectDialog (static strings; r19-part5).
 S3RE_GLOBAL(g_mapDirSingle, 0x7a9688, msvc6::String);      // "Single" (map type 1)
 S3RE_GLOBAL(g_mapDirMulti, 0x7a9678, msvc6::String);       // "Multi" (2)
@@ -1459,7 +1459,7 @@ S3RE_IMPORT(g_importDuplicateHandle, 0x65509c, DuplicateHandleImport);
 // HandleUnhandledException; destroyed at exit by the stub 0x60e480), and
 // its guard (bit 0: constructed).
 S3RE_GLOBAL(g_caughtStructuredGuard, 0x7e8e28, std::uint8_t);
-S3RE_GLOBAL(g_caughtStructuredException, 0x7e8e30, framework::CStructuredException);
+S3RE_GLOBAL(g_caughtStructuredException, 0x7e8e30, msvc6::ObjectBytes<framework::CStructuredException>);
 
 // host (host/host_mode.cpp): the C runtime's start-up and exit tables,
 // which WinMainCRTStartup 0x621bc6 and doexit 0x61f0b9 walk with _initterm

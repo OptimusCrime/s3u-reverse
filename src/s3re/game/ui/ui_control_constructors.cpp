@@ -120,7 +120,7 @@ std::uint32_t __fastcall CompleteDestructor_423850(s3re::game::ui::CScreenGroup*
 
 namespace s3re::watcom {
 struct VectorBase;
-// watcom/element_vectors.cpp, watcom/skiplist_dicts.cpp
+// watcom/vectors_*.cpp, watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall ElementVectorDestructor_427fe0(VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_428070(VectorBase* self, void*);
 std::uint32_t __fastcall SkipListDestructor_428120(SkipNonTempBase* self, void*);
@@ -392,16 +392,16 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
                                                                                 kInitialCapacity);
         control->columns.length = 0;
         control->columns.grow = kGrowStep;
-        control->columns.vtable = vtables::kListViewColumns;
+        control->columns.vtable = vtables::kWCValOrderedVector_CColumn;
         state = kListColumns;
         S3RE_CALL(kLineVectorConstruct, watcom::BareVectorConstructor_429410)(&control->lines, nullptr,
                                                                               kInitialCapacity);
         control->lines.length = 0;
         control->lines.grow = kGrowStep;
-        control->lines.vtable = vtables::kListViewLines;
+        control->lines.vtable = vtables::kWCValOrderedVector_CLine;
         state = kListLines;
         control->cells.Construct(kSkipListLevels, kSkipListSize, 0);
-        control->cells.vtable = vtables::kListViewCells;
+        control->cells.vtable = vtables::kWCValSkipListDict_IntScreenElement;
         control->header_height = 0;
         control->default_line_height = lineHeight;
         control->top_line = 0;

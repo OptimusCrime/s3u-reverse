@@ -113,7 +113,7 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);  // bare_vectors.cpp
+VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);  // vectors_values.cpp
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);  // string_vector.cpp
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
 }  // namespace s3re::watcom

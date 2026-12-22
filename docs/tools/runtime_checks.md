@@ -1001,7 +1001,7 @@ so that the original and our code can be compared on it.
   once; sound buffers' Play / Lock / SetVolume answer DSERR_BUFFERLOST
   once, Restore clears (DirectSoundCreate wrapped through the
   GetProcAddress import). The game's CheckResult then restores
-  (CDirectDraw::RestoreSurfaces -> CDrawer / CGameDrawer::RestoreSurfaces
+  (CDirectDraw::RestoreLostSurfaces -> CDrawer / CGameDrawer::RestoreSurfaces
   -> RestoreIfLost -> DDRestore; CSoundEffectBuffer::Restore ->
   CSoundEffect::Restore). Nothing of the desktop's focus changes.
   "focus-loss:" lines. Check: `check_scripted.py focus-loss --require

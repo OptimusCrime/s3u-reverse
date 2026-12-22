@@ -76,7 +76,7 @@ void __fastcall String_TidyFree(String* self, void*);
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);
 std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
 std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*);

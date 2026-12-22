@@ -127,9 +127,7 @@ S3RE_VTABLE(kCFileMapping, 0x65d9c4);       // Win32::CFileMapping
 S3RE_VTABLE(kCGraphicsData, 0x65d3e4);      // CGraphicsData
 // Its view list's vtables: WCValOrderedVector<void*> and the base classes
 // the constructor and destructor pass through.
-S3RE_VTABLE(kMappingViewVector, 0x65d9d0);  // WCValOrderedVector<void*>
-S3RE_VTABLE(kMappingViewVectorBase, 0x657440);  // WCBareVectorBase<void*>
-S3RE_VTABLE(kMappingViewVectorRoot, 0x655438);  // the destructor's last vtable
+S3RE_VTABLE(kWCValOrderedVector_voidp, 0x65d9d0);  // WCValOrderedVector<void*>
 S3RE_VTABLE(kCRegistryKey, 0x65d98c);       // Win32::CRegistryKey
 S3RE_VTABLE(kCRegistryValueInfo, 0x65d984);  // Win32::CRegistryValueInfo
 S3RE_VTABLE(kCException, 0x65d890);         // Win32::CException
@@ -139,12 +137,12 @@ S3RE_VTABLE(kCAssertmentFailed, 0x65d8cc);  // Win32::CAssertmentFailed
 S3RE_VTABLE(kCOutOfMemory, 0x65d8b8);       // Win32::COutOfMemory
 // Dirk::CMapFile and its chunk cache (Watcom skip-list dictionaries)
 S3RE_VTABLE(kCMapFile, 0x658770);               // Dirk::CMapFile
-S3RE_VTABLE(kChunkDict, 0x658794);              // WCValSkipListDict<unsigned int, void*>
-S3RE_VTABLE(kReferenceDict, 0x658778);          // WCValSkipListDict<unsigned int, int>
+S3RE_VTABLE(kWCValSkipListDict_UIntVoidp, 0x658794);              // WCValSkipListDict<unsigned int, void*>
+S3RE_VTABLE(kWCValSkipListDict_UIntInt, 0x658778);          // WCValSkipListDict<unsigned int, int>
 // The skip-list base classes the dictionaries pass through while
 // ~CMapFile (0x4a5b50) destroys them.
-S3RE_VTABLE(kReferenceSkipListBase, 0x6587cc);  // WCSkipListBase<WCSkipListDictKeyVal<uint, int>>
-S3RE_VTABLE(kChunkSkipListBase, 0x6587b0);      // WCSkipListBase<WCSkipListDictKeyVal<uint, void*>>
+S3RE_VTABLE(kWCSkipListBase_UIntInt, 0x6587cc);  // WCSkipListBase<WCSkipListDictKeyVal<uint, int>>
+S3RE_VTABLE(kWCSkipListBase_UIntVoidp, 0x6587b0);      // WCSkipListBase<WCSkipListDictKeyVal<uint, void*>>
 // DirectX::*
 S3RE_VTABLE(kCSimpleSurface, 0x65cda0);      // DirectX::CSimpleSurface
 S3RE_VTABLE(kCSurface, 0x65cda8);            // DirectX::CSurface
@@ -160,22 +158,20 @@ S3RE_VTABLE(kCDirectSoundException, 0x65cea4);   // DirectX::CDirectSoundExcepti
 S3RE_VTABLE(kCAppNotActiveException, 0x65cbb0);  // DirectX::CAppNotActiveException
 S3RE_VTABLE(kCCDAudio, 0x65d944);               // Win32::CCDAudio
 // CSoundEffect's dictionary of duplicate buffers and its iterators
-S3RE_VTABLE(kEffectBufferDict, 0x65cf54);          // WCValSkipListDict<int, CSoundEffectBuffer>
-S3RE_VTABLE(kEffectBufferSkipListBase, 0x65cf70);  // WCSkipListBase<...int, CSoundEffectBuffer...>
-S3RE_VTABLE(kEffectBufferDictIter, 0x65cf8c);      // WCValSkipListDictIter<int, CSoundEffectBuffer>
-S3RE_VTABLE(kEffectBufferIterBase, 0x65cf94);      // WCSkipListIterBase<...int, CSoundEffectBuffer...>
-S3RE_VTABLE(kSoundEffectIterBase, 0x65d478);       // WCSkipListIterBase<...uint, CSoundEffect*...>
+S3RE_VTABLE(kWCValSkipListDict_IntSoundEffectBuffer, 0x65cf54);          // WCValSkipListDict<int, CSoundEffectBuffer>
+S3RE_VTABLE(kWCSkipListBase_IntSoundEffectBuffer, 0x65cf70);  // WCSkipListBase<...int, CSoundEffectBuffer...>
+S3RE_VTABLE(kWCValSkipListDictIter_IntSoundEffectBuffer, 0x65cf8c);      // WCValSkipListDictIter<int, CSoundEffectBuffer>
+S3RE_VTABLE(kWCSkipListIterBase_IntSoundEffectBuffer, 0x65cf94);      // WCSkipListIterBase<...int, CSoundEffectBuffer...>
+S3RE_VTABLE(kWCSkipListIterBase_UIntSoundEffect, 0x65d478);       // WCSkipListIterBase<...uint, CSoundEffect*...>
 S3RE_VTABLE(kWCValOrderedVector_int, 0x656b58);    // WCValOrderedVector<int>
 // CSoundData (Dirk\SoundData.cpp) and its two skip-list dictionaries
 S3RE_VTABLE(kCSoundData, 0x65d3ec);               // CSoundData
-S3RE_VTABLE(kSoundEffectDict, 0x65d41c);          // WCValSkipListDict<uint, DirectX::CSoundEffect*>
-S3RE_VTABLE(kSoundUseDict, 0x65d400);             // WCValSkipListDict<uint, uint>
-S3RE_VTABLE(kSoundEffectSkipListBase, 0x65d438);  // WCSkipListBase<...CSoundEffect...>
-S3RE_VTABLE(kSoundUseSkipListBase, 0x65d454);     // WCSkipListBase<...uint, uint...>
-S3RE_VTABLE(kStringVector, 0x655440);             // WCValOrderedVector<String>
-S3RE_VTABLE(kSoundEffectDictIter, 0x65d470);      // WCValSkipListDictIter<uint, CSoundEffect*>
-S3RE_VTABLE(kUIntVector, 0x656d44);               // WCValOrderedVector<unsigned int>
-S3RE_VTABLE(kUIntVectorBase, 0x657170);           // its base, set before the destructor
+S3RE_VTABLE(kWCValSkipListDict_UIntSoundEffect, 0x65d41c);          // WCValSkipListDict<uint, DirectX::CSoundEffect*>
+S3RE_VTABLE(kWCValSkipListDict_UIntUInt, 0x65d400);             // WCValSkipListDict<uint, uint>
+S3RE_VTABLE(kWCSkipListBase_UIntSoundEffect, 0x65d438);  // WCSkipListBase<...CSoundEffect...>
+S3RE_VTABLE(kWCSkipListBase_UIntUInt, 0x65d454);     // WCSkipListBase<...uint, uint...>
+S3RE_VTABLE(kWCValSkipListDictIter_UIntSoundEffect, 0x65d470);      // WCValSkipListDictIter<uint, CSoundEffect*>
+S3RE_VTABLE(kWCValOrderedVector_uint, 0x656d44);               // WCValOrderedVector<unsigned int>
 S3RE_VTABLE(kCLandscapeSurface, 0x65a520);   // CLandscapeSurface
 // UI
 S3RE_VTABLE(kCScreenElement, 0x655a68);  // CScreenElement
@@ -294,7 +290,7 @@ S3RE_VTABLE(kCentrumCheckAgent, 0x65a5c0);        // CCentrumCheckAgent (10)
 S3RE_VTABLE(kWCExcept, 0x655438);                    // WCExcept (base of the containers)
 S3RE_VTABLE(kWCIsvListBase, 0x655fa4);               // WCIsvListBase
 S3RE_VTABLE(kWCIterExcept, 0x656a38);                // WCIterExcept (base of the iterators)
-S3RE_VTABLE(kStringDictIter, 0x658118);              // WCValSkipListDictIter<int, String>
+S3RE_VTABLE(kWCValSkipListDictIter_IntString, 0x658118);              // WCValSkipListDictIter<int, String>
 S3RE_VTABLE(kWCIsvSListBase_CScreenElementP, 0x655bc4);  // WCIsvSListBase<WCNIsvSLink<CScreenElement*>>
 S3RE_VTABLE(kWCIsvSListBase_bool, 0x655be0);            // WCIsvSListBase<WCNIsvSLink<bool>>
 S3RE_VTABLE(kWCValListBase_bool, 0x655bec);             // WCValListBase<bool, WCIsvSListBase<..>, ..>
@@ -302,15 +298,17 @@ S3RE_VTABLE(kWCValListBase_CScreenElementP, 0x655bd0);  // WCValListBase<CScreen
 S3RE_VTABLE(kWCValListBase_MsgConsole, 0x656a4c);      // WCValListBase<MsgConsole, ..> (CScreen's messages)
 S3RE_VTABLE(kWCIsvSListBase_MsgConsole, 0x656a40);     // WCIsvSListBase<WCNIsvSLink<MsgConsole>>
 // WCSkipListIterBase<WCSkipListDictKeyVal<K, V>> (watcom/list_iterators.cpp)
-S3RE_VTABLE(kWCSkipListIterBase_CExecuteTypes, 0x65778c);  // <unsigned long, WCPtrSortedVector<CExecuteType>>
-S3RE_VTABLE(kWCSkipListIterBase_CSyncInfo, 0x657794);      // <unsigned long, CNetSession::CSyncInfo>
+S3RE_VTABLE(kWCSkipListIterBase_ULongExecuteTypes, 0x65778c);  // <unsigned long, WCPtrSortedVector<CExecuteType>>
+S3RE_VTABLE(kWCSkipListIterBase_ULongSyncInfo, 0x657794);      // <unsigned long, CNetSession::CSyncInfo>
 S3RE_VTABLE(kWCSkipListIterBase_IntString, 0x65854c);      // <int, String>
+S3RE_VTABLE(kWCValSkipListDictIter_IntHFONT, 0x658830);  // WCValSkipListDictIter<int, HFONT__*>
+S3RE_VTABLE(kWCValSkipListDictIter_UIntVoidp, 0x6587e8);  // WCValSkipListDictIter<unsigned int, void*>
 S3RE_VTABLE(kWCBareVectorBase_int, 0x655a5c);        // WCBareVectorBase<int>
 S3RE_VTABLE(kWCVectorBase_int, 0x6559f8);            // WCVectorBase<int>
 S3RE_VTABLE(kWCBareVectorBase_uint, 0x657158);       // WCBareVectorBase<unsigned int>
 S3RE_VTABLE(kWCBareVectorBase_ushort, 0x657404);     // WCBareVectorBase<unsigned short>
 S3RE_VTABLE(kWCValOrderedVector_ushort, 0x657410);  // WCValOrderedVector<unsigned short>
-// More WCBareVectorBase<T> instantiations (watcom/bare_vectors.cpp)
+// More WCBareVectorBase<T> instantiations (watcom/vectors_*.cpp)
 S3RE_VTABLE(kWCBareVectorBase_voidp, 0x657440);            // WCBareVectorBase<void*>
 S3RE_VTABLE(kWCBareVectorBase_HFONT, 0x656a14);            // WCBareVectorBase<HFONT__*>
 S3RE_VTABLE(kWCBareVectorBase_CScreenElementP, 0x655bb8);  // WCBareVectorBase<CScreenElement*>
@@ -491,7 +489,7 @@ S3RE_VTABLE(kCMouseSurface, 0x6574f8);           // Dirk::CMouseSurface (graphic
 S3RE_VTABLE(kCTextSurface, 0x6587f0);            // Dirk::CTextSurface (graphics/text_surface.cpp)
 S3RE_VTABLE(kWCValSkipListDict_IntHFONT, 0x6587f8);  // its font dictionary (+4)
 // wip/listview-r10: WCValSkipListDictIter<int, CScreenElement*> (CListView::OnCellClicked's iterator)
-S3RE_VTABLE(kListViewCellsIter, 0x656950);
+S3RE_VTABLE(kWCValSkipListDictIter_IntScreenElement, 0x656950);
 // wip/listview-r10: the control constructors (ui_control_constructors.cpp).
 S3RE_VTABLE(kCDialog, 0x6569e8);               // CDialog
 S3RE_VTABLE(kCDialog_group, 0x6569dc);         // its CScreenGroup part (+0x38)
@@ -506,9 +504,9 @@ S3RE_VTABLE(kCUpDownButtonFunctor, 0x656750);  // its buttons' callback object (
 S3RE_VTABLE(kCListView, 0x6568a0);             // CListView
 S3RE_VTABLE(kCListView_group, 0x656894);
 S3RE_VTABLE(kCListView_element, 0x656810);
-S3RE_VTABLE(kListViewColumns, 0x6568e8);       // WCValOrderedVector<CListView::CColumn> (+0xc8)
-S3RE_VTABLE(kListViewLines, 0x6568d4);         // WCValOrderedVector<CListView::CLine> (+0xe4)
-S3RE_VTABLE(kListViewCells, 0x6568b8);         // WCValSkipListDict<int, CScreenElement*> (+0x100)
+S3RE_VTABLE(kWCValOrderedVector_CColumn, 0x6568e8);       // WCValOrderedVector<CListView::CColumn> (+0xc8)
+S3RE_VTABLE(kWCValOrderedVector_CLine, 0x6568d4);         // WCValOrderedVector<CListView::CLine> (+0xe4)
+S3RE_VTABLE(kWCValSkipListDict_IntScreenElement, 0x6568b8);         // WCValSkipListDict<int, CScreenElement*> (+0x100)
 S3RE_VTABLE(kListViewScrollFunctor, 0x6568b0);  // the scroll bar's callback object (+0x4b0)
 S3RE_VTABLE(kListViewCellFunctor, 0x6568a8);    // the cells' callback object (+0x4c8)
 S3RE_VTABLE(kCVScrollBar, 0x656480);             // CVScrollBar
@@ -579,8 +577,8 @@ S3RE_VTABLE(kCStructuredException, 0x65d738);  // Win32::CStructuredException
 S3RE_VTABLE(kCConnectionShortcut, 0x65ccb0);     // DirectX::CConnectionShortcut
 S3RE_VTABLE(kCTCPConnectionShortcut, 0x65ccb8);  // DirectX::CTCPConnectionShortcut
 S3RE_VTABLE(kCGameNetSession, 0x65ccc0);         // DirectX::CGameNetSession
-S3RE_VTABLE(kNetPlayerIndexVector, 0x65ccf4);    // WCValSortedVector<CGameNetSession::CPlayerIndex>
-S3RE_VTABLE(kConnectionShortcutVector, 0x6574d0);  // WCValOrderedVector<CConnectionShortcut>
+S3RE_VTABLE(kWCValSortedVector_NetPlayerIndex, 0x65ccf4);    // WCValSortedVector<CGameNetSession::CPlayerIndex>
+S3RE_VTABLE(kWCValOrderedVector_CConnectionShortcut, 0x6574d0);  // WCValOrderedVector<CConnectionShortcut>
 S3RE_VTABLE(kCGameLocalPlayer, 0x65cd34);           // DirectX::CGameLocalPlayer
 S3RE_VTABLE(kCGameLocalPlayer_waitable, 0x65cd24);  // its Win32::CWaitable part (+0x2c)
 S3RE_VTABLE(kCGameLocalPlayer_handle, 0x65cd18);    // its CWin32Handle part (+0x30)
@@ -607,7 +605,7 @@ S3RE_VTABLE(kCLobbyClientError, 0x65d21c);                 // LobbyClient::CLobb
 S3RE_VTABLE(kWCValSortedVector_LobbyPlayer, 0x657058);          // WCValSortedVector<LobbyClient::CPlayer>
 S3RE_VTABLE(kWCValOrderedVector_CImageDescription, 0x65d240);  // WCValOrderedVector<Lobby::CImageDescription>
 // session-r16: the lobby protocol (net/protocol_player_state.cpp)
-S3RE_VTABLE(kWCValSkipListDictIter_MessageBlock, 0x65d5d8);  // WCValSkipListDictIter<unsigned int, Lobby::CLMMessageBlock>
+S3RE_VTABLE(kWCValSkipListDictIter_UIntMessageBlock, 0x65d5d8);  // WCValSkipListDictIter<unsigned int, Lobby::CLMMessageBlock>
 // lobby-r16: Dirk\Lobby.cpp's game status message and message readers
 S3RE_VTABLE(kCLMGameStatus, 0x65d378);  // Lobby::CLMGameStatus (net/lobby_messages.cpp)
 // session-r17: the lobby protocol's constructors (net/protocol_lifetime.cpp)
@@ -641,7 +639,7 @@ S3RE_VTABLE(kCCampaignEndDialog, 0x657bac);          // Menus::priv::CCampaignEn
 S3RE_VTABLE(kCCampaignEndDialog_group, 0x657ba0);    // its CScreenGroup part (+0x38)
 S3RE_VTABLE(kCCampaignEndDialog_element, 0x657b1c);  // its CScreenElement part
 S3RE_VTABLE(kWCValSortedVector_ulong, 0x657688);  // WCValSortedVector<unsigned long>
-S3RE_VTABLE(kWCValSkipListDictIter_ulong_CSyncInfo, 0x657784);  // the sync dictionary's iterator
+S3RE_VTABLE(kWCValSkipListDictIter_ULongSyncInfo, 0x657784);  // the sync dictionary's iterator
 // r19-part2
 S3RE_VTABLE(kCCreatePlayerDialog, 0x656de8);          // Menus::priv::CCreatePlayerDialog
 S3RE_VTABLE(kCCreatePlayerDialog_group, 0x656ddc);    // its CScreenGroup part (+0x38)
@@ -692,7 +690,7 @@ S3RE_VTABLE(kCLobbyDialog, 0x656ff8);          // Menus::priv::CLobbyDialog
 S3RE_VTABLE(kCLobbyDialog_group, 0x656fec);    // its CScreenGroup part (+0x38)
 S3RE_VTABLE(kCLobbyDialog_element, 0x656f68);  // its CScreenElement part (virtual base)
 S3RE_VTABLE(kWCOrderedVectorBase_CStatusMessage, 0x6570f4);  // <LobbyClient::CStatusMessage>
-S3RE_VTABLE(kWCSortedVectorBase_LobbyCPlayer, 0x6570c8);     // <LobbyClient::CPlayer>
+S3RE_VTABLE(kWCSortedVectorBase_LobbyPlayer, 0x6570c8);     // <LobbyClient::CPlayer>
 S3RE_VTABLE(kCLobbyDialog_functor1, 0x657010);  // CFunctor1<CScreenElement*, CLobbyDialog, ..> (its handlers)
 S3RE_VTABLE(kCLobbyDialog_functor2, 0x657008);  // CFunctor2<CScreenElement*, int, CLobbyDialog, ..>
 S3RE_VTABLE(kCLobbyDialog_functor2b, 0x657000); // a second CFunctor2<CScreenElement*, int, CLobbyDialog, ..>

@@ -111,11 +111,13 @@ static_assert(sizeof(CSoundEffect) == 0xc0);
 // DirectX::CDirectSoundException (0x20 bytes, vtable 0x65cea4: 0 scalar
 // deleting destructor, 1 Describe; virtual base Win32::CRunTimeError via
 // the vbtable 0x65ceac).
-struct CDirectSoundException : CException {
+struct CDirectSoundException : CRunTimeError {
+    CDirectSoundException(std::int32_t result, const char* where);         // 0x5c15d0
+    msvc6::String* Describe(msvc6::String* result) override;  // 0x5c1930
+
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name ("CDirectSoundBuffer::DSPlay", ...)
 };
-static_assert(offsetof(CDirectSoundException, result) == 0x18);
 static_assert(sizeof(CDirectSoundException) == 0x20);
 
 #pragma pack(pop)

@@ -64,9 +64,9 @@
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_44e240(VectorBase* self, void*);
-// watcom/element_vectors.cpp
+// watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ElementVectorDestructor_44d290(VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_44d690(VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_44db90(VectorBase* self, void*);
@@ -305,7 +305,7 @@ void __fastcall CLobbyDialog_Destroy(ui::ElementThis<CLobbyDialog>* self, void*)
     dialog->private_chats.vtable = vtables::kWCOrderedVectorBase_CPrivateChat;
     S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90)(
         &dialog->private_chats, nullptr);
-    dialog->players.vtable = vtables::kWCSortedVectorBase_LobbyCPlayer;
+    dialog->players.vtable = vtables::kWCSortedVectorBase_LobbyPlayer;
     S3RE_CALL(kPlayerVectorDestroy, watcom::ElementVectorDestructor_44d290)(
         &dialog->players, nullptr);
     for (lobby::GroupVector* const groups : {&dialog->groups, &dialog->games, &dialog->channels, &dialog->zones}) {

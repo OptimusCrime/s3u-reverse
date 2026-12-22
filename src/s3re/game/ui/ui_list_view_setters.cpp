@@ -295,7 +295,7 @@ void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t
 // view's and the column's click listeners which line and column it was.
 void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, ui::CScreenElement* cell) {
     // The inlined WCValSkipListDictIter (watcom/list_iterators.cpp).
-    watcom::SkipListIterBase iter{vtables::kListViewCellsIter, 0, &self->cells, 0, 0};
+    watcom::SkipListIterBase iter{vtables::kWCValSkipListDictIter_IntScreenElement, 0, &self->cells, 0, 0};
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iter, nullptr) != 0) {

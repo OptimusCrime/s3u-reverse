@@ -107,7 +107,7 @@ void __fastcall String_Destroy(String* self, void*);
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*);
 // watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SkipListDestructor_499290(s3re::watcom::SkipNonTempBase* self, void*);

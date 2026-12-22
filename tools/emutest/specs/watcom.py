@@ -72,7 +72,7 @@ SPECS += [
 ]
 
 
-# -- Watcom vector constructors and destructors (bare_vectors.cpp, session 56) --
+# -- Watcom vector constructors and destructors (vectors_*.cpp, session 56) --
 #
 # The vector at world offset 0. Destructors: data 0 or a block in scratch
 # slot 0, filled -2..6 (the player-vector destructors call
@@ -427,7 +427,7 @@ SPECS += [
 
 
 # -- wip/watcom-r6: more instantiations of the vector constructors and
-# destructors (bare_vectors.cpp), on the presets above.
+# destructors (vectors_*.cpp), on the presets above.
 WATCOM_R6_TRIVIAL_VECTOR_DESTRUCTORS = (0x4145f0, 0x42f8c0, 0x499630, 0x49b7f0, 0x541690, 0x5b7c10, 0x5de270,
                                         0x5de2d0, 0x5f3de0, 0x61aab0)
 WATCOM_R6_VECTOR_CONSTRUCTORS = (0x414410, 0x427d60, 0x468330, 0x499580, 0x609f50, 0x414510, 0x4993f0, 0x5fda00,
@@ -450,7 +450,7 @@ SPECS += [Spec("VectorDestructor_5bdf70", 0x005bdf70, "thiscall", [], presets=wa
           Spec("BareVectorConstructor_499690", 0x00499690, "thiscall", [watcom_capacity], new_fails=0.2)]
 
 
-# -- destructors of vectors whose elements have a destructor (element_vectors.cpp) --
+# -- destructors of vectors whose elements have a destructor (vectors_*.cpp) --
 # The vector at world offset 0, its block (or none) in scratch slot 0 with
 # room for 6 elements; filled -2..6. Virtual elements: each element's
 # vtable is FAKE_VTABLE (slot 0, the scalar deleting destructor, probed with
@@ -547,7 +547,7 @@ SPECS += [Spec("StringVectorDestructor_5df310", 0x005df310, "thiscall", [], pres
                exempt_blocks=(0x00414840,))]
 
 
-# -- vectors of elements with string members (element_vectors.cpp, wip/watcom-r6) --
+# -- vectors of elements with string members (vectors_*.cpp, wip/watcom-r6) --
 # The vector at world 0, its block in scratch slot 0 (6 elements) or none,
 # filled -2..6; every element's strings built by string_fields (buffers in
 # slots 1.., 0x40 bytes each, some shared).
@@ -749,7 +749,7 @@ SPECS += [Spec("IsvListConstructor_53ea60", 0x0053ea60, "thiscall", [], cover_un
 SPECS += [Spec(f"SListConstructor_{a:x}", a, "thiscall", [anything, anything]) for a in (0x4639e0, 0x5b7d40, 0x5b7e00)]
 
 
-# -- copy constructors (bare_vectors.cpp, string_vector.cpp; wip/watcom-r6) --
+# -- copy constructors (vectors_*.cpp, string_vector.cpp; wip/watcom-r6) --
 # The source is the vector at world 0 (plain_vector_state; its block in
 # scratch slot 0), the copy in scratch slot 9.
 SPECS += [Spec(f"VectorCopy_{a:x}", a, "fastcall",

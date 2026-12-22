@@ -72,7 +72,7 @@ String* __fastcall String_FromText(String* self, void*, const char* s, const std
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct SkipListIterBase;
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 // watcom/list_iterators.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);
@@ -364,7 +364,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600)(
             &f.iter, nullptr,
             &self->team_setups);
-        f.iter.vtable = vtables::kStringDictIter;
+        f.iter.vtable = vtables::kWCValSkipListDictIter_IntString;
         state = 1;
         self->updating = 1;
         self->goods_dropdown.SetSelection(self->goods_choice);

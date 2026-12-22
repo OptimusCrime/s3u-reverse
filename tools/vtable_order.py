@@ -43,6 +43,7 @@ from __future__ import annotations
 
 import argparse
 import collections
+import ctypes
 import csv
 import json
 import os
@@ -62,6 +63,41 @@ THUNK_SUFFIX = re.compile(r"_sub[0-9a-f]+(_thunk)?$|_thunk$")
 UNNAMED = re.compile(r"^vf[0-9a-f]+$", re.I)
 PURE = "_purecall"
 DELETING = "scalar_deleting_destructor"
+
+
+# ---------------------------------------------------------------- template instances
+
+def undecorated(symbol):
+    """"ns::Class<ns::T>::member" of a decorated name (dbghelp's
+    UnDecorateSymbolName, name only)."""
+    buffer = ctypes.create_string_buffer(8192)
+    if not ctypes.windll.dbghelp.UnDecorateSymbolName(symbol.encode("latin-1"), buffer, len(buffer), 0x1000):
+        return symbol
+    return buffer.value.decode("latin-1")
+
+
+def type_key(cpp):
+    """A template instance's C++ type, written the same way from CPP_CLASSES and
+    from an undecorated name: "s3re::watcom::WCValSList<bool>"."""
+    text = re.sub(r"\b(struct|class|enum|const) |std::", "", cpp).replace("unsigned int", "unsigned")
+    text = text.replace("uint32_t", "unsigned").replace("int32_t", "int")
+    return re.sub(r"(?<![\w>])::|\s+(?=[*,>&])|(?<=[,<>*])\s+", "", text).strip()
+
+
+def split_member(name):
+    """("ns::Class<T>", "member") at the last `::` outside template arguments."""
+    depth = 0
+    for k in range(len(name) - 1, 0, -1):
+        depth += (name[k] == ">") - (name[k] == "<")
+        if depth == 0 and name[k - 1:k + 1] == "::":
+            return name[:k - 1], name[k + 1:]
+    return "", name
+
+
+def class_key(cpp):
+    """The key of a class from CPP_CLASSES: "Class@ns@@", for a template
+    instance its type_key."""
+    return type_key(cpp) if "<" in cpp else "@".join(reversed(cpp.strip(":").split("::"))) + "@@"
 
 
 # ---------------------------------------------------------------- our program
@@ -93,7 +129,9 @@ class Program:
                     continue
                 name, address = m[1], int(m[2], 16)
                 self.names[address].append(name)
-                if name.startswith("??_7") and "@@6B" in name:
+                if name.startswith("??_7?$"):
+                    self.vtables[type_key(split_member(undecorated(name))[0])].append(address)
+                elif name.startswith("??_7") and "@@6B" in name:
                     self.vtables[name[4:name.index("@@6B") + 2]].append(address)
 
     def section(self, address):
@@ -133,6 +171,9 @@ def member_of(symbol):
     deleting destructors as (DELETING, class)."""
     if symbol in ("__purecall", "_purecall"):
         return PURE, None
+    if re.match(r"^\?(\?_[EG]|\w+@)\?\$", symbol):
+        instance, method = split_member(undecorated(symbol))
+        return DELETING if "deleting destructor" in method else method, type_key(instance)
     m = re.match(r"^\?\?_[EG](.+?@@)", symbol)
     if m:
         return DELETING, m[1]
@@ -160,7 +201,8 @@ class Declarations:
         for m in re.finditer(r"^(?:struct|class) (\w+)(?: final)?(?:\s*:\s*([^{;]+?))?\s*\{", text, re.M):
             space = self.namespace_at(code, m.start())
             end = text.find("\n}", m.end())
-            bases = [re.sub(r"^(public|virtual|\s)+", "", b).strip().split("::")[-1] for b in (m[2] or "").split(",") if b.strip()]
+            listed = re.sub(r"<[^<>]*(<[^<>]*>[^<>]*)*>", "", m[2] or "")
+            bases = [re.sub(r"^(public|virtual|\s)+", "", b).strip().split("::")[-1] for b in listed.split(",") if b.strip()]
             key = "@".join([m[1], *reversed([s for s in space.split("::") if s])]) + "@@"
             self.classes[key] = (bases, self.members(text[m.end():end]))
 
@@ -212,6 +254,8 @@ class Declarations:
 
     def comments(self, key, method):
         """The comments on `method` in the class and, nearest first, its bases."""
+        if "<" in key:  # an instance: its template's
+            key = class_key(key.partition("<")[0])
         return [self.classes[k][1][method] for k in [key, *self.base_keys(key)]
                 if k in self.classes and method in self.classes[k][1]]
 
@@ -312,7 +356,7 @@ def load(exe):
         sys.exit(f"vtable_order: no CPP_CLASSES entry in tools/class_data.py for {', '.join(missing)}")
     classes = {}
     for name in real:
-        key = "@".join(reversed(class_data.CPP_CLASSES[name][0].strip(":").split("::"))) + "@@"
+        key = class_key(class_data.CPP_CLASSES[name][0])
         counts = {v["object_offset"]: len(v["slots"]) for v in original.classes[name]["vtables"]}
         tables = {offset: program.slots(address, counts.get(offset, 1)) for offset, address in our_tables(program, key).items()}
         classes[name] = (key, tables)
@@ -363,8 +407,8 @@ def self_test(options):
             expect("one slot less", name, key, changed(slots[:-1]))
             expect("one slot more", name, key, changed(slots + [slots[-1]]))
             expect("another subobject offset", name, key, {(o + 4 if o == offset else o): s for o, s in tables.items()})
-            after = names.index(name) + 1  # the next class with a table
-            other = next(classes[n] for n in names[after:] + names[:after] if 0 in classes[n][1])
+            after = names[names.index(name) + 1:] + names
+            other = classes[next(n for n in after if n != name and classes[n][1].get(0))]
             if [member_of(s)[0] for s in slots[0]][0] == DELETING:
                 expect("another class's deleting destructor", name, key, changed([other[1][0][0]] + slots[1:]))
             for k in range(len(slots) - 1):

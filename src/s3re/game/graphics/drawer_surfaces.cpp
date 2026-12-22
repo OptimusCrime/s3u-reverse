@@ -194,35 +194,44 @@ std::uint32_t __fastcall CDrawer_SetMouseCursor(CDrawer* self, void* /*edx*/, st
 // Purpose: after the surfaces were lost (e.g. the game was switched away
 // from), restores them and draws the current cursor again.
 std::uint32_t __fastcall CDrawer_RestoreSurfaces(CDrawer* self, void* /*edx*/) {
-    self->CGameDrawer::RestoreSurfaces();
-    const std::int32_t cursor = self->cursor_id;
+    return self->CDrawer::RestoreSurfaces();
+}
+
+std::uint32_t CDrawer::RestoreSurfaces() {
+    S3RE_CALL(kGameDrawerRestoreSurfaces, DirectX_CGameDrawer_RestoreSurfaces)(this, nullptr);
+    const std::int32_t cursor = cursor_id;
     if (cursor == kNoCursor) {
         return static_cast<std::uint32_t>(cursor);
     }
-    self->cursor_id = kNoCursor;
-    return self->SetMouseCursor(static_cast<std::uint32_t>(cursor));
+    cursor_id = kNoCursor;
+    return SetMouseCursor(static_cast<std::uint32_t>(cursor));
 }
 
 // Purpose: releases the drawing surfaces (before a display mode change or
 // at the end), and with them the graphics data unless they are kept.
 std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
-    g_importPostMessageA.get()(self->window, kMessageSurfacesReleased, 0, 0);
-    if (self->text_surface != nullptr) {
-        framework::DestructorOf(self->text_surface).DeletingDestructor(1);
+    return self->CDrawer::ReleaseSurfaces(keepGraphics);
+}
+
+std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t keepGraphics) {
+    g_importPostMessageA.get()(window, kMessageSurfacesReleased, 0, 0);
+    if (text_surface != nullptr) {
+        framework::DestructorOf(text_surface).DeletingDestructor(1);
     }
-    self->text_surface = nullptr;
-    std::uint32_t result = self->CGameDrawer::ReleaseSurfaces(keepGraphics);
-    self->surface_5f6cc = nullptr;
-    self->draw_surface = nullptr;
-    self->back_surface = nullptr;
-    self->primary_surface = nullptr;
-    self->mouse_surface = nullptr;
+    text_surface = nullptr;
+    std::uint32_t result =
+        S3RE_CALL(kGameDrawerReleaseSurfaces, DirectX_CGameDrawer_ReleaseSurfaces)(this, nullptr, keepGraphics);
+    surface_5f6cc = nullptr;
+    draw_surface = nullptr;
+    back_surface = nullptr;
+    primary_surface = nullptr;
+    mouse_surface = nullptr;
     const auto keep = static_cast<std::uint8_t>(keepGraphics);
     if (keep != 0) {
         return (result & 0xffffff00u) | keep;
     }
     g_graphicsDataLock.get()->Virtual().Wait(kGraphicsLockTimeout, 1);
-    result = S3RE_CALL_AS(kGraphicsClose, CGraphicsData_Close, MemberFn)(self->graphics, nullptr);
+    result = S3RE_CALL_AS(kGraphicsClose, CGraphicsData_Close, MemberFn)(graphics, nullptr);
     g_gfxData = nullptr;
     return result;
 }
@@ -230,14 +239,20 @@ std::uint32_t __fastcall CDrawer_ReleaseSurfaces(CDrawer* self, void* /*edx*/, s
 // Purpose: creates the drawing surfaces (slot 11 forwards to CDrawer's
 // InitSurfaces).
 std::uint32_t __fastcall CDrawer_CreateSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t flag) {
-    return self->Virtual().InitSurfaces(flag);
+    return self->CDrawer::CreateSurfaces(flag);
 }
+
+std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) { return InitSurfaces(keepGraphics); }
 
 // Purpose: switches to the display mode of the game's settings.
 std::uint32_t __fastcall CDrawer_SetConfiguredDisplayMode(CDrawer* self, void* /*edx*/) {
-    return self->SetDisplayMode(static_cast<std::uint32_t>(g_displayWidth.get()),
-                                static_cast<std::uint32_t>(g_displayHeight.get()),
-                                static_cast<std::uint32_t>(g_displayBitsPerPixel.get()), 0, 0);
+    return self->CDrawer::SetConfiguredDisplayMode();
+}
+
+std::uint32_t CDrawer::SetConfiguredDisplayMode() {
+    return SetDisplayMode(static_cast<std::uint32_t>(g_displayWidth.get()),
+                          static_cast<std::uint32_t>(g_displayHeight.get()),
+                          static_cast<std::uint32_t>(g_displayBitsPerPixel.get()), 0, 0);
 }
 
 #if S3RE_WITH_TESTS

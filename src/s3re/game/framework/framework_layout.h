@@ -12,10 +12,13 @@
 
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
+#include "game/framework/directdraw_device_layout.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -180,67 +183,6 @@ struct CRegistryValueInfo {
 static_assert(offsetof(CRegistryValueInfo, name) == 0x04);
 static_assert(offsetof(CRegistryValueInfo, value) == 0x14);
 
-// Win32::CException (0x18 bytes) and its derived classes CRunTimeError,
-// COutOfMemory, CProgrammingError and Lobby::priv::CDataError (same size):
-// classes with virtual bases, so +4 is the virtual-base pointer. A
-// Win32::CObject (RTTI), whose vtable is at +0.
-struct CException : CObject {
-    std::uint32_t vbase;    // +0x04 virtual-base pointer (set by the most derived constructor)
-    msvc6::String message;  // +0x08
-
-    ExceptionVirtuals& Virtual() { return *reinterpret_cast<ExceptionVirtuals*>(this); }
-
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CException* Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived);
-    s3re::game::framework::CException* CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived);
-    s3re::msvc6::String* Describe(s3re::msvc6::String* result);
-    void Destroy();
-    std::uint32_t GetCode() const;
-    // </generated methods>
-};
-static_assert(sizeof(CException) == 0x18);
-static_assert(offsetof(CException, message) == 0x08);
-
-// Win32::CAssertmentFailed (0x24 bytes): a CProgrammingError with the
-// failed assertion.
-struct CAssertmentFailed : CException {
-    const char* expression;  // +0x18 C text
-    const char* file;        // +0x1c C text
-    std::uint32_t line;      // +0x20
-};
-static_assert(sizeof(CAssertmentFailed) == 0x24);
-static_assert(offsetof(CAssertmentFailed, expression) == 0x18);
-
-// Win32::CFileNotFound (0x28 bytes): a CRunTimeError with the name of the
-// file that could not be opened (win32_describe.cpp; thrown by the
-// mapping, GFX, sound and event-file loaders).
-struct CFileNotFound : CException {
-    msvc6::String name;  // +0x18 the file that was not found
-};
-static_assert(sizeof(CFileNotFound) == 0x28);
-static_assert(offsetof(CFileNotFound, name) == 0x18);
-
-// Win32::CHResult (0x2c bytes): a CRunTimeError with an HRESULT (a Windows
-// error from ThrowWin32Error becomes 0x8007xxxx) and a second string, the
-// "location" argument of the throwers (session 58, win32_throwers.cpp).
-struct CHResult : CException {
-    std::uint32_t code;      // +0x18 the HRESULT
-    msvc6::String location;  // +0x1c
-};
-static_assert(sizeof(CHResult) == 0x2c);
-static_assert(offsetof(CHResult, location) == 0x1c);
-
-// Win32::CMCIException and Win32::CMMException (0x1c bytes each): a
-// CRunTimeError with the MCIERROR / MMRESULT.
-struct CCodeException : CException {
-    std::uint32_t code;  // +0x18
-};
-static_assert(sizeof(CCodeException) == 0x1c);
-// (each its own class in the original, both derived from CRunTimeError)
-struct CMMException : CCodeException {};
-struct CMCIException : CCodeException {};
-static_assert(sizeof(CMMException) == 0x1c && sizeof(CMCIException) == 0x1c);
-
 // ---------------------------------------------------------------------------
 // DirectX wrappers (DirectX\*.cpp)
 // ---------------------------------------------------------------------------
@@ -261,6 +203,11 @@ static_assert(sizeof(ComObject) == 4);
 // a bare 0x14-byte CSimpleSurface from CFlipSurface::GetBackBuffer
 // 0x5bf670; re/structs.md "DirectX surfaces").
 struct CSimpleSurface : CObject {
+    CSimpleSurface();  // 0x5befb0 (leaves `version` alone)
+    CSimpleSurface(CDirectDraw* directDraw, ddraw::Surface* created, ddraw::Surface* drawing,
+                   std::uint32_t interfaceVersion);  // 0x5befe0
+    // No destructor of its own: slot 0 is a deleting destructor that calls
+    // ~CObject (0x5b9e20, folded with other classes').
     // vtable +0x00 (CObject's)
     ddraw::Surface* createdInterface;  // +0x04 the IDirectDrawSurface (QueryInterface'd to IDirectDrawSurface3 when
                              //       available) the surface was created with (released by Release)
@@ -289,12 +236,15 @@ static_assert(offsetof(CSimpleSurface, version) == 0x10);
 
 // DirectX::CSurface, derived from CSimpleSurface (vtable 0x65cda8).
 struct CSurface : CSimpleSurface {
+    CSurface();                              // 0x5bf200
+    virtual ~CSurface() noexcept(false);     // 0x5bf240; slot 0: 0x5bf220
+    virtual std::uint32_t Release();         // slot 1: 0x5bf2c0
+    virtual std::uint32_t RestoreIfLost();   // slot 2: 0x5bf390
+
     std::uint32_t caps;           // +0x14 extra DDSCAPS bits (SetCaps 0x5bf3d0), or-ed in by every Create
     std::uint32_t pixelFormat[8]; // +0x18 DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
     std::int32_t rect[4];         // +0x38 RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
     std::uint32_t unk48;          // +0x48 zeroed by the constructor (unknown)
-
-    SurfaceVirtuals& Virtual() { return *reinterpret_cast<SurfaceVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CSurface* Construct();
@@ -303,8 +253,6 @@ struct CSurface : CSimpleSurface {
     std::int32_t DDRestore();
     s3re::game::framework::CSurface* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t Release();
-    std::uint32_t RestoreIfLost();
     void SetCaps(std::uint32_t caps);
     void SetPixelFormat(const void* format);
     void UseOwnInterfaceForDrawing();
@@ -317,18 +265,34 @@ static_assert(offsetof(CSurface, unk48) == 0x48);
 static_assert(sizeof(CSurface) == 0x4c);
 
 // DirectX::COffscreenSurface (vtable 0x65ce08) and COverlaySurface
-// (0x65ce18): a CSurface; the offscreen one adds a flag.
+// (0x65ce18): a CSurface; the offscreen one adds a flag. Neither has a
+// destructor of its own: slot 0 (0x5bfad0, one folded function) calls
+// ~CSurface without storing a vtable first.
 struct COffscreenSurface : CSurface {
+    COffscreenSurface();                              // 0x5bfab0
+    std::uint32_t RestoreIfLost() override;           // slot 2: 0x5bfb80
+
     std::uint32_t contentsValid;  // +0x4c 1 after Create, 0 after a restore (the owner must redraw it)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::COffscreenSurface* Construct();
     void Create(std::uint32_t width, std::uint32_t height);
     s3re::game::framework::COffscreenSurface* DeletingDestroy(std::uint32_t flags);
-    std::uint32_t RestoreIfLost();
     // </generated methods>
 };
 static_assert(sizeof(COffscreenSurface) == 0x50);
+
+struct COverlaySurface : CSurface {
+    COverlaySurface();  // 0x5bfba0
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::COverlaySurface* Construct();
+    void Create(std::uint32_t width, std::uint32_t height);
+    std::uint32_t DDUpdateOverlay(void* sourceRect, s3re::game::framework::CSurface* destination, void* destinationRect, std::uint32_t flags, void* fx);
+    std::uint32_t Hide(s3re::game::framework::CSurface* destination);
+    // </generated methods>
+};
+static_assert(sizeof(COverlaySurface) == 0x4c);
 
 // The surface classes with a virtual CSurface base (Ddraw.cpp): each part
 // starts with its vbptr; vbtable[1] is the offset of the CSurface.
@@ -365,14 +329,21 @@ static_assert(sizeof(CPrimaryFlipSurfaceObject) == 0x60);
 // RTTI bases: DirectX::CDirectDrawErrorHandler (empty, no vtable: left
 // out) and Win32::CObject (re/classes.json).
 struct CDirectDraw : CObject {
+    explicit CDirectDraw(const CDirectDraw* other);  // 0x5bead0; shares other's DirectDraw object if given
+    virtual ~CDirectDraw() noexcept(false);          // 0x5beb30; slot 0: 0x5beb10
+    virtual std::uint32_t Connect(const void* device);                   // slot 1: 0x5bec00
+    virtual std::uint32_t Disconnect();                                  // slot 2: 0x5bec50
+    virtual std::uint32_t RestoreLostSurfaces();                         // slot 3: 0x5bee30
+    virtual std::uint32_t RestoreSurfaces();                             // slot 4: 0x59f200 (does nothing)
+    virtual std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics);   // slot 5: 0x582530 (does nothing)
+    virtual std::uint32_t ReleasePalettes(std::uint32_t unused);         // slot 6: 0x582530 (does nothing)
+
     // vtable +0x00 (CObject's)
     ddraw::DirectDraw* directDraw;  // +0x04 IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
     std::uint8_t owns;     // +0x08 1 when it was not constructed from another one (Disconnect releases)
-
-    DirectDrawVirtuals& Virtual() { return *reinterpret_cast<DirectDrawVirtuals*>(this); }
+    std::uint8_t pad09[3];
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Connect(const void* device);
     s3re::game::framework::CDirectDraw* Construct(const s3re::game::framework::CDirectDraw* other);
     std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, s3re::game::ddraw::Surface** out);
     std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
@@ -383,44 +354,45 @@ struct CDirectDraw : CObject {
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
     s3re::game::framework::CDirectDraw* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t Disconnect();
-    std::uint32_t RestoreSurfaces();
     // </generated methods>
 };
 static_assert(offsetof(CDirectDraw, owns) == 8);
+static_assert(sizeof(CDirectDraw) == 0x0c);
 
 // CGameDrawer's devices and display modes.
-using DeviceVector = watcom::ValueVector<DirectDrawDevice>;
-using ModeVector = watcom::ValueVector<ddraw::SurfaceDesc>;
+using DeviceVector = watcom::WCValOrderedVector<DirectDrawDevice>;
+using ModeVector = watcom::WCValOrderedVector<ddraw::SurfaceDesc>;
 
 // DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
 // with (CDrawer derives from it); registered in g_drawer.
 struct CGameDrawer : CDirectDraw {
-    std::uint8_t pad09[3];
+    explicit CGameDrawer(const CDirectDraw* other);  // 0x5b6c80; registers itself as g_drawer
+    virtual ~CGameDrawer() noexcept(false);          // 0x5b6d70; slot 0: 0x5b6d50
+    std::uint32_t Connect(const void* device) override;                      // slot 1: 0x5b6f90
+    std::uint32_t Disconnect() override;                                     // slot 2: 0x5b6fc0
+    std::uint32_t RestoreSurfaces() override;                                // slot 4: 0x5b72e0
+    std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics) override;      // slot 5: 0x5b7170
+    std::uint32_t ReleasePalettes(std::uint32_t unused) override;            // slot 6: 0x5b7390
+    virtual std::uint32_t Initialize(void* gameWindow);                      // slot 7: 0x5b6ed0
+    virtual std::uint32_t Shutdown();                                        // slot 8: 0x5b6f00
+    virtual std::uint32_t CreateOnDevice(void* device);                      // slot 9: 0x5b6f60
+    virtual std::uint32_t SetConfiguredDisplayMode() = 0;                    // slot 10
+    virtual std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) = 0;    // slot 11
+
     void* window;                // +0x0c HWND (Initialize)
-    msvc6::ObjectBytes<watcom::WCPtrSList<CSurface>> surfaces;  // +0x10 every surface (restored / released together)
-    msvc6::ObjectBytes<watcom::WCPtrSList<CPalette>> palettes;  // +0x28
-    DeviceVector devices;    // +0x40 WCValOrderedVector<CDirectDrawDevice> (0x30-byte records)
-    ModeVector modes;      // +0x5c WCValOrderedVector<CDisplayMode> (DDSURFACEDESC records)
+    watcom::WCPtrSList<CSurface> surfaces;  // +0x10 every surface (restored / released together)
+    watcom::WCPtrSList<CPalette> palettes;  // +0x28
+    msvc6::ObjectBytes<DeviceVector> devices;  // +0x40 (0x30-byte records)
+    msvc6::ObjectBytes<ModeVector> modes;      // +0x5c CDisplayMode (DDSURFACEDESC records)
     void* primary;               // +0x78 the primary surface (a CPrimarySurface; its CSurface via the vbptr)
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
-
-    GameDrawerVirtuals& Virtual() { return *reinterpret_cast<GameDrawerVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     void AddSurface(void* surface);
     void* Construct(const s3re::game::framework::CDirectDraw* directDraw);
-    std::uint32_t Create(const void* guid);
-    std::uint32_t CreateOnDevice(void* device);
     void Destroy();
-    void Destroy_5b6d70();
-    std::uint32_t Initialize(void* window);
-    std::uint32_t ReleasePalettes(std::uint32_t unused);
-    std::uint32_t ReleaseSurfaces(std::uint32_t unused);
     std::uint32_t RemoveSurface(void* surface);
-    std::uint32_t RestoreSurfaces();
     void SetPrimarySurface(void* primary);
-    std::uint32_t Shutdown();
     // </generated methods>
 };
 static_assert(offsetof(CGameDrawer, surfaces) == 0x10);
@@ -441,6 +413,10 @@ struct CPalette {
 // 0x42efb0). Constructor 0x54bd30: +0x90 = its argument (CDrawer's
 // CGraphicsData), the four tables allocated (sizes below).
 struct CLandscapeSurface : COffscreenSurface {
+    explicit CLandscapeSurface(gfx::CGraphicsData* graphicsData);  // 0x54bd30
+    virtual ~CLandscapeSurface() noexcept(false);                  // 0x54be70; slot 0: 0x54be40
+    std::uint32_t RestoreIfLost() override;                        // slot 2: 0x54cbc0 (a jump to the base class's)
+
     std::int32_t width;        // +0x50 the surface's size in pixels (Create 0x54bec0; 0 after the constructor)
     std::int32_t height;       // +0x54 (rows wrap at height - 40, the band below is never shown)
     std::int32_t view_width;   // +0x58 right - left of Create's rect (+0x74)
@@ -818,7 +794,7 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/lobby_server_methods.h"
 #include "game/framework/directsound_methods.h"
 #include "game/framework/offscreen_surface_methods.h"
-#include "game/framework/exception_methods.h"
+#include "game/framework/overlay_surface_methods.h"
 #include "game/framework/message_queue_methods.h"
 #include "game/framework/window_base_methods.h"
 #include "game/framework/lobby_id_object_methods.h"

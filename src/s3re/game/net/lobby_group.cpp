@@ -183,17 +183,17 @@ namespace s3re::watcom {
 std::uint32_t __fastcall LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5de5e0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ElementVectorDestructor_458770(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5de3b0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall LobbyGroupVector_CopyPart(::s3re::watcom::VectorBase* self, void*,
                                                    const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 ::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_4586f0(
-    ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
+    ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ElementVectorDestructor_458980(::s3re::watcom::VectorBase* self,
-                                                        void*);         // watcom/element_vectors.cpp
+                                                        void*);         // watcom/vectors_lobby.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 

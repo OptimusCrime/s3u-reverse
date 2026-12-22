@@ -61,7 +61,7 @@
 //     called; Lock, Blt, BltFast and Flip answer DDERR_SURFACELOST once
 //     (then the surface counts as restored, so a surface the game does not
 //     keep in its drawer's list cannot fail for ever). The game's
-//     CSurface::CheckResult then runs CDirectDraw::RestoreSurfaces ->
+//     CSurface::CheckResult then runs CDirectDraw::RestoreLostSurfaces ->
 //     CGameDrawer::RestoreSurfaces -> RestoreIfLost -> DDRestore on its
 //     surfaces. Which surface is first is up to the draw threads' timing.
 //   - DirectSound (GetProcAddress("DirectSoundCreate") through the game's

@@ -63,7 +63,7 @@ std::uint32_t __fastcall LobbyGroupVector_BareResize(::s3re::watcom::VectorBase*
                                                      std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6::old_ios {
-void __fastcall Host_Ofstream_Dtor(void* self, void*);                    // msvc6/host_crt_iostream.cpp
+void __fastcall Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self, void*);    // msvc6/host_crt_iostream.cpp
 void __fastcall Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self, void*);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
@@ -93,7 +93,6 @@ constexpr std::uintptr_t kStreamDestroy = 0x0061cd79;   // the stream at +0x1e0:
 constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;      // ... and ios::~ios
 constexpr std::uint32_t kDeleteFlag = 1;
 
-constexpr std::uint32_t kChatLogIos = 8;  // the ios part of the stream
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
@@ -155,8 +154,8 @@ const Member kMembersAfterText[] = {
     {6, offsetof(LobbySession, groups), vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x00458980, ElementVectorDestructor_458980)},
     {5, offsetof(LobbySession, serverAddresses), vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
     {4, offsetof(LobbySession, serverData), vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005df7a0, ElementVectorDestructor_5df7a0)},
-    {3, offsetof(LobbySession, patchIds), vtables::kUIntVector, S3RE_CODE(0x00466190, VectorDestructor_466190)},
-    {2, offsetof(LobbySession, patchVersions), vtables::kStringVector, S3RE_CODE(0x0040a280, StringVectorDestructor_40a280)},
+    {3, offsetof(LobbySession, patchIds), vtables::kWCValOrderedVector_uint, S3RE_CODE(0x00466190, VectorDestructor_466190)},
+    {2, offsetof(LobbySession, patchVersions), vtables::kWCValOrderedVector_String, S3RE_CODE(0x0040a280, StringVectorDestructor_40a280)},
     {1, offsetof(LobbySession, patchFiles), vtables::kWCValSortedVector_String, S3RE_CODE(0x005df310, StringVectorDestructor_5df310)},
     {0, offsetof(LobbySession, indexServerAddresses), vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
 };
@@ -228,11 +227,9 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
         DestroyMember(object, member, state);
     }
     *state = kStateStream;
-    // The log file stream: its destructors' `this` is its ios part.
-    std::uint8_t* const ios = session->chatLog + kChatLogIos;
-    S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor)(ios, nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(
-        reinterpret_cast<msvc6::old_ios::Ios*>(ios), nullptr);
+    msvc6::old_ios::Ofstream* const log = session->chatLog.get();
+    S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor)(msvc6::old_ios::IosPlace(log), nullptr);
+    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(msvc6::old_ios::IosOfWhole(log), nullptr);
     for (const Member& member : kMembersBeforeText) {
         DestroyMember(object, member, state);
     }

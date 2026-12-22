@@ -40,10 +40,18 @@
 //   0x00499da0  0x04  WCOrderedVectorBase<4-byte elements> (folded: long, int,
 //                     void*, ...; netdialogs-r15)
 
-#include "watcom/vector_base.h"
-
+#include "game/fileformats/savegame_chunks.h"
+#include "game/framework/directdraw_device_layout.h"
+#include "game/framework/framework_layout.h"
+#include "game/framework/netsession_layout.h"
+#include "game/framework/running_session.h"
+#include "game/graphics/direct_draw.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/ui/game_settings_layout.h"
 #include "hooks.h"
+#include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/value_vector.h"
 
 #include <cstdint>
 #include <cstring>
@@ -56,148 +64,101 @@ using SortedFindFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, con
 
 namespace {
 
-constexpr std::int32_t kModeAtIndex = 2;
-constexpr std::int32_t kModeAfterLast = 3;
-constexpr std::uint32_t kEquivalentSlot = 2;
-constexpr std::uint32_t kLessThanSlot = 4;
-
-// The sorted vectors' virtual functions: after the vector's own, the order.
-struct SortedVectorVirtuals : VectorVirtuals {
-    virtual std::uint32_t LessThan(const void* a, const void* b) = 0;  // +0x10
-};
-
-std::uint32_t LessThan(VectorBase* self, const void* a, const void* b) {
-    return reinterpret_cast<SortedVectorVirtuals*>(self)->LessThan(a, b);
+// The templates' functions on a vector of T, called directly (the
+// original's slot 3); the comparisons go through the vector's vtable.
+template <typename T>
+std::uint32_t FindInOrdered(VectorBase* self, const void* element, std::int32_t mode, std::int32_t* index) {
+    return VectorOf<WCValOrderedVector<T>>(self)->WCOrderedVectorBase<T>::Find(static_cast<const T*>(element),
+                                                                             static_cast<FindMode>(mode), index);
 }
-
-std::uint32_t FindWithIndex(VectorBase* self, const void* element, std::int32_t mode, std::int32_t* index,
-                            std::uint32_t elementSize) {
-    const auto at = [&](std::int32_t i) -> const void* { return self->BytesAt(static_cast<std::uint32_t>(i), elementSize); };
-    const auto length = [&] { return static_cast<std::int32_t>(self->length); };
-    if (mode == kModeAtIndex) {
-        const std::int32_t i = *index;
-        return i < length() && self->EqualElements(at(i), element) != 0 ? 1 : 0;
-    }
-    std::int32_t lo = 0;
-    std::int32_t hi = length() - 1;
-    while (lo < hi) {
-        const std::int32_t mid = lo + (hi - lo) / 2;
-        if (LessThan(self, at(mid), element) != 0) {
-            lo = mid + 1;
-        } else {
-            hi = mid;
-        }
-    }
-    if (self->EqualElements(element, at(lo)) != 0) {
-        if (mode == kModeAfterLast) {
-            while (lo < length() && self->EqualElements(at(lo), element) != 0) {
-                ++lo;
-            }
-        }
-        *index = lo;
-        return 1;
-    }
-    if (mode == kModeAfterLast) {
-        if (LessThan(self, at(lo), element) != 0) {
-            ++lo;
-        }
-        *index = lo;
-    }
-    return 0;
-}
-
-std::uint32_t FindFrom(VectorBase* self, const void* element, std::int32_t* index, std::uint32_t elementSize) {
-    for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
-        if (self->EqualElements(self->BytesAt(static_cast<std::uint32_t>(i), elementSize), element) != 0) {
-            *index = i;
-            return 1;
-        }
-    }
-    return 0;
+template <typename T>
+std::uint32_t FindInSorted(VectorBase* self, const void* element, std::int32_t mode, std::int32_t* index) {
+    return VectorOf<WCValSortedVector<T>>(self)->WCSortedVectorBase<T>::Find(static_cast<const T*>(element),
+                                                                           static_cast<FindMode>(mode), index);
 }
 
 }  // namespace
 
 // Purpose: Finds the next equal element in the display code's device and
 // mode lists, the map file's chunk list and the network's shortcuts.
-std::uint32_t __fastcall OrderedFind_5b83e0(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_5b83e0(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x6c);
+    return FindInOrdered<game::ddraw::SurfaceDesc>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_5b8290(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_5b8290(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x30);
+    return FindInOrdered<game::framework::DirectDrawDevice>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_499b30(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_499b30(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x120);
+    return FindInOrdered<game::fileformats::SaveHeaderChunk>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_468550(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_468550(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x40);
+    return FindInOrdered<game::framework::CConnectionShortcut>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_40a220(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_40a220(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x10);
+    return FindInOrdered<msvc6::String>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_437c30(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_437c30(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0xcc);
+    return FindInOrdered<game::DirkPlayer>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_44dc30(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_44dc30(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x17c);
+    return FindInOrdered<game::lobby::PrivateChat>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_462e60(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_462e60(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x2);
+    return FindInOrdered<unsigned short>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_5de970(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_5de970(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x18);
+    return FindInOrdered<game::lobby::ImageDescription>(self, element, mode, index);
 }
-std::uint32_t __fastcall OrderedFind_499da0(VectorBase* self, void*, const void* element, std::int32_t,
+std::uint32_t __fastcall OrderedFind_499da0(VectorBase* self, void*, const void* element, std::int32_t mode,
                                             std::int32_t* index) {
-    return FindFrom(self, element, index, 0x4);
+    return FindInOrdered<int>(self, element, mode, index);
 }
 
 // Purpose: Finds an element (or where it belongs) in the game settings'
 // sorted teams and the lobby's and network's sorted vectors.
 std::uint32_t __fastcall SortedFind_437eb0(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x40);
+    return FindInSorted<game::CTeam>(self, element, mode, index);
 }
 std::uint32_t __fastcall SortedFind_44d330(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x54);
+    return FindInSorted<game::lobby::Player>(self, element, mode, index);
 }
 std::uint32_t __fastcall SortedFind_44d730(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x11c);
+    return FindInSorted<game::lobby::Group>(self, element, mode, index);
 }
 std::uint32_t __fastcall SortedFind_44d850(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x10);
+    return FindInSorted<msvc6::String>(self, element, mode, index);
 }
 std::uint32_t __fastcall SortedFind_4585f0(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x04);
+    return FindInSorted<unsigned>(self, element, mode, index);
 }
 std::uint32_t __fastcall SortedFind_463840(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x60);
+    return FindInSorted<game::framework::CRunningSession>(self, element, mode, index);
 }
 std::uint32_t __fastcall SortedFind_541790(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x18);
+    return FindInSorted<game::lobby::GamePlayerStatus>(self, element, mode, index);
 }
 std::uint32_t __fastcall SortedFind_5bdd60(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x08);
+    return FindInSorted<game::framework::SessionPlayerIndex>(self, element, mode, index);
 }
 std::uint32_t __fastcall SortedFind_5e0280(VectorBase* self, void*, const void* element, std::int32_t mode,
                                            std::int32_t* index) {
-    return FindWithIndex(self, element, mode, index, 0x20);
+    return FindInSorted<game::framework::CLobbyServer>(self, element, mode, index);
 }
 
 S3RE_HOOK(0x00437eb0, SortedFind_437eb0, decltype(&SortedFind_437eb0), Original_SortedFind_437eb0, SortedFind_437eb0);
@@ -337,7 +298,8 @@ bool CompareFind(test::Context& ctx, const FindPair& pair, int cases) {
 // Wrong: mode 3 does not advance past the equal elements.
 std::uint32_t __fastcall WrongFind(VectorBase* self, void*, const void* element, std::int32_t mode,
                                    std::int32_t* index) {
-    return FindWithIndex(self, element, mode == kModeAfterLast ? 1 : mode, index, 0x10);
+    const bool afterLast = static_cast<FindMode>(mode) == FindMode::AfterLast;
+    return FindInSorted<msvc6::String>(self, element, afterLast ? 1 : mode, index);
 }
 
 }  // namespace

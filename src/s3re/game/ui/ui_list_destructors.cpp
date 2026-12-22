@@ -67,7 +67,7 @@ std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton*
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/element_vectors.cpp
+// watcom/vectors_*.cpp
 std::uint32_t __fastcall ElementVectorDestructor_4290f0(VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_429480(VectorBase* self, void*);
 // watcom/skiplist_ops.cpp

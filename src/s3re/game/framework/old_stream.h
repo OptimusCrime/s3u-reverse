@@ -20,9 +20,6 @@ namespace s3re::msvc6::old_ios {
 Ostream* __fastcall Host_Ostream_PutText(Ostream* self, void*, const char* text);  // msvc6/host_crt_iostream.cpp
 Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);   // msvc6/host_crt_iostream.cpp
 
-// The ios of a stream; null for a null stream (the compiler's check).
-inline Ios* NullableIosOf(Ostream* stream) { return stream == nullptr ? nullptr : IosOf(stream); }
-
 inline Ostream* PutText(Ostream* stream, const char* text) {
     return S3RE_CALL(0x0061c6b2, Host_Ostream_PutText)(stream, nullptr, text);
 }
