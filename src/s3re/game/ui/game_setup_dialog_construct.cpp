@@ -138,12 +138,14 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobb
 // net/lobby_player_records.cpp
 void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void*);
 // net/menu_shared_data.cpp
-// ui/controls.cpp
+// ui/image_button.cpp
 s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived);
+// ui/ui_static_text.cpp
 ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);

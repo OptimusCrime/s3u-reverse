@@ -95,7 +95,7 @@ RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t 
 // graphics/graphics_helpers.cpp
 // ui/briefing_audio.cpp
 void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
-// ui/controls.cpp
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);

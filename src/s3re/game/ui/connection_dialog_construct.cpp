@@ -108,9 +108,10 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
-// ui/controls.cpp
+// ui/ui_static_text.cpp
 ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void*, const RECT* rect, const msvc6::String* text,
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 // ui/screen_element.cpp

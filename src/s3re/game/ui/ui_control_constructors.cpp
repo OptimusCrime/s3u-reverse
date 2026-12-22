@@ -139,7 +139,6 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(s3re::game::CVScrollBar* self, void*, const RECT* rect, std::uint32_t,

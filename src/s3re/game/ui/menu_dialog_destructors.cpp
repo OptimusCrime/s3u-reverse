@@ -113,7 +113,6 @@ void NoOp();
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_cdaudio.cpp
-// ui/controls.cpp
 // ui/menu_dialog_destructors_large.cpp
 // ui/screen_element.cpp
 // ui/ui_control_destructors.cpp

@@ -69,7 +69,6 @@ namespace s3re::game {
 // framework/framework_small.cpp
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp

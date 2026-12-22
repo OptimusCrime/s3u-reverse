@@ -71,7 +71,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/framework_small.cpp
 // framework/game_config.cpp
 // framework/win32_cdaudio.cpp
-// ui/controls.cpp
 // ui/menu_dialog_destructors.cpp
 void __fastcall CreditsView_Destroy(s3re::game::credits::CreditsView* self, void*);
 // ui/screen_element.cpp

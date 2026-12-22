@@ -1,5 +1,5 @@
 // Members of CButton, CVScrollBar and CDropdown (Dirk\dialog.cpp; layouts
-// in re/ui_classes.md and controls.cpp). All thiscall. "element" below is
+// in re/ui_classes.md and control.cpp). All thiscall. "element" below is
 // the object's CScreenElement part, reached through its vbptr at +4
 // (this + 4 + vbtable[1]); the original computes it with a null check of
 // the object first (`this ? element : 0`), kept here.

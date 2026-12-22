@@ -66,7 +66,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/framework_small.cpp
 RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp

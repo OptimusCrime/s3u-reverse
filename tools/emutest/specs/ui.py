@@ -857,7 +857,7 @@ SPECS += [
 ]
 
 
-# -- CControl, CButton, CImageButton, the screen's message queue (controls.cpp, session 57) --
+# -- CControl, CButton, CImageButton, the screen's message queue (button.cpp, screen.cpp, ..., session 57) --
 #
 # The object starts at world offset UICTL_OBJECT; its vbptr (+4) points at a
 # vbtable in scratch slot 6 whose displacement puts the CScreenElement
@@ -983,7 +983,7 @@ SPECS += [
 
 
 # Session 57, second part: CScreenGroup, CTextButton, CStaticText (text id),
-# CAnimatedButton (controls.cpp). TextAddress returns the text at
+# CAnimatedButton (animated_button.cpp). TextAddress returns the text at
 # UICTL_TEXT or null; CTextButton's string argument is a std::string at
 # scratch + 0x400 (common.string_fields, buffer at scratch + 0x500).
 

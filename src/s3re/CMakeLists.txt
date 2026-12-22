@@ -418,7 +418,15 @@ set(S3RE_SOURCES
     game/fileformats/map_party_setup.cpp
 
     # game/ui/: CScreenElement and the controls, menu and settings layouts
-    game/ui/controls.cpp
+    game/ui/animated_button.cpp
+    game/ui/button.cpp
+    game/ui/control.cpp
+    game/ui/controls_tests.cpp
+    game/ui/group_control.cpp
+    game/ui/image_button.cpp
+    game/ui/screen.cpp
+    game/ui/screen_group.cpp
+    game/ui/text_button.cpp
     game/ui/ui_constant_slots.cpp
     game/ui/credits_debug.cpp
     game/ui/credits_fonts.cpp

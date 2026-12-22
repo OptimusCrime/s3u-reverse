@@ -11,6 +11,14 @@
 //   copy of `text` (string(text, 0, npos)) whose allocator byte is the low
 //   byte of `rect` (the compiler let the empty allocator share rect's stack
 //   slot); the fields above. EAX = this.
+// CStaticText::CStaticText (0x0041c680, text-id variant): (const RECT*,
+//   text id, font) ret 0xc: CStaticControl(rect) 0x41c3c0; +0x20 = 0; the
+//   text empty (allocator byte = the low byte of rect); +0x38 = 0, font
+//   (0x24 for 0), style 5, vtable 0x65615c, flag1f = 1; then the text as
+//   in CTextButton's text-id variant (GraphicsData on the label itself).
+//   EAX = this. When a callee throws, the text (~string, around
+//   GraphicsData / TextAddress), then the CStaticControl part
+//   (~CStaticControl 0x41d9b0) are destroyed (framework::UndoOnUnwind).
 // CStaticText_SetFontType (0x0041ca60, our name; was SetStyle): (font type)
 //   ret 4: +0x40 (font_type) = it; EAX = it.
 // CStaticText::~CStaticText (0x0041c580): the text's ~string inlined (as
@@ -28,7 +36,9 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
+#include "game/framework/exception_strings.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/text_by_id.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
@@ -106,6 +116,43 @@ ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* s
     label->flag1f = 1;
     return self;
 }
+
+namespace {
+
+constexpr std::uintptr_t kStaticControlDestroy = 0x0041d9b0;  // ~CStaticControl (through its jump thunk)
+constexpr std::uintptr_t kStaticControlConstruct = 0x0041c3c0;  // CStaticControl::CStaticControl (ours)
+
+}  // namespace
+
+// Purpose: Builds a text label showing a text from the game's text table.
+ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
+                                                      std::uint32_t textId, std::uint32_t font) {
+    S3RE_CALL(kStaticControlConstruct, CStaticControl_Construct)(
+        self, nullptr, rect);
+    auto* label = self;
+    framework::UndoOnUnwind(
+        [&] {
+            label->unk20 = 0;
+            EmptyString(label->text, msvc6::AllocatorByteFrom(rect));
+            label->unk38 = 0;
+            label->format = font != 0 ? font : kDefaultFormat;
+            label->font_type = kDefaultFontType;
+            label->vtable = vtables::kCStaticText;
+            label->flag1f = 1;
+            framework::UndoOnUnwind(
+                [&] {
+                    const char* text = TextById(label, textId);
+                    msvc6::String_AssignTextOrEmpty(&label->text, nullptr, text);
+                },
+                [&] { msvc6::String_Destroy(&label->text, nullptr); });  // state 1
+        },
+        [&] { S3RE_CALL(kStaticControlDestroy, CScreenElement_Destroy)(self, nullptr); });  // state 0
+    return self;
+}
+
+using StaticTextConstructIdFn = decltype(&CStaticText_ConstructTextId);
+S3RE_HOOK(0x0041c680, CStaticText_ConstructTextId, StaticTextConstructIdFn, Original_CStaticText_ConstructTextId,
+          CStaticText_ConstructTextId);
 
 S3RE_HOOK(0x0041ca60, CStaticText_SetFontType,decltype(&CStaticText_SetFontType), Original_CStaticText_SetFontType, CStaticText_SetFontType);
 

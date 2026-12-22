@@ -176,9 +176,9 @@ void __fastcall CProgressBar_Destroy(s3re::game::ui::ElementThis<s3re::game::ui:
 void __fastcall CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void*);  // 0x42a0a0 game/ui/ui_control_destructors.cpp
 void __fastcall CTextView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*);  // 0x42a380 game/ui/ui_control_destructors.cpp
 void __fastcall CScreenGroup_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*);  // 0x416da0 game/ui/ui_group_members.cpp
-void __fastcall CControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*);  // 0x4180a0 game/ui/controls.cpp
-void __fastcall CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*);  // 0x41a900 game/ui/controls.cpp
-void __fastcall CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void*);  // 0x42ab70 game/ui/controls.cpp
+void __fastcall CControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*);  // 0x4180a0 game/ui/control.cpp
+void __fastcall CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*);  // 0x41a900 game/ui/button.cpp
+void __fastcall CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void*);  // 0x42ab70 game/ui/text_button.cpp
 void __fastcall CEditControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*);  // 0x421f50 game/ui/ui_control_members.cpp
 void __fastcall CGroupControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*);  // 0x41e210 game/ui/ui_control_destructors.cpp
 void __fastcall CUpDown_Destroy(s3re::game::ui::ElementThis<s3re::game::CUpDown>* self, void*);  // 0x42b100 game/ui/ui_control_destructors.cpp

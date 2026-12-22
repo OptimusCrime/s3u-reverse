@@ -131,7 +131,7 @@ std::uint32_t __fastcall CControl_OnLButtonDown(ui::ElementThis<ui::CControl>* s
 void __cdecl Hooked_DebugLog(const char*, ...);
 // graphics/directx_surface.cpp
 // graphics/graphics_helpers.cpp
-// ui/controls.cpp
+// ui/control.cpp
 void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();

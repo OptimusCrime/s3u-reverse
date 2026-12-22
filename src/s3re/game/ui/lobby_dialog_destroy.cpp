@@ -91,7 +91,6 @@ namespace s3re::game {
 // net/menu_shared_data.cpp
 // net/net_small.cpp
 void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*);
-// ui/controls.cpp
 // ui/screen_element.cpp
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_group_members.cpp

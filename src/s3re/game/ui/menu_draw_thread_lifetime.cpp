@@ -85,7 +85,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/win32_timer.cpp
 game::framework::CTimer* __fastcall Win32_CTimer_Construct(game::framework::CTimer* self, void*,
                                                            std::uint32_t resolution);
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 

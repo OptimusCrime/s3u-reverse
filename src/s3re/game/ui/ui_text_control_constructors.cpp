@@ -163,7 +163,6 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/directx_surface.cpp
 // net/lobby_memory_block.cpp
-// ui/controls.cpp
 // ui/screen_element.cpp
 framework::CSurface* __cdecl Dialog_Surface();
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);

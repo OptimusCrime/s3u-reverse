@@ -26,8 +26,8 @@ std::uint32_t __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, vo
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);          // ui/controls.cpp
-void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);                  // ui/controls.cpp
+void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);          // ui/button.cpp
+void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);                  // ui/control.cpp
 void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void*);     // ui/ui_group_members.cpp
 void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void*);    // ui/ui_control_destructors.cpp
 void __fastcall CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void*);      // ui/ui_control_destructors.cpp
