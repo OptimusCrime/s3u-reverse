@@ -14,6 +14,7 @@
 
 #include "game/class_types.h"
 #include "game/ui/element_virtuals.h"
+#include "game/ui/functors.h"
 #include "msvc6/string.h"
 #include "watcom/isv_slist.h"
 #include "watcom/ptr_vector.h"
@@ -208,7 +209,7 @@ static_assert(sizeof(CScreen) == 0x94);
 struct CControl {
     std::uint32_t vtable;          // 0x00 (this-0x3c)
     const std::int32_t* vbptr;     // 0x04 (this-0x38) vbtable leading to the CScreenElement virtual base
-    CFunctor* timer_functor;   // 0x08 a functor called on every timer tick (CControl::OnTimer 0x4183c0), 0 = none
+    SenderCallback* timer_functor;   // 0x08 a functor called on every timer tick (CControl::OnTimer 0x4183c0), 0 = none
     std::uint8_t disabled;         // 0x0c = !enabled (CControl::SetEnabled 0x418810)
     std::uint8_t pad0d[3];
     msvc6::String tooltip_text;    // 0x10

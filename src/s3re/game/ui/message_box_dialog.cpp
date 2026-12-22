@@ -32,6 +32,7 @@
 // entered), 1 ~CDialog (0x42a0a0 on +0xc4), 0 with the base built
 // ~CScreenElement (0x4156b0 on +0xf4). Ours does the same in a __finally.
 
+#include "game/ui/message_box_methods.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -98,7 +99,6 @@ constexpr std::uintptr_t kSetDefaultButton = 0x00427920;  // CDialog::SetDefault
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;   // CDialog::SetCancelButton (ours)
 constexpr std::uintptr_t kGroupAddChild = 0x00416f10;     // CScreenGroup::AddChild (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
-S3RE_CODE_CONSTANT std::uintptr_t kOnOk = S3RE_CODE(0x00492d40, CMessageBox_OnOk);              // CMessageBox::OnOk (ours)
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kElement = sizeof(CMessageBox) + 4;  // behind the vtordisp
@@ -186,7 +186,8 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
         dialog->ok_button = nullptr;
         dialog->cancel_button = nullptr;
         dialog->input_field = nullptr;
-        dialog->ok_functor.Bind(vtables::kCMessageBoxOkFunctor, dialog, static_cast<std::uint32_t>(kOnOk));
+        ::new (&dialog->ok_functor)
+            ui::CFunctor1<ui::CScreenElement*, CMessageBox>(dialog, S3RE_CALL(0x00492d40, CMessageBox_OnOk));
         state = 1;
         StoreOwnVtables(dialog, vtables::kCMessageBox, vtables::kCMessageBox_group, vtables::kCMessageBox_element);
 

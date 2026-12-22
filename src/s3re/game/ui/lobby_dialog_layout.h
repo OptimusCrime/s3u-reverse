@@ -120,28 +120,28 @@ struct CLobbyDialog : ui::CDialog {
     std::uint8_t leaving;  // 0x5ea4 the lobby is being left (the exit button, or the connection is lost)
     std::uint8_t unk5ea5[3];
     // The buttons' and lists' actions.
-    ui::CFunctor idle_functor;  // 0x5ea8
-    ui::CFunctor zone_functor;  // 0x5ec0
-    ui::CFunctor exit_functor;  // 0x5ed8
-    ui::CFunctor leave_functor;  // 0x5ef0
-    ui::CFunctor create_group_functor;  // 0x5f08
-    ui::CFunctor show_message_functor;  // 0x5f20
-    ui::CFunctor send_chat_functor;  // 0x5f38
-    ui::CFunctor move_selection_functor;  // 0x5f50
-    ui::CFunctor room_cell_functor;  // 0x5f68
-    ui::CFunctor join_group_functor;  // 0x5f80
-    ui::CFunctor join_game_functor;  // 0x5f98
-    ui::CFunctor chat_player_selection_functor;  // 0x5fb0
-    ui::CFunctor chat_player_cell_functor;  // 0x5fc8
-    ui::CFunctor chat_player_selected_functor;  // 0x5fe0
-    ui::CFunctor group_cell_functor;  // 0x5ff8
-    ui::CFunctor option_functor;  // 0x6010
-    ui::CFunctor private_chat_functor;  // 0x6028
-    ui::CFunctor private_chat_send_functor;  // 0x6040
-    ui::CFunctor edit_activated_functor;  // 0x6058
-    ui::CFunctor close_private_chat_functor;  // 0x6070
-    ui::CFunctor private_chat_invite_functor;  // 0x6088
-    ui::CFunctor chat_command_functor;  // 0x60a0
+    ui::CDefaultFunctor<CLobbyDialog> idle_functor;  // 0x5ea8
+    ui::CDefaultFunctor<CLobbyDialog> zone_functor;  // 0x5ec0
+    ui::CDefaultFunctor<CLobbyDialog> exit_functor;  // 0x5ed8
+    ui::CDefaultFunctor<CLobbyDialog> leave_functor;  // 0x5ef0
+    ui::CDefaultFunctor<CLobbyDialog> create_group_functor;  // 0x5f08
+    ui::CDefaultFunctor<CLobbyDialog> show_message_functor;  // 0x5f20
+    ui::CDefaultFunctor<CLobbyDialog> send_chat_functor;  // 0x5f38
+    ui::CDefaultFunctor<CLobbyDialog> move_selection_functor;  // 0x5f50
+    ui::CSelectFunctor<CLobbyDialog> room_cell_functor;  // 0x5f68
+    ui::CSelectFunctor<CLobbyDialog> join_group_functor;  // 0x5f80
+    ui::CSelectFunctor<CLobbyDialog> join_game_functor;  // 0x5f98
+    ui::CScrollFunctor<CLobbyDialog> chat_player_selection_functor;  // 0x5fb0
+    ui::CSelectFunctor<CLobbyDialog> chat_player_cell_functor;  // 0x5fc8
+    ui::CSelectFunctor<CLobbyDialog> chat_player_selected_functor;  // 0x5fe0
+    ui::CSelectFunctor<CLobbyDialog> group_cell_functor;  // 0x5ff8
+    ui::CDefaultFunctor<CLobbyDialog> option_functor;  // 0x6010
+    ui::CDefaultFunctor<CLobbyDialog> private_chat_functor;  // 0x6028
+    ui::CDefaultFunctor<CLobbyDialog> private_chat_send_functor;  // 0x6040
+    ui::CDefaultFunctor<CLobbyDialog> edit_activated_functor;  // 0x6058
+    ui::CDefaultFunctor<CLobbyDialog> close_private_chat_functor;  // 0x6070
+    ui::CDefaultFunctor<CLobbyDialog> private_chat_invite_functor;  // 0x6088
+    ui::CDefaultFunctor<CLobbyDialog> chat_command_functor;  // 0x60a0
 
     // <generated methods: python tools/class_methods.py gen>
     void CloseDownloadDialog();

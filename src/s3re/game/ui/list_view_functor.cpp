@@ -1,14 +1,17 @@
 // CListViewFunctor<Dialog>::Invoke (0x00499120; Dirk\netdialogs.cpp,
 // wip/netdialogs-r16): slot 0 of CListViewFunctor<CGameLaunchDialog>
 // (vtable 0x6581b8) and <CGameSetupDialog> (0x6580f0), the callback of a
-// list view's cell. thiscall (a, b, c) ret 0xc. The functor holds the
+// list view's cell. thiscall (list view, line, column) ret 0xc (ui/functors.h). The functor holds the
 // dialog (+4) and a pointer to one of its members: the function (+8), the
 // `this` adjustment (+0xc) and the offset of the virtual base's entry in
 // the dialog's vbtable (+0x10; the vbptr at dialog + 4). The member is
 // called on dialog + 4 + vbtable[entry] + adjustment with (a, b, c); EAX
 // = its.
 
+#include "game/raw.h"
+#include "game/ui/functors.h"
 #include "game/ui/member_test_kit.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -18,25 +21,14 @@
 
 namespace s3re::game {
 
-
-namespace {
-
-using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                           std::uint32_t c);
-
-}  // namespace
+// The two instances share this code; one stands for both.
+using ListViewFunctor = ui::CListViewFunctor<CGameSetupDialog>;
 
 // Purpose: Calls the dialog member a list view cell was bound to (the game
 // setup and game launch dialogs' player lists).
-std::uint32_t __fastcall CListViewFunctor_Invoke(const ui::CFunctor* self, void*, std::uint32_t a, std::uint32_t b,
-                                                 std::uint32_t c) {
-    const std::int32_t* const* const vbptr = &self->owner->vbptr;
-    // base_index is a byte offset into the vbtable here.
-    const auto* const vbtable = reinterpret_cast<const std::uint8_t*>(*vbptr);
-    const std::int32_t displacement = *reinterpret_cast<const std::int32_t*>(vbtable + self->base_index);
-    const std::uintptr_t target =
-        reinterpret_cast<std::uintptr_t>(vbptr) + static_cast<std::uint32_t>(displacement + self->this_delta);
-    return reinterpret_cast<Member3>(self->handler)(target, nullptr, a, b, c);
+std::uint32_t __fastcall CListViewFunctor_Invoke(ui::CListViewFunctor<CGameSetupDialog>* self, void*,
+                                                 ui::CScreenElement* sender, std::int32_t line, std::int32_t column) {
+    return self->CListViewFunctor::Invoke(sender, line, column);
 }
 
 using InvokeFn = decltype(&CListViewFunctor_Invoke);
@@ -76,7 +68,8 @@ void Compare(test::Context& ctx, InvokeFn ours, int cases) {
     const auto run = [](InvokeFn fn, std::uintptr_t base, test::Rng& r) {
         const std::uint32_t a = r.Next32();
         const std::uint32_t b = r.Next32();
-        return fn(reinterpret_cast<const ui::CFunctor*>(base + kThis), nullptr, a, b, r.Next32());
+        return fn(reinterpret_cast<ListViewFunctor*>(base + kThis), nullptr, reinterpret_cast<ui::CScreenElement*>(a),
+                  static_cast<std::int32_t>(b), static_cast<std::int32_t>(r.Next32()));
     };
     kit::Compare(
         ctx, "CListViewFunctor::Invoke", cases, Setup,
@@ -86,12 +79,17 @@ void Compare(test::Context& ctx, InvokeFn ours, int cases) {
 
 // Wrong: the adjustment applied before the vbptr (vbtable read from the
 // adjusted address).
-std::uint32_t __fastcall WrongInvoke(const ui::CFunctor* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    const auto dialog = reinterpret_cast<std::uintptr_t>(self->owner);
-    const auto* const vbtable = reinterpret_cast<const std::uint8_t*>(self->owner->vbptr);
-    const std::int32_t displacement = *reinterpret_cast<const std::int32_t*>(vbtable + self->base_index);
-    const std::uintptr_t target = dialog + static_cast<std::uint32_t>(displacement + self->this_delta);
-    return reinterpret_cast<Member3>(self->handler)(target, nullptr, a, b, c);
+std::uint32_t __fastcall WrongInvoke(ListViewFunctor* self, void*, ui::CScreenElement* sender, std::int32_t line,
+                                     std::int32_t column) {
+    using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, ui::CScreenElement* sender,
+                                               std::int32_t line, std::int32_t column);
+    const auto functor = reinterpret_cast<std::uintptr_t>(self);
+    const auto word = [functor](std::size_t offset) { return RawAtAddress<std::int32_t>(functor + offset); };
+    const auto dialog = static_cast<std::uintptr_t>(word(4));
+    const auto vbtable = RawAtAddress<std::uintptr_t>(dialog + 4);
+    const auto displacement = RawAtAddress<std::int32_t>(vbtable + static_cast<std::uint32_t>(word(0x10)));
+    const std::uintptr_t target = dialog + static_cast<std::uint32_t>(displacement + word(0xc));
+    return reinterpret_cast<Member3>(static_cast<std::uintptr_t>(word(8)))(target, nullptr, sender, line, column);
 }
 
 }  // namespace

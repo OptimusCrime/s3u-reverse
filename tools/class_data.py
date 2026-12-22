@@ -98,6 +98,69 @@ CPP_CLASSES = {
     "LobbyClient::CGroup": ("::s3re::game::lobby::Group", "game/net/lobby_client_layout.h"),
     "LobbyClient::CPlayer": ("::s3re::game::lobby::Player", "game/net/lobby_client_layout.h"),
     "LobbyClient::CPrivateChat": ("::s3re::game::lobby::PrivateChat", "game/net/lobby_client_layout.h"),
+    # the UI's callbacks
+    "CDefaultFunctor<class CDropdown>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CDropdown>", "game/ui/functors.h"),
+    "CDefaultFunctor<class CListView>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::ui::CListView>", "game/ui/functors.h"),
+    "CDefaultFunctor<class CUpDown>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CUpDown>", "game/ui/functors.h"),
+    "CDefaultFunctor<class CVScrollBar>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CVScrollBar>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CCampaignDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CCampaignDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CCreateGroupDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CCreateGroupDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CCreatePlayerDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CCreatePlayerDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CGameLaunchDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CGameLaunchDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CGameSetupDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CGameSetupDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CLoadGameDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CLoadGameDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CLobbyDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CLobbyDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CLogonDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CLogonDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CLogonStatusDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CLogonStatusDialog>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CMainMenu>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CMainMenu>", "game/ui/functors.h"),
+    "CDefaultFunctor<class Menus::priv::CMapSelectDialog>":
+        ("::s3re::game::ui::CDefaultFunctor<::s3re::game::CMapSelectDialog>", "game/ui/functors.h"),
+    "CFunctor1<class CScreenElement *,class Menus::priv::CConnectionDialog,void (__thiscall Menus::priv::CConnectionDialog::*)(class CScreenElement *)>":
+        ("::s3re::game::ui::CFunctor1<::s3re::game::ui::CScreenElement*, ::s3re::game::CConnectionDialog>", "game/ui/functors.h"),
+    "CFunctor1<class CScreenElement *,class Menus::priv::CDownloadDialog,void (__thiscall Menus::priv::CDownloadDialog::*)(class CScreenElement *)>":
+        ("::s3re::game::ui::CFunctor1<::s3re::game::ui::CScreenElement*, ::s3re::game::CDownloadDialog>", "game/ui/functors.h"),
+    "CFunctor1<class CScreenElement *,class Menus::priv::CLogonDialog,void (__thiscall Menus::priv::CLogonDialog::*)(class CScreenElement *)>":
+        ("::s3re::game::ui::CFunctor1<::s3re::game::ui::CScreenElement*, ::s3re::game::CLogonDialog>", "game/ui/functors.h"),
+    "CFunctor1<class CScreenElement *,class Menus::priv::CMessageBox,void (__thiscall Menus::priv::CMessageBox::*)(class CScreenElement *)>":
+        ("::s3re::game::ui::CFunctor1<::s3re::game::ui::CScreenElement*, ::s3re::game::CMessageBox>", "game/ui/functors.h"),
+    "CFunctor2<class CScreenElement *,int,class Menus::priv::CConnectionDialog,void (__thiscall Menus::priv::CConnectionDialog::*)(class CScreenElement *,int)>":
+        ("::s3re::game::ui::CFunctor2<::s3re::game::ui::CScreenElement*, std::int32_t, ::s3re::game::CConnectionDialog>", "game/ui/functors.h"),
+    "CListViewFunctor<class Menus::priv::CGameLaunchDialog>":
+        ("::s3re::game::ui::CListViewFunctor<::s3re::game::CGameLaunchDialog>", "game/ui/functors.h"),
+    "CListViewFunctor<class Menus::priv::CGameSetupDialog>":
+        ("::s3re::game::ui::CListViewFunctor<::s3re::game::CGameSetupDialog>", "game/ui/functors.h"),
+    "CScrollFunctor<class CListBox>":
+        ("::s3re::game::ui::CScrollFunctor<::s3re::game::ui::CListBox>", "game/ui/functors.h"),
+    "CScrollFunctor<class CListView>":
+        ("::s3re::game::ui::CScrollFunctor<::s3re::game::ui::CListView>", "game/ui/functors.h"),
+    "CScrollFunctor<class CTextView>":
+        ("::s3re::game::ui::CScrollFunctor<::s3re::game::ui::CTextView>", "game/ui/functors.h"),
+    "CScrollFunctor<class Menus::priv::CLobbyDialog>":
+        ("::s3re::game::ui::CScrollFunctor<::s3re::game::CLobbyDialog>", "game/ui/functors.h"),
+    "CSelectFunctor<class CDropdown>":
+        ("::s3re::game::ui::CSelectFunctor<::s3re::game::CDropdown>", "game/ui/functors.h"),
+    "CSelectFunctor<class Menus::priv::CGameSetupDialog>":
+        ("::s3re::game::ui::CSelectFunctor<::s3re::game::CGameSetupDialog>", "game/ui/functors.h"),
+    "CSelectFunctor<class Menus::priv::CLoadGameDialog>":
+        ("::s3re::game::ui::CSelectFunctor<::s3re::game::CLoadGameDialog>", "game/ui/functors.h"),
+    "CSelectFunctor<class Menus::priv::CLobbyDialog>":
+        ("::s3re::game::ui::CSelectFunctor<::s3re::game::CLobbyDialog>", "game/ui/functors.h"),
+    "CSelectFunctor<class Menus::priv::CMapSelectDialog>":
+        ("::s3re::game::ui::CSelectFunctor<::s3re::game::CMapSelectDialog>", "game/ui/functors.h"),
     # the computer players' agents
     "BLACK_BOARD_AGENT": ("::s3re::game::ai::BlackBoardAgent", "game/ai/ai_layout.h"),
     "LOCAL_WARE_REQUEST_AGENT": ("::s3re::game::ai::LocalWareRequestAgent", "game/ai/ai_layout.h"),

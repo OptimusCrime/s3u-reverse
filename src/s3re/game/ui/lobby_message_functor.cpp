@@ -1,8 +1,8 @@
 // A lobby dialog member that shows a fixed message (between
 // Dirk\GameParams.cpp and Dirk\LobbyDialogs.cpp; netdialogs-r17).
 //
-// Lobby_sub_439f40 (0x00439f40): (sender) ret 4, thiscall; no callers, so
-//   probably a button functor of a lobby dialog. The text 0x90159
+// Lobby_sub_439f40 (0x00439f40): (sender) ret 4, thiscall: the handler of
+//   the logon dialog's edit functor (+0x560, 0x438d70). The text 0x90159
 //   (CGraphicsData::TextAddress 0x5faaa0 on the graphics data at +0xc4,
 //   all variants) is copied into a local String through two temporaries
 //   (assign 0x4021c0; the second takes the first over with assign(x, 0,
@@ -21,6 +21,7 @@
 
 #include "game/call.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -55,16 +56,6 @@ constexpr std::uint32_t kAll = 0xffffffffu;             // the literal -1 the or
 constexpr std::uint32_t kShowFlag = 1;                  // ShowMessageBox's second argument
 constexpr std::uint8_t kAllocator = 0;                  // uninitialized stack bytes in the original
 
-#pragma pack(push, 1)
-struct LobbyMessageOwner {
-    std::uint8_t unk000[0xc4];
-    gfx::CGraphicsData* graphics;    // 0xc4: CGraphicsData
-    menus::CDrawThread* drawThread;  // 0xc8: the menu thread (Menus::CDrawThread)
-};
-#pragma pack(pop)
-static_assert(offsetof(LobbyMessageOwner, graphics) == 0xc4);
-static_assert(offsetof(LobbyMessageOwner, drawThread) == 0xc8);
-
 void Tidy(String* s, bool built) { s->Tidy(built ? 1 : 0); }
 
 void Empty(String* s) {
@@ -76,7 +67,7 @@ void Empty(String* s) {
 
 // Purpose: Probably a lobby dialog button that shows a fixed message box
 // (text 0x90159) through the menu thread.
-void __fastcall Lobby_ShowMessage90159(LobbyMessageOwner* self, void*, std::uint32_t) {
+void __fastcall Lobby_ShowMessage90159(CLogonDialog* self, void*, ui::CScreenElement* /*sender*/) {
     auto* owner = self;
     const char* text =
         (owner->graphics)
@@ -94,7 +85,7 @@ void __fastcall Lobby_ShowMessage90159(LobbyMessageOwner* self, void*, std::uint
         Tidy(&second, true);
         msvc6::detail::TidyFreeReturningEax(&first);
     }
-    (owner->drawThread)
+    (owner->draw_thread)
         ->ShowMessageBox(&message,
                          kShowFlag);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
@@ -167,7 +158,8 @@ void Compare(test::Context& ctx, FunctorFn ours, int cases) {
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
-            Original_Lobby_ShowMessage90159(reinterpret_cast<game::LobbyMessageOwner*>(self), nullptr, sender); return 0u;
+            Original_Lobby_ShowMessage90159(reinterpret_cast<game::CLogonDialog*>(self), nullptr,
+                                            reinterpret_cast<ui::CScreenElement*>(sender)); return 0u;
         });
         const scene::Result b =
             scene::Run(initial, options, [&] { ours(self, nullptr, sender); return 0u; });
@@ -179,7 +171,7 @@ void Compare(test::Context& ctx, FunctorFn ours, int cases) {
 
 // Wrong: the message shown with flag 0.
 std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t) {
-    auto* owner = reinterpret_cast<LobbyMessageOwner*>(self);
+    auto* owner = reinterpret_cast<CLogonDialog*>(self);
     const char* text =
         (owner->graphics)
                                           ->TextAddress(kMessageText, static_cast<std::uint32_t>(kAllVariants));
@@ -188,7 +180,7 @@ std::uint32_t __fastcall WrongFunctor(std::uintptr_t self, void*, std::uint32_t)
     if (text != nullptr) {
         message.AssignChars(text, msvc6::detail::Length(text));
     }
-    (owner->drawThread)
+    (owner->draw_thread)
         ->ShowMessageBox(reinterpret_cast<const s3re::msvc6::String*>(reinterpret_cast<std::uint32_t>(&message)), 0);
     msvc6::detail::Erase(&message, 0, msvc6::detail::Npos());
     return msvc6::detail::TidyFreeReturningEax(&message);

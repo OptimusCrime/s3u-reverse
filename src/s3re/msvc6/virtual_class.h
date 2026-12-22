@@ -33,6 +33,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 
 namespace s3re::msvc6 {
 
@@ -109,6 +110,13 @@ void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original,
     }
 }
 
+// The vtable of a class template's instance in S3.EXE: each instance has its
+// own, so its constructor stores S3RE_ORIGINAL_INSTANCE_VTABLE(this), found
+// through S3RE_INSTANCE_VTABLE(constant, Class<...>) (in this namespace; an
+// instance without one doesn't compile in the injected build).
+template <typename Instance>
+struct InstanceVtable;
+
 }  // namespace s3re::msvc6
 
 #define S3RE_GAME_HEAP_OPERATORS                                                              \
@@ -120,6 +128,8 @@ void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original,
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_ORIGINAL_VTABLE(object, constant) static_cast<void>(object)
 #define S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(object, constant, construct) static_cast<void>(construct)
+#define S3RE_INSTANCE_VTABLE(constant, ...) static_assert(true)
+#define S3RE_ORIGINAL_INSTANCE_VTABLE(object) static_cast<void>(object)
 #else
 #define S3RE_ORIGINAL_VTABLE(object, constant) ::s3re::msvc6::StoreVtableWord(object, ::s3re::game::vtables::constant)
 // `construct`: the placement new of `object`, whose constructor stores
@@ -127,4 +137,12 @@ void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original,
 #define S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(object, constant, construct)                                   \
     ::s3re::msvc6::ConstructKeepingVtableWordUntilStored(object, ::s3re::game::vtables::constant, \
                                                          [&] { static_cast<void>(construct); })
+#define S3RE_INSTANCE_VTABLE(constant, ...)                                      \
+    template <>                                                                  \
+    struct InstanceVtable<__VA_ARGS__> {                                         \
+        static std::uint32_t Address() { return ::s3re::game::vtables::constant; } \
+    }
+#define S3RE_ORIGINAL_INSTANCE_VTABLE(object) \
+    ::s3re::msvc6::StoreVtableWord(object,    \
+                                   ::s3re::msvc6::InstanceVtable<std::remove_pointer_t<decltype(object)>>::Address())
 #endif

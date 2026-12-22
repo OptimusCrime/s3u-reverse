@@ -240,9 +240,11 @@ def measure_text(text: str) -> dict:
 CLASSES = ROOT / "re" / "classes.json"
 VTABLE_DEFINITION = re.compile(r"\bS3RE_VTABLE\(\s*(k\w+)\s*,\s*(0x[0-9a-fA-F]+)\s*\)")
 CONSTANT = re.compile(r"\bk[A-Z]\w*\b")
-# (or, for a constructor that stores it in mid-body, S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, constant, ...))
+# (or, for a constructor that stores it in mid-body, S3RE_CONSTRUCT_UNTIL_VTABLE_STORED(self, constant, ...);
+# for a template's instance, S3RE_INSTANCE_VTABLE(constant, Class<...>))
 ORIGINAL_VTABLE = re.compile(
-    r"\bS3RE_(?:ORIGINAL_VTABLE\s*\([^,()]*,\s*(?=k\w+\s*\))|CONSTRUCT_UNTIL_VTABLE_STORED\s*\([^,()]*,\s*)(k\w+)")
+    r"\bS3RE_(?:ORIGINAL_VTABLE\s*\([^,()]*,\s*(?=k\w+\s*\))|CONSTRUCT_UNTIL_VTABLE_STORED\s*\([^,()]*,\s*"
+    r"|INSTANCE_VTABLE\s*\(\s*)(k\w+)")
 # The other class data of game/vtables.h, whose constants may share a vtable's
 # name (throw_info::kCTextException): not a vtable.
 OTHER_CLASS_DATA = re.compile(r"\b(?:vbtables|throw_info|type_descriptor)::k\w+")

@@ -45,6 +45,7 @@
 // Unwinding: funcinfo 0x677950 (89 states, below), conditional on the
 // flags for the element (bit 0) and the texts.
 
+#include "game/ui/connection_dialog_methods.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
@@ -165,12 +166,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLo
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;    // Win32::ThrowWin32Error
 
 // The functors' members.
-S3RE_CODE_CONSTANT std::uint32_t kOnProviderSelected = S3RE_CODE(0x0047db90, CConnectionDialog_OnProviderSelected);
-S3RE_CODE_CONSTANT std::uint32_t kOnGameSelected = S3RE_CODE(0x0047ecc0, CConnectionDialog_OnGameSelected);
-S3RE_CODE_CONSTANT std::uint32_t kOnIdle = S3RE_CODE(0x0047e270, CConnectionDialog_OnIdle);
-S3RE_CODE_CONSTANT std::uint32_t kOnMember47df70 = S3RE_CODE(0x0047df70, CConnectionDialog_OnSearchGames);
-S3RE_CODE_CONSTANT std::uint32_t kOnMember47efd0 = S3RE_CODE(0x0047efd0, CConnectionDialog_OnNewGame);
-S3RE_CODE_CONSTANT std::uint32_t kOnJoinGame = S3RE_CODE(0x0047f480, CConnectionDialog_OnJoinGame);
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CConnectionDialog, draw_thread);
@@ -519,12 +514,18 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
         dialog->game_list = nullptr;
         dialog->player_list = nullptr;
         dialog->status_text = nullptr;
-        dialog->provider_functor.Bind(vtables::kConnectionSelectFunctor, dialog, kOnProviderSelected);
-        dialog->game_functor.Bind(vtables::kConnectionSelectFunctor, dialog, kOnGameSelected);
-        dialog->idle_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnIdle);
-        dialog->search_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnMember47df70);
-        dialog->new_game_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnMember47efd0);
-        dialog->join_functor.Bind(vtables::kConnectionElementFunctor, dialog, kOnJoinGame);
+        ::new (&dialog->provider_functor) ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047db90, CConnectionDialog_OnProviderSelected));
+        ::new (&dialog->game_functor) ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047ecc0, CConnectionDialog_OnGameSelected));
+        ::new (&dialog->idle_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047e270, CConnectionDialog_OnIdle));
+        ::new (&dialog->search_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames));
+        ::new (&dialog->new_game_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame));
+        ::new (&dialog->join_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
+            dialog, S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame));
         S3RE_CALL(kSessionVector, watcom::BareVectorConstructor_499690)(&dialog->sessions, nullptr, kSessionCapacity);
         dialog->sessions.length = 0;
         dialog->sessions.grow = kSessionGrow;

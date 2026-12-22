@@ -57,6 +57,7 @@
 // CButton::SetChecked receives a bool in the low byte; the original pushes
 // a whole register whose upper bytes are leftovers, ours pushes 0 / 1.
 
+#include "game/ui/lobby_dialog_methods.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/ui/controls_layout.h"
@@ -398,36 +399,51 @@ void ConstructList(watcom::VectorBase& list, std::uint32_t elementSize, std::uin
 
 // ---- step 5: the member functors {vtable, this, handler, 0, 0}.
 
-const std::uint32_t kFunctorA = vtables::kCLobbyDialog_functor1;
-const std::uint32_t kFunctorB = vtables::kCLobbyDialog_functor2;
-const std::uint32_t kFunctorC = vtables::kCLobbyDialog_functor2b;
 
 void BindFunctors(CLobbyDialog* dialog) {
-    dialog->idle_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004465e0, CLobbyDialog_OnIdle));
-    dialog->zone_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004424a0, CLobbyDialog_OnZoneButton));
-    dialog->exit_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004427c0, CLobbyDialog_OnExitButton));
-    dialog->leave_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x004427e0, CLobbyDialog_OnLeaveButton));
-    dialog->create_group_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00442fb0, CLobbyDialog_CreateGroup));
-    dialog->show_message_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443340, CLobbyDialog_ShowLobbyMessage));
-    dialog->send_chat_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat));
-    dialog->move_selection_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00445f90, CLobbyDialog_OnMoveSelectionButton));
-    dialog->room_cell_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00442a30, CLobbyDialog_OnRoomListCell));
-    dialog->join_group_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00442c90, CLobbyDialog_JoinGroupAt));
-    dialog->join_game_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x004435f0, CLobbyDialog_OnJoinGame));
-    dialog->chat_player_selection_functor.Bind(kFunctorC, dialog,
-                                               S3RE_CODE(0x004449a0, CLobbyDialog_OnChatPlayerSelection));
-    dialog->chat_player_cell_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x004440d0, CLobbyDialog_OnChatPlayerCell));
-    dialog->chat_player_selected_functor.Bind(kFunctorB, dialog,
-                                              S3RE_CODE(0x004447a0, CLobbyDialog_OnChatPlayerSelected));
-    dialog->group_cell_functor.Bind(kFunctorB, dialog, S3RE_CODE(0x00445d30, CLobbyDialog_OnGroupListCell));
-    dialog->option_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00444b40, CLobbyDialog_OnOptionBox));
-    dialog->private_chat_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00444f50, CLobbyDialog_OnPrivateChatButton));
-    dialog->private_chat_send_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00445700, CLobbyDialog_OnPrivateChatSend));
-    dialog->edit_activated_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00443d10, CLobbyDialog_OnEditActivated));
-    dialog->close_private_chat_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00445bf0, CLobbyDialog_OnClosePrivateChat));
-    dialog->private_chat_invite_functor.Bind(kFunctorA, dialog,
-                                             S3RE_CODE(0x004453d0, CLobbyDialog_OnPrivateChatInvite));
-    dialog->chat_command_functor.Bind(kFunctorA, dialog, S3RE_CODE(0x00446270, CLobbyDialog_OnChatCommandButton));
+    ::new (&dialog->idle_functor) ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004465e0, CLobbyDialog_OnIdle));
+    ::new (&dialog->zone_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004424a0, CLobbyDialog_OnZoneButton));
+    ::new (&dialog->exit_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004427c0, CLobbyDialog_OnExitButton));
+    ::new (&dialog->leave_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004427e0, CLobbyDialog_OnLeaveButton));
+    ::new (&dialog->create_group_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00442fb0, CLobbyDialog_CreateGroup));
+    ::new (&dialog->show_message_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00443340, CLobbyDialog_ShowLobbyMessage));
+    ::new (&dialog->send_chat_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00443de0, CLobbyDialog_OnSendChat));
+    ::new (&dialog->move_selection_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00445f90, CLobbyDialog_OnMoveSelectionButton));
+    ::new (&dialog->room_cell_functor)
+        ui::CSelectFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00442a30, CLobbyDialog_OnRoomListCell));
+    ::new (&dialog->join_group_functor)
+        ui::CSelectFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00442c90, CLobbyDialog_JoinGroupAt));
+    ::new (&dialog->join_game_functor)
+        ui::CSelectFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004435f0, CLobbyDialog_OnJoinGame));
+    ::new (&dialog->chat_player_selection_functor)
+        ui::CScrollFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004449a0, CLobbyDialog_OnChatPlayerSelection));
+    ::new (&dialog->chat_player_cell_functor)
+        ui::CSelectFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004440d0, CLobbyDialog_OnChatPlayerCell));
+    ::new (&dialog->chat_player_selected_functor)
+        ui::CSelectFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004447a0, CLobbyDialog_OnChatPlayerSelected));
+    ::new (&dialog->group_cell_functor)
+        ui::CSelectFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00445d30, CLobbyDialog_OnGroupListCell));
+    ::new (&dialog->option_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00444b40, CLobbyDialog_OnOptionBox));
+    ::new (&dialog->private_chat_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00444f50, CLobbyDialog_OnPrivateChatButton));
+    ::new (&dialog->private_chat_send_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00445700, CLobbyDialog_OnPrivateChatSend));
+    ::new (&dialog->edit_activated_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00443d10, CLobbyDialog_OnEditActivated));
+    ::new (&dialog->close_private_chat_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00445bf0, CLobbyDialog_OnClosePrivateChat));
+    ::new (&dialog->private_chat_invite_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x004453d0, CLobbyDialog_OnPrivateChatInvite));
+    ::new (&dialog->chat_command_functor)
+        ui::CDefaultFunctor<CLobbyDialog>(dialog, S3RE_CALL(0x00446270, CLobbyDialog_OnChatCommandButton));
 }
 
 // The game list's five columns (0x440eac..0x440f58, 0x4413bf..0x441465).

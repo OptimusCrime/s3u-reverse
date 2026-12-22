@@ -171,7 +171,6 @@ constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second a
 constexpr std::uint32_t kLinkBytes = 8;         // WCValSList<bool> link: next, value
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
@@ -381,22 +380,21 @@ std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint3
 // Purpose: Tells an edit field's listener that a typed character was refused
 // (probably to beep).
 void __fastcall CEditControl_NotifyRejectedChar(ui::CEditControl* self, void*) {
-    ui::CFunctor* functor = self->reject_functor;
+    ui::SenderCallback* functor = self->reject_functor;
     if (functor == nullptr) {
         return;
     }
     functor->Invoke(self == nullptr ? nullptr : self->Element());
 }
 
+// The instances of CFunctor2 share this code; one stands for all.
+using ScrollFunctor = ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>;
+
 // Purpose: Calls the member function a two-argument UI callback (button
 // click, scroll, selection) is bound to.
-std::uint32_t __fastcall CFunctor2_Invoke(const ui::CFunctor* self, void*, std::uint32_t a, std::uint32_t b) {
-    const auto method = reinterpret_cast<Thiscall2>(self->handler);
-    // The pointer to member's `this`: the owner's virtual base that
-    // base_index picks in its vbtable (counted from the vbptr at +4).
-    const std::int32_t* const* const vbptr = &self->owner->vbptr;
-    const std::int32_t displacement = (*vbptr)[self->base_index / 4];
-    return method(reinterpret_cast<std::uintptr_t>(vbptr) + displacement + self->this_delta, nullptr, a, b);
+std::uint32_t __fastcall CFunctor2_Invoke(ui::CFunctor2<ui::CScreenElement*, std::int32_t, ui::CListView>* self, void*,
+                                          ui::CScreenElement* sender, std::int32_t value) {
+    return self->CFunctor2::Invoke(sender, value);
 }
 
 // Purpose: Recomputes a list view's scroll bar after it was resized.
@@ -917,7 +915,8 @@ std::uint32_t __fastcall WrongSetTextId(CButton* self, void* edx, std::uint32_t 
     return 0;
 }
 std::uint32_t __fastcall WrongInvoke(ui::CImageButton* self, void* edx, std::uint32_t a, std::uint32_t b) {
-    return CFunctor2_Invoke(reinterpret_cast<const ui::CFunctor*>(self), edx, b, a);  // arguments swapped
+    return CFunctor2_Invoke(reinterpret_cast<ScrollFunctor*>(self), edx, reinterpret_cast<ui::CScreenElement*>(b),
+                            static_cast<std::int32_t>(a));  // arguments swapped
 }
 std::uint32_t __fastcall WrongClear(ui::CImageButton* self, void* edx) {
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), off::kListViewColumnCount) -= 1;  // one column left

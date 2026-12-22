@@ -71,6 +71,7 @@
 // throw expected in practice is the out-of-memory ASSERT, which the game
 // treats as fatal).
 
+#include "game/ui/map_select_dialog_methods.h"
 #include "game/fileformats/map_file.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -143,10 +144,6 @@ constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall name, file; line)
 constexpr std::uint32_t kRand = 0x0061f802;               // the CRT's rand
 constexpr std::uint32_t kSprintf = 0x0061f27e;            // the CRT's sprintf
-S3RE_CODE_CONSTANT std::uint32_t kOnTabButton = S3RE_CODE(0x00482fb0, CMapSelectDialog_OnTabButton);
-S3RE_CODE_CONSTANT std::uint32_t kOnOk = S3RE_CODE(0x00482c30, CMapSelectDialog_OnOk);
-S3RE_CODE_CONSTANT std::uint32_t kOnCancel = S3RE_CODE(0x00482c10, CMapSelectDialog_OnCancel);
-S3RE_CODE_CONSTANT std::uint32_t kOnMapSelected = S3RE_CODE(0x004833a0, CMapSelectDialog_OnMapSelected);
 constexpr std::uint32_t kTabIds[] = {0x90033, 0x9001c, 0x9001d, 0x9001e, 0x90129};
 constexpr std::uint32_t kBackground = 0x2000c;
 constexpr std::uint32_t kTabStyle = 0x20003;
@@ -283,10 +280,14 @@ void ConstructControls(CMapSelectDialog* dialog, Layout* layout, std::uint8_t al
 void ConstructMembers(CMapSelectDialog* dialog, std::uint8_t allocator) {
     ConstructStringVector(&dialog->file_names);
     ConstructStringVector(&dialog->shown_names);
-    dialog->tab_functor.Bind(vtables::kCMapSelectDialog_functor, dialog, msd::kOnTabButton);
-    dialog->ok_functor.Bind(vtables::kCMapSelectDialog_functor, dialog, msd::kOnOk);
-    dialog->cancel_functor.Bind(vtables::kCMapSelectDialog_functor, dialog, msd::kOnCancel);
-    dialog->select_functor.Bind(vtables::kCMapSelectDialog_listFunctor, dialog, msd::kOnMapSelected);
+    ::new (&dialog->tab_functor)
+        ui::CDefaultFunctor<CMapSelectDialog>(dialog, S3RE_CALL(0x00482fb0, CMapSelectDialog_OnTabButton));
+    ::new (&dialog->ok_functor)
+        ui::CDefaultFunctor<CMapSelectDialog>(dialog, S3RE_CALL(0x00482c30, CMapSelectDialog_OnOk));
+    ::new (&dialog->cancel_functor)
+        ui::CDefaultFunctor<CMapSelectDialog>(dialog, S3RE_CALL(0x00482c10, CMapSelectDialog_OnCancel));
+    ::new (&dialog->select_functor)
+        ui::CSelectFunctor<CMapSelectDialog>(dialog, S3RE_CALL(0x004833a0, CMapSelectDialog_OnMapSelected));
     dialog->map_type = 0;
     StringFromText(&dialog->directory, texts::kEmpty.c_str(), allocator);
     String& name = dialog->map_name;

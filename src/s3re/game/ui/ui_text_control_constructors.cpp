@@ -90,6 +90,9 @@
 //   listener (+0x180) = the arrow callback; the field's and the arrow's
 //   elements added to the group.
 
+#include "game/ui/dropdown_methods.h"
+#include "game/ui/list_box_methods.h"
+#include "game/ui/text_view_methods.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
@@ -177,12 +180,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kScrollBarSetRange = S3RE_CODE(0x0041e380, CVS
 constexpr std::uintptr_t kEditConstruct = 0x00418820;          // CEditControl::CEditControl
 S3RE_CODE_CONSTANT std::uintptr_t kEditDestroy = S3RE_CODE(0x00421f30, CompleteDestructor_421f30);            // CEditControl::vbase_destructor (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kListBoxDestroy = S3RE_CODE(0x00421fa0, CompleteDestructor_421fa0);         // CListBox::vbase_destructor (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListBoxOnScroll = S3RE_CODE(0x0041f6b0, CListBox_OnScrollBarMoved);        // CListBox::OnScrollBarMoved (a missed start)
 S3RE_CODE_CONSTANT std::uintptr_t kItemsConstruct = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);         // WCBareVectorBase<String>(capacity) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kItemsDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);           // ~WCValOrderedVector<String> (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kTextViewOnScroll = S3RE_CODE(0x00421260, CTextView_OnScrollBarMoved);       // CTextView::OnScrollBarMoved (a missed start)
-S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnArrow = S3RE_CODE(0x00422590, CDropdown_OnArrowClicked);        // CDropdown::OnArrowClicked (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnList = S3RE_CODE(0x00422670, CDropdown_OnListSelect);         // CDropdown::OnListSelect (ours)
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
@@ -397,8 +396,8 @@ s3re::game::ui::CTextView* __fastcall CTextView_Construct(ui::CTextView* control
         control->background_colour = 0;
         state = kViewGroup;
         BuildScrollBar(Address(&control->scroll_bar), *rect);
-        control->scroll_callback.Bind(vtables::kCTextViewScrollFunctor, control,
-                                      static_cast<std::uint32_t>(kTextViewOnScroll));
+        ::new (&control->scroll_callback)
+            ui::CScrollFunctor<ui::CTextView>(control, S3RE_CALL(0x00421260, CTextView_OnScrollBarMoved));
         control->first_line = 0;
         control->visible_lines = 0;
         control->line_count = 0;
@@ -461,8 +460,8 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, v
         control->scroll_listener = nullptr;
         control->background_colour = 0;
         BuildScrollBar(Address(&control->scroll_bar), rect);
-        control->scroll_callback.Bind(vtables::kCListBoxScrollFunctor, control,
-                                      static_cast<std::uint32_t>(kListBoxOnScroll));
+        ::new (&control->scroll_callback)
+            ui::CScrollFunctor<ui::CListBox>(control, S3RE_CALL(0x0041f6b0, CListBox_OnScrollBarMoved));
         state = kListScrollBar;
         control->line_height = 0;
         control->text_height = 0;
@@ -553,11 +552,11 @@ s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*,
         const RECT list{Minus(rect->left, kListLeftInset), Plus(rect->bottom, kListTopGap),
                         Minus(rect->right, kListRightInset), Plus(rect->bottom, kListHeight)};
         control->list.Construct(list, kListFlags, 1);
-        control->arrow_callback.Bind(vtables::kCDropdownArrowFunctor, control,
-                                     static_cast<std::uint32_t>(kDropdownOnArrow));
+        ::new (&control->arrow_callback)
+            ui::CDefaultFunctor<CDropdown>(control, S3RE_CALL(0x00422590, CDropdown_OnArrowClicked));
         state = kDropList;
-        control->list_callback.Bind(vtables::kCDropdownListFunctor, control,
-                                    static_cast<std::uint32_t>(kDropdownOnList));
+        ::new (&control->list_callback)
+            ui::CSelectFunctor<CDropdown>(control, S3RE_CALL(0x00422670, CDropdown_OnListSelect));
         control->open = 0;
         control->list_height = 0;
         ui::StoreVtables(control, vtables::kCDropdown, vtables::kCDropdown_group, vtables::kCDropdown_element);

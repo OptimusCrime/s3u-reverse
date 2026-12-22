@@ -39,6 +39,7 @@
 // address (ours 0; never read); the EH unwinding (funcinfo 0x634a99,
 // states 0..0x1f) of a throwing callee is not mirrored.
 
+#include "game/ui/create_group_dialog_methods.h"
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/graphics/gfx_layout.h"
@@ -69,8 +70,6 @@ namespace {
 using msvc6::String;
 
 namespace cgd {
-S3RE_CODE_CONSTANT std::uint32_t kMember43e510 = S3RE_CODE(0x0043e510, CCreateGroupDialog_OnConfirm);      // functor member (+0x500; probably OK)
-S3RE_CODE_CONSTANT std::uint32_t kMember43e770 = S3RE_CODE(0x0043e770, CCreateGroupDialog_OnThirdButton);      // functor member (+0x518)
 constexpr std::uint32_t kCaptionIds[] = {0x90024, 0x90025, 0x90026};
 constexpr std::uint32_t kMaxLengths[] = {20, 50, 30};
 constexpr std::uint32_t kButtonIds[] = {0x90021, 0x90022, 0x90023};
@@ -156,8 +155,10 @@ s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateG
     }
 
     // 0x43e0b8..0x43e14b: the functors, the vtables, the actions.
-    dialog->ok_functor.Bind(vtables::kCCreateGroupDialog_functor, dialog, cgd::kMember43e510);
-    dialog->third_functor.Bind(vtables::kCCreateGroupDialog_functor, dialog, cgd::kMember43e770);
+    ::new (&dialog->ok_functor)
+        ui::CDefaultFunctor<CCreateGroupDialog>(dialog, S3RE_CALL(0x0043e510, CCreateGroupDialog_OnConfirm));
+    ::new (&dialog->third_functor)
+        ui::CDefaultFunctor<CCreateGroupDialog>(dialog, S3RE_CALL(0x0043e770, CCreateGroupDialog_OnThirdButton));
     StoreOwnVtables(dialog, vtables::kCCreateGroupDialog, vtables::kCCreateGroupDialog_group,
                         vtables::kCCreateGroupDialog_element);
     dialog->third_button.click_functor = &dialog->third_functor;

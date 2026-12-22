@@ -84,6 +84,9 @@
 //   the element's background (+4) = -1; the up and down buttons' listeners
 //   (+0xf0, +0x170) = the callback, their elements added to the group.
 
+#include "game/ui/list_view_methods.h"
+#include "game/ui/scroll_bar_methods.h"
+#include "game/ui/up_down_methods.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
@@ -150,7 +153,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, Co
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupSetFlag1F = S3RE_CODE(0x00417be0, CScreenGroup_SetFlag1F);         // CScreenGroup::SetFlag1F (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownUpdateText = S3RE_CODE(0x00422c20, CUpDown_UpdateText);       // CUpDown::UpdateText (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kUpDownOnButton = S3RE_CODE(0x00422e50, CUpDown_OnButtonClicked);         // CUpDown::OnButtonClicked (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, CScreenElement_GetLineHeight);             // CScreenElement::GetLineHeight
 S3RE_CODE_CONSTANT std::uintptr_t kColumnVectorConstruct = S3RE_CODE(0x00429080, BareVectorConstructor_429080);  // WCBareVectorBase<CColumn>(capacity) (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineVectorConstruct = S3RE_CODE(0x00429410, BareVectorConstructor_429410);    // WCBareVectorBase<CLine>(capacity) (ours)
@@ -163,9 +165,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, Comp
 constexpr std::uintptr_t kScreenGroupConstruct = 0x00416c70;   // CScreenGroup::CScreenGroup (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScreenGroupDestroy = S3RE_CODE(0x00423850, CompleteDestructor_423850);     // CScreenGroup::vbase_destructor (ours)
 constexpr std::uintptr_t kLayoutLines = 0x004252c0;            // CListView::LayoutLines (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListViewOnScroll = S3RE_CODE(0x004271e0, CListView_OnScrollBarMoved);       // CListView::OnScrollBarMoved
-S3RE_CODE_CONSTANT std::uintptr_t kListViewOnCell = S3RE_CODE(0x00427240, CListView_OnCellClicked);         // CListView::OnCellClicked (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kScrollBarOnButton = S3RE_CODE(0x0041e410, CVScrollBar_OnButtonClicked);      // the scroll bar's button callback (a missed start)
 
 constexpr LONG kSideButtonWidth = 12;             // the up-down buttons' and the scroll bar's width
 constexpr LONG kProgressInset = 2;
@@ -333,8 +332,8 @@ s3re::game::CUpDown* __fastcall CUpDown_Construct(CUpDown* control, void*, const
         control->min = minimum;
         control->value = minimum;
         control->max = maximum;
-        control->button_callback.Bind(vtables::kCUpDownButtonFunctor, control,
-                                      static_cast<std::uint32_t>(kUpDownOnButton));
+        ::new (&control->button_callback)
+            ui::CDefaultFunctor<CUpDown>(control, S3RE_CALL(0x00422e50, CUpDown_OnButtonClicked));
         state = kUpDownDownBuilt;
         ui::StoreVtables(control, vtables::kCUpDown, vtables::kCUpDown_group, vtables::kCUpDown_element);
         control->up.click_functor = &control->button_callback;
@@ -402,10 +401,10 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         reinterpret_cast<s3re::game::CVScrollBar *>(&control->scroll_bar)
             ->Construct(&bar, 0, 1);
         state = kListScrollBar;
-        control->scroll_callback.Bind(vtables::kListViewScrollFunctor, control,
-                                      static_cast<std::uint32_t>(kListViewOnScroll));
-        control->cell_callback.Bind(vtables::kListViewCellFunctor, control,
-                                    static_cast<std::uint32_t>(kListViewOnCell));
+        ::new (&control->scroll_callback)
+            ui::CScrollFunctor<ui::CListView>(control, S3RE_CALL(0x004271e0, CListView_OnScrollBarMoved));
+        ::new (&control->cell_callback)
+            ui::CDefaultFunctor<ui::CListView>(control, S3RE_CALL(0x00427240, CListView_OnCellClicked));
         control->scroll_bar_shown = 0;
         control->no_highlight = static_cast<std::uint8_t>(flags & kNoHighlightFlag);
         control->headers_shown = static_cast<std::uint8_t>((flags & kHeadersFlag) != 0);
@@ -492,8 +491,8 @@ s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, 
             ui::UnwindGroupControl(control, state > 1 ? 1 : state, builtBase);
         }
     }
-    control->button_callback.Bind(vtables::kCVScrollBarButtonFunctor, control,
-                                  static_cast<std::uint32_t>(kScrollBarOnButton));
+    ::new (&control->button_callback)
+        ui::CDefaultFunctor<CVScrollBar>(control, S3RE_CALL(0x0041e410, CVScrollBar_OnButtonClicked));
     control->page = 1;
     control->track = RECT{rect->left, Plus(rect->top, kSideButtonWidth), rect->right,
                                           Minus(rect->bottom, kSideButtonWidth)};

@@ -197,7 +197,7 @@ ui::CScreenElement* MakeStatic(std::uint32_t size, const Construct& c, std::uint
 
 // The tail of the edit field and the image button (shared in the original):
 // both are controls that tell the list view of a click.
-ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui::CFunctor*& listener,
+ui::CScreenElement* FinishControl(ui::CListView* self, ui::CControl* control, ui::SenderCallback*& listener,
                                   std::uint32_t column) {
     listener = &self->cell_callback;
     control->SetTooltipTextId(ColumnOrdered(self, column).tooltip_text);
