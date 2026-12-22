@@ -105,7 +105,7 @@ void __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std:
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
             r.y = static_cast<std::int32_t>(y);
-            r.sprite = sprite;
+            r.sprite = {sprite};
             r.fraction = kFullFraction;
         });
     }
@@ -120,7 +120,7 @@ void __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, 
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
             r.y = static_cast<std::int32_t>(y);
-            r.sprite = sprite;
+            r.sprite = {sprite};
             r.fraction = fraction;
         });
     }
@@ -137,7 +137,7 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
             r.x = static_cast<std::int32_t>(x);
             r.y = static_cast<std::int32_t>(y);
             r.param = param;
-            r.sprite = sprite;
+            r.sprite = {sprite};
             r.fraction = fraction;
             r.colour_layer = colourLayer;
         });
@@ -173,7 +173,7 @@ void __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t
 // Purpose: Queues the player-colour layer of an image and returns its record,
 // which the image's queue entry then refers to.
 std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
-                                                  std::uint32_t y, std::uint32_t sprite, std::uint32_t param) {
+                                                  std::uint32_t y, std::uint32_t sprite, const std::uint16_t* palette) {
     auto& queue = self->colour_layers;
     // (Read before the row check, as in the original.)
     const std::uint32_t record = queue.tails[row];
@@ -181,8 +181,8 @@ std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int
         Append(queue, row, [&](ColourRecord& r) {
             r.x = static_cast<std::int32_t>(x);
             r.y = static_cast<std::int32_t>(y);
-            r.param = param;
-            r.sprite = sprite;
+            r.palette = palette;
+            r.sprite = {sprite};
         });
     }
     return record;
@@ -365,7 +365,7 @@ S3RE_TEST(CDrawer_QueueSpriteWithColour_MatchesOriginal) {
 }
 S3RE_TEST(CDrawer_QueueColourLayer_MatchesOriginal) {
     CompareQueue(ctx, &CDrawer::colour_layers, 4000,
-                 S3RE_QUEUE_CALL(CDrawer_QueueColourLayer, a[0], a[1], a[2], a[3]), 3000);
+                 S3RE_QUEUE_CALL(CDrawer_QueueColourLayer, a[0], a[1], a[2], test::AnyPointer(a[3])), 3000);
 }
 
 #undef S3RE_QUEUE_CALL

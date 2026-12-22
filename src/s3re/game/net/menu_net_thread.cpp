@@ -157,7 +157,7 @@ constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (reque
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-static_assert(sizeof(menus::CFTPThread) + framework::kThreadThisDistance == 0xac,
+static_assert(sizeof(menus::CFTPThread) + sizeof(std::int32_t) + offsetof(framework::CWaitable, handle) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
 #pragma pack(push, 1)

@@ -25,6 +25,7 @@
 // The allocator bytes of the locals are uninitialized stack bytes in the
 // original (0 in ours); they never leave the function.
 
+#include "game/framework/old_stream.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -59,33 +60,20 @@ void __cdecl HostExit(int code);  // ../host/host_mode.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall ostream_ApplyManipulator(
-    void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
 
 namespace {
 
 using msvc6::String;
 
 constexpr std::uintptr_t kSetDword2C = 0x004120c0;      // GameConfig::SetDword2C (ours)
-constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;   // ostream::operator<<(const char*) (MSVCIRT)
-constexpr std::uintptr_t kStreamPut = 0x0061c4f0;       // ostream::put(char) (MSVCIRT)
-constexpr std::uintptr_t kApplyManipulator = 0x004063f0;  // ostream_ApplyManipulator (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush);  // flush(ostream&)
 constexpr std::uintptr_t kExit = 0x0061f097;            // exit (CRT)
 constexpr std::uintptr_t kTidy = 0x00402170;            // _Tidy(built) (ours)
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kNotFound = 0xffffffffu;
-constexpr std::uint32_t kNewline = '\n';
 constexpr std::uint32_t kDetachAlways = 2;  // GameConfig +0x2c: copy files to the swap file always
 constexpr std::uint32_t kDetachNever = 1;   //   never
 constexpr std::uint8_t kAllocator = 0;      // uninitialized stack bytes in the original
 const std::uint8_t kAllocatorByte = kAllocator;
-
-template <typename R, typename Target, typename... Args>
-R CallThis(Target address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
 
 bool Has(const String* line, const char* option) {
     return line->Find(option, 0u, msvc6::detail::Length(option)) != kNotFound;
@@ -96,14 +84,8 @@ void PrintHelp() {
                                              &texts::kHelpDetach,  &texts::kHelpNoDetach, &texts::kHelpVersion,
                                              &texts::kHelpDemo,    &texts::kHelpPlay,     &texts::kHelpRecord,
                                              &texts::kHelpNetMon,  &texts::kHelpDebug,    &texts::kHelpCdAudio};
-    const void* cout = &g_cout.get();
     for (const GameText* line : kLines) {
-        const auto stream = CallThis<std::uintptr_t>(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText),
-                                                     cout, line->c_str());
-        const auto afterNewline = CallThis<std::uintptr_t>(S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar),
-                                                           reinterpret_cast<const void*>(stream), kNewline);
-        CallThis<std::uintptr_t>(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator),
-                                 reinterpret_cast<const void*>(afterNewline), kFlushManipulator);
+        EndLine(msvc6::old_ios::PutText(&g_cout.get(), line->c_str()));
     }
     S3RE_CALL(kExit, host::HostExit)(0);
 }
@@ -212,6 +194,10 @@ void WriteFlags(const Flags& f) {
     g_optionNoPatch = f.nopatch;
 }
 
+constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;   // ostream::operator<<(const char*) (MSVCIRT)
+constexpr std::uintptr_t kStreamPut = 0x0061c4f0;       // ostream::put(char) (MSVCIRT)
+constexpr std::uintptr_t kApplyManipulator = 0x004063f0;  // ostream_ApplyManipulator (ours)
+
 std::uint32_t __fastcall SetStub(GameConfig* config, void*, std::uint32_t value) {
     scene::Log({static_cast<std::uint32_t>(kSetDword2C), config == &g_config.get() ? 1u : 0u, value});
     return 0x2c00u ^ value;
@@ -291,7 +277,7 @@ std::uint32_t __fastcall WrongParse(std::uintptr_t self, void* edx) {
     const std::uint32_t eax = 0;
     const auto* thread = reinterpret_cast<const ConsoleThreadFields*>(self);
     if (thread->commandLine != nullptr && std::strstr(thread->commandLine, "-nodetach") != nullptr) {
-        CallThis<std::uint32_t>(kSetDword2C, &g_config.get(), kDetachAlways);
+        g_config.get().SetDword2C(kDetachAlways);
     }
     return eax;
 }

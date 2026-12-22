@@ -40,6 +40,7 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/game_new.h"
 #include "game/framework/thread_layout.h"
 
 #include <cstddef>
@@ -63,8 +64,6 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kThreadPartDestruct = 0x0060dff0;  // the CThread part's destructor (on this + 4)
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;    // Win32::CEvent::CEvent
-constexpr std::uintptr_t kSectionConstruct = 0x0060d650;  // Win32::CCriticalSection::CCriticalSection
 constexpr std::uintptr_t kGetTimeout = 0x0060df50;        // Win32::GetTimeout (fastcall kind)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kDetachModule = 0x0061b190;      // Win32::DetachModule (stdcall)
@@ -79,49 +78,39 @@ constexpr std::uint32_t kTimeoutStart = 0;        // GetTimeout's kind for the t
 constexpr std::uint32_t kDetachAll = 0x1f1f;      // DetachModule's flags
 constexpr std::uint32_t kDetachSome = 0x1f09;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-
-template <typename T>
-T* PointerFrom(std::uint32_t value) {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(value));
-}
-
 // new T: operator new, then the constructor (null stays null).
-template <typename Target>
-void* NewObject(std::uint32_t bytes, Target constructor) {
-    void* const memory = msvc6::GameOperatorNew(bytes);
-    if (memory == nullptr) {
-        return nullptr;
-    }
-    return PointerFrom<void>(reinterpret_cast<ThisFn>(constructor)(memory, nullptr));
+template <typename T, typename Construct>
+T* NewObject(std::uint32_t bytes, Construct construct) {
+    T* const block = framework::AllocateObject<T>(bytes);
+    return block != nullptr ? construct(block) : nullptr;
 }
 
 // new T whose constructor may throw: the memory is freed on the unwind
 // (the original's EH state while the constructor runs).
-template <typename Target>
-void* NewObjectFreedOnUnwind(std::uint32_t bytes, Target constructor) {
-    void* const memory = msvc6::GameOperatorNew(bytes);
-    if (memory == nullptr) {
+template <typename T, typename Construct>
+T* NewObjectFreedOnUnwind(std::uint32_t bytes, Construct construct) {
+    T* const block = framework::AllocateObject<T>(bytes);
+    if (block == nullptr) {
         return nullptr;
     }
-    void* object = nullptr;
+    T* object = nullptr;
     __try {
-        object = PointerFrom<void>(reinterpret_cast<ThisFn>(constructor)(memory, nullptr));
+        object = construct(block);
     } __finally {
         if (AbnormalTermination()) {
-            msvc6::GameOperatorDelete(memory);
+            msvc6::GameOperatorDelete(block);
         }
     }
     return object;
 }
 
+framework::CEvent* ConstructEvent(framework::CEvent* block) { return block->Construct(); }
+
 }  // namespace
 
-void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);
+framework::CGameThread* __fastcall DirectX_CGameThread_Construct(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* edx, std::uint32_t all);
+void __fastcall Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* edx, std::uint32_t all);
 using GameThreadCtorFn = decltype(&DirectX_CGameThread_Construct);
 using MessagedStartFn = decltype(&Win32_CMessagedThread_Start);
 S3RE_HOOK(0x005b5f60, DirectX_CGameThread_Construct, GameThreadCtorFn, Original_DirectX_CGameThread_Construct,
@@ -137,8 +126,9 @@ namespace {
 void CreateEventAndSection(framework::CGameThread* thread) {
     thread->event->Create(0, 1, 1, 0);
     thread->section =
-        static_cast<framework::CCriticalSection*>(
-            NewObjectFreedOnUnwind(kSectionBytes, S3RE_CALL(kSectionConstruct, Win32_CCriticalSection_Construct)));
+        NewObjectFreedOnUnwind<framework::CCriticalSection>(kSectionBytes, [](framework::CCriticalSection* block) {
+            return static_cast<framework::CCriticalSection*>(block->Construct());
+        });
     if (thread->section == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSignalGuard.c_str(), texts::kGamebaseFile.c_str(), kLineSignalGuard);
@@ -156,8 +146,7 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
     thread->vtable = vtables::kCGameThread;
     thread->handle.vtable = vtables::kCGameThread_sub4;
 
-    thread->event = static_cast<framework::CEvent*>(
-        NewObjectFreedOnUnwind(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
+    thread->event = NewObjectFreedOnUnwind<framework::CEvent>(kEventBytes, &ConstructEvent);
     if (thread->event == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSigActive.c_str(), texts::kGamebaseFile.c_str(), kLineSigActive);
@@ -176,9 +165,9 @@ void ConstructGameThreadParts(framework::CGameThread* thread) {
 // Purpose: constructor of the game's threads' base class (logic, draw,
 // network): not active, no requests, the event it waits on while inactive
 // and the critical section that guards the requests.
-void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
-    auto* const thread = static_cast<framework::CGameThread*>(self);
-    reinterpret_cast<framework::CThread*>(self)->Construct(0, 0);
+framework::CGameThread* __fastcall DirectX_CGameThread_Construct(framework::CGameThread* self, void* /*edx*/) {
+    framework::CGameThread* const thread = self;
+    thread->CThread::Construct(0, 0);
     __try {
         ConstructGameThreadParts(thread);
     } __finally {
@@ -194,12 +183,11 @@ void* __fastcall DirectX_CGameThread_Construct(void* self, void* /*edx*/) {
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* /*edx*/, void* parent) {
     auto* const thread = self;
     thread->startedEvent =
-        static_cast<framework::CEvent*>(NewObject(kEventBytes, S3RE_CALL(kEventConstruct, Win32_CEvent_Construct)));
+        NewObject<framework::CEvent>(kEventBytes, &ConstructEvent);
     thread->startedEvent->Create(0, 0, 0, 0);
     framework::CThread* const threadPart =
-        reinterpret_cast<framework::CThread*>(reinterpret_cast<std::uint8_t*>(self) + thread->vbtable[1]);
-    threadPart
-        ->Start(reinterpret_cast<framework::CThread*>(parent));
+        framework::VirtualBase<framework::CThread>(&thread->vbtable, 1);
+    threadPart->Start(static_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = S3RE_CALL(kGetTimeout, Win32_GetTimeout)(kTimeoutStart);
     thread->startedEvent->Virtual().Wait(timeout, 1);
     return thread->startedEvent->handle.Virtual().Close();
@@ -207,10 +195,10 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
 
 // Purpose: copies the game's executable into memory (all of it, or only
 // some sections) so that the CD can be taken out while the game runs.
-void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/, std::uint32_t all) {
-    const std::uint32_t instance = static_cast<const std::uint32_t*>(self)[2];  // +8 hInstance
+void __fastcall Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/, std::uint32_t all) {
     using DetachModuleFn = std::int32_t(__stdcall*)(std::uint32_t module, std::uint32_t flags);
-    const std::int32_t result = static_cast<std::int32_t>(S3RE_CALL(kDetachModule, Win32_DetachModule)(reinterpret_cast<void*>(instance), static_cast<std::uint32_t>(static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome)));
+    const auto result = static_cast<std::int32_t>(S3RE_CALL(kDetachModule, Win32_DetachModule)(
+        self->instance, static_cast<std::uint8_t>(all) != 0 ? kDetachAll : kDetachSome));
     if (result < 0) {
         const auto allocator = static_cast<std::uint8_t>(all);
         String message;

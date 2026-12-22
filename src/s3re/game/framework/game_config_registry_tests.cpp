@@ -328,14 +328,14 @@ RegistryRun RunRegistry(ConfigFn fn, const ConfigStart& start) {
     SetText(&config->player_name, start.playerName);
     SetText(&config->font_name, start.fontName);
     S3RE_CALL(kIntVectorConstruct, watcom::VectorConstructor_414410)(
-        reinterpret_cast<watcom::VectorBase*>(config->campaign_ids), nullptr, 10, 5);
-    auto* ids = reinterpret_cast<watcom::VectorBase*>(config->campaign_ids);
+        &config->campaign_ids, nullptr, 10, 5);
+    auto* ids = &config->campaign_ids;
     ids->vtable = vtables::kWCValSortedVector_int;
     for (const std::int32_t id : start.ids) {
         config->SetCampaignId(id, 1);
     }
     config->campaign_ids_changed = start.bytes[offsetof(GameConfig, campaign_ids_changed)];
-    auto* servers = reinterpret_cast<watcom::VectorBase*>(config->object3c);
+    auto* servers = &config->index_servers;
     if (g_tested == kReadSettings) {
         // An empty vector of strings with a random growth step; the group set.
         static const std::uint32_t kGrowth[] = {0, 1, 4, 24};

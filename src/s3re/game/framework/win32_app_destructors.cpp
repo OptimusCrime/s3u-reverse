@@ -87,7 +87,6 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void __cdecl JmpThunk_5befd0();       // ../msvc6/thunks_adjustor.cpp
 void __cdecl AdjustorThunk_5b53c0();  // ../msvc6/thunks_adjustor.cpp
 void __cdecl HostCrt_Free(void* block);                  // ../msvc6/host_crt_heap.cpp (the host's free, a naked function)
 }  // namespace s3re::msvc6
@@ -247,9 +246,9 @@ template <typename Object>
 Object* DestroyVirtualBases(ThreadThis<Object>* self, std::uint32_t flags, bool withQueue) {
     Object* const object = framework::ObjectFromThread(self);
     if (withQueue) {
-        S3RE_CALL_AS(kObjectDestroyThunk, msvc6::JmpThunk_5befd0, ThisFn)(framework::QueuePartAt(self), nullptr);
+        S3RE_CALL(kObjectDestroyThunk, Win32_CObject_Destroy)(framework::QueuePartOf(object), nullptr);
     }
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(framework::ThreadHandleAt(self), nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -386,12 +385,19 @@ s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_DeletingDes
     return DestroyVirtualBases(self, flags, kWithQueue);
 }
 
+// Purpose: destructor of the DirectX application (nothing of its own: the
+// original is a thunk to CWindowedApp's, `this` moved by -4 to its place).
+void __fastcall DirectX_CApplication_Destructor(ThreadThis<CDirectXApplication>* self, void* /*edx*/) {
+    S3RE_CALL(kWindowedAppDestroy, Win32_CWindowedApp_Destructor)(
+        framework::ThreadPlace<CWindowedApp>(framework::ObjectFromThread(self)), nullptr);
+}
+S3RE_FOLDED(0x005b53c0, msvc6::AdjustorThunk_5b53c0, DirectX_CApplication_Destructor);
+
 // Purpose: deleting destructor of the DirectX application (its destructor is
 // CWindowedApp's, through a thunk that moves `this` by -4).
 s3re::game::framework::CDirectXApplication* __fastcall DirectX_CApplication_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CDirectXApplication>* self,
                                                                         void* /*edx*/, std::uint32_t flags) {
-    using DestroyFn = void(__fastcall*)(ThreadThis<CDirectXApplication>* self, void* edx);
-    S3RE_CALL_AS(kDirectXApplicationDestroy, msvc6::AdjustorThunk_5b53c0, DestroyFn)(self, nullptr);
+    S3RE_CALL(kDirectXApplicationDestroy, DirectX_CApplication_Destructor)(self, nullptr);
     return DestroyVirtualBases(self, flags, kWithQueue);
 }
 

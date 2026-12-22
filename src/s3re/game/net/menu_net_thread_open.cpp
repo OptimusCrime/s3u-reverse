@@ -198,7 +198,7 @@ std::int32_t CheckLobbySession(const menus::CNetThread* thread, RunningSession* 
     const char* const password = thread->password.ptr;
     SessionDescription desc{};
     desc.size = sizeof(desc);
-    std::memcpy(&desc.application, &g_applicationGuid, sizeof(desc.application));
+    desc.application = g_applicationGuid.get();
     desc.password = password != nullptr ? password : g_stringNullBuffer.get();
     desc.instance = *static_cast<const framework::Guid*>(session->GetInstance());
     if (S3RE_CALL(kFindSession, DirectX_CGameNetSession_FindSession)(thread->session, nullptr, &desc, kFindFlags) ==

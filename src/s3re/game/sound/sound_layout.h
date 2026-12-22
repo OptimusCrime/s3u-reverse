@@ -9,6 +9,7 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
+#include "watcom/skip_list_nodes.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -66,10 +67,10 @@ struct CSoundData : framework::CDirectSound {
     msvc6::String folder;                  // +0x010 the SND folder (with a trailing '\')
     std::uint32_t fileSizes[kFiles];       // +0x020
     framework::CFileMapping* mappings[kFiles];  // +0x028 Win32::CFileMapping*
-    std::uint32_t views[kFiles];           // +0x030 the mapped files
-    std::uint32_t tables[kFiles];          // +0x038 view + header.table
-    fileformats::SkipListDict effects;     // +0x040 key -> DirectX::CSoundEffect* (key: id << 24 | variant)
-    fileformats::SkipListDict lastUse;     // +0x0c0 key -> timeGetTime of its last GetEffect
+    std::uint8_t* views[kFiles];           // +0x030 the mapped files (null: not open)
+    const SndTable* tables[kFiles];        // +0x038 at the view + header.table
+    watcom::SkipListDict<framework::CSoundEffect*> effects;  // +0x040 by key: id << 24 | variant
+    watcom::SkipListDict<std::uint32_t> lastUse;             // +0x0c0 key -> timeGetTime of its last GetEffect
     framework::CDirectSoundBuffer* primary;  // +0x140 a DirectX::CPrimaryBuffer
     std::uint32_t createdTime;             // +0x144 timeGetTime at construction
     std::int32_t unk148;                   // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
@@ -80,7 +81,7 @@ struct CSoundData : framework::CDirectSound {
     s3re::game::sound::CSoundData* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void DetachFromMedium(std::uint32_t otherwise);
-    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
+    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
     s3re::game::framework::CSoundEffect* GetEffect(std::uint32_t id, std::uint32_t variant);
     std::uint32_t GetSetNumber();
     std::int32_t GetVolume();

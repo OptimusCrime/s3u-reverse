@@ -167,7 +167,7 @@ std::uint32_t __fastcall GameConfig_HasDirectInput(const GameConfig* self, void*
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*) {
-    return self->byte39;
+    return self->winsock_works;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
@@ -241,9 +241,9 @@ void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t val
     self->unk189 = static_cast<std::uint8_t>(value);
 }
 
-// Purpose: Gives the address of an object inside the configuration (+0x3c; probably a container).
-std::uint32_t __fastcall GameConfig_Object3C(const GameConfig* self, void*) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->object3c));
+// Purpose: Gives the address of the configuration's list of index servers (strings).
+const watcom::VectorBase* __fastcall GameConfig_Object3C(const GameConfig* self, void*) {
+    return &self->index_servers;
 }
 
 // Purpose: Gives the address of the configuration's string at +0x14.

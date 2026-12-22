@@ -39,9 +39,10 @@ namespace s3re::game {
 using framework::CLandscapeSurface;
 
 std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void* edx, std::int32_t width,
-                                                  std::int32_t height, std::uint32_t context, std::int32_t left,
+                                                  std::int32_t height, framework::CSimpleSurface* target, std::int32_t left,
                                                   std::int32_t top, std::int32_t right, std::int32_t bottom);
-std::uint32_t __fastcall CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* edx, std::uint32_t fn);
+framework::SurfaceCopyFn __fastcall CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* edx,
+                                                                       framework::SurfaceCopyFn fn);
 void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* edx, const DrawDataView* data);
 using CreateFn = decltype(&CLandscapeSurface_Create);
 using SetBlitFunctionFn = decltype(&CLandscapeSurface_SetBlitFunction);
@@ -164,7 +165,7 @@ CreateResult RunCreate(CreateFn fn, CreateFixture& fx, const std::uint32_t* mask
             *reinterpret_cast<std::uint32_t*>(a[0]) = fx.textureImage[a[1] < 217 ? a[1] : 0];
             return a[0];
         });
-        out.eax = fn(surface, nullptr, args[0], args[1], static_cast<std::uint32_t>(args[2]), args[3], args[4],
+        out.eax = fn(surface, nullptr, args[0], args[1], test::AnyPointer(static_cast<std::uintptr_t>(args[2])), args[3], args[4],
                      args[5], args[6]);
         out.calls = stubs.Take();
     }
@@ -265,9 +266,9 @@ void CompareCreate(test::Context& ctx, CreateFn candidate, int cases) {
 
 // Wrong: the shades of the RGB555 format use the RGB565 green clamp.
 std::uint32_t __fastcall WrongCreate(CLandscapeSurface* self, void* edx, std::int32_t width, std::int32_t height,
-                                     std::uint32_t context, std::int32_t left, std::int32_t top, std::int32_t right,
+                                     framework::CSimpleSurface* target, std::int32_t left, std::int32_t top, std::int32_t right,
                                      std::int32_t bottom) {
-    const std::uint32_t eax = CLandscapeSurface_Create(self, edx, width, height, context, left, top, right, bottom);
+    const std::uint32_t eax = CLandscapeSurface_Create(self, edx, width, height, target, left, top, right, bottom);
     static_cast<std::uint16_t*>(self->tableA4)[0x80 * 3 + 127] ^= 1;
     return eax;
 }
@@ -473,11 +474,11 @@ S3RE_TEST(CLandscapeSurface_SetBlitFunction_MatchesOriginal) {
         std::uint8_t b[0xa8];
         ctx.rng().Fill(a, sizeof(a));
         std::memcpy(b, a, sizeof(b));
-        const std::uint32_t fn = ctx.rng().Next32();
-        const std::uint32_t ea =
+        const auto fn = reinterpret_cast<framework::SurfaceCopyFn>(ctx.rng().Next32());
+        const framework::SurfaceCopyFn ea =
             Original_CLandscapeSurface_SetBlitFunction(reinterpret_cast<CLandscapeSurface*>(a), nullptr, fn);
-        const std::uint32_t eb = CLandscapeSurface_SetBlitFunction(reinterpret_cast<CLandscapeSurface*>(b), nullptr, fn);
-        if (!S3RE_EXPECT_EQ(ea, eb) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
+        const framework::SurfaceCopyFn eb = CLandscapeSurface_SetBlitFunction(reinterpret_cast<CLandscapeSurface*>(b), nullptr, fn);
+        if (!S3RE_EXPECT(ea == eb) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             break;
         }

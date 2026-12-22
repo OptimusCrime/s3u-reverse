@@ -52,6 +52,7 @@
 // lines), so ToggleChatLog reads those two (+0x15, +0x12) from its mirrored
 // frame (S3RE_FRAME_THUNK); everywhere else ours use 0.
 
+#include "game/framework/old_stream.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -98,8 +99,6 @@ void __fastcall Host_Ofstream_Open(::s3re::msvc6::old_ios::Ostream* self, void*,
                                    std::int32_t mode, std::int32_t prot);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
-void* __fastcall ostream_ApplyManipulator(
-    void* self, void*, void(__cdecl* manipulator)(void* stream));  // game/framework/console_thread_small.cpp
 std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self,
                                                             void*);  // game/net/lobby_client_records.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);     // game/net/lobby_socket_address.cpp
@@ -137,7 +136,6 @@ namespace s3re::game {
 
 namespace {
 
-
 using namespace lobby_handlers;
 
 S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x00458ad0, ChatMessageVector_InsertAt);     // WCValOrderedVector<CChatMessage>::insertAt (index, &msg)
@@ -161,7 +159,6 @@ constexpr std::uintptr_t kStreamOpen = 0x0061cdba;       // ofstream::open(name,
 constexpr std::uintptr_t kStreamPut = 0x0061c4f0;        // ostream::put(char)
 constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;    // ostream::operator<<(const char*)
 constexpr std::uintptr_t kApplyManipulator = 0x004063f0; // ostream_ApplyManipulator
-S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush); // flush(ostream&)
 
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kChatBytes = 0x20;
@@ -170,9 +167,7 @@ constexpr std::int32_t kNoFile = -1;
 constexpr std::uint32_t kOpenAppend = 0x0a;  // ios::out | ios::app
 constexpr std::uint32_t kStampChars = 24;    // asctime's text without its '\n'
 constexpr std::uint32_t kBacklogLines = 100;
-constexpr std::uint32_t kNewline = '\n';
 constexpr std::uint32_t kFindPlayerMode = 1;
-
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -194,14 +189,7 @@ std::uint32_t Put(std::uint32_t stream, const char* text) {
 }
 
 // "<< endl" as the original writes it: put('\n'), then the flush manipulator.
-void EndLine(std::uint32_t stream) {
-    void* const put = S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(
-        reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, kNewline);
-    // flush (0x406410) is declared as an ostream& -> ostream& function; the
-    // manipulator parameter as the original's apply takes it.
-    S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator)(
-        put, nullptr, reinterpret_cast<void(__cdecl*)(void*)>(kFlushManipulator));
-}
+void EndLine(std::uint32_t stream) { game::EndLine(reinterpret_cast<msvc6::old_ios::Ostream*>(stream)); }
 
 // The stream opened (with the session header) unless it has a file.
 void OpenIfClosed(std::uint32_t stream) {

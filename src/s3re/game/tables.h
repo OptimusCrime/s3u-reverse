@@ -10,6 +10,7 @@
 // checks), the declared bound is not a limit: indexing works by the same
 // address arithmetic. A bound of [] means the size is not known.
 
+#include "game/graphics/span_types.h"
 #include "game/global_access.h"
 
 #include <cstddef>
@@ -355,8 +356,8 @@ S3RE_CONSTANT(g_guidNull, 0x65c0b8, const std::uint32_t[4]);
 // 32 shade spans (index brightness >> 3; level i scales a pixel by about
 // (i + 1) / 32, level 0 writes black) and 8 masked "dissolve" spans (index
 // brightness >> 5). Addresses of the functions in S3.EXE.
-S3RE_CONSTANT(g_shadeSpans, 0x7a2bd8, const std::uint32_t[32]);
-S3RE_CONSTANT(g_maskedSpans, 0x7a2c58, const std::uint32_t[8]);
+S3RE_CONSTANT(g_shadeSpans, 0x7a2bd8, const ShadeSpanFn[32]);
+S3RE_CONSTANT(g_maskedSpans, 0x7a2c58, const MaskedSpanFn[8]);
 // The dither masks of the masked spans: 8 rows of 16 bytes (non-zero = draw),
 // row maskStart + row for the dissolving top rows of a sprite (gfx_rle.cpp).
 S3RE_CONSTANT(g_ditherMasks, 0x7a2b58, const std::uint8_t[8][16]);

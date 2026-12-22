@@ -241,7 +241,8 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
         BuildList(a, kDrawer + offsetof(framework::CGameDrawer, palettes), elements, side);
         for (std::size_t k = 0; k < kPaletteCount; ++k) {
             auto* const palette = reinterpret_cast<framework::CPalette*>(a + kPalettes + 8 * k);
-            palette->palette = paletteFakes[k] == 0 ? nullptr : FakeDDraw::Palette(paletteFakes[k] - 1);
+            palette->palette =
+                test::AnyPointer(paletteFakes[k] == 0 ? nullptr : FakeDDraw::Palette(paletteFakes[k] - 1));
         }
         // The primary surface: real vbtable, its CSurface with the fake vtable.
         std::uint32_t vbtable = vtables::kCPrimarySurface_vbtable;

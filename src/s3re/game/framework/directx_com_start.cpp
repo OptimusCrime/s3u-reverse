@@ -54,7 +54,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);            // framework/win32_throwers.cpp
-void __fastcall Win32_CWindowedApp_OnStart(void* self, void* /*edx*/);  // framework/win32_app_start.cpp
+void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self,
+                                           void* /*edx*/);  // framework/win32_app_start.cpp
 
 namespace {
 
@@ -97,7 +98,7 @@ std::uint32_t InitializeCom(const char* file, std::uint32_t line) {
 }  // namespace
 
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);
-void __fastcall DirectX_CApplication_OnStart(void* self, void* edx);
+void __fastcall DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self, void* edx);
 std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* edx, std::uint32_t active);
 std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* edx);
 
@@ -118,9 +119,9 @@ S3RE_HOOK(0x005b8d40, DirectX_CApplication_OnStart, decltype(&DirectX_CApplicati
 
 // Purpose: start-up of the application's (main) thread: the windowed
 // application's start-up (message queue), then COM for this thread.
-void __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/) {
+void __fastcall DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self, void* /*edx*/) {
     S3RE_CALL(kWindowedAppOnStart, Win32_CWindowedApp_OnStart)(
-        static_cast<std::uint8_t*>(self) - kWindowedAppOffset, nullptr);
+        framework::ThreadOverridePlace<framework::CWindowedApp>(framework::ObjectFromThread(self)), nullptr);
     InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
 }
 
@@ -276,7 +277,7 @@ int CompareCom(test::Context& ctx, const ComFunctions& candidate, int cases) {
 
 // Wrong: CWindowedApp::OnStart gets the subobject itself.
 std::uint32_t __fastcall WrongAppStart(void* self, void*) {
-    S3RE_CALL(kWindowedAppOnStart, Win32_CWindowedApp_OnStart)(self, nullptr);
+    S3RE_CALL(kWindowedAppOnStart, Win32_CWindowedApp_OnStart)(test::AnyPointer(self), nullptr);
     return InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
 }
 

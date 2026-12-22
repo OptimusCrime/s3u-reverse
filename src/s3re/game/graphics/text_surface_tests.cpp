@@ -215,7 +215,7 @@ void CompareTextSurface(test::Context& ctx, const Functions& candidate, int case
         test::Rng& rng = ctx.rng();
         Side a{}, b{};
         rng.Fill(a.surface, sizeof(a.surface));
-        rng.Fill(a.fonts, sizeof(a.fonts));
+        rng.Fill(&a.fonts, sizeof(a.fonts));
         rng.Fill(&a.result, sizeof(a.result));
         if (rng.Chance(1, 2)) {
             a.surface[0x90] = static_cast<std::uint8_t>(rng.Below(2));
@@ -270,7 +270,7 @@ void CompareTextSurface(test::Context& ctx, const Functions& candidate, int case
         bool same = S3RE_EXPECT_EQ(a.outcome.eax, b.outcome.eax);
         same = S3RE_EXPECT(a.outcome.caught == b.outcome.caught) && same;
         same = S3RE_EXPECT_MEM_EQ(a.surface, b.surface, sizeof(a.surface)) && same;
-        same = S3RE_EXPECT_MEM_EQ(a.fonts, b.fonts, sizeof(a.fonts)) && same;
+        same = S3RE_EXPECT_MEM_EQ(&a.fonts, &b.fonts, sizeof(a.fonts)) && same;
         same = S3RE_EXPECT_MEM_EQ(&a.result, &b.result, sizeof(a.result)) && same;
         same = S3RE_EXPECT(a.log == b.log) && same;
         if (!same) {
@@ -314,7 +314,7 @@ S3RE_TEST(TextSurface_ComparisonDetectsWrongImplementation) {
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
+s3re::game::CTextSurface* __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
 extern decltype(&CTextSurface_Destroy) Original_CTextSurface_Destroy;
 void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
@@ -394,9 +394,9 @@ void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destro
         auto* const surface = reinterpret_cast<CTextSurface*>(start);
         // The dictionary's header (+0x70) and count (+0x74).
         void* const headerPointer = header;
-        std::memcpy(surface->fonts + 0x70, &headerPointer, 4);  // raw-ok: WCSkipNonTempBase +0x70 (the header node)
+        std::memcpy(&surface->fonts.header, &headerPointer, 4);
         std::uint32_t entries = rng.Chance(1, 2) ? 0 : count;
-        std::memcpy(surface->fonts + 0x74, &entries, 4);  // raw-ok: WCSkipNonTempBase +0x74 (the count)
+        std::memcpy(&surface->fonts.count, &entries, 4);
         if (rng.Chance(1, 3)) {
             surface->bitmap = 0;
         }
@@ -418,7 +418,7 @@ void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destro
 
 // Wrong: deletes the wrong bitmap handle.
 std::uint32_t __fastcall WrongDestroyFonts(CTextSurface* self, void* edx) {
-    self->bitmap ^= 1;
+    self->bitmap = static_cast<std::uint8_t*>(self->bitmap) + 1;
     CTextSurface_DestroyBitmapAndFonts(self, edx);
     return 0;
 }

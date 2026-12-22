@@ -343,7 +343,7 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphi
     const std::uint32_t frame = id & 0xffff;
     const gfx::CGraphicsData* const gfx = self;
     const std::uint32_t offset = gfx->guiImageTables[group]->offsets[frame];
-    *reinterpret_cast<std::uint32_t*>(out) = offset + gfx->views[group];
+    out->image = gfx::ImageAddress(gfx->views[group], offset);
     return out;
 }
 
@@ -362,7 +362,7 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraph
     }
     // Read again after the call, as the original does.
     const std::uint32_t offset = gfx->animationTables[group]->offsets[frame];
-    *reinterpret_cast<std::uint32_t*>(out) = offset + gfx->views[group];
+    out->image = gfx::ImageAddress(gfx->views[group], offset);
     return out;
 }
 

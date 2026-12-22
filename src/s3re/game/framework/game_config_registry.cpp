@@ -480,10 +480,6 @@ bool MissionDone(const CampaignValue& value, std::int32_t mission) {
     return (value.bytes[byte] & (1 << (mission & 7))) != 0;
 }
 
-watcom::VectorBase* CampaignIds(GameConfig* self) {
-    return reinterpret_cast<watcom::VectorBase*>(self->campaign_ids);
-}
-
 // The sorted vector's virtual find (slot 3) in its insert-position mode.
 constexpr std::int32_t kFindInsertPosition = 3;
 
@@ -562,7 +558,7 @@ void __fastcall GameConfig_ReadCampaigns(GameConfig* self, void*) {
         bool found = false;
         std::uint32_t seed = static_cast<std::uint32_t>(static_cast<std::int32_t>(S3RE_CALL(kRand, msvc6::Crt_rand)()));
 
-        watcom::VectorBase* ids = CampaignIds(self);
+        watcom::VectorBase* ids = &self->campaign_ids;
         using ResizeFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t count);
         ids->Resize(0);
         ids->length = 0;
@@ -723,7 +719,7 @@ void __fastcall GameConfig_WriteCampaigns(GameConfig* self, void*) {
             const bool found = TryReadWriteSeed(&key, &seed);
             key.Close();  // 0x410acd
             if (found) {
-                watcom::VectorBase* ids = CampaignIds(self);
+                watcom::VectorBase* ids = &self->campaign_ids;
                 EncodeMissionBits(ids, &campaigns, 0);
                 EncodeMissionBits(ids, &plus, kPlusMissionBase);
                 // 0x410ca2: the same keystream as ReadCampaigns' decoding.

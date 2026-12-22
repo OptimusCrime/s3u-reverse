@@ -243,7 +243,7 @@ void FillWorld(test::Rng& rng, Fixture& fx) {
     for (auto& r : drawer->sprites.records) {
         r.next = rng.Below(8000);
         r.colour_layer = rng.Chance(1, 2) ? 0 : rng.Below(4000);
-        r.sprite = rng.Chance(1, 6) ? 0 : r.sprite;
+        r.sprite.image = rng.Chance(1, 6) ? 0 : r.sprite.image;
     }
     // Animation blocks: count byte +7, offsets from +8.
     for (std::size_t a = 0; a < 8; ++a) {

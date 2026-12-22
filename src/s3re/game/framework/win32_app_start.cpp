@@ -95,9 +95,6 @@ const std::uintptr_t kThrowExceptionPointer = throw_info::kCExceptionPointer;
 const std::uintptr_t kThrowInt = throw_info::kInt;
 const std::uintptr_t kThrowChar = throw_info::kChar;
 
-constexpr std::uint32_t kMessagedThreadSubobject = 0xc;  // `this` of the thunked members, from the object
-constexpr std::uint32_t kWindowedAppThreadPart = 0x10;   // CWindowedApp::OnStart's `this` minus the CThread part
-constexpr std::uint32_t kWindowedAppQueuePart = 0x4c;    // OnThreadMessage's `this` minus the object
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE
 constexpr std::size_t kMessageBytes = 0x1c;  // MSG
@@ -115,13 +112,10 @@ Fn CallAt(std::uintptr_t address) {
 }
 #endif  // S3RE_WITH_TESTS
 
-std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
-
-// The object part at vbtable entry `entry` of a thunked member's `this`.
-std::uint8_t* VirtualBasePart(void* self, std::uint32_t entry) {
-    std::uint8_t* const object = Bytes(self) - kMessagedThreadSubobject;
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(object);
-    return object + vbtable[entry];
+// The CMessagedThread whose OnStart or Main gets `self`. (Both take a void*:
+// net/lobby_helper_thread.cpp calls OnStart with a place of its own.)
+framework::CMessagedThread* MessagedThreadFrom(void* self) {
+    return framework::ObjectFromThread(static_cast<framework::ThreadOverrideThis<framework::CMessagedThread>*>(self));
 }
 
 std::uint32_t CreateMessageQueue() {
@@ -138,16 +132,17 @@ std::uint32_t CreateMessageQueue() {
 
 using ThreadEqualFn = std::uint32_t(__fastcall*)(framework::CThread* self, void* edx, const void* other);
 
-void __fastcall Win32_CThread_OnStart(void* self, void* edx);
+void __fastcall Win32_CThread_OnStart(framework::CThread* self, void* edx);
 void __fastcall Win32_CMessagedThread_OnStart(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMessagedThread_Main(void* self, void* edx);
-void __fastcall Win32_CWindowedApp_OnStart(void* self, void* edx);
+void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self, void* edx);
 std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CThread* self, void* edx, std::uint32_t kind,
                                                         std::uint32_t exception);
-std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* edx, std::uint32_t message,
-                                                            std::uint32_t wParam, std::uint32_t lParam);
+std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* edx,
+                                                            std::uint32_t message, std::uint32_t wParam,
+                                                            std::uint32_t lParam);
 std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* edx, const void* other);
-std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* edx);
+std::uint64_t __fastcall Win32_CApplication_ChecksumCode(framework::CApplication* self, void* edx);
 std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread);
 
 S3RE_HOOK(0x00610370, Win32_CThread_OnStart, decltype(&Win32_CThread_OnStart), Original_Win32_CThread_OnStart, Win32_CThread_OnStart);
@@ -175,7 +170,7 @@ S3RE_HOOK(0x0060ec20, Win32_CThread_ThreadProcedure, ThreadProcedureFn, Original
 // Purpose: start-up of every framework thread: Windows exceptions (access
 // violations...) in the thread are turned into the framework's C++
 // exception, so the thread's error handling sees them.
-void __fastcall Win32_CThread_OnStart(void* /*self*/, void* /*edx*/) {
+void __fastcall Win32_CThread_OnStart(framework::CThread* /*self*/, void* /*edx*/) {
     using SetTranslatorFn = std::uint32_t(__cdecl*)(std::uintptr_t translator);
     S3RE_CALL(kSetSeTranslator, msvc6::Crt_set_se_translator)(reinterpret_cast<void*>(kSeTranslator));
 }
@@ -184,25 +179,28 @@ void __fastcall Win32_CThread_OnStart(void* /*self*/, void* /*edx*/) {
 // then its Windows message queue is created, then whoever started the
 // thread is told that it runs.
 void __fastcall Win32_CMessagedThread_OnStart(void* self, void* /*edx*/) {
-    S3RE_CALL(kThreadOnStartThunk, Win32_CThread_OnStart)(VirtualBasePart(self, 1), nullptr);
+    framework::CMessagedThread* const thread = MessagedThreadFrom(self);
+    S3RE_CALL(kThreadOnStartThunk, Win32_CThread_OnStart)(
+        framework::VirtualBase<framework::CThread>(&thread->vbtable, 1), nullptr);
     CreateMessageQueue();
-    void* const started = *reinterpret_cast<void**>(Bytes(self) - kMessagedThreadSubobject + 4);
+    framework::CEvent* const started = thread->startedEvent;
     if (started == nullptr) {
         return;
     }
-    reinterpret_cast<framework::CEvent*>(started)->Set();
+    started->Set();
 }
 
 // Purpose: the body of a thread with a message queue: its message loop.
 std::uint32_t __fastcall Win32_CMessagedThread_Main(void* self, void* /*edx*/) {
-    return reinterpret_cast<framework::CMessageQueue*>(VirtualBasePart(self, 2))->Run();
+    return framework::VirtualBase<framework::CMessageQueue>(&MessagedThreadFrom(self)->vbtable, 2)->Run();
 }
 
 // Purpose: start-up of a windowed application's thread: its Windows message
 // queue first, then the thread start-up.
-void __fastcall Win32_CWindowedApp_OnStart(void* self, void* /*edx*/) {
+void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self, void* /*edx*/) {
     CreateMessageQueue();
-    S3RE_CALL(kThreadOnStartThunk, Win32_CThread_OnStart)(Bytes(self) - kWindowedAppThreadPart, nullptr);
+    S3RE_CALL(kThreadOnStartThunk, Win32_CThread_OnStart)(
+        framework::ThreadOverridePlace<framework::CApplication>(framework::ObjectFromThread(self)), nullptr);
 }
 
 // Purpose: an exception that another thread caught and posted to the
@@ -233,21 +231,18 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CThread* /*se
 
 // Purpose: the application thread's handling of thread messages: the
 // "exception in a thread" message is passed to OnException.
-std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(void* self, void* /*edx*/, std::uint32_t message,
-                                                            std::uint32_t wParam, std::uint32_t lParam) {
+std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* /*edx*/,
+                                                            std::uint32_t message, std::uint32_t wParam,
+                                                            std::uint32_t lParam) {
     if (message != kThreadExceptionMessage) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    return reinterpret_cast<framework::CGameAppDraw*>(Bytes(self) - kWindowedAppQueuePart)
-        ->Virtual()
-        .OnException(wParam, lParam);
+    return framework::ObjectFromQueue(self)->Virtual().OnException(wParam, lParam);
 }
 
-// Purpose: two thread objects are the same thread (same +0x14).
+// Purpose: two thread objects are the same thread (the same thread id).
 std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* /*edx*/, const void* other) {
-    const auto mine = *reinterpret_cast<const std::uint32_t*>(Bytes(self) + 0x14);
-    const auto theirs = *reinterpret_cast<const std::uint32_t*>(static_cast<const std::uint8_t*>(other) + 0x14);
-    return mine == theirs ? 1 : 0;
+    return self->threadId == static_cast<const framework::CThread*>(other)->threadId ? 1 : 0;
 }
 
 // Purpose: the entry point of every framework thread: runs the thread's
@@ -261,10 +256,8 @@ std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread
 
 // Purpose: a checksum of the game's own code (probably a tamper check;
 // CConsoleThread::OnStart keeps it).
-std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* /*edx*/) {
-    void* const module = *reinterpret_cast<void**>(Bytes(self) + 8);
-    return S3RE_CALL(kChecksumModuleCode, Win32_ChecksumModuleCode)(
-        module);
+std::uint64_t __fastcall Win32_CApplication_ChecksumCode(framework::CApplication* self, void* /*edx*/) {
+    return S3RE_CALL(kChecksumModuleCode, Win32_ChecksumModuleCode)(self->instance);
 }
 
 #if S3RE_WITH_TESTS
@@ -345,16 +338,18 @@ Functions Originals() {
     return {test::AnyFunction(Original_Win32_CThread_OnStart),      test::AnyFunction(Original_Win32_CMessagedThread_OnStart),
             Original_Win32_CMessagedThread_Main, test::AnyFunction(Original_Win32_CWindowedApp_OnStart),
             Original_Win32_CWindowedApp_OnException, Original_Win32_CWindowedApp_OnThreadMessage,
-            Original_Win32_CThread_Equal,        Original_Win32_CApplication_ChecksumCode,
+            test::AnyFunction(Original_Win32_CThread_Equal),        Original_Win32_CApplication_ChecksumCode,
             Original_Win32_CThread_ThreadProcedure};
 }
 
 Functions Ours() {
     return {test::AnyFunction(&Win32_CThread_OnStart),      test::AnyFunction(&Win32_CMessagedThread_OnStart), &Win32_CMessagedThread_Main,
             test::AnyFunction(&Win32_CWindowedApp_OnStart), &Win32_CWindowedApp_OnException, &Win32_CWindowedApp_OnThreadMessage,
-            &Win32_CThread_Equal,        &Win32_CApplication_ChecksumCode, &Win32_CThread_ThreadProcedure};
+            test::AnyFunction(&Win32_CThread_Equal),        &Win32_CApplication_ChecksumCode, &Win32_CThread_ThreadProcedure};
 }
 
+constexpr std::uint32_t kMessagedThreadSubobject = 0xc;  // `this` of the thunked members, from the object
+constexpr std::uint32_t kWindowedAppQueuePart = 0x4c;    // OnThreadMessage's `this` minus the object
 constexpr std::size_t kObjectBytes = 0x80;
 alignas(16) std::uint8_t g_object[kObjectBytes];
 alignas(16) std::uint8_t g_other[kObjectBytes];
@@ -406,7 +401,7 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
             case 2: out.eax = f.appOnStart(g_object + 0x20, nullptr); break;
             case 3: out.thrown = Guarded(f.onException, in.args[0], in.args[1], &out.eax); break;
             case 4:
-                out.eax = f.onThreadMessage(g_object + 0x10 + kWindowedAppQueuePart, nullptr, in.args[0], in.args[1],
+                out.eax = f.onThreadMessage(test::AnyPointer(g_object + 0x10 + kWindowedAppQueuePart), nullptr, in.args[0], in.args[1],
                                             in.args[2]);
                 if (in.args[0] != kThreadExceptionMessage) {
                     out.eax = 0;  // the original's is the caller's (not compared)
@@ -476,9 +471,9 @@ bool CompareChecksum(test::Context& ctx, ChecksumFn ours) {
     void* const modules[] = {reinterpret_cast<void*>(0x00400000), GetModuleHandleA("s3re.dll")};
     bool same = true;
     for (void* module : modules) {
-        std::uint8_t app[16] = {};
-        std::memcpy(app + 8, &module, sizeof(module));
-        same &= S3RE_EXPECT_EQ(Original_Win32_CApplication_ChecksumCode(app, nullptr), ours(app, nullptr));
+        framework::CApplication app{};
+        app.instance = module;
+        same &= S3RE_EXPECT_EQ(Original_Win32_CApplication_ChecksumCode(&app, nullptr), ours(&app, nullptr));
     }
     return same;
 }
@@ -496,8 +491,9 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 
 std::uint32_t __fastcall WrongMessagedOnStart(framework::CThread* self, void* edx) {
     CreateMessageQueue();  // wrong: the queue is made before the thread start-up
-    CallAt<ThisFn>(kThreadOnStartThunk)(VirtualBasePart(self, 1), nullptr);
-    void* const started = *reinterpret_cast<void**>(Bytes(self) - kMessagedThreadSubobject + 4);
+    framework::CMessagedThread* const thread = MessagedThreadFrom(self);
+    CallAt<ThisFn>(kThreadOnStartThunk)(framework::VirtualBase<framework::CThread>(&thread->vbtable, 1), nullptr);
+    void* const started = thread->startedEvent;
     return started != nullptr ? CallAt<ThisFn>(kEventSet)(started, edx) : 0;
 }
 

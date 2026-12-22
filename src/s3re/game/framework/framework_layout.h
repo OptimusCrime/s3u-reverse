@@ -12,6 +12,7 @@
 
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
+#include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -41,24 +42,24 @@ static_assert(sizeof(void*) == 4, "the layouts below assume a 32-bit build");
 // the watcom::PtrVector layout plus the growth step. The constructor
 // leaves unk04 = 0x7f (probably the Watcom container's exception-state
 // flags; never read by the mapping code).
-using WCPtrOrderedVector = watcom::ValueVector<std::uint32_t>;
+using WCPtrOrderedVector = watcom::ValueVector<std::uint8_t*>;
 static_assert(sizeof(WCPtrOrderedVector) == 0x1c);
 
 // Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
 // operator new): a CWin32Handle holding the mapping object, the CFile it
 // maps (owned: Close deletes it) and the list of views mapped from it.
 struct CFileMapping : CWin32Handle {
-    std::uint32_t file;         // +0x0c Win32::CFile* or 0 (a mapping of the paging file)
+    CWin32Handle* file;         // +0x0c the Win32::CFile or null (a mapping of the paging file)
     WCPtrOrderedVector views;   // +0x10 addresses returned by MapView
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
     s3re::game::framework::CFileMapping* Construct();
-    std::uint32_t Create(void* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
+    std::uint32_t Create(s3re::game::framework::CWin32Handle* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
     s3re::game::framework::CFileMapping* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
-    std::uint32_t UnmapView(std::uint32_t view);
+    std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
+    std::uint32_t UnmapView(std::uint8_t* view);
     // </generated methods>
 };
 static_assert(offsetof(CFileMapping, file) == 0x0c);
@@ -92,12 +93,47 @@ struct CMessageQueue : CObject {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CMessageQueue* Construct(std::uint32_t window);
+    std::uint32_t HasPendingMessage() const;
     void OnIdle();
     std::uint32_t ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();
     std::uint32_t RunWithIdle();
     // </generated methods>
 };
+static_assert(sizeof(CMessageQueue) == 8);
+
+// A complete object of exactly Object, an application class or
+// CMessagedThread, with both its virtual bases (CompleteThreadObject,
+// thread_layout.h): the CMessageQueue follows the CThread, after a vtordisp
+// dword of its own except in a CMessagedThread.
+struct QueueVtordisp {
+    std::int32_t queueVtordisp;
+};
+template <typename Object>
+struct CompleteApp : CompleteThreadObject<Object>, QueueVtordisp, CMessageQueue {};
+template <>
+struct CompleteApp<CMessagedThread> : CompleteThreadObject<CMessagedThread>, CMessageQueue {};
+static_assert(sizeof(CompleteApp<CMessagedThread>) == 0x3c);
+static_assert(sizeof(CompleteApp<CGameAppDraw>) == 0x7c);
+
+// The "this" of the overrides of CMessageQueue's virtual functions
+// (OnThreadMessage) in Object: its CMessageQueue part in a complete object
+// of exactly Object (as ThreadOverrideThis for CThread's).
+template <typename Object>
+struct QueueOverrideThis : CMessageQueue {};
+
+template <typename Object>
+CMessageQueue* QueuePartOf(Object* object) {
+    return &static_cast<CMessageQueue&>(static_cast<CompleteApp<Object>&>(*object));
+}
+template <typename Object>
+QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
+    return &static_cast<QueueOverrideThis<Object>&>(*QueuePartOf(object));
+}
+template <typename Object>
+Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
+    return &static_cast<Object&>(static_cast<CompleteApp<Object>&>(static_cast<CMessageQueue&>(*self)));
+}
 
 // Win32::CRegistryKey.
 struct CRegistryKey {
@@ -396,7 +432,7 @@ static_assert(offsetof(CGameDrawer, surfacesMade) == 0x7c);
 // DirectX::CPalette (no RTTI vtable): +4 the IDirectDrawPalette.
 struct CPalette {
     std::uint32_t vtable;  // +0x00
-    void* palette;         // +0x04 IDirectDrawPalette*
+    ddraw::Palette* palette;       // +0x04
 };
 
 // CLandscapeSurface (the map's terrain surface, Volker\landscape.cpp), derived
@@ -412,9 +448,9 @@ struct CLandscapeSurface : COffscreenSurface {
     std::int32_t origin_y;     // +0x64 31: and this many down (the highest lift)
     std::int32_t scroll_x;     // +0x68 the view's pixel position in the wrapped surface (set by the
     std::int32_t scroll_y;     // +0x6c  renderer 0x54cbd0, read by BlitVisibleArea 0x54c9d0)
-    std::uint32_t blit_context;  // +0x70 Create's third argument, passed to the blit function in EDX
+    CSimpleSurface* target;    // +0x70 Create's third argument: the surface the visible area is copied to
     std::int32_t rect[4];      // +0x74 Create's rect (left, top, right, bottom)
-    void* blit;                // +0x84 the blit function (SetBlitFunction 0x54c930; 0 after the constructor)
+    SurfaceCopyFn blit;        // +0x84 the copy routine (SetBlitFunction 0x54c930; 0 after the constructor)
     std::uint32_t unk88;  // +0x88 0 after the constructor
     std::uint32_t unk8c;  // +0x8c 0 after the constructor
     gfx::CGraphicsData* graphics;  // +0x90 (game/graphics/gfx_layout.h)
@@ -426,7 +462,7 @@ struct CLandscapeSurface : COffscreenSurface {
 };
 static_assert(offsetof(CLandscapeSurface, width) == 0x50);
 static_assert(offsetof(CLandscapeSurface, origin_x) == 0x60);
-static_assert(offsetof(CLandscapeSurface, blit_context) == 0x70);
+static_assert(offsetof(CLandscapeSurface, target) == 0x70);
 static_assert(offsetof(CLandscapeSurface, rect) == 0x74);
 static_assert(offsetof(CLandscapeSurface, blit) == 0x84);
 static_assert(offsetof(CLandscapeSurface, graphics) == 0x90);
@@ -441,14 +477,14 @@ static_assert(sizeof(CLandscapeSurface) == 0xa8);
 // (0x7e8c0c), which the buffers use to create themselves.
 struct CDirectSound {
     std::uint32_t vtable;  // +0x00
-    void* sound;           // +0x04 IDirectSound* (0 until Connect)
+    DirectSound* sound;    // +0x04 (null until Connect)
 
     DirectSoundVirtuals& Virtual() { return *reinterpret_cast<DirectSoundVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
-    void* Construct();
-    std::uint32_t DSDuplicateSoundBuffer(void* original, void** copy);
+    s3re::game::framework::CDirectSound* Construct();
+    std::uint32_t DSDuplicateSoundBuffer(s3re::game::framework::DirectSoundBuffer* original, s3re::game::framework::DirectSoundBuffer** copy);
     s3re::game::framework::CDirectSound* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void Disconnect();
@@ -462,7 +498,7 @@ static_assert(sizeof(CDirectSound) == 8);
 // CSoundEffectBuffer (0x65cf38, + the owning effect at +0x0c).
 struct CDirectSoundBuffer {
     std::uint32_t vtable;       // +0x00
-    void* buffer;               // +0x04 IDirectSoundBuffer* (0 until created)
+    DirectSoundBuffer* buffer;  // +0x04 (null until created)
     std::uint32_t createFlags;  // +0x08 DSBCAPS flags or'ed into the buffer description
 
     SoundBufferVirtuals& Virtual() { return *reinterpret_cast<SoundBufferVirtuals*>(this); }
@@ -472,7 +508,6 @@ struct CDirectSoundBuffer {
     std::int32_t CheckResult(std::int32_t hr, const char* where);
     s3re::game::framework::CDirectSoundBuffer* Construct();
     s3re::game::framework::CDirectSoundBuffer* CopyConstruct(const s3re::game::framework::CDirectSoundBuffer* other);
-    void* DSCreateSoundBuffer(void* desc);
     std::uint32_t DSGetStatus();
     std::int32_t DSGetVolume(std::int32_t* volume);
     std::uint32_t DSRestore();
@@ -490,6 +525,14 @@ struct CSoundEffectBuffer : CDirectSoundBuffer {
 };
 static_assert(sizeof(CSoundEffectBuffer) == 0x10);
 
+}  // namespace s3re::game::framework
+
+namespace s3re::game {
+std::uint32_t __fastcall DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay* self, void* edx);  // framework/directx_sound.cpp
+}  // namespace s3re::game
+
+namespace s3re::game::framework {
+
 // DirectX::CDirectPlay (0x10 bytes, vtable 0x65ce3c: 0 the scalar
 // deleting destructor): the DirectPlay and DirectPlayLobby interfaces.
 struct CDirectPlay {
@@ -500,7 +543,7 @@ struct CDirectPlay {
 
     // Releases the IDirectPlay4A. (The linker folded it into
     // CDirectSoundBuffer::Release, the same code: an interface at +4.)
-    std::uint32_t DPDisconnect() { return reinterpret_cast<CDirectSoundBuffer*>(this)->Release(); }
+    std::uint32_t DPDisconnect() { return S3RE_CALL(0x005c2030, DirectX_CDirectPlay_DPDisconnect)(this, nullptr); }
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect();
@@ -510,7 +553,7 @@ struct CDirectPlay {
     std::uint32_t DPEnumConnections(const s3re::game::framework::Guid* application, std::uint32_t callback, s3re::game::framework::CGameNetSession* context, std::uint32_t flags);
     std::uint32_t DPGetCaps(void* caps, std::uint32_t flags);
     std::uint32_t DPGetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags);
-    std::uint32_t DPGetSessionDesc(void* description, std::uint32_t* size);
+    std::uint32_t DPGetSessionDesc(s3re::game::framework::SessionDescription* description, std::uint32_t* size);
     std::uint32_t DPInitializeConnection(const void* connection, std::uint32_t flags);
     std::uint32_t DPLConnect();
     std::uint32_t DPLConnectApplication(std::uint32_t flags);
@@ -519,7 +562,7 @@ struct CDirectPlay {
     std::uint32_t DPLGetConnectionSettings(std::uint32_t application, void* settings, std::uint32_t* size);
     std::uint32_t DPLSetConnectionSettings(std::uint32_t flags, std::uint32_t application, const void* settings);
     std::uint32_t DPSetPlayerData(std::uint32_t player, const void* data, std::uint32_t size, std::uint32_t flags);
-    std::uint32_t DPSetSessionDesc(const void* description, std::uint32_t flags);
+    std::uint32_t DPSetSessionDesc(const s3re::game::framework::SessionDescription* description, std::uint32_t flags);
     void Destroy();
     void Disconnect();
     s3re::watcom::VectorBase* GetPlayers(s3re::watcom::VectorBase* result, s3re::game::framework::CRunningSession* runningSession);

@@ -98,10 +98,11 @@ void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* /*edx*/, _
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
                                                    std::uint32_t priority);      // framework/win32_synchronize.cpp
 std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // net/net_help_types.cpp
-void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* /*edx*/,
+void __fastcall Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
-void __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/);  // framework/directx_game_app.cpp
-std::uint64_t __fastcall Win32_CApplication_ChecksumCode(void* self, void* /*edx*/);  // framework/win32_app_start.cpp
+void __fastcall DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self,
+                                             void* /*edx*/);  // framework/directx_game_app.cpp
+std::uint64_t __fastcall Win32_CApplication_ChecksumCode(framework::CApplication* self, void* /*edx*/);  // framework/win32_app_start.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 
@@ -139,44 +140,6 @@ constexpr std::uint32_t kDetachAlways = 2;
 constexpr std::uint32_t kWhole = 0xffffffffu;    // the -1 length the original pushes
 constexpr std::uint8_t kAllocator = 0;           // uninitialized stack bytes in the original
 const std::uint8_t kAllocatorByte = kAllocator;
-
-// The CConsoleThread as OnStart sees it (offsets from the object's start;
-// ECX points at `thread`).
-#pragma pack(push, 1)
-struct ConsoleThreadStart {
-    std::uint8_t unk000[4];
-    const std::int32_t* vbtable;  // +0x04 its second entry: the CThread base's offset from +4
-    std::uint8_t unk008[0x0c];
-    const char* commandLine;      // +0x14
-    std::uint8_t unk018[0x48 - 0x18];
-    std::uint8_t appDraw[0xc0 - 0x48];  // +0x48 the DirectX::CGameAppDraw subobject
-    framework::CWaitable mutex;         // +0xc0 the application mutex (a Win32::CMutex: a CWaitable)
-    std::uint8_t unk0d4[4];
-    std::uint8_t thread[4];             // +0xd8 the Win32::CThread base (OnStart's ECX)
-};
-#pragma pack(pop)
-static_assert(offsetof(ConsoleThreadStart, vbtable) == 0x04);
-static_assert(offsetof(ConsoleThreadStart, commandLine) == 0x14);
-static_assert(offsetof(ConsoleThreadStart, appDraw) == 0x48);
-static_assert(offsetof(ConsoleThreadStart, mutex) == 0xc0);
-static_assert(offsetof(ConsoleThreadStart, thread) == 0xd8);
-
-template <typename T>
-std::uint32_t ArgWord(T value) {
-    if constexpr (std::is_pointer_v<T>) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value));
-    } else {
-        return static_cast<std::uint32_t>(value);
-    }
-}
-template <typename T>
-using WordOf = std::uint32_t;
-
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, WordOf<Args>...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, ArgWord(args)...);
-}
 
 void MakeEmpty(String* s) {
     s->allocator = kAllocator;
@@ -219,12 +182,12 @@ void AssignUnwinding(String* target, const char* text) {
 }
 
 // 1.-3. (0x40b40f..0x40b4ac)
-void CreateSynchronization(ConsoleThreadStart* thread) {
+void CreateSynchronization(ConsoleThreadFields* thread) {
     const std::uint64_t checksum =
         S3RE_CALL(kChecksumCode, Win32_CApplication_ChecksumCode)(thread, nullptr);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
     g_buildInfo[1] = static_cast<std::uint32_t>(checksum >> 32);
-    S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(&thread->mutex, nullptr, nullptr, 1u,
+    S3RE_CALL(kMutexCreate, Win32_CMutex_Create)(&thread->mutex_c0, nullptr, nullptr, 1u,
                                                  msvc6::detail::CStr(&g_appMutexName.get()));
 
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes);
@@ -233,7 +196,7 @@ void CreateSynchronization(ConsoleThreadStart* thread) {
         // State 0: the block freed if the constructor throws.
         framework::UndoOnUnwind(
             [&] {
-                event = reinterpret_cast<framework::CEvent*>(block)->Construct();
+                event = static_cast<framework::CEvent*>(block)->Construct();
             },
             [&] { msvc6::GameOperatorDelete(block); });
     }
@@ -251,14 +214,14 @@ void SetGameFolder() {
     char path[kPathBytes];
     path[0] = 0;  // the original's buffer is uninitialized (only read if the call fails)
     g_importGetModuleFileNameA.get()(nullptr, path, kPathBytes);
-    const std::uint32_t lastBackslash =
-        reinterpret_cast<std::uint32_t>(S3RE_CALL(kMbsrchr, msvc6::HostCrt_Mbsrchr)(reinterpret_cast<const std::uint8_t*>(path), '\\'));
+    const auto* const text = reinterpret_cast<const std::uint8_t*>(path);  // (the CRT's multibyte type)
+    const std::uint8_t* const lastBackslash = S3RE_CALL(kMbsrchr, msvc6::HostCrt_Mbsrchr)(text, '\\');
     String program;
     MakeEmpty(&program);
     framework::UndoOnUnwind([&] { AssignUnwinding(&program, path); },  // state 1
                             [&] { TidyFreeOnUnwind(&program); });
     // (last - path) + 1, wrapping as the original's pointer arithmetic does.
-    const std::uint32_t folderLength = lastBackslash - ArgWord(&path[0]) + 1;
+    const std::uint32_t folderLength = static_cast<std::uint32_t>(lastBackslash - text) + 1;
     String folder;
     framework::UndoOnUnwind(  // state 4
         [&] {
@@ -277,8 +240,8 @@ void SetGameFolder() {
 }
 
 // 6. (0x40b623..0x40b705)
-void ParseCommandLines(ConsoleThreadStart* thread) {
-    reinterpret_cast<ConsoleThreadFields*>(thread)->ParseCommandLine();
+void ParseCommandLines(ConsoleThreadFields* thread) {
+    thread->ParseCommandLine();
     const char* commandLine = thread->commandLine;
     String line;
     MakeEmpty(&line);
@@ -351,27 +314,28 @@ void LogVersion() {
 // finds the game folder, logs the version, raises the thread priority,
 // runs the console's own setup steps, detaches from the CD if configured,
 // then starts the DirectX application.
-void __fastcall CConsoleThread_OnStart(std::uint8_t* base, void*) {
-    auto* thread = reinterpret_cast<ConsoleThreadStart*>(base - offsetof(ConsoleThreadStart, thread));
+void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<ConsoleThreadFields>* part, void*) {
+    ConsoleThreadFields* const thread = framework::ObjectFromThread(part);
     CreateSynchronization(thread);
-    CallThis(S3RE_CALL_TOOLED(0x0040d700, GameConfig_ReadSettingsWithTooling, decltype(&config_registry::GameConfig_ReadSettings)), &g_config.get());
+    S3RE_CALL_TOOLED(0x0040d700, GameConfig_ReadSettingsWithTooling, decltype(&config_registry::GameConfig_ReadSettings))
+    (&g_config.get(), nullptr);
     SetGameFolder();
     ParseCommandLines(thread);
     BuildTestRunText();
     LogVersion();
 
-    const auto* vbaseHolder = reinterpret_cast<const std::uint8_t*>(&thread->vbtable);
-    CallThis(S3RE_CALL(kSetPriority, Win32_CThread_SetPriority), vbaseHolder + thread->vbtable[1], kThreadPriority);
-    reinterpret_cast<ConsoleThreadFields*>(thread)->InstallMissionCDGraphics();
-    reinterpret_cast<ConsoleThreadFields*>(thread)->RenameOldMultiplayerMaps();
-    reinterpret_cast<ConsoleThreadFields*>(thread)->RunPatches();
+    framework::VirtualBase<framework::CThread>(&thread->CApplication::vbtable, 1)->SetPriority(kThreadPriority);
+    thread->InstallMissionCDGraphics();
+    thread->RenameOldMultiplayerMaps();
+    thread->RunPatches();
 
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         const std::uint32_t all = (flag & 0xffffff00u) | (flag == kDetachAlways ? 1u : 0u);  // sete al
         S3RE_CALL(kDetachFromMedium, Win32_CApplication_DetachFromMedium)(thread, nullptr, all);
     }
-    S3RE_CALL(kGameAppDrawOnStart, DirectX_CGameAppDraw_OnStart)(thread->appDraw, nullptr);
+    S3RE_CALL(kGameAppDrawOnStart, DirectX_CGameAppDraw_OnStart)(
+        framework::ThreadOverridePlace<framework::CGameAppDraw>(thread), nullptr);
 }
 
 using OnStartFn = std::uint32_t(__fastcall*)(std::uint8_t* base, void* edx);
@@ -629,7 +593,7 @@ void Compare(test::Context& ctx, OnStartFn ours, int cases) {
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
             Prepare(detachFlag);
-            const std::uint32_t eax = (Original_CConsoleThread_OnStart(base, nullptr), 0u);
+            const std::uint32_t eax = (Original_CConsoleThread_OnStart(test::AnyPointer(base), nullptr), 0u);
             g_after = ReadAfter();
             return eax;
         });
@@ -651,7 +615,7 @@ void Compare(test::Context& ctx, OnStartFn ours, int cases) {
 
 // Wrong: the folder keeps one character less.
 std::uint32_t __fastcall WrongOnStart(std::uint8_t* base, void* edx) {
-    const std::uint32_t eax = (CConsoleThread_OnStart(base, edx), 0u);
+    const std::uint32_t eax = (CConsoleThread_OnStart(test::AnyPointer(base), edx), 0u);
     String& folder = g_gameFolder.get();
     if (folder.len > 0) {
         folder.ptr[--folder.len] = 0;

@@ -110,7 +110,7 @@ SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void ImportThunk_5b8fb0();  // ../msvc6/import_thunks.cpp
+void ImportThunk_5b8fb0();  // ../msvc6/import_thunks.cpp (also DirectX::CApplication::OnExit)
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -119,7 +119,8 @@ namespace s3re::game {
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
-void __fastcall DirectX_CApplication_OnStart(void* self, void* /*edx*/);  // framework/directx_com_start.cpp
+void __fastcall DirectX_CApplication_OnStart(framework::ThreadOverrideThis<framework::CDirectXApplication>* self,
+                                             void* /*edx*/);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::CDirectXApplication* self, void* /*edx*/,
                                                         std::uint32_t active);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
@@ -155,7 +156,6 @@ constexpr std::uintptr_t kListNewLink = 0x00463b50;         // WCPtrListBase::ba
 constexpr std::uintptr_t kErrorHook = 0x0059f200;           // the Watcom containers' (empty) error hook
 
 constexpr std::uint32_t kThreadPartOffset = 0x40;     // the CThread part in a CGameApp
-constexpr std::uint32_t kApplicationOffset = 0x1c;    // the thread part minus this: DirectX::CApplication's `this`
 constexpr std::uint32_t kDrawExtraOffset = 8;         // CGameAppDraw's thread part is 8 bytes further in
 constexpr std::uint32_t kIteratorStart = 1;           // a new iterator's state
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
@@ -185,7 +185,6 @@ Fn CallAt(std::uintptr_t address) {
 #endif  // S3RE_WITH_TESTS
 
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
-CGameAppDraw* AsApp(framework::CGameAppDraw* p) { return p; }
 
 std::uint32_t IsActive(framework::CGameAppDraw* app) {
     return S3RE_CALL(kApplicationIsActive, DirectX_CApplication_IsActive)(app, nullptr);
@@ -225,13 +224,13 @@ framework::CGameThread* CurrentThread(PtrSListIter* iterator) {
 using ThreadPartFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using AppArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-void __fastcall DirectX_CGameApp_OnStart(void* self, void* edx);
-void __fastcall DirectX_CGameApp_OnExit(void* self, void* edx);
+void __fastcall DirectX_CGameApp_OnStart(framework::ThreadOverrideThis<framework::CGameApp>* self, void* edx);
+void __fastcall DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self, void* edx);
 watcom::SLink* __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::CGameAppDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_Shutdown(s3re::game::framework::CGameAppDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGameAppDraw* self, void* edx, std::uint32_t active);
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::CGameAppDraw* self, void* edx, s3re::game::framework::CGameThread* thread);
-void __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* edx);
+void __fastcall DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void* edx);
 watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGameAppDraw* self, void* edx);
@@ -258,19 +257,31 @@ S3RE_HOOK(0x005b5730, DirectX_CGameApp_StopThreads, decltype(&DirectX_CGameApp_S
 S3RE_HOOK(0x005b5a40, DirectX_CGameAppDraw_Initialize, decltype(&DirectX_CGameAppDraw_Initialize), Original_DirectX_CGameAppDraw_Initialize,
           DirectX_CGameAppDraw_Initialize);
 
+// Purpose: end of the application's (main) thread: COM is released. (The
+// original's one instruction, jmp [CoUninitialize], is also the import's
+// thunk.)
+void __fastcall DirectX_CApplication_OnExit(framework::ThreadOverrideThis<framework::CDirectXApplication>* /*self*/,
+                                            void* /*edx*/) {
+    g_importCoUninitialize.get()();
+}
+S3RE_FOLDED(0x005b8fb0, msvc6::ImportThunk_5b8fb0, DirectX_CApplication_OnExit);
+
 // Purpose: start-up of the game application's own thread (the UI thread):
 // the message queue and COM, then the application's Initialize.
-void __fastcall DirectX_CGameApp_OnStart(void* self, void* /*edx*/) {
-    S3RE_CALL(kApplicationOnStart, DirectX_CApplication_OnStart)(Bytes(self) - kApplicationOffset, nullptr);
-    reinterpret_cast<CGameAppDraw*>(Bytes(self) - kThreadPartOffset)->Virtual().Initialize();
+void __fastcall DirectX_CGameApp_OnStart(framework::ThreadOverrideThis<framework::CGameApp>* self, void* /*edx*/) {
+    framework::CGameApp* const app = framework::ObjectFromThread(self);
+    S3RE_CALL(kApplicationOnStart, DirectX_CApplication_OnStart)(
+        framework::ThreadOverridePlace<framework::CDirectXApplication>(app), nullptr);
+    app->Virtual().Initialize();
 }
 
 // Purpose: end of the game application's thread: the application's
 // Shutdown, then COM is released.
-void __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/) {
-    reinterpret_cast<CGameAppDraw*>(Bytes(self) - kThreadPartOffset)->Virtual().Shutdown();
-    S3RE_CALL_AS(kApplicationOnExit, msvc6::ImportThunk_5b8fb0, ThisFn)(Bytes(self) - kApplicationOffset,
-                                                                               nullptr);
+void __fastcall DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self, void* /*edx*/) {
+    framework::CGameApp* const app = framework::ObjectFromThread(self);
+    app->Virtual().Shutdown();
+    S3RE_CALL(kApplicationOnExit, DirectX_CApplication_OnExit)(
+        framework::ThreadOverridePlace<framework::CDirectXApplication>(app), nullptr);
 }
 
 // Purpose: tells every game thread whether the application is active (at
@@ -317,10 +328,11 @@ std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::CGame
 
 // Purpose: start-up of the drawing application's thread: no main window of
 // its own yet (Initialize decides); then CGameApp's start-up.
-void __fastcall DirectX_CGameAppDraw_OnStart(void* self, void* /*edx*/) {
-    std::uint8_t* const gameAppThread = Bytes(self) - kDrawExtraOffset;
-    *gameAppThread = 0;  // the object's +0x40 (ownsWindow; Initialize sets it)
-    S3RE_CALL(kGameAppOnStart, DirectX_CGameApp_OnStart)(gameAppThread, nullptr);
+void __fastcall DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self, void* /*edx*/) {
+    CGameAppDraw* const app = framework::ObjectFromThread(self);
+    app->ownsWindow = 0;  // (Initialize sets it)
+    S3RE_CALL(kGameAppOnStart, DirectX_CGameApp_OnStart)(framework::ThreadOverridePlace<framework::CGameApp>(app),
+                                                         nullptr);
 }
 
 // Purpose: shuts the drawing application down: stops the threads, then
@@ -634,7 +646,7 @@ std::uint32_t __fastcall WrongSetActive(void* self, void* /*edx*/, std::uint32_t
 
 std::uint32_t __fastcall WrongAddThread(s3re::game::framework::CGameAppDraw* self, void* edx, framework::CGameThread* thread) {
     const std::uint32_t r = DirectX_CGameApp_AddThread(self, edx, thread);
-    AsApp(self)->threads.waitables.last = nullptr;  // wrong: the last link is not the new one
+    self->threads.waitables.last = nullptr;  // wrong: the last link is not the new one
     return r;
 }
 
@@ -755,7 +767,7 @@ void CompareInitialize(test::Context& ctx, AppMemberFn ours, int cases) {
 }
 
 watcom::SLink* __fastcall WrongDrawInitialize(s3re::game::framework::CGameAppDraw* self, void* edx) {
-    AsApp(self)->ownsWindow = 0;  // wrong: the window is never created
+    self->ownsWindow = 0;  // wrong: the window is never created
     return DirectX_CGameAppDraw_Initialize(self, edx);
 }
 

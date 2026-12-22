@@ -189,7 +189,7 @@ struct CGameThread : CThread {
     GameThreadVirtuals& Virtual() { return *reinterpret_cast<GameThreadVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct();
+    s3re::game::framework::CGameThread* Construct();
     std::uint32_t Main();
     std::uint32_t OnActivate(std::uint32_t active);
     void OnExit();
@@ -258,6 +258,8 @@ struct CWindowedApp : CApplication, CMessagedThread {
     const char* commandLine;       // +0x14 the constructor's second argument: the program's command line
                                    //       (CConsoleThread's ParseCommandLine reads it)
     std::uint32_t showCommand;     // +0x18 the constructor's third argument (WinMain's nCmdShow)
+
+    AppVirtuals& Virtual() { return *reinterpret_cast<AppVirtuals*>(this); }
 };
 static_assert(sizeof(CWindowedApp) == 0x1c);
 
@@ -285,54 +287,60 @@ struct CGameAppDraw : CGameApp {
 };
 static_assert(sizeof(CGameAppDraw) == 0x44);
 
-// The "this" of these classes' destructors and deleting destructors: MSVC
-// passes not the object but the place where its CThread part's
-// CWin32Handle lies in a complete object of exactly that class (after the
-// class's part, the vtordisp and CThread's vtable). In an object of a
-// derived class something else may be there (~CApplication gets
-// CWindowedApp's +0x14), so that place has its own pointer type,
-// ThreadThis<Object>* (class_types.h, never defined), as ui::ElementThis
-// has for the screen elements. These are the only conversions.
-inline constexpr std::size_t kThreadThisDistance = sizeof(std::int32_t) + offsetof(CWaitable, handle);
+// A complete object of exactly Object, one of the classes above: its part,
+// then the virtual base CThread after a vtordisp dword (MSVC's layout; the
+// CMessageQueue after it: CompleteApp, framework_layout.h). The
+// constructors, destructors and virtual functions of Object find its
+// virtual bases by this layout, not through the virtual-base table.
+struct ThreadVtordisp {
+    std::int32_t threadVtordisp;  // what the vtordisp thunks subtract from `this`
+};
+template <typename Object>
+struct CompleteThreadObject : Object, ThreadVtordisp, CThread {};
+static_assert(sizeof(CompleteThreadObject<CMessagedThread>) == 0x34);
+static_assert(sizeof(CompleteThreadObject<CGameAppDraw>) == 0x70);
 
+// MSVC passes these classes' own functions not the object but a place in
+// it, which lies in a complete object of exactly that class at one of its
+// virtual bases. In an object of a derived class something else may be
+// there (~CApplication gets CWindowedApp's +0x14), so each place has its
+// own pointer type; the functions below are the only conversions.
+//
+// The "this" of the destructors and deleting destructors: the CThread
+// part's CWin32Handle.
+template <typename Object>
+struct ThreadThis : CWin32Handle {};
+// The "this" of the overrides of CThread's virtual functions (OnStart,
+// Main, OnExit, HandleUnhandledException): the CThread part.
+template <typename Object>
+struct ThreadOverrideThis : CThread {};
+
+// The CThread part of a complete object of exactly Object.
+template <typename Object>
+CThread* ThreadPartOf(Object* object) {
+    return &static_cast<CThread&>(static_cast<CompleteThreadObject<Object>&>(*object));
+}
 template <typename Object>
 ThreadThis<Object>* ThreadPlace(Object* object) {
-    return reinterpret_cast<ThreadThis<Object>*>(reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) +
-                                                 kThreadThisDistance);
+    return &static_cast<ThreadThis<Object>&>(ThreadPartOf(object)->handle);
+}
+template <typename Object>
+ThreadOverrideThis<Object>* ThreadOverridePlace(Object* object) {
+    return &static_cast<ThreadOverrideThis<Object>&>(*ThreadPartOf(object));
+}
+template <typename Object>
+Object* ObjectFromThread(ThreadOverrideThis<Object>* self) {
+    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(static_cast<CThread&>(*self)));
 }
 template <typename Object>
 Object* ObjectFromThread(ThreadThis<Object>* self) {
-    return reinterpret_cast<Object*>(reinterpret_cast<std::uintptr_t>(self) - kThreadThisDistance - sizeof(Object));
+    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(*ObjectOfHandle<CThread>(self)));
 }
-// In a complete object of exactly Object the place is its CThread part's
-// CWin32Handle (the deleting destructors pass it on to ~CThread).
-template <typename Object>
-CWin32Handle* ThreadHandleAt(ThreadThis<Object>* self) {
-    return reinterpret_cast<CWin32Handle*>(self);
-}
-// The virtual bases of a complete object of exactly Object (the
-// constructors and deleting destructors of Object itself use these places):
-// CThread after Object's part and a vtordisp, then CMessageQueue, after its
-// own vtordisp except in a CMessagedThread.
-template <typename Object>
-inline constexpr std::size_t kQueueVtordisp = sizeof(std::int32_t);
-template <>
-inline constexpr std::size_t kQueueVtordisp<CMessagedThread> = 0;
 
-template <typename Object>
-CThread* ThreadPartOf(Object* object) {
-    return reinterpret_cast<CThread*>(reinterpret_cast<std::uintptr_t>(object) + sizeof(Object) +
-                                      sizeof(std::int32_t));
-}
-template <typename Object>
-CMessageQueue* QueuePartOf(Object* object) {
-    return reinterpret_cast<CMessageQueue*>(reinterpret_cast<std::uintptr_t>(ThreadPartOf(object)) + sizeof(CThread) +
-                                            kQueueVtordisp<Object>);
-}
-template <typename Object>
-CMessageQueue* QueuePartAt(ThreadThis<Object>* self) {
-    return reinterpret_cast<CMessageQueue*>(reinterpret_cast<std::uintptr_t>(self) - offsetof(CWaitable, handle) +
-                                            sizeof(CThread) + kQueueVtordisp<Object>);
+// The virtual-base table at `address` in S3.EXE (vbtables:: holds the
+// addresses as numbers).
+inline const std::int32_t* VbtableAt(std::uint32_t address) {
+    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(address));
 }
 
 // The virtual base `entry` of the vbtable that the vbptr at `vbptr` points

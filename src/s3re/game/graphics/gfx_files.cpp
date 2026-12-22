@@ -64,14 +64,14 @@ S3RE_HOOK(0x005fa690, CGraphicsData_Close, decltype(&CGraphicsData_Close), Origi
 // released or the game ends) and forgets every table.
 void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
     CGraphicsData* const gfx = self;
-    if (gfx->views[0] != 0) {
+    if (gfx->views[0] != nullptr) {
         for (std::size_t group = 0; group < gfx::kGroups; ++group) {
-            if (gfx->views[group] != 0) {
+            if (gfx->views[group] != nullptr) {
                 gfx->mappings[group]->UnmapView(gfx->views[group]);
                 // Read again: the mapping pointer after the call, as the original.
                 gfx->mappings[group]->Virtual().Close();
             }
-            gfx->views[group] = 0;
+            gfx->views[group] = nullptr;
             gfx->textTables[group] = nullptr;
             gfx->animationTables[group] = nullptr;
             gfx->colorIndexedTables[group] = nullptr;
@@ -158,7 +158,7 @@ bool CompareOneClose(test::Context& ctx, CloseFn ours) {
         const bool mapped = g == 0 ? rng.Chance(3, 4) : rng.Chance(1, 2);
         // Fake views inside private memory, which UnmapViewOfFile rejects
         // (an address inside a real view or image would unmap it).
-        a.views[g] = mapped ? FakeViewArea() + rng.Below(0x1000) + 1 : 0;
+        a.views[g] = mapped ? test::AnyPointer(static_cast<std::uintptr_t>(FakeViewArea() + rng.Below(0x1000) + 1)) : test::AnyPointer(nullptr);
     }
     std::memcpy(&b, &a, sizeof(a));
     std::vector<std::uint32_t> logA;
@@ -231,9 +231,8 @@ std::uint32_t __fastcall WrongRemovable(gfx::CGraphicsData* self, void* edx, con
 // Wrong: unmaps even when group 0 isn't loaded.
 void __fastcall WrongClose(gfx::CGraphicsData* self, void* edx) {
     CGraphicsData* const gfx = static_cast<CGraphicsData*>(self);
-    const std::uint32_t saved = gfx->views[0];
-    if (saved == 0) {
-        gfx->views[0] = 1;
+    if (gfx->views[0] == nullptr) {
+        gfx->views[0] = test::AnyPointer(std::uintptr_t{1});
         CGraphicsData_Close(self, edx);
         return;
     }

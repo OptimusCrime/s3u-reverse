@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall DirectX_CDirectSound_Connect(s3re::game::framework::CDirectSound* self, void* edx, const void* device);
-void* __fastcall DirectX_CDirectSound_Construct(s3re::game::framework::CDirectSound* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectSound_DSDuplicateSoundBuffer(s3re::game::framework::CDirectSound* self, void* edx, void* original, void** copy);
+s3re::game::framework::CDirectSound* __fastcall DirectX_CDirectSound_Construct(s3re::game::framework::CDirectSound* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectSound_DSDuplicateSoundBuffer(s3re::game::framework::CDirectSound* self, void* edx, s3re::game::framework::DirectSoundBuffer* original, s3re::game::framework::DirectSoundBuffer** copy);
 s3re::game::framework::CDirectSound* __fastcall DirectX_CDirectSound_DeletingDestroy(s3re::game::framework::CDirectSound* self, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CDirectSound_Destroy(s3re::game::framework::CDirectSound* self, void* edx);
 void __fastcall DirectX_CDirectSound_Disconnect(s3re::game::framework::CDirectSound* self, void* edx);
@@ -25,10 +25,10 @@ namespace s3re::game::framework {
 __forceinline std::uint32_t CDirectSound::Connect(const void* device) {
     return S3RE_CALL(0x005c1d20, s3re::game::DirectX_CDirectSound_Connect)(this, nullptr, device);
 }
-__forceinline void* CDirectSound::Construct() {
+__forceinline s3re::game::framework::CDirectSound* CDirectSound::Construct() {
     return S3RE_CALL(0x005c1cc0, s3re::game::DirectX_CDirectSound_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t CDirectSound::DSDuplicateSoundBuffer(void* original, void** copy) {
+__forceinline std::uint32_t CDirectSound::DSDuplicateSoundBuffer(s3re::game::framework::DirectSoundBuffer* original, s3re::game::framework::DirectSoundBuffer** copy) {
     return S3RE_CALL(0x005c1f40, s3re::game::DirectX_CDirectSound_DSDuplicateSoundBuffer)(this, nullptr, original, copy);
 }
 __forceinline s3re::game::framework::CDirectSound* CDirectSound::DeletingDestroy(std::uint32_t flags) {

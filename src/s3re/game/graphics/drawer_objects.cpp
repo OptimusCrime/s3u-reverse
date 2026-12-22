@@ -5,7 +5,7 @@
 // CDrawer::QueueCellObject (0x004d5a50; was Logic_sub_4d5a50): (DrawData*
 //   data, column, row, x, y) thiscall, ret 0x14. The cell is the 48-byte
 //   record [column][row] of the 130 x 130 grid at DrawData +0x500
-//   (DrawCellObject below). Four GfxDword locals are constructed with 0
+//   (DrawCell, draw_data_layout.h). Four GfxDword locals are constructed with 0
 //   (0x5fc540). Nothing more if the frame count (the low 7 bits of the word
 //   +0xa) is 0. Otherwise, with owner = byte +0x4 (0xff -> 0), type = bits
 //   7..14 of the word (masked to a byte) and k = Render::Entry204(owner)
@@ -30,8 +30,10 @@
 #include "game/graphics/gfx_records.h"
 #include "game/call.h"
 #include "game/global_access.h"
+#include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/graphics/gfx_lookup.h"
 #include "game/tables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -52,23 +54,6 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraph
 
 namespace {
 
-#pragma pack(push, 1)
-// One cell's object in the draw data (48 bytes; 130 x 130 at DrawData
-// +0x500, [column][row]). Only the fields this code reads are named.
-struct DrawCellObject {
-    std::uint8_t lift;        // +0x00 drawn this many pixels higher
-    std::uint8_t unk01[3];
-    std::uint8_t owner;       // +0x04 player (0xff: none, drawn as 0)
-    std::uint8_t direction;   // +0x05 low 6 bits: the sprite's parameter / 4
-    std::uint8_t unk06[4];
-    std::uint16_t animation;  // +0x0a low 7 bits: the frame + 1 (0 = nothing), bits 7..14: the object type
-    std::uint8_t unk0c[0x30 - 0x0c];
-};
-#pragma pack(pop)
-static_assert(sizeof(DrawCellObject) == 0x30);
-
-constexpr std::size_t kCellGridOffset = 0x500;
-constexpr std::uint32_t kCellGridRows = 130;
 constexpr std::uint32_t kNoOwner = 0xff;
 constexpr std::uint32_t kFrameMask = 0x7f;
 constexpr std::uint32_t kAnimationsPerType = 8;  // 4 shadows, then 4 sprites (by Entry204's value)
@@ -81,15 +66,13 @@ constexpr std::uintptr_t kAnimationPointer = 0x005faaf0;
 constexpr std::uintptr_t kQueueShadow = 0x004d7c90;
 constexpr std::uintptr_t kQueueSprite = 0x004d7e10;
 
-using OutGetterFn = std::uint32_t*(__fastcall*)(void* self, void* edx, std::uint32_t* out, std::uint32_t id);
-
 std::uint32_t AnimationId(std::uint32_t index) {
     return (&g_cellObjectAnimations[0])[index];  // 32-bit index, as the original
 }
 
 }  // namespace
 
-void __fastcall CDrawer_QueueCellObject(CDrawer* self, void* edx, const std::uint8_t* data, std::uint32_t column,
+void __fastcall CDrawer_QueueCellObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                                         std::uint32_t row, std::uint32_t x, std::uint32_t y);
 using QueueCellObjectFn = decltype(&CDrawer_QueueCellObject);
 S3RE_HOOK(0x004d5a50, CDrawer_QueueCellObject, QueueCellObjectFn, Original_CDrawer_QueueCellObject,
@@ -97,14 +80,10 @@ S3RE_HOOK(0x004d5a50, CDrawer_QueueCellObject, QueueCellObjectFn, Original_CDraw
 
 // Purpose: Queues the shadow and the sprite of an animated object of a map
 // cell (from the draw data) for drawing in the frame.
-void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t* data, std::uint32_t column,
+void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
                                         std::uint32_t row, std::uint32_t x, std::uint32_t y) {
-    std::uint32_t locals[4];
-    for (std::uint32_t& local : locals) {
-        reinterpret_cast<s3re::game::gfx::GfxDword*>(&local)->Construct(0);
-    }
-    const auto& cell = *reinterpret_cast<const DrawCellObject*>(
-        data + kCellGridOffset + (column * kCellGridRows + row) * sizeof(DrawCellObject));
+    // The draw data's cell (32-bit index, as the original).
+    const DrawCell& cell = (&data->cells[0][0])[column * kDrawCellRows + row];
     const std::uint32_t frames = cell.animation & kFrameMask;
     if (frames == 0) {
         return;
@@ -119,29 +98,16 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const std::uint8_t
     const std::uint32_t screenY = y - cell.lift;
 
     // The shadow.
-    std::uint32_t slot = 0;
     const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
-    std::uint32_t* animation = reinterpret_cast<std::uint32_t*>(
-        self->graphics->ShadowAnimationPointer(reinterpret_cast<gfx::GfxDword*>(&slot), AnimationId(typeBase + k)));
-    locals[2] = *animation;  // (the original's GfxDword local at [esp+0xc])
-    const std::uint32_t shadow =
-        *S3RE_CALL_AS(kListImageChecked, GfxDword_ListImageChecked, OutGetterFn)(&locals[2], nullptr, &slot, static_cast<std::uint32_t>(frame));
-    locals[3] = shadow;
-    self->QueueShadow(2 * row, x, screenY, shadow);
+    const gfx::GfxDword shadows = gfx::ShadowAnimation(self->graphics, AnimationId(typeBase + k));
+    const gfx::GfxDword shadow = gfx::ListImageChecked(shadows, static_cast<std::uint32_t>(frame));
+    self->QueueShadow(2 * row, x, screenY, shadow.image);
 
     // The sprite (the frame's image inlined).
-    std::uint32_t spriteSlot = owner;
     const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
-    const std::uint32_t sequence = *reinterpret_cast<std::uint32_t*>(self->graphics->AnimationPointer(
-        reinterpret_cast<gfx::GfxDword*>(&spriteSlot), AnimationId(typeBase + kSpriteAnimations + k2)));
-    const auto* bytes = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(sequence));
-    std::uint32_t offset;
-    if (frame >= 0 && frame < static_cast<std::int32_t>(bytes[7])) {
-        std::memcpy(&offset, bytes + 8 + 4 * frame, sizeof(offset));
-    } else {
-        std::memcpy(&offset, bytes + 8, sizeof(offset));
-    }
-    self->QueueSprite(2 * row - 1, x, screenY, offset + sequence, param);
+    const gfx::GfxDword sprites =
+        gfx::Animation(self->graphics, AnimationId(typeBase + kSpriteAnimations + k2));
+    self->QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame).image, param);
 }
 
 #if S3RE_WITH_TESTS
@@ -166,7 +132,7 @@ std::uint32_t Mix(std::uint32_t v) {
     return v ^ (v >> 16);
 }
 
-void RunQueueCellObject(QueueCellObjectFn fn, test::Rng& rng, CDrawer* drawer, std::uint8_t* data, Log& log) {
+void RunQueueCellObject(QueueCellObjectFn fn, test::Rng& rng, CDrawer* drawer, const DrawDataView* data, Log& log) {
     test::CalleeStubs stubs;
     stubs.SetWorld(reinterpret_cast<CGameData*>(drawer));
     stubs.Install<1, kEntry204>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
@@ -204,15 +170,15 @@ void RunQueueCellObject(QueueCellObjectFn fn, test::Rng& rng, CDrawer* drawer, s
                                             a[4]});
         return a[0];
     });
-    const std::uint32_t column = rng.Below(kCellGridRows);
-    const std::uint32_t row = rng.Below(kCellGridRows);
+    const std::uint32_t column = rng.Below(kDrawCellRows);
+    const std::uint32_t row = rng.Below(kDrawCellRows);
     const std::uint32_t x = rng.Next32();
     const std::uint32_t y = rng.Chance(1, 2) ? rng.Below(600) : rng.Next32();
     fn(drawer, nullptr, data, column, row, x, y);
 }
 
 void CompareQueueCellObject(test::Context& ctx, QueueCellObjectFn candidate, int cases) {
-    constexpr std::size_t kDataSize = kCellGridOffset + kCellGridRows * kCellGridRows * sizeof(DrawCellObject);
+    constexpr std::size_t kDataSize = offsetof(DrawDataView, cells) + sizeof(DrawDataView::cells);
     std::vector<std::uint8_t> data(kDataSize);
     std::vector<std::uint8_t> drawerBytes(sizeof(CDrawer));
     std::uint8_t sequence[8 + 4 * 128];
@@ -226,8 +192,8 @@ void CompareQueueCellObject(test::Context& ctx, QueueCellObjectFn candidate, int
         a.sequence = b.sequence = sequence;
         test::Rng ra(seed), rb(seed);
         auto* drawer = reinterpret_cast<CDrawer*>(drawerBytes.data());
-        RunQueueCellObject(Original_CDrawer_QueueCellObject, ra, drawer, data.data(), a);
-        RunQueueCellObject(candidate, rb, drawer, data.data(), b);
+        RunQueueCellObject(Original_CDrawer_QueueCellObject, ra, drawer, test::AnyPointer(data.data()), a);
+        RunQueueCellObject(candidate, rb, drawer, test::AnyPointer(data.data()), b);
         if (!S3RE_EXPECT(a.values == b.values)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return;
@@ -236,7 +202,7 @@ void CompareQueueCellObject(test::Context& ctx, QueueCellObjectFn candidate, int
 }
 
 // Wrong: one pixel lower.
-void __fastcall WrongQueueCellObject(CDrawer* self, void* edx, const std::uint8_t* data, std::uint32_t column,
+void __fastcall WrongQueueCellObject(CDrawer* self, void* edx, const DrawDataView* data, std::uint32_t column,
                                      std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     CDrawer_QueueCellObject(self, edx, data, column, row, x, y + 1);
 }

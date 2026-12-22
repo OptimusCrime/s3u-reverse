@@ -147,7 +147,8 @@ struct Istream {
     std::int32_t getLine;         // 0x04 _fGline
     std::int32_t gcount;          // 0x08 x_gcount
 };
-// Whole streams: the parts, then the virtual base.
+// Whole streams: the parts, then the virtual base. OstreamObject: ostream,
+// ofstream, ostrstream and ostream_withassign (cout, cerr).
 struct OstreamObject : Ostream {
     Ios ios;  // 0x08
 };

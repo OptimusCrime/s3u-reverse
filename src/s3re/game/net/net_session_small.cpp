@@ -212,14 +212,14 @@ void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* pa
 void __fastcall CNetSession_SetMaxPlayers(net::NetSession* self, void*, std::uint32_t count) {
     SessionDescBuffer buffer;
     std::uint32_t size = kSessionDescBytes;
-    self->DPGetSessionDesc(buffer.bytes, &size);
+    self->DPGetSessionDesc(&buffer.desc, &size);
     auto* const desc = &buffer.desc;
     if (desc->max_players == count) {
         return;
     }
     const std::uint32_t floor = self->playerIndex.length;
     desc->max_players = floor > count ? floor : count;
-    self->DPSetSessionDesc(buffer.bytes, 0);
+    self->DPSetSessionDesc(&buffer.desc, 0);
 }
 
 // Purpose: Takes the lobby's connection settings (a game launched from a
@@ -249,11 +249,11 @@ std::uint32_t __fastcall CNetSession_ReadConnectionSettings(net::NetSession* sel
 void __fastcall CNetSession_CloseJoining(net::NetSession* self, void*) {
     SessionDescBuffer buffer;
     std::uint32_t size = kSessionDescBytes;
-    self->DPGetSessionDesc(buffer.bytes, &size);
+    self->DPGetSessionDesc(&buffer.desc, &size);
     auto* const desc = &buffer.desc;
     GameDebugLog(texts::kNetSessionDescFlags, desc->flags);
     desc->flags |= kSessionFlagsClosed;
-    self->DPSetSessionDesc(buffer.bytes, 0);
+    self->DPSetSessionDesc(&buffer.desc, 0);
     self->SendPlayerSetups(1);
     watcom::ErrorHook(&g_gameSettings.get());
     self->closed = 1;

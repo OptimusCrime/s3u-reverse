@@ -33,7 +33,7 @@ struct DirectPlay4 : IUnknownVirtuals {
     virtual std::int32_t __stdcall EnumGroups() = 0;                     // +0x2c
     virtual std::int32_t __stdcall EnumPlayers(const Guid* instance, std::uint32_t callback, CGameNetSession* context,
                                                std::uint32_t flags) = 0;  // +0x30
-    virtual std::int32_t __stdcall EnumSessions(const void* description, std::uint32_t timeout, std::uint32_t callback,
+    virtual std::int32_t __stdcall EnumSessions(const SessionDescription* description, std::uint32_t timeout, std::uint32_t callback,
                                                 void* context, std::uint32_t flags) = 0;  // +0x34
     virtual std::int32_t __stdcall GetCaps(void* caps, std::uint32_t flags) = 0;          // +0x38
     virtual std::int32_t __stdcall GetGroupData() = 0;                                    // +0x3c
@@ -44,7 +44,7 @@ struct DirectPlay4 : IUnknownVirtuals {
     virtual std::int32_t __stdcall GetPlayerData(std::uint32_t player, void* data, std::uint32_t* size,
                                                  std::uint32_t flags) = 0;                           // +0x50
     virtual std::int32_t __stdcall GetPlayerName() = 0;                                              // +0x54
-    virtual std::int32_t __stdcall GetSessionDesc(void* description, std::uint32_t* size) = 0;       // +0x58
+    virtual std::int32_t __stdcall GetSessionDesc(SessionDescription* description, std::uint32_t* size) = 0;       // +0x58
     virtual std::int32_t __stdcall Initialize() = 0;                                                 // +0x5c
     virtual std::int32_t __stdcall Open(SessionDescription* description, std::uint32_t flags) = 0;   // +0x60
     virtual std::int32_t __stdcall Receive(std::uint32_t* from, std::uint32_t* to, std::uint32_t flags, void* data,
@@ -56,7 +56,7 @@ struct DirectPlay4 : IUnknownVirtuals {
     virtual std::int32_t __stdcall SetPlayerData(std::uint32_t player, const void* data, std::uint32_t size,
                                                  std::uint32_t flags) = 0;                           // +0x74
     virtual std::int32_t __stdcall SetPlayerName() = 0;                                              // +0x78
-    virtual std::int32_t __stdcall SetSessionDesc(const void* description, std::uint32_t flags) = 0;  // +0x7c
+    virtual std::int32_t __stdcall SetSessionDesc(const SessionDescription* description, std::uint32_t flags) = 0;  // +0x7c
     virtual std::int32_t __stdcall AddGroupToGroup() = 0;                                            // +0x80
     virtual std::int32_t __stdcall CreateGroupInGroup() = 0;                                         // +0x84
     virtual std::int32_t __stdcall DeleteGroupFromGroup() = 0;                                       // +0x88

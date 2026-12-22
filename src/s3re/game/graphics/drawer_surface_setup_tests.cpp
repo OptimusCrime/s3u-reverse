@@ -449,7 +449,8 @@ int Compare(test::Context& ctx, InitSurfacesTestFn candidate, int cases) {
 // Wrong: the landscape surface without SetCaps on its second retry.
 std::uint32_t __fastcall WrongInitSurfaces(CDrawer* self, void* edx, std::uint32_t keepGraphics) {
     const std::uint32_t eax = CDrawer_InitSurfaces(self, edx, keepGraphics);
-    self->landscape_blit ^= 1;
+    self->landscape_blit =
+        reinterpret_cast<framework::SurfaceCopyFn>(reinterpret_cast<std::uintptr_t>(self->landscape_blit) ^ 1);
     return eax;
 }
 

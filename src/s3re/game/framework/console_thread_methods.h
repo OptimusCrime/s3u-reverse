@@ -10,26 +10,19 @@
 
 namespace s3re::game {
 
-void __fastcall CConsoleThread_CheckWinsock(s3re::game::ConsoleThreadFields* self, void* edx);
 std::uint32_t __fastcall CConsoleThread_CountStartupStep(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t value);
 void __fastcall CConsoleThread_DeleteDonePatchKeys(void* self, void* edx, s3re::game::framework::CRegistryKey* key);
-void __fastcall CConsoleThread_DestroyMembers(std::uintptr_t self, void* edx);
 void __fastcall CConsoleThread_EnterGame(s3re::game::ConsoleThreadFields* self, void* edx);
 void __fastcall CConsoleThread_EnterMenus(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t flag);
 void __fastcall CConsoleThread_EnterState(s3re::game::ConsoleThreadFields* self, void* edx);
-void __fastcall CConsoleThread_ForwardUnhandledException(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 void __fastcall CConsoleThread_InstallMissionCDGraphics(void* self, void* edx);
 void __fastcall CConsoleThread_LeaveGame(s3re::game::ConsoleThreadFields* self, void* edx);
 void __fastcall CConsoleThread_LeaveMenus(s3re::game::ConsoleThreadFields* self, void* edx);
 void __fastcall CConsoleThread_LeaveState(s3re::game::ConsoleThreadFields* self, void* edx);
-std::uint32_t __fastcall CConsoleThread_Main(void* self, void* edx);
-void __fastcall CConsoleThread_OnExit(std::uintptr_t self, void* edx);
-std::uint32_t __fastcall CConsoleThread_OnThreadMessage(std::uintptr_t self, void* edx, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
 void __fastcall CConsoleThread_ParseCommandLine(s3re::game::ConsoleThreadFields* self, void* edx);
 void __fastcall CConsoleThread_ReleaseDirectDraw(s3re::game::ConsoleThreadFields* self, void* edx);
 void __fastcall CConsoleThread_RenameOldMultiplayerMaps(void* self, void* edx);
 void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self, void* edx);
-s3re::game::ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall CConsoleThread_SetDisplayMode(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t mode);
 std::uint32_t __fastcall CConsoleThread_SetGameState(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t state, std::uint32_t flag);
 s3re::game::CSiedlerMainWindowFields* __fastcall CConsoleThread_vf06(const s3re::game::ConsoleThreadFields* self, void* edx, std::uint8_t* out);
@@ -39,17 +32,11 @@ s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const s3r
 
 namespace s3re::game {
 
-__forceinline void ConsoleThreadFields::CheckWinsock() {
-    return S3RE_CALL(0x004116c0, CConsoleThread_CheckWinsock)(this, nullptr);
-}
 __forceinline std::uint32_t ConsoleThreadFields::CountStartupStep(std::uint32_t value) {
     return S3RE_CALL(0x00405d90, CConsoleThread_CountStartupStep)(this, nullptr, value);
 }
 __forceinline void ConsoleThreadFields::DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key) {
     return S3RE_CALL(0x00408f10, CConsoleThread_DeleteDonePatchKeys)(this, nullptr, key);
-}
-__forceinline void ConsoleThreadFields::DestroyMembers() {
-    return S3RE_CALL(0x0040a860, CConsoleThread_DestroyMembers)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
 }
 __forceinline void ConsoleThreadFields::EnterGame() {
     return S3RE_CALL(0x00405630, CConsoleThread_EnterGame)(this, nullptr);
@@ -59,9 +46,6 @@ __forceinline void ConsoleThreadFields::EnterMenus(std::uint32_t flag) {
 }
 __forceinline void ConsoleThreadFields::EnterState() {
     return S3RE_CALL(0x00404b60, CConsoleThread_EnterState)(this, nullptr);
-}
-__forceinline void ConsoleThreadFields::ForwardUnhandledException(std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(0x0040a7f0, CConsoleThread_ForwardUnhandledException)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, a, b);
 }
 __forceinline void ConsoleThreadFields::InstallMissionCDGraphics() {
     return S3RE_CALL(0x00409270, CConsoleThread_InstallMissionCDGraphics)(this, nullptr);
@@ -75,15 +59,6 @@ __forceinline void ConsoleThreadFields::LeaveMenus() {
 __forceinline void ConsoleThreadFields::LeaveState() {
     return S3RE_CALL(0x00405380, CConsoleThread_LeaveState)(this, nullptr);
 }
-__forceinline std::uint32_t ConsoleThreadFields::Main() {
-    return S3RE_CALL(0x00404860, CConsoleThread_Main)(this, nullptr);
-}
-__forceinline void ConsoleThreadFields::OnExit() {
-    return S3RE_CALL(0x00404b10, CConsoleThread_OnExit)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr);
-}
-__forceinline std::uint32_t ConsoleThreadFields::OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
-    return S3RE_CALL(0x00405c20, CConsoleThread_OnThreadMessage)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, message, wParam, lParam);
-}
 __forceinline void ConsoleThreadFields::ParseCommandLine() {
     return S3RE_CALL(0x00405e50, CConsoleThread_ParseCommandLine)(this, nullptr);
 }
@@ -95,9 +70,6 @@ __forceinline void ConsoleThreadFields::RenameOldMultiplayerMaps() {
 }
 __forceinline void ConsoleThreadFields::RunPatches() {
     return S3RE_CALL(0x00407c30, CConsoleThread_RunPatches)(this, nullptr);
-}
-__forceinline s3re::game::ConsoleThreadFields* ConsoleThreadFields::ScalarDeletingDestructor(std::uint32_t flags) {
-    return S3RE_CALL(0x0040a820, CConsoleThread_ScalarDeletingDestructor)(this, nullptr, flags);
 }
 __forceinline std::uint32_t ConsoleThreadFields::SetDisplayMode(std::uint32_t mode) {
     return S3RE_CALL(0x00405c80, CConsoleThread_SetDisplayMode)(this, nullptr, mode);

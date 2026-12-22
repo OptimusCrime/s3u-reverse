@@ -64,7 +64,7 @@ void __fastcall Render_DrawValueBar(void* target, void*, std::uint32_t left, std
 std::uint32_t __fastcall Render_PutPixel16(void* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
 std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
-void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t palette);  // graphics/gfx_draw.cpp
+void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, const std::uint16_t* palette);  // graphics/gfx_draw.cpp
 
 namespace panel {
 
@@ -324,7 +324,7 @@ void PanelDrawer::DrawPlayers() {
             noName.Tidy(1);
         }
         // The player's colour (0x4c20f0..0x4c2199).
-        const std::uint32_t palette = self_->graphics
+        const std::uint16_t* const palette = self_->graphics
                                           ->PalettePointer(kPlayerColours + g_playerColourIndex[player], kAnyPalette);
         gfx::GfxDword figure = gfx::ListImage(gfx::ColourAnimation(self_->graphics, kPlayerFigure), 0);
         const gfx::Point16 position = gfx::MakePoint(X(3), Y(row + 35));

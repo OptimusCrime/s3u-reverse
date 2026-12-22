@@ -56,10 +56,10 @@ std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CW
 void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, framework::CThread* parameter);
 void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __cdecl Win32_HasPendingMessage();
+std::uint32_t __fastcall Win32_CMessageQueue_HasPendingMessage(const framework::CMessageQueue* /*self*/, void* /*edx*/);
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);
-using HasPendingMessageFn = std::uint32_t(__cdecl*)();
+using HasPendingMessageFn = decltype(&Win32_CMessageQueue_HasPendingMessage);
 using ConstructFn = void*(__fastcall*)(void* self, void* edx);
 
 extern decltype(&Win32_CEvent_Set) Original_Win32_CEvent_Set;
@@ -76,7 +76,7 @@ extern decltype(&Win32_CWindowBase_PostMessage) Original_Win32_CWindowBase_PostM
 extern decltype(&Win32_CWindowBase_Destroy) Original_Win32_CWindowBase_Destroy;
 extern decltype(&Win32_CThread_Start) Original_Win32_CThread_Start;
 extern decltype(&Win32_CWindowBase_Show) Original_Win32_CWindowBase_Show;
-extern HasPendingMessageFn Original_Win32_HasPendingMessage;
+extern HasPendingMessageFn Original_Win32_CMessageQueue_HasPendingMessage;
 extern decltype(&Win32_CCriticalSection_Construct) Original_Win32_CCriticalSection_Construct;
 extern decltype(&DirectX_CGameThread_OnExit) Original_DirectX_CGameThread_OnExit;
 
@@ -103,7 +103,7 @@ Functions Originals() {
             test::AnyFunction(Original_Win32_CEvent_Create),      test::AnyFunction(Original_Win32_CSemaphore_Create),
             test::AnyFunction(Original_Win32_CMutex_Create),      test::AnyFunction(Original_Win32_CMessagedThread_PostThreadMessage),
             test::AnyFunction(Original_Win32_CWindowBase_PostMessage), test::AnyFunction(Original_Win32_CWin32Waitable_Wait),
-            test::AnyFunction(Original_Win32_CThread_Start), test::AnyFunction(Original_Win32_CWindowBase_Show), Original_Win32_HasPendingMessage,
+            test::AnyFunction(Original_Win32_CThread_Start), test::AnyFunction(Original_Win32_CWindowBase_Show), Original_Win32_CMessageQueue_HasPendingMessage,
             test::AnyFunction(Original_Win32_CCriticalSection_Construct), test::AnyFunction(Original_DirectX_CGameThread_OnExit)};
 }
 
@@ -112,7 +112,7 @@ Functions Ours() {
             test::AnyFunction(&Win32_CWindowBase_Destroy), test::AnyFunction(&Win32_CSemaphore_Release), test::AnyFunction(&Win32_CThread_SetPriority),
             test::AnyFunction(&Win32_CEvent_Create),      test::AnyFunction(&Win32_CSemaphore_Create),    test::AnyFunction(&Win32_CMutex_Create),
             test::AnyFunction(&Win32_CMessagedThread_PostThreadMessage), test::AnyFunction(&Win32_CWindowBase_PostMessage), test::AnyFunction(&Win32_CWin32Waitable_Wait),
-            test::AnyFunction(&Win32_CThread_Start), test::AnyFunction(&Win32_CWindowBase_Show), &Win32_HasPendingMessage,
+            test::AnyFunction(&Win32_CThread_Start), test::AnyFunction(&Win32_CWindowBase_Show), &Win32_CMessageQueue_HasPendingMessage,
             test::AnyFunction(&Win32_CCriticalSection_Construct), test::AnyFunction(&DirectX_CGameThread_OnExit)};
 }
 
@@ -336,7 +336,7 @@ std::uint32_t Call(const Functions& f, void* self, const Args& args) {
         case 10: return f.postMessage(self, nullptr, args.a, args.b, args.c);
         case 12: return f.threadStart(self, nullptr, args.a);
         case 13: return f.show(self, nullptr);
-        case 14: return f.hasPendingMessage();
+        case 14: return f.hasPendingMessage(nullptr, nullptr);
         case 15: return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(f.criticalSection(self, nullptr)) -
                                                    reinterpret_cast<std::uintptr_t>(self));
         case 16: return f.gameThreadOnExit(self, nullptr);

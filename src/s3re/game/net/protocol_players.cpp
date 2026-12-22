@@ -168,7 +168,7 @@ void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* ed
 lobby_protocol::MessageBlockPair* __fastcall Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void* edx);
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
 std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::VectorBase* self, void* edx, std::uint32_t x);
-std::uint32_t __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
+s3re::watcom::SLink* __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
 
 // --- a time stamp -------------------------------------------------------------
 
@@ -468,10 +468,10 @@ std::uint32_t __fastcall Lobby_PlayerIndexVector_Resize_60b280(s3re::watcom::Vec
 
 S3RE_HOOK(0x0060b4e0, WCIsvSListBase_Find, decltype(&WCIsvSListBase_Find), Original_WCIsvSListBase_Find, WCIsvSListBase_Find);
 
-// Purpose: The element at an index of a Watcom intrusive list (0 if none).
-std::uint32_t __fastcall WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx*/, std::uint32_t index) {
+// Purpose: The element at an index of a Watcom intrusive list (null if none).
+s3re::watcom::SLink* __fastcall WCIsvSListBase_Find(watcom::IsvSList* self, void* /*edx*/, std::uint32_t index) {
     const watcom::SLink* const before = self->BeforeFind(index);
-    return before != nullptr ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(before->next)) : 0;
+    return before != nullptr ? before->next : nullptr;
 }
 
 #if S3RE_WITH_TESTS

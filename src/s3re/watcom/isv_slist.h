@@ -42,7 +42,7 @@ struct IsvSList : SListObject {
     s3re::watcom::SLink* BeforeFind(std::int32_t index);
     std::uint32_t Clear();
     std::uint32_t ClearAndDestroy();
-    std::uint32_t Find(std::uint32_t index);
+    s3re::watcom::SLink* Find(std::uint32_t index);
     s3re::watcom::SLink* Get(std::int32_t index);
     std::int32_t IndexCheck(std::int32_t index);
     s3re::watcom::SLink* Next(s3re::watcom::SLink* link, std::uint32_t reset);

@@ -306,7 +306,7 @@ void __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void*
     }
     const std::string server = EnvironmentText("S3RE_LOBBY_SERVER");
     if (!server.empty()) {
-        auto* servers = reinterpret_cast<watcom::VectorBase*>(self->object3c);
+        auto* servers = &self->index_servers;
         S3RE_LOG("lobby-server: index server list (%u entries from the registry or the default) "
                  "replaced by %s",
                  servers->length, server.c_str());

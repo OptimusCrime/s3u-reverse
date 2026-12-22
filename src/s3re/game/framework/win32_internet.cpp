@@ -124,8 +124,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CWininetLoader_InternetGetLastResponseInfoA(
-    std::uint32_t error, std::uint32_t buffer, std::uint32_t length);           // framework/win32_internet.cpp
+std::uint32_t __fastcall Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
+                                                                           std::uint32_t* length);  // below
 void* __fastcall Win32_CWininetLoader_Construct(void* self, void*);             // framework/win32_wininet_loader.cpp
 void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*);      // framework/win32_internet.cpp
 std::uint32_t __fastcall Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle* self, void*);        // framework/win32_internet.cpp
@@ -174,15 +174,6 @@ constexpr std::uint32_t kLineGetFile = 324;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using SetStatusCallbackFn = std::uint32_t(__fastcall*)(void* handle, std::uintptr_t callback);
-using OpenFn = void*(__fastcall*)(const char* agent, std::uint32_t accessType, const char* proxy,
-                                  const char* proxyBypass, std::uint32_t flags);
-using ConnectFn = void*(__fastcall*)(void* internet, const char* server, std::uint32_t port, const char* user,
-                                     const char* password, std::uint32_t service, std::uint32_t flags,
-                                     void* context);
-using LastResponseInfoFn = std::uint32_t(__fastcall*)(std::uint32_t* error, char* buffer, std::uint32_t* length);
-using FtpGetFileFn = std::uint32_t(__fastcall*)(void* connection, const char* remote, const char* local,
-                                                std::uint32_t failIfExists, std::uint32_t attributes,
-                                                std::uint32_t flags, void* context);
 
 
 #if S3RE_WITH_TESTS
@@ -240,7 +231,7 @@ void ThrowServerAnswer(const char* infoExpression, std::uint32_t infoLine, const
     std::uint32_t code = 0;  // uninitialized in the original; written by the call before any use
     std::uint32_t length = kAnswerSize;
     char answer[kAnswerSize];
-    if (S3RE_CALL_AS(kLastResponseInfo, Win32_CWininetLoader_InternetGetLastResponseInfoA, LastResponseInfoFn)(
+    if (S3RE_CALL(kLastResponseInfo, Win32_CWininetLoader_InternetGetLastResponseInfoA)(
             &code, answer, &length) == 0) {
         ThrowLastError(infoExpression, infoLine);
         return;  // not reached
@@ -272,42 +263,46 @@ std::uint32_t __fastcall Win32_CWininetLoader_InternetSetStatusCallback(void* ha
 }
 
 // Purpose: opens a WinINet session through the loaded wininet.dll.
-std::uint32_t __fastcall Win32_CWininetLoader_InternetOpenA(std::uint32_t agent, std::uint32_t accessType,
-                                                            std::uint32_t proxy, std::uint32_t proxyBypass,
-                                                            std::uint32_t flags) {
-    using Entry = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                            std::uint32_t);
+void* __fastcall Win32_CWininetLoader_InternetOpenA(const char* agent, std::uint32_t accessType, const char* proxy,
+                                                   const char* proxyBypass, std::uint32_t flags) {
+    using Entry = void*(__stdcall*)(const char*, std::uint32_t, const char*, const char*, std::uint32_t);
     const auto entry = reinterpret_cast<Entry>(g_wininetInternetOpenA.get());
-    return entry != nullptr ? entry(agent, accessType, proxy, proxyBypass, flags) : NotLoaded();
+    if (entry == nullptr) {
+        NotLoaded();
+        return nullptr;
+    }
+    return entry(agent, accessType, proxy, proxyBypass, flags);
 }
 
 // Purpose: connects to a server (the lobby's FTP server) through the
 // loaded wininet.dll.
-std::uint32_t __fastcall Win32_CWininetLoader_InternetConnectA(std::uint32_t internet, std::uint32_t server,
-                                                               std::uint32_t port, std::uint32_t user,
-                                                               std::uint32_t password, std::uint32_t service,
-                                                               std::uint32_t flags, std::uint32_t context) {
-    using Entry = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                            std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
+void* __fastcall Win32_CWininetLoader_InternetConnectA(void* internet, const char* server, std::uint32_t port,
+                                                      const char* user, const char* password, std::uint32_t service,
+                                                      std::uint32_t flags, void* context) {
+    using Entry = void*(__stdcall*)(void*, const char*, std::uint32_t, const char*, const char*, std::uint32_t,
+                                    std::uint32_t, void*);
     const auto entry = reinterpret_cast<Entry>(g_wininetInternetConnectA.get());
-    return entry != nullptr ? entry(internet, server, port, user, password, service, flags, context) : NotLoaded();
+    if (entry == nullptr) {
+        NotLoaded();
+        return nullptr;
+    }
+    return entry(internet, server, port, user, password, service, flags, context);
 }
 
 // Purpose: reads the server's last answer through the loaded wininet.dll.
-std::uint32_t __fastcall Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t error, std::uint32_t buffer,
-                                                                           std::uint32_t length) {
-    using Entry = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t);
+std::uint32_t __fastcall Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
+                                                                           std::uint32_t* length) {
+    using Entry = std::uint32_t(__stdcall*)(std::uint32_t*, char*, std::uint32_t*);
     const auto entry = reinterpret_cast<Entry>(g_wininetInternetGetLastResponseInfoA.get());
     return entry != nullptr ? entry(error, buffer, length) : NotLoaded();
 }
 
 // Purpose: downloads a file over FTP through the loaded wininet.dll.
-std::uint32_t __fastcall Win32_CWininetLoader_FtpGetFileA(std::uint32_t connection, std::uint32_t remote,
-                                                          std::uint32_t local, std::uint32_t failIfExists,
-                                                          std::uint32_t attributes, std::uint32_t flags,
-                                                          std::uint32_t context) {
-    using Entry = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t,
-                                            std::uint32_t, std::uint32_t, std::uint32_t);
+std::uint32_t __fastcall Win32_CWininetLoader_FtpGetFileA(void* connection, const char* remote, const char* local,
+                                                          std::uint32_t failIfExists, std::uint32_t attributes,
+                                                          std::uint32_t flags, void* context) {
+    using Entry = std::uint32_t(__stdcall*)(void*, const char*, const char*, std::uint32_t, std::uint32_t,
+                                            std::uint32_t, void*);
     const auto entry = reinterpret_cast<Entry>(g_wininetFtpGetFileA.get());
     return entry != nullptr ? entry(connection, remote, local, failIfExists, attributes, flags, context)
                             : NotLoaded();
@@ -472,7 +467,7 @@ std::uint32_t __fastcall Win32_CInternetConnection_Open(s3re::game::framework::C
                                                         std::uint32_t accessType, const char* proxy,
                                                         const char* proxyBypass, std::uint32_t flags) {
     void* const handle =
-        S3RE_CALL_AS(kOpen, Win32_CWininetLoader_InternetOpenA, OpenFn)(agent, accessType, proxy, proxyBypass, flags);
+        S3RE_CALL(kOpen, Win32_CWininetLoader_InternetOpenA)(agent, accessType, proxy, proxyBypass, flags);
     if (handle == nullptr) {
         ThrowLastError(texts::kVerifyNotNull.c_str(), kLineOpen);
     }
@@ -485,7 +480,7 @@ std::uint32_t __fastcall Win32_CInternetConnection_Open(s3re::game::framework::C
 framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::game::framework::CInternetHandle* self, void*, s3re::game::framework::CFTPSession* result, const char* server,
                                                       std::uint32_t port, const char* user, const char* password,
                                                       std::uint32_t flags) {
-    void* const connection = S3RE_CALL_AS(kConnect, Win32_CWininetLoader_InternetConnectA, ConnectFn)(
+    void* const connection = S3RE_CALL(kConnect, Win32_CWininetLoader_InternetConnectA)(
         self->handle, server, port, user, password, kServiceFtp, flags, self);
     if (connection == nullptr) {
         if (g_importGetLastError.get()() == kErrorInternetExtendedError) {
@@ -514,7 +509,7 @@ std::uint32_t __fastcall Win32_CFTPSession_GetFile(s3re::game::framework::CFTPSe
                                                    std::uint32_t flags) {
     CFTPSession* const session = self;
     session->bytesReceived = 0;
-    const std::uint32_t result = S3RE_CALL_AS(kFtpGetFile, Win32_CWininetLoader_FtpGetFileA, FtpGetFileFn)(
+    const std::uint32_t result = S3RE_CALL(kFtpGetFile, Win32_CWininetLoader_FtpGetFileA)(
         session->handle, remote, local, failIfExists, attributes, flags, self);
     if (result == 0) {
         if (g_importGetLastError.get()() == kErrorInternetExtendedError) {

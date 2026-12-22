@@ -70,31 +70,24 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     std::uint32_t step_key_b8;    // +0xb8 the value CountStartupStep counts
     std::uint32_t value_bc;       // +0xbc 14 or 15 (SetGameState from state 1)
     framework::CWaitable mutex_c0;// +0xc0 a Win32::CMutex (CMutex::CMutex 0x60c9e0 builds a CWaitable)
-    std::uint8_t unk_d4[4];       // +0xd4 the virtual bases follow
+                                  // (+0xd4 the virtual bases follow: framework::CompleteApp)
 
     framework::AppVirtuals& Virtual() { return *reinterpret_cast<framework::AppVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
-    void CheckWinsock();
     std::uint32_t CountStartupStep(std::uint32_t value);
     void DeleteDonePatchKeys(s3re::game::framework::CRegistryKey* key);
-    void DestroyMembers();
     void EnterGame();
     void EnterMenus(std::uint32_t flag);
     void EnterState();
-    void ForwardUnhandledException(std::uint32_t a, std::uint32_t b);
     void InstallMissionCDGraphics();
     void LeaveGame();
     void LeaveMenus();
     void LeaveState();
-    std::uint32_t Main();
-    void OnExit();
-    std::uint32_t OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
     void ParseCommandLine();
     void ReleaseDirectDraw();
     void RenameOldMultiplayerMaps();
     void RunPatches();
-    s3re::game::ConsoleThreadFields* ScalarDeletingDestructor(std::uint32_t flags);
     std::uint32_t SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
     s3re::game::CSiedlerMainWindowFields* vf06(std::uint8_t* out) const;
@@ -124,6 +117,7 @@ static_assert(offsetof(ConsoleThreadFields, network_b2) == 0xb2);
 static_assert(offsetof(ConsoleThreadFields, value_bc) == 0xbc);
 static_assert(offsetof(ConsoleThreadFields, commandLine) == 0x14);
 static_assert(offsetof(ConsoleThreadFields, mutex_c0) == 0xc0);
+static_assert(sizeof(ConsoleThreadFields) == 0xd4);
 
 }  // namespace s3re::game
 
