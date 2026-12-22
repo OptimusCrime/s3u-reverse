@@ -17,6 +17,7 @@
 //   0x005b7f40 108  CDisplayMode          WCVectorBase_CDisplayMode (wip/cursor-r7; CGameDrawer +0x5c)
 
 #include "game/framework/directdraw_device_layout.h"
+#include "game/graphics/direct_draw.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -29,15 +30,16 @@ namespace s3re::watcom {
 
 namespace vt = game::vtables;
 
+using game::ddraw::SurfaceDesc;
 using game::framework::DirectDrawDevice;
 
 // Purpose: Destructors of the vectors of fonts, display modes and mapped
 // views: free the element block.
 std::uint32_t __fastcall VectorDestructor_427de0(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_HFONT);
+    return DestroyVectorOf<WCValOrderedVector<HFONT__*>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_CDisplayMode);
+    return DestroyVectorOf<WCValOrderedVector<SurfaceDesc>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_61aab0(VectorBase* self, void*) {
     return DestroyTrivialVector(self, vt::kWCBareVectorBase_voidp);
@@ -46,22 +48,24 @@ std::uint32_t __fastcall VectorDestructor_61aab0(VectorBase* self, void*) {
 // Purpose: Destructor of the drawer's vector of DirectDraw devices: destroy
 // each device's names, then free the block.
 std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*) {
-    return DestroyStringElementVector<DirectDrawDevice, &DirectDrawDevice::name, &DirectDrawDevice::description>(self,
-            vt::kWCBareVectorBase_CDirectDrawDevice);
+    return DestroyVectorOf<WCValOrderedVector<DirectDrawDevice>>(self);
 }
 
 // Purpose: Constructors of the vectors of fonts, DirectDraw devices and
-// display modes, with room for `capacity` elements and a growth step.
+// display modes, with room for `capacity` elements and a growth step (the
+// last two: of the abstract WCVectorBase, whose vtable they leave).
 VectorBase* __fastcall VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 4, vt::kWCBareVectorBase_HFONT, vt::kWCValOrderedVector_HFONT);
+    return ConstructVectorOf<WCValOrderedVector<HFONT__*>>(self, capacity, grow);
 }
 VectorBase* __fastcall VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 0x30, vt::kWCBareVectorBase_CDirectDrawDevice,
-                           vt::kWCVectorBase_CDirectDrawDevice);
+    ConstructVectorOf<WCValOrderedVector<DirectDrawDevice>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CDirectDrawDevice);
+    return self;
 }
 VectorBase* __fastcall VectorConstructor_5b7f40(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 0x6c, vt::kWCBareVectorBase_CDisplayMode,
-                           vt::kWCVectorBase_CDisplayMode);
+    ConstructVectorOf<WCValOrderedVector<SurfaceDesc>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CDisplayMode);
+    return self;
 }
 
 S3RE_HOOK(0x00427de0, VectorDestructor_427de0, decltype(&VectorDestructor_427de0), Original_VectorDestructor_427de0,

@@ -200,7 +200,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
         S3RE_CALL(kIteratorConstruct, watcom::SkipListIterConstructor_609fd0)(
             &it, nullptr,
             &p->sentBlocks);
-        it.vtable = vtables::kWCValSkipListDictIter_MessageBlock;
+        it.vtable = vtables::kWCValSkipListDictIter_UIntMessageBlock;
         c.Push(S3RE_CALL(kIteratorUnwind, watcom::WCIterExcept_Destroy), &it.vtable);
         S3RE_CALL(kResendConstruct, watcom::VectorConstructor_609ff0)(&resend, nullptr, kResendCapacity, kResendGrow);
         resend.vtable = vtables::kWCValOrderedVector_CLMMessageBlock;

@@ -326,7 +326,7 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
                         vtables::kWCValOrderedVector_String,
                         S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
         ConstructMember(c, session->patchIds, S3RE_CALL(0x0044ce10, watcom::VectorConstructor_44ce10),
-                        vtables::kUIntVector, S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0));
+                        vtables::kWCValOrderedVector_uint, S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0));
         ConstructMember(c, session->serverData, S3RE_CALL(0x005de010, watcom::VectorConstructor_5de010),
                         vtables::kWCValOrderedVector_CServerData,
                         S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0));

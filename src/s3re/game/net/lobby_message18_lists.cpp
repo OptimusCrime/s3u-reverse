@@ -366,7 +366,7 @@ VectorBase* __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* messag
         S3RE_CALL(kIdsConstruct, watcom::VectorConstructor_466110)(&list, nullptr, kListCapacity, kListGrow);
         c.PushIf(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), result, &resultConstructed);
         c.Push(S3RE_CALL(kIdsDestroy, watcom::VectorDestructor_44caa0), &list);
-        list.vtable = vtables::kUIntVector;
+        list.vtable = vtables::kWCValOrderedVector_uint;
         StartLocalString(c, &s, frame + 0x17);
         if (MessageSize(message) <= kHeaderBytes) {
             AssertSizeAboveHeader(kDefaultTemps, kIdsSizeLine);

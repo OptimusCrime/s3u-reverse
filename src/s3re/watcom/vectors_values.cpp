@@ -129,7 +129,7 @@ VectorBase* __fastcall VectorCopy_5f3cc0(VectorBase* self, void*, const VectorBa
     return CopyWordVector(self, from, vt::kWCValSortedVector_uint);
 }
 VectorBase* __fastcall VectorCopy_5f3e40(VectorBase* self, void*, const VectorBase* from) {
-    return CopyWordVector(self, from, vt::kUIntVector);
+    return CopyWordVector(self, from, vt::kWCValOrderedVector_uint);
 }
 
 S3RE_HOOK(0x004143b0, VectorDestructor_4143b0, decltype(&VectorDestructor_4143b0), Original_VectorDestructor_4143b0,

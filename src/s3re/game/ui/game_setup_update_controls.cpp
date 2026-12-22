@@ -364,7 +364,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600)(
             &f.iter, nullptr,
             &self->team_setups);
-        f.iter.vtable = vtables::kStringDictIter;
+        f.iter.vtable = vtables::kWCValSkipListDictIter_IntString;
         state = 1;
         self->updating = 1;
         self->goods_dropdown.SetSelection(self->goods_choice);

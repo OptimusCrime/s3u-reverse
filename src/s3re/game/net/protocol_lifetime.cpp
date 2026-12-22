@@ -312,7 +312,7 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(framework::MessageHandlerVirtuals
     sentBlocks.vtable = vtable;
     S3RE_CALL(kReferenceDictConstruct, watcom::SkipListConstructor_609f20)(
         &sends, nullptr, kSkipListArgA, kSkipListArgB, 0);
-    vtable = vtables::kReferenceDict;
+    vtable = vtables::kWCValSkipListDict_UIntInt;
     sends.vtable = vtable;
     vtable = vtables::kWCValSortedVector_uint;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_609f50)(
@@ -405,7 +405,7 @@ lobby_protocol::PlayerProtocol::~PlayerProtocol() noexcept(false) {
         vector->vtable = vtables::kWCVectorBase_uint;
         S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(vector, nullptr);
     }
-    sends.vtable = vtables::kReferenceSkipListBase;
+    sends.vtable = vtables::kWCSkipListBase_UIntInt;
     watcom::SkipListOf(&sends)->Clear();
     S3RE_CALL(kSkipListBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
         &sends.vtable, nullptr);

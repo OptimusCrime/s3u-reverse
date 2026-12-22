@@ -44,10 +44,6 @@
 namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
-VectorBase* __fastcall VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/vectors_framework.cpp
-VectorBase* __fastcall VectorConstructor_5b7f40(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);                      // ../watcom/vectors_framework.cpp
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);   // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
@@ -63,14 +59,10 @@ namespace {
 using framework::CGameDrawer;
 
 constexpr std::uintptr_t kDirectDrawConstruct = 0x005bead0;   // DirectX::CDirectDraw::CDirectDraw(other) ret 4
-constexpr std::uintptr_t kDeviceVectorConstruct = 0x005b7ec0; // WCVectorBase<CDirectDrawDevice>(capacity, grow) ret 8
-constexpr std::uintptr_t kModeVectorConstruct = 0x005b7f40;   // WCVectorBase<CDisplayMode>(capacity, grow) ret 8
 constexpr std::uintptr_t kListGet = 0x0060b500;               // WCIsvSListBase::get(index) ret 4
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;   // WCIsvSListBase::clearAndDestroy() ret
 constexpr std::uintptr_t kDeviceVectorResize = 0x005b8080;    // WCValOrderedVector<CDirectDrawDevice>::resize(n) ret 4
 
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kAllExceptions = 0x7f;   // the Watcom containers' exception flags (+4)
 constexpr std::uint32_t kListSlotDestroyLink = 1;
 constexpr std::uint32_t kSlotDestroy = 2;        // CGameDrawer::Destroy (disconnect, free the modes)
@@ -108,16 +100,14 @@ void* __fastcall DirectX_CGameDrawer_Construct(s3re::game::framework::CGameDrawe
     drawer->window = nullptr;
     ::new (drawer->surfaces.get()) watcom::WCPtrSList<framework::CSurface>();
     ::new (drawer->palettes.get()) watcom::WCPtrSList<framework::CPalette>();
-    S3RE_CALL(kDeviceVectorConstruct, watcom::VectorConstructor_5b7ec0)(reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->devices), nullptr, kVectorCapacity, kVectorGrow);
-    drawer->devices.vtable = vtables::kWCValOrderedVector_CDirectDrawDevice;
-    S3RE_CALL(kModeVectorConstruct, watcom::VectorConstructor_5b7f40)(reinterpret_cast<s3re::watcom::VectorBase*>(&drawer->modes), nullptr, kVectorCapacity, kVectorGrow);
-    drawer->modes.vtable = vtables::kWCValOrderedVector_CDisplayMode;
+    ::new (drawer->devices.get()) framework::DeviceVector();
+    ::new (drawer->modes.get()) framework::ModeVector();
     drawer->primary = nullptr;
     drawer->surfacesMade = 0;
     msvc6::StoreVtableWord(drawer, vtables::kCGameDrawer);
     drawer->surfaces->exceptions = kAllExceptions;
     drawer->palettes->exceptions = kAllExceptions;
-    drawer->devices.unk04 = kAllExceptions;
+    drawer->devices->exceptions = kAllExceptions;
     g_drawer = self;
     return self;
 }
@@ -140,8 +130,8 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* se
     }
     list->ClearAndDestroy();
     const std::uint32_t result =
-        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&self->devices, nullptr, 0);
-    self->devices.length = 0;
+        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(self->devices.get(), nullptr, 0);
+    self->devices->length = 0;
     return result;
 }
 
@@ -149,7 +139,8 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Shutdown(framework::CGameDrawer* se
 // ---------------------------------------------------------------------------
 // Tests: IsEqual on random GUID pairs (equal, one byte apart, random). The
 // constructor on a random image with the member constructors as recording
-// stubs (g_drawer compared). Shutdown on a drawer whose vtable slot 2,
+// stubs, the vectors' blocks from the game's heap (g_drawer compared).
+// Shutdown on a drawer whose vtable slot 2,
 // palette list slot 1 and palettes' slot 0 are recording fakes; get(0) is a
 // stub that hands out the fake links in order (sometimes none) and empties
 // the list after the last; clearAndDestroy and resize stubbed.
@@ -231,8 +222,6 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
         stubs.SetWorld(reinterpret_cast<CGameData*>(&fx));
         auto value = [&](CGameData*, std::uint32_t, const std::uint32_t*) { return script.rng.Next32(); };
         stubs.Install<1, kDirectDrawConstruct>(value);
-        stubs.Install<2, kDeviceVectorConstruct>(value);
-        stubs.Install<2, kModeVectorConstruct>(value);
         stubs.Install<0, kListClearAndDestroy>(value);
         stubs.Install<1, kDeviceVectorResize>(value);
         stubs.Install<1, kListGet>([&](CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
@@ -257,6 +246,15 @@ Outcome Run(const Fixture& start, std::uint64_t seed, std::uint32_t links, std::
     }
     out.drawerGlobal = g_drawer.get() == fx.drawer.get() ? 1 : reinterpret_cast<std::uint32_t>(g_drawer.get());
     g_drawer = savedDrawer;
+    if (target == Target::Construct) {  // the vectors' new blocks: freed, compared by presence
+        const auto freeBlock = [](auto& vector) {
+            const bool block = vector.data != nullptr;
+            msvc6::GameOperatorDelete(vector.data);
+            vector.SetElements(test::AnyPointer(block ? 1u : 0u));
+        };
+        freeBlock(*fx.drawer->devices);
+        freeBlock(*fx.drawer->modes);
+    }
     if (target == Target::Shutdown) {
         msvc6::StoreVtableWord(fx.drawer.get(), 0);
         msvc6::StoreVtableWord(&fx.drawer->palettes, 0);
@@ -309,8 +307,8 @@ std::uint32_t __fastcall WrongShutdown(CGameDrawer* drawer, void* /*edx*/) {
     }
     list->ClearAndDestroy();
     const std::uint32_t result =
-        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(&drawer->devices, nullptr, 0);
-    drawer->devices.length = 0;
+        S3RE_CALL(kDeviceVectorResize, WCValOrderedVector_CDirectDrawDevice_Resize)(drawer->devices.get(), nullptr, 0);
+    drawer->devices->length = 0;
     return result;
 }
 

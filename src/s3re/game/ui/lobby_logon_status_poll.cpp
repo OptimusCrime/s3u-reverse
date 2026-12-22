@@ -507,7 +507,7 @@ std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, voi
     locals.files.vtable = vtables::kWCValOrderedVector_String;
     S3RE_CALL(callee::kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(&locals.ids, nullptr, poll::kVectorCapacity,
                                               poll::kVectorGrow);
-    locals.ids.vtable = vtables::kUIntVector;
+    locals.ids.vtable = vtables::kWCValOrderedVector_uint;
     locals.lock.Lock(self->shared->GetLock());
     bool done = false;
     std::uint32_t eax = 0;

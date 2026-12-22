@@ -120,6 +120,7 @@ set(S3RE_SOURCES
     watcom/ushort_vector.cpp
     watcom/vector_callbacks.cpp
     watcom/vector_index.cpp
+    watcom/vector_elements.cpp
     watcom/vector_init.cpp
     watcom/vector_insert.cpp
     watcom/vector_copies.cpp

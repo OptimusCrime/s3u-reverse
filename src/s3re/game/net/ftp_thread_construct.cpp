@@ -149,7 +149,7 @@ void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDeri
     msvc6::String_Tidy(&ftp->path, nullptr, 0);
     S3RE_CALL(kStringVectorCtor, watcom::VectorConstructor_457ea0)(
         &ftp->files, nullptr, kVectorCapacity, kVectorGrow);
-    ftp->files.vtable = vtables::kStringVector;
+    ftp->files.vtable = vtables::kWCValOrderedVector_String;
 }
 
 // The status text: built in a temporary, copied through a second one.
@@ -201,7 +201,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
     ConstructBases(ftp, owner, mostDerived, allocator);
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, 0, 0);
-    ftp->versions.vtable = vtables::kUIntVector;
+    ftp->versions.vtable = vtables::kWCValOrderedVector_uint;
     ftp->versions.Assign(sizes);
     ftp->progress = 0;
     ftp->done = 0;
@@ -234,7 +234,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const St
     ConstructBases(ftp, owner, mostDerived, allocator);
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, kVectorCapacity, kVectorGrow);
-    ftp->versions.vtable = vtables::kUIntVector;
+    ftp->versions.vtable = vtables::kWCValOrderedVector_uint;
     ftp->progress = 0;
     ftp->error = 0;
     ftp->done = 0;

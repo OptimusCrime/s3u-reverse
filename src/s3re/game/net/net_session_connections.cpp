@@ -108,7 +108,7 @@ constexpr std::uintptr_t kVectorDestroy = 0x00468420;     // ~WCBareVectorBase<C
 constexpr std::uintptr_t kOrderedDestroy = 0x004627b0;    // ~WCValOrderedVector<CConnectionShortcut> (unwinding)
 constexpr std::uintptr_t kBareDestroy = 0x00472b10;       // ~WCBareVectorBase<CConnectionShortcut> (unwinding)
 
-const std::uint32_t kListVtable = vtables::kConnectionShortcutVector;
+const std::uint32_t kListVtable = vtables::kWCValOrderedVector_CConnectionShortcut;
 const std::uint32_t kListDestroyVtable = vtables::kWCVectorBase_CConnectionShortcut;
 constexpr std::uint32_t kShortcutBytes = 0x40;
 constexpr std::uint32_t kLocalCapacity = 10;

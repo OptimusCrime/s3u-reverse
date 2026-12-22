@@ -24,12 +24,28 @@
 #include "game/framework/virtuals.h"
 #include "game/vtables.h"
 #include "msvc6/string.h"
+#include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
+#include <new>
 
 namespace s3re::watcom {
 
+// The hooked constructors and destructors of a converted vector class: the
+// class's own, in place. (EAX of the destructors: operator delete's, which no
+// caller reads; 0 as without a block.)
+template <typename Vector, typename... Arguments>
+VectorBase* ConstructVectorOf(VectorBase* self, Arguments... arguments) {
+    return (::new (static_cast<void*>(self)) Vector(arguments...))->Plain();
+}
+template <typename Vector>
+std::uint32_t DestroyVectorOf(VectorBase* self) {
+    DestroyInPlace(VectorOf<Vector>(self));
+    return 0;
+}
+
+// The same for the vectors not converted yet, by their vtable constants.
 // Elements without a destructor.
 inline std::uint32_t DestroyTrivialVector(VectorBase* self, std::uint32_t vtable) {
     return DestroyVector(self, vtable, game::vtables::kWCExcept, 0, [](void*) {});

@@ -111,7 +111,7 @@ constexpr std::uintptr_t kSettingsSetPlayer = 0x00437080;  // Net_sub_437080(rec
 
 const std::uint32_t kSortedVtable = vtables::kWCValSortedVector_ulong;
 const std::uint32_t kSortedDestroyVtable = vtables::kWCSortedVectorBase_ulong;  // its destructor's
-const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ulong_CSyncInfo;
+const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ULongSyncInfo;
 const std::uint32_t kIterBaseVtable = vtables::kWCIterExcept;
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;

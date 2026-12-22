@@ -143,7 +143,7 @@ void CollectStoppedEffects(CSoundData* sound, watcom::IntVector* keys, std::uint
     watcom::SkipListIterBase iter;
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5ffc60)(
         &iter, nullptr, &sound->effects);
-    iter.vtable = vtables::kSoundEffectDictIter;
+    iter.vtable = vtables::kWCValSkipListDictIter_UIntSoundEffect;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iter, nullptr) != 0) {
         const watcom::KeyValue<std::uint32_t>* pair = CurrentPair(&iter);
         CSoundEffect* const effect = pair != nullptr ? reinterpret_cast<CSoundEffect*>(pair->value) : nullptr;
@@ -205,7 +205,7 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
     }
     watcom::IntVector keys;
     S3RE_CALL(kKeyVectorConstruct, watcom::VectorConstructor_466110)(&keys, nullptr, kKeyVectorCapacity, kKeyVectorGrowth);
-    keys.vtable = vtables::kUIntVector;
+    keys.vtable = vtables::kWCValOrderedVector_uint;
     sound->createdTime = now;
     if (id == kAnyVariant) {
         CollectStoppedEffects(sound, &keys, now);
@@ -227,7 +227,7 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
         sound->lastUse.last.key = KeyAt(&keys, i);
         sound->lastUse.BaseRemove(&sound->lastUse.last);
     }
-    keys.vtable = vtables::kUIntVectorBase;
+    keys.vtable = vtables::kWCVectorBase_uint;
     S3RE_CALL(kKeyVectorDestroy, WCUIntVector_Destroy)(&keys, nullptr);
 }
 

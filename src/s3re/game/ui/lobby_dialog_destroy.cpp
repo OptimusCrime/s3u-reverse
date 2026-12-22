@@ -306,7 +306,7 @@ void __fastcall CLobbyDialog_Destroy(ui::ElementThis<CLobbyDialog>* self, void*)
     dialog->private_chats.vtable = vtables::kWCOrderedVectorBase_CPrivateChat;
     S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44db90)(
         &dialog->private_chats, nullptr);
-    dialog->players.vtable = vtables::kWCSortedVectorBase_LobbyCPlayer;
+    dialog->players.vtable = vtables::kWCSortedVectorBase_LobbyPlayer;
     S3RE_CALL(kPlayerVectorDestroy, watcom::ElementVectorDestructor_44d290)(
         &dialog->players, nullptr);
     for (lobby::GroupVector* const groups : {&dialog->groups, &dialog->games, &dialog->channels, &dialog->zones}) {

@@ -8,6 +8,8 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/net_session_layout.h"
 #include "watcom/skip_list_nodes.h"
+#include "watcom/value_skip_list.h"
+#include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>

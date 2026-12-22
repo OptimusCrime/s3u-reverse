@@ -264,7 +264,7 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other) {
             &sends, nullptr,
             other.sends.probability, other.sends.maxLevels, 0);
         built = 7;
-        sends.vtable = vtables::kReferenceDict;
+        sends.vtable = vtables::kWCValSkipListDict_UIntInt;
         watcom::SkipListOf(&sends)->BaseAssign(&other.sends);
         built = 8;
         S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_609f50)(

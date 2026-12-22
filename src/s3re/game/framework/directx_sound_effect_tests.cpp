@@ -392,7 +392,7 @@ std::uint32_t RunStep(const Guarded* g) {
             return value != nullptr ? 1 : 0;
         }
         case Kind::IterValue: {
-            SkipListIterBase iter{vtables::kEffectBufferDictIter, 0, &effect->duplicates,
+            SkipListIterBase iter{vtables::kWCValSkipListDictIter_IntSoundEffectBuffer, 0, &effect->duplicates,
                                   NthNode(effect, step.pick % 4), 0};
             if (step.pick % 5 == 0) {
                 iter.current = nullptr;

@@ -635,9 +635,9 @@ int UnwindThen(Target unwind, Self* self) {
 s3re::game::framework::CGameNetSession* __fastcall DirectX_CGameNetSession_Construct(s3re::game::framework::CGameNetSession* self, void*, const s3re::game::framework::Guid* application) {
     self->CDirectPlay::Construct();
     watcom::ConstructVector(&self->playerIndex, kIndexCapacity, kListGrow, sizeof(PlayerIndex),
-                            vtables::kWCBareVectorBase_NetPlayerIndex, vtables::kNetPlayerIndexVector);
+                            vtables::kWCBareVectorBase_NetPlayerIndex, vtables::kWCValSortedVector_NetPlayerIndex);
     watcom::ConstructVector(&self->shortcuts, kIndexCapacity, kListGrow, sizeof(CConnectionShortcut),
-                            vtables::kWCBareVectorBase_CConnectionShortcut, vtables::kConnectionShortcutVector);
+                            vtables::kWCBareVectorBase_CConnectionShortcut, vtables::kWCValOrderedVector_CConnectionShortcut);
     self->application = application;
     self->open = 0;
     self->shortcut.ConstructEmpty();
