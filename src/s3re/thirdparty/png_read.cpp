@@ -54,7 +54,6 @@ S3RE_HOOK(0x005a58f0, png_read_end, decltype(&png_read_end), Original_png_read_e
 namespace {
 
 using ChunkHandlerFn = void(__cdecl*)(PngStruct* png, PngInfo* info, std::uint32_t length);
-using RowCallbackFn = void(__cdecl*)(PngStruct* png, std::uint32_t rowNumber, std::int32_t pass);
 
 constexpr std::uintptr_t kPngSigCmp = 0x005a4de0;
 constexpr std::uintptr_t kPngGetUint32 = 0x005aa8d0;
@@ -347,7 +346,7 @@ void __cdecl png_read_row(PngStruct* png, std::uint8_t* row, std::uint8_t* dspRo
     }
     FinishRow(png);
     if (png->read_row_fn != nullptr) {
-        reinterpret_cast<RowCallbackFn>(png->read_row_fn)(png, png->row_number, png->pass);
+        png->read_row_fn(png, png->row_number, png->pass);
     }
 }
 

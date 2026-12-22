@@ -105,8 +105,9 @@ namespace s3re::thirdparty {
 s3re::thirdparty::CFileSource* __fastcall CFileSource_Construct(s3re::thirdparty::CFileSource* self, void*);                                          // paintlib2.cpp
 std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* self, void*, std::int32_t srcBpp);            // paintlib.cpp
 CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
-PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, void* errorFn,
-                                          void* warnFn);  // png_create_read.cpp
+PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
+                                          PngMessageFn warnFn);  // png_create_read.cpp
+void __cdecl CPNGDecoder_PngError(PngStruct* png, const char* message);  // paintlib_errors.cpp
 
 namespace {
 
@@ -169,7 +170,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kPngSetPacking = S3RE_CODE(0x005a5dd0, png_set
 S3RE_CODE_CONSTANT std::uintptr_t kPngReadImage = S3RE_CODE(0x005a5890, png_read_image);
 S3RE_CODE_CONSTANT std::uintptr_t kPngReadEnd = S3RE_CODE(0x005a58f0, png_read_end);
 S3RE_CODE_CONSTANT std::uintptr_t kPngDestroyReadStruct = S3RE_CODE(0x005a5b00, png_destroy_read_struct);
-S3RE_CODE_CONSTANT std::uintptr_t kPaintlibPngError = S3RE_CODE(0x005a4970, CPNGDecoder_PngError);   // PaintLib's error callback (throws)
+constexpr std::uintptr_t kPaintlibPngError = 0x005a4970;  // PaintLib's error callback (throws)
 S3RE_CODE_CONSTANT std::uintptr_t kPaintlibPngWarning = S3RE_CODE(0x0059f200, NoOp);  // a NoOp
 S3RE_CODE_CONSTANT std::uintptr_t kPaintlibPngRead = S3RE_CODE(0x005a4610, CPNGDecoder_ReadData);     // PaintLib's read callback
 constexpr std::uintptr_t kCalcDestBpp = 0x005a4cc0;         // CPicDecoder::CalcDestBPP (thiscall)
@@ -244,10 +245,10 @@ void CopyPalette(CPicDecoder* self, PngStruct* png, PngInfo* info) {
 // function's locals, which the catch block reads.
 void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
     *png = S3RE_CALL(kPngCreateReadStruct, png_create_read_struct)(game::texts::kPaintlibPngVersion, nullptr,
-                                                                   reinterpret_cast<void*>(kPaintlibPngError),
-                                                                   reinterpret_cast<void*>(kPaintlibPngWarning));
+                                                                   S3RE_CALL(kPaintlibPngError, CPNGDecoder_PngError),
+                                                                   reinterpret_cast<PngMessageFn>(kPaintlibPngWarning));
     *info = S3RE_CALL(kPngCreateInfoStruct, png_create_info_struct)(*png);
-    S3RE_CALL(calls::kPngSetReadFn, png_set_read_fn)(*png, self->source, reinterpret_cast<void*>(kPaintlibPngRead));
+    S3RE_CALL(calls::kPngSetReadFn, png_set_read_fn)(*png, self->source, reinterpret_cast<PngDataFn>(kPaintlibPngRead));
     S3RE_CALL(kPngReadInfo, png_read_info)(*png, *info);
     std::uint32_t width;
     std::uint32_t height;

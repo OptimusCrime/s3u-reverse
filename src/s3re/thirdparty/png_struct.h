@@ -77,15 +77,30 @@ struct PngColor8 {
 };
 static_assert(sizeof(PngColor8) == 5);
 
+// png_time, 7 bytes and a padding byte.
+struct PngTime {
+    std::uint16_t year;
+    std::uint8_t month, day, hour, minute, second;
+    std::uint8_t pad;
+};
+static_assert(sizeof(PngTime) == 8);
+
+// png_struct's callbacks.
+struct PngStruct;
+using PngMessageFn = void(__cdecl*)(PngStruct* png, const char* message);
+using PngDataFn = void(__cdecl*)(PngStruct* png, std::uint8_t* data, std::uint32_t length);
+using PngUserTransformFn = void(__cdecl*)(PngStruct* png, PngRowInfo* info, std::uint8_t* row);
+using PngRowCallbackFn = void(__cdecl*)(PngStruct* png, std::uint32_t rowNumber, std::int32_t pass);
+
 // png_struct (png.h 1.0.2), 0x20c bytes (png_create_struct 0x5aa000).
 struct PngStruct {
     std::uint8_t jmpbuf[0x40];          // 0x000 MSVC 6 jmp_buf (png_error longjmps here)
-    void* error_fn;                     // 0x040 png_error 0x5a9e20
-    void* warning_fn;                   // 0x044 png_warning 0x5a9e60
+    PngMessageFn error_fn;              // 0x040 png_error 0x5a9e20
+    PngMessageFn warning_fn;            // 0x044 png_warning 0x5a9e60
     void* error_ptr;                    // 0x048 png_set_error_fn 0x5a9fe0
     void* write_data_fn;                // 0x04c png_set_read_fn 0x5a9af0
-    void* read_data_fn;                 // 0x050 png_read_data 0x5a9ac0
-    void* read_user_transform_fn;       // 0x054
+    PngDataFn read_data_fn;             // 0x050 png_read_data 0x5a9ac0
+    PngUserTransformFn read_user_transform_fn;  // 0x054
     void* write_user_transform_fn;      // 0x058
     void* io_ptr;                       // 0x05c png_get_io_ptr 0x5a5020
     std::uint32_t mode;                 // 0x060
@@ -153,12 +168,15 @@ struct PngStruct {
     std::uint8_t* trans;                // 0x180 png_handle_tRNS 0x5ace60
     PngColor16 trans_values;            // 0x184
     std::uint8_t unk18e[0x190 - 0x18e]; // 0x18e
-    void* read_row_fn;                  // 0x190 called after each row (png_read_row 0x5a5440)
-    std::uint8_t unk194[0x1e4 - 0x194]; // 0x194
+    PngRowCallbackFn read_row_fn;       // 0x190 called after each row (png_read_row 0x5a5440)
+    std::uint8_t unk194[0x1a8 - 0x194]; // 0x194
+    std::uint8_t* save_buffer;          // 0x1a8 the progressive reader's (png_read_destroy 0x5a5b90)
+    std::uint8_t unk1ac[0x1e4 - 0x1ac]; // 0x1ac
     std::uint8_t* palette_lookup;       // 0x1e4 png_do_dither's (png_do_read_transformations 0x5a6c30)
     std::uint8_t* dither_index;         // 0x1e8
     std::uint16_t* hist;                // 0x1ec png_handle_hIST 0x5ad860
-    std::uint8_t unk1f0[0x20c - 0x1f0]; // 0x1f0
+    std::uint8_t unk1f0[0x208 - 0x1f0]; // 0x1f0
+    std::uint8_t* time_buffer;          // 0x208 the RFC 1123 text (png_read_destroy 0x5a5b90)
 };
 static_assert(offsetof(PngStruct, error_fn) == 0x40);
 static_assert(offsetof(PngStruct, io_ptr) == 0x5c);
@@ -180,7 +198,9 @@ static_assert(offsetof(PngStruct, sig_bit) == 0x174);
 static_assert(offsetof(PngStruct, trans) == 0x180);
 static_assert(offsetof(PngStruct, trans_values) == 0x184);
 static_assert(offsetof(PngStruct, read_row_fn) == 0x190);
+static_assert(offsetof(PngStruct, save_buffer) == 0x1a8);
 static_assert(offsetof(PngStruct, hist) == 0x1ec);
+static_assert(offsetof(PngStruct, time_buffer) == 0x208);
 static_assert(sizeof(PngStruct) == 0x20c);
 
 // png_info (png.h 1.0.2), 0xb8 bytes (png_create_info_struct 0x5a4f30).

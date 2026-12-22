@@ -52,7 +52,6 @@ S3RE_HOOK(0x005a6c30, png_do_read_transformations, PngRowFn, Original_png_do_rea
 
 namespace {
 
-using UserTransformFn = void(__cdecl*)(PngStruct* png, PngRowInfo* info, std::uint8_t* row);
 
 S3RE_CODE_CONSTANT std::uintptr_t kDoExpandPalette = S3RE_CODE(0x005a8cf0, png_do_expand_palette);
 S3RE_CODE_CONSTANT std::uintptr_t kDoExpand = S3RE_CODE(0x005a8f20, png_do_expand);
@@ -286,7 +285,7 @@ void __cdecl png_do_read_transformations(PngStruct* png) {
         S3RE_CALL(kDoSwap, png_do_swap)(info, row());
     }
     if ((t & kPngUserTransform) != 0 && png->read_user_transform_fn != nullptr) {
-        reinterpret_cast<UserTransformFn>(png->read_user_transform_fn)(png, info, row());
+        png->read_user_transform_fn(png, info, row());
     }
 }
 
@@ -382,7 +381,7 @@ bool CompareTransformations(test::Context& ctx, PngRowFn candidate, int cases) {
         if (rng.Chance(1, 2)) {
             png.transformations &= rng.Next32();
         }
-        png.error_fn = reinterpret_cast<void*>(&TransformError);
+        png.error_fn = &TransformError;
         png.row_buf = rng.Chance(1, 20) ? nullptr : world->row;
         static const std::uint8_t kTypes[] = {0, 2, 3, 4, 6};
         png.row_info.color_type = kTypes[rng.Below(5)];
@@ -391,7 +390,7 @@ bool CompareTransformations(test::Context& ctx, PngRowFn candidate, int cases) {
         png.row_info.channels = static_cast<std::uint8_t>(1 + rng.Below(4));
         png.row_info.width = rng.Below(60);
         png.num_trans = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Below(300));
-        png.read_user_transform_fn = rng.Chance(1, 2) ? reinterpret_cast<void*>(&UserTransform) : nullptr;
+        png.read_user_transform_fn = rng.Chance(1, 2) ? &UserTransform : nullptr;
         *initial = *world;
         std::vector<std::uint32_t> logs[2];
         for (int run = 0; run < 2; ++run) {
