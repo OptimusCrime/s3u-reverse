@@ -164,6 +164,9 @@ struct CWindowBase;
 struct CreatePlayerMessage;
 struct DirectDrawDevice;
 struct DirectPlay4;
+struct DirectSound;
+struct DirectSoundBuffer;
+struct SoundBufferDescription;
 struct DirectPlayLobby3;
 struct DirectPlayName;
 // The "this" of the destructors of an application class Object (the place

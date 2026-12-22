@@ -36,6 +36,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -107,12 +108,12 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::Con
     self->close_pending = 0;
     self->signal_queue = 1;
     self->unk28 = kDefaultCursorId;
-    self->cursor = 0;
+    self->cursor = nullptr;
     self->unk30 = 0;
     self->char_bytes[0] = 0;
     self->mouse_surface = 0;
     self->cursor_hidden = 0;
-    watcom::SkipListOf(&self->cursor_cache)->Construct(kCacheProbability, kCacheMaxLevel, 0u);
+    self->cursor_cache.Construct(kCacheProbability, kCacheMaxLevel, 0u);
     self->cursor_cache.vtable = vtables::kWCValSkipListDict_IntHICON;
     self->vtable = vtables::kCSiedlerMainWindow;
     return self;
@@ -129,7 +130,7 @@ S3RE_FOLDED(0x004276a0, CColumn_SetTooltipTextId, CSiedlerMainWindow_SetMouse);
 // base window.
 void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
     self->cursor_cache.vtable = vtables::kWCSkipListBase_IntHICON;
-    watcom::SkipListOf(&self->cursor_cache)->Clear();
+    self->cursor_cache.Clear();
     self->cursor_cache.vtable = vtables::kWCExcept;
     S3RE_CALL(kBaseDestroy, DirectX_CGameMainWindow_Destructor)(self, nullptr);
 }
@@ -161,13 +162,12 @@ std::uint32_t __fastcall CSiedlerMainWindow_Create(Self* self, void*, const Stri
 // Purpose: Describes the game's window class (double clicks, no
 // background brush, the arrow cursor, the game's icon).
 WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(Self* self, void*, WNDCLASSA* result) {
-    self->cursor = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-        g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kArrowCursor))));
-    if (self->cursor == 0) {
+    self->cursor = g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kArrowCursor));
+    if (self->cursor == nullptr) {
         String location;
-        framework::MakeEmpty(&location, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result)));
+        framework::MakeEmpty(&location, msvc6::AllocatorByteFrom(result));
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(),
-                                        static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result)));
+                                        msvc6::AllocatorByteFrom(result));
         const std::uint32_t error = g_importGetLastError.get()();
         framework::DestroyedOnUnwind(&location, [&] {  // (the location's EH state, b2-part4)
             S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(
@@ -177,12 +177,12 @@ WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(Self* self, void*, WNDCL
     }
     WNDCLASSA windowClass;
     const auto* base =
-        reinterpret_cast<const WNDCLASSA*>(S3RE_CALL(kBaseWindowClass, Win32_CWindow_GetWindowClass)(self, nullptr, &windowClass));
+        static_cast<const WNDCLASSA*>(S3RE_CALL(kBaseWindowClass, Win32_CWindow_GetWindowClass)(self, nullptr, &windowClass));
     std::memcpy(&windowClass, base, sizeof(windowClass));
     windowClass.lpszClassName = texts::kWindowClassName.c_str();
     windowClass.style |= kStyleDoubleClicks;
     windowClass.hbrBackground = static_cast<HBRUSH>(g_importGetStockObject.get()(kNullBrush));
-    windowClass.hCursor = reinterpret_cast<HCURSOR>(static_cast<std::uintptr_t>(self->cursor));
+    windowClass.hCursor = static_cast<HCURSOR>(self->cursor);
     windowClass.hIcon = static_cast<HICON>(g_importLoadIconA.get()(
         g_app.get()->instance, kIconId));
     std::memcpy(result, &windowClass, sizeof(windowClass));

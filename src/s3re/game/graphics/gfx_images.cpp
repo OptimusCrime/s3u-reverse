@@ -417,7 +417,7 @@ std::uint32_t CheckedListPointer(const CGraphicsData* gfx, const gfx::OffsetTabl
         GameDebugLog(notFound, group, index);
     }
     // Read again after the call, as the original does.
-    return Construct(tables[group]->offsets[index] + gfx->views[group]);
+    return Construct(gfx::ImageAddress(gfx->views[group], tables[group]->offsets[index]));
 }
 
 }  // namespace
@@ -484,7 +484,7 @@ std::uint32_t __fastcall CGraphicsData_PalettePointer(gfx::CGraphicsData* self, 
     if (index >= table->count) {
         index = 0;
     }
-    return table->offsets[index] + gfx->views[group] + (brightness >> 5) * kPaletteLevelBytes;
+    return gfx::ImageAddress(gfx->views[group], table->offsets[index]) + (brightness >> 5) * kPaletteLevelBytes;
 }
 
 S3RE_HOOK(0x005faca0, CGraphicsData_GuiImagePointerAt, decltype(&CGraphicsData_GuiImagePointerAt), Original_CGraphicsData_GuiImagePointerAt,
@@ -496,7 +496,7 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointerAt(gfx::CGrap
                                                          std::uint32_t id, std::uint32_t add) {
     const CGraphicsData* const gfx = self;
     const std::uint32_t group = GroupOf(id);
-    out->image = gfx->guiImageTables[group]->offsets[IndexOf(id) + add] + gfx->views[group];
+    out->image = gfx::ImageAddress(gfx->views[group], gfx->guiImageTables[group]->offsets[IndexOf(id) + add]);
     return out;
 }
 
@@ -508,7 +508,8 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_LandscapeTexturePointer(gfx:
                                                                std::uint32_t id) {
     const CGraphicsData* const gfx = self;
     const std::uint32_t group = GroupOf(id);
-    out->image = Construct(gfx->landscapeTextureTables[group]->offsets[IndexOf(id)] + gfx->views[group]);
+    out->image =
+        Construct(gfx::ImageAddress(gfx->views[group], gfx->landscapeTextureTables[group]->offsets[IndexOf(id)]));
     return out;
 }
 
@@ -521,7 +522,8 @@ s3re::game::gfx::SequenceFrame* __fastcall CGraphicsData_GetSequenceFrame(gfx::C
                                                         std::uint32_t id, std::uint32_t frame) {
     const CGraphicsData* const gfx = self;
     const std::uint32_t group = GroupOf(id);
-    const std::uint32_t sequence = gfx->sequenceTables[group]->sequences[IndexOf(id)] + gfx->views[group];
+    const std::uint32_t sequence =
+        gfx::ImageAddress(gfx->views[group], gfx->sequenceTables[group]->sequences[IndexOf(id)]);
     const std::uint32_t record = sequence + kSequenceRecordsOffset + frame * sizeof(SequenceRecord);
     SequenceFrame temporary;
     *out = *temporary.Construct(self, record);
@@ -726,7 +728,7 @@ void BuildData(test::Context& ctx) {
     ctx.rng().Fill(g_data, sizeof(g_data));
     auto* const gfx = reinterpret_cast<CGraphicsData*>(g_data);
     for (std::uint32_t group = 0; group < gfx::kGroups; ++group) {
-        gfx->views[group] = Address(g_data);
+        gfx->views[group] = g_data;
         const std::uint32_t table = kTableArea + group * kTableBytes;
         auto* const offsets = reinterpret_cast<gfx::OffsetTable*>(g_data + table);
         offsets->count = static_cast<std::uint16_t>(ctx.rng().Below(kTableEntries + 4));

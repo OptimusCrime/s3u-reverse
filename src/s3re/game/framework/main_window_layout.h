@@ -6,7 +6,7 @@
 // console queue; the constructor 0x45aca0 sets the defaults noted here.
 // Members in main_window.cpp.
 
-#include "watcom/skip_list.h"
+#include "watcom/skip_list_nodes.h"
 
 #include "game/framework/framework_layout.h"
 #include "game/framework/virtuals.h"
@@ -40,7 +40,7 @@ struct CSiedlerMainWindowFields : framework::CWindowBase {
     std::uint8_t signal_queue;    // +0x25 MessageQueue::Push's signal argument (1 from the constructor)
     std::uint8_t unk026[2];
     std::uint32_t unk28;          // +0x28 0x73 from the constructor (SetSoftwareCursor passes it to slot 28)
-    std::uint32_t cursor;         // +0x2c the cursor OnSetCursor sets (SetCursor)
+    void* cursor;                 // +0x2c the HCURSOR OnSetCursor sets (SetCursor)
     std::uint8_t unk30;           // +0x30 the right button is held with the clip (set by 0x45cf20; OnActivateApp posts a right-up message when set)
     std::uint8_t unk031[3];
     std::int32_t mouse_dx;        // +0x34 the mouse movement collected from DirectInput (PostMouseDelta)
@@ -51,9 +51,7 @@ struct CSiedlerMainWindowFields : framework::CWindowBase {
     gfx::CMouseSurface* mouse_surface;  // +0x40 a Dirk::CMouseSurface (the software cursor; OnNcMouseMove moves it)
     std::uint8_t cursor_hidden;   // +0x44 the Windows cursor is hidden (ShowCursor; OnDestroy / SetSoftwareCursor)
     std::uint8_t unk045[3];
-    watcom::SkipNonTempBase cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors
-    std::uint32_t cached_cursor_id;  // +0xc0 the dictionary's key buffer ...
-    std::uint32_t cached_cursor;     // +0xc4 ... and its value
+    watcom::SkipListDict<void*> cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors by id
 
     framework::SiedlerWindowVirtuals& Virtual() { return *reinterpret_cast<framework::SiedlerWindowVirtuals*>(this); }
 

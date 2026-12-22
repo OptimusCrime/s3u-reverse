@@ -130,16 +130,6 @@ constexpr std::uint32_t kLineMapView = 168;
 
 using DeletingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 
-CWin32Handle* Handle(void* self) {
-    return static_cast<CWin32Handle*>(self);
-}
-
-void* HandleOf(void* self) {
-    return Handle(self)->handle;
-}
-
-// VERIFY failed: Win32::ThrowWin32Error with the current GetLastError()
-// and an empty message whose allocator byte is `allocator`.
 void ThrowWin32Error(const char* expression, std::uint32_t line, std::uint32_t allocator) {
     msvc6::String message{};
     message.allocator = static_cast<std::uint8_t>(allocator);
@@ -179,7 +169,7 @@ void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, st
 // growing, clamped to 0 when negative (the error hook 0x59f200 is an empty
 // function); with a negative length the entries are shifted up from the
 // end, as the generic insert does. Addresses wrap like the original's.
-void AppendView(WCPtrOrderedVector* views, std::uint32_t view) {
+void AppendView(WCPtrOrderedVector* views, std::uint8_t* view) {
     std::int32_t index = views->length;
     if (index < 0) {
         index = 0;
@@ -189,23 +179,21 @@ void AppendView(WCPtrOrderedVector* views, std::uint32_t view) {
             return;
         }
         const std::uint32_t capacity = views->capacity + views->grow;
-        if (reinterpret_cast<watcom::PtrVector*>(views)->Resize(capacity) == 0) {
+        if (views->Resize(capacity) == 0) {
             return;
         }
         if (static_cast<std::uint32_t>(views->length) > capacity) {
             views->length = static_cast<std::int32_t>(capacity);
         }
     }
-    auto entry = [views](std::int32_t i) {
-        return reinterpret_cast<std::uint32_t*>(views->Bytes() + static_cast<std::uint32_t>(i) * 4);
-    };
+    const auto entry = [views](std::int32_t i) { return views->Elements() + i; };
     if (index == views->length) {
-        std::uint32_t* const slot = entry(index);
+        std::uint8_t** const slot = entry(index);
         if (slot != nullptr) {
             *slot = view;
         }
     } else {
-        std::uint32_t* const last = entry(views->length);
+        std::uint8_t** const last = entry(views->length);
         if (last != nullptr) {
             *last = *entry(views->length - 1);
         }
@@ -234,13 +222,13 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3r
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
 framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
-std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
+std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, framework::CWin32Handle* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
                                                    std::uint32_t sizeLow, const char* name);
-std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* edx, std::uint32_t access,
+std::uint8_t* __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* edx, std::uint32_t access,
                                                     std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                     std::uint32_t size);
-std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* edx, std::uint32_t view);
+std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* edx, std::uint8_t* view);
 
 using FileOpenFn = decltype(&Win32_CFile_Open);
 using FileReadFn = decltype(&Win32_CFile_Read);
@@ -268,8 +256,8 @@ std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* s
         }
         ThrowWin32Error(texts::kFileHandleValid, kLineOpen, kInvalidHandle);  // (the handle)
     }
-    Handle(self)->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
-    Handle(self)->owned = 1;
+    self->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
+    self->owned = 1;
     return reinterpret_cast<std::uint32_t>(handle);  // (EAX: the handle)
 }
 
@@ -278,7 +266,7 @@ S3RE_HOOK(0x006198d0, Win32_CFile_Read, FileReadFn, Original_Win32_CFile_Read, W
 // Purpose: reads from the file (ReadFile); a failure throws a Win32 error.
 std::uint32_t __fastcall Win32_CFile_Read(s3re::game::framework::CWin32Handle* self, void* /*edx*/, void* buffer, std::uint32_t size,
                                           std::uint32_t* done, void* overlapped) {
-    const int result = g_importReadFile.get()(HandleOf(self), buffer, size, done, overlapped);
+    const int result = g_importReadFile.get()(self->handle, buffer, size, done, overlapped);
     if (result == 0) {
         ThrowWin32Error(texts::kRetvalNotFalse, kLineRead, reinterpret_cast<std::uint32_t>(overlapped));
     }
@@ -290,7 +278,7 @@ S3RE_HOOK(0x00619b10, Win32_CFile_Write, FileWriteFn, Original_Win32_CFile_Write
 // Purpose: writes to the file (WriteFile); a failure throws a Win32 error.
 std::uint32_t __fastcall Win32_CFile_Write(s3re::game::framework::CWin32Handle* self, void* /*edx*/, const void* buffer, std::uint32_t size,
                                            std::uint32_t* done, void* overlapped) {
-    const int result = g_importWriteFile.get()(HandleOf(self), buffer, size, done, overlapped);
+    const int result = g_importWriteFile.get()(self->handle, buffer, size, done, overlapped);
     if (result == 0) {
         ThrowWin32Error(texts::kRetvalNotFalse, kLineWrite, reinterpret_cast<std::uint32_t>(overlapped));
     }
@@ -302,7 +290,7 @@ S3RE_HOOK(0x00619d50, Win32_CFile_Seek, FileSeekFn, Original_Win32_CFile_Seek, W
 // Purpose: moves the file position (SetFilePointer).
 std::uint32_t __fastcall Win32_CFile_Seek(s3re::game::framework::CWin32Handle* self, void* /*edx*/, std::int32_t low, std::int32_t* high,
                                           std::uint32_t method) {
-    const std::uint32_t result = g_importSetFilePointer.get()(HandleOf(self), low, high, method);
+    const std::uint32_t result = g_importSetFilePointer.get()(self->handle, low, high, method);
     CheckSizeResult(result, high != nullptr, kLineSeek, kLineSeekHigh, method);
     return result;
 }
@@ -312,7 +300,7 @@ S3RE_HOOK(0x0061a080, Win32_CFile_GetSize, FileGetSizeFn, Original_Win32_CFile_G
 // Purpose: the file's size (GetFileSize); the graphics loader records each
 // data file's size with it.
 std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void* /*edx*/, std::uint32_t* high) {
-    const std::uint32_t result = g_importGetFileSize.get()(HandleOf(self), high);
+    const std::uint32_t result = g_importGetFileSize.get()(self->handle, high);
     CheckSizeResult(result, high != nullptr, kLineGetSize, kLineGetSizeHigh, reinterpret_cast<std::uint32_t>(high));
     return result;
 }
@@ -324,7 +312,7 @@ S3RE_HOOK(0x0061a3a0, Win32_CFileMapping_Construct, decltype(&Win32_CFileMapping
 // list of views).
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFileMapping* mapping, void* /*edx*/) {
     Win32_CWin32Handle_Construct(mapping, nullptr, 0, 0);
-    mapping->file = 0;
+    mapping->file = nullptr;
     WCPtrOrderedVector* const views = &mapping->views;
     views->unk04 = 0;
     views->vtable = vtables::kMappingViewVectorBase;
@@ -382,15 +370,15 @@ S3RE_HOOK(0x0061a7a0, Win32_CFileMapping_Close, MappingCloseFn, Original_Win32_C
 // graphics are released).
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* /*edx*/) {
     CFileMapping* const mapping = self;
-    if (mapping->file == 0) {
+    if (mapping->file == nullptr) {
         return 0;
     }
     std::uint32_t result = self->CWin32Handle::Close();  // the base class's
-    void* const file = reinterpret_cast<void*>(mapping->file);
+    CWin32Handle* const file = mapping->file;
     if (file != nullptr) {
         result = framework::DestructorOf(file).DeletingDestructor(1);
     }
-    mapping->file = 0;
+    mapping->file = nullptr;
     return result;
 }
 
@@ -399,13 +387,13 @@ S3RE_HOOK(0x0061a520, Win32_CFileMapping_Create, MappingCreateFn, Original_Win32
 
 // Purpose: creates the mapping object of a file (or of the paging file
 // without one); the mapping owns the file from now on.
-std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* /*edx*/, void* file, void* security,
+std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* /*edx*/, framework::CWin32Handle* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
                                                    std::uint32_t sizeLow, const char* name) {
     CFileMapping* const mapping = self;
-    mapping->file = reinterpret_cast<std::uint32_t>(file);
+    mapping->file = file;
     // The file's handle (Folded_GetMember4 0x618250), or the paging file.
-    void* const fileHandle = file != nullptr ? HandleOf(file) : INVALID_HANDLE_VALUE;
+    void* const fileHandle = file != nullptr ? file->handle : INVALID_HANDLE_VALUE;
     void* const object = g_importCreateFileMappingA.get()(fileHandle, security, protect, sizeHigh, sizeLow, name);
     if (object == nullptr) {
         ThrowWin32Error(texts::kMappingNotNull, kLineCreateMapping, 0);
@@ -420,15 +408,15 @@ S3RE_HOOK(0x0061a7d0, Win32_CFileMapping_MapView, MappingMapViewFn, Original_Win
 
 // Purpose: maps a view of the file into memory and remembers it; the
 // graphics loader draws straight from these views.
-std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* /*edx*/, std::uint32_t access,
+std::uint8_t* __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* /*edx*/, std::uint32_t access,
                                                     std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                     std::uint32_t size) {
     CFileMapping* const mapping = self;
-    void* const address = g_importMapViewOfFile.get()(HandleOf(self), access, offsetHigh, offsetLow, size);
+    void* const address = g_importMapViewOfFile.get()(self->handle, access, offsetHigh, offsetLow, size);
     if (address == nullptr) {
         ThrowWin32Error(texts::kBaseAddressNotNull, kLineMapView, 0);
     }
-    const std::uint32_t view = reinterpret_cast<std::uint32_t>(address);
+    auto* const view = static_cast<std::uint8_t*>(address);
     AppendView(&mapping->views, view);
     return view;
 }
@@ -437,9 +425,9 @@ S3RE_HOOK(0x0061aa40, Win32_CFileMapping_UnmapView, MappingUnmapViewFn, Original
           Win32_CFileMapping_UnmapView);
 
 // Purpose: unmaps a view and forgets it.
-std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* /*edx*/, std::uint32_t view) {
+std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* /*edx*/, std::uint8_t* view) {
     CFileMapping* const mapping = self;
-    g_importUnmapViewOfFile.get()(reinterpret_cast<const void*>(view));
+    g_importUnmapViewOfFile.get()(view);
     WCPtrOrderedVector* const views = &mapping->views;
     std::int32_t index = 0;
     if (views->length == 0) {
@@ -449,9 +437,7 @@ std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* s
     if (found == 0) {
         return 0;
     }
-    auto entry = [views](std::int32_t i) {
-        return reinterpret_cast<std::uint32_t*>(views->Bytes() + static_cast<std::uint32_t>(i) * 4);
-    };
+    const auto entry = [views](std::int32_t i) { return views->Elements() + i; };
     for (std::int32_t i = index; i < views->length - 1; ++i) {
         *entry(i) = *entry(i + 1);
     }

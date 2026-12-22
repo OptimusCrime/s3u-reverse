@@ -10,6 +10,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
+#include "watcom/skip_list_nodes.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -53,7 +54,7 @@ struct CMemorySoundFile : CSoundFile {
     std::uint32_t mode;       // +0x34 1 copy, 2 16 -> 8 bit, 4 16 -> 8 bit and half the rate
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct(const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
+    s3re::game::framework::CMemorySoundFile* Construct(const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
     std::uint32_t GetFormat(void* format, std::uint32_t* bytes);
     void* Read(std::uint32_t count, void* dest);
     void Rewind();
@@ -67,10 +68,10 @@ static_assert(sizeof(CMemorySoundFile) == 0x38);
 // WCValSkipListDict<int, DirectX::CSoundEffectBuffer> (vtable 0x65cf54):
 // the skip-list base (SkipListDict without its last two fields) and a
 // key/value pair (key, CSoundEffectBuffer) that the find/insert callers use
-// as the lookup argument. Nodes: [key][CSoundEffectBuffer][forward
-// pointers], pointed at their forward array (key at node - 0x14, value at
-// node - 0x10).
+// as the lookup argument.
 struct EffectBufferDict : watcom::SkipNonTempBase {
+    using Node = watcom::SkipNode<watcom::KeyValue<CSoundEffectBuffer>>;
+
     std::int32_t keySlot;          // +0x78
     CSoundEffectBuffer valueSlot;  // +0x7c
 };
@@ -90,9 +91,9 @@ struct CSoundEffect {
     std::uint32_t lastPurge;      // +0xbc timeGetTime of the last duplicate purge
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct();
+    s3re::game::framework::CSoundEffect* Construct();
     void Destroy();
-    void Load(void* file, std::uint32_t unused);
+    void Load(s3re::game::framework::CSoundFile* file, std::uint32_t unused);
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();
     std::uint32_t Restore();
@@ -116,16 +117,6 @@ struct CDirectSoundException : CException {
 };
 static_assert(offsetof(CDirectSoundException, result) == 0x18);
 static_assert(sizeof(CDirectSoundException) == 0x20);
-
-// A Watcom skip-list iterator (WCValSkipListDictIter, 0x14 bytes).
-struct SkipListIter {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    EffectBufferDict* dict;
-    std::uint32_t node;   // +0x0c the current node (its forward array)
-    std::uint32_t atEnd;  // +0x10
-};
-static_assert(sizeof(SkipListIter) == 0x14);
 
 #pragma pack(pop)
 

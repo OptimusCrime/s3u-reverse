@@ -46,7 +46,6 @@ struct Scroller;
 
 namespace s3re::game::fileformats {
 struct CMapFile;
-struct SkipListDict;
 }  // namespace s3re::game::fileformats
 
 namespace s3re::game::framework {
@@ -490,8 +489,8 @@ std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(s3re::game::framewor
 void* __fastcall DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, void*, std::uint32_t count, void* dest);  // 0x5c2800 game/framework/directx_sound_files.cpp
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void*);  // 0x5c28e0 game/framework/directx_sound_effect.cpp
 std::uint32_t __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void*);  // 0x5c2ce0 game/framework/directx_sound_effect.cpp
-std::uint32_t __fastcall EffectBufferDict_NewNode(s3re::game::fileformats::SkipListDict* dict, void*, const void* pair, std::uint32_t level);  // 0x5c3510 game/framework/directx_sound_effect.cpp
-std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::fileformats::SkipListDict* dict, void*, std::uint32_t node, std::uint32_t level);  // 0x5c35c0 game/framework/directx_sound_effect.cpp
+std::uint32_t __fastcall EffectBufferDict_NewNode(s3re::game::framework::EffectBufferDict* dict, void*, const void* pair, std::uint32_t level);  // 0x5c3510 game/framework/directx_sound_effect.cpp
+std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::framework::EffectBufferDict* dict, void*, std::uint32_t node, std::uint32_t level);  // 0x5c35c0 game/framework/directx_sound_effect.cpp
 void __cdecl CHelperThread_DeletingDestructorThunk();  // 0x5e1680 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::framework::CLMMessageBlock* message);  // 0x5cbad0 game/net/lobby_session_logout.cpp
 void __cdecl CLMMessageHandler_vf01();  // 0x5eec30 game/net/lobby_handler_constant_slots.cpp
@@ -1460,7 +1459,7 @@ char* __fastcall Host_Istream_DeletingDtor(void* self, void*, std::uint32_t flag
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::thirdparty {
-s3re::thirdparty::CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void* edx, std::uint32_t flags);  // 0x5a4290 thirdparty/paintlib.cpp
+s3re::thirdparty::CTextException* __fastcall CTextException_DeletingDestructor(s3re::thirdparty::CTextException* self, void*, std::uint32_t flags);  // 0x5a4290 thirdparty/paintlib.cpp
 s3re::thirdparty::CAnyBmp* __fastcall CAnyBmp_DeletingDestructor(s3re::thirdparty::CAnyBmp* self, void*, std::uint32_t flags);  // 0x5a43c0 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void*, std::int32_t width, std::int32_t height, std::uint32_t bpp, std::uint32_t alpha);  // 0x5a4d20 thirdparty/paintlib.cpp
 std::uint32_t __fastcall CAnyBmp_GetMemUsed(s3re::thirdparty::CAnyBmp* self, void*);  // 0x5a4460 thirdparty/paintlib.cpp

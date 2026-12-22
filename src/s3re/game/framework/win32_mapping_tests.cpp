@@ -52,14 +52,14 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3r
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
 framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
-std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, void* file, void* security,
+std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, framework::CWin32Handle* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
                                                    std::uint32_t sizeLow, const char* name);
-std::uint32_t __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* edx, std::uint32_t access,
+std::uint8_t* __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* edx, std::uint32_t access,
                                                     std::uint32_t offsetHigh, std::uint32_t offsetLow,
                                                     std::uint32_t size);
-std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* edx, std::uint32_t view);
-std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);
+std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* edx, std::uint8_t* view);
+std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);
 
 using FileOpenFn = decltype(&Win32_CFile_Open);
 using FileReadFn = decltype(&Win32_CFile_Read);
@@ -177,11 +177,16 @@ std::uint32_t Dispatch(const Functions* f, const Call* call) {
         return f->getSize(static_cast<s3re::game::framework::CWin32Handle*>(call->self), nullptr,
                           static_cast<std::uint32_t*>(call->q));
     case Op::Create:
-        return f->create(test::AnyPointer(call->self), nullptr, call->p, call->q, call->a, call->b, call->c, call->name);
-    case Op::MapView: return f->mapView(test::AnyPointer(call->self), nullptr, call->a, call->b, call->c, call->d);
-    case Op::UnmapView: return f->unmapView(test::AnyPointer(call->self), nullptr, call->a);
+        return f->create(test::AnyPointer(call->self), nullptr, test::AnyPointer(call->p), call->q, call->a, call->b,
+                         call->c, call->name);
+    case Op::MapView:
+        return reinterpret_cast<std::uintptr_t>(
+            f->mapView(test::AnyPointer(call->self), nullptr, call->a, call->b, call->c, call->d));
+    case Op::UnmapView:
+        return f->unmapView(test::AnyPointer(call->self), nullptr,
+                            test::AnyPointer(static_cast<std::uintptr_t>(call->a)));
     case Op::Close: return f->close(test::AnyPointer(call->self), nullptr);
-    case Op::Detach: return f->detach(call->a, call->b);
+    case Op::Detach: return f->detach(test::AnyPointer(static_cast<std::uintptr_t>(call->a)), call->b);
     }
     return 0;
 }
@@ -378,9 +383,9 @@ bool CompareMappingSequence(test::Context& ctx, const Functions& ours) {
             ca.name = rng.Chance(1, 2) ? nullptr : "S3Map";
         } else if (kind == 1) {
             ca.op = Op::Close;
-            if (a->file == 0 && rng.Chance(1, 2)) {
-                a->file = reinterpret_cast<std::uint32_t>(&fileA);
-                b->file = reinterpret_cast<std::uint32_t>(&fileB);
+            if (a->file == nullptr && rng.Chance(1, 2)) {
+                a->file = test::AnyPointer(&fileA);
+                b->file = test::AnyPointer(&fileB);
             }
         } else if (kind < 6) {
             ca.op = Op::MapView;
@@ -411,11 +416,11 @@ bool CompareMappingSequence(test::Context& ctx, const Functions& ours) {
         fb.Uninstall();
         g_fileLog = nullptr;
         // The file pointers differ (one fake file each): compare the rest.
-        const bool filesMatch = (a->file == 0) == (b->file == 0);
+        const bool filesMatch = (a->file == nullptr) == (b->file == nullptr);
         same &= S3RE_EXPECT(filesMatch);
-        const std::uint32_t savedA = a->file;
-        const std::uint32_t savedB = b->file;
-        a->file = b->file = 0;
+        framework::CWin32Handle* const savedA = a->file;
+        framework::CWin32Handle* const savedB = b->file;
+        a->file = b->file = nullptr;
         same &= SameMapping(ctx, a, b);
         a->file = savedA;
         b->file = savedB;
@@ -432,9 +437,9 @@ bool CompareMappingSequence(test::Context& ctx, const Functions& ours) {
     FakeWin32 fa(seed, kAllMappingImports, config);
     FakeWin32 fb(seed, kAllMappingImports, config);
     const bool deleting = rng.Chance(1, 2);
-    if (a->file == 0 && rng.Chance(1, 2)) {
-        a->file = reinterpret_cast<std::uint32_t>(&fileA);
-        b->file = reinterpret_cast<std::uint32_t>(&fileB);
+    if (a->file == nullptr && rng.Chance(1, 2)) {
+        a->file = test::AnyPointer(&fileA);
+        b->file = test::AnyPointer(&fileB);
     }
     const std::uint32_t dataA = reinterpret_cast<std::uintptr_t>(a->views.data);
     const std::uint32_t dataB = reinterpret_cast<std::uintptr_t>(b->views.data);
@@ -595,13 +600,12 @@ RealRun RunReal(const Functions& f, const std::string& path, std::uint32_t prote
     run.seek = f.seek(static_cast<s3re::game::framework::CWin32Handle*>(file), nullptr, 3, nullptr, FILE_BEGIN);
     auto* mapping = static_cast<CFileMapping*>(msvc6::GameOperatorNew(sizeof(CFileMapping)));
     f.construct(mapping, nullptr);
-    f.create(mapping, nullptr, file, nullptr, protect, 0, 0, nullptr);
-    run.view = f.mapView(mapping, nullptr, access, 0, 0, 0);
-    run.viewBytes.assign(reinterpret_cast<const std::uint8_t*>(run.view),
-                         reinterpret_cast<const std::uint8_t*>(run.view) + length);
+    f.create(mapping, nullptr, test::AnyPointer(file), nullptr, protect, 0, 0, nullptr);
+    std::uint8_t* const view = f.mapView(mapping, nullptr, access, 0, 0, 0);
+    run.viewBytes.assign(view, view + length);
     run.listLength = static_cast<std::uint32_t>(mapping->views.length);
-    run.unmap = f.unmapView(mapping, nullptr, run.view);
-    run.view = run.view != 0;
+    run.unmap = f.unmapView(mapping, nullptr, view);
+    run.view = view != nullptr;
     f.deleting(mapping, nullptr, 1);  // closes the mapping, deletes the file
     return run;
 }
@@ -673,10 +677,10 @@ void CompareRealDetach(test::Context& ctx, const Functions& ours) {
     auto* viewC = static_cast<std::uint8_t*>(MapViewOfFile(mapping, FILE_MAP_COPY, 0, 0, 0));
     const std::uint32_t savedPageSize = g_detachPageSize.get();
     g_detachPageSize.get() = 0;
-    const std::uint32_t ra = Original_Win32_DetachMemory(reinterpret_cast<std::uint32_t>(viewA), 0x6000);
+    const std::uint32_t ra = Original_Win32_DetachMemory(viewA, 0x6000);
     const std::uint32_t pageA = g_detachPageSize.get();
     g_detachPageSize.get() = 0;
-    const std::uint32_t rb = ours.detach(reinterpret_cast<std::uint32_t>(viewB), 0x6000);
+    const std::uint32_t rb = ours.detach(viewB, 0x6000);
     const std::uint32_t pageB = g_detachPageSize.get();
     g_detachPageSize.get() = savedPageSize;
     S3RE_EXPECT_EQ(ra, rb);
@@ -724,9 +728,9 @@ std::uint32_t __fastcall WrongUnmapView(void* /*self*/, void* /*edx*/, std::uint
 }
 
 // Wrong: DetachMemory skips copy-on-write regions.
-std::uint32_t __fastcall WrongDetach(std::uint32_t start, std::uint32_t size) {
+std::uint32_t __fastcall WrongDetach(void* start, std::uint32_t size) {
     MEMORY_BASIC_INFORMATION region;
-    if (size != 0 && g_importVirtualQuery.get()(reinterpret_cast<const void*>(start), &region, sizeof(region)) ==
+    if (size != 0 && g_importVirtualQuery.get()(start, &region, sizeof(region)) ==
                          sizeof(region) &&
         region.Protect == PAGE_WRITECOPY) {
         return 0;

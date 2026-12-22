@@ -94,7 +94,7 @@ struct CGraphicsData : framework::CObject {
     msvc6::String name;                          // +0x024 probably the GFX folder or file name
     std::uint32_t fileSizes[kGroups];            // +0x034 size of each group's file (CFile::GetSize); not cleared by Close
     framework::CFileMapping* mappings[kGroups];  // +0x14c Win32::CFileMapping* per group (new 0x2c, ctor 0x61a3a0)
-    std::uint32_t views[kGroups];                // +0x264 the group's mapped file view (0: not loaded); every
+    std::uint8_t* views[kGroups];                // +0x264 the group's mapped file view (null: not loaded); every
                                                  //        table offset is relative to it
     const TextTable* textTables[kGroups];        // +0x37c texts (8 languages)
     const OffsetTable* animationTables[kGroups]; // +0x494
@@ -115,7 +115,7 @@ struct CGraphicsData : framework::CObject {
     s3re::game::gfx::CGraphicsData* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void DetachFromMedium(std::uint32_t otherwise);
-    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, void* folders, const s3re::msvc6::String* file);
+    s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
     std::uint32_t GetPixelFormat(std::uint32_t out);
     s3re::game::gfx::SequenceFrame* GetSequenceFrame(s3re::game::gfx::SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
     s3re::game::gfx::GfxDword* GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
@@ -131,6 +131,13 @@ struct CGraphicsData : framework::CObject {
     const char* TextAddress(std::uint32_t id, std::uint32_t variant);
     // </generated methods>
 };
+
+// The address of the image or list `offset` bytes into a mapped file, as
+// GfxDword::image and the drawing records keep it (a number).
+inline std::uint32_t ImageAddress(const std::uint8_t* view, std::uint32_t offset) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view)) + offset;
+}
+
 static_assert(offsetof(CGraphicsData, name) == 0x024);
 static_assert(offsetof(CGraphicsData, pixelFormat) == 0x004);
 static_assert(offsetof(CGraphicsData, fileSizes) == 0x034);

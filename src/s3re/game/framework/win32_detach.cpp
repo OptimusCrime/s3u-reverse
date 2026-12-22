@@ -85,16 +85,17 @@ void ThrowUnexpected(std::uint32_t line) {
 }
 
 // One read and write per page: a copy-on-write page becomes private.
-void TouchPages(std::uint32_t begin, std::uint32_t end) {
-    for (std::uint32_t page = begin; page < end; page += g_detachPageSize.get()) {
-        volatile std::uint32_t* const dword = reinterpret_cast<volatile std::uint32_t*>(page);
+void TouchPages(std::uint8_t* begin, const std::uint8_t* end) {
+    for (std::uint8_t* page = begin; page < end; page += g_detachPageSize.get()) {
+        void* const start = page;
+        volatile std::uint32_t* const dword = static_cast<volatile std::uint32_t*>(start);
         *dword = *dword;
     }
 }
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size);
+std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);
 using DetachMemoryFn = decltype(&Win32_DetachMemory);
 
 S3RE_HOOK(0x0061ab60, Win32_DetachMemory, DetachMemoryFn, Original_Win32_DetachMemory, Win32_DetachMemory);
@@ -102,23 +103,23 @@ S3RE_HOOK(0x0061ab60, Win32_DetachMemory, DetachMemoryFn, Original_Win32_DetachM
 // Purpose: copies a mapped file's pages into private memory, so the game
 // keeps running when its CD is taken out ("detach" option of the graphics
 // and sound loaders).
-std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t size) {
+std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size) {
     if (g_detachPageSize.get() == 0) {
         SYSTEM_INFO info;
         g_importGetSystemInfo.get()(&info);
         g_detachPageSize.get() = info.dwPageSize;
     }
-    const std::uint32_t end = start + size;
-    std::uint32_t address = start;
+    std::uint8_t* address = static_cast<std::uint8_t*>(start);
+    std::uint8_t* const end = address + size;
     while (address < end) {
         MEMORY_BASIC_INFORMATION region;
-        if (g_importVirtualQuery.get()(reinterpret_cast<const void*>(address), &region, sizeof(region)) !=
+        if (g_importVirtualQuery.get()(address, &region, sizeof(region)) !=
             sizeof(region)) {
             ThrowUnexpected(kLineQuery);
             return 0;
         }
-        const std::uint32_t base = reinterpret_cast<std::uint32_t>(region.BaseAddress);
-        std::uint32_t regionEnd = base + region.RegionSize;
+        std::uint8_t* const base = static_cast<std::uint8_t*>(region.BaseAddress);
+        std::uint8_t* regionEnd = base + region.RegionSize;
         if (regionEnd > end) {
             regionEnd = end;
         }
@@ -130,13 +131,13 @@ std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t s
             const bool copyOnWrite = protect == PAGE_WRITECOPY || protect == PAGE_EXECUTE_WRITECOPY;
             if (!copyOnWrite) {
                 std::uint32_t old = 0;
-                if (g_importVirtualProtect.get()(region.BaseAddress, regionEnd - base, PAGE_EXECUTE_READWRITE,
+                if (g_importVirtualProtect.get()(region.BaseAddress, static_cast<std::uint32_t>(regionEnd - base), PAGE_EXECUTE_READWRITE,
                                                  &old) == 0) {
                     ThrowWin32Error(kLineProtect);
                     return 0;
                 }
                 if (old != region.Protect) {
-                    g_importVirtualProtect.get()(region.BaseAddress, regionEnd - base, old, &old);
+                    g_importVirtualProtect.get()(region.BaseAddress, static_cast<std::uint32_t>(regionEnd - base), old, &old);
                     ThrowUnexpected(kLineProtectChanged);
                     return 0;
                 }
@@ -144,7 +145,7 @@ std::uint32_t __fastcall Win32_DetachMemory(std::uint32_t start, std::uint32_t s
             TouchPages(base, regionEnd);
             if (!copyOnWrite) {
                 std::uint32_t old = 0;
-                if (g_importVirtualProtect.get()(region.BaseAddress, regionEnd - base, region.Protect, &old) ==
+                if (g_importVirtualProtect.get()(region.BaseAddress, static_cast<std::uint32_t>(regionEnd - base), region.Protect, &old) ==
                     0) {
                     ThrowWin32Error(kLineRestore);
                     return 0;

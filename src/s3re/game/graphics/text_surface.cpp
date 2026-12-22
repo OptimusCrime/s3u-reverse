@@ -62,6 +62,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
+#include "game/framework/skip_list_values.h"
 #include "game/graphics/text_surface.h"
 
 #include "game/globals.h"
@@ -227,13 +228,10 @@ std::uint32_t DrawTextFormat(std::uint32_t flags) {
 
 // vFonts[font] (0x4a8601..0x4a8628): the dictionary's operator[] inlined:
 // find the key, else insert the pair (key, its current value); the HFONT
-// is the dword before the returned pointer. (An insert that fails returns
-// 0 and the original then reads address 0: it would crash.)
-std::uint32_t FontHandle(CTextSurface* surface, std::int32_t font) {
-    void* const dictionary = surface->fonts;
-    surface->font_key = font;
-    const std::uint32_t* const entry = watcom::SkipListOf(dictionary)->FindOrInsert(&surface->font_key);
-    return *(entry != nullptr ? entry - 1 : nullptr);
+// is the node's value. (An insert that fails returns null and the original
+// then reads address 0: it would crash.)
+void* FontHandle(CTextSurface* surface, std::int32_t font) {
+    return *framework::ValueOf(&surface->fonts, static_cast<std::uint32_t>(font));
 }
 
 // `target` = string(string(text)) as the original inlines it into an empty
@@ -249,14 +247,6 @@ void AssignThroughTemporaries(String* target, const char* text) {
     msvc6::String_AssignSubstr(target, nullptr, &copy, 0, msvc6::detail::Npos());
     msvc6::String_Tidy(&copy, nullptr, 1);
     msvc6::String_Tidy(&fromText, nullptr, 1);
-}
-
-// The dictionary entry of a font id (find, else insert, through the key
-// slot), as AddFont inlines it.
-std::uint32_t* FontEntry(CTextSurface* surface, std::int32_t font) {
-    void* const dictionary = surface->fonts;
-    surface->font_key = font;
-    return watcom::SkipListOf(dictionary)->FindOrInsert(&surface->font_key);
 }
 
 }  // namespace
@@ -286,17 +276,6 @@ namespace {
 constexpr std::uint32_t kFontsProbability = 3;
 constexpr std::uint32_t kFontsLevels = 8;
 
-// The font dictionary's skip-list base (WCSkipNonTempBase, 0x78 bytes).
-struct FontDictionary {
-    std::uint32_t vtable;  // +0x00
-    std::uint8_t unk04[0x70 - 0x04];
-    std::uint8_t** header;  // +0x70 the header node: its level-0 next pointer first
-    std::uint32_t count;    // +0x74
-};
-static_assert(sizeof(FontDictionary) == 0x78);
-
-FontDictionary* Fonts(CTextSurface* surface) { return reinterpret_cast<FontDictionary*>(surface->fonts); }
-
 }  // namespace
 
 std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
@@ -311,9 +290,9 @@ S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_
 std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
     self->CObject::Construct();
-    watcom::SkipListOf(surface->fonts)->Construct(kFontsProbability, kFontsLevels, 0);
-    Fonts(surface)->vtable = vtables::kWCValSkipListDict_IntHFONT;
-    surface->bitmap = 0;
+    surface->fonts.Construct(kFontsProbability, kFontsLevels, 0);
+    surface->fonts.vtable = vtables::kWCValSkipListDict_IntHFONT;
+    surface->bitmap = nullptr;
     surface->bits = nullptr;
     surface->pitch = 0;
     surface->busy = 0;
@@ -327,15 +306,15 @@ S3RE_HOOK(0x004a7860, CTextSurface_Destroy, decltype(&CTextSurface_Destroy), Ori
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
     self->vtable = vtables::kCTextSurface;
-    if (surface->bitmap != 0) {
+    if (surface->bitmap != nullptr) {
         self->DestroyBitmapAndFonts();
     }
-    FontDictionary* const fonts = Fonts(surface);
+    watcom::SkipNonTempBase* const fonts = &surface->fonts;
     fonts->vtable = vtables::kWCSkipListBase_IntHFONT;
     if (fonts->count != 0) {
         watcom::ErrorHook(fonts);
     }
-    watcom::SkipListOf(fonts)->Clear();
+    fonts->Clear();
     fonts->vtable = vtables::kWCExcept;
     self->CObject::Destroy();
 }
@@ -348,17 +327,15 @@ S3RE_HOOK(0x004a7d30, CTextSurface_DestroyBitmapAndFonts,decltype(&CTextSurface_
 void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = self;
     const auto deleteObject = g_importDeleteObject.get();
-    deleteObject(reinterpret_cast<void*>(static_cast<std::uintptr_t>(surface->bitmap)));
-    surface->bitmap = 0;
-    FontDictionary* const fonts = Fonts(surface);
-    // The level-0 chain: each node pointer points at the node's next
-    // pointer; its HFONT is the dword before it.
-    for (std::uint8_t** node = reinterpret_cast<std::uint8_t**>(*fonts->header); node != nullptr;
-         node = reinterpret_cast<std::uint8_t**>(*node)) {
-        deleteObject(reinterpret_cast<void*>(static_cast<std::uintptr_t>(
-            reinterpret_cast<const std::uint32_t*>(node)[-1])));
+    deleteObject(surface->bitmap);
+    surface->bitmap = nullptr;
+    using FontNode = watcom::SkipNode<watcom::KeyValue<void*>>;
+    for (std::uint32_t links = surface->fonts.header[0]; links != 0;) {
+        const FontNode* const node = FontNode::FromLinks(links);
+        deleteObject(node->pair.value);
+        links = node->links[0];
     }
-    watcom::SkipListOf(fonts)->Clear();
+    surface->fonts.Clear();
 }
 
 using DrawWideTextFn = decltype(&CTextSurface_DrawWideText);
@@ -406,9 +383,9 @@ void __fastcall CTextSurface_Create(CTextSurface* self, void* /*edx*/, std::int3
     if (dc == nullptr) {
         ThrowVerify(texts::kDcNotNull, kLineGetDc, 0);
     }
-    surface->bitmap = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_importCreateDIBSection.get()(
-        dc, &info, kDibRgbColours, framework::UntypedOutArgument(&surface->bits), nullptr, 0)));
-    if (surface->bitmap == 0) {
+    surface->bitmap = g_importCreateDIBSection.get()(dc, &info, kDibRgbColours,
+                                                     framework::UntypedOutArgument(&surface->bits), nullptr, 0);
+    if (surface->bitmap == nullptr) {
         ThrowVerify(texts::kBitmapNotNull, kLineCreateBitmap, 0);
     }
     g_importReleaseDC.get()(nullptr, dc);
@@ -443,11 +420,8 @@ void __fastcall CTextSurface_AddFont(CTextSurface* self, void* /*edx*/, std::int
     if (created == nullptr) {
         created = defaultFont;
     }
-    std::uint32_t* const entry = FontEntry(self, font);
-    // The HFONT is the dword before the entry pointer; a failed insert (0)
-    // makes the original write to address 0.
-    std::uint32_t* const slot = entry != nullptr ? entry - 1 : nullptr;
-    *slot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(created));
+    // A failed insert (null) makes the original write to address 0.
+    *framework::ValueOf(&self->fonts, static_cast<std::uint32_t>(font)) = created;
 }
 
 using LockFn = decltype(&CTextSurface_Lock);
@@ -492,7 +466,7 @@ TextRect* __fastcall CTextSurface_DrawText(CTextSurface* self, void* /*edx*/, Te
     if (dc == nullptr) {
         ThrowVerify(texts::kDcNotNull, kLineCreateDc, allocator);
     }
-    if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(surface->bitmap)) == nullptr) {
+    if (g_importSelectObject.get()(dc, surface->bitmap) == nullptr) {
         ThrowVerify(texts::kSelectBitmap, kLineSelectBitmap, allocator);
     }
     if (g_importSetBkMode.get()(dc, kOpaque) == 0) {
@@ -504,8 +478,8 @@ TextRect* __fastcall CTextSurface_DrawText(CTextSurface* self, void* /*edx*/, Te
     if (g_importSetTextColor.get()(dc, kWhite) == kClrInvalid) {
         ThrowVerify(texts::kSetTextColorWhite, kLineTextColor, allocator);
     }
-    const std::uint32_t fontHandle = FontHandle(surface, font);
-    if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(fontHandle)) == nullptr) {
+    void* const fontHandle = FontHandle(surface, font);
+    if (g_importSelectObject.get()(dc, fontHandle) == nullptr) {
         ThrowVerify(texts::kSelectFont, kLineSelectFont, allocator);
     }
     const char* const characters = text->ptr != nullptr ? text->ptr : g_stringNullBuffer.get();

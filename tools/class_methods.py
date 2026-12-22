@@ -409,6 +409,8 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CConnectionShortcut": "s3re::game::framework::CConnectionShortcut",
          "CDirectSoundException": "s3re::game::framework::CDirectSoundException",
          "CFileMapping": "s3re::game::framework::CFileMapping",
+         "DirectSound": "s3re::game::framework::DirectSound",
+         "DirectSoundBuffer": "s3re::game::framework::DirectSoundBuffer",
          "CGameDrawThread": "s3re::game::framework::CGameDrawThread",
          "CGameNetSession": "s3re::game::framework::CGameNetSession",
          "CHResult": "s3re::game::framework::CHResult",

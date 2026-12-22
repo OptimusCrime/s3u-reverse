@@ -23,6 +23,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/sound/sound_layout.h"
+#include "game/file_view.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -163,8 +164,7 @@ bool GuardedStep(const Guarded* g, std::uint32_t* eax, CaughtException* caught) 
 // below the sound's count (read from the mapped file).
 std::uint32_t VariantCount(const CSoundData* sound, std::uint32_t id) {
     const std::uint32_t file = id >> 16;
-    const auto* table = reinterpret_cast<const sound::SndTable*>(sound->tables[file]);
-    return *reinterpret_cast<const std::uint32_t*>(table->sounds[id & 0xffff] + sound->views[file]);
+    return *AtFileOffset<std::uint32_t>(sound->views[file], sound->tables[file]->sounds[id & 0xffff]);
 }
 
 std::vector<Step> MakeSteps(test::Rng& rng, const CSoundData* sound, int count) {
@@ -207,10 +207,10 @@ std::vector<Step> MakeSteps(test::Rng& rng, const CSoundData* sound, int count) 
 // last-use values.
 std::vector<std::uint32_t> Contents(const CSoundData* sound) {
     std::vector<std::uint32_t> out;
-    for (const fileformats::SkipListDict* dict : {&sound->effects, &sound->lastUse}) {
-        out.push_back(dict->count);
-        for (std::uint32_t node = *reinterpret_cast<const std::uint32_t*>(dict->header_ptr); node != 0;
-             node = *reinterpret_cast<const std::uint32_t*>(node)) {
+    for (const watcom::SkipNonTempBase* dict : {static_cast<const watcom::SkipNonTempBase*>(&sound->effects),
+                                                static_cast<const watcom::SkipNonTempBase*>(&sound->lastUse)}) {
+        out.push_back(static_cast<std::uint32_t>(dict->count));
+        for (std::uint32_t node = dict->header[0]; node != 0; node = *reinterpret_cast<const std::uint32_t*>(node)) {
             const std::uint32_t key = *reinterpret_cast<const std::uint32_t*>(node - 8);
             const std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(node - 4);
             out.push_back(key);
@@ -252,7 +252,7 @@ void* CachedEffect(const CSoundData* sound, std::uint32_t id) {
     if (id == 0xffffffff) {
         return nullptr;
     }
-    for (std::uint32_t node = *reinterpret_cast<const std::uint32_t*>(sound->effects.header_ptr); node != 0;
+    for (std::uint32_t node = sound->effects.header[0]; node != 0;
          node = *reinterpret_cast<const std::uint32_t*>(node)) {
         void* const effect = *reinterpret_cast<void* const*>(node - 4);
         if (effect != nullptr && EffectId(effect) == id) {
@@ -271,7 +271,7 @@ bool VariantsLoaded(const CSoundData* sound, const Step& step) {
         }
         const std::uint32_t key = step.id << 24 | v;
         bool found = false;
-        for (std::uint32_t node = *reinterpret_cast<const std::uint32_t*>(sound->effects.header_ptr); node != 0;
+        for (std::uint32_t node = sound->effects.header[0]; node != 0;
              node = *reinterpret_cast<const std::uint32_t*>(node)) {
             if (*reinterpret_cast<const std::uint32_t*>(node - 8) == key &&
                 *reinterpret_cast<const std::uint32_t*>(node - 4) != 0) {
@@ -412,10 +412,8 @@ void __fastcall WrongPurge(void* self, void* edx, std::uint32_t id, std::uint32_
     CSoundData* const sound = static_cast<CSoundData*>(self);
     if (id == 0xffffffff) {
         // Make every last use look recent: nothing qualifies under "> 300 s".
-        for (std::uint32_t node = sound->lastUse.header_ptr != 0
-                                      ? *reinterpret_cast<const std::uint32_t*>(sound->lastUse.header_ptr)
-                                      : 0;
-             node != 0; node = *reinterpret_cast<const std::uint32_t*>(node)) {
+        for (std::uint32_t node = sound->lastUse.header != nullptr ? sound->lastUse.header[0] : 0; node != 0;
+             node = *reinterpret_cast<const std::uint32_t*>(node)) {
             *reinterpret_cast<std::uint32_t*>(node - 4) = 0xffffffff;
         }
     }

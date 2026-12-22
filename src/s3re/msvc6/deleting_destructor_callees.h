@@ -137,7 +137,7 @@ void __fastcall CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void*
 void __fastcall CTeam_Destroy(s3re::game::CTeam* self, void*);  // 0x4a04d0 game/ui/game_teams.cpp
 void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* file, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
 void __fastcall DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void*);  // 0x5c1830 game/framework/directx_sound_files.cpp
-void __fastcall DirectX_CAppNotActiveException_Destroy(void* self, void*);  // 0x5b88e0 game/framework/directx_sound_files.cpp
+void __fastcall DirectX_CAppNotActiveException_Destroy(s3re::game::framework::CException* self, void*);  // 0x5b88e0 game/framework/directx_sound_files.cpp
 void __fastcall Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void*);  // 0x614150 game/framework/directx_sound_files.cpp
 void __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void*);  // 0x5b94c0 game/framework/win32_throwers.cpp
 void __fastcall DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void*);  // 0x5be3e0 game/framework/win32_throwers.cpp

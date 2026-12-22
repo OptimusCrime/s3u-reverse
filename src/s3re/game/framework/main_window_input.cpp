@@ -358,7 +358,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(Self* self, void*, HWN
 // Purpose: Windows asks for the cursor: sets the game's.
 std::uint32_t __fastcall CSiedlerMainWindow_OnSetCursor(Self* self, void*, HWND__*, std::uint32_t,
                                                         std::uint32_t, std::uint32_t) {
-    g_importSetCursor.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self->cursor)));
+    g_importSetCursor.get()(self->cursor);
     return 1;
 }
 
