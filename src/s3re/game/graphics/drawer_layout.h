@@ -138,9 +138,9 @@ struct CDrawer : framework::CGameDrawer {
     std::uint8_t unk05f6e5[0x5f6e8 - 0x5f6e5];
     std::int32_t landscape_view[4];                   // +0x05f6e8 the landscape surface's view rect (left = g_sidebarWidth,
                                                       //   top = g_layout7dfd58, + g_screenWidth / Height; InitSurfaces)
-    void* flip_callback;                              // +0x05f6f8 called by DoFlip 0x42cd70 on draw_surface (set by InitSurfaces:
+    framework::SurfaceCopyFn flip_callback;                          // +0x05f6f8 called by DoFlip 0x42cd70 on draw_surface (set by InitSurfaces:
                                                       //   SurfaceCopy_SelectFastest's routine)
-    std::uint32_t landscape_blit;                     // +0x05f6fc the landscape surface's copy routine (SelectFastest;
+    framework::SurfaceCopyFn landscape_blit;                 // +0x05f6fc the landscape surface's copy routine (SelectFastest;
                                                       //   CLandscapeSurface::SetBlitFunction), zeroed by the constructor
 
     // <generated methods: python tools/class_methods.py gen>

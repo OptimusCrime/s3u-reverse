@@ -116,7 +116,7 @@ struct CGraphicsData : framework::CObject {
     void Destroy();
     void DetachFromMedium(std::uint32_t otherwise);
     s3re::msvc6::String* FindDirectoryContainingFile(s3re::msvc6::String* result, s3re::watcom::StringVector* folders, const s3re::msvc6::String* file);
-    std::uint32_t GetPixelFormat(std::uint32_t out);
+    s3re::game::ddraw::PixelFormat* GetPixelFormat(s3re::game::ddraw::PixelFormat* out);
     s3re::game::gfx::SequenceFrame* GetSequenceFrame(s3re::game::gfx::SequenceFrame* out, std::uint32_t id, std::uint32_t frame);
     s3re::game::gfx::GfxDword* GuiImagePointer(s3re::game::gfx::GfxDword* out, std::uint32_t id);
     s3re::game::gfx::GfxDword* GuiImagePointerAt(s3re::game::gfx::GfxDword* out, std::uint32_t id, std::uint32_t add);

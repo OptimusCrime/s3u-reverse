@@ -157,6 +157,15 @@ inline constexpr std::size_t kOstreamSize = kOstreamIos + sizeof(Ios);     // 0x
 inline constexpr std::size_t kIstreamSize = kIstreamIos + sizeof(Ios);     // 0x5c
 inline constexpr std::size_t kIostreamSize = kIostreamIos + sizeof(Ios);   // 0x64
 
+// ostream, ofstream, ostrstream and ostream_withassign (cout, cerr) as whole
+// objects: the ostream part and its virtual base ios.
+struct OstreamObject {
+    Ostream stream;
+    Ios ios;
+};
+static_assert(offsetof(OstreamObject, ios) == kOstreamIos);
+static_assert(sizeof(OstreamObject) == kOstreamSize);
+
 // The ios of a stream (through its vbptr at +0).
 inline Ios* IosOf(void* stream) {
     const std::int32_t* vbtable = *static_cast<const std::int32_t* const*>(stream);

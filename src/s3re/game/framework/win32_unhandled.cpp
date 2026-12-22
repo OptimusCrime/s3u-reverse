@@ -38,6 +38,7 @@
 //   and 3: the low byte of `exception`), a message box with it and
 //   exit(-1). Never returns.
 
+#include "game/framework/old_stream.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
@@ -81,18 +82,12 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
     s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message, std::uint32_t wParam,
     std::uint32_t lParam);  // framework/win32_synchronize.cpp
-void* __fastcall ostream_ApplyManipulator(
-    void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
 
 namespace {
 
 using msvc6::String;
 
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT, cdecl)
-constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;      // ostream::operator<<(const char*) (MSVCIRT)
-constexpr std::uintptr_t kStreamPut = 0x0061c4f0;          // ostream::put(char) (MSVCIRT)
-constexpr std::uintptr_t kApplyManipulator = 0x004063f0;   // ostream_ApplyManipulator
-S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush);   // flush(ostream&) (jumps to MSVCIRT's)
 
 enum ExceptionKind : std::uint32_t {
     kKindException = 0,   // Win32::CException*
@@ -105,7 +100,6 @@ constexpr std::uint32_t kMessageUnhandledException = 0x600;  // posted to the pa
 constexpr std::uint32_t kDeleteFlags = 1;
 constexpr std::uint32_t kErrorBoxStyle = MB_ICONHAND | MB_SYSTEMMODAL;  // 0x1010
 constexpr int kExitCode = -1;
-constexpr char kNewline = '\n';
 
 // exception->Describe(&result) (slot 1); returns the string it filled.
 const String* Describe(void* exception, String* result) {
@@ -232,12 +226,9 @@ void __fastcall Win32_CThread_HandleUnhandledException(framework::CThread* self,
     }
 
     DescribeForReport(&message, kind, exception, static_cast<std::uint8_t>(kind));
-    auto* const stream = static_cast<msvc6::old_ios::Ostream*>(static_cast<void*>(&g_cerr.get()));
-    S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(stream, nullptr, TextOf(&message));
-    msvc6::old_ios::Ostream* const afterNewline =
-        S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(stream, nullptr, kNewline);
-    S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator)(
-        afterNewline, nullptr, reinterpret_cast<void(__cdecl*)(void* stream)>(kFlushManipulator));
+    msvc6::old_ios::Ostream* const stream = &g_cerr.get().stream;
+    msvc6::old_ios::PutText(stream, TextOf(&message));
+    EndLine(stream);
     framework::EraseAndFree(&message);
 }
 

@@ -127,10 +127,6 @@ const std::uint8_t kAllocatorByte = kAllocator;
 
 const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
 
-watcom::VectorBase* IndexServers(GameConfig* self) {
-    return reinterpret_cast<watcom::VectorBase*>(self->object3c);
-}
-
 // The catch clauses: Win32::CHResult*.
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
@@ -377,7 +373,7 @@ void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* ser
 }
 
 void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
-    watcom::VectorBase* servers = IndexServers(self);
+    watcom::VectorBase* servers = &self->index_servers;
     S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
     servers->length = 0;
     void* caught = nullptr;
@@ -414,7 +410,7 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     ReadIndexServers(self, key);
     // 5. (0x40f42b..0x40f455)
     key->Close();
-    watcom::VectorBase* servers = IndexServers(self);
+    watcom::VectorBase* servers = &self->index_servers;
     if (servers->length == 0) {
         S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
             servers, nullptr, static_cast<std::int32_t>(servers->length), &g_defaultIndexServer.get());

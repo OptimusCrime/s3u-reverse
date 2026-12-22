@@ -25,6 +25,7 @@
 // The allocator bytes of the two local strings are an uninitialized stack
 // byte in the original (0 in ours); they never leave the function.
 
+#include "game/framework/old_stream.h"
 #include "game/debug_log.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -66,8 +67,6 @@ void __cdecl HostExit(int code);  // ../host/host_mode.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __fastcall ostream_ApplyManipulator(
-    void* self, void*, void(__cdecl* manipulator)(void* stream));  // framework/console_thread_small.cpp
 
 namespace {
 
@@ -76,18 +75,10 @@ using msvc6::String;
 // The old iostream library (MSVCIRT, statically linked; platform).
 constexpr std::uintptr_t kOfstreamConstruct = 0x0061ccc8;  // ofstream::ofstream() (+ vbase flag)
 constexpr std::uintptr_t kOfstreamOpen = 0x0061cdba;       // ofstream::open(name, mode, prot)
-constexpr std::uintptr_t kStreamPutText = 0x0061c6b2;      // ostream::operator<<(const char*)
 constexpr std::uintptr_t kStreamPutInt = 0x0061cc17;       // ostream::operator<<(int)
-constexpr std::uintptr_t kStreamPut = 0x0061c4f0;          // ostream::put(char)
-constexpr std::uintptr_t kApplyManipulator = 0x004063f0;   // ostream_ApplyManipulator (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kFlushManipulator = S3RE_CODE(0x00406410, ostream_Flush);   // flush(ostream&)
-S3RE_CODE_CONSTANT std::uintptr_t kIosLock = S3RE_CODE(0x00411490, Ios_Lock);            // ios::lock (cdecl, ours)
-S3RE_CODE_CONSTANT std::uintptr_t kIosUnlock = S3RE_CODE(0x004114b0, Ios_Unlock);          // ios::unlock (cdecl, ours)
-S3RE_CODE_CONSTANT std::uintptr_t kIosSetf = S3RE_CODE(0x004114d0, Ios_Setf);            // ios::setf(f, mask) (ours)
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT)
 
 constexpr std::uint32_t kNotFound = 0xffffffffu;
-constexpr std::uint32_t kNewline = '\n';
 constexpr std::uint32_t kModeOut = 2;     // ios::out
 constexpr std::uint32_t kIosDec = 0x10;   // ios::dec
 constexpr std::uint32_t kIosHex = 0x40;   // ios::hex
@@ -95,41 +86,12 @@ constexpr std::uint32_t kMesseWidth = 640;
 constexpr std::uint32_t kMesseHeight = 480;
 constexpr std::uint32_t kMapOptionLength = 5;      // "-map "
 constexpr std::uint32_t kVersionOptionLength = 9;  // "-version "
-constexpr std::uint32_t kOfstreamBytes = 0x58;     // the original's frame slot for the ofstream
 constexpr std::uint8_t kAllocator = 0;             // uninitialized stack byte in the original
 const std::uint8_t kAllocatorByte = kAllocator;
 
-// ios (MSVCIRT): the flags the inlined "<< hex" changes.
-#pragma pack(push, 1)
-struct Ios {
-    std::uint8_t unk00[0x24];
-    std::uint32_t flags;  // +0x24 x_flags
-};
-#pragma pack(pop)
-static_assert(offsetof(Ios, flags) == 0x24);
-
-template <typename T>
-std::uint32_t ArgWord(T value) {
-    if constexpr (std::is_pointer_v<T>) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value));
-    } else {
-        return static_cast<std::uint32_t>(value);
-    }
-}
-template <typename T>
-using WordOf = std::uint32_t;
-
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, WordOf<Args>...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, ArgWord(args)...);
-}
-template <typename Target, typename... Args>
-std::uint32_t CallCdecl(Target address, Args... args) {
-    using Fn = std::uint32_t(__cdecl*)(WordOf<Args>...);
-    return reinterpret_cast<Fn>(address)(ArgWord(args)...);
-}
-msvc6::old_ios::Ostream* AsPointer(msvc6::old_ios::Ostream* value) { return value; }
+using msvc6::old_ios::Ios;
+using msvc6::old_ios::NullableIosOf;
+using msvc6::old_ios::Ostream;
 
 std::uint32_t Find(const String* line, const GameText& text, std::uint32_t from) {
     const char* s = text.c_str();
@@ -170,46 +132,30 @@ bool TakeArgument(const String* line, const GameText& option, std::uint32_t opti
     return true;
 }
 
-msvc6::old_ios::Ostream* PutText(void* stream, const GameText& text) {
-    return S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(static_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, text.c_str());
-}
-msvc6::old_ios::Ostream* PutInt(msvc6::old_ios::Ostream* stream, std::int32_t value) {
+Ostream* PutText(Ostream* stream, const GameText& text) { return msvc6::old_ios::PutText(stream, text.c_str()); }
+Ostream* PutInt(Ostream* stream, std::int32_t value) {
     return S3RE_CALL(kStreamPutInt, msvc6::old_ios::Host_Ostream_PutInt)(stream, nullptr, value);
-}
-void EndLine(msvc6::old_ios::Ostream* stream) {
-    msvc6::old_ios::Ostream* const afterNewline =
-        S3RE_CALL(kStreamPut, msvc6::old_ios::Host_Ostream_PutChar)(stream, nullptr, kNewline);
-    CallThis(S3RE_CALL(kApplyManipulator, ostream_ApplyManipulator), AsPointer(afterNewline), kFlushManipulator);
-}
-
-// The ios virtual base of a stream (its vbtable's second entry); null for a
-// null stream (the compiler's check).
-Ios* NullableIosOf(void* stream) {
-    if (stream == nullptr) {
-        return nullptr;
-    }
-    const auto* vbtable = *static_cast<const std::int32_t* const*>(stream);
-    return reinterpret_cast<Ios*>(static_cast<std::uint8_t*>(stream) + vbtable[1]);
 }
 
 // The inlined "<< hex": setf(ios::hex, ios::basefield) under the lock.
-void SetHex(void* stream) {
+void SetHex(Ostream* stream) {
     Ios* ios = NullableIosOf(stream);
     const std::uint32_t basefield = static_cast<std::uint32_t>(g_iosBasefield.get());
-    CallCdecl(kIosLock, ios);
+    S3RE_CALL(0x00411490, msvc6::Ios_Lock)(ios);
     ios->flags = (ios->flags & ~basefield) | (basefield & kIosHex);
-    CallCdecl(kIosUnlock, ios);
+    S3RE_CALL(0x004114b0, msvc6::Ios_Unlock)(ios);
 }
 
 // 0x411250..0x4113e0: the version file, then exit(0).
 void WriteVersionFile(const String* fileName) {
-    alignas(4) std::uint8_t file[kOfstreamBytes];
-    S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(file), nullptr, 1u);
-    S3RE_CALL(kOfstreamOpen, msvc6::old_ios::Host_Ofstream_Open)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(file), nullptr, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
+    msvc6::old_ios::OstreamObject object;  // the ofstream (its constructor builds it)
+    Ostream* const file = &object.stream;
+    S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(file, nullptr, 1u);
+    S3RE_CALL(kOfstreamOpen, msvc6::old_ios::Host_Ofstream_Open)(file, nullptr, msvc6::detail::CStr(fileName), kModeOut, g_filebufOpenprot.get());
     EndLine(PutText(file, texts::kVersionInfosTitle));
 
     const std::int32_t version = g_versionNumber;
-    msvc6::old_ios::Ostream* stream = PutText(file, texts::kVersionLabel);
+    Ostream* stream = PutText(file, texts::kVersionLabel);
     stream = PutInt(stream, version / 100);
     stream = PutText(stream, texts::kFullStop);
     EndLine(PutInt(stream, version % 100));
@@ -219,7 +165,7 @@ void WriteVersionFile(const String* fileName) {
     stream = PutText(PutInt(stream, static_cast<std::int32_t>(g_buildInfo[0])), texts::kColon);
     SetHex(stream);
     stream = PutInt(stream, static_cast<std::int32_t>(g_buildInfo[1]));
-    CallThis(kIosSetf, NullableIosOf(stream), kIosDec, g_iosBasefield.get());
+    S3RE_CALL(0x004114d0, msvc6::Ios_Setf)(NullableIosOf(stream), nullptr, kIosDec, g_iosBasefield.get());
     EndLine(stream);
     S3RE_CALL(kExit, host::HostExit)(0);
 }

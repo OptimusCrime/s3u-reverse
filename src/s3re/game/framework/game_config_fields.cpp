@@ -241,9 +241,9 @@ void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t val
     self->unk189 = static_cast<std::uint8_t>(value);
 }
 
-// Purpose: Gives the address of an object inside the configuration (+0x3c; probably a container).
+// Purpose: Gives the address of the configuration's list of index servers (strings).
 std::uint32_t __fastcall GameConfig_Object3C(const GameConfig* self, void*) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->object3c));
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->index_servers));
 }
 
 // Purpose: Gives the address of the configuration's string at +0x14.

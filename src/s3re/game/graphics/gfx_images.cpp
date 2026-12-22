@@ -382,7 +382,7 @@ std::uint32_t __fastcall GfxDword_SpriteRleData(s3re::game::gfx::GfxDword* self,
 // CGraphicsData accessors
 // ---------------------------------------------------------------------------
 
-std::uint32_t __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void* edx, std::uint32_t out);
+ddraw::PixelFormat* __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void* edx, ddraw::PixelFormat* out);
 std::uint32_t __fastcall CGraphicsData_LanguageCount(gfx::CGraphicsData* self, void* edx);
 void __fastcall CGraphicsData_SetLanguage(gfx::CGraphicsData* self, void* edx, std::uint32_t language);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out,
@@ -426,9 +426,8 @@ S3RE_HOOK(0x005fa730, CGraphicsData_GetPixelFormat, decltype(&CGraphicsData_GetP
           CGraphicsData_GetPixelFormat);
 
 // Purpose: the pixel format the graphics files were loaded for.
-std::uint32_t __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t out) {
-    std::memcpy(reinterpret_cast<void*>(out), self->pixelFormat,
-                sizeof(CGraphicsData::pixelFormat));
+ddraw::PixelFormat* __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void* /*edx*/, ddraw::PixelFormat* out) {
+    std::memcpy(out, self->pixelFormat, sizeof(CGraphicsData::pixelFormat));
     return out;
 }
 

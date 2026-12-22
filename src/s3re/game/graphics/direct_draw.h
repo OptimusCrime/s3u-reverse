@@ -127,6 +127,19 @@ struct Surface {
     virtual std::int32_t __stdcall UpdateOverlayZOrder(std::uint32_t flags, Surface* reference) = 0;
 };
 
+// IDirectDrawPalette: the methods in the order of its vtable.
+struct Palette {
+    virtual std::int32_t __stdcall QueryInterface(const void* id, void** object) = 0;
+    virtual std::uint32_t __stdcall AddRef() = 0;
+    virtual std::uint32_t __stdcall Release() = 0;
+    virtual std::int32_t __stdcall GetCaps(std::uint32_t* caps) = 0;
+    virtual std::int32_t __stdcall GetEntries(std::uint32_t flags, std::uint32_t base, std::uint32_t count,
+                                              void* entries) = 0;
+    virtual std::int32_t __stdcall Initialize(void* directDraw, std::uint32_t flags, void* colours) = 0;
+    virtual std::int32_t __stdcall SetEntries(std::uint32_t flags, std::uint32_t start, std::uint32_t count,
+                                              void* entries) = 0;
+};
+
 // IDirectDraw2: the methods in the order of its vtable.
 struct DirectDraw {
     virtual std::int32_t __stdcall QueryInterface(const void* id, void** object) = 0;

@@ -278,7 +278,7 @@ constexpr std::uint32_t kFontsLevels = 8;
 
 }  // namespace
 
-std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
+s3re::game::CTextSurface* __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_DestroyBitmapAndFonts(CTextSurface* self, void* edx);
 using TextThisFn = decltype(&CTextSurface_Construct);
@@ -287,7 +287,7 @@ S3RE_HOOK(0x004a77c0, CTextSurface_Construct, TextThisFn, Original_CTextSurface_
 
 // Purpose: constructor of the text surface (no bitmap yet, an empty font
 // dictionary).
-std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* /*edx*/) {
+s3re::game::CTextSurface* __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* /*edx*/) {
     CTextSurface* const surface = Surface(self);
     self->CObject::Construct();
     surface->fonts.Construct(kFontsProbability, kFontsLevels, 0);
@@ -297,7 +297,7 @@ std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, 
     surface->pitch = 0;
     surface->busy = 0;
     self->vtable = vtables::kCTextSurface;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
+    return self;
 }
 
 S3RE_HOOK(0x004a7860, CTextSurface_Destroy, decltype(&CTextSurface_Destroy), Original_CTextSurface_Destroy, CTextSurface_Destroy);

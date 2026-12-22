@@ -16,7 +16,9 @@
 #include "game/global_access.h"
 #include "game/ui/game_settings_layout.h"
 #include "msvc6/crt_file.h"
+#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -128,7 +130,8 @@ struct GameConfig {
                                        //       by CConsoleThread::OnStart)
     std::uint8_t winsock_works;        // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
     std::uint8_t unk03a[2];
-    std::uint8_t object3c[0x58 - 0x3c];  // +0x3c its address from 0x412110
+    watcom::VectorBase index_servers;  // +0x3c a WCValOrderedVector<string>: registry "IndexServer0"..: the lobby's
+                                       //       index servers (ReadIndexServers; address from 0x412110; was object3c)
     std::uint8_t bytes58[8];           // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
                                        //       +0x59 registry "GDIMouse", +0x5c "WaitVBlank"
     std::uint8_t unk060[4];            // +0x60 registry "Intro" (a byte)
@@ -168,7 +171,7 @@ struct GameConfig {
     std::uint8_t byte15a;              // +0x15a (0x414020)
     std::uint8_t unk15b;
     msvc6::String start_map;           // +0x15c probably the map to start from the command line (0x413c20 / 0x413d50)
-    std::uint8_t campaign_ids[0x1c];   // +0x16c a WCValSortedVector<int> (watcom::VectorBase; HasCampaignId 0x413ee0 /
+    watcom::VectorBase campaign_ids;   // +0x16c a WCValSortedVector<int> ( HasCampaignId 0x413ee0 /
                                        //       SetCampaignId 0x413f20; probably the campaign missions done)
     std::uint8_t campaign_ids_changed; // +0x188 set by SetCampaignId
     std::uint8_t unk189;               // +0x189 registry "Newbie"; weakens computer players in campaigns
@@ -251,7 +254,7 @@ struct GameConfig {
 static_assert(offsetof(GameConfig, serial) == 0x04);
 static_assert(offsetof(GameConfig, clan_flag) == 0x24);
 static_assert(offsetof(GameConfig, directplay) == 0x34);
-static_assert(offsetof(GameConfig, object3c) == 0x3c);
+static_assert(offsetof(GameConfig, index_servers) == 0x3c);
 static_assert(offsetof(GameConfig, bytes58) == 0x58);
 static_assert(offsetof(GameConfig, notification_level) == 0x64);
 static_assert(offsetof(GameConfig, game_zone_selection) == 0x68);
@@ -1339,7 +1342,7 @@ S3RE_GLOBAL(g_protectCdImageSize, 0x79db58, std::uint32_t);
 S3RE_GLOBAL(g_protectCdExportOffset, 0x79db68, std::uint32_t);
 // MSVCIRT's cerr (an ostream_withassign; CThread::HandleUnhandledException
 // writes the report there when nobody is told).
-S3RE_GLOBAL(g_cerr, 0x7e92d0, std::uint8_t[0x58]);
+S3RE_GLOBAL(g_cerr, 0x7e92d0, msvc6::old_ios::OstreamObject);
 // (end of framework-r12)
 // libs-r12: the C runtime's _newmode (set by _set_new_mode; malloc passes it
 // to _nh_malloc: non-zero calls the new handler when the heap is full).
@@ -1403,7 +1406,7 @@ S3RE_IMPORT(g_importShellExecuteExA, 0x6552a4, ShellExecuteExAImport);  // SHELL
 
 // The command line options of CConsoleThread::ParseCommandLine 0x405e50 (r18-part1).
 S3RE_GLOBAL(g_optionNoPatch, 0x7a8019, std::uint8_t);  // "-nopatch": registry patches not run
-S3RE_GLOBAL(g_cout, 0x7e9230, std::uint8_t[0x58]);           // MSVCIRT's cout (an ostream_withassign)
+S3RE_GLOBAL(g_cout, 0x7e9230, msvc6::old_ios::OstreamObject);           // MSVCIRT's cout (an ostream_withassign)
 // The map type directories of CMapSelectDialog (static strings; r19-part5).
 S3RE_GLOBAL(g_mapDirSingle, 0x7a9688, msvc6::String);      // "Single" (map type 1)
 S3RE_GLOBAL(g_mapDirMulti, 0x7a9678, msvc6::String);       // "Multi" (2)

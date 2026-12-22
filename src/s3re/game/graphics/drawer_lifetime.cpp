@@ -127,7 +127,7 @@ void ConstructMembers(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lob
     self->cursor_id = kNoCursor;
     self->text_surface = nullptr;
     self->flip_callback = nullptr;
-    self->landscape_blit = 0;
+    self->landscape_blit = nullptr;
     self->vtable = vtables::kCDrawer;
     self->graphics = static_cast<gfx::CGraphicsData*>(
         NewConstructed(kGraphicsDataSize, CallAddress(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct))));

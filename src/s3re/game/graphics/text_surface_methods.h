@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 void __fastcall CTextSurface_AddFont(s3re::game::CTextSurface* self, void* edx, std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
-std::uint32_t __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
+s3re::game::CTextSurface* __fastcall CTextSurface_Construct(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_Create(s3re::game::CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_DestroyBitmapAndFonts(s3re::game::CTextSurface* self, void* edx);
@@ -26,7 +26,7 @@ namespace s3re::game {
 __forceinline void CTextSurface::AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic) {
     return S3RE_CALL(0x004a7df0, CTextSurface_AddFont)(this, nullptr, font, face, height, bold, italic);
 }
-__forceinline std::uint32_t CTextSurface::Construct() {
+__forceinline s3re::game::CTextSurface* CTextSurface::Construct() {
     return S3RE_CALL(0x004a77c0, CTextSurface_Construct)(this, nullptr);
 }
 __forceinline void CTextSurface::Create(std::int32_t width, std::int32_t height) {

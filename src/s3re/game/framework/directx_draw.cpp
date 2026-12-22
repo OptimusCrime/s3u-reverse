@@ -156,7 +156,6 @@ constexpr std::int32_t kNoExclusiveMode = static_cast<std::int32_t>(0x887600e1);
 constexpr std::uint32_t kAllContexts = 7;  // CLSCTX_ALL
 
 // COM methods (byte offsets into the interface vtables).
-constexpr std::uint32_t kComRelease = 0x08;
 // IDirectDraw2
 // IDirectDrawSurface
 
@@ -183,19 +182,6 @@ constexpr std::uint32_t kOverlayHide = 0x200;           // DDOVER_HIDE
 // Ddraw.cpp lines of the error reports.
 constexpr std::uint32_t kLineBackBuffer = 627;      // 0x273
 constexpr std::uint32_t kLineTripleBuffering = 734;  // 0x2de
-
-template <typename Fn>
-Fn Method(const void* object, std::uint32_t offset) {
-    return *reinterpret_cast<Fn const*>(*static_cast<const std::uint8_t* const*>(object) + offset);
-}
-
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using ComFn = std::int32_t(__stdcall*)(void* object);
-
-std::int32_t ComCall(void* object, std::uint32_t offset) {
-    return Method<ComFn>(object, offset)(object);
-}
 
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -558,7 +544,7 @@ S3RE_HOOK(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw, decltype(&DirectX_CS
 // Purpose: Sets the DirectDraw wrapper that creates and restores the
 // surface.
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, void* owner) {
-    self->owner = reinterpret_cast<game::framework::CDirectDraw*>(owner);
+    self->owner = static_cast<game::framework::CDirectDraw*>(owner);
     return Address(owner);
 }
 
@@ -665,7 +651,6 @@ S3RE_HOOK(0x005bf640, DirectX_CFlipSurface_Destroy, decltype(&DirectX_CFlipSurfa
 void __fastcall DirectX_CFlipSurface_Destroy(void* base, void* /*edx*/) {
     auto* const flip = reinterpret_cast<CFlipSurface*>(static_cast<std::uint8_t*>(base) - sizeof(CFlipSurface));
     SetVirtualBaseVtable(flip, vtables::kCFlipSurface_base);
-    using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
     if (void* const object = flip->unk08; object != nullptr) {
         framework::DestructorOf(object).DeletingDestructor(1);
     }
@@ -801,8 +786,6 @@ s3re::game::framework::CPrimaryFlipSurfaceObject* __fastcall DirectX_CPrimaryFli
         object->flip.vbtable = vtables::kCPrimaryFlipSurface_flipVbtable;
         object->base.Construct();
     }
-    using PrimaryFn = void*(__fastcall*)(void* object, void* edx, std::uint32_t mostDerived);
-    using FlipFn = void*(__fastcall*)(void* object, void* edx, std::uint32_t backBuffers, std::uint32_t mostDerived);
     S3RE_CALL(kPrimarySurfaceConstruct, DirectX_CPrimarySurface_Construct)(reinterpret_cast<framework::CPrimarySurfaceObject*>(object), nullptr, 0);
     S3RE_CALL(kFlipSurfaceConstruct, DirectX_CFlipSurface_Construct)(&object->flip, nullptr, backBuffers, 0);
     SetVirtualBaseVtable(object, vtables::kCPrimaryFlipSurface_base);
@@ -1011,7 +994,7 @@ S3RE_HOOK(0x005bfd60, DirectX_CPalette_Release, decltype(&DirectX_CPalette_Relea
 std::uint32_t __fastcall DirectX_CPalette_Release(CPalette* palette, void* /*edx*/) {
     std::uint32_t eax = 0;
     if (palette->palette != nullptr) {
-        eax = static_cast<std::uint32_t>(ComCall(palette->palette, kComRelease));
+        eax = palette->palette->Release();
         palette->palette = nullptr;
     }
     return eax;

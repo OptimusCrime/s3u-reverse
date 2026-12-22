@@ -316,11 +316,11 @@ constinit const GameVariable<void*> g_wininetInternetCloseHandle{0x7e921c};  // 
 constinit const GameVariable<std::uint32_t> g_detachPageSize{0x7e9220};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_crashReportWritten{0x7e9224};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_coutIostreamInit{0x7e9228};  // raw-ok
-constinit const GameVariable<std::uint8_t[0x58]> g_cout{0x7e9230};  // raw-ok
+constinit const GameVariable<msvc6::old_ios::OstreamObject> g_cout{0x7e9230};  // raw-ok
 constinit const GameVariable<CrtCriticalSection> g_iosStaticLock{0x7e9288};  // raw-ok
 constinit const GameVariable<std::int32_t> g_iosStaticLockUsers{0x7e92c0};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_cerrIostreamInit{0x7e92c8};  // raw-ok
-constinit const GameVariable<std::uint8_t[0x58]> g_cerr{0x7e92d0};  // raw-ok
+constinit const GameVariable<msvc6::old_ios::OstreamObject> g_cerr{0x7e92d0};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtAdjustFdiv{0x7e9348};  // raw-ok
 constinit const GameVariable<std::uint8_t[0x18]> g_crtTimeCache{0x7e93b0};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtAppType{0x7e93dc};  // raw-ok

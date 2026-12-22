@@ -906,7 +906,7 @@ S3RE_HOST_IOS(0x0061c802, ostream_withassign_deleting_dtor, Host_OstreamWithassi
 void* __fastcall Host_IostreamInit_Ctor(void* self, void*, Ios* ios, std::int32_t mode) {
     ios->deleteBuffer = 1;
     if (mode >= kTieOnly) {
-        ios->tie = reinterpret_cast<Ostream*>(&game::g_cout.get());
+        ios->tie = &game::g_cout.get().stream;
         if (mode >= kUnitbufToo) {
             S3RE_CALL(addr::kIosSetfOr, Host_Ios_SetfOr)(ios, nullptr, kUnitbuf);
         }

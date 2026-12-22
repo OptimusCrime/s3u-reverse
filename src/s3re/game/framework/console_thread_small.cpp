@@ -117,6 +117,7 @@
 //   Win32::CThread::~CThread 0x60dff0 on the thread + 0xdc, operator delete
 //   with bit 0 of flags. Was App_sub_40a820.
 
+#include "game/framework/old_stream.h"
 #include "game/framework/main_window_layout.h"
 #include "msvc6/leftover_register.h"
 #include "game/net/menu_net_thread_layout.h"
@@ -261,7 +262,8 @@ std::uint32_t __stdcall WCValOrderedVector_String_Equals(const msvc6::String* a,
 
 // Purpose: Applies an output-stream manipulator (std::endl and the like) to
 // a stream.
-void* __fastcall ostream_ApplyManipulator(void* self, void*, void(__cdecl* manipulator)(void* stream)) {
+msvc6::old_ios::Ostream* __fastcall ostream_ApplyManipulator(msvc6::old_ios::Ostream* self, void*,
+                                                            StreamManipulator manipulator) {
     manipulator(self);
     return self;
 }
@@ -700,12 +702,13 @@ S3RE_HOOK(0x00406410, ostream_Flush, StreamFn, Original_ostream_Flush, ostream_F
 #if S3RE_WITH_TESTS
 namespace {
 
-void* g_manipulated = nullptr;
+msvc6::old_ios::Ostream* g_manipulated = nullptr;
 std::uint32_t g_manipulations = 0;
 
-void __cdecl RecordManipulator(void* stream) {
+msvc6::old_ios::Ostream* __cdecl RecordManipulator(msvc6::old_ios::Ostream* stream) {
     g_manipulated = stream;
     ++g_manipulations;
+    return stream;
 }
 
 // ostream::flush replaced by a recorder for the flush manipulator's test.
@@ -790,7 +793,8 @@ S3RE_TEST(ConsoleThreadSmall_MatchOriginal) {
         }
     }
     S3RE_EXPECT_EQ(0, CountEqualsDifferences(ctx, &WCValOrderedVector_String_Equals, 3000));
-    std::uint8_t stream[16] = {};
+    msvc6::old_ios::Ostream object{};
+    msvc6::old_ios::Ostream* const stream = &object;
     g_manipulations = 0;
     S3RE_EXPECT(Original_ostream_ApplyManipulator(stream, nullptr, &RecordManipulator) == stream);
     S3RE_EXPECT(ostream_ApplyManipulator(stream, nullptr, &RecordManipulator) == stream);

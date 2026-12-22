@@ -12,6 +12,7 @@
 
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
+#include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -430,7 +431,7 @@ static_assert(offsetof(CGameDrawer, surfacesMade) == 0x7c);
 // DirectX::CPalette (no RTTI vtable): +4 the IDirectDrawPalette.
 struct CPalette {
     std::uint32_t vtable;  // +0x00
-    void* palette;         // +0x04 IDirectDrawPalette*
+    ddraw::Palette* palette;       // +0x04
 };
 
 // CLandscapeSurface (the map's terrain surface, Volker\landscape.cpp), derived
@@ -446,9 +447,9 @@ struct CLandscapeSurface : COffscreenSurface {
     std::int32_t origin_y;     // +0x64 31: and this many down (the highest lift)
     std::int32_t scroll_x;     // +0x68 the view's pixel position in the wrapped surface (set by the
     std::int32_t scroll_y;     // +0x6c  renderer 0x54cbd0, read by BlitVisibleArea 0x54c9d0)
-    std::uint32_t blit_context;  // +0x70 Create's third argument, passed to the blit function in EDX
+    CSimpleSurface* target;    // +0x70 Create's third argument: the surface the visible area is copied to
     std::int32_t rect[4];      // +0x74 Create's rect (left, top, right, bottom)
-    void* blit;                // +0x84 the blit function (SetBlitFunction 0x54c930; 0 after the constructor)
+    SurfaceCopyFn blit;        // +0x84 the copy routine (SetBlitFunction 0x54c930; 0 after the constructor)
     std::uint32_t unk88;  // +0x88 0 after the constructor
     std::uint32_t unk8c;  // +0x8c 0 after the constructor
     gfx::CGraphicsData* graphics;  // +0x90 (game/graphics/gfx_layout.h)
@@ -460,7 +461,7 @@ struct CLandscapeSurface : COffscreenSurface {
 };
 static_assert(offsetof(CLandscapeSurface, width) == 0x50);
 static_assert(offsetof(CLandscapeSurface, origin_x) == 0x60);
-static_assert(offsetof(CLandscapeSurface, blit_context) == 0x70);
+static_assert(offsetof(CLandscapeSurface, target) == 0x70);
 static_assert(offsetof(CLandscapeSurface, rect) == 0x74);
 static_assert(offsetof(CLandscapeSurface, blit) == 0x84);
 static_assert(offsetof(CLandscapeSurface, graphics) == 0x90);

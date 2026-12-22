@@ -96,7 +96,7 @@ struct TextStyle;
 }  // namespace credits
 namespace ddraw {
 struct Surface;
-struct SurfaceDesc;
+struct SurfaceDesc; struct PixelFormat;
 using DeviceContext = ::HDC__*;  // as in game/graphics/direct_draw.h
 }  // namespace ddraw
 namespace fileformats {

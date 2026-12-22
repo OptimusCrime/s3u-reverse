@@ -90,10 +90,6 @@ std::uint32_t Find(watcom::VectorBase* vector, const std::int32_t* value, std::i
     return vector->Find(value, occurrence, index);
 }
 
-watcom::VectorBase* CampaignIds(GameConfig* self) {
-    return reinterpret_cast<watcom::VectorBase*>(self->campaign_ids);
-}
-
 // The flags +0x58..+0x60 (+0x58 and +0x5f off, the others on).
 constexpr std::uint8_t kDefaultFlags58[8] = {0, 1, 1, 1, 1, 1, 1, 0};
 
@@ -112,8 +108,9 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->has_direct_sound = 0;
     self->directplay = 0;
     self->has_direct_input = 0;
-    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(reinterpret_cast<s3re::watcom::VectorBase*>(self->object3c), nullptr, kVectorCapacity, kVectorGrow);
-    reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCValOrderedVector_String;
+    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(&self->index_servers, nullptr, kVectorCapacity,
+                                                                        kVectorGrow);
+    self->index_servers.vtable = vtables::kWCValOrderedVector_String;
     std::memcpy(self->bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
     self->unk060[0] = 1;
     self->notification_level = 9;
@@ -146,8 +143,9 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->gfx_group61 = 0;
     self->byte15a = 0;
     framework::MakeEmpty(&self->start_map, kFrameAllocator);
-    S3RE_CALL(kIntVectorConstruct, watcom::VectorConstructor_414410)(reinterpret_cast<s3re::watcom::VectorBase*>(self->campaign_ids), nullptr, kVectorCapacity, kVectorGrow);
-    CampaignIds(self)->vtable = vtables::kWCValSortedVector_int;
+    S3RE_CALL(kIntVectorConstruct, watcom::VectorConstructor_414410)(&self->campaign_ids, nullptr, kVectorCapacity,
+                                                                     kVectorGrow);
+    self->campaign_ids.vtable = vtables::kWCValSortedVector_int;
     self->campaign_ids_changed = 0;
     self->unk189 = 0;
     return self;
@@ -155,8 +153,8 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
 
 // Purpose: Destroys the global configuration object at program exit.
 void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
-    CampaignIds(self)->vtable = vtables::kWCSortedVectorBase_int;
-    S3RE_CALL(kIntVectorDestruct, watcom::VectorDestructor_4145f0)(reinterpret_cast<s3re::watcom::VectorBase*>(self->campaign_ids), nullptr);
+    self->campaign_ids.vtable = vtables::kWCSortedVectorBase_int;
+    S3RE_CALL(kIntVectorDestruct, watcom::VectorDestructor_4145f0)(&self->campaign_ids, nullptr);
     framework::CallEraseAndFree(&self->start_map);
     framework::CallEraseAndFree(&self->font_name);
     for (int i = 5; i >= 0; --i) {
@@ -164,8 +162,8 @@ void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
     }
     framework::CallEraseAndFree(&self->stringAC);
     framework::CallEraseAndFree(&self->string9c);
-    reinterpret_cast<watcom::VectorBase*>(self->object3c)->vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(kStringVectorDestruct, watcom::StringVectorDestructor_414770)(reinterpret_cast<s3re::watcom::VectorBase*>(self->object3c), nullptr);
+    self->index_servers.vtable = vtables::kWCVectorBase_String;
+    S3RE_CALL(kStringVectorDestruct, watcom::StringVectorDestructor_414770)(&self->index_servers, nullptr);
     framework::CallEraseAndFree(&self->player_name);
     framework::CallEraseAndFree(&self->serial);
 }
@@ -181,7 +179,7 @@ msvc6::String* __fastcall GameConfig_FontName(const GameConfig* self, void*, msv
 // Purpose: Whether an id is in the configuration's sorted id list
 // (probably a campaign mission that was won; the load dialog asks).
 std::uint32_t __fastcall GameConfig_HasCampaignId(GameConfig* self, void*, std::int32_t id) {
-    watcom::VectorBase* ids = CampaignIds(self);
+    watcom::VectorBase* ids = &self->campaign_ids;
     std::int32_t index = 0;
     if (ids->length != 0 && Find(ids, &id, kFindAny, &index) != 0) {
         return 1;
@@ -192,7 +190,7 @@ std::uint32_t __fastcall GameConfig_HasCampaignId(GameConfig* self, void*, std::
 // Purpose: Adds an id to the configuration's sorted id list or removes it
 // (probably marks a campaign mission as won), noting that it changed.
 void __fastcall GameConfig_SetCampaignId(GameConfig* self, void*, std::int32_t id, std::uint32_t add) {
-    watcom::VectorBase* ids = CampaignIds(self);
+    watcom::VectorBase* ids = &self->campaign_ids;
     std::int32_t index = 0;
     if ((add & 0xff) != 0) {
         if (ids->length != 0 && Find(ids, &id, kFindAny, &index) != 0) {
@@ -337,8 +335,8 @@ void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int case
                 candidate.setId(b, nullptr, id, add);
             }
         }
-        const auto* ia = reinterpret_cast<const watcom::VectorBase*>(a->campaign_ids);
-        const auto* ib = reinterpret_cast<const watcom::VectorBase*>(b->campaign_ids);
+        const auto* ia = &a->campaign_ids;
+        const auto* ib = &b->campaign_ids;
         const bool sameIds = SameConfig(ctx, bytesA, bytesB) &&
                              S3RE_EXPECT(ia->length == 0 || std::memcmp(ia->data, ib->data, ia->length * 4) == 0);
         Original_GameConfig_Destruct(a, nullptr);
@@ -348,9 +346,7 @@ void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int case
             return;
         }
         if (!S3RE_EXPECT(a->serial.ptr == nullptr && b->serial.ptr == nullptr && a->font_name.ptr == nullptr &&
-                         b->font_name.ptr == nullptr &&
-                         reinterpret_cast<const watcom::VectorBase*>(a->object3c)->vtable ==
-                             reinterpret_cast<const watcom::VectorBase*>(b->object3c)->vtable &&
+                         b->font_name.ptr == nullptr && a->index_servers.vtable == b->index_servers.vtable &&
                          ia->vtable == ib->vtable)) {
             return;
         }
@@ -359,7 +355,7 @@ void CompareMembers(test::Context& ctx, const ConfigMembers& candidate, int case
 
 // Wrong: appends a new id instead of inserting it in order.
 void __fastcall WrongSetCampaignId(GameConfig* self, void* edx, std::int32_t id, std::uint32_t add) {
-    watcom::VectorBase* ids = CampaignIds(self);
+    watcom::VectorBase* ids = &self->campaign_ids;
     if ((add & 0xff) != 0 && GameConfig_HasCampaignId(self, edx, id) == 0) {
         watcom::IntVectorOf(ids)->InsertAt(ids->length, &id);
         self->campaign_ids_changed = 1;

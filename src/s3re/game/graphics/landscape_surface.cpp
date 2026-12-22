@@ -2,11 +2,11 @@
 // fields in game/framework/framework_layout.h): the off-screen surface the
 // terrain is rendered into, its texture texels and its colour shades.
 //
-// CLandscapeSurface::Create (0x0054bec0): (width, height, context, left,
+// CLandscapeSurface::Create (0x0054bec0): (width, height, target, left,
 //   top, right, bottom) thiscall, ret 0x1c; called three times by
 //   CDrawer::InitSurfaces 0x42e430. EAX = 0x200 (left from the last loop;
 //   not used by the callers).
-//   - Stores the arguments (+0x50 width, +0x54 height, +0x70 context, +0x74
+//   - Stores the arguments (+0x50 width, +0x54 height, +0x70 target, +0x74
 //     the rect, +0x58/+0x5c its size), +0x60 = 8, +0x64 = 31.
 //   - COffscreenSurface::Create(width, height) 0x5bfaf0 (result ignored),
 //     then fills it with colour 0 (DDBlt 0x5bf0c0 with DDBLT_COLORFILL; the
@@ -355,9 +355,10 @@ void BuildShades(CLandscapeSurface* self, const ddraw::SurfaceDesc& desc, const 
 }  // namespace
 
 std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void* edx, std::int32_t width,
-                                                  std::int32_t height, std::uint32_t context, std::int32_t left,
+                                                  std::int32_t height, framework::CSimpleSurface* target, std::int32_t left,
                                                   std::int32_t top, std::int32_t right, std::int32_t bottom);
-std::uint32_t __fastcall CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* edx, std::uint32_t fn);
+framework::SurfaceCopyFn __fastcall CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* edx,
+                                                                       framework::SurfaceCopyFn fn);
 using CreateFn = decltype(&CLandscapeSurface_Create);
 using SetBlitFunctionFn = decltype(&CLandscapeSurface_SetBlitFunction);
 
@@ -370,12 +371,12 @@ S3RE_HOOK(0x0054c930, CLandscapeSurface_SetBlitFunction, SetBlitFunctionFn,
 // and prepares what the terrain renderer needs: the pixel format, the
 // textures as palette indices and the palette's shades (lighting).
 std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void* /*edx*/, std::int32_t width,
-                                                  std::int32_t height, std::uint32_t context, std::int32_t left,
+                                                  std::int32_t height, framework::CSimpleSurface* target, std::int32_t left,
                                                   std::int32_t top, std::int32_t right, std::int32_t bottom) {
     self->view_height = bottom - top;
     self->height = height;
     self->view_width = right - left;
-    self->blit_context = context;
+    self->target = target;
     self->rect[0] = left;
     self->width = width;
     self->origin_x = kOriginX;
@@ -408,8 +409,9 @@ std::uint32_t __fastcall CLandscapeSurface_Create(CLandscapeSurface* self, void*
 
 // Purpose: sets the function that copies the landscape surface to the
 // screen (chosen by the drawer for the display's pixel format).
-std::uint32_t __fastcall CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* /*edx*/, std::uint32_t fn) {
-    self->blit = reinterpret_cast<void*>(static_cast<std::uintptr_t>(fn));
+framework::SurfaceCopyFn __fastcall CLandscapeSurface_SetBlitFunction(CLandscapeSurface* self, void* /*edx*/,
+                                                                       framework::SurfaceCopyFn fn) {
+    self->blit = fn;
     return fn;
 }
 

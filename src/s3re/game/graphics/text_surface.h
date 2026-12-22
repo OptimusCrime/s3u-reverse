@@ -30,7 +30,7 @@ struct CTextSurface : framework::CObject {
 
     // <generated methods: python tools/class_methods.py gen>
     void AddFont(std::int32_t font, const s3re::msvc6::String* face, std::int32_t height, std::uint32_t bold, std::uint32_t italic);
-    std::uint32_t Construct();
+    s3re::game::CTextSurface* Construct();
     void Create(std::int32_t width, std::int32_t height);
     void Destroy();
     void DestroyBitmapAndFonts();
