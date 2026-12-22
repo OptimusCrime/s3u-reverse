@@ -363,7 +363,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
     thread->toNet = reinterpret_cast<MessageQueue*>(objects + 0x700);
     thread->setup_3a8 = 0x3a8;
     thread->setup_3b8 = c.localNetId;
-    thread->lobby = c.lobby ? objects + kLobby : nullptr;
+    thread->lobby = c.lobby ? reinterpret_cast<lobby::LobbyClient*>(objects + kLobby) : nullptr;
     thread->lobby_client = reinterpret_cast<game::CLobbyManager*>(objects + kLobbyClient);
     objects[kLobby + 0xb0] = c.lobbyOnline ? 1 : 0;
     *reinterpret_cast<void* const**>(objects + kLock) = g_fakeWaitVtable;

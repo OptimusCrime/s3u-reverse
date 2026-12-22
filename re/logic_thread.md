@@ -156,7 +156,7 @@ Field names (wip/logic-r8, in layout.h and re/world_layout.md):
 - +0x2c is the graphic id (-1 = none). +0x06 is the animation period, +0x30/+0x32 are the first frame and the
   frame count (frame = unk30 + ((tick - start) % unk06) * unk32 / unk06). +0x38/+0x39/+0x34 are copied into
   the draw record; +0x39 non-zero overrides the fog brightness.
-- **`LogicRecord24` (0x5437b0, verified) is the map-effect draw record** in DrawData+0xc690c (100 of them),
+- **`LogicRecord24` (0x5437b0, verified; `DrawExtraSprite` in graphics/draw_data_layout.h) is the map-effect draw record** in DrawData+0xc690c (100 of them),
   filled by `MapEffect::MakeDrawRecord` 0x544100 / `LogicRecord24_args` 0x5437e0. Suggested rename for the
   verified row and its struct: `EffectDrawRecord` (not done here because the row is verified).
 - `MapEffects::MapEffects` 0x5442c0 is the table constructor, called from CGameData::CGameData.

@@ -511,10 +511,10 @@ void CompareMessages(test::Context& ctx, RenderMessageTextsFn candidate, int cas
         g_displayHeight = rng.Chance(1, 8) ? static_cast<std::int32_t>(rng.Next32()) : rng.Range(480, 768);
         rng.Fill(&data->message_header, sizeof(data->message_header) + sizeof(data->messages));
         data->message_header.shown = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
-        for (DrawMessageLine& line : data->messages) {
-            line.shown = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
+        for (MessageLine& line : data->messages) {
+            line.dirty = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
             if (rng.Chance(1, 3)) {
-                line.unk10 = 0;
+                line.lifetime = 0;
             }
         }
         const std::vector<std::uint32_t> a = RunMessages(Original_CDrawer_RenderMessageTexts);
@@ -611,14 +611,14 @@ void CompareBlitMessages(test::Context& ctx, BlitMessageTextsFn candidate, int c
             head.unk10 = 0;
         }
         for (std::size_t k = 0; k < kDrawMessageLines; ++k) {
-            DrawMessageLine& line = data->messages[k];
+            MessageLine& line = data->messages[k];
             line.text.ptr = texts[k + 1];
-            line.shown = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
+            line.dirty = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
             if (rng.Chance(1, 3)) {
-                line.unk10 = 0;
+                line.lifetime = 0;
             }
             const std::uint32_t r = rng.Below(5);
-            line.unk14 = r == 0 ? rng.Below(20) : r == 1 ? 0xfc + rng.Below(3) : r == 2 ? rng.Next32()
+            line.kind = r == 0 ? rng.Below(20) : r == 1 ? 0xfc + rng.Below(3) : r == 2 ? rng.Next32()
                                                                                         : rng.Below(300);
         }
         const std::vector<std::uint32_t> a = RunBlitMessages(Original_CDrawer_BlitMessageTexts, list);
@@ -641,16 +641,16 @@ void CompareBlitMessages(test::Context& ctx, BlitMessageTextsFn candidate, int c
 // Wrong: the 0xfc icon without its 8 pixels.
 void __fastcall WrongBlitMessageTexts(CDrawer* self, void* edx, const DrawDataView* data) {
     DrawDataView* const mutableData = const_cast<DrawDataView*>(data);
-    std::uint32_t saved[kDrawMessageLines];
+    std::int32_t saved[kDrawMessageLines];
     for (std::size_t k = 0; k < kDrawMessageLines; ++k) {
-        saved[k] = data->messages[k].unk14;
+        saved[k] = data->messages[k].kind;
         if (saved[k] == 0xfc) {  // noqa-style: a count byte marker
-            mutableData->messages[k].unk14 = 0xfd;
+            mutableData->messages[k].kind = 0xfd;
         }
     }
     CDrawer_BlitMessageTexts(self, edx, data);
     for (std::size_t k = 0; k < kDrawMessageLines; ++k) {
-        mutableData->messages[k].unk14 = saved[k];
+        mutableData->messages[k].kind = saved[k];
     }
 }
 
@@ -659,7 +659,7 @@ void __fastcall WrongRenderMessageTexts(CDrawer* self, void* edx, const DrawData
     const std::int32_t saved = g_uiCellSize;
     CDrawer_RenderMessageTexts(self, edx, data);
     g_uiCellSize = saved;
-    if (data->messages[1].shown != 0) {
+    if (data->messages[1].dirty != 0) {
         self->ClearTextRect(0, 0, 0, 0);
     }
 }

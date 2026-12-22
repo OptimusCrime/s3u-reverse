@@ -55,6 +55,7 @@
 #include "game/enums/job_ids.h"
 #include "game/enums/objects.h"
 #include "game/enums/terrain.h"
+#include "game/replacements.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
 #include "hooks.h"
@@ -102,18 +103,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kClearTileOwner = S3RE_CODE(0x0051b640, CGameD
 S3RE_CODE_CONSTANT std::uintptr_t kSetOwnerOfFreeTile = S3RE_CODE(0x0051b5d0, CGameData_SetOwnerOfFreeTile);
 S3RE_CODE_CONSTANT std::uintptr_t kUnblockTile = S3RE_CODE(0x0051b770, CGameData_UnblockTile);
 S3RE_CODE_CONSTANT std::uintptr_t kOpenDockLineTile = S3RE_CODE(0x004dbab0, CGameData_OpenDockLineTile);
-
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t Call(CGameData* world, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
-}
-// NeighbourX/Y and TileDistance are stdcall with ECX = world.
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t CallStd(CGameData* world, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 Tile& TileAt(CGameData* world, std::uint32_t x, std::uint32_t y) {
     return TileAtOffset(world, TileOffset(x, y));
@@ -261,8 +250,8 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
         std::uint32_t wx = x;
         std::uint32_t wy = y;
         for (std::uint32_t step = 0; step < kMaxWalk; ++step) {
-            wx = CallStd<kNeighbourX>(world, wx, direction);
-            wy = CallStd<kNeighbourY>(world, wy, direction);
+            wx = S3RE_CALL(kNeighbourX, NeighbourX)(wx, direction);
+            wy = S3RE_CALL(kNeighbourY, NeighbourY)(wy, direction);
             if (!OnMap(world, wx, wy) || world->tiles[wx][wy].terrain != kTerrainShore) {
                 continue;
             }
@@ -271,7 +260,7 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
                 break;  // a shore of another area ends this direction
             }
             const std::uint32_t distance =
-                CallStd<kTileDistance>(world, wx, wy, building.door_x, building.door_y);
+                S3RE_CALL(kTileDistance, TileDistance)(wx, wy, building.door_x, building.door_y);
             if (distance < best.distance) {
                 best = {true, direction, x, y, distance};
             }
@@ -280,11 +269,11 @@ void WalkToShores(CGameData* world, const Building& building, std::uint32_t x, s
     }
 }
 
-std::uint32_t StepX(CGameData* world, std::uint32_t x, std::uint32_t direction) {
-    return CallStd<kNeighbourX>(world, x, direction);
+std::uint32_t StepX(std::uint32_t x, std::uint32_t direction) {
+    return S3RE_CALL(kNeighbourX, NeighbourX)(x, direction);
 }
-std::uint32_t StepY(CGameData* world, std::uint32_t y, std::uint32_t direction) {
-    return CallStd<kNeighbourY>(world, y, direction);
+std::uint32_t StepY(std::uint32_t y, std::uint32_t direction) {
+    return S3RE_CALL(kNeighbourY, NeighbourY)(y, direction);
 }
 
 }  // namespace
@@ -313,24 +302,24 @@ void __fastcall CGameData_PlaceDockLine(CGameData* world, void*, std::uint32_t n
     std::uint32_t lx = best.x;
     std::uint32_t ly = best.y;
     while (TileAt(world, lx, ly).area != 0) {
-        lx = StepX(world, lx, best.direction);
-        ly = StepY(world, ly, best.direction);
+        lx = StepX(lx, best.direction);
+        ly = StepY(ly, best.direction);
     }
-    std::uint32_t wx = StepX(world, lx, best.direction);
-    std::uint32_t wy = StepY(world, ly, best.direction);
+    std::uint32_t wx = StepX(lx, best.direction);
+    std::uint32_t wy = StepY(ly, best.direction);
     building.work_x = static_cast<std::uint16_t>(wx);
     building.work_y = static_cast<std::uint16_t>(wy);
     building.dock_direction = static_cast<std::uint16_t>(best.direction);
     // 0x4db9fd..0x4dba43: on to the shore.
     while (TileAt(world, wx, wy).terrain != kTerrainShore) {
-        wx = StepX(world, wx, best.direction);
-        wy = StepY(world, wy, best.direction);
+        wx = StepX(wx, best.direction);
+        wy = StepY(wy, best.direction);
     }
     // 0x4dba45..0x4dbaa3: back to the work tile, laying the line.
     const std::uint32_t back = (best.direction + kDirections / 2) % kDirections;
     while (wx != building.work_x || wy != building.work_y) {
-        wx = StepX(world, wx, back);
-        wy = StepY(world, wy, back);
+        wx = StepX(wx, back);
+        wy = StepY(wy, back);
         world->OpenDockLineTile(wx, wy, building.owner);
     }
 }
@@ -493,10 +482,10 @@ std::uint32_t __fastcall WrongRecallBuildingCarriers(CGameData* world, void*, st
         const Settler& settler = world->settlers[n];
         if (settler.owner != kFree && settler.building == building && IsCarrierJob(settler.job) &&
             settler.job != Job::CarrierDeliver) {
-            Call<kResetSettlerToIdle>(world, n);
+            world->ResetSettlerToIdle(n);
         }
     }
-    return Call<kRemoveBuildingFromAreaRequests>(world, building);
+    return world->RemoveBuildingFromAreaRequests(building);
 }
 
 }  // namespace
@@ -566,7 +555,7 @@ void __fastcall WrongRecallCarriersOfOtherSites(CGameData* world, void*, std::ui
         const Building& other = world->buildings[n];
         if (other.owner == chosen.owner && other.buildup != 0 && (other.request_flags & kRequestsEnabled) != 0 &&
             (other.request_flags & kRequestBits) == 0) {
-            Call<kRecallSiteCarriers>(world, n);
+            world->RecallSiteCarriers(n);
         }
     }
 }
@@ -635,10 +624,10 @@ void __fastcall WrongChangePileGood(CGameData* world, void*, std::uint32_t pile,
         return;
     }
     if (record.good != kNoGood) {
-        Call<kMakePileEmpty>(world, pile);
+        world->MakePileEmpty(pile);
     }
     if (static_cast<std::uint8_t>(good) != kNoGood) {
-        Call<kSetPileGood>(world, pile, good);
+        world->SetPileGood(pile, good);
     }
 }
 

@@ -71,6 +71,7 @@
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
+#include "game/world.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -82,11 +83,27 @@
 
 namespace s3re::game {
 
+using layout::MapEffectTable;
+
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall GoodAllowedForRace(std::uint32_t race, std::uint32_t good);  // world/player_queries.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
+DrawDataView* __fastcall DrawData_Construct(DrawDataView* self, void*);  // logic/draw_data.cpp
+MessageLine* __fastcall MessageLine_Assign(MessageLine* self, void*, const MessageLine* x);  // logic/message_lines.cpp
+std::int32_t __fastcall MapEffects_CollectVisible(MapEffectTable* self, void*, CGameData* world, std::int32_t tick,
+                                                  std::int32_t left, std::int32_t top, std::int32_t right,
+                                                  std::int32_t bottom, DrawExtraSprite* out,
+                                                  std::int32_t max);  // environment/map_effect_queries.cpp
+
 using PrepareDrawDataFn = std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, std::uint32_t force);
+
+// Purpose: The game options' value at +0x74, a player's setting the panel
+// drawing needs (the code of GameSettings::StartGoods 0x412300).
+std::uint32_t __fastcall GameConfig_Dword74(const GameConfig* self, void*) {
+    return self->dwords74[0];
+}
+S3RE_FOLDED(0x00412300, GameSettings_StartGoods, GameConfig_Dword74);
 
 namespace prepare_draw_data {
 
@@ -99,7 +116,6 @@ using S = SettlerType;
 
 // Callees (all verified replacements; called through their S3.EXE
 // addresses).
-S3RE_CODE_CONSTANT std::uintptr_t kConfigDword74 = S3RE_CODE(0x00412300, GameSettings_StartGoods);        // GameConfig getter of +0x74 (thiscall)
 S3RE_CODE_CONSTANT std::uintptr_t kDrawDataConstruct = S3RE_CODE(0x00523480, DrawData_Construct);    // DrawData::DrawData, () -> this
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (fastcall what, file; line)
 S3RE_CODE_CONSTANT std::uintptr_t kStringAssignSubstr = S3RE_CODE(0x00401d60, String_AssignSubstr);   // std::string::assign(x, pos, n)
@@ -107,16 +123,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kWStringAssignCopy = S3RE_CODE(0x00523a40, WSt
 S3RE_CODE_CONSTANT std::uintptr_t kMessageLineAssign = S3RE_CODE(0x00523330, MessageLine_Assign);    // MessageLine::Assign(x)
 S3RE_CODE_CONSTANT std::uintptr_t kCollectVisible = S3RE_CODE(0x00544390, MapEffects_CollectVisible);       // MapEffects::CollectVisible (8 arguments)
 constexpr std::uintptr_t kTypeAllowedForRace = 0x004ffd60;   // GoodAllowedForRace(race, good), stdcall -> AL
-S3RE_CODE_CONSTANT std::uintptr_t kCountClass0 = S3RE_CODE(0x0050e750, CGameData_CountAreaSettlersOfClass0);          // CGameData::CountAreaSettlersOfClass0(area)
-S3RE_CODE_CONSTANT std::uintptr_t kCountOfType = S3RE_CODE(0x0050e820, CGameData_CountAreaSettlersOfType);          // CGameData::CountAreaSettlersOfType(area, type)
-S3RE_CODE_CONSTANT std::uintptr_t kCountListNear = S3RE_CODE(0x0050e8f0, CGameData_CountListSettlersNear);        // CGameData::CountListSettlersNear(first, distance, x, y, region)
-S3RE_CODE_CONSTANT std::uintptr_t kBuildStatisticsChart = S3RE_CODE(0x004ff550, CGameData_BuildStatisticsChart); // CGameData::BuildStatisticsChart(player, good)
-S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);    // CGameData::CheckBuildingSite(x, y, mode, player, 0) -> AL
-S3RE_CODE_CONSTANT std::uintptr_t kSettlerStartHealth = S3RE_CODE(0x00510470, CGameData_SettlerStartHealth);   // CGameData::SettlerStartHealth(settler) -> AL
 
 constexpr std::uint32_t kDrawDataBytes = sizeof(DrawDataView);  // 0xc7720
 constexpr std::uint32_t kDrawDataCheckLine = 127;    // ThrowOutOfMemory's line (0x51f1a3 push 7Fh)
-constexpr std::uint32_t kEffectsInView = 100;        // CollectVisible's limit
+constexpr std::int32_t kEffectsInView = 100;        // CollectVisible's limit
 constexpr std::uint32_t kPanelGoods = 36;            // entries of g_panelGoods the menus use
 constexpr std::uint32_t kMapOffsetsNearSite = 90;    // offsets 1..90 checked around a site marker
 constexpr std::uint32_t kSiteGrid = 31;              // the site cache's 31 x 31 heights around a site
@@ -144,23 +154,7 @@ constexpr std::uint8_t kCellRedraw = 0x80;           // DrawCell::direction bit 
 constexpr std::uint8_t kOutsideTerrain = 7;
 constexpr std::uint8_t kOutsideShading = 31;
 
-#pragma pack(push, 1)
-// The draw data's 20 message lines are the logic thread's MessageLine layout.
-static_assert(sizeof(DrawMessageLine) == sizeof(MessageLine));
-#pragma pack(pop)
-
 // ---------------------------------------------------------------- helpers
-
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t CallOn(const void* self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
-template <typename T>
-std::uint32_t U(const T* pointer) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pointer));
-}
 
 // 32-bit wrapping arithmetic on signed values (the original's adds).
 inline std::int32_t Add(std::int32_t a, std::int32_t b) {
@@ -232,9 +226,9 @@ struct Frame {
 DrawDataView* DrawBuffer(CLogicThread* self) {
     if (self->draw_data == nullptr) {
         void* block = msvc6::GameOperatorNew(kDrawDataBytes);
-        void* data = nullptr;
+        DrawDataView* data = nullptr;
         if (block != nullptr) {
-            data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(CallOn<kDrawDataConstruct>(block)));
+            data = S3RE_CALL(kDrawDataConstruct, DrawData_Construct)(static_cast<DrawDataView*>(block), nullptr);
         }
         self->draw_data = data;
         if (data == nullptr) {
@@ -242,7 +236,7 @@ DrawDataView* DrawBuffer(CLogicThread* self) {
                                                     kDrawDataCheckLine);
         }
     }
-    return static_cast<DrawDataView*>(self->draw_data);
+    return self->draw_data;
 }
 
 // 0x51f1ea..0x51f4cf: the save slots' caption lines (two per slot).
@@ -338,7 +332,7 @@ void CopyTexts(const Frame& f) {
         }
     }
     for (std::uint32_t line = 0; line < kDrawMessageLines; ++line) {
-        CallOn<kMessageLineAssign>(&draw->messages[line], U(&self->messages[line]));
+        S3RE_CALL(kMessageLineAssign, MessageLine_Assign)(&draw->messages[line], nullptr, &self->messages[line]);
         self->messages[line].dirty = 0;
     }
 }
@@ -348,8 +342,9 @@ void CollectEffects(const Frame& f) {
     CGameData* world = f.world;
     const std::int32_t bottom = Add(f.view_y, static_cast<std::int32_t>(g_screenHeight.get()));
     const std::int32_t right = Add(f.view_x, static_cast<std::int32_t>(g_screenWidth.get()));
-    f.draw->extra_count = CallOn<kCollectVisible>(&world->map_effects, U(world), g_gameTick.get(), f.view_x, f.view_y,
-                                                  right, bottom, U(f.draw->extras), kEffectsInView);
+    f.draw->extra_count = static_cast<std::uint32_t>(S3RE_CALL(kCollectVisible, MapEffects_CollectVisible)(
+        &world->map_effects, nullptr, world, static_cast<std::int32_t>(g_gameTick.get()), f.view_x, f.view_y, right,
+        bottom, f.draw->extras, kEffectsInView));
 }
 
 // 0x51f990..0x51fad2: the part of the map in view. Rows are 9 pixels
@@ -789,7 +784,7 @@ void MilitaryValues(const Frame& f, std::int32_t selected) {
     const std::uint8_t region = TileAt(world, b.door_x, b.door_y).walk_region;
     auto near = [&](S type) {
         const std::uint16_t first = world->players[b.owner].settler_lists[Value(type)];
-        return static_cast<std::int32_t>(CallOn<kCountListNear>(world, first, 80, b.x, b.y, region));
+        return static_cast<std::int32_t>(world->CountListSettlersNear(first, 80, b.x, b.y, region));
     };
     std::int32_t swords = near(S::Swordsman1);
     swords += near(S::Swordsman2);
@@ -1070,9 +1065,9 @@ void SoldierValues(const Frame& f, std::uint32_t area) {
     for (std::uint16_t s = world->areas[area].settlers_by_type[0]; s != 0; s = world->settlers[s].next) {
         ++carriers;
     }
-    const std::uint32_t class0 = CallOn<kCountClass0>(world, area);
+    const std::uint32_t class0 = world->CountAreaSettlersOfClass0(area);
     const std::uint32_t reserved = class0 * world->areas[area].settings_extra[0] / 100;
-    const std::uint32_t available = CallOn<kCountOfType>(world, area, 0) - reserved;
+    const std::uint32_t available = world->CountAreaSettlersOfType(area, 0) - reserved;
     if (carriers > available) {
         carriers = available;
     }
@@ -1260,7 +1255,8 @@ void UpdateChart(const Frame& f) {
     if (world->chart_selection == 0) {
         return;
     }
-    CallOn<kBuildStatisticsChart>(world, world->local_player, PanelGood(world->chart_selection - 1));
+    world->BuildStatisticsChart(static_cast<std::uint32_t>(world->local_player),
+                                static_cast<std::uint32_t>(PanelGood(world->chart_selection - 1)));
     for (std::size_t i = 0; i < 256; ++i) {
         draw->unk2f0[i] = world->chart[i];
     }
@@ -1342,8 +1338,9 @@ void MarkBuildingSite(const Frame& f, std::int32_t x, std::int32_t y) {
         ((static_cast<std::uint32_t>(x) ^ counter) & 3) != 0) {
         return;
     }
-    const std::uint8_t mark = static_cast<std::uint8_t>(
-        CallOn<kCheckBuildingSite>(world, x, y, world->ui_cursor_mode, world->local_player, 0));
+    const std::uint8_t mark = static_cast<std::uint8_t>(world->CheckBuildingSite(
+        static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), static_cast<std::uint32_t>(world->ui_cursor_mode),
+        static_cast<std::uint32_t>(world->local_player), 0));
     Tile& tile = TileAt(world, x, y);
     tile.overlay_value = mark;
     tile.search_mark = world->search_generation;
@@ -1418,7 +1415,7 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     cell.settler_slot = settler.slot;
     cell.settler_frame = settler.frame;
     cell.settler_health = settler.health;
-    cell.settler_start_health = static_cast<std::uint8_t>(CallOn<kSettlerStartHealth>(world, number));
+    cell.settler_start_health = static_cast<std::uint8_t>(world->SettlerStartHealth(number));
     cell.settler_flags = settler.flags;
     const bool ship = type == S::Ferry || type == S::TradeShip;
     if (ship && settler.job == SettlerJob::ShipBeingBuilt) {
@@ -1636,7 +1633,7 @@ std::uint32_t Finish(const Frame& f) {
 // thread asked for a new frame (or when forced).
 void __fastcall CLogicThread_PrepareDrawData(CLogicThread* self, void*, std::uint32_t force) {
     using namespace prepare_draw_data;
-    const std::uint32_t config74 = CallOn<kConfigDword74>(&g_config);
+    const std::uint32_t config74 = S3RE_CALL(0x00412300, GameConfig_Dword74)(&g_config.get(), nullptr);
     if (static_cast<std::uint8_t>(force) == 0) {
         const std::uint32_t requested = self->TakeDrawRequest();
         if (requested == 0) {

@@ -45,6 +45,8 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+// logic/draw_data.cpp
+msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
 // Our replacements called here (S3RE_CALL, game/call.h).
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 }  // namespace s3re::game
@@ -128,9 +130,9 @@ void ReadSaveSlotCaptions(Run& run) {
         String second;  // [F+0x1b0] (constructed in the original's order)
         String third;   // [F+0x1a0]
         String label;   // [F+0x190]
-        CallOn<kStringEmpty>(&second);
-        CallOn<kStringEmpty>(&third);
-        CallOn<kStringEmpty>(&label);
+        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&second, nullptr);
+        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&third, nullptr);
+        S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&label, nullptr);
         const auto valid = static_cast<std::uint8_t>(
             thread->ReadSaveSlotInfo(slot + 1, 0, &label, &second, &third));
         if (valid != 0) {

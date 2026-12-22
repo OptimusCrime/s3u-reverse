@@ -49,7 +49,7 @@ constexpr std::uintptr_t kSaveGame = 0x00509980;  // CLogicThread::SaveGame (ver
 std::uint8_t SaveUnder(CLogicThread* thread, const char* text) {
     msvc6::String name{};
     msvc6::String_AssignChars(&name, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
-    const auto saved = static_cast<std::uint8_t>(S3RE_CALL_AS(kSaveGame, CLogicThread_SaveGame, std::uint32_t(__fastcall*)(CLogicThread* self, void* edx, const msvc6::String* name))(thread, nullptr, &name));
+    const auto saved = static_cast<std::uint8_t>(S3RE_CALL(kSaveGame, CLogicThread_SaveGame)(thread, nullptr, &name));
     msvc6::String_Destroy(&name, nullptr);
     return saved;
 }

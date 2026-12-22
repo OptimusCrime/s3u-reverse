@@ -8,6 +8,7 @@
 // reads are named; meanings without evidence are left as unkXXX with how
 // they are used.
 
+#include "game/logic/message_line.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 
@@ -81,18 +82,12 @@ struct DrawMessageHeader {
 };
 static_assert(sizeof(DrawMessageHeader) == 0x18);
 
-struct DrawMessageLine {
-    msvc6::WString text;          // +0x00
-    std::uint32_t unk10;          // +0x10 the text is drawn only when not 0
-    std::uint32_t unk14;          // +0x14
-    std::uint8_t shown;           // +0x18 the line's rect is cleared (and its text drawn) when set
-    std::uint8_t unk19[3];
-};
-static_assert(sizeof(DrawMessageLine) == 0x1c);
 constexpr std::size_t kDrawMessageLines = 20;
 
 // One extra sprite of the draw data (+0xc690c, drawn by the frame drawer
-// 0x4b26c0 after the cells; probably flying objects and effects).
+// 0x4b26c0 after the cells; probably flying objects and effects). The logic
+// makes it from a map effect (constructors LogicRecord24 0x5437b0 and
+// 0x5437e0, MapEffect::MakeDrawRecord 0x544100).
 struct DrawExtraSprite {
     std::int32_t x, y;            // +0x00 map pixel position (minus the view position)
     std::int32_t unk08;
@@ -192,7 +187,7 @@ struct DrawDataView {
     DrawCell cells[kDrawCellRows][kDrawCellRows];  // +0x500 [column][row]
     msvc6::String panel_captions[8][2];   // +0xc65c0 in menu 7 page 2: eight pairs of lines (DrawPanel)
     DrawMessageHeader message_header;     // +0xc66c0 the line above the messages
-    DrawMessageLine messages[kDrawMessageLines];  // +0xc66d8 (CDrawer::RenderMessageTexts 0x4d82b0)
+    MessageLine messages[kDrawMessageLines];  // +0xc66d8 (CDrawer::RenderMessageTexts 0x4d82b0)
     std::uint8_t unkc6908[0xc690c - 0xc6908];
     DrawExtraSprite extras[kDrawExtraSprites];    // +0xc690c
     std::uint32_t extra_count;                    // +0xc771c

@@ -35,7 +35,8 @@ std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*)
     const std::int32_t previous = g_importInterlockedExchange.get()(
         static_cast<volatile std::int32_t*>(self->draw_slot),
         static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data)));
-    self->draw_data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(previous)));
+    self->draw_data =
+        reinterpret_cast<DrawDataView*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(previous)));
     return self->draw_event->Set();
 }
 

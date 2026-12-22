@@ -38,6 +38,7 @@
 
 #include "game/call.h"
 #include "game/globals.h"
+#include "game/graphics/draw_data_layout.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/settlers/settler_groups.h"
@@ -60,14 +61,6 @@ static_assert(kMessageLines == 20);
 constexpr std::uint32_t kAreaLimit = 0x1000;     // area numbers below this are checked
 constexpr std::uint8_t kFreeArea = 0xff;         // Area::player of an unused area
 constexpr std::int32_t kNoGroup = -1;            // g_currentSettlerGroup: no group shown
-
-// Callees, through their S3.EXE addresses (ECX = the thread).
-
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t CallThread(CLogicThread* thread, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CLogicThread*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(thread, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 }  // namespace
 
@@ -171,12 +164,19 @@ std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(CLogicThread* self, 
 
 // Purpose: Fills a map-effect draw record (graphic, position, frame and
 // brightness of one visible effect) for the draw thread.
-LogicRecord24* __fastcall LogicRecord24_Construct_args(LogicRecord24* self, void*, std::uint32_t a1,
+DrawExtraSprite* __fastcall LogicRecord24_Construct_args(DrawExtraSprite* self, void*, std::uint32_t a1,
                                                        std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
                                                        std::uint32_t a5, std::uint32_t a6, std::uint32_t a7,
                                                        std::uint32_t a8, std::uint32_t a9) {
-    const std::uint32_t values[9] = {a1, a2, a3, a4, a5, a6, a7, a8, a9};
-    std::memcpy(self->values, values, sizeof(values));
+    self->x = static_cast<std::int32_t>(a1);
+    self->y = static_cast<std::int32_t>(a2);
+    self->unk08 = static_cast<std::int32_t>(a3);
+    self->row = static_cast<std::int32_t>(a4);
+    self->animation = a5;
+    self->frame = static_cast<std::int32_t>(a6);
+    self->colour = a7;
+    self->param = static_cast<std::int32_t>(a8);
+    self->sound = a9;
     return self;
 }
 
@@ -481,16 +481,16 @@ S3RE_TEST(CLogicThread_GoodsPriorityPosition_ComparisonDetectsWrongImplementatio
 
 S3RE_TEST(LogicRecord24_Construct_args_MatchesOriginal) {
     for (int i = 0; i < 2000; ++i) {
-        LogicRecord24 a[3], b[3];
+        DrawExtraSprite a[3], b[3];
         ctx.rng().Fill(a, sizeof(a));
         std::memcpy(b, a, sizeof(b));
         std::uint32_t v[9];
         for (std::uint32_t& value : v) {
             value = ctx.rng().Next32();
         }
-        LogicRecord24* ra = Original_LogicRecord24_Construct_args(&a[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5],
+        DrawExtraSprite* ra = Original_LogicRecord24_Construct_args(&a[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5],
                                                                   v[6], v[7], v[8]);
-        LogicRecord24* rb = LogicRecord24_Construct_args(&b[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5], v[6],
+        DrawExtraSprite* rb = LogicRecord24_Construct_args(&b[1], nullptr, v[0], v[1], v[2], v[3], v[4], v[5], v[6],
                                                          v[7], v[8]);
         if (!S3RE_EXPECT(ra == &a[1] && rb == &b[1]) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
@@ -521,17 +521,7 @@ S3RE_TEST(LogicRecord24_Construct_args_MatchesOriginal) {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uintptr_t kCenterCameraOnTile = S3RE_CODE(0x0051b560, CGameData_CenterCameraOnTile);  // ECX = the world
-S3RE_CODE_CONSTANT std::uintptr_t kScreenCenterTileX = S3RE_CODE(0x005158f0, CGameData_ScreenCenterTileX);
-S3RE_CODE_CONSTANT std::uintptr_t kScreenCenterTileY = S3RE_CODE(0x00515980, CGameData_ScreenCenterTileY);
-S3RE_CODE_CONSTANT std::uintptr_t kIsOnMap = S3RE_CODE(0x005194e0, CGameData_IsOnMap);
 constexpr std::int32_t kGroupSelectionMode = 5;  // ui_selection_mode of a selected settler group
-
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t CallWorld(CGameData* world, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 // What becomes of the UI when a settler group is selected (0x54270f, 0x542ce1).
 void ShowGroup(CLogicThread* thread) {
@@ -571,7 +561,7 @@ std::uint32_t __fastcall CLogicThread_SelectSettlerGroup(CLogicThread* self, voi
     if (own == 0) {
         return static_cast<std::uint32_t>(world->local_player);  // (what the original leaves in EAX)
     }
-    CallWorld<kCenterCameraOnTile>(world, sumX / own, sumY / own);
+    world->CenterCameraOnTile(sumX / own, sumY / own);
     thread->world->redraw = 0;
     return reinterpret_cast<std::uint32_t>(self);
 }
@@ -585,8 +575,8 @@ void __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std
         return;
     }
     CLogicThread* thread = self;
-    const std::uint32_t centreX = CallWorld<kScreenCenterTileX>(thread->world);
-    const std::uint32_t centreY = CallWorld<kScreenCenterTileY>(thread->world);
+    const std::uint32_t centreX = thread->world->ScreenCenterTileX();
+    const std::uint32_t centreY = thread->world->ScreenCenterTileY();
     const std::uint32_t wanted = mode == 1 ? 1 : 100;
     const std::uint32_t offsets = mode == 3 ? 19995 : 3000;
     SettlerGroups& groups = GlobalSettlerGroups();
@@ -597,7 +587,7 @@ void __fastcall CLogicThread_SelectSettlersOfType(CLogicThread* self, void*, std
         const layout::MapOffset& offset = world->offsets[i];
         const std::uint32_t x = centreX + static_cast<std::uint32_t>(offset.dx);
         const std::uint32_t y = centreY + static_cast<std::uint32_t>(offset.dy);
-        if (CallWorld<kIsOnMap>(world, x, y) == 0) {
+        if (world->IsOnMap(x, y) == 0) {
             continue;
         }
         CGameData* const w = thread->world;
@@ -791,6 +781,7 @@ std::uint32_t CallWrongSelectType(CLogicThread* thread, std::uint32_t type, std:
 
 }  // namespace
 
+#if S3RE_WITH_TESTS
 // Wrong: the camera jump leaves the redraw flag set.
 static std::uint32_t CallWrongSelectGroup(CLogicThread* thread, std::uint32_t group, std::uint32_t b, bool original) {
     const std::uint32_t r = CallSelectGroup(thread, group, b, original);
@@ -800,7 +791,6 @@ static std::uint32_t CallWrongSelectGroup(CLogicThread* thread, std::uint32_t gr
     return r;
 }
 
-#if S3RE_WITH_TESTS
 S3RE_TEST(CLogicThread_SelectSettlerGroup_MatchesOriginal) {
     CompareSelection(ctx, &CallSelectGroup, false, 2000);
 }

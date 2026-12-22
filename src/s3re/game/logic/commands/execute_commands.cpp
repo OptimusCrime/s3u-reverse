@@ -271,7 +271,7 @@ void SetWorkArea(Run& run) {
     if (BuildingAt(world, number).owner != player) {
         return;
     }
-    if (Call<callee::kTileDistance>(world, x, y, BuildingAt(world, number).x, BuildingAt(world, number).y) >=
+    if (S3RE_CALL(callee::kTileDistance, TileDistance)(x, y, BuildingAt(world, number).x, BuildingAt(world, number).y) >=
         kWorkAreaRange) {
         return;
     }
@@ -406,7 +406,7 @@ void CastSpell(Run& run) {
     GameDebugLog(texts::kGodlyEventRange, spell, g_spellCastRange[spell]);
     world = run.world();
     const std::uint32_t distance =
-        Call<callee::kTileDistance>(world, x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
+        S3RE_CALL(callee::kTileDistance, TileDistance)(x, y, SettlerAt(world, priest).x, SettlerAt(world, priest).y);
     if (distance - kSpellDistanceAllowance >= g_spellCastRange[spell]) {
         return;
     }
@@ -450,9 +450,9 @@ void UnloadShip(Run& run) {
     std::uint32_t shoreDirection = 0;
     for (std::uint32_t step = 0; step < kShoreSearchSteps && !found; ++step) {
         for (std::uint32_t d = 0; d < kDirectionCount; ++d) {
-            const std::uint32_t nx = Call<callee::kNeighbourX>(run.world(), walkX[d], d);
+            const std::uint32_t nx = S3RE_CALL(callee::kNeighbourX, NeighbourX)(walkX[d], d);
             walkX[d] = nx;
-            const std::uint32_t ny = Call<callee::kNeighbourY>(run.world(), walkY[d], d);
+            const std::uint32_t ny = S3RE_CALL(callee::kNeighbourY, NeighbourY)(walkY[d], d);
             walkY[d] = ny;
             world = run.world();
             if (nx < world->map_size && ny < world->map_size && TileAt(world, nx, ny).terrain == kTerrainShore) {
@@ -671,12 +671,11 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     MessageQueue* queue = thread->fromNet;
     queue->Virtual().WaitForMessage(timeout, 1);
 
-    using PopFn = const std::uint32_t*(__fastcall*)(MessageQueue*, void*);
-    const auto pop = reinterpret_cast<PopFn>(callee::kPopMessage);
-    frame.message.dwords[0] = *pop(thread->fromNet, nullptr);
+    const auto pop = [&] { return *S3RE_CALL(callee::kPopMessage, MessageQueue_Pop)(thread->fromNet, nullptr); };
+    frame.message.dwords[0] = pop();
     // Byte 2 of the first dword is the size in bytes (re-read per dword, it doesn't change).
     for (std::int32_t i = 1; i < static_cast<std::int32_t>(frame.message.bytes[2] >> 2); ++i) {
-        frame.message.dwords[i] = *pop(thread->fromNet, nullptr);
+        frame.message.dwords[i] = pop();
     }
 }
 

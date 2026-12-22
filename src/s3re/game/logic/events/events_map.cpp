@@ -180,7 +180,8 @@ bool OwnSelectedBuilding(Run& run) {
 std::uint32_t DistanceToSelectedBuilding(Run& run) {
     CGameData* world = run.world();
     const Building& building = BuildingAt(world, g_selectedBuilding);
-    return CallStd<callee::kTileDistance>(world->last_search_x, world->last_search_y, building.x, building.y);
+    return S3RE_CALL(callee::kTileDistance, TileDistance)(world->last_search_x, world->last_search_y, building.x,
+                                                          building.y);
 }
 
 // 0x53314d: the work area of the selected building.
@@ -310,8 +311,8 @@ void CastSpell(Run& run) {
     if (static_cast<std::uint32_t>(player.mana) < static_cast<std::uint32_t>(player.spell_mana[spell])) {
         return;
     }
-    if (CallStd<callee::kTileDistance>(world->last_search_x, world->last_search_y, settler.x, settler.y) >=
-        g_spellCastRange[number]) {
+    if (S3RE_CALL(callee::kTileDistance, TileDistance)(world->last_search_x, world->last_search_y, settler.x,
+                                                       settler.y) >= g_spellCastRange[number]) {
         return;
     }
     S3RE_CALL(kDebugLog, game::Hooked_DebugLog)(texts::kSendingGodlyEvent, spell);

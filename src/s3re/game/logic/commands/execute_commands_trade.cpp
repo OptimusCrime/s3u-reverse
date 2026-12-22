@@ -144,10 +144,10 @@ void HarbourWater(Run& run, std::uint32_t number, std::uint32_t& waterX, std::ui
     const std::uint32_t direction = (static_cast<std::uint32_t>(building.dock_direction) + 3) % kDirectionCount;
     const std::uint32_t workX = building.work_x;
     const std::uint32_t workY = building.work_y;
-    const std::uint32_t x1 = Call<callee::kNeighbourX>(run.world(), workX, direction);
-    const std::uint32_t y1 = Call<callee::kNeighbourY>(run.world(), workY, direction);
-    waterX = Call<callee::kNeighbourX>(run.world(), x1, direction);
-    waterY = Call<callee::kNeighbourY>(run.world(), y1, direction);
+    const std::uint32_t x1 = S3RE_CALL(callee::kNeighbourX, NeighbourX)(workX, direction);
+    const std::uint32_t y1 = S3RE_CALL(callee::kNeighbourY, NeighbourY)(workY, direction);
+    waterX = S3RE_CALL(callee::kNeighbourX, NeighbourX)(x1, direction);
+    waterY = S3RE_CALL(callee::kNeighbourY, NeighbourY)(y1, direction);
 }
 
 // Kinds 4..6 (0x5378fb, 0x537bab, 0x537e5b): route point 0..2.

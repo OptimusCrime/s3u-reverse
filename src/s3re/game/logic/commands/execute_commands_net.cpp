@@ -59,7 +59,6 @@ msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, 
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
-void __cdecl GetApp();  // framework/framework_constant_slots.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
@@ -93,7 +92,6 @@ constexpr std::uintptr_t kSyncDump = 0x004ff6d0;        // thiscall on the world
 S3RE_CODE_CONSTANT std::uintptr_t kSaveStart = S3RE_CODE(0x0050ac40, CLogicThread_SaveGameToSlot);       // thiscall on the thread (1, 0) -> bool
 S3RE_CODE_CONSTANT std::uintptr_t kSaveCommit = S3RE_CODE(0x0050af70, CLogicThread_CommitMultiplayerSave);      // thiscall on the thread -> bool
 S3RE_CODE_CONSTANT std::uintptr_t kSaveRollBack = S3RE_CODE(0x0050b3c0, CLogicThread_DiscardMultiplayerTempSave);    // thiscall on the thread -> bool
-constexpr std::uintptr_t kGetApp = 0x0053ba50;          // returns g_app
 constexpr std::uintptr_t kPostAppMessage = 0x0060f480;  // thiscall on app + 0xc (message, 0, 0)
 
 // Text ids of the graphics data.
@@ -333,7 +331,6 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     case 5: start = world->settlers; end = world->settlers + world->settler_high_water + 1; break;
     default: start = world->buildings; end = world->buildings + world->building_high_water + 1; break;
     }
-    using DumpFn = void(__fastcall*)(CGameData*, void*, const void*, const void*, std::uint32_t);
     world->DumpTableToFile(static_cast<const std::uint8_t*>(start), static_cast<const std::uint8_t*>(end), kind);
 }
 
@@ -533,9 +530,7 @@ void NetPlayerLost(Run& run) {
 // 4 (0x53b4fc): the end of a recorded film: quit (window message 0x12).
 void NetFilmEnd(Run&) {
     GameDebugLog(texts::kMessageFilmEnd);
-    using GetAppFn = std::uint8_t*(__cdecl*)();
-    std::uint8_t* app = S3RE_CALL_AS(kGetApp, game::GetApp, GetAppFn)();
-    reinterpret_cast<framework::CMessagedThread*>(app + 0xc)->Post(kQuitMessage, 0, 0);
+    framework::AppMessagedThread()->Post(kQuitMessage, 0, 0);
 }
 
 // 5 (0x53b483): kill the player with network id byte 1: 0xff for it.

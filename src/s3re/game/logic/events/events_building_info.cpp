@@ -472,7 +472,7 @@ void GoodsChoicePage(Run& run) {
     if (good == 0) {
         return;
     }
-    if ((CallStd<callee::kGoodAllowedForRace>(LocalRaceByte(world), good) & 0xff) == 0) {
+    if ((S3RE_CALL(callee::kGoodAllowedForRace, GoodAllowedForRace)(LocalRaceByte(world), static_cast<std::uint32_t>(good)) & 0xff) == 0) {
         return;
     }
     Feedback(run, kFeedbackStorehouseGood);

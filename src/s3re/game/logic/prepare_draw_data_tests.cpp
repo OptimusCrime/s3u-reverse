@@ -155,7 +155,7 @@ void SetUpCase(test::Rng& rng, std::uint8_t* buffer, CaseGlobals& g, bool withDr
         }
     }
     ClearString(&draw->message_header.text);
-    for (DrawMessageLine& line : draw->messages) {
+    for (MessageLine& line : draw->messages) {
         ClearString(&line.text);
     }
     thread->world = world;

@@ -373,7 +373,7 @@ void GoodsChart(Run& run) {
     const auto player = static_cast<std::uint32_t>(world->local_player);
     const std::uint32_t race = ((5 * player) & 0xffffff00u) |
                                (static_cast<std::uint32_t>(world->players[world->local_player].race) & 0xffu);
-    const auto allowed = static_cast<std::uint8_t>(CallOn<callee::kGoodAllowedForRace>(world, race, good));
+    const auto allowed = static_cast<std::uint8_t>(S3RE_CALL(callee::kGoodAllowedForRace, GoodAllowedForRace)(race, static_cast<std::uint32_t>(good)));
     if (allowed == 0) {
         run.world()->chart_selection = 0;
     }
