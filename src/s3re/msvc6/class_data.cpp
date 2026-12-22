@@ -17,10 +17,16 @@
 #include "game/framework/netsession_layout.h"
 #include "game/framework/object.h"
 #include "game/framework/running_session.h"
+#include "game/framework/structured_exception.h"
 #include "game/framework/thread_layout.h"
+#include "game/graphics/draw_thread_layout.h"
+#include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/graphics/mouse_surface_layout.h"
 #include "game/graphics/text_surface.h"
 #include "game/layout.h"
+#include "game/logic/event_queue_overflow.h"
+#include "game/logic/logic_thread_layout.h"
 #include "game/net/event_file_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_errors_layout.h"
@@ -29,7 +35,9 @@
 #include "game/net/net_bounce_thread_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/net/net_session_layout.h"
+#include "game/net/net_thread_layout.h"
 #include "game/net/protocol_layout.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/credits_text.h"
 #include "game/ui/functors.h"
 #include "game/ui/lobby_manager_layout.h"
@@ -75,6 +83,13 @@ extern const std::type_info* const g_class_0x69a4b0 = &typeid(::s3re::thirdparty
 extern const std::type_info* const g_class_0x69d010 = &typeid(::s3re::game::framework::CPlayer);  // .?AVCPlayer@DirectX@@
 extern const std::type_info* const g_class_0x69d030 = &typeid(::s3re::game::framework::CRemotePlayer);  // .?AVCRemotePlayer@DirectX@@
 extern const std::type_info* const g_class_0x69d608 = &typeid(::s3re::game::framework::CGameRemotePlayer);  // .?AVCGameRemotePlayer@DirectX@@
+extern const std::type_info* const g_class_0x69f640 = &typeid(::s3re::game::menus::CDrawer);  // .?AVCDrawer@priv@Menus@@
+extern const std::type_info* const g_class_0x69f908 = &typeid(::s3re::game::framework::CFileNotFound*);  // .PAVCFileNotFound@Win32@@
+extern const std::type_info* const g_class_0x7a3380 = &typeid(::s3re::game::lobby::CDataError*);  // .PAVCDataError@priv@Lobby@@
+extern const std::type_info* const g_class_0x7a33a8 = &typeid(::s3re::game::lobby::CSyncError*);  // .PAVCSyncError@priv@Lobby@@
+extern const std::type_info* const g_class_0x7a3cc8 = &typeid(::s3re::game::lobby::CReparseError*);  // .PAVCReparseError@priv@Lobby@@
+extern const std::type_info* const g_class_0x7a4330 = &typeid(::s3re::game::framework::CStructuredException);  // .?AVCStructuredException@Win32@@
+extern const std::type_info* const g_class_0x7a45a0 = &typeid(::s3re::game::framework::CMCIException*);  // .PAVCMCIException@Win32@@
 
 extern const std::uintptr_t g_class_0x65541c[] = {  // virtual-base table
     0x0, 0xcc, 0xf8,
@@ -5310,7 +5325,8 @@ extern const std::uintptr_t g_class_0x666670[] = {  // base class
     S3RE_CLASS_DATA(0x79f040), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666688[] = {  // base class
-    S3RE_CLASS_DATA(0x79f090), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSortedVector<::s3re::game::framework::SessionPlayerIndex>)),
+    0x4, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6666a0[] = {  // base classes
     S3RE_CLASS_DATA(0x666688), S3RE_CLASS_DATA(0x666670), S3RE_CLASS_DATA(0x666658),
@@ -5320,7 +5336,9 @@ extern const std::uintptr_t g_class_0x6666b8[] = {  // class hierarchy
     0, 0, 5, S3RE_CLASS_DATA(0x6666a0),
 };
 extern const std::uintptr_t g_class_0x6666c8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x79f090), S3RE_CLASS_DATA(0x6666b8),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSortedVector<::s3re::game::framework::SessionPlayerIndex>)),
+    S3RE_CLASS_DATA(0x6666b8),
 };
 extern const std::uintptr_t g_class_0x6666e0[] = {  // base classes
     S3RE_CLASS_DATA(0x663260), S3RE_CLASS_DATA(0x663248), S3RE_CLASS_DATA(0x663230),
@@ -8801,10 +8819,6 @@ std::uintptr_t g_class_0x69cec8[] = {  // type descriptor .?AV?$WCPtrSortedVecto
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x53727450,
     0x6574726f, 0x63655664, 0x40726f74, 0x78454356, 0x74756365, 0x70795465, 0x40404065, 0x00000040,
 };
-std::uintptr_t g_class_0x69d1c0[] = {  // type descriptor .?AVCNetBounceThread@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x74654e43, 0x6e756f42,
-    0x68546563, 0x64616572, 0x00004040,
-};
 std::uintptr_t g_class_0x69d208[] = {  // type descriptor .?AV?$WCSkipListBase@V?$WCSkipListDictKeyVal@KUCSyncInfo@CNetSession@@@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,
     0x7473694c, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463, 0x6c615679,
@@ -9010,14 +9024,6 @@ std::uintptr_t g_class_0x69f5e8[] = {  // type descriptor .?AVCDrawThread@Menus@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x61724443, 0x72685477,
     0x40646165, 0x756e654d, 0x00404073,
 };
-std::uintptr_t g_class_0x69f640[] = {  // type descriptor .?AVCDrawer@priv@Menus@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x61724443, 0x40726577,
-    0x76697270, 0x6e654d40, 0x40407375, 0x00000000,
-};
-std::uintptr_t g_class_0x69f908[] = {  // type descriptor .PAVCFileNotFound@Win32@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x5641502e, 0x6c694643, 0x746f4e65,
-    0x6e756f46, 0x69574064, 0x4032336e, 0x00000040,
-};
 std::uintptr_t g_class_0x69fb68[] = {  // type descriptor .?AV?$WCSkipListBase@V?$WCSkipListDictKeyVal@IH@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,
     0x7473694c, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463, 0x6c615679,
@@ -9041,9 +9047,10 @@ std::uintptr_t g_class_0x69fc58[] = {  // type descriptor .?AV?$WCSkipListIterBa
     0x7473694c, 0x72657449, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463,
     0x6c615679, 0x41504940, 0x40404058, 0x00000040,
 };
-std::uintptr_t g_class_0x730548[] = {  // type descriptor .?AVCLogicThread@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x676f4c43, 0x68546369,
-    0x64616572, 0x00004040,
+std::uintptr_t g_class_0x69fdd8[] = {  // type descriptor .?AV?$WCSkipListIterBase@V?$WCSkipListDictKeyVal@HPAUHFONT__@@@@@@
+    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,
+    0x7473694c, 0x72657449, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463,
+    0x6c615679, 0x41504840, 0x4f464855, 0x5f5f544e, 0x40404040, 0x00004040,
 };
 std::uintptr_t g_class_0x730c90[] = {  // type descriptor .?AV?$WCBareVectorBase@VCGamePlayerStatus@Lobby@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x65726142,
@@ -9064,10 +9071,6 @@ std::uintptr_t g_class_0x730d48[] = {  // type descriptor .?AV?$WCValSortedVecto
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
     0x6574726f, 0x63655664, 0x40726f74, 0x61474356, 0x6c50656d, 0x72657961, 0x74617453, 0x4c407375,
     0x7962626f, 0x40404040, 0x00000000,
-};
-std::uintptr_t g_class_0x731200[] = {  // type descriptor .?AVCLandscapeSurface@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6e614c43, 0x61637364,
-    0x75536570, 0x63616672, 0x00404065,
 };
 std::uintptr_t g_class_0x7313f0[] = {  // type descriptor .?AVexception@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x65637865, 0x6f697470,
@@ -9170,11 +9173,6 @@ std::uintptr_t g_class_0x79f040[] = {  // type descriptor .?AV?$WCSortedVectorBa
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x74726f53,
     0x65566465, 0x726f7463, 0x65736142, 0x50435640, 0x6579616c, 0x646e4972, 0x43407865, 0x656d6147,
     0x5374654e, 0x69737365, 0x44406e6f, 0x63657269, 0x40405874, 0x00004040,
-};
-std::uintptr_t g_class_0x79f090[] = {  // type descriptor .?AV?$WCValSortedVector@VCPlayerIndex@CGameNetSession@DirectX@@@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
-    0x6574726f, 0x63655664, 0x40726f74, 0x6c504356, 0x72657961, 0x65646e49, 0x47434078, 0x4e656d61,
-    0x65537465, 0x6f697373, 0x6944406e, 0x74636572, 0x40404058, 0x00000040,
 };
 std::uintptr_t g_class_0x79f2c0[] = {  // type descriptor .?AVCLocalPlayer@DirectX@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x636f4c43, 0x6c506c61,
@@ -9376,10 +9374,6 @@ std::uintptr_t g_class_0x7a2238[] = {  // type descriptor .?AV?$WCValOrderedVect
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x4f6c6156,
     0x72656472, 0x65566465, 0x726f7463, 0x49435640, 0x6567616d, 0x63736544, 0x74706972, 0x406e6f69,
     0x62626f4c, 0x40404079, 0x00000040,
-};
-std::uintptr_t g_class_0x7a2a00[] = {  // type descriptor .?AVCSocketError@Lobby@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x636f5343, 0x4574656b,
-    0x726f7272, 0x626f4c40, 0x40407962, 0x00000000,
 };
 std::uintptr_t g_class_0x7a2a48[] = {  // type descriptor .?AV?$WCPtrVectorBase@VCSocketAddress@Lobby@@V?$WCSortedVectorBase@PAX@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x56727450,

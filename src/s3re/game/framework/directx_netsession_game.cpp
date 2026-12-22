@@ -641,9 +641,9 @@ int UnwindThen(Target unwind, Self* self) {
 framework::CGameNetSession::CGameNetSession(const Guid* applicationGuid) {
     S3RE_ORIGINAL_VTABLE(this, kCGameNetSession);
     watcom::ConstructVector(&playerIndex, kIndexCapacity, kListGrow, sizeof(PlayerIndex),
-                            vtables::kWCBareVectorBase_NetPlayerIndex, vtables::kNetPlayerIndexVector);
+                            vtables::kWCBareVectorBase_NetPlayerIndex, vtables::kWCValSortedVector_NetPlayerIndex);
     watcom::ConstructVector(&shortcuts, kIndexCapacity, kListGrow, sizeof(CConnectionShortcut),
-                            vtables::kWCBareVectorBase_CConnectionShortcut, vtables::kConnectionShortcutVector);
+                            vtables::kWCBareVectorBase_CConnectionShortcut, vtables::kWCValOrderedVector_CConnectionShortcut);
     application = applicationGuid;
     open = 0;
     shortcut->ConstructEmpty();
