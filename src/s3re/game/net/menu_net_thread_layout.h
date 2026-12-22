@@ -36,10 +36,17 @@ namespace s3re::game::menus {
 #pragma pack(push, 1)
 
 struct CNetThread : framework::CGameThread {
+    // (fromSession: the thread starts with a session)
+    CNetThread(net::NetSession* session, MenuSharedData* shared, std::uint32_t fromSession);  // 0x45eee0
+    ~CNetThread() noexcept(false) override;   // 0x45f170; the handle part's slot 0: 0x45f030
+    void OnStart() override;                  // slot 4: 0x45f380
+    void OnExit() override;                   // slot 6: 0x45f4a0
+    std::uint32_t Step() override;            // slot 9: 0x45f4c0
+
     s3re::game::MenuSharedData* shared;  // +0x44 MenuSharedData*
     s3re::game::net::NetSession* session;  // +0x48 net::NetSession*
     s3re::game::framework::CLocalPlayer* local_player;  // +0x4c (null: none)
-    framework::CWaitableBag waits;     // +0x50 what Step waits for
+    msvc6::ObjectBytes<framework::CWaitableBag> waits;     // +0x50 what Step waits for
     s3re::game::framework::CTimer* timer;  // +0x6c framework::CTimer* every 500 ms
     framework::CRunningSession chosen;          // +0x70 the chosen session
     msvc6::String game_name;           // +0xd0
@@ -54,14 +61,11 @@ struct CNetThread : framework::CGameThread {
     void CreateSession(const s3re::msvc6::String* playerName, const s3re::msvc6::String* sessionName, const s3re::msvc6::String* password);
     void EnterSession();
     void LeaveSession(std::uint32_t state, std::uint32_t setRequest);
-    void OnExit();
-    void OnStart();
     void PollSession();
     void RefreshConnectionShortcuts();
     void RefreshSessionLists();
     void ResetSessions(std::uint32_t state);
     void SendTypedKeys();
-    void Step();
     // </generated methods>
 };
 static_assert(offsetof(CNetThread, shared) == 0x44);

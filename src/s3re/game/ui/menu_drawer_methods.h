@@ -12,12 +12,8 @@ namespace s3re::game {
 
 s3re::game::menus::CDrawer* __fastcall MenuDrawer_Construct(s3re::game::menus::CDrawer* self, void* edx, const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
 std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self, void* edx, s3re::game::ui::CScreenElement* element);
-std::uint32_t __fastcall MenuDrawer_InitSurfaces(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t flag);
 std::uint32_t __fastcall MenuDrawer_PlayVideo(s3re::game::menus::CDrawer* self, void* edx, const s3re::msvc6::String* file);
-std::uint32_t __fastcall MenuDrawer_ReleaseSurfaces(s3re::game::menus::CDrawer* self, void* edx, std::uint32_t flag);
-std::uint32_t __fastcall MenuDrawer_RestoreSurfaces(s3re::game::menus::CDrawer* self, void* edx);
 std::uint32_t __fastcall MenuDrawer_SetCursor(s3re::game::menus::CDrawer* self, void* edx, std::int32_t cursor);
-std::uint32_t __fastcall MenuDrawer_SetDisplayMode(s3re::game::menus::CDrawer* self, void* edx);
 void __fastcall MenuDrawer_StopVideo(s3re::game::menus::CDrawer* self, void* edx);
 s3re::game::framework::CSurface* __fastcall MenuDrawer_BackSurface(const s3re::game::menus::CDrawer* self, void* edx);
 
@@ -31,23 +27,11 @@ __forceinline s3re::game::menus::CDrawer* CDrawer::Construct(const s3re::game::f
 __forceinline std::uint32_t CDrawer::DrawAndFlip(s3re::game::ui::CScreenElement* element) {
     return S3RE_CALL(0x00497e50, s3re::game::MenuDrawer_DrawAndFlip)(this, nullptr, element);
 }
-__forceinline std::uint32_t CDrawer::InitSurfaces(std::uint32_t flag) {
-    return S3RE_CALL(0x00497ef0, s3re::game::MenuDrawer_InitSurfaces)(this, nullptr, flag);
-}
 __forceinline std::uint32_t CDrawer::PlayVideo(const s3re::msvc6::String* file) {
     return S3RE_CALL(0x004988d0, s3re::game::MenuDrawer_PlayVideo)(this, nullptr, file);
 }
-__forceinline std::uint32_t CDrawer::ReleaseSurfaces(std::uint32_t flag) {
-    return S3RE_CALL(0x00498640, s3re::game::MenuDrawer_ReleaseSurfaces)(this, nullptr, flag);
-}
-__forceinline std::uint32_t CDrawer::RestoreSurfaces() {
-    return S3RE_CALL(0x00498690, s3re::game::MenuDrawer_RestoreSurfaces)(this, nullptr);
-}
 __forceinline std::uint32_t CDrawer::SetCursor(std::int32_t cursor) {
     return S3RE_CALL(0x004986b0, s3re::game::MenuDrawer_SetCursor)(this, nullptr, cursor);
-}
-__forceinline std::uint32_t CDrawer::SetDisplayMode() {
-    return S3RE_CALL(0x00497ed0, s3re::game::MenuDrawer_SetDisplayMode)(this, nullptr);
 }
 __forceinline void CDrawer::StopVideo() {
     return S3RE_CALL(0x00498d60, s3re::game::MenuDrawer_StopVideo)(this, nullptr);

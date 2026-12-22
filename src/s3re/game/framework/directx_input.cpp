@@ -509,11 +509,12 @@ s3re::game::framework::CDirectInputDevice* __fastcall DirectX_CDirectInputDevice
     device->CObject::Construct();
     msvc6::StoreVtableWord(device, vtables::kCDirectInputDevice_construct);
     S3RE_CALL(kWaitableConstruct, Win32_CWaitable_Construct)(&device->waitable, nullptr, 0, 0);
-    device->waitable.vtable = vtables::kCDirectInputDevice_waitable;
+    msvc6::StoreVtableWord(&device->waitable, vtables::kCDirectInputDevice_waitable);
     device->directInput = nullptr;
     device->device = nullptr;
     msvc6::StoreVtableWord(device, vtables::kCDirectInputDevice);
-    msvc6::StoreVtableWord(&device->waitable.handle, vtables::kCDirectInputDevice_handle);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&device->waitable),
+                           vtables::kCDirectInputDevice_handle);
     return self;
 }
 
@@ -525,12 +526,13 @@ S3RE_HOOK(0x005b9e40, DirectX_CDirectInputDevice_Destroy, decltype(&DirectX_CDir
 void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/) {
     CDirectInputDevice* const device = self;
     msvc6::StoreVtableWord(device, vtables::kCDirectInputDevice);
-    msvc6::StoreVtableWord(&device->waitable.handle, vtables::kCDirectInputDevice_handle);
-    device->waitable.vtable = vtables::kCDirectInputDevice_waitable;
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&device->waitable),
+                           vtables::kCDirectInputDevice_handle);
+    msvc6::StoreVtableWord(&device->waitable, vtables::kCDirectInputDevice_waitable);
     if (device->device != nullptr) {
         static_cast<framework::CDirectInputDevice*>(self)->Release();
     }
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&device->waitable.handle, nullptr);
+    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&device->waitable, nullptr);
     device->CObject::Destroy();
 }
 
@@ -652,8 +654,8 @@ s3re::game::framework::CDIMouse* __fastcall DirectX_CDIMouse_Construct(s3re::gam
     self->CDirectInputDevice::Construct();
     mouse->event = nullptr;
     msvc6::StoreVtableWord(mouse, vtables::kCDIMouse);
-    mouse->waitable.vtable = vtables::kCDIMouse_waitable;
-    msvc6::StoreVtableWord(&mouse->waitable.handle, vtables::kCDIMouse_handle);
+    msvc6::StoreVtableWord(&mouse->waitable, vtables::kCDIMouse_waitable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&mouse->waitable), vtables::kCDIMouse_handle);
     framework::CEvent* event = framework::AllocateObject<framework::CEvent>(kEventBytes);
     if (event != nullptr) {
         event = event->Construct();
@@ -665,7 +667,7 @@ s3re::game::framework::CDIMouse* __fastcall DirectX_CDIMouse_Construct(s3re::gam
                                                                          texts::kDInputCpp.c_str(), kEventLine);
     }
     mouse->event->Create(0, 0, 0, 0);
-    mouse->waitable.handle.Set(mouse->event->handle.GetHandle(), 0);
+    mouse->waitable.Set(mouse->event->GetHandle(), 0);
     return self;
 }
 
@@ -676,11 +678,10 @@ S3RE_HOOK(0x005ba1c0, DirectX_CDIMouse_Destroy, decltype(&DirectX_CDIMouse_Destr
 void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* /*edx*/) {
     CDIMouse* const mouse = self;
     msvc6::StoreVtableWord(mouse, vtables::kCDIMouse);
-    mouse->waitable.vtable = vtables::kCDIMouse_waitable;
-    msvc6::StoreVtableWord(&mouse->waitable.handle, vtables::kCDIMouse_handle);
+    msvc6::StoreVtableWord(&mouse->waitable, vtables::kCDIMouse_waitable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&mouse->waitable), vtables::kCDIMouse_handle);
     if (mouse->event != nullptr) {
-        void* const handlePart = &mouse->event->handle;  // the event's CWin32Handle part
-        framework::DestructorOf(handlePart).DeletingDestructor(1);
+        delete mouse->event;
     }
     self->CDirectInputDevice::Destroy();
 }
@@ -694,7 +695,7 @@ std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIM
     CDIMouse* const mouse = self;
     self->Create(&g_guidSysMouse.get());
     self->DISetDataFormat(&g_mouseDataFormat.get());
-    return static_cast<std::uint32_t>(self->DISetEventNotification(mouse->event->handle.GetHandle()));
+    return static_cast<std::uint32_t>(self->DISetEventNotification(mouse->event->GetHandle()));
 }
 
 using DIThisFn = decltype(&DirectX_CDIMouse_HasBufferedData);

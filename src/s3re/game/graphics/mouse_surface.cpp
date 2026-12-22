@@ -154,11 +154,9 @@ void __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
 
 namespace {
 
-constexpr std::uintptr_t kOverlayConstruct = 0x005bfba0;  // DirectX::COverlaySurface::COverlaySurface
 constexpr std::uintptr_t kOverlayCreate = 0x005bfbc0;     // COverlaySurface::Create(width, height) ret 8
 constexpr std::uintptr_t kOverlayHide = 0x005bfc50;       // COverlaySurface::Hide(target) ret 4
 constexpr std::uintptr_t kOverlayUpdate = 0x005bfc70;     // COverlaySurface::UpdateOverlay(src, target, dst, flags, fx)
-constexpr std::uintptr_t kSurfaceDestroy = 0x005bf240;    // DirectX::CSurface::~CSurface
 constexpr std::uintptr_t kSectionConstruct = 0x0060d650;  // Win32::CCriticalSection::CCriticalSection
 constexpr std::uintptr_t kSectionDestroy = 0x0060d660;    // Win32::CCriticalSection::~CCriticalSection
 constexpr std::uintptr_t kDDGetCaps = 0x005bedb0;         // DirectX::CDirectDraw::DDGetCaps(driver, hel) ret 8
@@ -234,24 +232,31 @@ S3RE_HOOK(0x00468fe0, CMouseSurface_Construct, decltype(&CMouseSurface_Construct
 // Purpose: constructor of the software cursor's overlay surface (shown,
 // at the screen centre of 800 x 600, no target yet).
 s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* /*edx*/) {
-    S3RE_CALL(kOverlayConstruct, DirectX_COverlaySurface_Construct)(self, nullptr);
-    self->lock.Construct();
-    self->target = nullptr;
-    self->hotspot_x = 0;
-    self->hotspot_y = 0;
-    self->x = kStartX;
-    self->y = kStartY;
-    self->shown = 1;
-    msvc6::StoreVtableWord(self, vtables::kCMouseSurface);
-    return self;
+    return ::new (self) CMouseSurface();
+}
+
+gfx::CMouseSurface::CMouseSurface() {
+    lock.Construct();
+    target = nullptr;
+    hotspot_x = 0;
+    hotspot_y = 0;
+    x = kStartX;
+    y = kStartY;
+    shown = 1;
+    S3RE_ORIGINAL_VTABLE(this, kCMouseSurface);
 }
 
 S3RE_HOOK(0x00469070, CMouseSurface_Destroy,decltype(&CMouseSurface_Destroy), Original_CMouseSurface_Destroy, CMouseSurface_Destroy);
 
 // Purpose: destructor of the cursor surface.
 void __fastcall CMouseSurface_Destroy(gfx::CMouseSurface* self, void* /*edx*/) {
-    self->lock.Destroy();
-    self->CSurface::Destroy();
+    self->CMouseSurface::~CMouseSurface();
+}
+
+// (The original stores no vtable: the compiler saw that nothing reads it.)
+gfx::CMouseSurface::~CMouseSurface() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCMouseSurface);
+    lock.Destroy();
 }
 
 S3RE_HOOK(0x004690c0, CMouseSurface_Create, decltype(&CMouseSurface_Create), Original_CMouseSurface_Create, CMouseSurface_Create);
@@ -551,7 +556,8 @@ S3RE_TEST(MouseHotspot_ComparisonDetectsWrongImplementation) {
 
 // ---------------------------------------------------------------------------
 // Tests of the lifetime, position and visibility members (wip/drawer-r9):
-// every callee stubbed (the critical section's Enter / Leave record the
+// the framework's constructors and destructors run, every other callee is
+// stubbed (the critical section's Enter / Leave record the
 // cursor's x, y and counter at the call; the overlay calls record their
 // arguments, rects by contents; DDGetCaps fills the driver caps from the
 // case), IntersectRect real. Compared: the log, the object, EAX.
@@ -582,6 +588,13 @@ struct MouseFunctions {
     decltype(&CMouseSurface_IsOverlaySupported) supported;
 };
 
+std::vector<std::uint32_t>* g_mouseReleaseLog = nullptr;
+
+std::uint32_t __stdcall LoggedMouseRelease(void*) {
+    g_mouseReleaseLog->push_back(0x2e1u);
+    return 0;
+}
+
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& start, MouseTarget* target,
@@ -590,6 +603,13 @@ MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& star
     run.object = msvc6::BytesOf(start);
     CMouseSurface* const surface = run.object.get();
     const std::uint32_t base = Word(surface);
+    // The destructor's surface: a fake interface (its Release logged) or none.
+    static const void* releaseVtable[] = {nullptr, nullptr, reinterpret_cast<const void*>(&LoggedMouseRelease)};
+    const void* interfaceObject = releaseVtable;
+    g_mouseReleaseLog = &run.log;
+    if (op == MouseOp::kDtor) {
+        surface->createdInterface = args[0] % 3 == 0 ? nullptr : reinterpret_cast<ddraw::Surface*>(&interfaceObject);
+    }
     auto rel = [base, target](std::uint32_t p) {
         if (p >= base && p < base + sizeof(CMouseSurface)) {
             return p - base;
@@ -616,10 +636,8 @@ MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& star
                 return tag ^ 0x6000;
             };
         };
-        stubs.Install<0, kOverlayConstruct>(plain(3));
         stubs.Install<2, kOverlayCreate>(plain(4));
         stubs.Install<1, kOverlayHide>(plain(5));
-        stubs.Install<0, kSurfaceDestroy>(plain(6));
         stubs.Install<0, kSectionConstruct>(plain(7));
         stubs.Install<0, kSectionDestroy>(plain(8));
         stubs.Install<5, kOverlayUpdate>([&](CGameData*, std::uint32_t self, const std::uint32_t* a) {
@@ -656,7 +674,7 @@ MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& star
         });
         switch (op) {
             case MouseOp::kCtor: run.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(f.ctor(surface, nullptr))); break;
-            case MouseOp::kDtor: run.eax = f.dtor(surface, nullptr); break;
+            case MouseOp::kDtor: f.dtor(surface, nullptr); break;  // (void: EAX is ~CObject's leftover)
             case MouseOp::kCreate:
                 run.eax = (f.create(surface, nullptr, target, static_cast<std::uint32_t>(args[0]),
                                    static_cast<std::uint32_t>(args[1]), args[2], args[3]), 0u);

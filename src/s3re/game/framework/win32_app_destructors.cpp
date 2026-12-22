@@ -160,8 +160,8 @@ struct VirtualBaseVtables {
 // The stores of the CThread / CMessageQueue parts' vtables (vbptr at
 // `vbptr`).
 void StoreVirtualBaseVtables(const std::int32_t* const* vbptr, const VirtualBaseVtables& vtables) {
-    VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables.thread;
-    msvc6::StoreVtableWord(&VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables.handle);
+    msvc6::StoreVtableWord(VirtualBase<framework::CThread>(vbptr, 1), vtables.thread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(VirtualBase<framework::CThread>(vbptr, 1)), vtables.handle);
     msvc6::StoreVtableWord(VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables.queue);
 }
 
@@ -211,7 +211,7 @@ void DestroyThreadBag(Bag* bag, bool ediIsList, std::uint32_t bagVtable, std::ui
         const auto destroyLink = reinterpret_cast<const std::uintptr_t*>(msvc6::VtableWord(list))[1];
         CallDestroyLink(destroyLink, list, link, ediIsList ? static_cast<void*>(list) : waitable);
         if (waitable != nullptr) {
-            waitable->handle.Virtual().DeletingDestructor(kDeleteFlag);
+            delete waitable;
         }
     }
     list->ClearAndDestroy();
@@ -321,7 +321,7 @@ void __fastcall Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadTh
     if (event == nullptr) {
         return;
     }
-    event->handle.Virtual().DeletingDestructor(kDeleteFlag);
+    delete event;
 }
 
 // Purpose: destructor of a windowed application (its messaged-thread and

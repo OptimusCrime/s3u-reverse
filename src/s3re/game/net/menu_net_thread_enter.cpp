@@ -126,8 +126,8 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
 
     // 0x4610a6: the local player into the list.
     void* link = framework::CLocalPlayer::WaitableOf(self->local_player);
-    framework::AppendLink(self->waits.waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
-                                                           self->waits.waitables.get(), nullptr, &link));
+    framework::AppendLink(self->waits->waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
+                                                            self->waits->waitables.get(), nullptr, &link));
     self->poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.

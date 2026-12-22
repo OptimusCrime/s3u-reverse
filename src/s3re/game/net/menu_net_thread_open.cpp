@@ -271,8 +271,8 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(thread->waits.waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
-                                                             thread->waits.waitables.get(), nullptr, &value));
+    framework::AppendLink(thread->waits->waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
+                                                              thread->waits->waitables.get(), nullptr, &value));
     thread->poll_countdown = kCountdown;
 }
 std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,

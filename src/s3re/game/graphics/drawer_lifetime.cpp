@@ -66,8 +66,6 @@ s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound
 
 namespace {
 
-constexpr std::uintptr_t kGameDrawerConstruct = 0x005b6c80;    // DirectX::CGameDrawer::CGameDrawer(dd) ret 4
-constexpr std::uintptr_t kGameDrawerDestroy = 0x005b6d70;      // DirectX::CGameDrawer::~CGameDrawer() ret
 constexpr std::uintptr_t kGraphicsConstruct = 0x005f67c0;      // CGraphicsData::CGraphicsData() ret
 constexpr std::uintptr_t kSoundConstruct = 0x005fdb60;         // CSoundData::CSoundData() ret
 constexpr std::uintptr_t kApplyScreenLayout = 0x004c6d40;      // CDrawer::ApplyScreenLayout() ret
@@ -76,9 +74,6 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOu
 constexpr std::uint32_t kGraphicsLine = 204;        // Draw.cpp, the lpGraphicsData check
 constexpr std::uint32_t kSoundLine = 207;           // Draw.cpp, the lpSoundData check
 constexpr std::int32_t kNoCursor = -1;
-constexpr std::uint32_t kSlotDelete = 0;
-
-using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 // operator new, then the constructor on the block (null stays null);
 // the block is freed when the constructor throws (unwind states 1 / 2).
@@ -101,75 +96,6 @@ T* NewConstructed(T*(__fastcall* constructor)(T* self, void* edx)) {
     return object;
 }
 
-// 0x42c84a..0x42c995: everything after the base constructor.
-void ConstructMembers(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lobby) {
-    for (ShadowRecord& record : self->shadows.records) {
-        record.sprite.Construct(0);
-    }
-    for (SpriteRecord& record : self->sprites.records) {
-        record.sprite.image = 0;  // (GfxDword's constructor inlined)
-    }
-    for (ColourRecord& record : self->colour_layers.records) {
-        record.sprite.Construct(0);
-    }
-    self->unk05f6b4 = -1;
-    self->graphics = nullptr;
-    self->sound = nullptr;
-    self->primary_surface = nullptr;
-    self->back_surface = nullptr;
-    self->draw_surface = nullptr;
-    self->surface_5f6cc = nullptr;
-    self->draw_thread = thread;
-    self->lobby = static_cast<std::uint8_t>(lobby);
-    self->software_cursor = 0;
-    self->mouse_surface = nullptr;
-    self->cursor_id = kNoCursor;
-    self->text_surface = nullptr;
-    self->flip_callback = nullptr;
-    self->landscape_blit = nullptr;
-    msvc6::StoreVtableWord(self, vtables::kCDrawer);
-    self->graphics = NewConstructed(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct));
-    if (self->graphics == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
-                                                                kGraphicsLine);
-    }
-    self->sound = NewConstructed(S3RE_CALL(kSoundConstruct, CSoundData_Construct));
-    if (self->sound == nullptr) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kSoundDataNotNull, texts::kDrawFile,
-                                                                kSoundLine);
-    }
-    self->ApplyScreenLayout();
-}
-
-void ConstructMembersGuarded(CDrawer* self, gfx::CDrawThread* thread, std::uint32_t lobby) {
-    bool done = false;
-    __try {
-        ConstructMembers(self, thread, lobby);
-        done = true;
-    } __finally {
-        if (!done) {
-            self->CGameDrawer::Destroy_5b6d70();
-        }
-    }
-}
-
-void DeleteDataGuarded(CDrawer* self) {
-    bool done = false;
-    __try {
-        if (self->sound != nullptr) {
-            framework::DestructorOf(self->sound).DeletingDestructor(1);
-        }
-        if (self->graphics != nullptr) {
-            framework::DestructorOf(self->graphics).DeletingDestructor(1);
-        }
-        done = true;
-    } __finally {
-        if (!done) {
-            self->CGameDrawer::Destroy_5b6d70();
-        }
-    }
-}
-
 }  // namespace
 
 void* __fastcall CDrawer_Construct(CDrawer* self, void* edx, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
@@ -184,27 +110,75 @@ S3RE_HOOK(0x0042ca00, CDrawer_Destroy, decltype(&CDrawer_Destroy), Original_CDra
 // Purpose: constructor of the in-game drawer: empty draw queues, no
 // surfaces yet, and its graphics and sound data objects.
 void* __fastcall CDrawer_Construct(CDrawer* self, void* /*edx*/, gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby) {
-    self->CGameDrawer::Construct(directDraw);
-    ConstructMembersGuarded(self, thread, lobby);
-    return self;
+    return ::new (self) CDrawer(thread, directDraw, lobby);
+}
+
+CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag)
+    : CGameDrawer(directDraw) {
+    for (ShadowRecord& record : shadows.records) {
+        record.sprite.Construct(0);
+    }
+    for (SpriteRecord& record : sprites.records) {
+        record.sprite.image = 0;  // (GfxDword's constructor inlined)
+    }
+    for (ColourRecord& record : colour_layers.records) {
+        record.sprite.Construct(0);
+    }
+    unk05f6b4 = -1;
+    graphics = nullptr;
+    sound = nullptr;
+    primary_surface = nullptr;
+    back_surface = nullptr;
+    draw_surface = nullptr;
+    surface_5f6cc = nullptr;
+    draw_thread = thread;
+    lobby = static_cast<std::uint8_t>(lobbyFlag);
+    software_cursor = 0;
+    mouse_surface = nullptr;
+    cursor_id = kNoCursor;
+    text_surface = nullptr;
+    flip_callback = nullptr;
+    landscape_blit = nullptr;
+    S3RE_ORIGINAL_VTABLE(this, kCDrawer);
+    graphics = NewConstructed(S3RE_CALL(kGraphicsConstruct, CGraphicsData_Construct));
+    if (graphics == nullptr) {
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kGraphicsDataNotNull, texts::kDrawFile,
+                                                                kGraphicsLine);
+    }
+    sound = NewConstructed(S3RE_CALL(kSoundConstruct, CSoundData_Construct));
+    if (sound == nullptr) {
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kSoundDataNotNull, texts::kDrawFile,
+                                                                kSoundLine);
+    }
+    ApplyScreenLayout();
 }
 
 // Purpose: destructor of the in-game drawer: deletes its sound and
 // graphics data, then the framework part.
 void __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
-    msvc6::StoreVtableWord(self, vtables::kCDrawer);
-    DeleteDataGuarded(self);
-    self->CGameDrawer::Destroy_5b6d70();
+    self->CDrawer::~CDrawer();
+}
+
+CDrawer::~CDrawer() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCDrawer);
+    if (sound != nullptr) {
+        framework::DestructorOf(sound).DeletingDestructor(1);
+    }
+    if (graphics != nullptr) {
+        framework::DestructorOf(graphics).DeletingDestructor(1);
+    }
 }
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
-// Tests: a random drawer image; CGameDrawer's constructor / destructor,
-// the CGraphicsData / CSoundData constructors and ApplyScreenLayout are
+// Tests: a random drawer image; CGameDrawer's constructor / destructor run
+// (for the destructor with empty lists and vectors; its Shutdown a recording
+// stub, the DirectDraw object a fake that counts Release), the
+// CGraphicsData / CSoundData constructors and ApplyScreenLayout are
 // recording stubs (the data constructors return their block; they and
 // ApplyScreenLayout throw a game exception in some cases, which the test
-// catches: compared then are the unwinding's calls: the freed block, and
-// ~CGameDrawer); GfxDword::Construct runs. The heap blocks are real game
+// catches: compared then are the unwinding's effects: the freed block, and
+// ~CGameDrawer's: its bytes, g_drawer, Shutdown and Release); GfxDword::Construct runs. The heap blocks are real game
 // heap blocks, recorded as "block 1 / 2" and freed afterwards when the
 // code under test kept them. The destructor: the sound / graphics data
 // null or fake objects whose deleting destructor records (and may throw).
@@ -213,6 +187,24 @@ void __fastcall CDrawer_Destroy(CDrawer* self, void* /*edx*/) {
 namespace {
 
 constexpr std::uint32_t kBlockTag = 0xb10c0000u;
+constexpr std::uintptr_t kShutdown = 0x005b6f00;  // DirectX::CGameDrawer::Shutdown()
+
+std::uint32_t g_directDrawReleases = 0;
+
+std::uint32_t __stdcall CountedRelease(void*) {
+    ++g_directDrawReleases;
+    return 0;
+}
+
+// A vector's block: freed when the drawer still owns it, then only whether
+// there was one.
+template <typename Vector>
+void ForgetBlock(Vector& vector, bool owned) {
+    if (owned) {
+        msvc6::GameOperatorDelete(vector.data);
+    }
+    vector.SetElements(test::AnyPointer(vector.data == nullptr ? 0u : 1u));
+}
 
 struct Script {
     test::Rng rng{0};
@@ -268,6 +260,8 @@ struct Outcome {
     std::vector<std::uint32_t> log;
     std::vector<test::StubCall> calls;
     test::CaughtException caught;
+    std::uint32_t registered = 0;  // g_drawer: 1 the drawer
+    std::uint32_t releases = 0;
 };
 
 struct Guarded {
@@ -276,13 +270,14 @@ struct Guarded {
     DestroyFn destroyFn;
     CDrawer* drawer;
     const std::uint32_t* args;
+    const framework::CDirectDraw* other;
 };
 
 std::uint32_t CallTarget(const Guarded* g) {
     if (g->construct) {
         const std::uint32_t* a = g->args;
         const void* result = g->constructFn(g->drawer, nullptr, test::AnyPointer(a[0]),
-                                            reinterpret_cast<const framework::CDirectDraw*>(a[1]), a[2]);
+                                            g->other, a[2]);
         return result == g->drawer ? 1 : 0;
     }
     g->destroyFn(g->drawer, nullptr);
@@ -316,12 +311,26 @@ Outcome Run(const std::vector<std::uint8_t>& start, std::uint64_t seed, std::uin
             reinterpret_cast<const game::sound::CSoundData*>(hasSound ? &objects.sound : nullptr));
         drawer->graphics = hasGraphics ? reinterpret_cast<gfx::CGraphicsData*>(&objects.graphics) : nullptr;
     }
+    static const void* directDrawVtable[] = {nullptr, nullptr, reinterpret_cast<const void*>(&CountedRelease)};
+    static const void* directDrawObject = directDrawVtable;
+    auto* const directDraw =
+        (args[1] & 1) != 0 ? reinterpret_cast<ddraw::DirectDraw*>(&directDrawObject) : nullptr;
+    msvc6::ObjectBytes<framework::CDirectDraw> other;  // (the constructor's argument: another drawer, or none)
+    other->directDraw = directDraw;
+    if (!construct) {
+        drawer->directDraw = directDraw;
+        drawer->surfaces.last = nullptr;
+        drawer->palettes.last = nullptr;
+        drawer->devices->data = nullptr;
+        drawer->modes->data = nullptr;
+    }
+    g_directDrawReleases = 0;
+    void* const savedDrawer = g_drawer;
+    g_drawer = reinterpret_cast<void*>(0x0d7a3d00);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(drawer));
-        auto value = [&](CGameData*, std::uint32_t, const std::uint32_t*) { return script.rng.Next32(); };
-        stubs.Install<1, kGameDrawerConstruct>(value);
-        stubs.Install<0, kGameDrawerDestroy>(value);
+        stubs.Install<0, kShutdown>([&](CGameData*, std::uint32_t, const std::uint32_t*) { return script.rng.Next32(); });
         stubs.Install<0, kGraphicsConstruct>([&](CGameData*, std::uint32_t self, const std::uint32_t*) {
             const std::uint32_t block = self + reinterpret_cast<std::uint32_t>(drawer);
             script.blocks[0] = block;
@@ -338,9 +347,16 @@ Outcome Run(const std::vector<std::uint8_t>& start, std::uint64_t seed, std::uin
             MaybeThrow(3);
             return script.rng.Next32();
         });
-        const Guarded g{construct, constructFn, destroyFn, drawer, args};
+        const Guarded g{construct, constructFn, destroyFn, drawer, args, (args[1] & 2) != 0 ? other.get() : nullptr};
         GuardedCall(&g, &out.eax, &out.caught);
         out.calls = stubs.Take();
+    }
+    out.registered = g_drawer.get() == drawer ? 1 : reinterpret_cast<std::uint32_t>(g_drawer.get());
+    out.releases = g_directDrawReleases;
+    g_drawer = savedDrawer;
+    if (construct) {  // (one that threw had freed them)
+        ForgetBlock(*drawer->devices, throwAt == 0);
+        ForgetBlock(*drawer->modes, throwAt == 0);
     }
     const auto base = reinterpret_cast<std::uint32_t>(drawer);
     for (test::StubCall& call : out.calls) {
@@ -394,6 +410,8 @@ void Compare(test::Context& ctx, bool construct, ConstructFn constructFn, Destro
         same &= S3RE_EXPECT(expected.log == actual.log);
         same &= S3RE_EXPECT(expected.calls == actual.calls);
         same &= S3RE_EXPECT(expected.caught == actual.caught);
+        same &= S3RE_EXPECT_EQ(expected.registered, actual.registered);
+        same &= S3RE_EXPECT_EQ(expected.releases, actual.releases);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (%s, throw at %u)", i, construct ? "construct" : "destroy",
                      throwAt);
@@ -402,18 +420,10 @@ void Compare(test::Context& ctx, bool construct, ConstructFn constructFn, Destro
     }
 }
 
-// Wrong: the destructor's unwinding skips ~CGameDrawer.
-void __fastcall WrongDestroy(CDrawer* self, void* /*edx*/) {
-    msvc6::StoreVtableWord(self, vtables::kCDrawer);
-    if (self->sound != nullptr) {
-        void* const object = self->sound;
-        reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
-    }
-    if (self->graphics != nullptr) {
-        void* const object = self->graphics;
-        reinterpret_cast<Member1Fn>((*static_cast<void* const* const*>(object))[kSlotDelete])(object, nullptr, 1);
-    }
-    self->CGameDrawer::Destroy_5b6d70();
+// Wrong: the graphics data stays (a leak).
+void __fastcall WrongDestroy(CDrawer* self, void* edx) {
+    self->graphics = nullptr;
+    CDrawer_Destroy(self, edx);
 }
 
 }  // namespace

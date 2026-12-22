@@ -80,7 +80,7 @@ struct CDrawThread : framework::CGameDrawThread {
     ui::CScreenElement element;  // +0x150 the CScreen's virtual base
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::menus::CDrawer* CreateDrawer();
+    s3re::game::framework::CGameDrawer* CreateDrawer();
     void ExitMenus(std::uint32_t code);
     std::uint32_t IsCDPresent(std::uint32_t value);
     std::uint32_t OnBriefingResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
@@ -130,6 +130,14 @@ static_assert(offsetof(CDrawThread, element) == 0x150);
 // CDrawThread::CreateDrawer): the menus' DirectX::CGameDrawer.
 // A DirectX::CGameDrawer (+0x0c the HWND).
 struct CDrawer : framework::CGameDrawer {
+    CDrawer(const framework::CDirectDraw* other, gfx::CGraphicsData* menuGraphics,
+            sound::CSoundData* menuSound);                                // 0x497d50
+    // No destructor of its own (slot 0: 0x497e20, which calls ~CGameDrawer).
+    std::uint32_t RestoreSurfaces() override;                             // slot 4: 0x498690
+    std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics) override;   // slot 5: 0x498640
+    std::uint32_t SetConfiguredDisplayMode() override;                    // slot 10: 0x497ed0
+    std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;    // slot 11: 0x497ef0
+
     std::uint8_t unk07d[0x80 - 0x7d];
     std::int32_t width;          // +0x80 the menu resolution (the config's, or 640 x 480)
     std::int32_t height;         // +0x84
@@ -144,12 +152,8 @@ struct CDrawer : framework::CGameDrawer {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::menus::CDrawer* Construct(const s3re::game::framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics, s3re::game::sound::CSoundData* c);
     std::uint32_t DrawAndFlip(s3re::game::ui::CScreenElement* element);
-    std::uint32_t InitSurfaces(std::uint32_t flag);
     std::uint32_t PlayVideo(const s3re::msvc6::String* file);
-    std::uint32_t ReleaseSurfaces(std::uint32_t flag);
-    std::uint32_t RestoreSurfaces();
     std::uint32_t SetCursor(std::int32_t cursor);
-    std::uint32_t SetDisplayMode();
     void StopVideo();
     s3re::game::framework::CSurface* GetBackSurface() const;
     // </generated methods>

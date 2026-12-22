@@ -15,8 +15,8 @@ std::uint32_t __fastcall DirectX_CDisplayMode_IsEqual(const void* self, void* ed
 void* __fastcall ReturnThis(void* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* self, void* edx, void* window);
 std::uint32_t __fastcall DirectX_CGameDrawer_CreateOnDevice(framework::CGameDrawer* self, void* edx, void* device);
-std::uint32_t __fastcall DirectX_CGameDrawer_Create(framework::CGameDrawer* self, void* edx, const void* guid);
-void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* edx);
+std::uint32_t __fastcall DirectX_CGameDrawer_Connect(framework::CGameDrawer* self, void* edx, const void* guid);
+void __fastcall DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self, void* edx);
 void __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void* edx, void* surface);
 void __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void* edx, void* primary);
 std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* edx, void* surface);
@@ -32,8 +32,8 @@ extern decltype(&DirectX_CDisplayMode_IsEqual) Original_DirectX_CDisplayMode_IsE
 extern decltype(&ReturnThis) Original_ReturnThis;
 extern decltype(&DirectX_CGameDrawer_Initialize) Original_DirectX_CGameDrawer_Initialize;
 extern decltype(&DirectX_CGameDrawer_CreateOnDevice) Original_DirectX_CGameDrawer_CreateOnDevice;
-extern decltype(&DirectX_CGameDrawer_Create) Original_DirectX_CGameDrawer_Create;
-extern decltype(&DirectX_CGameDrawer_Destroy) Original_DirectX_CGameDrawer_Destroy;
+extern decltype(&DirectX_CGameDrawer_Connect) Original_DirectX_CGameDrawer_Connect;
+extern decltype(&DirectX_CGameDrawer_Disconnect) Original_DirectX_CGameDrawer_Disconnect;
 extern decltype(&DirectX_CGameDrawer_AddSurface) Original_DirectX_CGameDrawer_AddSurface;
 extern decltype(&DirectX_CGameDrawer_SetPrimarySurface) Original_DirectX_CGameDrawer_SetPrimarySurface;
 extern decltype(&DirectX_CGameDrawer_RemoveSurface) Original_DirectX_CGameDrawer_RemoveSurface;

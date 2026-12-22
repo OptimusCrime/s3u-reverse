@@ -2351,7 +2351,8 @@ def dts_fetch_effect(machine, ecx, args, h):
 
 
 SPECS += [
-    Spec("CDrawThread_Construct", 0x0042c2d0, "thiscall", [], callees={0x005b6530: (0, "thiscall", "this")}),
+    Spec("CDrawThread_Construct", 0x0042c2d0, "thiscall", [], new_fails=0.3, new_fails_size=(0x14, 0x18),
+         callees={0x00610960: (1, "thiscall", "throw")}),  # (with CGameThread's constructor)
     Spec("CDrawThread_Setup", 0x0042c350, "thiscall", [anything] * 7),
     Spec("CDrawThread_OnExit", 0x0042c670, "thiscall", [], presets=dts_thread,
          callees={0x00405a50: (0, "thiscall", "probe"), 0x005b6670: (0, "thiscall", "probe")}),
@@ -2368,27 +2369,31 @@ SPECS += [
 
 
 # -- wip/cursor-r7: CDrawer's constructor and destructor (drawer_lifetime.cpp)
-# The constructor: CGameDrawer's, CGraphicsData's and CSoundData's
-# constructors probed (returning this), ApplyScreenLayout probed,
+# The constructor: CGameDrawer's runs, CGraphicsData's and CSoundData's
+# constructors are probed (returning this), ApplyScreenLayout probed,
 # GfxDword::Construct runs (8000 times); operator new fails for one of the
 # two data objects in some cases (ThrowOutOfMemory ends the run as a throw).
 # The unwind actions (0x633070.., not blocks of the function) run only for
 # exceptions (in-process: CDrawer_Construct_MatchesOriginal throws from the
 # stubs). The destructor: the sound / graphics data null or objects with
-# FAKE_VTABLE (slot 0 probed); ~CGameDrawer probed.
+# FAKE_VTABLE (slot 0 probed); ~CGameDrawer runs, its Shutdown probed.
 def drawer_data_objects(rng, pool, args):
+    # CGameDrawer's part: DirectDraw or none (its Release slot 2), empty lists and vectors.
     return [(0x5f6bc, rng.choice([0, WORLD_BASE + SCRATCH]), 4), (0x5f6b8, rng.choice([0, WORLD_BASE + SCRATCH + 0x10]), 4),
-            (SCRATCH, FAKE_VTABLE, 4), (SCRATCH + 0x10, FAKE_VTABLE, 4)]
+            (SCRATCH, FAKE_VTABLE, 4), (SCRATCH + 0x10, FAKE_VTABLE, 4),
+            (0x04, rng.choice([0, WORLD_BASE + SCRATCH + 0x20]), 4), (SCRATCH + 0x20, FAKE_VTABLE + 0x100, 4),
+            (0x18, 0, 4), (0x30, 0, 4), (0x48, 0, 4), (0x64, 0, 4)]
 
 
 SPECS += [
-    Spec("CDrawer_Construct", 0x0042c820, "thiscall", [anything, anything, anything], max_cases=300,
+    Spec("CDrawer_Construct", 0x0042c820, "thiscall",
+         [anything, one_of(0, WORLD_BASE + SCRATCH), anything], max_cases=300,
          new_fails=0.4, new_fails_size=(0xc44, 0x14c),
-         callees={0x005b6c80: (1, "thiscall", "this"), 0x005f67c0: (0, "thiscall", "this"),
+         callees={0x005f67c0: (0, "thiscall", "this"),
                   0x005fdb60: (0, "thiscall", "this"), 0x004c6d40: (0, "thiscall", "probe"),
                   0x00610960: (1, "thiscall", "throw")}),
-    Spec("CDrawer_Destroy", 0x0042ca00, "thiscall", [], presets=drawer_data_objects, virtuals={0x0: 1},
-         callees={0x005b6d70: (0, "thiscall", "probe")}, eax_mask=0),
+    Spec("CDrawer_Destroy", 0x0042ca00, "thiscall", [], presets=drawer_data_objects,
+         virtuals={0x0: 1, 0x108: (1, {}, {"com": True})}, callees={0x005b6f00: (0, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -2997,7 +3002,8 @@ SPECS += [
 # (CDirectDraw) at MSL_OWNER, +0x64 the target at MSL_TARGET (its vbptr
 # points at a vbtable whose [1] = 0x20: the CSurface base, rect +0x38);
 # rects and positions small numbers mostly. The section's Enter / Leave run
-# (API probes); the COverlaySurface calls, ~CSurface and DDGetCaps are
+# (API probes); the base classes' constructors and destructors run, the
+# COverlaySurface calls and DDGetCaps are
 # probed (UpdateOverlay's rects recorded by contents, DDGetCaps writes the
 # driver caps the case picks into its stack buffer).
 MSL_OWNER = SCRATCH + 97 * SCRATCH_SLOT_BYTES
@@ -3035,11 +3041,9 @@ def msl_rects(m, ecx, a):
 
 
 MSL_CALLEES = {
-    0x005bfba0: (0, "thiscall", "this"),     # COverlaySurface::COverlaySurface
     0x005bfbc0: (2, "thiscall", "probe"),    # COverlaySurface::Create(width, height)
     0x005bfc50: (1, "thiscall", "probe"),    # COverlaySurface::Hide(target)
     0x005bfc70: (5, "thiscall", "probe", None, msl_rects),  # COverlaySurface::UpdateOverlay
-    0x005bf240: (0, "thiscall", "probe"),    # CSurface::~CSurface
     0x005bedb0: (2, "thiscall", "probe", msl_caps_effect, lambda m, ecx, a: ()),  # CDirectDraw::DDGetCaps
 }
 
@@ -3071,7 +3075,8 @@ TSL_CALLEES = {0x00610320: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall",
 
 SPECS += [
     msl_spec("CMouseSurface_Construct", 0x00468fe0, [], callees={0x0060d650: (0, "thiscall", "probe")}),
-    msl_spec("CMouseSurface_Destroy", 0x00469070, [], callees={0x0060d660: (0, "thiscall", "probe")}),
+    Spec("CMouseSurface_Destroy", 0x00469070, "thiscall", [], presets=surface_release_world,
+         virtuals=RELEASE_VIRTUALS, callees={0x0060d660: (0, "thiscall", "probe")}, eax_mask=0),
     msl_spec("CMouseSurface_Create", 0x004690c0, [one_of(WORLD_BASE + MSL_TARGET), anything, anything, anything,
                                                   anything]),
     msl_spec("CMouseSurface_Show", 0x00469160, []),

@@ -10,7 +10,6 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall DirectX_CDirectDraw_Connect(s3re::game::framework::CDirectDraw* self, void* edx, const void* device);
 s3re::game::framework::CDirectDraw* __fastcall DirectX_CDirectDraw_Construct(s3re::game::framework::CDirectDraw* self, void* edx, const s3re::game::framework::CDirectDraw* other);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(s3re::game::framework::CDirectDraw* self, void* edx, s3re::game::ddraw::SurfaceDesc* desc, s3re::game::ddraw::Surface** out);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* self, void* edx, void* callback, void* context);
@@ -21,16 +20,11 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDRestoreDisplayMode(s3re::game::fr
 std::uint32_t __fastcall DirectX_CDirectDraw_DDWaitForVerticalBlank(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags, void* event);
 s3re::game::framework::CDirectDraw* __fastcall DirectX_CDirectDraw_DeletingDestroy(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CDirectDraw_Destroy(s3re::game::framework::CDirectDraw* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectDraw_Disconnect(s3re::game::framework::CDirectDraw* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(s3re::game::framework::CDirectDraw* self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
-__forceinline std::uint32_t CDirectDraw::Connect(const void* device) {
-    return S3RE_CALL(0x005bec00, s3re::game::DirectX_CDirectDraw_Connect)(this, nullptr, device);
-}
 __forceinline s3re::game::framework::CDirectDraw* CDirectDraw::Construct(const s3re::game::framework::CDirectDraw* other) {
     return S3RE_CALL(0x005bead0, s3re::game::DirectX_CDirectDraw_Construct)(this, nullptr, other);
 }
@@ -60,12 +54,6 @@ __forceinline s3re::game::framework::CDirectDraw* CDirectDraw::DeletingDestroy(s
 }
 __forceinline void CDirectDraw::Destroy() {
     return S3RE_CALL(0x005beb30, s3re::game::DirectX_CDirectDraw_Destroy)(this, nullptr);
-}
-__forceinline std::uint32_t CDirectDraw::Disconnect() {
-    return S3RE_CALL(0x005bec50, s3re::game::DirectX_CDirectDraw_Disconnect)(this, nullptr);
-}
-__forceinline std::uint32_t CDirectDraw::RestoreSurfaces() {
-    return S3RE_CALL(0x005bee30, s3re::game::DirectX_CDirectDraw_RestoreSurfaces)(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

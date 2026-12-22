@@ -26,7 +26,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDGetDisplayMode(framework::CDirect
 std::uint32_t __fastcall DirectX_CDirectDraw_DDGetCaps(framework::CDirectDraw* self, void* edx, void* driverCaps, void* helCaps);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDWaitForVerticalBlank(framework::CDirectDraw* self, void* edx, std::uint32_t flags,
                                                                     void* event);
-std::uint32_t __fastcall DirectX_CDirectDraw_RestoreSurfaces(framework::CDirectDraw* self, void* edx);
+std::uint32_t __fastcall DirectX_CDirectDraw_RestoreLostSurfaces(framework::CDirectDraw* self, void* edx);
 
 // ---- DirectX::CSimpleSurface / CSurface
 std::int32_t __fastcall DirectX_CSimpleSurface_DDLock(framework::CSimpleSurface* self, void* edx, void* rect, ddraw::SurfaceDesc* desc, std::uint32_t flags,
@@ -67,11 +67,11 @@ framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_DeletingDestr
 void __fastcall DirectX_COffscreenSurface_Create(framework::COffscreenSurface* self, void* edx, std::uint32_t width,
                                                           std::uint32_t height);
 std::uint32_t __fastcall DirectX_COffscreenSurface_RestoreIfLost(framework::COffscreenSurface* self, void* edx);
-s3re::game::framework::CSurface* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::CSurface* self, void* edx);
-void __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::CSurface* self, void* edx, std::uint32_t width,
+s3re::game::framework::COverlaySurface* __fastcall DirectX_COverlaySurface_Construct(s3re::game::framework::COverlaySurface* self, void* edx);
+void __fastcall DirectX_COverlaySurface_Create(s3re::game::framework::COverlaySurface* self, void* edx, std::uint32_t width,
                                                         std::uint32_t height);
-std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::CSurface* self, void* edx, framework::CSurface* destination);
-std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::CSurface* self, void* edx, void* sourceRect,
+std::uint32_t __fastcall DirectX_COverlaySurface_Hide(s3re::game::framework::COverlaySurface* self, void* edx, framework::CSurface* destination);
+std::uint32_t __fastcall DirectX_COverlaySurface_DDUpdateOverlay(s3re::game::framework::COverlaySurface* self, void* edx, void* sourceRect,
                                                                  s3re::game::framework::CSurface* destination, void* destinationRect,
                                                                  std::uint32_t flags, void* fx);
 std::uint32_t __fastcall DirectX_CPalette_Release(s3re::game::framework::CPalette* self, void* edx);
@@ -88,7 +88,7 @@ extern decltype(&DirectX_CDirectDraw_DDRestoreDisplayMode) Original_DirectX_CDir
 extern decltype(&DirectX_CDirectDraw_DDGetDisplayMode) Original_DirectX_CDirectDraw_DDGetDisplayMode;
 extern decltype(&DirectX_CDirectDraw_DDGetCaps) Original_DirectX_CDirectDraw_DDGetCaps;
 extern decltype(&DirectX_CDirectDraw_DDWaitForVerticalBlank) Original_DirectX_CDirectDraw_DDWaitForVerticalBlank;
-extern decltype(&DirectX_CDirectDraw_RestoreSurfaces) Original_DirectX_CDirectDraw_RestoreSurfaces;
+extern decltype(&DirectX_CDirectDraw_RestoreLostSurfaces) Original_DirectX_CDirectDraw_RestoreLostSurfaces;
 extern decltype(&DirectX_CSimpleSurface_DDLock) Original_DirectX_CSimpleSurface_DDLock;
 extern decltype(&DirectX_CSimpleSurface_Lock) Original_DirectX_CSimpleSurface_Lock;
 extern decltype(&DirectX_CSimpleSurface_DDGetBltStatus) Original_DirectX_CSimpleSurface_DDGetBltStatus;

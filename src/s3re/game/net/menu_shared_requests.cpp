@@ -217,7 +217,7 @@ void BuildLocation(PulseFrame& f, FirstCopy how, volatile int& state, int textSt
 // one while ThrowWin32Error runs, `eraseState` the one of the erase after.
 void PulseNetThread(MenuSharedData& shared, PulseFrame& f, FirstCopy how, volatile int& state, int locationState,
                     int thrownState, int eraseState) {
-    if (g_importPulseEvent.get()(shared.net_to_event->handle.handle) == 0) {
+    if (g_importPulseEvent.get()(shared.net_to_event->handle) == 0) {
         MakeEmpty(&f.location);
         state = locationState;
         BuildLocation(f, how, state, locationState + 1);

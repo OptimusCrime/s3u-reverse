@@ -62,7 +62,7 @@ namespace s3re::game {
 s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_Construct(s3re::game::framework::CGameAppDraw* self, void* /*edx*/, std::uint32_t instance, const char* b,
                                                 std::uint32_t c,
                                                 std::uint32_t mostDerived);  // framework/win32_app_constructors.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CMutex_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/);          // framework/win32_app_members.cpp
+s3re::game::framework::CMutex* __fastcall Win32_CMutex_Construct(s3re::game::framework::CMutex* self, void* /*edx*/);          // framework/win32_app_members.cpp
 
 namespace {
 
@@ -197,8 +197,8 @@ void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* s
     // The vtables and vtordisps (0x40450e).
     const std::int32_t* const* const vbptr = &self->CApplication::vbtable;
     self->vtable = vtables::kCConsoleThread;
-    framework::VirtualBase<framework::CThread>(vbptr, 1)->vtable = vtables::kCConsoleThread_thread;
-    msvc6::StoreVtableWord(&framework::VirtualBase<framework::CThread>(vbptr, 1)->handle, vtables::kCConsoleThread_handle);
+    msvc6::StoreVtableWord(framework::VirtualBase<framework::CThread>(vbptr, 1), vtables::kCConsoleThread_thread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(framework::VirtualBase<framework::CThread>(vbptr, 1)), vtables::kCConsoleThread_handle);
     msvc6::StoreVtableWord(framework::VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables::kCConsoleThread_queue);
     framework::Vtordisp(vbptr, 1) = (*vbptr)[1] - kThreadDistance;
     framework::Vtordisp(vbptr, 2) = (*vbptr)[2] - kQueueDistance;

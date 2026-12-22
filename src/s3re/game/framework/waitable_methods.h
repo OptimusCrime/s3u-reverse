@@ -11,7 +11,6 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(s3re::game::framework::CWaitable* self, void* edx, void* other);
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(s3re::game::framework::CWaitable* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout);
 
 }  // namespace s3re::game
 
@@ -19,9 +18,6 @@ namespace s3re::game::framework {
 
 __forceinline std::uint32_t CWaitable::IsSame(void* other) {
     return S3RE_CALL(0x0060c500, s3re::game::Win32_CWin32Waitable_IsSame)(this, nullptr, other);
-}
-__forceinline std::uint32_t CWaitable::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
-    return S3RE_CALL(0x0060c060, s3re::game::Win32_CWin32Waitable_Wait)(this, nullptr, timeout, throwOnTimeout);
 }
 
 }  // namespace s3re::game::framework

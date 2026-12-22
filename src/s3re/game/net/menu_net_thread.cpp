@@ -83,6 +83,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "game/framework/thread_test_parts.h"
 #include "test/difftest.h"
 #include "game/framework/running_session.h"
 #include "msvc6/virtual_class.h"
@@ -94,6 +95,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
+void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);  // 0x458590
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -128,7 +130,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kGameThreadDestroy = 0x005b60a0;    // DirectX::CGameThread::~CGameThread (ours)
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;      // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject (ours)
 constexpr std::uintptr_t kRunningSessionInit = 0x005bb040;   // NetSession::Init_5bb040 (ours)
@@ -151,7 +152,7 @@ constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (reque
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-static_assert(sizeof(menus::CFTPThread) + sizeof(std::int32_t) + offsetof(framework::CWaitable, handle) == 0xac,
+static_assert(sizeof(menus::CFTPThread) + sizeof(std::int32_t) + sizeof(framework::CWaitableRoot) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
 #pragma pack(push, 1)
@@ -198,88 +199,97 @@ void EraseAndTidy(String* s) {
 // and whether it starts by refreshing the connection list, probably).
 s3re::game::menus::CNetThread* __fastcall MenuCNetThread_Construct(s3re::game::menus::CNetThread* self, void*, s3re::game::net::NetSession* session,
                                                   s3re::game::MenuSharedData* shared, std::uint32_t flag) {
-    menus::CNetThread* const thread = self;
-    const auto flagByte = static_cast<std::uint8_t>(flag);
-    thread->CGameThread::Construct();
-    thread->session = session;
-    thread->shared = shared;
-    thread->local_player = nullptr;
-    thread->waits.Construct();
-    auto* const list = ::new (thread->waits.waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
-    msvc6::StoreVtableWord(&thread->waits, vtables::kCWin32WaitableBag);
+    return ::new (self) menus::CNetThread(session, shared, flag);
+}
+
+menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_, std::uint32_t fromSession) {
+    const auto flagByte = static_cast<std::uint8_t>(fromSession);
+    session = session_;
+    shared = shared_;
+    local_player = nullptr;
+    waits->Construct();
+    auto* const list = ::new (waits->waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
+    msvc6::StoreVtableWord(waits.get(), vtables::kCWin32WaitableBag);
     msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);  // the bag's second vtable
     list->exceptions = kAllExceptions;
-    thread->timer = nullptr;
-    static_cast<framework::CRunningSession*>(&thread->chosen)->ConstructEmpty();
-    thread->game_name.ptr = nullptr;
-    thread->game_name.allocator = flagByte;
-    thread->game_name.len = 0;
-    thread->game_name.res = 0;
-    framework::MakeEmpty(&thread->password, flagByte);
-    thread->in_session = flagByte;
-    thread->poll_countdown = -1;
+    this->timer = nullptr;
+    static_cast<framework::CRunningSession*>(&chosen)->ConstructEmpty();
+    game_name.ptr = nullptr;
+    game_name.allocator = flagByte;
+    game_name.len = 0;
+    game_name.res = 0;
+    framework::MakeEmpty(&password, flagByte);
+    in_session = flagByte;
+    poll_countdown = -1;
     Now();  // (the original calls timeGetTime twice and keeps the second)
-    thread->poll_time = Now();
-    thread->vtable = vtables::kMenuCNetThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kMenuCNetThread_sub4);
+    poll_time = Now();
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kMenuCNetThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kMenuCNetThread_sub4);
     framework::CTimer* const block = framework::AllocateObject<framework::CTimer>(kTimerBytes);
     framework::CTimer* const timer =
         block != nullptr ? S3RE_CALL(kTimerConstruct, Win32_CTimer_Construct)(block, nullptr, 0) : nullptr;
-    thread->timer = timer;
+    this->timer = timer;
     if (timer == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpTimer, texts::kMenuNetThreadFile,
                                                              kLineTimer);
     }
-    return self;
 }
 
 // Purpose: Destroys the menu's network thread (timer, texts, the objects it
 // waits for, then the game thread).
 void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    menus::CNetThread* const thread = framework::ObjectOfHandle<menus::CNetThread>(self);
-    thread->vtable = vtables::kMenuCNetThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kMenuCNetThread_sub4);
-    if (thread->timer != nullptr) {
-        thread->timer->handle.Virtual().DeletingDestructor(1);
+    framework::ObjectOfHandle<menus::CNetThread>(self)->CNetThread::~CNetThread();
+}
+
+menus::CNetThread::~CNetThread() noexcept(false) {
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kMenuCNetThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kMenuCNetThread_sub4);
+    if (timer != nullptr) {
+        delete timer;
     }
-    framework::EraseAndFree(&thread->password);
-    framework::EraseAndFree(&thread->game_name);
-    framework::EraseAndFree(&thread->chosen.name);
-    framework::CWaitableBag* const bag = &thread->waits;
-    watcom::WCPtrSList<framework::CWaitable>* const list = thread->waits.waitables.get();
-    msvc6::StoreVtableWord(&thread->waits, vtables::kCWin32WaitableBag);
+    framework::EraseAndFree(&password);
+    framework::EraseAndFree(&game_name);
+    framework::EraseAndFree(&chosen.name);
+    framework::CWaitableBag* const bag = waits.get();
+    watcom::WCPtrSList<framework::CWaitable>* const list = waits->waitables.get();
+    msvc6::StoreVtableWord(waits.get(), vtables::kCWin32WaitableBag);
     msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);
     while (list->last != nullptr) {
         framework::CWaitable* const waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);
         if (waitable != nullptr) {
-            waitable->handle.Virtual().DeletingDestructor(1);
+            delete waitable;
         }
     }
     list->ClearAndDestroy();
     watcom::DestroyInPlace(list);
     bag->Destroy();
-    S3RE_CALL(kGameThreadDestroy, DirectX_CGameThread_Destroy)(&thread->handle, nullptr);
 }
 
 // Purpose: Starts the menu's network thread: a 500 ms timer and the objects
 // it waits for (the shared data's event and the timer).
 void __fastcall MenuCNetThread_OnStart(menus::CNetThread* self, void*) {
-    self->CGameThread::OnStart();
-    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
-    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);
+    self->CNetThread::OnStart();
+}
+
+void menus::CNetThread::OnStart() {
+    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(this, nullptr);
+    S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);
+    S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(timer, nullptr, kTimerPeriodMs);
     framework::CLock lock{};  // a Win32::CLock on the stack
-    lock.Lock(self->shared->GetLock());
+    lock.Lock(shared->GetLock());
     __try {
-        framework::AppendWaitable(self->waits.waitables.get(), self->shared->net_to_event);
-        framework::AppendWaitable(self->waits.waitables.get(), self->timer);
+        framework::AppendWaitable(waits->waitables.get(), shared->net_to_event);
+        framework::AppendWaitable(waits->waitables.get(), timer);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
         }
     }
     lock.Unlock();
-    if (self->in_session != 0) {
-        self->EnterSession();
+    if (in_session != 0) {
+        EnterSession();
     }
     GameDebugLog(texts::kMenuNetThreadInitDone);
 }
@@ -372,7 +382,6 @@ constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData:
 
 constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart (ours)
 
-constexpr std::uintptr_t kGameThreadConstruct = 0x005b5f60;  // DirectX::CGameThread::CGameThread (ours)
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -464,6 +473,7 @@ void DestroySetup(test::Rng& r, std::uint8_t* b) {
     for (const std::size_t at : {0xc0u, 0xd0u, 0xe0u}) {
         PutString(r, b, kThis + at);
     }
+    framework::thread_parts::MakeEmpty(reinterpret_cast<menus::CNetThread*>(b + kThis));
 }
 
 void OnStartSetup(test::Rng& r, std::uint8_t* b) {
@@ -518,7 +528,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     test::PatchBytes(g_importTimeGetTime.address(), &fake, 4);
     {
         kit::Stubs stubs;
-        stubs.This<kGameThreadConstruct, 0>()
+        stubs.This<framework::thread_parts::kEventConstruct, 0>()
+            .This<framework::thread_parts::kEventCreate, 4>()
+            .This<framework::thread_parts::kSectionConstruct, 0>()
             .This<kObjectConstruct, 0>()
             .This<kRunningSessionInit, 0>()
             .This<kTimerConstruct, 1>()
@@ -534,9 +546,10 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         stubs.This<kRemoveWaitable, 1>()
             .This<kListClearAndDestroy, 0>()
             .This<kObjectDestroy, 0>()
-            .This<kGameThreadDestroy, 0>();
+            .This<framework::thread_parts::kHandleClose, 0>();
         Pair(ctx, "Menus::CNetThread::~CNetThread", cases, DestroySetup, static_cast<Member0>(test::AnyFunction(Original_MenuCNetThread_Destroy)), f.destroy,
-             [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis + 4, nullptr); });
+             [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis + 4, nullptr); }, Effects,
+             0);  // (a destructor has no result)
     }
     {
         kit::Stubs stubs;

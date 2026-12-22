@@ -76,6 +76,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "game/framework/thread_test_parts.h"
 #include "test/difftest.h"
 #include "watcom/error_hook.h"
 
@@ -104,7 +105,6 @@ namespace {
 using net::kNetPlayers;
 using net::NetThread;
 
-constexpr std::uintptr_t kNetThreadBaseDestroy = 0x0046a050;  // CNetThreadBase::~CNetThreadBase (ours)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;           // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kRemotePlayerConstruct = 0x005bd960;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOfMemory (ours)
@@ -199,14 +199,17 @@ void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::
 // Purpose: Destroys the single-player bounce thread (its helper object,
 // then the shared net thread base).
 void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* part, void*) {
-    auto* const thread = framework::ObjectOfHandle<net::BounceThread>(part);
-    thread->vtable = vtables::kCNetBounceThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetBounceThread_sub4);
-    if (thread->event_file != nullptr) {
+    framework::ObjectOfHandle<net::BounceThread>(part)->BounceThread::~BounceThread();
+}
+
+net::BounceThread::~BounceThread() noexcept(false) {
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCNetBounceThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCNetBounceThread_sub4);
+    if (event_file != nullptr) {
         // Its first virtual function: the deleting destructor.
-        framework::DestructorOf(thread->event_file).DeletingDestructor(1);
+        framework::DestructorOf(event_file).DeletingDestructor(1);
     }
-    S3RE_CALL(kNetThreadBaseDestroy, CNetThreadBase_Destroy)(part, nullptr);
 }
 
 // Purpose: Sets the session's player limit (never below its minimum).
@@ -551,6 +554,7 @@ void BounceSetup(test::Rng& r, std::uint8_t* b) {
         kit::FakeObject(b, kOther);
         kit::Link(b, kThis + 0x54, kOther);
     }
+    framework::thread_parts::MakeEmpty(reinterpret_cast<net::BounceThread*>(b + kThis));
 }
 
 void SessionSetup(test::Rng& r, std::uint8_t* b) {
@@ -631,9 +635,10 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     }
     {
         kit::Stubs stubs;
-        stubs.This<kNetThreadBaseDestroy, 0>();
+        stubs.This<framework::thread_parts::kHandleClose, 0>();
         Pair(ctx, "CNetBounceThread::~CNetBounceThread", cases, BounceSetup, static_cast<Member0>(test::AnyFunction(Original_CNetBounceThread_Destroy)),
-             f.bounce, [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis + 4, nullptr); });
+             f.bounce, [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis + 4, nullptr); },
+             0);  // (a destructor has no result)
     }
     {
         CustomStubs custom;

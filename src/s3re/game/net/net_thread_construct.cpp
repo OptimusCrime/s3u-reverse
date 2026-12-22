@@ -32,6 +32,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "game/framework/thread_test_parts.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -71,7 +72,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kNetThreadBaseConstruct = 0x0046a000;  // CNetThreadBase::CNetThreadBase (ours)
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;         // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;    // WCSkipNonTempBase(probability, levels, dups)
 constexpr std::uintptr_t kExecuteVectorConstruct = 0x004728a0;  // WCPtrSortedVector<CExecuteType> base (ours)
@@ -109,90 +109,93 @@ S3RE_HOOK(0x0046a0d0, CNetThread_Construct, NetThreadConstructFn, Original_CNetT
 // Purpose: builds the network thread object (the lockstep command queues,
 // the per-player timing tables and, with -record / -play, the event file).
 s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thread, void*) {
-    S3RE_CALL(kNetThreadBaseConstruct, CNetThreadBase_Construct)(thread, nullptr);
-    thread->debug_log = 0;
-    thread->recording = 0;
-    thread->playing = 0;
-    thread->play_last_step = 0;
-    thread->play_next_step = 0;
-    thread->event_file = 0;
-    thread->local_player = nullptr;
-    thread->local_index = kNone;
-    thread->host_player = nullptr;
-    thread->is_host = 0;
-    thread->host_index = kNone;
+    return ::new (thread) net::NetThread;
+}
+
+net::NetThread::NetThread() {
+    debug_log = 0;
+    recording = 0;
+    playing = 0;
+    play_last_step = 0;
+    play_next_step = 0;
+    event_file = 0;
+    local_player = nullptr;
+    local_index = kNone;
+    host_player = nullptr;
+    is_host = 0;
+    host_index = kNone;
     // The waitable bag.
-    thread->waits.Construct();
-    auto* const waitables = ::new (thread->waits.waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
-    msvc6::StoreVtableWord(&thread->waits, vtables::kCWin32WaitableBag);
+    waits->Construct();
+    auto* const waitables = ::new (waits->waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
+    msvc6::StoreVtableWord(waits.get(), vtables::kCWin32WaitableBag);
     msvc6::StoreVtableWord(waitables, vtables::kWaitablePtrSList);  // the bag's second vtable
     waitables->exceptions = kAllExceptions;
     // The execute-type dictionary and the vectors.
-    thread->execute_types.Construct(kSkipListProbability, kSkipListLevels, 0);
-    thread->execute_types.vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
+    execute_types.Construct(kSkipListProbability, kSkipListLevels, 0);
+    execute_types.vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
     S3RE_CALL(kExecuteVectorConstruct, watcom::VectorConstructor_4728a0)(
-        &thread->execute_types.last.value,
+        &execute_types.last.value,
         nullptr, kVectorLength, kVectorStep);
-    thread->execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
+    execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
     S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_468330)(
-        &thread->outgoing, nullptr,
+        &outgoing, nullptr,
         kVectorLength, kVectorStep);
-    thread->outgoing.vtable = vtables::kWCPtrOrderedVector_CRequestType;
+    outgoing.vtable = vtables::kWCPtrOrderedVector_CRequestType;
     S3RE_CALL(kOrderedVectorConstruct, watcom::VectorConstructor_4727a0)(
-        &thread->requests_sorted, nullptr,
+        &requests_sorted, nullptr,
         kVectorLength, kVectorStep);
-    thread->requests_sorted.vtable = vtables::kWCPtrOrderedVector_CRequestType;
+    requests_sorted.vtable = vtables::kWCPtrOrderedVector_CRequestType;
     S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_462c70)(
-        &thread->pending, nullptr,
+        &pending, nullptr,
         kVectorLength, kVectorStep);
-    thread->pending.vtable = vtables::kWCPtrSortedVector_CAnnounceType;
+    pending.vtable = vtables::kWCPtrSortedVector_CAnnounceType;
     S3RE_CALL(kOrderedVectorConstruct, watcom::VectorConstructor_4727a0)(
-        &thread->acknowledge_vector,
+        &acknowledge_vector,
         nullptr, kVectorLength, kVectorStep);
-    thread->acknowledge_vector.vtable = vtables::kWCPtrOrderedVector_CAcknowledgeType;
-    thread->sequence = 0;
-    thread->last_step = 1;
-    thread->last_transfer = 0;
-    thread->step_changed = 0;
-    thread->silence_timeout = kSlot308Initial;
-    thread->ttp_refused = 0;
-    thread->new_host_time = 0;
-    thread->last_overdue = Now();
-    thread->last_status = 0;
-    thread->vtable = vtables::kCNetThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCNetThread_sub4);
-    thread->execute_types.unk04 = kVectorGrow;
-    thread->outgoing.unk04 = kVectorGrow;
-    thread->pending.unk04 = kVectorGrow;
-    thread->acknowledge_vector.unk04 = kVectorGrow;
-    std::memset(thread->player_steps, 0, sizeof(thread->player_steps));
+    acknowledge_vector.vtable = vtables::kWCPtrOrderedVector_CAcknowledgeType;
+    sequence = 0;
+    last_step = 1;
+    last_transfer = 0;
+    step_changed = 0;
+    silence_timeout = kSlot308Initial;
+    ttp_refused = 0;
+    new_host_time = 0;
+    last_overdue = Now();
+    last_status = 0;
+    framework::CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCNetThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCNetThread_sub4);
+    execute_types.unk04 = kVectorGrow;
+    outgoing.unk04 = kVectorGrow;
+    pending.unk04 = kVectorGrow;
+    acknowledge_vector.unk04 = kVectorGrow;
+    std::memset(player_steps, 0, sizeof(player_steps));
     // The event file of -record / -play.
-    thread->recording = g_optionRecord.get();
-    thread->playing = g_optionPlay.get();
-    if (thread->recording != 0 || thread->playing != 0) {
+    recording = g_optionRecord.get();
+    playing = g_optionPlay.get();
+    if (recording != 0 || playing != 0) {
         net::CEventFile* file = static_cast<net::CEventFile*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes));
         if (file != 0) {
             file = file->Construct();
         }
-        thread->event_file = file;
+        event_file = file;
         if (file == 0) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpEventFile, texts::kNetCppFile,
                                                                  kLineEventFile);
         }
     }
-    thread->ping = kSlot37cInitial;
+    ping = kSlot37cInitial;
     for (std::uint32_t player = 0; player < net::kNetPlayers; ++player) {
-        thread->average_ping[player] = 0;
-        thread->ping_sum[player] = 0;
-        thread->ping_next[player] = 0;
-        thread->ping_count[player] = 0;
-        for (std::uint32_t& entry : thread->ping_ring[player]) {
+        average_ping[player] = 0;
+        ping_sum[player] = 0;
+        ping_next[player] = 0;
+        ping_count[player] = 0;
+        for (std::uint32_t& entry : ping_ring[player]) {
             entry = kNone;
         }
     }
-    thread->SetTimesFromPing();
-    thread->last_transfer = Now() - thread->transfer_interval;
-    return thread;
+    SetTimesFromPing();
+    last_transfer = Now() - transfer_interval;
 }
 
 #if S3RE_WITH_TESTS
@@ -237,7 +240,9 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
     test::PatchBytes(g_importTimeGetTime.address(), &fakeTime, 4);
     {
         kit::Stubs stubs;
-        stubs.This<kNetThreadBaseConstruct, 0>()
+        stubs.This<framework::thread_parts::kEventConstruct, 0>()
+            .This<framework::thread_parts::kEventCreate, 4>()
+            .This<framework::thread_parts::kSectionConstruct, 0>()
             .This<kObjectConstruct, 0>()
             .This<kSkipNonTempConstruct, 3>()
             .This<kExecuteVectorConstruct, 2>()

@@ -60,10 +60,6 @@ using framework::CWaitable;
 using framework::CWin32Handle;
 using framework::CWindowBase;
 
-ddraw::Surface* AsPointer(ddraw::Surface* value) {
-    return value;
-}
-
 }  // namespace
 
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
@@ -126,17 +122,27 @@ framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framewo
     return self;
 }
 
+framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_) : handle(handle_), owned(owned_) {
+    S3RE_ORIGINAL_VTABLE(this, kCWin32Handle);
+}
+
+framework::CWaitableRoot::CWaitableRoot() {
+    S3RE_ORIGINAL_VTABLE(this, kCWaitable);
+}
+
+framework::CWaitable::CWaitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_), bag(nullptr) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(handlePart, kCWin32Waitable_sub4);
+    S3RE_ORIGINAL_VTABLE(this, kCWin32Waitable);
+}
+
 S3RE_HOOK(0x0060be60, Win32_CWin32Handle_Construct, decltype(&Win32_CWin32Handle_Construct), Original_Win32_CWin32Handle_Construct,
           Win32_CWin32Handle_Construct);
 
 // Purpose: Constructor of the wrapper around a Windows handle (events,
 // threads, files).
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWin32Handle* object, void* /*edx*/, void* handle, std::uint32_t b) {
-    Win32_CObject_Construct(object, nullptr);
-    object->handle = handle;
-    object->owned = b;
-    msvc6::StoreVtableWord(object, vtables::kCWin32Handle);
-    return object;
+    return ::new (object) CWin32Handle(handle, b);
 }
 
 S3RE_HOOK(0x0060bf50, Win32_CWaitable_Construct, decltype(&Win32_CWaitable_Construct), Original_Win32_CWaitable_Construct,
@@ -145,12 +151,7 @@ S3RE_HOOK(0x0060bf50, Win32_CWaitable_Construct, decltype(&Win32_CWaitable_Const
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(CWaitable* object, void* /*edx*/, void* handle, std::uint32_t b) {
-    object->vtable = vtables::kCWaitable;
-    Win32_CWin32Handle_Construct(&object->handle, nullptr, handle, b);
-    msvc6::StoreVtableWord(&object->handle, vtables::kCWin32Waitable_sub4);
-    object->bag = nullptr;
-    object->vtable = vtables::kCWin32Waitable;
-    return object;
+    return ::new (object) CWaitable(handle, b);
 }
 
 S3RE_HOOK(0x0060f960, Win32_CWindowBase_Construct, decltype(&Win32_CWindowBase_Construct), Original_Win32_CWindowBase_Construct,
@@ -183,12 +184,14 @@ S3RE_HOOK(0x005befb0, DirectX_CSimpleSurface_Construct, decltype(&DirectX_CSimpl
 // Purpose: Default constructor of a DirectDraw surface wrapper (no surface
 // yet).
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(CSimpleSurface* object, void* /*edx*/) {
-    Win32_CObject_Construct(object, nullptr);
-    msvc6::StoreVtableWord(object, vtables::kCSimpleSurface);
-    object->createdInterface = nullptr;
-    object->surface = nullptr;
-    object->owner = nullptr;
-    return object;
+    return ::new (object) CSimpleSurface();
+}
+
+framework::CSimpleSurface::CSimpleSurface() {
+    S3RE_ORIGINAL_VTABLE(this, kCSimpleSurface);
+    createdInterface = nullptr;
+    surface = nullptr;
+    owner = nullptr;
 }
 
 using Ctor4Fn = decltype(&DirectX_CSimpleSurface_Construct4);
@@ -199,13 +202,13 @@ S3RE_HOOK(0x005befe0, DirectX_CSimpleSurface_Construct4, Ctor4Fn, Original_Direc
 // (owner, created interface, drawing interface, interface version).
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(CSimpleSurface* object, void* /*edx*/, framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d) {
-    Win32_CObject_Construct(object, nullptr);
-    object->createdInterface = AsPointer(b);
-    object->surface = AsPointer(c);
-    object->version = d;
-    object->owner = reinterpret_cast<framework::CDirectDraw*>(AsPointer(reinterpret_cast<ddraw::Surface*>(a)));
-    msvc6::StoreVtableWord(object, vtables::kCSimpleSurface);
-    return object;
+    return ::new (object) CSimpleSurface(a, b, c, d);
+}
+
+framework::CSimpleSurface::CSimpleSurface(CDirectDraw* directDraw, ddraw::Surface* created, ddraw::Surface* drawing,
+                                          std::uint32_t interfaceVersion)
+    : createdInterface(created), surface(drawing), owner(directDraw), version(interfaceVersion) {
+    S3RE_ORIGINAL_VTABLE(this, kCSimpleSurface);
 }
 
 S3RE_HOOK(0x005c1f70, DirectX_CDirectSoundBuffer_Construct, decltype(&DirectX_CDirectSoundBuffer_Construct),
@@ -225,12 +228,14 @@ S3RE_HOOK(0x005bf200, DirectX_CSurface_Construct, decltype(&DirectX_CSurface_Con
 // Purpose: Default constructor of DirectX::CSurface, a CSimpleSurface with
 // more state (+0x14, +0x18 and +0x48 start at 0; meaning unknown).
 s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(CSurface* object, void* /*edx*/) {
-    DirectX_CSimpleSurface_Construct(object, nullptr);
-    msvc6::StoreVtableWord(object, vtables::kCSurface);
-    object->caps = 0;
-    object->unk48 = 0;
-    object->pixelFormat[0] = 0;
-    return object;
+    return ::new (object) CSurface();
+}
+
+framework::CSurface::CSurface() {
+    S3RE_ORIGINAL_VTABLE(this, kCSurface);
+    caps = 0;
+    unk48 = 0;
+    pixelFormat[0] = 0;
 }
 
 #if S3RE_WITH_TESTS
@@ -328,8 +333,7 @@ void CompareWin32(test::Context& ctx, const Win32Functions& candidate, int cases
 
 framework::CWaitable* __fastcall WrongWaitable(CWaitable* self, void* /*edx*/, void* handle, std::uint32_t b) {
     Win32_CWaitable_Construct(self, nullptr, handle, b);
-    self->handle.owned =
-        reinterpret_cast<std::uint32_t>(handle);  // wrong: the handle object's second field gets the handle
+    self->owned = reinterpret_cast<std::uint32_t>(handle);  // wrong: the handle object's second field gets the handle
     return self;
 }
 

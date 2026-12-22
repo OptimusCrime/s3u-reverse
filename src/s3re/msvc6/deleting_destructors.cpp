@@ -739,7 +739,7 @@ s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_5b5d10(s
     return DeletingDestructor(S3RE_CALL(0x005b5d30, game::DirectX_CGameMainWindow_Destructor), self, flags);  // DirectX::CGameMainWindow
 }
 s3re::game::framework::CGameDrawer* __fastcall ScalarDeletingDestructor_5b6d50(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t flags) {
-    return DeletingDestructor(S3RE_CALL(0x005b6d70, game::DirectX_CGameDrawer_Destroy_5b6d70), self, flags);  // DirectX::CGameDrawer
+    return DeletingDestructor(S3RE_CALL(0x005b6d70, game::DirectX_CGameDrawer_Destroy), self, flags);  // DirectX::CGameDrawer
 }
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5b7c70(s3re::watcom::IsvSList* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b7950, watcom::SListDestructor_5b7950), self, flags);  // WCPtrSList_DirectX_CGameThread

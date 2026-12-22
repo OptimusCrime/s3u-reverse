@@ -17,10 +17,10 @@
 // CGameDrawer::Initialize (0x005b6ed0): (window) ret 4: +0xc = window;
 //   DDDirectDrawEnumerate(EnumDevicesCallback 0x5b7430, this); slot 10;
 //   slot 11 (0). EAX = slot 11's result.
-// CGameDrawer::CreateOnDevice (0x005b6f60) (device) / Create (0x005b6f90)
+// CGameDrawer::CreateOnDevice (0x005b6f60) (device) / Connect (0x005b6f90)
 //   (GUID): Connect, then DDEnumDisplayModes(0, 0, this, the display-mode
 //   callback 0x5b7810). EAX = 0.
-// CGameDrawer::Destroy (0x005b6fc0) (slot 2): Disconnect; frees the
+// CGameDrawer::Disconnect (0x005b6fc0) (slot 2): CDirectDraw's; frees the
 //   display-mode array (data, capacity, entries = 0; +0x10 kept only when
 //   negative). EAX: what operator delete left (unused).
 // CGameDrawer::AddSurface (0x005b7000): (surface) ret 4: appends it to the
@@ -222,18 +222,22 @@ S3RE_HOOK(0x005b6ed0, DirectX_CGameDrawer_Initialize, decltype(&DirectX_CGameDra
 // devices, sets up the display mode (slot 10) and creates the surfaces
 // (slot 11).
 std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* self, void* /*edx*/, void* window) {
-    self->window = window;
+    return self->CGameDrawer::Initialize(window);
+}
+
+std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
+    window = gameWindow;
     using EnumerateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uintptr_t callback, void* context);
-    S3RE_CALL(kDDDirectDrawEnumerate, DirectX_CDirectDraw_DDDirectDrawEnumerate)(self, nullptr, reinterpret_cast<void*>(kEnumDevicesCallback), self);
-    self->Virtual().SetConfiguredDisplayMode();
-    return self->Virtual().CreateSurfaces(0);
+    S3RE_CALL(kDDDirectDrawEnumerate, DirectX_CDirectDraw_DDDirectDrawEnumerate)(this, nullptr, reinterpret_cast<void*>(kEnumDevicesCallback), this);
+    SetConfiguredDisplayMode();
+    return CreateSurfaces(0);
 }
 
 namespace {
 
-// Create's and CreateOnDevice's common part.
+// Connect's and CreateOnDevice's common part.
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
-    self->Connect(device);
+    self->CDirectDraw::Connect(device);
     using EnumFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags, void* desc, void* context,
                                               std::uintptr_t callback);
     return self->DDEnumDisplayModes(0, nullptr, self, reinterpret_cast<void*>(kEnumModesCallback));
@@ -247,32 +251,43 @@ S3RE_HOOK(0x005b6f60, DirectX_CGameDrawer_CreateOnDevice, decltype(&DirectX_CGam
 // Purpose: Connects to DirectDraw on a chosen device and collects its
 // display modes.
 std::uint32_t __fastcall DirectX_CGameDrawer_CreateOnDevice(framework::CGameDrawer* self, void* /*edx*/, void* device) {
-    void* const guid = S3RE_CALL(kReturnThis, ReturnThis)(device, nullptr);
-    return ConnectAndListModes(self, guid);
+    return self->CGameDrawer::CreateOnDevice(device);
 }
 
-S3RE_HOOK(0x005b6f90, DirectX_CGameDrawer_Create, decltype(&DirectX_CGameDrawer_Create),
-          Original_DirectX_CGameDrawer_Create, DirectX_CGameDrawer_Create);
+std::uint32_t framework::CGameDrawer::CreateOnDevice(void* device) {
+    void* const guid = S3RE_CALL(kReturnThis, ReturnThis)(device, nullptr);
+    return ConnectAndListModes(this, guid);
+}
+
+S3RE_HOOK(0x005b6f90, DirectX_CGameDrawer_Connect, decltype(&DirectX_CGameDrawer_Connect),
+          Original_DirectX_CGameDrawer_Connect, DirectX_CGameDrawer_Connect);
 
 // Purpose: Connects to DirectDraw (a device GUID or the default) and
 // collects the display modes.
-std::uint32_t __fastcall DirectX_CGameDrawer_Create(framework::CGameDrawer* self, void* /*edx*/, const void* guid) {
-    return ConnectAndListModes(self, guid);
+std::uint32_t __fastcall DirectX_CGameDrawer_Connect(framework::CGameDrawer* self, void* /*edx*/, const void* guid) {
+    return self->CGameDrawer::Connect(guid);
 }
 
-S3RE_HOOK(0x005b6fc0, DirectX_CGameDrawer_Destroy,decltype(&DirectX_CGameDrawer_Destroy),
-          Original_DirectX_CGameDrawer_Destroy, DirectX_CGameDrawer_Destroy);
+std::uint32_t framework::CGameDrawer::Connect(const void* device) { return ConnectAndListModes(this, device); }
+
+S3RE_HOOK(0x005b6fc0, DirectX_CGameDrawer_Disconnect,decltype(&DirectX_CGameDrawer_Disconnect),
+          Original_DirectX_CGameDrawer_Disconnect, DirectX_CGameDrawer_Disconnect);
 
 // Purpose: Disconnects from DirectDraw and forgets the display modes.
-void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* /*edx*/) {
-    self->Disconnect();
-    framework::ModeVector& modes = *self->modes;
+void __fastcall DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self, void* /*edx*/) {
+    self->CGameDrawer::Disconnect();
+}
+
+std::uint32_t framework::CGameDrawer::Disconnect() {
+    CDirectDraw::Disconnect();
+    framework::ModeVector& modes = *this->modes;
     const std::int32_t kept = modes.filled < 0 ? modes.filled : 0;
     msvc6::GameOperatorDelete(modes.Elements());
     modes.filled = kept;
     modes.data = nullptr;
     modes.capacity = 0;
     modes.length = 0;
+    return 0;  // (no caller reads the original's leftover EAX)
 }
 
 S3RE_HOOK(0x005b7000, DirectX_CGameDrawer_AddSurface,decltype(&DirectX_CGameDrawer_AddSurface),
@@ -281,7 +296,7 @@ S3RE_HOOK(0x005b7000, DirectX_CGameDrawer_AddSurface,decltype(&DirectX_CGameDraw
 // Purpose: Registers a surface with the drawer, so it is restored and
 // released with the others.
 void __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void* /*edx*/, void* surface) {
-    Append(self->surfaces.get(), surface);
+    Append(&self->surfaces, surface);
 }
 
 S3RE_HOOK(0x005b7040, DirectX_CGameDrawer_SetPrimarySurface,decltype(&DirectX_CGameDrawer_SetPrimarySurface),
@@ -291,7 +306,7 @@ S3RE_HOOK(0x005b7040, DirectX_CGameDrawer_SetPrimarySurface,decltype(&DirectX_CG
 // screen rectangle.
 void __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void* /*edx*/, void* primary) {
     CGameDrawer* const drawer = self;
-    Append(drawer->surfaces.get(), primary != nullptr ? SurfacePart(primary) : nullptr);
+    Append(&drawer->surfaces, primary != nullptr ? SurfacePart(primary) : nullptr);
     drawer->primary = primary;
     const std::int32_t* const rect = SurfacePart(primary)->rect;
     std::int32_t* const screen = g_primarySurfaceRect.get();
@@ -308,7 +323,7 @@ S3RE_HOOK(0x005b70c0, DirectX_CGameDrawer_RemoveSurface, decltype(&DirectX_CGame
 // surface if it was that one.
 std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* /*edx*/, void* surface) {
     CGameDrawer* const drawer = self;
-    watcom::WCPtrSList<CSurface>* const list = drawer->surfaces.get();
+    watcom::WCPtrSList<CSurface>* const list = &drawer->surfaces;
     CSurface* const wanted = static_cast<CSurface*>(surface);
     std::int32_t index = 0;
     Link* link = list->Next(nullptr, 1);
@@ -349,24 +364,25 @@ S3RE_HOOK(0x005b7170, DirectX_CGameDrawer_ReleaseSurfaces, decltype(&DirectX_CGa
 
 // Purpose: Releases and deletes every surface of the drawer (before a
 // display mode change or at the end), the primary surface last.
-std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void* /*edx*/, std::uint32_t /*unused*/) {
-    CGameDrawer* const drawer = self;
-    watcom::WCPtrConstSListIter<CSurface> iterator(drawer->surfaces.get());
+std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void* /*edx*/, std::uint32_t unused) {
+    return self->CGameDrawer::ReleaseSurfaces(unused);
+}
+
+std::uint32_t framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphics*/) {
+    watcom::WCPtrConstSListIter<CSurface> iterator(&surfaces);
     while (iterator.Advance(1) != nullptr) {
-        const CSurface* const primary = PrimaryPartOrNull(drawer);
-        if (iterator.Current() != primary) {
-            iterator.Current()->Virtual().Release();
+        if (iterator.Current() != PrimaryPartOrNull(this)) {
+            iterator.Current()->Release();
         }
     }
-    if (drawer->primary != nullptr) {
-        CSurface* const primary = SurfacePart(drawer->primary);
-        static_cast<framework::CSurface*>(primary)->Virtual().Release();
+    if (primary != nullptr) {
+        SurfacePart(primary)->Release();
     }
-    drawer->primary = nullptr;
+    primary = nullptr;
     ClearPrimaryRect();
-    DeleteAllElements(drawer->surfaces.get());
-    const std::uint32_t result = drawer->surfaces->ClearAndDestroy();
-    drawer->surfacesMade = 0;
+    DeleteAllElements(&surfaces);
+    const std::uint32_t result = surfaces.ClearAndDestroy();
+    surfacesMade = 0;
     return result;
 }
 
@@ -389,12 +405,15 @@ S3RE_HOOK(0x005b72e0, DirectX_CGameDrawer_RestoreSurfaces, decltype(&DirectX_CGa
 // Purpose: Restores every surface DirectDraw lost (after Alt+Tab or a mode
 // change).
 std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void* /*edx*/) {
-    CGameDrawer* const drawer = self;
-    watcom::WCPtrConstSListIter<CSurface> surfaces(drawer->surfaces.get());
+    return self->CGameDrawer::RestoreSurfaces();
+}
+
+std::uint32_t framework::CGameDrawer::RestoreSurfaces() {
+    watcom::WCPtrConstSListIter<CSurface> iterator(&surfaces);
     // The original also builds an iterator over the palettes (unused).
-    watcom::WCPtrConstSListIter<framework::CPalette> palettes(drawer->palettes.get());
-    while (surfaces.Advance(1) != nullptr) {
-        surfaces.Current()->Virtual().RestoreIfLost();
+    watcom::WCPtrConstSListIter<framework::CPalette> paletteIterator(&palettes);
+    while (iterator.Advance(1) != nullptr) {
+        iterator.Current()->RestoreIfLost();
     }
     return 0;
 }
@@ -404,9 +423,12 @@ S3RE_HOOK(0x005b7390, DirectX_CGameDrawer_ReleasePalettes, decltype(&DirectX_CGa
 
 // Purpose: Releases the DirectDraw palette of every palette the drawer
 // keeps.
-std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(framework::CGameDrawer* self, void* /*edx*/, std::uint32_t /*unused*/) {
-    CGameDrawer* const drawer = self;
-    watcom::WCPtrConstSListIter<framework::CPalette> iterator(drawer->palettes.get());
+std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(framework::CGameDrawer* self, void* /*edx*/, std::uint32_t unused) {
+    return self->CGameDrawer::ReleasePalettes(unused);
+}
+
+std::uint32_t framework::CGameDrawer::ReleasePalettes(std::uint32_t /*unused*/) {
+    watcom::WCPtrConstSListIter<framework::CPalette> iterator(&palettes);
     while (iterator.Advance(1) != nullptr) {
         S3RE_CALL(kPaletteRelease, DirectX_CPalette_Release)(iterator.Current(), nullptr);
     }

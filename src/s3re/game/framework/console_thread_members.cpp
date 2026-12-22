@@ -220,7 +220,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     }
     self->main_window = 0;
     if (self->console_queue != 0) {
-        self->console_queue->handle.Virtual().DeletingDestructor(1);
+        delete self->console_queue;
     }
     self->console_queue = 0;
     if (self->net_session != 0) {
@@ -242,9 +242,7 @@ void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void
     if (hr < 0) {
         ThrowIfDDFailed(hr, texts::kDDSetCooperativeLevel);
     }
-    if (self->direct_draw != 0) {
-        self->direct_draw->Virtual().DeletingDestructor(1);
-    }
+    delete self->direct_draw;
     self->direct_draw = 0;
 }
 
