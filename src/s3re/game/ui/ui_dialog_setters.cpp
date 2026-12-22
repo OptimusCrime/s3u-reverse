@@ -436,29 +436,37 @@ ui::CScreenElement* __fastcall CListView_GetCell(ui::CListView* self, void*, std
     return ui::list_view::LookUpCell(self, ui::list_view::CellKey(line, column));
 }
 
-// Purpose: The skip-list dictionaries' insert slot: inserts a link (its
-// key/value 8 bytes in), true on success.
-std::uint32_t __fastcall WCSkipListBase_insert(std::uintptr_t self, void*, std::uint32_t link) {
-    return watcom::SkipListOf(self)->BaseInsert(reinterpret_cast<const void*>(link - 8)) != nullptr ? 1 : 0;
+// Purpose: The skip-list dictionaries' insert slot: inserts an entry (its
+// key two dwords before the address given), true on success.
+std::uint32_t __fastcall WCSkipListBase_insert(watcom::SkipNonTempBase* self, void*, const std::uint32_t* item) {
+    return self->BaseInsert(item - 2) != nullptr ? 1 : 0;
 }
 
-std::uint32_t ResizeAndClamp(std::uintptr_t self, std::uintptr_t bareResize, std::uint32_t size) {
-    auto* const vector = reinterpret_cast<watcom::PtrVector*>(self);
-    const std::uint32_t result = reinterpret_cast<Thiscall1>(bareResize)(self, nullptr, size);
+template <typename BareResize>
+std::uint32_t ResizeAndClamp(watcom::VectorBase* vector, BareResize bareResize, std::uint32_t size) {
+    const std::uint32_t result = bareResize(vector, nullptr, size);
     if (result != 0 && vector->length > size) {
         vector->length = size;
     }
     return result;
 }
 
+// The list box's ScrollTo: the same code as the text view's (the scroll bar
+// lies at the same offset), folded into one function by the linker.
+std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line) {
+    self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
+    return self->Element()->Virtual().Invalidate();
+}
+S3RE_FOLDED(0x00420d60, CTextView_ScrollTo, CListBox_ScrollTo);
+
 // Purpose: Resizes a list view's column vector.
-std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(std::uintptr_t self, void*, std::uint32_t size) {
-    return ResizeAndClamp(self, kColumnBareResize, size);
+std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(watcom::VectorBase* self, void*, std::uint32_t size) {
+    return ResizeAndClamp(self, S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize), size);
 }
 
 // Purpose: Resizes a list view's line vector.
-std::uint32_t __fastcall WCValOrderedVector_CLine_resize(std::uintptr_t self, void*, std::uint32_t size) {
-    return ResizeAndClamp(self, kLineBareResize, size);
+std::uint32_t __fastcall WCValOrderedVector_CLine_resize(watcom::VectorBase* self, void*, std::uint32_t size) {
+    return ResizeAndClamp(self, S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize), size);
 }
 
 // A WCValSList<bool> and its links.
@@ -810,14 +818,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             }
             return static_cast<std::uint32_t>(kit::Current().base + kListBuffer + 0x40);
         });
-    CompareSet1(ctx, "SkipListInsert", Original_WCSkipListBase_insert, &WCSkipListBase_insert, NoSetup, cases);
+    CompareSet1(ctx, "SkipListInsert", test::AnyFunction(Original_WCSkipListBase_insert), test::AnyFunction(&WCSkipListBase_insert), NoSetup, cases);
     auto smallCount = [](test::Rng& r, std::uint8_t* b) {
         kit::Put(b, kThis + off::kVectorEntries, r.Below(6));
     };
-    CompareSet1(ctx, "ColumnResize", Original_WCValOrderedVector_CColumn_resize, &WCValOrderedVector_CColumn_resize,
-                smallCount, cases);
-    CompareSet1(ctx, "LineResize", Original_WCValOrderedVector_CLine_resize, &WCValOrderedVector_CLine_resize,
-                smallCount, cases);
+    CompareSet1(ctx, "ColumnResize", test::AnyFunction(Original_WCValOrderedVector_CColumn_resize),
+                test::AnyFunction(&WCValOrderedVector_CColumn_resize), smallCount, cases);
+    CompareSet1(ctx, "LineResize", test::AnyFunction(Original_WCValOrderedVector_CLine_resize),
+                test::AnyFunction(&WCValOrderedVector_CLine_resize), smallCount, cases);
     // NewLink: the allocator a fake virtual stub (fastcall-compatible: it
     // takes ECX and pops nothing: slot 4, no arguments) or none.
     kit::Compare(

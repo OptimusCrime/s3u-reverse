@@ -17,6 +17,7 @@
 #include "msvc6/string.h"
 #include "watcom/isv_slist.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -129,8 +130,8 @@ struct CScreenGroup {
     std::uint8_t only_inside;      // 0x08 (this-0x78) 1 after construction; probably "only messages
                                    //      inside"; also picks Draw's clip
     std::uint8_t unk09[3];
-    watcom::PtrVector children;    // 0x0c (this-0x74) length at this-0x60
-    std::uint32_t children_grow;   // 0x24 (this-0x5c) the children vector's growth step (5)
+    watcom::PointerVector<CScreenElement> children;  // 0x0c (this-0x74) length at this-0x60, its growth step (5) at
+                                   //      0x24 (this-0x5c)
     CScreenElement* focus;           // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;           // 0x2c (this-0x54)
     CScreenElement* captured;      // 0x30 (this-0x50) child that captured the input

@@ -57,6 +57,7 @@
 #include "game/ui/ui_captions.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -131,63 +132,38 @@ constexpr std::uint32_t kWhole = 0xffffffffu;     // -1 as a string length
     __assume(0);
 }
 
-std::uint32_t NewBlock(std::uint32_t size) { return Address(msvc6::GameOperatorNew(size)); }
-
-// A constructor call: up to 7 stack arguments (thiscall).
-struct Construct {
-    std::uintptr_t address;
-    std::uint32_t count;
-    std::uint32_t args[7];
-};
-
-std::uint32_t Call(std::uint32_t block, const Construct& c) {
-    const std::uint32_t* a = c.args;
-    switch (c.count) {
-    case 1: return CallAt<Thiscall1>(c.address)(block, nullptr, a[0]);
-    case 2: return CallAt<Thiscall2>(c.address)(block, nullptr, a[0], a[1]);
-    case 3: return CallAt<Thiscall3>(c.address)(block, nullptr, a[0], a[1], a[2]);
-    case 4: {
-        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                              std::uint32_t);
-        return CallAt<Fn>(c.address)(block, nullptr, a[0], a[1], a[2], a[3]);
-    }
-    case 5: {
-        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                              std::uint32_t, std::uint32_t);
-        return CallAt<Fn>(c.address)(block, nullptr, a[0], a[1], a[2], a[3], a[4]);
-    }
-    default: {
-        using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, std::uint32_t, std::uint32_t, std::uint32_t,
-                                              std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-        return CallAt<Fn>(c.address)(block, nullptr, a[0], a[1], a[2], a[3], a[4], a[5], a[6]);
-    }
-    }
-}
-
-// The constructor on the block; if it throws, the caption (if any) is
+// The constructor call on the block; if it throws, the caption (if any) is
 // destroyed and the block freed, as the original's unwind actions do.
-std::uint32_t ConstructGuarded(std::uint32_t block, const Construct& c, String* caption) {
-    std::uint32_t object = 0;
+template <typename Control, typename Construct>
+Control* ConstructGuarded(Control* block, String* caption, Construct construct) {
+    Control* object = nullptr;
     __try {
-        object = Call(block, c);
+        object = construct();
     } __finally {
         if (AbnormalTermination()) {
             if (caption != nullptr) {
                 DestroyCaption(caption);
             }
-            msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)));
+            msvc6::GameOperatorDelete(block);
         }
     }
     return object;
+}
+
+// The memory of a control.
+template <typename Control>
+Control* NewBlock(std::uint32_t size) {
+    return static_cast<Control*>(msvc6::GameOperatorNew(size));
 }
 
 // Marks the cell's element (its slot SetFlag1F).
 void SetFlag1F(ui::CScreenElement* element) { element->Virtual().SetFlag1F(1); }
 
 // A static control (types 1, 5, 8; no unwind state): the object or the throw.
-ui::CScreenElement* MakeStatic(std::uint32_t size, const Construct& c, std::uint32_t line) {
-    const std::uint32_t block = NewBlock(size);
-    auto* const object = reinterpret_cast<ui::CScreenElement*>(block == 0 ? 0 : Call(block, c));
+template <typename Control, typename... Arguments>
+ui::CScreenElement* MakeStatic(std::uint32_t size, std::uint32_t line, const Arguments&... arguments) {
+    Control* const block = NewBlock<Control>(size);
+    ui::CScreenElement* const object = block == nullptr ? nullptr : block->Construct(arguments...);
     if (object == nullptr) {
         ThrowOutOfMemory(texts::kLpCell.c_str(), line);
     }
@@ -226,28 +202,27 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         rect.top = LineChecked(self, line - 1).height + previous.y;
     }
     rect.bottom = LineChecked(self, line).height + rect.top;
-    const std::uint32_t r = Address(&rect);
 
     ui::CScreenElement* cell = nullptr;
     switch (ColumnChecked(self, column).type) {
     case kStaticTextColumn: {
-        const std::uint32_t block = NewBlock(kStaticTextBytes);
-        std::uint32_t text = 0;
-        if (block != 0) {
+        auto* const block = NewBlock<ui::CStaticText>(kStaticTextBytes);
+        ui::CStaticText* text = nullptr;
+        if (block != nullptr) {
             String caption;
-            MakeCaption(&caption, block);
+            MakeCaption(&caption, msvc6::AllocatorByteFrom(block));
             const std::uint32_t font = ColumnChecked(self, column).image;
-            text = ConstructGuarded(block, {kStaticTextConstruct, 3, {r, Address(&caption), font}}, &caption);
+            text = ConstructGuarded(block, &caption, [&] { return block->Construct(&rect, &caption, font); });
             DestroyCaption(&caption);
         }
-        if (text == 0) {
+        if (text == nullptr) {
             ThrowOutOfMemory(texts::kLpText.c_str(), kTextLine);
         }
-        cell = reinterpret_cast<ui::CScreenElement*>(text);
+        cell = text;
         break;
     }
     case kStaticImageColumn:
-        cell = MakeStatic(kStaticImageBytes, {kStaticImageConstruct, 2, {r, kNone}}, kImageLine);
+        cell = MakeStatic<ui::CStaticImage>(kStaticImageBytes, kImageLine, &rect, kNone);
         break;
     case kEditColumn: {
         void* const block = msvc6::GameOperatorNew(kEditBytes);
@@ -277,45 +252,46 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         break;
     }
     case kImageButtonColumn: {
-        const std::uint32_t block = NewBlock(kImageButtonBytes);
-        std::uint32_t button = 0;
-        if (block != 0) {
+        auto* const block = NewBlock<ui::CImageButton>(kImageButtonBytes);
+        ui::CImageButton* button = nullptr;
+        if (block != nullptr) {
             const std::uint32_t image = ColumnOrdered(self, column).image;
-            button = ConstructGuarded(block, {kImageButtonConstruct, 7, {r, image, kNone, 0, 1, kNone, 1}}, nullptr);
+            button = ConstructGuarded(block, nullptr,
+                                      [&] { return block->Construct(&rect, image, kNone, 0, 1, kNone, 1); });
         }
-        if (button == 0) {
+        if (button == nullptr) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kImageButtonLine);
         }
-        auto* const control = reinterpret_cast<CButton*>(button);
-        cell = FinishControl(self, control, control->click_functor, column);
+        cell = FinishControl(self, button, button->click_functor, column);
         break;
     }
     case kTextImageButtonColumn: {
-        const std::uint32_t block = NewBlock(kTextButtonBytes);
-        std::uint32_t button = 0;
-        if (block != 0) {
+        auto* const block = NewBlock<ui::CTextButton>(kTextButtonBytes);
+        ui::CTextButton* button = nullptr;
+        if (block != nullptr) {
             String caption;
             MakeCaption(&caption, column);
             const std::uint32_t image = ColumnOrdered(self, column).image;
-            button = ConstructGuarded(
-                block, {kTextButtonConstruct, 5, {r, Address(&caption), image, kTextButtonStyle, 1}}, &caption);
+            button = ConstructGuarded(block, &caption, [&] {
+                return block->ui::CTextButton::Construct(&rect, &caption, image, kTextButtonStyle, 1);
+            });
             DestroyCaption(&caption);
         }
-        if (button == 0) {
+        if (button == nullptr) {
             ThrowOutOfMemory(texts::kLpButton.c_str(), kTextButtonLine);
         }
-        auto* const control = reinterpret_cast<CButton*>(button);
-        cell = FinishControl(self, control, control->click_functor, column);
+        cell = FinishControl(self, button, button->click_functor, column);
         break;
     }
     case kStaticFrameColumn:
-        cell = MakeStatic(kStaticFrameBytes, {kStaticFrameConstruct, 3, {r, kNone, kNone}}, kFrameLine);
+        cell = MakeStatic<ui::CStaticFrame>(kStaticFrameBytes, kFrameLine, &rect, kNone, kNone);
         break;
     case kUpDownColumn: {
-        const std::uint32_t block = NewBlock(kUpDownBytes);
+        auto* const block = NewBlock<CUpDown>(kUpDownBytes);
         CUpDown* const upDown =
-            reinterpret_cast<game::CUpDown*>(block == 0 ? 0 : ConstructGuarded(block, {kUpDownConstruct, 4, {r, 0, 0, 1}}, nullptr));
-        if (upDown == 0) {
+            block == nullptr ? nullptr
+                             : ConstructGuarded(block, nullptr, [&] { return block->Construct(&rect, 0, 0, 1); });
+        if (upDown == nullptr) {
             ThrowOutOfMemory(texts::kLpUpDown.c_str(), kUpDownLine);
         }
         auto* const control = upDown;
@@ -326,10 +302,10 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         break;
     }
     case kProgressColumn: {
-        const std::uint32_t block = NewBlock(kProgressBytes);
+        auto* const block = NewBlock<ui::CProgressBar>(kProgressBytes);
         ui::CProgressBar* const bar =
-            reinterpret_cast<game::ui::CProgressBar*>(block == 0 ? 0 : ConstructGuarded(block, {kProgressConstruct, 2, {r, 1}}, nullptr));
-        cell = bar == 0 ? nullptr : bar->Element();
+            block == nullptr ? nullptr : ConstructGuarded(block, nullptr, [&] { return block->Construct(&rect, 1); });
+        cell = bar == nullptr ? nullptr : bar->Element();
         if (cell == nullptr) {
             ThrowOutOfMemory(texts::kLpCell.c_str(), kProgressLine);
         }
@@ -337,7 +313,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         break;
     }
     case kColorIndexedFrameColumn:
-        cell = MakeStatic(kIndexedFrameBytes, {kIndexedFrameConstruct, 4, {r, kNone, kNone, 0}}, kIndexedFrameLine);
+        cell = MakeStatic<ui::CStaticColorIndexedFrame>(kIndexedFrameBytes, kIndexedFrameLine, &rect, kNone, kNone, 0u);
         break;
     default:
         cell = reinterpret_cast<ui::CScreenElement*>(column);  // no control: the original stores its `col` argument

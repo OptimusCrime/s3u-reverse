@@ -108,8 +108,19 @@
 #include <cstring>
 
 // The functions called here.
+namespace s3re::msvc6 {
+// msvc6/deleting_destructors.cpp
+std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
+std::uint32_t __fastcall CompleteDestructor_41eff0(s3re::game::CVScrollBar* self, void*);
+std::uint32_t __fastcall CompleteDestructor_423850(s3re::game::ui::CScreenGroup* self, void*);
+}  // namespace s3re::msvc6
+
 namespace s3re::watcom {
 struct VectorBase;
+// watcom/element_vectors.cpp, watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall ElementVectorDestructor_427fe0(VectorBase* self, void*);
+std::uint32_t __fastcall ElementVectorDestructor_428070(VectorBase* self, void*);
+std::uint32_t __fastcall SkipListDestructor_428120(SkipNonTempBase* self, void*);
 s3re::watcom::VectorBase* __fastcall BareVectorConstructor_429080(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x429080
 s3re::watcom::VectorBase* __fastcall BareVectorConstructor_429410(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x429410
 }  // namespace s3re::watcom
@@ -176,8 +187,6 @@ using GroupControlConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, 
 // 32-bit wrapping arithmetic on coordinates (as the original's registers).
 LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
-
-void Destroy(std::uintptr_t destructor, std::uintptr_t object) { CallAt<Thiscall0>(destructor)(object, nullptr); }
 
 void SetFlag1F(ui::CScreenElement* element) { element->Virtual().SetFlag1F(1); }
 
@@ -270,7 +279,7 @@ s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar
     } __finally {
         if (AbnormalTermination()) {
             if (state == kProgressTextBuilt) {
-                Destroy(kStaticTextDestroy, Address(&control->text));
+                control->text.Destroy();
             } else if (state == kProgressCaptionAlive) {
                 ui::DestroyCaption(&caption);
             }
@@ -288,7 +297,7 @@ s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar
         control->AddChild(&control->text);
     } __finally {
         if (AbnormalTermination()) {
-            Destroy(kStaticTextDestroy, Address(&control->text));
+            control->text.Destroy();
             ui::UnwindGroupControl(control, kProgressBase, builtBase);
         }
     }
@@ -346,13 +355,13 @@ s3re::game::CUpDown* __fastcall CUpDown_Construct(CUpDown* control, void*, const
     } __finally {
         if (AbnormalTermination()) {
             if (state >= kUpDownDownBuilt) {
-                Destroy(kImageButtonDestroy, Address(&control->down));
+                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->down, nullptr);
             }
             if (state >= kUpDownUpBuilt) {
-                Destroy(kImageButtonDestroy, Address(&control->up));
+                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->up, nullptr);
             }
             if (state >= kUpDownTextBuilt) {
-                Destroy(kStaticTextDestroy, Address(&control->text));
+                control->text.Destroy();
             } else if (state == kUpDownCaptionAlive) {
                 ui::DestroyCaption(&caption);
             }
@@ -381,12 +390,14 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         control->scroll_listener = nullptr;
         control->cell_listener = nullptr;
         control->background_colour = 0;
-            CallAt(kColumnVectorConstruct)(Address(&control->columns), nullptr, kInitialCapacity);
+        S3RE_CALL(kColumnVectorConstruct, watcom::BareVectorConstructor_429080)(&control->columns, nullptr,
+                                                                                kInitialCapacity);
         control->columns.length = 0;
         control->columns.grow = kGrowStep;
         control->columns.vtable = vtables::kListViewColumns;
         state = kListColumns;
-            CallAt(kLineVectorConstruct)(Address(&control->lines), nullptr, kInitialCapacity);
+        S3RE_CALL(kLineVectorConstruct, watcom::BareVectorConstructor_429410)(&control->lines, nullptr,
+                                                                              kInitialCapacity);
         control->lines.length = 0;
         control->lines.grow = kGrowStep;
         control->lines.vtable = vtables::kListViewLines;
@@ -399,8 +410,7 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         control->selection = kNoLine;
         const RECT bar{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         state = kListCells;
-        reinterpret_cast<s3re::game::CVScrollBar *>(&control->scroll_bar)
-            ->Construct(&bar, 0, 1);
+        control->scroll_bar.Construct(&bar, 0, 1);
         state = kListScrollBar;
         control->scroll_callback.Bind(vtables::kListViewScrollFunctor, control,
                                       static_cast<std::uint32_t>(kListViewOnScroll));
@@ -434,19 +444,19 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         if (AbnormalTermination()) {
             const int reached = state;
             if (reached >= kListHeaderGroup) {
-                Destroy(kScreenGroupDestroy, Address(&control->header_group));
+                S3RE_CALL(kScreenGroupDestroy, msvc6::CompleteDestructor_423850)(&control->header_group, nullptr);
             }
             if (reached >= kListScrollBar) {
-                Destroy(kScrollBarDestroy, Address(&control->scroll_bar));
+                S3RE_CALL(kScrollBarDestroy, msvc6::CompleteDestructor_41eff0)(&control->scroll_bar, nullptr);
             }
             if (reached >= kListCells) {
-                Destroy(kCellsDestroy, Address(&control->cells));
+                S3RE_CALL(kCellsDestroy, watcom::SkipListDestructor_428120)(&control->cells, nullptr);
             }
             if (reached >= kListLines) {
-                Destroy(kLineVectorDestroy, Address(&control->lines));
+                S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_428070)(&control->lines, nullptr);
             }
             if (reached >= kListColumns) {
-                Destroy(kColumnVectorDestroy, Address(&control->columns));
+                S3RE_CALL(kColumnVectorDestroy, watcom::ElementVectorDestructor_427fe0)(&control->columns, nullptr);
             }
             ui::UnwindGroupControl(control, reached > kListBase ? kListBase : reached, builtBase);
         }
@@ -487,7 +497,7 @@ s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, 
     } __finally {
         if (AbnormalTermination()) {
             for (int k = state - 2; k >= 0; --k) {
-                Destroy(kImageButtonDestroy, Address(&control->buttons[k]));
+                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->buttons[k].button, nullptr);
             }
             ui::UnwindGroupControl(control, state > 1 ? 1 : state, builtBase);
         }
@@ -510,7 +520,7 @@ s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, 
     } __finally {
         if (AbnormalTermination()) {
             for (int k = 3; k >= 0; --k) {
-                Destroy(kImageButtonDestroy, Address(&control->buttons[k]));
+                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->buttons[k].button, nullptr);
             }
             ui::UnwindGroupControl(control, 1, builtBase);
         }

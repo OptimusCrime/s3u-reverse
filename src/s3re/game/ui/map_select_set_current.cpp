@@ -187,7 +187,7 @@ void __fastcall CMapSelectDialog_SetCurrentMap(CMapSelectDialog* self, void*, co
     }
     self->FillMapList();
     self->UpdateMapTypeTabs();
-    self->map_list.SelectString(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->map_name)), 1);
+    self->map_list.SelectString(&self->map_name, 1);
     self->OpenSelectedMap();
     self->unk263c = 0;
 }

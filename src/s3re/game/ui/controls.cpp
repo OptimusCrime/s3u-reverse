@@ -501,7 +501,7 @@ void ConstructGroupParts(ui::CScreenGroup* group, const RECT* rect) {
         static_cast<watcom::VectorBase *>(&group->children), nullptr,
         kGroupChildCapacity);
     group->children.length = 0;
-    group->children_grow = kChildrenGrow;
+    group->children.grow = kChildrenGrow;
     group->children.vtable = vtables::kWCValOrderedVector_CScreenElementP;
     group->focus = 0;
     group->unk2c = 0;

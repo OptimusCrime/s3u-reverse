@@ -117,6 +117,13 @@
 #include <cstring>
 
 // The functions called here.
+namespace s3re::msvc6 {
+// msvc6/deleting_destructors.cpp
+std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
+std::uint32_t __fastcall CompleteDestructor_41eff0(s3re::game::CVScrollBar* self, void*);
+std::uint32_t __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*);
+std::uint32_t __fastcall CompleteDestructor_421fa0(s3re::game::ui::CListBox* self, void*);
+}  // namespace s3re::msvc6
 namespace s3re::game {
 ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);  // 0x41c3c0
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, void* owner);  // 0x5bf2b0
@@ -129,6 +136,7 @@ struct CScreenElement;
 }  // namespace s3re::game::ui
 namespace s3re::watcom {
 struct VectorBase;
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // 0x409d50
 s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x428c10
 }  // namespace s3re::watcom
 
@@ -173,7 +181,6 @@ using msvc6::String;
 S3RE_CODE_CONSTANT std::uintptr_t kStaticControlConstruct = S3RE_CODE(0x0041c3c0, CStaticControl_Construct);  // CStaticControl::CStaticControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);     // CImageButton::vbase_destructor (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, CompleteDestructor_41eff0);       // CVScrollBar::vbase_destructor (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kScrollBarSetRange = S3RE_CODE(0x0041e380, CVScrollBar_SetRange);      // CVScrollBar::SetRange (ours)
 constexpr std::uintptr_t kEditConstruct = 0x00418820;          // CEditControl::CEditControl
 S3RE_CODE_CONSTANT std::uintptr_t kEditDestroy = S3RE_CODE(0x00421f30, CompleteDestructor_421f30);            // CEditControl::vbase_destructor (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kListBoxDestroy = S3RE_CODE(0x00421fa0, CompleteDestructor_421fa0);         // CListBox::vbase_destructor (ours)
@@ -184,25 +191,20 @@ S3RE_CODE_CONSTANT std::uintptr_t kTextViewOnScroll = S3RE_CODE(0x00421260, CTex
 S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnArrow = S3RE_CODE(0x00422590, CDropdown_OnArrowClicked);        // CDropdown::OnArrowClicked (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDropdownOnList = S3RE_CODE(0x00422670, CDropdown_OnListSelect);         // CDropdown::OnListSelect (ours)
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);          // std::string::~string (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (ours)
 
 constexpr LONG kSideButtonWidth = 12;             // the scroll bars' and the arrow's width
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
-std::uint32_t U(const void* p) { return Address(p); }
-
 // 32-bit wrapping arithmetic on coordinates (as the original's registers).
 LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
 
-void Destroy(std::uintptr_t destructor, std::uintptr_t object) { CallAt<Thiscall0>(destructor)(object, nullptr); }
-
 // The scroll bar of a text view or list box: at {right - 12, top, right, bottom}.
-void BuildScrollBar(std::uintptr_t at, const RECT& rect) {
+void BuildScrollBar(CVScrollBar& scrollBar, const RECT& rect) {
     const RECT bar{Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom};
-    reinterpret_cast<s3re::game::CVScrollBar*>(at)->Construct(&bar, 0, 1);
+    scrollBar.Construct(&bar, 0, 1);
 }
 
 // The dialog surface's DirectDraw object (its owner at +0x0c, read through
@@ -267,7 +269,7 @@ enum DropdownState { kDropGroup = 1, kDropField = 2, kDropArrow = 3, kDropList =
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
 s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(ui::CStaticSurface* control, void*, const RECT* rect) {
-    CallAt(kStaticControlConstruct)(reinterpret_cast<std::uintptr_t>(control), nullptr, U(rect));
+    S3RE_CALL(kStaticControlConstruct, CStaticControl_Construct)(control, nullptr, rect);
     volatile int state = kSurfaceBase;
     void* volatile block = nullptr;
     __try {
@@ -373,7 +375,7 @@ s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(ui::CEditControl
                 if (state >= kEditBase && builtBase) {
                     reinterpret_cast<ui::CScreenElement*>(ui::ElementPlace(control))->Destroy();
                 }
-                Destroy(kStringDestroy, U(&text));
+                text.Destroy();
             }
         }
     }
@@ -396,7 +398,7 @@ s3re::game::ui::CTextView* __fastcall CTextView_Construct(ui::CTextView* control
         control->scroll_listener = nullptr;
         control->background_colour = 0;
         state = kViewGroup;
-        BuildScrollBar(Address(&control->scroll_bar), *rect);
+        BuildScrollBar(control->scroll_bar, *rect);
         control->scroll_callback.Bind(vtables::kCTextViewScrollFunctor, control,
                                       static_cast<std::uint32_t>(kTextViewOnScroll));
         control->first_line = 0;
@@ -425,16 +427,14 @@ s3re::game::ui::CTextView* __fastcall CTextView_Construct(ui::CTextView* control
         control->client.bottom = bottom;
         const std::int32_t visible = Minus(Minus(bottom, top), 1) / lineHeight;
         control->visible_lines = visible;
-        CallAt<Thiscall3>(kScrollBarSetRange)(
-            Address(&control->scroll_bar), nullptr, static_cast<std::uint32_t>(control->first_line),
-            static_cast<std::uint32_t>(control->line_count), static_cast<std::uint32_t>(visible));
+        control->scroll_bar.SetRange(control->first_line, control->line_count, visible);
         control->UpdateLayout();
         control->scroll_bar.Element()->Virtual().SetFlag1F(1);
     } __finally {
         if (AbnormalTermination()) {
             if (state >= kViewText) {
-                Destroy(kStringDestroy, Address(&control->text));
-                Destroy(kScrollBarDestroy, Address(&control->scroll_bar));
+                control->text.Destroy();
+                S3RE_CALL(kScrollBarDestroy, msvc6::CompleteDestructor_41eff0)(&control->scroll_bar, nullptr);
             }
             ui::UnwindGroupControl(control, state > kViewGroup ? kViewGroup : state, builtBase);
         }
@@ -460,7 +460,7 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, v
         control->listener = nullptr;
         control->scroll_listener = nullptr;
         control->background_colour = 0;
-        BuildScrollBar(Address(&control->scroll_bar), rect);
+        BuildScrollBar(control->scroll_bar, rect);
         control->scroll_callback.Bind(vtables::kCListBoxScrollFunctor, control,
                                       static_cast<std::uint32_t>(kListBoxOnScroll));
         state = kListScrollBar;
@@ -473,7 +473,7 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, v
         control->scroll_bar_allowed = static_cast<std::uint8_t>(~(flags >> 1) & 1);
         control->selection = kNone;
         control->max_items = kNone;
-            CallAt(kItemsConstruct)(Address(&control->items), nullptr, kItemsCapacity);
+        S3RE_CALL(kItemsConstruct, watcom::BareVectorConstructor_428c10)(&control->items, nullptr, kItemsCapacity);
         control->items.length = 0;
         control->items.grow = kItemsGrowStep;
         control->items.vtable = vtables::kWCValOrderedVector_String;
@@ -505,18 +505,16 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, v
         control->text_rect.top = top;
         const std::int32_t page = Minus(Minus(bottom, top), 1) / static_cast<std::int32_t>(control->line_height);
         control->visible = page;
-        CallAt<Thiscall3>(kScrollBarSetRange)(
-            Address(&control->scroll_bar), nullptr, static_cast<std::uint32_t>(control->first_visible),
-            static_cast<std::uint32_t>(control->range), static_cast<std::uint32_t>(page));
+        control->scroll_bar.SetRange(control->first_visible, control->range, page);
         control->UpdateLayout();
     } __finally {
         if (AbnormalTermination()) {
             const int reached = state;
             if (reached >= kListItems) {
-                Destroy(kItemsDestroy, Address(&control->items));
+                S3RE_CALL(kItemsDestroy, watcom::StringVectorDestructor_409d50)(&control->items, nullptr);
             }
             if (reached >= kListScrollBar) {
-                Destroy(kScrollBarDestroy, Address(&control->scroll_bar));
+                S3RE_CALL(kScrollBarDestroy, msvc6::CompleteDestructor_41eff0)(&control->scroll_bar, nullptr);
             }
             ui::UnwindGroupControl(control, reached > kListGroup ? kListGroup : reached, builtBase);
         }
@@ -544,7 +542,7 @@ s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*,
         (&text)
             ->FromChars(texts::kEmpty.c_str(), msvc6::detail::Npos());
         S3RE_CALL(kEditConstruct, CEditControl_Construct)(
-            reinterpret_cast<s3re::game::ui::CEditControl *>(&control->edit), nullptr, field, text, 1);
+            &control->edit, nullptr, field, text, 1);
         state = kDropField;
         const RECT arrow{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
         control->arrow
@@ -574,13 +572,13 @@ s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*,
         if (AbnormalTermination()) {
             const int reached = state;
             if (reached >= kDropList) {
-                Destroy(kListBoxDestroy, Address(&control->list));
+                S3RE_CALL(kListBoxDestroy, msvc6::CompleteDestructor_421fa0)(&control->list, nullptr);
             }
             if (reached >= kDropArrow) {
-                Destroy(kImageButtonDestroy, Address(&control->arrow));
+                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->arrow, nullptr);
             }
             if (reached >= kDropField) {
-                Destroy(kEditDestroy, Address(&control->edit));
+                S3RE_CALL(kEditDestroy, msvc6::CompleteDestructor_421f30)(&control->edit, nullptr);
             }
             ui::UnwindGroupControl(control, reached > kDropGroup ? kDropGroup : reached, builtBase);
         }

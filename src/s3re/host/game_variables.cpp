@@ -165,7 +165,7 @@ constinit const GameVariable<void*[14]> g_dialogFonts{0x7a809c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_dialogGraphicsData{0x7a8238};  // raw-ok
 constinit const GameVariable<framework::CSurface*> g_dialogSurface{0x7a823c};  // raw-ok
 constinit const GameVariable<void*> g_dialogPen{0x7a8240};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_openDropdown{0x7a8244};  // raw-ok
+constinit const GameVariable<s3re::game::CDropdown*> g_openDropdown{0x7a8244};  // raw-ok
 constinit const GameVariable<const std::uint16_t[1]> g_setupWideText{0x7a8248};  // raw-ok
 constinit const GameVariable<msvc6::String> g_randomMapName{0x7a8680};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_windowProcDepth{0x7a8dd0};  // raw-ok

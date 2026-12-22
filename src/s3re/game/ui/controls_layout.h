@@ -45,7 +45,7 @@ struct CDialog : CGroupControl {
     std::uint32_t OnKeyDown(s3re::game::ui::Message message);
     void SetCancelButton(s3re::game::CButton* button);
     s3re::game::CButton* SetDefaultButton(s3re::game::CButton* button);
-    std::uint32_t SetParent(std::uint32_t parent);
+    std::uint32_t SetParent(s3re::game::ui::CScreenGroup* parent);
     // </generated methods>
 };
 static_assert(offsetof(CDialog, default_button) == 0xb8);
@@ -71,8 +71,8 @@ static_assert(sizeof(CImageButton) == 0x5c);
 
 // CAnimatedButton: a button that cycles through its images.
 struct CAnimatedButton : CButton {
-    std::uint32_t state;         // 0x4c the current sequence: 0 idle, 1 pressed, 2 / 3 the changes to them
-    std::uint32_t frame;         // 0x50 the frame shown, counting down; -1: none
+    std::int32_t state;          // 0x4c the current sequence: 0 idle, 1 pressed, 2 / 3 the changes to them
+    std::int32_t frame;          // 0x50 the frame shown, counting down; -1: none
     std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
 
     // <generated methods: python tools/class_methods.py gen>
@@ -149,7 +149,7 @@ struct CVScrollBar : ui::CGroupControl {
     std::uint32_t GetPosition() const;
     std::uint32_t OnButtonClicked(std::uint32_t sender);
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
-    std::uint32_t OnMoved(const RECT* rect, std::uint32_t delta);
+    std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta);
     std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
     std::uint32_t ScrollBy(std::int32_t delta);
     void SetPosition(std::int32_t position);
@@ -218,7 +218,7 @@ struct CListBox : CGroupControl {
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     std::uint32_t OnResized(const RECT* rect, std::uint32_t delta);
     std::uint32_t OnScrollBarMoved(std::uint32_t arg2, std::uint32_t position);
-    void SelectString(std::uint32_t text, std::uint32_t ensureVisible);
+    void SelectString(const s3re::msvc6::String* text, std::uint32_t ensureVisible);
     void SetItems(const s3re::watcom::VectorBase* items);
     void SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
     std::uint32_t UpdateLayout();
@@ -324,7 +324,7 @@ struct CListView : CGroupControl {
     std::uint32_t LayoutCells();
     void LayoutColumns();
     std::uint32_t LayoutLines();
-    void OnCellClicked(std::uint32_t cell);
+    void OnCellClicked(s3re::game::ui::CScreenElement* cell);
     std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     std::uint32_t OnMessage13(s3re::game::ui::Message message);
     std::uint32_t OnResized(std::uint32_t rect, std::uint32_t delta);

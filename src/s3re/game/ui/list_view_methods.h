@@ -32,7 +32,7 @@ std::uint32_t __fastcall CListView_GetLineCount(s3re::game::ui::CListView* self,
 std::uint32_t __fastcall CListView_LayoutCells(s3re::game::ui::CListView* self, void* edx);
 void __fastcall CListView_LayoutColumns(s3re::game::ui::CListView* self, void* edx);
 std::uint32_t __fastcall CListView_LayoutLines(s3re::game::ui::CListView* self, void* edx);
-void __fastcall CListView_OnCellClicked(s3re::game::ui::CListView* self, void* edx, std::uint32_t cell);
+void __fastcall CListView_OnCellClicked(s3re::game::ui::CListView* self, void* edx, s3re::game::ui::CScreenElement* cell);
 std::uint32_t __fastcall CListView_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CListView_OnMessage13(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CListView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, std::uint32_t rect, std::uint32_t delta);
@@ -122,7 +122,7 @@ __forceinline void CListView::LayoutColumns() {
 __forceinline std::uint32_t CListView::LayoutLines() {
     return S3RE_CALL(0x004252c0, s3re::game::CListView_LayoutLines)(this, nullptr);
 }
-__forceinline void CListView::OnCellClicked(std::uint32_t cell) {
+__forceinline void CListView::OnCellClicked(s3re::game::ui::CScreenElement* cell) {
     return S3RE_CALL(0x00427240, s3re::game::CListView_OnCellClicked)(this, nullptr, cell);
 }
 __forceinline std::uint32_t CListView::OnLButtonDown(s3re::game::ui::Message message) {

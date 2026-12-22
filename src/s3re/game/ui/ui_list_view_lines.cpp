@@ -96,11 +96,6 @@ constexpr LONG kClientInset = 4;
 constexpr std::uint32_t kDefaultHeight = 0xffffffffu;  // AddLine's "use the default line height"
 constexpr std::int32_t kVectorStep = 0x18;              // a Watcom vector's growth step
 
-// A line's storage, built by CLine's constructor.
-struct LineTemporary {
-    std::uint8_t bytes[sizeof(ListLine)];
-};
-
 // Shows or hides a line's cells.
 void ShowLine(ui::CListView* self, std::uint32_t shown, const ListLine& line) {
     self->ShowChild(shown, line.cells == nullptr ? nullptr : line.cells->Element());
@@ -174,9 +169,9 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
         height = self->default_line_height;
     }
     const std::uint32_t newLine = self->lines.length;
-    LineTemporary temporary;
-    auto* const added = reinterpret_cast<ListLine*>(&temporary);
-    CallAt<Thiscall3>(kLineConstruct)(Address(added), nullptr, newLine, height, flag);
+    ListLine temporary;  // built by CLine's constructor
+    ListLine* const added = &temporary;
+    S3RE_CALL(kLineConstruct, CListView_CLine_CLine)(added, nullptr, newLine, height, flag);
 
     watcom::ValueVector<ListLine>& lines = self->lines;
     auto index = static_cast<std::int32_t>(lines.length);
@@ -187,7 +182,7 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
     if (lines.length == lines.capacity) {
         const std::uint32_t step = self->lines.grow;
         const std::uint32_t capacity = step + lines.capacity;
-        room = step != 0 && CallAt(kLineBareResize)(reinterpret_cast<std::uintptr_t>(&lines), nullptr, capacity) != 0;
+        room = step != 0 && S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize)(&lines, nullptr, capacity) != 0;
         if (room && lines.length > capacity) {
             lines.length = capacity;
         }

@@ -16,6 +16,7 @@ struct HWND__;
 namespace s3re::game {
 struct CDrawer;
 struct CDropdown;
+struct ListColumn;
 struct CGameData;
 struct CLobbyManager;
 struct CLogicThread;
@@ -239,7 +240,7 @@ std::uint32_t __fastcall CScreenElement_PostMessage(s3re::game::ui::CScreenEleme
 std::uint32_t __fastcall CScreenGroup_AddChild(s3re::game::ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child);  // 0x416f10 game/ui/ui_group_children.cpp
 std::uint32_t __fastcall CScreenGroup_RemoveChild(s3re::game::ui::CScreenGroup* self, void*, s3re::game::ui::CScreenElement* child);  // 0x416fe0 game/ui/ui_group_children.cpp
 std::uint32_t __fastcall WCValListBase_CGameThread_DestroyLink(s3re::game::framework::PtrSList* self, void*, s3re::watcom::SLink* link);  // 0x5b7ff0 game/framework/win32_app_destructors.cpp
-void __stdcall WCIsvSListBase_ListDelete(std::uint32_t link);  // 0x428300 game/ui/ui_control_members.cpp
+void __stdcall WCIsvSListBase_ListDelete(s3re::watcom::SLink* link);  // 0x428300 game/ui/ui_control_members.cpp
 std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void*, std::uint32_t enabled);  // 0x418810 game/ui/ui_control_members.cpp
 void __fastcall CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, void*, std::uint32_t enabled);  // 0x41a680 game/ui/ui_dialog_focus.cpp
 std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t);  // 0x41ca70 game/ui/ui_text_draws.cpp
@@ -250,9 +251,9 @@ std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::ui::CStaticSurface* sel
 std::uint32_t __fastcall CFunctor2_Invoke(const s3re::game::ui::CFunctor* self, void*, std::uint32_t a, std::uint32_t b);  // 0x4281a0 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CDropdown_SetEnabled(s3re::game::CDropdown* self, void*, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node, std::uint32_t level);  // 0x4a8f10 game/net/net_session_small.cpp
-std::uint32_t __fastcall WCSkipListBase_insert(std::uintptr_t self, void*, std::uint32_t link);  // 0x428180 game/ui/ui_dialog_setters.cpp
-std::uint32_t __stdcall CColumnVector_BaseEquivalent(std::uint32_t a, std::uint32_t b);  // 0x427fc0 game/ui/ui_control_members.cpp
-std::uint32_t __fastcall WCOrderedVectorBase_base_find(s3re::watcom::VectorBase* self, void*, std::uint32_t value, std::uint32_t, std::int32_t* index);  // 0x4295a0 game/ui/ui_list_vectors.cpp
+std::uint32_t __fastcall WCSkipListBase_insert(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* item);  // 0x428180 game/ui/ui_dialog_setters.cpp
+std::uint32_t __stdcall CColumnVector_BaseEquivalent(const s3re::game::ListColumn* a, const s3re::game::ListColumn* b);  // 0x427fc0 game/ui/ui_control_members.cpp
+std::uint32_t __fastcall WCOrderedVectorBase_base_find(s3re::watcom::VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x4295a0 game/ui/ui_list_vectors.cpp
 void __cdecl CThread_IsMessagedThread();  // 0x610310 game/framework/framework_constant_slots.cpp
 void __fastcall CDrawThread_OnStart(s3re::game::gfx::CDrawThread* self, void*);  // 0x42c390 game/graphics/draw_thread_start.cpp
 std::uint32_t __fastcall DirectX_CGameThread_Main(s3re::game::framework::CGameThread* self, void*);  // 0x5b63d0 game/framework/directx_gamebase.cpp

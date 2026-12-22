@@ -994,7 +994,7 @@ S3RE_IMPORT(g_importEnterCriticalSection, 0x6550fc, CriticalSectionImport);  // 
 S3RE_IMPORT(g_importLeaveCriticalSection, 0x655128, CriticalSectionImport);  // KERNEL32.dll
 // wip/ui-gdi batch: the dropdown whose list is open (CDropdown::OnArrowClicked
 // 0x422590 sets it; OnFocusChanged and Draw close other open lists).
-S3RE_GLOBAL(g_openDropdown, 0x7a8244, std::uint32_t);
+S3RE_GLOBAL(g_openDropdown, 0x7a8244, s3re::game::CDropdown*);
 
 // wip/images-r4 batch: the C runtime's stderr (&_iob[2]), where libpng's
 // default error and warning handlers print (png_error 0x5a9e20).

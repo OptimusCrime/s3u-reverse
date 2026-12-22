@@ -51,6 +51,7 @@
 // The functions called here.
 namespace s3re::game {
 std::uint32_t __fastcall PlayerVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x437820
+std::uint32_t __fastcall PlayerVector_ResizeClampLength(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x438070
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
@@ -77,7 +78,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorResize = S3RE_CODE(0x00437820, Pl
 constexpr std::uintptr_t kPlayerVectorInsertAt = 0x004379e0;  // WCValOrderedVector<CPlayer>::insertAt (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSetupTakePlayer = S3RE_CODE(0x0049ff00, DirkPlayer_TakePlayer);    // Dirk::CPlayer::TakePlayer (r18-part5)
 
-constexpr std::uint32_t kPlayerBytes = 0xcc;
 constexpr std::int32_t kNoMaximum = -1;
 
 enum SetupType : std::uint32_t {
@@ -87,16 +87,16 @@ enum SetupType : std::uint32_t {
 };
 
 // The id at `index` of a team's player ids.
-std::uint32_t IdAt(const watcom::VectorBase& ids, std::uint32_t index) {
-    return reinterpret_cast<const std::uint32_t*>(ids.data)[index];
+std::int32_t IdAt(const watcom::VectorBase& ids, std::uint32_t index) {
+    return static_cast<const std::int32_t*>(ids.data)[index];
 }
 
-std::uint32_t SetupOf(std::uint32_t id) {
-    return CallAt(kPlayerSetup)(g_gameSettings.address(), nullptr, id);
+DirkPlayer* SetupOf(std::int32_t id) {
+    return g_gameSettings.get().PlayerSetup(id);
 }
 
-std::uint32_t TypeOf(std::uint32_t id) {
-    return reinterpret_cast<DirkPlayer*>(SetupOf(id))->Type();
+std::uint32_t TypeOf(std::int32_t id) {
+    return SetupOf(id)->Type();
 }
 
 }  // namespace
@@ -111,7 +111,8 @@ std::int32_t __fastcall CTeam_MissingFreeSlots(CTeam* self, void*) {
     watcom::VectorBase& ids = self->player_ids;
     std::uint32_t count = self->players.length;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
-        const std::uint32_t index = InlineIndex(ids, static_cast<std::int32_t>(i), kIdVectorResize, Resize::kBare);
+        const std::uint32_t index = InlineIndex(ids, static_cast<std::int32_t>(i),
+                                                S3RE_CALL(kIdVectorResize, watcom::PtrVector_Resize), Resize::kBare);
         if (TypeOf(IdAt(ids, index)) != kHumanSlot) {
             ++count;
         }
@@ -165,23 +166,26 @@ void __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, const DirkPlayer* pla
 // then empties the waiting list.
 void __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
     watcom::VectorBase& ids = self->player_ids;
-    watcom::VectorBase& players = self->players;
+    watcom::ValueVector<DirkPlayer>& players = self->players;
     for (std::uint32_t j = 0; j < players.length; ++j) {
         std::uint32_t slot = 0;
         for (; slot < ids.length; ++slot) {
             const std::uint32_t index =
-                InlineIndex(ids, static_cast<std::int32_t>(slot), kIdVectorResize2, Resize::kOrdered);
+                InlineIndex(ids, static_cast<std::int32_t>(slot),
+                            S3RE_CALL(kIdVectorResize2, watcom::PtrVector_ResizeClampLength), Resize::kOrdered);
             if (TypeOf(IdAt(ids, index)) == kHumanSlot) {
                 break;
             }
         }
         const std::uint32_t player =
-            InlineIndex(players, static_cast<std::int32_t>(j), kPlayerVectorResizeClamp, Resize::kOrdered);
-        const std::uint32_t id = InlineIndex(ids, static_cast<std::int32_t>(slot), kIdVectorResize, Resize::kBare);
-        const std::uint32_t playerAddress = reinterpret_cast<std::uintptr_t>(players.data) + player * kPlayerBytes;
-        CallAt(kSetupTakePlayer)(SetupOf(IdAt(ids, id)), nullptr, playerAddress);
+            InlineIndex(players, static_cast<std::int32_t>(j),
+                        S3RE_CALL(kPlayerVectorResizeClamp, PlayerVector_ResizeClampLength), Resize::kOrdered);
+        const std::uint32_t id = InlineIndex(ids, static_cast<std::int32_t>(slot),
+                                             S3RE_CALL(kIdVectorResize, watcom::PtrVector_Resize), Resize::kBare);
+        DirkPlayer* const waiting = players.Elements() + player;
+        SetupOf(IdAt(ids, id))->TakePlayer(waiting);
     }
-    CallAt(kPlayerVectorResize)(reinterpret_cast<std::uintptr_t>(&players), nullptr, 0);
+    S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(&players, nullptr, 0);
     players.length = 0;
 }
 

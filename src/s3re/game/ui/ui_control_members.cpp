@@ -216,17 +216,14 @@ std::uint32_t __fastcall CControl_SetEnabled(ui::CControl* self, void*, std::uin
 void __fastcall CControl_SetTooltipTextId(ui::CControl* self, void*, std::uint32_t textId) {
     auto* tooltipText = &self->tooltip_text;
     if (textId == 0) {
-        reinterpret_cast<std::uint32_t>((tooltipText)
-                                                   ->AssignTextOrEmpty(reinterpret_cast<const char*>(
-                                                       static_cast<std::uint32_t>(texts::kEmpty.address()))));
+        tooltipText->AssignTextOrEmpty(texts::kEmpty.c_str());
         return;
     }
     // GraphicsData takes no arguments (`mov eax, [g]; ret`); the original
     // pushes TextAddress's two arguments before calling it.
     auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
     const char* const text = (graphics)->TextAddress(textId, 0xFFFFFFFFu);
-    reinterpret_cast<std::uint32_t>(
-        tooltipText->AssignTextOrEmpty(text));
+    tooltipText->AssignTextOrEmpty(text);
 }
 
 // Purpose: Whether a screen has UI messages waiting.
@@ -246,9 +243,9 @@ std::uint32_t __fastcall CEditControl_OnLButtonDown(ui::ElementThis<ui::CEditCon
 
 // Purpose: Moves a vertical scroll bar: its group moves, and the track
 // between the arrow buttons follows.
-std::uint32_t __fastcall CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, void*, const RECT* rect, std::uint32_t delta) {
+std::uint32_t __fastcall CVScrollBar_OnMoved(ui::ElementThis<CVScrollBar>* self, void*, const RECT* rect, const std::int32_t* delta) {
     auto* const bar = ObjectFromElement<CVScrollBar>(self);
-    bar->CScreenGroup::OnMoved(rect, reinterpret_cast<const std::int32_t*>(delta));
+    bar->CScreenGroup::OnMoved(rect, delta);
     RECT& track = bar->track;
     const RECT moved = *rect;
     track.left = moved.left;
@@ -444,19 +441,17 @@ std::uint32_t __fastcall CListView_FillBackground(ui::ElementThis<ui::CListView>
 }
 
 // Purpose: The Watcom column vector's element comparison (CColumn ==).
-std::uint32_t __stdcall CColumnVector_BaseEquivalent(std::uint32_t a, std::uint32_t b) {
-    return (reinterpret_cast<const ListColumn*>(static_cast<std::uintptr_t>(a)))
-               ->Equal(reinterpret_cast<const ListColumn*>(static_cast<std::uintptr_t>(b))) &
-           0xff;
+std::uint32_t __stdcall CColumnVector_BaseEquivalent(const ListColumn* a, const ListColumn* b) {
+    return a->Equal(b) & 0xff;
 }
 
 // Purpose: Frees a link of a Watcom intrusive list.
-void __stdcall WCIsvSListBase_ListDelete(std::uint32_t link) {
-    if (link == 0) {
+void __stdcall WCIsvSListBase_ListDelete(watcom::SLink* link) {
+    if (link == nullptr) {
         return;
     }
-    S3RE_CALL_FOLDED_RET(Thiscall0)(link, nullptr);
-    msvc6::GameOperatorDelete(reinterpret_cast<void*>(link));
+    S3RE_CALL_FOLDED_RET(void(__fastcall*)(watcom::SLink*, void*))(link, nullptr);
+    msvc6::GameOperatorDelete(link);
 }
 
 // Purpose: Moves 16-bit characters inside a wide-character buffer (the edit
@@ -846,10 +841,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         ctx, "CVScrollBar::OnMoved", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
             return Original_CVScrollBar_OnMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)),
-                                                arg(s, 0));
+                                                test::AnyPointer(arg(s, 0)));
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            return ours.onMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), arg(s, 0));
+            return ours.onMoved(reinterpret_cast<ui::ElementThis<CVScrollBar>*>(at(base, kThis)), nullptr, reinterpret_cast<const RECT*>(at(base, 0x100)), test::AnyPointer(arg(s, 0)));
         },
         cases);
     // CDropdown::SetFlag1F: vbptr at this-0x668 (this lies further in).
@@ -1080,25 +1075,25 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     CompareMember(
         ctx, "WCValOrderedVector<CColumn>::base_equivalent", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t) {
-            return Original_CColumnVector_BaseEquivalent(at(base, 0x100), at(base, 0x200));
+            return Original_CColumnVector_BaseEquivalent(test::AnyPointer(at(base, 0x100)), test::AnyPointer(at(base, 0x200)));
         },
-        [&](std::uintptr_t base, std::uint64_t) { return ours.baseEquivalent(at(base, 0x100), at(base, 0x200)); },
+        [&](std::uintptr_t base, std::uint64_t) { return ours.baseEquivalent(test::AnyPointer(at(base, 0x100)), test::AnyPointer(at(base, 0x200))); },
         cases);
     CompareMember(
         ctx, "WCIsvSListBase::WCListDelete", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {
-            Original_WCIsvSListBase_ListDelete(small(s, 0) == 0 ? 0 : at(base, 0x300));
+            Original_WCIsvSListBase_ListDelete(test::AnyPointer(small(s, 0) == 0 ? 0 : at(base, 0x300)));
             return 0u;
         },
         [&](std::uintptr_t base, std::uint64_t s) {
-            ours.listDelete(small(s, 0) == 0 ? 0 : at(base, 0x300));
+            ours.listDelete(test::AnyPointer(small(s, 0) == 0 ? 0 : at(base, 0x300)));
             return 0u;
         },
         cases);
 }
 
 // Wrong implementations.
-std::uint32_t __fastcall WrongOnMoved(ui::ElementThis<CVScrollBar>* self, void* edx, const RECT* rect, std::uint32_t delta) {
+std::uint32_t __fastcall WrongOnMoved(ui::ElementThis<CVScrollBar>* self, void* edx, const RECT* rect, const std::int32_t* delta) {
     const std::uint32_t result = CVScrollBar_OnMoved(self, edx, rect, delta);
     ++ObjectFromElement<CVScrollBar>(self)->track.bottom;  // one pixel more
     return result;

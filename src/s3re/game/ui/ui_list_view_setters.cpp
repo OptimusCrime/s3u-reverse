@@ -151,15 +151,6 @@ constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line
 // The message of the element handlers (5 dwords by value): ui::Message,
 // game/ui/ui_message.h.
 
-// The inlined WCValSkipListDictIter (watcom/list_iterators.cpp).
-struct CellsIter {
-    std::uint32_t vtable;
-    std::uint32_t unk04;
-    std::uint32_t dict;
-    std::uint32_t current;  // the current node (its key at -8, its value at -4)
-    std::uint32_t past_end;
-};
-
 // A cell's dictionary entry, which a node holds just before the address the
 // iterator gives.
 struct CellEntry {
@@ -180,16 +171,16 @@ void DeleteCell(ui::CListView* self, std::uint32_t key) {
         cell->Virtual().DeletingDestructor(kDeleteFlag);
     }
     self->cell_key = key;
-    CallAt(kSkipRemove)(reinterpret_cast<std::uintptr_t>(&self->cells), nullptr, Address(&self->cell_key));
+    self->cells.BaseRemove(&self->cell_key);
 }
 
 // WCValOrderedVector<Entry>::removeAt(index), inlined (see the header).
 template <typename Entry>
-void RemoveAt(watcom::PtrVector& vector, std::int32_t index) {
+void RemoveAt(watcom::ValueVector<Entry>& vector, std::int32_t index) {
     if (vector.length == 0) {
         return;
     }
-    const auto entry = [&](std::uint32_t k) { return reinterpret_cast<Entry*>(vector.data) + k; };
+    const auto entry = [&](std::uint32_t k) { return vector.Elements() + k; };
     const auto last = static_cast<std::int32_t>(vector.length - 1);
     std::int32_t k = index < 0 ? 0 : index > last ? last : index;
     for (; k < static_cast<std::int32_t>(vector.length - 1); ++k) {
@@ -303,14 +294,14 @@ void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t
 
 // Purpose: Called when a cell of a list view is clicked: tells the list
 // view's and the column's click listeners which line and column it was.
-void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, std::uint32_t cell) {
-    CellsIter iter{vtables::kListViewCellsIter, 0, Address(&self->cells), 0, 0};
+void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, ui::CScreenElement* cell) {
+    // The inlined WCValSkipListDictIter (watcom/list_iterators.cpp).
+    watcom::SkipListIterBase iter{vtables::kListViewCellsIter, 0, &self->cells, 0, 0};
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
-    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
-               reinterpret_cast<watcom::SkipListIterBase *>(&iter), nullptr) != 0) {
+    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iter, nullptr) != 0) {
         const CellEntry* const entry = iter.current == 0 ? nullptr : reinterpret_cast<const CellEntry*>(iter.current) - 1;
-        if ((entry == nullptr ? 0 : Address(entry->cell)) == cell) {
+        if ((entry == nullptr ? nullptr : entry->cell) == cell) {
             const std::uint32_t key = entry == nullptr ? 0 : entry->key;
             line = static_cast<std::uint32_t>(static_cast<std::int32_t>(key) >> 16);
             column = key & kKeyColumnMask;
@@ -336,9 +327,9 @@ std::uint32_t __fastcall CListView_LayoutCells(ui::CListView* self, void*) {
         for (std::uint32_t column = 0; column < self->columns.length; ++column) {
             rect.left = ColumnOrdered(self, column).x;
             const std::uint32_t at =
-                InlineIndex(self->columns, static_cast<std::int32_t>(column), kColumnOrderedResize, Resize::kOrdered);
+                ColumnIndexOrdered(self, column);
             const std::uint32_t width =
-                InlineIndex(self->columns, static_cast<std::int32_t>(column), kColumnBareResize, Resize::kBare);
+                ColumnIndexBare(self, column);
             rect.right = ColumnEntry(self, width).width +
                          ColumnEntry(self, at).x;
             LookUpCell(self, CellKey(line, column))->SetRect(&rect);
@@ -406,9 +397,9 @@ std::uint32_t __fastcall CListView_OnMessage13(ui::ElementThis<ui::CListView>* e
             continue;
         }
         const std::uint32_t at =
-            InlineIndex(self->columns, static_cast<std::int32_t>(column), kColumnOrderedResize, Resize::kOrdered);
+            ColumnIndexOrdered(self, column);
         const std::uint32_t width =
-            InlineIndex(self->columns, static_cast<std::int32_t>(column), kColumnOrderedResize, Resize::kOrdered);
+            ColumnIndexOrdered(self, column);
         if (x < ColumnEntry(self, width).width +
                     ColumnEntry(self, at).x) {
             break;
@@ -530,10 +521,10 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
 
 // operator++ of the iterator: walks the nodes (count at kNodeCount; the
 // iterator's own count of steps in its +4), recorded with its fields.
-std::uint32_t __fastcall IterStub(CellsIter* iter, void*) {
+std::uint32_t __fastcall IterStub(watcom::SkipListIterBase* iter, void*) {
     auto* it = iter;
     const auto base = static_cast<std::uint32_t>(kit::Current().base);
-    const std::uint32_t values[3] = {it->vtable, it->dict, it->current};
+    const std::uint32_t values[3] = {it->vtable, Address(it->dictionary), it->current};
     kit::Record(kIterIncrement, 0, values, 3);
     const std::uint32_t step = it->unk04++;
     if (step >= *reinterpret_cast<const std::uint32_t*>(base + kNodeCount)) {
@@ -638,7 +629,7 @@ struct Members {
     SetImageFn image = &CListView_SetCellImage;
     SetFrameFn frame = &CListView_SetCellFrame;
     OneArgFn select = &CListView_SetSelection;
-    OneArgFn clicked = &CListView_OnCellClicked;
+    OneArgFn clicked = test::AnyFunction(&CListView_OnCellClicked);
     LayoutFn layout = &CListView_LayoutCells;
     HandlerFn down = test::AnyFunction(&CListView_OnLButtonDown);
     HandlerFn message13 = test::AnyFunction(&CListView_OnMessage13);
@@ -726,7 +717,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         OneArgFn ours;
     };
     // SetSelection is a stub for the handlers; run it with its own patch removed.
-    for (const OneArg& m : {OneArg{"OnCellClicked", Original_CListView_OnCellClicked, ours.clicked},
+    for (const OneArg& m : {OneArg{"OnCellClicked", test::AnyFunction(Original_CListView_OnCellClicked), ours.clicked},
                             OneArg{"RemoveColumn", Original_CListView_RemoveColumn, ours.removeColumn},
                             OneArg{"RemoveLine", Original_CListView_RemoveLine, ours.removeLine}}) {
         kit::Compare(
@@ -806,7 +797,7 @@ void __fastcall WrongSelect(ui::CListView* self, void* edx, std::uint32_t line) 
     self->no_highlight ^= 1;
 }
 void __fastcall WrongClicked(ui::CListView* self, void* edx, std::uint32_t cell) {
-    CListView_OnCellClicked(self, edx, cell + 1);
+    CListView_OnCellClicked(self, edx, test::AnyPointer(cell + 1));
 }
 std::uint32_t __fastcall WrongLayout(ui::CListView* self, void* edx) {
     return CListView_LayoutCells(self, edx) + 1;

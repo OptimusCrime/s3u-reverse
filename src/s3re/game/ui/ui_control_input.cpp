@@ -122,8 +122,8 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(ui::ElementThis<CVScrollBar>*
 // idle and the pressed/hot animation.
 std::uint32_t __fastcall CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedButton>* self, void*) {
     auto* const button = ui::ObjectFromElement<ui::CAnimatedButton>(self);
-    auto& state = reinterpret_cast<std::int32_t&>(button->state);
-    auto& countdown = reinterpret_cast<std::int32_t&>(button->frame);
+    std::int32_t& state = button->state;
+    std::int32_t& countdown = button->frame;
     auto sequenceOf = [&](std::int32_t s) {  // the original indexes without a bounds check
         return static_cast<std::int32_t>(static_cast<const std::uint32_t*>(button->sequences)[s]);
     };

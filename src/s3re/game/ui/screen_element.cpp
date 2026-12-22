@@ -715,7 +715,7 @@ namespace {
 
 CScreenElement* Child(CScreenGroup* group, std::uint32_t index) {
     const std::uint32_t at = watcom::PtrVector_Index(&group->children, nullptr, static_cast<std::int32_t>(index));
-    return static_cast<CScreenElement**>(group->children.data)[at];
+    return group->children[at];
 }
 
 }  // namespace

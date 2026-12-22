@@ -72,20 +72,9 @@ constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<Strin
 
 constexpr std::uint8_t kUnshared = 0;     // count byte: the buffer has one owner
 constexpr std::uint8_t kFrozen = 0xff;    // count byte: never shared
-constexpr std::uint32_t kStringBytes = 16;  // an MSVC 6 std::string
 
 namespace off {  // CDropdown, from its group part
 }  // namespace off
-
-
-// An MSVC 6 16-bit string as the local of SetText (16 bytes).
-struct WideLocal {
-    std::uint32_t allocator;
-    std::uint8_t* buffer;  // the count byte sits just before it
-    std::uint32_t length;
-    std::uint32_t capacity;
-};
-static_assert(sizeof(WideLocal) == kStringBytes);
 
 // The string vector's inlined operator[] check (see the header of
 // ui_list_view_cells.cpp; here resize is WCValVector<String>::resize).
@@ -119,19 +108,18 @@ using OnListSelectFn = std::uint32_t(__fastcall*)(CDropdown* self, void* edx, st
 
 // Purpose: Sets an edit field's text from an 8-bit string (names, chat lines).
 std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, const s3re::msvc6::String* text) {
-    WideLocal wide;  // filled by NarrowToWideString
-    const msvc6::WString* const widened = S3RE_CALL(kNarrowToWide, NarrowToWideString)(
-        reinterpret_cast<msvc6::WString*>(&wide), text);
+    msvc6::WString wide;  // filled by NarrowToWideString
+    const msvc6::WString* const widened = S3RE_CALL(kNarrowToWide, NarrowToWideString)(&wide, text);
     std::uint32_t result =
         self->SetTextW(widened);
     // ~wstring, inlined.
-    if (wide.buffer != nullptr) {
-        const std::uint8_t count = wide.buffer[-1];
+    if (wide.ptr != nullptr) {
+        const std::uint8_t count = wide.ReferenceCount();
         if (count == kUnshared || count == kFrozen) {
-            result = msvc6::GameOperatorDelete(wide.buffer - 2);
+            result = msvc6::GameOperatorDelete(wide.Block());
         } else {
-            wide.buffer[-1] = static_cast<std::uint8_t>(count - 1);
-            result = (result & 0xffffff00u) | wide.buffer[-1];
+            wide.ReferenceCount() = static_cast<std::uint8_t>(count - 1);
+            result = (result & 0xffffff00u) | wide.ReferenceCount();
         }
     }
     return result;
@@ -192,15 +180,15 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
     }
     const auto base = static_cast<std::uint32_t>(kit::Current().base);
     if (call.callee == kNarrowToWide) {
-        auto* local = reinterpret_cast<WideLocal*>(raw[0]);
+        auto* local = reinterpret_cast<msvc6::WString*>(raw[0]);
         std::memset(local, 0, sizeof(*local));
-        local->allocator = hash & 0xff;
+        local->allocator = static_cast<std::uint8_t>(hash);
         if (hash % 5 != 0) {
             auto* buffer = reinterpret_cast<std::uint8_t*>(base + kWideBuffer);
             static const std::uint8_t kCounts[] = {0, 0xff, 1, 2, 7, 0xfe};
             buffer[-1] = kCounts[(hash >> 8) % 6];
-            local->buffer = buffer;
-            local->length = (hash >> 12) % 9;
+            local->ptr = reinterpret_cast<std::uint16_t*>(buffer);
+            local->len = (hash >> 12) % 9;
         }
         return (hash >> 3) % 2 == 0 ? raw[0] : hash;
     }
@@ -272,9 +260,9 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 std::uint32_t __fastcall WrongSetText(ui::CEditControl* self, void* edx, std::uint32_t text) {
-    WideLocal wide;
+    msvc6::WString wide;
     const msvc6::WString* const widened = S3RE_CALL(kNarrowToWide, NarrowToWideString)(
-        reinterpret_cast<msvc6::WString*>(&wide), reinterpret_cast<const msvc6::String*>(text));
+        &wide, reinterpret_cast<const msvc6::String*>(text));
     (void)edx;
     return S3RE_CALL(kEditSetTextW, CEditControl_SetTextW)(self, nullptr,
                                                            widened);  // the local leaks

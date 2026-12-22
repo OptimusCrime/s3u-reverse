@@ -64,7 +64,10 @@ gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_group_members.cpp
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(watcom::VectorBase* self, void*, std::int32_t index,
-                                                             std::uint32_t value);
+                                                             ListColumn* value);
+// ui/ui_list_parts.cpp
+ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::uint32_t index, const msvc6::String* text,
+                                                 std::uint32_t type, std::uint32_t width, std::uint32_t image);
 // ui/ui_list_view_cell_create.cpp
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_setters.cpp
@@ -84,10 +87,6 @@ constexpr std::uintptr_t kGraphicsData = 0x004168c0;     // Dialog::GraphicsData
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;      // CGraphicsData::TextAddress (ours)
 
 constexpr std::uint32_t kAnyLanguage = 0xffffffffu;  // TextAddress' second argument
-
-struct ColumnTemporary {
-    std::uint8_t bytes[kColumnBytes];
-};
 
 String EmptyString(std::uint32_t allocatorFrom) {
     String s{};
@@ -110,15 +109,12 @@ void DestroyCaption(String* caption) {
 std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
     const std::uint32_t index = self->columns.length;
-    ColumnTemporary temporary;
-    using ConstructFn = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t index,
-                                                   const String* caption, std::uint32_t type, std::uint32_t width,
-                                                   std::uint32_t a);
-    const std::uint32_t column =
-        CallAt<ConstructFn>(kColumnConstruct)(Address(&temporary), nullptr, index, caption, type, width, a);
-    S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(
-        static_cast<watcom::VectorBase *>(&self->columns), nullptr, self->columns.length, column);
-    reinterpret_cast<ListColumn*>(&temporary)->Destroy();
+    ListColumn temporary;  // built by CColumn's constructor
+    ListColumn* const column = S3RE_CALL(kColumnConstruct, CListView_CColumn_CColumn)(&temporary, nullptr, index, caption,
+                                                                                      type, width, a);
+    S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(&self->columns, nullptr, self->columns.length,
+                                                                    column);
+    temporary.Destroy();
     return index;
 }
 

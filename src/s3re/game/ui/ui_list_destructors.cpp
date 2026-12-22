@@ -105,11 +105,6 @@ constexpr std::uintptr_t kNoOp = 0x0059f200;                  // the containers'
 constexpr std::uint8_t kUnshared = 0;
 constexpr std::uint8_t kFrozen = 0xff;
 
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Thiscall0>(function)(self, nullptr);
-}
-
 watcom::VectorBase* At(const watcom::PtrVector& vector) { return const_cast<watcom::VectorBase*>(static_cast<const watcom::VectorBase *>(&vector)); }
 
 // A scroll bar's button destroyed by one call: ~CImageButton and its element.
@@ -125,12 +120,12 @@ using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 // control.
 void __fastcall CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*) {
     auto* const box = ObjectFromElement<CListBox>(self);
-    watcom::PtrVector& items = box->items;
+    watcom::StringVector& items = box->items;
     items.vtable = vtables::kWCBareVectorBase_String;
     if (items.data != 0) {
         watcom::ErrorHook(&items);
         for (std::int32_t i = 0; i < items.filled; ++i) {
-            reinterpret_cast<msvc6::String*>(items.data)[i].Destroy();
+            items.Strings()[i].Destroy();
         }
         msvc6::GameOperatorDelete(items.Words());
     }
@@ -187,12 +182,11 @@ void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
     DestroyComplete(bar.buttons[0].button);
     DestroyGroupControl<CVScrollBar>(&bar);
     bar.own_element.Destroy();
-    const auto cells = reinterpret_cast<std::uintptr_t>(&view->cells);
     view->cells.vtable = vtables::kWCSkipListBase_IntScreenElement;
     if (view->cells.count != 0) {
         watcom::ErrorHook(&view->cells);
     }
-    watcom::SkipListOf(&view->cells)->Clear();
+    view->cells.Clear();
     view->cells.vtable = vtables::kWCExcept;
     view->lines.vtable = vtables::kWCVectorBase_CLine;
     S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_429480)(
