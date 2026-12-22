@@ -12,6 +12,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/object.h"
 #include "game/framework/thread_layout.h"
+#include "game/layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/net/net_help_layout.h"
@@ -3988,7 +3989,7 @@ extern const std::uintptr_t g_class_0x664a08[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x69fd08), S3RE_CLASS_DATA(0x6649f8),
 };
 extern const std::uintptr_t g_class_0x664a88[] = {  // base class
-    S3RE_CLASS_DATA(0x6a5c08), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CGameData)), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x664aa0[] = {  // base classes
     S3RE_CLASS_DATA(0x664a88), S3RE_CLASS_DATA(0x660a10),
@@ -3997,7 +3998,8 @@ extern const std::uintptr_t g_class_0x664ab0[] = {  // class hierarchy
     0, 0, 2, S3RE_CLASS_DATA(0x664aa0),
 };
 extern const std::uintptr_t g_class_0x664ac0[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x6a5c08), S3RE_CLASS_DATA(0x664ab0),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CGameData)),
+    S3RE_CLASS_DATA(0x664ab0),
 };
 extern const std::uintptr_t g_class_0x664ad8[] = {  // complete object locator
     0, 0x4, 0x0, S3RE_CLASS_DATA(0x730548), S3RE_CLASS_DATA(0x664b28),
@@ -8949,10 +8951,6 @@ std::uintptr_t g_class_0x69fd50[] = {  // type descriptor .?AV?$WCValSkipListDic
 std::uintptr_t g_class_0x69fd80[] = {  // type descriptor .?AVCTextSurface@Dirk@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x78655443, 0x72755374,
     0x65636166, 0x72694440, 0x0040406b,
-};
-std::uintptr_t g_class_0x6a5c08[] = {  // type descriptor .?AVCGameData@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6d614743, 0x74614465,
-    0x00404061,
 };
 std::uintptr_t g_class_0x730548[] = {  // type descriptor .?AVCLogicThread@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x676f4c43, 0x68546369,
