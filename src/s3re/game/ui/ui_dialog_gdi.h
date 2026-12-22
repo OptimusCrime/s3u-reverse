@@ -37,9 +37,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp
 std::uint32_t __stdcall Dialog_Color(std::uint32_t index);
-std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
-// ui/ui_dialog_setters.cpp
-std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t, void*, framework::CSurface* surface, std::uint32_t dc);
+void* __stdcall Dialog_Font(std::uint32_t index);
 // ui/ui_text_draws.cpp
 HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework::CSurface* surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom);
@@ -52,7 +50,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kSurfaceCheckResult = S3RE_CODE(0x005bf2e0, Di
 S3RE_CODE_CONSTANT std::uintptr_t kDialogSurface = S3RE_CODE(0x00416870, Dialog_Surface);       // Dialog::Surface (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kDialogFont = S3RE_CODE(0x004168a0, Dialog_Font);          // Dialog::Font (ours)
 constexpr std::uintptr_t kDialogColor = 0x004168b0;         // Dialog::Color (ours)
-constexpr std::uintptr_t kElementReleaseDC = 0x00416080;    // CScreenElement::ReleaseDC (ours)
 constexpr std::uintptr_t kGetClippedDC = 0x00415cd0;        // CScreenElement::GetClippedDC
 
 
@@ -64,26 +61,17 @@ using framework::CSurface;
 using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;
 
-using ThrowWin32ErrorFn = void(__fastcall*)(const char* expression, const char* file, std::uint32_t line,
-                                            std::uint32_t error, const msvc6::String* message);
-using DialogSurfaceFn = CSurface*(__cdecl*)();
-using DialogTableFn = std::uint32_t(__stdcall*)(std::uint32_t index);
-// CScreenElement::ReleaseDC (thiscall, `this` unused) -> CheckResult's.
-using ElementReleaseDCFn = std::int32_t(__fastcall*)(std::uintptr_t self, void* edx, CSurface* surface, HDC dc);
-using GetClippedDCFn = HDC(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t surface, std::int32_t left,
-                                        std::int32_t top, std::int32_t right, std::int32_t bottom);
-
 // VERIFY failed (see the header): never returns in the game.
-inline void ThrowVerify(const char* expression, std::uint32_t line, std::uint32_t allocator) {
+inline void ThrowVerify(const char* expression, std::uint32_t line, std::uint8_t allocator) {
     msvc6::String message{};
-    message.allocator = static_cast<std::uint8_t>(allocator);
+    message.allocator = allocator;
     const std::uint32_t error = g_importGetLastError.get()();
     S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(expression, texts::kDialogFile, line, error, &message);
 }
 
 // Dialog::Font / Dialog::Color: the font table 0x7a809c, the colour table
 // 0x7a8064 (called as the original does).
-inline std::uint32_t Font(std::uint32_t index) { return S3RE_CALL(kDialogFont, Dialog_Font)(index); }
+inline void* Font(std::uint32_t index) { return S3RE_CALL(kDialogFont, Dialog_Font)(index); }
 inline std::uint32_t Color(std::uint32_t index) { return S3RE_CALL(kDialogColor, Dialog_Color)(index); }
 
 // IDirectDrawSurface::GetDC until it works (ddraw::GetDCChecked).
@@ -92,13 +80,9 @@ inline void SurfaceGetDC(CSurface* surface, HDC* dc) { ddraw::GetDCChecked(surfa
 // ReleaseDC, checked (CScreenElement::ReleaseDC's code, inlined).
 inline std::int32_t SurfaceReleaseDC(CSurface* surface, HDC dc) { return ddraw::ReleaseDCChecked(surface, dc); }
 
-inline HDC GetClippedDC(std::uintptr_t element, CSurface* surface, const RECT& clip) {
-    return S3RE_CALL(kGetClippedDC, CScreenElement_GetClippedDC)(reinterpret_cast<ui::CScreenElement*>(element), nullptr, surface, clip.left, clip.top,
+inline HDC GetClippedDC(ui::CScreenElement* element, CSurface* surface, const RECT& clip) {
+    return S3RE_CALL(kGetClippedDC, CScreenElement_GetClippedDC)(element, nullptr, surface, clip.left, clip.top,
                                                                  clip.right, clip.bottom);
-}
-
-inline std::int32_t ElementReleaseDC(std::uintptr_t element, CSurface* surface, HDC dc) {
-    return S3RE_CALL_AS(kElementReleaseDC, CScreenElement_ReleaseDC, ElementReleaseDCFn)(element, nullptr, surface, dc);
 }
 
 // A string's characters as the original passes them: its buffer, or the

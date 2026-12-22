@@ -31,6 +31,8 @@ struct IsvSList;
 struct IsvSListIter;
 struct SLink;
 struct PtrVector;
+template <typename T>
+struct PointerVector;
 struct SkipNonTempBase;
 struct VectorBase;
 }  // namespace s3re::watcom

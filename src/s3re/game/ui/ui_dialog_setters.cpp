@@ -137,7 +137,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_control_members.cpp
 // ui/ui_dialog_init.cpp
-std::uint32_t __fastcall Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
+void* __fastcall Dialog_Init(ui::CScreenElement*, void*, framework::CSurface* surface, gfx::CGraphicsData* graphicsData);
 // ui/ui_list_view_cells.cpp
 // ui/ui_list_view_lines.cpp
 // ui/ui_list_view_setters.cpp
@@ -327,7 +327,7 @@ std::uint32_t __fastcall CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditCo
 // ---------------------------------------------------------------------------
 
 // Purpose: Sets up the dialog globals (surface, graphics, fonts) for a screen.
-std::uint32_t __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
+void* __fastcall CScreen_InitDialogs(ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
                                              gfx::CGraphicsData* graphicsData) {
     return S3RE_CALL(kDialogInit, Dialog_Init)(
         self->Element(), nullptr, surface, graphicsData);
@@ -496,10 +496,9 @@ std::int32_t __fastcall DirectX_CSurface_DDGetDC(framework::CSurface* self, void
 }
 
 // Purpose: Gives a surface's device context back (after drawing text).
-std::int32_t __fastcall CScreenElement_ReleaseDC(std::uintptr_t /*self*/, void*, framework::CSurface* surface,
-                                                 std::uint32_t dc) {
-    return ddraw::ReleaseDCChecked(surface,
-                                   reinterpret_cast<void*>(static_cast<std::uintptr_t>(dc)));
+std::int32_t __fastcall CScreenElement_ReleaseDC(ui::CScreenElement* /*self*/, void*, framework::CSurface* surface,
+                                                 ddraw::DeviceContext dc) {
+    return ddraw::ReleaseDCChecked(surface, dc);
 }
 
 // Purpose: Passes a message up to the element's container (to the screen's queue).
@@ -877,10 +876,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "ReleaseDC", cases, surface,
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(Original_CScreenElement_ReleaseDC(Arg(r), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), Arg(r)));
+            return static_cast<std::uint32_t>(Original_CScreenElement_ReleaseDC(test::AnyPointer(Arg(r)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), test::AnyPointer(Arg(r))));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return static_cast<std::uint32_t>(ours.releaseDC(Arg(r), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), Arg(r)));
+            return static_cast<std::uint32_t>(ours.releaseDC(test::AnyPointer(Arg(r)), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(base + kThis), test::AnyPointer(Arg(r))));
         },
         0xffffffffu, hresults);
     // PostMessage: no parent, or a parent at 0x2200 whose vbptr (+4) leads

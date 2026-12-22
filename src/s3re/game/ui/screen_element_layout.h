@@ -69,7 +69,7 @@ struct CScreenElement {
     std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
     std::uint32_t PostMessage(s3re::game::ui::Message message);
     RECT* Rect();
-    std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, std::uint32_t dc);
+    std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc);
     void SetFlag1F(std::uint32_t unused);
     std::uint32_t SetFocus(s3re::game::ui::CScreenElement* unused);
     s3re::game::ui::CScreenGroup* SetParent(s3re::game::ui::CScreenGroup* parent);
@@ -101,8 +101,8 @@ struct CStaticText : CScreenElement {
     std::uint32_t font_type;
 
     // <generated methods: python tools/class_methods.py gen>
-    void* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
-    std::uintptr_t ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
+    s3re::game::ui::CStaticText* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
+    s3re::game::ui::CStaticText* ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
     void Destroy();
     std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t arg4);
     void SetColor(std::uint32_t colour);
@@ -193,7 +193,7 @@ struct CScreen : CScreenGroup {
     void Destroy();
     std::uint32_t HandleMessage(s3re::game::ui::Message message);
     std::uint32_t HasQueuedMessages() const;
-    std::uint32_t InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
+    void* InitDialogs(s3re::game::framework::CSurface* surface, s3re::game::gfx::CGraphicsData* graphicsData);
     std::uint32_t OnMessage(s3re::game::ui::Message message);
     std::uint32_t PostMessage(s3re::game::ui::Message message);
     void ProcessQueuedMessage();

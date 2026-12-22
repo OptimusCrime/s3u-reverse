@@ -67,7 +67,7 @@ RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t 
 // framework/game_config_fields.cpp
 // graphics/graphics_helpers.cpp
 // ui/controls.cpp
-std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
+ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
@@ -78,7 +78,7 @@ s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::
 // ui/ui_group_children.cpp
 // ui/ui_static_text.cpp
 void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
-void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
 namespace {

@@ -129,7 +129,9 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/leftover_register.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -286,8 +288,8 @@ const char* TextById(const ui::CScreenElement* element, std::uint32_t textId) {
 }
 
 // An empty string member whose allocator byte is `allocator`.
-void EmptyString(msvc6::String& text, std::uint32_t allocator) {
-    text.allocator = static_cast<std::uint8_t>(allocator);  // (the compiler's shared stack slot)
+void EmptyString(msvc6::String& text, std::uint8_t allocator) {
+    text.allocator = allocator;  // (the compiler's shared stack slot)
     text.ptr = nullptr;
     text.len = 0;
     text.res = 0;
@@ -296,6 +298,12 @@ void EmptyString(msvc6::String& text, std::uint32_t allocator) {
 }  // namespace
 
 namespace {
+
+// ~CImageButton, which is ~CButton: the adjustor thunk 0x41b630.
+void __fastcall CImageButton_DestroyThunk(ui::ElementThis<ui::CImageButton>* self, void*) {
+    CButton_Destroy(ui::ElementPlace<CButton>(ui::ObjectFromElement<ui::CImageButton>(self)), nullptr);
+}
+S3RE_FOLDED(0x0041b630, msvc6::AdjustorThunk_41b630, CImageButton_DestroyThunk);
 
 // The virtual base destroyed while unwinding, when this constructor built it
 // (the original's EH state 0 tests the "built" flag).
@@ -375,7 +383,7 @@ std::uint32_t __fastcall CGroupControl_Tick(ui::ElementThis<ui::CGroupControl>* 
     S3RE_CALL(kElementSlot5, CScreenElement_AcceptsFocus)(control->Element(), nullptr);
     // Slot 5 only clears AL; the rest of EAX is the vbtable address the
     // original loaded last.
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(control->vbptr)) & ~0xffu;
+    return msvc6::ByteOverLeftover(control->vbptr, 0);
 }
 
 // Purpose: Builds a push or toggle button (not pressed, no listeners).
@@ -533,7 +541,7 @@ void ConstructTextButtonBase(ui::CTextButton* button, const RECT* rect, std::uin
     framework::UndoOnUnwind(
         [&] { button->CImageButton::Construct(rect, toggle, file, 0, kTextButtonPressedFrame, kNoFrame, 0); },
         [&] { DestroyBuiltElement(button, mostDerived); });  // state 0
-    EmptyString(button->text, mostDerived);
+    EmptyString(button->text, static_cast<std::uint8_t>(mostDerived));
 }
 
 void StoreTextButtonVtables(ui::CTextButton* button) {
@@ -549,8 +557,7 @@ void TextButtonRest(ui::CTextButton* button, std::uint32_t mostDerived, Body bod
     framework::UndoOnUnwind(
         [&] {
             framework::UndoOnUnwind(body, [&] {
-                using DestroyFn = std::uint32_t(__fastcall*)(ui::ElementThis<ui::CImageButton>* self, void* edx);
-                S3RE_CALL_AS(kImageButtonDestroyThunk, msvc6::AdjustorThunk_41b630, DestroyFn)(
+                S3RE_CALL(kImageButtonDestroyThunk, CImageButton_DestroyThunk)(
                     ui::ElementPlace<ui::CImageButton>(button), nullptr);
             });
         },
@@ -596,7 +603,7 @@ void __fastcall CTextButton_Destroy(ui::ElementThis<ui::CTextButton>* self, void
 }
 
 // Purpose: Builds a text label showing a text from the game's text table.
-std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
+ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font) {
     S3RE_CALL(kStaticControlConstruct, CStaticControl_Construct)(
         self, nullptr, rect);
@@ -604,7 +611,7 @@ std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticTex
     framework::UndoOnUnwind(
         [&] {
             label->unk20 = 0;
-            EmptyString(label->text, reinterpret_cast<std::uint32_t>(rect));
+            EmptyString(label->text, msvc6::AllocatorByteFrom(rect));
             label->unk38 = 0;
             label->format = font != 0 ? font : kStaticTextDefaultFormat;
             label->font_type = kStaticTextDefaultFontType;
@@ -618,7 +625,7 @@ std::uintptr_t __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticTex
                 [&] { msvc6::String_Destroy(&label->text, nullptr); });  // state 1
         },
         [&] { S3RE_CALL(kStaticControlDestroy, CScreenElement_Destroy)(self, nullptr); });  // state 0
-    return reinterpret_cast<std::uintptr_t>(self);
+    return self;
 }
 
 // Purpose: Builds an animated button (GFX sequences for its states),
@@ -1362,16 +1369,16 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     Compare(
         ctx, "CStaticText::CStaticText(text id)", 0, cases, ConstructorTextArena<0x20>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
-            const auto r = static_cast<std::uint32_t>(Original_CStaticText_ConstructTextId(
+            const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CStaticText_ConstructTextId(
                 reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),
-                Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1)));
+                Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1))));
             CaptureString(b, kObject + 0x28);
             return r;
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
-            const auto r = static_cast<std::uint32_t>(g_members->staticTextConstructId(
-                reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),
-                Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1)));
+            const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_members->staticTextConstructId(
+                reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr,
+                reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)), Arg(s, 0), (s & 0x30) == 0 ? 0 : Arg(s, 1))));
             CaptureString(b, kObject + 0x28);
             return r;
         }});

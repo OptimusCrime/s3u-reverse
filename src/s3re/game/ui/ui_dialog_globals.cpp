@@ -20,7 +20,7 @@
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vectors.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,9 +41,8 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;  // watcom::PtrVector::resize (ours)
 
 
-VectorBase* Fonts() {
-    return reinterpret_cast<VectorBase*>(&g_dialogFontHandles);
-}
+using FontVector = watcom::PointerVector<void>;
+FontVector* Fonts() { return &g_dialogFontHandles; }
 
 // The inlined operator[] check (see the header).
 std::uint32_t CheckedIndex(VectorBase* fonts, std::int32_t index) {
@@ -67,19 +66,18 @@ std::uint32_t CheckedIndex(VectorBase* fonts, std::int32_t index) {
     return 0;
 }
 
-std::uint32_t DeleteGdiObject(std::uint32_t handle) {
-    return static_cast<std::uint32_t>(
-        g_importDeleteObject.get()(reinterpret_cast<void*>(static_cast<std::uintptr_t>(handle))));
+std::uint32_t DeleteGdiObject(void* handle) {
+    return static_cast<std::uint32_t>(g_importDeleteObject.get()(handle));
 }
 
 }  // namespace
 
 // Purpose: Frees the dialog fonts and the pen when the UI shuts down.
 std::uint32_t __cdecl Dialog_Shutdown() {
-    VectorBase* fonts = Fonts();
+    FontVector* fonts = Fonts();
     for (std::uint32_t i = 0; i < fonts->length; ++i) {
         const std::uint32_t index = CheckedIndex(fonts, static_cast<std::int32_t>(i));
-        DeleteGdiObject(static_cast<const std::uint32_t*>(fonts->data)[index]);
+        DeleteGdiObject((*fonts)[index]);
     }
     const std::int32_t filled = fonts->filled < 0 ? fonts->filled : 0;
     msvc6::GameOperatorDelete(fonts->data);
@@ -115,7 +113,7 @@ std::uint32_t __stdcall DeleteObjectStub(std::uint32_t object) {
 
 struct Snapshot {
     std::uint32_t fonts[7];
-    std::uint32_t pen;
+    void* pen;
 };
 
 Snapshot Save() {
@@ -154,7 +152,7 @@ void CompareShutdown(test::Context& ctx, ShutdownFn ours, int cases) {
             before.fonts[4] = static_cast<std::uint32_t>(fill.Range(-3, 9));
             before.fonts[5] = length;
             before.fonts[6] = fill.Next32();
-            before.pen = fill.Next32();
+            before.pen = test::AnyPointer(fill.Next32());
             Restore(before);
         };
         prepare();
@@ -166,7 +164,7 @@ void CompareShutdown(test::Context& ctx, ShutdownFn ours, int cases) {
         const Snapshot afterB = Save();
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) ||
             !S3RE_EXPECT_MEM_EQ(afterA.fonts, afterB.fonts, sizeof(afterA.fonts)) ||
-            !S3RE_EXPECT_EQ(afterA.pen, afterB.pen) || !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kit::kBytes)) {
+            !S3RE_EXPECT(afterA.pen == afterB.pen) || !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kit::kBytes)) {
             ctx.Fail(__FILE__, __LINE__, "  Shutdown case %d", i);
             break;
         }

@@ -179,7 +179,7 @@ std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* self, 
 // ui/ui_dialog_globals.cpp
 std::uint32_t __cdecl Dialog_Shutdown();
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
+void* __fastcall CScreen_InitDialogs(s3re::game::ui::CScreen* self, void*, s3re::game::framework::CSurface* surface,
                                              gfx::CGraphicsData* graphicsData);
 // ui/ui_group_children.cpp
 // ui/ui_screen_queue.cpp

@@ -57,6 +57,12 @@
 #include <cstring>
 #include <vector>
 
+namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h).
+// msvc6/host_crt_locale.cpp
+std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -147,8 +153,7 @@ constexpr std::uint32_t kChatCharacters = 80;         // the chat text's limit (
 // Purpose: Adds a typed character to the chat input (printable characters
 // only, up to 80).
 std::uint32_t __fastcall CLogicThread_ChatInputChar(CLogicThread* self, void*, std::uint32_t character) {
-    using IswctypeFn = int(__cdecl*)(std::uint32_t c, std::uint32_t mask);
-    const auto iswctype = reinterpret_cast<IswctypeFn>(kIswctype);
+    const auto iswctype = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);
     if (iswctype(character, kPrintable) == 0 || iswctype(character, kControl) != 0) {
         return 0;
     }

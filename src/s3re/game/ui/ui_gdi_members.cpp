@@ -108,11 +108,11 @@ framework::CSurface* __cdecl Dialog_Surface();
 std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const RECT* rectA,
                                            const RECT* rectB);
 std::uint32_t __fastcall CScreenGroup_FillBackground(ui::ElementThis<ui::CScreenGroup>* self, void*, framework::CSurface* surface, const RECT* rect);
-std::uint32_t __stdcall Dialog_Font(std::uint32_t index);
+void* __stdcall Dialog_Font(std::uint32_t index);
 void* __stdcall Dialog_PixelFormat(void* out);
 // ui/ui_static_text.cpp
 void __fastcall CStaticText_SetFontType(ui::CStaticText* self, void*, std::uint32_t fontType);
-void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
                                        std::uint32_t font);
 
 namespace {
@@ -304,8 +304,7 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     framework::CSurface* surface = S3RE_CALL(kDialogSurface, Dialog_Surface)();
     ddraw::DeviceContext dc = nullptr;
     ddraw::GetDCChecked(surface, &dc);
-    const std::uint32_t font = S3RE_CALL(kDialogFont, Dialog_Font)(kTooltipFont);
-    g_importSelectObject.get()(dc, reinterpret_cast<void*>(font));
+    g_importSelectObject.get()(dc, S3RE_CALL(kDialogFont, Dialog_Font)(kTooltipFont));
     const char* text = self->tooltip_text.ptr != nullptr ? self->tooltip_text.ptr : g_stringNullBuffer.get();
     SIZE size;
     g_importGetTextExtentPoint32A.get()(dc, text, static_cast<std::int32_t>(self->tooltip_text.len), &size);
@@ -329,10 +328,9 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     const RECT box{x, y, x + width, y + size.cy};
 
     void* block = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kStaticTextBytes);
-    self->tooltip = reinterpret_cast<ui::CStaticText*>(static_cast<std::uintptr_t>(block != nullptr
-                        ? reinterpret_cast<std::uint32_t>(reinterpret_cast<ui::CStaticText*>(block)->Construct(
-                              &box, &self->tooltip_text, kTooltipTextFont))
-                        : 0));
+    self->tooltip = block != nullptr
+                        ? static_cast<ui::CStaticText*>(block)->Construct(&box, &self->tooltip_text, kTooltipTextFont)
+                        : nullptr;
     if (self->tooltip == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kTooltipExpression, texts::kDialogFile,
                                                              kTooltipLine);

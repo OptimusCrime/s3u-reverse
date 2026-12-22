@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <cstring>
 
+#if S3RE_WITH_TESTS
 namespace s3re::game::ui::dialog_stubs {
 
 namespace scene = test::scene;
@@ -175,3 +176,4 @@ inline void VbPtr(std::size_t offset, std::size_t table, std::int32_t displaceme
 }
 
 }  // namespace s3re::game::ui::dialog_stubs
+#endif  // S3RE_WITH_TESTS

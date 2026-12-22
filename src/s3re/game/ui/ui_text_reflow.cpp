@@ -114,7 +114,7 @@ std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void*) {
     for (;;) {
         HDC dc = nullptr;
         SurfaceGetDC(DialogSurface(), &dc);
-        if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kStaticTextFont))) == nullptr) {
+        if (g_importSelectObject.get()(dc, Font(kStaticTextFont)) == nullptr) {
             ThrowVerify(texts::kSelectStaticTextFont, kLineSelectFont, 0);
         }
         const std::int32_t height = g_importDrawTextA.get()(dc, Chars(*text), kWholeText, &box,

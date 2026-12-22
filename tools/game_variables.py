@@ -36,6 +36,7 @@ INCLUDES = [
     "game/layout.h",
     "game/settlers/settler_groups.h",
     "game/ui/game_settings_layout.h",
+    "watcom/value_vectors.h",
 ]
 
 

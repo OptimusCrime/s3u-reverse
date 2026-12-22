@@ -486,7 +486,7 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, v
         // CScreenElement::GetLineHeight's code, inlined.
         HDC dc = nullptr;
         SurfaceGetDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), &dc);
-        if (g_importSelectObject.get()(dc, reinterpret_cast<void*>(Font(kListBoxFont))) == nullptr) {
+        if (g_importSelectObject.get()(dc, Font(kListBoxFont)) == nullptr) {
             ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
         }
         TEXTMETRICA metrics;

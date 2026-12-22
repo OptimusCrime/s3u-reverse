@@ -74,7 +74,7 @@ CStaticText* TextOf(void* self) {
 
 using SetFontTypeFn = std::uint32_t(__fastcall*)(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
-void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* edx, const RECT* rect, const String* text,
                                        std::uint32_t font);
 void __fastcall CStaticText_SetFontType(ui::CStaticText* self, void* edx, std::uint32_t fontType);
 
@@ -96,7 +96,7 @@ S3RE_HOOK(0x0041c3e0, CStaticText_Construct, StaticTextCtorFn, Original_CStaticT
           CStaticText_Construct);
 
 // Purpose: Constructor of a text label of the menus (also the tooltip's).
-void* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const RECT* rect, const String* text,
+ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void* /*edx*/, const RECT* rect, const String* text,
                                        std::uint32_t font) {
     CStaticControl_Construct(self, nullptr, rect);
     CStaticText* label = TextOf(self);

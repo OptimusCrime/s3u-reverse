@@ -365,7 +365,7 @@ struct CEditControl : CControl {
     std::uint8_t clear_on_delete;    // 0x48 Delete clears the whole text
     std::uint8_t pad49[3];
     msvc6::WString text;             // 0x4c
-    std::uint32_t first_visible;     // 0x5c
+    std::int32_t first_visible;      // 0x5c
     std::uint32_t cursor;            // 0x60
     std::uint32_t unk64;
     std::uint32_t max_length;        // 0x68
