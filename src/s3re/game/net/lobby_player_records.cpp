@@ -62,7 +62,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
-#include "msvc6/virtual_class.h"
+#include "msvc6/virtual_base.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
@@ -79,7 +79,6 @@
 // The functions called here.
 namespace s3re::game {
 void __fastcall DestroyStringMember14_411980(s3re::game::lobby::SocketAddress* self, void*);  // 0x411980
-void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void*);  // 0x5b93c0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CException;
@@ -90,8 +89,6 @@ namespace s3re::msvc6 {
 
 namespace s3re::game {
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);  // game/framework/string_members.cpp
-framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
-                                               std::uint32_t mostDerived);  // game/framework/win32_exceptions.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -122,8 +119,6 @@ using lobby::CLobbyClientError;
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;    // Lobby::CSocketAddress(const CSocketAddress&)
 S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980); // the by-value address's destructor (its +0x14 string)
 constexpr std::uintptr_t kAddressAssign = 0x005ed590;  // the address record's operator=
-constexpr std::uintptr_t kRunTimeErrorConstruct = 0x00614c60;  // Win32::CRunTimeError(text, mostDerived)
-S3RE_CODE_CONSTANT std::uintptr_t kRunTimeErrorDestroy = S3RE_CODE(0x005b93c0, Win32_CRunTimeError_Destroy);    // Win32::CRunTimeError::~CRunTimeError
 S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);          // Win32::CObject::~CObject
 constexpr std::uintptr_t kDescribe = 0x005d9cc0;               // CLobbyClientError::Describe
 constexpr std::uint32_t kDescribeBytes = 0x400;
@@ -305,29 +300,6 @@ void DescribeAndDrop(lobby::CLobbyClientError* self) {
     ReleaseInline(&local);
 }
 
-void DescribeAndDropGuarded(lobby::CLobbyClientError* self) {
-    __try {
-        DescribeAndDrop(self);
-    } __finally {
-        if (AbnormalTermination()) {
-            S3RE_CALL(kRunTimeErrorDestroy, Win32_CRunTimeError_Destroy)(self, nullptr);
-        }
-    }
-}
-
-void DestroyErrorText(CLobbyClientError* error) {
-    __try {
-        EraseAll(&error->message);
-        ReleaseInline(&error->message);
-        msvc6::detail::Clear(&error->message);
-    } __finally {
-        if (AbnormalTermination()) {
-            error->message.TidyFree();
-            static_cast<framework::CObject*>(error)->Destroy();
-        }
-    }
-}
-
 // Describe's two locals: string(buffer) and its copy; result assigned from
 // the copy.
 void AssignThroughCopies(String* result, const char* buffer) {
@@ -356,6 +328,12 @@ void AssignThroughCopies(String* result, const char* buffer) {
 }  // namespace
 
 using PlayerFullFn = decltype(&LobbyClient_CPlayer_ConstructFull);
+// The constructors under their second names, with the most-derived flag
+// (S3RE_PART_FUNCTION).
+extern "C" {
+lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_ConstructPart(lobby::CLobbyClientError* self, void* edx, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
+}
+
 S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_LobbyClient_CPlayer_ConstructFull,
           LobbyClient_CPlayer_ConstructFull);
 
@@ -450,17 +428,15 @@ S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Origin
 
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
-s3re::game::lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/, msvc6::String* text,
-                                                                std::uint32_t code, std::uint32_t mostDerived) {
-    CLobbyClientError* const error = self;
-    if (mostDerived != 0) {
-        error->vbase = vbtables::kCLobbyClientError;
-    }
-    S3RE_CALL(kRunTimeErrorConstruct, Win32_CRunTimeError_Construct)(self, nullptr, text, 0);
-    error->code = code;
-    msvc6::StoreVtableWord(error, vtables::kCLobbyClientError);
-    DescribeAndDropGuarded(self);
-    return self;
+lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(lobby::CLobbyClientError* self, void* edx, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) {
+    return LobbyClient_CLobbyClientError_ConstructPart(self, edx, text, code, mostDerived);
+}
+
+lobby::CLobbyClientError::CLobbyClientError(const String* text, std::uint32_t code_)
+    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCLobbyClientError)), CRunTimeError(text), code(code_) {
+    S3RE_PART_FUNCTION("@LobbyClient_CLobbyClientError_ConstructPart@20");
+    S3RE_ORIGINAL_VTABLE(this, kCLobbyClientError);
+    DescribeAndDrop(this);
 }
 
 S3RE_HOOK(0x005d9bc0, LobbyClient_CLobbyClientError_Destroy, decltype(&LobbyClient_CLobbyClientError_Destroy), Original_LobbyClient_CLobbyClientError_Destroy,
@@ -468,8 +444,7 @@ S3RE_HOOK(0x005d9bc0, LobbyClient_CLobbyClientError_Destroy, decltype(&LobbyClie
 
 // Purpose: destructor of the lobby client's exception.
 void __fastcall LobbyClient_CLobbyClientError_Destroy(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/) {
-    DestroyErrorText(self);
-    self->CObject::Destroy();
+    self->CLobbyClientError::~CLobbyClientError();
 }
 
 S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, decltype(&LobbyClient_CLobbyClientError_Describe),
@@ -477,11 +452,14 @@ S3RE_HOOK(0x005d9cc0, LobbyClient_CLobbyClientError_Describe, decltype(&LobbyCli
 
 // Purpose: the error's message, "Lobby Client error #<code> occurred at
 // <text>".
-s3re::msvc6::String* __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void* /*edx*/, s3re::msvc6::String* result) {
-    const CLobbyClientError* const error = self;
+String* __fastcall LobbyClient_CLobbyClientError_Describe(lobby::CLobbyClientError* self, void* /*edx*/, String* result) {
+    return self->CLobbyClientError::Describe(result);
+}
+
+String* lobby::CLobbyClientError::Describe(String* result) {
     char buffer[kDescribeBytes];
-    msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), error->code,
-                                                          msvc6::detail::CStr(&error->message));
+    msvc6::Sprintf(buffer, texts::kLobbyClientErrorFormat.c_str(), code,
+                                                          msvc6::detail::CStr(&message));
     String* const out = result;
     out->allocator = 0;  // the original's: an uninitialized byte of its frame (see the header)
     CallTidy(out, 0);
@@ -602,7 +580,10 @@ struct Run {
 // and read after: the two player records' (name, text, host name), or the
 // error's text (it overlaps a player's fields); and the result string.
 std::vector<std::uint32_t> StringsOf(int op) {
-    if (op == kErrorConstruct || op == kErrorDestroy || op == kDescribeOp) {
+    if (op == kErrorConstruct) {
+        return {kSelfAt + 0x08, kOtherAt + 0x0c, kResultAt};
+    }
+    if (op == kErrorDestroy || op == kDescribeOp) {
         return {kSelfAt + 0x08, kResultAt};
     }
     return {kSelfAt + 0x0c, kSelfAt + 0x1c, kSelfAt + 0x40, kOtherAt + 0x0c, kOtherAt + 0x1c, kOtherAt + 0x40,
@@ -637,7 +618,7 @@ bool RunGuarded(void* fn, int op, std::uint8_t* base, std::uint32_t* eax) {
                                                                                          : base + kResultAt));
             break;
         case kErrorConstruct:
-            *eax = Word(reinterpret_cast<Record3Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr, reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(g_case.args[0])), g_case.args[1], g_case.args[3]));
+            *eax = Word(reinterpret_cast<Record3Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr, StringAt(base, kOtherAt + 0x0c), g_case.args[1], g_case.args[3]));
             break;
         default:
             *eax = reinterpret_cast<Record0Fn>(fn)(static_cast<s3re::game::lobby::CLobbyClientError*>(self), nullptr);
@@ -674,9 +655,11 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start) {
         };
         stubs.Install<1, kAddressCopy>(plain);
         stubs.Install<1, kAddressAssign>(plain);
-        stubs.Install<2, kRunTimeErrorConstruct>(plain);
-        stubs.Install<0, kRunTimeErrorDestroy>(plain);
-        stubs.Install<0, kObjectDestroy>(plain);
+        // (The exception's base classes run for real: its C++ constructor and
+        // destructor call theirs directly.)
+        if (op != kErrorConstruct && op != kErrorDestroy) {
+            stubs.Install<0, kObjectDestroy>(plain);
+        }
         if (op == kErrorConstruct) {
             // Describe: a string built into its result (destroyed by the constructor).
             stubs.Install<1, kDescribe>([](CGameData*, std::uint32_t, A a) {

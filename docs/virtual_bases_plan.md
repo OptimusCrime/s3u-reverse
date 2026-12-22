@@ -369,6 +369,8 @@ build). The file goes away when the real classes have converted.
 
 ## 7. Migration order and batches
 
+Done (2026-12-22): vb2 (section 9), vb3 and vb4 (section 10).
+
 Top-down in each family. The state in between works: a derived class that is
 not converted keeps calling the hooked constructor with flag 0.
 
@@ -463,6 +465,46 @@ that leaves a constructor (the emulator doesn't unwind). That rests on the
 `/EHsc` experiment of section 3 and on the in-process test
 `HostIosParts_MatchOriginal`.
 
-**Rule for the next batches:** add the converted classes to `STREAMS` (or a table
+**Rule for the next batches:** add the converted classes to `STREAMS` or `EXCEPTIONS` (or a table
 like it) in `direct_objects.py`; it takes the class's own offset of the virtual
 base, its vbptrs and the constructor's arguments.
+
+## 10. The exceptions (vb3 and vb4, done together)
+
+`CTrace` and the 22 exceptions are real classes: `game/framework/exceptions.h`
+(the Win32 ones and CAppNotActiveException), `structured_exception.h`,
+`directx_input_layout.h`, `directx_sound_layout.h`, `net/lobby_errors_layout.h`,
+`logic/event_queue_overflow.h`. One batch, because the 8 classes of vb4 derive
+from CRunTimeError.
+
+- **Destructors need no part function here.** CTrace has no destructor, so
+  `self->X::~X()` in the hooked destructor destroys only the own part.
+- **CTrace is not copied**: its copy constructor is deleted, and each copy
+  constructor starts it with `S3RE_ORIGINAL_VBTABLE` like any other.
+- **Messages built from a text** (`CRunTimeError("")`) use the temporary
+  `framework::TextMessage` in the initializer; it is destroyed when the
+  initializer ends, also when the base's constructor throws.
+- **The allocator byte** of a string member is the flag's low byte in the
+  original (an uninitialized-argument artefact). C++ can't see the flag: the
+  hooked constructor stores it after the part function returns.
+- **C++ `dynamic_cast` on these objects gives null in the injected build**: they
+  carry S3.EXE's vtables, whose RTTI names S3.EXE's classes. Keep using
+  `msvc6::DynamicCast`. `catch (Base&)` in our own C++ does work, for objects
+  thrown by our own `throw`: that uses the static types.
+- **Throwing stays `msvc6::ThrowObject`** with S3.EXE's throw info in the injected
+  build. In the direct build `tools/class_data.py` writes `&typeid(X*)` into the
+  throw infos and the catch constants alike, so both sides agree by address.
+
+Shown for throwing and catching:
+
+- `ExceptionsThrownAndCaught_MatchOriginal` (in process): 7 throwers and the
+  structured exception translator, each with everything it calls as original
+  code or as ours, caught by the original's `CThread::Execute` (S3.EXE's own catch
+  tables) or by ours: four ways, the same catchable types, adjusted pointers (CTrace through
+  the vbtable), RTTI casts, `Describe` text, members, static copy. (Destructions are counted there for the original's functions
+  only; for ours in the direct build, below.)
+- `tools/direct_objects.py` (direct build): the 22 classes built with flag 1 and 0,
+  deleted through the vtable (the object freed once, nothing twice), the three copy constructors; for the 19 with a throw info
+  (thrown by pointer) the program's own `MatchPointerCatch` finds every base class
+  at the right place, and doesn't find CStructuredException. `Describe` is a stand-in
+  there.

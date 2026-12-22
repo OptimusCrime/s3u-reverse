@@ -12,6 +12,7 @@
 
 #include "game/graphics/direct_draw.h"
 #include "game/class_types.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
@@ -179,67 +180,6 @@ struct CRegistryValueInfo {
 };
 static_assert(offsetof(CRegistryValueInfo, name) == 0x04);
 static_assert(offsetof(CRegistryValueInfo, value) == 0x14);
-
-// Win32::CException (0x18 bytes) and its derived classes CRunTimeError,
-// COutOfMemory, CProgrammingError and Lobby::priv::CDataError (same size):
-// classes with virtual bases, so +4 is the virtual-base pointer. A
-// Win32::CObject (RTTI), whose vtable is at +0.
-struct CException : CObject {
-    std::uint32_t vbase;    // +0x04 virtual-base pointer (set by the most derived constructor)
-    msvc6::String message;  // +0x08
-
-    ExceptionVirtuals& Virtual() { return *reinterpret_cast<ExceptionVirtuals*>(this); }
-
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CException* Construct(const s3re::msvc6::String* msg, std::uint32_t mostDerived);
-    s3re::game::framework::CException* CopyConstruct(const s3re::game::framework::CException* other, std::uint32_t mostDerived);
-    s3re::msvc6::String* Describe(s3re::msvc6::String* result);
-    void Destroy();
-    std::uint32_t GetCode() const;
-    // </generated methods>
-};
-static_assert(sizeof(CException) == 0x18);
-static_assert(offsetof(CException, message) == 0x08);
-
-// Win32::CAssertmentFailed (0x24 bytes): a CProgrammingError with the
-// failed assertion.
-struct CAssertmentFailed : CException {
-    const char* expression;  // +0x18 C text
-    const char* file;        // +0x1c C text
-    std::uint32_t line;      // +0x20
-};
-static_assert(sizeof(CAssertmentFailed) == 0x24);
-static_assert(offsetof(CAssertmentFailed, expression) == 0x18);
-
-// Win32::CFileNotFound (0x28 bytes): a CRunTimeError with the name of the
-// file that could not be opened (win32_describe.cpp; thrown by the
-// mapping, GFX, sound and event-file loaders).
-struct CFileNotFound : CException {
-    msvc6::String name;  // +0x18 the file that was not found
-};
-static_assert(sizeof(CFileNotFound) == 0x28);
-static_assert(offsetof(CFileNotFound, name) == 0x18);
-
-// Win32::CHResult (0x2c bytes): a CRunTimeError with an HRESULT (a Windows
-// error from ThrowWin32Error becomes 0x8007xxxx) and a second string, the
-// "location" argument of the throwers (session 58, win32_throwers.cpp).
-struct CHResult : CException {
-    std::uint32_t code;      // +0x18 the HRESULT
-    msvc6::String location;  // +0x1c
-};
-static_assert(sizeof(CHResult) == 0x2c);
-static_assert(offsetof(CHResult, location) == 0x1c);
-
-// Win32::CMCIException and Win32::CMMException (0x1c bytes each): a
-// CRunTimeError with the MCIERROR / MMRESULT.
-struct CCodeException : CException {
-    std::uint32_t code;  // +0x18
-};
-static_assert(sizeof(CCodeException) == 0x1c);
-// (each its own class in the original, both derived from CRunTimeError)
-struct CMMException : CCodeException {};
-struct CMCIException : CCodeException {};
-static_assert(sizeof(CMMException) == 0x1c && sizeof(CMCIException) == 0x1c);
 
 // ---------------------------------------------------------------------------
 // DirectX wrappers (DirectX\*.cpp)
@@ -818,7 +758,6 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/lobby_server_methods.h"
 #include "game/framework/directsound_methods.h"
 #include "game/framework/offscreen_surface_methods.h"
-#include "game/framework/exception_methods.h"
 #include "game/framework/message_queue_methods.h"
 #include "game/framework/window_base_methods.h"
 #include "game/framework/lobby_id_object_methods.h"

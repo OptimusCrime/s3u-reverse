@@ -1459,7 +1459,7 @@ S3RE_IMPORT(g_importDuplicateHandle, 0x65509c, DuplicateHandleImport);
 // HandleUnhandledException; destroyed at exit by the stub 0x60e480), and
 // its guard (bit 0: constructed).
 S3RE_GLOBAL(g_caughtStructuredGuard, 0x7e8e28, std::uint8_t);
-S3RE_GLOBAL(g_caughtStructuredException, 0x7e8e30, framework::CStructuredException);
+S3RE_GLOBAL(g_caughtStructuredException, 0x7e8e30, msvc6::ObjectBytes<framework::CStructuredException>);
 
 // host (host/host_mode.cpp): the C runtime's start-up and exit tables,
 // which WinMainCRTStartup 0x621bc6 and doexit 0x61f0b9 walk with _initterm

@@ -297,7 +297,7 @@ constinit const GameVariable<ShadeMasks> g_shadeMasks{0x7e8dd8};  // raw-ok
 constinit const GameVariable<ShadowSpanState> g_shadowSpan{0x7e8e08};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_skipListRandomBits{0x7e8e24};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_caughtStructuredGuard{0x7e8e28};  // raw-ok
-constinit const GameVariable<framework::CStructuredException> g_caughtStructuredException{0x7e8e30};  // raw-ok
+constinit const GameVariable<msvc6::ObjectBytes<framework::CStructuredException>> g_caughtStructuredException{0x7e8e30};  // raw-ok
 constinit const GameVariable<framework::CApplication*> g_app{0x7e9168};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_debugSwitch{0x7e916c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_windowObjectOffset{0x7e9170};  // raw-ok

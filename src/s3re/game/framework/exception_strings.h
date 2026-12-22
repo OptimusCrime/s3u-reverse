@@ -78,6 +78,44 @@ inline void CallEraseAndFree(String* s) {
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
+// The destructor of a string member: erased and freed; when that throws, only
+// freed (the original's EH state for the member).
+inline void DestroyMember(String* s) {
+    __try {
+        EraseAndFree(s);
+    } __finally {
+        if (AbnormalTermination()) {
+            msvc6::String_Tidy(s, nullptr, 1);
+        }
+    }
+}
+
+// string(text) for one expression: the message an exception's constructor
+// builds for its base class.
+class TextMessage {
+public:
+    explicit TextMessage(const char* text) {
+        MakeEmpty(&string_, 0);
+        AssignThroughAssigns(&string_, text, 0);
+    }
+    ~TextMessage() noexcept(false) { EraseAndFree(&string_); }
+    TextMessage(const TextMessage&) = delete;
+    TextMessage& operator=(const TextMessage&) = delete;
+    const String* get() const { return &string_; }
+
+private:
+    String string_;
+};
+
+// The end of most of the exceptions' constructors: the description made by
+// the class's own Describe and thrown away (what is left of a log call).
+template <class Exception>
+void DropDescription(Exception* exception, String*(__fastcall* describe)(Exception* self, void* edx, String* result)) {
+    String description;  // built by Describe
+    describe(exception, nullptr, &description);
+    EraseAndFree(&description);
+}
+
 // The thrown object of the framework's throwers: `construct(block)` on a
 // block of `bytes` from operator new (null when that fails). If the
 // constructor throws, the block is freed with operator delete while that

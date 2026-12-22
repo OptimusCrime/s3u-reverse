@@ -34,10 +34,12 @@ BUILD = os.path.join(ROOT, "build", "x86-direct", "bin", "Release")
 STACK, GDT, TIB, ARENA, STOP = 0x00200000, 0x00310000, 0x00320000, 0x00400000, 0x00500000
 IMPORTS = 0x00600000
 STACK_BYTES, ARENA_BYTES = 0x100000, 0x10000
+COPY = ARENA + 0x6000
 OBJECT, BUFFER, TABLES, TEXT, HEAP = ARENA + 0x1000, ARENA + 0x3000, ARENA + 0x4000, ARENA + 0x5000, ARENA + 0x8000
 FILL = 0xA5
 FAR = 0x40  # how much further away the derived object has the virtual base
 IOS_BYTES, IOS_LOCK = 0x50, 0x38
+CONSTANT_MARGIN = 0x40  # host/our_data.h, kConstantMargin
 SPACE = "@old_ios@msvc6@s3re@@"
 
 # class: (offset of its ios when it stands alone, vbptr offsets, arguments)
@@ -45,6 +47,31 @@ STREAMS = {
     "Ostream": (0x8, (0,), "buffer"), "OstreamWithassign": (0x8, (0,), "buffer"), "Ofstream": (0x8, (0,), ""),
     "Ostrstream": (0x8, (0,), "text"), "Istream": (0xC, (0,), "buffer"), "Iostream": (0x14, (0, 0xC), "buffer"),
     "Fstream": (0x14, (0, 0xC), ""),
+}
+# exception class: (its hooked constructor, bytes, arguments, the throw info of a pointer to it)
+EXCEPTIONS = {
+    "CException": ("Win32_CException_Construct", 0x18, ("string",), 0x68E728),
+    "CRunTimeError": ("Win32_CRunTimeError_Construct", 0x18, ("string",), None),
+    "CProgrammingError": ("Win32_CProgrammingError_Construct", 0x18, ("string",), None),
+    "CAssertmentFailed": ("Win32_CAssertmentFailed_Construct", 0x24, ("text", "text", "code"), 0x68EDF0),
+    "COutOfMemory": ("Win32_COutOfMemory_Construct", 0x18, ("string",), 0x682F58),
+    "CTimeout": ("Win32_CTimeout_Construct", 0x18, ("string",), 0x674F38),
+    "CFileNotFound": ("Win32_CFileNotFound_Construct", 0x28, ("text",), 0x67B828),
+    "CHResult": ("Win32_CHResult_Construct", 0x2C, ("string", "code", "location"), 0x68EA98),
+    "CMMException": ("Win32_CMMException_Construct", 0x1C, ("string", "code"), 0x682F68),
+    "CMCIException": ("Win32_CMCIException_Construct", 0x1C, ("string", "code"), 0x68EC98),
+    "CStructuredException": ("Win32_CStructuredException_Construct", 0x338, ("code", "pointers"), None),
+    "CAppNotActiveException": ("DirectX_CAppNotActiveException_Construct", 0x18, ("string",), 0x67AEE8),
+    "CDirectInputException": ("DirectX_CDirectInputException_Construct", 0x20, ("code", "text"), 0x681AC0),
+    "CDirectPlayException": ("DirectX_CDirectPlayException_Construct", 0x20, ("code", "text"), 0x681E60),
+    "CDirectDrawException": ("DirectX_CDirectDrawException_Construct", 0x20, ("code", "text"), 0x66A698),
+    "CDirectSoundException": ("DirectX_CDirectSoundException_Construct", 0x20, ("code", "text"), 0x682DC8),
+    "CDataError": ("Lobby_CDataError_Construct", 0x18, ("string",), 0x68BFD0),
+    "CSyncError": ("Lobby_CSyncError_Construct", 0x18, ("string",), 0x68C170),
+    "CReparseError": ("Lobby_CReparseError_Construct", 0x18, ("string",), 0x68D148),
+    "CSocketError": ("Lobby_CSocketError_Construct", 0x1C, ("string", "code"), 0x689B98),
+    "CLobbyClientError": ("LobbyClient_CLobbyClientError_Construct", 0x1C, ("string", "code"), 0x683540),
+    "CEventQueueOverflow": ("CEventQueueOverflow_Construct", 0x18, ("string",), 0x66ED88),
 }
 SYMBOL = re.compile(r"^ [0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8}) ", re.M)
 
@@ -87,14 +114,22 @@ class Program:
         self.uc.reg_write(UC_X86_REG_FS, 3 << 3 | 3)
         self.uc.reg_write(UC_X86_REG_SS, 4 << 3)  # flat, 32 bits (ESP is cut to 16 otherwise)
         self.stand_ins = {self.one("?Crt_OperatorNew@"): self.new, self.one("?Crt_OperatorDelete@"): self.delete,
+                          self.one("?Win32_RecordExceptionInfo@"): self.lock("report"),
                           self.one("?Host_MtLockInit@"): self.lock("init"), self.one("?Host_MtLockTerm@"): self.lock("term")}
+        # The exceptions' descriptions (sprintf, FormatMessage, ...): an empty string.
+        self.described = {a for n, a in self.address.items()
+                          if re.match(r"\?(\w+Exception_GetDescription|\w+_Describe)@game@s3re@@", n)
+                          or n.startswith("?DescribeStructured@") or re.match(r"\?Describe@C\w+@(framework|lobby|game)@", n)}
         self.uc.hook_add(UC_HOOK_CODE, self.on_code)
         self.reset()
-        # The functions' addresses (addr::k...) are filled in by the program's own
-        # initializers before anything else runs.
-        initializers = [a for n, a in self.address.items() if n.startswith("??__Ek") and "@addr@old_ios@" in n]
+        # The functions' addresses (addr::k...) and the catch blocks' descriptors
+        # (type_descriptor::k...) are filled in by the program's own initializers
+        # before anything else runs.
+        initializers = [a for n, a in self.address.items() if re.match(r"\?\?__Ek\w+@(addr@old_ios|type_descriptor@game)@", n)]
         for address in initializers:
             self.call(address, 0)
+        # The game's own string npos comes from its data file at startup.
+        self.uc.mem_write(self.one("?g_stringNpos_storage@") + CONSTANT_MARGIN, b"\xff\xff\xff\xff")
         self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
 
     def one(self, start):
@@ -135,6 +170,17 @@ class Program:
             self.imports[address](argument)
             uc.reg_write(UC_X86_REG_ESP, esp + 8)
             uc.reg_write(UC_X86_REG_EIP, back)
+        elif address in self.described:
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            back, result, second = struct.unpack("<3I", uc.mem_read(esp, 12))
+            popped = 8
+            if name.startswith("?DescribeStructured@"):  # cdecl: (exception, result, -1)
+                result, popped = second, 4
+            uc.mem_write(result, bytes(16))
+            self.events.append(("describe", self.names[address]))
+            uc.reg_write(UC_X86_REG_EAX, result)
+            uc.reg_write(UC_X86_REG_ESP, esp + popped)
+            uc.reg_write(UC_X86_REG_EIP, back)
         elif address in self.stand_ins:
             esp = uc.reg_read(UC_X86_REG_ESP)
             back, argument = struct.unpack("<II", uc.mem_read(esp, 8))
@@ -162,6 +208,24 @@ class Program:
         if self.uc.reg_read(UC_X86_REG_ESP) != esp + 4 + 4 * len(arguments):
             sys.exit("the stack pointer is wrong after the call")
         return self.uc.reg_read(UC_X86_REG_EAX)
+
+    def catch_type(self, constant):
+        """The value of type_descriptor::<constant> (None: no such constant)."""
+        name = f"?{constant}@type_descriptor@game@s3re@@"
+        found = {self.dword(a) for n, a in self.address.items() if n.startswith(name) and "initializer" not in n}
+        if len(found) > 1 or 0 in found:
+            sys.exit(f"{constant}: {found}")
+        return found.pop() if found else None
+
+    def match(self, record, descriptor):
+        """msvc6::MatchPointerCatch: the caught pointer, or None."""
+        function = self.one("?MatchPointerCatch@")
+        esp = STACK + STACK_BYTES - 0x1000
+        self.uc.mem_write(esp, struct.pack("<4I", STOP, record, descriptor, TABLES + 0x90))
+        self.uc.mem_write(TABLES + 0x90, b"no such name\0")
+        self.uc.reg_write(UC_X86_REG_ESP, esp)
+        self.uc.emu_start(function, STOP, count=20000)
+        return self.uc.reg_read(UC_X86_REG_EDX) if self.uc.reg_read(UC_X86_REG_EAX) & 0xFF else None
 
     def dword(self, address):
         return struct.unpack("<I", self.uc.mem_read(address, 4))[0]
@@ -244,6 +308,87 @@ def check(p, c, name, alone, vbptrs, kind):
     c.expect("only the vtable word of the far ios written (or nothing)", all(0 <= OBJECT + i - far < 4 for i in changed))
 
 
+def text(p, address, value):
+    """An MSVC 6 string at `address` without a buffer, or with one."""
+    if not value:
+        p.uc.mem_write(address, bytes(16))
+        return
+    p.uc.mem_write(address + 0x40, b"\0" + value + b"\0")  # the count byte is before the text
+    p.uc.mem_write(address, struct.pack("<4I", 0, address + 0x41, len(value), 0x1F))
+
+
+def check_exception(p, c, name, constructor, size, kinds, thrown):
+    print(name)
+    ctor = p.one(f"?{constructor}@game@s3re@@")
+    arguments = [{"string": BUFFER, "location": BUFFER + 0x80, "text": TEXT, "code": 7, "pointers": TABLES + 0x100}[k] for k in kinds]
+
+    def prepare():
+        p.reset()
+        text(p, BUFFER, b"message")
+        text(p, BUFFER + 0x80, b"")
+        p.uc.mem_write(TEXT, b"a text\0")
+        p.uc.mem_write(TABLES + 0x100, struct.pack("<2I", TABLES + 0x200, TABLES + 0x300))  # EXCEPTION_POINTERS
+
+    def around():
+        return bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(OBJECT + size, 0x100))
+
+    prepare()
+    result = p.call(ctor, OBJECT, *arguments, 1)
+    c.expect("returns this", result == OBJECT)
+    table, vtable = p.dword(OBJECT + 4), p.dword(OBJECT)
+    c.expect(f"the vbptr is the class's own table ({p.names.get(table)})", p.names.get(table, "").startswith(f"??_8{name}@"))
+    c.expect("whose entry 1 leads to the object's end", 4 + p.dword(table + 4) == size)
+    c.expect(f"the vtable is the class's own ({p.names.get(vtable)})", p.names.get(vtable, "").startswith(f"??_7{name}@"))
+    c.expect("nothing written around the object", all(b == FILL for b in around()))
+    if kinds and kinds[0] == "string":
+        c.expect("the message copied or shared", bytes(p.uc.mem_read(p.dword(OBJECT + 0xC), 8)) == b"message\0")
+    # Caught by each type of its throw info: the program's own tables and matcher.
+    caught = 0
+    if thrown is not None:
+        info = p.one(f"?g_class_{thrown:#x}@")
+        p.uc.mem_write(TABLES, struct.pack("<I", OBJECT))
+        p.uc.mem_write(TABLES + 0x10, struct.pack("<9I", 0xE06D7363, 1, 0, 0, 3, 0x19930520, TABLES, info, 0))
+        catchable = p.dword(info + 0xC)
+        trace = p.one("?g_class_0x695df8@")  # CTrace*: the virtual base, at the object's end
+        for i in range(p.dword(catchable)):
+            descriptor = p.dword(p.dword(catchable + 4 + 4 * i) + 4)
+            place = p.match(TABLES + 0x10, descriptor)
+            symbol = p.names.get(descriptor, "")
+            offset = None if place is None else place - OBJECT
+            c.expect(f"caught as {symbol}: at {offset}", offset == (size if descriptor == trace else 0))
+            caught += 1
+        c.expect("caught as Win32::CException* by the catch blocks' own descriptor", p.match(TABLES + 0x10, p.catch_type("kCWin32ExceptionPointer")) == OBJECT)
+        own = p.catch_type(f"k{name}Pointer")
+        c.expect("caught by the catch blocks' descriptor of the class itself", own is None or p.match(TABLES + 0x10, own) == OBJECT)
+        c.expect("not caught as CStructuredException", p.match(TABLES + 0x10, p.catch_type("kCStructuredException")) is None)
+    # A copy (what a throw by value and a catch by value make).
+    copier = f"?{constructor.replace('_Construct', '_CopyConstruct')}@game@s3re@@"
+    copied = any(n.startswith(copier) for n in p.address)
+    if copied:
+        p.call(p.one(copier), COPY, OBJECT, 1)
+        c.expect("the copy has the class's own tables", (p.dword(COPY), p.dword(COPY + 4)) == (vtable, table))
+        texts = [bytes(p.uc.mem_read(p.dword(o + 0xC), 8)) if p.dword(o + 0xC) else b"" for o in (OBJECT, COPY)]
+        c.expect("and the same message and members", texts[0] == texts[1]
+                 and p.uc.mem_read(COPY + 0x18, size - 0x18) == p.uc.mem_read(OBJECT + 0x18, size - 0x18))
+        c.expect("nothing written around the copy", all(b == FILL for b in p.uc.mem_read(COPY + size, 0x40)))
+        p.call(p.dword(vtable), COPY, 0)
+        c.expect("the copy destroyed, not freed", ("delete", COPY) not in p.events)
+    # Deleted through its vtable, as a catch block does.
+    p.call(p.dword(vtable), OBJECT, 1)
+    frees = [e for e in p.events if e[0] == "delete"]
+    c.expect("the object freed once, last", frees[-1:] == [("delete", OBJECT)] and frees.count(("delete", OBJECT)) == 1)
+    c.expect("nothing freed twice", len(frees) == len(set(frees)))
+    # A part: flag 0 leaves the derived object's vbptr alone.
+    prepare()
+    p.uc.mem_write(TABLES, struct.pack("<2I", 0xFFFFFFFC, size + FAR - 4))
+    p.uc.mem_write(OBJECT + 4, struct.pack("<I", TABLES))
+    p.call(ctor, OBJECT, *arguments, 0)
+    c.expect("flag 0: the vbptr is still the larger object's", p.dword(OBJECT + 4) == TABLES)
+    c.expect("flag 0: the vtable is the class's own", p.dword(OBJECT) == vtable)
+    c.expect("flag 0: nothing written around the part", all(b == FILL for b in around()))
+    print(f"  built, {f'caught as {caught} types, ' if thrown else ''}{'copied, ' if copied else ''}deleted, built as a part")
+
+
 def disassemble(p, name):
     disassembler = Cs(CS_ARCH_X86, CS_MODE_32)
     starts = sorted(p.names)
@@ -270,7 +415,9 @@ def main():
     c = Checks(p, options.calls)
     for name, (alone, vbptrs, kind) in STREAMS.items():
         check(p, c, name, alone, vbptrs, kind)
-    print(f"{len(STREAMS)} classes, {c.failed} failed check(s)")
+    for name, row in EXCEPTIONS.items():
+        check_exception(p, c, name, *row)
+    print(f"{len(STREAMS) + len(EXCEPTIONS)} classes, {c.failed} failed check(s)")
     return 1 if c.failed else 0
 
 

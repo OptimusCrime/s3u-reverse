@@ -283,7 +283,7 @@ CLASSES = [
           "game/framework/cd_audio_methods.h"),
     Class("DirectDrawDevice", "DirectX_CDirectDrawDevice", "s3re::game::framework", "game/framework/directdraw_device_layout.h",
           "game/framework/directdraw_device_methods.h"),
-    Class("CException", "Win32_CException", "s3re::game::framework", "game/framework/framework_layout.h",
+    Class("CException", "Win32_CException", "s3re::game::framework", "game/framework/exceptions.h",
           "game/framework/exception_methods.h"),
     Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/message_queue_methods.h"),
@@ -532,7 +532,9 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                # virtual functions of real classes, called as such
                "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init",
                # and constructors and destructors
-               "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy"}
+               "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy",
+               "Win32_CException_Construct", "Win32_CException_CopyConstruct", "Win32_CException_Destroy",
+               "Win32_CException_Describe"}
 # The controls' and dialogs' functions whose `self` is the place of their
 # CScreenElement, not the object: a ui::ElementThis<Class>* (ui::ElementPlace,
 # screen_element_layout.h).

@@ -100,7 +100,8 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-#include "msvc6/virtual_class.h"
+#include "msvc6/virtual_base.h"
+#include "game/net/lobby_errors_layout.h"
 
 #include <cstdint>
 
@@ -112,18 +113,11 @@ char* __cdecl Crt_ultoa(std::uint32_t value, char* buffer, std::uint32_t radix);
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* /*edx*/);  // framework/win32_classes.cpp
-
-// win32_exceptions.cpp, win32_errors.cpp
-framework::CException* __fastcall Win32_CRunTimeError_Construct(s3re::game::framework::CException* self, void* edx, const msvc6::String* msg,
-                                               std::uint32_t mostDerived);
+// win32_errors.cpp
 void Win32_BuildPlaceMessage(msvc6::String* message, const char* text, const char* file, std::int32_t line);
 
 namespace {
 
-using framework::CCodeException;
-using framework::CException;
 using framework::CHResult;
 using msvc6::String;
 
@@ -153,24 +147,6 @@ constexpr std::uint32_t kDescribeBufferBytes = 0x1000;  // CHResult::Describe's 
 constexpr std::uint32_t kMciTextBytes = 0x400;           // CMCIException::Describe's text buffer
 
 
-// The constructors' leftover of a removed log call: the description is
-// made (by the class's own Describe, called directly), split, erased and
-// freed.
-template <class Exception>
-void DescribeAndDiscard(Exception* self, String*(__fastcall* describe)(Exception* self, void* edx, String* result)) {
-    String description;
-    describe(self, nullptr, &description);
-    msvc6::String_Split(&description, nullptr);
-    framework::EraseAndFree(&description);
-}
-
-// The message destructors: the inlined ~string of the member, then ~CObject.
-std::uint32_t DestroyMessage(CException* self) {
-    framework::EraseAndFree(&self->message);
-    static_cast<framework::CObject*>(self)->Destroy();
-    return 0;  // callers ignore EAX
-}
-
 // _ultoa(value, digits, 10).
 char* Number(std::uint32_t value, char* digits) {
     return S3RE_CALL(kUltoa, msvc6::Crt_ultoa)(value, digits, kDecimal);
@@ -186,7 +162,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const String* location);
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr,
                                    const String* location);
-framework::CException* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* edx, const String* msg, std::uint32_t mostDerived);
+s3re::game::framework::CTimeout* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CTimeout* self, void* edx, const String* msg, std::uint32_t mostDerived);
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int32_t line);
 s3re::game::framework::CMMException* __fastcall Win32_CMMException_Construct(s3re::game::framework::CMMException* self, void* edx, const String* msg, std::uint32_t code,
                                               std::uint32_t mostDerived);
@@ -197,41 +173,51 @@ s3re::game::framework::CMCIException* __fastcall Win32_CMCIException_Construct(s
 String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CMCIException* self, void* edx, String* result);
 void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int32_t line, std::uint32_t code);
 void __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CRunTimeError* self, void* edx);
+void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::COutOfMemory* self, void* edx);
+void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CProgrammingError* self, void* edx);
 void __fastcall Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void* edx);
-void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CTimeout* self, void* edx);
 void __fastcall Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void* edx);
 void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* edx);
 void __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void* edx);
 void __fastcall DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void* edx);
 void __fastcall DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void* edx);
-void __fastcall Lobby_CDataError_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Lobby_CSyncError_Destroy(s3re::game::framework::CException* self, void* edx);
-void __fastcall Lobby_CReparseError_Destroy(s3re::game::framework::CException* self, void* edx);
+void __fastcall Lobby_CDataError_Destroy(s3re::game::lobby::CDataError* self, void* edx);
+void __fastcall Lobby_CSyncError_Destroy(s3re::game::lobby::CSyncError* self, void* edx);
+void __fastcall Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* self, void* edx);
 
 // ---------------------------------------------------------------------------
 // CHResult
 // ---------------------------------------------------------------------------
+
+// The constructors under their second names, with the most-derived flag
+// (S3RE_PART_FUNCTION).
+extern "C" {
+framework::CHResult* __fastcall Win32_CHResult_ConstructPart(framework::CHResult* self, void* edx, const String* msg, std::uint32_t code, const String* location, std::uint32_t mostDerived) noexcept(false);
+framework::CTimeout* __fastcall Win32_CTimeout_ConstructPart(framework::CTimeout* self, void* edx, const String* msg, std::uint32_t mostDerived) noexcept(false);
+framework::CMMException* __fastcall Win32_CMMException_ConstructPart(framework::CMMException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
+framework::CMCIException* __fastcall Win32_CMCIException_ConstructPart(framework::CMCIException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
+}
 
 S3RE_HOOK(0x00613220, Win32_CHResult_Construct, decltype(&Win32_CHResult_Construct), Original_Win32_CHResult_Construct,
           Win32_CHResult_Construct);
 
 // Purpose: constructor of the exception for a failed Windows call (the
 // error code as an HRESULT, for the game's error report).
-s3re::game::framework::CHResult* __fastcall Win32_CHResult_Construct(CHResult* error, void* /*edx*/, const String* msg, std::uint32_t code,
-                                          const String* location, std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        error->vbase = vbtables::kCHResult;
-    }
-    Win32_CRunTimeError_Construct(error, nullptr, msg, 0);
-    error->code = code;
-    framework::MakeEmpty(&error->location, static_cast<std::uint8_t>(mostDerived));
-    msvc6::String_AssignSubstr(&error->location, nullptr, location, 0, 0xFFFFFFFFu);
-    msvc6::StoreVtableWord(error, vtables::kCHResult);
-    DescribeAndDiscard(error, S3RE_CALL(0x006134d0, Win32_CHResult_Describe));
-    return error;
+framework::CHResult* __fastcall Win32_CHResult_Construct(framework::CHResult* self, void* edx, const String* msg, std::uint32_t code, const String* location, std::uint32_t mostDerived) {
+    Win32_CHResult_ConstructPart(self, edx, msg, code, location, mostDerived);
+    self->location.allocator = static_cast<std::uint8_t>(mostDerived);
+    return self;
+}
+
+framework::CHResult::CHResult(const String* text, std::uint32_t code_, const String* place)
+    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCHResult)), CRunTimeError(text), code(code_) {
+    S3RE_PART_FUNCTION("@Win32_CHResult_ConstructPart@24");
+    framework::MakeEmpty(&location, 0);  // (the hooked constructor's allocator byte is its flag's low byte)
+    msvc6::String_AssignSubstr(&location, nullptr, place, 0, 0xFFFFFFFFu);
+    S3RE_ORIGINAL_VTABLE(this, kCHResult);
+    framework::DropDescription(this, S3RE_CALL(0x006134d0, Win32_CHResult_Describe));
 }
 
 namespace {
@@ -274,17 +260,20 @@ S3RE_HOOK(0x006134d0, Win32_CHResult_Describe, decltype(&Win32_CHResult_Describe
 
 // Purpose: the text of a Windows error for the error report: "Windows error
 // #<code> (<the system's message>) occured at <where>".
-String* __fastcall Win32_CHResult_Describe(CHResult* error, void* /*edx*/, String* result) {
-    const std::uint32_t code = error->code;
+String* __fastcall Win32_CHResult_Describe(framework::CHResult* self, void* /*edx*/, String* result) {
+    return self->CHResult::Describe(result);
+}
+
+String* framework::CHResult::Describe(String* result) {
     const auto sprintf = S3RE_CALL(kSprintf, msvc6::Crt_sprintf);
     char buffer[kDescribeBufferBytes];
     char* systemText = nullptr;  // uninitialized in the original (see the header)
     const std::uint8_t allocator = 0;
     if ((code & kFacilityMask) == kFacilityWin32) {
         if (FormatSystemMessage(code & kWin32CodeMask, &systemText) == 0) {
-            sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&error->message));
+            sprintf(buffer, texts::kWindowsError.c_str(), code, msvc6::detail::CStr(&message));
         } else {
-            const char* const at = msvc6::detail::CStr(&error->message);
+            const char* const at = msvc6::detail::CStr(&message);
             String described;
             framework::MakeEmpty(&described, allocator);
             if (systemText != nullptr) {
@@ -296,7 +285,7 @@ String* __fastcall Win32_CHResult_Describe(CHResult* error, void* /*edx*/, Strin
         }
     } else {
         FormatSystemMessage(code, &systemText);  // result not checked
-        const char* const at = msvc6::detail::CStr(&error->message);
+        const char* const at = msvc6::detail::CStr(&message);
         String described;
         framework::MakeEmpty(&described, allocator);
         if (systemText != nullptr) {
@@ -317,8 +306,11 @@ S3RE_HOOK(0x00613340, Win32_CHResult_Destroy,decltype(&Win32_CHResult_Destroy), 
 
 // Purpose: destructor of the Windows-error exception (frees its strings).
 void __fastcall Win32_CHResult_Destroy(CHResult* self, void* /*edx*/) {
-    framework::EraseAndFree(&self->location);
-    DestroyMessage(self);
+    self->CHResult::~CHResult();
+}
+
+framework::CHResult::~CHResult() noexcept(false) {
+    framework::DestroyMember(&location);
 }
 
 namespace {
@@ -366,13 +358,14 @@ S3RE_HOOK(0x00615120, Win32_CTimeout_Construct, decltype(&Win32_CTimeout_Constru
 
 // Purpose: constructor of the exception thrown when a wait for a thread or
 // event takes too long.
-framework::CException* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* /*edx*/, const String* msg, std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        self->vbase = vbtables::kCTimeout;
-    }
-    Win32_CRunTimeError_Construct(self, nullptr, msg, 0);
-    msvc6::StoreVtableWord(self, vtables::kCTimeout);
-    return self;
+framework::CTimeout* __fastcall Win32_CTimeout_Construct(framework::CTimeout* self, void* edx, const String* msg, std::uint32_t mostDerived) {
+    return Win32_CTimeout_ConstructPart(self, edx, msg, mostDerived);
+}
+
+framework::CTimeout::CTimeout(const String* text)
+    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCTimeout)), CRunTimeError(text) {
+    S3RE_PART_FUNCTION("@Win32_CTimeout_ConstructPart@16");
+    S3RE_ORIGINAL_VTABLE(this, kCTimeout);
 }
 
 using ThrowPlaceFn = decltype(&Win32_ThrowTimeout);
@@ -385,7 +378,7 @@ void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int3
     framework::ThrowWithMessage(
         &message, kTimeoutBytes,
         [&](void* block) {
-            return S3RE_CALL(0x00615120, Win32_CTimeout_Construct)(static_cast<s3re::game::framework::CException*>(block), nullptr, &message, 1);
+            return S3RE_CALL(0x00615120, Win32_CTimeout_Construct)(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
         },
         throw_info::kCTimeoutPointer);
 }
@@ -394,33 +387,20 @@ void __fastcall Win32_ThrowTimeout(const char* text, const char* file, std::int3
 // CMMException, CMCIException
 // ---------------------------------------------------------------------------
 
-namespace {
-
-template <class Exception>
-void ConstructCodeException(Exception* error, const String* msg, std::uint32_t code, std::uint32_t mostDerived,
-                            std::uint32_t vbase, std::uint32_t vtable,
-                            String*(__fastcall* describe)(Exception* self, void* edx, String* result)) {
-    if (mostDerived != 0) {
-        error->vbase = vbase;
-    }
-    Win32_CRunTimeError_Construct(error, nullptr, msg, 0);
-    error->code = code;
-    msvc6::StoreVtableWord(error, vtable);
-    DescribeAndDiscard(error, describe);
-}
-
-}  // namespace
-
 S3RE_HOOK(0x00613a40, Win32_CMMException_Construct, decltype(&Win32_CMMException_Construct), Original_Win32_CMMException_Construct,
           Win32_CMMException_Construct);
 
 // Purpose: constructor of the exception for a failed multimedia (winmm)
 // timer call.
-s3re::game::framework::CMMException* __fastcall Win32_CMMException_Construct(s3re::game::framework::CMMException* self, void* /*edx*/, const String* msg, std::uint32_t code,
-                                              std::uint32_t mostDerived) {
-    ConstructCodeException(self, msg, code, mostDerived, vbtables::kCMMException, vtables::kCMMException,
-                           S3RE_CALL(0x00613cd0, Win32_CMMException_Describe));
-    return self;
+framework::CMMException* __fastcall Win32_CMMException_Construct(framework::CMMException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) {
+    return Win32_CMMException_ConstructPart(self, edx, msg, code, mostDerived);
+}
+
+framework::CMMException::CMMException(const String* text, std::uint32_t code_)
+    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCMMException)), CRunTimeError(text), code(code_) {
+    S3RE_PART_FUNCTION("@Win32_CMMException_ConstructPart@20");
+    S3RE_ORIGINAL_VTABLE(this, kCMMException);
+    framework::DropDescription(this, S3RE_CALL(0x00613cd0, Win32_CMMException_Describe));
 }
 
 S3RE_HOOK(0x00613cd0, Win32_CMMException_Describe, decltype(&Win32_CMMException_Describe), Original_Win32_CMMException_Describe,
@@ -428,7 +408,11 @@ S3RE_HOOK(0x00613cd0, Win32_CMMException_Describe, decltype(&Win32_CMMException_
 
 // Purpose: the text of a multimedia error: "Multimedia Error #<code> at
 // <where>".
-String* __fastcall Win32_CMMException_Describe(s3re::game::framework::CMMException* error, void* /*edx*/, String* result) {
+String* __fastcall Win32_CMMException_Describe(framework::CMMException* self, void* /*edx*/, String* result) {
+    return self->CMMException::Describe(result);
+}
+
+String* framework::CMMException::Describe(String* result) {
     const std::uint8_t allocator = 0;
     String at;
     framework::MakeEmpty(&at, allocator);
@@ -438,9 +422,9 @@ String* __fastcall Win32_CMMException_Describe(s3re::game::framework::CMMExcepti
     framework::AssignThroughConstructors(&head, texts::kMultimediaError.c_str(), &allocator);
     char digits[16];
     String withNumber, withAt, whole;
-    msvc6::String_ConcatChars(&withNumber, &head, Number(error->code, digits));
+    msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
     msvc6::String_ConcatString(&withAt, &withNumber, &at);
-    msvc6::String_ConcatString(&whole, &withAt, &error->message);
+    msvc6::String_ConcatString(&whole, &withAt, &message);
     msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
     String* const destroyed[] = {&whole, &withAt, &withNumber, &head, &at};
     for (String* s : destroyed) {
@@ -469,11 +453,15 @@ S3RE_HOOK(0x00613fc0, Win32_CMCIException_Construct, decltype(&Win32_CMCIExcepti
 
 // Purpose: constructor of the exception for a failed MCI command (the CD
 // music).
-s3re::game::framework::CMCIException* __fastcall Win32_CMCIException_Construct(s3re::game::framework::CMCIException* self, void* /*edx*/, const String* msg, std::uint32_t code,
-                                               std::uint32_t mostDerived) {
-    ConstructCodeException(self, msg, code, mostDerived, vbtables::kCMCIException, vtables::kCMCIException,
-                           S3RE_CALL(0x00614250, Win32_CMCIException_Describe));
-    return self;
+framework::CMCIException* __fastcall Win32_CMCIException_Construct(framework::CMCIException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) {
+    return Win32_CMCIException_ConstructPart(self, edx, msg, code, mostDerived);
+}
+
+framework::CMCIException::CMCIException(const String* text, std::uint32_t code_)
+    : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCMCIException)), CRunTimeError(text), code(code_) {
+    S3RE_PART_FUNCTION("@Win32_CMCIException_ConstructPart@20");
+    S3RE_ORIGINAL_VTABLE(this, kCMCIException);
+    framework::DropDescription(this, S3RE_CALL(0x00614250, Win32_CMCIException_Describe));
 }
 
 S3RE_HOOK(0x00614250, Win32_CMCIException_Describe, decltype(&Win32_CMCIException_Describe), Original_Win32_CMCIException_Describe,
@@ -481,12 +469,16 @@ S3RE_HOOK(0x00614250, Win32_CMCIException_Describe, decltype(&Win32_CMCIExceptio
 
 // Purpose: the text of an MCI error: "MCI Error #<code> (<MCI's message>)
 // at <where>".
-String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CMCIException* error, void* /*edx*/, String* result) {
+String* __fastcall Win32_CMCIException_Describe(framework::CMCIException* self, void* /*edx*/, String* result) {
+    return self->CMCIException::Describe(result);
+}
+
+String* framework::CMCIException::Describe(String* result) {
     char mciText[kMciTextBytes] = {};
     const std::uint16_t start = g_emptyTextWord;
     mciText[0] = static_cast<char>(start & 0xFF);
     mciText[1] = static_cast<char>(start >> 8);
-    g_importMciGetErrorStringA.get()(error->code, mciText, kMciTextBytes);  // result not checked
+    g_importMciGetErrorStringA.get()(code, mciText, kMciTextBytes);  // result not checked
     const std::uint8_t allocator = 0;
     String closeAt;
     framework::MakeEmpty(&closeAt, allocator);
@@ -497,11 +489,11 @@ String* __fastcall Win32_CMCIException_Describe(s3re::game::framework::CMCIExcep
     framework::ConstructFromText(&head, texts::kMciError.c_str(), &allocator);
     char digits[16];
     String withNumber, withOpen, withText, withClose, whole;
-    msvc6::String_ConcatChars(&withNumber, &head, Number(error->code, digits));
+    msvc6::String_ConcatChars(&withNumber, &head, Number(code, digits));
     msvc6::String_ConcatString(&withOpen, &withNumber, &open);
     msvc6::String_ConcatChars(&withText, &withOpen, mciText);
     msvc6::String_ConcatString(&withClose, &withText, &closeAt);
-    msvc6::String_ConcatString(&whole, &withClose, &error->message);
+    msvc6::String_ConcatString(&whole, &withClose, &message);
     msvc6::String_FromSubstr(result, nullptr, &whole, 0, 0xFFFFFFFFu, &allocator);
     framework::CallEraseAndFree(&whole);
     String* const destroyed[] = {&withClose, &withText, &withOpen, &withNumber, &head, &open, &closeAt};
@@ -555,7 +547,8 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
 }
 
 // ---------------------------------------------------------------------------
-// The message destructors
+// The destructors of the exceptions without members of their own: ~CException
+// frees the message
 // ---------------------------------------------------------------------------
 
 S3RE_HOOK(0x00610830, Win32_CException_Destroy,decltype(&Win32_CException_Destroy),
@@ -563,31 +556,35 @@ S3RE_HOOK(0x00610830, Win32_CException_Destroy,decltype(&Win32_CException_Destro
 
 // Purpose: destructor of the framework's base exception (frees its message).
 void __fastcall Win32_CException_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    DestroyMessage(self);
+    self->CException::~CException();
+}
+
+framework::CException::~CException() noexcept(false) {
+    framework::DestroyMember(&message);
 }
 
 S3RE_HOOK(0x005b93c0, Win32_CRunTimeError_Destroy,decltype(&Win32_CRunTimeError_Destroy),
           Original_Win32_CRunTimeError_Destroy, Win32_CRunTimeError_Destroy);
 
 // Purpose: destructor of the run-time error (frees its message).
-void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    DestroyMessage(self);
+void __fastcall Win32_CRunTimeError_Destroy(s3re::game::framework::CRunTimeError* self, void* /*edx*/) {
+    self->CRunTimeError::~CRunTimeError();
 }
 
 S3RE_HOOK(0x00612790, Win32_COutOfMemory_Destroy,decltype(&Win32_COutOfMemory_Destroy),
           Original_Win32_COutOfMemory_Destroy, Win32_COutOfMemory_Destroy);
 
 // Purpose: destructor of the out-of-memory exception (frees its message).
-void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    DestroyMessage(self);
+void __fastcall Win32_COutOfMemory_Destroy(s3re::game::framework::COutOfMemory* self, void* /*edx*/) {
+    self->COutOfMemory::~COutOfMemory();
 }
 
 S3RE_HOOK(0x00612c80, Win32_CProgrammingError_Destroy,decltype(&Win32_CProgrammingError_Destroy),
           Original_Win32_CProgrammingError_Destroy, Win32_CProgrammingError_Destroy);
 
 // Purpose: destructor of the programming-error exception (frees its message).
-void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    DestroyMessage(self);
+void __fastcall Win32_CProgrammingError_Destroy(s3re::game::framework::CProgrammingError* self, void* /*edx*/) {
+    self->CProgrammingError::~CProgrammingError();
 }
 
 S3RE_HOOK(0x00612d80, Win32_CAssertmentFailed_Destroy,decltype(&Win32_CAssertmentFailed_Destroy),
@@ -595,15 +592,15 @@ S3RE_HOOK(0x00612d80, Win32_CAssertmentFailed_Destroy,decltype(&Win32_CAssertmen
 
 // Purpose: destructor of the failed-assertion exception (frees its message).
 void __fastcall Win32_CAssertmentFailed_Destroy(s3re::game::framework::CAssertmentFailed* self, void* /*edx*/) {
-    DestroyMessage(self);
+    self->CAssertmentFailed::~CAssertmentFailed();
 }
 
 S3RE_HOOK(0x00615170, Win32_CTimeout_Destroy,decltype(&Win32_CTimeout_Destroy),
           Original_Win32_CTimeout_Destroy, Win32_CTimeout_Destroy);
 
 // Purpose: destructor of the timeout exception (frees its message).
-void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    DestroyMessage(self);
+void __fastcall Win32_CTimeout_Destroy(s3re::game::framework::CTimeout* self, void* /*edx*/) {
+    self->CTimeout::~CTimeout();
 }
 
 S3RE_HOOK(0x00613bd0, Win32_CMMException_Destroy, decltype(&Win32_CMMException_Destroy),
@@ -611,7 +608,7 @@ S3RE_HOOK(0x00613bd0, Win32_CMMException_Destroy, decltype(&Win32_CMMException_D
 
 // Purpose: destructor of the multimedia-error exception (frees its message).
 void __fastcall Win32_CMMException_Destroy(s3re::game::framework::CMMException* self, void* /*edx*/) {
-    DestroyMessage(self);
+    self->CMMException::~CMMException();
 }
 
 S3RE_HOOK(0x0060e490, Win32_CStructuredException_Destroy,decltype(&Win32_CStructuredException_Destroy),
@@ -619,7 +616,7 @@ S3RE_HOOK(0x0060e490, Win32_CStructuredException_Destroy,decltype(&Win32_CStruct
 
 // Purpose: destructor of the structured (Windows) exception (frees its message).
 void __fastcall Win32_CStructuredException_Destroy(s3re::game::framework::CStructuredException* self, void* /*edx*/) {
-    DestroyMessage(self);
+    self->CStructuredException::~CStructuredException();
 }
 
 S3RE_HOOK(0x005b94c0, DirectX_CDirectInputException_Destroy,decltype(&DirectX_CDirectInputException_Destroy),
@@ -627,7 +624,7 @@ S3RE_HOOK(0x005b94c0, DirectX_CDirectInputException_Destroy,decltype(&DirectX_CD
 
 // Purpose: destructor of the DirectInput exception (frees its message).
 void __fastcall DirectX_CDirectInputException_Destroy(s3re::game::framework::CDirectInputException* self, void* /*edx*/) {
-    DestroyMessage(self);
+    self->CDirectInputException::~CDirectInputException();
 }
 
 S3RE_HOOK(0x005be3e0, DirectX_CDirectDrawException_Destroy, decltype(&DirectX_CDirectDrawException_Destroy),
@@ -635,7 +632,7 @@ S3RE_HOOK(0x005be3e0, DirectX_CDirectDrawException_Destroy, decltype(&DirectX_CD
 
 // Purpose: destructor of the DirectDraw exception (frees its message).
 void __fastcall DirectX_CDirectDrawException_Destroy(s3re::game::framework::CDirectDrawException* self, void* /*edx*/) {
-    DestroyMessage(self);
+    self->CDirectDrawException::~CDirectDrawException();
 }
 
 S3RE_HOOK(0x005c0010, DirectX_CDirectPlayException_Destroy, decltype(&DirectX_CDirectPlayException_Destroy),
@@ -643,7 +640,7 @@ S3RE_HOOK(0x005c0010, DirectX_CDirectPlayException_Destroy, decltype(&DirectX_CD
 
 // Purpose: destructor of the DirectPlay exception (frees its message).
 void __fastcall DirectX_CDirectPlayException_Destroy(s3re::game::framework::CDirectPlayException* self, void* /*edx*/) {
-    DestroyMessage(self);
+    self->CDirectPlayException::~CDirectPlayException();
 }
 
 S3RE_HOOK(0x00600400, Lobby_CDataError_Destroy,decltype(&Lobby_CDataError_Destroy),
@@ -651,8 +648,8 @@ S3RE_HOOK(0x00600400, Lobby_CDataError_Destroy,decltype(&Lobby_CDataError_Destro
 
 // Purpose: destructor of the data-error exception (malformed data files;
 // frees its message).
-void __fastcall Lobby_CDataError_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    DestroyMessage(self);
+void __fastcall Lobby_CDataError_Destroy(s3re::game::lobby::CDataError* self, void* /*edx*/) {
+    self->CDataError::~CDataError();
 }
 
 S3RE_HOOK(0x00600770, Lobby_CSyncError_Destroy,decltype(&Lobby_CSyncError_Destroy),
@@ -660,8 +657,8 @@ S3RE_HOOK(0x00600770, Lobby_CSyncError_Destroy,decltype(&Lobby_CSyncError_Destro
 
 // Purpose: destructor of the lobby's sync-error exception (frees its
 // message).
-void __fastcall Lobby_CSyncError_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    DestroyMessage(self);
+void __fastcall Lobby_CSyncError_Destroy(s3re::game::lobby::CSyncError* self, void* /*edx*/) {
+    self->CSyncError::~CSyncError();
 }
 
 S3RE_HOOK(0x00600ae0, Lobby_CReparseError_Destroy,decltype(&Lobby_CReparseError_Destroy),
@@ -669,8 +666,8 @@ S3RE_HOOK(0x00600ae0, Lobby_CReparseError_Destroy,decltype(&Lobby_CReparseError_
 
 // Purpose: destructor of the lobby's "reparse the message" exception
 // (frees its message).
-void __fastcall Lobby_CReparseError_Destroy(s3re::game::framework::CException* self, void* /*edx*/) {
-    DestroyMessage(self);
+void __fastcall Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* self, void* /*edx*/) {
+    self->CReparseError::~CReparseError();
 }
 
 }  // namespace s3re::game
