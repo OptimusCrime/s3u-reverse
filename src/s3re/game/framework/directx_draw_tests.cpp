@@ -115,7 +115,7 @@ std::vector<Op> Ops() {
         S3RE_OP(DirectX_CDirectDraw_DDGetDisplayMode, 1, S::DirectDraw, {A::Desc}),
         S3RE_OP(DirectX_CDirectDraw_DDGetCaps, 2, S::DirectDraw, {A::CapsA, A::CapsB}),
         S3RE_OP(DirectX_CDirectDraw_DDWaitForVerticalBlank, 2, S::DirectDraw, {A::Flags, A::Value}),
-        S3RE_OP(DirectX_CDirectDraw_RestoreSurfaces, 0, S::DirectDraw, {}),
+        S3RE_OP(DirectX_CDirectDraw_RestoreLostSurfaces, 0, S::DirectDraw, {}),
         S3RE_OP(DirectX_CSimpleSurface_DDLock, 4, S::Surface, {A::Rect, A::Desc, A::Flags, A::Value}),
         S3RE_OP(DirectX_CSimpleSurface_Lock, 3, S::Surface, {A::Rect, A::Desc, A::Flags}),
         S3RE_OP(DirectX_CSimpleSurface_DDGetBltStatus, 1, S::Surface, {A::Flags}),

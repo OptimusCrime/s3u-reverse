@@ -528,13 +528,13 @@ void CreateLandscapeSurface(Setup& s) {
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    self->surface_5f6cc->Virtual().Release();
+    self->surface_5f6cc->Release();
     CreateLandscape(self, s.desc.pitch >> 1, s.desc.height);
     ReadDescription(self->surface_5f6cc, &s.desc);
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    self->surface_5f6cc->Virtual().Release();
+    self->surface_5f6cc->Release();
     self->surface_5f6cc->SetCaps(kSystemMemoryCaps);
     CreateLandscape(self, width, height);
     ReadDescription(self->surface_5f6cc, &s.desc);

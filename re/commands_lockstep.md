@@ -55,7 +55,7 @@ background**; the logic step waits on its timer or the draw request, not on
 the draw thread. What stops in the background is drawing (and the sounds,
 which the drawing code plays) and the menus, because the menus' logic runs
 in the menus' draw thread (Menus::CDrawThread::Update). A frame that meets
-the focus loss (lost surfaces -> CDirectDraw::RestoreSurfaces 0x5bee30 ->
+the focus loss (lost surfaces -> CDirectDraw::RestoreLostSurfaces 0x5bee30 ->
 CAppNotActiveException) is caught by CGameDrawThread::Step 0x5b66a0; a game
 draw thread that starts in the background fails its init with the caught
 CAppNotActiveException / DDERR_NOEXCLUSIVEMODE (CDrawThread::OnStart

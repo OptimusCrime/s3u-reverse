@@ -146,12 +146,6 @@ struct GameDrawerVirtuals : DirectDrawVirtuals {
     virtual std::uint32_t InitSurfaces(std::uint32_t keepGraphics) = 0;  // +0x30 (CDrawer and the menu's drawer)
 };
 
-// DirectX::CSurface.
-struct SurfaceVirtuals : DestructorVirtuals {
-    virtual std::uint32_t Release() = 0;        // +0x04
-    virtual std::uint32_t RestoreIfLost() = 0;  // +0x08
-};
-
 // A standard exception (std::exception).
 struct StdExceptionVirtuals : DestructorVirtuals {
     virtual const char* what() const = 0;  // +0x04

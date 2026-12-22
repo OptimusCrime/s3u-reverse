@@ -175,7 +175,7 @@ S3RE_HOOK(0x005bf2e0, DirectX_CSimpleSurface_CheckResult, decltype(&DirectX_CSim
 // DirectDraw exception.
 std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void* /*edx*/, std::int32_t hr, const char* where) {
     if (hr == kSurfaceLost) {
-        self->owner->Virtual().RestoreLostSurfaces();  // CDirectDraw's slot 3 (+0x0c)
+        self->owner->RestoreLostSurfaces();  // CDirectDraw's slot 3 (+0x0c)
         return hr;
     }
     DirectX_ThrowIfDDFailed(hr, where);
@@ -598,8 +598,6 @@ S3RE_TEST(DirectXThrowCleanup_ComparisonDetectsWrongImplementation) {
 //   shading tables.)
 // CLandscapeSurface scalar deleting destructor (0x0054be40): the same shape.
 
-void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);  // win32_classes.cpp
-
 using SurfaceFn = std::uint32_t(__fastcall*)(s3re::game::framework::CSurface* self, void* edx);
 
 std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* edx);
@@ -618,12 +616,15 @@ S3RE_HOOK(0x005bf2c0, DirectX_CSurface_Release, decltype(&DirectX_CSurface_Relea
 // Purpose: Releases a surface's DirectDraw interface and forgets it (when
 // the surface is destroyed or recreated, e.g. after a mode change).
 std::uint32_t __fastcall DirectX_CSurface_Release(framework::CSurface* self, void* /*edx*/) {
-    framework::CSurface* const s = self;
-    s->createdInterface->Release();
-    s->createdInterface = nullptr;
-    s->surface = nullptr;
-    s->pixelFormat[0] = 0;  // no pixel format
-    s->caps = 0;
+    return self->CSurface::Release();
+}
+
+std::uint32_t framework::CSurface::Release() {
+    createdInterface->Release();
+    createdInterface = nullptr;
+    surface = nullptr;
+    pixelFormat[0] = 0;  // no pixel format
+    caps = 0;
     return 0;
 }
 
@@ -633,11 +634,14 @@ S3RE_HOOK(0x005bf240, DirectX_CSurface_Destroy, decltype(&DirectX_CSurface_Destr
 // Purpose: Destructor of a DirectDraw surface wrapper: releases the
 // interface if there is one.
 void __fastcall DirectX_CSurface_Destroy(s3re::game::framework::CSurface* self, void* /*edx*/) {
-    msvc6::StoreVtableWord(self, vtables::kCSurface);
-    if (self->createdInterface != nullptr) {
-        DirectX_CSurface_Release(self, nullptr);
+    self->CSurface::~CSurface();
+}
+
+framework::CSurface::~CSurface() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCSurface);
+    if (createdInterface != nullptr) {
+        CSurface::Release();
     }
-    Win32_CObject_Destroy(self, nullptr);
 }
 
 using SurfaceDeletingFn = decltype(&DirectX_CSurface_DeletingDestroy);

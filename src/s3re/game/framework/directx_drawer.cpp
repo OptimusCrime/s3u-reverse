@@ -233,7 +233,7 @@ namespace {
 
 // Create's and CreateOnDevice's common part.
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
-    self->Connect(device);
+    self->CDirectDraw::Connect(device);
     using EnumFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags, void* desc, void* context,
                                               std::uintptr_t callback);
     return self->DDEnumDisplayModes(0, nullptr, self, reinterpret_cast<void*>(kEnumModesCallback));
@@ -265,7 +265,7 @@ S3RE_HOOK(0x005b6fc0, DirectX_CGameDrawer_Destroy,decltype(&DirectX_CGameDrawer_
 
 // Purpose: Disconnects from DirectDraw and forgets the display modes.
 void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void* /*edx*/) {
-    self->Disconnect();
+    self->CDirectDraw::Disconnect();
     framework::ModeVector& modes = self->modes;
     const std::int32_t kept = modes.filled < 0 ? modes.filled : 0;
     msvc6::GameOperatorDelete(modes.Elements());
@@ -355,12 +355,12 @@ std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDra
     while (iterator.Advance(1) != nullptr) {
         const CSurface* const primary = PrimaryPartOrNull(drawer);
         if (iterator.Current() != primary) {
-            iterator.Current()->Virtual().Release();
+            iterator.Current()->Release();
         }
     }
     if (drawer->primary != nullptr) {
         CSurface* const primary = SurfacePart(drawer->primary);
-        static_cast<framework::CSurface*>(primary)->Virtual().Release();
+        primary->Release();
     }
     drawer->primary = nullptr;
     ClearPrimaryRect();
@@ -394,7 +394,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDra
     // The original also builds an iterator over the palettes (unused).
     watcom::WCPtrConstSListIter<framework::CPalette> palettes(drawer->palettes.get());
     while (surfaces.Advance(1) != nullptr) {
-        surfaces.Current()->Virtual().RestoreIfLost();
+        surfaces.Current()->RestoreIfLost();
     }
     return 0;
 }

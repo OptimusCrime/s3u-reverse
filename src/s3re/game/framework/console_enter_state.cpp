@@ -338,7 +338,7 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
     if (self->direct_draw == 0) {
         ThrowOutOfMemory(texts::kLpDirectDraw, kLineDirectDraw);
     }
-    self->direct_draw->Virtual().Create(nullptr);
+    self->direct_draw->Connect(nullptr);
     const HWND window = self->main_window->GetHandle();
     const auto directDraw = [self] {
         return self->direct_draw->directDraw;

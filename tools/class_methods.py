@@ -530,6 +530,8 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "CConsoleThread_OnThreadMessage", "CConsoleThread_DestroyMembers",
                "CConsoleThread_ScalarDeletingDestructor",
                # virtual functions of real classes, called as such
+               "DirectX_CSurface_Release", "DirectX_CSurface_RestoreIfLost", "DirectX_CDirectDraw_Connect",
+               "DirectX_CDirectDraw_Disconnect", "DirectX_CDirectDraw_RestoreLostSurfaces",
                "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init",
                # and constructors and destructors
                "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy"}

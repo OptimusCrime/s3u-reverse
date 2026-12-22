@@ -1385,7 +1385,7 @@ SPECS += [
              virtuals=ddw_com((0x2C, 3, {}))),
     ddw_spec("DirectX_CDirectDraw_DDWaitForVerticalBlank", 0x005bee00, [ddw_flags, anything], "draw",
              virtuals=ddw_com((0x58, 3, {}))),
-    ddw_spec("DirectX_CDirectDraw_RestoreSurfaces", 0x005bee30, [], "draw", new_fails=0.1, new_fails_size=0x18),
+    ddw_spec("DirectX_CDirectDraw_RestoreLostSurfaces", 0x005bee30, [], "draw", new_fails=0.1, new_fails_size=0x18),
     ddw_spec("DirectX_CSimpleSurface_DDLock", 0x005bf010, [ddw_at(DDW_RECT, 0.3), ddw_at(DDW_DESC), ddw_flags, anything],
              "surface", virtuals=ddw_com((0x64, 5, {}))),
     ddw_spec("DirectX_CSimpleSurface_Lock", 0x005bf050, [ddw_at(DDW_RECT, 0.3), ddw_at(DDW_DESC), ddw_flags], "surface",

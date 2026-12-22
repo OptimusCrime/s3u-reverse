@@ -261,6 +261,11 @@ static_assert(sizeof(ComObject) == 4);
 // a bare 0x14-byte CSimpleSurface from CFlipSurface::GetBackBuffer
 // 0x5bf670; re/structs.md "DirectX surfaces").
 struct CSimpleSurface : CObject {
+    CSimpleSurface();  // 0x5befb0 (leaves `version` alone)
+    CSimpleSurface(CDirectDraw* directDraw, ddraw::Surface* created, ddraw::Surface* drawing,
+                   std::uint32_t interfaceVersion);  // 0x5befe0
+    // No destructor of its own: slot 0 is a deleting destructor that calls
+    // ~CObject (0x5b9e20, folded with other classes').
     // vtable +0x00 (CObject's)
     ddraw::Surface* createdInterface;  // +0x04 the IDirectDrawSurface (QueryInterface'd to IDirectDrawSurface3 when
                              //       available) the surface was created with (released by Release)
@@ -289,12 +294,15 @@ static_assert(offsetof(CSimpleSurface, version) == 0x10);
 
 // DirectX::CSurface, derived from CSimpleSurface (vtable 0x65cda8).
 struct CSurface : CSimpleSurface {
+    CSurface();                              // 0x5bf200
+    virtual ~CSurface() noexcept(false);     // 0x5bf240; slot 0: 0x5bf220
+    virtual std::uint32_t Release();         // slot 1: 0x5bf2c0
+    virtual std::uint32_t RestoreIfLost();   // slot 2: 0x5bf390
+
     std::uint32_t caps;           // +0x14 extra DDSCAPS bits (SetCaps 0x5bf3d0), or-ed in by every Create
     std::uint32_t pixelFormat[8]; // +0x18 DDPIXELFORMAT (SetPixelFormat 0x5bf3e0); dwSize ([0]) 0 = none
     std::int32_t rect[4];         // +0x38 RECT 0, 0, width, height (DDGetSurfaceDesc 0x5bf310)
     std::uint32_t unk48;          // +0x48 zeroed by the constructor (unknown)
-
-    SurfaceVirtuals& Virtual() { return *reinterpret_cast<SurfaceVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CSurface* Construct();
@@ -303,8 +311,6 @@ struct CSurface : CSimpleSurface {
     std::int32_t DDRestore();
     s3re::game::framework::CSurface* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t Release();
-    std::uint32_t RestoreIfLost();
     void SetCaps(std::uint32_t caps);
     void SetPixelFormat(const void* format);
     void UseOwnInterfaceForDrawing();
@@ -365,14 +371,21 @@ static_assert(sizeof(CPrimaryFlipSurfaceObject) == 0x60);
 // RTTI bases: DirectX::CDirectDrawErrorHandler (empty, no vtable: left
 // out) and Win32::CObject (re/classes.json).
 struct CDirectDraw : CObject {
+    explicit CDirectDraw(const CDirectDraw* other);  // 0x5bead0; shares other's DirectDraw object if given
+    virtual ~CDirectDraw() noexcept(false);          // 0x5beb30; slot 0: 0x5beb10
+    virtual std::uint32_t Connect(const void* device);                   // slot 1: 0x5bec00
+    virtual std::uint32_t Disconnect();                                  // slot 2: 0x5bec50
+    virtual std::uint32_t RestoreLostSurfaces();                         // slot 3: 0x5bee30
+    virtual std::uint32_t RestoreSurfaces();                             // slot 4: 0x59f200 (does nothing)
+    virtual std::uint32_t ReleaseSurfaces(std::uint32_t keepGraphics);   // slot 5: 0x582530 (does nothing)
+    virtual std::uint32_t ReleasePalettes(std::uint32_t unused);         // slot 6: 0x582530 (does nothing)
+
     // vtable +0x00 (CObject's)
     ddraw::DirectDraw* directDraw;  // +0x04 IDirectDraw2* (Connect; another CDirectDraw's when constructed from one)
     std::uint8_t owns;     // +0x08 1 when it was not constructed from another one (Disconnect releases)
-
-    DirectDrawVirtuals& Virtual() { return *reinterpret_cast<DirectDrawVirtuals*>(this); }
+    std::uint8_t pad09[3];
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Connect(const void* device);
     s3re::game::framework::CDirectDraw* Construct(const s3re::game::framework::CDirectDraw* other);
     std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, s3re::game::ddraw::Surface** out);
     std::uint32_t DDDirectDrawEnumerate(void* callback, void* context);
@@ -383,11 +396,10 @@ struct CDirectDraw : CObject {
     std::uint32_t DDWaitForVerticalBlank(std::uint32_t flags, void* event);
     s3re::game::framework::CDirectDraw* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t Disconnect();
-    std::uint32_t RestoreSurfaces();
     // </generated methods>
 };
 static_assert(offsetof(CDirectDraw, owns) == 8);
+static_assert(sizeof(CDirectDraw) == 0x0c);
 
 // CGameDrawer's devices and display modes.
 using DeviceVector = watcom::ValueVector<DirectDrawDevice>;
@@ -396,7 +408,6 @@ using ModeVector = watcom::ValueVector<ddraw::SurfaceDesc>;
 // DirectX::CGameDrawer (vtable 0x65ca7c): the CDirectDraw the game draws
 // with (CDrawer derives from it); registered in g_drawer.
 struct CGameDrawer : CDirectDraw {
-    std::uint8_t pad09[3];
     void* window;                // +0x0c HWND (Initialize)
     msvc6::ObjectBytes<watcom::WCPtrSList<CSurface>> surfaces;  // +0x10 every surface (restored / released together)
     msvc6::ObjectBytes<watcom::WCPtrSList<CPalette>> palettes;  // +0x28

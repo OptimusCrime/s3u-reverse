@@ -14,6 +14,8 @@
 #define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))
 
 namespace s3re::game {
+extern const std::type_info* const g_class_0x698298;  // .?AVCDirectDraw@DirectX@@: typeid(::s3re::game::framework::CDirectDraw)
+extern const std::type_info* const g_class_0x699168;  // .?AVCSimpleSurface@DirectX@@: typeid(::s3re::game::framework::CSimpleSurface)
 extern const std::type_info* const g_class_0x69a4b0;  // .?AVCTextException@@: typeid(::s3re::thirdparty::CTextException)
 extern const std::uintptr_t g_class_0x65541c[];
 extern const std::uintptr_t g_class_0x655428[];
@@ -2430,7 +2432,6 @@ extern std::uintptr_t g_class_0x698210[];
 extern std::uintptr_t g_class_0x698230[];
 extern std::uintptr_t g_class_0x698250[];
 extern std::uintptr_t g_class_0x698278[];
-extern std::uintptr_t g_class_0x698298[];
 extern std::uintptr_t g_class_0x6982c0[];
 extern std::uintptr_t g_class_0x6982f0[];
 extern std::uintptr_t g_class_0x698328[];
@@ -2475,7 +2476,6 @@ extern std::uintptr_t g_class_0x698dd0[];
 extern std::uintptr_t g_class_0x698e98[];
 extern std::uintptr_t g_class_0x698eb8[];
 extern std::uintptr_t g_class_0x698ee8[];
-extern std::uintptr_t g_class_0x699168[];
 extern std::uintptr_t g_class_0x699190[];
 extern std::uintptr_t g_class_0x6991e8[];
 extern std::uintptr_t g_class_0x699200[];
@@ -2563,7 +2563,6 @@ extern std::uintptr_t g_class_0x69bff0[];
 extern std::uintptr_t g_class_0x69c1e8[];
 extern std::uintptr_t g_class_0x69c228[];
 extern std::uintptr_t g_class_0x69c270[];
-extern std::uintptr_t g_class_0x69c330[];
 extern std::uintptr_t g_class_0x69c350[];
 extern std::uintptr_t g_class_0x69c378[];
 extern std::uintptr_t g_class_0x69c3a0[];

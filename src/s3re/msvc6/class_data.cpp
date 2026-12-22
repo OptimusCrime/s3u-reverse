@@ -30,6 +30,8 @@ namespace s3re::game {
 
 using vtables::g_vtable_0x65db8c;  // type_info's
 
+extern const std::type_info* const g_class_0x698298 = &typeid(::s3re::game::framework::CDirectDraw);  // .?AVCDirectDraw@DirectX@@
+extern const std::type_info* const g_class_0x699168 = &typeid(::s3re::game::framework::CSimpleSurface);  // .?AVCSimpleSurface@DirectX@@
 extern const std::type_info* const g_class_0x69a4b0 = &typeid(::s3re::thirdparty::CTextException);  // .?AVCTextException@@
 
 extern const std::uintptr_t g_class_0x65541c[] = {  // virtual-base table
@@ -1548,7 +1550,8 @@ extern const std::uintptr_t g_class_0x660a28[] = {  // base class
     S3RE_CLASS_DATA(0x698eb8), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x660a40[] = {  // base class
-    S3RE_CLASS_DATA(0x698298), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CDirectDraw)), 0x2, 0x0, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x660a58[] = {  // base class
     S3RE_CLASS_DATA(0x6982c0), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
@@ -2806,10 +2809,12 @@ extern const std::uintptr_t g_class_0x662ab0[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x69c1e8), S3RE_CLASS_DATA(0x662aa0),
 };
 extern const std::uintptr_t g_class_0x662ac8[] = {  // base class
-    S3RE_CLASS_DATA(0x699168), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CSimpleSurface)), 0x2, 0x0, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662ae0[] = {  // base class
-    S3RE_CLASS_DATA(0x69c330), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CSurface)), 0x3, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x662af8[] = {  // base class
     S3RE_CLASS_DATA(0x69c350), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
@@ -5221,7 +5226,8 @@ extern const std::uintptr_t g_class_0x666918[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x666908),
 };
 extern const std::uintptr_t g_class_0x666928[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x698298), S3RE_CLASS_DATA(0x666918),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CDirectDraw)),
+    S3RE_CLASS_DATA(0x666918),
 };
 extern const std::uintptr_t g_class_0x666940[] = {  // base classes
     S3RE_CLASS_DATA(0x662ac8), S3RE_CLASS_DATA(0x660a28), S3RE_CLASS_DATA(0x660a10),
@@ -5230,7 +5236,8 @@ extern const std::uintptr_t g_class_0x666950[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x666940),
 };
 extern const std::uintptr_t g_class_0x666960[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x699168), S3RE_CLASS_DATA(0x666950),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CSimpleSurface)),
+    S3RE_CLASS_DATA(0x666950),
 };
 extern const std::uintptr_t g_class_0x666978[] = {  // base classes
     S3RE_CLASS_DATA(0x662ae0), S3RE_CLASS_DATA(0x662ac8), S3RE_CLASS_DATA(0x660a28),
@@ -5240,7 +5247,8 @@ extern const std::uintptr_t g_class_0x666990[] = {  // class hierarchy
     0, 0, 4, S3RE_CLASS_DATA(0x666978),
 };
 extern const std::uintptr_t g_class_0x6669a0[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x69c330), S3RE_CLASS_DATA(0x666990),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CSurface)),
+    S3RE_CLASS_DATA(0x666990),
 };
 extern const std::uintptr_t g_class_0x6669b8[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CObject)), 0x0, 0x0, 0x0, 0x4, 0x0,
@@ -5249,10 +5257,11 @@ extern const std::uintptr_t g_class_0x6669d0[] = {  // base class
     S3RE_CLASS_DATA(0x698eb8), 0x1, 0x0, 0x0, 0x4, 0x0,
 };
 extern const std::uintptr_t g_class_0x6669e8[] = {  // base class
-    S3RE_CLASS_DATA(0x699168), 0x2, 0x0, 0x0, 0x4, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CSimpleSurface)), 0x2, 0x0, 0x0, 0x4,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x666a00[] = {  // base class
-    S3RE_CLASS_DATA(0x69c330), 0x3, 0x0, 0x0, 0x4, 0x10,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CSurface)), 0x3, 0x0, 0x0, 0x4, 0x10,
 };
 extern const std::uintptr_t g_class_0x666a18[] = {  // base class
     S3RE_CLASS_DATA(0x7a0278), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
@@ -7975,10 +7984,6 @@ std::uintptr_t g_class_0x698278[] = {  // type descriptor .?AVCStaticSurface@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x61745343, 0x53636974,
     0x61667275, 0x40406563, 0x00000000,
 };
-std::uintptr_t g_class_0x698298[] = {  // type descriptor .?AVCDirectDraw@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x72694443, 0x44746365,
-    0x40776172, 0x65726944, 0x40587463, 0x00000040,
-};
 std::uintptr_t g_class_0x6982c0[] = {  // type descriptor .?AVCGameDrawer@DirectX@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6d614743, 0x61724465,
     0x40726577, 0x65726944, 0x40587463, 0x00000040,
@@ -8171,10 +8176,6 @@ std::uintptr_t g_class_0x698eb8[] = {  // type descriptor .?AVCDirectDrawErrorHa
 std::uintptr_t g_class_0x698ee8[] = {  // type descriptor .?AVCDrawer@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x61724443, 0x40726577,
     0x00000040,
-};
-std::uintptr_t g_class_0x699168[] = {  // type descriptor .?AVCSimpleSurface@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6d695343, 0x53656c70,
-    0x61667275, 0x44406563, 0x63657269, 0x40405874, 0x00000000,
 };
 std::uintptr_t g_class_0x699190[] = {  // type descriptor .?AVCOffscreenSurface@DirectX@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x66664f43, 0x65726373,
@@ -8570,10 +8571,6 @@ std::uintptr_t g_class_0x69c270[] = {  // type descriptor .?AV?$WCValOrderedVect
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x4f6c6156,
     0x72656472, 0x65566465, 0x726f7463, 0x43435640, 0x656e6e6f, 0x6f697463, 0x6f68536e, 0x75637472,
     0x69444074, 0x74636572, 0x40404058, 0x00000040,
-};
-std::uintptr_t g_class_0x69c330[] = {  // type descriptor .?AVCSurface@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x72755343, 0x65636166,
-    0x72694440, 0x58746365, 0x00004040,
 };
 std::uintptr_t g_class_0x69c350[] = {  // type descriptor .?AVCOverlaySurface@DirectX@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x65764f43, 0x79616c72,
