@@ -190,13 +190,20 @@ virtual classes 10 -> 127 of 470):
 | s4/wclists, s4/vbase (70de1d5a) | Watcom lists and iterators real; design and pilot for virtual bases | merged tree: 1027/1027, 11 specs, 0 mismatches |
 | s4/ui, s4/roots (6fa3f2eb) | UI 79.5 -> 90.8%, logic 91.9 -> 96.0%; 31 UI callbacks real class templates | 1607/1607, 5 specs, 0 mismatches; CGraphicsData_Open and PrepareDrawData `--full` 0 mismatches |
 
-**Whole-game checks:** all 14 started 17:16 on 6fa3f2eb, the first for any of
-round 1; result: see the next commit that changes this line. Without a spec,
-so they depend on those checks: CNetThread_OnNetAnnounce,
-Lobby_CPlayerProtocol_Update, CFTPThread::Main, MenuCNetThread::Step,
-CLobbyManager_Construct, OnGroupMessage, 14 dialog constructors,
-CCampaignEndDialog_Construct, MenuDrawThread_OnGameEnded,
-CMainMenu_OnCampaignButton, CFunctor1::Invoke, Lobby_ShowMessage90159.
+**Whole-game checks: all 14 passed on 6fa3f2eb** (17:16-18:29; the direct
+build). `lobby` and `lobbypatch` failed on the first run: the game lost the
+window focus just after the logon click (a remote-desktop session opened at
+the second one; what took it at the first is not known). Repeated with the
+same build and a recorder of the foreground window: no focus loss, both
+identical to the original. The fullscreen lobby checks need the PC left
+alone (`WM_ACTIVATEAPP 0` in `build/all-<name>.log` = disturbed). Other work
+(builds with 4 workers, changed tests) ran beside some checks. Functions
+without a spec whose only evidence besides in-process tests are these checks:
+CNetThread_OnNetAnnounce, Lobby_CPlayerProtocol_Update, CFTPThread::Main,
+MenuCNetThread::Step, CLobbyManager_Construct, OnGroupMessage, 14 dialog
+constructors, CCampaignEndDialog_Construct, MenuDrawThread_OnGameEnded,
+CMainMenu_OnCampaignButton, CFunctor1::Invoke, Lobby_ShowMessage90159 (which
+of them a check really calls: not looked up).
 
 **Next:** (1) the CObject script on main (`tools/typing/cobject_root.py`,
 steps in the plan's "The CObject batch"), alone, no other branch open; (2)
