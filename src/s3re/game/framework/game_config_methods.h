@@ -23,6 +23,7 @@ std::uint32_t __fastcall GameConfig_Byte5E(const s3re::game::GameConfig* self, v
 std::uint32_t __fastcall GameConfig_Byte5F(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Byte6C(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_CampaignMissionCD(s3re::game::GameConfig* self, void* edx, std::int32_t mission);
+void __fastcall GameConfig_CheckWinsock(s3re::game::GameConfig* self, void* edx);
 void __fastcall GameConfig_ClearStartMap(s3re::game::GameConfig* self, void* edx);
 s3re::game::GameConfig* __fastcall GameConfig_Construct(s3re::game::GameConfig* self, void* edx);
 void __fastcall GameConfig_Destruct(s3re::game::GameConfig* self, void* edx);
@@ -128,6 +129,9 @@ __forceinline std::uint32_t GameConfig::Byte6C() const {
 }
 __forceinline std::uint32_t GameConfig::CampaignMissionCD(std::int32_t mission) {
     return S3RE_CALL(0x00413bf0, GameConfig_CampaignMissionCD)(this, nullptr, mission);
+}
+__forceinline void GameConfig::CheckWinsock() {
+    return S3RE_CALL(0x004116c0, GameConfig_CheckWinsock)(this, nullptr);
 }
 __forceinline void GameConfig::ClearStartMap() {
     return S3RE_CALL(0x00413d50, GameConfig_ClearStartMap)(this, nullptr);

@@ -80,6 +80,7 @@
 // 0 in ours (never read). The code after ThrowWin32Error is not reached.
 
 #include "game/graphics/mouse_surface_layout.h"
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
@@ -198,12 +199,6 @@ constexpr std::uint32_t kLineGetCursorPos = 974;
 constexpr std::uint32_t kLineClipCursor = 980;
 constexpr std::uint32_t kLineUnclipCursor = 994;
 
-
-template <typename Target, typename... Args>
-std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
-}
 
 #if S3RE_WITH_TESTS
 std::uint32_t AddressOf(const void* p) {
@@ -350,8 +345,12 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(Self* self, void*, HWN
             S3RE_CALL(kClipOnRightUp, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
         }
     }
-    if (self->mouse != 0) {
-        CallThis(active != 0 ? kDIAcquire : kDIUnacquire, self->mouse);
+    if (self->mouse != nullptr) {
+        if (active != 0) {
+            self->mouse->DIAcquire();
+        } else {
+            self->mouse->DIUnacquire();
+        }
     }
     return S3RE_CALL(kDirectXOnActivateApp, DirectX_CDirectXMainWindow_OnActivateApp)(self, nullptr, hwnd, active, threadId);
 }
@@ -504,7 +503,7 @@ void __fastcall CSiedlerMainWindow_OnMouseMove(Self* self, void*, HWND__* hwnd, 
 // Purpose: The right button went down with the clipped mouse: the cursor is
 // held where it is (clipped to one pixel), the movement collected anew.
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(Self* self, void*) {
-    if (self->mouse == 0 || self->mouse_mode != kMouseModeClip) {
+    if (self->mouse == nullptr || self->mouse_mode != kMouseModeClip) {
         return;
     }
     self->unk30 = 1;
@@ -531,7 +530,7 @@ void __fastcall CSiedlerMainWindow_ClipCursorToPoint(Self* self, void*) {
 // Purpose: The right button went up (or the game was left): the cursor is
 // free again.
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(Self* self, void*) {
-    if (self->mouse == 0 || self->mouse_mode != kMouseModeClip || self->unk30 == 0) {
+    if (self->mouse == nullptr || self->mouse_mode != kMouseModeClip || self->unk30 == 0) {
         return;
     }
     if (g_importClipCursor.get()(nullptr) == 0) {
@@ -857,7 +856,7 @@ int CompareInput(test::Context& ctx, const InputFunctions& f, int cases) {
         window->cursor_hidden = static_cast<std::uint8_t>(rng.Below(2));
         window->char_bytes[0] = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(2) * 0x7f);
         if (rng.Chance(1, 3)) {
-            window->mouse = 0;
+            window->mouse = nullptr;
         }
         const std::uint32_t which = rng.Below(14);
         std::uint32_t args[5];

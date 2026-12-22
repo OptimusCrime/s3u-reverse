@@ -91,12 +91,47 @@ struct CMessageQueue : CObject {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CMessageQueue* Construct(std::uint32_t window);
+    std::uint32_t HasPendingMessage() const;
     void OnIdle();
     std::uint32_t ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();
     std::uint32_t RunWithIdle();
     // </generated methods>
 };
+static_assert(sizeof(CMessageQueue) == 8);
+
+// A complete object of exactly Object, an application class or
+// CMessagedThread, with both its virtual bases (CompleteThreadObject,
+// thread_layout.h): the CMessageQueue follows the CThread, after a vtordisp
+// dword of its own except in a CMessagedThread.
+struct QueueVtordisp {
+    std::int32_t queueVtordisp;
+};
+template <typename Object>
+struct CompleteApp : CompleteThreadObject<Object>, QueueVtordisp, CMessageQueue {};
+template <>
+struct CompleteApp<CMessagedThread> : CompleteThreadObject<CMessagedThread>, CMessageQueue {};
+static_assert(sizeof(CompleteApp<CMessagedThread>) == 0x3c);
+static_assert(sizeof(CompleteApp<CGameAppDraw>) == 0x7c);
+
+// The "this" of the overrides of CMessageQueue's virtual functions
+// (OnThreadMessage) in Object: its CMessageQueue part in a complete object
+// of exactly Object (as ThreadOverrideThis for CThread's).
+template <typename Object>
+struct QueueOverrideThis : CMessageQueue {};
+
+template <typename Object>
+CMessageQueue* QueuePartOf(Object* object) {
+    return &static_cast<CMessageQueue&>(static_cast<CompleteApp<Object>&>(*object));
+}
+template <typename Object>
+QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
+    return &static_cast<QueueOverrideThis<Object>&>(*QueuePartOf(object));
+}
+template <typename Object>
+Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
+    return &static_cast<Object&>(static_cast<CompleteApp<Object>&>(static_cast<CMessageQueue&>(*self)));
+}
 
 // Win32::CRegistryKey.
 struct CRegistryKey {

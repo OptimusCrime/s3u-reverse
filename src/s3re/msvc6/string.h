@@ -67,6 +67,7 @@ struct String {
     bool Grow(std::uint32_t n, std::uint32_t trim);
     const char* IndexConst(std::uint32_t pos) const;
     std::uint32_t MaxSize() const;
+    const char* Refcnt(const char* text) const;
     void Split();
     void Tidy(std::uint32_t built);
     void TidyFree();

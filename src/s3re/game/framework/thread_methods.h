@@ -13,7 +13,7 @@ namespace s3re::game {
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 std::uint32_t __fastcall Win32_CThread_Equal(s3re::game::framework::CThread* self, void* edx, const void* other);
 void __fastcall Win32_CThread_HandleUnhandledException(s3re::game::framework::CThread* self, void* edx, std::uint32_t kind, void* exception);
-void __fastcall Win32_CThread_OnStart(void* self, void* edx);
+void __fastcall Win32_CThread_OnStart(s3re::game::framework::CThread* self, void* edx);
 std::uint32_t __fastcall Win32_CThread_SetPriority(s3re::game::framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CThread_Start(s3re::game::framework::CThread* self, void* edx, s3re::game::framework::CThread* parameter);
 

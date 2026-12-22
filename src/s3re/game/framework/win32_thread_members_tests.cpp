@@ -35,9 +35,9 @@ void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURIT
                                              const char* name);            // framework/win32_synchronize.cpp
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void* edx);       // framework/win32_thread_destructors.cpp
 
-void* __fastcall DirectX_CGameThread_Construct(void* self, void* edx);
+framework::CGameThread* __fastcall DirectX_CGameThread_Construct(framework::CGameThread* self, void* edx);
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-void __fastcall Win32_CApplication_DetachFromMedium(void* self, void* edx, std::uint32_t all);
+void __fastcall Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* edx, std::uint32_t all);
 using GameThreadCtorFn = decltype(&DirectX_CGameThread_Construct);
 using MessagedStartFn = decltype(&Win32_CMessagedThread_Start);
 using DetachFromMediumFn = decltype(&Win32_CApplication_DetachFromMedium);
@@ -256,7 +256,7 @@ int CompareAll(test::Context& ctx, GameThreadCtorFn construct, MessagedStartFn s
         const auto run = [&](GameThreadCtorFn c, MessagedStartFn s, DetachFromMediumFn d) {
             return RunStubbed(object, failMask, [&](std::uint8_t* self) -> std::uint32_t {
                 if (which == 0) {
-                    return Word(c(self, nullptr));
+                    return Word(c(test::AnyPointer(self), nullptr));
                 }
                 if (which == 1) {
                     // The event the stubs "construct": the pool block gets
@@ -270,7 +270,7 @@ int CompareAll(test::Context& ctx, GameThreadCtorFn construct, MessagedStartFn s
                     return s(reinterpret_cast<framework::CMessagedThread*>(self), nullptr,
                              reinterpret_cast<void*>(static_cast<std::uintptr_t>(argument)));
                 }
-                d(self, nullptr, argument);
+                d(test::AnyPointer(self), nullptr, argument);
                 return 0;
             });
         };
@@ -331,7 +331,7 @@ int CompareConstructorThrows(test::Context& ctx, GameThreadCtorFn construct, int
         const auto run = [&](GameThreadCtorFn c) {
             return RunStubbed(object, failMask, [&](std::uint8_t* self) -> std::uint32_t {
                 try {
-                    c(self, nullptr);
+                    c(test::AnyPointer(self), nullptr);
                 } catch (const ThrowFailed&) {
                     return 0x7E1E0000u;
                 }
@@ -383,7 +383,7 @@ void* __fastcall ConstructWithoutCatch(void* self, void* /*edx*/) {
 
 // Wrong implementations, one per function.
 void* __fastcall WrongGameThreadConstruct(void* self, void* edx) {
-    DirectX_CGameThread_Construct(self, edx);
+    DirectX_CGameThread_Construct(test::AnyPointer(self), edx);
     static_cast<std::uint8_t*>(self)[0x29] = 1;
     return self;
 }
@@ -391,7 +391,7 @@ std::uint32_t __fastcall WrongMessagedStart(s3re::game::framework::CMessagedThre
     return Win32_CMessagedThread_Start(self, edx, static_cast<std::uint8_t*>(parent) + 4);
 }
 std::uint32_t __fastcall WrongDetach(void* self, void* edx, std::uint32_t all) {
-    return (Win32_CApplication_DetachFromMedium(self, edx, all == 0 ? 1 : all), 0u);
+    return (Win32_CApplication_DetachFromMedium(test::AnyPointer(self), edx, all == 0 ? 1 : all), 0u);
 }
 
 }  // namespace
@@ -407,12 +407,12 @@ S3RE_TEST(GameThreadConstructorThrows_MatchOriginal) {
 
 S3RE_TEST(GameThreadConstructorThrows_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareConstructorThrows(probe, &ConstructWithoutCatch, 40) > 0);
+    S3RE_EXPECT(CompareConstructorThrows(probe, test::AnyFunction(&ConstructWithoutCatch), 40) > 0);
 }
 
 S3RE_TEST(Win32ThreadMembers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    S3RE_EXPECT(CompareAll(probe, &WrongGameThreadConstruct, &Win32_CMessagedThread_Start,
+    S3RE_EXPECT(CompareAll(probe, test::AnyFunction(&WrongGameThreadConstruct), &Win32_CMessagedThread_Start,
                            test::AnyFunction(&Win32_CApplication_DetachFromMedium), 60) > 0);
     S3RE_EXPECT(CompareAll(probe, &DirectX_CGameThread_Construct, &WrongMessagedStart,
                            test::AnyFunction(&Win32_CApplication_DetachFromMedium), 60) > 0);

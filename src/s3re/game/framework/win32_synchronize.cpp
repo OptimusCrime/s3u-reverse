@@ -325,7 +325,7 @@ void __fastcall Win32_CWindowBase_Destroy(framework::CWindowBase* self, void* /*
 //   0x60bf00 on +4, owned), then ResumeThread(handle). EAX = ResumeThread's.
 // Win32::CWindowBase::Show (0x0060fe40): ShowWindow(window +4, SW_SHOW).
 //   EAX = its.
-// Win32::HasPendingMessage (0x0060d9e0, no arguments): PeekMessageA(&msg,
+// Win32::CMessageQueue::HasPendingMessage (0x0060d9e0, no arguments, `this` not used): PeekMessageA(&msg,
 //   0, 0, 0, PM_NOREMOVE); AL = result != 0 (the rest of EAX is the result's).
 // Win32::CCriticalSection::CCriticalSection (0x0060d650):
 //   InitializeCriticalSection(this) (the object is the CRITICAL_SECTION).
@@ -347,15 +347,15 @@ constexpr std::uint32_t kLineThreadStart = 85;   // Win32\Classes.cpp
 
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, framework::CThread* parameter);
 void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __cdecl Win32_HasPendingMessage();
+std::uint32_t __fastcall Win32_CMessageQueue_HasPendingMessage(const framework::CMessageQueue* /*self*/, void* /*edx*/);
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* edx);
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void* edx);
 
 S3RE_HOOK(0x0060e060, Win32_CThread_Start, decltype(&Win32_CThread_Start), Original_Win32_CThread_Start, Win32_CThread_Start);
 S3RE_HOOK(0x0060fe40, Win32_CWindowBase_Show, decltype(&Win32_CWindowBase_Show), Original_Win32_CWindowBase_Show, Win32_CWindowBase_Show);
-using HasPendingMessageFn = decltype(&Win32_HasPendingMessage);
-S3RE_HOOK(0x0060d9e0, Win32_HasPendingMessage, HasPendingMessageFn, Original_Win32_HasPendingMessage,
-          Win32_HasPendingMessage);
+using HasPendingMessageFn = decltype(&Win32_CMessageQueue_HasPendingMessage);
+S3RE_HOOK(0x0060d9e0, Win32_CMessageQueue_HasPendingMessage, HasPendingMessageFn, Original_Win32_CMessageQueue_HasPendingMessage,
+          Win32_CMessageQueue_HasPendingMessage);
 using ConstructFn = decltype(&Win32_CCriticalSection_Construct);
 S3RE_HOOK(0x0060d650, Win32_CCriticalSection_Construct, ConstructFn, Original_Win32_CCriticalSection_Construct,
           Win32_CCriticalSection_Construct);
@@ -385,7 +385,7 @@ void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self,
 
 // Purpose: whether the calling thread has a Windows message waiting (the
 // message stays in the queue).
-std::uint32_t __cdecl Win32_HasPendingMessage() {
+std::uint32_t __fastcall Win32_CMessageQueue_HasPendingMessage(const framework::CMessageQueue* /*self*/, void* /*edx*/) {
     MSG message;
     const auto result = static_cast<std::uint32_t>(g_importPeekMessageA.get()(&message, nullptr, 0, 0, PM_NOREMOVE));
     return (result & 0xFFFFFF00u) | (result != 0 ? 1u : 0u);

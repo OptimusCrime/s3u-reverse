@@ -95,14 +95,9 @@ using framework::CGameApp;
 using framework::CGameAppDraw;
 using framework::CMessagedThread;
 using framework::CWindowedApp;
+using framework::VbtableAt;
 using framework::VirtualBase;
 using framework::Vtordisp;
-
-// The virtual-base table at `address` (vbtables:: holds the addresses as
-// numbers).
-const std::int32_t* VbtableAt(std::uint32_t address) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(address));
-}
 
 // The most derived class's part: its two vbptrs (its CApplication's and its
 // CMessagedThread's) and its two virtual bases.

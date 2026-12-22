@@ -11,6 +11,7 @@
 namespace s3re::game {
 
 s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t window);
+std::uint32_t __fastcall Win32_CMessageQueue_HasPendingMessage(const s3re::game::framework::CMessageQueue* self, void* edx);
 void __fastcall Win32_CMessageQueue_OnIdle(void* self, void* edx);
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t* quitCode);
 std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void* edx);
@@ -22,6 +23,9 @@ namespace s3re::game::framework {
 
 __forceinline s3re::game::framework::CMessageQueue* CMessageQueue::Construct(std::uint32_t window) {
     return S3RE_CALL(0x0060d690, s3re::game::Win32_CMessageQueue_Construct)(this, nullptr, window);
+}
+__forceinline std::uint32_t CMessageQueue::HasPendingMessage() const {
+    return S3RE_CALL(0x0060d9e0, s3re::game::Win32_CMessageQueue_HasPendingMessage)(this, nullptr);
 }
 __forceinline void CMessageQueue::OnIdle() {
     return S3RE_CALL(0x0060d720, s3re::game::Win32_CMessageQueue_OnIdle)(this, nullptr);

@@ -517,7 +517,11 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "CFTPThread_Destroy", "CFTPThread_Main", "CFTPThread_ScalarDeletingDestructor",
                "Win32_CMessagedThread_OnStart", "Win32_CMessagedThread_Main", "Win32_CMessagedThread_Destructor",
                "Win32_CMessagedThread_DeletingDestructor",
-               "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy"}
+               "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy",
+               # (entered at a virtual base's place: framework::ThreadThis, ThreadOverrideThis, QueueOverrideThis)
+               "CConsoleThread_OnStart", "CConsoleThread_Main", "CConsoleThread_OnExit",
+               "CConsoleThread_OnThreadMessage", "CConsoleThread_DestroyMembers",
+               "CConsoleThread_ScalarDeletingDestructor"}
 # The controls' and dialogs' functions whose `self` is the place of their
 # CScreenElement, not the object: a ui::ElementThis<Class>* (ui::ElementPlace,
 # screen_element_layout.h).

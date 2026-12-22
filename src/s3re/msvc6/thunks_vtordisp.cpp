@@ -38,7 +38,7 @@ S3RE_HOOK_NAKED(0x0040a7b0, CConsoleThread_vf06_subd8_thunk, ThunkFn, Original_C
 S3RE_THUNK_VTORDISP_ADJUST(CConsoleThread_vf07_subd8_thunk, 4, sub, 0xb8, CallAddress(S3RE_CALL(0x0040a7d0, s3re::msvc6::AdjustorThunk_40a7d0)));  // raw-ok
 S3RE_HOOK_NAKED(0x0040a7c0, CConsoleThread_vf07_subd8_thunk, ThunkFn, Original_CConsoleThread_vf07_subd8_thunk, CConsoleThread_vf07_subd8_thunk);
 // 0x0040a7e0: sub ecx,dword ptr [ecx-4]; sub ecx,0B8h; jmp 0040A7F0
-S3RE_THUNK_VTORDISP_ADJUST(CConsoleThread_vf08_subd8_thunk, 4, sub, 0xb8, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::CConsoleThread_ForwardUnhandledException)));  // raw-ok
+S3RE_THUNK_VTORDISP_ADJUST(CConsoleThread_vf08_subd8_thunk, 4, sub, 0xb8, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::Win32_CWindowedApp_HandleUnhandledException)));  // raw-ok
 S3RE_HOOK_NAKED(0x0040a7e0, CConsoleThread_vf08_subd8_thunk, ThunkFn, Original_CConsoleThread_vf08_subd8_thunk, CConsoleThread_vf08_subd8_thunk);
 // 0x0040a8d0: sub ecx,dword ptr [ecx-4]; sub ecx,28h; jmp 0040A820
 S3RE_THUNK_VTORDISP_ADJUST(CConsoleThread_vf00_sub104_thunk, 4, sub, 0x28, CallAddress(S3RE_CALL(0x0040a820, s3re::game::CConsoleThread_ScalarDeletingDestructor)));  // raw-ok
@@ -1826,7 +1826,7 @@ S3RE_HOOK_NAKED(0x005b8720, DirectX_CGameApp_vf06_sub40_thunk, ThunkFn, Original
 S3RE_THUNK_VTORDISP_ADJUST(DirectX_CGameApp_vf07_sub40_thunk, 4, sub, 0x20, CallAddress(S3RE_CALL(0x0040a7d0, s3re::msvc6::AdjustorThunk_40a7d0)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b8730, DirectX_CGameApp_vf07_sub40_thunk, ThunkFn, Original_DirectX_CGameApp_vf07_sub40_thunk, DirectX_CGameApp_vf07_sub40_thunk);
 // 0x005b8740: sub ecx,dword ptr [ecx-4]; sub ecx,20h; jmp 0040A7F0
-S3RE_THUNK_VTORDISP_ADJUST(DirectX_CGameApp_vf08_sub40_thunk, 4, sub, 0x20, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::CConsoleThread_ForwardUnhandledException)));  // raw-ok
+S3RE_THUNK_VTORDISP_ADJUST(DirectX_CGameApp_vf08_sub40_thunk, 4, sub, 0x20, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::Win32_CWindowedApp_HandleUnhandledException)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b8740, DirectX_CGameApp_vf08_sub40_thunk, ThunkFn, Original_DirectX_CGameApp_vf08_sub40_thunk, DirectX_CGameApp_vf08_sub40_thunk);
 // 0x005b87a0: sub ecx,dword ptr [ecx-4]; sub ecx,28h; jmp 005B8760
 S3RE_THUNK_VTORDISP_ADJUST(DirectX_CGameApp_vf00_sub6c_thunk, 4, sub, 0x28, CallAddress(S3RE_CALL(0x005b8760, s3re::game::DirectX_CGameApp_DeletingDestructor)));  // raw-ok
@@ -1850,7 +1850,7 @@ S3RE_HOOK_NAKED(0x005b87f0, DirectX_CGameAppDraw_vf06_sub48_thunk, ThunkFn, Orig
 S3RE_THUNK_VTORDISP_ADJUST(DirectX_CGameAppDraw_vf07_sub48_thunk, 4, sub, 0x28, CallAddress(S3RE_CALL(0x0040a7d0, s3re::msvc6::AdjustorThunk_40a7d0)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b8800, DirectX_CGameAppDraw_vf07_sub48_thunk, ThunkFn, Original_DirectX_CGameAppDraw_vf07_sub48_thunk, DirectX_CGameAppDraw_vf07_sub48_thunk);
 // 0x005b8810: sub ecx,dword ptr [ecx-4]; sub ecx,28h; jmp 0040A7F0
-S3RE_THUNK_VTORDISP_ADJUST(DirectX_CGameAppDraw_vf08_sub48_thunk, 4, sub, 0x28, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::CConsoleThread_ForwardUnhandledException)));  // raw-ok
+S3RE_THUNK_VTORDISP_ADJUST(DirectX_CGameAppDraw_vf08_sub48_thunk, 4, sub, 0x28, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::Win32_CWindowedApp_HandleUnhandledException)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b8810, DirectX_CGameAppDraw_vf08_sub48_thunk, ThunkFn, Original_DirectX_CGameAppDraw_vf08_sub48_thunk, DirectX_CGameAppDraw_vf08_sub48_thunk);
 // 0x005b8870: sub ecx,dword ptr [ecx-4]; sub ecx,28h; jmp 005B8830
 S3RE_THUNK_VTORDISP_ADJUST(DirectX_CGameAppDraw_vf00_sub74_thunk, 4, sub, 0x28, CallAddress(S3RE_CALL(0x005b8830, s3re::game::DirectX_CGameAppDraw_DeletingDestructor)));  // raw-ok
@@ -1874,7 +1874,7 @@ S3RE_HOOK_NAKED(0x005b90c0, DirectX_CApplication_vf06_sub24_thunk, ThunkFn, Orig
 S3RE_THUNK_VTORDISP_ADJUST(DirectX_CApplication_vf07_sub24_thunk, 4, sub, 0x4, CallAddress(S3RE_CALL(0x0040a7d0, s3re::msvc6::AdjustorThunk_40a7d0)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b90d0, DirectX_CApplication_vf07_sub24_thunk, ThunkFn, Original_DirectX_CApplication_vf07_sub24_thunk, DirectX_CApplication_vf07_sub24_thunk);
 // 0x005b90e0: sub ecx,dword ptr [ecx-4]; sub ecx,4; jmp 0040A7F0
-S3RE_THUNK_VTORDISP_ADJUST(DirectX_CApplication_vf08_sub24_thunk, 4, sub, 0x4, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::CConsoleThread_ForwardUnhandledException)));  // raw-ok
+S3RE_THUNK_VTORDISP_ADJUST(DirectX_CApplication_vf08_sub24_thunk, 4, sub, 0x4, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::Win32_CWindowedApp_HandleUnhandledException)));  // raw-ok
 S3RE_HOOK_NAKED(0x005b90e0, DirectX_CApplication_vf08_sub24_thunk, ThunkFn, Original_DirectX_CApplication_vf08_sub24_thunk, DirectX_CApplication_vf08_sub24_thunk);
 // 0x005b9140: sub ecx,dword ptr [ecx-4]; sub ecx,28h; jmp 005B9100
 S3RE_THUNK_VTORDISP_ADJUST(DirectX_CApplication_vf00_sub50_thunk, 4, sub, 0x28, CallAddress(S3RE_CALL(0x005b9100, s3re::game::DirectX_CApplication_DeletingDestructor)));  // raw-ok
@@ -1931,7 +1931,7 @@ S3RE_HOOK_NAKED(0x00610270, Win32_CWindowedApp_vf05_sub20_thunk, ThunkFn, Origin
 S3RE_THUNK_VTORDISP(Win32_CWindowedApp_vf07_sub20_thunk, 4, CallAddress(S3RE_CALL(0x0040a7d0, s3re::msvc6::AdjustorThunk_40a7d0)));  // raw-ok
 S3RE_HOOK_NAKED(0x00610280, Win32_CWindowedApp_vf07_sub20_thunk, ThunkFn, Original_Win32_CWindowedApp_vf07_sub20_thunk, Win32_CWindowedApp_vf07_sub20_thunk);
 // 0x00610290: sub ecx,dword ptr [ecx-4]; jmp 0040A7F0
-S3RE_THUNK_VTORDISP(Win32_CWindowedApp_vf08_sub20_thunk, 4, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::CConsoleThread_ForwardUnhandledException)));  // raw-ok
+S3RE_THUNK_VTORDISP(Win32_CWindowedApp_vf08_sub20_thunk, 4, CallAddress(S3RE_CALL(0x0040a7f0, s3re::game::Win32_CWindowedApp_HandleUnhandledException)));  // raw-ok
 S3RE_HOOK_NAKED(0x00610290, Win32_CWindowedApp_vf08_sub20_thunk, ThunkFn, Original_Win32_CWindowedApp_vf08_sub20_thunk, Win32_CWindowedApp_vf08_sub20_thunk);
 // 0x006102f0: sub ecx,dword ptr [ecx-4]; sub ecx,28h; jmp 006102B0
 S3RE_THUNK_VTORDISP_ADJUST(Win32_CWindowedApp_vf00_sub4c_thunk, 4, sub, 0x28, CallAddress(S3RE_CALL(0x006102b0, s3re::game::Win32_CWindowedApp_DeletingDestructor)));  // raw-ok

@@ -27,7 +27,7 @@ struct CSiedlerMainWindowFields : framework::CWindowBase {
     ConsoleThreadFields* console_thread;  // +0x08 the CConsoleThread (constructor argument 1)
     MessageQueue* console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
                                   //       constructor argument 2)
-    std::uint32_t mouse;          // +0x10 the DirectInput mouse (acquired / unacquired by OnActivateApp); 0 at first
+    framework::CDIMouse* mouse;   // +0x10 the DirectInput mouse (acquired / unacquired by OnActivateApp); 0 at first
     std::uint8_t modifiers;       // +0x14 the modifier keys held (OnKey: bit 0 Shift, 1 Alt, 2 Ctrl); byte 1
                                   //       of every input message
     std::uint8_t unk015[3];

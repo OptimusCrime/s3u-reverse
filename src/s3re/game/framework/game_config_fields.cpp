@@ -167,7 +167,7 @@ std::uint32_t __fastcall GameConfig_HasDirectInput(const GameConfig* self, void*
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).
 std::uint32_t __fastcall GameConfig_Byte39(const GameConfig* self, void*) {
-    return self->byte39;
+    return self->winsock_works;
 }
 
 // Purpose: Reads a flag of the game's configuration (meaning not known yet).

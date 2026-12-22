@@ -57,6 +57,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/);  // framework/win32_app_members.cpp
+void __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId);  // ui/ui_dialog_setters.cpp
 void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CWindowBase* self, void* /*edx*/);  // framework/win32_windows.cpp
 std::uint32_t __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindowBase* self, void* /*edx*/,
                                                 const void* createStruct);                // framework/win32_windows.cpp
@@ -95,11 +96,10 @@ constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 // itself exists).
 Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::ConsoleThreadFields* consoleThread,
                                               s3re::game::MessageQueue* consoleQueue) {
-    const auto address = reinterpret_cast<std::uintptr_t>(self);
-    S3RE_CALL(kBaseConstruct, DirectX_CGameMainWindow_Construct)(reinterpret_cast<void*>(address), nullptr);
+    S3RE_CALL(kBaseConstruct, DirectX_CGameMainWindow_Construct)(self, nullptr);
     self->console_thread = consoleThread;
     self->console_queue = consoleQueue;
-    self->mouse = 0;
+    self->mouse = nullptr;
     self->modifiers = 0;
     self->unk18 = kDefaultStyle;
     self->active = 0;
@@ -117,6 +117,13 @@ Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::Con
     self->vtable = vtables::kCSiedlerMainWindow;
     return self;
 }
+
+// Purpose: Gives the window the DirectInput mouse, which it acquires while
+// the game is active.
+void __fastcall CSiedlerMainWindow_SetMouse(Self* self, void*, framework::CDIMouse* mouse) {
+    self->mouse = mouse;
+}
+S3RE_FOLDED(0x004276a0, CColumn_SetTooltipTextId, CSiedlerMainWindow_SetMouse);
 
 // Purpose: Destroys the main window object: its cursor cache, then the
 // base window.

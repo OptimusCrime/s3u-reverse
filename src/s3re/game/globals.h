@@ -126,7 +126,7 @@ struct GameConfig {
                                        //       stores the dword the DirectPlay object's +4 getter returns)
     std::uint8_t has_direct_input;     // +0x38 the DirectInput mouse works (DetectDirectX; getter 0x4120f0, checked
                                        //       by CConsoleThread::OnStart)
-    std::uint8_t byte39;               // +0x39 (0x412100)
+    std::uint8_t winsock_works;        // +0x39 set by CheckWinsock (getter 0x412100; was byte39)
     std::uint8_t unk03a[2];
     std::uint8_t object3c[0x58 - 0x3c];  // +0x3c its address from 0x412110
     std::uint8_t bytes58[8];           // +0x58..+0x5f flags (0x412290 .. 0x412820; +0x5c set by 0x4122f0);
@@ -188,6 +188,7 @@ struct GameConfig {
     std::uint32_t Byte5F() const;
     std::uint32_t Byte6C() const;
     std::uint32_t CampaignMissionCD(std::int32_t mission);
+    void CheckWinsock();
     void ClearStartMap();
     s3re::game::GameConfig* Construct();
     void Destruct();
