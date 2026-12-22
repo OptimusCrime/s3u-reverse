@@ -338,8 +338,8 @@ std::uint32_t __fastcall CNetBounceThread_Step(s3re::game::net::BounceThread* th
 s3re::game::net::NetSession* __fastcall CNetSession_ScalarDeletingDestructor(s3re::game::net::NetSession* self, void*, std::uint32_t flags);  // 0x46fab0 game/net/net_small.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_ReportError(s3re::game::framework::CGameNetSession* self, void*, std::uint32_t code);  // 0x5bd060 game/framework/directx_netsession_game.cpp
 s3re::game::framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t id, const s3re::game::framework::DirectPlayName* data);  // 0x470d50 game/net/net_session_small.cpp
-std::uint32_t __fastcall CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void*, std::uint32_t player);  // 0x470490 game/net/net_session_add_player.cpp
-std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, void*, std::uintptr_t player);  // 0x470980 game/net/net_session_players.cpp
+std::uint32_t __fastcall CNetSession_OnCreatePlayer(s3re::game::net::NetSession* self, void*, const s3re::game::framework::CreatePlayerMessage* message);  // 0x470490 game/net/net_session_add_player.cpp
+std::uint32_t __fastcall CNetSession_OnDeletePlayer(s3re::game::net::NetSession* self, void*, const std::uint32_t* message);  // 0x470980 game/net/net_session_players.cpp
 void __fastcall CNetSession_BecomeHost(s3re::game::net::NetSession* self, void*, std::uint32_t);  // 0x470b40 game/net/net_session_become_host.cpp
 std::uint32_t __fastcall CNetSession_SetPlayerData(s3re::game::net::NetSession* self, void*, const s3re::game::framework::CPlayer* player);  // 0x470aa0 game/net/net_session_small.cpp
 std::uint32_t __fastcall CNetSession_vf11(s3re::game::net::NetSession* self, void*, std::uint32_t);  // 0x470b10 game/net/net_small.cpp

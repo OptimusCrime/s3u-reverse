@@ -32,7 +32,7 @@ struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classe
     std::uint32_t Open(const s3re::msvc6::String* path, std::uint32_t mode);
     std::uint8_t* ReadEvent();
     void SetHeaderValue(std::uint32_t value);
-    std::uint32_t WriteEvent(const std::uint8_t* packet);
+    s3re::msvc6::old_ios::Ostream* WriteEvent(const std::uint8_t* packet);
     std::uint32_t GetLastStep() const;
     // </generated methods>
 };

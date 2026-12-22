@@ -100,10 +100,12 @@ constexpr std::uint8_t kFrameAllocatorByte = 0;  // the original's uninitialized
 // The members of CNetSession the two functions touch.
 #pragma pack(pop)
 
+#if S3RE_WITH_TESTS
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 framework::CCriticalSection* Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<game::framework::CCriticalSection*>(reinterpret_cast<Member0>(function)(self, nullptr));
 }
+#endif  // S3RE_WITH_TESTS
 void MakeEmpty(msvc6::String* s) {
     s->allocator = kFrameAllocatorByte;
     s->ptr = 0;
@@ -138,7 +140,7 @@ s3re::game::net::NetSession* __fastcall CNetSession_Construct(net::NetSession* s
     ResetPlayerFields(self);
     MakeEmpty(&self->long_name);
     MakeEmpty(&self->short_name);
-    watcom::SkipListOf(&self->sync_list)->Construct(kSkipListProbability, kSkipListLevels, kSkipListDuplicates);
+    self->sync_list.Construct(kSkipListProbability, kSkipListLevels, kSkipListDuplicates);
     self->sync_list.info.flags = 0;
     self->sync_list.info.unk04 = 0;
     self->sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
@@ -217,7 +219,7 @@ void CloseUnderLock(net::NetSession* self) {
 
 void __fastcall CNetSession_CloseSession(net::NetSession* self, void*) {
     framework::CLock lock{};  // Win32::CLock (its critical section)
-    framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(reinterpret_cast<void*>(g_gameSettings.address()), nullptr));
+    framework::CCriticalSection* const settings = static_cast<framework::CCriticalSection*>(S3RE_CALL(kReturnThis, ReturnThis)(&g_gameSettings.get(), nullptr));
     lock.Lock(settings);
     // The original's CLock is a C++ local: an exception unwinding out of
     // the body (one that is not a CDirectPlayException*) runs ~CLock, so

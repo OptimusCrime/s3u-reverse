@@ -154,8 +154,12 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
+namespace s3re::game::ui {
+struct CListView;
+}  // namespace s3re::game::ui
 namespace s3re::game {
 struct MessageQueue;
+std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);  // 0x424580 game/ui (folded)
 void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*);  // 0x466280
 void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x46a3c0 game/net/net_thread_destroy.cpp
 void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x46f640 game/net/net_session_small.cpp
@@ -262,10 +266,6 @@ T* As(std::uintptr_t self) {
 
 std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
-}
-
-framework::CGameDrawer* Settings() {
-    return reinterpret_cast<game::framework::CGameDrawer*>(g_gameSettings.address());
 }
 
 // The thread deleting destructors: ECX is the handle part.
@@ -405,8 +405,7 @@ std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, std::uin
     if (flag == 0) {
         self->became_host = 1;
     } else {
-        S3RE_CALL(kSetMemberByte7CToOne, SetMemberByte7CToOne)(
-            Settings(), nullptr, 1);  // keeps EAX
+        S3RE_CALL(0x005b7160, GameSettings_SetIsHost)(&g_gameSettings.get(), nullptr, 1);  // keeps EAX
     }
     return flag;  // AL; the rest of EAX is the caller's in the original
 }
@@ -471,6 +470,19 @@ std::uint32_t __fastcall CNetSession_IsTimeServer(net::NetSession*, void*) {
     return msvc6::StaticInit_7a7a18_470e00();
 }
 S3RE_FOLDED(0x00470e00, msvc6::StaticInit_7a7a18_470e00, CNetSession_IsTimeServer);
+
+// Purpose: NetPlayerOfId (0x471590) as the net thread calls it, with the
+// session in ECX.
+framework::CPlayer* __fastcall CNetSession_PlayerOfId(net::NetSession*, void*, std::uint32_t id) { return NetPlayerOfId(id); }
+S3RE_FOLDED(0x00471590, NetPlayerOfId, CNetSession_PlayerOfId);
+
+// Purpose: The session's own player.
+framework::CLocalPlayer* __fastcall CNetSession_LocalPlayer(net::NetSession* self, void*) { return self->local_player; }
+S3RE_FOLDED(0x00424580, CListView_GetLineCount, CNetSession_LocalPlayer);
+
+// Purpose: Marks our game as the session's host.
+void __fastcall GameSettings_SetIsHost(GameSettings* self, void*, std::uint32_t) { self->is_host = 1; }
+S3RE_FOLDED(0x005b7160, SetMemberByte7CToOne, GameSettings_SetIsHost);
 
 // Purpose: Net_sub_5bb910 with 0 (probably a session query or close).
 std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSession* self, void*) {

@@ -477,6 +477,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CSocketError": "s3re::game::lobby::CSocketError",
          "CUDPSession": "s3re::game::lobby::CUDPSession",
          "CEventFile": "s3re::game::net::CEventFile",
+         "Ostream": "s3re::msvc6::old_ios::Ostream",
          "CExecuteType": "s3re::game::net::CExecuteType",
          "CRequestType": "s3re::game::net::CRequestType",
          "MaxExecuteToMessage": "s3re::game::net::MaxExecuteToMessage",

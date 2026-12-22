@@ -127,9 +127,9 @@ struct GameSetupView {
     char map_name[256];          // +0x06
     std::int8_t start_goods;     // +0x106
     std::uint32_t random_map[5];  // +0x107
-    std::uint32_t race;          // +0x11b
+    std::uint32_t player_count;  // +0x11b (RemoteSetup's first argument)
     std::uint32_t map_checksum;  // +0x11f
-    std::uint8_t game_guid[16];  // +0x123
+    std::uint32_t game_guid[4];  // +0x123
     std::uint32_t saved_tick;    // +0x133
     std::uint32_t saved_seed;    // +0x137 (a word; read as a dword with the next two bytes)
 };
@@ -139,7 +139,7 @@ struct NetIdMessage {
 };
 #pragma pack(pop)
 static_assert(offsetof(GameSetupView, start_goods) == 0x106);
-static_assert(offsetof(GameSetupView, race) == 0x11b);
+static_assert(offsetof(GameSetupView, player_count) == 0x11b);
 static_assert(offsetof(GameSetupView, saved_seed) == 0x137);
 constexpr std::size_t kSetupFlags = 0x139;   // bit 0 savegame, 1 amazons, 2 goods objective, 3.. ValueC8
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
@@ -185,12 +185,7 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
                     msvc6::String_Tidy(&copy, nullptr, 1);
                     // 0x470fcd: text's buffer released (_Tidy(true) inlined).
                     if (text.ptr != nullptr) {
-                        auto* const count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
-                        if (*count == 0 || *count == 0xff) {
-                            msvc6::GameOperatorDelete(count);
-                        } else {
-                            --*count;
-                        }
+                        msvc6::detail::Release(text.ptr);
                     }
                 },
                 [&] { msvc6::String_TidyFree(&text, nullptr); });
@@ -208,11 +203,11 @@ void HandleGameSetup(net::NetSession* self, framework::CPlayer* from,
     framework::UndoOnUnwind(  // state 3
         [&] {
             accepted = g_gameSettings->RemoteSetup(
-                setup->race, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
+                setup->player_count, (setup->map_checksum & 0xffffff00u) | (alliances != 0 ? 1u : 0u),
                 (startGoods & 0xffffff00u) | (alliances == 2 ? 1u : 0u), &name,
                 setup->map_checksum, startGoods, setup->random_map[4], setup->random_map[0], setup->random_map[1],
                 setup->random_map[2], setup->random_map[3], flagsDword & 0xffffff01u,
-                reinterpret_cast<const std::uint32_t*>(setup->game_guid), setup->saved_tick, setup->saved_seed,
+                setup->game_guid, setup->saved_tick, setup->saved_seed,
                 static_cast<std::uint32_t>(flags >> 3), (flags >> 1) & 1u, (flags >> 2) & 1u,
                 static_cast<std::uint32_t>(message[kSetupNgoTimeout]));
         },

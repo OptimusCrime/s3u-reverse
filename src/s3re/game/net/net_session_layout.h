@@ -85,8 +85,8 @@ struct NetSession : framework::CGameNetSession {
     void Destroy();
     s3re::watcom::VectorBase* GetUsableConnections(s3re::watcom::VectorBase* result);
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
-    std::uint32_t OnCreatePlayer(std::uint32_t player);
-    std::uint32_t OnDeletePlayer(std::uintptr_t player);
+    std::uint32_t OnCreatePlayer(const s3re::game::framework::CreatePlayerMessage* message);
+    std::uint32_t OnDeletePlayer(const std::uint32_t* message);
     std::uint32_t OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
@@ -117,8 +117,6 @@ static_assert(offsetof(NetSession, sync_list.key) == 0x9a0);
 #include "game/net/net_session_methods.h"
 
 namespace s3re::game {
-s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);                  // game/net/net_small.cpp
-std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);  // game/ui (folded)
 
 // Two queries of the game settings (the game calls them with the session in
 // ECX, which they don't read): are we the host, is a player in the game.
@@ -126,12 +124,20 @@ std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);  //
 std::uint32_t __fastcall CNetSession_IsTimeServer(net::NetSession* self, void*);                    // 0x470e00
 std::uint32_t __fastcall CNetSession_IsNetPlayer(net::NetSession* self, void*, std::uint32_t id);  // 0x470440
 
+// The player with a network id (NetPlayerOfId 0x471590, which doesn't read
+// the session either) and our own player (the getter of +0xf8, folded with
+// CListView::GetLineCount 0x424580).
+framework::CPlayer* __fastcall CNetSession_PlayerOfId(net::NetSession* self, void*, std::uint32_t id);
+framework::CLocalPlayer* __fastcall CNetSession_LocalPlayer(net::NetSession* self, void*);
+
+// The game settings' "we are the host" = 1 (0x5b7160, folded with a flag
+// setter of the drawers; the argument is ignored).
+void __fastcall GameSettings_SetIsHost(GameSettings* self, void*, std::uint32_t unused);
+
 inline framework::CPlayer* net::NetSession::PlayerOfId(std::uint32_t id) {
-    using Fn = framework::CPlayer*(__fastcall*)(NetSession*, void*, std::uint32_t);
-    return S3RE_CALL_AS(0x00471590, NetPlayerOfId, Fn)(this, nullptr, id);
+    return S3RE_CALL(0x00471590, CNetSession_PlayerOfId)(this, nullptr, id);
 }
 inline framework::CLocalPlayer* net::NetSession::LocalPlayer() {
-    using Fn = framework::CLocalPlayer*(__fastcall*)(NetSession*, void*);
-    return S3RE_CALL_AS(0x00424580, CListView_GetLineCount, Fn)(this, nullptr);
+    return S3RE_CALL(0x00424580, CNetSession_LocalPlayer)(this, nullptr);
 }
 }  // namespace s3re::game
