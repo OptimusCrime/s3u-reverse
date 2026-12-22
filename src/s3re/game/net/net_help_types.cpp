@@ -233,8 +233,7 @@ std::uint32_t __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* s
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(resultAddress)))
-        ->AssignSubstr(&text, 0, 0xffffffffu);
+    result->AssignSubstr(&text, 0, 0xffffffffu);
     // The local's destructor, inlined: erase(0, npos), then drop its buffer.
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     if (text.ptr != nullptr) {

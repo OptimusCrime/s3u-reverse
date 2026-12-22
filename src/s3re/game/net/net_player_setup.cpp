@@ -118,11 +118,6 @@ constexpr std::int32_t kPingSlots = 10;
 constexpr std::int32_t kPingLimits[7] = {1600, 1200, 950, 750, 600, 450, 300};  // ms, worst first
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-template <typename T>
-T* As(std::uintptr_t self) {
-    return reinterpret_cast<T*>(self);
-}
-
 #if S3RE_WITH_TESTS
 std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
@@ -153,8 +148,8 @@ std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, voi
         S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(stream, nullptr, 0);
         S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
             stream, nullptr, reinterpret_cast<const char*>(file->header), kHeaderBytes);
-        return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, Member0)(
-            reinterpret_cast<std::uintptr_t>(&file->istream), nullptr);
+        using CloseFn = std::uint32_t(__fastcall*)(msvc6::old_ios::Istream*, void*);  // the result: its EAX
+        return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, CloseFn)(&file->istream, nullptr);
     }
     const std::uint32_t result = msvc6::GameOperatorDelete(file->buffer);
     file->buffer = nullptr;

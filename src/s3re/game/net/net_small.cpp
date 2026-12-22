@@ -160,12 +160,13 @@ struct CListView;
 namespace s3re::game {
 struct MessageQueue;
 std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*);  // 0x424580 game/ui (folded)
-void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*);  // 0x466280
+void __fastcall CFTPThread_Destroy(s3re::game::framework::ThreadThis<s3re::game::menus::CFTPThread>* part, void*);  // 0x466280
 void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x46a3c0 game/net/net_thread_destroy.cpp
 void __fastcall CNetBounceThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x46f640 game/net/net_session_small.cpp
 void __fastcall MenuCNetThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x45f170 game/net/menu_net_thread.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(s3re::game::framework::CTimer* self, void*);  // 0x60d3e0
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60dff0
+void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);  // 0x610330 (0x5befd0 jumps there)
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CTimer;
@@ -239,7 +240,6 @@ constexpr std::uint32_t kStatusDwords = 22;        // its message (0x58 bytes)
 
 constexpr std::uint32_t kHandlePart = 4;           // the CWin32Handle part of the threads
 constexpr std::uint32_t kFtpThreadPart = 0xac;     // CFTPThread's Win32::CThread part
-constexpr std::uint32_t kFtpThreadPartD0 = 0xd0;   // the part JmpThunk_5befd0 gets
 constexpr std::uint32_t kBounceHeaderExtra = 5;    // CNetBounceThread writes step + 5
 constexpr std::uint32_t kCrcPolynomial = 0xedb88320u;
 constexpr std::uint32_t kLocalPlayerType = 1;      // DirkPlayer +0x5c
@@ -259,6 +259,7 @@ using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Std1 = std::uint32_t(__stdcall*)(std::uint32_t a);
 using Std2 = std::uint32_t(__stdcall*)(std::uint32_t a, std::uint32_t b);
 
+#if S3RE_WITH_TESTS
 template <typename T>
 T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
@@ -267,6 +268,7 @@ T* As(std::uintptr_t self) {
 std::uint32_t Call0(std::uintptr_t function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
+#endif  // S3RE_WITH_TESTS
 
 // The thread deleting destructors: ECX is the handle part.
 template <typename Thread>
@@ -639,15 +641,16 @@ void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) 
 }
 
 // Purpose: Deletes the FTP thread (called through its thread part).
-std::uint32_t __fastcall CFTPThread_ScalarDeletingDestructor(std::uintptr_t part, void*, std::uint32_t flags) {
-    const std::uintptr_t object = part - kFtpThreadPart;
+menus::CFTPThread* __fastcall CFTPThread_ScalarDeletingDestructor(framework::ThreadThis<menus::CFTPThread>* part, void*,
+                                                             std::uint32_t flags) {
+    auto* const object = static_cast<menus::CFTPThreadObject*>(framework::ObjectFromThread(part));
     S3RE_CALL(kFtpThreadDestroy, CFTPThread_Destroy)(part, nullptr);
-    Call0(kJmpThunk5befd0, object + kFtpThreadPartD0);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(reinterpret_cast<framework::CWin32Handle*>(part), nullptr);
+    S3RE_CALL(0x005befd0, Win32_CObject_Destroy)(&object->message_queue, nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(&object->thread.handle, nullptr);
     if ((flags & 1) != 0) {
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(object));
+        msvc6::GameOperatorDelete(object);
     }
-    return static_cast<std::uint32_t>(object);
+    return object;
 }
 
 // Purpose: Handles a player's "current step" network message: raises that
@@ -916,8 +919,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         Pair(ctx, "CNetSession deleting", cases, NoSetup, reinterpret_cast<Member1>(Original_CNetSession_ScalarDeletingDestructor),
              reinterpret_cast<Member1>(&CNetSession_ScalarDeletingDestructor),
              [](Member1 fn, std::uintptr_t base, test::Rng& r) { return fn(base + kThis, nullptr, r.Next32()); });
-        Pair(ctx, "CFTPThread deleting", cases, NoSetup, Original_CFTPThread_ScalarDeletingDestructor,
-             Member1{&CFTPThread_ScalarDeletingDestructor}, [](Member1 fn, std::uintptr_t base, test::Rng& r) {
+        Pair(ctx, "CFTPThread deleting", cases, NoSetup, test::AnyFunction(Original_CFTPThread_ScalarDeletingDestructor),
+             Member1{test::AnyFunction(&CFTPThread_ScalarDeletingDestructor)}, [](Member1 fn, std::uintptr_t base, test::Rng& r) {
                  return fn(base + kThis + kFtpThreadPart, nullptr, r.Next32());
              });
     }
