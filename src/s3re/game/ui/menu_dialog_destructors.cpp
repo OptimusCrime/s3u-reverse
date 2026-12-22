@@ -141,11 +141,6 @@ constexpr std::uintptr_t kChunkVectorDestroy = 0x0049b7f0;  // WCBareVectorBase<
 constexpr std::uintptr_t kStringVectorDestroy = 0x00414770;  // WCBareVectorBase<String>::~WCBareVectorBase (ours)
 constexpr std::uintptr_t kConnectionDialogDestroy = 0x0047d7a0;  // CConnectionDialog::~CConnectionDialog
 
-template <typename F>
-std::uint32_t Call0(F function, std::uintptr_t self) {
-    return reinterpret_cast<Member0>(function)(self, nullptr);
-}
-
 void GameDelete(void* block) {
     msvc6::GameOperatorDelete(block);
 }
@@ -196,11 +191,10 @@ void __fastcall CMessageBox_Destroy(ui::ElementThis<CMessageBox>* self, void*) {
 void __fastcall CCreditsDialog_Destroy(ui::ElementThis<CCreditsDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CCreditsDialog>(self);
     StoreOwnVtables(dialog, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group, vtables::kCCreditsDialog_element);
-    const auto view = reinterpret_cast<std::uintptr_t>(&dialog->view);
     g_cdAudio.get().Stop();
-    S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface)(reinterpret_cast<credits::CreditsView*>(view), nullptr);
+    S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface)(&dialog->view, nullptr);
     DestroyButton(dialog->close_button);
-    DestroyCreditsView(reinterpret_cast<credits::CreditsView*>(view));
+    DestroyCreditsView(&dialog->view);
     DestroyGroupAndControl(dialog);
 }
 
@@ -257,7 +251,7 @@ void __fastcall CLoadGameDialog_Destroy(ui::ElementThis<CLoadGameDialog>* self, 
 }
 
 // Purpose: Destroys (and with flag bit 0 frees) a network connection dialog.
-std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(ui::ElementThis<CConnectionDialog>* element, void*,
+CConnectionDialog* __fastcall CConnectionDialog_ScalarDeletingDestructor(ui::ElementThis<CConnectionDialog>* element, void*,
                                                                    std::uint32_t flags) {
     auto* const dialog = ObjectFromElement<CConnectionDialog>(element);
     dialog->Destroy();
@@ -265,7 +259,7 @@ std::uint32_t __fastcall CConnectionDialog_ScalarDeletingDestructor(ui::ElementT
     if ((flags & 1) != 0) {
         GameDelete(dialog);
     }
-    return reinterpret_cast<std::uintptr_t>(dialog);
+    return dialog;
 }
 
 S3RE_HOOK(0x00492c50, CMessageBox_Destroy, decltype(&CMessageBox_Destroy), Original_CMessageBox_Destroy, CMessageBox_Destroy);
@@ -453,7 +447,7 @@ std::uint32_t __fastcall WrongLoadGame(ui::ElementThis<CLoadGameDialog>* self, v
     // A wrong vtable left behind.
     return ObjectFromElement<CLoadGameDialog>(self)->indices.vtable = vtables::kWCVectorBase_String;
 }
-std::uint32_t __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* element, void* edx, std::uint32_t flags) {
+CConnectionDialog* __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* element, void* edx, std::uint32_t flags) {
     return CConnectionDialog_ScalarDeletingDestructor(element, edx, flags != 0 ? 1 : 0);  // the whole flags
 }
 std::uint32_t __fastcall WrongBriefing(ui::ElementThis<CBriefingDialog>* self, void*) {

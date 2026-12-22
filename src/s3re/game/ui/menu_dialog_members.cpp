@@ -168,7 +168,7 @@ std::uint32_t __fastcall CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* se
     auto* const dialog = ui::ObjectFromElement<CCreditsDialog>(self);
     dialog->CScreenGroup::Draw(surface, a, b);
     S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw)(
-        reinterpret_cast<credits::CreditsView*>(dialog->view), nullptr);
+        &dialog->view, nullptr);
     return dialog->Element()->Virtual().Invalidate();
 }
 
@@ -198,7 +198,7 @@ void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::ui
     __try {
         const std::uint32_t kind =
             g_gameSettings.get().TeamLayoutKind();
-        As<MenuSharedDataFields>(reinterpret_cast<std::uintptr_t>(sharedData))->lobby_manager->StartGame(kind);
+        sharedData->lobby_manager->StartGame(kind);
     } __finally {
         lock.Unlock();
     }

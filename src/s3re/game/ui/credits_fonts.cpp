@@ -192,7 +192,7 @@ void __fastcall Credits_TextStueck_Measure(TextPiece* self, void* /*edx*/, void*
     }
     if (entry == nullptr) {
         entry = S3RE_CALL(kFontCacheAdd, Credits_FontCache_Add)(
-            reinterpret_cast<game::credits::TextStyle**>(cache), nullptr,
+            cache, nullptr,
             &self->style);
     }
     self->style.font = entry->font;

@@ -362,7 +362,7 @@ struct CConnectionDialog : ui::CDialog {
     void OnNewGame(std::uint32_t arg2);
     void OnProviderSelected(std::uint32_t sender, std::int32_t index);
     void OnSearchGames(std::uint32_t arg2);
-    std::uint32_t ScalarDeletingDestructor(std::uint32_t flags);
+    s3re::game::CConnectionDialog* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
 static_assert(sizeof(CConnectionDialog) == 0x220);

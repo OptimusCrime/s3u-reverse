@@ -346,7 +346,7 @@ std::uint32_t __fastcall CListViewFunctor_Invoke(const s3re::game::ui::CFunctor*
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags);  // 0x493110 game/ui/menu_thread_members.cpp
 void __fastcall MenuDrawThread_OnStart(s3re::game::menus::CDrawThread* self, void*);  // 0x4932e0 game/ui/menu_thread_start.cpp
 void __fastcall MenuDrawThread_OnExit(s3re::game::menus::CDrawThread* self, void*);  // 0x493750 game/ui/menu_thread_members.cpp
-std::uint32_t __fastcall MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self, void*);  // 0x493800 game/ui/menu_thread_members.cpp
+s3re::game::menus::CDrawer* __fastcall MenuDrawThread_CreateDrawer(s3re::game::menus::CDrawThread* self, void*);  // 0x493800 game/ui/menu_thread_members.cpp
 std::uint32_t __fastcall MenuDrawThread_UpdateWithTooling(s3re::game::menus::CDrawThread* self, void* edx, std::uint32_t redraw);  // 0x493880 tooling/savegame_start.cpp
 std::uint32_t __fastcall MenuDrawThread_OnMainMenuResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x494990 game/ui/menu_thread_screens.cpp
 std::uint32_t __fastcall MenuDrawThread_OnCampaignSelectResult(s3re::game::menus::CDrawThread* self, void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t code, std::uint32_t);  // 0x495130 game/ui/menu_thread_members.cpp

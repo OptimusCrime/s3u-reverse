@@ -122,7 +122,7 @@ void Unwind(CCreditsDialog* dialog, int state, bool builtBase) {
         ui::DestroyComplete(dialog->close_button);
     }
     if (state >= 2) {
-        S3RE_CALL(kViewDestroy, CreditsView_Destroy)(reinterpret_cast<credits::CreditsView*>(&dialog->view), nullptr);
+        S3RE_CALL(kViewDestroy, CreditsView_Destroy)(&dialog->view, nullptr);
     }
     if (state >= 1) {
         dialog->ui::CDialog::Destroy();
@@ -160,14 +160,14 @@ s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* 
         dialog->CDialog::Construct(screen, background, 0);
         state = 1;
         S3RE_CALL(kViewConstruct, game::credits::Credits_CreditsView_Construct)(
-            reinterpret_cast<s3re::game::credits::CreditsView*>(&dialog->view), nullptr);
+            &dialog->view, nullptr);
         state = 2;
         dialog->close_button.Construct(screen, 0, 1);
         state = 3;
         StoreOwnVtables(dialog, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group,
                         vtables::kCCreditsDialog_element);
         S3RE_CALL(kViewInit, game::credits::Credits_CreditsView_Init)(
-            reinterpret_cast<credits::CreditsView*>(&dialog->view), nullptr,
+            &dialog->view, nullptr,
             S3RE_CALL(kSurface, Dialog_Surface)());
         dialog->close_button.command_id = kModeValue;
         dialog->SetDefaultButton(&dialog->close_button);

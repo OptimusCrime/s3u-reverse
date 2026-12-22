@@ -182,44 +182,6 @@ constexpr std::uint32_t kFullBrightness = 255;
 constexpr std::uint32_t kWholeSprite = 0x10000;      // DrawSprite's visible fraction (16.16)
 constexpr std::uint8_t kAllocator = 0;               // uninitialized stack bytes in the original
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-using This4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                           std::uint32_t d);
-using This5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                           std::uint32_t d, std::uint32_t e);
-using ThrowOutOfMemoryFn = void(__fastcall*)(const char* name, const char* file, std::uint32_t line);
-
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-template <typename F>
-std::uint32_t Call(F f, void* self) {
-    return reinterpret_cast<ThisFn>(f)(self, nullptr);
-}
-template <typename F>
-std::uint32_t Call(F f, void* self, std::uint32_t a) {
-    return reinterpret_cast<This1Fn>(f)(self, nullptr, a);
-}
-template <typename F>
-std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<This2Fn>(f)(self, nullptr, a, b);
-}
-template <typename F>
-std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<This3Fn>(f)(self, nullptr, a, b, c);
-}
-template <typename F>
-std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d) {
-    return reinterpret_cast<This4Fn>(f)(self, nullptr, a, b, c, d);
-}
-template <typename F>
-std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
-                   std::uint32_t e) {
-    return reinterpret_cast<This5Fn>(f)(self, nullptr, a, b, c, d, e);
-}
-
 GameConfig* Config() { return &g_config.get(); }
 void OutOfMemory(const GameText& name, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kNetdialogsFile.c_str(), line);
@@ -288,8 +250,9 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
                          g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
-    self->unk9c->Open(Word(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(), soundFormat);
-    std::uint32_t language = self->unk9c->GetSetNumber();
+    self->sound->Open(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->window)), &g_gameFolder.get(),
+                      g_config.get().GetDetachFlags(), soundFormat);
+    std::uint32_t language = self->sound->GetSetNumber();
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >=
             static_cast<std::int32_t>(self->graphics->LanguageCount())) {
@@ -297,7 +260,7 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     }
     Config()->SetDword28(language);
     self->graphics->SetLanguage(language);
-    self->unk9c->Close();
+    self->sound->Close();
 }
 
 // 0x498223..0x49828b, the inner try: frame 0 of the cursor images at (10, 10).
@@ -306,8 +269,9 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
                         static_cast<std::int32_t>(kMouseSurfaceSize)};
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498502)
         [&] {
-            const auto* const list = reinterpret_cast<const ImageList*>(gfx::Animation(self->graphics, kCursorAnimation).image);
-            gfx::GfxDword image{Word(list) + list->offsets[0]};
+            const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
+            const auto* const list = reinterpret_cast<const ImageList*>(cursors.image);
+            gfx::GfxDword image{cursors.image + list->offsets[0]};
             const gfx::Point16 position = gfx::MakePoint(kMouseHotspot, kMouseHotspot);
             image.DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
         },
@@ -414,7 +378,8 @@ std::uint32_t __fastcall MenuDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, s
     if (!noSoftwareCursor && CreateMouseSurface(self, &desc)) {
         // 0x4985e9..: the mouse surface announced to the window.
         self->CGameDrawer::AddSurface(self->mouse_surface);
-        g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, Word(self->mouse_surface));
+        g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0,
+                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->mouse_surface)));
     } else {
         // 0x4985a7..: no software cursor.
         g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, 0);
@@ -446,6 +411,42 @@ S3RE_HOOK(0x00497ef0, MenuDrawer_InitSurfaces, MenuDrawerInitSurfacesFn, Origina
 // ---------------------------------------------------------------------------
 
 namespace {
+
+using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
+using This3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
+using This4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                                           std::uint32_t d);
+using This5Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                                           std::uint32_t d, std::uint32_t e);
+std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+
+template <typename F>
+std::uint32_t Call(F f, void* self) {
+    return reinterpret_cast<ThisFn>(f)(self, nullptr);
+}
+template <typename F>
+std::uint32_t Call(F f, void* self, std::uint32_t a) {
+    return reinterpret_cast<This1Fn>(f)(self, nullptr, a);
+}
+template <typename F>
+std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b) {
+    return reinterpret_cast<This2Fn>(f)(self, nullptr, a, b);
+}
+template <typename F>
+std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+    return reinterpret_cast<This3Fn>(f)(self, nullptr, a, b, c);
+}
+template <typename F>
+std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d) {
+    return reinterpret_cast<This4Fn>(f)(self, nullptr, a, b, c, d);
+}
+template <typename F>
+std::uint32_t Call(F f, void* self, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d,
+                   std::uint32_t e) {
+    return reinterpret_cast<This5Fn>(f)(self, nullptr, a, b, c, d, e);
+}
 
 void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
@@ -494,7 +495,7 @@ void __fastcall ThrowWin32ErrorStub(const char* expression, const char* file, st
                                     std::uint32_t error, const String* location) {
     scene::Log({static_cast<std::uint32_t>(kThrowWin32Error), Hash(expression), Hash(file), line, error,
                 dt::StringContents(scene::Address(location))});
-    reinterpret_cast<ThrowOutOfMemoryFn>(dt::kThrowOutOfMemory)("x", "y", 1);
+    reinterpret_cast<void(__fastcall*)(const char* name, const char* file, std::uint32_t line)>(dt::kThrowOutOfMemory)("x", "y", 1);
 }
 
 void PatchImportSlot(std::uintptr_t slot, const void* stub) {
@@ -669,15 +670,15 @@ std::uint32_t __fastcall WrongInitSurfaces(CDrawer* self, void* edx, std::uint32
     Call(kGfxOpen, self->graphics, Word(&desc.pixel_format), Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
          g_gfxGroupSet.get());
     const std::uint32_t format = Call(kConfigDword84, Config());
-    Call(kSoundOpen, self->unk9c, Word(self->window), Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
+    Call(kSoundOpen, self->sound, Word(self->window), Word(&g_gameFolder.get()), Call(kConfigDword2C, Config()),
          format);
-    std::uint32_t language = Call(kSoundSetNumber, Pointer(reinterpret_cast<std::uintptr_t>(self->unk9c)));
+    std::uint32_t language = Call(kSoundSetNumber, Pointer(reinterpret_cast<std::uintptr_t>(self->sound)));
     if (language == kNoLanguage) {
         language = 0;
     }
     Call(kConfigSetDword28, Config(), language);
     Call(kGfxSetLanguage, self->graphics, language);
-    Call(kSoundClose, Pointer(reinterpret_cast<std::uintptr_t>(self->unk9c)));
+    Call(kSoundClose, Pointer(reinterpret_cast<std::uintptr_t>(self->sound)));
     if (!noSoftwareCursor && CreateMouseSurface(self, &desc)) {
         Call(kAddSurface, self, Word(self->mouse_surface));
         g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, Word(self->mouse_surface));

@@ -40,6 +40,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -358,7 +359,7 @@ void SetUpMode1(Context& c, gfx::CGraphicsData* graphics) {
     // address (the original stores it in the slot it reads them from).
     const char* third = text(0x90128);
     SetTextByValue(c, dialog->mission_cd_text2, third,
-                   static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(&c.f.argument)), 84, true);
+                   msvc6::AllocatorByteFrom(&c.f.argument), 84, true);
     AddChildren(dialog,
                 {dialog->close_button.Element(), dialog->campaign_button0.Element(), dialog->campaign_button1.Element(),
                  dialog->campaign_button2.Element(), &dialog->mission_cd_text0, &dialog->mission_cd_text2,
@@ -380,7 +381,7 @@ void SetUpMode2(Context& c, gfx::CGraphicsData* graphics) {
     // 0x478978: the allocator bytes from the text pointer (stored in the
     // slot they are read from).
     const char* const second = graphics->TextAddress(0x90165u, kAll);
-    SetTextByValue(c, dialog->amazon_text1, second, static_cast<std::uint8_t>(build::Address(second)), 90, true);
+    SetTextByValue(c, dialog->amazon_text1, second, msvc6::AllocatorByteFrom(second), 90, true);
     AddChildren(dialog, {dialog->close_button.Element(), dialog->campaign_button3.Element(),
                          dialog->campaign_button4.Element(), &dialog->amazon_text0, &dialog->amazon_text1,
                          dialog->amazon_picture0.Element(), dialog->amazon_picture1.Element(), &dialog->caption2});
@@ -406,7 +407,7 @@ s3re::game::CNationSelectDialog* __fastcall CNationSelectDialog_Construct(CNatio
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
     volatile std::uint32_t flags = 0;
-    Context c{dialog, f, state, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(graphicsData)), {}};
+    Context c{dialog, f, state, msvc6::AllocatorByteFrom(graphicsData), {}};
     __try {
         if (mostDerived != 0) {
             build::StartMostDerived(dialog, vbtables::kCNationSelectDialog, vbtables::kCNationSelectDialog_group);

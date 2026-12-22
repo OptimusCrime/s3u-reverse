@@ -58,6 +58,11 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp
 void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void*);
+}  // namespace s3re::game
+namespace s3re::msvc6 {
+void __cdecl JmpThunk_41d9b0();  // msvc6/thunks_adjustor.cpp, naked
+}  // namespace s3re::msvc6
+namespace s3re::game {
 // ui/ui_dialog_setters.cpp
 // ui/ui_group_children.cpp
 
@@ -68,7 +73,8 @@ constexpr std::uintptr_t kElementDestroy = 0x004156b0;    // CScreenElement::~CS
 constexpr std::uintptr_t kDialogConstruct = 0x00427850;   // CDialog::CDialog (ours)
 constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;     // CDialog::~CDialog (ours)
 constexpr std::uintptr_t kImageConstruct = 0x0041d7a0;    // CStaticImage::CStaticImage (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kImageDestroy = S3RE_CODE(0x0041d9b0, JmpThunk_41d9b0);      // ~CStaticImage (a jump to ~CScreenElement)
+constexpr std::uintptr_t kImageDestroy = 0x0041d9b0;      // ~CStaticImage (a jump to ~CScreenElement)
+S3RE_FOLDED(0x0041d9b0, msvc6::JmpThunk_41d9b0, CScreenElement_Destroy);
 constexpr std::uintptr_t kButtonConstruct = 0x0041a830;   // CButton::CButton (ours)
 constexpr std::uintptr_t kButtonDestroy = 0x00476ef0;     // CButton::vbase_destructor (ours)
 constexpr std::uintptr_t kSetCancelButton = 0x00427930;   // CDialog::SetCancelButton (ours)
@@ -94,7 +100,7 @@ void Unwind(CCampaignEndDialog* dialog, int state, bool builtBase) {
         ui::DestroyComplete(dialog->close_button);
     }
     if (state >= 2) {
-        reinterpret_cast<void(__fastcall*)(void*, void*)>(kImageDestroy)(&dialog->picture, nullptr);
+        S3RE_CALL(0x0041d9b0, CScreenElement_Destroy)(&dialog->picture, nullptr);
     }
     if (state >= 1) {
         dialog->ui::CDialog::Destroy();

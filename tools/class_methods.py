@@ -581,7 +581,7 @@ SHARED_GETTERS = {
     "CMemoryBlock": {"GetData": ("CMemoryBlock_GetData", 0x00618250)},
     "CLobbyManager": {"GetState": ("CLobbyManager_GetState", 0x00601270)},
     "CTextSurface": {"GetPitch": ("GetMemberDword8C", 0x00412350)},
-    "menus::CDrawer": {"GetBackSurface": ("GetMemberDword90", 0x00412360)},
+    "menus::CDrawer": {"GetBackSurface": ("MenuDrawer_BackSurface", 0x00412360)},
     "CFTPThread": {"GetError": ("GetMemberDword90", 0x00412360), "IsDone": ("Menu_FtpByte8C", 0x004653c0)},
     "CWindowBase": {"GetHandle": ("CWindowBase_GetHandle", 0x00618250)},
     "CWin32Handle": {"GetHandle": ("CWin32Handle_GetHandle", 0x00618250)},

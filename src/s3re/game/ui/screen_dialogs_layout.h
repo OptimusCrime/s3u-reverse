@@ -5,6 +5,7 @@
 // *_dialog_construct.cpp.
 
 #include "game/ui/controls_layout.h"
+#include "game/ui/credits_text.h"
 #include "game/ui/ui_control_fields.h"
 #include "msvc6/string.h"
 
@@ -59,7 +60,7 @@ struct CMainMenu : ui::CDialog {
     std::uint32_t CheckSerialNumber();
     s3re::game::CMainMenu* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t OnCampaignButton(std::uintptr_t sender);
+    std::uint32_t OnCampaignButton(s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnCredits(std::uint32_t arg2);
     void OnHelpButton(s3re::game::ui::CScreenElement* sender);
     void OnInternetButton(std::uint32_t sender);
@@ -219,7 +220,7 @@ static_assert(sizeof(CCampaignEndDialog) == 0x154);
 
 // CCreditsDialog: the credits.
 struct CCreditsDialog : ui::CDialog {
-    std::uint8_t view[0x74];  // 0x00c0 a Credits::CreditsView
+    credits::CreditsView view;  // 0x00c0
     ui::WithElement<CButton> close_button;  // 0x0134 the whole screen
 
     // <generated methods: python tools/class_methods.py gen>

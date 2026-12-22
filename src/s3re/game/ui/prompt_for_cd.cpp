@@ -211,8 +211,7 @@ bool FindCD(std::int32_t index) {
 
 template <typename F>
 bool EqualsEmpty(F fn, const String* s) {
-    using CompareFn = std::uint32_t(__fastcall*)(const String*, const char*);
-    return static_cast<std::uint8_t>(reinterpret_cast<CompareFn>(fn)(s, texts::kEmpty.c_str())) != 0;
+    return static_cast<std::uint8_t>(fn(s, texts::kEmpty.c_str())) != 0;
 }
 
 const String* FindCDDrive(String* result, const String* file) {

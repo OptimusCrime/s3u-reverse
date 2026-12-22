@@ -1,7 +1,8 @@
 // The dialog globals' teardown (Dirk\dialog.cpp, wip/dialog-r9; the globals
 // in re/ui_classes.md "Dialog globals").
 //
-// Dialog::Shutdown (0x00416760; no arguments): for each index below the
+// Dialog::Shutdown (0x00416760; a member of the screen's element that does
+// not use it): for each index below the
 //   length of the font vector g_dialogFontHandles (a Watcom pointer vector,
 //   length re-read): DeleteObject (GDI32, through the import 0x65505c) of
 //   its element, the index going through the inlined operator[] check
@@ -73,7 +74,7 @@ std::uint32_t DeleteGdiObject(void* handle) {
 }  // namespace
 
 // Purpose: Frees the dialog fonts and the pen when the UI shuts down.
-std::uint32_t __cdecl Dialog_Shutdown() {
+std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* /*element*/, void* /*edx*/) {
     FontVector* fonts = Fonts();
     for (std::uint32_t i = 0; i < fonts->length; ++i) {
         const std::uint32_t index = CheckedIndex(fonts, static_cast<std::int32_t>(i));
@@ -156,11 +157,11 @@ void CompareShutdown(test::Context& ctx, ShutdownFn ours, int cases) {
             Restore(before);
         };
         prepare();
-        const kit::Run a = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return Original_Dialog_Shutdown(); });
+        const kit::Run a = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return Original_Dialog_Shutdown(nullptr, nullptr); });
         const Snapshot afterA = Save();
         std::memcpy(afterOriginal, buffer, kit::kBytes);
         prepare();
-        const kit::Run b = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return ours(); });
+        const kit::Run b = kit::RunOn(buffer, nullptr, [&](std::uintptr_t) { return ours(nullptr, nullptr); });
         const Snapshot afterB = Save();
         if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) ||
             !S3RE_EXPECT_MEM_EQ(afterA.fonts, afterB.fonts, sizeof(afterA.fonts)) ||
@@ -173,9 +174,9 @@ void CompareShutdown(test::Context& ctx, ShutdownFn ours, int cases) {
     Restore(saved);
 }
 
-std::uint32_t __cdecl WrongShutdown() {
+std::uint32_t __fastcall WrongShutdown(ui::CScreenElement*, void*) {
     Fonts()->length = Fonts()->length > 0 ? Fonts()->length - 1 : 0;  // the last font is kept
-    return Dialog_Shutdown();
+    return Dialog_Shutdown(nullptr, nullptr);
 }
 
 }  // namespace

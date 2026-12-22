@@ -111,7 +111,7 @@ cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, c
 std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* edx, std::int32_t now);
 void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
 void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
-std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* edx);
+std::uint32_t __fastcall Credits_FileHandle_Destroy(msvc6::Msvc6File** self, void* edx);
 
 
 S3RE_HOOK(0x0059e6f0, Credits_DebugPrint, decltype(&Credits_DebugPrint), Original_Credits_DebugPrint, Credits_DebugPrint);
@@ -215,7 +215,7 @@ void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* /*edx*/, std::in
     if (self->next > now) {
         return;
     }
-    const auto fire = reinterpret_cast<TimerNowFn>(kTimerFire);
+    const auto fire = S3RE_CALL(kTimerFire, cmy_impuls_Timer_Fire);
     if (self->catch_up != 0) {
         do {
             fire(self, nullptr, now);
@@ -235,12 +235,12 @@ void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* /*edx*/, std::i
 
 // Purpose: Closes the credits text loader's file when an exception leaves it
 // (the destructor of its local file holder).
-std::uint32_t __fastcall Credits_FileHandle_Destroy(void** self, void* /*edx*/) {
-    void* const file = *self;
+std::uint32_t __fastcall Credits_FileHandle_Destroy(msvc6::Msvc6File** self, void* /*edx*/) {
+    msvc6::Msvc6File* const file = *self;
     if (file == nullptr) {
         return 0;
     }
-    return static_cast<std::uint32_t>(S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(static_cast<s3re::msvc6::Msvc6File*>(file)));
+    return static_cast<std::uint32_t>(S3RE_CALL(kFclose, msvc6::HostCrt_Fclose)(file));
 }
 
 #if S3RE_WITH_TESTS
@@ -431,10 +431,10 @@ void CompareFileHandle(test::Context& ctx, FileHandleFn candidate, int cases) {
     test::ScopedJump fclose(kFclose, reinterpret_cast<const void*>(&RecordFclose));
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
-        void* const file = rng.Chance(1, 3) ? nullptr : reinterpret_cast<void*>(rng.Next32() | 1);
+        auto* const file = rng.Chance(1, 3) ? nullptr : reinterpret_cast<msvc6::Msvc6File*>(rng.Next32() | 1);
         g_closeResult = rng.Chance(1, 2) ? 0 : rng.Next32();
-        void* a = file;
-        void* b = file;
+        msvc6::Msvc6File* a = file;
+        msvc6::Msvc6File* b = file;
         std::vector<std::uint32_t> closedA, closedB;
         g_closed = &closedA;
         const std::uint32_t ra = Original_Credits_FileHandle_Destroy(&a, nullptr);
@@ -450,7 +450,7 @@ void CompareFileHandle(test::Context& ctx, FileHandleFn candidate, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongFileHandle(void** self, void* edx) {
+std::uint32_t __fastcall WrongFileHandle(msvc6::Msvc6File** self, void* edx) {
     // Wrong: clears the pointer after closing.
     const std::uint32_t result = Credits_FileHandle_Destroy(self, edx);
     *self = nullptr;

@@ -44,6 +44,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -102,10 +103,10 @@ constexpr std::uint8_t kFrozenCount = 0xff;  // reference count byte: frozen
 #pragma pack(push, 1)
 
 
-// The address of a button's CScreenElement virtual base (0 for a null
-// button), as the sender number is compared with it.
-std::uintptr_t ElementOf(const ui::WithElement<ui::CTextButton>& button) {
-    return reinterpret_cast<std::uintptr_t>(ui::ElementOrNull(&button));
+// A button's CScreenElement (null for a null button), which the sender is
+// compared with.
+const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& button) {
+    return ui::ElementOrNull(&button);
 }
 
 // cd = PromptForCD(which, 1), through a temporary.
@@ -151,7 +152,7 @@ void StartWithCd(CMainMenu* self, String* cd, std::uint32_t which, std::uint32_t
 }
 
 // "The mission CD is needed" (probably), in a message box.
-void ShowNeedsMissionCd(const CMainMenu* menu, std::uint8_t allocatorByte, const std::uint32_t* senderSlot) {
+void ShowNeedsMissionCd(const CMainMenu* menu, std::uint8_t allocatorByte) {
     const char* text = (menu->graphics)->TextAddress(kTextNeedsMissionCd, kAnyRace);
     String message;
     message.allocator = allocatorByte;
@@ -159,7 +160,7 @@ void ShowNeedsMissionCd(const CMainMenu* menu, std::uint8_t allocatorByte, const
     __try {
         if (text != nullptr) {
             String first;
-            const String* made = first.FromText(text, reinterpret_cast<const std::uint8_t*>(senderSlot));
+            const String* made = first.FromText(text, &allocatorByte);
             __try {
                 const std::uint8_t copyAllocator = 0;  // an uninitialized stack byte in the original (header)
                 String second;
@@ -199,7 +200,7 @@ void ShowNeedsMissionCd(const CMainMenu* menu, std::uint8_t allocatorByte, const
     message.Tidy(1);
 }
 
-void HandleButton(CMainMenu* self, std::uintptr_t sender, String* cd, const std::uint32_t* senderSlot) {
+void HandleButton(CMainMenu* self, const ui::CScreenElement* sender, String* cd) {
     const CMainMenu* menu = self;
     if (sender == ElementOf(menu->campaign_button)) {
         PromptInto(menu, cd, kCdCampaign);
@@ -212,7 +213,7 @@ void HandleButton(CMainMenu* self, std::uintptr_t sender, String* cd, const std:
         if (static_cast<std::uint8_t>(g_config.get().HasMissionCD()) != 0) {
             StartWithCd(self, cd, kCdMissionCd, kCommandMissionCd);
         } else {
-            ShowNeedsMissionCd(menu, static_cast<std::uint8_t>(sender), senderSlot);
+            ShowNeedsMissionCd(menu, msvc6::AllocatorByteFrom(sender));
         }
     } else if (sender == ElementOf(menu->amazon_campaign_button)) {
         StartWithCd(self, cd, kCdAmazons, kCommandAmazons);
@@ -238,13 +239,12 @@ std::uint32_t ReleaseCd(String* cd) {
 // Purpose: Starts a campaign (the original, the mission CD's or the
 // Amazons') from the main menu after the CD and serial number checks, or
 // says that the mission CD is needed.
-std::uint32_t __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx*/, std::uintptr_t sender) {
+std::uint32_t __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx*/, ui::CScreenElement* sender) {
     String cd;
-    cd.allocator = static_cast<std::uint8_t>(sender);  // the original's allocator byte is the argument slot's
+    cd.allocator = msvc6::AllocatorByteFrom(sender);  // the original's allocator byte is the argument slot's
     cd.Tidy(0);
-    const std::uint32_t senderSlot = static_cast<std::uint32_t>(sender);
     __try {
-        HandleButton(self, sender, &cd, &senderSlot);
+        HandleButton(self, sender, &cd);
     } __finally {
         if (AbnormalTermination()) {
             cd.Destroy();
@@ -253,7 +253,7 @@ std::uint32_t __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx
     return ReleaseCd(&cd);
 }
 
-using OnCampaignButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
+using OnCampaignButtonFn = decltype(&CMainMenu_OnCampaignButton);
 S3RE_HOOK(0x00475a20, CMainMenu_OnCampaignButton, decltype(&CMainMenu_OnCampaignButton), Original_CMainMenu_OnCampaignButton,
           CMainMenu_OnCampaignButton);
 
@@ -349,7 +349,7 @@ void Compare(test::Context& ctx, OnCampaignButtonFn ours, int cases) {
             stubs.Install<2, kShowMessageBox>(log);
             stubs.Install<2, kPostCommand>();
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, sender)); }, &stubs);
+                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, test::AnyPointer(sender))); }, &stubs);
         };
         const scene::Result a = run(Original_CMainMenu_OnCampaignButton);
         const scene::Result b = run(ours);
@@ -360,13 +360,13 @@ void Compare(test::Context& ctx, OnCampaignButtonFn ours, int cases) {
 }
 
 // Wrong: the Amazon campaign posts the mission CD's command.
-std::uint32_t __fastcall WrongOnCampaignButton(CMainMenu* self, void*, std::uintptr_t sender) {
+std::uint32_t __fastcall WrongOnCampaignButton(CMainMenu* self, void*, ui::CScreenElement* sender) {
     const CMainMenu* menu = self;
     if (sender != ElementOf(menu->amazon_campaign_button)) {
         return CMainMenu_OnCampaignButton(self, nullptr, sender);
     }
     String cd;
-    cd.allocator = static_cast<std::uint8_t>(sender);
+    cd.allocator = msvc6::AllocatorByteFrom(sender);
     cd.Tidy(0);
     StartWithCd(self, &cd, kCdAmazons, kCommandMissionCd);
     return ReleaseCd(&cd);

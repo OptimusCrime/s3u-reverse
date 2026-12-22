@@ -80,7 +80,7 @@ struct CDrawThread : framework::CGameDrawThread {
     ui::CScreenElement element;  // +0x150 the CScreen's virtual base
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t CreateDrawer();
+    s3re::game::menus::CDrawer* CreateDrawer();
     void ExitMenus(std::uint32_t code);
     std::uint32_t IsCDPresent(std::uint32_t value);
     std::uint32_t OnBriefingResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
@@ -101,10 +101,9 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint32_t OnMessage10(s3re::game::ui::Message message);
     std::uint32_t OnMessageBoxResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
     std::uint32_t OnModalDialogResult(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t code, std::uint32_t arg6);
-    std::uint32_t OnResultMessage(std::uint32_t m0, std::uint32_t m1, std::uint32_t m2, std::uint32_t m3, std::uint32_t m4);
     void OnStart();
     std::uint32_t OnVideoFinished();
-    std::uint32_t PopEvent(std::uint32_t out);
+    s3re::game::ui::Message* PopEvent(s3re::game::ui::Message* out);
     s3re::msvc6::String* PromptForCD(s3re::msvc6::String* result, std::uint32_t fileKind, std::uint32_t embeddedCheck);
     std::uint32_t RunModalDialog(s3re::game::ui::CDialog* dialog);
     void SetActualScreen(std::uint32_t state, s3re::game::ui::CDialog* screen);
@@ -139,7 +138,7 @@ struct CDrawer : framework::CGameDrawer {
     framework::CSurface* back;          // +0x90 the surface the menus are drawn into
     gfx::CMouseSurface* mouse_surface;  // +0x94 the Dirk::CMouseSurface of the software cursor (0: Windows draws it)
     gfx::CGraphicsData* graphics;  // +0x98 (constructor argument 2; closed by ReleaseSurfaces)
-    sound::CSoundData* unk9c;         // +0x9c constructor argument 3
+    sound::CSoundData* sound;         // +0x9c the menus' sound data; constructor argument 3
     std::int32_t cursor;         // +0xa0 the current mouse cursor (RestoreSurfaces sets it again)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -152,7 +151,7 @@ struct CDrawer : framework::CGameDrawer {
     std::uint32_t SetCursor(std::int32_t cursor);
     std::uint32_t SetDisplayMode();
     void StopVideo();
-    std::uint32_t GetBackSurface() const;
+    s3re::game::framework::CSurface* GetBackSurface() const;
     // </generated methods>
 };
 static_assert(offsetof(CDrawer, window) == 0x0c);

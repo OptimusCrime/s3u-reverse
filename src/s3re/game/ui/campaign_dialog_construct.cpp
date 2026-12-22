@@ -65,6 +65,7 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -255,7 +256,7 @@ struct Builder {
     Frame& frame;
     volatile int& state;
     std::uint8_t missionByte;
-    std::uint32_t& graphicsSlot;  // graphicsData's argument slot, reused by the original
+    const void*& graphicsSlot;  // graphicsData's argument slot, reused by the original
 };
 
 // One text view's text: the text into frame.text, SetText, the string
@@ -281,7 +282,7 @@ void FillView(Builder& b, ui::CTextView& view, const char* text, int firstState,
             msvc6::String_AssignSubstr(&frame.copy, nullptr, &frame.chars, 0, kAll);
         } else {
             b.state = firstState + 1;
-            const std::uint8_t slotByte = static_cast<std::uint8_t>(b.graphicsSlot);
+            const std::uint8_t slotByte = msvc6::AllocatorByteFrom(b.graphicsSlot);
             msvc6::String_FromSubstr(&frame.copy, nullptr, &frame.chars, 0, kAll, &slotByte);
         }
         b.state = firstState + 2;
@@ -299,7 +300,7 @@ void FillView(Builder& b, ui::CTextView& view, const char* text, int firstState,
         // _Eos); the length left is stored in graphicsData's slot.
         const std::uint32_t length = frame.text.len;
         if (length != 0) {
-            b.graphicsSlot = 0;  // length - min(length, npos)
+            b.graphicsSlot = nullptr;  // length - min(length, npos)
         }
         msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
         b.state = 6;
@@ -348,7 +349,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
     Frame frame;
     volatile int state = -1;
     volatile bool builtBase = false;
-    std::uint32_t graphicsSlot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(graphicsData));
+    const void* graphicsSlot = graphicsData;
     __try {
         if (mostDerived != 0) {
             build::StartMostDerived(dialog, vbtables::kCCampaignDialog, vbtables::kCCampaignDialog_group);
@@ -384,7 +385,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
             const bool middle = IsMiddleGroup(dialog->mission);
             const char* const text = MissionText(dialog, (&g_missionBriefingTexts.get()[0])[mission], middle);
             if (middle) {
-                graphicsSlot = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text));  // the original keeps the text in that slot
+                graphicsSlot = text;  // the original keeps the text in that slot
             }
             FillView(builder, dialog->briefing_view, text, middle ? 7 : 12, middle);
         }

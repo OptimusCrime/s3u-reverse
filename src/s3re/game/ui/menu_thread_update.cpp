@@ -148,12 +148,12 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::uint32_t code);
 std::uint32_t __fastcall MenuDrawThread_IsCDPresent(menus::CDrawThread*, void*, std::uint32_t value);
 std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self, void*);
-std::uint32_t __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, std::uint32_t out);
+ui::Message* __fastcall MenuDrawThread_PopEvent(menus::CDrawThread* self, void*, ui::Message* out);
 std::uint32_t __fastcall MenuDrawThread_ShowMessageBox(menus::CDrawThread* self, void*, const msvc6::String* a, std::uint32_t c);
 // ui/prompt_for_cd.cpp
 // ui/screen_element.cpp
 // ui/ui_dialog_globals.cpp
-std::uint32_t __cdecl Dialog_Shutdown();
+std::uint32_t __fastcall Dialog_Shutdown(ui::CScreenElement* element, void*);
 // ui/ui_screen_queue.cpp
 
 namespace {
@@ -214,16 +214,15 @@ constexpr std::uint32_t kNetStateGameStarts = 6;
 
 // The thread's members by offset (the CScreen's vbptr) and the shared data
 // (+0xf0, CMenuSharedData; only partly known).
-constexpr std::size_t kWaitables = 0x114;
 
 constexpr int kEventDwords = 5;
-struct Event {  // a menu event / message (5 dwords; the code in the low byte)
-    std::uint32_t d[kEventDwords];
-};
+using Event = ui::Message;  // a menu event / message (its code: `type`)
 
-std::uintptr_t Self(CDrawThread* self) { return reinterpret_cast<std::uintptr_t>(self); }
+// CWin32WaitableBag::WaitFor(ms, throw): the signalled object, null on a timeout.
+using WaitForFn = void*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
+                                     std::uint32_t throwOnTimeout);
 
-ui::CScreen* ScreenPart(CDrawThread* self) { return reinterpret_cast<game::ui::CScreen*>(Self(self) + offsetof(CDrawThread, screen)); }
+ui::CScreen* ScreenPart(CDrawThread* self) { return &self->screen; }
 
 ui::CScreenElement* ScreenElement(CDrawThread* self) { return self->screen.Element(); }
 
@@ -356,7 +355,7 @@ void StartStartupMap(CDrawThread* self) {
 void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
-    CallThis(S3RE_CALL(kShutdown, Dialog_Shutdown), ScreenElement(self));
+    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->screen.Element(), nullptr);
     String directory{};
     String file{};
     const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
@@ -419,7 +418,7 @@ bool ScreenHasMessages(CDrawThread* self) {
 }
 
 void SendToScreen(CDrawThread* self, const Event& event) {
-    ScreenElement(self)->Virtual().OnMessage(*reinterpret_cast<const ui::Message*>(&event));
+    ScreenElement(self)->Virtual().OnMessage(event);
 }
 
 // Step 4: the screen's queued messages and the menu events.
@@ -435,10 +434,9 @@ void DispatchEvents(CDrawThread* self, Event& event) {
             continue;
         }
         Event popped;
-        event = *reinterpret_cast<const Event*>(
-            static_cast<std::uintptr_t>(self->PopEvent(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&popped)))));
+        event = *self->PopEvent(&popped);
         if (static_cast<std::uint8_t>(g_config.get().Byte58()) != 0 &&
-            static_cast<std::uint8_t>(event.d[0]) == kEventCodeIgnored) {
+            event.type == kEventCodeIgnored) {
             continue;
         }
         SendToScreen(self, event);
@@ -485,19 +483,19 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
         StartupVideo(self);
     }
 
-    std::uint32_t signalled = 0;
+    const void* signalled = nullptr;
     if (self->menuState != kStateMenusDone && self->menuState != kStateStartGame &&
         self->menuState != kStateLobbyGame) {
         const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindMenu);
-        signalled = CallThis(kWaitFor, Self(self) + kWaitables, timeout, 0);
+        signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(&self->waits, nullptr,
+                                                                                              timeout, 0);
     }
 
     Event event{};
     DispatchEvents(self, event);
 
-    if (signalled == reinterpret_cast<std::uintptr_t>(self->timer) ||
-        signalled == reinterpret_cast<std::uintptr_t>(self->shared->net_from_event)) {
-        reinterpret_cast<std::uint8_t*>(event.d)[0] = kEventCodeTick;
+    if (signalled == self->timer || signalled == self->shared->net_from_event) {
+        event.type = kEventCodeTick;
         SendToScreen(self, event);
     }
 

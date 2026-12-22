@@ -12,7 +12,8 @@
 //   open: the same erase inlined + _Tidy(true)). The locals' allocator
 //   bytes are the low byte of `file` (the argument's stack slot) in the
 //   original; they never leave the function.
-// Menus::StopBriefingAudio (0x004979e0): () cdecl. The same with "stop
+// Menus::StopBriefingAudio (0x004979e0): a member of the menu thread that
+// does not use its object (the callers load ECX). The same with "stop
 //   siedler3briefing" and "close siedler3briefing", both built through a
 //   temporary (assign 0x4021c0, taken over by assign 0x401d60, freed); both
 //   destroyed with the erase inlined, "close" first. The allocator bytes are uninitialized
@@ -115,7 +116,7 @@ void __stdcall Menus_PlayBriefingAudio(const String* file) {
 
 // Purpose: Stops and closes the spoken briefing when the briefing dialog
 // closes.
-void __cdecl Menus_StopBriefingAudio() {
+void __fastcall Menus_StopBriefingAudio(menus::CDrawThread* /*self*/, void* /*edx*/) {
     constexpr std::uint8_t kAllocator = 0;  // uninitialized stack bytes in the original (header)
     String stop;
     Empty(&stop, kAllocator);
@@ -221,8 +222,8 @@ void CompareStop(test::Context& ctx, StopBriefingFn ours, int cases) {
         test::Rng fill(ctx.rng().Next64());
         fill.Fill(initial, sizeof(initial));
         if (!CompareOne(ctx, "StopBriefingAudio", i, initial, fill.Next64(),
-                        std::function<void()>([] { Original_Menus_StopBriefingAudio(); }),
-                        std::function<void()>([&] { ours(); }))) {
+                        std::function<void()>([] { Original_Menus_StopBriefingAudio(nullptr, nullptr); }),
+                        std::function<void()>([&] { ours(nullptr, nullptr); }))) {
             break;
         }
     }
@@ -239,7 +240,7 @@ void __stdcall WrongPlay(const String* file) {
     (void)file;
 }
 
-void __cdecl WrongStop() {
+void __fastcall WrongStop(menus::CDrawThread*, void*) {
     String close;
     Empty(&close, 0);
     BuildFromText(&close, texts::kMciCloseBriefing.c_str(), 0);
