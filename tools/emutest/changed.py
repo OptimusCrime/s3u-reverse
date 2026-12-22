@@ -58,6 +58,7 @@ import json
 import os
 import re
 import subprocess
+import time
 
 import capstone
 import pefile
@@ -639,7 +640,16 @@ def record_passes(entries: dict[str, dict], self_test_harness: str | None = None
     path = passes_path()
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
+        # A read can collide with another run's os.replace; an empty result
+        # must not overwrite the whole store then, so try again and give up.
         data = load_passes()
+        for _ in range(20):
+            if data or not os.path.exists(path):
+                break
+            time.sleep(0.1)
+            data = load_passes()
+        if not data and os.path.exists(path):
+            return
         # section "budget": quick runs that hit the time budget without a
         # mismatch (not passes; select_by_code skips them while their
         # fingerprints are unchanged, --full still runs them).
