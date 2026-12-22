@@ -28,7 +28,7 @@ static_assert(sizeof(CountDict) == 0x80);
 
 // WCValSkipListDict<unsigned int, CLMMessageBlock>.
 struct BlockDict : SkipDict {
-    framework::CLMMessageBlock block;  // +0x7c
+    msvc6::ObjectBytes<framework::CLMMessageBlock> block;  // +0x7c
 };
 static_assert(sizeof(BlockDict) == 0xa0);
 

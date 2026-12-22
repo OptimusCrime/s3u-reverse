@@ -19,6 +19,7 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
@@ -56,41 +57,31 @@ void AppendString(framework::CLMGeneric* self, const String* text) {
     (self)->WriteString(text);
 }
 
-int DestroyAndPass(framework::CLMGeneric* self) {
-    Lobby_CLMGeneric_Destroy(self, nullptr);
-    return EXCEPTION_CONTINUE_SEARCH;
-}
-
-void AppendFields(framework::CLMGeneric* self, const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    __try {
-        AppendDword(self, a);
-        AppendDword(self, b);
-        AppendDword(self, c & 0xff);
-        AppendString(self, name);
-    } __finally {
-        if (AbnormalTermination()) {
-            DestroyAndPass(self);
-        }
-    }
-}
-
 }  // namespace
 
 // Purpose: Builds the lobby message describing a game on offer (its name
 // and three values), probably sent when a game is announced in the lobby.
 framework::CLMGeneric* __fastcall CLMGameDescription_Construct(s3re::game::framework::CLMGeneric* self, void*, const String* name, std::uint32_t a,
                                               std::uint32_t b, std::uint32_t c) {
-    Lobby_CLMGeneric_Construct(self, nullptr, kGameDescriptionId);
-    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
-    AppendFields(self, name, a, b, c);
-    return self;
+    return ::new (self) lobby::CLMGameDescription(name, a, b, c);
+}
+
+lobby::CLMGameDescription::CLMGameDescription(const String* name, std::uint32_t a, std::uint32_t b, std::uint32_t c)
+    : CLMGeneric(kGameDescriptionId) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGameDescription);
+    AppendDword(this, a);
+    AppendDword(this, b);
+    AppendDword(this, c & 0xff);
+    AppendString(this, name);
 }
 
 // Purpose: Rebuilds a received game description message from its bytes.
 framework::CLMGeneric* __fastcall CLMGameDescription_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data, std::uint32_t size) {
-    Lobby_CLMGeneric_ConstructFromData(self, nullptr, data, size, 0);
-    *reinterpret_cast<std::uint32_t*>(self) = vtables::kCLMGameDescription;
-    return self;
+    return ::new (self) lobby::CLMGameDescription(data, size);
+}
+
+lobby::CLMGameDescription::CLMGameDescription(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGameDescription);
 }
 
 // Purpose: Reads the name of the game a received game description message

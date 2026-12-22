@@ -71,6 +71,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -261,13 +262,13 @@ void AddTopLevel(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
         S3RE_CALL(kGroupInsertAt, watcom::LobbyGroupVector_InsertAt)(groups, nullptr, at, made);
     });
     if ((message->DwordAt8() & kWantsImages) != 0) {
-        framework::CLMGeneric request{};
+        msvc6::ObjectBytes<framework::CLMGeneric> request{};
         framework::CLMGeneric* const made = S3RE_CALL(kImageListConstruct, Lobby_CLMGetImageList_Construct)(
-            &request, nullptr, message->DwordAt4());
-        c.Push(MessageUnwind(), &request);
+            request.get(), nullptr, message->DwordAt4());
+        c.Push(MessageUnwind(), request.get());
         session->connection->SendMessage(session->server, made, 0);
         c.Pop();
-        request.Destroy();
+        request->Destroy();
     }
     AppendStatus(session, kStatusGroupAdded, message->DwordAt4());
 }

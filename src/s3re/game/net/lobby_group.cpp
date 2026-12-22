@@ -304,7 +304,7 @@ void Unwind(Group* group, std::int32_t state) {
         S3RE_CALL(0x005dd760, watcom::ElementVectorDestructor_5dd760)(&group->images, nullptr);
         [[fallthrough]];
     case 6:
-        group->user_data.Destroy();
+        group->user_data->Destroy();
         [[fallthrough]];
     case 5:
         S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10)(&group->text_ids, nullptr);
@@ -336,7 +336,7 @@ void UnwindCopy(Group* group, std::int32_t state) {
         S3RE_CALL(0x005de9d0, watcom::ElementVectorDestructor_5de9d0)(&group->images, nullptr);
     }
     if (state >= 9) {
-        group->user_data.Destroy();
+        group->user_data->Destroy();
     }
     if (state >= 8) {
         S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10)(&group->text_ids, nullptr);
@@ -390,7 +390,7 @@ void BuildGroup(Group* group, volatile std::int32_t* state) {
     BuildVector(&group->text_ids, S3RE_CALL(0x005de130, watcom::BareVectorConstructor_5de130),
                 vtables::kWCValSortedVector_uint);
     *state = 5;
-    S3RE_CALL(kBlockConstruct, Lobby_CMemoryBlock_Construct)(&group->user_data, nullptr);
+    S3RE_CALL(kBlockConstruct, Lobby_CMemoryBlock_Construct)(group->user_data.get(), nullptr);
     *state = 6;
     BuildVector(&group->images, S3RE_CALL(0x005de570, watcom::BareVectorConstructor_5de570),
                 vtables::kWCValOrderedVector_CImageDescription);
@@ -408,7 +408,7 @@ void DestroyGroup(Group* group, volatile std::int32_t* state) {
     S3RE_CALL(kImagesBareDestroy, watcom::ElementVectorDestructor_5de5e0)(
         &group->images, nullptr);
     *state = 5;
-    group->user_data.Destroy();
+    group->user_data->Destroy();
     *state = 4;
     group->text_ids.vtable = vtables::kWCVectorBase_uint;
     S3RE_CALL(kIdsBareDestroy, WCUIntVector_Destroy)(&group->text_ids, nullptr);
@@ -697,7 +697,7 @@ void BuildFullGroup(Group* group, std::uint32_t id, std::uint32_t unk28, const S
     BuildFullVector(&group->text_ids, S3RE_CALL(0x0044ce10, watcom::VectorConstructor_44ce10),
                     vtables::kWCValSortedVector_uint);
     *state = 5;
-    S3RE_CALL(kBlockConstruct, Lobby_CMemoryBlock_Construct)(&group->user_data, nullptr);
+    S3RE_CALL(kBlockConstruct, Lobby_CMemoryBlock_Construct)(group->user_data.get(), nullptr);
     *state = 6;
     BuildFullVector(&group->images, S3RE_CALL(0x005ddf10, watcom::VectorConstructor_5ddf10),
                     vtables::kWCValOrderedVector_CImageDescription);
@@ -745,7 +745,7 @@ void CopyGroup(Group* group, const Group* other, volatile std::int32_t* state) {
     CopyVectorMember(&group->text_ids, &other->text_ids, S3RE_CALL(0x0044ce10, watcom::VectorConstructor_44ce10),
                      vtables::kWCValSortedVector_uint, S3RE_CALL(0x00463ab0, watcom::DwordVector_Assign), state, 7);
     *state = 8;
-    group->user_data.Copy(&other->user_data);
+    group->user_data->Copy(other->user_data.get());
     *state = 9;
     CopyVectorMember(&group->images, &other->images, S3RE_CALL(0x005ddf10, watcom::VectorConstructor_5ddf10),
                      vtables::kWCValOrderedVector_CImageDescription, S3RE_CALL(0x005de930, watcom::VectorAssign_5de930),
@@ -776,7 +776,7 @@ lobby::Group::Group(std::uint32_t id_, std::uint32_t unk28, const msvc6::String*
         BuildFullGroup(this, id_, unk28, name_, text, unk2c, entry_, &state);
         S3RE_ORIGINAL_VTABLE(this, kLobbyClientCGroup);
         if ((flags & kFlagAppendBlock) != 0) {
-            user_data.AppendBytes(data, size);
+            user_data->AppendBytes(data, size);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -853,7 +853,7 @@ void AssignGroup(Group* group, const Group* other) {
     group->player_count = other->player_count;
     group->max_players = other->max_players;
     group->settings80 = other->settings80;
-    group->user_data.Assign(&other->user_data);
+    group->user_data->Assign(other->user_data.get());
     for (int i = 0; i < 6; ++i) {
         group->server_numbers[i] = other->server_numbers[i];
     }
@@ -977,7 +977,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*ed
     group->players.length = 0;
     S3RE_CALL(kGroupsBareResize, watcom::LobbyGroupVector_BareResize)(&group->groups, nullptr, 0);
     group->groups.length = 0;
-    S3RE_CALL(kBlockFree, Lobby_FreeBlock_601250)(&group->user_data, nullptr);
+    S3RE_CALL(kBlockFree, Lobby_FreeBlock_601250)(group->user_data.get(), nullptr);
     std::uint32_t six[6];
     S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(six, nullptr);
     for (int i = 0; i < 6; ++i) {

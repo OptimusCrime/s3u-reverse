@@ -130,6 +130,7 @@
 #include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -652,7 +653,7 @@ void DestroyLocals(ReceiveFrame* f) {
         return;
     }
     for (std::int32_t i = 0; i < messages->filled; ++i) {
-        (*messages)[static_cast<std::uint32_t>(i)].Virtual().DeletingDestructor(0);
+        (*messages)[static_cast<std::uint32_t>(i)].~CLMGeneric();
     }
     msvc6::GameOperatorDelete(messages->Elements());
 }
@@ -688,16 +689,16 @@ void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* 
     MessageVector messages;
     watcom::ConstructVector(&messages, kMessagesCapacity, kMessagesGrow, kGenericBytes,
                             vtables::kWCBareVectorBase_CLMGeneric, vtables::kWCValOrderedVector_CLMGeneric);
-    framework::CLMMessageBlock block;
-    framework::CLMMessageBlock held;
-    ReceiveFrame frame{self, key, &messages, &block, &held, 0, false};
+    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
+    msvc6::ObjectBytes<framework::CLMMessageBlock> held;
+    ReceiveFrame frame{self, key, &messages, block.get(), held.get(), 0, false};
     __try {
-        block.ConstructFromBytes(key, data, size);
+        block->ConstructFromBytes(key, data, size);
         __try {
-            held.Construct(0, 0);
+            held->Construct(0, 0);
         } __finally {
             if (AbnormalTermination()) {
-                block.Destroy();
+                block->Destroy();
             }
         }
     } __finally {

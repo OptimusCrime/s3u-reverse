@@ -113,8 +113,8 @@ void __fastcall Lobby_SetSessionFields(s3re::game::lobby::Group* self, void* /*e
         self->entry.league = record->league;
     }
     if ((flags & kFlagBytes) != 0) {
-        S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(&self->user_data, nullptr);
-        self->user_data.AppendBytes(bytes, count);
+        S3RE_CALL(kFreeBlock, Lobby_FreeBlock_601250)(self->user_data.get(), nullptr);
+        self->user_data->AppendBytes(bytes, count);
     }
 }
 

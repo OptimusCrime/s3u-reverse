@@ -27,6 +27,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -104,8 +105,8 @@ void SendIfConnected(LobbySession* session, framework::CLock* lock, Build build)
     __try {
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) == 0) {
-            framework::CLMGeneric message;
-            SendBuilt(session, &message, build(&message));
+            msvc6::ObjectBytes<framework::CLMGeneric> message;
+            SendBuilt(session, message.get(), build(message.get()));
         }
     } __finally {
         if (AbnormalTermination()) {

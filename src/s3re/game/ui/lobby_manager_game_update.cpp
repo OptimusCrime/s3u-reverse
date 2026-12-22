@@ -35,6 +35,7 @@
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -77,8 +78,8 @@ S3RE_CODE_CONSTANT std::uint32_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_C
 void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const msvc6::String* name,
                                                        std::uint32_t value, std::uint32_t b, std::uint32_t a,
                                                        std::uint32_t c) {
-    alignas(4) framework::CLMGeneric description;
-    S3RE_CALL(gu::kDescriptionConstruct, CLMGameDescription_Construct)(&description, nullptr, name, a, b, c);
+    msvc6::ObjectBytes<framework::CLMGeneric> description;
+    S3RE_CALL(gu::kDescriptionConstruct, CLMGameDescription_Construct)(description.get(), nullptr, name, a, b, c);
     // 0x454df9..0x455000: three empty texts (from "" through temporaries).
     msvc6::String texts[3];
     for (msvc6::String& text : texts) {
@@ -88,8 +89,8 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const 
     lobby::GroupRecord info;
     const lobby::GroupRecord* const builtInfo = info.ConstructInfo();
     const std::uint32_t size =
-        description.GetData()->Size();
-    const void* const data = description.GetData()->GetData();
+        description->GetData()->Size();
+    const void* const data = description->GetData()->GetData();
     self->client->UpdateGroup(self->game_group.get(), gu::kGameUpdateKind, &texts[2], &texts[1], &texts[0], 0, value,
                               builtInfo, data, size);
     // 0x455071..0x45512f: the info's host name, then the texts (last first).
@@ -100,7 +101,7 @@ void __fastcall CLobbyManager_UpdateGameGroup(CLobbyManager* self, void*, const 
         msvc6::String_Erase(&texts[k], nullptr, 0, g_stringNpos.get());
         msvc6::String_Tidy(&texts[k], nullptr, 1);
     }
-    description.Destroy();
+    description->Destroy();
 }
 
 using UpdateGameGroupFn = std::uint32_t(__fastcall*)(CLobbyManager* self, void* edx, std::uint32_t name,

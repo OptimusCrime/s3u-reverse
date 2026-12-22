@@ -88,6 +88,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/lobby_message_classes.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
@@ -123,8 +124,6 @@ using net::CAnnounceType;
 using net::CEventFile;
 using msvc6::String;
 
-constexpr std::uintptr_t kGenericConstructId = 0x00601e80;    // Lobby::CLMGeneric::CLMGeneric(id) (ours)
-constexpr std::uintptr_t kGenericConstructData = 0x00601ef0;  // Lobby::CLMGeneric::CLMGeneric(data, size, max) (ours)
 constexpr std::uintptr_t kWriteDword = 0x006038e0;            // Lobby::CLMGeneric::WriteDword (ours)
 constexpr std::uintptr_t kWriteString = 0x00602830;           // Lobby::CLMGeneric::WriteString (ours)
 constexpr std::uintptr_t kReadDword = 0x00602e20;             // Lobby::CLMGeneric::ReadDword (ours)
@@ -188,24 +187,29 @@ std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) {
 framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack, std::uint32_t text) {
-    self->Construct(kPlayerdataMessageId);
-    self->vtable = vtables::kCLMPlayerdata;
+    return ::new (self) lobby::CLMPlayerdata(flag, v1, v2, v3, v4, v5, clanPack, As<const String>(text));
+}
+
+lobby::CLMPlayerdata::CLMPlayerdata(std::uint32_t flag, std::uint32_t v1, std::uint32_t v2, std::uint32_t v3,
+                                    std::uint32_t v4, std::uint32_t v5, std::uint32_t clanPack, const String* text)
+    : CLMGeneric(kPlayerdataMessageId) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMPlayerdata);
     for (const std::uint32_t value : {flag & 0xff, v1, v2, v3, v4, v5, clanPack}) {
-        self->WriteDword(value);
+        WriteDword(value);
     }
-    (self)
-        ->WriteString(reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(text)));
-    const char* chars = As<String>(text)->ptr;
+    WriteString(text);
+    const char* chars = text->ptr;
     GameDebugLog(texts::kClanPackLog, clanPack, chars != nullptr ? chars : g_stringNullBuffer.get());
-    return self;
 }
 
 // Purpose: Builds a player-data message from received bytes.
 framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
                                                          std::uint32_t size) {
-    self->ConstructFromData(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
-    self->vtable = vtables::kCLMPlayerdata;
-    return self;
+    return ::new (self) lobby::CLMPlayerdata(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size);
+}
+
+lobby::CLMPlayerdata::CLMPlayerdata(const void* data, std::uint32_t size) : CLMGeneric(data, size, 0) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMPlayerdata);
 }
 
 // Purpose: Reads the player-data message's flag (its first value).
@@ -580,6 +584,21 @@ std::uint32_t SettleResult(std::uintptr_t base, std::uint32_t eax) {
     return eax;
 }
 
+// After a message's constructor (the base constructor runs, it is not a
+// stub): the message's bytes go into the buffer (their block differs
+// between the runs) and the block is freed.
+constexpr std::uint32_t kMessageBytes = 0x100;
+std::uint32_t SettleMessage(std::uintptr_t base, std::uint32_t eax) {
+    framework::CMemoryBlock* const block = reinterpret_cast<framework::CLMGeneric*>(base + kThis)->block.get();
+    if (block->data != nullptr) {
+        std::memcpy(reinterpret_cast<void*>(base + kRecordB), block->data,
+                    block->used < kMessageBytes ? block->used : kMessageBytes);
+        msvc6::GameOperatorDelete(block->data);
+        block->data = reinterpret_cast<std::uint8_t*>(1);
+    }
+    return eax;
+}
+
 struct Functions {
     Member8 playerdata = test::AnyFunction(&CLMPlayerdata_Construct);
     Member1 text = test::AnyFunction(&CLMPlayerdata_Text);
@@ -600,9 +619,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     };
     {
         kit::Stubs stubs;
-        stubs.This<kGenericConstructId, 1>()
-            .This<kGenericConstructData, 3>()
-            .This<kWriteDword, 1>()
+        stubs.This<kWriteDword, 1>()
             .This<kWriteString, 1>()
             .ThisOut<kReadDword, 1>()
             .Cdecl<kDebugLog, 3>();
@@ -617,11 +634,14 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
              static_cast<Member8>(test::AnyFunction(Original_CLMPlayerdata_Construct)), f.playerdata, [](Member8 fn, std::uintptr_t base, test::Rng& r) {
                  const std::uint32_t a = r.Next32(), v1 = r.Next32(), v2 = r.Next32(), v3 = r.Next32();
                  const std::uint32_t v4 = r.Next32(), v5 = r.Next32(), clan = r.Next32();
-                 return fn(base + kThis, nullptr, a, v1, v2, v3, v4, v5, clan, Ptr(base, kOther));
+                 return SettleMessage(base, fn(base + kThis, nullptr, a, v1, v2, v3, v4, v5, clan, Ptr(base, kOther)));
              });
         Pair(ctx, "CLMPlayerdata(data)", cases, NoSetup, static_cast<Member2>(test::AnyFunction(Original_CLMPlayerdata_ConstructFromData)),
              Member2{test::AnyFunction(&CLMPlayerdata_ConstructFromData)}, [](Member2 fn, std::uintptr_t base, test::Rng& r) {
-                 return fn(base + kThis, nullptr, Ptr(base, kOther), r.Next32());
+                 // (no data: the size is not used)
+                 const bool noData = r.Chance(1, 4);
+                 const std::uint32_t size = noData ? r.Next32() : 1 + r.Below(kMessageBytes);
+                 return SettleMessage(base, fn(base + kThis, nullptr, noData ? 0 : Ptr(base, kOther), size));
              });
         // The value depends on the read offset (the local the reader passes).
         const kit::Effect someZero = [](const kit::Call& call, const std::uint32_t* raw) -> std::uint32_t {

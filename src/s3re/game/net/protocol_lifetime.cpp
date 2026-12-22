@@ -301,7 +301,7 @@ s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_Con
     p->sendQueue.vtable = vtable;
     S3RE_CALL(kBlockDictConstruct, watcom::SkipListConstructor_609ed0)(
         &p->sentBlocks, nullptr, kSkipListArgA, kSkipListArgB, 0);
-    p->sentBlocks.block.Construct(0, 0);
+    p->sentBlocks.block->Construct(0, 0);
     vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
     p->sentBlocks.vtable = vtable;
     S3RE_CALL(kReferenceDictConstruct, watcom::SkipListConstructor_609f20)(
@@ -366,7 +366,7 @@ namespace {
 // is left out.
 void DestroyBlockDict(lobby_protocol::BlockDict* dict, bool destroyBase) {
     dict->vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
-    dict->block.Destroy();
+    dict->block->Destroy();
     dict->vtable = vtables::kWCSkipListBase_UIntMessageBlock;
     watcom::SkipListOf(dict)->Clear();
     if (destroyBase) {

@@ -225,7 +225,7 @@ struct SyncInfoValue {
     std::uint32_t dwords[2];  // game::net::SyncInfo
 };
 using SyncInfoKeyVal = KeyValue<SyncInfoValue>;
-using MessageBlockKeyVal = KeyValue<game::framework::CLMMessageBlock>;
+using MessageBlockKeyVal = KeyValue<msvc6::ObjectBytes<game::framework::CLMMessageBlock>>;
 
 }  // namespace
 

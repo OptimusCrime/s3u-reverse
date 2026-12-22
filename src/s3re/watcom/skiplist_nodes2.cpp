@@ -139,7 +139,7 @@ std::uint32_t Word(const void* p) {
 
 using RequestVectorPair = KeyValue<VectorBase>;
 using StringVectorPair = KeyValue<VectorBase>;
-using MessageBlockPair = KeyValue<game::framework::CLMMessageBlock>;
+using MessageBlockPair = KeyValue<msvc6::ObjectBytes<game::framework::CLMMessageBlock>>;
 using StringVectorDict = SkipListDict<VectorBase>;
 struct TwoDwords {  // game::net::SyncInfo
     std::uint32_t dwords[2];
@@ -196,7 +196,7 @@ std::uint32_t __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self,
         return 0;
     }
     node->pair.key = source->key;
-    node->pair.value.Copy(&source->value);
+    node->pair.value->Copy(source->value.get());
     return node->Links();
 }
 
@@ -264,7 +264,7 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
 s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*, const s3re::game::lobby_protocol::BlockDict* from) {
     self->Construct(from->probability, from->maxLevels, 0);
     self->vtable = vt::kWCSkipListBase_UIntMessageBlock;
-    self->block.Construct(0, 0);
+    self->block->Construct(0, 0);
     self->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
     self->BaseAssign(from);
     return self;

@@ -63,6 +63,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -113,7 +114,7 @@ using lobby_protocol::PlayerProtocol;
 // A skip-list dictionary element as base_insert takes it.
 struct MessageBlockElement {
     std::uint32_t key;
-    framework::CLMMessageBlock block;  // Lobby::CLMMessageBlock
+    msvc6::ObjectBytes<framework::CLMMessageBlock> block;  // Lobby::CLMMessageBlock
 };
 
 // By-value arguments.
@@ -375,10 +376,9 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict
                                                        s3re::game::framework::CLMMessageBlock* value) {
     MessageBlockElement element;
     element.key = *key;
-    (&element.block)
-        ->Copy(value);
+    element.block->Copy(value);
     const std::uint32_t* const inserted = watcom::SkipListOf(self)->BaseInsert(&element);
-    element.block.Destroy();
+    element.block->Destroy();
     return inserted != nullptr ? 1 : 0;
 }
 
@@ -387,10 +387,10 @@ std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
     const std::uint32_t node = self->node;  // +0xc the current node
     if (node == 0) {
-        framework::CLMMessageBlock empty;
-        empty.Construct(0, 0);
-        result->Copy(&empty);
-        empty.Destroy();
+        msvc6::ObjectBytes<framework::CLMMessageBlock> empty;
+        empty->Construct(0, 0);
+        result->Copy(empty.get());
+        empty->Destroy();
     } else {
         result->Copy(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(node - kNodeValueOffset));
     }
@@ -401,21 +401,20 @@ s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Va
 // both (a compiler leftover; nothing is kept).
 void __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void* /*edx*/, MessageBlockValue value) {
     auto* const block = reinterpret_cast<framework::CLMMessageBlock*>(&value);
-    framework::CLMMessageBlock copy;
-    copy.Copy(block);
-    copy.Assign(&copy);
-    copy.Destroy();
+    msvc6::ObjectBytes<framework::CLMMessageBlock> copy;
+    copy->Copy(block);
+    copy->Assign(copy.get());
+    copy->Destroy();
     block->Destroy();
 }
 
 // Purpose: The same for a by-value lobby message (CLMGeneric).
 void __fastcall Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*edx*/, GenericValue value) {
     auto* const message = reinterpret_cast<framework::CLMGeneric*>(&value);
-    framework::CLMGeneric copy;
-    copy.block.Copy(&message->block);
-    copy.vtable = vtables::kCLMGeneric;
-    copy.block.Assign(&copy.block);
-    copy.Destroy();
+    msvc6::ObjectBytes<framework::CLMGeneric> copy;
+    msvc6::ConstructKeepingVtableWordOnThrow(copy.get(), [&] { ::new (copy.get()) framework::CLMGeneric(*message); });
+    copy->block->Assign(copy->block.get());
+    copy->Destroy();
     message->Destroy();
 }
 

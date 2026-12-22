@@ -225,7 +225,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
     for (std::int32_t k = index; k < static_cast<std::int32_t>(chats->length - 1); ++k) {
         (*chats)[k].Assign(&(*chats)[k + 1]);
     }
-    framework::DestructorOf(&(*chats)[chats->length - 1]).DeletingDestructor(0);
+    (*chats)[chats->length - 1].~PrivateChat();
     --chats->length;
     --chats->filled;
 }

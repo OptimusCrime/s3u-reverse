@@ -14,6 +14,7 @@
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/vector_base.h"
 
 #include <windows.h>
@@ -575,9 +576,15 @@ static_assert(sizeof(CLobbyServer) == 0x20);
 // Lobby protocol (Dirk\protocol.cpp)
 // ---------------------------------------------------------------------------
 
-// Lobby::CMemoryBlock (0x10 bytes): a growable byte buffer.
+// Lobby::CMemoryBlock (0x10 bytes): a growable byte buffer. A real C++
+// virtual class (docs/virtual_classes_plan.md).
 struct CMemoryBlock {
-    std::uint32_t vtable;    // +0x00
+    CMemoryBlock();                                   // 0x600e00
+    CMemoryBlock(const CMemoryBlock& other);          // 0x600e40
+    CMemoryBlock& operator=(const CMemoryBlock&) = delete;  // Assign 0x600e80
+    virtual ~CMemoryBlock() noexcept(false);          // slot 0 (0x600e20); 0x600e70
+    S3RE_GAME_HEAP_OPERATORS
+    // (the vptr)            // +0x00
     std::uint8_t* data;      // +0x04 (operator new)
     std::uint32_t reserved;  // +0x08 the size last reserved (not rounded)
     std::uint32_t used;      // +0x0c
@@ -599,12 +606,23 @@ struct CMemoryBlock {
 static_assert(sizeof(CMemoryBlock) == 0x10);
 
 // Lobby::CLMGeneric: a protocol message (its bytes, the first dword is the
-// header).
+// header). The message classes derive from it (game/net/lobby_message_classes.h).
+// `block` is built and destroyed through its hooked functions, which the
+// tests observe.
 struct CLMGeneric {
-    std::uint32_t vtable;  // +0x00
-    CMemoryBlock block;    // +0x04
-
-    DestructorVirtuals& Virtual() { return *reinterpret_cast<DestructorVirtuals*>(this); }
+    CLMGeneric();                                     // 0x601e40
+    explicit CLMGeneric(std::uint32_t id);            // 0x601e80
+    CLMGeneric(const void* data, std::uint32_t size, std::int32_t maxSize);  // 0x601ef0
+    CLMGeneric(const CLMGeneric& other);              // 0x6045a0
+    // An object whose `block` is built already (the original's inlined
+    // copies build the block first and store the vtable last).
+    struct BlockIsBuilt {};
+    explicit CLMGeneric(BlockIsBuilt);
+    CLMGeneric& operator=(const CLMGeneric&) = delete;  // (inlined: the block's Assign)
+    virtual ~CLMGeneric() noexcept(false);            // slot 0 (0x601e60, the messages' 0x49cb50); 0x602190
+    S3RE_GAME_HEAP_OPERATORS
+    // (the vptr)                             // +0x00
+    msvc6::ObjectBytes<CMemoryBlock> block;  // +0x04
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Construct(std::uint32_t id);
@@ -640,8 +658,14 @@ static_assert(sizeof(CLMGeneric) == 0x14);
 // after the other) waiting to be sent, with its resend state
 // (net/protocol_messages.cpp).
 struct CLMMessageBlock {
-    std::uint32_t vtable;      // +0x00
-    CMemoryBlock block;        // +0x04
+    CLMMessageBlock(lobby::SocketAddress* key, std::uint32_t messageId);               // 0x601370
+    CLMMessageBlock(lobby::SocketAddress* key, const void* data, std::uint32_t size);  // 0x601400
+    CLMMessageBlock(const CLMMessageBlock& other);     // 0x601470
+    CLMMessageBlock& operator=(const CLMMessageBlock&) = delete;  // Assign 0x601510
+    virtual ~CLMMessageBlock() noexcept(false);        // slot 0 (0x6013e0); 0x6014b0
+    S3RE_GAME_HEAP_OPERATORS
+    // (the vptr)              // +0x00
+    msvc6::ObjectBytes<CMemoryBlock> block;  // +0x04
     lobby::SocketAddress* key; // +0x14 the address it goes to or came from (CUDPSession::SendTo's `to`)
     std::uint32_t firstSent;   // +0x18 a time (ms): set with +0x1c by 0x6017b0
     std::uint32_t resendAt;    // +0x1c the time of the next resend

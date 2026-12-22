@@ -33,6 +33,7 @@
 #include "game/net/protocol.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -163,13 +164,13 @@ using SendMessageFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* 
 // player (key 0), counting the bytes and messages sent per message id.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
                                                           std::uint32_t direct) {
-    framework::CLMMessageBlock block;
-    block.Construct(key, 0);
+    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
+    block->Construct(key, 0);
     __try {
         SendMessage(self, key, message, static_cast<std::uint8_t>(direct) != 0,
-                    &block);
+                    block.get());
     } __finally {
-        block.Destroy();
+        block->Destroy();
     }
     return 0;
 }

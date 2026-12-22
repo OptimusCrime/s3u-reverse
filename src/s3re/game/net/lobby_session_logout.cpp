@@ -133,6 +133,7 @@
 #include "game/net/lobby_group_access.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -295,23 +296,22 @@ constexpr std::uint32_t kNoValue = 0xFFFFFFFFu;  // -1
 constexpr std::uint32_t kSendLast = 0;
 constexpr std::uint32_t kGroupBytes = 0x11c;
 constexpr std::uint32_t kChatMessageBytes = 0x20;
-constexpr std::uint32_t kDeleteFlag = 1;  // the own player's slot 0 argument
 
 // The message block\'s bytes (a forwarding thunk).
 using GetBytesFn = const void*(__fastcall*)(framework::CLMMessageBlock* self, void* edx);
 
 void SendLogout(LobbySession* session) {
-    framework::CLMGeneric message;
-    framework::CLMGeneric* const built = S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(&message, nullptr);
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
+    framework::CLMGeneric* const built = S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(message.get(), nullptr);
     __try {
         session->connection
             ->SendMessage(session->server, built, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            message.Destroy();
+            message->Destroy();
         }
     }
-    message.Destroy();
+    message->Destroy();
     session->connection
         ->Update_608ea0(session->server);
 }
@@ -365,9 +365,7 @@ void LogoutUnderSection(LobbySession* session) {
         &session->textArguments, nullptr, 0);
     session->textArguments.length = 0;
     session->connectionLost = 0;
-    if (session->ownPlayer != 0) {
-        framework::DestructorOf(session->ownPlayer).DeletingDestructor(kDeleteFlag);
-    }
+    delete session->ownPlayer;
     session->ownPlayer = 0;
     S3RE_CALL(kVectorDcResize, watcom::LobbyPairVector_BareResize)(
         &session->serverData, nullptr, 0);
@@ -416,18 +414,18 @@ void ResetStrings(watcom::VectorBase* strings) {
 }
 
 void RequestText(LobbySession* session, std::uint32_t id) {
-    framework::CLMGeneric message;
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built =
-        S3RE_CALL(kGetTextConstruct, Lobby_CLMGetTextMessage_Construct)(&message, nullptr, id);
+        S3RE_CALL(kGetTextConstruct, Lobby_CLMGetTextMessage_Construct)(message.get(), nullptr, id);
     __try {
         session->connection
             ->SendMessage(session->server, built, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            message.Destroy();
+            message->Destroy();
         }
     }
-    message.Destroy();
+    message->Destroy();
 }
 
 // WCValVector<String>::operator= inlined.
@@ -590,19 +588,19 @@ void SendAddPlayer(LobbySession* session, const lobby::Group* group, const msvc6
         (session->ownPlayer)->GetAddress();
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t groupId = group->GetId();
-    framework::CLMGeneric message;
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built = S3RE_CALL(kAddPlayerConstruct, Lobby_CLMAddPlayerToGroup_Construct)(
-        &message, nullptr, groupId, own, a2,
+        message.get(), nullptr, groupId, own, a2,
         address, text);
     __try {
         session->connection
             ->SendMessage(session->server, built, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            message.Destroy();
+            message->Destroy();
         }
     }
-    message.Destroy();
+    message->Destroy();
 }
 
 void JoinUnderSection(LobbySession* session, const lobby::Group* group, const msvc6::String* a2) {
@@ -672,23 +670,23 @@ struct GameGroupArgs {
 
 void SendAddGroup(LobbySession* session, const GameGroupArgs& g, lobby::GroupRecord* entry,
                   volatile GroupStage* stage) {
-    framework::CLMGeneric message;
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t parentId = g.parent->GetId();
-    S3RE_CALL(kAddGroupConstruct, Lobby_CLMAddGroupToGroup2_Construct)(&message, nullptr, parentId, kNoParent, g.name, g.description, g.password, static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), entry);
+    S3RE_CALL(kAddGroupConstruct, Lobby_CLMAddGroupToGroup2_Construct)(message.get(), nullptr, parentId, kNoParent, g.name, g.description, g.password, static_cast<std::uint32_t>(g.flags), static_cast<std::uint32_t>(g.a6), entry);
     *stage = GroupStage::Message;
     __try {
         if ((g.flags & kFlagSizedBlock) != 0) {
-            S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(&message, nullptr, g.data, g.size);
+            S3RE_CALL(kAppendSizedBlock, Lobby_AppendSizedBlock)(message.get(), nullptr, g.data, g.size);
         }
         session->connection
-            ->SendMessage(session->server, &message, kSendLast);
+            ->SendMessage(session->server, message.get(), kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            message.Destroy();
+            message->Destroy();
         }
     }
     *stage = GroupStage::Copy;
-    message.Destroy();
+    message->Destroy();
 }
 
 // The EH map's unwinding from `stage` on.
@@ -858,18 +856,18 @@ struct LogonArgs {
 };
 
 void SendLogon(LobbySession* session, s3re::game::lobby::SocketAddress* sender, const LogonArgs& a) {
-    framework::CLMGeneric message;
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built = S3RE_CALL(kLogonConstruct, Lobby_CLMLogon_Construct)(
-        &message, nullptr, a.user, a.password, a.version, a.serial);
+        message.get(), nullptr, a.user, a.password, a.version, a.serial);
     __try {
         session->connection
             ->SendMessage(sender, built, kSendLast);
     } __finally {
         if (AbnormalTermination()) {
-            message.Destroy();
+            message->Destroy();
         }
     }
-    message.Destroy();
+    message->Destroy();
 }
 
 void LogonUnderSection(LobbySession* session, const watcom::VectorBase* addresses, const LogonArgs& a) {

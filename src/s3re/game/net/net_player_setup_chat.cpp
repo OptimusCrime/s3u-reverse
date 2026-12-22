@@ -53,6 +53,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "msvc6/wstring.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -314,16 +315,16 @@ void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
         return;
     }
     const std::uint32_t version = setup->net_player->GetDirectPlayVersion();
-    framework::CLMGeneric message;
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
     const std::uint32_t flag = (setup->party70 & 0xffffff00u) | setup->flag54;  // (see the header)
     S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_Construct)(
-        &message, nullptr, flag, setup->value58, setup->race6c, setup->party70,
+        message.get(), nullptr, flag, setup->value58, setup->race6c, setup->party70,
         setup->request74, version, setup->clan, Word(&setup->textBC));
-    const std::uint32_t size = message.GetSize();
-    framework::CMemoryBlock* const block = message.GetData();
+    const std::uint32_t size = message->GetSize();
+    framework::CMemoryBlock* const block = message->GetData();
     const std::uint8_t* const data = block->GetData();
     setup->net_player->SetPlayerData(data, size, 0);
-    message.Destroy();
+    message->Destroy();
 }
 
 #if S3RE_WITH_TESTS

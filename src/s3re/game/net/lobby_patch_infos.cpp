@@ -67,6 +67,7 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "msvc6/throw.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -235,13 +236,13 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         EraseAndFree(c, &host);
         lobby::SocketAddress* const server = session->AddSender(AddressAt(session, i));
         session->connection->OpenPlayer(server);
-        framework::CLMGeneric request{};
+        msvc6::ObjectBytes<framework::CLMGeneric> request{};
         framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct)(
-            &request, nullptr, args[0], args[1], args[2]);
-        c.Push(MessageUnwind(), &request);
+            request.get(), nullptr, args[0], args[1], args[2]);
+        c.Push(MessageUnwind(), request.get());
         session->connection->SendMessage(server, made, 0);
         c.Pop();
-        request.Destroy();
+        request->Destroy();
     }
 }
 

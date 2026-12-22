@@ -60,6 +60,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -233,9 +234,17 @@ S3RE_HOOK(0x006045a0, Lobby_CLMGeneric_CopyConstruct, decltype(&Lobby_CLMGeneric
 
 // Purpose: Copy constructor of a protocol message.
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_CopyConstruct(CLMGeneric* message, void* /*edx*/, const s3re::game::framework::CLMGeneric* other) {
-    message->block.Copy(&other->block);
-    message->vtable = vtables::kCLMGeneric;
+    msvc6::ConstructKeepingVtableWordOnThrow(message, [&] { ::new (message) CLMGeneric(*other); });
     return message;
+}
+
+framework::CLMGeneric::CLMGeneric(const CLMGeneric& other) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);  // the original stores it after the copy
+    block->Copy(other.block.get());
+}
+
+framework::CLMGeneric::CLMGeneric(BlockIsBuilt) {
+    S3RE_ORIGINAL_VTABLE(this, kCLMGeneric);
 }
 
 // --- CPlayerProtocol ----------------------------------------------------------
@@ -323,10 +332,10 @@ S3RE_HOOK(0x00606580, Lobby_CPlayerProtocol_AdjustConnectionTimeout,decltype(&Lo
 void __fastcall Lobby_CPlayerProtocol_AdjustConnectionTimeout(lobby_protocol::PlayerProtocol* self, void* /*edx*/,
                                                                       std::uint32_t value) {
     self->timeout = value;
-    CLMGeneric message;
-    S3RE_CALL(kAdjustTimeoutConstruct, Lobby_CLMAdjustConnectionTimeout_Construct)(&message, nullptr, value);
-    self->Send(&message);
-    message.Destroy();
+    msvc6::ObjectBytes<CLMGeneric> message;
+    S3RE_CALL(kAdjustTimeoutConstruct, Lobby_CLMAdjustConnectionTimeout_Construct)(message.get(), nullptr, value);
+    self->Send(message.get());
+    message->Destroy();
 }
 
 // --- CPlayerIndex -------------------------------------------------------------
@@ -631,12 +640,12 @@ std::uint32_t RunOperation(const Ops& ops, int op, std::uint8_t* buffer, std::ui
             CLMGeneric* copy = reinterpret_cast<CLMGeneric*>(buffer);
             // Make the copy's buffer comparable: move its bytes into the
             // object buffer and free it.
-            const std::uint32_t used = copy->block.used;
-            std::uint8_t* data = copy->block.data;
+            const std::uint32_t used = copy->block->used;
+            std::uint8_t* data = copy->block->data;
             if (data != nullptr) {
                 std::memcpy(buffer + 0x40, data, used < 0x40 ? used : 0x40);  // noqa-style: buffer offsets and sizes
                 msvc6::GameOperatorDelete(data);
-                copy->block.data = nullptr;
+                copy->block->data = nullptr;
             }
             return r;
         }
@@ -664,10 +673,12 @@ std::uint32_t RunOperation(const Ops& ops, int op, std::uint8_t* buffer, std::ui
             const std::uint32_t r = Rel(ops.nodeConstruct(self, nullptr), buffer);
             // The node's message block: free its bytes (pointers differ).
             framework::CLMMessageBlock* block = reinterpret_cast<framework::CLMMessageBlock*>(buffer + 4);
-            if (block->block.data != nullptr) {
-                std::memcpy(buffer + 0x40, block->block.data, block->block.used < 0x40 ? block->block.used : 0x40);  // noqa-style: buffer offsets and sizes
-                msvc6::GameOperatorDelete(block->block.data);
-                block->block.data = nullptr;
+            if (block->block->data != nullptr) {
+                std::memcpy(
+                    buffer + 0x40, block->block->data,
+                    block->block->used < 0x40 ? block->block->used : 0x40);  // noqa-style: buffer offsets and sizes
+                msvc6::GameOperatorDelete(block->block->data);
+                block->block->data = nullptr;
             }
             return r;
         }
@@ -716,8 +727,8 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
     };
     stubs.Install<2, kSendQueueSend>([&](game::CGameData*, std::uint32_t, const std::uint32_t* args) {
         const CLMGeneric* sent = static_cast<const CLMGeneric*>(Pointer(args[1]));
-        if (sent->block.data != nullptr && sent->block.used < 0x100) {  // noqa-style: buffer offsets and sizes
-            g_sentBytes->insert(g_sentBytes->end(), sent->block.data, sent->block.data + sent->block.used);
+        if (sent->block->data != nullptr && sent->block->used < 0x100) {  // noqa-style: buffer offsets and sizes
+            g_sentBytes->insert(g_sentBytes->end(), sent->block->data, sent->block->data + sent->block->used);
         } else {
             g_sentBytes->push_back(0xEE);
         }
@@ -773,8 +784,8 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
         stubSeed = ctx.rng().Next32();
         // A real message: a CLMOpenConnection with a value (8 bytes, so its
         // dword payload can be read).
-        CLMGeneric message{};
-        Call(0x00603b60, &message, ctx.rng().Next32());
+        msvc6::ObjectBytes<CLMGeneric> message{};
+        Call(0x00603b60, message.get(), ctx.rng().Next32());
         fakeTime = ctx.rng().Next32();
         OwnedLog ownedA, ownedB;
         ownedA.base = Address(bufferA.data());
@@ -790,11 +801,11 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
         DWORD timeA = 0, timeB = 0;
         if (op == 0) {
             const DWORD before = static_cast<TimeGetTimeImport>(g_importTimeGetTime)();
-            ra = RunOperation(original, op, bufferA.data(), a, b, &message);
+            ra = RunOperation(original, op, bufferA.data(), a, b, message.get());
             timeA = *reinterpret_cast<DWORD*>(bufferA.data()) - before;
             std::memset(bufferA.data(), 0, 4);
         } else {
-            ra = RunOperation(original, op, bufferA.data(), a, b, &message);
+            ra = RunOperation(original, op, bufferA.data(), a, b, message.get());
         }
         std::vector<test::StubCall> callsA = stubs.Take();
 
@@ -804,16 +815,16 @@ void CompareProtocolPlayers(test::Context& ctx, const Ops& candidate, int cases)
         g_sentBytes = &sentB;
         if (op == 0) {
             const DWORD before = static_cast<TimeGetTimeImport>(g_importTimeGetTime)();
-            rb = RunOperation(candidate, op, bufferB.data(), a, b, &message);
+            rb = RunOperation(candidate, op, bufferB.data(), a, b, message.get());
             timeB = *reinterpret_cast<DWORD*>(bufferB.data()) - before;
             std::memset(bufferB.data(), 0, 4);
         } else {
-            rb = RunOperation(candidate, op, bufferB.data(), a, b, &message);
+            rb = RunOperation(candidate, op, bufferB.data(), a, b, message.get());
         }
         std::vector<test::StubCall> callsB = stubs.Take();
         g_ownedLog = nullptr;
         g_sentBytes = nullptr;
-        Call(kGenericDestroy, &message);
+        Call(kGenericDestroy, message.get());
 
         // The stub calls of 0x60a420 carry a stack address (the message);
         // arguments that point into the buffer are compared relative to it.

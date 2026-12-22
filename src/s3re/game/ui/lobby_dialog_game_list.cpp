@@ -42,6 +42,7 @@
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
 #include "msvc6/format.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -134,13 +135,13 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
 void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
     const auto sprintf = S3RE_CALL(gl::kSprintf, msvc6::Crt_sprintf);
     GroupVector& games = self->games;
-    framework::CLMGeneric description;
+    msvc6::ObjectBytes<framework::CLMGeneric> description;
     {
         const Group* const sizeOf = Game(games, k);
         const Group* const dataOf = Game(games, k);
         const Dword size = CallThis(gl::kGroupDataSize, Addr(sizeOf));
         const Dword data = CallThis(gl::kGroupData, Addr(dataOf));
-        S3RE_CALL(gl::kDescriptionFromData, CLMGameDescription_ConstructFromData)(&description, nullptr, reinterpret_cast<const void*>(data), static_cast<std::uint32_t>(size));
+        S3RE_CALL(gl::kDescriptionFromData, CLMGameDescription_ConstructFromData)(description.get(), nullptr, reinterpret_cast<const void*>(data), static_cast<std::uint32_t>(size));
     }
     list->AddLine(gl::kNoLine, 0);
     char buffer[1024];
@@ -148,12 +149,12 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
     SetCell(list, k, 0, buffer, TextTemp::kConstruct);
     {
         String name;
-        const Dword text = reinterpret_cast<std::uint32_t>(S3RE_CALL(gl::kDescriptionName, CLMGameDescription_GetName)(&description, nullptr, &name));
+        const Dword text = reinterpret_cast<std::uint32_t>(S3RE_CALL(gl::kDescriptionName, CLMGameDescription_GetName)(description.get(), nullptr, &name));
         list->SetCellText(k, 1, reinterpret_cast<const String*>(static_cast<std::uintptr_t>(text)));
         EraseAndTidy(&name);
     }
     char number[128];
-    sprintf(number, texts::kIntFormat.c_str(), description.FirstDword());
+    sprintf(number, texts::kIntFormat.c_str(), description->FirstDword());
     SetCell(list, k, 2, number, TextTemp::kConstruct);
     {
         const Group* const first = Game(games, k);
@@ -176,7 +177,7 @@ void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
     if ((Game(games, k)->GetFlag80() & 0xff) != 0) {
         list->SetCellTextColor(k, 3, gl::kHighlight);
     }
-    description.Destroy();
+    description->Destroy();
 }
 
 void FillNoGames(CLobbyDialog* self, ui::CListView* list) {

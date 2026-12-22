@@ -219,7 +219,7 @@ struct Group {
     PlayerVector players;             // +0x9c (vtable 0x657058)
     GroupVector groups;               // +0xb8 the groups inside this one (vtable 0x65707c)
     watcom::IntVector text_ids;      // +0xd4 WCValSortedVector<unsigned>, the ids of its texts
-    framework::CMemoryBlock user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
+    msvc6::ObjectBytes<framework::CMemoryBlock> user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
     watcom::ValueVector<ImageDescription> images;        // +0x100 WCValOrderedVector<CImageDescription> (vtable 0x65d240)
 
     // Shared members (game/net/lobby_group_access.h).

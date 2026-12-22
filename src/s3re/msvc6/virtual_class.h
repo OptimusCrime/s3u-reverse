@@ -64,6 +64,8 @@ struct ObjectBytes {
     const T* get() const { return reinterpret_cast<const T*>(bytes); }
     T* operator->() { return get(); }
     const T* operator->() const { return get(); }
+    T& operator*() { return *get(); }
+    const T& operator*() const { return *get(); }
 };
 
 // A hooked constructor whose original stores the vtable after its last call

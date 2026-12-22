@@ -183,11 +183,14 @@ S3RE_HOOK(0x00600e00, Lobby_CMemoryBlock_Construct, decltype(&Lobby_CMemoryBlock
 
 // Purpose: Constructor of an empty memory block of the online lobby code.
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(CMemoryBlock* block, void* /*edx*/) {
-    block->data = nullptr;
-    block->reserved = 0;
-    block->used = 0;
-    block->vtable = vtables::kCMemoryBlock;
-    return block;
+    return ::new (block) CMemoryBlock();
+}
+
+framework::CMemoryBlock::CMemoryBlock() {
+    S3RE_ORIGINAL_VTABLE(this, kCMemoryBlock);
+    data = nullptr;
+    reserved = 0;
+    used = 0;
 }
 
 S3RE_HOOK(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0, decltype(&Lobby_ZeroSixDwords_5ec1e0), Original_Lobby_ZeroSixDwords_5ec1e0,

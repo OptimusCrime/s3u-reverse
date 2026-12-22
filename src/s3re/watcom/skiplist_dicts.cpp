@@ -190,7 +190,7 @@ std::uint32_t __fastcall SkipListDestructor_616150(s3re::watcom::SkipNonTempBase
 }
 std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*) {
     self->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
-    self->block.Destroy();
+    self->block->Destroy();
     return DestroySkipList(self, vt::kWCSkipListBase_UIntMessageBlock);
 }
 

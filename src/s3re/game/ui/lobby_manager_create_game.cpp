@@ -38,6 +38,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -385,7 +386,7 @@ constexpr std::int32_t kInvalidZoneLine = 740;
 constexpr std::uint32_t kHostFlags = 0x840401;  // raw-ok: flag bits, not an offset
 
 struct HostFrame {
-    framework::CLMGeneric description;  // a CLMGameDescription
+    msvc6::ObjectBytes<framework::CLMGeneric> description;  // a CLMGameDescription
     msvc6::ObjectBytes<lobby::Group> group;
     msvc6::ObjectBytes<lobby::Group> newGroup;
     msvc6::String a;
@@ -424,7 +425,7 @@ void EmptyThroughTemporaries(msvc6::String* s) {
 
 void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& args, volatile int* stage) {
     S3RE_CALL(hostcallee::kDescription, CLMGameDescription_Construct)(
-        &frame->description, nullptr, args.map, args.teams, args.computers, args.mode != 0 ? 1u : 0u);
+        frame->description.get(), nullptr, args.map, args.teams, args.computers, args.mode != 0 ? 1u : 0u);
     *stage = 0;
     frame->group->Construct();
     *stage = 1;
@@ -446,8 +447,8 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
     const Dword hostFlag = static_cast<std::uint8_t>(args.amazons) != 0 ? 1u : 0u;
     EmptyThroughTemporaries(&frame->a);
     EmptyThroughTemporaries(&frame->b);
-    const Dword size = frame->description.GetData()->Size();
-    const std::uint8_t* const data = frame->description.GetData()->GetData();
+    const Dword size = frame->description->GetData()->Size();
+    const std::uint8_t* const data = frame->description->GetData()->GetData();
     self->client->CreateGameGroup(
         frame->group.get(), args.name, &frame->b, kHostFlags, &frame->a, args.humans, args.guid, args.mode,
         g_buildInfo.get()[0], g_buildInfo.get()[1], static_cast<Dword>(g_versionNumber.get()), hostFlag,
@@ -484,7 +485,7 @@ void HostGameSteps(HostFrame* frame, CLobbyManager* self, const HostGameArgs& ar
     *stage = 0;
     frame->group->Destroy();
     *stage = -1;
-    frame->description.Destroy();
+    frame->description->Destroy();
 }
 
 }  // namespace
@@ -508,7 +509,7 @@ void __fastcall CLobbyManager_HostGame(CLobbyManager* self, void* /*edx*/, std::
                 frame.group->Destroy();
             }
             if (stage >= 0) {
-                frame.description.Destroy();
+                frame.description->Destroy();
             }
         }
     }

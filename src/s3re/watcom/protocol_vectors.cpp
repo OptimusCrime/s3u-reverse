@@ -52,12 +52,14 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 
 namespace s3re::game {
@@ -107,8 +109,8 @@ T* ElementAt(const VectorBase* self, std::uint32_t index) {
 
 // The inlined CLMGeneric copy constructor.
 void CopyGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    S3RE_CALL(kMemoryBlockCopy, game::Lobby_MemoryBlock_Copy)(&to->block, nullptr, &from->block);
-    to->vtable = game::vtables::kCLMGeneric;
+    S3RE_CALL(kMemoryBlockCopy, game::Lobby_MemoryBlock_Copy)(to->block.get(), nullptr, from->block.get());
+    ::new (to) CLMGeneric(CLMGeneric::BlockIsBuilt{});
 }
 
 void CopyPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
@@ -135,7 +137,12 @@ std::uint32_t BareResize(VectorBase* self, std::uint32_t n, void (*copyElement)(
         }
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        game::framework::DestructorOf(ElementAt<T>(self, static_cast<std::uint32_t>(i))).DeletingDestructor(0);
+        T* const element = ElementAt<T>(self, static_cast<std::uint32_t>(i));
+        if constexpr (std::is_polymorphic_v<T>) {
+            element->~T();
+        } else {
+            game::framework::DestructorOf(element).DeletingDestructor(0);
+        }
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
@@ -257,7 +264,7 @@ std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const T* value, voi
 
 // The inlined CLMGeneric operator= (its CMemoryBlock).
 void AssignGeneric(CLMGeneric* to, const CLMGeneric* from) {
-    S3RE_CALL(kMemoryBlockAssign, game::Lobby_MemoryBlock_Assign)(&to->block, nullptr, &from->block);
+    S3RE_CALL(kMemoryBlockAssign, game::Lobby_MemoryBlock_Assign)(to->block.get(), nullptr, from->block.get());
 }
 void AssignPlayerIndex(PlayerIndex* to, const PlayerIndex* from) {
     S3RE_CALL(kPlayerIndexAssign, game::Lobby_CPlayerIndex_Assign)(to, nullptr, from);
