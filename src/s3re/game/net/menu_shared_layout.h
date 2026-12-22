@@ -57,7 +57,7 @@ struct MenuSharedData {
     std::uint8_t unk071[3];
     framework::CLocalPlayer* unk074;              // +0x074
     std::uint32_t status_text;         // +0x078 text id (0x90010: error)
-    framework::CConnectionShortcut shortcut;  // +0x07c the connection in use
+    msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut;  // +0x07c the connection in use
     msvc6::String text_bc;             // +0x0bc
     framework::CRunningSession session;  // +0x0cc the chosen session
     msvc6::String game_name;           // +0x12c

@@ -128,7 +128,6 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 // net/menu_shared_data.cpp
 // ui/briefing_audio.cpp
 void __fastcall Menus_StopBriefingAudio(menus::CDrawThread*, void*);
-// ui/controls.cpp
 // ui/screen_element.cpp
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
 // ui/ui_control_destructors.cpp
@@ -512,12 +511,16 @@ constexpr std::size_t kOwnedA = 0x3a00;  // owned objects (fake vtable)
 constexpr std::size_t kOwnedB = 0x3a40;
 constexpr std::size_t kOwnedC = 0x3a80;
 
-// Where a member of a dialog lies in the buffer when the dialog's
-// destructor gets kBigThis.
-template <typename Dialog, typename T>
-std::size_t Member(T Dialog::*member) {
-    Dialog* const dialog = ObjectFromElement(reinterpret_cast<ui::ElementThis<Dialog>*>(kBigThis));
-    return reinterpret_cast<std::size_t>(&(dialog->*member));
+// The dialog in the buffer (from offset 0) when its destructor gets
+// kBigThis, and the offset of one of its members. (No pointers to members:
+// those of a class with a virtual base read the vbtable.)
+template <typename Dialog>
+Dialog* InBuffer() {
+    return ObjectFromElement(reinterpret_cast<ui::ElementThis<Dialog>*>(kBigThis));
+}
+template <typename T>
+std::size_t Member(const T& member) {
+    return reinterpret_cast<std::size_t>(&member);
 }
 
 void Setup(test::Rng& r, std::uint8_t* b) {
@@ -537,12 +540,12 @@ void Setup(test::Rng& r, std::uint8_t* b) {
             kit::Link(b, at, target);
         }
     };
-    maybe(Member(&CMapSelectDialog::map_file), kOwnedA);
-    maybe(Member(&CMapSelectDialog::map2654), kOwnedB);
-    maybe(Member(&CGameSetupDialog::map_file), kOwnedC);
+    maybe(Member(InBuffer<CMapSelectDialog>()->map_file), kOwnedA);
+    maybe(Member(InBuffer<CMapSelectDialog>()->map2654), kOwnedB);
+    maybe(Member(InBuffer<CGameSetupDialog>()->map_file), kOwnedC);
     // The campaign's mission: around both audio ranges' edges.
     static constexpr std::int32_t kMissions[] = {-1, 0, 5, 23, 24, 30, 47, 48, 60, 71, 72, 100};
-    kit::Put(b, Member(&CCampaignDialog::mission), static_cast<std::uint32_t>(kMissions[r.Below(12)]));
+    kit::Put(b, Member(InBuffer<CCampaignDialog>()->mission), static_cast<std::uint32_t>(kMissions[r.Below(12)]));
 }
 
 // ~CConnectionDialog: the element part at kBigThis, the object at - 0x224;
@@ -584,28 +587,28 @@ void SetupConnection(test::Rng& r, std::uint8_t* b) {
         ++k;
     };
     using D = CConnectionDialog;
-    control(Member(&D::address_edit));
-    control(Member(&D::name_edit));
-    control(Member(&D::provider_list));
-    control(Member(&D::search_button));
-    control(Member(&D::game_list));
-    control(Member(&D::player_list));
-    control(Member(&D::new_game_button));
-    control(Member(&D::join_button));
-    control(Member(&D::cancel_button));
+    control(Member(InBuffer<D>()->address_edit));
+    control(Member(InBuffer<D>()->name_edit));
+    control(Member(InBuffer<D>()->provider_list));
+    control(Member(InBuffer<D>()->search_button));
+    control(Member(InBuffer<D>()->game_list));
+    control(Member(InBuffer<D>()->player_list));
+    control(Member(InBuffer<D>()->new_game_button));
+    control(Member(InBuffer<D>()->join_button));
+    control(Member(InBuffer<D>()->cancel_button));
     k = 0;
-    const std::size_t captions = Member(&D::captions);
-    for (const std::size_t member : {captions + 12, captions + 8, captions + 4, captions, Member(&D::address_label),
-                                     Member(&D::status_text)}) {
+    const std::size_t captions = Member(InBuffer<D>()->captions);
+    for (const std::size_t member : {captions + 12, captions + 8, captions + 4, captions,
+                                     Member(InBuffer<D>()->address_label), Member(InBuffer<D>()->status_text)}) {
         const std::size_t object = 0x3880 + 0x10 * k++;
         kit::FakeObject(b, object);
         maybe(member, object);
     }
-    kit::Link(b, Member(&D::shared), kShared);
+    kit::Link(b, Member(InBuffer<D>()->shared), kShared);
     kit::Link(b, kShared, kEvent);
     kit::Put(b, kShared + 8, r.Below(7));
     kit::Put(b, kShared + 0xc, r.Below(7));
-    const std::size_t list = Member(&D::sessions);
+    const std::size_t list = Member(InBuffer<D>()->sessions);
     maybe(list + 8, kSessions);
     kit::Put(b, list + 0x10, static_cast<std::uint32_t>(r.Range(-1, 4)));
     g_pulseResult = r.Chance(1, 3) ? 0 : 1;

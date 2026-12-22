@@ -130,8 +130,6 @@ constexpr std::uintptr_t kWriteDword = 0x006038e0;            // Lobby::CLMGener
 constexpr std::uintptr_t kWriteString = 0x00602830;           // Lobby::CLMGeneric::WriteString (ours)
 constexpr std::uintptr_t kReadDword = 0x00602e20;             // Lobby::CLMGeneric::ReadDword (ours)
 constexpr std::uintptr_t kReadString = 0x00602af0;            // Lobby::CLMGeneric::ReadString (ours)
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;       // Win32::CObject::CObject (ours)
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;         // Win32::CObject::~CObject (ours)
 constexpr std::uintptr_t kFstreamConstruct = 0x0061d1cb;      // MSVCIRT fstream::fstream() (platform)
 constexpr std::uintptr_t kFstreamDestroy = 0x0061d28c;        // MSVCIRT fstream::~fstream (platform)
 constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;            // MSVCIRT ios::~ios (platform)
@@ -427,25 +425,28 @@ std::uint32_t __fastcall GetMemberDword2C(void* self, void*) {
 // CEventFile
 // ---------------------------------------------------------------------------
 
+net::CEventFile::CEventFile() {
+    S3RE_ORIGINAL_VTABLE(this, kCEventFile);
+    S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(stream.get(), nullptr, kConstructVirtualBase);
+    buffer = nullptr;
+    header[0] = kEventFileMagic;
+    header[1] = 0;
+}
+
+net::CEventFile::~CEventFile() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCEventFile);
+    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(msvc6::old_ios::IosPlace(stream.get()), nullptr);
+    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(msvc6::old_ios::IosOfWhole(stream.get()), nullptr);
+}
+
 // Purpose: Constructor of the `-record` / `-play` event file.
 s3re::game::net::CEventFile* __fastcall CEventFile_Construct(s3re::game::net::CEventFile* self, void*) {
-    self->CObject::Construct();
-    S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(
-        self->stream.get(), nullptr, kConstructVirtualBase);
-    self->buffer = 0;
-    msvc6::StoreVtableWord(self, vtables::kCEventFile);
-    self->header[0] = kEventFileMagic;
-    self->header[1] = 0;
-    return self;
+    return ::new (self) CEventFile();
 }
 
 // Purpose: Destructor of the event file (closes the stream).
 void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void*) {
-    msvc6::StoreVtableWord(self, vtables::kCEventFile);
-    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(msvc6::old_ios::IosPlace(self->stream.get()),
-                                                                  nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(msvc6::old_ios::IosOfWhole(self->stream.get()), nullptr);
-    self->CObject::Destroy();
+    self->CEventFile::~CEventFile();
 }
 
 S3RE_HOOK(0x0049ca80, CLMPlayerdata_Construct, decltype(&CLMPlayerdata_Construct), Original_CLMPlayerdata_Construct, CLMPlayerdata_Construct);
@@ -718,8 +719,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     Pair(ctx, "GetMemberDword2C", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_GetMemberDword2C)), Member0{test::AnyFunction(&GetMemberDword2C)}, m0);
     {
         kit::Stubs stubs;
-        stubs.This<kObjectConstruct, 0>().This<kFstreamConstruct, 1>().This<kFstreamDestroy, 0>()
-            .This<kIosDestroy, 0>().This<kObjectDestroy, 0>();
+        stubs.This<kFstreamConstruct, 1>().This<kFstreamDestroy, 0>().This<kIosDestroy, 0>();
         Pair(ctx, "CEventFile()", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CEventFile_Construct)),
              Member0{test::AnyFunction(&CEventFile_Construct)}, m0);
         Pair(ctx, "~CEventFile", cases, NoSetup, static_cast<Member0>(test::AnyFunction(Original_CEventFile_Destroy)),

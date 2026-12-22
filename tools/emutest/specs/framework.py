@@ -5768,14 +5768,14 @@ def nsg_spec(name, address, args, **kw):
 # (CDirectPlayException*) handler, reachable only by a C++ exception
 # (exempt; in-process tests DirectXGameNetSession_* cover them).
 SPECS += [
-    Spec("DirectX_CGameNetSession_Construct", 0x005bb410, "thiscall", [anything], new_fails=0.1,
-         callees={0x005c0700: (0, "thiscall", "this")}),   # CDirectPlay() (its own spec)
+    Spec("DirectX_CGameNetSession_Construct", 0x005bb410, "thiscall", [anything], new_fails=0.1),
     nsg_spec("DirectX_CGameNetSession_ScalarDeletingDestructor", 0x005bb500, [anything],
              callees={0x005bb520: (0, "thiscall", "probe")}),
     nsg_spec("DirectX_CGameNetSession_Destroy", 0x005bb520, [],
              callees={0x005bb790: (0, "thiscall", "probe"), 0x005ba7b0: (0, "thiscall", "probe"),
-                      0x005c0740: (0, "thiscall", "probe")},
-             virtuals={NSG_SHORTCUT_SLOTS: 1}),
+                      # ~CDirectPlay (the base class) runs: its two callees
+                      0x005c2030: (0, "thiscall", "probe"), 0x005c0870: (0, "thiscall", "probe")},
+             virtuals={NSG_SHORTCUT_SLOTS: 1}, eax_mask=0),
     nsg_spec("DirectX_CGameNetSession_Close", 0x005bb790, [],
              callees={0x005bb950: (0, "thiscall", "probe"), 0x00463c10: (1, "thiscall", "probe")}),
     nsg_spec("DirectX_CGameNetSession_Connect", 0x005bb810, [one_of(WORLD_BASE + 0x400)],
@@ -5809,10 +5809,11 @@ SPECS += [
          callees={0x005bd330: (0, "thiscall", "probe"), 0x005c1220: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("DirectX_CGameRemotePlayer_ScalarDeletingDestructor", 0x005bd940, "thiscall", [anything],
          callees={0x005bd980: (0, "thiscall", "probe")}),
-    Spec("DirectX_CGameRemotePlayer_Construct", 0x005bd960, "thiscall", [anything, anything],
-         callees={0x005c14d0: (2, "thiscall", "this")}),
-    Spec("DirectX_CGameRemotePlayer_Destroy", 0x005bd980, "thiscall", [], presets=nsg_player_world,
-         callees={0x005bd9f0: (0, "thiscall", "probe"), 0x005c0d20: (0, "thiscall", "probe")}, eax_mask=0),
+    # (the base class's constructor and destructor run: a DPNAME, real strings)
+    dpp_spec("DirectX_CGameRemotePlayer_Construct", 0x005bd960, [anything, one_of(DPP_NAME_PTR)], presets=dpp_remote),
+    Spec("DirectX_CGameRemotePlayer_Destroy", 0x005bd980, "thiscall", [], presets=dpp_remote, globals=ddw_globals,
+         virtuals=dpw_com((0x24, 2, {})),
+         callees={**DPW_CALLEES, 0x005bd9f0: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("DirectX_CGameRemotePlayer_Clear", 0x005bd9f0, "thiscall", [], presets=nsg_player_world,
          callees={0x005c0ef0: (0, "thiscall", "probe")},
          exempt_blocks=(0x005bda31, 0x005bda67, 0x005bda6f,)),

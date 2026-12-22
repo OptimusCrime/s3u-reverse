@@ -135,7 +135,7 @@ void __fastcall CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*) {
         DestroyButton(bar.buttons[k].button);
     }
     DestroyGroupControl<CVScrollBar>(&bar);
-    bar.own_element.Destroy();
+    CompleteElement(bar).Destroy();
     DestroyGroupAndControl(box);
 }
 
@@ -148,7 +148,7 @@ void __fastcall CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*) {
     S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280)(At(list.items), nullptr);
     DestroyControl(list.scroll_bar);
     DestroyGroupAndControl(&list);
-    list.own_element.Destroy();
+    CompleteElement(list).Destroy();
     DestroyButton(dropdown->arrow);
     auto& edit = dropdown->edit;  // ~CEditControl inlined
     if (edit.text.ptr != nullptr) {
@@ -163,7 +163,7 @@ void __fastcall CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*) {
     edit.text.len = 0;
     edit.text.res = 0;
     edit.CControl::Destroy();
-    edit.own_element.Destroy();
+    CompleteElement(edit).Destroy();
     DestroyGroupAndControl(dropdown);
 }
 
@@ -181,7 +181,7 @@ void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
     DestroyComplete(bar.buttons[1].button);
     DestroyComplete(bar.buttons[0].button);
     DestroyGroupControl<CVScrollBar>(&bar);
-    bar.own_element.Destroy();
+    CompleteElement(bar).Destroy();
     view->cells.vtable = vtables::kWCSkipListBase_IntScreenElement;
     if (view->cells.count != 0) {
         watcom::ErrorHook(&view->cells);
@@ -237,8 +237,8 @@ void SetUp(test::Rng& r, std::uint8_t* b) {
         b[0x2101] = kCounts[r.Below(5)];
         kit::Link(b, wide, 0x2102);
     }
-    kit::Link(b, at(view->vbptr), kit::kVbTables);
-    kit::Put(b, kit::kVbTables + 4, static_cast<std::uint32_t>(sizeof(CListView) + 4 * r.Range(-4, 4)));
+    kit::Link(b, at(*view) + ui::kVbptrOffset, kit::kVbTables);
+    kit::Put(b, kit::kVbTables + 4, static_cast<std::uint32_t>(sizeof(CListView) - sizeof(ui::CScreenElement) - 4 + 4 * r.Range(-4, 4)));
     kit::Put(b, at(view->cells.count), r.Chance(1, 2) ? 0 : r.Next32());
 }
 

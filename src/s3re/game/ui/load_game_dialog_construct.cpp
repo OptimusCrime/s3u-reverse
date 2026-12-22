@@ -75,9 +75,10 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-// ui/controls.cpp
+// ui/ui_static_text.cpp
 ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
@@ -134,7 +135,7 @@ constexpr std::size_t kLoadButton = offsetof(CLoadGameDialog, load_button);
 constexpr std::size_t kTitle = offsetof(CLoadGameDialog, title);
 constexpr std::size_t kSavedGamesButton = offsetof(CLoadGameDialog, saved_games_button);
 constexpr std::size_t kCampaignsButton = offsetof(CLoadGameDialog, campaigns_button);
-constexpr std::size_t kElement = sizeof(CLoadGameDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CLoadGameDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kBackgroundImage = 0x20012;
 constexpr std::uint32_t kButtonStyle = 0x20001;
@@ -232,7 +233,7 @@ s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialo
         dialog->list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
         dialog->list.SetTooltipTextId(kListTooltip);
         dialog->list.selection_listener = &dialog->select_functor;
-        dialog->list.Element()->Virtual().SetFlag1F(1);
+        dialog->list.Element()->SetFlag1F(1);
         dialog->title.SetFontType(7);
         dialog->title.SetFormat(0x25);
         dialog->saved_games_button.click_functor = &dialog->tab_functor;
@@ -241,11 +242,11 @@ s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialo
         dialog->saved_games_button.SetChecked(static_cast<std::uint32_t>(campaign == 0 ? 1 : 0));
         dialog->campaigns_button.SetChecked(static_cast<std::uint32_t>(dialog->campaign_tab));
 
-        dialog->AddChild(dialog->saved_games_button.Element());
-        dialog->AddChild(dialog->campaigns_button.Element());
-        dialog->AddChild(&dialog->title);
-        dialog->AddChild(dialog->list.Element());
-        dialog->AddChild(dialog->load_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->saved_games_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->campaigns_button.Element());
+        dialog->CScreenGroup::AddChild(&dialog->title);
+        dialog->CScreenGroup::AddChild(dialog->list.Element());
+        dialog->CScreenGroup::AddChild(dialog->load_button.Element());
         dialog->FillList();
     } __finally {
         if (AbnormalTermination()) {

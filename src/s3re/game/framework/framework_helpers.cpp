@@ -138,7 +138,7 @@ s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::frame
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
 void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
-msvc6::String* __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
+std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a, std::uint32_t b);
 
@@ -276,14 +276,20 @@ void __fastcall Lobby_FreeBlock_601250(CMemoryBlock* block, void* /*edx*/) {
 
 S3RE_HOOK(0x005c0ef0, DirectX_CPlayer_Clear, decltype(&DirectX_CPlayer_Clear), Original_DirectX_CPlayer_Clear, DirectX_CPlayer_Clear);
 
+// EAX: the first name's address, as the assignment leaves it (no caller
+// reads it).
+std::uint32_t framework::CPlayer::Clear() {
+    directPlay = nullptr;
+    id = 0;
+    const char* empty = texts::kEmpty;
+    msvc6::String_AssignTextOrEmpty(&name1c, nullptr, empty);
+    return reinterpret_cast<std::uintptr_t>(msvc6::String_AssignTextOrEmpty(&name0c, nullptr, empty));
+}
+
 // Purpose: Resets a network player record: two ids to 0 and both names
 // (probably player and computer name) to the empty string.
-msvc6::String* __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/) {
-    self->directPlay = nullptr;
-    self->id = 0;
-    const char* empty = texts::kEmpty;
-    msvc6::String_AssignTextOrEmpty(&self->name1c, nullptr, empty);
-    return msvc6::String_AssignTextOrEmpty(&self->name0c, nullptr, empty);
+std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* /*edx*/) {
+    return self->CPlayer::Clear();
 }
 
 S3RE_HOOK(0x0060bf20, Win32_CWin32Handle_Close, decltype(&Win32_CWin32Handle_Close), Original_Win32_CWin32Handle_Close, Win32_CWin32Handle_Close);

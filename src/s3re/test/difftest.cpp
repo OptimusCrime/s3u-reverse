@@ -125,7 +125,7 @@ std::string SeedName(const char* name) {
         {"std_multimap_empty_580230", "AI_List_Empty"},
         // 2026-11-24 renames (naming-pass corrections; longer names first).
         {"CScreenElement_OnParentChanged", "CScreenElement_Enable"},
-        {"UiGroup_OnParentChanged_429fd0", "UiGroup_Enable_429fd0"},
+        {"CGroupControl_OnParentChanged", "UiGroup_Enable_429fd0"},
         {"AI_CEvaLand_GridCellWrapped", "AI_GridCellWrapped"},
         {"CDirectDrawDevice_Construct", "GuidNames_Construct_5b6790"},
         {"CGroupControl_OnLButtonDown", "CGroupControl_OnMessage10"},

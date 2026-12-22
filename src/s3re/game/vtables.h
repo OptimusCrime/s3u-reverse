@@ -181,7 +181,7 @@ S3RE_VTABLE(kCStaticImage, 0x6561e0);    // CStaticImage
 S3RE_VTABLE(kCStaticFrame, 0x656264);    // CStaticFrame
 S3RE_VTABLE(kCStaticColorIndexedFrame, 0x6562e8);  // CStaticColorIndexedFrame
 // Controls with the virtual base CScreenElement: the class's own vtable and
-// the one its constructor stores in the virtual base (game/ui/controls.cpp).
+// the one its constructor stores in the virtual base (game/ui/control.cpp, button.cpp, ...).
 S3RE_VTABLE(kCControl, 0x655d28);              // CControl
 S3RE_VTABLE(kCControl_element, 0x655ca4);      // its CScreenElement part
 S3RE_VTABLE(kCButton, 0x655f00);               // CButton
@@ -736,7 +736,7 @@ S3RE_DATA_CONSTANT(std::uint32_t, kCDataError, 0x65d4c0);         // Lobby::priv
 S3RE_DATA_CONSTANT(std::uint32_t, kCSyncError, 0x65d4d4);         // Lobby::priv::CSyncError
 S3RE_DATA_CONSTANT(std::uint32_t, kCReparseError, 0x65d4e8);      // Lobby::priv::CReparseError
 S3RE_DATA_CONSTANT(std::uint32_t, kCSocketError, 0x65d398);       // Lobby::CSocketError
-// The controls' (set by the most derived constructor; game/ui/controls.cpp).
+// The controls' (set by the most derived constructor; game/ui/control.cpp, button.cpp, ...).
 S3RE_DATA_CONSTANT(std::uint32_t, kCControl, 0x655d2c);      // CControl
 S3RE_DATA_CONSTANT(std::uint32_t, kCButton, 0x655f04);       // CButton
 S3RE_DATA_CONSTANT(std::uint32_t, kCImageButton, 0x655f98);  // CImageButton

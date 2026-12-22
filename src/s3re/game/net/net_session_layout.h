@@ -51,7 +51,16 @@ struct SyncInfoNode {
     const SyncInfoNode* Next() const { return FromLink(links.next[0]); }
 };
 struct NetSession : framework::CGameNetSession {
-    std::uint8_t unk0f5[0xf8 - sizeof(framework::CGameNetSession)];
+    NetSession();                                 // 0x46f9c0
+    ~NetSession() noexcept(false) override;       // slot 0: 0x46fab0; 0x46fad0
+    framework::CPlayer* CreateRemotePlayer(std::uint32_t id, const framework::DirectPlayName* name) override;  // slot 2: 0x470d50
+    std::uint32_t OnCreatePlayer(const framework::CreatePlayerMessage* message) override;  // slot 3: 0x470490
+    void OnDestroyPlayer(const std::uint32_t* message) override;  // slot 4: 0x470980 (CNetSession_OnDeletePlayer)
+    void OnSessionLost(const std::uint32_t* message) override;    // slot 7: 0x470b40 (CNetSession_BecomeHost)
+    void OnSetPlayerData(const std::uint32_t* message) override;  // slot 9: 0x470aa0 (CNetSession_SetPlayerData)
+    void OnHost(const std::uint32_t* message) override;           // slot 11: 0x470b10 (CNetSession_vf11)
+
+    std::uint8_t unk0f5[3];
     s3re::game::framework::CLocalPlayer* local_player;  // +0xf8
     framework::CPlayer* remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
     std::uint8_t closed;          // +0x100 joining closed (the game starts); SetPlayerData then ignores players
@@ -75,18 +84,14 @@ struct NetSession : framework::CGameNetSession {
     framework::CLocalPlayer* LocalPlayer();
 
     // <generated methods: python tools/class_methods.py gen>
-    void BecomeHost(std::uint32_t arg2);
     void CloseJoining();
     void CloseSession();
     std::uint32_t CombinedSyncFlags();
     s3re::game::net::NetSession* Construct();
     s3re::game::framework::CLocalPlayer* CreateLocalPlayer(const s3re::msvc6::String* name, std::uint32_t clan, s3re::msvc6::String* text);
-    s3re::game::framework::CPlayer* CreateRemotePlayer(std::uint32_t id, const s3re::game::framework::DirectPlayName* data);
     void Destroy();
     s3re::watcom::VectorBase* GetUsableConnections(s3re::watcom::VectorBase* result);
     void KillPlayer(std::uint32_t target, std::uint32_t reason);
-    std::uint32_t OnCreatePlayer(const s3re::game::framework::CreatePlayerMessage* message);
-    std::uint32_t OnDeletePlayer(const std::uint32_t* message);
     std::uint32_t OpenGame(s3re::game::framework::CRunningSession* session, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t isPrivate);
     std::uint32_t ReadConnectionSettings();
     std::uint32_t ReceiveSetupMessage();
@@ -98,9 +103,7 @@ struct NetSession : framework::CGameNetSession {
     void SendPlayerSetups(std::uint32_t closed);
     void SendTypedKeys(const s3re::watcom::VectorBase* keys);
     void SetMaxPlayers(std::uint32_t count);
-    std::uint32_t SetPlayerData(const s3re::game::framework::CPlayer* player);
     void SyncPlayerList(const std::uint8_t* records);
-    std::uint32_t vf11(std::uint32_t arg2);
     // </generated methods>
 };
 #pragma pack(pop)

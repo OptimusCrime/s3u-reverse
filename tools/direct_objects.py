@@ -11,6 +11,7 @@ inferred; what flag 0 must leave alone (vbptrs, everything outside the own
 part and the ios) is compared.
 
   python tools/direct_objects.py            run the checks, exit 1 if one fails
+  python tools/direct_objects.py --group elements   only the UI classes
   python tools/direct_objects.py --calls    also print the calls of each step
   python tools/direct_objects.py --asm X    the constructor and destructor of X
 """
@@ -25,7 +26,7 @@ import sys
 
 import pefile
 from capstone import CS_ARCH_X86, CS_MODE_32, Cs
-from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_MODE_32, Uc, UcError
+from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_32, Uc, UcError
 from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EDX, UC_X86_REG_EIP, UC_X86_REG_ESP,
                                UC_X86_REG_FS, UC_X86_REG_GDTR, UC_X86_REG_SS)
 
@@ -48,6 +49,16 @@ STREAMS = {
     "Ostrstream": (0x8, (0,), "text"), "Istream": (0xC, (0,), "buffer"), "Iostream": (0x14, (0, 0xC), "buffer"),
     "Fstream": (0x14, (0, 0xC), ""),
 }
+# UI class over a virtual CScreenElement: (the element's place in a complete
+# object, vbptr offsets, how the constructor gets its rectangle)
+ELEMENTS = {
+    "CScreenGroup": (0x80, (4,), "pointer"), "CScreen": (0x98, (4,), ""),
+    "CControl": (0x3C, (4,), "value"), "CGroupControl": (0xB8, (4, 0x3C), "value"),
+}
+UI_SPACE = "@ui@game@s3re@@"
+CLOCK = IMPORTS + 0x800  # timeGetTime
+ELEMENT_BYTES, ELEMENT_BACKGROUND = 0x20, 0x1111
+SLOT_ACCEPTS_FOCUS, SLOT_GET_SCREEN = 4 * 5, 4 * 30
 # exception class: (its hooked constructor, bytes, arguments, the throw info of a pointer to it)
 EXCEPTIONS = {
     "CException": ("Win32_CException_Construct", 0x18, ("string",), 0x68E728),
@@ -404,20 +415,140 @@ def disassemble(p, name):
             print(f"  {ins.address:#x}  {ins.mnemonic} {ins.op_str}  {p.names.get(target, '')}".rstrip())
 
 
+class ElementProgram(Program):
+    """The program for the UI classes. The optimizer inlines CScreenElement's
+    constructor and destructor, so their runs are counted by what only they
+    write: the start value of `background`, and (the destructor's; the
+    constructor's store is optimized away) CScreenElement's own vtable."""
+
+    def __init__(self):
+        self.writes = []
+        super().__init__()
+        self.uc.hook_add(UC_HOOK_MEM_WRITE, self.on_write)
+        for name, address in list(self.address.items()):
+            if re.match(r"\?\?__Ek(Element|Bool)StackDestroy@", name):
+                self.call(address, 0)
+        self.uc.mem_write(self.one("?g_importTimeGetTime@"), struct.pack("<I", CLOCK))
+        self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
+        self.element_vtable = self.one("??_7CScreenElement" + UI_SPACE)
+        self.named = {}
+        for name, address in self.address.items():
+            self.named.setdefault(address, set()).add(name)
+
+    def on_code(self, uc, address, size, data):
+        if address != CLOCK:
+            return super().on_code(uc, address, size, data)
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        uc.reg_write(UC_X86_REG_EAX, 1000)
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+        uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
+
+    def on_write(self, _uc, _access, address, size, value, _data):
+        if ARENA <= address < ARENA + ARENA_BYTES and size == 4:
+            self.writes.append((address, value & 0xFFFFFFFF))
+
+    def call(self, address, this, *arguments):
+        self.writes = []
+        return super().call(address, this, *arguments)
+
+    def is_named(self, address, start):
+        return any(n.startswith(start) for n in self.named.get(address, ()))
+
+    def built(self):
+        return [a - 4 for a, value in self.writes if value == ELEMENT_BACKGROUND]
+
+    def element_tables(self):
+        return [a for a, value in self.writes if value == self.element_vtable]
+
+
+def check_element(p, c, name, alone, vbptrs, kind):
+    print(name)
+    place = (10, 20, 110, 220)
+    given = {"pointer": (BUFFER,), "value": place, "": ()}[kind]
+    ctor, dtor = p.one(f"?{name}_Construct@game@s3re@@"), p.one(f"?{name}_Destroy@game@s3re@@")
+    expected = place if kind else (0, 0, 800, 600)
+    element, far = OBJECT + alone, OBJECT + alone + FAR
+
+    def freed():
+        return [block for what, block in p.events if what == "delete" and block != 0]
+
+    def virtual_calls(at):
+        vtable = p.dword(at)
+        c.expect(f"the element has the class's vtable ({p.names.get(vtable)})", p.is_named(vtable, f"??_7{name}{UI_SPACE}"))
+        focus = p.call(p.dword(vtable + SLOT_ACCEPTS_FOCUS), at) & 0xFF
+        c.expect("AcceptsFocus answers for the class", focus == ("Control" in name))
+        screen = p.call(p.dword(vtable + SLOT_GET_SCREEN), at)
+        c.expect("GetScreen finds the object from the element", screen == (OBJECT if name == "CScreen" else 0))
+
+    def prepare():
+        p.reset()
+        p.uc.mem_write(BUFFER, struct.pack("<4i", *place))
+
+    prepare()
+    start = p.heap
+    result = p.call(ctor, OBJECT, *given, 1)
+    allocated = [size for what, size in p.events if what == "new"]
+    first_block, owned = start, len(allocated)
+    c.expect("returns this", result == OBJECT)
+    c.expect(f"one element constructed ({[hex(a - OBJECT) for a in p.built()]}, {[hex(a - OBJECT) for a in p.element_tables()]}), at the class's own place", p.built() == [element])
+    for v in vbptrs:
+        table = p.dword(OBJECT + v)
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{UI_SPACE}"))
+        c.expect("whose entry 1 leads to the element", OBJECT + v + p.dword(table + 4) == element)
+    c.expect("the displacement correction is 0", p.dword(element - 4) == 0)
+    c.expect("the element has the place given", struct.unpack("<4i", p.uc.mem_read(element + 8, 16)) == expected)
+    own = p.dword(OBJECT)
+    c.expect(f"the class's own vtable ({p.names.get(own)})", p.is_named(own, f"??_7{name}{UI_SPACE}") and own != p.dword(element))
+    around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(element + ELEMENT_BYTES, 0x100))
+    c.expect("nothing written around the object", all(b == FILL for b in around))
+    virtual_calls(element)
+    p.call(p.dword(p.dword(element)), element, 1)
+    c.expect("one element destroyed", p.element_tables() == [element] and not p.built())
+    c.expect("every block freed once, the object last", len(freed()) == owned + 1 == len(set(freed())) and freed()[-1] == OBJECT
+             and all(b >= first_block for b in freed()[:-1]))
+
+    # A part of a larger object, whose element (built by it) lies FAR further away.
+    prepare()
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<4I", 0, far - OBJECT - v, 0, 0) for v in vbptrs))
+    for i, v in enumerate(vbptrs):
+        p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
+    p.uc.mem_write(far, struct.pack("<I", p.element_vtable) + bytes(ELEMENT_BYTES - 4))
+    p.call(ctor, OBJECT, *given, 0)
+    c.expect("flag 0: no element constructed", not p.built() and not p.element_tables())
+    c.expect("flag 0: the vbptrs are still the larger object's",
+             all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
+    c.expect("flag 0: the displacement correction is the distance", p.dword(far - 4) == FAR)
+    c.expect("flag 0: the far element has the place given", struct.unpack("<4i", p.uc.mem_read(far + 8, 16)) == expected)
+    c.expect("flag 0: nothing written where the element would lie alone",
+             all(b == FILL for b in p.uc.mem_read(element, FAR - 4)))
+    virtual_calls(far)  # through the thunks that use the correction
+    p.call(dtor, element)  # `this`: where the element of a complete object of the class would be
+    c.expect("destructor of the part: no element destroyed", not p.element_tables() and not p.built())
+    c.expect("destructor of the part: its own blocks freed, nothing else", len(freed()) == owned == len(set(freed()))
+             and OBJECT not in freed())
+    print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built and destroyed as a part")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--calls", action="store_true")
     parser.add_argument("--asm", metavar="CLASS")
+    parser.add_argument("--group", choices=("streams", "exceptions", "elements"), help="only these classes")
     options = parser.parse_args()
     p = Program()
     if options.asm:
         return disassemble(p, options.asm)
     c = Checks(p, options.calls)
-    for name, (alone, vbptrs, kind) in STREAMS.items():
+    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "elements": ELEMENTS}
+    chosen = {group: classes if options.group in (None, group) else {} for group, classes in groups.items()}
+    for name, (alone, vbptrs, kind) in chosen["streams"].items():
         check(p, c, name, alone, vbptrs, kind)
-    for name, row in EXCEPTIONS.items():
+    for name, row in chosen["exceptions"].items():
         check_exception(p, c, name, *row)
-    print(f"{len(STREAMS) + len(EXCEPTIONS)} classes, {c.failed} failed check(s)")
+    c.p = p = ElementProgram()
+    for name, row in chosen["elements"].items():
+        check_element(p, c, name, *row)
+    print(f"{sum(map(len, chosen.values()))} classes, {c.failed} failed check(s)")
     return 1 if c.failed else 0
 
 

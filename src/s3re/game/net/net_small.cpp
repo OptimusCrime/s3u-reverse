@@ -405,9 +405,13 @@ framework::CPlayer* __fastcall CNetSession_RemotePlayer(net::NetSession* self, v
     return self->remote_player;
 }
 
+std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void* edx, const std::uint32_t* message);
+
+void net::NetSession::OnHost(const std::uint32_t* message) { CNetSession_vf11(this, nullptr, message); }
+
 // Purpose: Forgets the remote player; probably the session's reaction to a
 // lost connection (the host side tells the game settings).
-std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, std::uint32_t) {
+std::uint32_t __fastcall CNetSession_vf11(net::NetSession* self, void*, const std::uint32_t* /*message*/) {
     const std::uint8_t flag = self->closed;
     self->remote_player = nullptr;
     if (flag == 0) {

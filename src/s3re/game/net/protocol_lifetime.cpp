@@ -124,6 +124,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <new>
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -191,8 +192,6 @@ constexpr std::uintptr_t kPlayerProtocolConstruct = 0x00603f20;
 constexpr std::uintptr_t kPlayerProtocolOpen = 0x00604420;
 constexpr std::uintptr_t kPlayerProtocolAnswer = 0x006045c0;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;          // Win32::CObject::CObject
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;            // Win32::CObject::~CObject
 constexpr std::uintptr_t kGenericVectorBareResize = 0x0060a1d0;  // WCValOrderedVector<CLMGeneric>::bare_resize
 constexpr std::uintptr_t kSkipListClear = 0x0060bd80;            // WCSkipNonTempBase::clear
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;          // watcom::PtrVector::resize
@@ -435,14 +434,11 @@ void __fastcall Lobby_CPlayerIndex_Answer(PlayerIndex* entry, void* edx, framewo
         ->Answer(accept, value);
 }
 
-// Purpose: builds the lobby protocol object (the player index and its
-// tables).
-s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Construct(LobbyProtocol* p, void* edx, framework::MessageHandlerVirtuals* a, std::uint32_t b,
-                                                        std::uint32_t c) {
-    static_cast<void>(edx);
-    p->CObject::Construct();
-    S3RE_CALL(kResetRecord, Lobby_ResetRecord_603ef0)(&p->record, nullptr);
-    watcom::VectorBase& index = p->players;
+lobby_protocol::LobbyProtocol::LobbyProtocol(framework::MessageHandlerVirtuals* handler, std::uint32_t b,
+                                             std::uint32_t c) {
+    S3RE_ORIGINAL_VTABLE(this, kCLobbyProtocol);
+    S3RE_CALL(kResetRecord, Lobby_ResetRecord_603ef0)(&record, nullptr);
+    watcom::VectorBase& index = players;
     index.unk04 = 0;
     index.vtable = vtables::kWCBareVectorBase_LobbyPlayerIndex;
     index.capacity = kListCapacity;
@@ -454,26 +450,29 @@ s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Const
     index.length = 0;
     index.grow = kListGrow;
     index.vtable = vtables::kWCValOrderedVector_LobbyPlayerIndex;
-    p->listener = a;
-    p->unk40 = b;
-    p->unk44 = c;
-    msvc6::StoreVtableWord(p, vtables::kCLobbyProtocol);
+    listener = handler;
+    unk40 = b;
+    unk44 = c;
     index.unk04 = kIndexMark;
     // Each table with the total that follows it.
-    std::uint32_t* const bytes = p->bytesById;
-    std::uint32_t* const counts = p->countById;
+    std::uint32_t* const bytes = bytesById;
+    std::uint32_t* const counts = countById;
     for (std::size_t i = 0; i < lobby_protocol::kMessageIds + 1; ++i) {
         bytes[i] = 0;
         counts[i] = 0;
     }
-    return p;
 }
 
-// Purpose: destroys the lobby protocol object and every player's entry.
-void __fastcall Lobby_CLobbyProtocol_Destroy(LobbyProtocol* p, void* edx) {
-    static_cast<void>(edx);
-    msvc6::StoreVtableWord(p, vtables::kCLobbyProtocol);
-    watcom::VectorBase& index = p->players;
+// Purpose: builds the lobby protocol object (the player index and its
+// tables).
+s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Construct(LobbyProtocol* p, void* /*edx*/, framework::MessageHandlerVirtuals* a, std::uint32_t b,
+                                                        std::uint32_t c) {
+    return ::new (p) LobbyProtocol(a, b, c);
+}
+
+lobby_protocol::LobbyProtocol::~LobbyProtocol() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCLobbyProtocol);
+    watcom::VectorBase& index = players;
     // WCValOrderedVector<CPlayerIndex>::clear, inlined.
     const std::int32_t keptFilled = index.filled < 0 ? index.filled : 0;
     DestroyEntries(&index);
@@ -487,7 +486,11 @@ void __fastcall Lobby_CLobbyProtocol_Destroy(LobbyProtocol* p, void* edx) {
         DestroyEntries(&index);
     }
     index.vtable = vtables::kWCExcept;
-    p->CObject::Destroy();
+}
+
+// Purpose: destroys the lobby protocol object and every player's entry.
+void __fastcall Lobby_CLobbyProtocol_Destroy(LobbyProtocol* p, void* /*edx*/) {
+    p->LobbyProtocol::~LobbyProtocol();
 }
 
 // Purpose: the size of a lobby message block's data, checked to fit the
@@ -759,8 +762,6 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
             stubs.Install<2, kSortedVectorConstruct>(random);
             stubs.Install<0, kBlockNodeConstruct>(random);
             stubs.Install<0, kResetRecord>(random);
-            stubs.Install<0, kObjectConstruct>(random);
-            stubs.Install<0, kObjectDestroy>(random);
             stubs.Install<1, kHasPlayer>([](CGameData*, std::uint32_t, const std::uint32_t*) {
                 test::Rng& r = test::scene::Current().rng;
                 return r.Chance(1, 4) ? (r.Next32() & ~0xFFu) : r.Next32() | 1u;

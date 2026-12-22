@@ -139,7 +139,6 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(s3re::game::CVScrollBar* self, void*, const RECT* rect, std::uint32_t,
@@ -187,7 +186,7 @@ using GroupControlConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, 
 LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
 
-void SetFlag1F(ui::CScreenElement* element) { element->Virtual().SetFlag1F(1); }
+void SetFlag1F(ui::CScreenElement* element) { element->SetFlag1F(1); }
 
 // CProgressBar's.
 constexpr std::int32_t kProgressBarColour = 0xf8;
@@ -292,8 +291,8 @@ s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar
     ui::StoreVtables(control, vtables::kCProgressBar, vtables::kCProgressBar_group, vtables::kCProgressBar_element);
     __try {
         control->CScreenGroup::SetFlag1F(1);
-        control->text.Virtual().SetFlag1F(1);
-        control->AddChild(&control->text);
+        control->text.SetFlag1F(1);
+        control->CScreenGroup::AddChild(&control->text);
     } __finally {
         if (AbnormalTermination()) {
             control->text.Destroy();
@@ -347,9 +346,9 @@ s3re::game::CUpDown* __fastcall CUpDown_Construct(CUpDown* control, void*, const
         ui::StoreVtables(control, vtables::kCUpDown, vtables::kCUpDown_group, vtables::kCUpDown_element);
         control->up.click_functor = &control->button_callback;
         control->down.click_functor = &control->button_callback;
-        control->AddChild(&control->text);
-        control->AddChild(control->up.Element());
-        control->AddChild(control->down.Element());
+        control->CScreenGroup::AddChild(&control->text);
+        control->CScreenGroup::AddChild(control->up.Element());
+        control->CScreenGroup::AddChild(control->down.Element());
         control->UpdateText();
     } __finally {
         if (AbnormalTermination()) {
@@ -435,8 +434,8 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
                               rect->right, rect->bottom};
             control->scroll_bar.Element()->SetRect(&placed);
         }
-        control->AddChild(control->header_group.Element());
-        control->scroll_bar.Element()->Virtual().SetFlag1F(1);
+        control->CScreenGroup::AddChild(control->header_group.Element());
+        control->scroll_bar.Element()->SetFlag1F(1);
         control->scroll_bar.scroll_functor = &control->scroll_callback;
         control->LayoutLines();
     } __finally {
@@ -514,8 +513,8 @@ s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, 
     control->buttons[0].button.click_functor = &control->button_callback;
     control->buttons[1].button.click_functor = &control->button_callback;
     __try {
-        control->AddChild(control->buttons[0].button.Element());
-        control->AddChild(control->buttons[1].button.Element());
+        control->CScreenGroup::AddChild(control->buttons[0].button.Element());
+        control->CScreenGroup::AddChild(control->buttons[1].button.Element());
     } __finally {
         if (AbnormalTermination()) {
             for (int k = 3; k >= 0; --k) {

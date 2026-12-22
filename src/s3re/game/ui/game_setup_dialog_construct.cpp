@@ -138,12 +138,14 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobb
 // net/lobby_player_records.cpp
 void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void*);
 // net/menu_shared_data.cpp
-// ui/controls.cpp
+// ui/image_button.cpp
 s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived);
+// ui/ui_static_text.cpp
 ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
@@ -283,7 +285,7 @@ constexpr std::size_t kMapFolder = offsetof(CGameSetupDialog, map_folder);
 constexpr std::size_t kMapName = offsetof(CGameSetupDialog, map_name);
 constexpr std::size_t kGameName = offsetof(CGameSetupDialog, game_name);
 constexpr std::size_t kTeamSetups = offsetof(CGameSetupDialog, team_setups);
-constexpr std::size_t kElement = sizeof(CGameSetupDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CGameSetupDialog) - sizeof(ui::CScreenElement);
 constexpr std::size_t kSharedOnline = 0x15c;      // CMenuSharedData::online
 // A control's fields.
 // The vectors' fields.
@@ -784,7 +786,7 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMapFile.c_str(),
                                                                  texts::kNetdialogsFile.c_str(), kMapFileLine);
         }
-        dialog->name_edit.Element()->Virtual().SetFlag1F(1);
+        dialog->name_edit.Element()->SetFlag1F(1);
 
         // 0x485353: the dropdowns' items and the controls' functors.
         int item = 0;
@@ -814,20 +816,20 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         // 0x4861c1: the up-downs and the team list.
         dialog->team_count_updown.SetValue(kInitialTeamCount);
         dialog->team_count_updown.listener = &dialog->team_count_functor;
-        dialog->team_count_updown.Element()->Virtual().SetFlag1F(1);
+        dialog->team_count_updown.Element()->SetFlag1F(1);
         dialog->team_count_updown.SetTooltipTextId(0x90119);
         dialog->humans_updown.listener = &dialog->per_team_functor;
-        dialog->humans_updown.Element()->Virtual().SetFlag1F(1);
+        dialog->humans_updown.Element()->SetFlag1F(1);
         dialog->humans_updown.SetTooltipTextId(0x9011a);
         dialog->computers_updown.listener = &dialog->per_team_functor;
-        dialog->computers_updown.Element()->Virtual().SetFlag1F(1);
+        dialog->computers_updown.Element()->SetFlag1F(1);
         dialog->computers_updown.SetTooltipTextId(0x9011b);
         auto* teamList = &dialog->team_list;
         teamList->AddColumn(5, 32, 0, 0);
         teamList->AddColumnWithTextId(0x900cd, 6, 76, 38, 0);
         teamList->AddColumnWithTextId(0x900ce, 6, 76, 38, 0);
         dialog->team_list.cell_listener = &dialog->team_list_functor;
-        dialog->team_list.Element()->Virtual().SetFlag1F(1);
+        dialog->team_list.Element()->SetFlag1F(1);
         teamList->SetColumnTooltip(1, 0x9011c);
         teamList->SetColumnTooltip(2, 0x9011d);
 
@@ -852,7 +854,7 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         dialog->goods_objective_button.click_functor = &dialog->game_type_functor;
 
         // 0x4863ca: the group's children.
-        const auto add = [&](ui::CScreenElement* child) { dialog->AddChild(child); };
+        const auto add = [&](ui::CScreenElement* child) { dialog->CScreenGroup::AddChild(child); };
         add(&dialog->title);
         add(&dialog->map_label);
         add(dialog->choose_map_button.Element());

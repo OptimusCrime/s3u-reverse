@@ -86,6 +86,7 @@
 #include <cstdio>
 #include <cstring>
 #include <initializer_list>
+#include <new>
 #include <string>
 #include <vector>
 
@@ -107,6 +108,7 @@ s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::fra
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*);        // framework/directx_play_players.cpp
+std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);                     // framework/framework_helpers.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);               // framework/win32_classes.cpp
 void __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
@@ -126,6 +128,7 @@ using framework::DirectPlayName;
 
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;   // DirectX::ThrowIfDPFailed (hr, where) stdcall
 constexpr std::uintptr_t kPlayerDestroyThunk = 0x005bd9e0;  // jmp ~CPlayer
+constexpr std::uintptr_t kPlayerClear = 0x005c0ef0;       // CPlayer::Clear
 constexpr std::uintptr_t kHandleClose = 0x0060bf20;       // Win32::CWin32Handle::Close
 constexpr std::uintptr_t kWaitableWait = 0x0060c060;      // Win32::CWin32Waitable::Wait
 constexpr std::uintptr_t kLocalClear = 0x005c1350;        // CLocalPlayer::Clear
@@ -191,7 +194,7 @@ void DestroyIfExists(CPlayer* player) {
 }
 
 void SetLocalVtables(CLocalPlayer* local) {
-    local->vtable = vtables::kCLocalPlayer;
+    msvc6::StoreVtableWord(local, vtables::kCLocalPlayer);
     msvc6::StoreVtableWord(&local->waitable, vtables::kCLocalPlayer_waitable);
     msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&local->waitable), vtables::kCLocalPlayer_handle);
 }
@@ -319,7 +322,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLoc
 std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(framework::CPlayer* self, void*) {
     CLocalPlayer* const local = static_cast<CLocalPlayer*>(self);
     DestroyIfExists(local);
-    self->Clear();
+    S3RE_CALL(kPlayerClear, DirectX_CPlayer_Clear)(self, nullptr);
     return S3RE_CALL(kHandleClose, Win32_CWin32Handle_Close)(&local->waitable, nullptr);
 }
 
@@ -417,24 +420,25 @@ msvc6::String* __fastcall DirectX_CRemotePlayer_Set(s3re::game::framework::CPlay
     return AssignNames(player, name);
 }
 
+// (A throw in Set destroys the CPlayer part, as the original's frame 0x646ef8.)
+framework::CRemotePlayer::CRemotePlayer(std::uint32_t playerId, const DirectPlayName* name) {
+    S3RE_ORIGINAL_VTABLE(this, kCRemotePlayer);
+    S3RE_CALL(kRemoteSet, DirectX_CRemotePlayer_Set)(this, nullptr, playerId, name);
+}
+
 // Purpose: makes the record of another computer's player in the session.
 s3re::game::framework::CPlayer* __fastcall DirectX_CRemotePlayer_Construct(framework::CPlayer* self, void*, std::uint32_t id, const DirectPlayName* name) {
-    self->ConstructDefault();
-    AsPlayer(self)->vtable = vtables::kCRemotePlayer;
-    __try {
-        S3RE_CALL(kRemoteSet, DirectX_CRemotePlayer_Set)(self, nullptr, id, name);
-    } __finally {  // the original's frame (0x646ef8): ~CPlayer
-        if (AbnormalTermination()) {
-            UnwindPlayer(self, false);
-        }
-    }
-    return self;
+    return ::new (self) framework::CRemotePlayer(id, name);
+}
+
+std::uint32_t framework::CRemotePlayer::DestroyPlayer() {
+    DestroyIfExists(this);
+    return Clear();
 }
 
 // Purpose: removes a remote player from the session and clears the record.
 std::uint32_t __fastcall DirectX_CRemotePlayer_DestroyPlayer(s3re::game::framework::CPlayer* self, void*) {
-    DestroyIfExists(self);
-    return self->Virtual().Clear();
+    return static_cast<framework::CRemotePlayer*>(self)->CRemotePlayer::DestroyPlayer();
 }
 
 S3RE_HOOK(0x005c14b0, DirectX_CRemotePlayer_ScalarDeletingDestructor, decltype(&DirectX_CRemotePlayer_ScalarDeletingDestructor),

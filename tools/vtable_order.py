@@ -162,6 +162,10 @@ class Program:
         return [self.names.get(w, [f"?? 0x{w:x}"]) if self.is_code(w) else [] for w in words]
 
 
+# windows.h turns these method names into others (they are declared without the A).
+WINDOWS_MACROS = {"DispatchMessageA": "DispatchMessage", "PostMessageA": "PostMessage"}
+
+
 def member_of(symbol):
     """(method, "Class@ns@@") of a member function's decorated name; the
     deleting destructors as (DELETING, class)."""
@@ -174,7 +178,7 @@ def member_of(symbol):
     if m:
         return DELETING, m[1]
     m = re.match(r"^\?(\w+)@(.+?@@)", symbol)
-    return (m[1], m[2]) if m else (symbol, None)
+    return (WINDOWS_MACROS.get(m[1], m[1]), m[2]) if m else (symbol, None)
 
 
 # ---------------------------------------------------------------- our declarations
@@ -293,14 +297,14 @@ def slot_verdict(original, declarations, class_name, key, k, address, symbols):
     if theirs == PURE or PURE in methods:
         return ("same", "") if theirs == PURE and methods == {PURE} else ("FAIL", f"{theirs or '?'} against {ours}")
     if DELETING in theirs or DELETING in methods:
+        if DELETING in methods and (DELETING, key) not in members:
+            return "FAIL", f"the deleting destructor of another class: {symbols[0]}"
         if not DELETING in theirs:
             if original.identifies(address, class_name):
                 return "FAIL", f"{owner}::{theirs} against our deleting destructor"
             return "undecided", f"0x{address:x} {theirs} against our deleting destructor"
         if DELETING not in methods:
             return "FAIL", f"the deleting destructor against {ours}"
-        if (DELETING, key) not in members:
-            return "FAIL", f"the deleting destructor of another class: {symbols[0]}"
         return "same", ""
     if len(methods) > 1:
         return "undecided", f"folded by the linker: {', '.join(symbols[:4])}"

@@ -79,18 +79,20 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/leftover_register.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <excpt.h>
+#include <new>
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_helpers.cpp
 credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void*);
 // ui/credits_debug.cpp
-cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void*, credits::Scroller* owner);
+cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void*, credits::Taktbar* owner);
 void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* file, std::uint32_t line);
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
 }  // namespace s3re::game
@@ -739,31 +741,34 @@ void* __fastcall Credits_Scanner_Destroy(Scanner* self, void* /*edx*/) {
 
 // ---------------------------------------------------------------- scroller and view
 
+Taktbar::Taktbar() { S3RE_ORIGINAL_VTABLE(this, kCmyTaktbar); }
+
+Scroller::Scroller(TextLayout* textLayout, std::int32_t interval) : layout(textLayout), offset(0.0), speed(kSpeed) {
+    S3RE_CALL(kTimerConstruct, cmy_impuls_Timer_Construct)(&timer, nullptr, this);
+    S3RE_ORIGINAL_VTABLE(this, kCreditsScroller);
+    timer.interval = interval;
+}
+
 // Purpose: Sets up the credits scroller: it moves the text up by one pixel
 // per tick of its timer.
 Scroller* __fastcall Credits_Scroller_Construct(Scroller* self, void* /*edx*/, TextLayout* layout,
                                                 std::int32_t interval) {
-    self->offset = 0.0;
-    self->speed = kSpeed;
-    self->vtable = vtables::kCmyTaktbar;
-    S3RE_CALL(kTimerConstruct, cmy_impuls_Timer_Construct)(&self->timer, nullptr, self);
-    self->vtable = vtables::kCreditsScroller;
-    self->layout = layout;
-    self->timer.interval = interval;
-    return self;
+    return ::new (self) Scroller(layout, interval);
+}
+
+void Scroller::Tick(std::int32_t /*now*/) {
+    const TextPiece* const last = layout->tail;
+    const std::int32_t bottom = last->height + last->y;
+    if (-offset > static_cast<double>(bottom)) {
+        offset = 0.0;
+    } else {
+        offset = speed + offset;
+    }
 }
 
 // Purpose: One step of the credits' scrolling: up by the speed until the
 // whole text has passed, then back to the start.
-void __fastcall Credits_Scroller_Tick(Scroller* self, void* /*edx*/, std::int32_t /*now*/) {
-    const TextPiece* const last = self->layout->tail;
-    const std::int32_t bottom = last->height + last->y;
-    if (-self->offset > static_cast<double>(bottom)) {
-        self->offset = 0.0;
-    } else {
-        self->offset = self->speed + self->offset;
-    }
-}
+void __fastcall Credits_Scroller_Tick(Scroller* self, void* /*edx*/, std::int32_t now) { self->Scroller::Tick(now); }
 
 // Purpose: Sets up the credits view: text not loaded yet, no scroller.
 s3re::game::credits::CreditsView* __fastcall Credits_CreditsView_Construct(CreditsView* view, void* /*edx*/) {

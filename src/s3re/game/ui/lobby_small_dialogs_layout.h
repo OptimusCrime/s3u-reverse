@@ -70,7 +70,7 @@ static_assert(offsetof(CLogonDialog, button370) == 0x370);
 static_assert(offsetof(CLogonDialog, cancel_button) == 0x404);
 static_assert(offsetof(CLogonDialog, remember_box) == 0x498);
 static_assert(offsetof(CLogonDialog, log_on_functor) == 0x530);
-static_assert(sizeof(CLogonDialog) == 0x590);
+static_assert(sizeof(CLogonDialog) == 0x5b4);
 
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
@@ -103,7 +103,7 @@ struct CLogonStatusDialog : ui::CDialog {
 };
 static_assert(offsetof(CLogonStatusDialog, name) == 0xf4);
 static_assert(offsetof(CLogonStatusDialog, poll_functor) == 0x1f0);
-static_assert(sizeof(CLogonStatusDialog) == 0x220);
+static_assert(sizeof(CLogonStatusDialog) == 0x244);
 
 // CDownloadDialog: downloads the patch files the lobby asks for.
 struct CDownloadDialog : ui::CDialog {
@@ -123,7 +123,7 @@ struct CDownloadDialog : ui::CDialog {
     std::uint32_t OnPoll(std::uint32_t arg2);
     // </generated methods>
 };
-static_assert(sizeof(CDownloadDialog) == 0x108);
+static_assert(sizeof(CDownloadDialog) == 0x12c);
 
 // CCreatePlayerDialog: a new lobby player.
 struct CCreatePlayerDialog : ui::CDialog {
@@ -153,7 +153,7 @@ static_assert(offsetof(CCreatePlayerDialog, repeat_edit) == 0x1e8);
 static_assert(offsetof(CCreatePlayerDialog, name_caption) == 0x278);
 static_assert(offsetof(CCreatePlayerDialog, cancel_button) == 0x3d8);
 static_assert(offsetof(CCreatePlayerDialog, ok_functor) == 0x470);
-static_assert(sizeof(CCreatePlayerDialog) == 0x488);
+static_assert(sizeof(CCreatePlayerDialog) == 0x4ac);
 
 // CCreateGroupDialog: a new room.
 struct CCreateGroupDialog : ui::CDialog {
@@ -185,7 +185,7 @@ static_assert(offsetof(CCreateGroupDialog, name_caption) == 0x278);
 static_assert(offsetof(CCreateGroupDialog, cancel_button) == 0x3d8);
 static_assert(offsetof(CCreateGroupDialog, third_button) == 0x46c);
 static_assert(offsetof(CCreateGroupDialog, ok_functor) == 0x500);
-static_assert(sizeof(CCreateGroupDialog) == 0x530);
+static_assert(sizeof(CCreateGroupDialog) == 0x554);
 
 #pragma pack(pop)
 

@@ -52,13 +52,13 @@ SPECS += [
     ui_spec("CScreenElement_OnParentChanged", 0x00415ca0, [small]),
     ui_spec("CScreenElement_GetScreen", 0x004160d0, []),
     ui_spec("CScreenElement_SetFlag1F", 0x00416c60, [anything], eax_mask=0),
-    ui_spec("UiGroup_WantsMessage", 0x00417100, [one_of(UI_MESSAGE)], this=UI_GROUP, eax_mask=0xFF),
-    ui_spec("UiGroup_SetFocus", 0x00417650, [one_of(0, UI_CHILD, UI_CHILD)], this=UI_GROUP),
-    ui_spec("UiGroup_KillFocus", 0x00417680, [], this=UI_GROUP, eax_mask=0xFF),
-    ui_spec("UiGroup_SetFocus_429d70", 0x00429d70, [one_of(0, UI_CHILD, UI_CHILD)], this=UI_GROUP),
-    ui_spec("UiGroup_WantsMessage_429df0", 0x00429df0, [one_of(UI_MESSAGE)], this=UI_GROUP,
+    ui_spec("CScreenGroup_WantsMessage", 0x00417100, [one_of(UI_MESSAGE)], this=UI_GROUP, eax_mask=0xFF),
+    ui_spec("CScreenGroup_SetFocus", 0x00417650, [one_of(0, UI_CHILD, UI_CHILD)], this=UI_GROUP),
+    ui_spec("CScreenGroup_KillFocus", 0x00417680, [], this=UI_GROUP, eax_mask=0xFF),
+    ui_spec("CGroupControl_SetFocus", 0x00429d70, [one_of(0, UI_CHILD, UI_CHILD)], this=UI_GROUP),
+    ui_spec("CGroupControl_WantsMessage", 0x00429df0, [one_of(UI_MESSAGE)], this=UI_GROUP,
             eax_mask=0xFF),
-    ui_spec("UiGroup_OnParentChanged_429fd0", 0x00429fd0, [small], this=UI_ENABLE),
+    ui_spec("CGroupControl_OnParentChanged", 0x00429fd0, [small], this=UI_ENABLE),
     Spec("Dialog_Surface", 0x00416870, "stdcall", [], globals=dialog_globals),
     Spec("Dialog_GraphicsData", 0x004168c0, "stdcall", [], globals=dialog_globals),
     Spec("Dialog_Pen", 0x00416c50, "stdcall", [], globals=dialog_globals),
@@ -70,7 +70,7 @@ SPECS += [
 # -- final round s3: UI virtual functions that return a constant or nothing
 # (ui_constant_slots.cpp, naked copies since wip/l3): (ours, address, stack
 # arguments). All of EAX compared (bools in AL: the rest of EAX stays, and
-# CGroupControl::Tick passes it on), and ECX, EDX and the flags. --
+# CGroupControl::OnTimer passes it on), and ECX, EDX and the flags. --
 UI_CONSTANT_SLOTS = (
     ("CScreenElement_OnLButtonDown", 0x00415c80, 5),
     ("CScreenElement_OnFocusChanged", 0x00415c90, 1),
@@ -101,7 +101,7 @@ SPECS += [Spec(_ours, _address, "thiscall", [anything] * _count, out_registers=(
 # branch (with the grow-to-one code after it) right after a loop's `index <
 # length` check, with no call in between that could change the vector, is
 # dead code. The same code is covered in PtrVector_Index and in
-# CScreenGroup_HandleMessage's second check (after the 0x20 call).
+# CScreenGroup_DispatchMessage's second check (after the 0x20 call).
 
 # NEG: the "index < 0" branch of the same check is dead too (the loop index
 # starts at 0 and would need 2^31 iterations to turn negative). LEN0: the
@@ -205,14 +205,14 @@ SPECS += [
     # AL is undefined in the original when the captured child declines the
     # message (an uninitialized stack byte), so EAX is not compared here; the
     # in-process test compares AL on every other path.
-    group_spec("CScreenGroup_HandleMessage", 0x00417130, MESSAGE, eax_mask=0, exempt_blocks=EMPTY_417130,
+    group_spec("CScreenGroup_DispatchMessage", 0x00417130, MESSAGE, eax_mask=0, exempt_blocks=EMPTY_417130,
                new_fails=0.1),
     group_spec("CScreenGroup_OnMouseMove", 0x004176b0, MESSAGE, exempt_blocks=EMPTY_4176B0),
-    group_spec("CScreenGroup_SetFlag1F_429dd0", 0x00429dd0, [anything]),
-    group_spec("CScreenGroup_OnMoved_42a030", 0x0042a030, [one_of(UI_RECTS), move_delta]),
-    group_spec("CScreenGroup_Draw_42a180", 0x0042a180, DRAW_ARGS),
-    group_spec("CScreenGroup_HandleMessage_429e10", 0x00429e10, MESSAGE, eax_mask=0),
-    group_spec("CScreen_HandleMessage", 0x00417f60, MESSAGE, this=UI_GROUP + 0x18, eax_mask=0),
+    group_spec("CGroupControl_SetFlag1F", 0x00429dd0, [anything]),
+    group_spec("CGroupControl_OnMoved", 0x0042a030, [one_of(UI_RECTS), move_delta]),
+    group_spec("CGroupControl_Draw", 0x0042a180, DRAW_ARGS),
+    group_spec("CGroupControl_DispatchMessage", 0x00429e10, MESSAGE, eax_mask=0),
+    group_spec("CScreen_DispatchMessage", 0x00417f60, MESSAGE, this=UI_GROUP + 0x18, eax_mask=0),
     # CControl (EAX: only AL is defined for the message handlers' results,
     # but ours reproduce the whole register where it is known).
     group_spec("CControl_DeleteTooltip", 0x004187b0, [], this=CONTROL - 0x3c, eax_mask=0),
@@ -263,7 +263,7 @@ EMPTY_4177F0 = (0x417825, 0x41783a, 0x417842, 0x417847, 0x417857, 0x417862, 0x41
 SPECS += [
     fill_spec("CScreenElement_FillBackground", 0x00415b60, ELEMENT),
     fill_spec("CScreenGroup_FillBackground", 0x00417460, UI_GROUP),
-    fill_spec("CScreenGroup_FillBackground_429e50", 0x00429e50, UI_GROUP),
+    fill_spec("CGroupControl_FillBackground", 0x00429e50, UI_GROUP),
     group_spec("CScreenGroup_OnShow", 0x004177f0, [anything], exempt_blocks=EMPTY_4177F0),
     group_spec("CControl_OnShow", 0x00418520, [anything], this=CONTROL),
     group_spec("CGroupControl_OnShow", 0x0042a000, [anything]),
@@ -599,6 +599,13 @@ MEMBER_CALLEES = {
 }
 
 
+# ~CScreenElement's call of its container: CScreenGroup::RemoveChild.
+ELEMENT_CONTAINER = {0x04: 1}
+# The static controls' base constructor CStaticControl 0x41c3c0 (a real C++
+# base class of ours) runs as code on both sides.
+STATIC_CALLEES = {address: entry for address, entry in MEMBER_CALLEES.items() if address != 0x41c3c0}
+
+
 def member_state(delta=None, fields=()):
     def presets(rng, pool, args):
         out = [(offset, value(rng) if callable(value) else value, size) for offset, value, size in fields]
@@ -665,10 +672,12 @@ SPECS += [
                                                  (MEMBER_B, x if rng.random() < 0.5 else rng.getrandbits(32), 4)]),
     member_spec("CColumn_SetPosition", 0x00427650, [anything, anything, anything], this=MEMBER_A,
                 presets=member_state(fields=((MEMBER_A + 0x1c, maybe_zero, 4),))),
-    member_spec("CStaticImage_Construct", 0x0041d7a0, [one_of(WORLD_BASE + MEMBER_A), anything]),
-    member_spec("CStaticFrame_Construct", 0x0041d960, [one_of(WORLD_BASE + MEMBER_A), anything, anything]),
+    member_spec("CStaticImage_Construct", 0x0041d7a0, [one_of(WORLD_BASE + MEMBER_A), anything],
+                callees=STATIC_CALLEES),
+    member_spec("CStaticFrame_Construct", 0x0041d960, [one_of(WORLD_BASE + MEMBER_A), anything, anything],
+                callees=STATIC_CALLEES),
     member_spec("CStaticColorIndexedFrame_Construct", 0x0041db90,
-                [one_of(WORLD_BASE + MEMBER_A), anything, anything, anything]),
+                [one_of(WORLD_BASE + MEMBER_A), anything, anything, anything], callees=STATIC_CALLEES),
     member_spec("CVScrollBar_OnResized", 0x0041e940, [one_of(WORLD_BASE + MEMBER_A), anything],
                 presets=member_vbptrs(-0x238, -0x1b8)),
     member_spec("CDropdown_OnResized", 0x004224c0, [one_of(WORLD_BASE + MEMBER_A), anything],
@@ -705,17 +714,18 @@ SPECS += [Spec("CTeam_PlayerIds", 0x004a07b0, "thiscall", [scratch(5)], presets=
 
 # ~CStaticText (session 56): the label at world offset 0, its text at +0x28
 # any kind of string (common.string_fields, buffer in scratch slot 0);
-# ~CScreenElement probed.
+# ~CScreenElement 0x4156b0 (a real C++ base class of ours) runs as code: the
+# label has no container or a fake one, whose RemoveChild is recorded.
 def static_text_to_destroy(rng, pool, args):
     fields, _ = string_fields(rng, 0x28, SCRATCH)
-    return fields
+    return fields + [(0x18, rng.choice([0, WORLD_BASE + MEMBER_A]), 4), (MEMBER_A, FAKE_VTABLE, 4)]
 
 
 # Dead (DESTROY, see msvc6.py): the inlined ~string's _Eos after erase(0,
 # npos) (_Grow(0) is false) and its release's decrement (_Split left the
 # buffer unshared or frozen).
 SPECS += [Spec("CStaticText_Destroy", 0x0041c580, "thiscall", [], presets=static_text_to_destroy,
-               callees={0x004156b0: (0, "thiscall", "probe")}, exempt_blocks=(0x0041c61d, 0x0041c63f), eax_mask=0)]
+               virtuals=ELEMENT_CONTAINER, exempt_blocks=(0x0041c61d, 0x0041c63f), eax_mask=0)]
 
 
 # -- Dirk::CPlayer::Set, copy constructor, operator= (session 57) ----------
@@ -857,7 +867,7 @@ SPECS += [
 ]
 
 
-# -- CControl, CButton, CImageButton, the screen's message queue (controls.cpp, session 57) --
+# -- CControl, CButton, CImageButton, the screen's message queue (button.cpp, screen.cpp, ..., session 57) --
 #
 # The object starts at world offset UICTL_OBJECT; its vbptr (+4) points at a
 # vbtable in scratch slot 6 whose displacement puts the CScreenElement
@@ -887,9 +897,15 @@ def uictl_text(h):
     return 0 if h % 4 == 0 else WORLD_BASE + UICTL_TEXT
 
 
-def uictl_callees(own):
-    """The probed callees, without the function itself."""
-    return {address: entry for address, entry in UICTL_CALLEES.items() if address != own}
+# CStaticControl(rect) and CScreenElement(rect): real C++ base classes of
+# ours, run as code on both sides in the static controls' specs.
+STATIC_BASES = (0x41c3c0, 0x415660)
+
+
+def uictl_callees(own, *run):
+    """The probed callees, without the function itself and those that `run`
+    as code on both sides (real C++ base classes of ours)."""
+    return {address: entry for address, entry in UICTL_CALLEES.items() if address != own and address not in run}
 
 
 def uictl_fake(k):
@@ -942,7 +958,7 @@ UICTL_TIMER_FIELDS = ((None, lambda rng: rng.choice([0, 0, 1, 0x80]), 1),  # the
 SPECS += [
     Spec("CControl_Construct", 0x00417fe0, "fastcall",
          [one_of(UICTL_OBJ), anything] + [uictl_rect] * 4 + [uictl_most_derived],
-         presets=uictl_objects(0x3c), callees=uictl_callees(0x00417fe0)),
+         presets=uictl_objects(0x3c), callees=uictl_callees(0x00417fe0, 0x415610, 0x415660)),
     # Dead (as in CStaticText_Destroy): the inlined ~string's _Eos after
     # erase(0, npos) and its release's decrement.
     Spec("CControl_Destroy", 0x004180a0, "fastcall", [one_of(UICTL_OBJ + 0x3c), anything], eax_mask=0,
@@ -955,7 +971,7 @@ SPECS += [
          presets=uictl_objects(0x3c, UICTL_TIMER_FIELDS), virtuals={0: 1}, callees=uictl_callees(0x004183c0),
          exempt_blocks=(0x0041840d,)),
     # The group part's element at object + 0x3c + 0x7c, its vbptr 0xb4 before.
-    Spec("CGroupControl_Tick", 0x00429f10, "fastcall", [one_of(UICTL_OBJ + 0xb8), anything],
+    Spec("CGroupControl_OnTimer", 0x00429f10, "fastcall", [one_of(UICTL_OBJ + 0xb8), anything],
          presets=uictl_objects(0x100, vbptr=UICTL_OBJECT + 0xb8 - 0xb4), callees=uictl_callees(0x00429f10)),
     Spec("CButton_Construct", 0x0041a830, "fastcall",
          [one_of(UICTL_OBJ), anything] + [uictl_rect] * 4 + [anything, uictl_most_derived],
@@ -983,7 +999,7 @@ SPECS += [
 
 
 # Session 57, second part: CScreenGroup, CTextButton, CStaticText (text id),
-# CAnimatedButton (controls.cpp). TextAddress returns the text at
+# CAnimatedButton (animated_button.cpp). TextAddress returns the text at
 # UICTL_TEXT or null; CTextButton's string argument is a std::string at
 # scratch + 0x400 (common.string_fields, buffer at scratch + 0x500).
 
@@ -1017,7 +1033,7 @@ def uictl_sequence(rng, pool):
 
 SPECS += [
     Spec("CScreenGroup_Construct", 0x00416c70, "fastcall", [one_of(UICTL_OBJ), anything, uictl_rect_ptr, uictl_most_derived],
-         presets=uictl_objects(0x80), callees=uictl_callees(0x00416c70)),
+         presets=uictl_objects(0x80), callees=uictl_callees(0x00416c70, 0x415610, 0x415660)),
     # Exempt: the inlined assign's "argument is this string" branch
     # (0x41b507..0x41b563; the argument would have to be the button's own
     # text member, which the constructor has only just cleared) and its
@@ -1043,7 +1059,8 @@ SPECS += [
          exempt_blocks=(0x0042ac0d, 0x0042ac2f)),
     Spec("CStaticText_ConstructTextId", 0x0041c680, "fastcall",
          [one_of(UICTL_OBJ), anything, uictl_rect_ptr, anything, lambda rng, pool: rng.choice([0, rng.getrandbits(32)])],
-         presets=uictl_texts(0x44), callees=uictl_callees(0x0041c680), exempt_blocks=(0x0041c7a0, 0x0041c7ce)),
+         presets=uictl_texts(0x44), callees=uictl_callees(0x0041c680, *STATIC_BASES),
+         exempt_blocks=(0x0041c7a0, 0x0041c7ce)),
     Spec("CAnimatedButton_Construct", 0x0041b0a0, "fastcall",
          [one_of(UICTL_OBJ), anything, uictl_rect_ptr, anything, uictl_sequence, anything, anything, anything,
           uictl_most_derived],
@@ -1064,9 +1081,9 @@ UICTL_CALLEES[0x416c70] = (2, "thiscall", "probe", None,
 SPECS += [
     Spec("CGroupControl_Construct", 0x0041a5a0, "fastcall",
          [one_of(UICTL_OBJ), anything] + [uictl_rect] * 4 + [uictl_most_derived],
-         presets=uictl_group_control, callees=uictl_callees(0x0041a5a0)),
+         presets=uictl_group_control, callees=uictl_callees(0x0041a5a0, 0x415610, 0x415660, 0x416c70, 0x417fe0)),
     Spec("CScreen_Construct", 0x00417d10, "fastcall", [one_of(UICTL_OBJ), anything, uictl_most_derived],
-         presets=uictl_objects(0x98), callees=uictl_callees(0x00417d10)),
+         presets=uictl_objects(0x98), callees=uictl_callees(0x00417d10, 0x415610, 0x415660, 0x416c70)),
 ]
 
 
@@ -1870,8 +1887,12 @@ def gm_vbptr(at, slot, displacement):
 
 
 def gm_group_to_destroy(rng, pool, args):
-    obj = UICTL_OBJECT
-    out = gm_vbptr(obj + 4, 0, 0x7c + 4 * rng.randrange(4))
+    return gm_vbptr(UICTL_OBJECT + 4, 0, 0x7c + 4 * rng.randrange(4)) + gm_group_lists(rng, UICTL_OBJECT)
+
+
+def gm_group_lists(rng, obj):
+    """The children and the three lists of the group at `obj`."""
+    out = []
     data = rng.choice([0, WORLD_BASE + SCRATCH + 0x100, WORLD_BASE + SCRATCH + 0x100])
     length = 0 if data == 0 else rng.choice([0, 1, 2, 4, rng.randrange(6)])
     out += [(obj + 0xc + 8, data, 4), (obj + 0xc + 0xc, rng.choice([length, length + 1, 6]) if data else 0, 4),
@@ -1883,7 +1904,7 @@ def gm_group_to_destroy(rng, pool, args):
 
 def gm_remove_last_child(machine, ecx, args, h):
     """RemoveChild takes a child out: the vector's length - 1."""
-    at = WORLD_BASE + UICTL_OBJECT + 0x20
+    at = ecx + 0x20
     length = int.from_bytes(machine.guest_read(at, 4), "little")
     machine.guest_write(at, ((length - 1) & 0xFFFFFFFF).to_bytes(4, "little"))
 
@@ -1998,16 +2019,34 @@ def cd_strings(*offsets):
     return presets
 
 
-def cd_screen_list(rng, pool, args):
-    return [(CD_THIS - 0x1c + 8, rng.choice([0, rng.getrandbits(32)]), 4)]
+# ~CScreen and ~CGroupControl: their real C++ base classes ~CScreenGroup
+# 0x416da0 and ~CControl 0x4180a0 run as code on both sides, what those call
+# is probed. The element's displacement is the whole object's.
+CD_BASES_RUN = {0x00416fe0: (1, "thiscall", "probe", gm_remove_last_child),
+                0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY}
+
+
+def cd_screen(rng, pool, args):
+    group = CD_THIS - 0x98
+    return gm_vbptr(group + 4, 0, 0x94) + gm_group_lists(rng, group) + \
+        [(CD_THIS - 0x1c + 8, rng.choice([0, rng.getrandbits(32)]), 4)]
+
+
+def cd_group_control(rng, pool, args):
+    control, group = CD_THIS - 0xb8, CD_THIS - 0x80
+    return gm_vbptr(control + 4, 0, 0xb4) + gm_vbptr(group + 4, 1, 0x7c) + gm_group_lists(rng, group) + \
+        cd_strings(-0xb8 + 0x10)(rng, pool, args) + \
+        [(control + 0x20, rng.choice([0, uictl_fake(0)]), 4), (UICTL_FAKES, FAKE_VTABLE, 4)]
 
 
 CD_OBJ = one_of(WORLD_BASE + CD_THIS)
 
 SPECS += [
-    Spec("CGroupControl_Destroy", 0x0041e210, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES, eax_mask=0),
+    Spec("CGroupControl_Destroy", 0x0041e210, "fastcall", [CD_OBJ, anything], presets=cd_group_control, virtuals={0: 1},
+         callees=CD_BASES_RUN, eax_mask=0),
     Spec("CDialog_Destroy", 0x0042a0a0, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES, eax_mask=0),
-    Spec("CScreen_Destroy", 0x0042a750, "fastcall", [CD_OBJ, anything], presets=cd_screen_list, callees=CD_CALLEES, eax_mask=0),
+    Spec("CScreen_Destroy", 0x0042a750, "fastcall", [CD_OBJ, anything], presets=cd_screen, callees=CD_BASES_RUN,
+         eax_mask=0),
     Spec("CVScrollBar_Destroy", 0x0041f010, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES,
          exempt_blocks=(0x0041f0b4,), eax_mask=0),
     Spec("CProgressBar_Destroy", 0x00429c70, "fastcall", [CD_OBJ, anything], presets=cd_strings(-0x58 + 0x28),
@@ -4136,11 +4175,14 @@ def tcc_text_length(rng, pool):
 
 SPECS += [
     Spec("CStaticSurface_Construct", 0x0041dd60, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, LVC_RECT],
-         presets=dlg_presets(tcc_world(0)), callees=TCC_CALLEES, new_fails=0.2),
+         presets=dlg_presets(tcc_world(0)), callees={k: v for k, v in TCC_CALLEES.items() if k not in STATIC_BASES},
+         new_fails=0.2),
     Spec("CStaticSurface_Destroy", 0x0041dea0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything],
          presets=lambda rng, pool, args: [(DLG_THIS + 0x20, rng.choice([0, WORLD_BASE + DLG_OTHER]), 4),
+                                          (DLG_THIS + 0x18, rng.choice([0, WORLD_BASE + DLG_OTHER]), 4),
                                           (DLG_OTHER, FAKE_VTABLE, 4)],
-         callees={**TCC_CALLEES, 0x4156b0: (0, "thiscall", "probe")}, virtuals={0x00: 1}, eax_mask=0),
+         callees={k: v for k, v in TCC_CALLEES.items() if k != 0x4156b0},  # ~CScreenElement runs as code
+         virtuals={0x00: 1, **ELEMENT_CONTAINER}, eax_mask=0),
     Spec("CEditControl_Construct", 0x00418820, "fastcall",
          [one_of(WORLD_BASE + DLG_THIS), anything] + [lvc_coordinate] * 4 +
          [anything, one_of(0, WORLD_BASE + TCC_TEXT + 1), tcc_text_length, tcc_text_length, lvc_most],

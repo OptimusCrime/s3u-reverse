@@ -33,6 +33,9 @@ namespace s3re::game::ui {
 
 #pragma pack(push, 1)
 
+// Where a control's or group's vbtable pointer is: after its own vtable.
+inline constexpr std::size_t kVbptrOffset = 4;
+
 // A pointer to a member function of Owner, in the form the original's
 // compiler gave it for a class with a virtual base (every dialog and control:
 // CScreenElement). It is `void (Owner::*)(Args...)` once our dialogs have
@@ -50,7 +53,6 @@ public:
         static_assert(sizeof...(Parameters) == sizeof...(Args));
         static_assert(((std::is_convertible_v<Args, Parameters> ||
                         (std::is_integral_v<Parameters> && sizeof(Parameters) == sizeof(Args))) && ...));
-        static_assert(offsetof(Owner, vbptr) == kVbptrOffset);
     }
 
     // (object->*member)(args...). The result is whatever the member leaves in
@@ -66,7 +68,6 @@ public:
 private:
     // Where the compiler puts the pointer to the vbtable: behind the vptr
     // (the entries count from there).
-    static constexpr std::size_t kVbptrOffset = 4;
 
     std::uintptr_t code;          // 0x00
     std::int32_t this_delta;      // 0x04 added to `this`

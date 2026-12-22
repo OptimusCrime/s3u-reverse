@@ -218,22 +218,6 @@ struct PlayerVirtuals : DestructorVirtuals {
     virtual std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) = 0;  // +0x08
 };
 
-// DirectX::CGameNetSession and CNetSession. The handlers get the DirectPlay
-// system message (DPMSG_*).
-struct NetSessionVirtuals : DestructorVirtuals {
-    virtual std::uint32_t ReportError(std::uint32_t code) = 0;                                    // +0x04
-    virtual CPlayer* CreateRemotePlayer(std::uint32_t id, const DirectPlayName* name) = 0;        // +0x08
-    virtual void OnCreatePlayer(const void* message) = 0;                                         // +0x0c
-    virtual void OnDestroyPlayer(const void* message) = 0;                                        // +0x10
-    virtual void OnCreateGroup(const void* message) = 0;                                          // +0x14
-    virtual void OnDestroyGroup(const void* message) = 0;                                         // +0x18
-    virtual void OnSessionLost(const void* message) = 0;                                          // +0x1c
-    virtual void OnSetSessionDesc(const void* message) = 0;                                       // +0x20
-    virtual void OnSetPlayerData(const void* message) = 0;                                        // +0x24
-    virtual void OnSetGroupData(const void* message) = 0;                                         // +0x28
-    virtual void OnHost(const void* message) = 0;                                                 // +0x2c
-};
-
 // An object of a class we only delete through its vtable.
 inline DestructorVirtuals& DestructorOf(void* object) { return *static_cast<DestructorVirtuals*>(object); }
 inline DestructorVirtuals& DestructorOf(std::uintptr_t object) { return *reinterpret_cast<DestructorVirtuals*>(object); }

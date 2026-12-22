@@ -162,7 +162,7 @@ bool IsTcpIp(framework::CConnectionShortcut* shortcut) {
 // Room for the two records that use the same stack slot in turn: the TCP
 // shortcut, later the session.
 union LocalRecord {
-    framework::CConnectionShortcut shortcut;
+    msvc6::ObjectBytes<framework::CConnectionShortcut> shortcut;
     framework::CRunningSession session;
 };
 
@@ -300,7 +300,7 @@ void UnwindOpen(OpenFrame& f, int state) {
     for (int s = state; s >= 0; s = kOpenUnwind[s].parent) {
         const UnwindEntry& e = kOpenUnwind[s];
         if (e.action == Undo::kShortcut) {
-            f.local.shortcut.Destroy();
+            f.local.shortcut->Destroy();
         } else if (e.action == Undo::kSession) {
             S3RE_CALL(kSessionDestroy, DestroyStringMember50_45f060)(&f.local.session, nullptr);
         } else {
@@ -344,15 +344,15 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
             String name;
             MakeEmpty(&name);
             msvc6::String_AssignSubstr(&name, nullptr, address, 0, kAllChars);
-            const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name);
+            const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local.shortcut.get(), nullptr, name);
             state = 0;
-            shared.shortcut.Assign(made);
+            shared.shortcut->Assign(made);
             state = -1;
-            f.local.shortcut.Destroy();
+            f.local.shortcut->Destroy();
             msvc6::String_AssignSubstr(&shared.text_bc, nullptr, address, 0, msvc6::detail::Npos());
         } else {
             const std::uint32_t index = ShortcutIndex(shared.shortcuts, static_cast<std::int32_t>(providerIndex));
-            shared.shortcut.Assign(shared.shortcuts.Elements() + index);
+            shared.shortcut->Assign(shared.shortcuts.Elements() + index);
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         f.local.session.ConstructEmpty();
@@ -378,7 +378,7 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
 struct CreateFrame {
     PulseFrame pulse;  // the pulse's text and copy also serve the empty name
     String* argument;  // the by-value argument being built
-    framework::CConnectionShortcut local;
+    msvc6::ObjectBytes<framework::CConnectionShortcut> local;
 };
 
 enum CreateLocal { kCreateArgument, kCreateText, kCreateCopy, kCreateLocal, kCreateLocation };
@@ -400,7 +400,7 @@ void UnwindCreate(CreateFrame& f, int state) {
     for (int s = state; s >= 0; s = kCreateUnwind[s].parent) {
         const UnwindEntry& e = kCreateUnwind[s];
         if (e.action == Undo::kShortcut) {
-            f.local.Destroy();
+            f.local->Destroy();
             continue;
         }
         String* const s2 = e.local == kCreateArgument ? f.argument
@@ -442,15 +442,15 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
     __try {
         self->Lock();
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kCreate);
-        if (IsTcpIp(&shared.shortcut)) {
+        if (IsTcpIp(shared.shortcut.get())) {
             String name;
             BuildEmptyArgument(f, &name, state);
             state = -1;
-            const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local, nullptr, name);
+            const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local.get(), nullptr, name);
             state = 3;
-            shared.shortcut.Assign(made);
+            shared.shortcut->Assign(made);
             state = -1;
-            f.local.Destroy();
+            f.local->Destroy();
         }
         msvc6::String_AssignSubstr(&shared.game_name, nullptr, gameName, 0, msvc6::detail::Npos());
         // 0x467a7e: the inlined operator= (assign(x, 0, npos)).
@@ -499,7 +499,7 @@ void UnwindJoin(JoinFrame& f, int state) {
     for (int s = state; s >= 0; s = kJoinUnwind[s].parent) {
         const UnwindEntry& e = kJoinUnwind[s];
         if (e.action == Undo::kShortcut) {
-            f.local.shortcut.Destroy();
+            f.local.shortcut->Destroy();
             continue;
         }
         if (e.action == Undo::kSession) {
@@ -533,11 +533,11 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         String name;
         MakeEmpty(&name);
         msvc6::String_AssignSubstr(&name, nullptr, host, 0, kAllChars);
-        const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(&f.local.shortcut, nullptr, name);
+        const framework::CConnectionShortcut* const made = S3RE_CALL(kTcpShortcutConstruct, DirectX_CTCPConnectionShortcut_Construct)(f.local.shortcut.get(), nullptr, name);
         state = 1;
-        shared.shortcut.Assign(made);
+        shared.shortcut->Assign(made);
         state = 0;
-        f.local.shortcut.Destroy();
+        f.local.shortcut->Destroy();
         state = 2;
         msvc6::String_Erase(&f.text, nullptr, 0, msvc6::detail::Npos());
         state = -1;

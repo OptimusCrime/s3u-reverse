@@ -284,11 +284,11 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     VerifyNotNull(self->sound, texts::kSoundDataNotNull, kLineSoundData);
     S3RE_CALL(0x005b65d0, DirectX_CGameDrawThread_OnStart)(self, nullptr);
     gfx::CGraphicsData* const graphics = self->graphics;
-    self->screen.InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
+    self->screen->InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);
-    self->screen.GroupVirtual().AddChild(ui::ElementOrNull(self->current_screen));
+    self->screen->AddChild(ui::ElementOrNull(self->current_screen));
 
     framework::CTimer* const timer = self->timer;
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);

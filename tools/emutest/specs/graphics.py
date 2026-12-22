@@ -3070,8 +3070,7 @@ def tsl_world(rng, pool, args):
     return fields
 
 
-TSL_CALLEES = {0x00610320: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe"),
-               0x0060b9f0: (3, "thiscall", "probe"), 0x0060bd80: (0, "thiscall", "probe")}
+TSL_CALLEES = {0x0060b9f0: (3, "thiscall", "probe"), 0x0060bd80: (0, "thiscall", "probe")}
 
 SPECS += [
     msl_spec("CMouseSurface_Construct", 0x00468fe0, [], callees={0x0060d650: (0, "thiscall", "probe")}),

@@ -674,7 +674,7 @@ struct Ring1000Indices {
 // calls CObject's 0x610320 first, the destructor 0x4fce80 CObject's
 // 0x610330 last).
 struct CGameDataFields : framework::CObject {
-    // vtable                                               // 0x0000000 (CObject's) 0x658c18
+    // vptr                                                 // 0x0000000 (CObject's; CGameData's vtable 0x658c18)
     std::int32_t statistics_kernel[13];                     // 0x0000004
     std::uint8_t statistics[kPlayers][kGoodsTypes][256];    // 0x0000038 ProdStatArray
     std::uint16_t chart[256];                               // 0x002d038 (UI) the smoothed statistics curve (BuildStatisticsChart)
@@ -785,8 +785,16 @@ struct CGameDataFields : framework::CObject {
 
 // The world object. All fields are in layout::CGameDataFields (same size and
 // offsets); CGameData adds its methods, defined in game/world_methods.h
-// (include game/world.h to call them).
+// (include game/world.h to call them). A real C++ virtual class
+// (docs/virtual_classes_plan.md) whose bodies are in world/game_data_ctor.cpp
+// and world/world_object.cpp. Tests, the emulator harness and copies of a
+// world use raw memory of its size, never a C++ object: building one clears
+// the whole world and the globals that belong to it.
 struct CGameData : layout::CGameDataFields {
+    CGameData();                          // 0x4fc990
+    CGameData(const CGameData&) = delete;
+    virtual ~CGameData() noexcept(false);  // 0x4fce80; slot 0: 0x4fce60
+
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount, std::uint32_t condition);
     std::uint32_t AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type);

@@ -656,7 +656,7 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
     } else {
         self->CloseDownloadDialog();
         ShowPage(self, l);
-        self->Element()->Virtual().Invalidate();
+        self->Element()->Invalidate();
         EraseAndTidy(&l.banner.name);
         DestroyStringsInline(l.strings);
     }

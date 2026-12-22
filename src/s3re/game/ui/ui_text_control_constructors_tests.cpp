@@ -213,15 +213,19 @@ std::uint32_t __fastcall BltStub(std::uint32_t self, void*, std::uint32_t a, std
     return kit::Record(kBlt, self, values, 6, false);
 }
 
-void Stub(kit::Stubs& stubs) {
+// CScreenElement's own functions run for real in the static controls' tests
+// (their constructors and destructors call them in C++).
+void StubElement(kit::Stubs& stubs) {
     stubs.This<0x00415610, 0>()   // CScreenElement()
         .This<0x00415660, 1>()    // CScreenElement(rect)
-        .This<0x004156b0, 0>()    // ~CScreenElement
-        .This<0x00417fe0, 5>()    // CControl(rect, most derived)
+        .This<0x004156b0, 0>();   // ~CScreenElement
+}
+
+void Stub(kit::Stubs& stubs) {
+    stubs.This<0x00417fe0, 5>()    // CControl(rect, most derived)
         .This<0x004180a0, 0>()    // ~CControl
         .This<0x0041a5a0, 5>()    // CGroupControl(rect, most derived)
         .This<0x0041e210, 0>()    // ~CGroupControl
-        .This<0x0041c3c0, 1>()    // CStaticControl(rect)
         .This<0x0041abe0, 7>()    // CImageButton
         .This<0x0041e270, 0>()
         .This<0x0041df70, 3>()    // CVScrollBar
@@ -342,8 +346,14 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
                 kit::FakeObject(b, 0x0800);
                 kit::Link(b, kThis + 0x20, 0x0800);
             }
+            kit::Put(b, kThis + 0x18, 0);  // the container: none, or a fake one (RemoveChild)
+            if (r.Chance(1, 2)) {
+                kit::FakeObject(b, 0x0900);
+                kit::Link(b, kThis + 0x18, 0x0900);
+            }
         },
         surfaceDestroy(original.surfaceDestroy), surfaceDestroy(ours.surfaceDestroy), 0xffffffffu, &Effect);
+    StubElement(stubs);
     auto edit = [](EditConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const RECT rect = ReadRect(base);

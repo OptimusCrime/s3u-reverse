@@ -108,7 +108,7 @@ void __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zo
         // 0x448251..0x4482af: when the chat panel is (now) in the container,
         // the chat input's element gets slot 3 (0).
         if (Contains(self, self->chat_page.Element())) {
-            self->chat_edit.Element()->Virtual().SetFocus(nullptr);
+            self->chat_edit.Element()->SetFocus(nullptr);
         }
     }
 }

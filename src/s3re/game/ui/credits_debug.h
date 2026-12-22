@@ -4,12 +4,16 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::credits {
+struct Taktbar;
+}
+
 namespace s3re::game::cmy {
 
 #pragma pack(push, 1)
 // cmy::impuls::Timer (our name; embedded at +0x18 of the credits' Taktbar).
 struct Timer {
-    void* owner;            // 0x0 an object with one virtual, called on each tick (vf0(now))
+    credits::Taktbar* owner;  // 0x0 its Tick(now) is called on each tick
     std::int32_t interval;  // 0x4
     std::int32_t next;      // 0x8 the next time it fires
     std::uint8_t catch_up;  // 0xc Update fires until next is past now

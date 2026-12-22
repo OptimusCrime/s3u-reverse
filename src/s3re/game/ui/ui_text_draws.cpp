@@ -190,7 +190,7 @@ HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement*, void*, framework
 // Purpose: Draws a text label: its text in the font and colour of its type
 // (headers and tooltips with a shadow), or in its own colour.
 std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void*, framework::CSurface* surface, const RECT* clip,
-                                         std::uint32_t) {
+                                         const RECT*) {
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(surface);
     const RECT& rect = self->rect;
     RECT box{rect.left + kTextInset, rect.top, rect.right - kTextInset, rect.bottom};

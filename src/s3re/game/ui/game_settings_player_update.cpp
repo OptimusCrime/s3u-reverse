@@ -270,7 +270,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
     __try {
         std::uint32_t size = kPlayerDataBytes;
         alignas(4) std::uint8_t data[kPlayerDataBytes];
-        player->Virtual().GetPlayerData(data, &size, 0);
+        player->GetPlayerData(data, &size, 0);
         msvc6::ObjectBytes<framework::CLMGeneric> message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
         S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(message.get(), nullptr, data, size);
         const std::uint32_t freeId = self->LowestFreeNetId();

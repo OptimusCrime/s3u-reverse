@@ -15,7 +15,11 @@ namespace s3re::game::net {
 
 // CEventFile (Dirk\nethelp.cpp).
 struct CEventFile : framework::CObject {  // RTTI base Win32::CObject (re/classes.json)
-    // vtable +0x00 (CObject's)
+    CEventFile();                           // 0x49da20
+    CEventFile(const CEventFile&) = delete;
+    virtual ~CEventFile() noexcept(false);  // 0x49dab0; slot 0: 0x49da90
+
+    // vptr +0x00 (CObject's; vtable 0x658578)
     msvc6::ObjectBytes<msvc6::old_ios::Fstream> stream;  // +0x04 the file (built and destroyed through its hooked functions)
     std::uint32_t mode;                // +0x68 1: writing (-record), 0: reading (-play)
     std::uint32_t header[2];           // +0x6c the file header: a magic number and the last step (SetHeaderValue)

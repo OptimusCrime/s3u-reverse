@@ -149,21 +149,21 @@ class DirectXProbes {
 public:
     DirectXProbes() {
         draw->Construct(0);
-        play.Construct();
+        play->Construct();
         sound.Construct();
         input->Construct();
     }
     ~DirectXProbes() {
         input->Destroy();
         sound.Destroy();
-        play.Destroy();
+        play->Destroy();
         draw->Destroy();
     }
     DirectXProbes(const DirectXProbes&) = delete;
     DirectXProbes& operator=(const DirectXProbes&) = delete;
 
     msvc6::ObjectBytes<framework::CDirectDraw> draw;
-    alignas(4) framework::CDirectPlay play;
+    msvc6::ObjectBytes<framework::CDirectPlay> play;
     alignas(4) framework::CDirectSound sound;
     msvc6::ObjectBytes<framework::CDirectInputDevice> input;
 };
@@ -175,7 +175,7 @@ void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
     DirectXProbes probes;
     TryInput(self, probes.input.get());
     TryDraw(self, probes.draw.get());
-    TryPlay(self, &probes.play);
+    TryPlay(self, probes.play.get());
     TrySound(self, &probes.sound);
 }
 

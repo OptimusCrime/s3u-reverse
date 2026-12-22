@@ -26,8 +26,8 @@ std::uint32_t __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, vo
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);          // ui/controls.cpp
-void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);                  // ui/controls.cpp
+void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*);          // ui/button.cpp
+void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);                  // ui/control.cpp
 void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void*);     // ui/ui_group_members.cpp
 void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void*);    // ui/ui_control_destructors.cpp
 void __fastcall CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void*);      // ui/ui_control_destructors.cpp
@@ -61,7 +61,7 @@ inline void EraseText(CStaticText& label) {
 template <typename Button>
 void DestroyButton(WithElement<Button>& button) {
     S3RE_CALL(0x0041a900, CButton_Destroy)(ElementPlace<CButton>(&button), nullptr);
-    button.own_element.Destroy();
+    CompleteElement(button).Destroy();
 }
 inline void DestroyTextButton(WithElement<CTextButton>& button) {
     button.text.Destroy();
@@ -76,7 +76,7 @@ inline void EraseTextButton(WithElement<CTextButton>& button) {
 #define S3RE_DESTROY_CONTROL(Control, address)                                        \
     inline void DestroyControl(WithElement<Control>& control) {                       \
         S3RE_CALL(address, Control##_Destroy)(ElementPlace<Control>(&control), nullptr); \
-        control.own_element.Destroy();                                                \
+        CompleteElement(control).Destroy();                                           \
     }
 S3RE_DESTROY_CONTROL(CScreenGroup, 0x00416da0)
 S3RE_DESTROY_CONTROL(CListBox, 0x00421fc0)
@@ -108,7 +108,7 @@ inline void EraseTextView(WithElement<CTextView>& view) {
     EraseString(view.text);
     DestroyControl(view.scroll_bar);
     S3RE_CALL(0x0041e210, CGroupControl_Destroy)(ElementPlace<CGroupControl>(&view), nullptr);
-    view.own_element.Destroy();
+    CompleteElement(view).Destroy();
 }
 
 // A dialog's own CGroupControl part: ~CGroupControl called, or inlined as
@@ -130,13 +130,13 @@ void DestroyGroupAndControl(Dialog* dialog) {
 template <typename Control>
 void DeleteControl(Control* control) {
     if (control != nullptr) {
-        control->Element()->Virtual().DeletingDestructor(1);
+        delete control->Element();
     }
 }
 // The same for an object whose own vtable starts with it: its class's
-// deleting destructor, slot 0. A real C++ virtual class (Dirk::CMapFile)
-// with `delete`, which calls slot 0 with flags 1 as the original; one not
-// yet converted through slot 0 of its view (CStaticText: ElementVirtuals).
+// deleting destructor, slot 0. A real C++ virtual class (Dirk::CMapFile,
+// CStaticText) with `delete`, which calls slot 0 with flags 1 as the
+// original; one not yet converted through slot 0 of its view.
 template <typename Object>
 void DeleteOwned(Object* object) {
     if constexpr (std::is_polymorphic_v<Object>) {

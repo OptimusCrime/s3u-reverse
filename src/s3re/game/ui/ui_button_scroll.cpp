@@ -1,5 +1,5 @@
 // Members of CButton, CVScrollBar and CDropdown (Dirk\dialog.cpp; layouts
-// in re/ui_classes.md and controls.cpp). All thiscall. "element" below is
+// in re/ui_classes.md and control.cpp). All thiscall. "element" below is
 // the object's CScreenElement part, reached through its vbptr at +4
 // (this + 4 + vbtable[1]); the original computes it with a null check of
 // the object first (`this ? element : 0`), kept here.
@@ -123,7 +123,7 @@ std::uint32_t Release(CButton& button) {
     if (button.state_functor != 0) {
         button.state_functor->Invoke(button.Element());
     }
-    return button.Element()->Virtual().Invalidate();
+    return button.Element()->Invalidate();
 }
 
 // 0x42277a..0x4227a5: closes the open list of a dropdown that is not the
@@ -156,7 +156,7 @@ void __fastcall CButton_Click(CButton* self, void*) {
     Message message{};  // (only the type byte and the id are set in the original)
     message.type = kCommandMessage;
     message.command = self->command_id;
-    self->Element()->Virtual().Post(message);
+    self->Element()->PostMessage(message);
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
@@ -177,7 +177,7 @@ std::uint32_t __fastcall CButton_KillFocus(ui::ElementThis<CButton>* self, void*
     if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
         Release(button);
     }
-    return button.Element()->KillFocus();
+    return button.Element()->CScreenElement::KillFocus();
 }
 
 // Purpose: The mouse button goes down on a button: it is pressed (unless
@@ -192,7 +192,7 @@ std::uint32_t __fastcall CButton_OnLButtonDown(ui::ElementThis<CButton>* self, v
     if (button.press_functor != 0) {
         button.press_functor->Invoke(button.Element());
     }
-    button.Element()->Virtual().Invalidate();
+    button.Element()->Invalidate();
     return 1;
 }
 
@@ -228,7 +228,7 @@ std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
     if (bar->scroll_functor != 0) {
         bar->scroll_functor->Invoke(bar->Element(), static_cast<std::uint32_t>(position));
     }
-    return bar->Element()->Virtual().Invalidate();
+    return bar->Element()->Invalidate();
 }
 
 }  // namespace
@@ -284,12 +284,12 @@ void __fastcall CDropdown_OnArrowClicked(CDropdown* self, void*, ui::CScreenElem
         const RECT list{field.left - kListLeftOverhang, field.bottom + kListGap, field.right - kListRightInset,
                         self->list_height + field.bottom + kListExtra};
         self->list.Element()->SetRect(&list);
-        self->GroupVirtual().AddChild(self->list.Element());
+        self->AddChild(self->list.Element());
         self->open = 1;
         g_openDropdown.get() = self;
         return;
     }
-    self->GroupVirtual().RemoveChild(self->list.Element());
+    self->RemoveChild(self->list.Element());
     self->open = 0;
 }
 
@@ -355,8 +355,8 @@ S3RE_HOOK(0x004227d0, CDropdown_Draw, ElementDrawFn, Original_CDropdown_Draw, CD
 namespace {
 
 // Where the element lies in a plain button and dropdown.
-constexpr std::size_t kButtonElement = sizeof(CButton) + 4;
-constexpr std::size_t kDropdownElement = sizeof(CDropdown) + 4;
+constexpr std::size_t kButtonElement = sizeof(CButton) - sizeof(ui::CScreenElement);
+constexpr std::size_t kDropdownElement = sizeof(CDropdown) - sizeof(ui::CScreenElement);
 
 constexpr std::size_t kBytes = 0x3000;
 constexpr std::size_t kObject = 0x400;
@@ -512,7 +512,7 @@ void SetUpScrollBar(test::Rng& rng, std::uint8_t* buffer) {
 void SetUpDropdown(test::Rng& rng, std::uint8_t* buffer) {
     SetUpCommon(rng, buffer);
     Virtual(buffer, kObject + 4, 0, kObject + kDropdownElement);  // where the class puts it
-    Link(buffer, kObject + sizeof(ui::CControl), kGroupTable);
+    Link(buffer, kObject + sizeof(ui::OwnPart<ui::CControl>), kGroupTable);
     Virtual(buffer, kObject + offsetof(CDropdown, list) + 4, 0x10, kElements);
     buffer[kObject + offsetof(CDropdown, open)] = SmallByte(rng);
     Put(buffer, kObject + offsetof(CDropdown, list_height), static_cast<std::uint32_t>(rng.Range(-5, 300)));

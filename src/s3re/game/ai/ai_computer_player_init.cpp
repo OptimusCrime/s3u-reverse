@@ -8,9 +8,8 @@
 //              data 0; vtable 0x65a530; the first byte non-zero:
 //              InitAiGlobals 0x551b80; g_aiMilitaryResetRequest (0x7e3410)
 //              takes that byte if it is 0; then Init 0x550a30. EAX = this.
-//              (The original's SEH frame would destroy the CObject base if
-//              Init threw; ours has none: only an out-of-memory throw of
-//              CEvaLand::Acquire / AI::CreateAgent reaches it.)
+//              (The original's SEH frame destroys the CObject base if Init
+//              throws, as the C++ constructor's does.)
 //   0x00550a30 CComputerPlayer::Init() thiscall: the step counters 0 and
 //              the player number word (+0x272, also clearing +0x273);
 //              SetCurrentPlayer 0x551a30; handlers and the four note lists
@@ -52,6 +51,7 @@
 #include <cstdint>
 #include <cstring>
 #include <iterator>
+#include <new>
 #include <vector>
 
 namespace s3re::game {
@@ -140,29 +140,32 @@ using ComputerPlayerInitFn = decltype(&CComputerPlayer_Init);
 S3RE_HOOK(0x00550a30, CComputerPlayer_Init, ComputerPlayerInitFn, Original_CComputerPlayer_Init,
           CComputerPlayer_Init);
 
-// Purpose: Makes a computer player at the start of a game (or when a human
-// player drops out of a network game).
-ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s3re::game::CGameData* world,
-                                                     s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
-    self->CObject::Construct();
-    self->world = world;
-    self->message_queue = queue;
-    self->steps = 0;
-    self->promotions = 0;
-    self->player = player;
-    self->setup_index = 0;
-    self->land_evaluation = nullptr;
-    self->data = nullptr;
-    msvc6::StoreVtableWord(self, vtables::kCComputerPlayer);
+ai::ComputerPlayer::ComputerPlayer(s3re::game::CGameData* gameData, MessageQueue* queue, std::uint32_t number,
+                                   std::uint32_t first) {
+    S3RE_ORIGINAL_VTABLE(this, kCComputerPlayer);
+    world = gameData;
+    message_queue = queue;
+    steps = 0;
+    promotions = 0;
+    player = number;
+    setup_index = 0;
+    land_evaluation = nullptr;
+    data = nullptr;
     const auto firstByte = static_cast<std::uint8_t>(first);
     if (firstByte != 0) {
-        self->InitAiGlobals();
+        InitAiGlobals();
     }
     if (g_aiMilitaryResetRequest == 0) {
         g_aiMilitaryResetRequest = firstByte;
     }
-    self->Init();
-    return self;
+    Init();
+}
+
+// Purpose: Makes a computer player at the start of a game (or when a human
+// player drops out of a network game).
+ComputerPlayer* __fastcall CComputerPlayer_Construct(ComputerPlayer* self, void* /*edx*/, s3re::game::CGameData* world,
+                                                     s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first) {
+    return ::new (self) ComputerPlayer(world, queue, player, first);
 }
 
 // Purpose: Sets a computer player up: empty blackboard, its agents, the

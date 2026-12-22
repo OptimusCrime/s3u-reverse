@@ -164,13 +164,13 @@ void CompareSmall(test::Context& ctx, EntityFn entity, SameFontFn sameFont, Tick
         layout.tail = &last;
         const double bottom = static_cast<double>(last.y + last.height);
         const double offsets[] = {-bottom, -bottom - 0.5, -bottom + 0.5, -bottom - 1.0, 0.0, -1e9, 12.25};
-        Scroller sa{};
-        sa.layout = &layout;
-        sa.offset = offsets[rng.Below(7)];
-        sa.speed = rng.Chance(1, 2) ? -1.0 : -0.5;
-        Scroller sb = sa;
-        Original_Credits_Scroller_Tick(&sa, nullptr, 0);
-        tick(&sb, nullptr, 0);
+        msvc6::ObjectBytes<Scroller> sa{};
+        sa->layout = &layout;
+        sa->offset = offsets[rng.Below(7)];
+        sa->speed = rng.Chance(1, 2) ? -1.0 : -0.5;
+        msvc6::ObjectBytes<Scroller> sb = sa;
+        Original_Credits_Scroller_Tick(sa.get(), nullptr, 0);
+        tick(sb.get(), nullptr, 0);
         if (!S3RE_EXPECT_MEM_EQ(&sa, &sb, sizeof(sa))) {
             ctx.Fail(__FILE__, __LINE__, "  tick case %d", i);
             return;
@@ -371,13 +371,13 @@ void CompareConstructors(test::Context& ctx, ObjectFn layoutConstruct, ScrollerC
         S3RE_EXPECT_MEM_EQ(reinterpret_cast<std::uint8_t*>(&a) + 0xc, reinterpret_cast<std::uint8_t*>(&b) + 0xc,
                            sizeof(a) - 0xc);
         S3RE_EXPECT(a.tail == a.head && a.lineStart == a.head && b.tail == b.head && b.lineStart == b.head);
-        Scroller sa, sb;
+        msvc6::ObjectBytes<Scroller> sa, sb;
         rng.Fill(&sa, sizeof(sa));
         sb = sa;
         const std::int32_t interval = rng.Range(0, 100);
-        Original_Credits_Scroller_Construct(&sa, nullptr, &a, interval);
-        scrollerConstruct(&sb, nullptr, &a, interval);
-        sa.timer.owner = sb.timer.owner = nullptr;  // each points at itself
+        Original_Credits_Scroller_Construct(sa.get(), nullptr, &a, interval);
+        scrollerConstruct(sb.get(), nullptr, &a, interval);
+        sa->timer.owner = sb->timer.owner = nullptr;  // each points at itself
         if (!S3RE_EXPECT_MEM_EQ(&sa, &sb, sizeof(sa))) {
             ctx.Fail(__FILE__, __LINE__, "  scroller case %d", i);
         }
@@ -440,10 +440,10 @@ void CompareLoading(test::Context& ctx, FileDataConstructFn fileData, LoadFn loa
         same &= SameLayout(ctx, a, b);
         same &= S3RE_EXPECT_EQ(ta.scroller != nullptr, tb.scroller != nullptr);
         if (same && ta.scroller != nullptr) {
-            Scroller sa = *ta.scroller, sb = *tb.scroller;
-            sa.layout = sb.layout = nullptr;
-            sa.timer.owner = sb.timer.owner = nullptr;
-            sa.timer.next = sb.timer.next = 0;  // not set by the timer's constructor
+            msvc6::ObjectBytes<Scroller> sa = msvc6::BytesOf(*ta.scroller), sb = msvc6::BytesOf(*tb.scroller);
+            sa->layout = sb->layout = nullptr;
+            sa->timer.owner = sb->timer.owner = nullptr;
+            sa->timer.next = sb->timer.next = 0;  // not set by the timer's constructor
             same &= S3RE_EXPECT_MEM_EQ(&sa, &sb, offsetof(Scroller, pad26));  // the padding stays uninitialized
         }
         // A second Load does nothing and returns 0.

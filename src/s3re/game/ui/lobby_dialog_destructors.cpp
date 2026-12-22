@@ -155,7 +155,7 @@ void InlineStringDestroy(msvc6::String& s) {
 void DestroyEdit(WithElement<CEditControl>& edit) {
     edit.text.Tidy(1u);
     S3RE_CALL(callee::kControlDestroy, CControl_Destroy)(ElementPlace<CControl>(&edit), nullptr);
-    edit.own_element.Destroy();
+    CompleteElement(edit).Destroy();
 }
 
 void DestroyGroups(std::initializer_list<lobby::Group*> groups) {
@@ -354,7 +354,7 @@ void ManagerSetup(test::Rng& rng, std::uint8_t* b) { InlineString(rng, b, kManag
 void DownloadSetup(test::Rng& rng, std::uint8_t* b) {
     const auto* const dialog = DialogAt<CDownloadDialog>();
     // The dialog's own vbptr: its virtual base 0x40..0x7c bytes past it.
-    kit::Link(b, At(dialog->vbptr), kit::kVbTables);
+    kit::Link(b, At(*dialog) + ui::kVbptrOffset, kit::kVbTables);
     kit::Put(b, kit::kVbTables + 4, 0x40 + 4 * rng.Below(16));
     // The transfer object at 0x200 (vbptr at +0, displacement 0x20): the
     // two-argument vtable at +0x20, the plain fake one at +0x24.

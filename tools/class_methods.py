@@ -19,6 +19,13 @@ For each class in CLASSES:
   function. The struct's header includes it at its end (layout.h: through
   game/world.h).
 
+A real C++ virtual class (docs/virtual_classes_plan.md) declares its virtual
+functions by hand, in the original's slot order (`virtual ...;` or
+`... override;`). A function of ours with such a name gets no declaration
+here, only the definition: the virtual function calls it as the other methods
+do, so a direct call (`element->CScreenElement::Invalidate()`) is seen by the
+hooks, stubs and the emulator at its original address.
+
 Constructors and destructors are methods too (Construct, Destroy): our code
 calls them where the original does. Functions without a method (parameters
 of types not listed in TYPES, functions that use EDX, have several
@@ -508,6 +515,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "IsvSList": "s3re::watcom::IsvSList",
          "IsvSListIter": "s3re::watcom::IsvSListIter",
          "SLink": "s3re::watcom::SLink",
+         "CStaticControl": "s3re::game::ui::CStaticControl",
          "CWaitableBag": "s3re::game::framework::CWaitableBag",
          "CFTPThread": "s3re::game::menus::CFTPThread",
          "AiGridCell": "s3re::game::ai::AiGridCell",
@@ -544,6 +552,12 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "DirectX_CSurface_Release", "DirectX_CSurface_RestoreIfLost", "DirectX_CDirectDraw_Connect",
                "DirectX_CDirectDraw_Disconnect", "DirectX_CDirectDraw_RestoreLostSurfaces",
                "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init",
+               "DirectX_CPlayer_Clear", "DirectX_CPlayer_GetPlayerData",
+               "DirectX_CGameNetSession_ReportError", "DirectX_CGameNetSession_CreateRemotePlayer",
+               "DirectX_CGameNetSession_OnCreatePlayer", "DirectX_CGameNetSession_OnDestroyPlayer",
+               "DirectX_CGameNetSession_OnSessionLost", "DirectX_CGameNetSession_OnHost",
+               "CNetSession_CreateRemotePlayer", "CNetSession_OnCreatePlayer", "CNetSession_OnDeletePlayer",
+               "CNetSession_BecomeHost", "CNetSession_SetPlayerData", "CNetSession_vf11",
                # (Win32's handles, waitables and threads)
                "Win32_CWin32Handle_Close", "Win32_CWin32Waitable_Wait",
                "Win32_CWin32Waitable_WaitForDispatchingMessages", "Win32_CWin32Waitable_MsgWaitFor",
@@ -565,16 +579,17 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
 # screen_element_layout.h).
 AT_ELEMENT = set()
 for _control, _names in {
-    "CScreenGroup": "SetFlag1F OnMoved Draw HandleMessage OnMouseMove OnShow FillBackground SetFlag1F_429dd0 "
-                    "OnMoved_42a030 Draw_42a180 HandleMessage_429e10 FillBackground_429e50 Destroy",
-    "CScreen": "HandleMessage PostMessage Destroy OnMessage",
+    "CScreenGroup": "SetFlag1F OnMoved Draw DispatchMessage OnMouseMove OnShow FillBackground SetFocus KillFocus "
+                    "WantsMessage Destroy",
+    "CScreen": "DispatchMessage PostMessage Destroy OnMessage",
     "CControl": "Destroy Draw OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow",
     "CButton": "Destroy KillFocus OnLButtonDown OnLButtonUp OnMouseLeave OnMouseEnter",
     "CVScrollBar": "Destroy OnLButtonDown OnMoved OnResized",
     "CProgressBar": "Destroy Draw",
     "CUpDown": "Destroy OnResized",
     "CAnimatedButton": "OnTimer Draw",
-    "CGroupControl": "Tick OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow Destroy",
+    "CGroupControl": "OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow SetFocus WantsMessage "
+                     "OnParentChanged DispatchMessage SetFlag1F Draw FillBackground OnMoved Destroy",
     "CTextButton": "Destroy Draw",
     "CDropdown": "OnFocusChanged Draw SetFlag1F OnResized Destroy",
     "CDialog": "Destroy OnKeyDown SetParent FillBackground",
@@ -606,10 +621,19 @@ for _control, _names in {
     "MenuDrawThread": "OnMessage10 OnKeyDown",
 }.items():
     AT_ELEMENT.update(f"{_control}_{_name}" for _name in _names.split())
+# The virtual functions of CScreenElement, CScreenGroup and CControl: the methods
+# with these names in the classes below override them and return what they do.
+ELEMENT_VIRTUALS = """
+    SetParent OnMessage SetFocus KillFocus AcceptsFocus SetFlag1F Invalidate WantsMessage DispatchMessage Draw
+    FillBackground OnLButtonDown OnLButtonUp OnMessage13 OnMessage15 OnMouseMove OnKeyDown OnKeyUp OnChar OnMessage20
+    OnTimer OnCommand OnMouseEnter OnMouseLeave OnFocusChanged OnParentChanged OnShow OnMoved OnResized PostMessage
+    AddChild RemoveChild SetEnabled """
 # Methods with another name than their function's (windows.h has macros CompareString, PostThreadMessage).
 RENAMED = {"CompareString": "Compare", "PostThreadMessage": "Post"}
 # The same for one function, constructors and destructors included.
-RENAMED_FUNCTIONS = {"Win32_CLock_Construct": "Lock", "Win32_CLock_Destroy": "Unlock"}
+RENAMED_FUNCTIONS = {"Win32_CLock_Construct": "Lock", "Win32_CLock_Destroy": "Unlock",
+                     # (what vtable slot 10, Draw, does in the base class)
+                     "CScreenElement_DrawRect": "Draw"}
 
 
 # Functions the linker folded: one body, which the original calls for the member
@@ -780,6 +804,16 @@ def own_type(own):
     return full_type(parameter(own[7:], 0)[0]) if own.startswith("getter ") else own
 
 
+def declared_virtual(struct):
+    """{name: return type} of the virtual functions a struct's text declares by hand."""
+    found = {}
+    for line in struct.splitlines():
+        match = re.match(r"\s*(virtual )?([\w:<>]+(?: ?\*)*) ?(\w+)\([^;]*\)(?: const)?( override)?;", line)
+        if match and (match[1] or match[4]):
+            found[match[3]] = match[2].replace(" ", "")
+    return found
+
+
 def is_const(own):
     return own.startswith(("const ", "getter "))
 
@@ -799,9 +833,15 @@ def generated():
         struct = re.search(rf"^struct {cls.name}\b[^;]*?\{{", text, re.M).end()
         begin = text.index(BEGIN, struct) + len(BEGIN)
         end = text.index(END, begin)
-        typed = lambda n, r: TYPED_GETTERS.get((cls.name, n), r)
+        virtual = declared_virtual(text[struct:text.index("\n};", struct)])
+        overrides = f"\n{ELEMENT_VIRTUALS} ".replace("\n", " ")
+        in_family = any(f"{cls.name}_{n}" in AT_ELEMENT for n in ("Destroy", "Draw"))
+        virtual = {n: "std::uint32_t" for n, *_ in rows
+                   if in_family and f" {n} " in overrides} | virtual
+        by_hand = declared_virtual(text[struct:text.index("\n};", struct)])
+        typed = lambda n, r: virtual.get(n) or TYPED_GETTERS.get((cls.name, n), r)
         members = "".join(f"    {typed(n, r)} {n}({named(ps)}){' const' if is_const(c) else ''};\n"
-                          for n, _, _, _, r, ps, c in rows)
+                          for n, _, _, _, r, ps, c in rows if n not in by_hand)
         files[path] = text[:begin] + members + text[end:]
         out = ["#pragma once", "",
                f"// The methods of {cls.name}: generated by `python tools/class_methods.py gen`",
@@ -832,10 +872,16 @@ def generated():
                 this = "this" if own.endswith("*") else f"static_cast<{own}>(reinterpret_cast<std::uintptr_t>(this))"
             target = function if namespace == cls.namespace else f"{namespace}::{function}"
             call = f"S3RE_CALL(0x{address:08x}, {target})({this}, nullptr{arguments})"
-            if typed(name, returns) != returns:
+            if name in virtual:
+                declared = virtual[name]
+                if returns == "void" and declared != "void":
+                    call += ";\n    return 0"
+                elif "*" not in returns and declared != returns:
+                    call = f"static_cast<{declared}>({call})"
+            elif typed(name, returns) != returns:
                 call = f"reinterpret_cast<{typed(name, returns)}>(static_cast<std::uintptr_t>({call}))"
             out += [f"__forceinline {typed(name, returns)} {cls.name}::{name}({named(ps)}){' const' if is_const(own) else ''} {{",
-                    f"    return {call};", "}"]
+                    f"    {'' if call.endswith('return 0') else 'return '}{call};", "}"]
         files[os.path.join(SOURCES, cls.methods)] = "\n".join(out + ["", f"}}  // namespace {cls.namespace}", ""])
     return files
 

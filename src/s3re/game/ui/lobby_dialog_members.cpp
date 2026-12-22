@@ -170,7 +170,7 @@ void __fastcall CLogonStatusDialog_RunDownloadDialog(CLogonStatusDialog* self, v
     self->Close(result == logon_status::kModalResult2 ? logon_status::kCommandAfterResult2
                                                       : logon_status::kCommandOtherwise);
     if (dialog != nullptr) {
-        dialog->Element()->Virtual().DeletingDestructor(1);
+        delete dialog->Element();
     }
 }
 

@@ -109,7 +109,7 @@ they go back down through OnMessage -> dispatch -> slot 22 of the dialog.
 **Done 2026-11-24** (code, inventory, specs): OnLButtonDown, GetScreen,
 IsOffScreen, OnParentChanged (slot 26; also
 `Menus::priv::CGameSetupDialog::OnParentChanged` 0x486e60 and
-`UiGroup::OnParentChanged_429fd0`), OnShow (slot 27 of CScreenGroup,
+`CGroupControl::OnParentChanged`), OnShow (slot 27 of CScreenGroup,
 CControl, CGroupControl), the Dialog getters and their globals
 (`g_dialogSurface`, `g_dialogGraphicsData`, `g_dialogFonts`,
 `g_dialogColors`, `g_dialogPen`, `g_dialogPixelFormat`), CControl
@@ -343,7 +343,7 @@ scalar_deleting_destructor/~CDrawer, and CEventQueueOverflow ctor/sdd/dtor.
    CTextView 4 embedded buttons and a scroll group; CDropdown a String vector, a CVScrollBar,
    a list group and a button; CUpDown two buttons and a text element; CTextButton a std::string.
    Slot 21 (0x429f10, CGroupControl/CProgressBar): CControl part 0x4183c0 shows a tooltip after
-   600 ms of hovering (timeGetTime) and calls the functor at +0x34; named `CGroupControl::Tick`
+   600 ms of hovering (timeGetTime) and calls the functor at +0x34; named `CGroupControl::OnTimer`
    (medium).
 3. **0x42c2d0..0x42c810: CDrawThread** (in-game draw thread; Draw.cpp, though the inventory's
    source_file says dialog.cpp for 0x42c2d0..0x42ca00: the CDrawer constructor 0x42c820 asserts

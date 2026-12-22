@@ -858,9 +858,9 @@ SPECS += [
     Spec("CAnnounceType_Resends", 0x0049d8e0, "thiscall", [nd_player]),
     Spec("GetMemberDword2C", 0x0049d8f0, "thiscall", []),
     Spec("CEventFile_Construct", 0x0049da20, "thiscall", [],
-         callees={0x00610320: net_probe(), 0x0061d1cb: net_probe(1)}),
+         callees={0x0061d1cb: net_probe(1)}),
     Spec("CEventFile_Destroy", 0x0049dab0, "thiscall", [],
-         callees={0x0061d28c: net_probe(), 0x0061cb9e: net_probe(), 0x00610330: net_probe()}, eax_mask=0),
+         callees={0x0061d28c: net_probe(), 0x0061cb9e: net_probe()}, eax_mask=0),
 ]
 
 
@@ -2721,7 +2721,8 @@ SPECS += [
 
 # -- session-r17: the lobby protocol's constructors, CLobbyProtocol's
 # destructor, CPlayerIndex open / answer (net/protocol_lifetime.cpp). The
-# object at world 0; member constructors, CObject, the CPlayerProtocol
+# object at world 0 (CObject's constructor and destructor, the base class's,
+# run); member constructors, the CPlayerProtocol
 # constructor (returns this, or null in one case in four), Open / Answer and
 # ThrowOutOfMemory (returns as a probe) probed; timeGetTime is an API probe.
 LIFETIME_CALLEES = {
@@ -2732,8 +2733,6 @@ LIFETIME_CALLEES = {
     0x00609f50: (2, "thiscall", "probe"),   # WCSortedVectorBase<uint>(capacity, grow)
     0x00609f00: (0, "thiscall", "probe"),   # the message block node
     0x00603ef0: (0, "thiscall", "probe"),   # Lobby_ResetRecord_603ef0
-    0x00610320: (0, "thiscall", "probe"),   # Win32::CObject::CObject
-    0x00610330: (0, "thiscall", "probe"),   # Win32::CObject::~CObject
     0x00604420: (0, "thiscall", "probe"),   # CPlayerProtocol::Open
     0x006045c0: (2, "thiscall", "probe"),   # CPlayerProtocol::Answer
     0x00610960: (1, "thiscall", "probe"),   # Win32::ThrowOutOfMemory (fastcall text, file; line)
@@ -2863,7 +2862,7 @@ SPECS += [
     # ignore_bytes: the two strings' allocator bytes come from an
     # uninitialized byte of the original's frame (ours: 0).
     Spec("CNetSession_Construct", 0x0046f9c0, "thiscall", [],
-         callees={0x005bb410: net_probe(1), 0x0060b9f0: net_probe(3)}, ignore_bytes=(0x108, 0x118)),
+         callees={0x0060b9f0: net_probe(3)}, ignore_bytes=(0x108, 0x118)),
     Spec("CNetSession_CloseSession", 0x00470170, "thiscall", [],
          callees={0x005b6c20: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
                   0x00433810: net_probe(), 0x0060bd80: net_probe(), 0x005bb950: net_probe()},
@@ -2925,8 +2924,12 @@ SPECS += [
 # DirectX_CDirectDrawDevice_Destroy: _Grow(0) false and the count decrement
 # of the free after erase has split a shared buffer.
 SPECS += [
-    Spec("CNetSession_Destroy", 0x0046fad0, "thiscall", [], presets=member_strings((0x108, 0x118)),
-         callees={0x0059f200: net_probe(), 0x0060bd80: net_probe(), 0x005bb520: net_probe()},
+    # ~CGameNetSession (the base class) runs, with empty lists; its callees
+    # are probed.
+    Spec("CNetSession_Destroy", 0x0046fad0, "thiscall", [],
+         presets=lambda rng, pool, args: member_strings((0x108, 0x118))(rng, pool, args) + [(0x18, 0, 4), (0x34, 0, 4)],
+         callees={0x0059f200: net_probe(), 0x0060bd80: net_probe(), 0x005bb790: net_probe(),
+                  0x005ba7b0: net_probe(), 0x005c2030: net_probe(), 0x005c0870: net_probe()},
          exempt_blocks=(0x0046fba8, 0x0046fc3a, 0x0046fc5b), eax_mask=0),
 ]
 

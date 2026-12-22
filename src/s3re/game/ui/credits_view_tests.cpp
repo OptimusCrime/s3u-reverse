@@ -89,10 +89,10 @@ void Run(bool init, InitFn initFn, ViewFn drawFn, std::uint64_t seed, const Cred
     FakeSurface iface{FakeVtable(), &rng, &out.log};
     msvc6::ObjectBytes<CSurface> surface{};
     surface->surface = reinterpret_cast<ddraw::Surface*>(&iface);
-    Scroller scroller{};
+    msvc6::ObjectBytes<Scroller> scroller{};
     CreditsView view = start;
     view.surface = surface.get();
-    view.text.scroller = &scroller;
+    view.text.scroller = scroller.get();
     test::Rng checkRng(seed ^ 0x5eed);
     test::CalleeStubs stubs;
     // CheckResult: 0, the HRESULT itself or DDERR_SURFACELOST.
@@ -126,7 +126,7 @@ void Run(bool init, InitFn initFn, ViewFn drawFn, std::uint64_t seed, const Cred
     view.surface = nullptr;
     view.text.scroller = nullptr;
     std::memcpy(out.view, &view, sizeof(view));
-    std::memcpy(out.timer, &scroller.timer, sizeof(scroller.timer));
+    std::memcpy(out.timer, &scroller->timer, sizeof(scroller->timer));
 }
 
 void CompareView(test::Context& ctx, InitFn initFn, ViewFn drawFn, int cases) {

@@ -81,7 +81,6 @@ namespace s3re::game {
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 s3re::game::ui::CListView* __fastcall CListView_Construct(s3re::game::ui::CListView* self, void*, const RECT* rect, std::uint32_t flags,
@@ -141,7 +140,7 @@ constexpr std::size_t kDialogEnd = offsetof(CGameStatsDialog, title);
 constexpr std::size_t kTitle = offsetof(CGameStatsDialog, title);
 constexpr std::size_t kList = offsetof(CGameStatsDialog, list);
 constexpr std::size_t kButton = offsetof(CGameStatsDialog, close_button);
-constexpr std::size_t kElement = sizeof(CGameStatsDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CGameStatsDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kBackgroundImage = 0x2000f;
 constexpr std::uint32_t kFrameImage = 0x2000d;
@@ -361,11 +360,11 @@ s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(CGameStatsDi
             }
         }
 
-        dialog->list.Element()->Virtual().SetFlag1F(1);
+        dialog->list.Element()->SetFlag1F(1);
         dialog->close_button.command_id = 2;
-        dialog->AddChild(&dialog->title);
-        dialog->AddChild(dialog->list.Element());
-        dialog->AddChild(dialog->close_button.Element());
+        dialog->CScreenGroup::AddChild(&dialog->title);
+        dialog->CScreenGroup::AddChild(dialog->list.Element());
+        dialog->CScreenGroup::AddChild(dialog->close_button.Element());
         dialog->SetDefaultButton(&dialog->close_button);
         dialog->SetCancelButton(&dialog->close_button);
     } __finally {

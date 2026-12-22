@@ -96,12 +96,14 @@ namespace s3re::game {
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-// ui/controls.cpp
+// ui/image_button.cpp
 s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(s3re::game::ui::CImageButton* self, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived);
+// ui/ui_static_text.cpp
 ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
@@ -175,7 +177,7 @@ constexpr std::size_t kCaption = offsetof(CGameLaunchDialog, status_text);
 constexpr std::size_t kTextA = offsetof(CGameLaunchDialog, map_text);
 constexpr std::size_t kTextB = offsetof(CGameLaunchDialog, goods_text);
 constexpr std::size_t kCaption2 = offsetof(CGameLaunchDialog, objective_text);
-constexpr std::size_t kElement = sizeof(CGameLaunchDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CGameLaunchDialog) - sizeof(ui::CScreenElement);
 constexpr std::size_t kSharedLobbyFlag = 0x15c;  // CMenuSharedData's lobby flag
 // A button's functor fields.
 
@@ -383,7 +385,7 @@ CGameLaunchDialog* __fastcall CGameLaunchDialog_Construct(CGameLaunchDialog* dia
             ui::CDefaultFunctor<CGameLaunchDialog>(dialog, S3RE_CALL(0x0048c540, CGameLaunchDialog_OnHoverOff));
         StoreOwnVtables(dialog, vtables::kCGameLaunchDialog, vtables::kCGameLaunchDialog_group,
                         vtables::kCGameLaunchDialog_element);
-        dialog->player_list.Element()->Virtual().SetFlag1F(1);
+        dialog->player_list.Element()->SetFlag1F(1);
 
         // 0x48c0d9: the player list's columns.
         auto* list = &dialog->player_list;
@@ -438,22 +440,22 @@ CGameLaunchDialog* __fastcall CGameLaunchDialog_Construct(CGameLaunchDialog* dia
         dialog->warp_button.SetTooltipTextId(0x90101);
 
         // 0x48c383: the group's children.
-        dialog->AddChild(dialog->player_list.Element());
-        dialog->AddChild(dialog->cancel_button.Element());
-        dialog->AddChild(&dialog->map_text);
-        dialog->AddChild(&dialog->goods_text);
-        dialog->AddChild(&dialog->status_text);
+        dialog->CScreenGroup::AddChild(dialog->player_list.Element());
+        dialog->CScreenGroup::AddChild(dialog->cancel_button.Element());
+        dialog->CScreenGroup::AddChild(&dialog->map_text);
+        dialog->CScreenGroup::AddChild(&dialog->goods_text);
+        dialog->CScreenGroup::AddChild(&dialog->status_text);
         for (int i = 0; i < 4; ++i) {
-            dialog->AddChild(raceButtons[i]->Element());
+            dialog->CScreenGroup::AddChild(raceButtons[i]->Element());
         }
         ui::CScreenElement* const amazons = raceButtons[4]->Element();
         const std::uint32_t show =
             g_gameSettings.get().RandomRaceAmazons() & 0xff;
         dialog->ShowChild(show, amazons);
-        dialog->AddChild(&dialog->objective_text);
+        dialog->CScreenGroup::AddChild(&dialog->objective_text);
         if (static_cast<std::uint8_t>(g_gameSettings.get().IsHost()) != 0 &&
             dialog->shared->online == 0) {
-            dialog->AddChild(dialog->start_button.Element());
+            dialog->CScreenGroup::AddChild(dialog->start_button.Element());
         }
         dialog->player_list.timer_functor = &dialog->idle_functor;
         dialog->UpdatePlayerList();

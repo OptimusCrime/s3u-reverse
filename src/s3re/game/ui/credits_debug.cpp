@@ -44,6 +44,7 @@
 #include "game/call.h"
 #include "game/texts.h"
 #include "game/ui/credits_debug.h"
+#include "game/ui/credits_text.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -56,7 +57,6 @@
 #include <string>
 #include <vector>
 
-namespace s3re::game::credits { struct Scroller; }
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -107,7 +107,7 @@ void __fastcall Credits_ReportCaughtUnknown(const char* message, const char* fil
 void __fastcall Credits_ReportCaughtException(void* exception, const char* message, const char* file,
                                               std::uint32_t line);
 void __fastcall Credits_ReportCreatingException(const char* message, const char* file, std::uint32_t line);
-cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, credits::Scroller* owner);
+cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* edx, credits::Taktbar* owner);
 std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* edx, std::int32_t now);
 void __fastcall cmy_impuls_Timer_Update(cmy::Timer* self, void* edx, std::int32_t now);
 void __fastcall cmy_impuls_Timer_Restart(cmy::Timer* self, void* edx, std::int32_t now);
@@ -192,7 +192,7 @@ void __fastcall Credits_ReportCreatingException(const char* message, const char*
 }
 
 // Purpose: Constructor of the credits' tick timer.
-cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* /*edx*/, credits::Scroller* owner) {
+cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* /*edx*/, credits::Taktbar* owner) {
     self->owner = owner;
     self->catch_up = 0;
     self->clamp = 0;
@@ -202,9 +202,7 @@ cmy::Timer* __fastcall cmy_impuls_Timer_Construct(cmy::Timer* self, void* /*edx*
 // Purpose: One tick of the credits' timer: tells its owner and schedules
 // the next tick.
 std::uint32_t __fastcall cmy_impuls_Timer_Fire(cmy::Timer* self, void* /*edx*/, std::int32_t now) {
-    using TickFn = void(__fastcall*)(void* owner, void* edx, std::int32_t now);
-    void* owner = self->owner;
-    reinterpret_cast<TickFn>((*static_cast<void***>(owner))[0])(owner, nullptr, now);
+    self->owner->Tick(now);
     self->next += self->interval;
     return static_cast<std::uint32_t>(self->interval);
 }
@@ -342,14 +340,14 @@ void CompareTimer(test::Context& ctx, const TimerFunctions& candidate, int cases
             a.interval = 1;  // (the original would loop forever)
         }
         b = a;
-        a.owner = &ownerA;
-        b.owner = &ownerB;
+        a.owner = test::AnyPointer(&ownerA);
+        b.owner = test::AnyPointer(&ownerB);
         const int op = static_cast<int>(rng.Below(4));
         std::uint32_t ra = 0, rb = 0;
         switch (op) {
         case 0:
-            ra = reinterpret_cast<std::uint32_t>(original.construct(&a, nullptr, reinterpret_cast<credits::Scroller*>(&ownerA))) - reinterpret_cast<std::uint32_t>(&a);
-            rb = reinterpret_cast<std::uint32_t>(candidate.construct(&b, nullptr, reinterpret_cast<credits::Scroller*>(&ownerB))) - reinterpret_cast<std::uint32_t>(&b);
+            ra = reinterpret_cast<std::uint32_t>(original.construct(&a, nullptr, test::AnyPointer(&ownerA))) - reinterpret_cast<std::uint32_t>(&a);
+            rb = reinterpret_cast<std::uint32_t>(candidate.construct(&b, nullptr, test::AnyPointer(&ownerB))) - reinterpret_cast<std::uint32_t>(&b);
             break;
         case 1:
             ra = original.fire(&a, nullptr, now);

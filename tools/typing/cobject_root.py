@@ -54,6 +54,7 @@ from tu import K, T, cindex  # noqa: E402
 R = tu.R
 WORKERS = 5
 ROOT = 's3re::game::framework::CObject'
+ROOTS = {ROOT}   # (element_root.py has others)
 OBJECT_H = 'src/s3re/game/framework/object.h'
 TRANSPARENT = {K.UNEXPOSED_EXPR, K.PAREN_EXPR}
 
@@ -201,7 +202,7 @@ class Unit:
         key = record.get_usr()
         if key not in self.memo:
             self.memo[key] = None
-            result = 'is' if full_name(record) == ROOT else None
+            result = 'is' if full_name(record) in ROOTS else None
             for child in record.get_children():
                 if result == 'is':
                     break
@@ -226,7 +227,7 @@ class Unit:
         """What C++ does when it creates a type_: the first constructor or
         member initializer found (msvc6::ObjectBytes would drop it), or None."""
         record = record_of(type_)
-        if record is None or full_name(record) == ROOT:
+        if record is None or full_name(record) in ROOTS:
             return None
         for child in record.get_children():
             if child.kind == K.CONSTRUCTOR:
@@ -252,7 +253,7 @@ class Unit:
                 self.find_built_fields(child)
             elif child.kind in (K.STRUCT_DECL, K.CLASS_DECL) and child.is_definition() \
                     and self.in_layout_header(child):
-                if full_name(child) != ROOT and any(c.kind == K.CONSTRUCTOR for c in child.get_children()):
+                if full_name(child) not in ROOTS and any(c.kind == K.CONSTRUCTOR for c in child.get_children()):
                     self.mark_fields(child)
 
     def mark_fields(self, record):
@@ -376,7 +377,7 @@ class Unit:
     def is_root_vtable(self, cursor):
         if cursor.kind != K.MEMBER_REF_EXPR or cursor.spelling != 'vtable' or cursor.referenced is None:
             return False
-        return full_name(cursor.referenced.semantic_parent) == ROOT
+        return full_name(cursor.referenced.semantic_parent) in ROOTS
 
     def pointer_to_base(self, member):
         """Edits that turn `B.m` / `B->m` up to and including `m` into a pointer

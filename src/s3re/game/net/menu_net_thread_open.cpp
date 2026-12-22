@@ -296,9 +296,7 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
     watcom::ValueVector<framework::CPlayer*>* const players = &thread->shared->players;
     for (std::uint32_t i = 0; i < players->length; ++i) {
         framework::CPlayer* const entry = (*players)[i];
-        if (entry != nullptr) {
-            entry->Virtual().DeletingDestructor(1);
-        }
+        delete entry;
     }
     players->Resize(0);
     players->length = 0;

@@ -95,7 +95,7 @@ RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t 
 // graphics/graphics_helpers.cpp
 // ui/briefing_audio.cpp
 void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
-// ui/controls.cpp
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
@@ -155,7 +155,7 @@ constexpr std::size_t kSecondView = offsetof(CCampaignDialog, goals_view);
 constexpr std::size_t kFrame = offsetof(CCampaignDialog, frame);
 constexpr std::size_t kStartButton = offsetof(CCampaignDialog, start_button);
 constexpr std::size_t kBackButton = offsetof(CCampaignDialog, back_button);
-constexpr std::size_t kElement = sizeof(CCampaignDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CCampaignDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kBackgroundImage = 0x20008;
 constexpr std::uint32_t kButtonStyle = 0x20001;
@@ -391,7 +391,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
             FillView(builder, dialog->briefing_view, text, middle ? 7 : 12, middle);
         }
         dialog->briefing_view.ScrollTo(0);
-        dialog->briefing_view.Element()->Virtual().SetFlag1F(1);
+        dialog->briefing_view.Element()->SetFlag1F(1);
         // 0x47904a: the lower text view.
         {
             const bool middle = IsMiddleGroup(dialog->mission);
@@ -399,7 +399,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
             FillView(builder, dialog->goals_view, text, middle ? 17 : 22, false);
         }
         dialog->goals_view.ScrollTo(0);
-        dialog->goals_view.Element()->Virtual().SetFlag1F(1);
+        dialog->goals_view.Element()->SetFlag1F(1);
 
         // 0x4792c3: the campaign's picture.
         {
@@ -414,11 +414,11 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
         }
         dialog->back_button.command_id = 1;
         dialog->start_button.click_functor = &dialog->start_functor;
-        dialog->AddChild(dialog->briefing_view.Element());
-        dialog->AddChild(dialog->goals_view.Element());
-        dialog->AddChild(&dialog->frame);
-        dialog->AddChild(dialog->back_button.Element());
-        dialog->AddChild(dialog->start_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->briefing_view.Element());
+        dialog->CScreenGroup::AddChild(dialog->goals_view.Element());
+        dialog->CScreenGroup::AddChild(&dialog->frame);
+        dialog->CScreenGroup::AddChild(dialog->back_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->start_button.Element());
         dialog->SetDefaultButton(&dialog->start_button);
         dialog->SetCancelButton(&dialog->back_button);
 

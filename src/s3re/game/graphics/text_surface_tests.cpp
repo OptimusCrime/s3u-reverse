@@ -358,8 +358,6 @@ LifetimeRun RunLifetime(TextThisFn fn, std::uint32_t op, const std::uint8_t* sta
                 return tag ^ 0x7000;
             };
         };
-        stubs.Install<0, 0x00610320>(record(1));  // CObject::CObject
-        stubs.Install<0, 0x00610330>(record(2));  // CObject::~CObject
         stubs.Install<0, 0x0060bd80>(record(4));  // WCSkipNonTempBase::clear
         if (op != 2) {
             stubs.Install<0, 0x004a7d30>(record(5));  // DestroyBitmapAndFonts

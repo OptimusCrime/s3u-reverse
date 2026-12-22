@@ -74,6 +74,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
@@ -113,7 +114,6 @@ void NoOp();
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_cdaudio.cpp
-// ui/controls.cpp
 // ui/menu_dialog_destructors_large.cpp
 // ui/screen_element.cpp
 // ui/ui_control_destructors.cpp
@@ -427,10 +427,10 @@ std::uint32_t __fastcall WrongMessageBox(ui::ElementThis<CMessageBox>* self, voi
 }
 std::uint32_t __fastcall WrongCredits(ui::ElementThis<CCreditsDialog>* self, void* edx) {
     auto* const dialog = ObjectFromElement<CCreditsDialog>(self);
-    const std::uint32_t group = dialog->CScreenGroup::vtable;
+    const std::uint32_t group = msvc6::VtableWord(dialog);
     CCreditsDialog_Destroy(self, edx);
     const std::uint32_t result = 0;
-    dialog->CScreenGroup::vtable = group;  // not restored
+    msvc6::StoreVtableWord(dialog, group);  // not restored
     return result;
 }
 std::uint32_t __fastcall WrongStats(ui::ElementThis<CGameStatsDialog>* self, void*) {

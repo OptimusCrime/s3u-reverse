@@ -67,9 +67,10 @@ RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t 
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
 // graphics/graphics_helpers.cpp
-// ui/controls.cpp
+// ui/ui_static_text.cpp
 ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
                                                       std::uint32_t mostDerived);
@@ -121,7 +122,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String
 
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kDialogEnd = offsetof(CNationSelectDialog, race_picture0);
-constexpr std::size_t kElement = sizeof(CNationSelectDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CNationSelectDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kCaptionText = 0x900e7;  // raw-ok: text id
@@ -302,7 +303,7 @@ void SetTextByValue(Context& c, CStaticText& control, const char* text, std::uin
 
 void AddChildren(CNationSelectDialog* dialog, std::initializer_list<CScreenElement*> children) {
     for (CScreenElement* const child : children) {
-        dialog->AddChild(child);
+        dialog->CScreenGroup::AddChild(child);
     }
 }
 

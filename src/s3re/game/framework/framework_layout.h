@@ -513,10 +513,17 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPDisconnect(framework::CDirectPlay
 
 namespace s3re::game::framework {
 
-// DirectX::CDirectPlay (0x10 bytes, vtable 0x65ce3c: 0 the scalar
-// deleting destructor): the DirectPlay and DirectPlayLobby interfaces.
+// DirectX::CDirectPlay (0x10 bytes, vtable 0x65ce3c): the DirectPlay and
+// DirectPlayLobby interfaces. A real C++ virtual class
+// (docs/virtual_classes_plan.md).
 struct CDirectPlay {
-    std::uint32_t vtable;  // +0x00
+    CDirectPlay();                          // 0x5c0700
+    CDirectPlay(const CDirectPlay&) = delete;
+    CDirectPlay& operator=(const CDirectPlay&) = delete;
+    virtual ~CDirectPlay() noexcept(false);  // slot 0 (0x5c0720); 0x5c0740
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)          // +0x00
     DirectPlay4* play;     // +0x04 IDirectPlay4A (CoCreateInstance or the lobby's connection)
     DirectPlayLobby3* lobby;  // +0x08 IDirectPlayLobby3A
     std::uint32_t version; // +0x0c 4 once DPConnect has created the IDirectPlay4A
@@ -550,25 +557,31 @@ struct CDirectPlay {
 };
 static_assert(sizeof(CDirectPlay) == 0x10);
 
-// DirectX::CPlayer (a network player record, 0x2c bytes; vtable 0x65ce44:
-// 0 scalar deleting destructor, 1 Clear, 2 GetPlayerData).
+// DirectX::CPlayer (a network player record, 0x2c bytes; vtable 0x65ce44).
+// A real C++ virtual class (docs/virtual_classes_plan.md).
 struct CPlayer {
-    std::uint32_t vtable;     // +0x00
+    CPlayer();                                        // 0x5c0b50
+    // Takes over the two strings (by value in the original, which destroys them).
+    CPlayer(std::uint32_t playerId, msvc6::String& playerName, msvc6::String& computerName);  // 0x5c0bb0
+    CPlayer(const CPlayer&) = delete;
+    CPlayer& operator=(const CPlayer&) = delete;
+    virtual ~CPlayer() noexcept(false);               // slot 0 (0x5c0b90); 0x5c0d20
+    virtual std::uint32_t Clear();                    // slot 1: 0x5c0ef0
+    virtual std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags);  // slot 2: 0x5c0f30
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)             // +0x00
     CDirectPlay* directPlay;  // +0x04 the session's DirectPlay object
     std::uint32_t id;         // +0x08 the DirectPlay player id (DPID; 0: none)
     msvc6::String name0c;     // +0x0c probably the player name
     msvc6::String name1c;     // +0x1c probably the computer name
 
-    PlayerVirtuals& Virtual() { return *reinterpret_cast<PlayerVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
-    s3re::msvc6::String* Clear();
     s3re::game::framework::CPlayer* ConstructDefault();
     void Destroy();
     std::uint32_t Equals(const s3re::game::framework::CPlayer* other);
     std::uint32_t GetDirectPlayVersion();
     const s3re::msvc6::String* GetName();
-    std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags);
     std::uint32_t Less(const s3re::game::framework::CPlayer* other);
     void SetDirectPlay(s3re::game::framework::CDirectPlay* directPlay);
     void SetPlayerData(const void* data, std::uint32_t size, std::uint32_t flags);

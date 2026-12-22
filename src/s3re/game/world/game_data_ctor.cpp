@@ -49,6 +49,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <new>
 #include <vector>
 
 namespace s3re::game {
@@ -57,11 +58,9 @@ namespace s3re::game {
 // logic/commands/command_helpers.cpp
 // environment/map_effect_queries.cpp
 layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);
-s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 
 namespace {
 
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;    // Win32::CObject::CObject
 constexpr std::uintptr_t kMapEffectsConstruct = 0x005442c0;
 constexpr std::uintptr_t kBuildOffsetTable = 0x00516530;
 constexpr std::uintptr_t kInitReciprocals = 0x004a1eb0;
@@ -154,17 +153,12 @@ void ResetPlayer(CGameData* world, std::uint32_t p) {
 
 }  // namespace
 
-// Purpose: Builds an empty world: every table cleared and its records
-// marked free, the player records set to their starting values, the
-// offset, reciprocal and statistics tables computed.
-CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
-    self->CObject::Construct();
-    S3RE_CALL(kMapEffectsConstruct, MapEffects_Construct)(
-        &self->map_effects, nullptr);
-    msvc6::StoreVtableWord(self, vtables::kCGameData);
+CGameData::CGameData() {
+    S3RE_ORIGINAL_VTABLE(this, kCGameData);
+    S3RE_CALL(kMapEffectsConstruct, MapEffects_Construct)(&map_effects, nullptr);
     GameDebugLog(texts::kInitialisingGlobals);
-    self->pending_event_index = {0, 0};
-    self->event_index = {0, 0};
+    pending_event_index = {0, 0};
+    event_index = {0, 0};
     g_stepCountdown = 0;
     g_fastForwarding = 0;
     g_dragSelecting = 0;
@@ -182,31 +176,37 @@ CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
     g_unk7dfd78 = 0;
     g_unk7dfd7c = 0;
     g_unk730f50 = 3;
-    self->BuildOffsetTable();
-    self->InitReciprocals();
-    ResetRecordTables(self);
-    ClearMapAndRings(self);
-    Zero(self->victory_conditions);
-    Zero(self->pile_claims);
+    BuildOffsetTable();
+    InitReciprocals();
+    ResetRecordTables(this);
+    ClearMapAndRings(this);
+    Zero(victory_conditions);
+    Zero(pile_claims);
     g_pileClaimsCursor = 0;
-    self->redraw = 0;
-    self->minimap_ready = 1;
-    self->counters_disabled = 0;
-    self->random_map_symmetry = 0;
-    std::memset(&self->players[0], 0, sizeof(self->players));
+    redraw = 0;
+    minimap_ready = 1;
+    counters_disabled = 0;
+    random_map_symmetry = 0;
+    std::memset(&players[0], 0, sizeof(players));
     for (std::uint32_t p = 0; p < layout::kPlayers; ++p) {
-        ResetPlayer(self, p);
+        ResetPlayer(this, p);
     }
-    self->tutorial_step = 0;
-    self->tutorial_wait = 0;
-    self->ui_feedback_count = 0;
-    self->flag15394b0 = 0;
-    Zero(self->statistics);
-    self->chart_selection = 0;
-    self->InitStatisticsKernel();
+    tutorial_step = 0;
+    tutorial_wait = 0;
+    ui_feedback_count = 0;
+    flag15394b0 = 0;
+    Zero(statistics);
+    chart_selection = 0;
+    InitStatisticsKernel();
     g_unk7deb4c = 0;
     std::memset(&g_syncChecksums.get(), 0, kSyncBlockBytes);
-    return self;
+}
+
+// Purpose: Builds an empty world: every table cleared and its records
+// marked free, the player records set to their starting values, the
+// offset, reciprocal and statistics tables computed.
+CGameData* __fastcall CGameData_Construct(CGameData* self, void*) {
+    return ::new (self) CGameData();
 }
 
 using GameDataConstructFn = decltype(&CGameData_Construct);
@@ -216,7 +216,8 @@ S3RE_HOOK(0x004fc990, CGameData_Construct, GameDataConstructFn, Original_CGameDa
 // ---------------------------------------------------------------------------
 // Tests: two full-size worlds with the same random bytes; the callees are
 // recording stubs (SetPromotionCost writes a random field of the player,
-// which the zeroing after it must overwrite in both); the globals the
+// which the zeroing after it must overwrite in both), except the base
+// class's constructor (CObject), which runs; the globals the
 // constructor writes are saved and restored. Compared: the whole worlds,
 // the globals, the calls, the DebugLog calls, EAX (as world-relative).
 // ---------------------------------------------------------------------------
@@ -285,7 +286,6 @@ Outcome Run(GameDataConstructFn f, CGameData* world, const GlobalsSnapshot& star
     test::Rng rng(seed);
     test::CalleeStubs stubs;
     stubs.SetWorld(world);
-    stubs.Install<0, kObjectConstruct>();
     stubs.Install<0, kMapEffectsConstruct>();
     stubs.Install<0, kBuildOffsetTable>();
     stubs.Install<0, kInitReciprocals>();

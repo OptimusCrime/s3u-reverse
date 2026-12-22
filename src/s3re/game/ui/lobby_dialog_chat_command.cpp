@@ -94,7 +94,7 @@ void ChatCommandBody(CLobbyDialog* self, Dword sender, String* textPtr) {
     }
     self->chat_edit.SetText(&text);
     self->player_list.SelectLine(cc::kNoLine, 1);
-    self->chat_edit.Element()->Virtual().SetFocus(nullptr);
+    self->chat_edit.Element()->SetFocus(nullptr);
     if (send) {
         self->OnSendChat(Addr(self->Element()));
     }

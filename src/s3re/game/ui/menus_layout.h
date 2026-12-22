@@ -52,7 +52,7 @@ struct MenuDrawThreadVirtuals : framework::GameDrawThreadVirtuals {
 struct CDrawThread : framework::CGameDrawThread {
     MenuDrawThreadVirtuals& Virtual() { return *reinterpret_cast<MenuDrawThreadVirtuals*>(this); }
 
-    ui::CScreen screen;          // +0x054 the CScreen part (its virtual base CScreenElement: `element`)
+    ui::OwnPart<ui::CScreen> screen;  // +0x054 the CScreen part (its virtual base CScreenElement: `element`)
     MessageQueue* event_queue;   // +0x0e8 the MessageQueue of menu events (PopEvent; constructor argument 1)
     framework::CDirectDraw* direct_draw;  // +0x0ec constructor argument 2, the console thread's (passed to the CDrawer)
     s3re::game::MenuSharedData* shared;  // +0x0f0 constructor argument 3 (passed to most dialogs)

@@ -129,7 +129,7 @@ std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, con
 // shows the picked text and tells the dropdown's listener.
 std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uint32_t /*list*/,
                                                 std::uint32_t index) {
-    self->GroupVirtual().RemoveChild(self->list.Element());
+    self->RemoveChild(self->list.Element());
     self->open = 0;
     auto& items = *self->list.GetItems();
     const msvc6::String* const item = items.Strings() + StringIndex(items, static_cast<std::int32_t>(index));

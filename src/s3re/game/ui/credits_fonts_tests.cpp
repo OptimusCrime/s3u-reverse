@@ -207,14 +207,14 @@ void CompareFonts(test::Context& ctx, const FontOps& candidate, int cases) {
             first.next = &copies[0];
             TextLayout layout{};
             layout.head = &first;
-            Scroller scroller{};
-            scroller.layout = &layout;
-            scroller.offset = offset;
+            msvc6::ObjectBytes<Scroller> scroller{};
+            scroller->layout = &layout;
+            scroller->offset = offset;
             if (op == 2) {
                 globalCache = head;
             }
             Call call{op, &ops, op == 0 ? &s : const_cast<TextStyle*>(&style), &head, &entry, &copies[0], dc,
-                      &current, &scroller, rect};
+                      &current, scroller.get(), rect};
             const bool threw = Guarded(&call);
             if (op == 2) {
                 head = globalCache;
