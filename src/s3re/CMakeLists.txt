@@ -29,6 +29,7 @@ set(S3RE_SOURCES
     test/harness_selftest.cpp
     test/scene.cpp
     test/raw_call.cpp
+    test/virtual_base_pilot.cpp
 
     # msvc6/: MSVC 6.0 library code (std::string, exceptions)
     msvc6/catch_match.cpp
