@@ -198,12 +198,12 @@ struct BlackBoardAgent {
     BlackBoardAgent();                                              // inlined in AI::CreateAgent 0x56f6d0
     virtual ~BlackBoardAgent() noexcept(false);                     // 0x56fac0; slot 0: 0x56faa0, the derived classes' 0x56fad0
     virtual void DeleteThis();                                      // slot 1: 0x56faf0
-    virtual std::uint32_t GetNoteTypes(std::uint16_t* types) = 0;   // slot 2: writes the note types it handles; AX: how many
+    virtual std::uint32_t GetNoteTypes(std::uint16_t* types) = 0;   // slot 2: writes the note types it handles; AX: how many (0x57cdc0: none)
     virtual std::uint32_t TakeNote(BlackBoardNote* note);           // slot 3: 0x57cdc0
     virtual std::uint32_t WorkOnNote(BlackBoardNote* note);         // slot 4: 0x57cdc0
     virtual std::uint32_t IsBusy();                                 // slot 5: 0x55ca80
     virtual void Unknown6(std::uint32_t a, std::uint32_t b);        // slot 6: 0x45c380, empty in every class
-    virtual std::uint32_t WantsToRun();                             // slot 7: 0x55ca80 (no)
+    virtual std::uint32_t WantsToRun();                             // slot 7: 0x55ca80 (no), 0x57cdd0 (yes)
     virtual void Run();                                             // slot 8: 0x59f200, empty
     virtual void NoteReported(BlackBoardNote* parent, BlackBoardNote* note, std::uint32_t result,
                               std::uint32_t value);                 // slot 9: 0x55ca90, empty
