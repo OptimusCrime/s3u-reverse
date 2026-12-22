@@ -5,7 +5,7 @@
 //
 //   0x0057cde0 T_MAP_WORKER_AGENT::Run(), slot 8: every 14th run (byte
 //              run_count, reset to 0): for each building type 0..56 whose
-//              taken candidate g_aiPlayerData->best[57 + type] has a score,
+//              taken candidate g_aiPlayerData->value.best[57 + type] has a score,
 //              MakeBuildOrders(type, &its x, &its y), then that candidate
 //              is cleared (score 0, x = y = 0xffff; g_aiPlayerData re-read
 //              for each store). EAX is not used (CComputerPlayer::RunAgents
@@ -252,7 +252,7 @@ struct Site {
     std::uint16_t x, y;
 };
 
-AiArea& CurrentArea() { return reinterpret_cast<AiAreaNode*>(g_aiPlayerData.get())->value; }
+AiArea& CurrentArea() { return g_aiPlayerData.get()->value; }
 
 // 0x57cf0d..0x57cf3d (and every case like it): the tree's last site,
 // erased from it.
@@ -492,10 +492,8 @@ std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(AiLandEvaluation* self,
 //   0x00580290 std::list<CEvaLand::Area>::iterator::operator*: EAX = the
 //              node + 8 (its value). The callers pass &g_aiPlayerData.
 //   0x00580260 AI::SiteTree::iterator::operator*: EAX = the node + 0xc.
-using DerefFn = void*(__fastcall*)(void* self, void* edx);
-
-void* __fastcall std_list_iterator_Deref_580290(void* self, void* edx);
-void* __fastcall std_multimap_iterator_Deref_580260(void* self, void* edx);
+AiArea* __fastcall std_list_iterator_Deref_580290(AiAreaNode* const* self, void* edx);
+SiteValue* __fastcall std_multimap_iterator_Deref_580260(SiteTreeNode* const* self, void* edx);
 
 S3RE_HOOK(0x00580290, std_list_iterator_Deref_580290, decltype(&std_list_iterator_Deref_580290), Original_std_list_iterator_Deref_580290,
           std_list_iterator_Deref_580290);
@@ -504,13 +502,13 @@ S3RE_HOOK(0x00580260, std_multimap_iterator_Deref_580260, decltype(&std_multimap
 
 // Purpose: The area record an iterator of the computer player's area list
 // points at (*it).
-void* __fastcall std_list_iterator_Deref_580290(void* self, void* /*edx*/) {
-    return &(*static_cast<AiAreaNode**>(self))->value;
+AiArea* __fastcall std_list_iterator_Deref_580290(AiAreaNode* const* self, void* /*edx*/) {
+    return &(*self)->value;
 }
 
 // Purpose: The site value a site-tree iterator points at (*it).
-void* __fastcall std_multimap_iterator_Deref_580260(void* self, void* /*edx*/) {
-    return &(*static_cast<SiteTreeNode**>(self))->value;
+SiteValue* __fastcall std_multimap_iterator_Deref_580260(SiteTreeNode* const* self, void* /*edx*/) {
+    return &(*self)->value;
 }
 
 void __fastcall T_MAP_WORKER_AGENT_Run(MapWorkerAgent* self, void* edx);
@@ -529,9 +527,9 @@ void MapWorkerAgent::Run() {
         return;
     }
     run_count = 0;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
-        const AiCandidate& taken = data->best[kOrderedCandidates + type];
+        const AiCandidate& taken = data->value.best[kOrderedCandidates + type];
         if (taken.score == 0) {
             continue;
         }
@@ -539,9 +537,9 @@ void MapWorkerAgent::Run() {
         const std::uint16_t y = taken.b;
         S3RE_CALL(kMakeBuildOrders, T_MAP_WORKER_AGENT_MakeBuildOrders)(this, nullptr, type, &x, &y);
         // (g_aiPlayerData is read again for each store, 0x57ce40..0x57ce6b)
-        g_aiPlayerData.get()->best[kOrderedCandidates + type].score = 0;
-        g_aiPlayerData.get()->best[kOrderedCandidates + type].a = kNoPlace;
-        g_aiPlayerData.get()->best[kOrderedCandidates + type].b = kNoPlace;
+        g_aiPlayerData.get()->value.best[kOrderedCandidates + type].score = 0;
+        g_aiPlayerData.get()->value.best[kOrderedCandidates + type].a = kNoPlace;
+        g_aiPlayerData.get()->value.best[kOrderedCandidates + type].b = kNoPlace;
         data = g_aiPlayerData;
     }
 }
@@ -613,7 +611,7 @@ constexpr std::size_t kWorkerNoteBytes = 0x28;
 struct SavedWorkerGlobals {
     CGameData* world = g_aiWorld;
     ComputerPlayer* player = g_aiPlayer;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ai::AiLandEvaluation* land = g_aiLandEvaluation;
@@ -659,7 +657,7 @@ struct WorkerScene {
         g_aiMapSizeX = kWorkerMap;
         g_aiMapSizeY = kWorkerMap;
         g_aiPlayer = player();
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataBytes.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataBytes.data());
         g_aiLandEvaluation = &land;
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(3));
         std::memset(playerBytes.data(), 0, playerBytes.size());
@@ -834,7 +832,7 @@ void __fastcall WrongMakeBuildOrders(MapWorkerAgent* self, void* edx, std::uint3
 
 void CompareMapWorkerRun(test::Context& ctx, MapWorkerRunFn candidate, int cases) {
     SavedWorkerGlobals saved;
-    std::vector<std::uint8_t> dataA(sizeof(AiPlayerData)), dataB(sizeof(AiPlayerData));
+    std::vector<std::uint8_t> dataA(sizeof(AiAreaNode)), dataB(sizeof(AiAreaNode));
     test::CalleeStubs stubs;
     stubs.SetWorld(nullptr);
     struct OrderCall {
@@ -852,7 +850,7 @@ void CompareMapWorkerRun(test::Context& ctx, MapWorkerRunFn candidate, int cases
         rng.Fill(dataA.data(), dataA.size());
         for (std::size_t type = 0; type < kBuildingTypeCount; ++type) {
             if (rng.Chance(2, 3)) {
-                reinterpret_cast<AiPlayerData*>(dataA.data())->best[kOrderedCandidates + type].score = 0;
+                reinterpret_cast<AiAreaNode*>(dataA.data())->value.best[kOrderedCandidates + type].score = 0;
             }
         }
         dataB = dataA;
@@ -862,10 +860,10 @@ void CompareMapWorkerRun(test::Context& ctx, MapWorkerRunFn candidate, int cases
         agentB = agentA;
         std::vector<OrderCall> ordersA, ordersB;
         orders = &ordersA;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
         Original_T_MAP_WORKER_AGENT_Run(agentA.get(), nullptr);
         orders = &ordersB;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
         candidate(agentB.get(), nullptr);
         stubs.Take();
         bool same = S3RE_EXPECT(ordersA == ordersB);
@@ -902,7 +900,7 @@ void CompareHasBuildingTypeNear(test::Context& ctx, HasTypeNearFn candidate, int
             std::uint32_t* bits = cell.building_types[g_aiPlayerNumber];
             bits[0] = rng.Chance(1, 50) ? rng.Next32() : 0;
             bits[1] = rng.Chance(1, 50) ? rng.Next32() : 0;
-            if (rng.Chance(1, 30)) {
+            if (rng.Chance(1, 15)) {  // (about 14 % of the cases find one; at 1 in 30 it was 10.2 %, on the check below)
                 bits[(type & 0xffff) >> 5] |= 1u << (type & 31);
             }
         }
@@ -937,20 +935,23 @@ std::uint32_t __fastcall WrongHasBuildingTypeNear(AiLandEvaluation* self, void* 
     return 0;
 }
 
-void CompareDereferences(test::Context& ctx, DerefFn listCandidate, DerefFn treeCandidate, int cases) {
+void CompareDereferences(test::Context& ctx, decltype(&std_list_iterator_Deref_580290) listCandidate,
+                         decltype(&std_multimap_iterator_Deref_580260) treeCandidate, int cases) {
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        std::uint32_t node = ctx.rng().Next32();
-        bool same = S3RE_EXPECT_EQ(Original_std_list_iterator_Deref_580290(&node, nullptr), listCandidate(&node, nullptr));
-        same &= S3RE_EXPECT_EQ(Original_std_multimap_iterator_Deref_580260(&node, nullptr), treeCandidate(&node, nullptr));
+        const std::uint32_t address = ctx.rng().Next32();
+        AiAreaNode* const area = test::AnyPointer(address);
+        SiteTreeNode* const site = test::AnyPointer(address);
+        bool same = S3RE_EXPECT_EQ(Original_std_list_iterator_Deref_580290(&area, nullptr), listCandidate(&area, nullptr));
+        same &= S3RE_EXPECT_EQ(Original_std_multimap_iterator_Deref_580260(&site, nullptr), treeCandidate(&site, nullptr));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
         }
     }
 }
 
-void* __fastcall WrongDeref(void* self, void* edx) {
-    // Wrong: the tree node's key instead of its value start.
-    return static_cast<std::uint8_t*>(std_multimap_iterator_Deref_580260(self, edx)) - 1;
+SiteValue* __fastcall WrongDeref(SiteTreeNode* const* self, void* edx) {
+    // Wrong: a byte before the value's start.
+    return test::AnyPointer(reinterpret_cast<std::uint8_t*>(std_multimap_iterator_Deref_580260(self, edx)) - 1);
 }
 
 }  // namespace

@@ -127,7 +127,7 @@ void __fastcall AI_SendGeologists(std::uint32_t player, void*);  // ai/ai_army_o
 ai::AiGroupOrders* __fastcall AI_Army_Reset(ai::AiGroupOrders* self, void*);  // ai/ai_army.cpp
 s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(ai::AiArmyState* self, void*);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_helpers.cpp
-void __fastcall AI_CastBattleSpells(void* self, void*, std::uint32_t player);  // ai/ai_battle_spells.cpp
+void __fastcall AI_CastBattleSpells(ai::AiGroupOrders* self, void*, std::uint32_t player);  // ai/ai_battle_spells.cpp
 void __fastcall AI_RecruitGeologistsAndThieves(ai::AiGroupOrders*, void*);  // ai/ai_army_attack.cpp
 std::uint32_t __fastcall AI_Census_CountSettlers(ai::AiAgentData* self, void*);  // ai/ai_census_settlers.cpp
 std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* self, void*);  // ai/ai_census.cpp
@@ -199,19 +199,10 @@ constexpr std::uintptr_t kTileDistance = 0x004ff320;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 constexpr std::uintptr_t kRunMilitary = 0x0058f990;
 
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using ThisPlayerFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player);
-
 ai::AiGroupOrders* Army() { return &g_aiGroupOrders.get(); }
 ai::AiAgentData* Census() { return &g_aiCensus.get(); }
 void* EnemySearch() { return &g_aiEnemySearch.get(); }
 ai::AiCommandSender* Sender() { return &g_aiCommandSender.get(); }
-
-std::uint32_t Call(std::uintptr_t function, void* self) { return reinterpret_cast<ThisFn>(function)(self, nullptr); }
-
-std::uint32_t Call(std::uintptr_t function, void* self, std::uint32_t player) {
-    return reinterpret_cast<ThisPlayerFn>(function)(self, nullptr, player);
-}
 
 std::uint32_t Random() {
     return g_aiMapWorld->Random();
@@ -259,10 +250,8 @@ std::int32_t EnemyBowmenNear(const layout::Settler& settler, std::uint32_t playe
                                                    player);
 }
 
-using BuildingSearchFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t x,
-                                                    std::uint32_t y);
-std::uint32_t Search(std::uintptr_t function, std::uint32_t player, std::uint32_t x, std::uint32_t y) {
-    return reinterpret_cast<BuildingSearchFn>(function)(EnemySearch(), nullptr, player, x, y);
+std::uint32_t NearestFreeInteriorBuilding(std::uint32_t player, std::uint32_t x, std::uint32_t y) {
+    return S3RE_CALL(kNearestFree, AI_NearestFreeInteriorMilitaryBuilding)(EnemySearch(), nullptr, player, x, y);
 }
 
 // Counts a step counter up; true (and the counter restarted) when its old
@@ -512,9 +501,9 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
             target.patrol0 = static_cast<std::uint16_t>(towerTarget);
             g_importOutputDebugStringA.get()(texts::kAiSendTroopToTower.c_str());
         } else if (group > 1 && (Random() & 0xffff) < kPatrolSkipDraw) {
-            target.patrol0 = static_cast<std::uint16_t>(Search(CallAddress(S3RE_CALL(kAlwaysNone, AI_FreeInteriorMilitaryBuildingNear_AlwaysNone)), player, x, y));
+            target.patrol0 = static_cast<std::uint16_t>(S3RE_CALL(kAlwaysNone, AI_FreeInteriorMilitaryBuildingNear_AlwaysNone)(EnemySearch(), nullptr, player, x, y));
         } else {
-            target.patrol0 = static_cast<std::uint16_t>(Search(CallAddress(S3RE_CALL(kNearestFree, AI_NearestFreeInteriorMilitaryBuilding)), player, x, y));
+            target.patrol0 = static_cast<std::uint16_t>(NearestFreeInteriorBuilding(player, x, y));
         }
         if (target.patrol0 != 0) {
             // 0x59052d..0x5906b7: the new patrol point, then the call ends
@@ -538,7 +527,7 @@ bool StartPatrol(std::uint32_t player, std::uint32_t group, std::uint32_t towerT
     if (target.patrol1 != 0) {
         return false;
     }
-    target.patrol1 = static_cast<std::uint16_t>(Search(CallAddress(S3RE_CALL(kNearestFree, AI_NearestFreeInteriorMilitaryBuilding)), player, x, y));
+    target.patrol1 = static_cast<std::uint16_t>(NearestFreeInteriorBuilding(player, x, y));
     if (target.patrol1 != 0) {
         steps = static_cast<std::uint8_t>((Random() & 0xffff & 3) + kPatrolSteps);
     }
@@ -559,7 +548,7 @@ void Patrol(std::uint32_t player, bool unmanned) {
             const auto tower = static_cast<std::int32_t>(S3RE_CALL(kFirstUnassigned, AI_FirstUnassignedMilitaryBuilding)(EnemySearch(), nullptr, player));
             if (tower > 0) {
                 const layout::Building& record = BuildingAt(static_cast<std::uint32_t>(tower));
-                towerTarget = Search(CallAddress(S3RE_CALL(kNearestFree, AI_NearestFreeInteriorMilitaryBuilding)), player, record.x, record.y);
+                towerTarget = NearestFreeInteriorBuilding(player, record.x, record.y);
                 g_importOutputDebugStringA.get()(texts::kAiUnoccupiedTowerFound.c_str());
             }
         }
@@ -758,7 +747,7 @@ struct MilitaryState {
     std::uint16_t random[3];
     std::uint32_t censusStep, censusCursor, unk7e7ccc, unk7e7cd0;
     MessageQueue* queue;
-    std::uint32_t search;
+    std::int32_t search;
     std::uint8_t rebuildPending, skipReset, resetRequest;
     CGameData* mapWorld;
 
@@ -891,7 +880,7 @@ void SetUpMilitary(test::Rng& rng, CGameData* world) {
         word = rng.Chance(1, 2) ? 0 : rng.Next32();
     }
     for (std::uint32_t word = 0; word < 32; ++word) {
-        reinterpret_cast<std::uint32_t*>(orders.settlers_with_orders)[word] = rng.Chance(1, 2) ? 0 : rng.Next32();
+        orders.settlers_with_orders[word] = rng.Chance(1, 2) ? 0 : rng.Next32();
     }
     AiAgentData& census = g_aiCensus.get();
     AiArmyState& state = g_aiArmyState.get();

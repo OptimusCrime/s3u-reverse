@@ -256,11 +256,11 @@ S3RE_HOOK(0x0058ec50, AI_RecordBestCandidate, RecordBestCandidateFn, Original_AI
 std::uint32_t __fastcall AI_RecordBestCandidate(std::uint32_t index, std::uint32_t score, std::uint32_t a,
                                                 std::uint32_t b) {
     const std::uint32_t i = index & 0xffff;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     // (The index is not range-checked: the arrays are indexed past their
     // declared ends like the original's address arithmetic.)
-    data->candidate_values[i] = g_aiCandidateDefaults[i];
-    AiCandidate& candidate = data->best[i];
+    data->value.candidate_values[i] = g_aiCandidateDefaults[i];
+    AiCandidate& candidate = data->value.best[i];
     if (candidate.score >= static_cast<std::uint16_t>(score)) {
         return i * 6;
     }
@@ -276,10 +276,10 @@ S3RE_HOOK(0x00554700, AI_CEvaLand_GridCell, decltype(&AI_CEvaLand_GridCell), Ori
 // (Cevaland, "evaluate land").
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     const auto* evaluation = self;
-    const std::uint32_t index = y * evaluation->width + x;
-    // 32-bit address arithmetic (wraps like the original's for any x, y).
-    return reinterpret_cast<AiGridCell*>(reinterpret_cast<std::uint32_t>(evaluation->cells) +
-                                   index * static_cast<std::uint32_t>(sizeof(AiGridCell)));
+    // The index wraps like the original's for any x, y (callers pass
+    // sign-extended coordinates left of or above the grid).
+    const auto index = static_cast<std::int32_t>(y * evaluation->width + x);
+    return evaluation->cells + index;
 }
 
 S3RE_HOOK(0x00554040, AI_CEvaLand_FreeGrid, decltype(&AI_CEvaLand_FreeGrid), Original_AI_CEvaLand_FreeGrid, AI_CEvaLand_FreeGrid);
@@ -408,7 +408,7 @@ std::uint32_t __stdcall AI_FreeTileArea(std::int32_t x, std::int32_t y) {
 using DoomNoteFn = std::uint32_t(__fastcall*)(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
 using GridSumFn = std::uint32_t(__fastcall*)(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 using ClearGlobalsFn = std::uint32_t(__cdecl*)();
-using SiteTreeBeginFn = void*(__fastcall*)(ai::SiteTree* self, void* edx, std::uint32_t* out);
+using SiteTreeBeginFn = ai::SiteTreeNode**(__fastcall*)(ai::SiteTree* self, void* edx, ai::SiteTreeNode** out);
 
 std::uint32_t __fastcall AI_CountBuildings(std::uint32_t player, std::uint32_t type, std::uint32_t area);
 std::uint32_t __fastcall AI_AreaAlongRow(std::uint32_t x, std::uint32_t y);
@@ -417,7 +417,7 @@ s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellWrapped(ai::AiLandEva
 void __fastcall AI_CEvaLand_GridSumAround(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall AI_ResetAgentData(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __cdecl AI_CEvaLand_ResetGlobals();
-void* __fastcall AI_SiteTree_begin(ai::SiteTree* self, void* edx, std::uint32_t* out);
+ai::SiteTreeNode** __fastcall AI_SiteTree_begin(ai::SiteTree* self, void* edx, ai::SiteTreeNode** out);
 
 using CountBuildingsFn = decltype(&AI_CountBuildings);
 S3RE_HOOK(0x0059dac0, AI_CountBuildings, CountBuildingsFn, Original_AI_CountBuildings, AI_CountBuildings);
@@ -604,8 +604,8 @@ S3RE_HOOK(0x00559260, AI_SiteTree_begin, decltype(&AI_SiteTree_begin), Original_
 
 // Purpose: begin() of a CEvaLand area's site tree (an MSVC6 std::_Tree:
 // the head's left link, the leftmost node), as an iterator written to `out`.
-void* __fastcall AI_SiteTree_begin(ai::SiteTree* self, void* /*edx*/, std::uint32_t* out) {
-    *out = reinterpret_cast<const AiList*>(self)->head->next;
+ai::SiteTreeNode** __fastcall AI_SiteTree_begin(ai::SiteTree* self, void* /*edx*/, ai::SiteTreeNode** out) {
+    *out = self->head->left;
     return out;
 }
 
@@ -658,7 +658,7 @@ struct SavedGlobals {
     CGameData* world = g_aiWorld;
     ComputerPlayer* player = g_aiPlayer;
     AiPlayerSetup* setup = g_aiPlayerSetup;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     ~SavedGlobals() {
         g_aiWorld = world;
@@ -708,7 +708,7 @@ void CompareAi(test::Context& ctx, const AiFunctions& candidate, int cases) {
     dataB = dataA;
     auto useWorld = [&](bool ours) {
         g_aiWorld = ours ? worlds.ours() : worlds.original();
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(ours ? dataB.data() : dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(ours ? dataB.data() : dataA.data());
         g_aiMapWorld = ours ? worlds.ours() : worlds.original();
     };
     for (int i = 0; i < cases; ++i) {
@@ -815,8 +815,8 @@ void CompareAi(test::Context& ctx, const AiFunctions& candidate, int cases) {
                 const std::uint32_t a = ctx.rng().Next32(), b = ctx.rng().Next32();
                 if (ctx.rng().Chance(1, 2)) {
                     const auto low = static_cast<std::uint16_t>(score - ctx.rng().Below(3));
-                    reinterpret_cast<AiPlayerData*>(dataA.data())->best[index & 0xffff].score = low;
-                    reinterpret_cast<AiPlayerData*>(dataB.data())->best[index & 0xffff].score = low;
+                    reinterpret_cast<AiAreaNode*>(dataA.data())->value.best[index & 0xffff].score = low;
+                    reinterpret_cast<AiAreaNode*>(dataB.data())->value.best[index & 0xffff].score = low;
                 }
                 useWorld(false);
                 const std::uint32_t ra = original.recordBest(index, score, a, b);
@@ -1083,7 +1083,7 @@ void CompareAi25(test::Context& ctx, const Ai25Functions& candidate, int cases) 
             g_aiWorld = ours ? worlds.ours() : worlds.original();
             // The buffer is the land evaluation (op 3, 4) or a list (op 7).
             reinterpret_cast<AiLandEvaluation*>(object)->cells = reinterpret_cast<AiGridCell*>(object + 0x200);
-            reinterpret_cast<AiList*>(object)->head = reinterpret_cast<AiListNode*>(object + 0x100);
+            reinterpret_cast<AiList*>(object)->head = reinterpret_cast<AiAreaNode*>(object + 0x100);
             switch (op) {
                 case 0: return f.countBuildings(args[0], args[1], args[2]);
                 case 1: return f.areaAlongRow(args[0], args[1]) & 0xffff;
@@ -1093,9 +1093,9 @@ void CompareAi25(test::Context& ctx, const Ai25Functions& candidate, int cases) 
                 case 5: return f.resetAgentData(reinterpret_cast<s3re::game::ai::AiAgentData*>(object), nullptr);
                 case 6: return f.clearGlobals();
                 default: {
-                    std::uint32_t out = 0;
-                    void* r = f.siteTreeBegin(test::AnyPointer(object), nullptr, &out);
-                    return (r == &out ? 0x5a5a5a5au : 0) ^ out;  // the first node (the same dword on both sides)
+                    SiteTreeNode* out = nullptr;
+                    SiteTreeNode** r = f.siteTreeBegin(test::AnyPointer(object), nullptr, &out);
+                    return (r == &out ? 0x5a5a5a5au : 0) ^ reinterpret_cast<std::uint32_t>(out);  // the first node (the same dword on both sides)
                 }
             }
         };

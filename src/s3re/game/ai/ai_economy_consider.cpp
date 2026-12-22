@@ -7,7 +7,7 @@
 //              the agent's race, +8; a race above 3, compared unsigned,
 //              has none) calls the entry's condition (thiscall on the
 //              agent, no arguments) unless one of its building types has a
-//              running countdown (g_aiPlayerData->candidate_values[type]
+//              running countdown (g_aiPlayerData->value.candidate_values[type]
 //              != 0) or is blocked (type_blocked[type] != 0); the
 //              residences' entry needs all three types (26, 27, 28) free.
 //              g_aiPlayerData is re-read after every call. Some entries
@@ -38,102 +38,163 @@ using namespace ai;
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent, void* edx);  // ai/ai_economy_conditions.cpp
 void __fastcall T_ECONOMY_AGENT_ConsiderResidences(ai::EconomyAgent* agent, void*);  // ai/ai_economy_conditions.cpp
+void __cdecl NoOp();  // ai/ai_constant_slots.cpp
+void __fastcall T_ECONOMY_AGENT_ConsiderWoodcutter(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderStonecutter(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderSawmill(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderForester(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderCoalMine(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderIronMine(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderWeaponsmith(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderFishery(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderFarm(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderMill(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderBakery(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderWaterworks(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderPigFarm(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderSlaughterhouse(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderBarracks(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderGoldMine(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderHospital(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderCharcoalBurner(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderSmallTemple(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderGemMine(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderSulfurMine(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderPowderMaker(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderRiceFarm(ai::EconomyAgent* agent, void*);
+void __fastcall T_ECONOMY_AGENT_ConsiderApiary(ai::EconomyAgent* agent, void*);
 
 namespace {
 
 using B = BuildingType;
 
 // The conditions (thiscall on the agent), by their S3.EXE addresses.
-S3RE_CODE_CONSTANT std::uintptr_t kWoodcutter = S3RE_CODE(0x00567e00, T_ECONOMY_AGENT_ConsiderWoodcutter);
-S3RE_CODE_CONSTANT std::uintptr_t kStonecutter = S3RE_CODE(0x00568420, T_ECONOMY_AGENT_ConsiderStonecutter);
-S3RE_CODE_CONSTANT std::uintptr_t kSawmill = S3RE_CODE(0x00568250, T_ECONOMY_AGENT_ConsiderSawmill);
-S3RE_CODE_CONSTANT std::uintptr_t kForester = S3RE_CODE(0x005682b0, T_ECONOMY_AGENT_ConsiderForester);
+constexpr std::uintptr_t kWoodcutter = 0x00567e00;
+constexpr std::uintptr_t kStonecutter = 0x00568420;
+constexpr std::uintptr_t kSawmill = 0x00568250;
+constexpr std::uintptr_t kForester = 0x005682b0;
 constexpr std::uintptr_t kResidences = 0x00568890;
-S3RE_CODE_CONSTANT std::uintptr_t kCoalMine = S3RE_CODE(0x00568bc0, T_ECONOMY_AGENT_ConsiderCoalMine);
-S3RE_CODE_CONSTANT std::uintptr_t kIronMine = S3RE_CODE(0x00568d80, T_ECONOMY_AGENT_ConsiderIronMine);
-S3RE_CODE_CONSTANT std::uintptr_t kIronSmelter = S3RE_CODE(0x00568f40, T_ECONOMY_AGENT_ConsiderIronSmelter);
-S3RE_CODE_CONSTANT std::uintptr_t kToolsmith = S3RE_CODE(0x00569160, T_ECONOMY_AGENT_ConsiderToolsmith);
-S3RE_CODE_CONSTANT std::uintptr_t kWeaponsmith = S3RE_CODE(0x005691b0, T_ECONOMY_AGENT_ConsiderWeaponsmith);
-S3RE_CODE_CONSTANT std::uintptr_t kFishery = S3RE_CODE(0x005693c0, T_ECONOMY_AGENT_ConsiderFishery);
-S3RE_CODE_CONSTANT std::uintptr_t kFarm = S3RE_CODE(0x00569430, T_ECONOMY_AGENT_ConsiderFarm);
-S3RE_CODE_CONSTANT std::uintptr_t kMill = S3RE_CODE(0x00569490, T_ECONOMY_AGENT_ConsiderMill);
-S3RE_CODE_CONSTANT std::uintptr_t kBakery = S3RE_CODE(0x005694f0, T_ECONOMY_AGENT_ConsiderBakery);
-S3RE_CODE_CONSTANT std::uintptr_t kWaterworks = S3RE_CODE(0x005695e0, T_ECONOMY_AGENT_ConsiderWaterworks);
-S3RE_CODE_CONSTANT std::uintptr_t kPigFarm = S3RE_CODE(0x00569520, T_ECONOMY_AGENT_ConsiderPigFarm);
-S3RE_CODE_CONSTANT std::uintptr_t kSlaughterhouse = S3RE_CODE(0x00569590, T_ECONOMY_AGENT_ConsiderSlaughterhouse);
-S3RE_CODE_CONSTANT std::uintptr_t kBarracks = S3RE_CODE(0x00569640, T_ECONOMY_AGENT_ConsiderBarracks);
-S3RE_CODE_CONSTANT std::uintptr_t kGoldMine = S3RE_CODE(0x005696d0, T_ECONOMY_AGENT_ConsiderGoldMine);
-S3RE_CODE_CONSTANT std::uintptr_t kGoldSmelter = S3RE_CODE(0x00569860, T_ECONOMY_AGENT_ConsiderGoldSmelter);
-S3RE_CODE_CONSTANT std::uintptr_t kStorehouse = S3RE_CODE(0x00569900, T_ECONOMY_AGENT_ConsiderStorehouse);
-S3RE_CODE_CONSTANT std::uintptr_t kHospital = S3RE_CODE(0x005699d0, T_ECONOMY_AGENT_ConsiderHospital);
-S3RE_CODE_CONSTANT std::uintptr_t kCharcoalBurner = S3RE_CODE(0x00569b00, T_ECONOMY_AGENT_ConsiderCharcoalBurner);
-S3RE_CODE_CONSTANT std::uintptr_t kDrinkBuilding = S3RE_CODE(0x00569d20, T_ECONOMY_AGENT_ConsiderDrinkBuilding);
-S3RE_CODE_CONSTANT std::uintptr_t kSmallTemple = S3RE_CODE(0x00569b30, T_ECONOMY_AGENT_ConsiderSmallTemple);
-S3RE_CODE_CONSTANT std::uintptr_t kLargeTemple = S3RE_CODE(0x00569c00, T_ECONOMY_AGENT_ConsiderLargeTemple);
-S3RE_CODE_CONSTANT std::uintptr_t kGemMine = S3RE_CODE(0x00569a00, T_ECONOMY_AGENT_ConsiderGemMine);
-S3RE_CODE_CONSTANT std::uintptr_t kSulfurMine = S3RE_CODE(0x00569a30, T_ECONOMY_AGENT_ConsiderSulfurMine);
-S3RE_CODE_CONSTANT std::uintptr_t kPowderMaker = S3RE_CODE(0x00569aa0, T_ECONOMY_AGENT_ConsiderPowderMaker);
-S3RE_CODE_CONSTANT std::uintptr_t kRiceFarm = S3RE_CODE(0x00569330, T_ECONOMY_AGENT_ConsiderRiceFarm);
-S3RE_CODE_CONSTANT std::uintptr_t kApiary = S3RE_CODE(0x00569c90, T_ECONOMY_AGENT_ConsiderApiary);
-S3RE_CODE_CONSTANT std::uintptr_t kNoOp = S3RE_CODE(0x0059f200, NoOp);  // types without a condition
+constexpr std::uintptr_t kCoalMine = 0x00568bc0;
+constexpr std::uintptr_t kIronMine = 0x00568d80;
+constexpr std::uintptr_t kIronSmelter = 0x00568f40;
+constexpr std::uintptr_t kToolsmith = 0x00569160;
+constexpr std::uintptr_t kWeaponsmith = 0x005691b0;
+constexpr std::uintptr_t kFishery = 0x005693c0;
+constexpr std::uintptr_t kFarm = 0x00569430;
+constexpr std::uintptr_t kMill = 0x00569490;
+constexpr std::uintptr_t kBakery = 0x005694f0;
+constexpr std::uintptr_t kWaterworks = 0x005695e0;
+constexpr std::uintptr_t kPigFarm = 0x00569520;
+constexpr std::uintptr_t kSlaughterhouse = 0x00569590;
+constexpr std::uintptr_t kBarracks = 0x00569640;
+constexpr std::uintptr_t kGoldMine = 0x005696d0;
+constexpr std::uintptr_t kGoldSmelter = 0x00569860;
+constexpr std::uintptr_t kStorehouse = 0x00569900;
+constexpr std::uintptr_t kHospital = 0x005699d0;
+constexpr std::uintptr_t kCharcoalBurner = 0x00569b00;
+constexpr std::uintptr_t kDrinkBuilding = 0x00569d20;
+constexpr std::uintptr_t kSmallTemple = 0x00569b30;
+constexpr std::uintptr_t kLargeTemple = 0x00569c00;
+constexpr std::uintptr_t kGemMine = 0x00569a00;
+constexpr std::uintptr_t kSulfurMine = 0x00569a30;
+constexpr std::uintptr_t kPowderMaker = 0x00569aa0;
+constexpr std::uintptr_t kRiceFarm = 0x00569330;
+constexpr std::uintptr_t kApiary = 0x00569c90;
+constexpr std::uintptr_t kNoOp = 0x0059f200;  // types without a condition
 
-struct Condition {
-    B type;
-    std::uintptr_t function;
-};
+// The types without a condition: the original calls the shared empty function.
+void __fastcall NoCondition(EconomyAgent* /*agent*/, void* /*edx*/) {}
+S3RE_FOLDED(0x0059f200, NoOp, NoCondition);
+
+using ConditionFn = decltype(&T_ECONOMY_AGENT_ConsiderResidences);
+
+constexpr B kResidenceTypes[] = {B::SmallResidence, B::MediumResidence, B::LargeResidence};
+
+bool TypeFree(B type) {
+    const AiAreaNode* data = g_aiPlayerData;
+    return data->value.candidate_values[Value(type)] == 0 && data->value.type_blocked[Value(type)] == 0;
+}
+
+void Consider(EconomyAgent* agent, B type, ConditionFn condition) {
+    if (TypeFree(type)) {
+        condition(agent, nullptr);
+    }
+}
 
 // 0x56a1a8..0x56a510, in the original's order (the residences' entry
 // 0x56a228 is checked separately: it needs all three types free).
-S3RE_CODE_CONSTANT Condition kCommonBefore[] = {
-    {B::Woodcutter, kWoodcutter}, {B::Stonecutter, kStonecutter}, {B::Sawmill, kSawmill},
-    {B::Forester, kForester},
-};
-constexpr B kResidenceTypes[] = {B::SmallResidence, B::MediumResidence, B::LargeResidence};
-S3RE_CODE_CONSTANT Condition kCommonAfter[] = {
-    {B::CoalMine, kCoalMine},       {B::IronMine, kIronMine},     {B::IronSmelter, kIronSmelter},
-    {B::Toolsmith, kToolsmith},     {B::Weaponsmith, kWeaponsmith}, {B::Fishery, kFishery},
-    {B::Farm, kFarm},               {B::Mill, kMill},             {B::Bakery, kBakery},
-    {B::Waterworks, kWaterworks},   {B::PigFarm, kPigFarm},       {B::Slaughterhouse, kSlaughterhouse},
-    {B::DonkeyFarm, kNoOp},         {B::Barracks, kBarracks},     {B::GoldMine, kGoldMine},
-    {B::GoldSmelter, kGoldSmelter}, {B::Storehouse, kStorehouse}, {B::Hospital, kHospital},
-    {B::Harbour, kNoOp},            {B::Shipyard, kNoOp},         {B::Marketplace, kNoOp},
-};
+void ConsiderCommonBeforeResidences(EconomyAgent* agent) {
+    Consider(agent, B::Woodcutter, S3RE_CALL(kWoodcutter, T_ECONOMY_AGENT_ConsiderWoodcutter));
+    Consider(agent, B::Stonecutter, S3RE_CALL(kStonecutter, T_ECONOMY_AGENT_ConsiderStonecutter));
+    Consider(agent, B::Sawmill, S3RE_CALL(kSawmill, T_ECONOMY_AGENT_ConsiderSawmill));
+    Consider(agent, B::Forester, S3RE_CALL(kForester, T_ECONOMY_AGENT_ConsiderForester));
+}
+
+void ConsiderCommonAfterResidences(EconomyAgent* agent) {
+    Consider(agent, B::CoalMine, S3RE_CALL(kCoalMine, T_ECONOMY_AGENT_ConsiderCoalMine));
+    Consider(agent, B::IronMine, S3RE_CALL(kIronMine, T_ECONOMY_AGENT_ConsiderIronMine));
+    Consider(agent, B::IronSmelter, S3RE_CALL(kIronSmelter, T_ECONOMY_AGENT_ConsiderIronSmelter));
+    Consider(agent, B::Toolsmith, S3RE_CALL(kToolsmith, T_ECONOMY_AGENT_ConsiderToolsmith));
+    Consider(agent, B::Weaponsmith, S3RE_CALL(kWeaponsmith, T_ECONOMY_AGENT_ConsiderWeaponsmith));
+    Consider(agent, B::Fishery, S3RE_CALL(kFishery, T_ECONOMY_AGENT_ConsiderFishery));
+    Consider(agent, B::Farm, S3RE_CALL(kFarm, T_ECONOMY_AGENT_ConsiderFarm));
+    Consider(agent, B::Mill, S3RE_CALL(kMill, T_ECONOMY_AGENT_ConsiderMill));
+    Consider(agent, B::Bakery, S3RE_CALL(kBakery, T_ECONOMY_AGENT_ConsiderBakery));
+    Consider(agent, B::Waterworks, S3RE_CALL(kWaterworks, T_ECONOMY_AGENT_ConsiderWaterworks));
+    Consider(agent, B::PigFarm, S3RE_CALL(kPigFarm, T_ECONOMY_AGENT_ConsiderPigFarm));
+    Consider(agent, B::Slaughterhouse, S3RE_CALL(kSlaughterhouse, T_ECONOMY_AGENT_ConsiderSlaughterhouse));
+    Consider(agent, B::DonkeyFarm, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::Barracks, S3RE_CALL(kBarracks, T_ECONOMY_AGENT_ConsiderBarracks));
+    Consider(agent, B::GoldMine, S3RE_CALL(kGoldMine, T_ECONOMY_AGENT_ConsiderGoldMine));
+    Consider(agent, B::GoldSmelter, S3RE_CALL(kGoldSmelter, T_ECONOMY_AGENT_ConsiderGoldSmelter));
+    Consider(agent, B::Storehouse, S3RE_CALL(kStorehouse, T_ECONOMY_AGENT_ConsiderStorehouse));
+    Consider(agent, B::Hospital, S3RE_CALL(kHospital, T_ECONOMY_AGENT_ConsiderHospital));
+    Consider(agent, B::Harbour, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::Shipyard, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::Marketplace, S3RE_CALL(kNoOp, NoCondition));
+}
+
 // The races' own buildings (jump table 0x56a830).
-S3RE_CODE_CONSTANT Condition kRoman[] = {
-    {B::CharcoalBurner, kCharcoalBurner}, {B::Vineyard, kDrinkBuilding}, {B::SmallTemple, kSmallTemple},
-    {B::LargeTemple, kLargeTemple},       {B::CatapultWorkshop, kNoOp},
-};
-S3RE_CODE_CONSTANT Condition kEgyptian[] = {
-    {B::GemMine, kGemMine},  {B::Brewery, kDrinkBuilding}, {B::Sphinx, kSmallTemple},
-    {B::Pyramid, kLargeTemple}, {B::BallistaWorkshop, kNoOp},
-};
-S3RE_CODE_CONSTANT Condition kAsian[] = {
-    {B::SulfurMine, kSulfurMine},   {B::PowderMaker, kPowderMaker}, {B::RiceFarm, kRiceFarm},
-    {B::Distillery, kDrinkBuilding}, {B::SmallPagoda, kSmallTemple}, {B::Pyramid, kLargeTemple},
-    {B::CannonWorkshop, kNoOp},
-};
-S3RE_CODE_CONSTANT Condition kAmazon[] = {
-    {B::AmazonSulfurMine, kSulfurMine}, {B::Meadery, kDrinkBuilding},       {B::Laboratory, kNoOp},
-    {B::Apiary, kApiary},               {B::AmazonSmallTemple, kSmallTemple}, {B::AmazonLargeTemple, kLargeTemple},
-    {B::LargeGong, kNoOp},
-};
-
-bool TypeFree(B type) {
-    const AiPlayerData* data = g_aiPlayerData;
-    return data->candidate_values[Value(type)] == 0 && data->type_blocked[Value(type)] == 0;
+void ConsiderRoman(EconomyAgent* agent) {
+    Consider(agent, B::CharcoalBurner, S3RE_CALL(kCharcoalBurner, T_ECONOMY_AGENT_ConsiderCharcoalBurner));
+    Consider(agent, B::Vineyard, S3RE_CALL(kDrinkBuilding, T_ECONOMY_AGENT_ConsiderDrinkBuilding));
+    Consider(agent, B::SmallTemple, S3RE_CALL(kSmallTemple, T_ECONOMY_AGENT_ConsiderSmallTemple));
+    Consider(agent, B::LargeTemple, S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple));
+    Consider(agent, B::CatapultWorkshop, S3RE_CALL(kNoOp, NoCondition));
 }
 
-void Consider(EconomyAgent* agent, const Condition& condition) {
-    if (TypeFree(condition.type)) {
-        reinterpret_cast<void(__fastcall*)(EconomyAgent*, void*)>(condition.function)(agent, nullptr);
-    }
+void ConsiderEgyptian(EconomyAgent* agent) {
+    Consider(agent, B::GemMine, S3RE_CALL(kGemMine, T_ECONOMY_AGENT_ConsiderGemMine));
+    Consider(agent, B::Brewery, S3RE_CALL(kDrinkBuilding, T_ECONOMY_AGENT_ConsiderDrinkBuilding));
+    Consider(agent, B::Sphinx, S3RE_CALL(kSmallTemple, T_ECONOMY_AGENT_ConsiderSmallTemple));
+    Consider(agent, B::Pyramid, S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple));
+    Consider(agent, B::BallistaWorkshop, S3RE_CALL(kNoOp, NoCondition));
 }
 
-template <std::size_t N>
-void ConsiderAll(EconomyAgent* agent, const Condition (&conditions)[N]) {
-    for (const Condition& condition : conditions) {
-        Consider(agent, condition);
-    }
+void ConsiderAsian(EconomyAgent* agent) {
+    Consider(agent, B::SulfurMine, S3RE_CALL(kSulfurMine, T_ECONOMY_AGENT_ConsiderSulfurMine));
+    Consider(agent, B::PowderMaker, S3RE_CALL(kPowderMaker, T_ECONOMY_AGENT_ConsiderPowderMaker));
+    Consider(agent, B::RiceFarm, S3RE_CALL(kRiceFarm, T_ECONOMY_AGENT_ConsiderRiceFarm));
+    Consider(agent, B::Distillery, S3RE_CALL(kDrinkBuilding, T_ECONOMY_AGENT_ConsiderDrinkBuilding));
+    Consider(agent, B::SmallPagoda, S3RE_CALL(kSmallTemple, T_ECONOMY_AGENT_ConsiderSmallTemple));
+    Consider(agent, B::Pyramid, S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple));
+    Consider(agent, B::CannonWorkshop, S3RE_CALL(kNoOp, NoCondition));
+}
+
+void ConsiderAmazon(EconomyAgent* agent) {
+    Consider(agent, B::AmazonSulfurMine, S3RE_CALL(kSulfurMine, T_ECONOMY_AGENT_ConsiderSulfurMine));
+    Consider(agent, B::Meadery, S3RE_CALL(kDrinkBuilding, T_ECONOMY_AGENT_ConsiderDrinkBuilding));
+    Consider(agent, B::Laboratory, S3RE_CALL(kNoOp, NoCondition));
+    Consider(agent, B::Apiary, S3RE_CALL(kApiary, T_ECONOMY_AGENT_ConsiderApiary));
+    Consider(agent, B::AmazonSmallTemple, S3RE_CALL(kSmallTemple, T_ECONOMY_AGENT_ConsiderSmallTemple));
+    Consider(agent, B::AmazonLargeTemple, S3RE_CALL(kLargeTemple, T_ECONOMY_AGENT_ConsiderLargeTemple));
+    Consider(agent, B::LargeGong, S3RE_CALL(kNoOp, NoCondition));
 }
 
 }  // namespace
@@ -148,7 +209,7 @@ S3RE_HOOK(0x0056a1a0, T_ECONOMY_AGENT_ConsiderBuildings, ConsiderBuildingsFn,
 // use: each type that isn't waiting (countdown) or blocked gets its
 // condition, which may ask for that building.
 void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*edx*/) {
-    ConsiderAll(self, kCommonBefore);
+    ConsiderCommonBeforeResidences(self);
     bool residencesFree = true;
     for (B type : kResidenceTypes) {
         residencesFree = residencesFree && TypeFree(type);
@@ -156,12 +217,12 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*ed
     if (residencesFree) {
         S3RE_CALL(kResidences, T_ECONOMY_AGENT_ConsiderResidences)(self, nullptr);
     }
-    ConsiderAll(self, kCommonAfter);
+    ConsiderCommonAfterResidences(self);
     switch (static_cast<std::uint32_t>(self->race)) {
-    case Value(Race::Roman): ConsiderAll(self, kRoman); break;
-    case Value(Race::Egyptian): ConsiderAll(self, kEgyptian); break;
-    case Value(Race::Asian): ConsiderAll(self, kAsian); break;
-    case Value(Race::Amazon): ConsiderAll(self, kAmazon); break;
+    case Value(Race::Roman): ConsiderRoman(self); break;
+    case Value(Race::Egyptian): ConsiderEgyptian(self); break;
+    case Value(Race::Asian): ConsiderAsian(self); break;
+    case Value(Race::Amazon): ConsiderAmazon(self); break;
     default: break;
     }
 }
@@ -181,7 +242,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderBuildings(EconomyAgent* self, void* /*ed
 namespace {
 
 std::vector<std::uintptr_t>* g_considered = nullptr;
-AiPlayerData* g_otherData = nullptr;
+AiAreaNode* g_otherData = nullptr;
 std::uint32_t g_effect = 0;
 
 template <std::uintptr_t Address>
@@ -189,7 +250,7 @@ void __fastcall RecordCondition(EconomyAgent*, void*) {
     g_considered->push_back(Address);
     g_effect = g_effect * 1103515245u + 12345u;
     if ((g_effect >> 16) % 9 == 0) {
-        g_aiPlayerData.get()->candidate_values[(g_effect >> 8) % kBuildingTypeCount] = 1;
+        g_aiPlayerData.get()->value.candidate_values[(g_effect >> 8) % kBuildingTypeCount] = 1;
     } else if ((g_effect >> 16) % 23 == 0) {
         g_aiPlayerData = g_otherData;
     }
@@ -208,9 +269,9 @@ struct Stubs {
 };
 
 void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
-    AiPlayerData* const savedData = g_aiPlayerData;
+    AiAreaNode* const savedData = g_aiPlayerData;
     Stubs stubs;
-    std::vector<std::uint8_t> start(sizeof(AiPlayerData)), other(sizeof(AiPlayerData));
+    std::vector<std::uint8_t> start(sizeof(AiAreaNode)), other(sizeof(AiAreaNode));
     std::vector<std::uint8_t> data[2], others[2];
     msvc6::ObjectBytes<EconomyAgent> agent{};
     int calls = 0;
@@ -219,11 +280,11 @@ void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
         rng.Fill(start.data(), start.size());
         rng.Fill(other.data(), other.size());
         for (std::vector<std::uint8_t>* bytes : {&start, &other}) {
-            auto* d = reinterpret_cast<AiPlayerData*>(bytes->data());
+            auto* d = reinterpret_cast<AiAreaNode*>(bytes->data());
             const std::uint32_t busy = rng.Below(4);
             for (std::uint32_t t = 0; t < kBuildingTypeCount; ++t) {
-                d->candidate_values[t] = static_cast<std::uint16_t>(rng.Below(8) < busy ? rng.Next32() : 0);
-                d->type_blocked[t] = static_cast<std::uint8_t>(rng.Below(8) < busy ? rng.Next32() : 0);
+                d->value.candidate_values[t] = static_cast<std::uint16_t>(rng.Below(8) < busy ? rng.Next32() : 0);
+                d->value.type_blocked[t] = static_cast<std::uint8_t>(rng.Below(8) < busy ? rng.Next32() : 0);
             }
         }
         agent->race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Next32() : rng.Below(4));
@@ -233,8 +294,8 @@ void CompareConsider(test::Context& ctx, ConsiderBuildingsFn ours, int cases) {
         for (int side = 0; side < 2; ++side) {
             data[side] = start;
             others[side] = other;
-            g_aiPlayerData = reinterpret_cast<AiPlayerData*>(data[side].data());
-            g_otherData = reinterpret_cast<AiPlayerData*>(others[side].data());
+            g_aiPlayerData = reinterpret_cast<AiAreaNode*>(data[side].data());
+            g_otherData = reinterpret_cast<AiAreaNode*>(others[side].data());
             g_considered = &considered[side];
             g_effect = effect;
             fns[side](agent.get(), nullptr);

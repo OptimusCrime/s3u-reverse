@@ -173,10 +173,9 @@ void __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*
     if (owner != player) {
         return;
     }
-    std::uint32_t centreX = 0;  // (the original's dwords get only their low words written)
-    std::uint32_t centreY = 0;
-    ai::CellCentre(g_aiLandEvaluation.get(), self->cell_x, self->cell_y, reinterpret_cast<std::uint16_t*>(&centreX),
-                   reinterpret_cast<std::uint16_t*>(&centreY));
+    std::uint16_t centreX = 0;
+    std::uint16_t centreY = 0;
+    ai::CellCentre(g_aiLandEvaluation.get(), self->cell_x, self->cell_y, &centreX, &centreY);
     const std::uint16_t race = static_cast<std::uint16_t>(g_aiWorld.get()->players[g_aiPlayerNumber].race);
     const auto left = static_cast<std::int16_t>(self->cell_x - kAround);
     const auto top = static_cast<std::int16_t>(self->cell_y - kAround);
@@ -239,7 +238,7 @@ void __fastcall T_SAFETY_AGENT_Run(SafetyAgent* self, void* /*edx*/) {
 //
 // A test world (g_aiWorld = g_aiMapWorld), a small land grid (g_aiLandEvaluation),
 // a player setup, an empty computer player (no site notes) and an
-// AiPlayerData node; the callees run (verified). Each case runs the
+// AiAreaNode; the callees run (verified). Each case runs the
 // original, keeps the agent, the node and the RNG, restores, runs ours.
 
 namespace {
@@ -316,7 +315,7 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
     ai::AiLandEvaluation* const savedLand = g_aiLandEvaluation;
     AiPlayerSetup* savedSetup = g_aiPlayerSetup;
     ComputerPlayer* savedPlayer = g_aiPlayer;
-    AiPlayerData* savedData = g_aiPlayerData;
+    AiAreaNode* savedData = g_aiPlayerData;
     const std::uint8_t savedNumber = g_aiPlayerNumber;
     const std::uint16_t savedSizeX = g_aiMapSizeX;
     const std::uint16_t savedSizeY = g_aiMapSizeY;
@@ -325,7 +324,7 @@ void CompareSafety(test::Context& ctx, SafetyFn run, SafetyFn check, int cases) 
     g_aiLandEvaluation = &b.land;
     g_aiPlayerSetup = &b.setup;
     g_aiPlayer = reinterpret_cast<ComputerPlayer*>(b.player.data());
-    g_aiPlayerData = reinterpret_cast<AiPlayerData*>(b.data.data());
+    g_aiPlayerData = reinterpret_cast<AiAreaNode*>(b.data.data());
 
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();

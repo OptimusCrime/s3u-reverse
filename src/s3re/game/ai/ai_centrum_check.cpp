@@ -59,21 +59,27 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
 std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_land_queries.cpp
 std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_MineSuccessPercent(const std::uint16_t* id);  // ai/ai_building_queries.cpp
+std::uint32_t __fastcall AI_FindTreesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
+std::uint32_t __fastcall AI_FindStonesNearOwnFields(std::uint16_t* x, std::uint16_t* y);  // ai/ai_cell_resources.cpp
+std::uint32_t __fastcall AI_WorkCellHasTrees(const layout::Building* building);  // ai/ai_cell_resources.cpp
+std::uint32_t __fastcall AI_WorkCellHasStones(const layout::Building* building);  // ai/ai_cell_resources.cpp
+std::uint32_t __fastcall AI_FindWoodcutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
+std::uint32_t __fastcall AI_FindStonecutterWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_area_finders.cpp
 std::uint32_t __fastcall AI_FindWaterworksWorkArea(const layout::Building* building, std::uint16_t* x, std::uint16_t* y);  // ai/ai_work_areas.cpp
 
 namespace {
 
 constexpr std::uintptr_t kBuildingRecordArea = 0x00599670;       // fastcall (building)
 constexpr std::uintptr_t kAreaGoodsAmount = 0x0059dc10;          // fastcall (const u8* goods, const u16* area)
-S3RE_CODE_CONSTANT std::uintptr_t kFindTreesNearOwnFields = S3RE_CODE(0x0059a260, AI_FindTreesNearOwnFields);   // fastcall (u16* x, u16* y)
-S3RE_CODE_CONSTANT std::uintptr_t kFindStonesNearOwnFields = S3RE_CODE(0x0059a7a0, AI_FindStonesNearOwnFields);  // fastcall (u16* x, u16* y)
+constexpr std::uintptr_t kFindTreesNearOwnFields = 0x0059a260;   // fastcall (u16* x, u16* y)
+constexpr std::uintptr_t kFindStonesNearOwnFields = 0x0059a7a0;  // fastcall (u16* x, u16* y)
 constexpr std::uintptr_t kHasSameTypeWorkAreaNear = 0x0058e390;  // fastcall (skip, const u8* type; player*, x*, y*)
 constexpr std::uintptr_t kReevaluateAroundTile = 0x005548b0;     // CEvaLand (thiscall x, y)
 constexpr std::uintptr_t kSendSetWorkArea = 0x0058e220;          // fastcall (building*, player*; x*, y*)
-S3RE_CODE_CONSTANT std::uintptr_t kWorkCellHasTrees = S3RE_CODE(0x0059a380, AI_WorkCellHasTrees);         // fastcall (building)
-S3RE_CODE_CONSTANT std::uintptr_t kWorkCellHasStones = S3RE_CODE(0x0059a8b0, AI_WorkCellHasStones);
-S3RE_CODE_CONSTANT std::uintptr_t kFindWoodcutterWorkArea = S3RE_CODE(0x0059a3a0, AI_FindWoodcutterWorkArea);   // fastcall (building, u16* x; u16* y)
-S3RE_CODE_CONSTANT std::uintptr_t kFindStonecutterWorkArea = S3RE_CODE(0x0059a8d0, AI_FindStonecutterWorkArea);
+constexpr std::uintptr_t kWorkCellHasTrees = 0x0059a380;         // fastcall (building)
+constexpr std::uintptr_t kWorkCellHasStones = 0x0059a8b0;
+constexpr std::uintptr_t kFindWoodcutterWorkArea = 0x0059a3a0;   // fastcall (building, u16* x; u16* y)
+constexpr std::uintptr_t kFindStonecutterWorkArea = 0x0059a8d0;
 constexpr std::uintptr_t kFindWaterworksWorkArea = 0x0059ba90;
 constexpr std::uintptr_t kIsFarmLand = 0x0059a720;               // fastcall (const u8* player, const u16* x; const u16* y)
 constexpr std::uintptr_t kHasBuildingNear = 0x00571d90;          // fastcall (type, x; y, distance, player)
@@ -108,13 +114,21 @@ void Destroy(std::uint32_t id) {
     S3RE_CALL(kSendDestroyBuilding, AI_SendDestroyBuilding)(&id, PlayerNumber());
 }
 
-bool Query(std::uintptr_t function, const layout::Building* building) {
-    return reinterpret_cast<std::uint32_t(__fastcall*)(const layout::Building*)>(function)(building) != 0;
+// Resources next to the player's own fields: moves `at` there (0: none).
+std::uint32_t FindNearOwnFields(bool woodcutter, Position& at) {
+    return woodcutter ? S3RE_CALL(kFindTreesNearOwnFields, AI_FindTreesNearOwnFields)(&at.x, &at.y)
+                      : S3RE_CALL(kFindStonesNearOwnFields, AI_FindStonesNearOwnFields)(&at.x, &at.y);
 }
 
-std::uint32_t FindWorkArea(std::uintptr_t finder, const layout::Building* building, Position& at) {
-    using Fn = std::uint32_t(__fastcall*)(const layout::Building*, std::uint16_t*, std::uint16_t*);
-    return reinterpret_cast<Fn>(finder)(building, &at.x, &at.y);
+// The cutter's work area still has trees or stones.
+bool WorkCellHasResource(bool woodcutter, const layout::Building* building) {
+    return (woodcutter ? S3RE_CALL(kWorkCellHasTrees, AI_WorkCellHasTrees)(building)
+                       : S3RE_CALL(kWorkCellHasStones, AI_WorkCellHasStones)(building)) != 0;
+}
+
+std::uint32_t FindCutterWorkArea(bool woodcutter, const layout::Building* building, Position& at) {
+    return woodcutter ? S3RE_CALL(kFindWoodcutterWorkArea, AI_FindWoodcutterWorkArea)(building, &at.x, &at.y)
+                      : S3RE_CALL(kFindStonecutterWorkArea, AI_FindStonecutterWorkArea)(building, &at.x, &at.y);
 }
 
 // 0x560e90..0x560fe6 (woodcutter) and 0x560feb..0x561102 (stonecutter).
@@ -122,14 +136,9 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
     at = Position{building->x, building->y};
     const std::uint32_t area = S3RE_CALL(kBuildingRecordArea, AI_BuildingRecordArea)(building);
     const std::uint8_t goods = woodcutter ? kLogs : kStones;
-    using AmountFn = std::uint32_t(__fastcall*)(const std::uint8_t*, const void*);
     if (S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, ai::LowWord(&area)) > kPlentyInStock) {
-        using NearFieldsFn = std::uint32_t(__fastcall*)(std::uint16_t*, std::uint16_t*);
-        const std::uintptr_t nearFields = woodcutter ? kFindTreesNearOwnFields : kFindStonesNearOwnFields;
-        if (reinterpret_cast<NearFieldsFn>(nearFields)(&at.x, &at.y) != 0) {
+        if (FindNearOwnFields(woodcutter, at) != 0) {
             const std::uint8_t type = woodcutter ? Value(BuildingType::Woodcutter) : Value(BuildingType::Stonecutter);
-            using SameFn = std::uint32_t(__fastcall*)(std::uint32_t, const std::uint8_t*, const void*, const void*,
-                                                      const void*);
             const std::uint32_t taken =
                 S3RE_CALL(kHasSameTypeWorkAreaNear, AI_HasSameTypeWorkAreaNear)(id, &type, ai::LowByte(PlayerNumber()), &at.x, &at.y);
             if ((taken & 0xff) == 0) {  // (the original tests AL)
@@ -138,15 +147,14 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
             }
         }
     }
-    if (Query(woodcutter ? kWorkCellHasTrees : kWorkCellHasStones, building)) {
+    if (WorkCellHasResource(woodcutter, building)) {
         return;
     }
-    if (FindWorkArea(woodcutter ? kFindWoodcutterWorkArea : kFindStonecutterWorkArea, building, at) != 0) {
+    if (FindCutterWorkArea(woodcutter, building, at) != 0) {
         SendWorkArea(id, at);
         return;
     }
     if (woodcutter) {
-        using FarmFn = std::uint32_t(__fastcall*)(const void*, const std::uint16_t*, const std::uint16_t*);
         if (S3RE_CALL(kIsFarmLand, AI_IsFarmLand)(ai::LowByte(PlayerNumber()), &at.x, &at.y) == 0) {
             return;
         }
@@ -183,7 +191,6 @@ void CentrumCheckAgent::Run() {
     Position at{};
     do {
         ++id;
-        using GetFn = const layout::Building*(__fastcall*)(std::uint32_t, std::uint32_t*);
         const layout::Building* building = ai::BuildingOf(id, &error);
         if (building == nullptr || building->owner != g_aiPlayerNumber || building->buildup != 0 ||
             building->worker == 0) {
@@ -203,7 +210,7 @@ void CentrumCheckAgent::Run() {
                 break;
             }
             waterworks_steps = 0;
-            if (FindWorkArea(CallAddress(S3RE_CALL(kFindWaterworksWorkArea, AI_FindWaterworksWorkArea)), building, at) == 1) {
+            if (S3RE_CALL(kFindWaterworksWorkArea, AI_FindWaterworksWorkArea)(building, &at.x, &at.y) == 1) {
                 SendWorkArea(id, at);
             }
             break;

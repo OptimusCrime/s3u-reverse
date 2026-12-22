@@ -274,7 +274,7 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
     CGameData* const savedWorld = g_aiWorld;
     ComputerPlayer* const savedPlayer = g_aiPlayer;
     AiPlayerSetup* const savedSetup = g_aiPlayerSetup;
-    AiPlayerData* const savedData = g_aiPlayerData;
+    AiAreaNode* const savedData = g_aiPlayerData;
     const std::uint8_t savedNumber = g_aiPlayerNumber;
     const std::uint16_t savedX = g_aiMapSizeX, savedY = g_aiMapSizeY;
     test::WorldBuffer buffer(sizeof(CGameData));
@@ -341,7 +341,7 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
         }
     }
     constexpr std::size_t kBytes = 0x60;
-    std::vector<std::uint8_t> dataA(sizeof(AiPlayerData) + 16), dataB(sizeof(AiPlayerData) + 16);
+    std::vector<std::uint8_t> dataA(sizeof(AiAreaNode) + 16), dataB(sizeof(AiAreaNode) + 16);
     int reports = 0;
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
@@ -405,11 +405,11 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
         };
         log = &logA;
         answerIndex = 0;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
         ra = run(original, a, childA);
         log = &logB;
         answerIndex = 0;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
         rb = run(candidate, b, childB);
         // The notes live in different buffers: compare the recorded `this`
         // relative to each buffer.
@@ -762,12 +762,10 @@ constexpr std::uint16_t kMaxTries = 5;                // TrackedRequestNote::rep
 void UnblockTypeInArea(const RequestNote* note) {
     const auto area = static_cast<std::uint16_t>(ai::AreaAlongRow(note->x, note->y));
     const auto* land = g_aiLandEvaluation.get();
-    const AiListNode* head = land->lists[g_aiPlayerNumber].head;
-    for (auto* node = reinterpret_cast<AiPlayerData*>(head->next);
-         reinterpret_cast<const AiListNode*>(node) != land->lists[g_aiPlayerNumber].head;
+    for (AiAreaNode* node = land->lists[g_aiPlayerNumber].head->next; node != land->lists[g_aiPlayerNumber].head;
          node = node->next) {
-        if (node->area == area) {
-            node->type_blocked[note->building_type] = 0;
+        if (node->value.area == area) {
+            node->value.type_blocked[note->building_type] = 0;
         }
     }
 }
@@ -856,26 +854,26 @@ struct TestNodes {
     AiLandEvaluation land{};
     std::vector<std::vector<std::uint8_t>> buffers;
     TestNodes(std::uint32_t player, const std::vector<std::uint16_t>& areas, std::uint32_t seed) {
-        buffers.resize(areas.size() + 1, std::vector<std::uint8_t>(sizeof(AiPlayerData)));
+        buffers.resize(areas.size() + 1, std::vector<std::uint8_t>(sizeof(AiAreaNode)));
         test::Rng fill(seed);
         for (auto& b : buffers) {
             fill.Fill(b.data(), b.size());
         }
         for (std::size_t k = 0; k < buffers.size(); ++k) {
-            auto* node = reinterpret_cast<AiPlayerData*>(buffers[k].data());
-            node->next = reinterpret_cast<ai::AiPlayerData*>(buffers[(k + 1) % buffers.size()].data());
+            auto* node = reinterpret_cast<AiAreaNode*>(buffers[k].data());
+            node->next = reinterpret_cast<AiAreaNode*>(buffers[(k + 1) % buffers.size()].data());
             if (k > 0) {
-                node->area = areas[k - 1];
+                node->value.area = areas[k - 1];
             }
         }
-        land.lists[player].head = reinterpret_cast<AiListNode*>(buffers[0].data());
+        land.lists[player].head = reinterpret_cast<AiAreaNode*>(buffers[0].data());
         land.lists[player].count = static_cast<std::uint32_t>(areas.size());
     }
     std::vector<std::uint8_t> Blocked() const {
         std::vector<std::uint8_t> out;
         for (std::size_t k = 1; k < buffers.size(); ++k) {
-            const auto* node = reinterpret_cast<const AiPlayerData*>(buffers[k].data());
-            out.insert(out.end(), std::begin(node->type_blocked), std::end(node->type_blocked));
+            const auto* node = reinterpret_cast<const AiAreaNode*>(buffers[k].data());
+            out.insert(out.end(), std::begin(node->value.type_blocked), std::end(node->value.type_blocked));
         }
         return out;
     }

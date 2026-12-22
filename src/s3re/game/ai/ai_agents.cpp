@@ -19,7 +19,7 @@
 //   std_multimap_end_580220 (0x00580220; was AI::List::begin_580220):
 //     (iterator* out) thiscall, ret 4: *out = dword +4 (the MSVC6 _Tree's
 //     _Head, i.e. end()); EAX = out. The container is the build-order tree
-//     at AiPlayerData value +0x68c: MakeBuildOrders 0x57ce90 does end(),
+//     at AiAreaNode value +0x68c: MakeBuildOrders 0x57ce90 does end(),
 //     -- (0x580270), * (0x580260), erase (0x580240), taking the last
 //     (highest-key, best) entry.
 //   std_multimap_empty_580230 (0x00580230; was AI::List::empty_580230):
@@ -77,12 +77,6 @@ struct TreeHeader {
 };
 static_assert(offsetof(TreeHeader, count) == 0xc);
 
-struct Pair5 {
-    std::uint32_t first;
-    std::uint8_t second;  // +4
-};
-static_assert(offsetof(Pair5, second) == 4);
-
 }  // namespace
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -96,7 +90,8 @@ std::uint32_t __fastcall T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self, 
 std::uint32_t __fastcall CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self, void* edx);
 std::uint32_t __fastcall std_multimap_end_580220(const TreeHeader* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall std_multimap_empty_580230(const TreeHeader* self, void* edx);
-std::uint32_t __fastcall AI_Pair5_Construct(void* self, void* edx, const std::uint32_t* a, const std::uint8_t* b);
+SiteTreeInsertResult* __fastcall AI_Pair5_Construct(SiteTreeInsertResult* self, void* edx, SiteTreeNode* const* where,
+                                                    const std::uint8_t* inserted);
 std::uint32_t __cdecl AI_CountPlayersTakingPart();
 
 // ---------------------------------------------------------------- the agents' Init and constructors
@@ -248,13 +243,13 @@ std::uint32_t __fastcall std_multimap_empty_580230(const TreeHeader* self, void*
 using PairFn = decltype(&AI_Pair5_Construct);
 S3RE_HOOK(0x0059c5a0, AI_Pair5_Construct, PairFn, Original_AI_Pair5_Construct, AI_Pair5_Construct);
 
-// Purpose: Constructs a (dword, byte) pair from two values (inlined
-// container code; used by 0x59c330).
-std::uint32_t __fastcall AI_Pair5_Construct(void* self, void* /*edx*/, const std::uint32_t* a, const std::uint8_t* b) {
-    auto* pair = static_cast<Pair5*>(self);
-    pair->first = *a;
-    pair->second = *b;
-    return reinterpret_cast<std::uint32_t>(self);
+// Purpose: Constructs a tree insertion's result, std::pair<iterator, bool>
+// (container code; used by 0x59c330).
+SiteTreeInsertResult* __fastcall AI_Pair5_Construct(SiteTreeInsertResult* self, void* /*edx*/, SiteTreeNode* const* where,
+                                                    const std::uint8_t* inserted) {
+    self->where = *where;
+    self->inserted = *inserted;
+    return self;
 }
 
 using CountFn = decltype(&AI_CountPlayersTakingPart);
@@ -342,10 +337,12 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
             ra = original.empty(a.data(), nullptr);
             rb = candidate.empty(b.data(), nullptr);
         } else if (op == 9) {
-            ra = original.pair(a.data(), nullptr, reinterpret_cast<std::uint32_t*>(a.data() + 0x13), a.data() + 0x31) -
-                 reinterpret_cast<std::uint32_t>(a.data());
-            rb = candidate.pair(b.data(), nullptr, reinterpret_cast<std::uint32_t*>(b.data() + 0x13), b.data() + 0x31) -
-                 reinterpret_cast<std::uint32_t>(b.data());
+            const auto construct = [](PairFn pair, std::uint8_t* bytes) {
+                SiteTreeInsertResult* made = pair(test::AnyPointer(bytes), nullptr, test::AnyPointer(bytes + 0x13), bytes + 0x31);
+                return static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(made) - bytes);
+            };
+            ra = construct(original.pair, a.data());
+            rb = construct(candidate.pair, b.data());
         } else {
             for (std::size_t p = 0; p < kPlayers; ++p) {
                 const std::int32_t active = ctx.rng().Chance(1, 2) ? 0 : static_cast<std::int32_t>(ctx.rng().Next32());

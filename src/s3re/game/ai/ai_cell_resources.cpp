@@ -118,7 +118,7 @@ constexpr unsigned kCellShift = 3;  // tile -> cell: / 8
 
 // The callees read words through these pointers; the original passes dword
 // stack copies (same low word).
-using CoordFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
+using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
 using HasResourceFn = std::uint32_t(__fastcall*)(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player,
                                                  std::uint32_t goods);
 
@@ -265,17 +265,17 @@ constexpr std::uintptr_t kCountResourceInOwnersLand = 0x00599a30;
 constexpr std::uint32_t kFieldSlope = 7;  // grain and rice up to 7, wine from 7
 constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildingFootprint;
 
-std::uint32_t AskTile(std::uintptr_t query, std::int32_t x, std::int32_t y) {
+std::uint32_t AskTile(TileQuery query, std::int32_t x, std::int32_t y) {
     const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
-    return reinterpret_cast<CoordFn>(query)(&copyX, &copyY);
+    return query(ai::LowWord(&copyX), ai::LowWord(&copyY));
 }
 
 // The amount of a mine resource of the given kind on the tile, else 0.
 std::uint32_t ResourceOfKind(std::int32_t x, std::int32_t y, std::uint8_t kind) {
-    if (static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt)), x, y)) != kind) {
+    if (static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt), x, y)) != kind) {
         return 0;
     }
-    return static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt)), x, y));
+    return static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt), x, y));
 }
 
 // Field land (0x599cd5..0x599d43): a grass-class tile (or swampy grass
@@ -299,10 +299,10 @@ std::uint32_t TileResource(std::int32_t x, std::int32_t y, std::uint16_t player,
     switch (goods) {
     case Value(Good::Stone): {
         // the stone pile reaches over (x+2, y+2): that tile must be the player's too
-        const auto amount = static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt)), x, y));
+        const auto amount = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt), x, y));
         return amount != 0 && OwnedBy(x + 2, y + 2, player) ? amount : 0;
     }
-    case Value(Good::Log): return AskTile(CallAddress(S3RE_CALL(kIsTreeAt, AI_IsTreeAt)), x, y) != 0 && OwnedBy(x + 1, y + 1, player) ? 1 : 0;
+    case Value(Good::Log): return AskTile(S3RE_CALL(kIsTreeAt, AI_IsTreeAt), x, y) != 0 && OwnedBy(x + 1, y + 1, player) ? 1 : 0;
     case Value(Good::Coal): return ResourceOfKind(x, y, kResourceCoal);
     case Value(Good::GoldOre): return ResourceOfKind(x, y, kResourceGold);
     case Value(Good::IronOre): return ResourceOfKind(x, y, kResourceIron);
@@ -827,8 +827,7 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
             continue;
         }
         const std::uint32_t number = id;
-        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(
-                reinterpret_cast<const std::uint16_t*>(&number))) != area) {
+        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&number))) != area) {
             continue;
         }
         const std::uint32_t distance =

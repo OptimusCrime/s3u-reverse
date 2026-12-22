@@ -9,7 +9,7 @@
 //
 //   0x005721a0 AI::IsAllowedBeforeBasicEconomy(type) fastcall (CX; EDX is
 //              passed on unchanged to CheckBasicEconomy, which ignores it):
-//              1 when g_aiPlayerData->basic_economy is set or
+//              1 when g_aiPlayerData->value.basic_economy is set or
 //              AI::CheckBasicEconomy 0x5720c0 (player g_aiPlayerNumber as a
 //              word, the data) says so; else only the first woodcutter or
 //              stonecutter (building_counts[type] == 0; for races 0..3,
@@ -65,7 +65,7 @@ using namespace ai;
 using B = BuildingType;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiPlayerData* data);  // ai/ai_site_queries.cpp
+std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_NoSmallTowerNear(std::uint32_t x, std::uint32_t y, std::uint32_t player);  // ai/ai_building_orders.cpp
 std::uint32_t __fastcall AI_OrderPlaceBuilding(const void* x, const void* y, const void* type, const void* player);  // ai/ai_building_orders.cpp
@@ -113,18 +113,18 @@ S3RE_HOOK(0x005656e0, T_DO_BUILD_HOUSE_AGENT_Execute, decltype(&T_DO_BUILD_HOUSE
 // type: anything once its basic economy stands; before that only its first
 // woodcutter, stonecutter, sawmill and forester and up to four small
 // towers.
-std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx) {
-    AiPlayerData* data = g_aiPlayerData;
-    if (data->basic_economy != 0) {
+std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t /*edx*/) {
+    AiAreaNode* data = g_aiPlayerData;
+    if (data->value.basic_economy != 0) {
         return 1;
     }
     const std::uint32_t player = g_aiPlayerNumber;  // a word (dword) copy, passed by address
-    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), reinterpret_cast<void*>(edx), data) != 0) {
+    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), nullptr, data) != 0) {
         return 1;
     }
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>(world->players[g_aiPlayerNumber].race);
-    const auto& counts = data->building_counts;
+    const auto& counts = data->value.building_counts;
     switch (static_cast<std::uint16_t>(type)) {
     case Value(B::Woodcutter):
     case Value(B::Stonecutter):
@@ -236,14 +236,14 @@ constexpr std::uintptr_t kIsHost = 0x004318a0;
 constexpr std::uintptr_t kPush = 0x004309c0;
 constexpr std::uint32_t kQueue = 0x5152a000;
 constexpr std::uint32_t kTestMap = 64;
-constexpr std::size_t kDataBytes = sizeof(AiPlayerData) + 16;
+constexpr std::size_t kDataBytes = sizeof(AiAreaNode) + 16;
 
 using Message = std::array<std::uint8_t, 12>;
 
 struct SavedGlobals {
     CGameData* world = g_aiWorld;
     ComputerPlayer* player = g_aiPlayer;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ~SavedGlobals() {
@@ -287,10 +287,10 @@ void SetUpMap(test::Rng& rng, CGameData* world) {
 
 void RandomData(test::Rng& rng, std::uint8_t* bytes) {
     rng.Fill(bytes, kDataBytes);
-    auto* data = reinterpret_cast<AiPlayerData*>(bytes);
-    data->basic_economy = rng.Chance(1, 6) ? rng.Next32() : 0;
+    auto* data = reinterpret_cast<AiAreaNode*>(bytes);
+    data->value.basic_economy = rng.Chance(1, 6) ? rng.Next32() : 0;
     for (std::size_t type = 0; type < kBuildingTypeCount; ++type) {
-        data->building_counts[type] = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Below(6));
+        data->value.building_counts[type] = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Below(6));
     }
 }
 
@@ -312,9 +312,9 @@ void CompareIsAllowed(test::Context& ctx, IsAllowedFn candidate, int cases) {
         const std::uint32_t type = (rng.Chance(1, 10) ? rng.Below(60) : kTypes[rng.Below(12)]) |
                                    (rng.Chance(1, 4) ? rng.Next32() & 0xffff0000u : 0);
         const std::uint32_t edx = rng.Next32();
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
         const std::uint32_t ra = Original_AI_IsAllowedBeforeBasicEconomy(type, edx);
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
         const std::uint32_t rb = candidate(type, edx);
         allowed += ra != 0 ? 1 : 0;
         bool same = S3RE_EXPECT_EQ(ra, rb);
@@ -331,10 +331,10 @@ void CompareIsAllowed(test::Context& ctx, IsAllowedFn candidate, int cases) {
 std::uint32_t __fastcall WrongIsAllowed(std::uint32_t type, std::uint32_t edx) {
     // Wrong: up to 4 small towers inclusive.
     if (static_cast<std::uint16_t>(type) == Value(B::SmallTower) &&
-        g_aiPlayerData.get()->building_counts[Value(B::SmallTower)] == kMaxEarlySmallTowers &&
-        g_aiPlayerData.get()->basic_economy == 0) {
+        g_aiPlayerData.get()->value.building_counts[Value(B::SmallTower)] == kMaxEarlySmallTowers &&
+        g_aiPlayerData.get()->value.basic_economy == 0) {
         const std::uint32_t result = AI_IsAllowedBeforeBasicEconomy(type, edx);
-        return g_aiPlayerData.get()->basic_economy != 0 ? result : 1;
+        return g_aiPlayerData.get()->value.basic_economy != 0 ? result : 1;
     }
     return AI_IsAllowedBeforeBasicEconomy(type, edx);
 }
@@ -379,10 +379,10 @@ void ComparePlaceBuilding(test::Context& ctx, PlaceFn candidate, int cases) {
         msvc6::ObjectBytes<HouseGroundRequestNote> noteB = noteA;
         std::vector<Message> logA, logB;
         log = &logA;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
         const std::uint32_t ra = Original_HOUSE_GROUND_REQUEST_NOTE_PlaceBuilding(noteA.get(), nullptr);
         log = &logB;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
         const std::uint32_t rb = candidate(noteB.get(), nullptr);
         placed += (ra & 0xffff) != 0 ? 1 : 0;
         bool same = S3RE_EXPECT_EQ(ra & 0xffff, rb & 0xffff);  // callers use AX

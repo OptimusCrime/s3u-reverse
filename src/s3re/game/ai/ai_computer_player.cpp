@@ -29,7 +29,7 @@
 //   start at 0x551637, inside it.)
 // 0x551610 DeactivateNoteOf(note): the same with note->id (`mov dx`).
 // 0x551b10 RaiseBuildPriorities(): for each building type 0..56 of the
-//   current AiPlayerData node (+0x778): a non-zero priority (best[type].score)
+//   current AiAreaNode (+0x778): a non-zero priority (best[type].score)
 //   below cap - step (signed) grows by step (g_aiBuildPrioritySteps /
 //   g_aiBuildPriorityCaps). EAX: not used (it flows into 0x550f80's return,
 //   which CLogicThread::Step ignores).
@@ -326,14 +326,14 @@ void __fastcall CComputerPlayer_RaiseBuildPriorities(ai::ComputerPlayer* self, v
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         // 0x551b1d: the node pointer is read again for every type.
         auto* data = self->data;
-        const std::uint16_t priority = data->best[type].score;
+        const std::uint16_t priority = data->value.best[type].score;
         if (priority == 0) {
             continue;
         }
         const std::uint16_t step = g_aiBuildPrioritySteps[type];
         const std::uint16_t cap = g_aiBuildPriorityCaps[type];
         if (static_cast<std::int32_t>(priority) < static_cast<std::int32_t>(cap) - static_cast<std::int32_t>(step)) {
-            data->best[type].score = static_cast<std::uint16_t>(priority + step);
+            data->value.best[type].score = static_cast<std::uint16_t>(priority + step);
         }
     }
 }
@@ -434,8 +434,8 @@ std::uint32_t Address(const void* pointer) { return reinterpret_cast<std::uint32
 #endif  // S3RE_WITH_TESTS
 
 // The scalar deleting destructor of a note, with "free it".
-std::uint32_t DeleteObject(void* object) {
-    return framework::DestructorOf(object).DeletingDestructor(1);
+std::uint32_t DeleteNoteObject(BlackBoardNote* note) {
+    return framework::DestructorOf(note).DeletingDestructor(1);
 }
 
 // 0x551351..0x5513b6 of DeleteNote: takes a note out of its parent's
@@ -463,7 +463,7 @@ void UnlinkNote(ComputerPlayer* player, const BlackBoardNote* note, std::uint32_
 }
 
 // Building types StartBestBuilding may start while the economy lacks wood /
-// stone (AiPlayerData::short_of_wood / short_of_stone; 0x551ad4..0x551afe).
+// stone (AiArea::short_of_wood / short_of_stone; 0x551ad4..0x551afe).
 bool HelpsAgainstStoneShortage(std::uint32_t type) {
     return type == Value(BuildingType::Stonecutter) || type == Value(BuildingType::SmallTower);
 }
@@ -557,7 +557,7 @@ std::uint32_t __fastcall CComputerPlayer_DeleteNote(ai::ComputerPlayer* self, vo
     CComputerPlayer_RemovePendingNote(self, nullptr, id);
     CComputerPlayer_DeactivateNote(self, nullptr, id);
     slot = nullptr;
-    return DeleteObject(note);
+    return DeleteNoteObject(note);
 }
 
 S3RE_HOOK(0x00551400, CComputerPlayer_AddAgent, decltype(&CComputerPlayer_AddAgent), Original_CComputerPlayer_AddAgent,
@@ -791,7 +791,7 @@ void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void
     std::uint32_t bestType = kBuildingTypeCount;
     std::uint16_t bestPriority = 0;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
-        const std::uint16_t priority = data->best[type].score;
+        const std::uint16_t priority = data->value.best[type].score;
         if (priority > bestPriority) {  // the first of equal priorities wins
             bestPriority = priority;
             bestType = type;
@@ -803,10 +803,10 @@ void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void
     if (bestType == kBuildingTypeCount) {
         return;  // no type wanted
     }
-    if (data->short_of_stone != 0 && !HelpsAgainstStoneShortage(bestType)) {
+    if (data->value.short_of_stone != 0 && !HelpsAgainstStoneShortage(bestType)) {
         return;
     }
-    if (data->short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType)) {
+    if (data->value.short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType)) {
         return;
     }
     S3RE_CALL(kCommitCandidate, AI_TakeBestCandidate)(bestType);
@@ -852,7 +852,7 @@ std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::Black
 // ---------------------------------------------------------------------------
 //
 // One buffer per side holds a computer player, a pool of 16 notes (ids
-// 0..15; ids 16..299 are null) and an AiPlayerData node. Pointers are set
+// 0..15; ids 16..299 are null) and an AiAreaNode. Pointers are set
 // up per side and turned back into buffer offsets before the comparison.
 // The globals AI_SetCurrentPlayer writes are saved and restored; after each
 // call g_aiPlayer must point at that side's player and the other three
@@ -920,7 +920,7 @@ constexpr std::size_t kDataOffset = kPoolOffset + kPoolNotes * kNoteStride;
 constexpr std::size_t kDataBytes = 0x400;
 constexpr std::size_t kBufferBytes = kDataOffset + kDataBytes;
 static_assert(sizeof(ComputerPlayer) <= kPoolOffset && sizeof(BlackBoardNote) <= kNoteStride);
-static_assert(offsetof(AiPlayerData, best) + kBuildingTypeCount * sizeof(AiCandidate) <= kDataBytes);
+static_assert(offsetof(AiAreaNode, value) + offsetof(AiArea, best) + kBuildingTypeCount * sizeof(AiCandidate) <= kDataBytes);
 
 BlackBoardNote* PoolNote(std::uint8_t* buffer, std::size_t id) {
     return reinterpret_cast<BlackBoardNote*>(buffer + kPoolOffset + id * kNoteStride);
@@ -932,7 +932,7 @@ void Link(std::uint8_t* buffer) {
     for (std::size_t id = 0; id < kMaxNotes; ++id) {
         player->notes[id] = id < kPoolNotes ? PoolNote(buffer, id) : nullptr;
     }
-    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(buffer + kDataOffset)));
+    player->data = reinterpret_cast<AiAreaNode*>(buffer + kDataOffset);
 }
 
 // The same pointers as buffer offsets (for the comparison).
@@ -944,7 +944,8 @@ void Unlink(std::uint8_t* buffer) {
             note = reinterpret_cast<BlackBoardNote*>(reinterpret_cast<std::uint32_t>(note) - base);
         }
     }
-    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)) - base);
+    player->data = reinterpret_cast<ai::AiAreaNode*>(
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)) - base);
 }
 
 std::uint16_t SmallId(test::Rng& rng) {
@@ -980,15 +981,15 @@ void FillCase(test::Rng& rng, std::vector<std::uint8_t>& buffer) {
                                   : static_cast<std::uint16_t>(id + 1 + rng.Below(later));
     }
     // Build priorities: zero, small, or near the cap.
-    auto* data = reinterpret_cast<AiPlayerData*>(buffer.data() + kDataOffset);
+    auto* data = reinterpret_cast<AiAreaNode*>(buffer.data() + kDataOffset);
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         const std::uint32_t kind = rng.Below(4);
         const std::int32_t edge = static_cast<std::int32_t>(g_aiBuildPriorityCaps[type]) -
                                   static_cast<std::int32_t>(g_aiBuildPrioritySteps[type]);
-        data->best[type].score = static_cast<std::uint16_t>(kind == 0   ? 0
-                                                            : kind == 1 ? rng.Below(2000)
-                                                            : kind == 2 ? edge + rng.Range(-2, 2)
-                                                                        : rng.Next32());
+        data->value.best[type].score = static_cast<std::uint16_t>(kind == 0   ? 0
+                                                                  : kind == 1 ? rng.Below(2000)
+                                                                  : kind == 2 ? edge + rng.Range(-2, 2)
+                                                                              : rng.Next32());
     }
 }
 
@@ -996,7 +997,7 @@ struct AiGlobals {
     ComputerPlayer* player;
     std::uint8_t number;
     AiPlayerSetup* setup;
-    AiPlayerData* data;
+    AiAreaNode* data;
 };
 
 AiGlobals SaveGlobals() { return {g_aiPlayer, g_aiPlayerNumber, g_aiPlayerSetup, g_aiPlayerData}; }
@@ -1126,11 +1127,11 @@ std::uint32_t __fastcall WrongDeactivateNote(ai::ComputerPlayer* self, void* /*e
 void __fastcall WrongRaiseBuildPriorities(ai::ComputerPlayer* self, void* /*edx*/) {
     // Wrong: an unsigned comparison (differs where cap < step: never in the
     // table) and <= instead of <.
-    auto* data = reinterpret_cast<AiPlayerData*>(AsPlayer(self)->data);
+    AiAreaNode* data = AsPlayer(self)->data;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
-        const std::uint16_t priority = data->best[type].score;
+        const std::uint16_t priority = data->value.best[type].score;
         if (priority != 0 && priority <= g_aiBuildPriorityCaps[type] - g_aiBuildPrioritySteps[type]) {
-            data->best[type].score = static_cast<std::uint16_t>(priority + g_aiBuildPrioritySteps[type]);
+            data->value.best[type].score = static_cast<std::uint16_t>(priority + g_aiBuildPrioritySteps[type]);
         }
     }
 }
@@ -1169,7 +1170,7 @@ S3RE_TEST(AiComputerPlayer_ComparisonDetectsWrongImplementation) {
 //
 // One buffer per side: the computer player, 24 notes (some ids free), the
 // 11 agent objects (some not in agents[]), the note AddNote adds, a filler
-// note (for a player whose 300 ids are all taken) and an AiPlayerData
+// note (for a player whose 300 ids are all taken) and an AiAreaNode
 // node; the buffer reaches up to notes[0xffff] (ReportToRequester on a root
 // note reads it). The tree is consistent (parents, children, root list),
 // as DeleteNote needs to end. Notes and agents have a fake vtable whose
@@ -1426,19 +1427,22 @@ TreeShape FillTree(test::Rng& rng, std::vector<std::uint8_t>& buffer) {
     }
     msvc6::StoreVtableWord(base + kTreeNewNoteOffset, Address(kFakeVtable));
     // Build priorities: zero, small, the top value, or anything.
-    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(Address(base + kTreeDataOffset)));
-    auto* data = reinterpret_cast<AiPlayerData*>(base + kTreeDataOffset);
+    player->data = reinterpret_cast<AiAreaNode*>(base + kTreeDataOffset);
+    AiAreaNode* data = player->data;
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         const std::uint32_t kind = rng.Below(8);
-        data->best[type].score = static_cast<std::uint16_t>(kind < 3 ? 0 : kind < 5 ? rng.Below(2000) : kind == 5 ? 65000 : rng.Next32());
+        data->value.best[type].score = static_cast<std::uint16_t>(kind < 3    ? 0
+                                                                  : kind < 5  ? rng.Below(2000)
+                                                                  : kind == 5 ? 65000
+                                                                              : rng.Next32());
     }
     if (rng.Chance(1, 4)) {
         for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
-            data->best[type].score = static_cast<std::uint16_t>(rng.Chance(1, 4) ? rng.Below(3) : 0);
+            data->value.best[type].score = static_cast<std::uint16_t>(rng.Chance(1, 4) ? rng.Below(3) : 0);
         }
     }
-    data->short_of_wood = rng.Chance(1, 2) ? 0 : rng.Next32();
-    data->short_of_stone = rng.Chance(1, 2) ? 0 : rng.Next32();
+    data->value.short_of_wood = rng.Chance(1, 2) ? 0 : rng.Next32();
+    data->value.short_of_stone = rng.Chance(1, 2) ? 0 : rng.Next32();
     *reinterpret_cast<std::uint32_t*>(base + kFarNoteOffset) = kFarNoteValue;
     return shape;
 }
@@ -1455,7 +1459,8 @@ void TreeRebase(std::uint8_t* copy, const std::uint8_t* source) {
     for (BlackBoardAgent*& agent : player->agents) {
         agent = reinterpret_cast<BlackBoardAgent*>(rebase(Address(agent)));
     }
-    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(rebase(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)))));
+    player->data = reinterpret_cast<ai::AiAreaNode*>(static_cast<std::uintptr_t>(
+        rebase(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)))));
 }
 
 // Pointers of the buffer as offsets (for the comparison).
@@ -1467,7 +1472,8 @@ void TreeUnlink(std::uint8_t* buffer) {
     for (BlackBoardAgent*& agent : player->agents) {
         agent = reinterpret_cast<BlackBoardAgent*>(Relative(Address(agent)));
     }
-    player->data = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(Relative(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)))));
+    player->data = reinterpret_cast<ai::AiAreaNode*>(static_cast<std::uintptr_t>(
+        Relative(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(player->data)))));
 }
 
 struct NoteTreeFunctions {
@@ -1777,18 +1783,18 @@ void __fastcall WrongStartBestBuilding(ai::ComputerPlayer* self, void* /*edx*/) 
         kMaxConstructionSites) {
         return;
     }
-    const auto* data = reinterpret_cast<const AiPlayerData*>(player->data);
+    const AiAreaNode* data = player->data;
     std::uint32_t bestType = kBuildingTypeCount;
     std::uint16_t bestPriority = 0;
     for (std::uint32_t type = 0; type < kBuildingTypeCount && bestPriority != kTopPriority; ++type) {
-        const std::uint16_t priority = data->best[type].score;
+        const std::uint16_t priority = data->value.best[type].score;
         if (priority != 0 && priority >= bestPriority) {
             bestPriority = priority;
             bestType = type;
         }
     }
-    if (bestType == kBuildingTypeCount || (data->short_of_stone != 0 && !HelpsAgainstStoneShortage(bestType)) ||
-        (data->short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType))) {
+    if (bestType == kBuildingTypeCount || (data->value.short_of_stone != 0 && !HelpsAgainstStoneShortage(bestType)) ||
+        (data->value.short_of_wood != 0 && !HelpsAgainstWoodShortage(bestType))) {
         return;
     }
     S3RE_CALL(kCommitCandidate, AI_TakeBestCandidate)(bestType);

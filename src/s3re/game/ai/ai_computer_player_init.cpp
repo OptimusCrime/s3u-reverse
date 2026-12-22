@@ -279,7 +279,7 @@ std::vector<std::uint32_t> ListSummary(const AiLandEvaluation& land) {
     std::vector<std::uint32_t> out;
     for (const AiList& list : land.lists) {
         out.push_back(list.count);
-        const auto* head = reinterpret_cast<const AiAreaNode*>(list.head);
+        const auto* head = list.head;
         for (const AiAreaNode* node = head->next; node != head; node = node->next) {
             out.push_back(node->value.area);
             out.push_back(node->value.sites);
@@ -305,7 +305,7 @@ void CompareInit(test::Context& ctx, const InitFns& ours, int cases) {
     const InitFns original{Original_CComputerPlayer_Construct, Original_CComputerPlayer_Init};
     SavedGlobals saved;
     ComputerPlayer* const savedPlayer = g_aiPlayer;
-    AiPlayerData* const savedData = g_aiPlayerData;
+    AiAreaNode* const savedData = g_aiPlayerData;
     AiPlayerSetup* const savedSetup = g_aiPlayerSetup;
     const std::uint8_t savedNumber = g_aiPlayerNumber;
     const std::uint32_t savedRefs = g_aiEvaLandRefCount;

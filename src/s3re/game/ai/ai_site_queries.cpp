@@ -23,12 +23,12 @@
 //              of the last lookup's result (reproduced).
 //   0x005720c0 AI_CheckBasicEconomy(player, data) thiscall-like (ECX =
 //              const u16* player, the node data on the stack, ret 4):
-//              AiPlayerData::basic_economy = 1 if the node has a sawmill, a
+//              AiArea::basic_economy = 1 if the node has a sawmill, a
 //              woodcutter and a small tower and the race's basics (Roman
 //              and Amazon: stonecutter and forester; Egyptian: stonecutter;
 //              Asian: forester), else 0 (also for a race above 3). EAX = it.
 //   0x00572420 AI_CountNodeBuildingsByType(const u16* player, const u16*
-//              area) fastcall: the player's AiPlayerData node of that area
+//              area) fastcall: the player's AiAreaNode of that area
 //              (CEvaLand list g_aiLandEvaluation->lists[player], node word
 //              +8); none: EAX = the list head. Otherwise its building_counts
 //              are cleared and refilled: per building id (AI_GetBuilding,
@@ -118,7 +118,7 @@ std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x,
 std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
                                                std::uint32_t distance, std::uint32_t player);
 std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, std::uint32_t player);
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void* edx, AiPlayerData* data);
+std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void* edx, AiAreaNode* data);
 std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
 s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(AiArmyState* self, void* edx);
@@ -239,8 +239,8 @@ std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startAr
 // Purpose: Whether a computer player's node has its basic economy (a
 // sawmill, woodcutters, a small tower and the race's stone and forestry
 // buildings), stored in the node.
-std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void* /*edx*/, AiPlayerData* data) {
-    const auto& counts = data->building_counts;
+std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void* /*edx*/, AiAreaNode* data) {
+    const auto& counts = data->value.building_counts;
     // The race is compared as a word (0x5720d0).
     const auto race = static_cast<std::uint16_t>(g_aiWorld.get()->players[*player].race);
     const bool sawmill = counts[Value(BuildingType::Sawmill)] != 0;
@@ -258,8 +258,8 @@ std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*
         default: break;
         }
     }
-    data->basic_economy = ready ? 1 : 0;
-    return data->basic_economy;
+    data->value.basic_economy = ready ? 1 : 0;
+    return data->value.basic_economy;
 }
 
 // Purpose: Recounts the player's buildings per type in one of its economy
@@ -267,19 +267,18 @@ std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*
 // the land evaluation adds or updates the area.
 std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
     const auto* land = g_aiLandEvaluation.get();
-    const AiListNode* head = land->lists[*player].head;
-    AiPlayerData* node = nullptr;
-    for (std::uint32_t at = head->next; at != reinterpret_cast<std::uint32_t>(head);
-         at = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const AiPlayerData*>(at)->next))) {
-        if (reinterpret_cast<AiPlayerData*>(at)->area == *area) {
-            node = reinterpret_cast<AiPlayerData*>(at);
+    const AiAreaNode* head = land->lists[*player].head;
+    AiAreaNode* node = nullptr;
+    for (AiAreaNode* at = head->next; at != head; at = at->next) {
+        if (at->value.area == *area) {
+            node = at;
             break;
         }
     }
     if (node == nullptr) {
         return reinterpret_cast<std::uint32_t>(head);
     }
-    for (std::uint16_t& count : node->building_counts) {
+    for (std::uint16_t& count : node->value.building_counts) {
         count = 0;
     }
     std::uint32_t error = 0;
@@ -289,8 +288,8 @@ std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player
         const auto* building = ai::BuildingOf(id, &error);
         if (building != nullptr && *player == building->owner &&
             *area == static_cast<std::uint16_t>(
-                         S3RE_CALL(kBuildingArea, AI_BuildingArea)(reinterpret_cast<const std::uint16_t*>(&id)))) {
-            ++(&node->building_counts[0])[building->art];  // not range-checked, as in the original
+                         S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&id)))) {
+            ++(&node->value.building_counts[0])[building->art];  // not range-checked, as in the original
         }
     } while (error == 0);
     return error;
@@ -499,8 +498,8 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
         }
         case 4: {
             ctx.rng().Fill(a.data(), a.size());
-            auto* data = reinterpret_cast<AiPlayerData*>(a.data());
-            for (std::uint16_t& c : data->building_counts) {
+            auto* data = reinterpret_cast<AiAreaNode*>(a.data());
+            for (std::uint16_t& c : data->value.building_counts) {
                 c = static_cast<std::uint16_t>(ctx.rng().Chance(1, 5) ? 0 : 1);
             }
             b = a;
@@ -511,7 +510,7 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
             g_aiWorld = worlds.original();
             ra = original.basic(&p, nullptr, data);
             g_aiWorld = worlds.ours();
-            rb = candidate.basic(&p, nullptr, reinterpret_cast<AiPlayerData*>(b.data()));
+            rb = candidate.basic(&p, nullptr, reinterpret_cast<AiAreaNode*>(b.data()));
             same &= S3RE_EXPECT_MEM_EQ(a.data(), b.data(), a.size());
             break;
         }
@@ -561,12 +560,12 @@ std::uint32_t __fastcall WrongCountNear(std::uint32_t type, std::uint32_t x, std
     return AI_CountBuildingsNear(type, x, y, distance - 1, player);
 }
 
-std::uint32_t __fastcall WrongBasic(const std::uint16_t* player, void* edx, AiPlayerData* data) {
+std::uint32_t __fastcall WrongBasic(const std::uint16_t* player, void* edx, AiAreaNode* data) {
     // Wrong: Egyptians need a forester too.
     const std::uint32_t result = AI_CheckBasicEconomy(player, edx, data);
     if (g_aiWorld.get()->players[*player].race == Value(Race::Egyptian) &&
-        data->building_counts[Value(BuildingType::Forester)] == 0) {
-        data->basic_economy = 0;
+        data->value.building_counts[Value(BuildingType::Forester)] == 0) {
+        data->value.basic_economy = 0;
         return 0;
     }
     return result;
@@ -611,8 +610,8 @@ constexpr std::size_t kNodeCount = 6;
 
 struct NodeSetup {
     AiLandEvaluation land;
-    AiListNode heads[kPlayers];
-    AiPlayerData nodes[kNodeCount];
+    AiAreaNode heads[kPlayers];
+    AiAreaNode nodes[kNodeCount];
     std::uint8_t guard[16];
 };
 
@@ -646,20 +645,20 @@ void CompareCountNodeBuildings(test::Context& ctx, CountNodeBuildingsFn candidat
         ctx.rng().Fill(setup, sizeof(NodeSetup));
         // Each player's list: its head, then some of the nodes (each node in
         // one list), back to the head.
-        std::uint32_t last[kPlayers];
+        AiAreaNode* last[kPlayers];
         for (std::size_t p = 0; p < kPlayers; ++p) {
             setup->land.lists[p].head = &setup->heads[p];
-            last[p] = reinterpret_cast<std::uint32_t>(&setup->heads[p]);
+            last[p] = &setup->heads[p];
         }
         for (std::size_t n = 0; n < kNodeCount; ++n) {
             const std::size_t p = ctx.rng().Below(3);
-            AiPlayerData& node = setup->nodes[n];
-            node.area = static_cast<std::uint16_t>(ctx.rng().Below(5));
-            *reinterpret_cast<std::uint32_t*>(last[p]) = reinterpret_cast<std::uint32_t>(&node);  // ->next
-            last[p] = reinterpret_cast<std::uint32_t>(&node);
+            AiAreaNode& node = setup->nodes[n];
+            node.value.area = static_cast<std::uint16_t>(ctx.rng().Below(5));
+            last[p]->next = &node;
+            last[p] = &node;
         }
         for (std::size_t p = 0; p < kPlayers; ++p) {
-            *reinterpret_cast<std::uint32_t*>(last[p]) = reinterpret_cast<std::uint32_t>(&setup->heads[p]);
+            last[p]->next = &setup->heads[p];
         }
         g_aiLandEvaluation = &setup->land;
         const auto player = static_cast<std::uint16_t>(ctx.rng().Below(4));

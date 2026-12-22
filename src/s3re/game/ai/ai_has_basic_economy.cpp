@@ -1,5 +1,5 @@
 // AI::HasBasicEconomy (0x005720b0; Rainer\compGlobs.cpp, wip/dialog-r11):
-// () -> g_aiPlayerData->basic_economy (+0xc, set by AI::CheckBasicEconomy
+// () -> g_aiPlayerData->value.basic_economy (+0xc, set by AI::CheckBasicEconomy
 // 0x5720c0). 9 bytes (mov eax,[0x7e2eb0]; mov eax,[eax+0xc]; ret), hooked
 // through the nop padding after it. Caller: T_ECONOMY_AGENT::
 // UpdateMaterialShortages 0x56aa60.
@@ -17,7 +17,7 @@ namespace s3re::game {
 // its basic buildings (woodcutter, sawmill, small tower and the race's
 // basics).
 std::uint32_t __cdecl AI_HasBasicEconomy() {
-    return g_aiPlayerData.get()->basic_economy;
+    return g_aiPlayerData.get()->value.basic_economy;
 }
 
 using HasBasicEconomyFn = decltype(&AI_HasBasicEconomy);
@@ -28,8 +28,8 @@ namespace {
 
 // The player data pointer aimed at a local record with random contents.
 void Compare(test::Context& ctx, HasBasicEconomyFn ours, int cases) {
-    ai::AiPlayerData* const saved = g_aiPlayerData.get();
-    static ai::AiPlayerData data;
+    ai::AiAreaNode* const saved = g_aiPlayerData.get();
+    static ai::AiAreaNode data;
     for (int i = 0; i < cases; ++i) {
         ctx.rng().Fill(&data, sizeof(data));
         g_aiPlayerData.get() = &data;

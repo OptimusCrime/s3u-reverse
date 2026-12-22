@@ -38,6 +38,7 @@
 //     same through 0x565590 (shared by all four subclasses' vtables).
 
 #include "game/ai/ai_layout.h"
+#include "game/ai/ai_map_access.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/vtables.h"
@@ -219,12 +220,8 @@ ai::DoBuildHouseNote* __fastcall T_DO_BUILD_HOUSE_NOTE_Construct(ai::DoBuildHous
 
 namespace {
 
-// Callees of HOUSE_GROUND_REQUEST_NOTE's Init, called through their S3.EXE addresses.
-S3RE_CODE_CONSTANT std::uintptr_t kSiteKindOf = S3RE_CODE(0x0058ed70, AI_SiteKindOf);       // AI_SiteKindOf (fastcall)
 constexpr std::uint8_t kMilitarySite = 3;                // AI_SiteKindOf's kind for military buildings
 constexpr std::uint16_t kNoValue = 0xffff;
-
-using SiteKindFn = std::uint32_t(__fastcall*)(std::uint32_t type);
 
 }  // namespace
 
@@ -250,9 +247,7 @@ void __fastcall HOUSE_GROUND_REQUEST_NOTE_Init(HouseGroundRequestNote* note, voi
     note->spiral_ring = 0;
     note->found = 0;
     note->skip_check = 0;
-    const auto siteKindOf = reinterpret_cast<SiteKindFn>(kSiteKindOf);
-    const auto kind = static_cast<std::uint8_t>(siteKindOf(note->building_type));
-    note->military = kind == kMilitarySite ? 1 : 0;
+    note->military = ai::SiteKindOf(note->building_type) == kMilitarySite ? 1 : 0;
 }
 
 // ---------------------------------------------------------------- the note classes

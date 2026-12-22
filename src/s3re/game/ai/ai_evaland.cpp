@@ -102,8 +102,8 @@ AiLandEvaluation* MakeEvaLand(test::Context& ctx) {
     auto* object = static_cast<AiLandEvaluation*>(msvc6::GameOperatorNew(sizeof(AiLandEvaluation)));
     ctx.rng().Fill(object, sizeof(AiLandEvaluation));
     for (AiList& list : object->lists) {
-        auto* head = static_cast<AiListNode*>(msvc6::GameOperatorNew(sizeof(AiListNode)));
-        head->next = head->prev = reinterpret_cast<std::uintptr_t>(head);
+        auto* head = static_cast<AiAreaNode*>(msvc6::GameOperatorNew(sizeof(AiAreaNode)));
+        head->next = head->prev = head;
         list.head = head;
         list.count = 0;
     }

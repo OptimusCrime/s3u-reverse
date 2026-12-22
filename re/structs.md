@@ -795,11 +795,11 @@ layouts in `src/s3re/game/ai/ai_layout.h`.
   (AiLandEvaluation*, from CEvaLand::Acquire; its `lists[p]` are the per-player
   node lists, 12 bytes each: +4 list, +8 count; "area list changed" flag at
   CEvaLand +0xF0 + 4 * player); +0x778
-  the current AiPlayerData node; +0x77C its key (node word +8). **V**
+  the current AiAreaNode; +0x77C its key (node word +8). **V**
   (lists, notes, node pointer, cursor, agents, handlers: batch 1 and
   package A3 functions), **R** (the rest).
 - **CEvaLand area record** (`AiArea`, 0x73C bytes; the value of a 0x744-byte
-  node of `CEvaLand::lists[p]`, so AiPlayerData offsets are these + 8):
+  node of `CEvaLand::lists[p]`, so AiAreaNode offsets are these + 8):
   +0x000 area id word, +0x004 basic economy, +0x008 / +0x00C short of
   wood / stone, +0x010 force production, +0x01C construction sites,
   +0x01E best[114] (6 bytes), +0x2CA candidate countdowns[57], +0x33C
@@ -807,7 +807,7 @@ layouts in `src/s3re/game/ai/ai_layout.h`.
   to one of the site trees, +0x4CC 39 site trees (`SiteTree`, 0x10 bytes:
   +0 allocator byte, +1 comparator byte, +4 head, +8 _Multi, +0xC size;
   nodes 0x18: left, parent, right, 6-byte value +0xC (key, pad, x, y),
-  colour dword +0x14, 0 red 1 black; shared nil 0x7E0570). AiPlayerData
+  colour dword +0x14, 0 red 1 black; shared nil 0x7E0570). AiAreaNode
   +0x550 = site tree 7's size. **V** (session 55 round 2: copy constructor,
   destructor, the tree code).
 - **BLACK_BOARD_NOTE** (0x1A bytes + subclass fields): +0 vtable, +4 flags
@@ -830,7 +830,7 @@ layouts in `src/s3re/game/ai/ai_layout.h`.
   take a new note, 4 work on an active note, 5 busy (skip 4), 7 wants to
   run, 8 run, 9 a note it made reports back (parent, note, result, value),
   10 a note it took is withdrawn (G). **V** (calls), meanings **R**/**G**.
-- **AiPlayerData** node: +0x26 per building type (57) 6 bytes: build
+- **AiAreaNode** (node offsets): +0x26 per building type (57) 6 bytes: build
   priority, x, y (AI::RecordBestCandidate; CComputerPlayer::
   RaiseBuildPriorities raises the priority by the tables 0x73295C up to
   0x7328E8); +0x2D2 per-type countdowns (reset to 0x7329D0[type], lowered

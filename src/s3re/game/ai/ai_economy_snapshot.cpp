@@ -8,7 +8,7 @@
 //              per-player figure, else AI::AreaPopulation); logs, boards,
 //              stones, coal, iron and sulfur on the area's piles
 //              (AI_AreaGoodsAmount); and the node's buildings per type
-//              (g_aiPlayerData->building_counts): the common ones, then by
+//              (g_aiPlayerData->value.building_counts): the common ones, then by
 //              race the war machine workshop, the temples, the drink
 //              building and the race-only buildings (0 for the other
 //              races); a race above 3 leaves the race-specific fields as
@@ -62,7 +62,7 @@ std::uint16_t GoodsInArea(const Agent& agent, Good good) {
 // The node's buildings of a type (g_aiPlayerData is re-read each time, as
 // in the original).
 std::uint16_t NodeCount(B type) {
-    return g_aiPlayerData.get()->building_counts[Value(type)];
+    return g_aiPlayerData.get()->value.building_counts[Value(type)];
 }
 
 }  // namespace
@@ -196,7 +196,7 @@ std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*
 // Tests
 // ---------------------------------------------------------------------------
 //
-// Both sides get the same random agent and AiPlayerData and a world pair
+// Both sides get the same random agent and AiAreaNode and a world pair
 // with a few settlers (CountAreaSettlersOfClass0 scans them; the area's
 // carrier list links some) and short pile lists of the six goods in each
 // of four areas.
@@ -204,13 +204,13 @@ std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(Agent* agent, void* /*
 namespace {
 
 constexpr std::size_t kAgentBytes = sizeof(Agent) + 16;
-constexpr std::size_t kDataBytes = sizeof(AiPlayerData) + 16;
+constexpr std::size_t kDataBytes = sizeof(AiAreaNode) + 16;
 constexpr std::uint16_t kAreas = 4;
 constexpr std::uint32_t kSettlers = 40;
 
 struct Saved {
     CGameData* world = g_aiWorld;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint8_t counted = g_aiCensus.get().settlers_counted;
     std::uint32_t settlers[layout::kPlayers];
@@ -311,10 +311,10 @@ void CompareSnapshot(test::Context& ctx, SnapshotFn candidate, AreaPopulationFn 
             rb = population(&area);
         } else {
             g_aiWorld = worlds.original();
-            g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+            g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
             Original_T_ECONOMY_AGENT_TakeAreaSnapshot(reinterpret_cast<Agent*>(agentA.data()), nullptr);
             g_aiWorld = worlds.ours();
-            g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+            g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
             candidate(reinterpret_cast<Agent*>(agentB.data()), nullptr);  // EAX: not used by the caller
         }
         bool same = S3RE_EXPECT_EQ(ra, rb);

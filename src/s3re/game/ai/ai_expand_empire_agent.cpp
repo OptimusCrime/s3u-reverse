@@ -4,7 +4,7 @@
 // agent").
 //
 //   0x0056cd20 GLOBAL_EXPAND_EMPIRE_AGENT::Run(), slot 8: only when a small
-//              tower was taken for building (g_aiPlayerData->best[57 + 15]
+//              tower was taken for building (g_aiPlayerData->value.best[57 + 15]
 //              .score, the candidate StartBestBuilding 0x551a70 moved
 //              there): clears that score, steps military_cursor (dword) to
 //              the next garrisoned military building of the player
@@ -156,18 +156,18 @@ enum SiteKind : std::size_t {
     kRiceSites = 29,      // rice farm
 };
 
-std::uint32_t SiteCount(const AiPlayerData* data, SiteKind kind) {
-    return reinterpret_cast<const AiAreaNode*>(data)->value.site_trees[kind].size;
+std::uint32_t SiteCount(const AiAreaNode* data, SiteKind kind) {
+    return data->value.site_trees[kind].size;
 }
 
 std::uint32_t WalkRegionAlongRow(std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(kWalkRegionAlongRow, AI_WalkRegionAlongRow)(x, y);
 }
 
-using PointerQueryFn = std::uint32_t(__fastcall*)(const std::uint16_t* x, const std::uint16_t* y);
+using TileQuery = decltype(&AI_TileOwner);  // (const std::uint16_t* x, const std::uint16_t* y)
 
-std::uint32_t PointerQuery(std::uintptr_t function, std::uint16_t x, std::uint16_t y) {
-    return reinterpret_cast<PointerQueryFn>(function)(&x, &y);
+std::uint32_t AskTile(TileQuery query, std::uint16_t x, std::uint16_t y) {
+    return query(&x, &y);
 }
 
 std::uint32_t Advance(WrappedPos* pos, std::uint32_t direction, std::uint32_t count) {
@@ -191,7 +191,7 @@ bool BlockedByOtherOwner(std::uint16_t owner, std::uint16_t x, std::uint16_t y) 
     if (owner == kNoOwner || owner == g_aiPlayerNumber) {
         return false;
     }
-    return PointerQuery(CallAddress(S3RE_CALL(kFewUnownedTilesNear, AI_FewUnownedTilesNear)), x, y) != 0;
+    return AskTile(S3RE_CALL(kFewUnownedTilesNear, AI_FewUnownedTilesNear), x, y) != 0;
 }
 
 // The candidate position: another area, the same walk region, and
@@ -210,12 +210,12 @@ bool IsExpansionSite(const WrappedPos& pos, std::uint16_t direction, std::uint16
         return false;
     }
     if (checkOwner) {
-        const auto owner = static_cast<std::uint16_t>(PointerQuery(CallAddress(S3RE_CALL(kTileOwner, AI_TileOwner)), x, y));
+        const auto owner = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kTileOwner, AI_TileOwner), x, y));
         if (BlockedByOtherOwner(owner, x, y)) {
             return false;
         }
     }
-    return PointerQuery(CallAddress(S3RE_CALL(kHasForeignCellAround, AI_HasForeignCellAround)), x, y) != 0;
+    return AskTile(S3RE_CALL(kHasForeignCellAround, AI_HasForeignCellAround), x, y) != 0;
 }
 
 // What the resource search looks for (0x56cfc7..0x56d19d): the kinds of
@@ -237,7 +237,7 @@ void Ask(bool missing, const GameText& question, WantedResources& wanted, bool* 
     GameDebugLog(question);
 }
 
-WantedResources FindMissingSites(const AiPlayerData* data, std::uint16_t race) {
+WantedResources FindMissingSites(const AiAreaNode* data, std::uint16_t race) {
     WantedResources wanted;
     Ask(SiteCount(data, kTreeSites) == 0, texts::kExpandTreesQ, wanted, &wanted.trees);
     Ask(SiteCount(data, kStoneSites) == 0, texts::kExpandStonesQ, wanted, &wanted.stones);
@@ -385,8 +385,8 @@ S3RE_HOOK(0x0056cd90, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders, ExpandOrdersFn
           Original_GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders, GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders);
 
 void ExpandEmpireAgent::Run() {
-    AiPlayerData* data = g_aiPlayerData;
-    AiCandidate& tower = data->best[kOrderedCandidates + Value(BuildingType::SmallTower)];
+    AiAreaNode* data = g_aiPlayerData;
+    AiCandidate& tower = data->value.best[kOrderedCandidates + Value(BuildingType::SmallTower)];
     if (tower.score == 0) {
         return;
     }
@@ -429,8 +429,8 @@ void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_MakeBuildOrders(ExpandEmpireAgent* /*
     pos.ConstructXywh(x, y, g_aiMapSizeX, g_aiMapSizeY);
     const std::uint32_t steps = radius + kExtraSteps;
     GameDebugLog(texts::kExpandStart);
-    AiPlayerData* data = g_aiPlayerData;
-    if (data->steps_since_expansion > kLongNotExpanded) {
+    AiAreaNode* data = g_aiPlayerData;
+    if (data->value.steps_since_expansion > kLongNotExpanded) {
         // 0x56ce1c..0x56cf19: every direction from the building.
         for (std::uint32_t direction = 0; direction < kDirections; ++direction) {
             pos.SetPosition(x, y);
@@ -489,7 +489,7 @@ struct SavedExpandGlobals {
     CGameData* world = g_aiWorld;
     ComputerPlayer* player = g_aiPlayer;
     AiPlayerSetup* setup = g_aiPlayerSetup;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     ai::AiLandEvaluation* land = g_aiLandEvaluation;
@@ -518,7 +518,7 @@ struct ExpandScene {
     CGameData* world() { return worldBuffer.world(); }
     AiPlayerSetup* setup() { return reinterpret_cast<AiPlayerSetup*>(setupBytes.data()); }
     ComputerPlayer* player() { return reinterpret_cast<ComputerPlayer*>(playerBytes.data()); }
-    AiPlayerData* data() { return reinterpret_cast<AiPlayerData*>(dataBytes.data()); }
+    AiAreaNode* data() { return reinterpret_cast<AiAreaNode*>(dataBytes.data()); }
 
     void Install() {
         g_aiWorld = world();
@@ -588,9 +588,9 @@ struct ExpandScene {
 
     void RandomizeData(test::Rng& rng) {
         rng.Fill(dataBytes.data(), dataBytes.size());
-        data()->steps_since_expansion =
+        data()->value.steps_since_expansion =
             rng.Chance(1, 3) ? kLongNotExpanded + rng.Below(3) - 1 : rng.Below(2 * kLongNotExpanded);
-        for (SiteTree& tree : reinterpret_cast<AiAreaNode*>(data())->value.site_trees) {
+        for (SiteTree& tree : data()->value.site_trees) {
             tree.size = rng.Chance(1, 3) ? 0 : rng.Below(5);
         }
     }
@@ -682,7 +682,7 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
     SavedExpandGlobals saved;
     test::WorldBuffer world(sizeof(CGameData));  // (AI::TerritoryRadius reads the world's map offsets)
     g_aiWorld = world.world();
-    std::vector<std::uint8_t> dataA(sizeof(AiPlayerData)), dataB(sizeof(AiPlayerData));
+    std::vector<std::uint8_t> dataA(sizeof(AiAreaNode)), dataB(sizeof(AiAreaNode));
     layout::Building building{};
     std::vector<std::uint32_t> answers;
     std::size_t answerIndex = 0;
@@ -706,7 +706,9 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
         answers.clear();
         rng.Fill(dataA.data(), dataA.size());
         if (rng.Chance(1, 3)) {
-            reinterpret_cast<AiPlayerData*>(dataA.data())->best[kOrderedCandidates + Value(BuildingType::SmallTower)].score = 0;
+            reinterpret_cast<AiAreaNode*>(dataA.data())
+                ->value.best[kOrderedCandidates + Value(BuildingType::SmallTower)]
+                .score = 0;
         }
         dataB = dataA;
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(20));
@@ -716,11 +718,11 @@ void CompareRun(test::Context& ctx, ExpandRunFn candidate, int cases) {
         rng.Fill(agentA.get(), sizeof(agentA));
         agentB = agentA;
         answerIndex = 0;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
         Original_GLOBAL_EXPAND_EMPIRE_AGENT_Run(agentA.get(), nullptr);
         std::vector<test::StubCall> callsA = stubs.Take();
         answerIndex = 0;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
         candidate(agentB.get(), nullptr);
         std::vector<test::StubCall> callsB = stubs.Take();
         // The original passes the ids and coordinates in registers or
