@@ -5325,8 +5325,7 @@ extern const std::uintptr_t g_class_0x666670[] = {  // base class
     S3RE_CLASS_DATA(0x79f040), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666688[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSortedVector<::s3re::game::framework::SessionPlayerIndex>)),
-    0x4, 0x0, 0xffffffff, 0x0, 0x0,
+    S3RE_CLASS_DATA(0x79f090), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6666a0[] = {  // base classes
     S3RE_CLASS_DATA(0x666688), S3RE_CLASS_DATA(0x666670), S3RE_CLASS_DATA(0x666658),
@@ -5336,9 +5335,7 @@ extern const std::uintptr_t g_class_0x6666b8[] = {  // class hierarchy
     0, 0, 5, S3RE_CLASS_DATA(0x6666a0),
 };
 extern const std::uintptr_t g_class_0x6666c8[] = {  // complete object locator
-    0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSortedVector<::s3re::game::framework::SessionPlayerIndex>)),
-    S3RE_CLASS_DATA(0x6666b8),
+    0, 0x0, 0x0, S3RE_CLASS_DATA(0x79f090), S3RE_CLASS_DATA(0x6666b8),
 };
 extern const std::uintptr_t g_class_0x6666e0[] = {  // base classes
     S3RE_CLASS_DATA(0x663260), S3RE_CLASS_DATA(0x663248), S3RE_CLASS_DATA(0x663230),
@@ -9173,6 +9170,11 @@ std::uintptr_t g_class_0x79f040[] = {  // type descriptor .?AV?$WCSortedVectorBa
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x74726f53,
     0x65566465, 0x726f7463, 0x65736142, 0x50435640, 0x6579616c, 0x646e4972, 0x43407865, 0x656d6147,
     0x5374654e, 0x69737365, 0x44406e6f, 0x63657269, 0x40405874, 0x00004040,
+};
+std::uintptr_t g_class_0x79f090[] = {  // type descriptor .?AV?$WCValSortedVector@VCPlayerIndex@CGameNetSession@DirectX@@@@
+    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
+    0x6574726f, 0x63655664, 0x40726f74, 0x6c504356, 0x72657961, 0x65646e49, 0x47434078, 0x4e656d61,
+    0x65537465, 0x6f697373, 0x6944406e, 0x74636572, 0x40404058, 0x00000040,
 };
 std::uintptr_t g_class_0x79f2c0[] = {  // type descriptor .?AVCLocalPlayer@DirectX@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x636f4c43, 0x6c506c61,
