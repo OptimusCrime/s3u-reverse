@@ -448,14 +448,13 @@ constexpr std::size_t kOnLineAllocatorAt = 0x12;   // "Chat log activated"
 
 // A chat line of `group` from the own player (0x5c905b..0x5c90ab).
 void AddStatusLine(Cleanups& c, LobbySession* session, const lobby::Group* group, const String* text) {
-    lobby::ChatMessage chat{};
+    msvc6::ObjectBytes<lobby::ChatMessage> chat{};
     const std::uint32_t own = session->ownPlayer->GetId();
-    lobby::ChatMessage* const made = chat.ConstructFull(
-        group->GetId(), own, text, 0);
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), &chat);
+    lobby::ChatMessage* const made = chat->ConstructFull(group->GetId(), own, text, 0);
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), chat.get());
     session->AddChatMessage(made);
     c.Pop();
-    chat.Destroy();
+    chat->Destroy();
 }
 
 lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {

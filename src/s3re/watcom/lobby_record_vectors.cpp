@@ -214,11 +214,8 @@ void CopyConstruct(Player* to, const Player* from, std::uint32_t /*allocator*/) 
 void CopyConstruct(Group* to, const Group* from, std::uint32_t /*allocator*/) { to->Copy(from); }
 void CopyConstruct(PrivateChat* to, const PrivateChat* from, std::uint32_t /*allocator*/) { to->Copy(from); }
 void CopyConstruct(ChatMessage* to, const ChatMessage* from, std::uint32_t allocator) {
-    to->unk04 = from->unk04;
-    to->unk08 = from->unk08;
-    CopyConstructString(&to->text, &from->text, allocator);
-    to->unk1c = from->unk1c;
-    to->vtable = game::vtables::kCChatMessage;
+    msvc6::ConstructKeepingVtableWordOnThrow(
+        to, [&] { ::new (to) ChatMessage(*from, static_cast<std::uint8_t>(allocator)); });
 }
 void CopyConstruct(StatusMessage* to, const StatusMessage* from, std::uint32_t /*allocator*/) { *to = *from; }
 void CopyConstruct(GameChunk* to, const GameChunk* from, std::uint32_t /*allocator*/) { *to = *from; }
@@ -229,12 +226,9 @@ void CopyConstruct(ImageDescription* to, const ImageDescription* from, std::uint
 void AssignElement(Group* to, const Group* from) { to->Assign(from); }
 void AssignElement(StatusMessage* to, const StatusMessage* from) { *to = *from; }
 
-struct ElementVirtuals {
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;
-};
 template <typename T>
-void DestroyElement(T* element) {  // Player, Group, PrivateChat, ChatMessage
-    reinterpret_cast<ElementVirtuals*>(element)->DeletingDestructor(0);
+void DestroyElement(T* element) {  // Player, Group, PrivateChat, ChatMessage: slot 0, flags 0
+    element->~T();
 }
 void DestroyElement(StatusMessage*) {}
 void DestroyElement(GameChunk*) {}

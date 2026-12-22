@@ -504,7 +504,7 @@ void __fastcall LobbyClient_CGroup_RemovePlayer(lobby::Group* self, void* /*edx*
         elements[i].Assign(&elements[i + 1]);
     }
     lobby::Player* const last = &elements[players->length - 1];
-    framework::DestructorOf(last).DeletingDestructor(0);
+    last->~Player();
     players->length -= 1;
     players->filled -= 1;
 }

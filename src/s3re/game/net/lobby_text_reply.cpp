@@ -1584,24 +1584,23 @@ std::uint32_t TextsLength(s3re::game::framework::CLMGeneric* message) {
 
 void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
     watcom::StringVector texts;
-    lobby::ChatMessage chat;
+    msvc6::ObjectBytes<lobby::ChatMessage> chat;
     volatile int stage = -1;
     __try {
         watcom::StringVector* const list = S3RE_CALL(kChatGetTexts, Lobby_CLMMessage35_GetTexts)(message, nullptr, &texts);
         stage = 10;
         const msvc6::String* const text = list->At(i);
         const std::uint32_t id = message->FirstDword();
-        lobby::ChatMessage* const made = chat.ConstructFull(
-            id, 0, text, 0);
+        lobby::ChatMessage* const made = chat->ConstructFull(id, 0, text, 0);
         stage = 11;
         session->AddChatMessage(made);
         stage = 10;
-        chat.Destroy();
+        chat->Destroy();
         stage = -1;
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 11) {
-                chat.Destroy();
+                chat->Destroy();
             }
             if (stage >= 10) {
                 S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(

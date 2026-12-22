@@ -309,22 +309,22 @@ void OpenPrivateChat(Cleanups& c, LobbySession* session, s3re::game::lobby::Sock
     player->Assign(&(*players)[at]);
 
     VectorBase* const chats = &session->privateChats;
-    lobby::PrivateChat key{};
-    key.ConstructWithId(player->GetId());
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &key);
-    const bool known = S3RE_CALL(kChatsContain, watcom::SortedVector_Contains_5dfba0)(chats, nullptr, &key) != 0;
+    msvc6::ObjectBytes<lobby::PrivateChat> key{};
+    key->ConstructWithId(player->GetId());
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), key.get());
+    const bool known = S3RE_CALL(kChatsContain, watcom::SortedVector_Contains_5dfba0)(chats, nullptr, key.get()) != 0;
     c.Pop();
-    key.Destroy();
+    key->Destroy();
     if (known) {
         Assert(kFromChars, texts::kNotPrivateChatsContain, kFromChars, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), h.firstLine + 41);
     }
     session->connection->AnswerPlayer(sender);
-    lobby::PrivateChat chat{};
-    const lobby::PrivateChat* const made = chat.ConstructFrom(group, player, sender, 0);
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &chat);
+    msvc6::ObjectBytes<lobby::PrivateChat> chat{};
+    const lobby::PrivateChat* const made = chat->ConstructFrom(group, player, sender, 0);
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat.get());
     S3RE_CALL(kChatInsertAt, watcom::PrivateChatVector_InsertAt)(chats, nullptr, chats->length, made);
     c.Pop();
-    chat.Destroy();
+    chat->Destroy();
     AppendStatus(session, kStatusPrivateChat, player->GetId());
 }
 

@@ -446,7 +446,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
     if (temporary.data != 0) {
         lobby::ChatMessage* const elements = temporary.Elements();
         for (std::int32_t i = 0; i < static_cast<std::int32_t>(temporary.length); ++i) {
-            elements[i].Virtual().DeletingDestructor(0);
+            elements[i].~ChatMessage();
         }
         using DeleteFn = void(__cdecl*)(void*);
         msvc6::GameOperatorDelete(elements);

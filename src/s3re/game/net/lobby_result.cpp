@@ -225,13 +225,13 @@ void TakeServer(LobbySession* session, s3re::game::lobby::SocketAddress* sender)
 // returns its partner's id.
 std::uint32_t AnsweredChat(Cleanups& c, LobbySession* session, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message,
                            std::int32_t firstLine, bool accept) {
-    lobby::PrivateChat key{};
-    key.ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
-    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), &key);
+    msvc6::ObjectBytes<lobby::PrivateChat> key{};
+    key->ConstructWithId(S3RE_CALL(kGetResultValue, Lobby_CLMResult_GetDword8)(message, nullptr));
+    c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), key.get());
     const std::uint32_t index =
-        S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, &key);
+        S3RE_CALL(kChatsIndex, watcom::SortedVector_Index_5dfca0)(ChatsOf(session), nullptr, key.get());
     c.Pop();
-    key.Destroy();
+    key->Destroy();
     if (index == kNotFound) {
         Assert(kFromChars, texts::kIndexFound, kFromChars, S3RE_CALL(kThrowSyncError, Lobby_ThrowSyncError), firstLine);
     }

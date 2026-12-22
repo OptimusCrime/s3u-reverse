@@ -69,13 +69,7 @@ void EmptyHook(watcom::VectorBase& v) {
 
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(ChatMessage* to, std::uint8_t allocator, const ChatMessage* from) {
-    to->unk04 = from->unk04;
-    to->unk08 = from->unk08;
-    to->text.allocator = allocator;
-    msvc6::String_Tidy(&to->text, nullptr, 0);
-    msvc6::String_AssignSubstr(&to->text, nullptr, &from->text, 0, 0xFFFFFFFFu);  // (a literal npos here)
-    to->vtable = vtables::kCChatMessage;
-    to->unk1c = from->unk1c;
+    msvc6::ConstructKeepingVtableWordOnThrow(to, [&] { ::new (to) ChatMessage(*from, allocator); });
 }
 
 void Assign(ChatMessage* to, const ChatMessage* from) {

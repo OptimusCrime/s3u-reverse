@@ -270,16 +270,25 @@ static_assert(offsetof(Group, groups) == 0xb8);
 static_assert(offsetof(Group, text_ids) == 0xd4);
 static_assert(offsetof(Group, images) == 0x100);
 
-// LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184).
+// LobbyClient::CChatMessage (0x20 bytes; vtable 0x657184): a real C++
+// virtual class (docs/virtual_classes_plan.md); its bodies are in
+// lobby_chat_message.cpp. Code that builds and destroys one explicitly
+// holds msvc6::ObjectBytes<ChatMessage>.
 struct ChatMessage {
-    std::uint32_t vtable;  // +0x00
+    S3RE_GAME_HEAP_OPERATORS
+    explicit ChatMessage(std::uint8_t allocator);  // 0x5dc1e0
+    ChatMessage(std::uint32_t unk04, std::uint32_t unk08, const msvc6::String* text, std::uint32_t unk1c);  // 0x5dc210
+    // The copy constructor, only inlined in the original (in the vectors);
+    // `allocator` is the leftover byte its text's allocator gets there.
+    ChatMessage(const ChatMessage& other, std::uint8_t allocator);
+    ChatMessage& operator=(const ChatMessage&) = delete;
+    virtual ~ChatMessage() noexcept(false);  // 0x5dc350; slot 0: 0x44ebe0
+
+    // vptr                // +0x00
     std::uint32_t unk04;   // +0x04
     std::uint32_t unk08;   // +0x08
     msvc6::String text;    // +0x0c
     std::uint32_t unk1c;   // +0x1c
-
-    // Slot 0 of its vtable is the deleting destructor.
-    framework::DestructorVirtuals& Virtual() { return *reinterpret_cast<framework::DestructorVirtuals*>(this); }
 
     // Shared members (game/net/lobby_group_access.h).
     std::uint32_t GetMember4() const;
@@ -296,9 +305,22 @@ struct ChatMessage {
 static_assert(sizeof(ChatMessage) == 0x20);
 
 // LobbyClient::CPrivateChat (0x17c bytes; vtable 0x65d27c): a group, the
-// partner and three fields.
+// partner and three fields. A real C++ virtual class
+// (docs/virtual_classes_plan.md); its bodies are in lobby_private_chat.cpp.
+// Code that builds and destroys one explicitly holds
+// msvc6::ObjectBytes<PrivateChat>. The group and the partner are built and
+// destroyed by calls of their own constructors and destructors in the
+// bodies, as the original's code does.
 struct PrivateChat {
-    std::uint32_t vtable;  // +0x000
+    S3RE_GAME_HEAP_OPERATORS
+    PrivateChat();                          // 0x5dc4e0
+    PrivateChat(const Group* group, const Player* partner, SocketAddress* address, std::uint8_t flag175);  // 0x5dc570
+    explicit PrivateChat(std::uint32_t id);  // 0x5dc5f0
+    PrivateChat(const PrivateChat& other);   // 0x5dc660
+    PrivateChat& operator=(const PrivateChat&) = delete;  // the original's is Assign (0x5dc7a0), a hooked function
+    virtual ~PrivateChat() noexcept(false);  // 0x5dc6f0; slot 0: 0x5dc550
+
+    // vptr                // +0x000
     msvc6::ObjectBytes<Group> group;  // +0x004 built and destroyed explicitly (lobby_private_chat.cpp)
     msvc6::ObjectBytes<Player> partner;  // +0x120 built and destroyed explicitly (lobby_private_chat.cpp)
     std::uint8_t flag174;  // +0x174 set by 0x5dc800, read by 0x5dc750

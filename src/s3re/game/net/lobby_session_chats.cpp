@@ -184,12 +184,12 @@ std::uint32_t Call3(std::uintptr_t fn, void* self, std::uint32_t a, std::uint32_
 #endif  // S3RE_WITH_TESTS
 
 void AssignDefaultChat(lobby::PrivateChat* chat) {
-    lobby::PrivateChat local;
-    local.Construct();
+    msvc6::ObjectBytes<lobby::PrivateChat> local;
+    local->Construct();
     __try {
-        (chat)->Assign(&local);
+        (chat)->Assign(local.get());
     } __finally {
-        local.Destroy();
+        local->Destroy();
     }
 }
 
@@ -221,16 +221,16 @@ S3RE_HOOK(0x005ca100, LobbyClient_CLobbySession_ClosePrivateChat,decltype(&Lobby
 // Purpose: closes a private chat with another lobby player (tells the
 // server through the protocol).
 void __fastcall LobbyClient_CLobbySession_ClosePrivateChat(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key) {
-    lobby::PrivateChat chat;
-    chat.Construct();
+    msvc6::ObjectBytes<lobby::PrivateChat> chat;
+    chat->Construct();
     __try {
-        CloseUnderSection(self, key, &chat);
+        CloseUnderSection(self, key, chat.get());
     } __finally {
         if (AbnormalTermination()) {
-            chat.Destroy();
+            chat->Destroy();
         }
     }
-    chat.Destroy();
+    chat->Destroy();
 }
 
 namespace {
@@ -256,13 +256,12 @@ void SendToServer(LobbySession* session, lobby::PrivateChat* chat, const msvc6::
 void AddOwnCopy(LobbySession* session, lobby::PrivateChat* chat, const msvc6::String* text) {
     const std::uint32_t own = session->ownPlayer->GetId();
     const std::uint32_t partner = (chat)->GetPartner()->GetId();
-    lobby::ChatMessage message;
-    lobby::ChatMessage* const built = message.ConstructFull(
-        partner, own, text, kPrivateMessage);
+    msvc6::ObjectBytes<lobby::ChatMessage> message;
+    lobby::ChatMessage* const built = message->ConstructFull(partner, own, text, kPrivateMessage);
     __try {
         session->AddChatMessage(built);
     } __finally {
-        message.Destroy();
+        message->Destroy();
     }
 }
 
@@ -290,18 +289,18 @@ S3RE_HOOK(0x005c9f60, LobbyClient_CLobbySession_SendPrivateChatMessage,decltype(
 void __fastcall LobbyClient_CLobbySession_SendPrivateChatMessage(lobby::LobbySession* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* key,
                                                                          const msvc6::String* text) {
     auto* const session = self;
-    lobby::PrivateChat chat;
-    chat.Construct();
+    msvc6::ObjectBytes<lobby::PrivateChat> chat;
+    chat->Construct();
     __try {
         if ((session->IsConnectionLost() & 0xFF) == 0) {
-            SendUnderSection(session, key, text, &chat);
+            SendUnderSection(session, key, text, chat.get());
         }
     } __finally {
         if (AbnormalTermination()) {
-            chat.Destroy();
+            chat->Destroy();
         }
     }
-    chat.Destroy();
+    chat->Destroy();
 }
 
 namespace {

@@ -91,12 +91,10 @@ void BuildPartner(PrivateChat* chat, Build build) {
     }
 }
 
-PrivateChat* Finish(PrivateChat* chat, std::uint8_t flag174, std::uint8_t flag175, lobby::SocketAddress* address) {
+void Finish(PrivateChat* chat, std::uint8_t flag174, std::uint8_t flag175, lobby::SocketAddress* address) {
     chat->flag174 = flag174;
     chat->flag175 = flag175;
     chat->address = address;
-    chat->vtable = vtables::kCPrivateChat;
-    return chat;
 }
 
 }  // namespace
@@ -106,11 +104,15 @@ S3RE_HOOK(0x005dc4e0, LobbyClient_CPrivateChat_Construct, decltype(&LobbyClient_
 
 // Purpose: constructor of an empty private chat.
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Construct(s3re::game::lobby::PrivateChat* self, void* /*edx*/) {
-    PrivateChat* const chat = self;
-    chat->group->Construct();
-    BuildPartner(chat,
-                 [chat] { chat->partner->Construct(); });
-    return Finish(chat, 0, 0, 0);
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) PrivateChat(); });
+    return self;
+}
+
+lobby::PrivateChat::PrivateChat() {
+    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
+    group->Construct();
+    BuildPartner(this, [this] { partner->Construct(); });
+    Finish(this, 0, 0, 0);
 }
 
 S3RE_HOOK(0x005dc570, LobbyClient_CPrivateChat_ConstructFrom, decltype(&LobbyClient_CPrivateChat_ConstructFrom),
@@ -121,12 +123,17 @@ S3RE_HOOK(0x005dc570, LobbyClient_CPrivateChat_ConstructFrom, decltype(&LobbyCli
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructFrom(s3re::game::lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::Group* group,
                                                                const s3re::game::lobby::Player* partner, s3re::game::lobby::SocketAddress* address,
                                                                std::uint32_t flag175) {
-    PrivateChat* const chat = self;
-    chat->group->Copy(group);
-    BuildPartner(chat, [chat, partner] {
-        chat->partner->Copy(partner);
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) PrivateChat(group, partner, address, static_cast<std::uint8_t>(flag175)); });
+    return self;
+}
+
+lobby::PrivateChat::PrivateChat(const Group* group_, const Player* partner_, SocketAddress* address_, std::uint8_t flag175_) {
+    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
+    group->Copy(group_);
+    BuildPartner(this, [this, partner_] {
+        partner->Copy(partner_);
     });
-    return Finish(chat, 0, static_cast<std::uint8_t>(flag175), address);
+    Finish(this, 0, flag175_, address_);
 }
 
 S3RE_HOOK(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId, decltype(&LobbyClient_CPrivateChat_ConstructWithId),
@@ -134,12 +141,17 @@ S3RE_HOOK(0x005dc5f0, LobbyClient_CPrivateChat_ConstructWithId, decltype(&LobbyC
 
 // Purpose: constructor of a private chat with the partner's id only.
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_ConstructWithId(s3re::game::lobby::PrivateChat* self, void* /*edx*/, std::uint32_t id) {
-    PrivateChat* const chat = self;
-    chat->group->Construct();
-    BuildPartner(chat, [chat, id] {
-        chat->partner->ConstructWithId(id);
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) PrivateChat(id); });
+    return self;
+}
+
+lobby::PrivateChat::PrivateChat(std::uint32_t id) {
+    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
+    group->Construct();
+    BuildPartner(this, [this, id] {
+        partner->ConstructWithId(id);
     });
-    return Finish(chat, 0, 0, 0);
+    Finish(this, 0, 0, 0);
 }
 
 S3RE_HOOK(0x005dc660, LobbyClient_CPrivateChat_Copy, decltype(&LobbyClient_CPrivateChat_Copy), Original_LobbyClient_CPrivateChat_Copy,
@@ -147,13 +159,17 @@ S3RE_HOOK(0x005dc660, LobbyClient_CPrivateChat_Copy, decltype(&LobbyClient_CPriv
 
 // Purpose: copy constructor.
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Copy(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
-    PrivateChat* const chat = self;
-    const PrivateChat* const source = other;
-    chat->group->Copy(source->group.get());
-    BuildPartner(chat, [chat, source] {
-        chat->partner->Copy(source->partner.get());
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) PrivateChat(*other); });
+    return self;
+}
+
+lobby::PrivateChat::PrivateChat(const PrivateChat& other) {
+    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
+    group->Copy(other.group.get());
+    BuildPartner(this, [this, &other] {
+        partner->Copy(other.partner.get());
     });
-    return Finish(chat, source->flag174, source->flag175, source->address);
+    Finish(this, other.flag174, other.flag175, other.address);
 }
 
 S3RE_HOOK(0x005dc6f0, LobbyClient_CPrivateChat_Destroy,decltype(&LobbyClient_CPrivateChat_Destroy), Original_LobbyClient_CPrivateChat_Destroy,
@@ -161,11 +177,13 @@ S3RE_HOOK(0x005dc6f0, LobbyClient_CPrivateChat_Destroy,decltype(&LobbyClient_CPr
 
 // Purpose: destructor.
 void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat* self, void* /*edx*/) {
-    PrivateChat* const chat = self;
-    chat->vtable = vtables::kCPrivateChat;
-    BuildPartner(chat,
-                 [chat] { chat->partner->Destroy(); });
-    chat->group->Destroy();
+    self->PrivateChat::~PrivateChat();
+}
+
+lobby::PrivateChat::~PrivateChat() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCPrivateChat);
+    BuildPartner(this, [this] { partner->Destroy(); });
+    group->Destroy();
 }
 
 S3RE_HOOK(0x005dc7a0, LobbyClient_CPrivateChat_Assign, decltype(&LobbyClient_CPrivateChat_Assign), Original_LobbyClient_CPrivateChat_Assign,
@@ -309,7 +327,9 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 PrivateChat* __fastcall WrongCopy(PrivateChat* self, void* /*edx*/, const PrivateChat* other) {
     self->group->Copy(other->group.get());
     self->partner->Copy(other->partner.get());
-    return Finish(self, other->flag174, 0, other->address);
+    Finish(self, other->flag174, 0, other->address);
+    msvc6::StoreVtableWord(self, vtables::kCPrivateChat);
+    return self;
 }
 
 }  // namespace

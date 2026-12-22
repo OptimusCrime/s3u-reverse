@@ -84,10 +84,10 @@ std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void
     EraseAndTidy(&empty);
     if (static_cast<std::uint32_t>(S3RE_CALL(cs::kCompareText, msvc6::String_CompareText)(&text, nullptr, texts::kEmpty.c_str())) != 0) {
         WithSharedLock(self->shared, [&] {
-            PrivateChat chat;
-            chat.ConstructWithId(partner);
-            self->shared->lobby_client->SendPrivateChatMessage(&chat, &text);
-            chat.Destroy();
+            msvc6::ObjectBytes<PrivateChat> chat;
+            chat->ConstructWithId(partner);
+            self->shared->lobby_client->SendPrivateChatMessage(chat.get(), &text);
+            chat->Destroy();
         });
     }
     EraseAndTidy(&text);

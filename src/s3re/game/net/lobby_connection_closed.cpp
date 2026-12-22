@@ -156,7 +156,7 @@ struct Frame {
     lobby::StatusMessage status;
     msvc6::ObjectBytes<lobby::Player> player;
     msvc6::ObjectBytes<lobby::Player> partner;
-    lobby::PrivateChat chat;
+    msvc6::ObjectBytes<lobby::PrivateChat> chat;
     volatile int stage = kNone;
 };
 
@@ -219,7 +219,7 @@ void RemoveChat(Frame& f, LobbySession* session) {
     if (chats->length == 0) {
         return;
     }
-    if (chats->Find(&f.chat, 1, &index) == 0) {
+    if (chats->Find(f.chat.get(), 1, &index) == 0) {
         return;
     }
     for (std::int32_t k = index; k < static_cast<std::int32_t>(chats->length - 1); ++k) {
@@ -241,11 +241,11 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
         return;
     }
     if (static_cast<std::uint8_t>(byLocal) == 0) {
-        f.chat.ConstructWithId(f.player->GetId());
+        f.chat->ConstructWithId(f.player->GetId());
         f.stage = kCloseLocalChat;
-        session->ClosePrivateChat(&f.chat);
+        session->ClosePrivateChat(f.chat.get());
         f.stage = kPlayer;
-        f.chat.Destroy();
+        f.chat->Destroy();
         return;
     }
     framework::PtrSList* const list = &session->statusList;
@@ -253,11 +253,11 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
         &f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
         f.player->GetId());
     AppendInline(f, list, message, reason == 0 ? kLinkChat : kLinkChatCoded);
-    f.chat.ConstructWithId(f.player->GetId());
+    f.chat->ConstructWithId(f.player->GetId());
     f.stage = kRemoveLocalChat;
     RemoveChat(f, session);
     f.stage = kPlayer;
-    f.chat.Destroy();
+    f.chat->Destroy();
 }
 
 void Unwind(Frame& f) {
@@ -278,7 +278,7 @@ void Unwind(Frame& f) {
             break;
         case kCloseLocalChat:
         case kRemoveLocalChat:
-            f.chat.Destroy();
+            f.chat->Destroy();
             break;
         default:
             break;
