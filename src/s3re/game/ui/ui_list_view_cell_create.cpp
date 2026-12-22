@@ -157,7 +157,7 @@ Control* NewBlock(std::uint32_t size) {
 }
 
 // Marks the cell's element (its slot SetFlag1F).
-void SetFlag1F(ui::CScreenElement* element) { element->Virtual().SetFlag1F(1); }
+void SetFlag1F(ui::CScreenElement* element) { element->SetFlag1F(1); }
 
 // A static control (types 1, 5, 8; no unwind state): the object or the throw.
 template <typename Control, typename... Arguments>

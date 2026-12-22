@@ -7,6 +7,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -26,7 +27,7 @@ void BuildVirtualBase(Control* control, std::uint32_t vbtable, std::uint32_t gro
 // complete object).
 template <typename Control>
 void StoreElementVtable(Control* control, std::uint32_t element) {
-    control->Element()->vtable = element;
+    msvc6::StoreVtableWord(control->Element(), element);
     reinterpret_cast<std::int32_t*>(control->Element())[-1] =
         control->vbptr[1] - static_cast<std::int32_t>(sizeof(Control));
 }

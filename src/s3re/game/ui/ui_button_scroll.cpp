@@ -123,7 +123,7 @@ std::uint32_t Release(CButton& button) {
     if (button.state_functor != 0) {
         button.state_functor->Invoke(button.Element());
     }
-    return button.Element()->Virtual().Invalidate();
+    return button.Element()->Invalidate();
 }
 
 // 0x42277a..0x4227a5: closes the open list of a dropdown that is not the
@@ -156,7 +156,7 @@ void __fastcall CButton_Click(CButton* self, void*) {
     Message message{};  // (only the type byte and the id are set in the original)
     message.type = kCommandMessage;
     message.command = self->command_id;
-    self->Element()->Virtual().Post(message);
+    self->Element()->PostMessage(message);
 }
 
 // Purpose: Sets a toggle button's checked state (clicking it if it changes).
@@ -177,7 +177,7 @@ std::uint32_t __fastcall CButton_KillFocus(ui::ElementThis<CButton>* self, void*
     if (static_cast<std::uint8_t>(button.IsPressed()) != 0) {
         Release(button);
     }
-    return button.Element()->KillFocus();
+    return button.Element()->CScreenElement::KillFocus();
 }
 
 // Purpose: The mouse button goes down on a button: it is pressed (unless
@@ -192,7 +192,7 @@ std::uint32_t __fastcall CButton_OnLButtonDown(ui::ElementThis<CButton>* self, v
     if (button.press_functor != 0) {
         button.press_functor->Invoke(button.Element());
     }
-    button.Element()->Virtual().Invalidate();
+    button.Element()->Invalidate();
     return 1;
 }
 
@@ -228,7 +228,7 @@ std::uint32_t ScrollChanged(CVScrollBar* bar, std::int32_t position) {
     if (bar->scroll_functor != 0) {
         bar->scroll_functor->Invoke(bar->Element(), static_cast<std::uint32_t>(position));
     }
-    return bar->Element()->Virtual().Invalidate();
+    return bar->Element()->Invalidate();
 }
 
 }  // namespace

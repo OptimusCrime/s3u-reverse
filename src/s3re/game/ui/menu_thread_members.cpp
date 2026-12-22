@@ -286,7 +286,7 @@ framework::CSurface* SurfaceOf(framework::CPrimarySurfaceObject* surface) {
 }
 
 // Deletes a dialog through its element's scalar deleting destructor.
-void DeleteDialog(ui::CDialog* dialog) { dialog->Element()->Virtual().DeletingDestructor(1); }
+void DeleteDialog(ui::CDialog* dialog) { delete dialog->Element(); }
 
 // The main menu (state 0).
 void ShowMainMenu(CDrawThread* self) {
@@ -711,7 +711,7 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
         dialog = NewScreen<CNationSelectDialog>(self->graphics, self, 2u);
     }
     self->SetActualScreen(self->unk108, dialog);
-    return self->screen.Element()->Virtual().Invalidate();
+    return self->screen.Element()->Invalidate();
 }
 
 // Purpose: Sets the menus' mouse cursor.

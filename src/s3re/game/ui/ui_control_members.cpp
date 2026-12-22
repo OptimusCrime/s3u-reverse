@@ -106,6 +106,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
@@ -135,7 +136,6 @@ void __cdecl Hooked_DebugLog(const char*, ...);
 void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
-ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);
 // ui/ui_constant_slots.cpp
 std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* self, void* edx, ui::Message message);
 
@@ -164,7 +164,6 @@ constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl's hand
 constexpr std::uintptr_t kGroupOnMoved = 0x00417ab0;          // CScreenGroup::OnMoved (ours)
 constexpr std::uintptr_t kGroupSetFlag1F = 0x00417be0;        // CScreenGroup::SetFlag1F (ours)
 constexpr std::uintptr_t kSetRect = 0x004156e0;               // CScreenElement::SetRect (ours)
-constexpr std::uintptr_t kStaticControl = 0x0041c3c0;         // CStaticControl::CStaticControl (ours)
 constexpr std::uintptr_t kControlDestroy = 0x004180a0;        // CControl::~CControl (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;        // the game's operator delete
 constexpr std::uintptr_t kDrawClipped = 0x00415aa0;           // CScreenElement::DrawClipped (ours)
@@ -203,7 +202,7 @@ std::uint32_t PlaceMember(ui::CScreenElement* element, LONG left, LONG top, LONG
 std::uint32_t __fastcall CControl_Draw(ui::ElementThis<ui::CControl>* self, void*, framework::CSurface* surface, const RECT* a,
                                        const RECT* b) {
     auto* const control = ObjectFromElement<ui::CControl>(self);
-    return control->Element()->DrawRect(surface, a, b);
+    return control->Element()->CScreenElement::Draw(surface, a, b);
 }
 
 // Purpose: Enables or disables a control (buttons, edit fields).
@@ -320,32 +319,33 @@ void __fastcall CColumn_SetPosition(ListColumn* self, void*, std::uint32_t x, st
         ->SetRect(&rect);
 }
 
+ui::CStaticImage::CStaticImage(const RECT* place, std::uint32_t picture) : CStaticControl(place), image(picture) {
+    S3RE_ORIGINAL_VTABLE(this, kCStaticImage);
+}
+ui::CStaticFrame::CStaticFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame)
+    : CStaticControl(place), file(gfxFile), frame(gfxFrame) {
+    S3RE_ORIGINAL_VTABLE(this, kCStaticFrame);
+}
+ui::CStaticColorIndexedFrame::CStaticColorIndexedFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
+                                                       std::uint32_t palette)
+    : CStaticControl(place), file(gfxFile), frame(gfxFrame), colour(palette) {
+    S3RE_ORIGINAL_VTABLE(this, kCStaticColorIndexedFrame);
+}
+
 // Purpose: Constructors of the static picture controls (a GUI image, a GFX
 // frame, a colour-indexed frame).
 ui::CStaticImage* __fastcall CStaticImage_Construct(ui::CStaticImage* self, void*, const RECT* rect,
                                                    std::uint32_t image) {
-    S3RE_CALL(kStaticControl, CStaticControl_Construct)(self, nullptr, rect);
-    self->vtable = vtables::kCStaticImage;
-    self->image = image;
-    return self;
+    return ::new (self) ui::CStaticImage(rect, image);
 }
 ui::CStaticFrame* __fastcall CStaticFrame_Construct(ui::CStaticFrame* self, void*, const RECT* rect,
                                                    std::uint32_t file, std::uint32_t frame) {
-    S3RE_CALL(kStaticControl, CStaticControl_Construct)(self, nullptr, rect);
-    self->file = file;
-    self->frame = frame;
-    self->vtable = vtables::kCStaticFrame;
-    return self;
+    return ::new (self) ui::CStaticFrame(rect, file, frame);
 }
 ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(ui::CStaticColorIndexedFrame* self, void*,
                                                                            const RECT* rect, std::uint32_t file,
                                                                            std::uint32_t frame, std::uint32_t colour) {
-    S3RE_CALL(kStaticControl, CStaticControl_Construct)(self, nullptr, rect);
-    self->colour = colour;
-    self->file = file;
-    self->frame = frame;
-    self->vtable = vtables::kCStaticColorIndexedFrame;
-    return self;
+    return ::new (self) ui::CStaticColorIndexedFrame(rect, file, frame, colour);
 }
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
@@ -409,7 +409,7 @@ std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, vo
                                         const RECT* b) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     const auto* clip = a;
-    view->Element()->DrawRect(surface, clip, b);
+    view->Element()->CScreenElement::Draw(surface, clip, b);
     if (view->headers_shown != 0) {
         view->header_group.Element()->DrawClipped(surface, clip);
     }
@@ -646,7 +646,6 @@ void InstallStubs() {
     test::PatchJump(kGroupOnMoved, reinterpret_cast<const void*>(&RecordingStub<kGroupOnMoved, 0, 1>));
     test::PatchJump(kGroupSetFlag1F, reinterpret_cast<const void*>(&RecordingStub<kGroupSetFlag1F, 0>));
     test::PatchJump(kSetRect, reinterpret_cast<const void*>(&RecordingStub<kSetRect, 0>));
-    test::PatchJump(kStaticControl, reinterpret_cast<const void*>(&RecordingStub<kStaticControl, 0>));
     test::PatchJump(kControlDestroy, reinterpret_cast<const void*>(&RecordingStub<kControlDestroy>));
     test::PatchJump(kOperatorDelete, reinterpret_cast<const void*>(&DeleteStub));
     test::PatchJump(kIntersectRects, reinterpret_cast<const void*>(&IntersectStub));
@@ -661,7 +660,7 @@ void InstallStubs() {
 
 void RemoveStubs() {
     for (std::uintptr_t callee : {kLinkDestroy, kColumnEqual, kElementRect, kSurfaceBlt, kGroupFillBackground,
-                                  kGroupDraw, kDrawClipped, kIntersectRects, kOperatorDelete, kControlDestroy, kStaticControl, kSetRect, kGroupSetFlag1F, kGroupOnMoved, kControlOnLButtonDown,
+                                  kGroupDraw, kDrawClipped, kIntersectRects, kOperatorDelete, kControlDestroy, kSetRect, kGroupSetFlag1F, kGroupOnMoved, kControlOnLButtonDown,
                                   kElementOnLButtonDown, kAssignText, kTextAddress, kGraphicsData, kDrawRect}) {
         test::UnpatchJump(callee);
     }
@@ -933,7 +932,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                                     arg(s, 2));
         },
         cases);
-    // The static controls: the rect argument points into the buffer.
+    // The static controls: the rect argument points into the buffer. Their base
+    // constructor runs for real on both sides (C++ calls it directly).
     CompareMember(
         ctx, "CStaticImage", RandomBuffer,
         [&](std::uintptr_t base, std::uint64_t s) {

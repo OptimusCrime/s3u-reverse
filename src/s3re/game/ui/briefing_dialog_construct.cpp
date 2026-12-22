@@ -140,7 +140,7 @@ void Unwind(CBriefingDialog* dialog, int state, bool builtBase) {
 void FillView(ui::CTextView& view, const msvc6::String* text) {
     view.SetText(text);
     view.ScrollTo(0);
-    view.Element()->Virtual().SetFlag1F(1);
+    view.Element()->SetFlag1F(1);
 }
 
 }  // namespace

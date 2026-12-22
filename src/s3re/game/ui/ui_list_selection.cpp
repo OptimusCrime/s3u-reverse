@@ -137,7 +137,7 @@ void __fastcall CListView_SelectLine(ui::CListView* self, void*, std::uint32_t l
         EnsureVisible(self->selection, self->top_line, self->visible_lines,
                       [&](std::uint32_t top) { self->ScrollTo(top); });
     }
-    self->Element()->Virtual().Invalidate();
+    self->Element()->Invalidate();
 }
 
 // Purpose: Selects an item of a list box (-1: none) and optionally scrolls it into view.
@@ -148,7 +148,7 @@ void __fastcall CListBox_SetSelection(ui::CListBox* self, void*, std::uint32_t i
         EnsureVisible(self->selection, self->first_visible, self->visible,
                       [&](std::uint32_t top) { S3RE_CALL(kListBoxScrollTo, CListBox_ScrollTo)(self, nullptr, top); });
     }
-    self->Element()->Virtual().Invalidate();
+    self->Element()->Invalidate();
 }
 
 // Purpose: Selects the list box item with the given text (none if it isn't there).
@@ -327,7 +327,7 @@ std::uint32_t __fastcall WrongSelectLine(std::uintptr_t self, void* edx, std::ui
         }
     }
     (void)edx;
-    return reinterpret_cast<ui::CListView*>(self)->Element()->Virtual().Invalidate();
+    return reinterpret_cast<ui::CListView*>(self)->Element()->Invalidate();
 }
 std::uint32_t __fastcall WrongSelectString(std::uintptr_t self, void* edx, std::uint32_t text, std::uint32_t flag) {
     std::uint32_t index = 0;

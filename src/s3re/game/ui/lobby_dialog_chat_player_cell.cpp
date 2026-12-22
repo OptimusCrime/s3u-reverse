@@ -245,7 +245,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*
         AppendColon(self, false);
     }
     self->player_list.SelectLine(kNoLine, 1u);
-    return self->chat_edit.Element()->Virtual().SetFocus(nullptr);
+    return self->chat_edit.Element()->SetFocus(nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -397,7 +397,7 @@ std::uint32_t __fastcall WrongOnChatPlayerCell(CLobbyDialog* self, void*, std::u
         AppendColon(self, false);
     }
     CallThis(kSelectLine, reinterpret_cast<std::uintptr_t>(self) + kPlayerList, kNoLine, 1u);
-    return ElementAt(reinterpret_cast<std::uintptr_t>(self) + kChatEditVbPtr)->Virtual().SetFocus(nullptr);
+    return ElementAt(reinterpret_cast<std::uintptr_t>(self) + kChatEditVbPtr)->SetFocus(nullptr);
 }
 
 }  // namespace

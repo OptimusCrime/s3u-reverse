@@ -145,7 +145,7 @@ void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_
                            [&] { self->shared->lobby_manager->CreateChatGroup(&name, &description, &password); });
         }
         if (dialog != nullptr) {
-            dialog->Element()->Virtual().DeletingDestructor(1);
+            delete dialog->Element();
         }
     }
     // 0x443278..0x44331a: the locals destroyed.

@@ -169,7 +169,7 @@ s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateG
     // 0x43e152..0x43e1c4: the edits' lengths.
     for (int k = 0; k < 3; ++k) {
         edits[k]->SetMaxLength(cgd::kMaxLengths[k]);
-        edits[k]->Element()->Virtual().SetFlag1F(1);
+        edits[k]->Element()->SetFlag1F(1);
     }
 
     // 0x43e1c7..0x43e29c: the children, the default and cancel buttons.

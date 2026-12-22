@@ -115,7 +115,6 @@ constexpr std::uintptr_t kChildVectorDestroy = 0x00427e40;    // ~WCValOrderedVe
 S3RE_CODE_CONSTANT std::uintptr_t kElementStackDestroy = S3RE_CODE(0x00427ea0, SListDestructor_427ea0);   // ~WCStack<CScreenElement*> (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kBoolStackDestroy = S3RE_CODE(0x00427f10, SListDestructor_427f10);      // ~WCStack<bool> (ours)
 constexpr std::uintptr_t kImageButtonDestroyThunk = 0x0041b630;  // ~CImageButton through its adjustor thunk
-constexpr std::uintptr_t kStaticControlDestroy = 0x0041d9b0;  // ~CStaticControl (through its jump thunk)
 constexpr std::uintptr_t kIsOffScreen = 0x00415840;           // CScreenElement::IsOffScreen (ours)
 constexpr std::uintptr_t kControlConstruct = 0x00417fe0;      // CControl::CControl (ours)
 constexpr std::uintptr_t kControlDestroy = 0x004180a0;        // CControl::~CControl (ours)
@@ -125,7 +124,6 @@ constexpr std::uintptr_t kButtonConstruct = 0x0041a830;       // CButton::CButto
 constexpr std::uintptr_t kNewLink = 0x00429900;               // WCValSList<MsgConsole>::NewLink (ours)
 constexpr std::uintptr_t kListInsert = 0x0060b430;            // WCIsvList::insert (ours)
 constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::GraphicsData (ours, no arguments)
-constexpr std::uintptr_t kStaticControlConstruct = 0x0041c3c0;  // CStaticControl::CStaticControl (ours)
 constexpr std::uintptr_t kImageButtonConstruct = 0x0041abe0;  // CImageButton::CImageButton (ours)
 constexpr std::uintptr_t kButtonDestroy = 0x0041a900;         // CButton::~CButton (ours)
 constexpr std::uintptr_t kChildVectorBase = 0x00428e70;       // WCBareVectorBase<CScreenElement*>(capacity) (ours)
@@ -284,7 +282,6 @@ void InstallStubs() {
     Install<kGraphicsData, 0>();
     Install<kTextAddress, 2>();
     Install<kSequenceFrameCount, 1>();
-    Install<kStaticControlConstruct, 1>();
     Install<kImageButtonConstruct, 7>();
     Install<kButtonDestroy, 0>();
     Install<kChildVectorBase, 1>();
@@ -294,16 +291,15 @@ void InstallStubs() {
     Install<kElementStackDestroy, 0>();
     Install<kBoolStackDestroy, 0>();
     Install<kImageButtonDestroyThunk, 0>();
-    Install<kStaticControlDestroy, 0>();
     const void* clock = reinterpret_cast<const void*>(&FakeTimeGetTime);
     test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime), &clock, sizeof(clock));
 }
 
 void RemoveStubs() {
     test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime));
-    for (std::uintptr_t callee : {kStaticControlDestroy, kImageButtonDestroyThunk, kBoolStackDestroy, kElementStackDestroy,
+    for (std::uintptr_t callee : {kImageButtonDestroyThunk, kBoolStackDestroy, kElementStackDestroy,
                                   kChildVectorDestroy, kElementDestroy, kGroupConstruct, kChildVectorBase, kButtonDestroy,
-                                  kImageButtonConstruct, kStaticControlConstruct, kSequenceFrameCount, kTextAddress,
+                                  kImageButtonConstruct, kSequenceFrameCount, kTextAddress,
                                   kGraphicsData, kListInsert, kNewLink, kButtonConstruct, kShowTooltip, kControlOnTimer,
                                   kControlDestroy, kControlConstruct, kIsOffScreen, kElementSetRect,
                                   kElementConstructRect, kElementConstruct}) {
@@ -737,7 +733,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             return r;
         }});
     Compare(
-        ctx, "CStaticText::CStaticText(text id)", 0, cases, ConstructorTextArena<0x20>,
+        // (its bases run for real on both sides: C++ calls them directly)
+        ctx, "CStaticText::CStaticText(text id)", kElementDestroy, cases, ConstructorTextArena<0x20>,
         CallFn{[](std::uint8_t* b, std::uint64_t s) {
             const auto r = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CStaticText_ConstructTextId(
                 reinterpret_cast<s3re::game::ui::CStaticText*>(b + kObject), nullptr, reinterpret_cast<const RECT*>(b + 0x100 + (s & 0xc)),

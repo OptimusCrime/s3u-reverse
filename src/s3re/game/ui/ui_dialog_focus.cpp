@@ -122,7 +122,7 @@ void MoveFocus(ui::CDialog* self, bool backwards) {
         if (index == count - 1 && start == 0xffffffffu) {
             start = 0;
         }
-        if (static_cast<std::uint8_t>(ChildCalled(children, index)->Virtual().AcceptsFocus()) != 0) {
+        if (static_cast<std::uint8_t>(ChildCalled(children, index)->AcceptsFocus()) != 0) {
             break;
         }
         if (index == start) {
@@ -132,7 +132,7 @@ void MoveFocus(ui::CDialog* self, bool backwards) {
     if (index == start) {
         return;
     }
-    ChildInlined(children, index)->Virtual().SetFocus(nullptr);
+    ChildInlined(children, index)->SetFocus(nullptr);
 }
 
 void ClickIfSet(CButton* button) {

@@ -93,7 +93,7 @@ ListColumn* __fastcall CListView_CColumn_CColumn(ListColumn* self, void*, std::u
     if (self->header == nullptr) {
         ThrowOutOfMemory(texts::kLpHeading.c_str(), kHeadingLine);
     }
-    self->header->Virtual().SetFlag1F(1);
+    self->header->SetFlag1F(1);
     return self;
 }
 
@@ -111,7 +111,7 @@ ListLine* __fastcall CListView_CLine_CLine(ListLine* self, void*, std::uint32_t 
     if (self->cells == nullptr) {
         ThrowOutOfMemory(texts::kLpGroup.c_str(), kGroupLine);
     }
-    self->cells->Element()->Virtual().SetFlag1F(1);
+    self->cells->Element()->SetFlag1F(1);
     return self;
 }
 

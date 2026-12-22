@@ -85,7 +85,7 @@ void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*) {
     auto* const control = ui::ObjectFromElement<ui::CControl>(self);
     StoreVtables(control, vtables::kCControl, vtables::kCControl_element);
     if (control->tooltip != nullptr) {
-        control->tooltip->Virtual().DeletingDestructor(1);  // its scalar deleting destructor
+        delete control->tooltip;  // its scalar deleting destructor
     }
     msvc6::String_Destroy(&control->tooltip_text, nullptr);
 }

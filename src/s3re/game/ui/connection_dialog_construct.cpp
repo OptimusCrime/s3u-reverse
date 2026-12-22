@@ -587,12 +587,12 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
 
         // 0x47d37c: the children's settings.
         dialog->cancel_button->command_id = 1;
-        dialog->address_edit->Element()->Virtual().SetFlag1F(1u);
-        dialog->name_edit->Element()->Virtual().SetFlag1F(1u);
+        dialog->address_edit->Element()->SetFlag1F(1u);
+        dialog->name_edit->Element()->SetFlag1F(1u);
         dialog->name_edit->SetMaxLength(kNameLength);
-        dialog->provider_list->Element()->Virtual().SetFlag1F(1u);
-        dialog->game_list->Element()->Virtual().SetFlag1F(1u);
-        dialog->player_list->Element()->Virtual().SetFlag1F(1u);
+        dialog->provider_list->Element()->SetFlag1F(1u);
+        dialog->game_list->Element()->SetFlag1F(1u);
+        dialog->player_list->Element()->SetFlag1F(1u);
         dialog->provider_list->listener = &dialog->provider_functor;
         dialog->game_list->listener = &dialog->game_functor;
         dialog->game_list->timer_functor = &dialog->idle_functor;

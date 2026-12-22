@@ -233,7 +233,7 @@ s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialo
         dialog->list.AddColumnWithTextId(kSecondColumnText, 0, 200, 0, 0);
         dialog->list.SetTooltipTextId(kListTooltip);
         dialog->list.selection_listener = &dialog->select_functor;
-        dialog->list.Element()->Virtual().SetFlag1F(1);
+        dialog->list.Element()->SetFlag1F(1);
         dialog->title.SetFontType(7);
         dialog->title.SetFormat(0x25);
         dialog->saved_games_button.click_functor = &dialog->tab_functor;

@@ -96,6 +96,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
+#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/wstring.h"
@@ -109,6 +110,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
 #include "test/fake_win32.h"
@@ -128,7 +130,6 @@ std::uint32_t __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl*
 std::uint32_t __fastcall CompleteDestructor_421fa0(s3re::game::ui::CListBox* self, void*);
 }  // namespace s3re::msvc6
 namespace s3re::game {
-ui::CScreenElement* __fastcall CStaticControl_Construct(s3re::game::ui::CScreenElement* self, void*, const RECT* rect);  // 0x41c3c0
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, void* owner);  // 0x5bf2b0
 }  // namespace s3re::game
 namespace s3re::game::framework {
@@ -180,7 +181,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStaticControlConstruct = S3RE_CODE(0x0041c3c0, CStaticControl_Construct);  // CStaticControl::CStaticControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);     // CImageButton::vbase_destructor (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, CompleteDestructor_41eff0);       // CVScrollBar::vbase_destructor (ours)
 constexpr std::uintptr_t kEditConstruct = 0x00418820;          // CEditControl::CEditControl
@@ -255,7 +255,6 @@ constexpr LONG kListHeight = 40;
 constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 
 // The unwind states (as the original numbers them).
-enum StaticSurfaceState { kSurfaceBase = 0, kSurfaceAllocated = 1 };
 enum EditState { kEditTextArgument = 0, kEditBase = 1, kEditControl = 2, kEditWideText = 3 };
 enum TextViewState { kViewGroup = 1, kViewText = 3 };
 enum ListBoxState { kListGroup = 1, kListScrollBar = 2, kListItems = 3 };
@@ -263,68 +262,52 @@ enum DropdownState { kDropGroup = 1, kDropField = 2, kDropArrow = 3, kDropList =
 
 }  // namespace
 
+ui::CStaticSurface::CStaticSurface(const RECT* place) : CStaticControl(place), surface(nullptr) {
+    S3RE_ORIGINAL_VTABLE(this, kCStaticSurface);
+    if (void* const block = msvc6::GameOperatorNew(kOffscreenSurfaceBytes); block != nullptr) {
+        framework::COffscreenSurface* made = nullptr;
+        framework::UndoOnUnwind([&] { made = static_cast<framework::COffscreenSurface*>(block)->Construct(); },
+                                [&] { msvc6::GameOperatorDelete(block); });
+        surface = made;
+    }
+    if (surface == nullptr) {
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
+    }
+    void* const directDraw = DialogDirectDraw();
+    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(surface, nullptr, directDraw);
+    surface->Create(static_cast<std::uint32_t>(Minus(place->right, place->left)),
+                    static_cast<std::uint32_t>(Minus(place->bottom, place->top)));
+    framework::COffscreenSurface* const added = surface;
+    GameDrawer()->AddSurface(added);
+    // Only dwSize and dwFillColor of the DDBLTFX are written (the rest
+    // is the original's stack; ours zero).
+    std::uint8_t fx[kBltFxBytes] = {};
+    const std::uint32_t size = kBltFxBytes;
+    std::memcpy(fx, &size, 4);
+    surface->DDBlt(0, 0, 0, kBltColorFill, fx);
+}
+
 // Purpose: Builds a static control that shows an off-screen surface of its
 // own size (probably a map preview in the menus), cleared to colour 0 and
 // registered with the game drawer (so it is restored with the others).
 s3re::game::ui::CStaticSurface* __fastcall CStaticSurface_Construct(ui::CStaticSurface* control, void*, const RECT* rect) {
-    S3RE_CALL(kStaticControlConstruct, CStaticControl_Construct)(control, nullptr, rect);
-    volatile int state = kSurfaceBase;
-    void* volatile block = nullptr;
-    __try {
-        control->surface = nullptr;
-        control->vtable = vtables::kCStaticSurface;
-        block = msvc6::GameOperatorNew(kOffscreenSurfaceBytes);
-        state = kSurfaceAllocated;
-        framework::COffscreenSurface* const surface =
-            block != nullptr ? static_cast<framework::COffscreenSurface*>(block)->Construct() : nullptr;
-        state = kSurfaceBase;
-        control->surface = surface;
-        if (surface == nullptr) {
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
-        }
-        void* const directDraw = DialogDirectDraw();
-        S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(control->surface, nullptr, directDraw);
-        control->surface
-            ->Create(static_cast<std::uint32_t>(Minus(rect->right, rect->left)),
-                     static_cast<std::uint32_t>(Minus(rect->bottom, rect->top)));
-        framework::COffscreenSurface* const added = control->surface;
-        GameDrawer()->AddSurface(added);
-        // Only dwSize and dwFillColor of the DDBLTFX are written (the rest
-        // is the original's stack; ours zero).
-        std::uint8_t fx[kBltFxBytes] = {};
-        const std::uint32_t size = kBltFxBytes;
-        std::memcpy(fx, &size, 4);
-        control->surface
-            ->DDBlt(0, 0, 0, kBltColorFill, fx);
-    } __finally {
-        if (AbnormalTermination()) {
-            if (state == kSurfaceAllocated) {
-                msvc6::GameOperatorDelete(block);
-            }
-            control->CScreenElement::Destroy();
-        }
+    return ::new (control) ui::CStaticSurface(rect);
+}
+
+ui::CStaticSurface::~CStaticSurface() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCStaticSurface);
+    if (surface != nullptr) {
+        surface->Virtual().DeletingDestructor(kDeleteFlag);
     }
-    return control;
+    framework::COffscreenSurface* const stale = surface;  // read before the cast, as compiled
+    GameDrawer()->RemoveSurface(stale);
+    surface = nullptr;
 }
 
 // Purpose: Destroys a surface control: frees its off-screen surface and
 // takes it off the game drawer's list.
 void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
-    control->vtable = vtables::kCStaticSurface;
-    __try {
-        framework::COffscreenSurface* const surface = control->surface;
-        if (surface != nullptr) {
-            surface->Virtual().DeletingDestructor(kDeleteFlag);
-        }
-        framework::COffscreenSurface* const stale = control->surface;  // read before the cast, as compiled
-        GameDrawer()->RemoveSurface(stale);
-        control->surface = nullptr;
-    } __finally {
-        if (AbnormalTermination()) {
-            control->CScreenElement::Destroy();
-        }
-    }
-    control->CScreenElement::Destroy();
+    control->CStaticSurface::~CStaticSurface();
 }
 
 // Purpose: Builds a one-line text field (the player name and chat inputs):
@@ -427,7 +410,7 @@ s3re::game::ui::CTextView* __fastcall CTextView_Construct(ui::CTextView* control
         control->visible_lines = visible;
         control->scroll_bar.SetRange(control->first_line, control->line_count, visible);
         control->UpdateLayout();
-        control->scroll_bar.Element()->Virtual().SetFlag1F(1);
+        control->scroll_bar.Element()->SetFlag1F(1);
     } __finally {
         if (AbnormalTermination()) {
             if (state >= kViewText) {
@@ -479,7 +462,7 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, v
         state = kListItems;
         control->disabled = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
         control->scroll_bar.scroll_functor = &control->scroll_callback;
-        control->scroll_bar.Element()->Virtual().SetFlag1F(1);
+        control->scroll_bar.Element()->SetFlag1F(1);
 
         // CScreenElement::GetLineHeight's code, inlined.
         HDC dc = nullptr;
@@ -560,9 +543,9 @@ s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*,
         control->only_inside = 0;
         control->Element()->flag1f = 1;
         control->edit.ControlVirtual().SetEnabled(0);
-        control->edit.Element()->Virtual().SetFlag1F(1);
+        control->edit.Element()->SetFlag1F(1);
         control->list.listener = &control->list_callback;
-        control->list.Element()->Virtual().SetFlag1F(0);
+        control->list.Element()->SetFlag1F(0);
         control->arrow.click_functor = &control->arrow_callback;
         control->AddChild(control->edit.Element());
         control->AddChild(control->arrow.Element());

@@ -55,6 +55,13 @@ SMALL_OFFSET = 0x100000   # no object is that large
 # Real C++ virtual classes (RTTI name -> our C++ class and its header): their
 # type descriptors are the compiler's (see the docstring).
 CPP_CLASSES = {
+    "CScreenElement": ("::s3re::game::ui::CScreenElement", "game/ui/screen_element_layout.h"),
+    "CStaticControl": ("::s3re::game::ui::CStaticControl", "game/ui/screen_element_layout.h"),
+    "CStaticText": ("::s3re::game::ui::CStaticText", "game/ui/screen_element_layout.h"),
+    "CStaticImage": ("::s3re::game::ui::CStaticImage", "game/ui/controls_layout.h"),
+    "CStaticSurface": ("::s3re::game::ui::CStaticSurface", "game/ui/controls_layout.h"),
+    "CStaticFrame": ("::s3re::game::ui::CStaticFrame", "game/ui/controls_layout.h"),
+    "CStaticColorIndexedFrame": ("::s3re::game::ui::CStaticColorIndexedFrame", "game/ui/controls_layout.h"),
     "Win32::CObject": ("::s3re::game::framework::CObject", "game/framework/object.h"),
     "CAnyBmp": ("::s3re::thirdparty::CAnyBmp", "thirdparty/paintlib_layout.h"),
     "CBmp": ("::s3re::thirdparty::CBmp", "thirdparty/paintlib_layout.h"),

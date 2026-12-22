@@ -14,6 +14,11 @@
 #define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))
 
 namespace s3re::game {
+extern const std::type_info* const g_class_0x6976a0;  // .?AVCScreenElement@@: typeid(::s3re::game::ui::CScreenElement)
+extern const std::type_info* const g_class_0x697fa8;  // .?AVCStaticText@@: typeid(::s3re::game::ui::CStaticText)
+extern const std::type_info* const g_class_0x698210;  // .?AVCStaticImage@@: typeid(::s3re::game::ui::CStaticImage)
+extern const std::type_info* const g_class_0x698230;  // .?AVCStaticFrame@@: typeid(::s3re::game::ui::CStaticFrame)
+extern const std::type_info* const g_class_0x698250;  // .?AVCStaticColorIndexedFrame@@: typeid(::s3re::game::ui::CStaticColorIndexedFrame)
 extern const std::type_info* const g_class_0x69a4b0;  // .?AVCTextException@@: typeid(::s3re::thirdparty::CTextException)
 extern const std::uintptr_t g_class_0x65541c[];
 extern const std::uintptr_t g_class_0x655428[];
@@ -2407,7 +2412,6 @@ extern std::uintptr_t g_class_0x697408[];
 extern std::uintptr_t g_class_0x697510[];
 extern std::uintptr_t g_class_0x697540[];
 extern std::uintptr_t g_class_0x697570[];
-extern std::uintptr_t g_class_0x6976a0[];
 extern std::uintptr_t g_class_0x6978e0[];
 extern std::uintptr_t g_class_0x697960[];
 extern std::uintptr_t g_class_0x697980[];
@@ -2424,12 +2428,6 @@ extern std::uintptr_t g_class_0x697e48[];
 extern std::uintptr_t g_class_0x697e60[];
 extern std::uintptr_t g_class_0x697e90[];
 extern std::uintptr_t g_class_0x697eb0[];
-extern std::uintptr_t g_class_0x697f88[];
-extern std::uintptr_t g_class_0x697fa8[];
-extern std::uintptr_t g_class_0x698210[];
-extern std::uintptr_t g_class_0x698230[];
-extern std::uintptr_t g_class_0x698250[];
-extern std::uintptr_t g_class_0x698278[];
 extern std::uintptr_t g_class_0x698298[];
 extern std::uintptr_t g_class_0x6982c0[];
 extern std::uintptr_t g_class_0x6982f0[];

@@ -255,7 +255,7 @@ void NotifyChange(ui::CEditControl* self) {
 // ScrollToCursor and Invalidate; Invalidate's EAX.
 std::uint32_t Refresh(ui::CEditControl* self) {
     self->ScrollToCursor();
-    return self->Element()->Virtual().Invalidate();
+    return self->Element()->Invalidate();
 }
 
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;    // WideToNarrowString (ours; ECX = result, EDX = wide)

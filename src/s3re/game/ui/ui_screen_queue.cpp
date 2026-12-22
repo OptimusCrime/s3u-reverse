@@ -85,7 +85,7 @@ bool TakeMessage(watcom::IsvSList& queue, Message& message) {
 }
 
 std::uint32_t Dispatch(ui::CScreenElement* element, const Message& message) {
-    return element->OnMessage(ui::AsMessage(message));
+    return element->CScreenElement::OnMessage(ui::AsMessage(message));
 }
 
 }  // namespace
@@ -147,7 +147,7 @@ void __fastcall CScreenGroup_PopModal(ui::CScreenGroup* self, void*, s3re::game:
     if (focus == nullptr) {
         return;
     }
-    focus->Virtual().SetFocus(nullptr);
+    focus->SetFocus(nullptr);
 }
 
 S3RE_HOOK(0x00417df0, CScreen_ProcessQueuedMessage, decltype(&CScreen_ProcessQueuedMessage), Original_CScreen_ProcessQueuedMessage,

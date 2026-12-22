@@ -186,7 +186,7 @@ using GroupControlConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, 
 LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
 
-void SetFlag1F(ui::CScreenElement* element) { element->Virtual().SetFlag1F(1); }
+void SetFlag1F(ui::CScreenElement* element) { element->SetFlag1F(1); }
 
 // CProgressBar's.
 constexpr std::int32_t kProgressBarColour = 0xf8;
@@ -291,7 +291,7 @@ s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar
     ui::StoreVtables(control, vtables::kCProgressBar, vtables::kCProgressBar_group, vtables::kCProgressBar_element);
     __try {
         control->CScreenGroup::SetFlag1F(1);
-        control->text.Virtual().SetFlag1F(1);
+        control->text.SetFlag1F(1);
         control->AddChild(&control->text);
     } __finally {
         if (AbnormalTermination()) {
@@ -435,7 +435,7 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
             control->scroll_bar.Element()->SetRect(&placed);
         }
         control->AddChild(control->header_group.Element());
-        control->scroll_bar.Element()->Virtual().SetFlag1F(1);
+        control->scroll_bar.Element()->SetFlag1F(1);
         control->scroll_bar.scroll_functor = &control->scroll_callback;
         control->LayoutLines();
     } __finally {

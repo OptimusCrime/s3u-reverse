@@ -144,7 +144,6 @@ constexpr std::uintptr_t kLayoutColumns = 0x00425150;       // CListView::Layout
 constexpr std::uintptr_t kLayoutLines = 0x004252c0;         // CListView::LayoutLines
 constexpr std::uintptr_t kLayoutCells = 0x004258f0;         // CListView::LayoutCells (ours)
 
-constexpr std::uint32_t kDeleteFlag = 1;           // a scalar deleting destructor's "free the block"
 constexpr std::uint32_t kKeyColumnMask = 0xffff;
 constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line to the next
 
@@ -168,7 +167,7 @@ void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) 
 void DeleteCell(ui::CListView* self, std::uint32_t key) {
     ui::CScreenElement* const cell = LookUpCell(self, key);
     if (cell != nullptr) {
-        cell->Virtual().DeletingDestructor(kDeleteFlag);
+        delete cell;
     }
     self->cell_key = key;
     self->cells.BaseRemove(&self->cell_key);

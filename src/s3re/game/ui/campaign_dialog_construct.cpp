@@ -391,7 +391,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
             FillView(builder, dialog->briefing_view, text, middle ? 7 : 12, middle);
         }
         dialog->briefing_view.ScrollTo(0);
-        dialog->briefing_view.Element()->Virtual().SetFlag1F(1);
+        dialog->briefing_view.Element()->SetFlag1F(1);
         // 0x47904a: the lower text view.
         {
             const bool middle = IsMiddleGroup(dialog->mission);
@@ -399,7 +399,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
             FillView(builder, dialog->goals_view, text, middle ? 17 : 22, false);
         }
         dialog->goals_view.ScrollTo(0);
-        dialog->goals_view.Element()->Virtual().SetFlag1F(1);
+        dialog->goals_view.Element()->SetFlag1F(1);
 
         // 0x4792c3: the campaign's picture.
         {

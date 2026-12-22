@@ -72,6 +72,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/slist_test_stubs.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -108,7 +109,6 @@ using namespace ui;
 
 namespace {
 
-
 // The message as five words (by value): game/ui/ui_message.h.
 using Message = ui::Message;
 using MessageFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, Message message);
@@ -118,8 +118,6 @@ constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clea
 constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;   // WCIsvListBase::~WCIsvListBase (ours)
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // WCValVector<String>::resize (ours)
 
-
-constexpr std::uint32_t kDeletingDestructorFlag = 1;
 constexpr std::int32_t kNoHoverImage = -1;
 constexpr std::uint32_t kNoIndex = 0xffffffffu;  // a record of no column or line
 constexpr std::int32_t kTextInset = 4;            // the list box's text rectangle inside its frame
@@ -176,7 +174,7 @@ S3RE_HOOK(0x00427d20, CDialog_SetParent, SetParentFn, Original_CDialog_SetParent
 void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, void* /*edx*/) {
     auto* const group = ObjectFromElement<CScreenGroup>(self);
     group->vtable = vtables::kCScreenGroup;
-    group->Element()->vtable = vtables::kCScreenGroup_element;
+    msvc6::StoreVtableWord(group->Element(), vtables::kCScreenGroup_element);
     // The displacement correction in front of the element.
     reinterpret_cast<std::int32_t*>(group->Element())[-1] =
         group->vbptr[1] - static_cast<std::int32_t>(sizeof(CScreenGroup));
@@ -289,9 +287,7 @@ s3re::game::ListLine* __fastcall CLine_ConstructDefault(ListLine* line, void* /*
 // Purpose: Destructor of a list view column record: deletes its header
 // label.
 void __fastcall CColumn_Destroy(ListColumn* column, void* /*edx*/) {
-    if (column->header != nullptr) {
-        column->header->Virtual().DeletingDestructor(kDeletingDestructorFlag);
-    }
+    delete column->header;
     column->header = nullptr;
 }
 
@@ -299,7 +295,7 @@ void __fastcall CColumn_Destroy(ListColumn* column, void* /*edx*/) {
 // holds its cells.
 void __fastcall CLine_Destroy(ListLine* line, void* /*edx*/) {
     if (line->cells != nullptr) {
-        line->cells->Element()->Virtual().DeletingDestructor(kDeletingDestructorFlag);
+        delete line->cells->Element();
     }
     line->cells = nullptr;
 }
@@ -309,7 +305,7 @@ namespace {
 // The image buttons' hover redraw: unless there is no hover image.
 void InvalidateIfHoverImage(CImageButton* button) {
     if (static_cast<std::int32_t>(button->hover) != kNoHoverImage) {
-        button->Element()->Virtual().Invalidate();
+        button->Element()->Invalidate();
     }
 }
 
@@ -335,8 +331,8 @@ std::uint32_t __fastcall CImageButton_OnMouseLeave(ui::ElementThis<ui::CImageBut
 // default control (probably).
 std::uint32_t __fastcall CDialog_SetParent(ui::ElementThis<ui::CDialog>* self, void* /*edx*/, ui::CScreenGroup* parent) {
     auto* const dialog = ObjectFromElement<CDialog>(self);
-    dialog->Element()->SetParent(parent);
-    return dialog->Element()->Virtual().SetFocus(dialog->focus);
+    dialog->Element()->CScreenElement::SetParent(parent);
+    return dialog->Element()->SetFocus(dialog->focus);
 }
 
 #if S3RE_WITH_TESTS

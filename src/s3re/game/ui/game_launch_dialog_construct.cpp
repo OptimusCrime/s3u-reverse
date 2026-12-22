@@ -385,7 +385,7 @@ CGameLaunchDialog* __fastcall CGameLaunchDialog_Construct(CGameLaunchDialog* dia
             ui::CDefaultFunctor<CGameLaunchDialog>(dialog, S3RE_CALL(0x0048c540, CGameLaunchDialog_OnHoverOff));
         StoreOwnVtables(dialog, vtables::kCGameLaunchDialog, vtables::kCGameLaunchDialog_group,
                         vtables::kCGameLaunchDialog_element);
-        dialog->player_list.Element()->Virtual().SetFlag1F(1);
+        dialog->player_list.Element()->SetFlag1F(1);
 
         // 0x48c0d9: the player list's columns.
         auto* list = &dialog->player_list;

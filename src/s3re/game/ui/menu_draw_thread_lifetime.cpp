@@ -117,7 +117,7 @@ void StoreVtables(CDrawThread* self) {
     msvc6::StoreVtableWord(&self->handle, vtables::kMenusCDrawThread_handle);
     self->screen.vtable = vtables::kMenusCDrawThread_screen;
     ui::CScreenElement* const element = self->screen.Element();
-    element->vtable = vtables::kMenusCDrawThread_element;
+    msvc6::StoreVtableWord(element, vtables::kMenusCDrawThread_element);
     self->vtordisp = self->screen.vbptr[1] - static_cast<std::int32_t>(kElementPart - kScreenVbPtr);
 }
 

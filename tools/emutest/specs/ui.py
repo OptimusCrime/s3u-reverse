@@ -599,6 +599,13 @@ MEMBER_CALLEES = {
 }
 
 
+# ~CScreenElement's call of its container: CScreenGroup::RemoveChild.
+ELEMENT_CONTAINER = {0x04: 1}
+# The static controls' base constructor CStaticControl 0x41c3c0 (a real C++
+# base class of ours) runs as code on both sides.
+STATIC_CALLEES = {address: entry for address, entry in MEMBER_CALLEES.items() if address != 0x41c3c0}
+
+
 def member_state(delta=None, fields=()):
     def presets(rng, pool, args):
         out = [(offset, value(rng) if callable(value) else value, size) for offset, value, size in fields]
@@ -665,10 +672,12 @@ SPECS += [
                                                  (MEMBER_B, x if rng.random() < 0.5 else rng.getrandbits(32), 4)]),
     member_spec("CColumn_SetPosition", 0x00427650, [anything, anything, anything], this=MEMBER_A,
                 presets=member_state(fields=((MEMBER_A + 0x1c, maybe_zero, 4),))),
-    member_spec("CStaticImage_Construct", 0x0041d7a0, [one_of(WORLD_BASE + MEMBER_A), anything]),
-    member_spec("CStaticFrame_Construct", 0x0041d960, [one_of(WORLD_BASE + MEMBER_A), anything, anything]),
+    member_spec("CStaticImage_Construct", 0x0041d7a0, [one_of(WORLD_BASE + MEMBER_A), anything],
+                callees=STATIC_CALLEES),
+    member_spec("CStaticFrame_Construct", 0x0041d960, [one_of(WORLD_BASE + MEMBER_A), anything, anything],
+                callees=STATIC_CALLEES),
     member_spec("CStaticColorIndexedFrame_Construct", 0x0041db90,
-                [one_of(WORLD_BASE + MEMBER_A), anything, anything, anything]),
+                [one_of(WORLD_BASE + MEMBER_A), anything, anything, anything], callees=STATIC_CALLEES),
     member_spec("CVScrollBar_OnResized", 0x0041e940, [one_of(WORLD_BASE + MEMBER_A), anything],
                 presets=member_vbptrs(-0x238, -0x1b8)),
     member_spec("CDropdown_OnResized", 0x004224c0, [one_of(WORLD_BASE + MEMBER_A), anything],
@@ -705,17 +714,18 @@ SPECS += [Spec("CTeam_PlayerIds", 0x004a07b0, "thiscall", [scratch(5)], presets=
 
 # ~CStaticText (session 56): the label at world offset 0, its text at +0x28
 # any kind of string (common.string_fields, buffer in scratch slot 0);
-# ~CScreenElement probed.
+# ~CScreenElement 0x4156b0 (a real C++ base class of ours) runs as code: the
+# label has no container or a fake one, whose RemoveChild is recorded.
 def static_text_to_destroy(rng, pool, args):
     fields, _ = string_fields(rng, 0x28, SCRATCH)
-    return fields
+    return fields + [(0x18, rng.choice([0, WORLD_BASE + MEMBER_A]), 4), (MEMBER_A, FAKE_VTABLE, 4)]
 
 
 # Dead (DESTROY, see msvc6.py): the inlined ~string's _Eos after erase(0,
 # npos) (_Grow(0) is false) and its release's decrement (_Split left the
 # buffer unshared or frozen).
 SPECS += [Spec("CStaticText_Destroy", 0x0041c580, "thiscall", [], presets=static_text_to_destroy,
-               callees={0x004156b0: (0, "thiscall", "probe")}, exempt_blocks=(0x0041c61d, 0x0041c63f), eax_mask=0)]
+               virtuals=ELEMENT_CONTAINER, exempt_blocks=(0x0041c61d, 0x0041c63f), eax_mask=0)]
 
 
 # -- Dirk::CPlayer::Set, copy constructor, operator= (session 57) ----------
@@ -887,6 +897,11 @@ def uictl_text(h):
     return 0 if h % 4 == 0 else WORLD_BASE + UICTL_TEXT
 
 
+# CStaticControl(rect) and CScreenElement(rect): real C++ base classes of
+# ours, run as code on both sides in the static controls' specs.
+STATIC_BASES = (0x41c3c0, 0x415660)
+
+
 def uictl_callees(own):
     """The probed callees, without the function itself."""
     return {address: entry for address, entry in UICTL_CALLEES.items() if address != own}
@@ -1043,7 +1058,8 @@ SPECS += [
          exempt_blocks=(0x0042ac0d, 0x0042ac2f)),
     Spec("CStaticText_ConstructTextId", 0x0041c680, "fastcall",
          [one_of(UICTL_OBJ), anything, uictl_rect_ptr, anything, lambda rng, pool: rng.choice([0, rng.getrandbits(32)])],
-         presets=uictl_texts(0x44), callees=uictl_callees(0x0041c680), exempt_blocks=(0x0041c7a0, 0x0041c7ce)),
+         presets=uictl_texts(0x44), callees={k: v for k, v in uictl_callees(0x0041c680).items() if k not in STATIC_BASES},
+         exempt_blocks=(0x0041c7a0, 0x0041c7ce)),
     Spec("CAnimatedButton_Construct", 0x0041b0a0, "fastcall",
          [one_of(UICTL_OBJ), anything, uictl_rect_ptr, anything, uictl_sequence, anything, anything, anything,
           uictl_most_derived],
@@ -4136,11 +4152,14 @@ def tcc_text_length(rng, pool):
 
 SPECS += [
     Spec("CStaticSurface_Construct", 0x0041dd60, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, LVC_RECT],
-         presets=dlg_presets(tcc_world(0)), callees=TCC_CALLEES, new_fails=0.2),
+         presets=dlg_presets(tcc_world(0)), callees={k: v for k, v in TCC_CALLEES.items() if k not in STATIC_BASES},
+         new_fails=0.2),
     Spec("CStaticSurface_Destroy", 0x0041dea0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything],
          presets=lambda rng, pool, args: [(DLG_THIS + 0x20, rng.choice([0, WORLD_BASE + DLG_OTHER]), 4),
+                                          (DLG_THIS + 0x18, rng.choice([0, WORLD_BASE + DLG_OTHER]), 4),
                                           (DLG_OTHER, FAKE_VTABLE, 4)],
-         callees={**TCC_CALLEES, 0x4156b0: (0, "thiscall", "probe")}, virtuals={0x00: 1}, eax_mask=0),
+         callees={k: v for k, v in TCC_CALLEES.items() if k != 0x4156b0},  # ~CScreenElement runs as code
+         virtuals={0x00: 1, **ELEMENT_CONTAINER}, eax_mask=0),
     Spec("CEditControl_Construct", 0x00418820, "fastcall",
          [one_of(WORLD_BASE + DLG_THIS), anything] + [lvc_coordinate] * 4 +
          [anything, one_of(0, WORLD_BASE + TCC_TEXT + 1), tcc_text_length, tcc_text_length, lvc_most],

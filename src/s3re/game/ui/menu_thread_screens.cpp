@@ -331,7 +331,7 @@ void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, 
     self->menuState = state;
     self->screen.GroupVirtual().RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {
-        self->current_screen->Element()->Virtual().DeletingDestructor(1);
+        delete self->current_screen->Element();
     }
     if (screen == nullptr) {
         screen = DefaultScreen(self);

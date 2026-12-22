@@ -102,7 +102,7 @@ std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
     self->ShowChild(showBar ? 1 : 0, self->scroll_bar.Element());
     self->Reflow();
     SetScrollRange(self);
-    return self->Element()->Virtual().Invalidate();
+    return self->Element()->Invalidate();
 }
 
 // Purpose: Lays a text view out for its new size; a view that showed the
@@ -150,7 +150,7 @@ std::uint32_t __fastcall CListBox_OnLButtonDown(ui::ElementThis<ui::CListBox>* s
     if (list->listener != nullptr) {
         list->listener->Invoke(list->Element(), static_cast<std::uint32_t>(selection));
     }
-    return (list->Element()->Virtual().Invalidate() & 0xffffff00u) | 1;
+    return (list->Element()->Invalidate() & 0xffffff00u) | 1;
 }
 
 S3RE_HOOK(0x00420d90, CTextView_UpdateLayout, decltype(&CTextView_UpdateLayout), Original_CTextView_UpdateLayout, CTextView_UpdateLayout);

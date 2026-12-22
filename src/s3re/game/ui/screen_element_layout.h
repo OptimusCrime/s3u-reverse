@@ -35,10 +35,52 @@ namespace s3re::game::ui {
 
 #pragma pack(push, 1)
 
-// CScreenElement (vtable 0x655a68, 32 slots), 0x20 bytes. Constructor
-// 0x415610.
+// CScreenElement (vtable 0x655a68, 32 slots), 0x20 bytes: a real C++ virtual
+// class (docs/virtual_bases_plan.md, vb8). Handlers return AL = handled, all
+// of them EAX. The virtual functions with a function of ours are defined by the
+// generated methods; a direct call of this class's version is
+// element->CScreenElement::Invalidate().
 struct CScreenElement {
-    std::uint32_t vtable;       // 0x00
+    S3RE_GAME_HEAP_OPERATORS
+    CScreenElement();                                // 0x415610: an empty rectangle
+    explicit CScreenElement(const RECT* place);      // 0x415660: leaves flag1f as it was
+    CScreenElement(const CScreenElement&) = delete;
+    CScreenElement& operator=(const CScreenElement&) = delete;
+    virtual ~CScreenElement() noexcept(false);       // 0x4156b0; slot 0: 0x415640
+    virtual std::uint32_t SetParent(CScreenGroup* container);                       // slot 1: 0x4157d0
+    virtual std::uint32_t OnMessage(Message message);                               // slot 2: 0x415850
+    virtual std::uint32_t SetFocus(CScreenElement* child);                          // slot 3: 0x415ba0 a group remembers the child
+    virtual std::uint32_t KillFocus();                                              // slot 4: 0x415bd0
+    virtual std::uint32_t AcceptsFocus() { return 0; }                              // slot 5: 0x416180
+    virtual std::uint32_t SetFlag1F(std::uint32_t flag);                            // slot 6: 0x416c60 probably "transparent"
+    virtual std::uint32_t Invalidate();                                             // slot 7: 0x415bf0
+    virtual std::uint32_t WantsMessage(const Message* message);                     // slot 8: 0x415890
+    virtual std::uint32_t DispatchMessage(Message message);                         // slot 9: 0x4158d0
+    virtual std::uint32_t Draw(framework::CSurface* surface, const RECT* a, const RECT* b);  // slot 10: 0x415af0
+    virtual std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect);    // slot 11: 0x415b60
+    // The handlers per message type (DispatchMessage); not handled here.
+    virtual std::uint32_t OnLButtonDown(Message) { return 0; }                      // slot 12: 0x415c80
+    virtual std::uint32_t OnLButtonUp(Message) { return 0; }                        // slot 13: 0x415c80
+    virtual std::uint32_t OnMessage13(Message) { return 0; }                        // slot 14: 0x415c80
+    virtual std::uint32_t OnMessage15(Message) { return 0; }                        // slot 15: 0x415c80
+    virtual std::uint32_t OnMouseMove(Message) { return 0; }                        // slot 16: 0x415c80
+    virtual std::uint32_t OnKeyDown(Message) { return 0; }                          // slot 17: 0x415c80
+    virtual std::uint32_t OnKeyUp(Message) { return 0; }                            // slot 18: 0x415c80
+    virtual std::uint32_t OnChar(Message) { return 0; }                             // slot 19: 0x415c80
+    virtual std::uint32_t OnMessage20(Message) { return 0; }                        // slot 20: 0x415c80
+    virtual std::uint32_t OnTimer() { return 0; }                                   // slot 21: 0x416180
+    virtual std::uint32_t OnCommand(Message) { return 0; }                          // slot 22: 0x415c80
+    virtual std::uint32_t OnMouseEnter(Message) { return 0; }                       // slot 23: 0x415c80
+    virtual std::uint32_t OnMouseLeave(Message) { return 0; }                       // slot 24: 0x415c80
+    virtual std::uint32_t OnFocusChanged(std::uint32_t /*focused*/) { return 0; }   // slot 25: 0x415c90
+    virtual std::uint32_t OnParentChanged(std::uint32_t attached);                  // slot 26: 0x415ca0
+    // The original's three are empty (shared functions); no caller uses a result.
+    virtual std::uint32_t OnShow(std::uint32_t /*shown*/) { return 0; }             // slot 27: 0x582530
+    virtual std::uint32_t OnMoved(const RECT* /*rect*/, const std::int32_t* /*delta*/) { return 0; }    // slot 28: 0x45c380
+    virtual std::uint32_t OnResized(const RECT* /*rect*/, const std::int32_t* /*delta*/) { return 0; }  // slot 29: 0x45c380
+    virtual CScreenGroup* GetScreen();                                              // slot 30: 0x4160d0
+    virtual std::uint32_t PostMessage(Message message);                             // slot 31: 0x4160f0
+
     std::uint32_t background;   // 0x04 fill colour (0x1111 after construction)
     RECT rect;                  // 0x08 screen coordinates
     CScreenGroup* parent;       // 0x18 the container: a CScreenGroup (sub)object
@@ -47,49 +89,45 @@ struct CScreenElement {
     std::uint8_t needs_redraw;  // 0x1e
     std::uint8_t flag1f;        // 0x1f set by vf06; probably "transparent" (no background fill)
 
-    // A call through the vtable.
-    ElementVirtuals& Virtual() { return *reinterpret_cast<ElementVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
     s3re::game::ui::CScreenElement* ConstructRect(const RECT* rect);
     std::uint32_t ContainsPoint(std::uint32_t x, std::uint32_t y);
     s3re::game::ui::CScreenElement* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t DispatchMessage(s3re::game::ui::Message message);
     void DrawClipped(s3re::game::framework::CSurface* surface, const RECT* clip);
-    std::uint32_t DrawRect(s3re::game::framework::CSurface* surface, const RECT* rect, const RECT* unused);
-    std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     std::int32_t GetLineHeight(std::uint32_t arg2);
-    s3re::game::ui::CScreenGroup* GetScreen();
     RECT* IntersectRects(RECT* out, const RECT* a, const RECT* b);
-    std::uint32_t Invalidate();
     std::uint32_t IsOffScreen();
-    std::uint32_t KillFocus();
     std::uint32_t MoveBy(std::int32_t dx, std::int32_t dy);
     std::uint32_t NeedsRedraw();
-    std::uint32_t OnMessage(s3re::game::ui::Message message);
-    std::uint32_t OnParentChanged(std::uint32_t attached);
     std::uint32_t PostCommand(std::uint32_t a, std::uint32_t b);
-    std::uint32_t PostMessage(s3re::game::ui::Message message);
     RECT* Rect();
     std::int32_t ReleaseDC(s3re::game::framework::CSurface* surface, s3re::game::ddraw::DeviceContext dc);
-    void SetFlag1F(std::uint32_t unused);
-    std::uint32_t SetFocus(s3re::game::ui::CScreenElement* unused);
-    s3re::game::ui::CScreenGroup* SetParent(s3re::game::ui::CScreenGroup* parent);
     std::uint32_t SetRect(const RECT* rect);
     std::uint32_t TrackMouse(s3re::game::ui::Message message);
-    std::uint32_t WantsMessage(const s3re::game::ui::Message* message);
     // </generated methods>
 };
 static_assert(sizeof(CScreenElement) == 0x20);
+static_assert(offsetof(CScreenElement, background) == 0x04);
 static_assert(offsetof(CScreenElement, rect) == 0x08);
 static_assert(offsetof(CScreenElement, parent) == 0x18);
 static_assert(offsetof(CScreenElement, flag1f) == 0x1f);
 
-// CStaticText (vtable 0x65615c): a CStaticControl (a CScreenElement with
-// its own vtable) with a text, 0x44 bytes.
-struct CStaticText : CScreenElement {
+// CStaticControl (vtable 0x6560d8): the base of the labels and pictures.
+// Its destructor (0x41d9b0) is ~CScreenElement's (a jump).
+struct CStaticControl : CScreenElement {
+    explicit CStaticControl(const RECT* place);      // 0x41c3c0
+};
+static_assert(sizeof(CStaticControl) == 0x20);
+
+// CStaticText (vtable 0x65615c): a static control with a text, 0x44 bytes.
+struct CStaticText : CStaticControl {
+    CStaticText(const RECT* place, const msvc6::String* label, std::uint32_t font);  // 0x41c3e0
+    CStaticText(const RECT* place, std::uint32_t textId, std::uint32_t font);        // 0x41c680
+    virtual ~CStaticText() noexcept(false);          // 0x41c580
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41ca70
+
     std::uint8_t unk20;         // 0x20 set to 0; Draw: "has its own text colour" (+0x24)
     std::uint8_t unk21[3];
     std::uint32_t text_colour;  // 0x24 Draw's colour when unk20 is set (CStaticText::SetTextColor 0x41ca30)
@@ -108,7 +146,6 @@ struct CStaticText : CScreenElement {
     s3re::game::ui::CStaticText* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t font);
     s3re::game::ui::CStaticText* ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t font);
     void Destroy();
-    std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, std::uint32_t arg4);
     void SetColor(std::uint32_t colour);
     void SetFontType(std::uint32_t fontType);
     void SetFormat(std::uint32_t format);

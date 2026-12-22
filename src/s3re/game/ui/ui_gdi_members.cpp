@@ -192,7 +192,7 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 // Purpose: Draws a static image control: blits its surface to the screen
 // surface at the control's position.
 std::uint32_t __fastcall CStaticSurface_Draw(ui::CStaticSurface* self, void*, framework::CSurface* surface, const RECT* /*rectA*/,
-                                             std::uint32_t) {
+                                             const RECT* /*rectB*/) {
     ui::CScreenElement* const element = self;
     const std::uint32_t y =
         element->Rect()->top;
@@ -297,7 +297,7 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     if (differs == 0) {
         return;
     }
-    auto* const screen = self->Element()->Virtual().GetScreen();
+    auto* const screen = self->Element()->GetScreen();
     const RECT screenRect = *screen->Element()->Rect();
 
     // Measure the text on the screen surface's DC.
@@ -336,7 +336,7 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
                                                              kTooltipLine);
     }
     self->tooltip->SetFontType(kTooltipStyle);
-    auto* const root = self->Element()->Virtual().GetScreen();
+    auto* const root = self->Element()->GetScreen();
     root->GroupVirtual().AddChild(self->tooltip);
 }
 
@@ -702,11 +702,12 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
                    ctx, "CStaticSurface::Draw", &SetUpStaticSurface,
                    [&](std::uintptr_t base, std::uint64_t s) {
                        return original.staticSurfaceDraw(reinterpret_cast<ui::CStaticSurface*>(base + kThis), nullptr,
-                                                         reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), Arg(s, 2));
+                                                         reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)),
+                                                         reinterpret_cast<const RECT*>(Arg(s, 2)));
                    },
                    [&](std::uintptr_t base, std::uint64_t s) {
                        return ours.staticSurfaceDraw(reinterpret_cast<ui::CStaticSurface*>(base + kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)),
-                                                     reinterpret_cast<const RECT*>(Arg(s, 1)), Arg(s, 2));
+                                                     reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
                    },
                    cases);
     static Setup s_setup = nullptr;

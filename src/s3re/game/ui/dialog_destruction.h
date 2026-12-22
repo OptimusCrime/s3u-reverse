@@ -130,13 +130,13 @@ void DestroyGroupAndControl(Dialog* dialog) {
 template <typename Control>
 void DeleteControl(Control* control) {
     if (control != nullptr) {
-        control->Element()->Virtual().DeletingDestructor(1);
+        delete control->Element();
     }
 }
 // The same for an object whose own vtable starts with it: its class's
-// deleting destructor, slot 0. A real C++ virtual class (Dirk::CMapFile)
-// with `delete`, which calls slot 0 with flags 1 as the original; one not
-// yet converted through slot 0 of its view (CStaticText: ElementVirtuals).
+// deleting destructor, slot 0. A real C++ virtual class (Dirk::CMapFile,
+// CStaticText) with `delete`, which calls slot 0 with flags 1 as the
+// original; one not yet converted through slot 0 of its view.
 template <typename Object>
 void DeleteOwned(Object* object) {
     if constexpr (std::is_polymorphic_v<Object>) {

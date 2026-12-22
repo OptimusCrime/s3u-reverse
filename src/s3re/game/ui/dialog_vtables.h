@@ -7,6 +7,8 @@
 #include "game/ui/screen_element_layout.h"
 
 #include <cstddef>
+#include "msvc6/virtual_class.h"
+
 #include <cstdint>
 
 namespace s3re::game::ui {
@@ -18,7 +20,7 @@ template <typename Object>
 void StoreOwnVtables(Object* object, std::uint32_t vtable, std::uint32_t groupVtable, std::uint32_t elementVtable) {
     object->vtable = vtable;
     object->CScreenGroup::vtable = groupVtable;
-    object->Element()->vtable = elementVtable;
+    msvc6::StoreVtableWord(object->Element(), elementVtable);
     CScreenElement* const element = object->Element();
     const auto displacement = static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(element) -
                                                         reinterpret_cast<std::uintptr_t>(&object->vbptr));

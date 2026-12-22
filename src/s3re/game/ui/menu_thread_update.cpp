@@ -418,7 +418,7 @@ bool ScreenHasMessages(CDrawThread* self) {
 }
 
 void SendToScreen(CDrawThread* self, const Event& event) {
-    ScreenElement(self)->Virtual().OnMessage(event);
+    ScreenElement(self)->OnMessage(event);
 }
 
 // Step 4: the screen's queued messages and the menu events.

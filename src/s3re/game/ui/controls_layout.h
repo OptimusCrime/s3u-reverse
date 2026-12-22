@@ -85,7 +85,8 @@ struct CAnimatedButton : CButton {
 static_assert(sizeof(CAnimatedButton) == 0x64);
 
 // The static controls without a text: an element and what it draws.
-struct CStaticImage : CScreenElement {
+struct CStaticImage : CStaticControl {
+    CStaticImage(const RECT* place, std::uint32_t picture);  // 0x41d7a0
     std::uint32_t image;  // 0x20
 
     // <generated methods: python tools/class_methods.py gen>
@@ -93,17 +94,21 @@ struct CStaticImage : CScreenElement {
     void SetImage(std::uint32_t image);
     // </generated methods>
 };
-struct CStaticSurface : CScreenElement {
+struct CStaticSurface : CStaticControl {
+    explicit CStaticSurface(const RECT* place);          // 0x41dd60
+    virtual ~CStaticSurface() noexcept(false);           // 0x41dea0
+    std::uint32_t Draw(framework::CSurface* target, const RECT* clip, const RECT* b) override;  // slot 10: 0x41df40
+
     framework::COffscreenSurface* surface;  // 0x20 its off-screen surface (made by Construct)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CStaticSurface* Construct(const RECT* rect);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* rectA, std::uint32_t arg4);
     s3re::game::framework::CSurface* GetSurface();
     // </generated methods>
 };
-struct CStaticFrame : CScreenElement {
+struct CStaticFrame : CStaticControl {
+    CStaticFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame);  // 0x41d960
     std::uint32_t file;   // 0x20 the GFX file
     std::uint32_t frame;  // 0x24
 
@@ -112,7 +117,9 @@ struct CStaticFrame : CScreenElement {
     void SetFrame(std::uint32_t file, std::uint32_t frame);
     // </generated methods>
 };
-struct CStaticColorIndexedFrame : CScreenElement {
+struct CStaticColorIndexedFrame : CStaticControl {
+    CStaticColorIndexedFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
+                             std::uint32_t palette);  // 0x41db90
     std::uint32_t file;    // 0x20
     std::uint32_t frame;   // 0x24
     std::uint32_t colour;  // 0x28 probably which palette

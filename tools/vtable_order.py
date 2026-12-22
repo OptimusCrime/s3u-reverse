@@ -124,6 +124,10 @@ class Program:
         return [self.names.get(w, [f"?? 0x{w:x}"]) if self.is_code(w) else [] for w in words]
 
 
+# windows.h turns these method names into others (they are declared without the A).
+WINDOWS_MACROS = {"DispatchMessageA": "DispatchMessage", "PostMessageA": "PostMessage"}
+
+
 def member_of(symbol):
     """(method, "Class@ns@@") of a member function's decorated name; the
     deleting destructors as (DELETING, class)."""
@@ -133,7 +137,7 @@ def member_of(symbol):
     if m:
         return DELETING, m[1]
     m = re.match(r"^\?(\w+)@(.+?@@)", symbol)
-    return (m[1], m[2]) if m else (symbol, None)
+    return (WINDOWS_MACROS.get(m[1], m[1]), m[2]) if m else (symbol, None)
 
 
 # ---------------------------------------------------------------- our declarations
@@ -359,7 +363,8 @@ def self_test(options):
             expect("one slot less", name, key, changed(slots[:-1]))
             expect("one slot more", name, key, changed(slots + [slots[-1]]))
             expect("another subobject offset", name, key, {(o + 4 if o == offset else o): s for o, s in tables.items()})
-            other = classes[names[(names.index(name) + 1) % len(names)]]
+            after = names.index(name) + 1  # the next class with a table
+            other = next(classes[n] for n in names[after:] + names[:after] if 0 in classes[n][1])
             if [member_of(s)[0] for s in slots[0]][0] == DELETING:
                 expect("another class's deleting destructor", name, key, changed([other[1][0][0]] + slots[1:]))
             for k in range(len(slots) - 1):

@@ -184,11 +184,11 @@ s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(CLogonDialog* dialog
     // 0x439184..0x4391e6: the edits' flags and lengths.
     dialog->name_edit.ascii_only = 1;
     dialog->name_edit.SetMaxLength(lgd::kMaxLength);
-    dialog->name_edit.Element()->Virtual().SetFlag1F(1);
+    dialog->name_edit.Element()->SetFlag1F(1);
     dialog->password_edit.ascii_only = 1;
     dialog->password_edit.SetMaxLength(lgd::kMaxLength);
     dialog->password_edit.password = 1;
-    dialog->password_edit.Element()->Virtual().SetFlag1F(1);
+    dialog->password_edit.Element()->SetFlag1F(1);
 
     // 0x4391e9..0x439242: the check box; the caller's texts.
     dialog->remember_box.SetTooltipTextId(lgd::kTooltipId);
@@ -222,7 +222,7 @@ s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(CLogonDialog* dialog
 
     // 0x43938c..0x4394fb: the focus, the default and cancel buttons, the
     // serial, the stored login.
-    dialog->name_edit.Element()->Virtual().SetFocus(nullptr);
+    dialog->name_edit.Element()->SetFocus(nullptr);
     dialog->SetDefaultButton(&dialog->button370);
     dialog->SetCancelButton(&dialog->cancel_button);
     AskSerialAndDrop(dialog);

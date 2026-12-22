@@ -28,7 +28,7 @@ namespace s3re::game {
 HDC __fastcall CScreenElement_GetClippedDC(ui::CScreenElement* self, void* edx, framework::CSurface* surface, std::int32_t left,
                                            std::int32_t top, std::int32_t right, std::int32_t bottom);
 std::int32_t __fastcall CStaticText_Draw(ui::CStaticText* self, void* edx, framework::CSurface* surface, const RECT* clip,
-                                         std::uint32_t b);
+                                         const RECT* b);
 std::int32_t __fastcall CScreenElement_GetLineHeight(ui::CScreenElement* self, void* edx, std::uint32_t unused);
 void __fastcall DirectX_CSurface_ReleaseDC(s3re::game::framework::CSurface* self, void* edx, HDC dc);
 std::int32_t __fastcall CTextView_Reflow(ui::CTextView* self, void* edx);
@@ -483,7 +483,8 @@ bool CompareAll(test::Context& ctx, const Functions& ours, int cases) {
             return WithFakes(args, [&] {
                 return static_cast<std::uint32_t>(fn(reinterpret_cast<ui::CStaticText*>(base + kit::kThis), nullptr,
                                                      reinterpret_cast<s3re::game::framework::CSurface*>(base + kSurface),
-                                                     reinterpret_cast<const RECT*>(base + kClip), b));
+                                                     reinterpret_cast<const RECT*>(base + kClip),
+                                                     reinterpret_cast<const RECT*>(b)));
             });
         };
     };
@@ -603,7 +604,7 @@ HDC __fastcall WrongGetClippedDC(ui::CScreenElement* self, void* edx, framework:
     return CScreenElement_GetClippedDC(self, edx, surface, left, top, right, bottom + 1);  // one row more
 }
 std::int32_t __fastcall WrongStaticTextDraw(ui::CStaticText* self, void* edx, framework::CSurface* surface,
-                                            const RECT* clip, std::uint32_t b) {
+                                            const RECT* clip, const RECT* b) {
     self->unk38 = self->unk38 == 0 ? 1 : 0;  // highlight inverted
     const std::int32_t result = CStaticText_Draw(self, edx, surface, clip, b);
     self->unk38 = self->unk38 == 0 ? 1 : 0;

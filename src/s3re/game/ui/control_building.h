@@ -9,6 +9,7 @@
 // size).
 
 #include "game/ui/screen_element_layout.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstdint>
 
@@ -20,7 +21,7 @@ namespace s3re::game {
 template <typename Object>
 void StoreVtables(Object* object, std::uint32_t own, std::uint32_t element) {
     object->vtable = own;
-    object->Element()->vtable = element;
+    msvc6::StoreVtableWord(object->Element(), element);
     reinterpret_cast<std::int32_t*>(object->Element())[-1] =
         object->vbptr[1] - static_cast<std::int32_t>(sizeof(Object));
 }

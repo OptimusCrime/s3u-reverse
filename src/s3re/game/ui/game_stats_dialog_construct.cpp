@@ -360,7 +360,7 @@ s3re::game::CGameStatsDialog* __fastcall CGameStatsDialog_Construct(CGameStatsDi
             }
         }
 
-        dialog->list.Element()->Virtual().SetFlag1F(1);
+        dialog->list.Element()->SetFlag1F(1);
         dialog->close_button.command_id = 2;
         dialog->AddChild(&dialog->title);
         dialog->AddChild(dialog->list.Element());

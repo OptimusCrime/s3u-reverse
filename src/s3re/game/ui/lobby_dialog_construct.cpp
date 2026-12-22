@@ -558,8 +558,8 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     dialog->timer_functor = &dialog->idle_functor;
 
     // Step 6: the status page (0x440443..0x4409cd).
-    dialog->message_view.Element()->Virtual().SetFlag1F(1);
-    dialog->server_list.Element()->Virtual().SetFlag1F(1);
+    dialog->message_view.Element()->SetFlag1F(1);
+    dialog->server_list.Element()->SetFlag1F(1);
     dialog->server_list.AddColumn(0u, 0x78u, 0x20u, 0u);
     dialog->server_list.AddColumn(0u, 0x50u, 0x20u, 0u);
     dialog->server_list.AddColumn(0u, 0x50u, 0x20u, 0u);
@@ -602,8 +602,8 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     dialog->channel_list.AddColumn(0u, 0x18u, 0x20u, 0u);
     dialog->channel_list.AddColumn(0u, 0x1b4u, 0x20u, 0u);
     dialog->channel_list.SetTooltipTextId(0x90114u);
-    dialog->zone_list.Element()->Virtual().SetFlag1F(1);
-    dialog->channel_list.Element()->Virtual().SetFlag1F(1);
+    dialog->zone_list.Element()->SetFlag1F(1);
+    dialog->channel_list.Element()->SetFlag1F(1);
     dialog->zone_list.selection_listener = &dialog->room_cell_functor;
     dialog->channel_list.selection_listener = &dialog->join_group_functor;
     dialog->create_group_button.click_functor = &dialog->create_group_functor;
@@ -619,10 +619,10 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     dialog->chat_page.GroupVirtual().AddChild(dialog->whisper_button.Element());
     dialog->chat_page.GroupVirtual().AddChild(dialog->ignore_button.Element());
     dialog->chat_page.GroupVirtual().AddChild(&dialog->title);
-    dialog->chat_view.Element()->Virtual().SetFlag1F(1);
-    dialog->chat_edit.Element()->Virtual().SetFlag1F(1);
-    dialog->player_list.Element()->Virtual().SetFlag1F(1);
-    dialog->room_game_list.Element()->Virtual().SetFlag1F(1);
+    dialog->chat_view.Element()->SetFlag1F(1);
+    dialog->chat_edit.Element()->SetFlag1F(1);
+    dialog->player_list.Element()->SetFlag1F(1);
+    dialog->room_game_list.Element()->SetFlag1F(1);
     dialog->title.SetFormat(0x25u);
     dialog->title.SetFontType(7u);
     dialog->chat_view.SetMaxLines(100u);
@@ -637,7 +637,7 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     setTooltip(dialog->help_button, texts::kLobbyHelpTip);
     setTooltip(dialog->whisper_button, texts::kLobbyWhisperTip);
     setTooltip(dialog->ignore_button, texts::kLobbyIgnoreTip);
-    dialog->room_game_list.Element()->Virtual().SetFlag1F(1);
+    dialog->room_game_list.Element()->SetFlag1F(1);
     AddGameColumns(&dialog->room_game_list);
     auto* chatPlayers = &dialog->player_list;
     chatPlayers->AddColumn(0u, 0x8cu, 0x20u, 0u);
@@ -688,7 +688,7 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     dialog->all_button.SetTooltipTextId(0x9010bu);
     dialog->none_button.SetTooltipTextId(0x9010cu);
     AddGameColumns(&dialog->game_list);
-    dialog->game_list.Element()->Virtual().SetFlag1F(1);
+    dialog->game_list.Element()->SetFlag1F(1);
     dialog->game_message_button.click_functor = &dialog->show_message_functor;
     dialog->game_list.selection_listener = &dialog->join_game_functor;
     for (auto& filter : dialog->filter_buttons) {
@@ -719,9 +719,9 @@ s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(CLobbyDialog* dialog
     dialog->private_page.GroupVirtual().AddChild(dialog->next_button.Element());
     dialog->private_page.GroupVirtual().AddChild(dialog->last_button.Element());
     dialog->private_page.GroupVirtual().AddChild(&dialog->info_caption);
-    dialog->group_list.Element()->Virtual().SetFlag1F(1);
+    dialog->group_list.Element()->SetFlag1F(1);
     dialog->group_list.SetTooltipTextId(0x9010fu);
-    dialog->info_view.Element()->Virtual().SetFlag1F(1);
+    dialog->info_view.Element()->SetFlag1F(1);
     dialog->previous_button.click_functor = &dialog->move_selection_functor;
     dialog->next_button.click_functor = &dialog->move_selection_functor;
     dialog->last_button.click_functor = &dialog->move_selection_functor;

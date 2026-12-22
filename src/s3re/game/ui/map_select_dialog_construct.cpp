@@ -354,9 +354,9 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     dialog->map_list.listener = &dialog->select_functor;
 
     // 0x48096f..0x480a2c: the random-map page.
-    dialog->map_list.Element()->Virtual().SetFlag1F(1);
-    dialog->random_page.Element()->Virtual().SetFlag1F(1);
-    dialog->seed_edit.Element()->Virtual().SetFlag1F(1);
+    dialog->map_list.Element()->SetFlag1F(1);
+    dialog->random_page.Element()->SetFlag1F(1);
+    dialog->seed_edit.Element()->SetFlag1F(1);
     dialog->random_page.GroupVirtual().AddChild(dialog->symmetry_dropdown.Element());
     dialog->random_page.GroupVirtual().AddChild(&dialog->symmetry_caption);
     dialog->random_page.GroupVirtual().AddChild(dialog->size_dropdown.Element());
@@ -378,8 +378,8 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     }
 
     // 0x480ba8..0x480c44: the saved-game page.
-    dialog->saved_page.Element()->Virtual().SetFlag1F(1);
-    dialog->player_list.Element()->Virtual().SetFlag1F(1);
+    dialog->saved_page.Element()->SetFlag1F(1);
+    dialog->player_list.Element()->SetFlag1F(1);
     dialog->saved_page.GroupVirtual().AddChild(dialog->player_list.Element());
     for (CStaticText* text : {&dialog->saved_caption3, &dialog->saved_text2, &dialog->saved_caption2,
                               &dialog->saved_text1, &dialog->saved_caption1}) {

@@ -363,14 +363,14 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     ReleaseWideInline(&l.wide);
 
     const auto chat = static_cast<std::uint32_t>(kChat);
-    list->GetCellEdit(row, chat)->Element()->Virtual().SetFlag1F(1);
+    list->GetCellEdit(row, chat)->Element()->SetFlag1F(1);
     list->GetCellEdit(row, chat)->clear_on_delete = 1;
     const std::uint32_t local = Settings().LocalPlayerId();
     if (l.player.PlayerId() == local) {
         list->GetCellEdit(row, chat)->cursor_keys = 0;
         list->GetCellEdit(row, chat)->ControlVirtual().SetEnabled(1);
         if (self->hover == 0) {
-            list->GetCell(row, chat)->Virtual().SetFocus(nullptr);
+            list->GetCell(row, chat)->SetFocus(nullptr);
         }
     } else {
         list->GetCellEdit(row, chat)->ControlVirtual().SetEnabled(0);

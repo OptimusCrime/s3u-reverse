@@ -125,7 +125,7 @@ s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreat
             edit->password = 1;
         }
         edit->SetMaxLength(cpd::kMaxLength);
-        edit->Element()->Virtual().SetFlag1F(1);
+        edit->Element()->SetFlag1F(1);
     }
 
     // 0x43c336..0x43c40c: the children, then the default and cancel buttons.

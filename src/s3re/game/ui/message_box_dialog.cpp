@@ -248,7 +248,7 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
             if ((flags & kFlagPassword) != 0) {
                 edit->password = 1;
             }
-            edit->Element()->Virtual().SetFlag1F(0);
+            edit->Element()->SetFlag1F(0);
             textRect = Scaled(55, 45, 145, 65);  // above the input field
             textState = 6;
         }
@@ -265,10 +265,10 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpText, texts::kNetdialogsFile, kLpTextLine);
         }
         textControl->SetFormat(kTextFormat);
-        textControl->Virtual().SetFlag1F(1);
+        textControl->SetFlag1F(1);
         dialog->AddChild(textControl);
         if (dialog->input_field != nullptr) {
-            dialog->input_field->Element()->Virtual().SetFocus(nullptr);
+            dialog->input_field->Element()->SetFocus(nullptr);
         }
     } __finally {
         if (AbnormalTermination()) {
