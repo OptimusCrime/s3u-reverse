@@ -1,0 +1,556 @@
+"""How the direct build's program constructs and destroys the classes with a
+virtual base (docs/virtual_bases_plan.md, section 9).
+
+The in-process tests run in the injected build only. This runs the machine
+code of build/x86-direct/bin/Release/s3re.exe itself, in Unicorn: the hooked
+constructor with the hidden "most derived" flag set and 0, the destructor of
+the own part, the deleting destructor through the compiler's own vtable, on
+memory filled with a pattern. Every function entered is logged, so the number
+of runs of the virtual base's constructor and destructor is counted, not
+inferred; what flag 0 must leave alone (vbptrs, everything outside the own
+part and the ios) is compared.
+
+  python tools/direct_objects.py            run the checks, exit 1 if one fails
+  python tools/direct_objects.py --group elements   only the UI classes
+  python tools/direct_objects.py --calls    also print the calls of each step
+  python tools/direct_objects.py --asm X    the constructor and destructor of X
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import re
+import struct
+import sys
+
+import pefile
+from capstone import CS_ARCH_X86, CS_MODE_32, Cs
+from unicorn import UC_ARCH_X86, UC_HOOK_CODE, UC_HOOK_MEM_WRITE, UC_MODE_32, Uc, UcError
+from unicorn.x86_const import (UC_X86_REG_EAX, UC_X86_REG_ECX, UC_X86_REG_EDX, UC_X86_REG_EIP, UC_X86_REG_ESP,
+                               UC_X86_REG_FS, UC_X86_REG_GDTR, UC_X86_REG_SS)
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+BUILD = os.path.join(ROOT, "build", "x86-direct", "bin", "Release")
+STACK, GDT, TIB, ARENA, STOP = 0x00200000, 0x00310000, 0x00320000, 0x00400000, 0x00500000
+IMPORTS = 0x00600000
+STACK_BYTES, ARENA_BYTES = 0x100000, 0x10000
+COPY = ARENA + 0x6000
+OBJECT, BUFFER, TABLES, TEXT, HEAP = ARENA + 0x1000, ARENA + 0x3000, ARENA + 0x4000, ARENA + 0x5000, ARENA + 0x8000
+FILL = 0xA5
+FAR = 0x40  # how much further away the derived object has the virtual base
+IOS_BYTES, IOS_LOCK = 0x50, 0x38
+CONSTANT_MARGIN = 0x40  # host/our_data.h, kConstantMargin
+SPACE = "@old_ios@msvc6@s3re@@"
+
+# class: (offset of its ios when it stands alone, vbptr offsets, arguments)
+STREAMS = {
+    "Ostream": (0x8, (0,), "buffer"), "OstreamWithassign": (0x8, (0,), "buffer"), "Ofstream": (0x8, (0,), ""),
+    "Ostrstream": (0x8, (0,), "text"), "Istream": (0xC, (0,), "buffer"), "Iostream": (0x14, (0, 0xC), "buffer"),
+    "Fstream": (0x14, (0, 0xC), ""),
+}
+# UI class over a virtual CScreenElement: (the element's place in a complete
+# object, vbptr offsets, how the constructor gets its rectangle)
+ELEMENTS = {
+    "CScreenGroup": (0x80, (4,), "pointer"), "CScreen": (0x98, (4,), ""),
+    "CControl": (0x3C, (4,), "value"), "CGroupControl": (0xB8, (4, 0x3C), "value"),
+}
+UI_SPACE = "@ui@game@s3re@@"
+CLOCK = IMPORTS + 0x800  # timeGetTime
+ELEMENT_BYTES, ELEMENT_BACKGROUND = 0x20, 0x1111
+SLOT_ACCEPTS_FOCUS, SLOT_GET_SCREEN = 4 * 5, 4 * 30
+# exception class: (its hooked constructor, bytes, arguments, the throw info of a pointer to it)
+EXCEPTIONS = {
+    "CException": ("Win32_CException_Construct", 0x18, ("string",), 0x68E728),
+    "CRunTimeError": ("Win32_CRunTimeError_Construct", 0x18, ("string",), None),
+    "CProgrammingError": ("Win32_CProgrammingError_Construct", 0x18, ("string",), None),
+    "CAssertmentFailed": ("Win32_CAssertmentFailed_Construct", 0x24, ("text", "text", "code"), 0x68EDF0),
+    "COutOfMemory": ("Win32_COutOfMemory_Construct", 0x18, ("string",), 0x682F58),
+    "CTimeout": ("Win32_CTimeout_Construct", 0x18, ("string",), 0x674F38),
+    "CFileNotFound": ("Win32_CFileNotFound_Construct", 0x28, ("text",), 0x67B828),
+    "CHResult": ("Win32_CHResult_Construct", 0x2C, ("string", "code", "location"), 0x68EA98),
+    "CMMException": ("Win32_CMMException_Construct", 0x1C, ("string", "code"), 0x682F68),
+    "CMCIException": ("Win32_CMCIException_Construct", 0x1C, ("string", "code"), 0x68EC98),
+    "CStructuredException": ("Win32_CStructuredException_Construct", 0x338, ("code", "pointers"), None),
+    "CAppNotActiveException": ("DirectX_CAppNotActiveException_Construct", 0x18, ("string",), 0x67AEE8),
+    "CDirectInputException": ("DirectX_CDirectInputException_Construct", 0x20, ("code", "text"), 0x681AC0),
+    "CDirectPlayException": ("DirectX_CDirectPlayException_Construct", 0x20, ("code", "text"), 0x681E60),
+    "CDirectDrawException": ("DirectX_CDirectDrawException_Construct", 0x20, ("code", "text"), 0x66A698),
+    "CDirectSoundException": ("DirectX_CDirectSoundException_Construct", 0x20, ("code", "text"), 0x682DC8),
+    "CDataError": ("Lobby_CDataError_Construct", 0x18, ("string",), 0x68BFD0),
+    "CSyncError": ("Lobby_CSyncError_Construct", 0x18, ("string",), 0x68C170),
+    "CReparseError": ("Lobby_CReparseError_Construct", 0x18, ("string",), 0x68D148),
+    "CSocketError": ("Lobby_CSocketError_Construct", 0x1C, ("string", "code"), 0x689B98),
+    "CLobbyClientError": ("LobbyClient_CLobbyClientError_Construct", 0x1C, ("string", "code"), 0x683540),
+    "CEventQueueOverflow": ("CEventQueueOverflow_Construct", 0x18, ("string",), 0x66ED88),
+}
+SYMBOL = re.compile(r"^ [0-9a-f]{4}:[0-9a-f]{8}\s+(\S+)\s+([0-9a-f]{8}) ", re.M)
+
+
+def descriptor(base, access):
+    entry = 0xFFFF | (base & 0xFFFF) << 16 | (base >> 16 & 0xFF) << 32 | access << 40 | 0xCF << 48 | (base >> 24) << 56
+    return struct.pack("<Q", entry)
+
+
+class Program:
+    def __init__(self):
+        pe = pefile.PE(os.path.join(BUILD, "s3re.exe"), fast_load=True)
+        self.base = pe.OPTIONAL_HEADER.ImageBase
+        self.image = bytearray(pe.get_memory_mapped_image())
+        # Windows functions called directly (inlined _mtlockinit): the import slots
+        # lead to stand-ins, stdcall with one argument.
+        functions = ((b"InitializeCriticalSection", "init"), (b"DeleteCriticalSection", "term"),
+                     (b"EnterCriticalSection", "lock"), (b"LeaveCriticalSection", "unlock"))
+        self.imports = {IMPORTS + 0x10 * i: self.lock(what) for i, (_, what) in enumerate(functions)}
+        wanted = {name: IMPORTS + 0x10 * i for i, (name, _) in enumerate(functions)}
+        pe.parse_data_directories([pefile.DIRECTORY_ENTRY["IMAGE_DIRECTORY_ENTRY_IMPORT"]])
+        for library in pe.DIRECTORY_ENTRY_IMPORT:
+            for slot in library.imports:
+                if slot.name in wanted:
+                    struct.pack_into("<I", self.image, slot.address - self.base, wanted.pop(slot.name))
+        if wanted:
+            sys.exit(f"not imported: {wanted}")
+        with open(os.path.join(BUILD, "s3re.map"), encoding="utf-8", errors="replace") as f:
+            found = [(name, int(address, 16)) for name, address in SYMBOL.findall(f.read())]
+        self.address = dict(found)
+        self.names = {}
+        for name, address in found:
+            self.names.setdefault(address, name)
+        self.uc = Uc(UC_ARCH_X86, UC_MODE_32)
+        self.uc.mem_map(self.base, (len(self.image) + 0xFFFF) & ~0xFFFF)
+        for start, size in ((STACK, STACK_BYTES), (GDT, 0x1000), (TIB, 0x1000), (ARENA, ARENA_BYTES), (STOP, 0x1000), (IMPORTS, 0x1000)):
+            self.uc.mem_map(start, size)
+        self.uc.mem_write(GDT + 16, descriptor(0, 0xF3) + descriptor(TIB, 0xF3) + descriptor(0, 0x93))
+        self.uc.reg_write(UC_X86_REG_GDTR, (0, GDT, 0xFF, 0))
+        self.uc.reg_write(UC_X86_REG_FS, 3 << 3 | 3)
+        self.uc.reg_write(UC_X86_REG_SS, 4 << 3)  # flat, 32 bits (ESP is cut to 16 otherwise)
+        self.stand_ins = {self.one("?Crt_OperatorNew@"): self.new, self.one("?Crt_OperatorDelete@"): self.delete,
+                          self.one("?Win32_RecordExceptionInfo@"): self.lock("report"),
+                          self.one("?Host_MtLockInit@"): self.lock("init"), self.one("?Host_MtLockTerm@"): self.lock("term")}
+        # The exceptions' descriptions (sprintf, FormatMessage, ...): an empty string.
+        self.described = {a for n, a in self.address.items()
+                          if re.match(r"\?(\w+Exception_GetDescription|\w+_Describe)@game@s3re@@", n)
+                          or n.startswith("?DescribeStructured@") or re.match(r"\?Describe@C\w+@(framework|lobby|game)@", n)}
+        self.uc.hook_add(UC_HOOK_CODE, self.on_code)
+        self.reset()
+        # The functions' addresses (addr::k...) and the catch blocks' descriptors
+        # (type_descriptor::k...) are filled in by the program's own initializers
+        # before anything else runs.
+        initializers = [a for n, a in self.address.items() if re.match(r"\?\?__Ek\w+@(addr@old_ios|type_descriptor@game)@", n)]
+        for address in initializers:
+            self.call(address, 0)
+        # The game's own string npos comes from its data file at startup.
+        self.uc.mem_write(self.one("?g_stringNpos_storage@") + CONSTANT_MARGIN, b"\xff\xff\xff\xff")
+        self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
+
+    def one(self, start):
+        found = {a for n, a in self.address.items() if n.startswith(start)}
+        if len(found) != 1:
+            sys.exit(f"{start}: {len(found)} symbols in the map")
+        return found.pop()
+
+    def reset(self):
+        self.uc.mem_write(self.base, bytes(self.image))
+        self.uc.mem_write(ARENA, bytes([FILL]) * ARENA_BYTES)
+        self.uc.mem_write(TIB, b"\xff\xff\xff\xff" + bytes(0xFFC))
+        self.heap, self.events, self.entered = HEAP, [], []
+
+    # The stand-ins return to the caller with a value (all cdecl).
+    def new(self, argument):
+        block, self.heap = self.heap, self.heap + (argument + 15 & ~15)
+        self.events.append(("new", argument))
+        return block
+
+    def delete(self, argument):
+        self.events.append(("delete", argument))
+        return 0
+
+    def lock(self, what):
+        def run(argument):
+            self.events.append((what, argument))
+            return 0
+        return run
+
+    def on_code(self, uc, address, _size, _data):
+        name = self.names.get(address)
+        if name is not None:
+            self.entered.append(name)
+        if address in self.imports:
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            back, argument = struct.unpack("<II", uc.mem_read(esp, 8))
+            self.imports[address](argument)
+            uc.reg_write(UC_X86_REG_ESP, esp + 8)
+            uc.reg_write(UC_X86_REG_EIP, back)
+        elif address in self.described:
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            back, result, second = struct.unpack("<3I", uc.mem_read(esp, 12))
+            popped = 8
+            if name.startswith("?DescribeStructured@"):  # cdecl: (exception, result, -1)
+                result, popped = second, 4
+            uc.mem_write(result, bytes(16))
+            self.events.append(("describe", self.names[address]))
+            uc.reg_write(UC_X86_REG_EAX, result)
+            uc.reg_write(UC_X86_REG_ESP, esp + popped)
+            uc.reg_write(UC_X86_REG_EIP, back)
+        elif address in self.stand_ins:
+            esp = uc.reg_read(UC_X86_REG_ESP)
+            back, argument = struct.unpack("<II", uc.mem_read(esp, 8))
+            uc.reg_write(UC_X86_REG_EAX, self.stand_ins[address](argument))
+            uc.reg_write(UC_X86_REG_ESP, esp + 4)
+            uc.reg_write(UC_X86_REG_EIP, back)
+
+    def call(self, address, this, *arguments):
+        """A thiscall / fastcall with an unused EDX; the callee pops."""
+        self.events, self.entered = [], []
+        esp = STACK + STACK_BYTES - 0x1000 - 4 * len(arguments)
+        self.uc.mem_write(esp, struct.pack(f"<{len(arguments) + 1}I", STOP, *arguments))
+        self.uc.reg_write(UC_X86_REG_ESP, esp)
+        self.uc.reg_write(UC_X86_REG_ECX, this)
+        self.uc.reg_write(UC_X86_REG_EDX, 0)
+        try:
+            self.uc.emu_start(address, STOP, count=200000)
+            stopped = "after 200000 instructions"
+        except UcError as error:
+            stopped = str(error)
+        eip = self.uc.reg_read(UC_X86_REG_EIP)
+        if eip != STOP:
+            top = self.uc.mem_read(self.uc.reg_read(UC_X86_REG_ESP), 4)
+            sys.exit(f"stopped at {eip:#x}, stack top {top[::-1].hex()}: {stopped}; entered: " + " ".join(self.entered[-6:]))
+        if self.uc.reg_read(UC_X86_REG_ESP) != esp + 4 + 4 * len(arguments):
+            sys.exit("the stack pointer is wrong after the call")
+        return self.uc.reg_read(UC_X86_REG_EAX)
+
+    def catch_type(self, constant):
+        """The value of type_descriptor::<constant> (None: no such constant)."""
+        name = f"?{constant}@type_descriptor@game@s3re@@"
+        found = {self.dword(a) for n, a in self.address.items() if n.startswith(name) and "initializer" not in n}
+        if len(found) > 1 or 0 in found:
+            sys.exit(f"{constant}: {found}")
+        return found.pop() if found else None
+
+    def match(self, record, descriptor):
+        """msvc6::MatchPointerCatch: the caught pointer, or None."""
+        function = self.one("?MatchPointerCatch@")
+        esp = STACK + STACK_BYTES - 0x1000
+        self.uc.mem_write(esp, struct.pack("<4I", STOP, record, descriptor, TABLES + 0x90))
+        self.uc.mem_write(TABLES + 0x90, b"no such name\0")
+        self.uc.reg_write(UC_X86_REG_ESP, esp)
+        self.uc.emu_start(function, STOP, count=20000)
+        return self.uc.reg_read(UC_X86_REG_EDX) if self.uc.reg_read(UC_X86_REG_EAX) & 0xFF else None
+
+    def dword(self, address):
+        return struct.unpack("<I", self.uc.mem_read(address, 4))[0]
+
+    def count(self, start):
+        return sum(1 for n in self.entered if n.startswith(start))
+
+
+class Checks:
+    def __init__(self, program, show):
+        self.p, self.show, self.failed = program, show, 0
+
+    def expect(self, what, ok):
+        if not ok:
+            self.failed += 1
+            print(f"    FAILED: {what}")
+
+    def step(self, name):
+        p = self.p
+        print(f"  {name}: ~Ios {p.count('??1Ios' + SPACE)}, Ios {p.count('??0Ios' + SPACE)}, "
+              + ", ".join(f"{w} {sum(1 for e in p.events if e[0] == w)}" for w in ("init", "term", "new", "delete")))
+        if self.show:
+            print("      " + " ".join(n.split("@")[0] + "@" + n.split("@")[1] for n in p.entered))
+
+
+def arguments(kind):
+    return {"buffer": (BUFFER,), "text": (TEXT, 0x40, 2), "": ()}[kind]
+
+
+def check(p, c, name, alone, vbptrs, kind):
+    print(name)
+    ctor, dtor = p.one(f"?Host_{name}_Ctor@"), p.one(f"?Host_{name}_Dtor@")
+    p.reset()
+    # Whole: flag 1.
+    ios = OBJECT + alone
+    result = p.call(ctor, OBJECT, *arguments(kind), 1)
+    c.step("constructor, flag 1")
+    c.expect("returns this", result == OBJECT)
+    c.expect("one Ios constructed", p.count("??0Ios" + SPACE) == 1)
+    c.expect("its lock made once, at the class's own place",
+             [e for e in p.events if e == ("init", ios + IOS_LOCK)] == [("init", ios + IOS_LOCK)])
+    for v in vbptrs:
+        table = p.dword(OBJECT + v)
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.names.get(table, "").startswith("??_8" + name))
+        c.expect("whose entry 1 leads to the ios", OBJECT + v + p.dword(table + 4) == ios)
+    vtable = p.dword(ios)
+    c.expect(f"the ios has the class's own vtable ({p.names.get(vtable)})", p.names.get(vtable, "").startswith("??_7" + name + SPACE))
+    after = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)), bytes(p.uc.mem_read(ios + IOS_BYTES, 0x100))
+    c.expect("nothing written around the object", all(b == FILL for part in after for b in part))
+    # Its destruction through the vtable: slot 0, `this` = the ios.
+    owned = kind != "buffer"
+    p.call(p.dword(vtable), ios, 1)
+    c.step("deleting destructor, slot 0")
+    c.expect("one Ios destroyed", p.count("??1Ios" + SPACE) == 1)
+    c.expect("its lock ended once", p.events.count(("term", ios + IOS_LOCK)) == 1)
+    c.expect("the object freed once, last", p.events[-1] == ("delete", OBJECT) and p.events.count(("delete", OBJECT)) == 1)
+    c.expect("its own buffer freed once", sum(1 for e in p.events if e[0] == "delete") == (2 if owned else 1))
+    # A part of a larger object: flag 0, the ios FAR further away.
+    p.reset()
+    far = ios + FAR
+    p.call(p.one("?Host_Ios_Ctor@"), far)
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<4I", 0, far - OBJECT - v, 0, 0) for v in vbptrs))
+    for i, v in enumerate(vbptrs):
+        p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
+    p.call(ctor, OBJECT, *arguments(kind), 0)
+    c.step("constructor, flag 0")
+    c.expect("no Ios constructed", p.count("??0Ios" + SPACE) == 0 and not p.count("??1Ios" + SPACE))
+    c.expect("no lock of the ios touched", ("init", far + IOS_LOCK) not in p.events)
+    c.expect("the vbptrs are still the larger object's",
+             all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
+    c.expect("the vtable stored in the far ios", p.names.get(p.dword(far), "").startswith("??_7" + name + SPACE))
+    c.expect("nothing written where the ios would lie alone",
+             all(b == FILL for b in p.uc.mem_read(ios, FAR)))
+    p.uc.mem_write(far, struct.pack("<I", 0))
+    before = bytes(p.uc.mem_read(OBJECT, 0x100))
+    p.call(dtor, ios)
+    c.step("destructor of the part")
+    c.expect("no Ios destroyed", p.count("??1Ios" + SPACE) == 0 and not p.events)
+    changed = [i for i, (x, y) in enumerate(zip(before, p.uc.mem_read(OBJECT, 0x100))) if x != y]
+    c.expect("only the vtable word of the far ios written (or nothing)", all(0 <= OBJECT + i - far < 4 for i in changed))
+
+
+def text(p, address, value):
+    """An MSVC 6 string at `address` without a buffer, or with one."""
+    if not value:
+        p.uc.mem_write(address, bytes(16))
+        return
+    p.uc.mem_write(address + 0x40, b"\0" + value + b"\0")  # the count byte is before the text
+    p.uc.mem_write(address, struct.pack("<4I", 0, address + 0x41, len(value), 0x1F))
+
+
+def check_exception(p, c, name, constructor, size, kinds, thrown):
+    print(name)
+    ctor = p.one(f"?{constructor}@game@s3re@@")
+    arguments = [{"string": BUFFER, "location": BUFFER + 0x80, "text": TEXT, "code": 7, "pointers": TABLES + 0x100}[k] for k in kinds]
+
+    def prepare():
+        p.reset()
+        text(p, BUFFER, b"message")
+        text(p, BUFFER + 0x80, b"")
+        p.uc.mem_write(TEXT, b"a text\0")
+        p.uc.mem_write(TABLES + 0x100, struct.pack("<2I", TABLES + 0x200, TABLES + 0x300))  # EXCEPTION_POINTERS
+
+    def around():
+        return bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(OBJECT + size, 0x100))
+
+    prepare()
+    result = p.call(ctor, OBJECT, *arguments, 1)
+    c.expect("returns this", result == OBJECT)
+    table, vtable = p.dword(OBJECT + 4), p.dword(OBJECT)
+    c.expect(f"the vbptr is the class's own table ({p.names.get(table)})", p.names.get(table, "").startswith(f"??_8{name}@"))
+    c.expect("whose entry 1 leads to the object's end", 4 + p.dword(table + 4) == size)
+    c.expect(f"the vtable is the class's own ({p.names.get(vtable)})", p.names.get(vtable, "").startswith(f"??_7{name}@"))
+    c.expect("nothing written around the object", all(b == FILL for b in around()))
+    if kinds and kinds[0] == "string":
+        c.expect("the message copied or shared", bytes(p.uc.mem_read(p.dword(OBJECT + 0xC), 8)) == b"message\0")
+    # Caught by each type of its throw info: the program's own tables and matcher.
+    caught = 0
+    if thrown is not None:
+        info = p.one(f"?g_class_{thrown:#x}@")
+        p.uc.mem_write(TABLES, struct.pack("<I", OBJECT))
+        p.uc.mem_write(TABLES + 0x10, struct.pack("<9I", 0xE06D7363, 1, 0, 0, 3, 0x19930520, TABLES, info, 0))
+        catchable = p.dword(info + 0xC)
+        trace = p.one("?g_class_0x695df8@")  # CTrace*: the virtual base, at the object's end
+        for i in range(p.dword(catchable)):
+            descriptor = p.dword(p.dword(catchable + 4 + 4 * i) + 4)
+            place = p.match(TABLES + 0x10, descriptor)
+            symbol = p.names.get(descriptor, "")
+            offset = None if place is None else place - OBJECT
+            c.expect(f"caught as {symbol}: at {offset}", offset == (size if descriptor == trace else 0))
+            caught += 1
+        c.expect("caught as Win32::CException* by the catch blocks' own descriptor", p.match(TABLES + 0x10, p.catch_type("kCWin32ExceptionPointer")) == OBJECT)
+        own = p.catch_type(f"k{name}Pointer")
+        c.expect("caught by the catch blocks' descriptor of the class itself", own is None or p.match(TABLES + 0x10, own) == OBJECT)
+        c.expect("not caught as CStructuredException", p.match(TABLES + 0x10, p.catch_type("kCStructuredException")) is None)
+    # A copy (what a throw by value and a catch by value make).
+    copier = f"?{constructor.replace('_Construct', '_CopyConstruct')}@game@s3re@@"
+    copied = any(n.startswith(copier) for n in p.address)
+    if copied:
+        p.call(p.one(copier), COPY, OBJECT, 1)
+        c.expect("the copy has the class's own tables", (p.dword(COPY), p.dword(COPY + 4)) == (vtable, table))
+        texts = [bytes(p.uc.mem_read(p.dword(o + 0xC), 8)) if p.dword(o + 0xC) else b"" for o in (OBJECT, COPY)]
+        c.expect("and the same message and members", texts[0] == texts[1]
+                 and p.uc.mem_read(COPY + 0x18, size - 0x18) == p.uc.mem_read(OBJECT + 0x18, size - 0x18))
+        c.expect("nothing written around the copy", all(b == FILL for b in p.uc.mem_read(COPY + size, 0x40)))
+        p.call(p.dword(vtable), COPY, 0)
+        c.expect("the copy destroyed, not freed", ("delete", COPY) not in p.events)
+    # Deleted through its vtable, as a catch block does.
+    p.call(p.dword(vtable), OBJECT, 1)
+    frees = [e for e in p.events if e[0] == "delete"]
+    c.expect("the object freed once, last", frees[-1:] == [("delete", OBJECT)] and frees.count(("delete", OBJECT)) == 1)
+    c.expect("nothing freed twice", len(frees) == len(set(frees)))
+    # A part: flag 0 leaves the derived object's vbptr alone.
+    prepare()
+    p.uc.mem_write(TABLES, struct.pack("<2I", 0xFFFFFFFC, size + FAR - 4))
+    p.uc.mem_write(OBJECT + 4, struct.pack("<I", TABLES))
+    p.call(ctor, OBJECT, *arguments, 0)
+    c.expect("flag 0: the vbptr is still the larger object's", p.dword(OBJECT + 4) == TABLES)
+    c.expect("flag 0: the vtable is the class's own", p.dword(OBJECT) == vtable)
+    c.expect("flag 0: nothing written around the part", all(b == FILL for b in around()))
+    print(f"  built, {f'caught as {caught} types, ' if thrown else ''}{'copied, ' if copied else ''}deleted, built as a part")
+
+
+def disassemble(p, name):
+    disassembler = Cs(CS_ARCH_X86, CS_MODE_32)
+    starts = sorted(p.names)
+    for symbol in sorted(n for n in p.address if re.match(rf"\?\?(0|1|_D|_G|_E){name}@", n) or f"?Host_{name}_Ctor@" in n
+                         or f"?Host_{name}_Dtor@" in n):
+        start = p.address[symbol]
+        end = next((a for a in starts if a > start), start + 0x200)
+        print(f"\n{symbol}  {start:#x}")
+        for ins in disassembler.disasm(bytes(p.image[start - p.base:end - p.base]), start):
+            if ins.mnemonic == "int3":
+                break
+            target = int(ins.op_str, 16) if ins.mnemonic in ("call", "jmp") and ins.op_str.startswith("0x") else None
+            print(f"  {ins.address:#x}  {ins.mnemonic} {ins.op_str}  {p.names.get(target, '')}".rstrip())
+
+
+class ElementProgram(Program):
+    """The program for the UI classes. The optimizer inlines CScreenElement's
+    constructor and destructor, so their runs are counted by what only they
+    write: the start value of `background`, and (the destructor's; the
+    constructor's store is optimized away) CScreenElement's own vtable."""
+
+    def __init__(self):
+        self.writes = []
+        super().__init__()
+        self.uc.hook_add(UC_HOOK_MEM_WRITE, self.on_write)
+        for name, address in list(self.address.items()):
+            if re.match(r"\?\?__Ek(Element|Bool)StackDestroy@", name):
+                self.call(address, 0)
+        self.uc.mem_write(self.one("?g_importTimeGetTime@"), struct.pack("<I", CLOCK))
+        self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
+        self.element_vtable = self.one("??_7CScreenElement" + UI_SPACE)
+        self.named = {}
+        for name, address in self.address.items():
+            self.named.setdefault(address, set()).add(name)
+
+    def on_code(self, uc, address, size, data):
+        if address != CLOCK:
+            return super().on_code(uc, address, size, data)
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        uc.reg_write(UC_X86_REG_EAX, 1000)
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+        uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
+
+    def on_write(self, _uc, _access, address, size, value, _data):
+        if ARENA <= address < ARENA + ARENA_BYTES and size == 4:
+            self.writes.append((address, value & 0xFFFFFFFF))
+
+    def call(self, address, this, *arguments):
+        self.writes = []
+        return super().call(address, this, *arguments)
+
+    def is_named(self, address, start):
+        return any(n.startswith(start) for n in self.named.get(address, ()))
+
+    def built(self):
+        return [a - 4 for a, value in self.writes if value == ELEMENT_BACKGROUND]
+
+    def element_tables(self):
+        return [a for a, value in self.writes if value == self.element_vtable]
+
+
+def check_element(p, c, name, alone, vbptrs, kind):
+    print(name)
+    place = (10, 20, 110, 220)
+    given = {"pointer": (BUFFER,), "value": place, "": ()}[kind]
+    ctor, dtor = p.one(f"?{name}_Construct@game@s3re@@"), p.one(f"?{name}_Destroy@game@s3re@@")
+    expected = place if kind else (0, 0, 800, 600)
+    element, far = OBJECT + alone, OBJECT + alone + FAR
+
+    def freed():
+        return [block for what, block in p.events if what == "delete" and block != 0]
+
+    def virtual_calls(at):
+        vtable = p.dword(at)
+        c.expect(f"the element has the class's vtable ({p.names.get(vtable)})", p.is_named(vtable, f"??_7{name}{UI_SPACE}"))
+        focus = p.call(p.dword(vtable + SLOT_ACCEPTS_FOCUS), at) & 0xFF
+        c.expect("AcceptsFocus answers for the class", focus == ("Control" in name))
+        screen = p.call(p.dword(vtable + SLOT_GET_SCREEN), at)
+        c.expect("GetScreen finds the object from the element", screen == (OBJECT if name == "CScreen" else 0))
+
+    def prepare():
+        p.reset()
+        p.uc.mem_write(BUFFER, struct.pack("<4i", *place))
+
+    prepare()
+    start = p.heap
+    result = p.call(ctor, OBJECT, *given, 1)
+    allocated = [size for what, size in p.events if what == "new"]
+    first_block, owned = start, len(allocated)
+    c.expect("returns this", result == OBJECT)
+    c.expect(f"one element constructed ({[hex(a - OBJECT) for a in p.built()]}, {[hex(a - OBJECT) for a in p.element_tables()]}), at the class's own place", p.built() == [element])
+    for v in vbptrs:
+        table = p.dword(OBJECT + v)
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{UI_SPACE}"))
+        c.expect("whose entry 1 leads to the element", OBJECT + v + p.dword(table + 4) == element)
+    c.expect("the displacement correction is 0", p.dword(element - 4) == 0)
+    c.expect("the element has the place given", struct.unpack("<4i", p.uc.mem_read(element + 8, 16)) == expected)
+    own = p.dword(OBJECT)
+    c.expect(f"the class's own vtable ({p.names.get(own)})", p.is_named(own, f"??_7{name}{UI_SPACE}") and own != p.dword(element))
+    around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(element + ELEMENT_BYTES, 0x100))
+    c.expect("nothing written around the object", all(b == FILL for b in around))
+    virtual_calls(element)
+    p.call(p.dword(p.dword(element)), element, 1)
+    c.expect("one element destroyed", p.element_tables() == [element] and not p.built())
+    c.expect("every block freed once, the object last", len(freed()) == owned + 1 == len(set(freed())) and freed()[-1] == OBJECT
+             and all(b >= first_block for b in freed()[:-1]))
+
+    # A part of a larger object, whose element (built by it) lies FAR further away.
+    prepare()
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<4I", 0, far - OBJECT - v, 0, 0) for v in vbptrs))
+    for i, v in enumerate(vbptrs):
+        p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
+    p.uc.mem_write(far, struct.pack("<I", p.element_vtable) + bytes(ELEMENT_BYTES - 4))
+    p.call(ctor, OBJECT, *given, 0)
+    c.expect("flag 0: no element constructed", not p.built() and not p.element_tables())
+    c.expect("flag 0: the vbptrs are still the larger object's",
+             all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
+    c.expect("flag 0: the displacement correction is the distance", p.dword(far - 4) == FAR)
+    c.expect("flag 0: the far element has the place given", struct.unpack("<4i", p.uc.mem_read(far + 8, 16)) == expected)
+    c.expect("flag 0: nothing written where the element would lie alone",
+             all(b == FILL for b in p.uc.mem_read(element, FAR - 4)))
+    virtual_calls(far)  # through the thunks that use the correction
+    p.call(dtor, element)  # `this`: where the element of a complete object of the class would be
+    c.expect("destructor of the part: no element destroyed", not p.element_tables() and not p.built())
+    c.expect("destructor of the part: its own blocks freed, nothing else", len(freed()) == owned == len(set(freed()))
+             and OBJECT not in freed())
+    print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built and destroyed as a part")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--calls", action="store_true")
+    parser.add_argument("--asm", metavar="CLASS")
+    parser.add_argument("--group", choices=("streams", "exceptions", "elements"), help="only these classes")
+    options = parser.parse_args()
+    p = Program()
+    if options.asm:
+        return disassemble(p, options.asm)
+    c = Checks(p, options.calls)
+    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "elements": ELEMENTS}
+    chosen = {group: classes if options.group in (None, group) else {} for group, classes in groups.items()}
+    for name, (alone, vbptrs, kind) in chosen["streams"].items():
+        check(p, c, name, alone, vbptrs, kind)
+    for name, row in chosen["exceptions"].items():
+        check_exception(p, c, name, *row)
+    c.p = p = ElementProgram()
+    for name, row in chosen["elements"].items():
+        check_element(p, c, name, *row)
+    print(f"{sum(map(len, chosen.values()))} classes, {c.failed} failed check(s)")
+    return 1 if c.failed else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

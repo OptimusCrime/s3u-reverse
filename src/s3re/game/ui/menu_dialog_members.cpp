@@ -156,7 +156,7 @@ std::uint32_t __fastcall CCreditsDialog_Draw(ui::ElementThis<CCreditsDialog>* se
     dialog->CScreenGroup::Draw(surface, a, b);
     S3RE_CALL(kCreditsViewDraw, game::credits::Credits_CreditsView_Draw)(
         &dialog->view, nullptr);
-    return dialog->Element()->Virtual().Invalidate();
+    return dialog->Element()->Invalidate();
 }
 
 // Purpose: The launch screen's Cancel button: leaves the network session (or
@@ -393,7 +393,7 @@ std::uint32_t __fastcall WrongOnMessage20(std::uintptr_t self, void*, std::uint3
 std::uint32_t __fastcall WrongDraw(std::uintptr_t self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
     Call3(kScreenGroupDraw, self - kCreditsGroupPart, a, c, b);
     Call0(kCreditsViewDraw, self - kCreditsViewPart);
-    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self - kCreditsVbptrPart))->Virtual().Invalidate();
+    return reinterpret_cast<ui::CScreenElement*>(VirtualBase(self - kCreditsVbptrPart))->Invalidate();
 }
 std::uint32_t __fastcall WrongOnCancel(std::uintptr_t self, void*, std::uint32_t) {
     Call0(kRequestLeaveSession, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(As<CGameLaunchDialog>(self)->shared)));

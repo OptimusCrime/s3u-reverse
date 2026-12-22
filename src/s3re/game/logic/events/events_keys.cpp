@@ -238,7 +238,7 @@ void SwitchDisplayMode(std::int32_t mode) {
         return;
     }
     S3RE_CALL(kSetDisplayMode, GameConfig_SetScreenLayout)(&g_config.get(), nullptr, static_cast<std::uint32_t>(mode - 1));
-    const auto handle = g_graphicsDataLock.get()->handle.handle;
+    const auto handle = g_graphicsDataLock.get()->handle;
     if (ReleaseSemaphore(handle, 1, nullptr) == 0) {
         String message;
         message.FromChars(texts::kEmpty.c_str(), kWholeString);

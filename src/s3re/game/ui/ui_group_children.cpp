@@ -151,16 +151,16 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
         ++children.length;
         ++children.filled;
     }
-    child->Virtual().SetParent(self);
-    return self->Element()->Virtual().Invalidate();
+    child->SetParent(self);
+    return self->Element()->Invalidate();
 }
 
 // Purpose: Takes a child element out of a UI group (dropping the focus if
 // it had it) and redraws the group.
 std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
     if (self->focus == child) {
-        child->Virtual().KillFocus();
-        self->Element()->Virtual().SetFocus(nullptr);
+        child->KillFocus();
+        self->Element()->SetFocus(nullptr);
     }
     watcom::PtrVector& children = self->children;
     std::int32_t index = 0;
@@ -172,8 +172,8 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
         --children.length;
         --children.filled;
     }
-    child->Virtual().SetParent(0);
-    return self->Element()->Virtual().Invalidate();
+    child->SetParent(0);
+    return self->Element()->Invalidate();
 }
 
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
@@ -187,12 +187,12 @@ void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScree
     if (children.length != 0 && FindChild(self, &element, 0, &index) != 0) {
         added = 0;
     } else {
-        self->GroupVirtual().AddChild(element);
+        self->AddChild(element);
         added = 1;
     }
     Push(*self->saved_added.get(), kBoolListNewLink, &added);
     const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(element, type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
-    element->Virtual().SetFocus(group->focus);
+    element->SetFocus(group->focus);
     self->captured = element;
 }
 
@@ -203,7 +203,7 @@ std::uint32_t __fastcall CScreenElement_PostCommand(ui::CScreenElement* self, vo
     message.type = ui::message_type::kCommand;
     message.command = a;
     message.argument = b;
-    return self->Virtual().Post(message);
+    return self->PostMessage(message);
 }
 
 S3RE_HOOK(0x00416f10, CScreenGroup_AddChild, decltype(&CScreenGroup_AddChild), Original_CScreenGroup_AddChild, CScreenGroup_AddChild);

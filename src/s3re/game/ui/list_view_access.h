@@ -20,7 +20,6 @@
 //   (CColumn 0x429940, CLine 0x429960) and the clamp to 1 is missing.
 
 #include "game/ui/controls_layout.h"
-#include "game/ui/element_virtuals.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
 #include "game/vtables.h"

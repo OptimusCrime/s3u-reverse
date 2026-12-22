@@ -108,8 +108,8 @@ S3RE_HOOK(0x0053dab0, CLogicThread_OnExit, decltype(&CLogicThread_OnExit), Origi
 // Purpose: Whether the draw thread asked for new draw data (the request
 // is taken: the event is reset).
 std::uint32_t __fastcall CLogicThread_TakeDrawRequest(CLogicThread* self, void* /*edx*/) {
-    void* event = self->draw_request_event;
-    const auto signalled = static_cast<std::uint8_t>(static_cast<framework::CWaitable*>(event)->Virtual().Wait(0, 0));
+    framework::CEvent* const event = self->draw_request_event;
+    const auto signalled = static_cast<std::uint8_t>(event->Wait(0, 0));
     S3RE_CALL(kEventReset, Win32_CEvent_Reset)(self->draw_request_event, nullptr);
     return signalled;
 }
@@ -131,17 +131,21 @@ void __fastcall CLogicThread_UpdateLobby(CLogicThread* self, void* /*edx*/) {
 // timer, releases the graphics lock, frees the draw data and deletes the
 // computer players.
 void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
-    S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(self->wait_set.waitables.get(), nullptr);
-    S3RE_CALL(kStopMusic, CLogicThread_StopMusic)(self, nullptr);
-    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
+    self->CLogicThread::OnExit();
+}
+
+void CLogicThread::OnExit() {
+    S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(wait_set->waitables.get(), nullptr);
+    S3RE_CALL(kStopMusic, CLogicThread_StopMusic)(this, nullptr);
+    S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(timer, nullptr);
     S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)(g_graphicsDataLock.get(), nullptr, kReleaseOne);
-    S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(self, nullptr);
-    if (void* data = self->draw_data; data != nullptr) {
+    S3RE_CALL(kGameThreadOnExit, DirectX_CGameThread_OnExit)(this, nullptr);
+    if (void* data = draw_data; data != nullptr) {
         S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)(static_cast<DrawDataView*>(data), nullptr);
         msvc6::GameOperatorDelete(data);
     }
-    self->draw_data = nullptr;
-    for (ai::ComputerPlayer*& player : self->computer_players) {
+    draw_data = nullptr;
+    for (ai::ComputerPlayer*& player : computer_players) {
         if (player != nullptr) {
             framework::DestructorOf(player).DeletingDestructor(kDeleteObject);
         }
@@ -307,8 +311,8 @@ void __fastcall WrongOnExit(CLogicThread* self, void* edx) {
 
 // Wrong: the full EAX of the wait.
 std::uint32_t __fastcall WrongTakeDrawRequest(CLogicThread* self, void* edx) {
-    void* event = self->draw_request_event;
-    const std::uint32_t signalled = static_cast<framework::CWaitable*>(event)->Virtual().Wait(0, 0);
+    framework::CEvent* const event = self->draw_request_event;
+    const std::uint32_t signalled = event->Wait(0, 0);
     S3RE_CALL(kEventReset, Win32_CEvent_Reset)(self->draw_request_event, nullptr);
     (void)edx;
     return signalled;

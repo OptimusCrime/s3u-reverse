@@ -68,7 +68,7 @@ std::uint32_t OnScrolled(Control* control, std::int32_t& first, std::uint32_t va
     if (control->scroll_listener != nullptr) {
         control->scroll_listener->Invoke(control->Element(), value);
     }
-    return control->Element()->Virtual().Invalidate();
+    return control->Element()->Invalidate();
 }
 
 }  // namespace
@@ -230,7 +230,7 @@ std::uint32_t __fastcall WrongClicked(CVScrollBar* self, void*, std::uint32_t se
 }
 std::uint32_t __fastcall WrongListBox(std::uintptr_t self, void*, std::uint32_t, std::uint32_t position) {
     Field<std::uint32_t>(self, kListBoxPosition) = position;  // always stored, never notifies
-    return reinterpret_cast<ui::CListBox*>(self)->Element()->Virtual().Invalidate();
+    return reinterpret_cast<ui::CListBox*>(self)->Element()->Invalidate();
 }
 std::uint32_t __fastcall WrongTextView(std::uintptr_t self, void* edx, std::uint32_t sender, std::uint32_t line) {
     return CListBox_OnScrollBarMoved(reinterpret_cast<ui::CListBox*>(self), edx, sender, line);

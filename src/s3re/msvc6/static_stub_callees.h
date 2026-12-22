@@ -65,15 +65,18 @@ void __cdecl Host_InitCoutIostreamInit();              // 0x61ca85
 void __cdecl Host_InitCerr();                          // 0x61d626
 void __cdecl Host_InitCerrIostreamInit();              // 0x61d697
 void __fastcall Host_Ios_Dtor(Ios* self, void*);       // 0x61cb9e
-void __fastcall Host_OstreamWithassign_Dtor(void* self, void*);  // 0x61c88b
+struct OstreamWithassign;
+template <typename Stream>
+struct IosPlaceOf;
+void __fastcall Host_OstreamWithassign_Dtor(IosPlaceOf<OstreamWithassign>* self, void*);  // 0x61c88b
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {
 VectorBase* __fastcall VectorConstructor_427d60(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                std::uint32_t grow);  // watcom/vectors_framework.cpp
 SkipNonTempBase* __fastcall SkipDictConstructor_616020(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b);  // watcom/skiplist_base.cpp
-std::uint32_t __fastcall VectorDestructor_427de0(VectorBase* self, void*);           // watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_427de0(VectorBase* self, void*);           // watcom/vectors_framework.cpp
 std::uint32_t __fastcall SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*);       // watcom/skiplist_dicts.cpp
 }  // namespace s3re::watcom
 

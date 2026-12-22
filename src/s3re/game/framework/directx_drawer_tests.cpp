@@ -117,8 +117,8 @@ std::vector<Op> Ops() {
         S3RE_OP(ReturnThis, 0, false),
         S3RE_OP(DirectX_CGameDrawer_Initialize, 1, false),
         S3RE_OP(DirectX_CGameDrawer_CreateOnDevice, 1, false),
-        S3RE_OP(DirectX_CGameDrawer_Create, 1, false),
-        S3RE_OP(DirectX_CGameDrawer_Destroy, 0, true),
+        S3RE_OP(DirectX_CGameDrawer_Connect, 1, false),
+        S3RE_OP(DirectX_CGameDrawer_Disconnect, 0, true),
         S3RE_OP(DirectX_CGameDrawer_AddSurface, 1, false),
         S3RE_OP(DirectX_CGameDrawer_SetPrimarySurface, 1, false),
         S3RE_OP(DirectX_CGameDrawer_RemoveSurface, 1, false),
@@ -254,7 +254,7 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
         if (modesData) {
             modeBlocks[side] = msvc6::GameOperatorNew(16);
         }
-        drawer->modes.SetElements(static_cast<ddraw::SurfaceDesc*>(modeBlocks[side]));
+        drawer->modes->SetElements(static_cast<ddraw::SurfaceDesc*>(modeBlocks[side]));
         switch (argKind) {
             case 0: args[side] = Element(argGame < 6 ? argGame : 0x100, a); break;
             case 1: args[side] = Address(a + kPrimary); break;  // the primary object (SetPrimarySurface)
@@ -272,7 +272,7 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
     } else if (name == "DirectX_CGameDrawer_SetPrimarySurface") {
         args[0] = Address(arenas[0] + kPrimary);
         args[1] = Address(arenas[1] + kPrimary);
-    } else if (name == "DirectX_CGameDrawer_CreateOnDevice" || name == "DirectX_CGameDrawer_Create") {
+    } else if (name == "DirectX_CGameDrawer_CreateOnDevice" || name == "DirectX_CGameDrawer_Connect") {
         if (argKind == 5) {
             args[0] = args[1] = 0;
         }
@@ -358,7 +358,7 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
                      i < fakes[1].log_.size() ? fakes[1].log_[i] : 0xdead);
         }
     }
-    const bool destroyed = name == "DirectX_CGameDrawer_Destroy";
+    const bool destroyed = name == "DirectX_CGameDrawer_Disconnect";
     for (int side = 0; side < 2; ++side) {
         if (!destroyed && modeBlocks[side] != nullptr) {
             msvc6::GameOperatorDelete(modeBlocks[side]);
@@ -383,8 +383,8 @@ void Compare(test::Context& ctx, const std::vector<Op>& candidates, int cases) {
 // Wrong: a surface that isn't listed removes nothing.
 std::uint32_t __fastcall WrongRemoveSurface(framework::CGameDrawer* drawer, void* edx, void* surface) {
     bool listed = false;
-    if (drawer->surfaces->last != nullptr) {
-        const Link* const last = static_cast<const Link*>(drawer->surfaces->last);
+    if (drawer->surfaces.last != nullptr) {
+        const Link* const last = static_cast<const Link*>(drawer->surfaces.last);
         const Link* link = last;
         do {
             link = link->next;

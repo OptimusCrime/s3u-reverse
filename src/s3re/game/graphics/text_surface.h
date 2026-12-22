@@ -7,7 +7,8 @@
 #include "game/graphics/gfx_records.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
-#include "watcom/skip_list_nodes.h"
+#include "msvc6/virtual_class.h"
+#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -26,7 +27,8 @@ struct CTextSurface : framework::CObject {
     virtual ~CTextSurface() noexcept(false);  // 0x4a7860; slot 0: 0x4a7840
 
     // vptr +0x00 (CObject's; vtable 0x6587f0)
-    watcom::SkipListDict<void*> fonts;  // +0x04 WCValSkipListDict<int, HFONT>: font id -> HFONT
+    using FontDict = watcom::WCValSkipListDict<int, HFONT__*>;
+    msvc6::ObjectBytes<FontDict> fonts;  // +0x04 font id -> HFONT
     void* bitmap;                   // +0x84 HBITMAP of the DIB section (0x4a78f0 creates it)
     std::uint8_t* bits;             // +0x88 its pixels, 1 bit per pixel, rows of `pitch` bytes
     std::uint32_t pitch;            // +0x8c bytes per row

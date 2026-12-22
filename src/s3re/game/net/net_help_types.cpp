@@ -111,8 +111,8 @@ namespace s3re::game {
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);                  // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6::old_ios {
-void* __fastcall Host_Fstream_Ctor(void* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
-void __fastcall Host_Fstream_Dtor(void* self, void*);                             // msvc6/host_crt_iostream.cpp
+Fstream* __fastcall Host_Fstream_Ctor(Fstream* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
+void __fastcall Host_Fstream_Dtor(IosPlaceOf<Fstream>* self, void*);                   // msvc6/host_crt_iostream.cpp
 void __fastcall Host_Ios_Dtor(::s3re::msvc6::old_ios::Ios* self, void*);          // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 
@@ -427,7 +427,7 @@ std::uint32_t __fastcall GetMemberDword2C(void* self, void*) {
 
 net::CEventFile::CEventFile() {
     S3RE_ORIGINAL_VTABLE(this, kCEventFile);
-    S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(&istream, nullptr, kConstructVirtualBase);
+    S3RE_CALL(kFstreamConstruct, msvc6::old_ios::Host_Fstream_Ctor)(stream.get(), nullptr, kConstructVirtualBase);
     buffer = nullptr;
     header[0] = kEventFileMagic;
     header[1] = 0;
@@ -435,8 +435,8 @@ net::CEventFile::CEventFile() {
 
 net::CEventFile::~CEventFile() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCEventFile);
-    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(&ios, nullptr);
-    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(&ios, nullptr);
+    S3RE_CALL(kFstreamDestroy, msvc6::old_ios::Host_Fstream_Dtor)(msvc6::old_ios::IosPlace(stream.get()), nullptr);
+    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(msvc6::old_ios::IosOfWhole(stream.get()), nullptr);
 }
 
 // Purpose: Constructor of the `-record` / `-play` event file.

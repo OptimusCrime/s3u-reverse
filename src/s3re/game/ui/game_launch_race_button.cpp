@@ -40,6 +40,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
+#include <array>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -65,17 +66,20 @@ constexpr std::uint32_t kTextRaceLocked = 0x900ac;  // raw-ok: a text id
 constexpr std::uint32_t kAnyRace = 0xffffffffu;     // TextAddress's second argument
 constexpr std::uint32_t kRandomRace = 0xff;
 
+// The dialog's race buttons and the race each one chooses.
 struct RaceButton {
-    ui::WithElement<ui::CImageButton> CGameLaunchDialog::*button;
+    ui::CImageButton* button;
     std::uint32_t race;
 };
-constexpr RaceButton kRaceButtons[] = {
-    {&CGameLaunchDialog::race_button0, kRandomRace},
-    {&CGameLaunchDialog::race_button1, static_cast<std::uint32_t>(Race::Roman)},
-    {&CGameLaunchDialog::race_button2, static_cast<std::uint32_t>(Race::Egyptian)},
-    {&CGameLaunchDialog::race_button3, static_cast<std::uint32_t>(Race::Asian)},
-    {&CGameLaunchDialog::race_button4, static_cast<std::uint32_t>(Race::Amazon)},
-};
+std::array<RaceButton, 5> RaceButtons(CGameLaunchDialog* self) {
+    return {{
+        {&self->race_button0, kRandomRace},
+        {&self->race_button1, static_cast<std::uint32_t>(Race::Roman)},
+        {&self->race_button2, static_cast<std::uint32_t>(Race::Egyptian)},
+        {&self->race_button3, static_cast<std::uint32_t>(Race::Asian)},
+        {&self->race_button4, static_cast<std::uint32_t>(Race::Amazon)},
+    }};
+}
 
 GameSettings* Settings() { return &g_gameSettings.get(); }
 
@@ -90,8 +94,8 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, std::uint32_t sender) {
     if (self->in_lobby == 0 && state != kStateSetup && state != kStateSetupToo) {
         return sender;
     }
-    for (const RaceButton& button : kRaceButtons) {
-        if (sender == reinterpret_cast<std::uintptr_t>((self->*button.button).Element())) {
+    for (const RaceButton& button : RaceButtons(self)) {
+        if (sender == reinterpret_cast<std::uintptr_t>(button.button->Element())) {
             return button.race;
         }
     }
@@ -149,7 +153,7 @@ void __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void*, s
 
 namespace {
 
-// The dialog's race buttons, in kRaceButtons' order.
+// The dialog's race buttons, in RaceButtons' order.
 constexpr std::size_t kTestButtons[] = {offsetof(CGameLaunchDialog, race_button0), offsetof(CGameLaunchDialog, race_button1),
                                         offsetof(CGameLaunchDialog, race_button2), offsetof(CGameLaunchDialog, race_button3),
                                         offsetof(CGameLaunchDialog, race_button4)};

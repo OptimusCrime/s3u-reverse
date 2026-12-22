@@ -40,9 +40,9 @@ s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundExc
                                                          std::uint32_t mostDerived);
 String* __fastcall DirectX_CDirectSoundException_Describe(s3re::game::framework::CDirectSoundException* self, void* edx, String* result);
 void __fastcall DirectX_CDirectSoundException_Destroy(s3re::game::framework::CDirectSoundException* self, void* edx);
-void __fastcall DirectX_CAppNotActiveException_Destroy(framework::CException* self, void* edx);
+void __fastcall DirectX_CAppNotActiveException_Destroy(s3re::game::framework::CAppNotActiveException* self, void* edx);
 void __fastcall Win32_CMCIException_Destroy(s3re::game::framework::CMCIException* self, void* edx);
-s3re::game::framework::CException* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CException* self, void* edx, const String* msg,
+s3re::game::framework::CAppNotActiveException* __fastcall DirectX_CAppNotActiveException_Construct(s3re::game::framework::CAppNotActiveException* self, void* edx, const String* msg,
                                                           std::uint32_t mostDerived);
 std::uint8_t __fastcall CSoundData_IsEnabled(sound::CSoundData* self, void* edx);
 std::uint32_t __fastcall CSoundData_GetSetNumber(sound::CSoundData* self, void* edx);
@@ -370,8 +370,8 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
                     ours.exceptionConstruct(reinterpret_cast<s3re::game::framework::CDirectSoundException*>(objectB), nullptr, static_cast<std::int32_t>(hr), where, mostDerived));
             } else {
                 ra = reinterpret_cast<std::uintptr_t>(
-                    originals.notActiveConstruct(reinterpret_cast<s3re::game::framework::CException*>(objectA), nullptr, &msgA, mostDerived));
-                rb = reinterpret_cast<std::uintptr_t>(ours.notActiveConstruct(reinterpret_cast<s3re::game::framework::CException*>(objectB), nullptr, &msgB, mostDerived));
+                    originals.notActiveConstruct(reinterpret_cast<framework::CAppNotActiveException*>(objectA), nullptr, &msgA, mostDerived));
+                rb = reinterpret_cast<std::uintptr_t>(ours.notActiveConstruct(reinterpret_cast<framework::CAppNotActiveException*>(objectB), nullptr, &msgB, mostDerived));
             }
             same &= S3RE_EXPECT_EQ(ra - reinterpret_cast<std::uintptr_t>(objectA),
                                    rb - reinterpret_cast<std::uintptr_t>(objectB));

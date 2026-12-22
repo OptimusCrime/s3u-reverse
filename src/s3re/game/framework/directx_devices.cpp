@@ -85,8 +85,6 @@ constexpr std::uintptr_t kLocalDeviceBelowEntry = 0x3c;
 constexpr std::uintptr_t kDeviceGuidConstruct = 0x005b6790;  // CDirectDrawDevice(guid, description, name)
 constexpr std::uintptr_t kModeConstruct = 0x005b6c30;    // CDisplayMode(desc) ret 4
 
-void CallExceptionHook(watcom::VectorBase* vector) { watcom::ErrorHook(vector); }
-
 void EmptyString(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
     msvc6::detail::Clear(s);
@@ -103,14 +101,14 @@ void EraseAndFree(String* s) {
 // `assign(dst, src)` assigns one. When the vector is full and can't grow,
 // the element is dropped.
 template <typename T, typename Resize, typename Construct, typename Assign>
-void Append(watcom::ValueVector<T>* vector, Resize resize, const T* element, Construct construct, Assign assign) {
+void Append(watcom::WCValOrderedVector<T>* vector, Resize resize, const T* element, Construct construct, Assign assign) {
     std::int32_t index = static_cast<std::int32_t>(vector->length);
     if (index < 0) {
-        CallExceptionHook(vector);
+        watcom::ErrorHook(vector);
         index = 0;
     }
     if (vector->length == vector->capacity) {
-        CallExceptionHook(vector);
+        watcom::ErrorHook(vector);
         if (vector->grow == 0) {
             return;
         }
@@ -225,7 +223,7 @@ std::uint32_t __fastcall WCValOrderedVector_CDirectDrawDevice_Resize(DeviceVecto
     if (n != 0) {
         block = static_cast<DirectDrawDevice*>(msvc6::GameOperatorNew(n * sizeof(DirectDrawDevice)));
         if (block == nullptr) {
-            CallExceptionHook(vector);
+            watcom::ErrorHook(vector);
             return 0;
         }
         const auto allocator = static_cast<std::uint8_t>(n);  // read from n's stack slot
@@ -265,7 +263,7 @@ std::uint32_t __fastcall WCValOrderedVector_CDisplayMode_Resize(ModeVector* vect
     if (n != 0) {
         block = static_cast<ddraw::SurfaceDesc*>(msvc6::GameOperatorNew(n * sizeof(ddraw::SurfaceDesc)));
         if (block == nullptr) {
-            CallExceptionHook(vector);
+            watcom::ErrorHook(vector);
             return 0;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
@@ -294,7 +292,7 @@ std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid
     S3RE_CALL(kDeviceGuidConstruct, CDirectDrawDevice_Construct)(&device, nullptr, guid,
                                                                                      description, name);
     Append(
-        &static_cast<CGameDrawer*>(drawer)->devices,
+        static_cast<CGameDrawer*>(drawer)->devices.get(),
         [](DeviceVector* vector, std::uint32_t n) {
             return S3RE_CALL(0x005b8080, WCValOrderedVector_CDirectDrawDevice_Resize)(vector, nullptr, n);
         },
@@ -325,7 +323,7 @@ std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, 
         std::memcpy(dst, src, sizeof(*dst));
     };
     Append(
-        &static_cast<CGameDrawer*>(drawer)->modes,
+        static_cast<CGameDrawer*>(drawer)->modes.get(),
         [](ModeVector* vector, std::uint32_t n) {
             return S3RE_CALL(0x005b8330, WCValOrderedVector_CDisplayMode_Resize)(vector, nullptr, n);
         },

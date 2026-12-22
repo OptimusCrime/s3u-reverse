@@ -250,18 +250,18 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-std::uint32_t __fastcall ElementVectorDestructor_4627b0(VectorBase* self, void*);  // ../watcom/element_vectors.cpp
-std::uint32_t __fastcall VectorDestructor_5bdbd0(VectorBase* self, void*);         // ../watcom/bare_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_4627b0(VectorBase* self, void*);  // ../watcom/vectors_sessions.cpp
+std::uint32_t __fastcall VectorDestructor_5bdbd0(VectorBase* self, void*);         // ../watcom/vectors_sessions.cpp
 std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, void*,
                                                              std::uint32_t n);     // ../watcom/vector_copies.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5bde60(VectorBase* self, void*);  // ../watcom/element_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_4629a0(VectorBase* self, void*);  // ../watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5bde60(VectorBase* self, void*);  // ../watcom/vectors_sessions.cpp
+std::uint32_t __fastcall ElementVectorDestructor_4629a0(VectorBase* self, void*);  // ../watcom/vectors_sessions.cpp
 std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*,
                                                        const VectorBase* from);  // ../watcom/running_session_vector.cpp
 VectorBase* __fastcall BareVectorConstructor_499690(VectorBase* self, void*,
-                                                    std::uint32_t capacity);  // ../watcom/bare_vectors.cpp
-std::uint32_t __fastcall VectorDestructor_5bdf70(VectorBase* self, void*);    // ../watcom/bare_vectors.cpp
-std::uint32_t __fastcall VectorDestructor_462b00(VectorBase* self, void*);    // ../watcom/bare_vectors.cpp
+                                                    std::uint32_t capacity);  // ../watcom/vectors_sessions.cpp
+std::uint32_t __fastcall VectorDestructor_5bdf70(VectorBase* self, void*);    // ../watcom/vectors_sessions.cpp
+std::uint32_t __fastcall VectorDestructor_462b00(VectorBase* self, void*);    // ../watcom/vectors_sessions.cpp
 std::uint32_t __fastcall Record8Vector_FixIndex(VectorBase* self, void*,
                                                 std::uint32_t index);  // ../watcom/record8_vector.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
@@ -269,9 +269,9 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*,
                                       const VectorBase* from);  // ../watcom/skiplist_nodes2.cpp
 VectorBase* __fastcall VectorConstructor_462c70(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/bare_vectors.cpp
+                                                std::uint32_t grow);  // ../watcom/vectors_sessions.cpp
 VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/bare_vectors.cpp
+                                                std::uint32_t grow);  // ../watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -946,8 +946,8 @@ namespace {
 void SetGameLocalVtables(CPlayer* self) {
     framework::CGameLocalPlayer* const local = AsLocal(self);
     msvc6::StoreVtableWord(local, vtables::kCGameLocalPlayer);
-    local->waitable.vtable = vtables::kCGameLocalPlayer_waitable;
-    msvc6::StoreVtableWord(&local->waitable.handle, vtables::kCGameLocalPlayer_handle);
+    msvc6::StoreVtableWord(&local->waitable, vtables::kCGameLocalPlayer_waitable);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&local->waitable), vtables::kCGameLocalPlayer_handle);
 }
 
 }  // namespace
@@ -2301,8 +2301,12 @@ std::uint32_t g_args[4];
 std::uint32_t Rand() { return test::scene::Current().rng.Next32(); }
 bool Chance(std::uint32_t n, std::uint32_t d) { return test::scene::Current().rng.Chance(n, d); }
 
+// Whether a stub threw in this run; cleared when a run's stubs are installed.
+bool g_threw = false;
+
 // Throws a CDirectPlayException the way the DirectPlay wrappers do.
 void ThrowDirectPlayException() {
+    g_threw = true;
     const auto hr = static_cast<std::int32_t>(0x88770000u | test::scene::Current().rng.Below(0x100));
     ThrowIfFailed(hr, texts::kDPOpen);
 }
@@ -2333,6 +2337,12 @@ std::uint32_t MayThrow(game::CGameData*, std::uint32_t, const std::uint32_t*) {
         ThrowDirectPlayException();
     }
     return Rand();
+}
+// For what a base class's destructor calls: as MayThrow, but not when this run
+// already threw. That exception may be unwinding through the destructor, and
+// a second one then ends the process, in the original too.
+std::uint32_t MayThrowFirst(game::CGameData* d, std::uint32_t self, const std::uint32_t* args) {
+    return g_threw ? Rand() : MayThrow(d, self, args);
 }
 // CLocalPlayer::Create: the player gets an id.
 std::uint32_t CreateEffect(game::CGameData* d, std::uint32_t self, const std::uint32_t* args) {
@@ -2665,6 +2675,7 @@ bool IsBasePart(std::uintptr_t tested, std::uintptr_t callee) {
 
 // The callees, stubbed except the one under test and its base class's parts.
 void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
+    g_threw = false;
     const auto install = [&](auto tag, test::StubEffect effect) {
         constexpr std::uintptr_t address = decltype(tag)::address;
         if (address != tested && !IsBasePart(tested, address)) {
@@ -2689,9 +2700,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(2, kRemotePlayerConstruct, MayThrow);
     S3RE_STUB(1, kPlayerSetDirectPlay, Returns);
     if (tested == kGameRemoteDestroy) {
-        // ~CPlayer calls it, also while an exception of the class's own Clear
-        // unwinds: a second one then ends the process, in the original too.
-        S3RE_STUB(0, kPlayerClear, Returns);
+        S3RE_STUB(0, kPlayerClear, MayThrowFirst);  // called by ~CPlayer
     } else {
         S3RE_STUB(0, kPlayerClear, MayThrow);
     }
@@ -2721,7 +2730,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(1, kSessionDescConstruct, DescConstructEffect);
     S3RE_STUB(4, kDPLCreateCompoundAddress, CompoundAddressEffect);
     if (tested == kGameNetSessionDestroy) {
-        S3RE_STUB(0, kDPLDisconnect, Returns);  // called by ~CDirectPlay, also while an exception unwinds (see kPlayerClear)
+        S3RE_STUB(0, kDPLDisconnect, MayThrowFirst);  // called by ~CDirectPlay
     } else {
         S3RE_STUB(0, kDPLDisconnect, MayThrow);
     }

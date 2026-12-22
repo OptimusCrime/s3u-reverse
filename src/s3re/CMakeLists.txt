@@ -81,6 +81,7 @@ set(S3RE_SOURCES
     msvc6/exceptions.cpp
     msvc6/host_crt_iostream.cpp
     msvc6/host_crt_iostream_tests.cpp
+    msvc6/host_crt_iostream_parts_tests.cpp
     msvc6/host_crt_streambuf.cpp
     msvc6/host_crt_eh.cpp
     msvc6/host_crt_eh_safeseh.asm
@@ -93,8 +94,14 @@ set(S3RE_SOURCES
     msvc6/wstring_assign_chars.cpp
 
     # watcom/: Watcom container library code
-    watcom/bare_vectors.cpp
-    watcom/element_vectors.cpp
+    watcom/vectors_lobby.cpp
+    watcom/vectors_protocol.cpp
+    watcom/vectors_sessions.cpp
+    watcom/vectors_net_thread.cpp
+    watcom/vectors_framework.cpp
+    watcom/vectors_ui.cpp
+    watcom/vectors_settings.cpp
+    watcom/vectors_values.cpp
     watcom/slist_destructors.cpp
     watcom/isv_slist.cpp
     watcom/lobby_containers.cpp
@@ -114,6 +121,7 @@ set(S3RE_SOURCES
     watcom/ushort_vector.cpp
     watcom/vector_callbacks.cpp
     watcom/vector_index.cpp
+    watcom/vector_elements.cpp
     watcom/vector_init.cpp
     watcom/vector_insert.cpp
     watcom/vector_copies.cpp
@@ -418,7 +426,15 @@ set(S3RE_SOURCES
     game/fileformats/map_party_setup.cpp
 
     # game/ui/: CScreenElement and the controls, menu and settings layouts
-    game/ui/controls.cpp
+    game/ui/animated_button.cpp
+    game/ui/button.cpp
+    game/ui/control.cpp
+    game/ui/controls_tests.cpp
+    game/ui/group_control.cpp
+    game/ui/image_button.cpp
+    game/ui/screen.cpp
+    game/ui/screen_group.cpp
+    game/ui/text_button.cpp
     game/ui/ui_constant_slots.cpp
     game/ui/credits_debug.cpp
     game/ui/credits_fonts.cpp
@@ -872,6 +888,7 @@ set(S3RE_SOURCES
     game/framework/win32_registry_tests.cpp
     game/framework/win32_throwers.cpp
     game/framework/win32_throwers_tests.cpp
+    game/framework/win32_exception_catch_tests.cpp
     game/framework/win32_structured_exception.cpp
     game/framework/win32_unhandled.cpp
     game/framework/win32_unhandled_tests.cpp

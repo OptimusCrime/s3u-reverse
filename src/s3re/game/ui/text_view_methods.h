@@ -41,8 +41,8 @@ __forceinline s3re::game::ui::CTextView* CTextView::Construct(const RECT* rect, 
 __forceinline void CTextView::Destroy() {
     return S3RE_CALL(0x0042a380, s3re::game::CTextView_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::int32_t CTextView::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
-    return S3RE_CALL(0x004212b0, s3re::game::CTextView_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b);
+__forceinline std::uint32_t CTextView::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
+    return static_cast<std::uint32_t>(S3RE_CALL(0x004212b0, s3re::game::CTextView_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, clip, b));
 }
 __forceinline std::uint32_t CTextView::FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect) {
     return S3RE_CALL(0x00421a20, s3re::game::CTextView_FillBackground)(s3re::game::ui::ElementPlace(this), nullptr, surface, rect);

@@ -50,7 +50,7 @@ struct CDialog : CGroupControl {
     // </generated methods>
 };
 static_assert(offsetof(CDialog, default_button) == 0xb8);
-static_assert(sizeof(CDialog) == 0xc0);
+static_assert(sizeof(CDialog) == 0xe4);
 
 // CImageButton: a button drawn from the GUI images.
 struct CImageButton : CButton {
@@ -68,7 +68,7 @@ struct CImageButton : CButton {
     std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
     // </generated methods>
 };
-static_assert(sizeof(CImageButton) == 0x5c);
+static_assert(sizeof(CImageButton) == 0x80);
 
 // CAnimatedButton: a button that cycles through its images.
 struct CAnimatedButton : CButton {
@@ -82,10 +82,11 @@ struct CAnimatedButton : CButton {
     std::uint32_t OnTimer();
     // </generated methods>
 };
-static_assert(sizeof(CAnimatedButton) == 0x64);
+static_assert(sizeof(CAnimatedButton) == 0x88);
 
 // The static controls without a text: an element and what it draws.
-struct CStaticImage : CScreenElement {
+struct CStaticImage : CStaticControl {
+    CStaticImage(const RECT* place, std::uint32_t picture);  // 0x41d7a0
     std::uint32_t image;  // 0x20
 
     // <generated methods: python tools/class_methods.py gen>
@@ -93,17 +94,21 @@ struct CStaticImage : CScreenElement {
     void SetImage(std::uint32_t image);
     // </generated methods>
 };
-struct CStaticSurface : CScreenElement {
+struct CStaticSurface : CStaticControl {
+    explicit CStaticSurface(const RECT* place);          // 0x41dd60
+    virtual ~CStaticSurface() noexcept(false);           // 0x41dea0
+    std::uint32_t Draw(framework::CSurface* target, const RECT* clip, const RECT* b) override;  // slot 10: 0x41df40
+
     framework::COffscreenSurface* surface;  // 0x20 its off-screen surface (made by Construct)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CStaticSurface* Construct(const RECT* rect);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* rectA, std::uint32_t arg4);
     s3re::game::framework::CSurface* GetSurface();
     // </generated methods>
 };
-struct CStaticFrame : CScreenElement {
+struct CStaticFrame : CStaticControl {
+    CStaticFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame);  // 0x41d960
     std::uint32_t file;   // 0x20 the GFX file
     std::uint32_t frame;  // 0x24
 
@@ -112,7 +117,9 @@ struct CStaticFrame : CScreenElement {
     void SetFrame(std::uint32_t file, std::uint32_t frame);
     // </generated methods>
 };
-struct CStaticColorIndexedFrame : CScreenElement {
+struct CStaticColorIndexedFrame : CStaticControl {
+    CStaticColorIndexedFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
+                             std::uint32_t palette);  // 0x41db90
     std::uint32_t file;    // 0x20
     std::uint32_t frame;   // 0x24
     std::uint32_t colour;  // 0x28 probably which palette
@@ -161,7 +168,7 @@ static_assert(offsetof(CVScrollBar, scroll_functor) == 0xb4);
 static_assert(offsetof(CVScrollBar, buttons[1]) == 0x138);
 static_assert(offsetof(CVScrollBar, button_callback) == 0x2b8);
 static_assert(offsetof(CVScrollBar, range) == 0x2e0);
-static_assert(sizeof(CVScrollBar) == 0x2f0);
+static_assert(sizeof(CVScrollBar) == 0x314);
 
 }  // namespace s3re::game
 
@@ -183,7 +190,7 @@ struct CProgressBar : CGroupControl {
     // </generated methods>
 };
 static_assert(offsetof(CProgressBar, bar_colour) == 0xf8);
-static_assert(sizeof(CProgressBar) == 0x108);
+static_assert(sizeof(CProgressBar) == 0x12c);
 
 // CListBox: a list of texts with a scroll bar.
 struct CListBox : CGroupControl {
@@ -212,7 +219,7 @@ struct CListBox : CGroupControl {
     std::uint32_t Clear();
     s3re::game::ui::CListBox* Construct(RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
-    std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
+    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     s3re::watcom::StringVector* GetItems();
     std::uint32_t GetSelection();
@@ -254,7 +261,7 @@ struct CTextView : CGroupControl {
     std::uint32_t Clear();
     s3re::game::ui::CTextView* Construct(const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
-    std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
+    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
     std::uint32_t OnResized(const RECT* rect, std::uint32_t delta);
@@ -266,8 +273,8 @@ struct CTextView : CGroupControl {
     std::uint32_t UpdateLayout();
     // </generated methods>
 };
-static_assert(sizeof(CListBox) == 0x440);
-static_assert(sizeof(CTextView) == 0x430);
+static_assert(sizeof(CListBox) == 0x464);
+static_assert(sizeof(CTextView) == 0x454);
 static_assert(offsetof(CTextView, client) == 0x3f0);
 static_assert(offsetof(CTextView, text) == 0x410);
 static_assert(offsetof(CTextView, format) == 0x428);
@@ -349,7 +356,7 @@ struct CListView : CGroupControl {
 static_assert(offsetof(CListView, columns) + offsetof(watcom::PtrVector, length) == 0xdc);
 static_assert(offsetof(CListView, lines) + offsetof(watcom::PtrVector, length) == 0xf8);
 static_assert(offsetof(CListView, cell_key) == 0x178);
-static_assert(sizeof(CListView) == 0x598);
+static_assert(sizeof(CListView) == 0x5bc);
 static_assert(offsetof(CListView, selection) == 0x194);
 static_assert(offsetof(CListView, client) == 0x4e0);
 static_assert(offsetof(CListView, header_group) == 0x4f4);
@@ -373,7 +380,7 @@ struct CEditControl : CControl {
 
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    void Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
+    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
     s3re::msvc6::WString* GetTextW(s3re::msvc6::WString* result);
     void NotifyRejectedChar();
@@ -399,7 +406,7 @@ struct CTextButton : CImageButton {
     s3re::game::ui::CTextButton* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
     s3re::game::ui::CTextButton* ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
     void Destroy();
-    std::int32_t Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
+    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
     void SetStyle(std::uint32_t style);
     std::uint32_t SetText(const s3re::msvc6::String* text);
     // </generated methods>
@@ -436,7 +443,7 @@ static_assert(offsetof(CUpDown, up) == 0xfc);
 static_assert(offsetof(CUpDown, down) == 0x17c);
 static_assert(offsetof(CUpDown, min) == 0x1fc);
 static_assert(offsetof(CUpDown, value) == 0x204);
-static_assert(sizeof(CUpDown) == 0x220);
+static_assert(sizeof(CUpDown) == 0x244);
 
 // CDropdown: a combo box, a field that opens a list. (In s3re::game like the
 // controls of ui_control_fields.h.)

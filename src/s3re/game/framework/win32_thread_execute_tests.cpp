@@ -178,7 +178,7 @@ void LogText(const char* text) {
 void MakeStructured(CStructuredException* e, std::uint32_t code) {
     std::memset(e, 0, sizeof(*e));
     msvc6::StoreVtableWord(e, vtables::kCStructuredException);
-    e->vbase = vbtables::kCStructuredException;
+    static_cast<void>(msvc6::StoreVbtableWord(e, 4, vbtables::kCStructuredException));
     const char* message = g_script->plan->message;
     msvc6::String_AssignChars(&e->message, nullptr, message, msvc6::detail::Length(message));
     e->code = code;
@@ -261,8 +261,8 @@ void __fastcall SlotHandleUnhandled(FakeThread* self, void*, std::uint32_t kind,
     Log({kTagHandleUnhandled, self == &g_thread ? 1u : 0u, kind, address == g_caughtStructuredException.address() ? 1u
                                                                                                     : address});
     if (address == g_caughtStructuredException.address()) {
-        const CStructuredException& e = g_caughtStructuredException.get();
-        Log({msvc6::VtableWord(&e), e.vbase, e.code, e.record.ExceptionCode, e.context.Eip});
+        const CStructuredException& e = *g_caughtStructuredException.get();
+        Log({msvc6::VtableWord(&e), framework::VbtableWord(&e), e.code, e.record.ExceptionCode, e.context.Eip});
         LogText(msvc6::detail::CStr(&e.message));
     }
     if (plan.handlerThrows) {
@@ -340,7 +340,7 @@ Outcome Run(ThreadExecuteFn fn, const Plan& plan) {
 
     std::uint8_t savedStatic[kStaticBytes];
     std::memcpy(savedStatic, reinterpret_cast<const void*>(kStaticBegin), kStaticBytes);  // raw-ok: save/restore
-    CStructuredException& copy = g_caughtStructuredException.get();
+    CStructuredException& copy = *g_caughtStructuredException.get();
     if (plan.staticConstructed) {
         g_caughtStructuredGuard |= 1;
         std::memset(&copy, 0, sizeof(copy));  // an earlier copy (empty message)

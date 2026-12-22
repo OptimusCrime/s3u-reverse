@@ -192,7 +192,7 @@ std::uint32_t PackColour(std::uint32_t rgb, bool rgb565) {
 // Purpose: Draws a static image control: blits its surface to the screen
 // surface at the control's position.
 std::uint32_t __fastcall CStaticSurface_Draw(ui::CStaticSurface* self, void*, framework::CSurface* surface, const RECT* /*rectA*/,
-                                             std::uint32_t) {
+                                             const RECT* /*rectB*/) {
     ui::CScreenElement* const element = self;
     const std::uint32_t y =
         element->Rect()->top;
@@ -208,7 +208,7 @@ std::uint32_t __fastcall CTextView_FillBackground(ui::ElementThis<ui::CTextView>
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     if (view->Element()->flag1f != 0) {
         // (EAX left over: mov eax, vbptr; mov al, flag)
-        return msvc6::ByteOverLeftover(view->vbptr, view->Element()->flag1f);
+        return msvc6::ByteOverLeftover(ui::Vbtable(view), view->Element()->flag1f);
     }
     RECT area;
     IntersectRect(&area, rect, &view->client);
@@ -228,7 +228,7 @@ std::uint32_t __fastcall CListBox_FillBackground(ui::ElementThis<ui::CListBox>* 
                          type, nullptr, reinterpret_cast<const void*>(type_descriptor::kCDropdown)) != 0;
     }
     if (!inDropdown && element->flag1f != 0) {
-        return static_cast<std::uint32_t>(list->vbptr[1]);  // (EAX left over)
+        return static_cast<std::uint32_t>(ui::Vbtable(list)[1]);  // (EAX left over)
     }
     RECT area;
     IntersectRect(&area, rect, &list->text_rect);
@@ -297,7 +297,7 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
     if (differs == 0) {
         return;
     }
-    auto* const screen = self->Element()->Virtual().GetScreen();
+    auto* const screen = self->Element()->GetScreen();
     const RECT screenRect = *screen->Element()->Rect();
 
     // Measure the text on the screen surface's DC.
@@ -336,8 +336,8 @@ void __fastcall CControl_ShowTooltip(ui::CControl* self, void*) {
                                                              kTooltipLine);
     }
     self->tooltip->SetFontType(kTooltipStyle);
-    auto* const root = self->Element()->Virtual().GetScreen();
-    root->GroupVirtual().AddChild(self->tooltip);
+    auto* const root = self->Element()->GetScreen();
+    root->AddChild(self->tooltip);
 }
 
 using FillBackgroundFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framework::CSurface* surface,
@@ -702,11 +702,12 @@ bool CompareAll(test::Context& ctx, const Members& ours, int cases) {
                    ctx, "CStaticSurface::Draw", &SetUpStaticSurface,
                    [&](std::uintptr_t base, std::uint64_t s) {
                        return original.staticSurfaceDraw(reinterpret_cast<ui::CStaticSurface*>(base + kThis), nullptr,
-                                                         reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)), Arg(s, 2));
+                                                         reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)), reinterpret_cast<const RECT*>(Arg(s, 1)),
+                                                         reinterpret_cast<const RECT*>(Arg(s, 2)));
                    },
                    [&](std::uintptr_t base, std::uint64_t s) {
                        return ours.staticSurfaceDraw(reinterpret_cast<ui::CStaticSurface*>(base + kThis), nullptr, reinterpret_cast<s3re::game::framework::CSurface*>(Arg(s, 0)),
-                                                     reinterpret_cast<const RECT*>(Arg(s, 1)), Arg(s, 2));
+                                                     reinterpret_cast<const RECT*>(Arg(s, 1)), reinterpret_cast<const RECT*>(Arg(s, 2)));
                    },
                    cases);
     static Setup s_setup = nullptr;
@@ -770,7 +771,7 @@ std::uint32_t __fastcall WrongListBoxFill(ui::ElementThis<ui::CListBox>* self, v
                                                           reinterpret_cast<const void*>(type_descriptor::kCDropdown));
     }
     if (element->flag1f != 0) {
-        return static_cast<std::uint32_t>(list->vbptr[1]);
+        return static_cast<std::uint32_t>(ui::Vbtable(list)[1]);
     }
     return CListBox_FillBackground(self, edx, surface, rect);
 }

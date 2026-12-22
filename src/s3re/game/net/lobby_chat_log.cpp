@@ -95,7 +95,7 @@ namespace s3re::msvc6::old_ios {
                                                                  const char* text);  // msvc6/host_crt_iostream.cpp
 ::s3re::msvc6::old_ios::Ostream* __fastcall Host_Ostream_PutChar(::s3re::msvc6::old_ios::Ostream* self, void*,
                                                                  std::uint32_t c);  // msvc6/host_crt_iostream.cpp
-void __fastcall Host_Ofstream_Open(::s3re::msvc6::old_ios::Ostream* self, void*, const char* name,
+void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name,
                                    std::int32_t mode, std::int32_t prot);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
@@ -180,28 +180,31 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 VectorBase* ChatLinesOf(LobbySession* session) { return &session->chatMessages; }
 VectorBase* BacklogOf(LobbySession* session) { return &session->chatBacklog; }
-std::uint32_t StreamOf(LobbySession* session) { return Address(session->chatLog); }
+using msvc6::old_ios::Ofstream;
+using msvc6::old_ios::Ostream;
+
+Ofstream* StreamOf(LobbySession* session) { return session->chatLog.get(); }
 
 // --- the stream --------------------------------------------------------------
 
-std::uint32_t Put(std::uint32_t stream, const char* text) {
-    return reinterpret_cast<std::uint32_t>(S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, text));
+Ostream* Put(Ostream* stream, const char* text) {
+    return S3RE_CALL(kStreamPutText, msvc6::old_ios::Host_Ostream_PutText)(stream, nullptr, text);
 }
 
 // "<< endl" as the original writes it: put('\n'), then the flush manipulator.
-void EndLine(std::uint32_t stream) { game::EndLine(reinterpret_cast<msvc6::old_ios::Ostream*>(stream)); }
+void EndLine(Ostream* stream) { game::EndLine(stream); }
 
 // The stream opened (with the session header) unless it has a file.
-void OpenIfClosed(std::uint32_t stream) {
-    const std::uint32_t buffer = S3RE_CALL(kStreamBuffer, Lobby_GetVirtualBaseMember4_5c9e10)(reinterpret_cast<void*>(stream), nullptr);
+void OpenIfClosed(Ofstream* stream) {
+    const std::uint32_t buffer = S3RE_CALL(kStreamBuffer, Lobby_GetVirtualBaseMember4_5c9e10)(stream, nullptr);
     if (*static_cast<const std::int32_t*>(Pointer(buffer + kFileNoneAt)) != kNoFile) {
         return;
     }
-    S3RE_CALL(kStreamOpen, msvc6::old_ios::Host_Ofstream_Open)(reinterpret_cast<s3re::msvc6::old_ios::Ostream*>(stream), nullptr, texts::kChatLogFile.c_str(), kOpenAppend, g_filebufOpenprot.get());
+    S3RE_CALL(kStreamOpen, msvc6::old_ios::Host_Ofstream_Open)(stream, nullptr, texts::kChatLogFile.c_str(), kOpenAppend, g_filebufOpenprot.get());
     EndLine(stream);
     EndLine(stream);
     EndLine(stream);
-    const std::uint32_t out = Put(stream, texts::kNewChatSession.c_str());
+    Ostream* const out = Put(stream, texts::kNewChatSession.c_str());
     EndLine(out);
     EndLine(out);
 }
@@ -317,7 +320,7 @@ enum class StampStart { Default, Tidy };
 // "<stamp> [<group>] <sender>: <text>" (or " [whispered]: ") with the time
 // `now` (0x5cc2f5..0x5cc770; ToggleChatLog 0x5c9740..0x5c9bd7).
 template <class Message>
-void WriteLine(Cleanups& c, std::uint32_t stream, Message message, const std::int32_t* now, StampStart start,
+void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t* now, StampStart start,
                const String* groupName, const String* sender, bool whispered) {
     const msvc6::Msvc6Tm* const calendar =
         S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(now);
@@ -341,7 +344,7 @@ void WriteLine(Cleanups& c, std::uint32_t stream, Message message, const std::in
     clock.FromSubstr(&stamp, 0, kStampChars, &allocator);
     c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &clock);
     Put(stream, CStr(clock));
-    std::uint32_t out = Put(stream, texts::kSpaceBracket.c_str());
+    Ostream* out = Put(stream, texts::kSpaceBracket.c_str());
     Put(out, CStr(*groupName));
     out = Put(out, texts::kBracketSpace.c_str());
     Put(out, CStr(*sender));
@@ -395,7 +398,7 @@ void __fastcall LobbyClient_CLobbySession_AddChatMessage(LobbySession* self, voi
             ResolveNames(c, session, index, theMessage, false, &groupName, &sender);
         }
         if (session->chatLogEnabled != 0) {
-            const std::uint32_t stream = StreamOf(session);
+            Ofstream* const stream = StreamOf(session);
             OpenIfClosed(stream);
             std::int32_t now = 0;  // a time_t
             S3RE_CALL(kTime, msvc6::HostCrt_Time)(&now);
@@ -453,7 +456,7 @@ lobby::ChatMessage* BacklogAt(LobbySession* session, std::uint32_t i) {
 
 // 0x5c91ab..0x5c9c0e: the backlog to the stream, then emptied.
 void FlushBacklog(Cleanups& c, LobbySession* session, String* groupName, String* sender) {
-    const std::uint32_t stream = StreamOf(session);
+    Ofstream* const stream = StreamOf(session);
     std::int32_t now = 0;  // a time_t
     S3RE_CALL(kTime, msvc6::HostCrt_Time)(&now);
     EndLine(Put(stream, texts::kBacklogStart.c_str()));
@@ -633,11 +636,11 @@ void BuildScene(std::uint8_t* image, test::Rng& rng, bool toggle) {
     session->chatLogEnabled = rng.Chance(1, 2) ? static_cast<std::uint8_t>(1 + rng.Below(255)) : 0;
     // The ofstream: its vbtable puts the ios at +8, whose bp (+4) is the filebuf.
     const std::uint32_t vbtableAddress = test::scene::SceneAt(kVbtableAt);
-    std::memcpy(session->chatLog, &vbtableAddress, 4);
+    std::memcpy(session->chatLog.bytes, &vbtableAddress, 4);
     const std::uint32_t vbtable[2] = {0, 8};
     std::memcpy(image + kVbtableAt, vbtable, sizeof(vbtable));
     const std::uint32_t filebuf = test::scene::SceneAt(kFilebufAt);
-    std::memcpy(session->chatLog + 8 + 4, &filebuf, 4);
+    std::memcpy(session->chatLog.bytes + 8 + 4, &filebuf, 4);
     const std::int32_t fd = rng.Chance(1, 2) ? -1 : static_cast<std::int32_t>(rng.Below(8));
     std::memcpy(image + kFilebufAt + kFileNoneAt, &fd, 4);
     auto* const lines = &session->chatMessages;

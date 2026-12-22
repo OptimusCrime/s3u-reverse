@@ -84,7 +84,7 @@ inline void DestroyWaitableBag(CWaitableBag* bag) {
         auto* const waitable = static_cast<CWaitable*>(link->element);
         list->DestroyLink(link);  // slot 1 (+0x04)
         if (waitable != nullptr) {
-            waitable->handle.Virtual().DeletingDestructor(1);
+            delete waitable;
         }
     }
     list->ClearAndDestroy();

@@ -85,7 +85,7 @@
 // instance. With --stay-active the menus' draw thread's +0x29 is cleared:
 // it keeps calling Update while inactive. Its drawing then meets lost
 // surfaces (the other instance owns the exclusive mode): CSurface::
-// CheckResult 0x5bf2e0 -> CDirectDraw::RestoreSurfaces 0x5bee30 throws
+// CheckResult 0x5bf2e0 -> CDirectDraw::RestoreLostSurfaces 0x5bee30 throws
 // CAppNotActiveException for an inactive app, which CGameDrawThread::Step
 // 0x5b66a0 catches (the game's own path for a focus loss during a frame);
 // the drawing is the last thing Update does, so the events have been

@@ -71,7 +71,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/framework_small.cpp
 // framework/game_config.cpp
 // framework/win32_cdaudio.cpp
-// ui/controls.cpp
 // ui/menu_dialog_destructors.cpp
 void __fastcall CreditsView_Destroy(s3re::game::credits::CreditsView* self, void*);
 // ui/screen_element.cpp
@@ -104,7 +103,7 @@ constexpr std::uintptr_t kCdAudioPlay = 0x00615ea0;        // Win32::CCDAudio::P
 constexpr std::size_t kElementVbPtr = 0x04;
 constexpr std::size_t kButton = offsetof(CCreditsDialog, close_button);
 constexpr std::size_t kButtonVbPtr = kButton + 4;
-constexpr std::size_t kElement = sizeof(CCreditsDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CCreditsDialog) - sizeof(ui::CScreenElement);
 constexpr std::uint32_t kModeValue = 1;          // probably CDialog's result mode
 constexpr std::uint32_t kBackgroundImage = 0x2001d;  // GUI group 2, frame 29
 constexpr LONG kScreenWidth = 800;
@@ -172,7 +171,7 @@ s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* 
         dialog->close_button.command_id = kModeValue;
         dialog->SetDefaultButton(&dialog->close_button);
         dialog->SetCancelButton(&dialog->close_button);
-        dialog->AddChild(dialog->close_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->close_button.Element());
         // 0x492556: the credits music.
         const bool group61 = (g_config.get().GfxGroup61() & 0xff) != 0;
         const std::uint32_t track = group61 ? kTrackWithGroup61 : kTrackDefault;

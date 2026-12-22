@@ -124,11 +124,9 @@ enum ExceptionKind : std::uint32_t {
 
 // EH states of the frame.
 constexpr std::int32_t kEhStateTry = 0;
-constexpr std::int32_t kEhStateInCatch = 1;     // what the runtime sets for the catch blocks
 constexpr std::int32_t kEhStateCopyingMessage = 2;
 
 constexpr std::uint8_t kGuardConstructed = 1;
-constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;  // the length -1 the original pushes
 
 // MSVC 6.0's exception-handling tables (the compiler's layout; magic
 // 0x19930520).
@@ -161,8 +159,8 @@ struct FuncInfo {
 constexpr std::uint32_t kFuncInfoMagic = 0x19930520;
 constexpr std::uint32_t kByReference = 8;
 
-void ReportUnhandled(CThread* self, ExceptionKind kind, const void* exception) {
-    self->Virtual().HandleUnhandledException(kind, exception);
+void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
+    self->HandleUnhandledException(kind, exception);
 }
 
 }  // namespace
@@ -172,38 +170,27 @@ void ReportUnhandled(CThread* self, ExceptionKind kind, const void* exception) {
 // The try block: the thread's start, main loop and end (0x60e2f6..0x60e325).
 std::uint32_t __cdecl ThreadExecute_Body(CThread* self) {
     self->state = kStateStarting;
-    self->Virtual().OnStart();
+    self->OnStart();
     self->state = (self->state & ~kStateNotStartedBit) | kStateRunningBit;
-    const std::uint32_t result = self->Virtual().Main();
-    self->Virtual().OnExit();
+    const std::uint32_t result = self->Main();
+    self->OnExit();
     self->state = kStateEnded;
     return result;
 }
 
 // The inlined copy into the function-local static (0x60e353..0x60e3f5): only
-// the first time. The EH state is 2 while the message is assigned (the
-// original writes the low byte of a state the runtime set to 1).
+// the first time. (The original changes the frame's EH state to 2 while the
+// message is assigned, whose unwinding destroys the static's CObject; our copy
+// constructor unwinds that itself.)
 void ThreadExecute_KeepStructuredCopy(ThreadExecuteFrame* frame) {
     const std::uint8_t guard = g_caughtStructuredGuard;
     if ((guard & kGuardConstructed) != 0) {
         return;
     }
-    CStructuredException& copy = g_caughtStructuredException.get();
-    const CStructuredException& source = *frame->caughtStructured;
-    copy.vbase = vbtables::kCStructuredException;
+    CStructuredException* const copy = g_caughtStructuredException.get().get();
     g_caughtStructuredGuard = static_cast<std::uint8_t>(guard | kGuardConstructed);
-    ::new (static_cast<framework::CObject*>(&copy)) framework::CObject(source);
-    msvc6::String* const message = &copy.message;
-    message->allocator = frame->allocatorByte;
-    frame->ehState = kEhStateCopyingMessage;
-    msvc6::detail::Clear(message);
-    msvc6::String_AssignSubstr(message, nullptr, &source.message, 0, kWholeString);
-    msvc6::StoreVtableWord(&copy, vtables::kCRunTimeError);
-    copy.code = source.code;
-    std::memcpy(&copy.record, &source.record, sizeof(copy.record));
-    std::memcpy(&copy.context, &source.context, sizeof(copy.context));
-    frame->ehState = kEhStateInCatch;
-    msvc6::StoreVtableWord(&copy, vtables::kCStructuredException);
+    ::new (copy) CStructuredException(*frame->caughtStructured);
+    copy->message.allocator = frame->allocatorByte;
     S3RE_CALL(kAtExit, msvc6::Crt_atexit)(kDestroyCaughtStatic);
 }
 
@@ -274,6 +261,8 @@ constinit const TryBlockMapEntry kTryBlocks[] = {
 constinit const FuncInfo g_threadExecuteFuncInfo = {kFuncInfoMagic, 3, kUnwindMap, 1, kTryBlocks, 0, nullptr};
 
 using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
+std::uint32_t framework::CThread::Execute() { return S3RE_CALL(0x0060e2d0, Win32_CThread_Execute)(this, nullptr); }
+
 S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CThread_Execute,
           Win32_CThread_Execute);
 

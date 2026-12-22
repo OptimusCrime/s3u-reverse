@@ -169,7 +169,7 @@ static_assert(offsetof(CGameSetupDialog, team_setup_functor) == 0x30f0);
 static_assert(offsetof(CGameSetupDialog, team_count) == 0x31c8);
 static_assert(offsetof(CGameSetupDialog, ngo_minutes) == 0x31e4);
 static_assert(offsetof(CGameSetupDialog, team_setups) == 0x3254);
-static_assert(sizeof(CGameSetupDialog) == 0x32e0);
+static_assert(sizeof(CGameSetupDialog) == 0x3304);
 
 // CMapSelectDialog: the "other maps" dialog of the game setup.
 struct CMapSelectDialog : ui::CDialog {
@@ -255,7 +255,7 @@ static_assert(offsetof(CMapSelectDialog, file_names) == 0x257c);
 static_assert(offsetof(CMapSelectDialog, tab_functor) == 0x25b8);
 static_assert(offsetof(CMapSelectDialog, opened_name) == 0x2640);
 static_assert(offsetof(CMapSelectDialog, random_chunk) == 0x2678);
-static_assert(sizeof(CMapSelectDialog) == 0x2698);
+static_assert(sizeof(CMapSelectDialog) == 0x26bc);
 
 // CGameLaunchDialog: the waiting room before a multiplayer game.
 struct CGameLaunchDialog : ui::CDialog {
@@ -323,7 +323,7 @@ static_assert(offsetof(CGameLaunchDialog, cancel_button) == 0x90c);
 static_assert(offsetof(CGameLaunchDialog, warp_button) == 0x9a0);
 static_assert(offsetof(CGameLaunchDialog, start_button) == 0xa34);
 static_assert(offsetof(CGameLaunchDialog, status_text) == 0xac8);
-static_assert(sizeof(CGameLaunchDialog) == 0xcf8);
+static_assert(sizeof(CGameLaunchDialog) == 0xd1c);
 
 // CConnectionDialog: connection types, running games and their players.
 struct CConnectionDialog : ui::CDialog {
@@ -365,7 +365,7 @@ struct CConnectionDialog : ui::CDialog {
     s3re::game::CConnectionDialog* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
-static_assert(sizeof(CConnectionDialog) == 0x220);
+static_assert(sizeof(CConnectionDialog) == 0x244);
 
 // CLoadGameDialog: saved games and campaigns.
 struct CLoadGameDialog : ui::CDialog {
@@ -400,7 +400,7 @@ static_assert(offsetof(CLoadGameDialog, load_button) == 0x6dc);
 static_assert(offsetof(CLoadGameDialog, title) == 0x770);
 static_assert(offsetof(CLoadGameDialog, campaigns_button) == 0x848);
 static_assert(offsetof(CLoadGameDialog, select_functor) == 0x8e0);
-static_assert(sizeof(CLoadGameDialog) == 0x910);
+static_assert(sizeof(CLoadGameDialog) == 0x934);
 
 #pragma pack(pop)
 

@@ -124,19 +124,19 @@ IsvSList* __fastcall SListConstructor_5b7e00(IsvSList* self, void*, IsvSList::Al
 // Purpose: Constructors of iterators over the skip-list dictionaries (the
 // network's request tables, the string dictionaries of the menus).
 SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_CExecuteTypes);
+    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_ULongExecuteTypes);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_472780(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_CSyncInfo);
+    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_ULongSyncInfo);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_IntString);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kEffectBufferIterBase);
+    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_IntSoundEffectBuffer);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kSoundEffectIterBase);
+    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_UIntSoundEffect);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
     return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_UIntMessageBlock);

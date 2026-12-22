@@ -14,6 +14,9 @@
 // the same; filebuf's descriptors are compared by validity only (the
 // original's come from the original C runtime, the host's from today's).
 // Files are written to a directory under %TEMP%.
+//
+// The constructors with the hidden flag 0 and the destructors of a stream that
+// is a part of a larger object: host_crt_iostream_parts_tests.cpp.
 
 #include "msvc6/host_crt_iostream.h"
 
@@ -44,6 +47,12 @@ void __fastcall Host_IostreamInit_Dtor(void*, void*);
 std::int32_t __fastcall Host_Strstreambuf_Sync(Strstreambuf*, void*);
 
 namespace {
+
+// The Ios of the stream at `stream`, of any class: its first vbptr is at +0
+// and entry 1 of that table is the Ios.
+Ios* IosOf(void* stream) {
+    return static_cast<Ostream*>(stream);
+}
 
 constexpr std::size_t kArenaSize = 0x4000;
 constexpr std::size_t kStream = 0x000;   // a stream (up to 0x64 bytes)
@@ -275,10 +284,11 @@ void WriteFileBytes(const std::string& path, const char* text) {
     }
 }
 
+// One per process: several test runs at once would write each other's files.
 std::string TestDirectory() {
     char temp[MAX_PATH];
     GetTempPathA(MAX_PATH, temp);
-    std::string directory = std::string(temp) + "s3re_host_ios\\";
+    std::string directory = std::string(temp) + "s3re_host_ios_" + std::to_string(GetCurrentProcessId()) + "\\";
     CreateDirectoryA(directory.c_str(), nullptr);
     return directory;
 }
@@ -348,6 +358,7 @@ RunResult RunScenario(const Scenario& scenario, bool host, const std::map<std::u
     for (int i = 0; i < 2; ++i) {
         DeleteFileA(env.files[i].c_str());
     }
+    RemoveDirectoryA(directory.c_str());
     return result;
 }
 

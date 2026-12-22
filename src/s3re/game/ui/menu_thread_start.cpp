@@ -98,6 +98,7 @@ std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void* edx);  // framework/directx_draw_thread.cpp
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ai/ai_constant_slots.cpp
@@ -281,13 +282,13 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     self->sound =
         NewObject<sound::CSoundData>(kSoundDataBytes, [](sound::CSoundData* block) { return block->Construct(); });
     VerifyNotNull(self->sound, texts::kSoundDataNotNull, kLineSoundData);
-    self->CGameDrawThread::OnStart();
+    S3RE_CALL(0x005b65d0, DirectX_CGameDrawThread_OnStart)(self, nullptr);
     gfx::CGraphicsData* const graphics = self->graphics;
-    self->screen.InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
+    self->screen->InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);
-    self->screen.GroupVirtual().AddChild(ui::ElementOrNull(self->current_screen));
+    self->screen->AddChild(ui::ElementOrNull(self->current_screen));
 
     framework::CTimer* const timer = self->timer;
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);

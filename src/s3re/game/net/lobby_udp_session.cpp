@@ -114,7 +114,7 @@ s3re::game::lobby::SocketAddress* __fastcall Lobby_CUDPSession_AddSender(s3re::g
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall VectorDestructor_5f3de0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_lobby.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

@@ -76,9 +76,6 @@ constexpr std::uintptr_t kSoundDestroy = 0x005c1d00;     // ~CDirectSound (verif
 constexpr std::uintptr_t kPlayDestroy = 0x005c0740;      // ~CDirectPlay
 constexpr std::uintptr_t kDrawDestroy = 0x005beb30;      // ~CDirectDraw (verified)
 
-// The objects' sizes (the original's frame slots).
-constexpr std::size_t kDrawBytes = 0x0c;
-
 
 struct Catch {
     std::uintptr_t descriptor;
@@ -112,8 +109,8 @@ void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
 void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
     void* caught = nullptr;
     __try {
-        draw->Connect(0);
-        draw->Disconnect();
+        S3RE_CALL(kDrawConnect, DirectX_CDirectDraw_Connect)(draw, nullptr, nullptr);
+        S3RE_CALL(kDrawDisconnect, DirectX_CDirectDraw_Disconnect)(draw, nullptr);
         self->has_direct_draw = 1;
     } __except (Filter(GetExceptionInformation()->ExceptionRecord, kDrawCatch, &caught)) {
         msvc6::DeleteCaughtException(caught);
@@ -151,7 +148,7 @@ void TrySound(GameConfig* self, framework::CDirectSound* sound) {
 class DirectXProbes {
 public:
     DirectXProbes() {
-        reinterpret_cast<framework::CDirectDraw*>(draw)->Construct(0);
+        draw->Construct(0);
         play->Construct();
         sound.Construct();
         input->Construct();
@@ -160,12 +157,12 @@ public:
         input->Destroy();
         sound.Destroy();
         play->Destroy();
-        reinterpret_cast<framework::CDirectDraw*>(draw)->Destroy();
+        draw->Destroy();
     }
     DirectXProbes(const DirectXProbes&) = delete;
     DirectXProbes& operator=(const DirectXProbes&) = delete;
 
-    alignas(4) std::uint8_t draw[kDrawBytes];
+    msvc6::ObjectBytes<framework::CDirectDraw> draw;
     msvc6::ObjectBytes<framework::CDirectPlay> play;
     alignas(4) framework::CDirectSound sound;
     msvc6::ObjectBytes<framework::CDirectInputDevice> input;
@@ -177,7 +174,7 @@ public:
 void __fastcall GameConfig_DetectDirectX(GameConfig* self, void*) {
     DirectXProbes probes;
     TryInput(self, probes.input.get());
-    TryDraw(self, reinterpret_cast<game::framework::CDirectDraw*>(probes.draw));
+    TryDraw(self, probes.draw.get());
     TryPlay(self, probes.play.get());
     TrySound(self, &probes.sound);
 }

@@ -91,7 +91,7 @@ void NoOp();  // ai/ai_constant_slots.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);      // framework/win32_errors.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
-framework::CException* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CException* self, void* /*edx*/, const msvc6::String* msg,
+s3re::game::framework::CTimeout* __fastcall Win32_CTimeout_Construct(s3re::game::framework::CTimeout* self, void* /*edx*/, const msvc6::String* msg,
                                           std::uint32_t mostDerived);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
@@ -135,7 +135,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
     }
     Win32Handle* out = handles;
     while (iterator.Advance(1) != nullptr) {
-        *out++ = iterator.Current()->handle.GetHandle();
+        *out++ = iterator.Current()->GetHandle();
     }
     return handles;
 }
@@ -160,7 +160,7 @@ Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
             msvc6::String_Tidy(&text, nullptr, 1);
             messageLive = true;
             using CtorFn = void*(__fastcall*)(void* self, void* edx, const String* message, std::uint32_t most);
-            thrown = S3RE_CALL(kTimeoutConstruct, Win32_CTimeout_Construct)(static_cast<framework::CException*>(block), nullptr, &message, 1);
+            thrown = S3RE_CALL(kTimeoutConstruct, Win32_CTimeout_Construct)(static_cast<framework::CTimeout*>(block), nullptr, &message, 1);
         }
         msvc6::ThrowObject(&thrown, throw_info::kCTimeoutPointer);
     } __finally {

@@ -72,10 +72,10 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::Ve
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_457ea0(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_466110(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
@@ -149,7 +149,7 @@ void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDeri
     msvc6::String_Tidy(&ftp->path, nullptr, 0);
     S3RE_CALL(kStringVectorCtor, watcom::VectorConstructor_457ea0)(
         &ftp->files, nullptr, kVectorCapacity, kVectorGrow);
-    ftp->files.vtable = vtables::kStringVector;
+    ftp->files.vtable = vtables::kWCValOrderedVector_String;
 }
 
 // The status text: built in a temporary, copied through a second one.
@@ -166,8 +166,8 @@ void SetStatusText(CFTPThread* ftp, std::uint8_t allocator1, std::uint8_t alloca
 // The vtables of the virtual bases, through the vbtable.
 void SetBaseVtables(CFTPThread* ftp) {
     framework::CThread* const thread = ftp->ThreadPart();
-    thread->vtable = vtables::kCFTPThread_thread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCFTPThread_waitable);
+    msvc6::StoreVtableWord(thread, vtables::kCFTPThread_thread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(thread), vtables::kCFTPThread_waitable);
     msvc6::StoreVtableWord(ftp->QueuePart(), vtables::kCFTPThread_queue);
     framework::Vtordisp(&ftp->vbtable, 1) = ftp->vbtable[1] - kThreadBaseOffset;
 }
@@ -201,7 +201,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
     ConstructBases(ftp, owner, mostDerived, allocator);
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, 0, 0);
-    ftp->versions.vtable = vtables::kUIntVector;
+    ftp->versions.vtable = vtables::kWCValOrderedVector_uint;
     ftp->versions.Assign(sizes);
     ftp->progress = 0;
     ftp->done = 0;
@@ -234,7 +234,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const St
     ConstructBases(ftp, owner, mostDerived, allocator);
     S3RE_CALL(kUIntVectorCtor, watcom::VectorConstructor_466110)(
         &ftp->versions, nullptr, kVectorCapacity, kVectorGrow);
-    ftp->versions.vtable = vtables::kUIntVector;
+    ftp->versions.vtable = vtables::kWCValOrderedVector_uint;
     ftp->progress = 0;
     ftp->error = 0;
     ftp->done = 0;

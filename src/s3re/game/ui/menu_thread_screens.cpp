@@ -329,9 +329,9 @@ std::uint32_t __fastcall MenuDrawThread_OnResultMessage(ui::ElementThis<menus::C
 void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
                                                         ui::CDialog* screen) {
     self->menuState = state;
-    self->screen.GroupVirtual().RemoveChild(ui::ElementOrNull(self->current_screen));
+    self->screen->RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {
-        self->current_screen->Element()->Virtual().DeletingDestructor(1);
+        delete self->current_screen->Element();
     }
     if (screen == nullptr) {
         screen = DefaultScreen(self);
@@ -341,7 +341,7 @@ void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, 
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kActualScreenPtr.c_str(),
                                                              texts::kNetdialogsFile.c_str(), kNoScreenLine);
     }
-    self->screen.GroupVirtual().AddChild(ui::ElementOrNull(self->current_screen));
+    self->screen->AddChild(ui::ElementOrNull(self->current_screen));
 }
 
 // Purpose: The game launch dialog closed: back to where it came from, to the
@@ -470,7 +470,7 @@ void EraseAndRelease(String* s) {
 void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
-    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->screen.Element(), nullptr);
+    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->screen->Element(), nullptr);
     String directory{};
     String file{};
     const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);

@@ -199,7 +199,7 @@ void LogOn(CLogonDialog* d, String* serial, std::uint32_t arg) {
     }
     const std::uint32_t result = d->draw_thread->RunModalDialog(dialog);
     if (dialog != nullptr) {
-        dialog->Element()->Virtual().DeletingDestructor(1);
+        delete dialog->Element();
     }
     if (result == kModalOk) {
         g_config.get().SetLobbyLogin(1, &d->name, &d->password, remember);

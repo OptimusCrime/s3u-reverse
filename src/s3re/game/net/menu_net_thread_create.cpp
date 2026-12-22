@@ -191,7 +191,7 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caug
 void DropDescription(framework::CException* caught) {
     String described{};
     String message{};
-    const msvc6::String* const text = caught->Virtual().Describe(&described);
+    const msvc6::String* const text = caught->Describe(&described);
     msvc6::Join(&message, texts::kNetCaughtDPlayException.c_str(),
                 text);
     DestroyString(&message);
@@ -233,8 +233,8 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
                     framework::Guid* guid) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(thread->waits.waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
-                                                             thread->waits.waitables.get(), nullptr, &value));
+    framework::AppendLink(thread->waits->waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
+                                                              thread->waits->waitables.get(), nullptr, &value));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
     framework::CRunningSession* const out = thread->session->GetSessionDesc(&desc);

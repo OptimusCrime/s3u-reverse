@@ -33,8 +33,6 @@ void __fastcall CLogicThread_FinishGame(s3re::game::CLogicThread* self, void* ed
 std::uint32_t __fastcall CLogicThread_GoodsPriorityPosition(s3re::game::CLogicThread* self, void* edx, std::uint32_t area, std::uint32_t good);
 bool __fastcall CLogicThread_IsBuildingNear(s3re::game::CLogicThread* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t type, std::int32_t player);
 void __fastcall CLogicThread_LoadSaveGame(s3re::game::CLogicThread* self, void* edx, s3re::game::fileformats::CMapFile* file);
-void __fastcall CLogicThread_OnExit(s3re::game::CLogicThread* self, void* edx);
-void __fastcall CLogicThread_OnStart(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_PlayNextMusicTrack(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_PollLobbyChat(s3re::game::CLogicThread* self, void* edx);
 void __fastcall CLogicThread_PollLobbyStatus(s3re::game::CLogicThread* self, void* edx);
@@ -133,12 +131,6 @@ __forceinline bool CLogicThread::IsBuildingNear(std::uint32_t x, std::uint32_t y
 }
 __forceinline void CLogicThread::LoadSaveGame(s3re::game::fileformats::CMapFile* file) {
     return S3RE_CALL(0x00508fa0, CLogicThread_LoadSaveGame)(this, nullptr, file);
-}
-__forceinline void CLogicThread::OnExit() {
-    return S3RE_CALL(0x0053dab0, CLogicThread_OnExit)(this, nullptr);
-}
-__forceinline void CLogicThread::OnStart() {
-    return S3RE_CALL(0x0053c9e0, CLogicThread_OnStart)(this, nullptr);
 }
 __forceinline void CLogicThread::PlayNextMusicTrack() {
     return S3RE_CALL(0x0053f5f0, CLogicThread_PlayNextMusicTrack)(this, nullptr);

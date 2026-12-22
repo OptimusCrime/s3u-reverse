@@ -434,9 +434,7 @@ void DropMouseSurface(void* caught, Setup& s) {
     CDrawer* const self = s.self;
     msvc6::DeleteCaughtException(caught);
     self->mouse_surface->Hide();
-    if (self->mouse_surface != nullptr) {
-        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
-    }
+    delete self->mouse_surface;
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
 }
@@ -488,9 +486,7 @@ void CreateMouseSurface(Setup& s) {
         TryMouseSurface(s);
         return;
     }
-    if (self->mouse_surface != nullptr) {
-        framework::DestructorOf(self->mouse_surface).DeletingDestructor(1);
-    }
+    delete self->mouse_surface;
     self->mouse_surface = nullptr;
     self->software_cursor = 0;
 }
@@ -528,13 +524,13 @@ void CreateLandscapeSurface(Setup& s) {
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    self->surface_5f6cc->Virtual().Release();
+    self->surface_5f6cc->Release();
     CreateLandscape(self, s.desc.pitch >> 1, s.desc.height);
     ReadDescription(self->surface_5f6cc, &s.desc);
     if (PitchMatchesWidth(s.desc)) {
         return;
     }
-    self->surface_5f6cc->Virtual().Release();
+    self->surface_5f6cc->Release();
     self->surface_5f6cc->SetCaps(kSystemMemoryCaps);
     CreateLandscape(self, width, height);
     ReadDescription(self->surface_5f6cc, &s.desc);
@@ -543,7 +539,7 @@ void CreateLandscapeSurface(Setup& s) {
 // 0x42f327..0x42f70d: VERIFY(ReleaseSemaphore(lock, 1, NULL)), with the
 // location string built through two shared copies of "".
 void ReleaseGraphicsLock(const void* textAllocation) {
-    void* const handle = g_graphicsDataLock.get()->handle.handle;
+    void* const handle = g_graphicsDataLock.get()->handle;
     if (g_importReleaseSemaphore.get()(handle, 1, nullptr) != 0) {
         return;
     }
@@ -584,7 +580,7 @@ void BuildSurfaces(Setup& s) {
             s.reopen = true;
         }
         if (s.reopen) {
-            g_graphicsDataLock.get()->Virtual().Wait(kLockTimeout, 1);
+            g_graphicsDataLock.get()->Wait(kLockTimeout, 1);
             g_gfxData.get() = nullptr;
             self->graphics->Close();
         }
@@ -602,7 +598,7 @@ void BuildSurfaces(Setup& s) {
     CreateMouseSurface(s);
     g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0,
                                self->software_cursor != 0 ? reinterpret_cast<LPARAM>(self->mouse_surface) : 0);
-    g_mouseTypeChanged.get()->Virtual().Wait(kLockTimeout, 1);
+    g_mouseTypeChanged.get()->Wait(kLockTimeout, 1);
     self->SetMouseCursor(kCursorWait);
     self->landscape_view[1] = g_layout7dfd58.get();
     self->landscape_view[0] = g_sidebarWidth.get();
@@ -629,32 +625,28 @@ void BuildSurfaces(Setup& s) {
     }
 }
 
-void DeleteIfAny(void* object) {
-    if (object != nullptr) {
-        framework::DestructorOf(object).DeletingDestructor(1);
-    }
-}
-
 // catch (...) { clean up; throw; } (0x42f7de..0x42f8b0).
 void CleanUpOnException(CDrawer* self) {
     GameDebugLog(texts::kDrawCreationError);
     g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0, 0);
-    DeleteIfAny(self->mouse_surface);
+    delete self->mouse_surface;
     self->mouse_surface = nullptr;
-    DeleteIfAny(self->text_surface);
+    if (self->text_surface != nullptr) {
+        framework::DestructorOf(self->text_surface).DeletingDestructor(1);
+    }
     self->text_surface = nullptr;
-    DeleteIfAny(self->surface_5f6cc);
+    delete self->surface_5f6cc;
     self->surface_5f6cc = nullptr;
     self->graphics->Close();
     if (self->flipping != 0) {
         if (self->primary_surface != nullptr) {
-            framework::DestructorOf(VirtualBase(self->primary_surface)).DeletingDestructor(1);
+            delete VirtualBase(self->primary_surface);
         }
     } else {
         if (self->back_surface != nullptr) {
-            framework::DestructorOf(VirtualBase(self->back_surface)).DeletingDestructor(1);
+            delete VirtualBase(self->back_surface);
         }
-        DeleteIfAny(self->draw_surface);
+        delete self->draw_surface;
     }
     self->back_surface = nullptr;
     self->primary_surface = nullptr;
@@ -678,28 +670,32 @@ S3RE_HOOK(0x0042e430, CDrawer_InitSurfaces, InitSurfacesFn, Original_CDrawer_Ini
 // files when needed, the loading screen, the cursor, landscape and text
 // surfaces, and picks the fastest copy routines.
 std::uint32_t __fastcall CDrawer_InitSurfaces(CDrawer* self, void* /*edx*/, std::uint32_t keepGraphics) {
+    return self->CDrawer::InitSurfaces(keepGraphics);
+}
+
+std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
     Setup s{};
-    s.self = self;
+    s.self = this;
     s.argument = keepGraphics;
     s.keepGraphics = (keepGraphics & 0xff) != 0;
     s.loadingImage = kLoadingDefault;
     s.displayWidth = g_displayWidth.get();
     s.displayHeight = g_displayHeight.get();
     LogConfigFlags();
-    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(self, nullptr, keepGraphics);
+    S3RE_CALL(kSetByte7C, SetMemberByte7CToOne)(this, nullptr, keepGraphics);
     LogConfigFlags();
     BuildSurfacesProtected(s);
-    if (self->flipping != 0) {
-        self->CGameDrawer::SetPrimarySurface(self->primary_surface);
+    if (flipping != 0) {
+        SetPrimarySurface(primary_surface);
     } else {
-        self->CGameDrawer::SetPrimarySurface(self->back_surface);
-        self->CGameDrawer::AddSurface(AsOffscreen(self->draw_surface));
+        SetPrimarySurface(back_surface);
+        AddSurface(AsOffscreen(draw_surface));
     }
-    self->CGameDrawer::AddSurface(self->surface_5f6cc);
-    if (self->software_cursor != 0) {
-        self->CGameDrawer::AddSurface(self->mouse_surface);
+    AddSurface(surface_5f6cc);
+    if (software_cursor != 0) {
+        AddSurface(mouse_surface);
     }
-    self->InitPanelFonts();
+    InitPanelFonts();
     // The seven dwords 0x730eec..0x730f04 (declared under other names by
     // their other readers), read as dwords like the original's pushes.
     const auto* const protection = reinterpret_cast<const std::uint32_t*>(g_damageDivisor.address());  // raw-ok

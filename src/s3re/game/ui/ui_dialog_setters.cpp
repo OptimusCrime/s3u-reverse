@@ -264,20 +264,20 @@ void __fastcall CDialog_SetCancelButton(ui::CDialog* self, void*, s3re::game::CB
 // Purpose: Highlights a static text (a list view's selected line) or not.
 void __fastcall CStaticText_SetHighlight(ui::CStaticText* self, void*, std::uint32_t highlight) {
     self->unk38 = static_cast<std::uint8_t>(highlight);
-    self->Virtual().Invalidate();
+    self->Invalidate();
 }
 
 // Purpose: Gives a static text its own colour.
 void __fastcall CStaticText_SetColor(ui::CStaticText* self, void*, std::uint32_t colour) {
     self->unk20 = 1;
     self->text_colour = colour;
-    self->Virtual().Invalidate();
+    self->Invalidate();
 }
 
 // Purpose: Changes the GUI image a static image shows.
 void __fastcall CStaticImage_SetImage(ui::CStaticImage* self, void*, std::uint32_t image) {
     self->image = image;
-    self->Virtual().Invalidate();
+    self->Invalidate();
 }
 
 // Purpose: Changes the sprite (file, frame) a static frame shows.
@@ -285,7 +285,7 @@ void __fastcall CStaticFrame_SetFrame(ui::CStaticFrame* self, void*, std::uint32
                                                std::uint32_t frame) {
     self->file = file;
     self->frame = frame;
-    self->Virtual().Invalidate();
+    self->Invalidate();
 }
 
 // Purpose: Changes the palette-indexed image a static frame shows.
@@ -295,7 +295,7 @@ void __fastcall CStaticColorIndexedFrame_SetFrame(ui::CStaticColorIndexedFrame* 
     self->file = file;
     self->frame = frame;
     self->colour = colour;
-    self->Virtual().Invalidate();
+    self->Invalidate();
 }
 
 // Purpose: Sets an image button's GFX file and its normal, pressed and hover frames.
@@ -305,19 +305,19 @@ std::uint32_t __fastcall CImageButton_SetImages(ui::CImageButton* self, void*, s
     self->normal = normal;
     self->pressed = pressed;
     self->hover = hover;
-    return self->Element()->Virtual().Invalidate();
+    return self->Element()->Invalidate();
 }
 
 // Purpose: Sets a text button's text style.
 void __fastcall CTextButton_SetStyle(ui::CTextButton* self, void*, std::uint32_t style) {
     self->style = style;
-    self->Element()->Virtual().Invalidate();
+    self->Element()->Invalidate();
 }
 
 // Purpose: Redraws an edit field when it gains or loses the focus (the cursor).
 std::uint32_t __fastcall CEditControl_OnFocusChanged(ui::ElementThis<ui::CEditControl>* self, void*, std::uint32_t /*focused*/) {
     const std::uint32_t result =
-        ui::ObjectFromElement<ui::CEditControl>(self)->Element()->Virtual().Invalidate();
+        ui::ObjectFromElement<ui::CEditControl>(self)->Element()->Invalidate();
     return (result & 0xffffff00u) | 1;  // mov al, 1 over Invalidate's EAX
 }
 
@@ -352,13 +352,13 @@ std::uint32_t __fastcall CTextView_Clear(ui::CTextView* self, void*) {
 // Purpose: Scrolls a text view so that `line` is its first visible line.
 std::uint32_t __fastcall CTextView_ScrollTo(ui::CTextView* self, void*, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    return self->Element()->Virtual().Invalidate();
+    return self->Element()->Invalidate();
 }
 
 // Purpose: Scrolls a list view so that `line` is its top line.
 std::uint32_t __fastcall CListView_ScrollTo(ui::CListView* self, void*, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    return self->Element()->Virtual().Invalidate();
+    return self->Element()->Invalidate();
 }
 
 // Purpose: Sets a static text to one of the game's texts (by text id).
@@ -368,13 +368,13 @@ void __fastcall CStaticText_SetTextId(ui::CStaticText* self, void*, std::uint32_
     const char* const text = (graphics)->TextAddress(textId, kNoTextVariant);
     (&self->text)
         ->AssignTextOrEmpty(text);
-    self->Virtual().Invalidate();
+    self->Invalidate();
 }
 
 // Purpose: Enables or disables a dropdown together with its drop list.
 std::uint32_t __fastcall CDropdown_SetEnabled(CDropdown* self, void*, std::uint32_t enabled) {
     self->ui::CControl::SetEnabled(enabled);
-    return self->list.ControlVirtual().SetEnabled(enabled);
+    return self->list.SetEnabled(enabled);
 }
 
 // Purpose: Tells an edit field's listener that a typed character was refused
@@ -453,7 +453,7 @@ std::uint32_t ResizeAndClamp(watcom::VectorBase* vector, BareResize bareResize, 
 // lies at the same offset), folded into one function by the linker.
 std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line) {
     self->scroll_bar.SetPosition(static_cast<std::int32_t>(line));
-    return self->Element()->Virtual().Invalidate();
+    return self->Element()->Invalidate();
 }
 S3RE_FOLDED(0x00420d60, CTextView_ScrollTo, CListBox_ScrollTo);
 
@@ -515,7 +515,7 @@ std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, vo
         return S3RE_CALL_AS(kThrowAssert, Win32_ThrowAssertmentFailed, AssertFn)(texts::kNotConnectedToScreen,
                                                                                  texts::kDialogFile, kPostMessageLine);
     }
-    return parent->Element()->Virtual().Post(message);
+    return parent->Element()->PostMessage(message);
 }
 
 using GetFn = decltype(&CScreen_GetScreen);

@@ -70,7 +70,7 @@ void __fastcall CGraphicsData_Close(gfx::CGraphicsData* self, void* /*edx*/) {
             if (gfx->views[group] != nullptr) {
                 gfx->mappings[group]->UnmapView(gfx->views[group]);
                 // Read again: the mapping pointer after the call, as the original.
-                gfx->mappings[group]->Virtual().Close();
+                gfx->mappings[group]->Close();
             }
             gfx->views[group] = nullptr;
             gfx->textTables[group] = nullptr;

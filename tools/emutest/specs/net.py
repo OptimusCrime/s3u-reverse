@@ -147,18 +147,21 @@ SPECS += [
 # members, SetPriority and PostThreadMessage probed; g_app (0x7e9168) a world
 # address.
 NTB_CALLEES = {
-    0x005b5f60: (0, "thiscall", "this"),   # DirectX::CGameThread::CGameThread
-    0x005b60a0: (0, "thiscall", "probe"),  # DirectX::CGameThread::~CGameThread
+    0x0060bf20: (0, "thiscall", "probe"),  # CWin32Handle::Close (~CGameThread and its bases run)
+    0x00610960: (1, "thiscall", "throw"),  # Win32::ThrowOutOfMemory (CGameThread's constructor runs)
     0x005b6160: (0, "thiscall", "probe"),  # DirectX::CGameThread::OnStart
     0x0060e9d0: (1, "thiscall", "probe"),  # Win32::CThread::SetPriority
     0x0060f480: (3, "thiscall", "probe"),  # Win32::CMessagedThread::PostThreadMessage
 }
 
 SPECS += [
-    Spec("CNetThreadBase_Construct", 0x0046a000, "thiscall", [], callees=NTB_CALLEES),
-    Spec("CNetThreadBase_Destroy", 0x0046a050, "fastcall", [one_of(WORLD_BASE + 4), anything], callees=NTB_CALLEES, eax_mask=0),
+    Spec("CNetThreadBase_Construct", 0x0046a000, "thiscall", [], callees=NTB_CALLEES,
+         new_fails=0.3, new_fails_size=(0x14, 0x18)),
+    Spec("CNetThreadBase_Destroy", 0x0046a050, "fastcall", [one_of(WORLD_BASE + 4), anything], callees=NTB_CALLEES, eax_mask=0,
+         presets=no_thread_parts),
     Spec("CNetThreadBase_ScalarDeletingDestructor", 0x0046a020, "fastcall",
-         [one_of(WORLD_BASE + 4), anything, string_bool], callees=NTB_CALLEES),
+         [one_of(WORLD_BASE + 4), anything, string_bool], callees=NTB_CALLEES,
+         presets=no_thread_parts),
     Spec("CNetThreadBase_SetConnections", 0x0046a070, "thiscall", [anything, anything, anything, anything],
          eax_mask=0),  # void: EAX is a leftover argument (the caller ignores it)
     Spec("CNetThreadBase_OnStart", 0x0046a090, "thiscall", [], callees=NTB_CALLEES,
@@ -1787,6 +1790,9 @@ PLAYER_RECORD_CALLEES = {
 ERROR_STRINGS = member_strings((0x08,))
 # _Grow(0) after the by-value address's erase never returns true.
 GROW_AFTER_ERASE_FULL = (0x005da061,)
+# The error's base classes are C++ classes whose constructor and destructor
+# ours calls directly: they run for real, only Describe is probed.
+CLIENT_ERROR_CALLEES = {0x005d9cc0: PLAYER_RECORD_CALLEES[0x005d9cc0]}
 DESCRIBE_CALLEES = {a: c for a, c in PLAYER_RECORD_CALLEES.items() if a != 0x005d9cc0}
 
 SPECS += [
@@ -1819,11 +1825,11 @@ SPECS += [
                         0x005da663, 0x005da667, 0x005da68f, 0x005da697)),
     # Dead: _Grow(0) after the local's erase never returns true (0x5d9b37),
     # and the erase's _Split leaves the local unshared (0x5d9b5c).
-    Spec("LobbyClient_CLobbyClientError_Construct", 0x005d9a30, "thiscall", [anything, anything, one_of(0, 1)],
-         presets=player_full_world, callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9b37, 0x005d9b5c)),
+    Spec("LobbyClient_CLobbyClientError_Construct", 0x005d9a30, "thiscall", [message_ptr, anything, mostly_derived],
+         presets=string_world, callees=CLIENT_ERROR_CALLEES, exempt_blocks=(0x005d9b37, 0x005d9b5c)),
     # Dead: as in the constructor (0x5d9c5d, 0x5d9c7f).
     Spec("LobbyClient_CLobbyClientError_Destroy", 0x005d9bc0, "thiscall", [], presets=ERROR_STRINGS,
-         callees=PLAYER_RECORD_CALLEES, exempt_blocks=(0x005d9c5d, 0x005d9c7f), eax_mask=0),
+         callees=CLIENT_ERROR_CALLEES, exempt_blocks=(0x005d9c5d, 0x005d9c7f), eax_mask=0),
     # The result's allocator byte: an uninitialized byte of the original's
     # frame (docs/reimplementation_notes.md). Dead: freeing the locals'
     # buffers (0x5d9dc4, 0x5d9df5): the result still shares them.
@@ -2535,7 +2541,6 @@ NBT_CALLEES = {
     0x00610960: (1, "thiscall", "throw"),                       # Win32::ThrowOutOfMemory
     0x0049ddf0: (1, "thiscall", "probe"),                       # CEventFile::WriteEvent
     0x0049de10: (0, "thiscall", "probe", _nbt_read_event),      # CEventFile::ReadEvent
-    0x0046a000: (0, "thiscall", "this"),                        # CNetThreadBase::CNetThreadBase
     0x0049da20: (0, "thiscall", "this"),                        # CEventFile::CEventFile
     0x00431880: (0, "thiscall", "probe"),                       # GameSettings::String18
     0x0049db10: (2, "thiscall", "probe"),                       # CEventFile::Open
@@ -2586,7 +2591,7 @@ SPECS += [
     Spec("CNetBounceThread_Step", 0x0046f6f0, "thiscall", [], presets=nbt_step_world, virtuals={0x00: 2},
          callees=NBT_CALLEES, new_fails=0.05, eax_mask=0),
     Spec("CNetBounceThread_Construct", 0x0046f4e0, "thiscall", [], globals=nbt_construct_globals,
-         callees=NBT_CALLEES, new_fails=0.2),
+         callees=NBT_CALLEES, new_fails=0.2, new_fails_size=(0x14, 0x18, 0x80)),
 ]
 
 
@@ -2936,9 +2941,9 @@ def ntc_globals(rng, pool, args):
 
 # netb-r17: CNetThread::CNetThread (net/net_thread_construct.cpp).
 SPECS += [
-    Spec("CNetThread_Construct", 0x0046a0d0, "thiscall", [], globals=ntc_globals, new_fails=0.2,
-         callees={0x0046a000: net_probe(), 0x00610320: net_probe(),
-                  0x0060b9f0: net_probe(3), 0x004728a0: net_probe(2), 0x00468330: net_probe(2),
+    Spec("CNetThread_Construct", 0x0046a0d0, "thiscall", [], globals=ntc_globals, new_fails=0.2, new_fails_size=(0x14, 0x18, 0x80),
+         # (CObject's constructor 0x610320 runs: the original calls it for the bases too)
+         callees={0x0060b9f0: net_probe(3), 0x004728a0: net_probe(2), 0x00468330: net_probe(2),
                   0x004727a0: net_probe(2), 0x00462c70: net_probe(2), 0x0049da20: (0, "thiscall", "this"),
                   0x00610960: (1, "thiscall", "throw"), 0x0046f100: net_probe()}),
 ]
@@ -2948,7 +2953,7 @@ def ntd_world(rng, pool, args):
     # ECX = the handle part (WORLD_BASE + 4; the object at WORLD_BASE). The request / announce /
     # acknowledge vectors: arrays at +0x2800 of 0..7 elements (some null)
     # with the fake vtable; the event file at +0x3b00 or null.
-    out = []
+    out = no_thread_parts(rng, pool, args)
     for v, member in enumerate((0x160, 0x198, 0x1b4)):
         array = 0x2800 + 0x40 * v
         out += [(member + 8, WORLD_BASE + array, 4), (member + 0x14, rng.randrange(8), 4)]
@@ -2983,7 +2988,7 @@ SPECS += [
                   0x00472bb0: net_probe(), 0x0060bd80: net_probe(), 0x0049d870: net_probe(),
                   0x0046db20: net_probe(1), 0x0060b560: net_probe(), 0x00472660: net_probe(),
                   0x00472e00: net_probe(), 0x004721c0: net_probe(), 0x00472120: net_probe(),
-                  0x00463020: net_probe(), 0x0046a050: net_probe()}, eax_mask=0),
+                  0x00463020: net_probe(), 0x0060bf20: net_probe()}, eax_mask=0),
 ]
 
 # -- lobby-r17: CSocketAddress(const string& "host:port") (lobby_address_parse.cpp).
@@ -4189,8 +4194,9 @@ SPECS += [
          presets=lambda rng, pool, args: [(0x60, rng.choice([0, B2S_DEALLOCATOR]), 4)], debug_log_bare=True,
          callees={B2S_DEALLOCATOR: (0, "thiscall", "probe", None, b2s_dealloc_record)}),
     Spec("CNetBounceThread_Destroy", 0x0046f640, "fastcall", [one_of(WORLD_BASE + 4), anything],
-         presets=lambda rng, pool, args: [(0x54, rng.choice([0, WORLD_BASE + 0x600]), 4), (0x600, FAKE_VTABLE, 4)],
-         virtuals={0x00: 1}, callees={0x0046a050: net_probe()}, eax_mask=0),
+         presets=lambda rng, pool, args: no_thread_parts(rng, pool, args) + [
+             (0x54, rng.choice([0, WORLD_BASE + 0x600]), 4), (0x600, FAKE_VTABLE, 4)],
+         virtuals={0x00: 1}, callees={0x0060bf20: net_probe()}, eax_mask=0),
 ]
 
 
@@ -4533,7 +4539,7 @@ SPECS += [
 # the last link in about half of the calls and returning null or a
 # waitable at world 0x600 + 0x10 * k (its +4 part deleted through slot 0).
 def b2d_world(rng, pool, args):
-    fields = member_strings((0xc0, 0xd0, 0xe0))(rng, pool, args)
+    fields = no_thread_parts(rng, pool, args) + member_strings((0xc0, 0xd0, 0xe0))(rng, pool, args)
     fields += [(0x6c, rng.choice([0, WORLD_BASE + 0x700]), 4), (0x704, FAKE_VTABLE, 4),
                (0x5c, rng.choice([0, 0, rng.getrandbits(32)]), 4)]
     fields += [(0x604 + 0x10 * k, FAKE_VTABLE, 4) for k in range(4)]
@@ -4548,14 +4554,14 @@ def b2d_remove(machine, ecx, args, h):
 
 SPECS += [
     Spec("MenuCNetThread_Construct", 0x0045eee0, "thiscall", [anything, anything, one_of(0, 1, 0x100, 0xff)],
-         new_fails=0.2,
-         callees={0x005b5f60: (0, "thiscall", "this"), 0x00610320: (0, "thiscall", "this"),
+         new_fails=0.2, new_fails_size=(0x14, 0x18, 0x30),
+         callees={  # (CObject's constructor 0x610320 runs: the original calls it for the bases too)
                   0x005bb040: (0, "thiscall", "this"),
                   0x0060cc70: (1, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw")}),
     Spec("MenuCNetThread_Destroy", 0x0045f170, "fastcall", [one_of(WORLD_BASE + 4), anything], presets=b2d_world,
          globals=null_string_count, virtuals={0x00: 1},
          callees={0x00462ff0: (1, "thiscall", "probe", b2d_remove), 0x0060b560: net_probe(),
-                  0x00610330: net_probe(), 0x005b60a0: net_probe()},
+                  0x0060bf20: net_probe()},  # (~CObject 0x610330 runs, for the bases too)
          # dead: the inlined erase(0, npos) leaves length 0, so _Grow(0,
          # false) 0x401f80 returns false and _Eos is never called
          exempt_blocks=(0x0045f207, 0x0045f26c, 0x0045f2d1), eax_mask=0),

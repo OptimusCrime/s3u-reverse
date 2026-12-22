@@ -50,7 +50,7 @@ struct CButton : ui::CControl {
 static_assert(offsetof(CButton, press_functor) == 0x3c);
 static_assert(offsetof(CButton, command_id) == 0x44);
 static_assert(offsetof(CButton, pressed) == 0x49);
-static_assert(sizeof(CButton) == 0x4c);
+static_assert(sizeof(CButton) == 0x70);
 
 struct ListColumn {  // CListView::CColumn
     std::uint32_t index;          // 0x00

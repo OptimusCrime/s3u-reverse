@@ -669,7 +669,7 @@ void ReceiveMessage(CLogicThread* thread, FrameLocals& frame) {
     constexpr std::uint32_t kWaitKind = 5;
     const std::uint32_t timeout = S3RE_CALL(callee::kWaitTime, App_WaitTime)(kWaitKind);
     MessageQueue* queue = thread->fromNet;
-    queue->Virtual().WaitForMessage(timeout, 1);
+    queue->WaitForMessage(timeout, 1);
 
     const auto pop = [&] { return *S3RE_CALL(callee::kPopMessage, MessageQueue_Pop)(thread->fromNet, nullptr); };
     frame.message.dwords[0] = pop();

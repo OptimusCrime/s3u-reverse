@@ -72,12 +72,12 @@ void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void*,
                                              const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5de090(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_lobby.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5dde00(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5e0170(::s3re::watcom::VectorBase* self, void*);  // watcom/element_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5dff70(::s3re::watcom::VectorBase* self, void*);  // watcom/element_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_lobby.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5e0170(::s3re::watcom::VectorBase* self, void*);  // watcom/vectors_lobby.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5dff70(::s3re::watcom::VectorBase* self, void*);  // watcom/vectors_lobby.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self,

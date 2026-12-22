@@ -144,7 +144,6 @@ constexpr std::uintptr_t kLayoutColumns = 0x00425150;       // CListView::Layout
 constexpr std::uintptr_t kLayoutLines = 0x004252c0;         // CListView::LayoutLines
 constexpr std::uintptr_t kLayoutCells = 0x004258f0;         // CListView::LayoutCells (ours)
 
-constexpr std::uint32_t kDeleteFlag = 1;           // a scalar deleting destructor's "free the block"
 constexpr std::uint32_t kKeyColumnMask = 0xffff;
 constexpr std::uint32_t kNextLineKey = 0x10000;    // the key step from one line to the next
 
@@ -168,7 +167,7 @@ void HighlightLine(ui::CListView* self, std::uint32_t column, std::uint32_t on) 
 void DeleteCell(ui::CListView* self, std::uint32_t key) {
     ui::CScreenElement* const cell = LookUpCell(self, key);
     if (cell != nullptr) {
-        cell->Virtual().DeletingDestructor(kDeleteFlag);
+        delete cell;
     }
     self->cell_key = key;
     self->cells.BaseRemove(&self->cell_key);
@@ -296,7 +295,7 @@ void __fastcall CListView_SetSelection(ui::CListView* self, void*, std::uint32_t
 // view's and the column's click listeners which line and column it was.
 void __fastcall CListView_OnCellClicked(ui::CListView* self, void*, ui::CScreenElement* cell) {
     // The inlined WCValSkipListDictIter (watcom/list_iterators.cpp).
-    watcom::SkipListIterBase iter{vtables::kListViewCellsIter, 0, &self->cells, 0, 0};
+    watcom::SkipListIterBase iter{vtables::kWCValSkipListDictIter_IntScreenElement, 0, &self->cells, 0, 0};
     std::uint32_t line = kNoLine;
     std::uint32_t column = kNoLine;
     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iter, nullptr) != 0) {
@@ -443,7 +442,7 @@ void __fastcall CListView_RemoveLine(ui::CListView* self, void*, std::uint32_t l
         self->selection = kNoLine;
     }
     ui::CScreenGroup* const cells = LineBare(self, line).cells;
-    self->GroupVirtual().RemoveChild(cells == nullptr ? nullptr : cells->Element());
+    self->RemoveChild(cells == nullptr ? nullptr : cells->Element());
     RemoveAt<ListLine>(self->lines, static_cast<std::int32_t>(line));
     self->LayoutLines();
     self->LayoutCells();

@@ -21,14 +21,12 @@ void __fastcall CNetThread_FillPingInfo(s3re::game::net::NetThread* self, void* 
 void __fastcall CNetThread_InitCrcTable(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_MarkPlayerAndUpdate(s3re::game::net::NetThread* self, void* edx, const std::uint8_t* packet);
 std::uint32_t __fastcall CNetThread_MinActivePlayerStep(s3re::game::net::NetThread* self, void* edx);
-void __fastcall CNetThread_OnExit(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_OnMaxExecuteTo(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player);
 void __fastcall CNetThread_OnNetAcknowledge(s3re::game::net::NetThread* self, void* edx, const std::uint8_t* message, std::uint32_t player);
 void __fastcall CNetThread_OnNetCurrentStep(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::CurrentStepMessage* message, std::uint32_t player);
 void __fastcall CNetThread_OnNetExecuteTo(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::ExecuteToMessage* message);
 void __fastcall CNetThread_OnNetNewHost(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::NewHostMessage* arg2, std::uint32_t player);
 void __fastcall CNetThread_OnPingTimeReceived(s3re::game::net::NetThread* self, void* edx, std::uint32_t player, std::uint32_t ping);
-void __fastcall CNetThread_OnStart(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_PassToLogic(s3re::game::net::NetThread* self, void* edx, const std::uint8_t* packet, std::uint32_t arg3);
 void __fastcall CNetThread_PlayEventsFromFile(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_PostStatus(s3re::game::net::NetThread* self, void* edx, const s3re::game::net::PingInfoMessage* message);
@@ -38,7 +36,6 @@ void __fastcall CNetThread_ReportBadPacket(s3re::game::net::NetThread* self, voi
 void __fastcall CNetThread_ReportSilentPlayers(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_SendStepMessages(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_SetTimesFromPing(s3re::game::net::NetThread* self, void* edx);
-std::uint32_t __fastcall CNetThread_Step(s3re::game::net::NetThread* self, void* edx);
 void __fastcall CNetThread_UpdatePlayerPresence(s3re::game::net::NetThread* self, void* edx);
 
 }  // namespace s3re::game
@@ -78,9 +75,6 @@ __forceinline void NetThread::MarkPlayerAndUpdate(const std::uint8_t* packet) {
 __forceinline std::uint32_t NetThread::MinActivePlayerStep() {
     return S3RE_CALL(0x0046dc60, s3re::game::CNetThread_MinActivePlayerStep)(this, nullptr);
 }
-__forceinline void NetThread::OnExit() {
-    return S3RE_CALL(0x0046ab00, s3re::game::CNetThread_OnExit)(this, nullptr);
-}
 __forceinline void NetThread::OnMaxExecuteTo(const s3re::game::net::MaxExecuteToMessage* message, std::uint32_t player) {
     return S3RE_CALL(0x0046d7c0, s3re::game::CNetThread_OnMaxExecuteTo)(this, nullptr, message, player);
 }
@@ -98,9 +92,6 @@ __forceinline void NetThread::OnNetNewHost(const s3re::game::net::NewHostMessage
 }
 __forceinline void NetThread::OnPingTimeReceived(std::uint32_t player, std::uint32_t ping) {
     return S3RE_CALL(0x0046ec90, s3re::game::CNetThread_OnPingTimeReceived)(this, nullptr, player, ping);
-}
-__forceinline void NetThread::OnStart() {
-    return S3RE_CALL(0x0046a710, s3re::game::CNetThread_OnStart)(this, nullptr);
 }
 __forceinline void NetThread::PassToLogic(const std::uint8_t* packet, std::uint32_t arg3) {
     return S3RE_CALL(0x0046c8b0, s3re::game::CNetThread_PassToLogic)(this, nullptr, packet, arg3);
@@ -128,9 +119,6 @@ __forceinline void NetThread::SendStepMessages() {
 }
 __forceinline void NetThread::SetTimesFromPing() {
     return S3RE_CALL(0x0046f100, s3re::game::CNetThread_SetTimesFromPing)(this, nullptr);
-}
-__forceinline std::uint32_t NetThread::Step() {
-    return S3RE_CALL(0x0046ab50, s3re::game::CNetThread_Step)(this, nullptr);
 }
 __forceinline void NetThread::UpdatePlayerPresence() {
     return S3RE_CALL(0x0046e290, s3re::game::CNetThread_UpdatePlayerPresence)(this, nullptr);

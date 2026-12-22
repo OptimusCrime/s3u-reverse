@@ -76,7 +76,7 @@
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 VectorBase* __fastcall BareVectorConstructor_499690(VectorBase* self, void*, std::uint32_t capacity);
 }  // namespace s3re::watcom
 
@@ -108,9 +108,10 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);
 // graphics/graphics_helpers.cpp
 // net/menu_shared_data.cpp
-// ui/controls.cpp
+// ui/ui_static_text.cpp
 ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
                                                       std::uint32_t textId, std::uint32_t font);
+// ui/text_button.cpp
 s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void*, const RECT* rect, const msvc6::String* text,
                                                 std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
 // ui/screen_element.cpp
@@ -172,7 +173,7 @@ constexpr std::size_t kDialogEnd = offsetof(CConnectionDialog, draw_thread);
 constexpr std::size_t kBackground = offsetof(CConnectionDialog, background);
 constexpr std::size_t kCaption = offsetof(CConnectionDialog, title);
 constexpr std::size_t kSessions = offsetof(CConnectionDialog, sessions);
-constexpr std::size_t kElement = sizeof(CConnectionDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CConnectionDialog) - sizeof(ui::CScreenElement);
 // Fields of the children and the shared data.
 constexpr std::size_t kSharedEventA = 0x0;  // -> +8 the event handle
 constexpr std::size_t kSharedEventB = 0x4;
@@ -426,7 +427,7 @@ void PulseEvents(Context& c, MenuSharedData* sharedArg) {
     c.dialog->address_edit->SetText(&shared->text_bc);
 
     auto pulse = [&](const framework::CEvent* event) {
-        return g_importPulseEvent.get()(event->handle.handle);
+        return g_importPulseEvent.get()(event->handle);
     };
     if (pulse(shared->net_to_event) == 0) {
         // 0x47d636: the location string "" (string(string(""))).
@@ -586,12 +587,12 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
 
         // 0x47d37c: the children's settings.
         dialog->cancel_button->command_id = 1;
-        dialog->address_edit->Element()->Virtual().SetFlag1F(1u);
-        dialog->name_edit->Element()->Virtual().SetFlag1F(1u);
+        dialog->address_edit->Element()->SetFlag1F(1u);
+        dialog->name_edit->Element()->SetFlag1F(1u);
         dialog->name_edit->SetMaxLength(kNameLength);
-        dialog->provider_list->Element()->Virtual().SetFlag1F(1u);
-        dialog->game_list->Element()->Virtual().SetFlag1F(1u);
-        dialog->player_list->Element()->Virtual().SetFlag1F(1u);
+        dialog->provider_list->Element()->SetFlag1F(1u);
+        dialog->game_list->Element()->SetFlag1F(1u);
+        dialog->player_list->Element()->SetFlag1F(1u);
         dialog->provider_list->listener = &dialog->provider_functor;
         dialog->game_list->listener = &dialog->game_functor;
         dialog->game_list->timer_functor = &dialog->idle_functor;
@@ -600,20 +601,20 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
         dialog->join_button->click_functor = &dialog->join_functor;
 
         // 0x47d474: the group's children.
-        dialog->AddChild(&dialog->background);
-        dialog->AddChild(&dialog->title);
-        dialog->AddChild(ElementOf(dialog->provider_list));
-        dialog->AddChild(ElementOf(dialog->search_button));
-        dialog->AddChild(ElementOf(dialog->game_list));
-        dialog->AddChild(ElementOf(dialog->player_list));
-        dialog->AddChild(ElementOf(dialog->new_game_button));
-        dialog->AddChild(ElementOf(dialog->join_button));
-        dialog->AddChild(ElementOf(dialog->cancel_button));
+        dialog->CScreenGroup::AddChild(&dialog->background);
+        dialog->CScreenGroup::AddChild(&dialog->title);
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->provider_list));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->search_button));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->game_list));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->player_list));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->new_game_button));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->join_button));
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->cancel_button));
         for (CStaticText* const caption : dialog->captions) {
-            dialog->AddChild(caption);
+            dialog->CScreenGroup::AddChild(caption);
         }
-        dialog->AddChild(dialog->status_text);
-        dialog->AddChild(ElementOf(dialog->name_edit));
+        dialog->CScreenGroup::AddChild(dialog->status_text);
+        dialog->CScreenGroup::AddChild(ElementOf(dialog->name_edit));
 
         PulseEvents(c, sharedData);
     } __finally {

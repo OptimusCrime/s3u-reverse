@@ -96,6 +96,7 @@
 
 // The functions called here.
 namespace s3re::game {
+void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
 std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset, char* name);  // 0x60d040
 std::uint32_t __fastcall Win32_CTimer_StartPeriodic(s3re::game::framework::CTimer* self, void*, std::uint32_t ms);  // 0x60d3a0
 }  // namespace s3re::game
@@ -283,7 +284,7 @@ ai::ComputerPlayer* NewComputerPlayer(CLogicThread* self, std::uint32_t i, std::
 
 // 1. 0x53ca0a..0x53cb2f.
 void ResetGameState(CLogicThread* self) {
-    static_cast<framework::CGameThread*>(self)->OnStart();
+    S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(self, nullptr);
     for (std::uint8_t& flag : self->player_flags) {
         flag = 0;
     }
@@ -316,7 +317,7 @@ void ResetGameState(CLogicThread* self) {
     self->panel_value_count = 0;
     self->published_panel_values = 0;
     const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitGraphicsLock);
-    g_graphicsDataLock.get()->Virtual().Wait(timeout, kThrowOnTimeout);
+    g_graphicsDataLock.get()->Wait(timeout, kThrowOnTimeout);
 }
 
 // 2. 0x53cb31..0x53cb7f.
@@ -589,8 +590,8 @@ void StartTimers(CLogicThread* self) {
     self->SetPriority(1);
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);
-    framework::AppendWaitable(self->wait_set.waitables.get(), self->timer);
-    framework::AppendWaitable(self->wait_set.waitables.get(), self->draw_request_event);
+    framework::AppendWaitable(self->wait_set->waitables.get(), self->timer);
+    framework::AppendWaitable(self->wait_set->waitables.get(), self->draw_request_event);
     framework::AppMessagedThread()->Post(kAppMessageLogicStarted, self->setup_3a8, 0);
     self->caption_format = 0;
     self->caption_text = -1;
@@ -664,35 +665,39 @@ S3RE_HOOK(0x0053c9e0, CLogicThread_OnStart, OnStartFn, Original_CLogicThread_OnS
 // savegame, random map or map chosen in the menus, sets up the players and
 // computer players, starts the 64 ms tick timer and the music.
 void __fastcall CLogicThread_OnStart(CLogicThread* self, void* /*edx*/) {
+    self->CLogicThread::OnStart();
+}
+
+void CLogicThread::OnStart() {
     DirkPlayer setup;
     setup.Construct();
     framework::UndoOnUnwind(  // state 0
         [&] {
-            ResetGameState(self);
+            ResetGameState(this);
             std::uint32_t slotToPlayer[kStartSlots];
             for (std::uint32_t& player : slotToPlayer) {
                 player = kNoSlot;
             }
-            CreateWorld(self);
+            CreateWorld(this);
             fileformats::CMapFile* mapFile = Settings()->GetMapFile();
             if (static_cast<std::uint8_t>(Settings()->IsSavegame()) != 0) {
-                StartFromSavegame(self, &setup);
+                StartFromSavegame(this, &setup);
             } else {
-                StartFromMap(self, &setup, mapFile, slotToPlayer);
+                StartFromMap(this, &setup, mapFile, slotToPlayer);
             }
-            LogGameSetup(self);
-            StartTimers(self);
-            CheckCd(self);
+            LogGameSetup(this);
+            StartTimers(this);
+            CheckCd(this);
             if (static_cast<std::uint8_t>(g_config.get().Byte5F()) != 0) {
-                self->StartMusic(kAllPlaylists);
+                StartMusic(kAllPlaylists);
             } else {
-                CGameData* world = self->world;
-                self->StartMusic(world->players[world->local_player].race);
+                CGameData* world = this->world;
+                StartMusic(world->players[world->local_player].race);
             }
             if (g_worldUpdateDisabled != 0) {
-                RevealWholeMap(self);
+                RevealWholeMap(this);
             }
-            self->SendGameStatusToLobby(1);
+            SendGameStatusToLobby(1);
             GameDebugLog(texts::kLogicInitDone);
         },
         [&] { setup.Destruct(); });

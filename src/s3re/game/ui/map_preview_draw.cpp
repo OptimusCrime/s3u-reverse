@@ -218,8 +218,8 @@ constexpr std::uintptr_t kGetChunk = 0x004a60f0;       // Dirk::CMapFile::GetChu
 constexpr std::uintptr_t kGroupDraw = 0x00417480;      // CScreenGroup::Draw (ours)
 
 // Relative to the element of the map select dialog.
-constexpr std::size_t kMapSelectTab = sizeof(CMapSelectDialog) + 4 - offsetof(CMapSelectDialog, map_type);
-constexpr std::size_t kMapSelectFile = sizeof(CMapSelectDialog) + 4 - offsetof(CMapSelectDialog, map_file);
+constexpr std::size_t kMapSelectTab = sizeof(CMapSelectDialog) - sizeof(ui::CScreenElement) - offsetof(CMapSelectDialog, map_type);
+constexpr std::size_t kMapSelectFile = sizeof(CMapSelectDialog) - sizeof(ui::CScreenElement) - offsetof(CMapSelectDialog, map_file);
 static_assert(kMapSelectTab == 0x84 && kMapSelectFile == 0x4c);
 
 namespace scene = test::scene;

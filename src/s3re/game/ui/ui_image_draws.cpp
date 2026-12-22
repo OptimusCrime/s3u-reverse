@@ -203,7 +203,7 @@ std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const REC
     if (!state.nothingDrawn) {
         return result & 0xffffff00u;
     }
-    return element->DrawRect(state.surface, state.clip, b);
+    return element->CScreenElement::Draw(state.surface, state.clip, b);
 }
 
 // CButton's own Draw: the shared empty function 0x41abd0 (`ret 0Ch`).

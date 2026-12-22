@@ -58,15 +58,12 @@ struct IsvSList;
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);  // framework/framework_helpers.cpp
 
 namespace {
 
 constexpr std::uintptr_t kHandleClose = 0x0060bf20;      // Win32::CWin32Handle::Close
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;    // Win32::CObject::~CObject
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;
-constexpr std::uintptr_t kHandleDestroy = 0x0060beb0;
-S3RE_CODE_CONSTANT std::uintptr_t kWaitableDestroy = S3RE_CODE(0x0060bfe0, Win32_CWin32Waitable_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kThreadDestroy = S3RE_CODE(0x0060dff0, Win32_CThread_Destroy);
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // fastcall (expression, file; line)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
@@ -77,24 +74,10 @@ constexpr std::uint32_t kThreadVerifyLine = 63;
 // `self`.
 template <typename Object>
 Object* ObjectOf(framework::CWin32Handle* self) {
-    return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - offsetof(framework::CWaitable, handle));
-}
-
-template <typename R = std::uint32_t, typename Target, typename... Args>
-R CallThis(Target address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<std::uint32_t>(args)...);
+    return framework::ObjectOfHandle<Object>(self);
 }
 
 constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
-
-// Runs a base destructor when it goes out of scope, also during unwinding
-// (as the original's exception state does).
-struct BaseDestructor {
-    std::uintptr_t address;
-    framework::CWin32Handle* self;
-    ~BaseDestructor() { CallThis(address, self); }
-};
 
 }  // namespace
 
@@ -103,37 +86,44 @@ using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framewor
 // Purpose: Destroys a Windows handle wrapper: closes the handle if the
 // object owns it.
 void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    msvc6::StoreVtableWord(self, vtables::kCWin32Handle);
-    self->Close();
-    self->CObject::Destroy();
+    self->CWin32Handle::~CWin32Handle();
+}
+
+framework::CWin32Handle::~CWin32Handle() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCWin32Handle);
+    S3RE_CALL(kHandleClose, Win32_CWin32Handle_Close)(this, nullptr);
 }
 
 // Purpose: Destroys a waitable object (event, thread...): frees the list
 // of objects waited for together with it, then the handle.
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    framework::CWaitable* const waitable = ObjectOf<framework::CWaitable>(self);
-    waitable->vtable = vtables::kCWin32Waitable;
-    msvc6::StoreVtableWord(&waitable->handle, vtables::kCWin32Waitable_sub4);
-    if (waitable->bag != nullptr) {
-        waitable->bag->waitables->ClearAndDestroy();
-        if (waitable->bag != nullptr) {
-            waitable->bag->Virtual().DeletingDestructor(kDeleteFlag);
+    ObjectOf<framework::CWaitable>(self)->CWaitable::~CWaitable();
+}
+
+framework::CWaitable::~CWaitable() noexcept(false) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCWin32Waitable);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCWin32Waitable_sub4);
+    if (bag != nullptr) {
+        bag->waitables->ClearAndDestroy();
+        if (bag != nullptr) {
+            bag->Virtual().DeletingDestructor(kDeleteFlag);
         }
-        waitable->bag = nullptr;
+        bag = nullptr;
     }
-    // (A null object would pass null, as the compiler's adjustment does.)
-    framework::CWin32Handle* const handle = waitable != nullptr ? self : nullptr;
-    handle->Destroy();
 }
 
 // Purpose: Destroys a thread object; destroying a thread that still runs
 // is a programming error (an assertion).
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    framework::CThread* const thread = ObjectOf<framework::CThread>(self);
-    thread->vtable = vtables::kCThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCThread_sub4);
-    const BaseDestructor base{kWaitableDestroy, self};
-    if ((thread->state & kThreadRunning) != 0) {
+    ObjectOf<framework::CThread>(self)->CThread::~CThread();
+}
+
+framework::CThread::~CThread() noexcept(false) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);
+    if ((state & kThreadRunning) != 0) {
         using ThrowFn = void(__fastcall*)(const char*, const char*, std::uint32_t);
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kThreadDestroyedRunning.c_str(), texts::kClassesFile.c_str(), kThreadVerifyLine);
@@ -148,17 +138,17 @@ void __fastcall Win32_CCriticalSection_Destroy(s3re::game::framework::CCriticalS
 // Purpose: Destroys one of the game's threads (logic, draw, network): its
 // helper objects and critical section, then the thread.
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    framework::CGameThread* const thread = ObjectOf<framework::CGameThread>(self);
-    thread->vtable = vtables::kCGameThread;
-    msvc6::StoreVtableWord(&thread->handle, vtables::kCGameThread_sub4);
-    const BaseDestructor base{kThreadDestroy, self};
-    if (thread->com_count != 0) {
+    ObjectOf<framework::CGameThread>(self)->CGameThread::~CGameThread();
+}
+
+framework::CGameThread::~CGameThread() noexcept(false) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCGameThread);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCGameThread_sub4);
+    if (com_count != 0) {
         GameDebugLog(texts::kGameThreadCoInitOpen);
     }
-    if (thread->event != nullptr) {
-        thread->event->handle.Virtual().DeletingDestructor(kDeleteFlag);
-    }
-    framework::CCriticalSection* const section = thread->section;
+    delete event;
     if (section != nullptr) {
         section->Destroy();
         msvc6::GameOperatorDelete(section);
@@ -177,8 +167,9 @@ S3RE_HOOK(0x005b60a0, DirectX_CGameThread_Destroy, decltype(&DirectX_CGameThread
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
-// Tests: each destructor on random object images, with the next base
-// destructor and the other callees as recording stubs (thiscall stubs;
+// Tests: each destructor on random object images, its base classes'
+// destructors included (~CGameThread's base destructor and the other callees
+// as recording stubs (thiscall stubs;
 // operator delete, DeleteCriticalSection and the assertion thrower as
 // recording fakes that return), virtual slots of a recording vtable.
 // Compared: the object, EAX where callers use it (the deleting destructor),
@@ -256,7 +247,6 @@ Outcome Run(const std::vector<std::uint8_t>& start, Caller call, bool original, 
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(image));
         stubs.Install<0, kHandleClose>();
-        stubs.Install<0, kObjectDestroy>();
         stubs.Install<0, kListClearAndDestroy>();
         if (call != nullptr) {
             DebugLogRecorder logs;
@@ -351,15 +341,15 @@ std::uint32_t CallWrongWaitable(void* self, bool original, std::uint32_t flags) 
 
 S3RE_TEST(ThreadDestructors_MatchOriginal) {
     CompareDestructor(ctx, &CallHandle, 0, 300);
-    CompareDestructor(ctx, &CallWaitable, kHandleDestroy, 300);
-    CompareDestructor(ctx, &CallThread, kWaitableDestroy, 300);
+    CompareDestructor(ctx, &CallWaitable, 0, 300);
+    CompareDestructor(ctx, &CallThread, 0, 300);
     CompareDestructor(ctx, &CallCriticalSection, 0, 100);
-    CompareDestructor(ctx, &CallGameThread, kThreadDestroy, 300);
+    CompareDestructor(ctx, &CallGameThread, 0, 300);
 }
 
 S3RE_TEST(ThreadDestructors_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareDestructor(probe, &CallWrongWaitable, kHandleDestroy, 100);
+    CompareDestructor(probe, &CallWrongWaitable, 0, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

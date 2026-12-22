@@ -88,7 +88,7 @@ void __fastcall WString_Destroy(WString* self, void* edx);
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
@@ -363,17 +363,17 @@ void SetOtherCells(CGameLaunchDialog* self, Locals& l, std::uint32_t row) {
     ReleaseWideInline(&l.wide);
 
     const auto chat = static_cast<std::uint32_t>(kChat);
-    list->GetCellEdit(row, chat)->Element()->Virtual().SetFlag1F(1);
+    list->GetCellEdit(row, chat)->Element()->SetFlag1F(1);
     list->GetCellEdit(row, chat)->clear_on_delete = 1;
     const std::uint32_t local = Settings().LocalPlayerId();
     if (l.player.PlayerId() == local) {
         list->GetCellEdit(row, chat)->cursor_keys = 0;
-        list->GetCellEdit(row, chat)->ControlVirtual().SetEnabled(1);
+        list->GetCellEdit(row, chat)->SetEnabled(1);
         if (self->hover == 0) {
-            list->GetCell(row, chat)->Virtual().SetFocus(nullptr);
+            list->GetCell(row, chat)->SetFocus(nullptr);
         }
     } else {
-        list->GetCellEdit(row, chat)->ControlVirtual().SetEnabled(0);
+        list->GetCellEdit(row, chat)->SetEnabled(0);
     }
 
     if (self->in_lobby != 0) {

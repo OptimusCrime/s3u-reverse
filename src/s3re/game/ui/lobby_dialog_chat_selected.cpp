@@ -133,7 +133,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, v
     }
     DestroyInline(&name);
     self->player_list.SelectLine(kNoLine, 1u);
-    return self->chat_edit.Element()->Virtual().SetFocus(nullptr);
+    return self->chat_edit.Element()->SetFocus(nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -254,7 +254,7 @@ std::uint32_t __fastcall WrongOnChatPlayerSelected(std::uintptr_t self, void*, s
     PutWhisper(reinterpret_cast<CLobbyDialog*>(self), &name);
     DestroyInline(&name);
     CallThis(kSelectLine, self + kPlayerList, 0u, 1u);
-    return ElementAt(self + kChatEditVbPtr)->Virtual().SetFocus(nullptr);
+    return ElementAt(self + kChatEditVbPtr)->SetFocus(nullptr);
 }
 
 }  // namespace

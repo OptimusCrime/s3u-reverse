@@ -113,7 +113,7 @@ s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);  // bare_vectors.cpp
+VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);  // vectors_values.cpp
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);  // string_vector.cpp
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
 }  // namespace s3re::watcom
@@ -354,13 +354,13 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     dialog->map_list.listener = &dialog->select_functor;
 
     // 0x48096f..0x480a2c: the random-map page.
-    dialog->map_list.Element()->Virtual().SetFlag1F(1);
-    dialog->random_page.Element()->Virtual().SetFlag1F(1);
-    dialog->seed_edit.Element()->Virtual().SetFlag1F(1);
-    dialog->random_page.GroupVirtual().AddChild(dialog->symmetry_dropdown.Element());
-    dialog->random_page.GroupVirtual().AddChild(&dialog->symmetry_caption);
-    dialog->random_page.GroupVirtual().AddChild(dialog->size_dropdown.Element());
-    dialog->random_page.GroupVirtual().AddChild(&dialog->size_caption);
+    dialog->map_list.Element()->SetFlag1F(1);
+    dialog->random_page.Element()->SetFlag1F(1);
+    dialog->seed_edit.Element()->SetFlag1F(1);
+    dialog->random_page.AddChild(dialog->symmetry_dropdown.Element());
+    dialog->random_page.AddChild(&dialog->symmetry_caption);
+    dialog->random_page.AddChild(dialog->size_dropdown.Element());
+    dialog->random_page.AddChild(&dialog->size_caption);
 
     // 0x480a2e..0x480ba3: the random-map defaults and the seed's text.
     char buffer[32];
@@ -378,12 +378,12 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     }
 
     // 0x480ba8..0x480c44: the saved-game page.
-    dialog->saved_page.Element()->Virtual().SetFlag1F(1);
-    dialog->player_list.Element()->Virtual().SetFlag1F(1);
-    dialog->saved_page.GroupVirtual().AddChild(dialog->player_list.Element());
+    dialog->saved_page.Element()->SetFlag1F(1);
+    dialog->player_list.Element()->SetFlag1F(1);
+    dialog->saved_page.AddChild(dialog->player_list.Element());
     for (CStaticText* text : {&dialog->saved_caption3, &dialog->saved_text2, &dialog->saved_caption2,
                               &dialog->saved_text1, &dialog->saved_caption1}) {
-        dialog->saved_page.GroupVirtual().AddChild(text);
+        dialog->saved_page.AddChild(text);
     }
 
     // 0x480c46..0x4814db: the combos' entries.
@@ -403,15 +403,15 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     dialog->size_dropdown.SetItems(&items);
 
     // 0x4814e0..0x481633: the dialog's children, Cancel, the first list.
-    dialog->AddChild(dialog->ok_button.Element());
-    dialog->AddChild(dialog->cancel_button.Element());
-    dialog->AddChild(dialog->map_list.Element());
-    dialog->AddChild(dialog->tab_random.Element());
-    dialog->AddChild(dialog->tab_single.Element());
-    dialog->AddChild(dialog->tab_user.Element());
-    dialog->AddChild(dialog->tab_multi.Element());
+    dialog->CScreenGroup::AddChild(dialog->ok_button.Element());
+    dialog->CScreenGroup::AddChild(dialog->cancel_button.Element());
+    dialog->CScreenGroup::AddChild(dialog->map_list.Element());
+    dialog->CScreenGroup::AddChild(dialog->tab_random.Element());
+    dialog->CScreenGroup::AddChild(dialog->tab_single.Element());
+    dialog->CScreenGroup::AddChild(dialog->tab_user.Element());
+    dialog->CScreenGroup::AddChild(dialog->tab_multi.Element());
     if (static_cast<std::uint8_t>(showSavedTab) != 0) {
-        dialog->AddChild(dialog->tab_saved.Element());
+        dialog->CScreenGroup::AddChild(dialog->tab_saved.Element());
     }
     dialog->SetCancelButton(&dialog->cancel_button);
     dialog->FillMapList();

@@ -14,7 +14,7 @@
 //     0x004993d0 Watcom iterators (copy of 0x4281d0's slot)    ~WCIterExcept 0x499620
 //     0x0049cb50 Lobby::CLM* messages (shared by 24 vtables)   0x434680 (jmp ~CLMGeneric)
 //     0x004a5b20 Dirk::CMapFile                                ~CMapFile 0x4a5b50
-//   and of the Watcom vectors (their destructors: watcom/bare_vectors.cpp,
+//   and of the Watcom vectors (their destructors: watcom/vectors_*.cpp,
 //   string_vector.cpp) and of Dirk::CTeam:
 //     0x0040a1b0 WCValOrderedVector<String>                       0x409d50
 //     0x00414390 WCValSortedVector<int>                           0x4143b0
@@ -425,7 +425,7 @@ s3re::game::framework::CMemorySoundFile* __fastcall ScalarDeletingDestructor_5c2
 s3re::game::framework::CDirectSoundException* __fastcall ScalarDeletingDestructor_5c1810(s3re::game::framework::CDirectSoundException* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005c1830, game::DirectX_CDirectSoundException_Destroy), self, flags);
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_5b88c0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::framework::CAppNotActiveException* __fastcall ScalarDeletingDestructor_5b88c0(s3re::game::framework::CAppNotActiveException* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b88e0, game::DirectX_CAppNotActiveException_Destroy), self, flags);
 }
 s3re::game::framework::EffectBufferDict* __fastcall ScalarDeletingDestructor_5c34b0(s3re::game::framework::EffectBufferDict* self, void*, std::uint32_t flags) {
@@ -462,13 +462,13 @@ s3re::game::framework::CDirectPlayException* __fastcall ScalarDeletingDestructor
 s3re::game::framework::CStructuredException* __fastcall ScalarDeletingDestructor_60e590(s3re::game::framework::CStructuredException* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x0060e490, game::Win32_CStructuredException_Destroy), self, flags);
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_60e5b0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::framework::CRunTimeError* __fastcall ScalarDeletingDestructor_60e5b0(s3re::game::framework::CRunTimeError* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b93c0, game::Win32_CRunTimeError_Destroy), self, flags);
 }
 s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_610810(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00610830, game::Win32_CException_Destroy), self, flags);
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_612770(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::framework::COutOfMemory* __fastcall ScalarDeletingDestructor_612770(s3re::game::framework::COutOfMemory* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00612790, game::Win32_COutOfMemory_Destroy), self, flags);
 }
 s3re::game::framework::CAssertmentFailed* __fastcall ScalarDeletingDestructor_612c60(s3re::game::framework::CAssertmentFailed* self, void*, std::uint32_t flags) {
@@ -480,19 +480,19 @@ s3re::game::framework::CHResult* __fastcall ScalarDeletingDestructor_613320(s3re
 s3re::game::framework::CMMException* __fastcall ScalarDeletingDestructor_613bb0(s3re::game::framework::CMMException* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00613bd0, game::Win32_CMMException_Destroy), self, flags);
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_614ee0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::framework::CProgrammingError* __fastcall ScalarDeletingDestructor_614ee0(s3re::game::framework::CProgrammingError* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00612c80, game::Win32_CProgrammingError_Destroy), self, flags);
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_615150(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::framework::CTimeout* __fastcall ScalarDeletingDestructor_615150(s3re::game::framework::CTimeout* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00615170, game::Win32_CTimeout_Destroy), self, flags);
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_6003e0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::lobby::CDataError* __fastcall ScalarDeletingDestructor_6003e0(s3re::game::lobby::CDataError* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00600400, game::Lobby_CDataError_Destroy), self, flags);
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_600750(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::lobby::CSyncError* __fastcall ScalarDeletingDestructor_600750(s3re::game::lobby::CSyncError* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00600770, game::Lobby_CSyncError_Destroy), self, flags);
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_600ac0(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::lobby::CReparseError* __fastcall ScalarDeletingDestructor_600ac0(s3re::game::lobby::CReparseError* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00600ae0, game::Lobby_CReparseError_Destroy), self, flags);
 }
 s3re::game::framework::CDirectPlay* __fastcall ScalarDeletingDestructor_5c0720(s3re::game::framework::CDirectPlay* self, void*, std::uint32_t flags) {
@@ -627,7 +627,7 @@ s3re::game::gfx::CDrawThread* __fastcall ScalarDeletingDestructor_42c310(s3re::g
 s3re::game::CDrawer* __fastcall ScalarDeletingDestructor_42c9b0(s3re::game::CDrawer* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x0042ca00, game::CDrawer_Destroy), self, flags);  // CDrawer
 }
-s3re::game::framework::CException* __fastcall ScalarDeletingDestructor_430440(s3re::game::framework::CException* self, void*, std::uint32_t flags) {
+s3re::game::CEventQueueOverflow* __fastcall ScalarDeletingDestructor_430440(s3re::game::CEventQueueOverflow* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00430460, game::CEventQueueOverflow_Destroy), self, flags);  // CEventQueueOverflow
 }
 s3re::game::MessageQueue* __fastcall ScalarDeletingDestructor_4308b0(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
@@ -739,7 +739,7 @@ s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_5b5d10(s
     return DeletingDestructor(S3RE_CALL(0x005b5d30, game::DirectX_CGameMainWindow_Destructor), self, flags);  // DirectX::CGameMainWindow
 }
 s3re::game::framework::CGameDrawer* __fastcall ScalarDeletingDestructor_5b6d50(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t flags) {
-    return DeletingDestructor(S3RE_CALL(0x005b6d70, game::DirectX_CGameDrawer_Destroy_5b6d70), self, flags);  // DirectX::CGameDrawer
+    return DeletingDestructor(S3RE_CALL(0x005b6d70, game::DirectX_CGameDrawer_Destroy), self, flags);  // DirectX::CGameDrawer
 }
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5b7c70(s3re::watcom::IsvSList* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b7950, watcom::SListDestructor_5b7950), self, flags);  // WCPtrSList_DirectX_CGameThread

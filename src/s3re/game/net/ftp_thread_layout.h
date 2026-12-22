@@ -42,8 +42,8 @@ struct CFTPThread : framework::CMessagedThread {
     framework::CThread* ThreadPart() { return framework::VirtualBase<framework::CThread>(&vbtable, 1); }
     framework::CMessageQueue* QueuePart() { return framework::VirtualBase<framework::CMessageQueue>(&vbtable, 2); }
     // Waits up to `timeout` ms for the thread's end (CWaitable's Wait).
-    void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { ThreadPart()->Virtual().Wait(timeout, throwOnTimeout); }
-    void Delete() { ThreadPart()->handle.Virtual().DeletingDestructor(1); }
+    void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { ThreadPart()->Wait(timeout, throwOnTimeout); }
+    void Delete() { delete ThreadPart(); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::menus::CFTPThread* ConstructFile(const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);

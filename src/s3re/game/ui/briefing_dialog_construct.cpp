@@ -66,7 +66,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/framework_small.cpp
 RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp
@@ -100,7 +99,7 @@ constexpr std::size_t kTextView = offsetof(CBriefingDialog, text_view);
 constexpr std::size_t kTitleView = offsetof(CBriefingDialog, title_view);
 constexpr std::size_t kOkButton = offsetof(CBriefingDialog, ok_button);
 constexpr std::size_t kBackButton = offsetof(CBriefingDialog, back_button);
-constexpr std::size_t kElement = sizeof(CBriefingDialog) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CBriefingDialog) - sizeof(ui::CScreenElement);
 constexpr std::size_t kViewVbPtr = 4;     // a control's vbptr, relative to the control
 constexpr std::uint32_t kOkResult = 2;
 constexpr std::uint32_t kBackResult = 1;
@@ -141,7 +140,7 @@ void Unwind(CBriefingDialog* dialog, int state, bool builtBase) {
 void FillView(ui::CTextView& view, const msvc6::String* text) {
     view.SetText(text);
     view.ScrollTo(0);
-    view.Element()->Virtual().SetFlag1F(1);
+    view.Element()->SetFlag1F(1);
 }
 
 }  // namespace
@@ -191,10 +190,10 @@ s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(CBriefingDialo
         FillView(dialog->title_view, title);
         dialog->back_button.command_id = kBackResult;
         dialog->ok_button.command_id = kOkResult;
-        dialog->AddChild(dialog->text_view.Element());
-        dialog->AddChild(dialog->title_view.Element());
-        dialog->AddChild(dialog->back_button.Element());
-        dialog->AddChild(dialog->ok_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->text_view.Element());
+        dialog->CScreenGroup::AddChild(dialog->title_view.Element());
+        dialog->CScreenGroup::AddChild(dialog->back_button.Element());
+        dialog->CScreenGroup::AddChild(dialog->ok_button.Element());
         dialog->SetDefaultButton(&dialog->ok_button);
         dialog->SetCancelButton(&dialog->back_button);
     } __finally {

@@ -69,7 +69,6 @@ namespace s3re::game {
 // framework/framework_small.cpp
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_control_constructors.cpp
 // ui/ui_control_destructors.cpp
@@ -101,7 +100,7 @@ constexpr std::uintptr_t kGroupAddChild = 0x00416f10;     // CScreenGroup::AddCh
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kElement = sizeof(CMessageBox) + 4;  // behind the vtordisp
+constexpr std::size_t kElement = sizeof(CMessageBox) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kCancelKind = 2;
 
@@ -202,7 +201,7 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
             dialog->ok_button = button;
             button->click_functor = &dialog->ok_functor;
             state = 1;
-            dialog->AddChild(build::ElementOf(button));
+            dialog->CScreenGroup::AddChild(build::ElementOf(button));
             dialog->SetDefaultButton(button);
         }
         if ((flags & kFlagCancel) != 0) {  // 0x49299d
@@ -216,7 +215,7 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
             dialog->cancel_button = button;
             button->command_id = kCancelKind;
             state = 1;
-            dialog->AddChild(build::ElementOf(button));
+            dialog->CScreenGroup::AddChild(build::ElementOf(button));
             dialog->SetCancelButton(button);
         }
         RECT textRect = Scaled(55, 45, 145, 75);
@@ -238,7 +237,7 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
                 S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpInput, texts::kNetdialogsFile,
                                                                      kLpInputLine);
             }
-            dialog->AddChild(build::ElementOf(edit));
+            dialog->CScreenGroup::AddChild(build::ElementOf(edit));
             dialog->background = build::GuiImage(graphics, kInputImageId);
             if ((flags & kFlagAsciiOnly) != 0) {
                 edit->ascii_only = 1;
@@ -249,7 +248,7 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
             if ((flags & kFlagPassword) != 0) {
                 edit->password = 1;
             }
-            edit->Element()->Virtual().SetFlag1F(0);
+            edit->Element()->SetFlag1F(0);
             textRect = Scaled(55, 45, 145, 65);  // above the input field
             textState = 6;
         }
@@ -266,10 +265,10 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpText, texts::kNetdialogsFile, kLpTextLine);
         }
         textControl->SetFormat(kTextFormat);
-        textControl->Virtual().SetFlag1F(1);
-        dialog->AddChild(textControl);
+        textControl->SetFlag1F(1);
+        dialog->CScreenGroup::AddChild(textControl);
         if (dialog->input_field != nullptr) {
-            dialog->input_field->Element()->Virtual().SetFocus(nullptr);
+            dialog->input_field->Element()->SetFocus(nullptr);
         }
     } __finally {
         if (AbnormalTermination()) {

@@ -281,7 +281,7 @@ S3RE_HOOK(0x00616430, Win32_CRegistryKey_Construct, decltype(&Win32_CRegistryKey
 // Purpose: Constructor of the registry key wrapper (no key open yet).
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(CRegistryKey* self, void* /*edx*/) {
     self->key = 0;
-    self->vtable = vtables::kCRegistryKey;
+    msvc6::StoreVtableWord(self, vtables::kCRegistryKey);
     return self;
 }
 
@@ -289,10 +289,13 @@ S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct),
 
 // Purpose: Constructor of the Windows event wrapper (no event yet).
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* /*edx*/) {
-    Win32_CWaitable_Construct(self, nullptr, 0, 0);
-    self->vtable = vtables::kCEvent;
-    msvc6::StoreVtableWord(&self->handle, vtables::kCEvent_sub4);
-    return self;
+    return ::new (self) framework::CEvent();
+}
+
+framework::CEvent::CEvent() : CWaitable(nullptr, 0) {
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCEvent);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCEvent_sub4);
 }
 
 S3RE_HOOK(0x005da3a0, Lobby_HasField4_5da3a0, decltype(&Lobby_HasField4_5da3a0), Original_Lobby_HasField4_5da3a0, Lobby_HasField4_5da3a0);

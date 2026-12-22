@@ -85,7 +85,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/win32_timer.cpp
 game::framework::CTimer* __fastcall Win32_CTimer_Construct(game::framework::CTimer* self, void*,
                                                            std::uint32_t resolution);
-// ui/controls.cpp
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 
@@ -114,12 +113,12 @@ constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (sta
 // The class's vtables (also the virtual base's through the vbptr at +0x58,
 // with its vtordisp).
 void StoreVtables(CDrawThread* self) {
-    self->vtable = vtables::kMenusCDrawThread;
-    msvc6::StoreVtableWord(&self->handle, vtables::kMenusCDrawThread_handle);
-    self->screen.vtable = vtables::kMenusCDrawThread_screen;
-    ui::CScreenElement* const element = self->screen.Element();
-    element->vtable = vtables::kMenusCDrawThread_element;
-    self->vtordisp = self->screen.vbptr[1] - static_cast<std::int32_t>(kElementPart - kScreenVbPtr);
+    msvc6::StoreVtableWord(self, vtables::kMenusCDrawThread);
+    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(self), vtables::kMenusCDrawThread_handle);
+    msvc6::StoreVtableWord(&self->screen, vtables::kMenusCDrawThread_screen);
+    ui::CScreenElement* const element = self->screen->Element();
+    msvc6::StoreVtableWord(element, vtables::kMenusCDrawThread_element);
+    self->vtordisp = ui::Vbtable(self->screen.get())[1] - static_cast<std::int32_t>(kElementPart - kScreenVbPtr);
 }
 
 }  // namespace
@@ -130,12 +129,11 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState, std::uint32_t mostDerived) {
     if (mostDerived != 0) {
-        self->screen.vbptr = reinterpret_cast<const std::int32_t*>(
-            static_cast<std::uintptr_t>(static_cast<std::uint32_t>(vtables::kMenusCDrawThread_vbtable)));
+        ui::StoreVbptr(self->screen.get(), static_cast<std::uint32_t>(vtables::kMenusCDrawThread_vbtable));
         self->element.Construct();
     }
     static_cast<framework::CGameDrawThread*>(self)->Construct();
-    static_cast<ui::CScreen*>(&self->screen)->Construct(0);
+    self->screen->Construct(0);
     self->direct_draw = a2;
     self->event_queue = eventQueue;
     self->unk110 = static_cast<std::uint8_t>(startInSetup);
@@ -176,12 +174,12 @@ void __fastcall MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* han
     auto* const self = framework::ObjectOfHandle<CDrawThread>(handlePart);
     StoreVtables(self);
     if (framework::CTimer* const timer = self->timer; timer != nullptr) {
-        framework::DestructorOf(&timer->handle).DeletingDestructor(1);
+        delete timer;
     }
     framework::DestroyWaitableBag(&self->waits);
-    watcom::DestroyInPlace(self->screen.messages.get());
-    self->screen.CScreenGroup::Destroy();
-    S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(&self->handle, nullptr);
+    watcom::DestroyInPlace(self->screen->messages.get());
+    self->screen->CScreenGroup::Destroy();
+    S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(self, nullptr);
 }
 
 using ConstructFn = decltype(&MenusDrawThread_Construct);
@@ -353,12 +351,12 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t handlePart, void*) {
     auto* const self = reinterpret_cast<CDrawThread*>(object);
     StoreVtables(self);
     if (framework::CTimer* const owned = self->timer; owned != nullptr) {
-        framework::DestructorOf(&owned->handle).DeletingDestructor(1);
+        delete owned;
     }
     Dword(object + kBagList + 8) = 0;
     framework::DestroyWaitableBag(&self->waits);
     const std::uintptr_t screen = object + kScreenPart;
-    watcom::DestroyInPlace(self->screen.messages.get());
+    watcom::DestroyInPlace(self->screen->messages.get());
     Call0(kScreenGroupDestroy, screen + kScreenGroup);
     return Call0(kGameDrawThreadDestroy, handlePart);
 }

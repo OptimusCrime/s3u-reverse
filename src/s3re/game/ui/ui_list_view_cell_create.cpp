@@ -157,7 +157,7 @@ Control* NewBlock(std::uint32_t size) {
 }
 
 // Marks the cell's element (its slot SetFlag1F).
-void SetFlag1F(ui::CScreenElement* element) { element->Virtual().SetFlag1F(1); }
+void SetFlag1F(ui::CScreenElement* element) { element->SetFlag1F(1); }
 
 // A static control (types 1, 5, 8; no unwind state): the object or the throw.
 template <typename Control, typename... Arguments>
@@ -247,7 +247,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
             ThrowOutOfMemory(texts::kLpEdit.c_str(), kEditLine);
         }
         auto* const control = edit;
-        control->ControlVirtual().SetEnabled(1);
+        control->SetEnabled(1);
         cell = FinishControl(self, control, control->change_functor, column);
         break;
     }
@@ -321,7 +321,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
     }
 
     *static_cast<ui::CScreenElement* volatile*>(CellSlot(self, CellKey(line, column))) = cell;
-    LineBare(self, line).cells->GroupVirtual().AddChild(cell);
+    LineBare(self, line).cells->AddChild(cell);
 }
 
 using CreateCellFn = void(__fastcall*)(ui::CListView* self, void* edx, std::uint32_t line, std::uint32_t column);

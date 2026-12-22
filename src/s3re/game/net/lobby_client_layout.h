@@ -14,6 +14,7 @@
 #include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/socket_address.h"
+#include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vectors.h"
@@ -40,6 +41,17 @@ struct LobbyProtocol;
 namespace s3re::game::lobby {
 
 #pragma pack(push, 1)
+
+// Lobby::CGamePlayerStatus (the six dwords the game status message sends).
+struct GamePlayerStatus {
+    std::uint32_t f00;
+    std::uint32_t f04;
+    std::uint32_t f08;
+    std::uint32_t f0c;
+    std::uint32_t f10;
+    std::uint32_t f14;
+};
+static_assert(sizeof(GamePlayerStatus) == 0x18);
 
 // CStatusMessage (RTTI: the element of the session's WCQueue): what the
 // lobby connection reports. 0x5dc820 sets the fields, 0x5dc840 compares
@@ -462,7 +474,7 @@ struct LobbySession : CUDPSession {  // +0x00 its UDP socket (vtable 0x65d0c4)
     watcom::StringVector textArguments;  // +0x1b8 WCValVector<String>: the text's arguments
     std::uint8_t chatLogEnabled;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
     std::uint8_t pad1d5[3];
-    std::uint8_t chatLog[0x58];     // +0x1d8 the chat log file stream (MSVCIRT ofstream, "Chatlog.txt")
+    msvc6::ObjectBytes<msvc6::old_ios::Ofstream> chatLog;  // +0x1d8 the chat log file stream (MSVCIRT ofstream, "Chatlog.txt")
     ChatMessageVector chatBacklog; // +0x230 WCValOrderedVector<CChatMessage>: the last 100 lines while the log is off
 
     // <generated methods: python tools/class_methods.py gen>

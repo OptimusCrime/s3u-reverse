@@ -222,9 +222,9 @@ using Event = ui::Message;  // a menu event / message (its code: `type`)
 using WaitForFn = void*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
                                      std::uint32_t throwOnTimeout);
 
-ui::CScreen* ScreenPart(CDrawThread* self) { return &self->screen; }
+ui::CScreen* ScreenPart(CDrawThread* self) { return self->screen.get(); }
 
-ui::CScreenElement* ScreenElement(CDrawThread* self) { return self->screen.Element(); }
+ui::CScreenElement* ScreenElement(CDrawThread* self) { return self->screen->Element(); }
 
 void ExitMenus(CDrawThread* self, std::uint32_t code) {
     self->ExitMenus(code);
@@ -355,7 +355,7 @@ void StartStartupMap(CDrawThread* self) {
 void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
-    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->screen.Element(), nullptr);
+    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->screen->Element(), nullptr);
     String directory{};
     String file{};
     const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
@@ -418,7 +418,7 @@ bool ScreenHasMessages(CDrawThread* self) {
 }
 
 void SendToScreen(CDrawThread* self, const Event& event) {
-    ScreenElement(self)->Virtual().OnMessage(event);
+    ScreenElement(self)->OnMessage(event);
 }
 
 // Step 4: the screen's queued messages and the menu events.

@@ -88,7 +88,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall VectorDestructor_4143b0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -192,7 +192,7 @@ void ResetPlayers(NetThread* thread, const VectorBase& ids) {
 
 // 0x46a948..0x46a9f7: one link of the waitable bag's list for `value`.
 void AddWaitable(net::NetThread* view, void* value) {
-    watcom::IsvSList* const waitables = view->waits.waitables.get();
+    watcom::IsvSList* const waitables = view->waits->waitables.get();
     watcom::SLink* const link = framework::AllocateLink(waitables);
     if (link != nullptr) {
         S3RE_CALL(kLinkInit, Net_LinkInit)(link, nullptr, &value);
@@ -230,24 +230,28 @@ std::uint32_t SilenceTimeout() {
 // makes the thread wait on its player and its message queue, opens the
 // -record / -play event file and sets the timeout for silent players.
 void __fastcall CNetThread_OnStart(net::NetThread* self, void*) {
+    self->NetThread::OnStart();
+}
+
+void net::NetThread::OnStart() {
     watcom::IntVector ids;
     ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
     framework::UndoOnUnwind(
         [&] {
-            FindPlayers(self);
+            FindPlayers(this);
             FetchIds(&ids);
-            ResetPlayers(self, ids);
-            AddWaitable(self, framework::CLocalPlayer::WaitableOf(self->local_player));
-            AddWaitable(self, self->to_net_queue);
-            auto* const cleared = &self->packets_received;  // the 13 counters up to tick_count
+            ResetPlayers(this, ids);
+            AddWaitable(this, framework::CLocalPlayer::WaitableOf(local_player));
+            AddWaitable(this, to_net_queue);
+            auto* const cleared = &packets_received;  // the 13 counters up to tick_count
             for (std::size_t i = 0; i < kClearedDwords; ++i) {
                 cleared[i] = 0;
             }
-            OpenEventFile(self);
-            self->silence_timeout = SilenceTimeout();
-            S3RE_CALL(kNetThreadBaseOnStart, CNetThreadBase_OnStart)(self, nullptr);
-            if (self->debug_log != 0) {
+            OpenEventFile(this);
+            silence_timeout = SilenceTimeout();
+            S3RE_CALL(kNetThreadBaseOnStart, CNetThreadBase_OnStart)(this, nullptr);
+            if (debug_log != 0) {
                 GameDebugLog(texts::kNetPlayerCount, ids.length);
             }
         },
@@ -377,7 +381,7 @@ void OnStartSetup(test::Rng& r, std::uint8_t* b) {
     r.Fill(&g_on.list, sizeof(VectorBase));
     g_on.list.data = reinterpret_cast<void*>(reinterpret_cast<std::uintptr_t>(b) + kIdBlock);
     g_on.list.length = count;
-    kit::Put(b, kThis + offsetof(net::NetThread, waits.waitables) + offsetof(watcom::IsvSList, allocator), 0);
+    kit::Put(b, kThis + offsetof(net::NetThread, waits) + offsetof(framework::CWaitableBag, waitables) + offsetof(watcom::IsvSList, allocator), 0);
     b[kThis + offsetof(NetThread, debug_log)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : 1 + r.Below(255));
     b[kThis + offsetof(NetThread, recording)] = static_cast<std::uint8_t>(r.Chance(1, 3) ? 1 : 0);
     b[kThis + offsetof(NetThread, playing)] = static_cast<std::uint8_t>(r.Chance(1, 2) ? 1 : 0);

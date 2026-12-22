@@ -31,8 +31,9 @@ namespace s3re::game::ui {
 __forceinline void CEditControl::Destroy() {
     return S3RE_CALL(0x00421f50, s3re::game::CEditControl_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline void CEditControl::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {
-    return S3RE_CALL(0x00419b80, s3re::game::CEditControl_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b);
+__forceinline std::uint32_t CEditControl::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {
+    S3RE_CALL(0x00419b80, s3re::game::CEditControl_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b);
+    return 0;
 }
 __forceinline s3re::msvc6::String* CEditControl::GetText(s3re::msvc6::String* result) {
     return S3RE_CALL(0x00418a10, s3re::game::CEditControl_GetText)(this, nullptr, result);

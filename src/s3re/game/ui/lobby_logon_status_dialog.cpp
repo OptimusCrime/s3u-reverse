@@ -74,7 +74,7 @@
 #include <cstring>
 
 namespace s3re::watcom {
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);
 }  // namespace s3re::watcom
 
@@ -186,8 +186,8 @@ s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(CLogonSt
 
     // 0x43a7f9..0x43a823: the text's format; the children.
     dialog->status_text.SetFormat(lsd::kTextFormat);
-    dialog->AddChild(&dialog->status_text);
-    dialog->AddChild(dialog->cancel_button.Element());
+    dialog->CScreenGroup::AddChild(&dialog->status_text);
+    dialog->CScreenGroup::AddChild(dialog->cancel_button.Element());
 
     // 0x43a828..0x43a934: under the shared data's lock: the log-on name,
     // the connection, state 1 with its time.

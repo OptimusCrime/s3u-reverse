@@ -8,25 +8,24 @@
 //
 // The objects keep MSVCIRT's layouts, because our verified code (the
 // config writer, CEventFile, the chat log, the crash reports) creates and
-// uses them that way:
+// uses them that way. ios and the seven stream classes on it are real C++
+// classes with a virtual base (msvc6/virtual_base.h,
+// docs/virtual_bases_plan.md):
 //
-//   ios (0x50)          vtable, bp, state, ..., x_flags +0x24, x_width
-//                       +0x30, LockFlg +0x34, x_lock (CRITICAL_SECTION) +0x38
-//   streambuf (0x4c)    vtable, _fAlloc, _fUnbuf, x_lastc, the base/put/get
-//                       pointers +0x10..+0x2c, LockFlg +0x30, lock +0x34
-//   filebuf (0x54)      streambuf + x_fd +0x4c, x_fOpened +0x50
-//   strstreambuf (0x64) streambuf + x_dynamic, x_bufmin, _fConst, x_static,
-//                       x_alloc, x_free
-//   ostream             vbptr, x_floatused; ios at the vbtable's offset (8)
-//   istream             vbptr, _fGline, x_gcount; ios at +0xc
-//   iostream / fstream  istream part +0, ostream part +0xc, ios at +0x14
-//   ofstream, ostrstream, ostream_withassign: an ostream, ios at +8
+//   Ios (0x50)          vtable, bp, state, ..., flags +0x24, width
+//   Ostream             vbptr, floatUsed; the Ios at 8
+//   Istream             vbptr, getLine, gcount; the Ios at 0xc
+//   Iostream, Fstream   Istream part +0, Ostream part +0xc, the Ios at 0x14
+//   Ofstream, Ostrstream, OstreamWithassign: an Ostream, the Ios at 8
 //
-// A class with the virtual base ios gets its destructors' `this` at
-// "its part + the vbtable's ios offset" (MSVC's convention for virtual
-// destructors introduced by a virtual base); IosOfElementPlace undoes it.
+// The hooked constructors and destructors (Host_*_Ctor, Host_*_Dtor) are
+// thin functions around them. A stream's destructors get `this` where the Ios
+// lies in a whole object of their class (IosPlaceOf), and destroy only the
+// class's own part.
 
 #include "game/call.h"
+#include "msvc6/virtual_base.h"
+
 #include <cstddef>
 #include <cstdint>
 #include <vector>
@@ -114,8 +113,12 @@ static_assert(offsetof(Strstreambuf, alloc) == 0x5c);
 
 struct Ostream;
 
+// ios: the virtual base of every stream.
 struct Ios {
-    std::uint32_t vtable;                      // 0x00
+    S3RE_GAME_HEAP_OPERATORS
+    explicit Ios(FromMostDerived);             // 0x61cb24
+    virtual ~Ios() noexcept(false);            // 0x61cb9e; slot 0: 0x61cb82
+
     Streambuf* bp;                             // 0x04
     std::int32_t state;                        // 0x08
     std::int32_t ispecial;                     // 0x0c
@@ -137,50 +140,77 @@ static_assert(offsetof(Ios, flags) == 0x24);
 static_assert(offsetof(Ios, width) == 0x30);
 static_assert(offsetof(Ios, lock) == 0x38);
 
-// The parts before the virtual base. vbtable[1]: the offset of ios.
-struct Ostream {
-    const std::int32_t* vbtable;  // 0x00
-    std::int32_t floatUsed;       // 0x04 x_floatused
+// ostream (a virtual destructor in each: slot 0 of the Ios's vtable)
+struct Ostream : virtual Ios {
+    explicit Ostream(Streambuf* buffer);       // 0x61c78e
+    virtual ~Ostream() noexcept(false);        // 0x61c7f3; slot 0: 0x61c763
+
+    std::int32_t floatUsed;                    // 0x04 x_floatused
 };
-struct Istream {
-    const std::int32_t* vbtable;  // 0x00
-    std::int32_t getLine;         // 0x04 _fGline
-    std::int32_t gcount;          // 0x08 x_gcount
+// ostream_withassign: cout and cerr
+struct OstreamWithassign : Ostream {
+    explicit OstreamWithassign(Streambuf* buffer);   // 0x61c82d
+    virtual ~OstreamWithassign() noexcept(false);    // 0x61c88b; slot 0: 0x61c802
 };
-// Whole streams: the parts, then the virtual base. OstreamObject: ostream,
-// ofstream, ostrstream and ostream_withassign (cout, cerr).
-struct OstreamObject : Ostream {
-    Ios ios;  // 0x08
+struct Ofstream : Ostream {
+    Ofstream();                                // 0x61ccc8
+    virtual ~Ofstream() noexcept(false);       // 0x61cd79; slot 0: 0x61cd4e
 };
-struct IstreamObject : Istream {
-    Ios ios;  // 0x0c
+struct Ostrstream : Ostream {
+    Ostrstream(char* text, std::int32_t size, std::int32_t mode);  // 0x61daae
+    virtual ~Ostrstream() noexcept(false);     // 0x61db5c; slot 0: 0x61da83
 };
-struct IostreamObject : Istream {
-    Ostream ostream;  // 0x0c
-    Ios ios;          // 0x14
+struct Istream : virtual Ios {
+    explicit Istream(Streambuf* buffer);       // 0x61e310
+    virtual ~Istream() noexcept(false);        // 0x61e386; slot 0: 0x61e2e5
+
+    std::int32_t getLine;                      // 0x04 _fGline
+    std::int32_t gcount;                       // 0x08 x_gcount
+};
+// iostream: the two parts share one Ios.
+struct Iostream : Istream, Ostream {
+    explicit Iostream(Streambuf* buffer);      // 0x61e1b2
+    virtual ~Iostream() noexcept(false);       // 0x61e227; slot 0: 0x61e187
+};
+struct Fstream : Iostream {
+    Fstream();                                 // 0x61d1cb
+    virtual ~Fstream() noexcept(false);        // 0x61d28c; slot 0: 0x61d261
 };
 #pragma pack(pop)
 
-inline constexpr std::size_t kOstreamIos = 8;    // ostream and the classes built on it
-inline constexpr std::size_t kIstreamIos = 0xc;  // istream
+inline constexpr std::size_t kOstreamIos = 8;    // Ostream and the classes built on it
+inline constexpr std::size_t kIstreamIos = 0xc;  // Istream
 inline constexpr std::size_t kIostreamOstreamPart = 0xc;
-inline constexpr std::size_t kIostreamIos = 0x14;  // iostream, fstream
+inline constexpr std::size_t kIostreamIos = 0x14;  // Iostream, Fstream
 inline constexpr std::size_t kOstreamSize = kOstreamIos + sizeof(Ios);     // 0x58
 inline constexpr std::size_t kIstreamSize = kIstreamIos + sizeof(Ios);     // 0x5c
 inline constexpr std::size_t kIostreamSize = kIostreamIos + sizeof(Ios);   // 0x64
-static_assert(sizeof(OstreamObject) == kOstreamSize);
-static_assert(sizeof(IstreamObject) == kIstreamSize);
-static_assert(sizeof(IostreamObject) == kIostreamSize);
+static_assert(sizeof(Ostream) == kOstreamSize);
+static_assert(sizeof(OstreamWithassign) == kOstreamSize);
+static_assert(sizeof(Ofstream) == kOstreamSize);
+static_assert(sizeof(Ostrstream) == kOstreamSize);
+static_assert(sizeof(Istream) == kIstreamSize);
+static_assert(sizeof(Iostream) == kIostreamSize);
+static_assert(sizeof(Fstream) == kIostreamSize);
 
-// The ios of a stream (through its vbptr at +0).
-inline Ios* IosOf(void* stream) {
-    const std::int32_t* vbtable = *static_cast<const std::int32_t* const*>(stream);
-    return reinterpret_cast<Ios*>(static_cast<char*>(stream) + vbtable[1]);
+// The `this` of a stream's destructors: where the Ios lies in a whole Stream.
+// As a part of a larger object the Stream's Ios is somewhere else, but `this`
+// keeps this distance from the Stream (docs/virtual_bases_plan.md, section 4).
+template <typename Stream>
+struct IosPlaceOf;
+template <typename Stream>
+Stream* StreamAt(IosPlaceOf<Stream>* place) {
+    return reinterpret_cast<Stream*>(reinterpret_cast<char*>(place) - (sizeof(Stream) - sizeof(Ios)));
 }
-
-// A destructor's `this` (part + ios offset) back to its part.
-inline char* PartOfElementPlace(void* self, std::size_t iosOffset) {
-    return static_cast<char*>(self) - iosOffset;
+template <typename Stream>
+IosPlaceOf<Stream>* IosPlace(Stream* stream) {
+    return reinterpret_cast<IosPlaceOf<Stream>*>(reinterpret_cast<char*>(stream) + (sizeof(Stream) - sizeof(Ios)));
+}
+// The Ios of a stream that is known to be a whole object (a local, a member):
+// at its fixed place, as the original finds it, without reading the vbtable.
+template <typename Stream>
+Ios* IosOfWhole(Stream* stream) {
+    return reinterpret_cast<Ios*>(IosPlace(stream));
 }
 
 // streambuf's virtual functions (vtable slots).

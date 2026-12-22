@@ -116,7 +116,7 @@ std::uint32_t __fastcall String_NotEqualText(const String* self, const char* tex
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);  // watcom/string_vector.cpp
-VectorBase* __fastcall VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/bare_vectors.cpp
+VectorBase* __fastcall VectorConstructor_5fda00(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
@@ -131,9 +131,9 @@ std::uint32_t __fastcall IsPathOnRemovableDrive(void*, void*, const msvc6::Strin
 std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size);  // framework/win32_detach.cpp
 void __fastcall Win32_ThrowHResult(const char* text, const char* file, std::int32_t line, std::uint32_t hr, const msvc6::String* location);  // framework/win32_throwers.cpp
 msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void*);  // logic/draw_data.cpp
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CWin32Handle* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-s3re::game::framework::CWin32Handle* __fastcall Win32_CFile_Construct(s3re::game::framework::CWin32Handle* self, void*);  // framework/framework_helpers.cpp
+std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access, std::uint32_t share, void* security, std::uint32_t disposition, std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
+std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
+s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
 std::uint8_t* __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void*, std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);  // framework/win32_mapping.cpp
 void __fastcall SetShadowSpan(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18, std::uint32_t mask1c, std::uint32_t method);  // graphics/gfx_spans.cpp
 
@@ -423,7 +423,7 @@ gfx::CGraphicsData::~CGraphicsData() noexcept(false) {
     for (std::size_t group = 0; group < gfx::kGroups; ++group) {
         framework::CFileMapping* const mapping = mappings[group];
         if (mapping != nullptr) {
-            mapping->Virtual().DeletingDestructor(1);
+            delete mapping;
         }
     }
     msvc6::String_Destroy(&name, nullptr);
@@ -644,8 +644,8 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, cons
         if ((S3RE_CALL(kStringNotEqualText, msvc6::String_NotEqualText)(&names[group], texts::kEmpty) & 0xff) == 0) {
             continue;
         }
-        auto* const block = static_cast<framework::CWin32Handle*>(msvc6::GameOperatorNew(kCFileSize));
-        framework::CWin32Handle* fileObject = nullptr;
+        auto* const block = static_cast<framework::CFile*>(msvc6::GameOperatorNew(kCFileSize));
+        framework::CFile* fileObject = nullptr;
         if (block != nullptr) {
             fileObject = S3RE_CALL(kCFileConstruct, Win32_CFile_Construct)(block, nullptr);
         }

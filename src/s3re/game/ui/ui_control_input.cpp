@@ -115,7 +115,7 @@ std::uint32_t __fastcall CVScrollBar_OnLButtonDown(ui::ElementThis<CVScrollBar>*
     if (bar->scroll_functor != nullptr) {
         bar->scroll_functor->Invoke(bar->Element(), static_cast<std::uint32_t>(position));
     }
-    return WithAlOne(bar->Element()->Virtual().Invalidate());
+    return WithAlOne(bar->Element()->Invalidate());
 }
 
 // Purpose: Animates a button: steps its frames and switches between the
@@ -172,7 +172,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedBu
             countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
         }
     }
-    return WithAlOne(button->Element()->Virtual().Invalidate());
+    return WithAlOne(button->Element()->Invalidate());
 }
 
 using OnLButtonDownFn = decltype(&CVScrollBar_OnLButtonDown);

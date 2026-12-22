@@ -30,8 +30,8 @@ __forceinline s3re::game::ui::CTextButton* CTextButton::ConstructTextId(const RE
 __forceinline void CTextButton::Destroy() {
     return S3RE_CALL(0x0042ab70, s3re::game::CTextButton_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::int32_t CTextButton::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {
-    return S3RE_CALL(0x0041b980, s3re::game::CTextButton_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b);
+__forceinline std::uint32_t CTextButton::Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b) {
+    return static_cast<std::uint32_t>(S3RE_CALL(0x0041b980, s3re::game::CTextButton_Draw)(s3re::game::ui::ElementPlace(this), nullptr, surface, area, b));
 }
 __forceinline void CTextButton::SetStyle(std::uint32_t style) {
     return S3RE_CALL(0x0041b960, s3re::game::CTextButton_SetStyle)(this, nullptr, style);
