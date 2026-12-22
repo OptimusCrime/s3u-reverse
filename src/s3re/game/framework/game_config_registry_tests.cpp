@@ -37,8 +37,8 @@
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 VectorBase* __fastcall VectorConstructor_414410(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);                     // watcom/bare_vectors.cpp
-std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);              // watcom/bare_vectors.cpp
+                                                std::uint32_t grow);                     // watcom/vectors_values.cpp
+std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);              // watcom/vectors_values.cpp
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 

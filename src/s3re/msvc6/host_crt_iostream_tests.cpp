@@ -284,10 +284,11 @@ void WriteFileBytes(const std::string& path, const char* text) {
     }
 }
 
+// One per process: several test runs at once would write each other's files.
 std::string TestDirectory() {
     char temp[MAX_PATH];
     GetTempPathA(MAX_PATH, temp);
-    std::string directory = std::string(temp) + "s3re_host_ios\\";
+    std::string directory = std::string(temp) + "s3re_host_ios_" + std::to_string(GetCurrentProcessId()) + "\\";
     CreateDirectoryA(directory.c_str(), nullptr);
     return directory;
 }
@@ -357,6 +358,7 @@ RunResult RunScenario(const Scenario& scenario, bool host, const std::map<std::u
     for (int i = 0; i < 2; ++i) {
         DeleteFileA(env.files[i].c_str());
     }
+    RemoveDirectoryA(directory.c_str());
     return result;
 }
 

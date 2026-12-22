@@ -64,13 +64,13 @@ msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, voi
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5f3f40(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ServerDataVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                                    const ::s3re::game::lobby::ServerData* value);  // watcom/server_data_vector.cpp
 void* __fastcall ServerDataVector_Assign(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5df7a0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_lobby.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

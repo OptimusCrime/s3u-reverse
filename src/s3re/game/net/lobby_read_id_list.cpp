@@ -39,15 +39,15 @@ void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce10(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall DwordSortedVectorInsert(::s3re::watcom::VectorBase* self, void*,
                                                  const std::uint32_t* value);  // watcom/vector_insert.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorCopy_5f3cc0(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/bare_vectors.cpp
+    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

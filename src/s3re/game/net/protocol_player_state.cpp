@@ -613,7 +613,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::Play
 // in sequence (and forgets the held-back state when none is left).
 std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* out) {
     PlayerProtocol* const p = self;
-    BlockIterator it{{vtables::kWCValSkipListDictIter_MessageBlock, 0, &p->blocks, nullptr, 0}};
+    BlockIterator it{{vtables::kWCValSkipListDictIter_UIntMessageBlock, 0, &p->blocks, nullptr, 0}};
     std::uint8_t taken = 0;
     if (p->pendingBlocks == 0) {
         return taken;

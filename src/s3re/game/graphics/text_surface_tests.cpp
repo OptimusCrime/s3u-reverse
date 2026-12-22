@@ -360,7 +360,6 @@ LifetimeRun RunLifetime(TextThisFn fn, std::uint32_t op, const std::uint8_t* sta
         };
         stubs.Install<0, 0x00610320>(record(1));  // CObject::CObject
         stubs.Install<0, 0x00610330>(record(2));  // CObject::~CObject
-        stubs.Install<3, 0x0060b9f0>(record(3));  // WCSkipNonTempBase(probability, levels, arg)
         stubs.Install<0, 0x0060bd80>(record(4));  // WCSkipNonTempBase::clear
         if (op != 2) {
             stubs.Install<0, 0x004a7d30>(record(5));  // DestroyBitmapAndFonts
@@ -373,6 +372,10 @@ LifetimeRun RunLifetime(TextThisFn fn, std::uint32_t op, const std::uint8_t* sta
     g_lifetimeLog = nullptr;
     if (run.eax == base) {
         run.eax = 0x5e1f5e1f;
+    }
+    if (op == 0) {  // a new dictionary's header pointer: its own header node
+        auto& header = reinterpret_cast<CTextSurface*>(run.object)->fonts->header;
+        header = test::AnyPointer(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(header)) - base);
     }
     return run;
 }
@@ -394,9 +397,9 @@ void CompareLifetime(test::Context& ctx, TextThisFn construct, TextThisFn destro
         auto* const surface = reinterpret_cast<CTextSurface*>(start);
         // The dictionary's header (+0x70) and count (+0x74).
         void* const headerPointer = header;
-        std::memcpy(&surface->fonts.header, &headerPointer, 4);
+        std::memcpy(&surface->fonts->header, &headerPointer, 4);
         std::uint32_t entries = rng.Chance(1, 2) ? 0 : count;
-        std::memcpy(&surface->fonts.count, &entries, 4);
+        std::memcpy(&surface->fonts->count, &entries, 4);
         if (rng.Chance(1, 3)) {
             surface->bitmap = 0;
         }

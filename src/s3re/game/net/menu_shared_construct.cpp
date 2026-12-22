@@ -88,12 +88,12 @@ S3RE_CODE_CONSTANT std::uintptr_t kConfigPlayerId = S3RE_CODE(0x004120a0, GameCo
 S3RE_CODE_CONSTANT std::uintptr_t kLobbyManagerLogon = S3RE_CODE(0x00450e60, CLobbyManager_Start);        // CLobbyManager::Start(name, value, offline) ret 0xc
 S3RE_CODE_CONSTANT std::uintptr_t kGroupReset = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);               // LobbyClient::CGroup reset
 
-const std::uint32_t kShortcutVectorVtable = vtables::kConnectionShortcutVector;
+const std::uint32_t kShortcutVectorVtable = vtables::kWCValOrderedVector_CConnectionShortcut;
 const std::uint32_t kSessionVectorVtable = vtables::kWCValSortedVector_CRunningSession;
 const std::uint32_t kPlayerVectorVtable = vtables::kWCPtrSortedVector_CPlayer;
 const std::uint32_t kStringVector284Vtable = vtables::kWCValSortedVector_String;
 const std::uint32_t kStringVector2a0Vtable = vtables::kWCValOrderedVector_String;
-const std::uint32_t kUintVectorVtable = vtables::kUIntVector;
+const std::uint32_t kUintVectorVtable = vtables::kWCValOrderedVector_uint;
 
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowStep = 5;

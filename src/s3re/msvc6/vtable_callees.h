@@ -1535,7 +1535,7 @@ std::uint32_t __fastcall CDataSource_Close(s3re::thirdparty::CDataSource* self, 
 
 namespace s3re::watcom {
 void __fastcall InitUpTo_40a1d0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x40a1d0 watcom/vector_init.cpp
-std::uint32_t __fastcall OrderedFind_40a220(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x40a220 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_40a220(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x40a220 watcom/sorted_find.cpp
 void __fastcall InitUpTo_414b10(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x414b10 watcom/vector_init.cpp
 void __fastcall InitUpTo_414650(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x414650 watcom/vector_init.cpp
 void __fastcall InitUpTo_428e50(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x428e50 watcom/vector_init.cpp
@@ -1543,7 +1543,7 @@ std::uint32_t __stdcall LobbyDwordEquivalent(std::uint32_t a, std::uint32_t b); 
 std::uint32_t __fastcall SortedFind_4585f0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x4585f0 watcom/sorted_find.cpp
 std::uint32_t __stdcall IntVectorLessThan(const std::int32_t* a, const std::int32_t* b);  // 0x414180 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall BoolListEquivalent(const std::uint8_t* a, const std::uint8_t* b);  // 0x427f80 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_499da0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x499da0 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_499da0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x499da0 watcom/sorted_find.cpp
 std::uint32_t __fastcall ValListDelete_429000(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* link);  // 0x429000 watcom/list_deleters.cpp
 std::uint32_t __stdcall MessageListEquivalent(const void* a, const void* b);  // 0x427fa0 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall LobbyCFunctor1_Invoke(s3re::game::ui::CFunctor1<s3re::game::ui::CScreenElement*, s3re::game::CLobbyDialog>* self, void*, s3re::game::ui::CScreenElement* sender);  // 0x44cd00 watcom/lobby_record_vectors.cpp
@@ -1554,7 +1554,7 @@ void __fastcall InitUpTo_4293d0(s3re::watcom::VectorBase* self, void*, std::int3
 void __fastcall InitUpTo_429040(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x429040 watcom/vector_init.cpp
 std::uint32_t __fastcall VectorFind_5df740(s3re::watcom::VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x5df740 watcom/lobby_containers.cpp
 std::uint32_t __stdcall PlayerVectorEquivalent(const s3re::game::DirkPlayer* a, const s3re::game::DirkPlayer* b);  // 0x437530 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_437c30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x437c30 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_437c30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x437c30 watcom/sorted_find.cpp
 std::uint32_t __fastcall SortedFind_437eb0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x437eb0 watcom/sorted_find.cpp
 std::uint32_t __stdcall TeamVectorLessThan(const s3re::game::CTeam* a, const s3re::game::CTeam* b);  // 0x437550 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall SortedFind_44d850(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x44d850 watcom/sorted_find.cpp
@@ -1564,7 +1564,7 @@ std::uint32_t __stdcall LobbyStatusMessageEquivalent(std::uint32_t a, std::uint3
 std::uint32_t __fastcall LobbyStatusMessageVector_Find(s3re::watcom::VectorBase* self, void*, const s3re::game::lobby::StatusMessage* value, std::uint32_t, std::uint32_t indexOut);  // 0x44e2a0 watcom/lobby_record_vectors.cpp
 void __fastcall InitUpTo_44d960(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44d960 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_44cb00(s3re::game::lobby::PrivateChat* a, const s3re::game::lobby::PrivateChat* b);  // 0x44cb00 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_44dc30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x44dc30 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_44dc30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x44dc30 watcom/sorted_find.cpp
 void __fastcall InitUpTo_44d050(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x44d050 watcom/vector_init.cpp
 std::uint32_t __stdcall LobbyVectorEquivalent(const s3re::game::framework::LobbyIdObject* a, const s3re::game::framework::LobbyIdObject* b);  // 0x44c4a0 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall SortedFind_44d330(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x44d330 watcom/sorted_find.cpp
@@ -1588,9 +1588,9 @@ std::uint32_t __stdcall VectorCallback_462980(s3re::game::framework::CRunningSes
 std::uint32_t __stdcall VectorCallback_462ac0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b);  // 0x462ac0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_462ae0(s3re::game::framework::CPlayer* const* a, s3re::game::framework::CPlayer* const* b);  // 0x462ae0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall UShortVectorEquivalent(const std::uint16_t* a, const std::uint16_t* b);  // 0x462850 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_462e60(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x462e60 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_462e60(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x462e60 watcom/sorted_find.cpp
 std::uint32_t __stdcall VectorCallback_4682f0(s3re::game::framework::CConnectionShortcut* a, const s3re::game::framework::CConnectionShortcut* b);  // 0x4682f0 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_468550(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x468550 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_468550(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x468550 watcom/sorted_find.cpp
 std::uint32_t __stdcall VectorCallback_472340(s3re::game::net::CAcknowledgeType* const* a, s3re::game::net::CAcknowledgeType* const* b);  // 0x472340 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_4722a0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);  // 0x4722a0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_4722c0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);  // 0x4722c0 watcom/vector_callbacks.cpp
@@ -1605,7 +1605,7 @@ s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTemp
 std::uint32_t __fastcall SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x472eb0 watcom/skiplist_nodes.cpp
 std::uint32_t __fastcall SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node);  // 0x472400 watcom/skiplist_base.cpp
 std::uint32_t __stdcall ChunkDescriptionEquivalent(const s3re::watcom::GameChunkDescription* left, const s3re::watcom::GameChunkDescription* right);  // 0x499050 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_499b30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x499b30 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_499b30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x499b30 watcom/sorted_find.cpp
 std::uint32_t __stdcall SkipDictKeyLess_5c33c0(const s3re::watcom::SkipLinks* node, const std::int32_t* key);  // 0x5c33c0 watcom/vector_callbacks.cpp
 s3re::watcom::SkipLinks* __fastcall SkipNewNode_499b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level);  // 0x499b90 watcom/skiplist_nodes.cpp
 std::uint32_t __fastcall SkipDestroyNode_499d60(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x499d60 watcom/skiplist_nodes.cpp
@@ -1617,10 +1617,10 @@ std::uint32_t __stdcall VectorCallback_541670(const void* a, const void* b);  //
 std::uint32_t __stdcall VectorCallback_5b7930(s3re::game::framework::CThread* const* a, s3re::game::framework::CThread* const* b);  // 0x5b7930 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_5b82f0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5b82f0 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_5b7bf0(const void* a, const void* b);  // 0x5b7bf0 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_5b83e0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x5b83e0 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_5b83e0(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x5b83e0 watcom/sorted_find.cpp
 void __fastcall InitUpTo_5b8040(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5b8040 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_5b7aa0(const void* a, const void* b);  // 0x5b7aa0 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_5b8290(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x5b8290 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_5b8290(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x5b8290 watcom/sorted_find.cpp
 void __fastcall InitUpTo_5bdc70(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5bdc70 watcom/vector_init.cpp
 std::uint32_t __fastcall SortedFind_5bdd60(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x5bdd60 watcom/sorted_find.cpp
 std::uint32_t __stdcall VectorCallback_5bdbb0(s3re::game::framework::SessionPlayerIndex* a, const s3re::game::framework::SessionPlayerIndex* b);  // 0x5bdbb0 watcom/vector_callbacks.cpp
@@ -1634,7 +1634,7 @@ std::uint32_t __fastcall SortedFind_5e0280(s3re::watcom::VectorBase* self, void*
 std::uint32_t __stdcall VectorCallback_5ddb80(s3re::game::framework::CLobbyServer* a, const s3re::game::framework::CLobbyServer* b);  // 0x5ddb80 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_5de4f0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x5de4f0 watcom/vector_init.cpp
 std::uint32_t __stdcall VectorCallback_5dd740(const s3re::game::lobby::ImageDescription* a, const s3re::game::lobby::ImageDescription* b);  // 0x5dd740 watcom/vector_callbacks.cpp
-std::uint32_t __fastcall OrderedFind_5de970(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t, std::int32_t* index);  // 0x5de970 watcom/sorted_find.cpp
+std::uint32_t __fastcall OrderedFind_5de970(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x5de970 watcom/sorted_find.cpp
 std::uint32_t __stdcall VectorCallback_5f3da0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b);  // 0x5f3da0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_5f3dc0(s3re::game::lobby::SocketAddress* const* a, s3re::game::lobby::SocketAddress* const* b);  // 0x5f3dc0 watcom/vector_callbacks.cpp
 void __fastcall InitUpTo_60a0f0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x60a0f0 watcom/vector_init.cpp

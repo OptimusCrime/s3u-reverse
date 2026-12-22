@@ -3,8 +3,9 @@
 How the class templates of Watcom's container library (`src/s3re/watcom/`,
 203 classes with vtables) become C++ class templates. It adds to
 `docs/virtual_classes_plan.md`, which holds for everything not said here.
-The lists were first (2026-12-22, branch s4/wclists); the skip lists (about
-50 classes) and the vectors (about 180) follow with the same pattern.
+The lists were first (2026-12-22, branch s4/wclists); for the skip lists
+(about 50 classes) and the vectors (about 180) the templates exist and the
+places are converted family by family (last section).
 
 ## The pattern
 
@@ -149,43 +150,90 @@ local copy, which a test with a recording slot shows as another call.
   is renamed to it (`kWCPtrSList_CWin32Waitable`), also in
   `re/globals.csv`.
 
-## The vectors and skip lists: how to split them
+## The vectors and skip lists
 
-Classes: vectors `WCExcept <- WCVectorBase / WCBareVectorBase <- ...`, 37
-element types with four to six classes each (`WCBareVectorBase`,
-`WCVectorBase`, `WCOrderedVectorBase` or `WCSortedVectorBase`,
-`WCValOrderedVector` or `WCValSortedVector`; five element types through
-`WCPtrVectorBase`); skip lists `WCSkipNonTempBase <- WCSkipListBase <-
-WCValSkipListDict` for 15 pairs, 9 of them with iterators.
+The templates, all vtable constants, all specializations of
+`StoreOriginalVtable` and all `CPP_CLASSES` entries exist (2026-12-22,
+branch s5/containers); the pilots are `CDisplayMode` and `CDirectDrawDevice`
+(`CGameDrawer`'s two vectors) and the `int, HFONT` dictionary
+(`CTextSurface`). What remains is converting the places, family by family.
 
-**First one agent, alone:** the templates (`watcom/value_vector.h`,
-`watcom/value_skip_list.h`), the constants' names, the specializations of
-*all* instances, all `CPP_CLASSES` entries, and one element type each as
-the pilot (`CDisplayMode` and `CDirectDrawDevice` in the drawer; `HFONT` in
-`text_surface.cpp`). Existing plain structs (`PtrVector`, `VectorBase`,
-`ValueVector<T>`, `SkipNonTempBase`) stay beside the templates, as
-`framework::PtrSList` did, so that the others can convert file by file.
-Splitting `watcom/bare_vectors.cpp` and `element_vectors.cpp` (all
-instances in one file) by element family belongs to this step: they are
-the files every family would otherwise edit.
+| File (`src/s3re/watcom/`) | Contents |
+|---|---|
+| `value_vector.h` | `WCBareVectorBase<T>` ... `WCValOrderedVector<T>`, `WCValSortedVector<T>`, `WCPtrOrderedVector<T>`, `WCPtrSortedVector<T>` (diagram and slots at its top); `VectorOf<Vector>(plain)` and `Plain()`: from and to the plain struct |
+| `value_skip_list.h` | `WCSkipNonTempBase`, `WCSkipListBase<K, V>`, `WCValSkipListDict<K, V>`, `WCValSkipListDictIter<K, V>` |
+| `value_vector_vtables.h`, `value_skip_list_vtables.h` | the specializations of all instances |
+| `element_classes.h` | the declarations of the element classes |
+| `vector_elements.h`, `.cpp` | `VectorElement<T>`: how a vector constructs, destroys, copies and compares a T |
+| `dictionary_values.h` | `DictionaryValue<V>`: the same for a dictionary's values. Five class values are declared only; the agent that converts the dictionary defines them |
+| `vectors_<family>.cpp` | the hooked constructors and destructors, one file per family; `vector_lifetime.h` has what they share |
 
-**Then in parallel, by element type**, since an element type's classes are
-used together and mostly in one area. The files that name their vtables
-(2026-12-22):
+The plain structs (`PtrVector`, `VectorBase`, `ValueVector<T>`,
+`SkipNonTempBase`, `SkipListDict<V>`) stay beside the templates until the
+last file is converted.
 
-| Group | Element types | Where |
+### How to convert a place
+
+- **A member** of a class that is still built by hand becomes
+  `msvc6::ObjectBytes<watcom::WCValOrderedVector<T>> items;`, used as
+  `items->length`; constructor `::new (self->items.get()) Vector();` (the
+  default arguments are the game's usual capacity 10 and grow 5),
+  destructor `watcom::DestroyInPlace(self->items.get());`.
+- **The header that declares the member must include the element's
+  definition**: MSVC compiles all virtual functions of the template as soon
+  as the class is complete, so a forward declaration of T gives "unknown
+  size". The same happens with `sizeof` or a member access of an instance
+  the original doesn't have (say `WCValOrderedVector<CTeam>`, which is only
+  sorted): "attempting to reference a deleted function". For code that works
+  on any vector use `VectorOf<WCBareVectorBase<T>>`.
+- **A local** is an ordinary C++ object.
+- **A hooked constructor or destructor** in `vectors_<family>.cpp` is
+  `ConstructVectorOf<Vector>(self, capacity, grow)` or
+  `DestroyVectorOf<Vector>(self)`. An out-of-line constructor of a *base*
+  (`WCVectorBase<T>(capacity, grow)`) stores its own vtable with the marker
+  afterwards (`vectors_framework.cpp`, 0x5b7ec0).
+- **Functions the linker folded** for several element types (`removeAt`,
+  `insertAt`, resize) and the skip lists' shared functions keep their plain
+  `this`: call them with `->Plain()`.
+- **Elements:** if a hooked slot function or element destructor has a test
+  or spec that watches its calls, `vector_elements.cpp` must call the same
+  function; look there first.
+- **Destructors:** the vectors' base classes have a pure one (`= 0`,
+  `_purecall` in slot 0), the skip lists' have their own.
+- **Tests and specs:** where the original calls an out-of-line base
+  constructor and ours is inlined, the spec can't stub it: take it out of
+  `callees` so that both run it for real (`DirectX_CGameDrawer_Construct`,
+  `CTextSurface_Construct`), and compare the new blocks by presence.
+- `skiplist_dicts.cpp` keeps `DestroySkipList<K, V>` instead of
+  `DestroyInPlace`: its tests compare EAX, which is `Clear`'s.
+- `tools/vtable_order.py` compares template instances too; its "undecided"
+  goes away with the original address in the member's comment.
+
+### The split
+
+One agent per row, by *files*: an agent converts every container in its
+files, whatever the element type, so no file has two owners. The shared
+files above are finished; an agent only touches them for its own
+specialization (`dictionary_values.h`'s five classes) and says so.
+
+| Agent | Element types | Files |
 |---|---|---|
-| lobby | CGroup, CChatMessage, CPrivateChat, CStatusMessage, LobbyClient::CPlayer, CLobbyServer, CServerData, CSocketAddress, CImageDescription, CGamePlayerStatus | `net/lobby_*`, `ui/lobby_*`, `logic/logic_lobby.cpp` |
-| protocol | CLMGeneric, CLMMessageBlock, priv::CPlayerIndex; skip lists of message blocks and `unsigned, int` | `net/protocol_*` |
-| sessions | CRunningSession, CConnectionShortcut, DirectX::CPlayer, CPlayerIndex, `void*`, `unsigned short` | `net/directx_netsession*`, `net/menu_*` |
-| net thread | CRequestType, CAnnounceType, CAcknowledgeType, CExecuteType, `unsigned long`; skip lists of CExecuteType, CSyncInfo | `net/net_thread_*`, `net/net_session_*` |
-| framework, sound, files | the sound effect, CD audio, HICON, HFONT and `void*` skip lists | `framework/`, `sound/`, `graphics/`, `fileformats/` |
-| UI lists | CColumn, CLine, CScreenElement, GameChunkDescription, `long`; the skip list of CScreenElement | `ui/ui_*`, `ui/controls.cpp` |
-| settings | Dirk::CPlayer, CTeam | `game_settings_*` |
+| lobby | CGroup, CChatMessage, CPrivateChat, CStatusMessage, LobbyClient::CPlayer, CLobbyServer, CServerData, CSocketAddress, CImageDescription, CGamePlayerStatus | `watcom/vectors_lobby.cpp`, `watcom/lobby_*`, `watcom/server_data_vector.cpp`, `net/lobby_*`, `ui/lobby_*`, `logic/logic_lobby.cpp` |
+| protocol | CLMGeneric, CLMMessageBlock, priv::CPlayerIndex; dictionaries of message blocks and `unsigned, int` | `watcom/vectors_protocol.cpp`, `watcom/protocol_vectors.cpp`, `net/protocol_*` |
+| sessions | CRunningSession, CConnectionShortcut, DirectX::CPlayer, CPlayerIndex, `void*`, `unsigned short` | `watcom/vectors_sessions.cpp`, `watcom/running_session_vector.cpp`, `watcom/ushort_vector.cpp`, `framework/directx_netsession*`, `framework/netsession_layout.h`, `framework/framework_helpers.cpp`, `net/menu_*`, `net/net_player_*`, `net/session_lists.h`, `ui/connection_dialog_*`, `ui/menu_dialog_*` |
+| net thread | CRequestType, CAnnounceType, CAcknowledgeType, CExecuteType, `unsigned long`; dictionaries of CExecuteType, CSyncInfo | `watcom/vectors_net_thread.cpp`, `watcom/record8_vector.cpp`, `net/net_thread_*`, `net/net_session_*`, `net/net_small.cpp` |
+| framework, sound, files | dictionaries of the sound effects, CD audio, HICON and `void*`; the file mapping's `void*` vector | `watcom/vectors_framework.cpp`, `watcom/skiplist_*`, `watcom/list_iterators.cpp`, the rest of `framework/`, `sound/`, `graphics/`, `fileformats/`, `net/ftp_*` |
+| UI lists | CColumn, CLine, CScreenElement, GameChunkDescription, `long`; the dictionary of CScreenElement | `watcom/vectors_ui.cpp`, everything in `ui/` that no other row names |
+| settings | Dirk::CPlayer, CTeam | `watcom/vectors_settings.cpp`, `ui/game_settings_*`, `ui/game_teams.cpp`, `ui/game_setup_*`, `ui/game_launch_*` |
 
-`String` (38 files), `int` (37) and `unsigned int` (20) run through all
-groups: one agent does them last, alone, or each group does the uses in its
-own files. A class with vectors of several groups (the lobby session, the
-menu's shared data) belongs to the group its file is in.
-Run at most one agent per group; the shared files (`vtables.h`,
-`class_data.py`, the templates) are finished in the first step.
+`String`, `int` and `unsigned int` run through all rows: each agent converts
+the uses in its own files. **Afterwards one agent, alone:**
+the rest of `watcom/` (`vectors_values.cpp`, `string_vector.cpp`,
+`ptr_vector.*`, `value_vectors.h`, `vector_copies.cpp`, `vector_index.cpp`,
+`vector_insert.cpp`, `vector_init.cpp`, `sorted_find.cpp`), the members in
+`game/globals.h`, `ai/ai_census*`, `tooling/`, and taking out the plain
+structs. Files of each row that name a plain container struct (2026-12-22):
+lobby 80, framework 46, UI 40, settings 36, net thread 31, sessions 24,
+protocol 17; the lobby row can be halved at `net/` and `ui/`. A class with a vector used by two rows (`MenuSharedData`, the lobby
+session's layout) belongs to the row its layout header is in; the other row
+leaves its uses of that member and reports them.

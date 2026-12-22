@@ -73,9 +73,9 @@ namespace s3re::watcom {
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall VectorDestructor_4143b0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_4145f0(::s3re::watcom::VectorBase* self,
-                                                 void*);                // watcom/bare_vectors.cpp
+                                                 void*);                // watcom/vectors_values.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 

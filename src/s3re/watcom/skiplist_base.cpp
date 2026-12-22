@@ -88,7 +88,7 @@ SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, v
     self->level = 0;
     self->count = 0;
     self->allowDuplicates = allowDuplicates;
-    self->vtable = vt::kWCSkipNonTempBase;
+    S3RE_ORIGINAL_VTABLE(self, kWCSkipNonTempBase);  // (each caller stores its own class's after)
     self->BaseInit(probability, levels);
     return self;
 }
@@ -97,7 +97,7 @@ SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, v
 // message-block and the menus' string dictionaries.
 SkipNonTempBase* __fastcall SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b, std::uint32_t c) {
-    return ConstructDerived(self, a, b, c, vt::kReferenceSkipListBase);
+    return ConstructDerived(self, a, b, c, vt::kWCSkipListBase_UIntInt);
 }
 SkipNonTempBase* __fastcall SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b, std::uint32_t c) {

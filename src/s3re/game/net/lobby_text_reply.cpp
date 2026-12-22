@@ -85,14 +85,14 @@ std::uint32_t __fastcall LobbyGroupVector_FixIndex(::s3re::watcom::VectorBase* s
                                                    std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 void __fastcall VectorAssignFull_5df650(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_lobby.cpp
 void __fastcall VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(s3re::watcom::VectorBase* self, void*,
                                                        const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
-std::uint32_t __fastcall VectorDestructor_457a10(s3re::watcom::VectorBase* self, void*);  // watcom/bare_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_457a10(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall StringVectorDestructor_44c980(s3re::watcom::VectorBase* self, void*);   // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_44cf50(::s3re::watcom::VectorBase* self,
                                                        void*);  // watcom/string_vector.cpp

@@ -154,8 +154,8 @@ const Member kMembersAfterText[] = {
     {6, offsetof(LobbySession, groups), vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x00458980, ElementVectorDestructor_458980)},
     {5, offsetof(LobbySession, serverAddresses), vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
     {4, offsetof(LobbySession, serverData), vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005df7a0, ElementVectorDestructor_5df7a0)},
-    {3, offsetof(LobbySession, patchIds), vtables::kUIntVector, S3RE_CODE(0x00466190, VectorDestructor_466190)},
-    {2, offsetof(LobbySession, patchVersions), vtables::kStringVector, S3RE_CODE(0x0040a280, StringVectorDestructor_40a280)},
+    {3, offsetof(LobbySession, patchIds), vtables::kWCValOrderedVector_uint, S3RE_CODE(0x00466190, VectorDestructor_466190)},
+    {2, offsetof(LobbySession, patchVersions), vtables::kWCValOrderedVector_String, S3RE_CODE(0x0040a280, StringVectorDestructor_40a280)},
     {1, offsetof(LobbySession, patchFiles), vtables::kWCValSortedVector_String, S3RE_CODE(0x005df310, StringVectorDestructor_5df310)},
     {0, offsetof(LobbySession, indexServerAddresses), vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
 };

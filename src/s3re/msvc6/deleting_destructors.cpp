@@ -14,7 +14,7 @@
 //     0x004993d0 Watcom iterators (copy of 0x4281d0's slot)    ~WCIterExcept 0x499620
 //     0x0049cb50 Lobby::CLM* messages (shared by 24 vtables)   0x434680 (jmp ~CLMGeneric)
 //     0x004a5b20 Dirk::CMapFile                                ~CMapFile 0x4a5b50
-//   and of the Watcom vectors (their destructors: watcom/bare_vectors.cpp,
+//   and of the Watcom vectors (their destructors: watcom/vectors_*.cpp,
 //   string_vector.cpp) and of Dirk::CTeam:
 //     0x0040a1b0 WCValOrderedVector<String>                       0x409d50
 //     0x00414390 WCValSortedVector<int>                           0x4143b0

@@ -303,6 +303,332 @@ CPP_CLASSES = {
         ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CPalette>", "game/framework/thread_layout.h"),
     "WCPtrSList<class DirectX::CPalette>":
         ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CPalette>", "game/framework/thread_layout.h"),
+    # Watcom's vectors and skip lists
+    "WCBareVectorBase<class CListView::CColumn>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::ListColumn>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class CListView::CLine>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::ListLine>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class CScreenElement *>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::ui::CScreenElement*>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class DirectX::CConnectionShortcut>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::framework::CConnectionShortcut>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class DirectX::CDirectDrawDevice>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::framework::DirectDrawDevice>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class DirectX::CDisplayMode>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::ddraw::SurfaceDesc>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class DirectX::CGameNetSession::CPlayerIndex>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::framework::SessionPlayerIndex>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class DirectX::CRunningSession>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::framework::CRunningSession>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Dirk::CPlayer>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::DirkPlayer>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Dirk::CTeam>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::CTeam>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Lobby::CGamePlayerStatus>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::GamePlayerStatus>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Lobby::CImageDescription>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::ImageDescription>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Lobby::CLMGeneric>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::framework::CLMGeneric>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Lobby::CLMLobbyServerList::CServerData>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::ServerData>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Lobby::CLMMessageBlock>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::framework::CLMMessageBlock>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Lobby::CSocketAddress>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::SocketAddress>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class Lobby::priv::CPlayerIndex>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby_protocol::PlayerIndex>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class LobbyClient::CChatMessage>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::ChatMessage>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class LobbyClient::CGroup>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::Group>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class LobbyClient::CPlayer>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::Player>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class LobbyClient::CPrivateChat>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::PrivateChat>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class LobbyClient::CStatusMessage>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::StatusMessage>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class LobbyClient::priv::CLobbyServer>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::framework::CLobbyServer>", "watcom/value_vector.h"),
+    "WCBareVectorBase<class String>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::msvc6::String>", "watcom/value_vector.h"),
+    "WCBareVectorBase<int>":
+        ("::s3re::watcom::WCBareVectorBase<int>", "watcom/value_vector.h"),
+    "WCBareVectorBase<long>":
+        ("::s3re::watcom::WCBareVectorBase<long>", "watcom/value_vector.h"),
+    "WCBareVectorBase<struct GameChunkDescription>":
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::fileformats::SaveHeaderChunk>", "watcom/value_vector.h"),
+    "WCBareVectorBase<struct HFONT__ *>":
+        ("::s3re::watcom::WCBareVectorBase<HFONT__*>", "watcom/value_vector.h"),
+    "WCBareVectorBase<unsigned int>":
+        ("::s3re::watcom::WCBareVectorBase<unsigned>", "watcom/value_vector.h"),
+    "WCBareVectorBase<unsigned long>":
+        ("::s3re::watcom::WCBareVectorBase<unsigned long>", "watcom/value_vector.h"),
+    "WCBareVectorBase<unsigned short>":
+        ("::s3re::watcom::WCBareVectorBase<unsigned short>", "watcom/value_vector.h"),
+    "WCBareVectorBase<void *>":
+        ("::s3re::watcom::WCBareVectorBase<void*>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<class Lobby::CLMGeneric>":
+        ("::s3re::watcom::WCOrderedVectorBase<::s3re::game::framework::CLMGeneric>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<class Lobby::CLMLobbyServerList::CServerData>":
+        ("::s3re::watcom::WCOrderedVectorBase<::s3re::game::lobby::ServerData>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<class Lobby::CLMMessageBlock>":
+        ("::s3re::watcom::WCOrderedVectorBase<::s3re::game::framework::CLMMessageBlock>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<class LobbyClient::CChatMessage>":
+        ("::s3re::watcom::WCOrderedVectorBase<::s3re::game::lobby::ChatMessage>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<class LobbyClient::CPrivateChat>":
+        ("::s3re::watcom::WCOrderedVectorBase<::s3re::game::lobby::PrivateChat>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<class LobbyClient::CStatusMessage>":
+        ("::s3re::watcom::WCOrderedVectorBase<::s3re::game::lobby::StatusMessage>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<class String>":
+        ("::s3re::watcom::WCOrderedVectorBase<::s3re::msvc6::String>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<int>":
+        ("::s3re::watcom::WCOrderedVectorBase<int>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<long>":
+        ("::s3re::watcom::WCOrderedVectorBase<long>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<unsigned int>":
+        ("::s3re::watcom::WCOrderedVectorBase<unsigned>", "watcom/value_vector.h"),
+    "WCOrderedVectorBase<void *>":
+        ("::s3re::watcom::WCOrderedVectorBase<void*>", "watcom/value_vector.h"),
+    "WCPtrOrderedVector<class CAcknowledgeType>":
+        ("::s3re::watcom::WCPtrOrderedVector<::s3re::game::net::CAcknowledgeType>", "watcom/value_vector.h"),
+    "WCPtrOrderedVector<class CRequestType>":
+        ("::s3re::watcom::WCPtrOrderedVector<::s3re::game::net::CRequestType>", "watcom/value_vector.h"),
+    "WCPtrSortedVector<class CAnnounceType>":
+        ("::s3re::watcom::WCPtrSortedVector<::s3re::game::net::CAnnounceType>", "watcom/value_vector.h"),
+    "WCPtrSortedVector<class CExecuteType>":
+        ("::s3re::watcom::WCPtrSortedVector<::s3re::game::net::CExecuteType>", "watcom/value_vector.h"),
+    "WCPtrSortedVector<class DirectX::CPlayer>":
+        ("::s3re::watcom::WCPtrSortedVector<::s3re::game::framework::CPlayer>", "watcom/value_vector.h"),
+    "WCPtrSortedVector<class Lobby::CSocketAddress>":
+        ("::s3re::watcom::WCPtrSortedVector<::s3re::game::lobby::SocketAddress>", "watcom/value_vector.h"),
+    "WCPtrVectorBase<class CAcknowledgeType,class WCOrderedVectorBase<void *> >":
+        ("::s3re::watcom::WCPtrVectorBase<::s3re::game::net::CAcknowledgeType, ::s3re::watcom::WCOrderedVectorBase<void*>>", "watcom/value_vector.h"),
+    "WCPtrVectorBase<class CAnnounceType,class WCSortedVectorBase<void *> >":
+        ("::s3re::watcom::WCPtrVectorBase<::s3re::game::net::CAnnounceType, ::s3re::watcom::WCSortedVectorBase<void*>>", "watcom/value_vector.h"),
+    "WCPtrVectorBase<class CExecuteType,class WCSortedVectorBase<void *> >":
+        ("::s3re::watcom::WCPtrVectorBase<::s3re::game::net::CExecuteType, ::s3re::watcom::WCSortedVectorBase<void*>>", "watcom/value_vector.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<int,class CScreenElement *> >":
+        ("::s3re::watcom::WCSkipListBase<int, ::s3re::game::ui::CScreenElement*>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<int,class DirectX::CSoundEffectBuffer> >":
+        ("::s3re::watcom::WCSkipListBase<int, ::s3re::game::framework::CSoundEffectBuffer>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<int,class String> >":
+        ("::s3re::watcom::WCSkipListBase<int, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<int,struct HFONT__ *> >":
+        ("::s3re::watcom::WCSkipListBase<int, HFONT__*>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<int,struct HICON__ *> >":
+        ("::s3re::watcom::WCSkipListBase<int, HICON__*>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<struct HWND__ *,class Win32::CCDAudio *> >":
+        ("::s3re::watcom::WCSkipListBase<HWND__*, ::s3re::game::framework::CCDAudio*>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,class DirectX::CSoundEffect *> >":
+        ("::s3re::watcom::WCSkipListBase<unsigned, ::s3re::game::framework::CSoundEffect*>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,class Lobby::CLMMessageBlock> >":
+        ("::s3re::watcom::WCSkipListBase<unsigned, ::s3re::game::framework::CLMMessageBlock>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,class String> >":
+        ("::s3re::watcom::WCSkipListBase<unsigned, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,class WCValOrderedVector<class String> > >":
+        ("::s3re::watcom::WCSkipListBase<unsigned, ::s3re::watcom::WCValOrderedVector<::s3re::msvc6::String>>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,int> >":
+        ("::s3re::watcom::WCSkipListBase<unsigned, int>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,unsigned int> >":
+        ("::s3re::watcom::WCSkipListBase<unsigned, unsigned>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned int,void *> >":
+        ("::s3re::watcom::WCSkipListBase<unsigned, void*>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned long,class WCPtrSortedVector<class CExecuteType> > >":
+        ("::s3re::watcom::WCSkipListBase<unsigned long, ::s3re::watcom::WCPtrSortedVector<::s3re::game::net::CExecuteType>>", "watcom/skip_list_pairs.h"),
+    "WCSkipListBase<class WCSkipListDictKeyVal<unsigned long,struct CNetSession::CSyncInfo> >":
+        ("::s3re::watcom::WCSkipListBase<unsigned long, ::s3re::game::net::SyncInfo>", "watcom/skip_list_pairs.h"),
+    "WCSkipListIterBase<class WCSkipListDictKeyVal<int,class DirectX::CSoundEffectBuffer> >":
+        ("::s3re::watcom::WCSkipListIterBase<int, ::s3re::game::framework::CSoundEffectBuffer>", "watcom/skip_list_pairs.h"),
+    "WCSkipListIterBase<class WCSkipListDictKeyVal<int,class String> >":
+        ("::s3re::watcom::WCSkipListIterBase<int, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
+    "WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned int,class DirectX::CSoundEffect *> >":
+        ("::s3re::watcom::WCSkipListIterBase<unsigned, ::s3re::game::framework::CSoundEffect*>", "watcom/skip_list_pairs.h"),
+    "WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned int,class Lobby::CLMMessageBlock> >":
+        ("::s3re::watcom::WCSkipListIterBase<unsigned, ::s3re::game::framework::CLMMessageBlock>", "watcom/skip_list_pairs.h"),
+    "WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned long,class WCPtrSortedVector<class CExecuteType> > >":
+        ("::s3re::watcom::WCSkipListIterBase<unsigned long, ::s3re::watcom::WCPtrSortedVector<::s3re::game::net::CExecuteType>>", "watcom/skip_list_pairs.h"),
+    "WCSkipListIterBase<class WCSkipListDictKeyVal<unsigned long,struct CNetSession::CSyncInfo> >":
+        ("::s3re::watcom::WCSkipListIterBase<unsigned long, ::s3re::game::net::SyncInfo>", "watcom/skip_list_pairs.h"),
+    "WCSortedVectorBase<class DirectX::CRunningSession>":
+        ("::s3re::watcom::WCSortedVectorBase<::s3re::game::framework::CRunningSession>", "watcom/value_vector.h"),
+    "WCSortedVectorBase<class LobbyClient::CGroup>":
+        ("::s3re::watcom::WCSortedVectorBase<::s3re::game::lobby::Group>", "watcom/value_vector.h"),
+    "WCSortedVectorBase<class LobbyClient::CPlayer>":
+        ("::s3re::watcom::WCSortedVectorBase<::s3re::game::lobby::Player>", "watcom/value_vector.h"),
+    "WCSortedVectorBase<class LobbyClient::priv::CLobbyServer>":
+        ("::s3re::watcom::WCSortedVectorBase<::s3re::game::framework::CLobbyServer>", "watcom/value_vector.h"),
+    "WCSortedVectorBase<class String>":
+        ("::s3re::watcom::WCSortedVectorBase<::s3re::msvc6::String>", "watcom/value_vector.h"),
+    "WCSortedVectorBase<int>":
+        ("::s3re::watcom::WCSortedVectorBase<int>", "watcom/value_vector.h"),
+    "WCSortedVectorBase<unsigned int>":
+        ("::s3re::watcom::WCSortedVectorBase<unsigned>", "watcom/value_vector.h"),
+    "WCSortedVectorBase<unsigned long>":
+        ("::s3re::watcom::WCSortedVectorBase<unsigned long>", "watcom/value_vector.h"),
+    "WCSortedVectorBase<void *>":
+        ("::s3re::watcom::WCSortedVectorBase<void*>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class CListView::CColumn>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::ListColumn>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class CListView::CLine>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::ListLine>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class CScreenElement *>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::ui::CScreenElement*>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class DirectX::CConnectionShortcut>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::framework::CConnectionShortcut>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class DirectX::CDirectDrawDevice>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::framework::DirectDrawDevice>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class DirectX::CDisplayMode>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::ddraw::SurfaceDesc>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class Dirk::CPlayer>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::DirkPlayer>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class Lobby::CImageDescription>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::lobby::ImageDescription>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class Lobby::CLMGeneric>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::framework::CLMGeneric>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class Lobby::CLMLobbyServerList::CServerData>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::lobby::ServerData>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class Lobby::CLMMessageBlock>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::framework::CLMMessageBlock>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class Lobby::CSocketAddress>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::lobby::SocketAddress>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class Lobby::priv::CPlayerIndex>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::lobby_protocol::PlayerIndex>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class LobbyClient::CChatMessage>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::lobby::ChatMessage>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class LobbyClient::CPrivateChat>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::lobby::PrivateChat>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class LobbyClient::CStatusMessage>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::lobby::StatusMessage>", "watcom/value_vector.h"),
+    "WCValOrderedVector<class String>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::msvc6::String>", "watcom/value_vector.h"),
+    "WCValOrderedVector<int>":
+        ("::s3re::watcom::WCValOrderedVector<int>", "watcom/value_vector.h"),
+    "WCValOrderedVector<long>":
+        ("::s3re::watcom::WCValOrderedVector<long>", "watcom/value_vector.h"),
+    "WCValOrderedVector<struct GameChunkDescription>":
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::fileformats::SaveHeaderChunk>", "watcom/value_vector.h"),
+    "WCValOrderedVector<struct HFONT__ *>":
+        ("::s3re::watcom::WCValOrderedVector<HFONT__*>", "watcom/value_vector.h"),
+    "WCValOrderedVector<unsigned int>":
+        ("::s3re::watcom::WCValOrderedVector<unsigned>", "watcom/value_vector.h"),
+    "WCValOrderedVector<unsigned short>":
+        ("::s3re::watcom::WCValOrderedVector<unsigned short>", "watcom/value_vector.h"),
+    "WCValOrderedVector<void *>":
+        ("::s3re::watcom::WCValOrderedVector<void*>", "watcom/value_vector.h"),
+    "WCValSkipListDict<int,class CScreenElement *>":
+        ("::s3re::watcom::WCValSkipListDict<int, ::s3re::game::ui::CScreenElement*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<int,class DirectX::CSoundEffectBuffer>":
+        ("::s3re::watcom::WCValSkipListDict<int, ::s3re::game::framework::CSoundEffectBuffer>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<int,class String>":
+        ("::s3re::watcom::WCValSkipListDict<int, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<int,struct HFONT__ *>":
+        ("::s3re::watcom::WCValSkipListDict<int, HFONT__*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<int,struct HICON__ *>":
+        ("::s3re::watcom::WCValSkipListDict<int, HICON__*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<struct HWND__ *,class Win32::CCDAudio *>":
+        ("::s3re::watcom::WCValSkipListDict<HWND__*, ::s3re::game::framework::CCDAudio*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned int,class DirectX::CSoundEffect *>":
+        ("::s3re::watcom::WCValSkipListDict<unsigned, ::s3re::game::framework::CSoundEffect*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned int,class Lobby::CLMMessageBlock>":
+        ("::s3re::watcom::WCValSkipListDict<unsigned, ::s3re::game::framework::CLMMessageBlock>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned int,class String>":
+        ("::s3re::watcom::WCValSkipListDict<unsigned, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned int,class WCValOrderedVector<class String> >":
+        ("::s3re::watcom::WCValSkipListDict<unsigned, ::s3re::watcom::WCValOrderedVector<::s3re::msvc6::String>>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned int,int>":
+        ("::s3re::watcom::WCValSkipListDict<unsigned, int>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned int,unsigned int>":
+        ("::s3re::watcom::WCValSkipListDict<unsigned, unsigned>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned int,void *>":
+        ("::s3re::watcom::WCValSkipListDict<unsigned, void*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned long,class WCPtrSortedVector<class CExecuteType> >":
+        ("::s3re::watcom::WCValSkipListDict<unsigned long, ::s3re::watcom::WCPtrSortedVector<::s3re::game::net::CExecuteType>>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDict<unsigned long,struct CNetSession::CSyncInfo>":
+        ("::s3re::watcom::WCValSkipListDict<unsigned long, ::s3re::game::net::SyncInfo>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<int,class CScreenElement *>":
+        ("::s3re::watcom::WCValSkipListDictIter<int, ::s3re::game::ui::CScreenElement*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<int,class DirectX::CSoundEffectBuffer>":
+        ("::s3re::watcom::WCValSkipListDictIter<int, ::s3re::game::framework::CSoundEffectBuffer>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<int,class String>":
+        ("::s3re::watcom::WCValSkipListDictIter<int, ::s3re::msvc6::String>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<int,struct HFONT__ *>":
+        ("::s3re::watcom::WCValSkipListDictIter<int, HFONT__*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<unsigned int,class DirectX::CSoundEffect *>":
+        ("::s3re::watcom::WCValSkipListDictIter<unsigned, ::s3re::game::framework::CSoundEffect*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<unsigned int,class Lobby::CLMMessageBlock>":
+        ("::s3re::watcom::WCValSkipListDictIter<unsigned, ::s3re::game::framework::CLMMessageBlock>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<unsigned int,void *>":
+        ("::s3re::watcom::WCValSkipListDictIter<unsigned, void*>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<unsigned long,class WCPtrSortedVector<class CExecuteType> >":
+        ("::s3re::watcom::WCValSkipListDictIter<unsigned long, ::s3re::watcom::WCPtrSortedVector<::s3re::game::net::CExecuteType>>", "watcom/skip_list_pairs.h"),
+    "WCValSkipListDictIter<unsigned long,struct CNetSession::CSyncInfo>":
+        ("::s3re::watcom::WCValSkipListDictIter<unsigned long, ::s3re::game::net::SyncInfo>", "watcom/skip_list_pairs.h"),
+    "WCValSortedVector<class DirectX::CGameNetSession::CPlayerIndex>":
+        ("::s3re::watcom::WCValSortedVector<::s3re::game::framework::SessionPlayerIndex>", "watcom/value_vector.h"),
+    "WCValSortedVector<class DirectX::CRunningSession>":
+        ("::s3re::watcom::WCValSortedVector<::s3re::game::framework::CRunningSession>", "watcom/value_vector.h"),
+    "WCValSortedVector<class Dirk::CTeam>":
+        ("::s3re::watcom::WCValSortedVector<::s3re::game::CTeam>", "watcom/value_vector.h"),
+    "WCValSortedVector<class Lobby::CGamePlayerStatus>":
+        ("::s3re::watcom::WCValSortedVector<::s3re::game::lobby::GamePlayerStatus>", "watcom/value_vector.h"),
+    "WCValSortedVector<class LobbyClient::CGroup>":
+        ("::s3re::watcom::WCValSortedVector<::s3re::game::lobby::Group>", "watcom/value_vector.h"),
+    "WCValSortedVector<class LobbyClient::CPlayer>":
+        ("::s3re::watcom::WCValSortedVector<::s3re::game::lobby::Player>", "watcom/value_vector.h"),
+    "WCValSortedVector<class LobbyClient::priv::CLobbyServer>":
+        ("::s3re::watcom::WCValSortedVector<::s3re::game::framework::CLobbyServer>", "watcom/value_vector.h"),
+    "WCValSortedVector<class String>":
+        ("::s3re::watcom::WCValSortedVector<::s3re::msvc6::String>", "watcom/value_vector.h"),
+    "WCValSortedVector<int>":
+        ("::s3re::watcom::WCValSortedVector<int>", "watcom/value_vector.h"),
+    "WCValSortedVector<unsigned int>":
+        ("::s3re::watcom::WCValSortedVector<unsigned>", "watcom/value_vector.h"),
+    "WCValSortedVector<unsigned long>":
+        ("::s3re::watcom::WCValSortedVector<unsigned long>", "watcom/value_vector.h"),
+    "WCVectorBase<class CListView::CColumn>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::ListColumn>", "watcom/value_vector.h"),
+    "WCVectorBase<class CListView::CLine>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::ListLine>", "watcom/value_vector.h"),
+    "WCVectorBase<class DirectX::CConnectionShortcut>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::framework::CConnectionShortcut>", "watcom/value_vector.h"),
+    "WCVectorBase<class DirectX::CDirectDrawDevice>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::framework::DirectDrawDevice>", "watcom/value_vector.h"),
+    "WCVectorBase<class DirectX::CDisplayMode>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::ddraw::SurfaceDesc>", "watcom/value_vector.h"),
+    "WCVectorBase<class DirectX::CRunningSession>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::framework::CRunningSession>", "watcom/value_vector.h"),
+    "WCVectorBase<class Dirk::CPlayer>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::DirkPlayer>", "watcom/value_vector.h"),
+    "WCVectorBase<class Lobby::CImageDescription>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::lobby::ImageDescription>", "watcom/value_vector.h"),
+    "WCVectorBase<class Lobby::CLMGeneric>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::framework::CLMGeneric>", "watcom/value_vector.h"),
+    "WCVectorBase<class Lobby::CLMLobbyServerList::CServerData>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::lobby::ServerData>", "watcom/value_vector.h"),
+    "WCVectorBase<class Lobby::CSocketAddress>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::lobby::SocketAddress>", "watcom/value_vector.h"),
+    "WCVectorBase<class LobbyClient::CChatMessage>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::lobby::ChatMessage>", "watcom/value_vector.h"),
+    "WCVectorBase<class LobbyClient::CGroup>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::lobby::Group>", "watcom/value_vector.h"),
+    "WCVectorBase<class LobbyClient::CPlayer>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::lobby::Player>", "watcom/value_vector.h"),
+    "WCVectorBase<class LobbyClient::priv::CLobbyServer>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::framework::CLobbyServer>", "watcom/value_vector.h"),
+    "WCVectorBase<class String>":
+        ("::s3re::watcom::WCVectorBase<::s3re::msvc6::String>", "watcom/value_vector.h"),
+    "WCVectorBase<int>":
+        ("::s3re::watcom::WCVectorBase<int>", "watcom/value_vector.h"),
+    "WCVectorBase<struct GameChunkDescription>":
+        ("::s3re::watcom::WCVectorBase<::s3re::game::fileformats::SaveHeaderChunk>", "watcom/value_vector.h"),
+    "WCVectorBase<unsigned int>":
+        ("::s3re::watcom::WCVectorBase<unsigned>", "watcom/value_vector.h"),
+    "WCVectorBase<unsigned long>":
+        ("::s3re::watcom::WCVectorBase<unsigned long>", "watcom/value_vector.h"),
+    "WCVectorBase<void *>":
+        ("::s3re::watcom::WCVectorBase<void*>", "watcom/value_vector.h"),
+    "WCSkipNonTempBase": ("::s3re::watcom::WCSkipNonTempBase", "watcom/value_skip_list.h"),
 }
 
 

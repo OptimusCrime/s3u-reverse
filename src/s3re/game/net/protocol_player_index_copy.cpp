@@ -60,20 +60,20 @@
 namespace s3re::watcom {
 struct SkipNonTempBase;
 std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_protocol.cpp
 std::uint32_t __fastcall ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
-                                                        void*);                 // watcom/element_vectors.cpp
+                                                        void*);                 // watcom/vectors_protocol.cpp
 std::uint32_t __fastcall SkipListDestructor_609bb0(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*);  // watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SkipListDestructor_4a6c40(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SkipListDestructor_4a6a40(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_values.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_609e50(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_protocol.cpp
 SkipNonTempBase* __fastcall SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b,
                                                        std::uint32_t c);  // watcom/skiplist_base.cpp
@@ -82,11 +82,11 @@ SkipNonTempBase* __fastcall SkipListConstructor_609f20(SkipNonTempBase* self, vo
                                                        std::uint32_t c);  // watcom/skiplist_base.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_609f50(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
                                             const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorCopy_5f3cc0(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/bare_vectors.cpp
+    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
 s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*,
                                              const s3re::game::lobby_protocol::BlockDict* from);  // watcom/skiplist_nodes2.cpp
 }  // namespace s3re::watcom
@@ -264,7 +264,7 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other) {
             &sends, nullptr,
             other.sends.probability, other.sends.maxLevels, 0);
         built = 7;
-        sends.vtable = vtables::kReferenceDict;
+        sends.vtable = vtables::kWCValSkipListDict_UIntInt;
         watcom::SkipListOf(&sends)->BaseAssign(&other.sends);
         built = 8;
         S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_609f50)(
