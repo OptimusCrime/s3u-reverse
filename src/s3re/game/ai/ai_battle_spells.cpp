@@ -105,14 +105,15 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+bool __fastcall AI_IsOnMap(std::int32_t v);  // ai/ai_helpers.cpp
 std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_enemy_search.cpp
 
 namespace {
 
 // Callees, called through their S3.EXE addresses.
 constexpr std::uintptr_t kSendCastSpell = 0x00590990;  // AI::SendCastSpell (thiscall, 5 args)
-S3RE_CODE_CONSTANT std::uintptr_t kIsOnMap = S3RE_CODE(0x00572090, AI_IsOnMap);        // AI::IsOnMap (fastcall)
-S3RE_CODE_CONSTANT std::uintptr_t kRandom = S3RE_CODE(0x004feb70, CGameData_Random);         // CGameData::Random (thiscall)
+constexpr std::uintptr_t kIsOnMap = 0x00572090;        // AI::IsOnMap (fastcall)
+constexpr std::uintptr_t kRandom = 0x004feb70;         // CGameData::Random (thiscall)
 constexpr std::uintptr_t kCountEnemySoldiersNear = 0x0058a2c0;  // AI::CountEnemySoldiersNear (thiscall, 4 args)
 
 // The casters, called through their S3.EXE addresses by CastBattleSpells.
@@ -141,9 +142,6 @@ constexpr std::int32_t kNoMinimum = 0;              // CastBattleSpells passes m
 enum class Slot : std::uint32_t { First = 0, Second = 1, Third = 2 };
 enum class Side { Own, Enemy };
 
-using IsOnMapFn = bool(__fastcall*)(std::int32_t v);
-using RandomFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
-
 bool IsSoldier(std::uint8_t type) {
     switch (static_cast<SettlerType>(type)) {
     case SettlerType::Swordsman1: case SettlerType::Bowman1: case SettlerType::Pikeman1:
@@ -167,7 +165,6 @@ void CastAt(std::uint32_t player, std::uint32_t mage, Slot slot, std::uint32_t x
 // The search shared by seven casters: the first settler of the wanted side
 // and types among the first 500 map offsets around the mage; 0 if none.
 std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side side, bool (*wanted)(std::uint8_t)) {
-    const auto isOnMap = reinterpret_cast<IsOnMapFn>(kIsOnMap);
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];  // (not range-checked)
     const std::int32_t mageX = caster.x, mageY = caster.y;
@@ -175,7 +172,7 @@ std::uint32_t FindSettlerNear(std::uint32_t player, std::uint32_t mage, Side sid
         world = g_aiMapWorld;
         const std::int32_t x = world->offsets[i].dx + mageX;
         const std::int32_t y = world->offsets[i].dy + mageY;
-        if (!isOnMap(x) || !isOnMap(y)) {
+        if (!S3RE_CALL(kIsOnMap, AI_IsOnMap)(x) || !S3RE_CALL(kIsOnMap, AI_IsOnMap)(y)) {
             continue;
         }
         world = g_aiMapWorld;
@@ -280,10 +277,9 @@ void __stdcall AI_CastEgyptianSpell13(std::uint32_t player, std::uint32_t mage, 
     if (enemies < kTeleportEnemies) {
         return;
     }
-    const auto random = reinterpret_cast<RandomFn>(kRandom);
     // Each draw: (Random & 0xffff) % map size, signed (0x595bbd..0x595be6).
     const auto draw = [&] {
-        const auto value = static_cast<std::int32_t>(random(g_aiMapWorld, nullptr) & 0xffff);
+        const auto value = static_cast<std::int32_t>(g_aiMapWorld->Random() & 0xffff);
         return static_cast<std::uint32_t>(value % static_cast<std::int32_t>(g_aiMapWorld.get()->map_size));
     };
     const std::uint32_t y = draw();  // the first draw is y
@@ -410,7 +406,7 @@ std::uint32_t AffordableSlots(const layout::Player& owner, std::uint8_t race, st
 }
 
 // One mage's turn (0x5953e7..0x595773).
-void CastWithMage(void* self, std::uint32_t player, std::uint32_t mage) {
+void CastWithMage(AiGroupOrders* self, std::uint32_t player, std::uint32_t mage) {
     const CGameData* world = g_aiMapWorld;
     const layout::Settler& caster = world->settlers[mage];
     const std::uint32_t x = caster.x, y = caster.y;
@@ -425,13 +421,12 @@ void CastWithMage(void* self, std::uint32_t player, std::uint32_t mage) {
     }
     const std::int32_t enemies = S3RE_CALL(kCountEnemySoldiersNear, AI_CountEnemySoldiersNear)(
         &g_aiEnemySearch.get(), nullptr, x, y, kEnemySearchDistance, player);
-    const auto random = reinterpret_cast<RandomFn>(kRandom);
     for (std::size_t i = 0; i < raceOptions.count; ++i) {
         const CastOption& option = raceOptions.options[i];
         if ((bits & option.bit) == 0) {
             continue;
         }
-        if (static_cast<std::uint16_t>(random(g_aiMapWorld, nullptr)) > kCastDrawAbove) {
+        if (static_cast<std::uint16_t>(g_aiMapWorld->Random()) > kCastDrawAbove) {
             // The casters ignore ECX; the original passes its own `this`.
             using CasterThisFn = void(__fastcall*)(void* self, void* edx, std::uint32_t player, std::uint32_t mage,
                                                    std::int32_t enemies, std::int32_t minimum);
@@ -459,7 +454,7 @@ constexpr std::size_t kSpellsPerRace = 8;
 
 }  // namespace
 
-void __fastcall AI_CastBattleSpells(void* self, void* edx, std::uint32_t player);
+void __fastcall AI_CastBattleSpells(AiGroupOrders* self, void* edx, std::uint32_t player);
 void __fastcall AI_InitBattleSpellSlots(AiCommandSender* self, void* edx);
 
 using CastBattleSpellsFn = decltype(&AI_CastBattleSpells);
@@ -471,7 +466,7 @@ S3RE_HOOK(0x00590870, AI_InitBattleSpellSlots, InitSlotsFn, Original_AI_InitBatt
 // Purpose: Lets every mage of a computer player cast one of its race's battle
 // spells that the player can pay for, now and then (each try about one in
 // four), when enemies are near.
-void __fastcall AI_CastBattleSpells(void* self, void* /*edx*/, std::uint32_t player) {
+void __fastcall AI_CastBattleSpells(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     const CGameData* world = g_aiMapWorld;
     std::uint32_t mage = (&world->players[0])[player].settler_lists[Value(SettlerType::Mage)];
     while (mage != 0) {
@@ -666,10 +661,9 @@ void __stdcall WrongEgyptianSpell13(std::uint32_t player, std::uint32_t mage, st
     if (enemies < kTeleportEnemies) {
         return;
     }
-    const auto random = reinterpret_cast<RandomFn>(kRandom);
     const auto size = static_cast<std::int32_t>(g_aiMapWorld.get()->map_size);
     const auto draw = [&] {
-        return static_cast<std::uint32_t>(static_cast<std::int32_t>(random(g_aiMapWorld, nullptr) & 0xffff) % size);
+        return static_cast<std::uint32_t>(static_cast<std::int32_t>(g_aiMapWorld->Random() & 0xffff) % size);
     };
     const std::uint32_t x = draw();
     const std::uint32_t y = draw();
@@ -810,7 +804,7 @@ std::vector<int> CompareCastBattleSpells(test::Context& ctx, CastBattleSpellsFn 
     stubs.Install<4, kAmazonSpell24>();
     stubs.Install<4, kAmazonSpell25>();
 
-    void* self = &g_aiGroupOrders.get();
+    AiGroupOrders* self = &g_aiGroupOrders.get();
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
         const std::uint32_t player = rng.Below(layout::kPlayers);
@@ -861,11 +855,10 @@ void CastBattleSpellsWith(void* self, std::uint32_t player, const CastOption (&a
         }
         const std::int32_t enemies = S3RE_CALL(kCountEnemySoldiersNear, AI_CountEnemySoldiersNear)(
             &g_aiEnemySearch.get(), nullptr, caster.x, caster.y, kEnemySearchDistance, player);
-        const auto random = reinterpret_cast<RandomFn>(kRandom);
         for (std::size_t k = 0; k < raceOptions.count; ++k) {
             const CastOption& option = raceOptions.options[k];
             if ((bits & option.bit) != 0 &&
-                static_cast<std::uint16_t>(random(g_aiMapWorld, nullptr)) > drawAbove) {
+                static_cast<std::uint16_t>(g_aiMapWorld->Random()) > drawAbove) {
                 using CasterThisFn = void(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t, std::int32_t,
                                                        std::int32_t);
                 reinterpret_cast<CasterThisFn>(option.caster)(self, nullptr, player, mage, enemies, kNoMinimum);
@@ -875,13 +868,13 @@ void CastBattleSpellsWith(void* self, std::uint32_t player, const CastOption (&a
     }
 }
 
-void __fastcall WrongCastBattleSpellsAmazons(void* self, void* /*edx*/, std::uint32_t player) {
+void __fastcall WrongCastBattleSpellsAmazons(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     // Wrong: "fixes" the Amazons' pairing.
     constexpr CastOption kFixed[2] = {{2, kAmazonSpell25}, {1, kAmazonSpell24}};
     CastBattleSpellsWith(self, player, kFixed, kCastDrawAbove);
 }
 
-void __fastcall WrongCastBattleSpellsDraw(void* self, void* /*edx*/, std::uint32_t player) {
+void __fastcall WrongCastBattleSpellsDraw(AiGroupOrders* self, void* /*edx*/, std::uint32_t player) {
     // Wrong: a draw of exactly 25000 casts too.
     CastBattleSpellsWith(self, player, kAmazonOptions, kCastDrawAbove - 1);
 }

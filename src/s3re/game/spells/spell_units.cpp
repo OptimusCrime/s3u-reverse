@@ -201,7 +201,6 @@ U __fastcall CGameData_IsSpellTarget(CGameData* world, void*, U settler) {
 // spell takes it over or changes it.
 void __fastcall CGameData_ReleaseSpellTarget(CGameData* world, void*, U settler) {
     Settler& s = world->settlers[settler];
-    static_cast<U>(reinterpret_cast<std::uintptr_t>(world) + settler * sizeof(Settler));
     // 0x54b00f: a geologist's or pioneer's claimed tile.
     if (HasWorkTarget(TypeOf(s)) && s.saved_animation != kNoWorkTarget) {
         if (s.job == SettlerJob::UnitWalk) {

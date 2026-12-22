@@ -93,7 +93,7 @@ s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);                                   // game/net/protocol_lists.cpp
-void* __fastcall Lobby_MessageBlockNode_Construct(void* self, void*);  // game/net/protocol_players.cpp
+lobby_protocol::MessageBlockPair* __fastcall Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void*);  // game/net/protocol_players.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 void __cdecl Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
@@ -137,11 +137,17 @@ constexpr std::uintptr_t kUnwindRefs = 0x004a6a40;          // 8
 constexpr std::uintptr_t kUnwindSortedBase = 0x005de2d0;    // 9, 11
 constexpr std::uintptr_t kUnwindSorted = 0x00457a10;        // 10, 12, 13
 
-using Fn0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+}  // namespace
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+// Purpose: Destructor of a pair of the message block dictionary: the block's
+// (0x60b2d0, an adjusting jump to ~CLMMessageBlock; the exceptions' unwinding
+// calls it).
+void __fastcall Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void* /*edx*/) {
+    self->value->Destroy();
 }
+S3RE_FOLDED(0x0060b2d0, Lobby_DestroyMessageBlockAt4, Lobby_MessageBlockPair_Destroy);
+
+namespace {
 
 void Unwind(int state, PlayerProtocol* block) {
     while (state >= 0) {
@@ -164,8 +170,7 @@ void Unwind(int state, PlayerProtocol* block) {
                 state = 2;
                 break;
             case 4:
-                S3RE_CALL_AS(kUnwindBlocksInner, Lobby_DestroyMessageBlockAt4, Fn0)(Address(&block->sentBlocks.key),
-                                                                                    nullptr);
+                S3RE_CALL(kUnwindBlocksInner, Lobby_MessageBlockPair_Destroy)(&block->sentBlocks.last, nullptr);
                 state = 3;
                 break;
             case 5:
@@ -177,7 +182,7 @@ void Unwind(int state, PlayerProtocol* block) {
                 state = 5;
                 break;
             case 7:
-                S3RE_CALL(0x00428720, EmptyDestructor)(&block->sends.key, nullptr);
+                S3RE_CALL(0x00428720, EmptyDestructor)(&block->sends.last, nullptr);
                 state = 6;
                 break;
             case 8:
@@ -250,7 +255,7 @@ lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other) {
             other.sentBlocks.probability, other.sentBlocks.maxLevels, 0);
         built = 3;
         S3RE_CALL(kBlocksInnerConstruct, Lobby_MessageBlockNode_Construct)(
-            &sentBlocks.key, nullptr);
+            &sentBlocks.last, nullptr);
         built = 4;
         sentBlocks.vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
         watcom::SkipListOf(&sentBlocks)->BaseAssign(&other.sentBlocks);

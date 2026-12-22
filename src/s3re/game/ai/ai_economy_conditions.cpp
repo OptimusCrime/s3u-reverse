@@ -5,7 +5,7 @@
 // node's area into the agent (0x567910: population, goods in stock,
 // buildings of the node per type; EconomyAgent in ai_layout.h) and then
 // calls one condition per building type from 0x56a1a0 (skipping a type
-// while its countdown AiPlayerData::candidate_values[type] runs or
+// while its countdown AiArea::candidate_values[type] runs or
 // type_blocked[type] is set). A condition that finds the type missing
 // asks for it with AI::RecordBestCandidate (0x58ec50; type, priority, and
 // the position -1, -1: any place), which keeps the highest priority per
@@ -48,7 +48,7 @@
 //              meadery): by population fewer than 6 / 4 / 2 (Roman) or
 //              4 / 3 / 2 with enough farms / rice farms / apiaries ->
 //              15000 / 25000 / 35000.
-//   0x005693c0 Fishery (needs AiPlayerData::unk550): none -> 30000, and
+//   0x005693c0 Fishery (needs AiArea::site_trees[7].size): none -> 30000, and
 //              (mines + 1) / 2 > fisheries -> 30000 (both calls can happen).
 //   0x00569430 Farm: (all mines + 1) / 3 > farms -> 30000.
 //   0x00569490 Mill: finished farms in the area > their consumers (donkey
@@ -556,7 +556,8 @@ void __fastcall T_ECONOMY_AGENT_ConsiderIronSmelter(Agent* agent, void* /*edx*/)
 // Purpose: Asks for the first toolsmith once coal and iron are available
 // (and none is already being built).
 void __fastcall T_ECONOMY_AGENT_ConsiderToolsmith(Agent* agent, void* /*edx*/) {
-    if (g_aiPlayerData.get()->best[kOrderedCandidates + Value(B::Toolsmith)].score != 0 || agent->toolsmiths != 0) {
+    if (g_aiPlayerData.get()->value.best[kOrderedCandidates + Value(B::Toolsmith)].score != 0 ||
+        agent->toolsmiths != 0) {
         return;
     }
     if (agent->coal_mines == 0 && agent->coal == 0) {
@@ -678,7 +679,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderDrinkBuilding(Agent* agent, void* /*edx*
 // Purpose: Asks for fisheries (food for the mines): one at least, then one
 // per two mines.
 void __fastcall T_ECONOMY_AGENT_ConsiderFishery(Agent* agent, void* /*edx*/) {
-    if (g_aiPlayerData.get()->unk550 == 0) {
+    if (g_aiPlayerData.get()->value.site_trees[kFishSiteTree].size == 0) {
         return;
     }
     if (agent->fisheries == 0) {
@@ -809,7 +810,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderGoldSmelter(Agent* agent, void* /*edx*/)
 // storehouses have few piles.
 void __fastcall T_ECONOMY_AGENT_ConsiderStorehouse(Agent* agent, void* /*edx*/) {
     constexpr std::uint16_t kFewPiles = 3;
-    const std::uint16_t storehouses = g_aiPlayerData.get()->building_counts[Value(B::Storehouse)];
+    const std::uint16_t storehouses = g_aiPlayerData.get()->value.building_counts[Value(B::Storehouse)];
     const std::uint16_t finished = FinishedInArea(*agent, B::Storehouse);
     if (storehouses > finished) {
         return;  // one is still being built
@@ -948,7 +949,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderLargeTemple(Agent* agent, void* /*edx*/)
 // ---------------------------------------------------------------------------
 //
 // Both sides get the same random agent (0xa0 bytes plus guard bytes), the
-// same random AiPlayerData (g_aiPlayerData) and a world pair (g_aiWorld)
+// same random AiAreaNode (g_aiPlayerData) and a world pair (g_aiWorld)
 // with a few buildings for AI_CountBuildings and short pile lists in the
 // agent's area for AI_AreaGoodsAmount and the storehouse count. The
 // callees are the hooked S3.EXE addresses for both sides.
@@ -957,7 +958,7 @@ namespace {
 
 constexpr std::size_t kConditions = 30;
 constexpr std::size_t kAgentBytes = sizeof(Agent) + 16;
-constexpr std::size_t kDataBytes = 0x600;
+constexpr std::size_t kDataBytes = sizeof(AiAreaNode);
 constexpr std::uint32_t kMapSize = 400;
 
 struct Conditions {
@@ -1002,7 +1003,7 @@ Conditions OurConditions() {
 
 struct SavedState {
     CGameData* world = g_aiWorld;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     float weaponsmithSlopes[kStages];
@@ -1173,23 +1174,23 @@ void CompareConditions(test::Context& ctx, const Conditions& candidate, int case
         }
         agentB = agentA;
         ctx.rng().Fill(dataA.data(), dataA.size());
-        auto* data = reinterpret_cast<AiPlayerData*>(dataA.data());
+        auto* data = reinterpret_cast<AiAreaNode*>(dataA.data());
         if (ctx.rng().Chance(1, 2)) {
-            data->best[kOrderedCandidates + Value(B::Toolsmith)].score = 0;
+            data->value.best[kOrderedCandidates + Value(B::Toolsmith)].score = 0;
         }
         if (ctx.rng().Chance(1, 4)) {
-            data->unk550 = 0;
+            data->value.site_trees[kFishSiteTree].size = 0;
         }
-        data->building_counts[Value(B::Storehouse)] = static_cast<std::uint16_t>(ctx.rng().Below(3));
+        data->value.building_counts[Value(B::Storehouse)] = static_cast<std::uint16_t>(ctx.rng().Below(3));
         dataB = dataA;
         g_aiPlayerNumber = static_cast<std::uint8_t>(ctx.rng().Below(3));
         RandomSlopes(ctx);
 
         g_aiWorld = worlds.original();
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
         original.fn[op](reinterpret_cast<Agent*>(agentA.data()), nullptr);
         g_aiWorld = worlds.ours();
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
         candidate.fn[op](reinterpret_cast<Agent*>(agentB.data()), nullptr);
 
         bool same = S3RE_EXPECT_MEM_EQ(agentA.data(), agentB.data(), agentA.size());
@@ -1222,7 +1223,7 @@ void __fastcall WrongWeaponsmith(Agent* agent, void* edx) {
 
 void __fastcall WrongStorehouse(Agent* agent, void* /*edx*/) {
     // Wrong: the second storehouse already at 4 piles.
-    const std::uint16_t storehouses = g_aiPlayerData.get()->building_counts[Value(B::Storehouse)];
+    const std::uint16_t storehouses = g_aiPlayerData.get()->value.building_counts[Value(B::Storehouse)];
     const std::uint16_t finished = FinishedInArea(*agent, B::Storehouse);
     if (storehouses > finished || finished == 0 ||
         ((agent->gold_smelters != 0 || agent->gem_mines != 0 || agent->weaponsmiths != 0) && storehouses == 0)) {
@@ -1431,7 +1432,7 @@ namespace {
 
 struct SavedResidenceState {
     CGameData* world = g_aiWorld;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     std::uint16_t sizeX = g_aiMapSizeX, sizeY = g_aiMapSizeY;
     float slopes[kStages];
@@ -1531,11 +1532,11 @@ void CompareResidences(test::Context& ctx, ConditionFn candidate, int cases) {
         worlds.Both([&](CGameData* w) { w->random_state[0] = seed; });
 
         g_aiWorld = worlds.original();
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
         Original_T_ECONOMY_AGENT_ConsiderResidences(reinterpret_cast<Agent*>(agentA.data()), nullptr);
         const std::vector<DebugLogCall> logsA = logs.Take();
         g_aiWorld = worlds.ours();
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
         candidate(reinterpret_cast<Agent*>(agentB.data()), nullptr);
         const std::vector<DebugLogCall> logsB = logs.Take();
 

@@ -319,19 +319,20 @@ void DumpEffect(std::vector<std::uint32_t>& out, const CSoundEffect* effect) {
     out.push_back(static_cast<std::uint32_t>(dict->level));
     out.push_back(static_cast<std::uint32_t>(dict->keySlot));
     DumpBuffer(out, &dict->valueSlot, effect);
-    for (std::uint32_t node = *dict->header; node != 0; node = *reinterpret_cast<const std::uint32_t*>(node)) {
-        out.push_back(*reinterpret_cast<const std::uint32_t*>(node - 0x14));
-        DumpBuffer(out, reinterpret_cast<const CSoundEffectBuffer*>(node - 0x10), effect);
+    for (const watcom::SkipLinks* node = dict->header->next[0]; node != nullptr; node = node->next[0]) {
+        const auto& pair = watcom::SkipNode<watcom::KeyValue<CSoundEffectBuffer>>::Of(node)->pair;
+        out.push_back(pair.key);
+        DumpBuffer(out, &pair.value, effect);
     }
 }
 
 // The n-th node of the dictionary (0 if fewer).
 std::uint32_t NthNode(const CSoundEffect* effect, std::uint32_t n) {
-    std::uint32_t node = *effect->duplicates.header;
-    for (; node != 0 && n > 0; --n) {
-        node = *reinterpret_cast<const std::uint32_t*>(node);
+    const watcom::SkipLinks* node = effect->duplicates.header->next[0];
+    for (; node != nullptr && n > 0; --n) {
+        node = node->next[0];
     }
-    return node;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(node));
 }
 
 struct Guarded {
@@ -399,7 +400,7 @@ std::uint32_t RunStep(const Guarded* g) {
             CSoundEffectBuffer copy{};
             const void* const r = f->iterValue(&iter, nullptr, &copy);
             DumpBuffer(out, &copy, effect);
-            reinterpret_cast<framework::CDirectSoundBuffer*>(&copy)->Destroy();  // drops the copy's reference
+            copy.Destroy();  // drops the copy's reference
             return r == &copy ? 1 : 0;
         }
         case Kind::Node: {

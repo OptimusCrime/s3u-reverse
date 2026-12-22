@@ -22,11 +22,15 @@ struct ListVirtuals {
     virtual std::uint32_t Equivalent(const void* elementA, const void* elementB) = 0;  // +0x08
 };
 
-struct IsvSList {
+// What every list has (WCIsvSListBase<Link>; a WCValSList is only this).
+struct SListObject {
     std::uint32_t vtable;  // +0x00 slot 1 (0x04) destroys a link
     std::uint32_t unk04;
     SLink* last;           // +0x08 the last link (its next is the first); 0: empty
     std::int32_t count;    // +0x0c
+};
+
+struct IsvSList : SListObject {
     // +0x10 WCPtrSList: the link allocator (ECX = size), or 0.
     void*(__fastcall* allocator)(std::uint32_t size);
 
@@ -59,6 +63,7 @@ struct IsvSListIter {
 };
 #pragma pack(pop)
 static_assert(sizeof(SLink) == 8);
+static_assert(sizeof(SListObject) == 0x10);
 static_assert(sizeof(IsvSList) == 0x14);
 static_assert(sizeof(IsvSListIter) == 0x14);
 

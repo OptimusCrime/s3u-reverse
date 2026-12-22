@@ -11,9 +11,6 @@
 namespace s3re::game {
 
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ClearFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
-s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_Construct(s3re::game::ai::BlackBoardNote* self, void* edx);
-s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t flags);
-void __fastcall BLACK_BOARD_NOTE_Destroy(s3re::game::ai::BlackBoardNote* self, void* edx);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_ExecuteAtHandler(s3re::game::ai::BlackBoardNote* self, void* edx);
 s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_FindChildOfType(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t type);
 std::uint32_t __fastcall BLACK_BOARD_NOTE_HasFlags(s3re::game::ai::BlackBoardNote* self, void* edx, std::uint32_t bits);
@@ -29,15 +26,6 @@ namespace s3re::game::ai {
 
 __forceinline std::uint32_t BlackBoardNote::ClearFlags(std::uint32_t bits) {
     return S3RE_CALL(0x00582450, s3re::game::BLACK_BOARD_NOTE_ClearFlags)(this, nullptr, bits);
-}
-__forceinline s3re::game::ai::BlackBoardNote* BlackBoardNote::Construct() {
-    return S3RE_CALL(0x005801b0, s3re::game::BLACK_BOARD_NOTE_Construct)(this, nullptr);
-}
-__forceinline s3re::game::ai::BlackBoardNote* BlackBoardNote::DeletingDestroy(std::uint32_t flags) {
-    return S3RE_CALL(0x005655a0, s3re::game::BLACK_BOARD_NOTE_DeletingDestroy)(this, nullptr, flags);
-}
-__forceinline void BlackBoardNote::Destroy() {
-    return S3RE_CALL(0x00565590, s3re::game::BLACK_BOARD_NOTE_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t BlackBoardNote::ExecuteAtHandler() {
     return S3RE_CALL(0x00582510, s3re::game::BLACK_BOARD_NOTE_ExecuteAtHandler)(this, nullptr);

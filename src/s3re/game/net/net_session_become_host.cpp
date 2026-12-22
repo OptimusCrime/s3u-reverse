@@ -66,11 +66,6 @@ constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint32_t kSetIsHostArgument = 1;  // ignored by the setter
 constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType(3)
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-framework::CGameDrawer* Settings() { return reinterpret_cast<framework::CGameDrawer*>(g_gameSettings.address()); }
-
 }  // namespace
 
 void __fastcall CNetSession_BecomeHost(net::NetSession* self, void* edx, std::uint32_t unused);
@@ -87,8 +82,7 @@ void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, std::uint32
     ids.vtable = vtables::kWCValSortedVector_int;
     if (self->closed != 0 && self->became_host == 0) {
         self->remote_player = nullptr;
-        S3RE_CALL(kSetIsHost, SetMemberByte7CToOne)(
-            Settings(), nullptr, kSetIsHostArgument);
+        S3RE_CALL(0x005b7160, GameSettings_SetIsHost)(&g_gameSettings.get(), nullptr, kSetIsHostArgument);
         watcom::IntVector fetched;  // filled by the callee
         const watcom::VectorBase* const from =
             g_gameSettings->SortedPlayerIdsOfType1(&fetched);

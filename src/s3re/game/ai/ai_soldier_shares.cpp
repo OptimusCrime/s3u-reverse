@@ -73,13 +73,13 @@ S3RE_HOOK(0x0056a840, T_ECONOMY_AGENT_AdjustSoldierShares, AdjustFn, Original_T_
 // through the stages, the computer player sends ChangeToolSettings commands
 // that move the area's three weapon shares towards the stage's split.
 void __fastcall T_ECONOMY_AGENT_AdjustSoldierShares(EconomyAgent* self, void* /*edx*/) {
-    AiPlayerData* data = g_aiPlayerData;
-    const std::int32_t stage = NewStage(self->population, data->share_stage);
+    AiAreaNode* data = g_aiPlayerData;
+    const std::int32_t stage = NewStage(self->population, data->value.share_stage);
     if (stage < 0) {
         return;
     }
-    data->share_stage = static_cast<std::uint8_t>(stage);
-    const std::uint8_t* targets = g_aiWeaponShares[g_aiPlayerData.get()->share_stage];
+    data->value.share_stage = static_cast<std::uint8_t>(stage);
+    const std::uint8_t* targets = g_aiWeaponShares[g_aiPlayerData.get()->value.share_stage];
     for (std::size_t k = 0; k < kShares; ++k) {
         // The area is not range-checked (the original's address arithmetic).
         const layout::Area* area = g_aiWorld.get()->areas + self->area;
@@ -114,11 +114,11 @@ struct ShareCall {
 
 void CompareShares(test::Context& ctx, AdjustFn candidate, int cases) {
     CGameData* const savedWorld = g_aiWorld;
-    AiPlayerData* const savedData = g_aiPlayerData;
+    AiAreaNode* const savedData = g_aiPlayerData;
     const std::uint8_t savedNumber = g_aiPlayerNumber;
     test::WorldBuffer world(sizeof(CGameData));
     g_aiWorld = world.world();
-    std::vector<std::uint8_t> dataA(sizeof(AiPlayerData)), dataB(sizeof(AiPlayerData));
+    std::vector<std::uint8_t> dataA(sizeof(AiAreaNode)), dataB(sizeof(AiAreaNode));
     std::vector<ShareCall>* log = nullptr;
     test::CalleeStubs stubs;
     stubs.SetWorld(nullptr);
@@ -133,30 +133,30 @@ void CompareShares(test::Context& ctx, AdjustFn candidate, int cases) {
         test::Rng& rng = ctx.rng();
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(20));
         rng.Fill(dataA.data(), dataA.size());
-        auto* data = reinterpret_cast<AiPlayerData*>(dataA.data());
-        data->share_stage = static_cast<std::uint8_t>(rng.Chance(1, 4) ? kNoStage : rng.Below(5));
+        auto* data = reinterpret_cast<AiAreaNode*>(dataA.data());
+        data->value.share_stage = static_cast<std::uint8_t>(rng.Chance(1, 4) ? kNoStage : rng.Below(5));
         dataB = dataA;
-        EconomyAgent agentA{};
-        rng.Fill(&agentA, sizeof(agentA));
+        msvc6::ObjectBytes<EconomyAgent> agentA{};
+        rng.Fill(agentA.get(), sizeof(agentA));
         const std::uint16_t thresholds[] = {39, 40, 41, 99, 100, 101, 249, 250, 251};
-        agentA.population = rng.Chance(1, 2) ? thresholds[rng.Below(9)] : static_cast<std::uint16_t>(rng.Below(400));
-        agentA.area = static_cast<std::uint16_t>(rng.Below(4096));
-        for (std::uint8_t& share : g_aiWorld.get()->areas[agentA.area].settings_extra) {
+        agentA->population = rng.Chance(1, 2) ? thresholds[rng.Below(9)] : static_cast<std::uint16_t>(rng.Below(400));
+        agentA->area = static_cast<std::uint16_t>(rng.Below(4096));
+        for (std::uint8_t& share : g_aiWorld.get()->areas[agentA->area].settings_extra) {
             share = static_cast<std::uint8_t>(rng.Chance(1, 3) ? rng.Below(256) : rng.Below(60));
         }
-        EconomyAgent agentB = agentA;
+        msvc6::ObjectBytes<EconomyAgent> agentB = agentA;
         std::vector<ShareCall> logA, logB;
         log = &logA;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        Original_T_ECONOMY_AGENT_AdjustSoldierShares(&agentA, nullptr);
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
+        Original_T_ECONOMY_AGENT_AdjustSoldierShares(agentA.get(), nullptr);
         log = &logB;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        candidate(&agentB, nullptr);
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
+        candidate(agentB.get(), nullptr);
         stubs.Take();
         sent += logA.empty() ? 0 : 1;
         bool same = S3RE_EXPECT(logA == logB);
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
-        same &= S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (%u vs %u commands)", i, static_cast<unsigned>(logA.size()),
                      static_cast<unsigned>(logB.size()));

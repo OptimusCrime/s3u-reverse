@@ -106,20 +106,7 @@ constexpr std::uint32_t kFileNotFoundKind = 1;
 constexpr std::int32_t kOutOfMemoryLine = 270;
 constexpr std::int32_t kWrongModeLine = 289;
 
-#pragma pack(push, 1)
-
-// ios (MSVCIRT): the fields the inlined clear() touches.
-struct Ios {
-    std::uint32_t vtable;     // +0x00
-    std::uint32_t streambuf;  // +0x04
-    std::uint32_t state;      // +0x08
-    std::uint8_t unk0c[0x34 - 0x0c];
-    std::int32_t lock_flag;   // +0x34 LockFlg (< 0: the stream locks)
-    std::uint8_t lock[0x18];  // +0x38 x_lock (a CRITICAL_SECTION)
-};
-static_assert(offsetof(Ios, state) == 0x08);
-static_assert(offsetof(Ios, lock_flag) == 0x34);
-#pragma pack(pop)
+using msvc6::old_ios::Ios;
 
 msvc6::old_ios::Istream* IstreamOf(CEventFile* file) {
     return &file->istream;
@@ -127,8 +114,7 @@ msvc6::old_ios::Istream* IstreamOf(CEventFile* file) {
 
 // The virtual ios base, through the istream part's vbtable.
 Ios* IosOf(CEventFile* file) {
-    const std::int32_t* const vbtable = file->istream.vbtable;
-    return reinterpret_cast<Ios*>(reinterpret_cast<std::uintptr_t>(IstreamOf(file)) + vbtable[1]);
+    return framework::VirtualBase<Ios>(&file->istream.vbtable, 1);
 }
 
 bool Failed(CEventFile* file) {
@@ -143,11 +129,11 @@ void Open(CEventFile* file, const char* name, std::uint32_t mode) {
 // 0x49db75..0x49dba2: ios::clear(0), inlined.
 void ClearState(CEventFile* file) {
     Ios* const ios = IosOf(file);
-    if (ios->lock_flag < 0) {
+    if (ios->lockFlag < 0) {
         S3RE_CALL(kMtLock, msvc6::old_ios::Host_MtLock)(ios->lock);
     }
     ios->state = 0;
-    if (ios->lock_flag < 0) {
+    if (ios->lockFlag < 0) {
         S3RE_CALL(kMtUnlock, msvc6::old_ios::Host_MtUnlock)(ios->lock);
     }
 }

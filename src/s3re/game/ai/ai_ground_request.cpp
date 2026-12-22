@@ -512,8 +512,9 @@ void CompareGround(test::Context& ctx, const GroundFunctions& candidate, int cas
         g_aiMapSizeY = static_cast<std::uint16_t>(60 + rng.Below(21));
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(3));
         setup.min_mine_resources = static_cast<std::uint16_t>(rng.Below(60));
-        HouseGroundRequestNote a{};
-        rng.Fill(&a, sizeof(a));
+        msvc6::ObjectBytes<HouseGroundRequestNote> bytesA{};
+        rng.Fill(&bytesA, sizeof(bytesA));
+        HouseGroundRequestNote& a = *bytesA.get();
         a.building_type = RandomGroundType(rng);
         a.x = static_cast<std::uint16_t>(rng.Below(kTestMap));
         a.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
@@ -525,7 +526,8 @@ void CompareGround(test::Context& ctx, const GroundFunctions& candidate, int cas
         a.spiral_ring = static_cast<std::uint16_t>(rng.Chance(1, 5) ? 0 : rng.Below(a.max_radius + 1));
         a.spiral_side = static_cast<std::uint16_t>(rng.Below(6));
         a.spiral_step = static_cast<std::uint16_t>(a.spiral_ring == 0 ? 0 : rng.Below(a.spiral_ring));
-        HouseGroundRequestNote b = a;
+        msvc6::ObjectBytes<HouseGroundRequestNote> bytesB = bytesA;
+        HouseGroundRequestNote& b = *bytesB.get();
         const WrappedPos start = a.spiral;
         const int op = static_cast<int>(rng.Below(3));
         std::uint32_t ra = 0, rb = 0;

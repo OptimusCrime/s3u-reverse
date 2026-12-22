@@ -6,7 +6,7 @@
 // EcoSector gehoert nicht dem Spieler !?!": the economy sector doesn't
 // belong to the player).
 //
-// The per-area node (AiPlayerData, found in g_aiLandEvaluation's list of
+// The per-area node (AiAreaNode, found in g_aiLandEvaluation's list of
 // the player by its area word, inlined like AI::FindNode 0x573be0) holds
 // the flags; the changes reach the game as commands (ai_commands.cpp).
 //
@@ -15,7 +15,7 @@
 //              "FORCEPRODUCTION AUS (sic: for on) / AN (for off) player: %u,
 //              ecosector %u"; the area's node, or OutputDebugStringA "...
 //              EcoSector gehoert nicht dem Spieler" and return;
-//              node->force_production = *on. Then SetAreaCondition
+//              node->value.force_production = *on. Then SetAreaCondition
 //              commands (AI::SendSetAreaCondition 0x58ea30; kind, value):
 //              on: with less than 5 coal (AI_AreaGoodsAmount) (3, 16), with
 //              more than 3 iron (1, 4), Asians (5, 4) (6, 4), then (2, 4)
@@ -29,7 +29,7 @@
 //   0x00573670 COMP_EmergencyPowersActWood(const u16* player, const u16*
 //              area, stack const u8* on) fastcall, ret 4: the area's node
 //              (else OutputDebugStringA "COMP_EmergencyPowersActWood -
-//              EcoSector ..." and return), node->short_of_wood = *on; then
+//              EcoSector ..." and return), node->value.short_of_wood = *on; then
 //              every construction site of the player (byte owner widened
 //              to a word) in the area (AI_BuildingArea) that still misses
 //              boards (BuildingSiteBytes::boards_missing), except
@@ -39,7 +39,7 @@
 //   0x00573560 COMP_EmergencyPowersActStone(const u16* player, const u16*
 //              area, stack const u8* on) fastcall, ret 4 (round 13): the
 //              stone version (its own "...ActStone - EcoSector ..." text):
-//              node->short_of_stone = *on; then over the same construction
+//              node->value.short_of_stone = *on; then over the same construction
 //              sites a stonecutter site gets AI::SendPrioritizeSite
 //              (0x58e510, ai_prioritize_site.cpp; ECX = the id dword, EDX =
 //              the player byte), whatever *on is; woodcutters, sawmills,
@@ -152,12 +152,11 @@ constexpr std::uint16_t kWorkOnNoteResult = 100;
 
 // The player's node for an area (AI::FindNode 0x573be0, inlined in both
 // COMP functions), or null.
-AiPlayerData* AreaNode(std::uint16_t player, std::uint16_t area) {
+AiAreaNode* AreaNode(std::uint16_t player, std::uint16_t area) {
     const auto* land = g_aiLandEvaluation.get();
-    const AiListNode* head = land->lists[player].head;  // (not range-checked)
-    for (auto* node = reinterpret_cast<AiPlayerData*>(head->next); node != static_cast<const void*>(head);
-         node = node->next) {
-        if (node->area == area) {
+    const AiAreaNode* head = land->lists[player].head;  // (not range-checked)
+    for (AiAreaNode* node = head->next; node != head; node = node->next) {
+        if (node->value.area == area) {
             return node;
         }
     }
@@ -219,7 +218,7 @@ std::uint32_t __fastcall AI_EnsureGoodsSupply(const std::uint8_t* goods, const s
                                               const std::uint16_t* area);
 void __fastcall AI_OrderMissingTools(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* self, void* edx, RequestNote* note);
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* edx, RequestNote* note);
+std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* edx, RequestNote* note);
 
 using ForceProductionFn = decltype(&COMP_ForceProduction);
 S3RE_HOOK(0x00572fc0, COMP_ForceProduction, ForceProductionFn, Original_COMP_ForceProduction, COMP_ForceProduction);
@@ -312,12 +311,12 @@ void __fastcall COMP_ForceProduction(const std::uint16_t* player, const std::uin
     msvc6::Sprintf(text, format.c_str(), static_cast<std::uint32_t>(*player),
                                             static_cast<std::uint32_t>(*area));
     LogDebugString(text);
-    AiPlayerData* node = AreaNode(*player, *area);
+    AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kForceProductionNotOwner.c_str());
         return;
     }
-    node->force_production = *on;
+    node->value.force_production = *on;
     const CGameData* world = g_aiWorld;
     const auto race = static_cast<std::uint16_t>((&world->players[0])[*player].race);  // (not range-checked)
     if (*on != 0) {
@@ -343,12 +342,12 @@ bool KeepsWorking(std::uint8_t art) {
 // boards, except those of the wood industry and small towers.
 void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area,
                                             const std::uint8_t* on) {
-    AiPlayerData* node = AreaNode(*player, *area);
+    AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kEmergencyWoodNotOwner.c_str());
         return;
     }
-    node->short_of_wood = *on;
+    node->value.short_of_wood = *on;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
@@ -388,12 +387,12 @@ bool KeepsStones(std::uint8_t art) {
 // wood industry and small towers.
 void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area,
                                              const std::uint8_t* on) {
-    AiPlayerData* node = AreaNode(*player, *area);
+    AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         LogDebugString(texts::kEmergencyStoneNotOwner.c_str());
         return;
     }
-    node->short_of_stone = *on;
+    node->value.short_of_stone = *on;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
@@ -505,15 +504,20 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool(void* /*self
     return 0;
 }
 
+std::uint32_t LocalWareRequestAgent::WorkOnNote(BlackBoardNote* wareRequest) {
+    auto* const note = static_cast<RequestNote*>(wareRequest);
+    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
+    note->SetFlags(kNoteFlagWorkedOn);
+    const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(this, nullptr, note);
+    note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
+    return kWorkOnNoteResult;
+}
+
 // Purpose: The LOCAL_WARE_REQUEST_AGENT's turn on its note: takes the note
 // off the active list and reports to whoever asked whether the building's
 // worker can start (100) or not (0).
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(void* self, void* /*edx*/, RequestNote* note) {
-    S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
-    note->SetFlags(kNoteFlagWorkedOn);
-    const std::uint32_t found = S3RE_CALL(kCheckWorkerOrTool, LOCAL_WARE_REQUEST_AGENT_CheckWorkerOrTool)(self, nullptr, note);
-    note->ReportToRequester(found != 0 ? kToolFound : 0, 0);
-    return kWorkOnNoteResult;
+std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(ai::LocalWareRequestAgent* self, void* /*edx*/, RequestNote* note) {
+    return self->LocalWareRequestAgent::WorkOnNote(note);
 }
 
 #if S3RE_WITH_TESTS
@@ -588,8 +592,8 @@ constexpr std::uint8_t kTestTypes[] = {Value(B::Woodcutter), Value(B::Stonecutte
 struct TestWorld {
     CGameData* world;
     AiLandEvaluation land{};
-    AiListNode heads[kTestPlayers] = {};
-    std::vector<AiPlayerData> nodes = std::vector<AiPlayerData>(kTestPlayers * kTestAreas);
+    AiAreaNode heads[kTestPlayers] = {};
+    std::vector<AiAreaNode> nodes = std::vector<AiAreaNode>(kTestPlayers * kTestAreas);
     bool hasNode[kTestPlayers][kTestAreas] = {};
 };
 
@@ -655,22 +659,22 @@ void SetUpWorld(test::Rng& rng, TestWorld& test) {
     // Node lists: each player has nodes for some of the areas.
     for (std::uint32_t p = 0; p < kTestPlayers; ++p) {
         test.land.lists[p].head = &test.heads[p];
-        auto previous = reinterpret_cast<std::uint32_t>(&test.heads[p]);
+        AiAreaNode* previous = &test.heads[p];
         for (std::uint16_t area = 0; area < kTestAreas; ++area) {
             test.hasNode[p][area] = !rng.Chance(1, 4);
             if (!test.hasNode[p][area]) {
                 continue;
             }
-            AiPlayerData& node = test.nodes[p * kTestAreas + area];
-            node.area = area;
-            node.force_production = rng.Chance(1, 2) ? 0 : 1;
-            node.short_of_wood = rng.Next32();
-            node.next = reinterpret_cast<ai::AiPlayerData*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uint32_t>(&test.heads[p])));
-            *reinterpret_cast<std::uint32_t*>(previous) = reinterpret_cast<std::uint32_t>(&node);
-            previous = reinterpret_cast<std::uint32_t>(&node);
+            AiAreaNode& node = test.nodes[p * kTestAreas + area];
+            node.value.area = area;
+            node.value.force_production = rng.Chance(1, 2) ? 0 : 1;
+            node.value.short_of_wood = rng.Next32();
+            node.next = &test.heads[p];
+            previous->next = &node;
+            previous = &node;
         }
-        if (previous == reinterpret_cast<std::uint32_t>(&test.heads[p])) {
-            test.heads[p].next = previous;
+        if (previous == &test.heads[p]) {
+            previous->next = previous;
         }
     }
 }
@@ -724,8 +728,8 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
             SetUpWorld(rng, test);
         }
         g_aiPlayerNumber = static_cast<std::uint8_t>(rng.Below(kTestPlayers));
-        for (AiPlayerData& node : test.nodes) {
-            node.force_production = rng.Chance(1, 2) ? 0 : 1;
+        for (AiAreaNode& node : test.nodes) {
+            node.value.force_production = rng.Chance(1, 2) ? 0 : 1;
         }
         const int op = static_cast<int>(rng.Below(6));
         const std::uint16_t player = static_cast<std::uint16_t>(rng.Below(kTestPlayers));
@@ -741,12 +745,12 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
         const std::uint8_t flag = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(255));
         const auto goods = static_cast<std::uint8_t>(rng.Chance(1, 3) ? Value(Good::Coal) : 12 + rng.Below(8));
         const auto playerByte = static_cast<std::uint8_t>(player);
-        RequestNote note{};
-        note.building_type = kTestTypes[rng.Below(sizeof(kTestTypes))];
-        note.x = static_cast<std::uint16_t>(rng.Below(kTestMap));  // (off the map: area 0xffff, past the world)
-        note.y = static_cast<std::uint16_t>(rng.Below(kTestMap));
+        msvc6::ObjectBytes<LocalWareRequestNote> note{};
+        note->building_type = kTestTypes[rng.Below(sizeof(kTestTypes))];
+        note->x = static_cast<std::uint16_t>(rng.Below(kTestMap));  // (off the map: area 0xffff, past the world)
+        note->y = static_cast<std::uint16_t>(rng.Below(kTestMap));
 
-        const std::vector<AiPlayerData> startNodes = test.nodes;
+        const std::vector<AiAreaNode> startNodes = test.nodes;
         std::vector<Message> logA, logB;
         std::uint32_t ra = 0, rb = 0;
         const auto run = [&](const Functions& f) -> std::uint32_t {
@@ -755,14 +759,14 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
             case 1: f.wood(&player, &area, &flag); return 0;
             case 2: return f.ensure(&goods, &playerByte, &area);
             case 3: f.tools(&player, &area); return 0;
-            case 4: return f.check(nullptr, nullptr, &note);
+            case 4: return f.check(nullptr, nullptr, note.get());
             default: f.stone(&player, &area, &flag); return 0;
             }
         };
         log = &logA;
         g_prioritizeLog = &logA;
         ra = run(original);
-        const std::vector<AiPlayerData> nodesA = test.nodes;
+        const std::vector<AiAreaNode> nodesA = test.nodes;
         test.nodes = startNodes;
         log = &logB;
         g_prioritizeLog = &logB;
@@ -770,7 +774,7 @@ void CompareFunctions(test::Context& ctx, const Functions& candidate, int cases)
         sent += logA.empty() ? 0 : 1;
         bool same = S3RE_EXPECT_EQ(ra, rb);
         same &= S3RE_EXPECT(logA == logB);
-        same &= S3RE_EXPECT_MEM_EQ(nodesA.data(), test.nodes.data(), nodesA.size() * sizeof(AiPlayerData));
+        same &= S3RE_EXPECT_MEM_EQ(nodesA.data(), test.nodes.data(), nodesA.size() * sizeof(AiAreaNode));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, op %d, player %u, area %u, flag %u, %u vs %u commands", i, op,
                      player, area, flag, static_cast<unsigned>(logA.size()), static_cast<unsigned>(logB.size()));
@@ -788,7 +792,7 @@ void __fastcall WrongForceProduction(const std::uint16_t* player, const std::uin
     const CGameData* world = g_aiWorld;
     if (*on == 0 && static_cast<std::uint16_t>(world->players[*player].race) == Value(Race::Asian) &&
         AreaNode(*player, *area) != nullptr) {
-        AreaNode(*player, *area)->force_production = 0;
+        AreaNode(*player, *area)->value.force_production = 0;
         ForceOff(static_cast<std::uint8_t>(*player), area, static_cast<std::uint16_t>(Value(Race::Amazon)));
         return;
     }
@@ -797,12 +801,12 @@ void __fastcall WrongForceProduction(const std::uint16_t* player, const std::uin
 
 void __fastcall WrongWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
     // Wrong: the small towers stop too.
-    AiPlayerData* node = AreaNode(*player, *area);
+    AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         COMP_EmergencyPowersActWood(player, area, on);
         return;
     }
-    node->short_of_wood = *on;
+    node->value.short_of_wood = *on;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
@@ -826,12 +830,12 @@ void __fastcall WrongWood(const std::uint16_t* player, const std::uint16_t* area
 
 void __fastcall WrongStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on) {
     // Wrong: the stonecutter sites are stopped too instead of getting priority.
-    AiPlayerData* node = AreaNode(*player, *area);
+    AiAreaNode* node = AreaNode(*player, *area);
     if (node == nullptr) {
         COMP_EmergencyPowersActStone(player, area, on);
         return;
     }
-    node->short_of_stone = *on;
+    node->value.short_of_stone = *on;
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {
@@ -873,11 +877,11 @@ void __fastcall WrongTools(const std::uint16_t* player, const std::uint16_t* are
         AI_OrderMissingTools(player, area);
         return;
     }
-    const std::uint32_t saved = AreaNode(*player, *area)->force_production;
-    AreaNode(*player, *area)->force_production = 0;
+    const std::uint32_t saved = AreaNode(*player, *area)->value.force_production;
+    AreaNode(*player, *area)->value.force_production = 0;
     AI_OrderMissingTools(player, area);
-    if (AreaNode(*player, *area)->force_production == 0) {
-        AreaNode(*player, *area)->force_production = saved;
+    if (AreaNode(*player, *area)->value.force_production == 0) {
+        AreaNode(*player, *area)->value.force_production = saved;
     }
 }
 
@@ -928,7 +932,7 @@ S3RE_TEST(AiForceProduction_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-using WorkOnNoteFn = NoteCheckFn;
+using WorkOnNoteFn = decltype(&LOCAL_WARE_REQUEST_AGENT_WorkOnNote);
 
 struct StubCall {
     std::uint32_t callee;
@@ -972,7 +976,7 @@ void CompareWorkOnNote(test::Context& ctx, WorkOnNoteFn candidate, int cases) {
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         test::Rng& rng = ctx.rng();
         g_aiPlayer = reinterpret_cast<ComputerPlayer*>(rng.Next32());
-        auto* self = reinterpret_cast<void*>(rng.Next32());
+        auto* self = reinterpret_cast<ai::LocalWareRequestAgent*>(rng.Next32());
         auto* note = reinterpret_cast<RequestNote*>(rng.Next32());
         checkResult = rng.Chance(1, 2) ? 0 : rng.Chance(1, 2) ? 1 : rng.Next32();
         reportResult = rng.Next32();
@@ -990,7 +994,7 @@ void CompareWorkOnNote(test::Context& ctx, WorkOnNoteFn candidate, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongWorkOnNote(void* self, void* edx, RequestNote* note) {
+std::uint32_t __fastcall WrongWorkOnNote(ai::LocalWareRequestAgent* self, void* edx, RequestNote* note) {
     // Wrong: reports 1 instead of 100.
     S3RE_CALL(kDeactivateNoteOf, CComputerPlayer_DeactivateNoteOf)(g_aiPlayer, nullptr, note);
     S3RE_CALL(kSetFlags, BLACK_BOARD_NOTE_SetFlags)(reinterpret_cast<s3re::game::ai::BlackBoardNote*>(note), nullptr, kNoteFlagWorkedOn);

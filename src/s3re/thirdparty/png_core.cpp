@@ -97,14 +97,13 @@ bool CrcMismatch(PngStruct* png) {
 }  // namespace
 
 using PngVoidFn = void(__cdecl*)(PngStruct* png);
-using PngDataFn = void(__cdecl*)(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 
 std::int32_t __cdecl png_sig_cmp(const std::uint8_t* sig, std::uint32_t start, std::uint32_t count);
 void __cdecl png_reset_crc(PngStruct* png);
 void __cdecl png_calculate_crc(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 void* __cdecl png_get_io_ptr(PngStruct* png);
 void __cdecl png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length);
-void __cdecl png_set_read_fn(PngStruct* png, void* io, void* readFn);
+void __cdecl png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn);
 void __cdecl png_default_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t length);
 std::uint32_t __cdecl png_get_uint_32(const std::uint8_t* bytes);
 void __cdecl png_crc_read(PngStruct* png, std::uint8_t* data, std::uint32_t length);
@@ -199,14 +198,14 @@ void __cdecl png_read_data(PngStruct* png, std::uint8_t* data, std::uint32_t len
         S3RE_CALL(calls::kPngError, png_error)(png, game::texts::kPngNullReadFn);
         return;
     }
-    reinterpret_cast<calls::PngDataFn>(png->read_data_fn)(png, data, length);
+    png->read_data_fn(png, data, length);
 }
 
 // Purpose: Installs the read callback and its user pointer (PaintLib reads
 // from its CDataSource).
-void __cdecl png_set_read_fn(PngStruct* png, void* io, void* readFn) {
+void __cdecl png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn) {
     png->io_ptr = io;
-    png->read_data_fn = readFn != nullptr ? readFn : reinterpret_cast<void*>(calls::kPngDefaultReadData);
+    png->read_data_fn = readFn != nullptr ? readFn : S3RE_CALL(calls::kPngDefaultReadData, png_default_read_data);
     if (png->write_data_fn != nullptr) {
         png->write_data_fn = nullptr;
         S3RE_CALL(calls::kPngWarning, png_warning)(png, game::texts::kPngBothRwFn1);
@@ -433,7 +432,7 @@ std::uint32_t RunCore(const CoreFunctions& f, int op, CoreState& s, ReadLog& log
             case 4: f.readData(&s.png, s.buffer, x % 0x200); break;
             case 5:
                 f.setReadFn(&s.png, reinterpret_cast<void*>(static_cast<std::uintptr_t>(y)),
-                            (x & 1) != 0 ? reinterpret_cast<void*>(&TestRead) : nullptr);
+                            (x & 1) != 0 ? &TestRead : nullptr);
                 break;
             case 6: result = f.getUint32(s.buffer + x % 0x100); break;
             case 7: f.crcRead(&s.png, s.buffer, x % 0x200); break;
@@ -481,9 +480,9 @@ void CompareCore(test::Context& ctx, const CoreFunctions& candidate, int cases) 
         const int op = static_cast<int>(ctx.rng().Below(kCoreOps));
         ctx.rng().Fill(a.get(), sizeof(CoreState));
         PngStruct& png = a->png;
-        png.read_data_fn = ctx.rng().Chance(1, 10) ? nullptr : reinterpret_cast<void*>(&TestRead);
-        png.error_fn = reinterpret_cast<void*>(&TestError);
-        png.warning_fn = reinterpret_cast<void*>(&TestWarning);
+        png.read_data_fn = ctx.rng().Chance(1, 10) ? nullptr : &TestRead;
+        png.error_fn = &TestError;
+        png.warning_fn = &TestWarning;
         if (ctx.rng().Chance(1, 3)) {
             png.write_data_fn = nullptr;
         }

@@ -98,7 +98,7 @@ s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);  // g
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall CNetThread_Crc32(net::NetThread* self, void*, const void* data,
                                           std::int32_t dwords);  // game/net/net_small.cpp
-void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const std::uint8_t*,
+void __fastcall CNetThread_OnNetNewHost(net::NetThread* self, void*, const net::NewHostMessage*,
                                                  std::uint32_t player);  // game/net/net_session_small.cpp
 std::uint32_t __stdcall Net_IsLocalPlayerId(std::uint32_t id);           // game/net/net_small.cpp
 }  // namespace s3re::game
@@ -143,10 +143,6 @@ struct NetMessage {
 static_assert(sizeof(NetMessage) == kMessageBytes);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-// The two settings queries called with the session in ECX (which they don't
-// read: both load ECX with the game settings 0x7a7a18 themselves).
-using SessionFn = std::uint32_t(__fastcall*)(net::NetSession* session, void* edx);
-using SessionQueryFn = std::uint32_t(__fastcall*)(net::NetSession* session, void* edx, std::uint32_t id);
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
@@ -269,12 +265,12 @@ void HandleLeftPlayer(net::NetThread* thread, std::uint32_t p) {
 // 0x46eb9f..0x46ec82: no time server: maybe we become it.
 void TakeOverAsHost(net::NetThread* thread) {
     GameDebugLog(texts::kNetNoTimeServer, static_cast<std::uint32_t>(thread->ttp_refused));
-    if (!Flag(S3RE_CALL_AS(kMayBecomeHost, msvc6::StaticInit_7a7a18_470e00, SessionFn)(thread->session, nullptr))) {
+    if (!Flag(S3RE_CALL(kMayBecomeHost, CNetSession_IsTimeServer)(thread->session, nullptr))) {
         return;
     }
     GameDebugLog(texts::kNetNewTimeServer);
     thread->host_index = thread->local_index;
-    NetMessage newHost{{kMessageNewHost, static_cast<std::uint8_t>(thread->local_index), kMessageBytes, 0},
+    net::NewHostMessage newHost{{kMessageNewHost, static_cast<std::uint8_t>(thread->local_index), kMessageBytes, 0},
                        thread->last_step};
     std::uint32_t packet[3];
     std::memcpy(&packet[1], &newHost, sizeof(newHost));
@@ -284,7 +280,7 @@ void TakeOverAsHost(net::NetThread* thread) {
     GameDebugLog(texts::kNetNewHostSent);
     std::memset(thread->max_execute_to, 0, sizeof(thread->max_execute_to));
     std::memset(thread->max_execute_received, 0, sizeof(thread->max_execute_received));
-    thread->OnNetNewHost(reinterpret_cast<const std::uint8_t*>(&newHost), thread->host_index);
+    thread->OnNetNewHost(&newHost, thread->host_index);
 }
 
 }  // namespace
@@ -306,8 +302,8 @@ void __fastcall CNetThread_UpdatePlayerPresence(net::NetThread* self, void*) {
         // The flag keeps the callee's AL as it is (not only 0 / 1).
         std::uint8_t alive = 0;
         if (self->player_marks[p] == 0 && wasActive != 0) {
-            alive = static_cast<std::uint8_t>(
-                S3RE_CALL_AS(kIsNetPlayer, Net_IsLocalPlayerId, SessionQueryFn)(self->session, nullptr, p));
+            alive =
+                static_cast<std::uint8_t>(S3RE_CALL(kIsNetPlayer, CNetSession_IsNetPlayer)(self->session, nullptr, p));
         }
         if (p == self->local_index && alive == 0) {
             GameDebugLog(texts::kNetLocalPlayerNotActive, p);

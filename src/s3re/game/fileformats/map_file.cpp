@@ -105,7 +105,7 @@ constexpr std::uintptr_t kReferenceDictInsert = 0x004a6aa0;  // WCValSkipListDic
 constexpr std::uintptr_t kChunkDictInsert = 0x004a6ba0;      // WCValSkipListDict<uint,void*>::insert(&key, &value)
 
 // Puts the key into the dictionary's key slot and finds its node.
-std::uint32_t* FindNode(SkipListDict& dict, std::uint32_t key) {
+watcom::SkipLinks* FindNode(SkipListDict& dict, std::uint32_t key) {
     dict.key_slot = key;
     return watcom::SkipListOf(&dict)->BaseFind(&dict.key_slot);
 }
@@ -115,8 +115,7 @@ std::uint32_t* FindNode(SkipListDict& dict, std::uint32_t key) {
 // operator new does (the original then uses a null pointer).
 std::uint32_t* ValueOf(SkipListDict& dict, std::uint32_t key) {
     dict.key_slot = key;
-    std::uint32_t* const node = watcom::SkipListOf(&dict)->FindOrInsert(&dict.key_slot);
-    return node != nullptr ? node - 1 : nullptr;  // the value lies right before the node's links
+    return watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(&dict)->FindOrInsert(&dict.key_slot));
 }
 
 std::uint32_t RemoveKey(SkipListDict& dict, std::uint32_t key) {

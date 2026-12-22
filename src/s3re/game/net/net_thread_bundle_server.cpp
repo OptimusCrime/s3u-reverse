@@ -49,7 +49,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kDebugLog = 0x00428720;        // DebugLog (cdecl)
-constexpr std::uint32_t kPacketDwords = 0x9c40 / 4;
 constexpr std::uint32_t kFirstPacketsAlways = 3;        // the first three pending packets always go
 constexpr std::uint32_t kBundleDwords = 125;            // then only while the bundle is below this
 constexpr int kSendTimes = 2;
@@ -75,12 +74,12 @@ std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
 }  // namespace
 
 using BundleNetDataServerFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, std::uint32_t id,
-                                                         const std::uint8_t* message, std::uint32_t withStatus,
-                                                         const std::uint8_t* status);
+                                                         const net::ExecuteToMessage* message, std::uint32_t withStatus,
+                                                         const net::PingInfoMessage* status);
 
 void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void* edx, std::uint32_t id,
-                                                        const std::uint8_t* message, std::uint32_t withStatus,
-                                                        const std::uint8_t* status);
+                                                        const net::ExecuteToMessage* message, std::uint32_t withStatus,
+                                                        const net::PingInfoMessage* status);
 
 S3RE_HOOK(0x0046b5d0, CNetThread_BundleNetDataServer,decltype(&CNetThread_BundleNetDataServer), Original_CNetThread_BundleNetDataServer,
           CNetThread_BundleNetDataServer);
@@ -89,19 +88,18 @@ S3RE_HOOK(0x0046b5d0, CNetThread_BundleNetDataServer,decltype(&CNetThread_Bundle
 // information when needed and the packets that player has not
 // acknowledged yet, checksummed and sent twice.
 void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std::uint32_t id,
-                                                        const std::uint8_t* message, std::uint32_t withStatus,
-                                                        const std::uint8_t* status) {
-    std::uint32_t packet[kPacketDwords];
-    auto* const bytes = reinterpret_cast<std::uint8_t*>(packet);
+                                                        const net::ExecuteToMessage* message, std::uint32_t withStatus,
+                                                        const net::PingInfoMessage* status) {
+    net::BundlePacket packet;
     const bool queueMode = self->ttp_refused != 0;
     std::uint32_t count = 1;
     if (!queueMode) {
-        std::memcpy(bytes + 4, message, message[2]);
-        count = (message[2] >> 2) + 1;
+        std::memcpy(packet.bytes + 4, message, message->header[2]);
+        count = (message->header[2] >> 2) + 1;
     }
     if ((withStatus & 0xff) != 0) {
-        std::memcpy(bytes + 4 * count, status, status[2]);
-        count += status[2] >> 2;
+        std::memcpy(packet.bytes + 4 * count, status, status->header[2]);
+        count += status->header[2] >> 2;
     }
     if (!queueMode) {
         // 0x46b662: the pending packets.
@@ -121,7 +119,7 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
             const std::uint32_t resends = first->Resends(id);
             PendingData(self, index)[3] = static_cast<std::uint8_t>(resends);
             const std::uint8_t* const record = PendingData(self, index);
-            std::memcpy(bytes + 4 * count, record, record[2]);
+            std::memcpy(packet.bytes + 4 * count, record, record[2]);
             count += PendingData(self, index)[2] >> 2;
         }
         if (self->debug_log != 0 && index < self->pending.length) {
@@ -130,12 +128,12 @@ void __fastcall CNetThread_BundleNetDataServer(net::NetThread* self, void*, std:
         }
     }
     // 0x46b8a0: checksum and send.
-    packet[0] = self->Crc32(bytes + 4, count - 1);
+    packet.dwords[0] = self->Crc32(packet.bytes + 4, count - 1);
     const std::uint32_t size = count * 4;
     self->bytes_sent += size;
     for (int i = 0; i < kSendTimes; ++i) {
         framework::CPlayer* const player = self->session->PlayerOfId(id);
-        self->local_player->Send(player, 0, packet, size);
+        self->local_player->Send(player, 0, packet.dwords, size);
     }
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetBundleServerLog,
@@ -229,8 +227,8 @@ int CompareAll(test::Context& ctx, BundleNetDataServerFn ours, int cases) {
         const std::uint32_t id = r.Below(20);
         const std::uint32_t withStatus = r.Chance(1, 2) ? r.Next32() & 0xffffff00u : r.Next32() | 1;
         return fn(reinterpret_cast<net::NetThread*>(base + kThis), nullptr, id,
-                  reinterpret_cast<const std::uint8_t*>(base + kMessage), withStatus,
-                  reinterpret_cast<const std::uint8_t*>(base + kStatus));
+                  reinterpret_cast<const net::ExecuteToMessage*>(base + kMessage), withStatus,
+                  reinterpret_cast<const net::PingInfoMessage*>(base + kStatus));
     };
     kit::Compare(
         ctx, "BundleNetDataServer", cases, Setup,
@@ -241,8 +239,8 @@ int CompareAll(test::Context& ctx, BundleNetDataServerFn ours, int cases) {
 }
 
 // Wrong: the bundle limit is one dword larger.
-std::uint32_t __fastcall WrongLimit(net::NetThread* self, void* edx, std::uint32_t id, const std::uint8_t* message,
-                                    std::uint32_t withStatus, const std::uint8_t* status) {
+std::uint32_t __fastcall WrongLimit(net::NetThread* self, void* edx, std::uint32_t id, const net::ExecuteToMessage* message,
+                                    std::uint32_t withStatus, const net::PingInfoMessage* status) {
     auto* const thread = self;
     if (thread->pending.length > 4) {
         thread->pending.length -= 1;

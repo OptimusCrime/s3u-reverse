@@ -190,7 +190,7 @@ std::uint32_t __fastcall SkipListDestructor_616150(s3re::watcom::SkipNonTempBase
 }
 std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*) {
     self->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
-    self->block->Destroy();
+    self->last.value->Destroy();
     return DestroySkipList(self, vt::kWCSkipListBase_UIntMessageBlock);
 }
 
@@ -227,8 +227,8 @@ std::uint32_t __fastcall SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase
 
 // Purpose: the key/value pair at the sound data's effect iterator.
 s3re::watcom::KeyValue<std::uint32_t>* __fastcall SoundEffectDictIter_KeyValue(const s3re::watcom::SkipListIterBase* self, void*) {
-    const std::uint32_t node = self->current;
-    return node != 0 ? &SkipNode<KeyValue<std::uint32_t>>::FromLinks(node)->pair : nullptr;
+    SkipLinks* const node = self->current;
+    return node != nullptr ? &SkipNode<KeyValue<std::uint32_t>>::Of(node)->pair : nullptr;
 }
 
 S3RE_HOOK(0x005c3450, SkipListDestructor_5c3450, decltype(&SkipListDestructor_5c3450), Original_SkipListDestructor_5c3450,
@@ -407,7 +407,7 @@ bool CompareKeyValue(test::Context& ctx, IterPairFn candidate, int cases) {
         SkipListIterBase iter;
         ctx.rng().Fill(&iter, sizeof(iter));
         if (ctx.rng().Chance(1, 3)) {
-            iter.current = 0;
+            iter.current = nullptr;
         }
         const SkipListIterBase* const self = &iter;
         if (!S3RE_EXPECT_EQ(Original_SoundEffectDictIter_KeyValue(self, nullptr), candidate(self, nullptr))) {
@@ -426,8 +426,8 @@ std::uint32_t __fastcall WrongDestructor(SkipNonTempBase* self, void*) {
     return result;
 }
 KeyValue<std::uint32_t>* __fastcall WrongKeyValue(const SkipListIterBase* self, void*) {
-    const std::uint32_t node = self->current;
-    return node != 0 ? reinterpret_cast<KeyValue<std::uint32_t>*>(node - 4) : nullptr;
+    SkipLinks* const node = self->current;
+    return node != nullptr ? reinterpret_cast<KeyValue<std::uint32_t>*>(node - 1) : nullptr;
 }
 
 }  // namespace

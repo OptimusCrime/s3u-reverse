@@ -134,10 +134,10 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->waits.waitables.vtable = vtables::kWaitablePtrSList;
     thread->waits.waitables.unk04 = kListLimit;
     // The execute-type dictionary and the vectors.
-    watcom::SkipListOf(&thread->execute_types)->Construct(kSkipListProbability, kSkipListLevels, 0);
+    thread->execute_types.Construct(kSkipListProbability, kSkipListLevels, 0);
     thread->execute_types.vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
     S3RE_CALL(kExecuteVectorConstruct, watcom::VectorConstructor_4728a0)(
-        &thread->execute_types_vector,
+        &thread->execute_types.last.value,
         nullptr, kVectorLength, kVectorStep);
     thread->execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
     S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_468330)(
@@ -176,7 +176,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     thread->recording = g_optionRecord.get();
     thread->playing = g_optionPlay.get();
     if (thread->recording != 0 || thread->playing != 0) {
-        net::CEventFile* file = reinterpret_cast<net::CEventFile*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes));
+        net::CEventFile* file = static_cast<net::CEventFile*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventFileBytes));
         if (file != 0) {
             file = file->Construct();
         }

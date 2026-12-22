@@ -79,7 +79,7 @@ IsvListBase* ConstructIsvList(IsvListBase* self, std::uint32_t vtable) {
 SkipListIterBase* ConstructSkipListIter(SkipListIterBase* self, SkipNonTempBase* dictionary, std::uint32_t vtable) {
     self->unk04 = 0;
     self->dictionary = dictionary;
-    self->current = 0;
+    self->current = nullptr;
     self->at_end = 0;
     self->vtable = vtable;
     return self;
@@ -200,11 +200,11 @@ std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*) {
         self->at_end = 1;  // (then the library's empty error hook 0x59f200)
         return 0;
     }
-    if (self->current == 0) {
-        self->current = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->dictionary->header));
+    if (self->current == nullptr) {
+        self->current = self->dictionary->header;
     }
-    self->current = *reinterpret_cast<const std::uint32_t*>(self->current);
-    if (self->current == 0) {
+    self->current = self->current->next[0];
+    if (self->current == nullptr) {
         self->at_end = 1;
         return 0;
     }
@@ -369,11 +369,13 @@ bool CompareIncrement(test::Context& ctx, SkipListIterIncrementFn candidate, int
             }
             SkipListIterBase it = start;
             it.dictionary = dictionaryKind == 0 ? nullptr : reinterpret_cast<SkipNonTempBase*>(buffer);
-            it.current = currentKind == 0 || nodes == 0 ? 0 : base + 0x80 + 0x10 * (currentKind % nodes);
+            it.current = currentKind == 0 || nodes == 0
+                             ? nullptr
+                             : reinterpret_cast<SkipLinks*>(buffer + 0x80 + 0x10 * (currentKind % nodes));
             it.at_end = atEnd ? 1 : 0;
             for (std::uint32_t k = 0; k < steps; ++k) {
                 results.push_back(fn(&it, nullptr));
-                results.push_back(it.current == 0 ? 0 : it.current - base + 1);
+                results.push_back(it.current == nullptr ? 0 : reinterpret_cast<std::uint32_t>(it.current) - base + 1);
                 results.push_back(it.at_end);
             }
         };
@@ -391,9 +393,8 @@ bool CompareIncrement(test::Context& ctx, SkipListIterIncrementFn candidate, int
 
 // Wrong: a fresh iterator starts at the first node instead of the header.
 std::uint32_t __fastcall WrongIncrement(SkipListIterBase* self, void* edx) {
-    if (self->current == 0 && self->dictionary != nullptr && self->at_end == 0) {
-        self->current = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->dictionary->header));
-        self->current = *reinterpret_cast<const std::uint32_t*>(self->current);
+    if (self->current == nullptr && self->dictionary != nullptr && self->at_end == 0) {
+        self->current = self->dictionary->header->next[0];
     }
     return SkipListIter_Increment(self, edx);
 }

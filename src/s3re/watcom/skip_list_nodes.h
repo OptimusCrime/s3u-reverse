@@ -1,44 +1,23 @@
 #pragma once
 
 // The nodes of the Watcom skip lists and their dictionaries
-// (skiplist_nodes.cpp, skiplist_nodes2.cpp, skiplist_dicts.cpp). A node is
-// a key and value pair followed by its links; the library's functions pass
-// nodes as the address of their links.
+// (skiplist_nodes.cpp, skiplist_nodes2.cpp, skiplist_dicts.cpp).
 
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
 
-#include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace s3re::watcom {
 
 #pragma pack(push, 1)
-// WCSkipListDictKeyVal<K, V>
-template <typename Value>
-struct KeyValue {
-    std::uint32_t key;
-    Value value;
-};
-
-template <typename Pair>
-struct SkipNode {
-    Pair pair;
-    std::uint32_t links[1];  // `level` + 1 of them
-
-    static SkipNode* FromLinks(std::uint32_t address) {
-        return reinterpret_cast<SkipNode*>(static_cast<std::uintptr_t>(address) - offsetof(SkipNode, links));
-    }
-    std::uint32_t Links() const { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(links)); }
-    static std::uint32_t Bytes(std::uint32_t level) {
-        return level * 4 + static_cast<std::uint32_t>(sizeof(SkipNode));
-    }
-};
-
 // WCValSkipListDict<K, V>: the list and the pair of the last lookup.
 template <typename Value>
 struct SkipListDict : SkipNonTempBase {
+    // (as SkipNode's pair)
+    static_assert(std::is_trivially_default_constructible_v<Value> && std::is_trivially_destructible_v<Value>);
     KeyValue<Value> last;  // +0x78 (the value at +0x7c)
 };
 

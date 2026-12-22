@@ -132,13 +132,13 @@ struct TestLand {
         for (AiList& list : land.lists) {
             auto* head = static_cast<AiAreaNode*>(msvc6::GameOperatorNew(sizeof(AiAreaNode)));
             head->next = head->prev = head;
-            list.head = reinterpret_cast<AiListNode*>(head);
+            list.head = head;
         }
         land.cells = cells.data();
     }
     ~TestLand() {
         for (AiList& list : land.lists) {
-            auto* head = reinterpret_cast<AiAreaNode*>(list.head);
+            auto* head = list.head;
             for (AiAreaNode* node = head->next; node != head;) {
                 AiAreaNode* next = node->next;
                 DestroyRecord(&node->value);
@@ -151,7 +151,7 @@ struct TestLand {
     void Append(std::uint32_t player, const AiArea* record) {
         AiAreaNode* out;
         S3RE_CALL(0x005594f0, AI_AreaList_insert)(&land.lists[player], nullptr, &out,
-                                                  reinterpret_cast<AiAreaNode*>(land.lists[player].head), record);
+                                                  land.lists[player].head, record);
     }
 };
 

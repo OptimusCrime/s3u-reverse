@@ -46,7 +46,7 @@ preceding StaticDtorReg row.
   uses it as ECX for ReevaluateAroundTile. Suggest `g_aiEvalMap`.
 - `CEvaLand::lists[20]` (+0x000) is one `std::list<Area>` per player (MSVC6
   list: +4 head node, +8 size). Node 0x744 bytes = next, prev, 0x73c-byte
-  value. **`AiPlayerData` (ComputerPlayer +0x778) is a node of this list**,
+  value. **`AiAreaNode` (ComputerPlayer +0x778) is a node of this list**,
   so its offsets include the 8-byte node header; the value (the "area
   record") starts at +8 with the economy area id word. A better struct name:
   `AiAreaData` / `CEvaLand::Area` (one per economy area owned by the
@@ -89,7 +89,7 @@ The "class 0x10 / 0x20 / 0x60" are `Tile::terrain & 0xf0` (0 water,
 0x10 grass/land, 0x20 mountain). Existing names `value03`, `value04`,
 `values05` in ai_layout.h map to stones, trees, resources.
 
-#### Area record (value of a list node; offsets below are node offsets, as AiPlayerData uses)
+#### Area record (value of a list node; offsets below are node offsets, as AiAreaNode uses)
 
 - node+0x08 word: economy area id. node+0x24 word: construction sites in the
   area (AddArea: CountSitesInArea 0x59dbb0; ProcessPendingEvents event 2: +1).
@@ -214,7 +214,7 @@ and 3 (`std::multimap::end_580220` / `empty_580230`, category stl like their nei
    operator delete). -> `~BLACK_BOARD_AGENT`.
 3. **0x580220 `AI::List::begin_580220` (verified) is `std::map::end()`**, and
    0x580230 `AI::List::empty_580230` is `std::map::empty()`: the container at
-   AiPlayerData value +0x68c is an MSVC6 `_Tree` (+4 _Head, +0xc _Size; end()
+   AiAreaNode value +0x68c is an MSVC6 `_Tree` (+4 _Head, +0xc _Size; end()
    = _Head, begin() would be _Left(_Head)). MakeBuildOrders 0x57ce90 does
    `it = end(); it--; *it; erase(it)` (0x580270 postfix --, 0x580260 *,
    0x580240 erase): it takes the highest-key (best) entry. Suggest
@@ -222,10 +222,10 @@ and 3 (`std::multimap::end_580220` / `empty_580230`, category stl like their nei
 4. `g_aiUnk7e3134` (re/globals.csv) is the **CEvaLand object**
    (AiLandEvaluation): 0x5868a0 reads its grid width/height at +0x140/+0x144,
    and `lists[20]` at +0 (12 bytes each: +4 head, +8 size) are the per-player
-   std::lists of AiPlayerData nodes (FindNode 0x573be0, COMP_* functions,
+   std::lists of AiAreaNodes (FindNode 0x573be0, COMP_* functions,
    0x572420). Suggest `g_aiLandEvaluation`. ComputerPlayer::settlement_lists
    (+0x774) is probably the same pointer.
-5. **AiPlayerData offsets are list-node offsets.** 0x580290 (`*it` = node+8)
+5. **AiAreaNode offsets are list-node offsets.** 0x580290 (`*it` = node+8)
    is called with ECX = &g_aiPlayerData, so g_aiPlayerData is a std::list
    iterator / node pointer: +0 next, +4 prev, value from +8. The "area word
    at +8" is the value's first field. The existing struct keeps node-relative
@@ -244,7 +244,7 @@ and 3 (`std::multimap::end_580220` / `empty_580230`, category stl like their nei
   agents; slot 8 is Run.
 - T_DO_BUILD_HOUSE_NOTE state +0x24: 2 done, 4 no site found (give up), 8
   site found but something else failed (retry); +0x26 retries (max 5). On
-  giving up, the type's AiPlayerData::type_blocked byte is cleared in the
+  giving up, the type's AiArea::type_blocked byte is cleared in the
   area's node(s) (so type_blocked = "a build order for this type is
   running").
 - HOUSE_REQUEST_NOTE: +0x24 bits 1 ground found, 2 ware/tool OK; +0x26 number
@@ -279,7 +279,7 @@ kind, +0x166 / +0x168 Random thresholds (percent). Probably the difficulty
 
 ### Other fields
 
-- AiPlayerData (node offsets): +0x10 short_of_wood and +0x14 short_of_stone
+- AiAreaNode (node offsets): +0x10 short_of_wood and +0x14 short_of_stone
   confirmed by the original names COMP_EmergencyPowersActWood/Stone; +0x18
   force-production flag (COMP_ForceProduction); +0x1c soldier-share stage
   0..3 (0x56a840); +0x24 word decremented when a building of the node is
@@ -563,12 +563,12 @@ global name `g_aiBuildingToolAndWorker` (tables.h / globals.csv).
   So 0x573890 is probably "AI::PlaceWorkArea" / "SetupNewBuilding" and
   0x58e390 a check "an order of this building type is already planned at
   (x, y)" (called with type 24 / 36 / 14 / 2 / 3).
-- 0x573be0 (unnamed, compGlobs range): finds the AiPlayerData node of
+- 0x573be0 (unnamed, compGlobs range): finds the AiAreaNode of
   (player, area) in g_aiUnk7e3134 (CEvaLand) lists[player] (node +8 =
   area). g_aiUnk7e3134 is the CEvaLand pointer used everywhere here
   (AI::CEvaLand_GridCell is called on it): suggest renaming the global to
   `g_aiEvaLandCurrent` or similar after checking g_aiEvaLand 0x7e056c.
-- AiPlayerData node +0x348: a log threshold (wood wanted): foresters are
+- AiAreaNode +0x348: a log threshold (wood wanted): foresters are
   switched on while logs / 5 < it (0x59c0f0).
 - MSVC6 std::_Tree instances: this file's map<u8, pos, greater<u8>> uses
   nil node 0x7e80a8 / refcount 0x7e80ac; Cevaland's multimap

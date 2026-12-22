@@ -93,20 +93,24 @@ struct SetupEntry {
 };
 #pragma pack(pop)
 static_assert(sizeof(SetupEntry) == kEntryBytes);
+// The message (the original's room for it: more entries than there are players).
+struct SetupsPacket {
+    std::uint8_t header[kHeaderBytes];
+    SetupEntry entries[(kPacketBytes - kHeaderBytes) / kEntryBytes];
+    std::uint8_t unused[(kPacketBytes - kHeaderBytes) % kEntryBytes];
+};
+static_assert(sizeof(SetupsPacket) == kPacketBytes);
 
 
-DirkPlayer* Settings() {
-    return reinterpret_cast<DirkPlayer*>(g_gameSettings.address());
-}
 std::int32_t PlayerCount() {
-    return static_cast<std::int32_t>((Settings())->RequestedRace());
+    return static_cast<std::int32_t>(g_gameSettings->PlayerCount());
 }
 
 // The original's frame from the lock on: the lock, the setup, the packet.
 struct SendFrame {
     framework::CLock lock;
     DirkPlayer setup;
-    std::uint8_t packet[kPacketBytes];
+    SetupsPacket packet;
 };
 
 // One player's entry from the setup copied into the frame.
@@ -148,14 +152,13 @@ void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::
     DirkPlayer* const setup = &frame.setup;
     setup->Construct();
     frame.lock.Lock(static_cast<framework::CCriticalSection*>(
-        S3RE_CALL(kReturnThis, ReturnThis)(Settings(), nullptr)));
+        S3RE_CALL(kReturnThis, ReturnThis)(&g_gameSettings.get(), nullptr)));
     __try {
-        frame.packet[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
-        frame.packet[1] = 0;
-        frame.packet[2] = kHeaderByte2;
-        auto* const entries = reinterpret_cast<SetupEntry*>(frame.packet + kHeaderBytes);
+        frame.packet.header[0] = (closed & 0xff) != 0 ? kMessageClosed : kMessageSetups;
+        frame.packet.header[1] = 0;
+        frame.packet.header[2] = kHeaderByte2;
         for (std::int32_t i = 0; i < PlayerCount(); ++i) {
-            FillEntry(frame, &entries[i], i);
+            FillEntry(frame, &frame.packet.entries[i], i);
         }
         g_gameSettings->ClearSlotInfosRequested();
     } __finally {
@@ -165,7 +168,7 @@ void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::
     }
     frame.lock.Unlock();
     const std::uint32_t size = static_cast<std::uint32_t>(PlayerCount()) * kEntryBytes + kSizeExtra;
-    self->local_player->Send(kSendToAll, kSendGuaranteed, frame.packet, size);
+    self->local_player->Send(kSendToAll, kSendGuaranteed, &frame.packet, size);
     setup->Destruct();
 }
 

@@ -80,6 +80,8 @@
 namespace s3re::game {
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void*,
                                                       s3re::game::lobby::SocketAddress* key);  // game/framework/framework_helpers.cpp
+void __fastcall Lobby_CPlayerProtocol_Destroy(lobby_protocol::PlayerProtocol* self, void*);  // game/net/protocol_lifetime.cpp
+void __fastcall Lobby_CLobbyProtocol_Destroy(lobby_protocol::LobbyProtocol* self, void*);    // game/net/protocol_lifetime.cpp
 void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
 void __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, framework::MessageHandlerVirtuals* a, std::uint32_t b,
                                                  std::uint32_t c);  // game/net/protocol_lifetime.cpp
@@ -111,26 +113,11 @@ using lobby_protocol::LobbyProtocol;
 
 using lobby_protocol::PlayerProtocol;
 
-// A skip-list dictionary element as base_insert takes it.
-struct MessageBlockElement {
-    std::uint32_t key;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;  // Lobby::CLMMessageBlock
-};
-
-// By-value arguments.
-struct MessageBlockValue {
-    std::uint32_t words[9];  // Lobby::CLMMessageBlock (0x24 bytes)
-};
-struct GenericValue {
-    std::uint32_t words[5];  // Lobby::CLMGeneric (0x14 bytes)
-};
 #pragma pack(pop)
 
 S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockDestroy = S3RE_CODE(0x00600e70, Lobby_MemoryBlock_Destroy);
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerProtocolDestroy = S3RE_CODE(0x00604120, Lobby_CPlayerProtocol_Destroy);
 S3RE_CODE_CONSTANT std::uintptr_t kLobbyProtocolDestroy = S3RE_CODE(0x00606ef0, Lobby_CLobbyProtocol_Destroy);
-constexpr std::uintptr_t kPlayerIndexConstruct = 0x006065f0;
-constexpr std::uintptr_t kPlayerIndexDestroy = 0x00606950;
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;
 constexpr std::uintptr_t kPlayerIndexCopy = 0x00606630;
 constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;
@@ -149,35 +136,6 @@ constexpr std::uint32_t kAnswerArg4 = 0;
 constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
 
 constexpr std::uint32_t kDeleteFlag = 1;
-constexpr std::uint32_t kNodeValueOffset = 0x24;     // a dictionary node's value lies before it
-
-using Fn0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-using Fn1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b);
-
-std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Fn0>(fn)(self, nullptr); }
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
-    return reinterpret_cast<Fn1>(fn)(self, nullptr, a);
-}
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b) {
-    return reinterpret_cast<Fn2>(fn)(self, nullptr, a, b);
-}
-
-using Fn3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
-                                       std::uint32_t c);
-std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
-    return reinterpret_cast<Fn3>(fn)(self, nullptr, a, b, c);
-}
-
-std::uint32_t ScalarDelete(void* self, std::uint32_t flags, std::uintptr_t destroy) {
-    Call(destroy, Address(self));
-    if ((flags & kDeleteFlag) != 0) {
-        msvc6::GameOperatorDelete(self);
-    }
-    return Address(self);
-}
 
 // The index vector's find (slot 3).
 std::uint32_t FindIndex(watcom::VectorBase* index, const PlayerIndex* entry, std::uint32_t start,
@@ -209,9 +167,9 @@ PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at) {
 
 }  // namespace
 
-std::uint32_t __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void* edx, std::uint32_t flags);
+s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t flags);
+s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void* edx, std::uint32_t index);
 lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
@@ -221,14 +179,14 @@ void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProt
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void* edx, const std::uint32_t* key,
                                                        s3re::game::framework::CLMMessageBlock* value);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
-void __fastcall Lobby_AssignTemporaryMessageBlock(void* self, void* edx, MessageBlockValue value);
-void __fastcall Lobby_AssignTemporaryGeneric(void* self, void* edx, GenericValue value);
+void __fastcall Lobby_AssignTemporaryMessageBlock(void* self, void* edx, msvc6::ObjectBytes<framework::CLMMessageBlock> value);
+void __fastcall Lobby_AssignTemporaryGeneric(void* self, void* edx, msvc6::ObjectBytes<framework::CLMGeneric> value);
 
 using DeletingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 using This1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using This2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, s3re::game::framework::CLMMessageBlock* b);
-using BlockValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, MessageBlockValue value);
-using GenericValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, GenericValue value);
+using BlockValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, msvc6::ObjectBytes<framework::CLMMessageBlock> value);
+using GenericValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, msvc6::ObjectBytes<framework::CLMGeneric> value);
 
 S3RE_HOOK(0x00600e20, Lobby_CMemoryBlock_ScalarDeletingDestructor, decltype(&Lobby_CMemoryBlock_ScalarDeletingDestructor),
           Original_Lobby_CMemoryBlock_ScalarDeletingDestructor, Lobby_CMemoryBlock_ScalarDeletingDestructor);
@@ -258,20 +216,32 @@ S3RE_HOOK(0x0060ac70, Lobby_AssignTemporaryGeneric, decltype(&Lobby_AssignTempor
           Lobby_AssignTemporaryGeneric);
 
 // Purpose: The deleting destructor of a lobby memory block.
-std::uint32_t __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t flags) {
-    return ScalarDelete(self, flags, kMemoryBlockDestroy);
+s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_ScalarDeletingDestructor(s3re::game::framework::CMemoryBlock* self, void* /*edx*/, std::uint32_t flags) {
+    self->Destroy();
+    if ((flags & kDeleteFlag) != 0) {
+        msvc6::GameOperatorDelete(self);
+    }
+    return self;
 }
 
 // Purpose: The deleting destructor of a player's lobby protocol state.
-std::uint32_t __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* /*edx*/,
+s3re::game::lobby_protocol::PlayerProtocol* __fastcall Lobby_CPlayerProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::PlayerProtocol* self, void* /*edx*/,
                                                                        std::uint32_t flags) {
-    return ScalarDelete(self, flags, kPlayerProtocolDestroy);
+    S3RE_CALL(kPlayerProtocolDestroy, Lobby_CPlayerProtocol_Destroy)(self, nullptr);
+    if ((flags & kDeleteFlag) != 0) {
+        msvc6::GameOperatorDelete(self);
+    }
+    return self;
 }
 
 // Purpose: The deleting destructor of the lobby protocol.
-std::uint32_t __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* /*edx*/,
+s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_ScalarDeletingDestructor(s3re::game::lobby_protocol::LobbyProtocol* self, void* /*edx*/,
                                                                       std::uint32_t flags) {
-    return ScalarDelete(self, flags, kLobbyProtocolDestroy);
+    S3RE_CALL(kLobbyProtocolDestroy, Lobby_CLobbyProtocol_Destroy)(self, nullptr);
+    if ((flags & kDeleteFlag) != 0) {
+        msvc6::GameOperatorDelete(self);
+    }
+    return self;
 }
 
 // Purpose: Whether the lobby protocol has a player with this key.
@@ -374,48 +344,45 @@ void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProt
 // skip-list dictionaries; whether it was inserted.
 std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void* /*edx*/, const std::uint32_t* key,
                                                        s3re::game::framework::CLMMessageBlock* value) {
-    MessageBlockElement element;
+    lobby_protocol::MessageBlockPair element;
     element.key = *key;
-    element.block->Copy(value);
-    const std::uint32_t* const inserted = watcom::SkipListOf(self)->BaseInsert(&element);
-    element.block->Destroy();
+    element.value->Copy(value);
+    const watcom::SkipLinks* const inserted = watcom::SkipListOf(self)->BaseInsert(&element);
+    element.value->Destroy();
     return inserted != nullptr ? 1 : 0;
 }
 
 // Purpose: The current value of a message-block dictionary iterator (an
 // empty block when there is none), copied into `result`.
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
-    const std::uint32_t node = self->node;  // +0xc the current node
-    if (node == 0) {
+    if (self->current == nullptr) {
         msvc6::ObjectBytes<framework::CLMMessageBlock> empty;
         empty->Construct(0, 0);
         result->Copy(empty.get());
         empty->Destroy();
     } else {
-        result->Copy(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(node - kNodeValueOffset));
+        result->Copy(self->Current().value.get());
     }
     return result;
 }
 
 // Purpose: Assigns a by-value message block's copy to itself and destroys
 // both (a compiler leftover; nothing is kept).
-void __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void* /*edx*/, MessageBlockValue value) {
-    auto* const block = reinterpret_cast<framework::CLMMessageBlock*>(&value);
+void __fastcall Lobby_AssignTemporaryMessageBlock(void* /*self*/, void* /*edx*/, msvc6::ObjectBytes<framework::CLMMessageBlock> value) {
     msvc6::ObjectBytes<framework::CLMMessageBlock> copy;
-    copy->Copy(block);
+    copy->Copy(value.get());
     copy->Assign(copy.get());
     copy->Destroy();
-    block->Destroy();
+    value->Destroy();
 }
 
 // Purpose: The same for a by-value lobby message (CLMGeneric).
-void __fastcall Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*edx*/, GenericValue value) {
-    auto* const message = reinterpret_cast<framework::CLMGeneric*>(&value);
+void __fastcall Lobby_AssignTemporaryGeneric(void* /*self*/, void* /*edx*/, msvc6::ObjectBytes<framework::CLMGeneric> value) {
     msvc6::ObjectBytes<framework::CLMGeneric> copy;
-    msvc6::ConstructKeepingVtableWordOnThrow(copy.get(), [&] { ::new (copy.get()) framework::CLMGeneric(*message); });
+    msvc6::ConstructKeepingVtableWordOnThrow(copy.get(), [&] { ::new (copy.get()) framework::CLMGeneric(*value); });
     copy->block->Assign(copy->block.get());
     copy->Destroy();
-    message->Destroy();
+    value->Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -451,16 +418,16 @@ std::uintptr_t Raw(Fn fn) {
 
 // Wrong versions: GetPlayer passes 0 as the find's start; the
 // acknowledgement keeps the old value when the list empties.
-std::uint32_t __fastcall WrongGetPlayer(LobbyProtocol* self, void* edx, std::uint32_t key) {
+std::uint32_t __fastcall WrongGetPlayer(LobbyProtocol* self, void* edx, lobby::SocketAddress* key) {
     PlayerIndexVector* const players = &self->players;
     msvc6::ObjectBytes<PlayerIndex> probe;
-    Call(kPlayerIndexConstruct, Address(probe.get()), key);
+    probe->Construct(key);
     std::int32_t at = 0;
     std::int32_t position = -1;
     if (players->length != 0 && FindIndex(players, probe.get(), 0, &at) != 0) {
         position = at;
     }
-    Call(kPlayerIndexDestroy, Address(probe.get()));
+    probe->Destroy();
     static_cast<void>(edx);
     const std::uint32_t checked = watcom::CheckedIndex(
         players, position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players, nullptr, 1); });
@@ -540,12 +507,12 @@ std::uint32_t RunOp(const Op& op, std::uintptr_t fn) {
         case 2:
             return reinterpret_cast<This2Fn>(fn)(self, nullptr, g_args[0], test::AnyPointer(g_args[1]));
         case 3: {
-            MessageBlockValue value;
+            msvc6::ObjectBytes<framework::CLMMessageBlock> value;
             std::memcpy(&value, g_value, sizeof(value));
             return reinterpret_cast<BlockValueFn>(fn)(self, nullptr, value);
         }
         default: {
-            GenericValue value;
+            msvc6::ObjectBytes<framework::CLMGeneric> value;
             std::memcpy(&value, g_value, sizeof(value));
             return reinterpret_cast<GenericValueFn>(fn)(self, nullptr, value);
         }

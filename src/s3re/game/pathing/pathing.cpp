@@ -240,13 +240,9 @@ std::int32_t Abs(std::int32_t value) {
     return value < 0 ? Negate(value) : value;
 }
 
-// world->reciprocal[index] with the original's 32-bit address arithmetic
-// (the index comes from |dx|, |dy| and is not checked).
-std::int32_t Reciprocal(CGameData* world, std::int32_t index) {
-    const std::uint32_t address = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) +
-                                  static_cast<std::uint32_t>(offsetof(CGameData, reciprocal)) +
-                                  static_cast<std::uint32_t>(index) * 4u;
-    return *reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(address));
+// The index comes from |dx|, |dy| and is not checked, as in the original.
+std::int32_t Reciprocal(const CGameData* world, std::int32_t index) {
+    return world->reciprocal[index];
 }
 
 std::int32_t Mul(std::int32_t a, std::int32_t b) {

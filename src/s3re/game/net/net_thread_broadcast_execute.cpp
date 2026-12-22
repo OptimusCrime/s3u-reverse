@@ -91,10 +91,7 @@ S3RE_HOOK(0x0046f250, CNetThread_BroadcastCorrectExecuteTo, decltype(&CNetThread
 // to everyone.
 void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
     bool allReported = true;
-    std::uint32_t message[kMessageDwords] = {};
-    auto* const header = reinterpret_cast<std::uint8_t*>(message);
-    header[0] = kMessageCorrectExecuteTo;
-    header[2] = kMessageBytes;
+    net::ExecuteToMessage message{{kMessageCorrectExecuteTo, 0, kMessageBytes, 0}, 0};
     watcom::IntVector ids;
     ids.Construct(kIdsCapacity, kIdsGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
@@ -122,9 +119,10 @@ void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
         }
     }
     if (allReported) {
-        message[1] = step;
-        S3RE_CALL(kCorrectExecuteTo, CNetThread_CorrectExecuteTo)(self, nullptr, reinterpret_cast<const net::ExecuteToMessage*>(message));
-        std::uint32_t packet[1 + kMessageDwords] = {0, message[0], message[1]};
+        message.step = step;
+        S3RE_CALL(kCorrectExecuteTo, CNetThread_CorrectExecuteTo)(self, nullptr, &message);
+        std::uint32_t packet[1 + kMessageDwords];
+        std::memcpy(&packet[1], &message, sizeof(message));
         packet[0] = self->Crc32(&packet[1], kMessageDwords);
         self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
     }

@@ -157,7 +157,8 @@ constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (reque
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-constexpr std::uintptr_t kFtpDestroyPart = 0xac;  // CFTPThread::~CFTPThread's ECX: the object + 0xac
+static_assert(sizeof(menus::CFTPThread) + framework::kThreadThisDistance == 0xac,
+              "~CFTPThread's ECX: the object + 0xac");
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -326,8 +327,8 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyC
 
 // Purpose: Destroys the FTP download thread's own parts (its texts, lists
 // and internet handles), then the messaged thread.
-void __fastcall CFTPThread_Destroy(std::uintptr_t part, void*) {
-    auto* const ftp = reinterpret_cast<menus::CFTPThread*>(part - kFtpDestroyPart);
+void __fastcall CFTPThread_Destroy(framework::ThreadThis<menus::CFTPThread>* part, void*) {
+    menus::CFTPThread* const ftp = framework::ObjectFromThread(part);
     EraseAndTidy(&ftp->status);
     ftp->versions.vtable = vtables::kWCVectorBase_uint;
     S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&ftp->versions, nullptr);

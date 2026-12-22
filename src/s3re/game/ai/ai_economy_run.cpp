@@ -46,6 +46,8 @@ namespace s3re::game {
 using namespace ai;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+void __fastcall COMP_EmergencyPowersActWood(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
+void __fastcall COMP_EmergencyPowersActStone(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);  // ai/ai_force_production.cpp
 std::uint32_t __cdecl AI_HasBasicEconomy();  // ai/ai_has_basic_economy.cpp
 std::uint32_t __fastcall T_ECONOMY_AGENT_TakeAreaSnapshot(ai::EconomyAgent* agent, void*);  // ai/ai_economy_snapshot.cpp
 
@@ -59,8 +61,8 @@ constexpr std::uintptr_t kPromoteSoldiers = 0x0056a0f0;      // T_ECONOMY_AGENT:
 constexpr std::uintptr_t kAdjustSoldierShares = 0x0056a840;  // T_ECONOMY_AGENT::AdjustSoldierShares
 constexpr std::uintptr_t kUpdateShortages = 0x0056aa60;      // T_ECONOMY_AGENT::UpdateMaterialShortages
 constexpr std::uintptr_t kHasBasicEconomy = 0x005720b0;      // AI::HasBasicEconomy (cdecl)
-S3RE_CODE_CONSTANT std::uintptr_t kEmergencyWood = S3RE_CODE(0x00573670, COMP_EmergencyPowersActWood);        // COMP_EmergencyPowersActWood (fastcall)
-S3RE_CODE_CONSTANT std::uintptr_t kEmergencyStone = S3RE_CODE(0x00573560, COMP_EmergencyPowersActStone);       // COMP_EmergencyPowersActStone (fastcall)
+constexpr std::uintptr_t kEmergencyWood = 0x00573670;        // COMP_EmergencyPowersActWood (fastcall)
+constexpr std::uintptr_t kEmergencyStone = 0x00573560;       // COMP_EmergencyPowersActStone (fastcall)
 
 constexpr std::uint32_t kRunsBetweenActions = 14;  // past player number + 14 runs
 constexpr std::uint32_t kStageColumns = 5;         // the stock tables' row length (race * 5 + stage)
@@ -69,7 +71,7 @@ constexpr std::uint8_t kShortBelow = 8;            // start below entry / 8
 constexpr std::int32_t kEnoughAbove = 6;           // end above entry / 6
 
 using AgentStepFn = void(__fastcall*)(EconomyAgent* self, void* edx);
-using EmergencyFn = void(__fastcall*)(const std::uint16_t* player, const std::uint16_t* area, const std::uint8_t* on);
+using EmergencyFn = decltype(&COMP_EmergencyPowersActWood);
 
 // Player::race of a player of g_aiWorld (the number is not range-checked).
 std::int32_t PlayerRace(std::uint8_t number) { return (&g_aiWorld.get()->players[0])[number].race; }
@@ -89,11 +91,10 @@ std::uint8_t StockEntry(const std::uint8_t (&table)[4][5], std::int32_t race) {
 }
 
 // 0x56aa60..0x56ab06 (boards) and 0x56ab06..0x56abb2 (stones).
-void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry, std::size_t shortOffset,
-                    std::uintptr_t emergency) {
-    const auto shortFlag = [shortOffset] {
-        return *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<const std::uint8_t*>(g_aiPlayerData.get()) +
-                                                       shortOffset);
+void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry, std::uint32_t AiArea::*isShort,
+                    EmergencyFn emergency) {
+    const auto shortFlag = [isShort] {
+        return g_aiPlayerData.get()->value.*isShort;
     };
     std::uint8_t on = 0;
     if (stock < static_cast<std::uint8_t>(entry / kShortBelow) && shortFlag() == 0 && !HasBasicEconomy()) {
@@ -102,7 +103,7 @@ void UpdateShortage(EconomyAgent* self, std::uint16_t stock, std::uint8_t entry,
         return;
     }
     const std::uint16_t player = g_aiPlayerNumber;
-    reinterpret_cast<EmergencyFn>(emergency)(&player, &self->area, &on);
+    emergency(&player, &self->area, &on);
 }
 
 }  // namespace
@@ -114,33 +115,37 @@ S3RE_HOOK(0x00567890, T_ECONOMY_AGENT_Run, decltype(&T_ECONOMY_AGENT_Run), Origi
 S3RE_HOOK(0x0056aa60, T_ECONOMY_AGENT_UpdateMaterialShortages, decltype(&T_ECONOMY_AGENT_UpdateMaterialShortages),
           Original_T_ECONOMY_AGENT_UpdateMaterialShortages, T_ECONOMY_AGENT_UpdateMaterialShortages);
 
+void EconomyAgent::Run() {
+    area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
+    race = PlayerRace(g_aiPlayerNumber);
+    S3RE_CALL(kTakeAreaSnapshot, T_ECONOMY_AGENT_TakeAreaSnapshot)(this, nullptr);
+    ConsiderBuildings();
+    ++run_count;
+    if (static_cast<std::int32_t>(run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
+        return;
+    }
+    run_count = 0;
+    DemolishSurplusResidence();
+    PromoteSoldiers();
+    AdjustSoldierShares();
+    UpdateMaterialShortages();
+}
+
 // Purpose: One turn of a computer player's economy agent: takes stock of the
 // current economy area and decides what to build; every few turns also
 // tears down surplus residences, promotes soldiers, adjusts the weapon split
 // and handles wood and stone emergencies.
 void __fastcall T_ECONOMY_AGENT_Run(EconomyAgent* self, void* /*edx*/) {
-    self->area = static_cast<std::uint16_t>(g_aiPlayer.get()->area);
-    self->race = PlayerRace(g_aiPlayerNumber);
-    S3RE_CALL(kTakeAreaSnapshot, T_ECONOMY_AGENT_TakeAreaSnapshot)(self, nullptr);
-    self->ConsiderBuildings();
-    ++self->run_count;
-    if (static_cast<std::int32_t>(self->run_count) <= static_cast<std::int32_t>(g_aiPlayerNumber + kRunsBetweenActions)) {
-        return;
-    }
-    self->run_count = 0;
-    self->DemolishSurplusResidence();
-    self->PromoteSoldiers();
-    self->AdjustSoldierShares();
-    self->UpdateMaterialShortages();
+    self->EconomyAgent::Run();
 }
 
 // Purpose: Starts or ends a computer player's wood and stone emergencies in
 // the current economy area, from its boards and stones in stock.
 void __fastcall T_ECONOMY_AGENT_UpdateMaterialShortages(EconomyAgent* self, void* /*edx*/) {
     UpdateShortage(self, self->boards, StockEntry(g_aiWantedWoodStock.get(), self->race),
-                   offsetof(AiPlayerData, short_of_wood), kEmergencyWood);
+                   &AiArea::short_of_wood, S3RE_CALL(kEmergencyWood, COMP_EmergencyPowersActWood));
     UpdateShortage(self, self->stones, StockEntry(g_aiWantedStoneStock.get(), self->race),
-                   offsetof(AiPlayerData, short_of_stone), kEmergencyStone);
+                   &AiArea::short_of_stone, S3RE_CALL(kEmergencyStone, COMP_EmergencyPowersActStone));
 }
 
 #if S3RE_WITH_TESTS
@@ -170,7 +175,7 @@ void __fastcall RecordEmergency(const std::uint16_t* player, const std::uint16_t
 struct SavedRunGlobals {
     CGameData* world = g_aiWorld;
     ComputerPlayer* player = g_aiPlayer;
-    AiPlayerData* data = g_aiPlayerData;
+    AiAreaNode* data = g_aiPlayerData;
     std::uint8_t number = g_aiPlayerNumber;
     ~SavedRunGlobals() {
         g_aiWorld = world;
@@ -187,7 +192,7 @@ void CompareRun(test::Context& ctx, AgentStepFn run, AgentStepFn shortages, int 
     g_aiWorld = world;
     std::vector<std::uint8_t> computerBytes(sizeof(ComputerPlayer));
     g_aiPlayer = reinterpret_cast<ComputerPlayer*>(computerBytes.data());
-    std::vector<std::uint8_t> dataA(sizeof(AiPlayerData)), dataB(sizeof(AiPlayerData));
+    std::vector<std::uint8_t> dataA(sizeof(AiAreaNode)), dataB(sizeof(AiAreaNode));
 
     test::CalleeStubs stubs;
     stubs.SetWorld(nullptr);
@@ -223,34 +228,34 @@ void CompareRun(test::Context& ctx, AgentStepFn run, AgentStepFn shortages, int 
             static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));  // (the tables' neighbours too)
         g_basicEconomy = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
         rng.Fill(dataA.data(), dataA.size());
-        auto* data = reinterpret_cast<AiPlayerData*>(dataA.data());
-        data->short_of_wood = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
-        data->short_of_stone = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
+        auto* data = reinterpret_cast<AiAreaNode*>(dataA.data());
+        data->value.short_of_wood = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
+        data->value.short_of_stone = rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
         dataB = dataA;
-        EconomyAgent agentA{};
-        rng.Fill(&agentA, sizeof(agentA));
-        agentA.race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));
-        agentA.run_count = static_cast<std::uint16_t>(rng.Chance(3, 4) ? g_aiPlayerNumber + 13 + rng.Below(4)
-                                                                        : rng.Next32());
-        agentA.boards = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
-        agentA.stones = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
-        EconomyAgent agentB = agentA;
+        msvc6::ObjectBytes<EconomyAgent> agentA{};
+        rng.Fill(agentA.get(), sizeof(agentA));
+        agentA->race = static_cast<std::int32_t>(rng.Chance(1, 10) ? rng.Below(40) : rng.Below(4));
+        agentA->run_count =
+            static_cast<std::uint16_t>(rng.Chance(3, 4) ? g_aiPlayerNumber + 13 + rng.Below(4) : rng.Next32());
+        agentA->boards = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
+        agentA->stones = static_cast<std::uint16_t>(rng.Chance(3, 4) ? rng.Below(40) : rng.Next32());
+        msvc6::ObjectBytes<EconomyAgent> agentB = agentA;
 
         std::vector<RunCall> logA, logB;
         g_runLog = &logA;
-        g_runAgent = &agentA;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataA.data());
-        (runCase ? Original_T_ECONOMY_AGENT_Run : Original_T_ECONOMY_AGENT_UpdateMaterialShortages)(&agentA, nullptr);
+        g_runAgent = agentA.get();
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataA.data());
+        (runCase ? Original_T_ECONOMY_AGENT_Run : Original_T_ECONOMY_AGENT_UpdateMaterialShortages)(agentA.get(), nullptr);
         g_runLog = &logB;
-        g_runAgent = &agentB;
-        g_aiPlayerData = reinterpret_cast<AiPlayerData*>(dataB.data());
-        (runCase ? run : shortages)(&agentB, nullptr);
+        g_runAgent = agentB.get();
+        g_aiPlayerData = reinterpret_cast<AiAreaNode*>(dataB.data());
+        (runCase ? run : shortages)(agentB.get(), nullptr);
         stubs.Take();
         for (const RunCall& call : logA) {
             emergencies += call.callee == kEmergencyWood || call.callee == kEmergencyStone ? 1 : 0;
         }
         bool same = S3RE_EXPECT(logA == logB);
-        same &= S3RE_EXPECT_MEM_EQ(&agentA, &agentB, sizeof(agentA));
+        same &= S3RE_EXPECT_MEM_EQ(agentA.get(), agentB.get(), sizeof(agentA));
         same &= S3RE_EXPECT_MEM_EQ(dataA.data(), dataB.data(), dataA.size());
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (%s), %u vs %u calls", i, runCase ? "run" : "shortages",
@@ -283,9 +288,9 @@ void __fastcall WrongRun(EconomyAgent* self, void* /*edx*/) {
 void __fastcall WrongShortages(EconomyAgent* self, void* /*edx*/) {
     // Wrong: the stone limits come from the wood table.
     UpdateShortage(self, self->boards, StockEntry(g_aiWantedWoodStock.get(), self->race),
-                   offsetof(AiPlayerData, short_of_wood), kEmergencyWood);
+                   &AiArea::short_of_wood, S3RE_CALL(kEmergencyWood, COMP_EmergencyPowersActWood));
     UpdateShortage(self, self->stones, StockEntry(g_aiWantedWoodStock.get(), self->race),
-                   offsetof(AiPlayerData, short_of_stone), kEmergencyStone);
+                   &AiArea::short_of_stone, S3RE_CALL(kEmergencyStone, COMP_EmergencyPowersActStone));
 }
 
 }  // namespace

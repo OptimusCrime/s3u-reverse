@@ -58,7 +58,6 @@ constexpr std::uintptr_t kMapRemove = 0x0060be20;      // WCSkipNonTempBase::bas
 constexpr std::uintptr_t kQueuePush = 0x004309c0;      // MessageQueue::Push(data, dwords, flag)
 constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // ~CExecuteType
 constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lies 0x1c before the returned pointer
-constexpr std::uint32_t kHistory = 0x1d4;
 constexpr std::size_t kBlockSize = 2;  // a command block's size byte (bytes)
 
 #pragma pack(push, 1)
@@ -70,15 +69,12 @@ void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, std::uint
         queue, nullptr, data, static_cast<int>(dwords), static_cast<int>(flag));
 }
 
-using ExecuteTypes = watcom::PointerVector<net::CExecuteType>;
+using net::ExecuteTypes;
 
 // The map entry of `key` (find, else insert); null when both fail.
 ExecuteTypes* Entry(net::NetThread* thread, std::uint32_t key) {
-    thread->execute_key = key;
-    const std::uint32_t* const node =
-        watcom::SkipListOf(&thread->execute_types)->FindOrInsert(&thread->execute_key);
-    return node != nullptr ? reinterpret_cast<ExecuteTypes*>(reinterpret_cast<std::uintptr_t>(node) - kNodeValue)
-                           : nullptr;
+    thread->execute_types.last.key = key;
+    return watcom::ValueOfNode<ExecuteTypes>(thread->execute_types.FindOrInsert(&thread->execute_types.last.key));
 }
 
 // vector[index] through the bounds check.
@@ -104,14 +100,13 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
     const std::uint32_t tick = message->value;
     ack.value = tick;
     ++self->tick_count;
-    reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(self) + kHistory)[self->local_index] =
-        tick;  // raw-ok: the tick history array
+    self->player_steps[self->local_index] = tick;
     if (self->debug_log != 0) {
         S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kNetOnLogicCurrentStep.c_str(), tick, self->last_step);
     }
     if (tick < self->last_step) {
-        self->execute_key = tick + 1;
-        if (watcom::SkipListOf(&self->execute_types)->BaseFind(&self->execute_key) != nullptr) {
+        self->execute_types.last.key = tick + 1;
+        if (self->execute_types.BaseFind(&self->execute_types.last.key) != nullptr) {
             // 0x46c21d: pass each stored message on.
             for (std::uint32_t j = 0;; ++j) {
                 ExecuteTypes* const v = Entry(self, tick + 1);
@@ -134,8 +129,8 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
             }
             v->Resize(0);
             v->length = 0;
-            self->execute_key = tick + 1;
-            watcom::SkipListOf(&self->execute_types)->BaseRemove(&self->execute_key);
+            self->execute_types.last.key = tick + 1;
+            self->execute_types.BaseRemove(&self->execute_types.last.key);
         }
     }
     if (tick >= self->last_step) {

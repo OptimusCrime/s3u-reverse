@@ -222,15 +222,6 @@ constexpr std::uint32_t kTickMilliseconds = 64;
 constexpr std::int32_t kMarkerOffsetX = 3;  // the marker effect's end tile, relative to the entry
 constexpr std::int32_t kMarkerOffsetY = 6;
 
-namespace callee {
-}  // namespace callee
-
-template <S3RE_CODE_PARAM Address, typename... Args>
-std::uint32_t Call(CGameData* world, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(CGameData*, void*, decltype(static_cast<std::uint32_t>(args))...);
-    return reinterpret_cast<Fn>(Address)(world, nullptr, static_cast<std::uint32_t>(args)...);
-}
-
 }  // namespace
 
 // Purpose: Shows the oldest message of a notification list: the camera

@@ -6,6 +6,7 @@
 // can stub them and the counting thunk sees them. All cdecl.
 
 #include "game/call.h"
+#include "thirdparty/png_struct.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -133,7 +134,7 @@ void __cdecl png_set_bKGD(PngStruct* png, PngInfo* info, const PngColor16* colou
 void __cdecl png_set_bgr(PngStruct* png);
 void __cdecl png_set_cHRM(PngStruct* png, PngInfo* info, double whiteX, double whiteY, double redX, double redY,
                           double greenX, double greenY, double blueX, double blueY);
-void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, void* errorFn, void* warningFn);
+void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn);
 void __cdecl png_set_expand(PngStruct* png);
 void __cdecl png_set_filler(PngStruct* png, std::uint32_t filler, std::int32_t location);
 void __cdecl png_set_gAMA(PngStruct* png, PngInfo* info, double gamma);
@@ -145,11 +146,11 @@ void __cdecl png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int
                           std::int32_t type, std::int32_t nparams, char* units, char** params);
 void __cdecl png_set_pHYs(PngStruct* png, PngInfo* info, std::uint32_t x, std::uint32_t y, std::int32_t unit);
 void __cdecl png_set_packing(PngStruct* png);
-void __cdecl png_set_read_fn(PngStruct* png, void* io, void* readFn);
+void __cdecl png_set_read_fn(PngStruct* png, void* io, PngDataFn readFn);
 void __cdecl png_set_sBIT(PngStruct* png, PngInfo* info, const PngColor8* bits);
 void __cdecl png_set_sRGB_gAMA_and_cHRM(PngStruct* png, PngInfo* info, std::int32_t intent);
 void __cdecl png_set_strip_16(PngStruct* png);
-void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const std::uint8_t* time);
+void __cdecl png_set_tIME(PngStruct* png, PngInfo* info, const PngTime* time);
 void __cdecl png_set_tRNS(PngStruct* png, PngInfo* info, std::uint8_t* trans, std::int32_t count,
                           const PngColor16* values);
 void __cdecl png_set_text(PngStruct* png, PngInfo* info, PngText* text, std::int32_t count);
@@ -223,12 +224,11 @@ using MallocFn = void*(__cdecl*)(std::size_t size);
 using CallocFn = void*(__cdecl*)(std::size_t count, std::size_t size);
 using FreadFn = std::size_t(__cdecl*)(void* buffer, std::size_t size, std::size_t count, void* file);
 using LongjmpFn = void(__cdecl*)(void* jmpbuf, int value);
-using PngMessageFn = void(__cdecl*)(PngStruct* png, const char* message);
+using PngMessageFn = thirdparty::PngMessageFn;
 using PngFormatBufferFn = void(__cdecl*)(PngStruct* png, char* buffer, const char* message);
 using PngCreateStructFn = void*(__cdecl*)(std::int32_t type);
 using PngMallocFn = void*(__cdecl*)(PngStruct* png, std::uint32_t size);
-using PngFreeFn = void(__cdecl*)(PngStruct* png, void* block);
-using PngDataFn = void(__cdecl*)(PngStruct* png, std::uint8_t* data, std::uint32_t length);
+using PngDataFn = thirdparty::PngDataFn;
 using Crc32Fn = std::uint32_t(__cdecl*)(std::uint32_t crc, const std::uint8_t* buffer, std::uint32_t length);
 
 #if S3RE_WITH_TESTS

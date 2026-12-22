@@ -226,7 +226,7 @@ void SettlerGone(std::uint32_t settler, std::int32_t type, std::uint32_t player)
     if (settler >= kOrderBits) {
         S3RE_CALL(kOrderXran, msvc6::Bitset_Xran_596570)(orders.settlers_with_orders, nullptr);
     }
-    reinterpret_cast<std::uint32_t*>(orders.settlers_with_orders)[settler >> 5] &= ~(1u << (settler & 31));
+    orders.settlers_with_orders[settler >> 5] &= ~(1u << (settler & 31));
     // 0x590e42..0x590e90: its own hunter entry erased
     AiHunterVector& own = g_aiHunterVectors.get()[player];
     const HunterEntry* const end = own.end;

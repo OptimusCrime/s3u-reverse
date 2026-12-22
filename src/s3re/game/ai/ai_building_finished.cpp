@@ -8,7 +8,7 @@
 // for computer players (Player::active == 2):
 // 1. Every node of the owner's area list (CEvaLand::lists) with the
 //    building's area (AI::BuildingArea 0x599610): type_blocked[type] = 0
-//    and one construction site less (AiPlayerData::sites, not below 0).
+//    and one construction site less (AiArea::sites, not below 0).
 // 2. By type (jump table 0x573b8c / 0x573bb8):
 //    - farm, waterworks, fishery, rice farm, vineyard: the work area its
 //      finder (0x59ac50, 0x59ba90, 0x59b780, 0x59b0a0, 0x59b430) picks,
@@ -83,27 +83,25 @@ constexpr std::uint8_t kGoods12 = 12;
 void UnblockType(std::uint8_t owner, std::uint16_t area, std::uint8_t type) {
     // (the list head is read from g_aiLandEvaluation again for each step)
     const auto head = [owner] {
-        return reinterpret_cast<std::uint32_t>(
-            g_aiLandEvaluation->lists[owner].head);
+        return g_aiLandEvaluation->lists[owner].head;
     };
-    for (std::uint32_t at = reinterpret_cast<const AiListNode*>(head())->next; at != head();
-         at = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<const AiPlayerData*>(at)->next))) {
-        auto* node = reinterpret_cast<AiPlayerData*>(at);
-        if (node->area != area) {
+    for (AiAreaNode* node = head()->next; node != head(); node = node->next) {
+        if (node->value.area != area) {
             continue;
         }
-        node->type_blocked[type] = 0;
-        if (node->sites > 0) {
-            --node->sites;
+        node->value.type_blocked[type] = 0;
+        if (node->value.sites > 0) {
+            --node->value.sites;
         }
     }
 }
 
+using WorkAreaFinder = decltype(&AI_FindFarmWorkArea);
+
 // 0x573970.. (and the four like it): the work area the finder picks, sent.
-void SendWorkArea(std::uintptr_t finder, const layout::Building* building, std::uint32_t id, std::uint8_t owner,
+void SendWorkArea(WorkAreaFinder finder, const layout::Building* building, std::uint32_t id, std::uint8_t owner,
                   std::uint16_t x, std::uint16_t y) {
-    using FindFn = std::uint32_t(__fastcall*)(const layout::Building*, std::uint16_t*, std::uint16_t*);
-    reinterpret_cast<FindFn>(finder)(building, &x, &y);
+    finder(building, &x, &y);
     const std::uint32_t building16 = id & 0xffff;
     S3RE_CALL(kSendSetWorkArea, AI_SendSetWorkArea)(&building16, &owner, &x, &y);
 }
@@ -161,11 +159,11 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     UnblockType(owner, static_cast<std::uint16_t>(area), type);
     using B = BuildingType;
     switch (type) {
-    case Value(B::Farm): SendWorkArea(CallAddress(S3RE_CALL(kFindFarmWorkArea, AI_FindFarmWorkArea)), building, id, owner, x, y); break;
-    case Value(B::Waterworks): SendWorkArea(CallAddress(S3RE_CALL(kFindWaterworksWorkArea, AI_FindWaterworksWorkArea)), building, id, owner, x, y); break;
-    case Value(B::Fishery): SendWorkArea(CallAddress(S3RE_CALL(kFindFisheryWorkArea, AI_FindFisheryWorkArea)), building, id, owner, x, y); break;
-    case Value(B::RiceFarm): SendWorkArea(CallAddress(S3RE_CALL(kFindRiceFarmWorkArea, AI_FindRiceFarmWorkArea)), building, id, owner, x, y); break;
-    case Value(B::Vineyard): SendWorkArea(CallAddress(S3RE_CALL(kFindVineyardWorkArea, AI_FindVineyardWorkArea)), building, id, owner, x, y); break;
+    case Value(B::Farm): SendWorkArea(S3RE_CALL(kFindFarmWorkArea, AI_FindFarmWorkArea), building, id, owner, x, y); break;
+    case Value(B::Waterworks): SendWorkArea(S3RE_CALL(kFindWaterworksWorkArea, AI_FindWaterworksWorkArea), building, id, owner, x, y); break;
+    case Value(B::Fishery): SendWorkArea(S3RE_CALL(kFindFisheryWorkArea, AI_FindFisheryWorkArea), building, id, owner, x, y); break;
+    case Value(B::RiceFarm): SendWorkArea(S3RE_CALL(kFindRiceFarmWorkArea, AI_FindRiceFarmWorkArea), building, id, owner, x, y); break;
+    case Value(B::Vineyard): SendWorkArea(S3RE_CALL(kFindVineyardWorkArea, AI_FindVineyardWorkArea), building, id, owner, x, y); break;
     case Value(B::Toolsmith): {
         const std::uint32_t building32 = id;
         S3RE_CALL(kClearToolGoodsSettings, AI_ClearToolGoodsSettings)(ai::LowWord(&building32));
@@ -223,7 +221,7 @@ void CompareFinished(test::Context& ctx, FinishedFn candidate, int cases) {
     AiLandEvaluation land{};
     g_aiLandEvaluation = &land;
     std::vector<AiAreaNode> nodes(kTestNodes), before(kTestNodes), after(kTestNodes);
-    AiListNode head{};
+    AiAreaNode head{};
     std::vector<FinishedCall>* log = nullptr;
     test::Rng* stubRng = nullptr;
     std::vector<std::uint32_t> answers;
@@ -298,14 +296,14 @@ void CompareFinished(test::Context& ctx, FinishedFn candidate, int cases) {
         // every player's area list: head -> nodes -> head
         const std::uint32_t used = rng.Below(kTestNodes + 1);
         rng.Fill(nodes.data(), nodes.size() * sizeof(AiAreaNode));
-        std::uint32_t* link = &head.next;
+        AiAreaNode** link = &head.next;
         for (std::uint32_t k = 0; k < used; ++k) {
             nodes[k].value.area = static_cast<std::uint16_t>(rng.Below(4));
             nodes[k].value.sites = static_cast<std::uint16_t>(rng.Chance(1, 3) ? 0 : rng.Below(4));
-            *link = reinterpret_cast<std::uint32_t>(&nodes[k]);
-            link = reinterpret_cast<std::uint32_t*>(&nodes[k].next);
+            *link = &nodes[k];
+            link = &nodes[k].next;
         }
-        *link = reinterpret_cast<std::uint32_t>(&head);
+        *link = &head;
         for (AiList& list : land.lists) {
             list.head = &head;
         }

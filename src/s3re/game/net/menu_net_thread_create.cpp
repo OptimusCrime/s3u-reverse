@@ -134,9 +134,8 @@ using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::u
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 #endif  // S3RE_WITH_TESTS
-std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) { return reinterpret_cast<Member0>(fn)(self, nullptr); }
-std::uint32_t Settings0(std::uintptr_t fn) { return Call0(fn, static_cast<std::uint32_t>(g_gameSettings.address())); }
-bool SettingsFlag(std::uintptr_t fn) { return (Settings0(fn) & 0xff) != 0; }
+// A flag the settings return in AL.
+bool IsSet(std::uint32_t flag) { return (flag & 0xff) != 0; }
 // string() with the given allocator byte (_Tidy(false)).
 void MakeString(String* s, std::uint8_t allocator) {
     *s = String{};
@@ -245,7 +244,7 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
 
 // 0x46167a..0x4617fd: the lobby game's map name.
 void LobbyMapName(String* map, std::uint8_t allocator) {
-    if (!SettingsFlag(kIsSavegame)) {
+    if (!IsSet(g_gameSettings->IsSavegame())) {
         String name{};
         Assign(map, g_gameSettings.get().MapName(&name));
         DestroyString(&name);
@@ -279,14 +278,17 @@ void HostLobbyGame(menus::CNetThread* thread, String* map, const framework::Guid
     }
     LobbyMapName(map, allocator);
     std::uint32_t mode = 0;
-    if (SettingsFlag(kOption2A)) {
-        mode = SettingsFlag(kByClan) ? 2 : 1;
+    if (IsSet(g_gameSettings->Option2A())) {
+        mode = IsSet(g_gameSettings->ByClan()) ? 2 : 1;
     }
-    const std::uint32_t amazons = Settings0(kRandomRaceAmazons);
-    const std::uint32_t teams = Settings0(kTeamCount);
-    const std::uint32_t computers = Settings0(kComputerCount);
-    const std::uint32_t humans = Settings0(kHumanCount);
-    const std::uint32_t layout = Settings0(kTeamLayoutKind);
+    // The original passes the whole EAX of the flag's getter on.
+    using WholeFlagFn = std::uint32_t(__fastcall*)(const GameSettings* self, void* edx);
+    const std::uint32_t amazons =
+        S3RE_CALL_AS(0x00437450, GameSettings_RandomRaceAmazons, WholeFlagFn)(&g_gameSettings.get(), nullptr);
+    const std::uint32_t teams = g_gameSettings->TeamCount();
+    const std::uint32_t computers = g_gameSettings->ComputerPlayerCount();
+    const std::uint32_t humans = g_gameSettings->HumanPlayerCount();
+    const std::uint32_t layout = g_gameSettings->TeamLayoutKind();
     thread->shared->lobby_manager->HostGame(layout, &thread->game_name, guid, map, humans, computers, teams, mode,
                                             amazons);
 }

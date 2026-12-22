@@ -118,8 +118,8 @@ void ConstructString(msvc6::String* s, std::uint8_t allocator) {
 
 // new(0x14) and the constructor; null when new fails.
 framework::CEvent* NewEvent() {
-    framework::CEvent* const block = reinterpret_cast<framework::CEvent *>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes));
-    return block != 0 ? block->Construct() : 0;
+    auto* const block = static_cast<framework::CEvent*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes));
+    return block != nullptr ? block->Construct() : nullptr;
 }
 
 void CheckAndCreate(framework::CEvent* event, const char* name, std::int32_t line) {

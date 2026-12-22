@@ -66,7 +66,7 @@ using msvc6::GameLockit;
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall AI_FieldMap_iterator_Inc(ai::SiteTreeNode** self, void*);  // below
 void __fastcall AI_FieldMap_iterator_Dec(ai::SiteTreeNode** self, void*);  // below
-std::uint32_t __fastcall AI_Pair5_Construct(void* self, void*, const std::uint32_t* a, const std::uint8_t* b);  // ai/ai_agents.cpp
+ai::SiteTreeInsertResult* __fastcall AI_Pair5_Construct(ai::SiteTreeInsertResult* self, void*, ai::SiteTreeNode* const* where, const std::uint8_t* inserted);  // ai/ai_agents.cpp
 void __fastcall AI_CopySixBytes(void* dst, const void* src);  // ai/ai_helpers.cpp
 
 namespace {
@@ -320,9 +320,7 @@ SiteTreeInsertResult* __fastcall AI_FieldMap_insert(SiteTree* self, void* /*edx*
     // 0x59c439: the existing node, through pair(iterator, bool) 0x59c5a0.
     const std::uint8_t inserted = 0;
     SiteTreeInsertResult made{};
-    using MakeResultFn = SiteTreeInsertResult*(__fastcall*)(SiteTreeInsertResult*, void*, SiteTreeNode* const*,
-                                                            const std::uint8_t*);
-    S3RE_CALL(kMakeResult, AI_Pair5_Construct)(&made, nullptr, reinterpret_cast<const std::uint32_t*>(&p), &inserted);
+    S3RE_CALL(kMakeResult, AI_Pair5_Construct)(&made, nullptr, &p, &inserted);
     out->where = made.where;
     out->inserted = made.inserted;
     return out;

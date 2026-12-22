@@ -22,6 +22,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/rtti.h"
 #include "msvc6/crt_thread_data.h"
 #include "test/difftest.h"
 
@@ -77,19 +78,8 @@ std::int32_t CharIs(std::int32_t c, std::int32_t mask) {
     if (game::g_mbCurMax > 1) {
         return CrtIsCtype(c, mask);
     }
-    const auto* table = reinterpret_cast<const std::uint8_t*>(game::g_pctype.get());
-    return table[static_cast<std::uint32_t>(c) * 2] & mask;  // the low byte of the entry
+    return game::g_pctype.get()[c] & mask;
 }
-
-// type_info: vtable, spare, then the decorated name ".?AV...@@".
-#pragma pack(push, 1)
-struct TypeInfo {
-    const void* vtable;
-    void* spare;
-    char name[1];  // +0x08
-};
-#pragma pack(pop)
-static_assert(offsetof(TypeInfo, name) == 8);
 
 }  // namespace
 
@@ -157,8 +147,8 @@ char* __cdecl Crt_strcpy(char* to, const char* from) {
 
 // Purpose: Compares two run-time type descriptors (typeid(a) == typeid(b)).
 std::int32_t __fastcall TypeInfo_Equals(const void* self, void* /*edx*/, const void* other) {
-    const auto* a = static_cast<const TypeInfo*>(self);
-    const auto* b = static_cast<const TypeInfo*>(other);
+    const auto* a = static_cast<const rtti::TypeDescriptor*>(self);
+    const auto* b = static_cast<const rtti::TypeDescriptor*>(other);
     return CrtStrcmp(b->name + 1, a->name + 1) == 0 ? 1 : 0;
 }
 

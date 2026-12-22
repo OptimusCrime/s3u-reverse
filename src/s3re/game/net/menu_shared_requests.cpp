@@ -68,6 +68,7 @@
 
 #include "game/framework/running_session.h"
 #include "game/framework/netsession_layout.h"
+#include "game/framework/thread_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
@@ -135,15 +136,15 @@ constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;     // Win32::ThrowWin32
 constexpr std::uint32_t kLinePulseEvent = 289;   // Win32\synchronize.ipp, CEvent::Pulse
 constexpr std::uint32_t kAllChars = 0xffffffffu;  // the literal -1 of the inlined string copies
 constexpr std::uint32_t kShortcutBytes = 0x40;   // sizeof(CConnectionShortcut)
-constexpr std::uint32_t kEventHandle = 8;        // Win32::CEvent: the handle
 constexpr std::uint32_t kVectorSlotGrow = 1;     // the shortcut list's vtable slot called on an empty list
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
+#if S3RE_WITH_TESTS
 std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(Addr(p)); }
-std::uint32_t Call0(std::uintptr_t fn, std::uintptr_t self) { return reinterpret_cast<Thiscall0>(fn)(self, nullptr); }
+#endif  // S3RE_WITH_TESTS
 
 MenuSharedData& Shared(MenuSharedData* self) { return *self; }
 
@@ -155,8 +156,7 @@ void MakeEmpty(String* s) {
 }
 
 bool IsTcpIp(framework::CConnectionShortcut* shortcut) {
-    const auto* provider = reinterpret_cast<const std::uint32_t *>(shortcut->GetServiceProvider());
-    return std::memcmp(provider, g_dpspGuidTcpip.get(), 16) == 0;
+    return std::memcmp(shortcut->GetServiceProvider(), g_dpspGuidTcpip.get(), sizeof(framework::Guid)) == 0;
 }
 
 // Room for the two records that use the same stack slot in turn: the TCP
@@ -217,8 +217,7 @@ void BuildLocation(PulseFrame& f, FirstCopy how, volatile int& state, int textSt
 // one while ThrowWin32Error runs, `eraseState` the one of the erase after.
 void PulseNetThread(MenuSharedData& shared, PulseFrame& f, FirstCopy how, volatile int& state, int locationState,
                     int thrownState, int eraseState) {
-    const auto handle = *reinterpret_cast<void* const*>(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(shared.net_to_event)) + kEventHandle);
-    if (g_importPulseEvent.get()(handle) == 0) {
+    if (g_importPulseEvent.get()(shared.net_to_event->handle.handle) == 0) {
         MakeEmpty(&f.location);
         state = locationState;
         BuildLocation(f, how, state, locationState + 1);
@@ -317,7 +316,6 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     if (index >= 0 && index <= lastIndex) {
         return static_cast<std::uint32_t>(index);
     }
-    const std::uintptr_t self = Addr(&list);
     if (list.length != 0) {
         const std::int32_t clamped = index < 0 ? 0 : lastIndex;
         watcom::ErrorHook(&list);
@@ -325,7 +323,7 @@ std::uint32_t ShortcutIndex(watcom::VectorBase& list, std::int32_t index) {
     }
     watcom::ErrorHook(&list);
     watcom::ErrorHook(&list);
-    if (list.capacity == 0 && S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(reinterpret_cast<s3re::watcom::VectorBase*>(self), nullptr, 1) == 0) {
+    if (list.capacity == 0 && S3RE_CALL(kShortcutResize, WCValOrderedVector_CConnectionShortcut_resize)(&list, nullptr, 1) == 0) {
         return 0;
     }
     list.LengthChanged();
@@ -354,7 +352,7 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
             msvc6::String_AssignSubstr(&shared.text_bc, nullptr, address, 0, msvc6::detail::Npos());
         } else {
             const std::uint32_t index = ShortcutIndex(shared.shortcuts, static_cast<std::int32_t>(providerIndex));
-            shared.shortcut.Assign(reinterpret_cast<const framework::CConnectionShortcut*>(shared.shortcuts.Bytes() + (index << 6)));
+            shared.shortcut.Assign(shared.shortcuts.Elements() + index);
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         f.local.session.ConstructEmpty();
@@ -473,7 +471,10 @@ std::uint32_t RequestCreateSession(MenuSharedData* self, const String* gameName,
 
 struct JoinFrame {
     PulseFrame pulse;
-    String text;  // the host address, then the GUID's room, then the empty name
+    union {
+        String text;           // the host address, later the empty name
+        framework::Guid guid;  // in between: the game's GUID
+    };
     LocalRecord local;  // the TCP shortcut, then the session
 };
 
@@ -542,7 +543,7 @@ std::uint32_t RequestJoinLobbyGame(MenuSharedData* self, lobby::Group* game, con
         state = -1;
         msvc6::String_Tidy(&f.text, nullptr, 1);
         // 0x467ee1: the session from the game's GUID (written over the text's slot).
-        const framework::Guid* const guid = game->GetGuid(reinterpret_cast<framework::Guid *>(&f.text));
+        const framework::Guid* const guid = game->GetGuid(&f.guid);
         f.local.session.Construct(guid);
         String* const sessionName = &f.local.session.name;
         state = 3;

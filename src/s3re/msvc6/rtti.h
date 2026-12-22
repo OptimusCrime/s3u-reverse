@@ -1,0 +1,61 @@
+#pragma once
+
+// The run-time type information MSVC 6.0 writes for a class with virtual
+// functions (the slot before a vtable points at its CompleteObjectLocator),
+// as S3.EXE has it and msvc6/class_data.cpp copies it. Read by the C
+// runtime's dynamic_cast and typeid (msvc6/crt_rtti.cpp); the type
+// descriptors also name the types in the exception tables
+// (msvc6/exception_data.h).
+
+#include <cstdint>
+
+namespace s3re::msvc6 {
+
+namespace rtti {
+
+#pragma pack(push, 1)
+struct TypeDescriptor {
+    std::uint32_t vtable;  // +0x00 type_info's
+    std::uint32_t spare;   // +0x04
+    char name[1];          // +0x08 decorated name, null-terminated
+};
+struct Pmd {
+    std::int32_t mdisp;  // +0x00 member displacement
+    std::int32_t pdisp;  // +0x04 vbtable pointer's displacement (-1: no virtual base)
+    std::int32_t vdisp;  // +0x08 displacement inside the vbtable
+};
+struct BaseClassDescriptor {
+    const TypeDescriptor* type;      // +0x00
+    std::uint32_t numContainedBases;  // +0x04
+    Pmd where;                        // +0x08
+    std::uint32_t attributes;         // +0x14
+};
+struct ClassHierarchyDescriptor {
+    std::uint32_t signature;                  // +0x00
+    std::uint32_t attributes;                 // +0x04
+    std::uint32_t numBaseClasses;             // +0x08
+    const BaseClassDescriptor* const* bases;  // +0x0c
+};
+struct CompleteObjectLocator {
+    std::uint32_t signature;                    // +0x00
+    std::int32_t offset;                        // +0x04
+    std::int32_t cdOffset;                      // +0x08
+    const TypeDescriptor* type;                 // +0x0c
+    const ClassHierarchyDescriptor* hierarchy;  // +0x10
+};
+#pragma pack(pop)
+static_assert(sizeof(Pmd) == 0xc);
+static_assert(sizeof(BaseClassDescriptor) == 0x18);
+static_assert(sizeof(ClassHierarchyDescriptor) == 0x10);
+static_assert(sizeof(CompleteObjectLocator) == 0x14);
+
+// ClassHierarchyDescriptor::attributes
+inline constexpr std::uint32_t kMultipleInheritance = 1;
+inline constexpr std::uint32_t kVirtualInheritance = 2;
+// BaseClassDescriptor::attributes
+inline constexpr std::uint32_t kBaseNotVisible = 1;
+inline constexpr std::uint32_t kBaseAmbiguous = 2;
+
+}  // namespace rtti
+
+}  // namespace s3re::msvc6

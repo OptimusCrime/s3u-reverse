@@ -46,7 +46,6 @@ namespace {
 constexpr std::size_t kMessageCopy = 64;              // bytes of the message png_format_buffer copies
 constexpr std::size_t kChunkMessageBytes = 18 + 64;   // what png_format_buffer can write (the original has 0x50)
 
-using UserMessageFn = void(__cdecl*)(PngStruct* png, const char* message);
 
 // libpng's isnonalpha(): not a letter, by the 1.0.2 definition (41..122
 // without 91..96).
@@ -57,7 +56,7 @@ bool IsNonAlpha(std::uint8_t c) {
 // png_error's body: the user's handler, then the default one (0x5a9e2a..).
 void RaiseError(PngStruct* png, const char* message) {
     if (png->error_fn != nullptr) {
-        reinterpret_cast<UserMessageFn>(png->error_fn)(png, message);
+        png->error_fn(png, message);
     }
     S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(&g_crtStderr, game::texts::kPngErrorFormat,
                                                                             message);
@@ -67,7 +66,7 @@ void RaiseError(PngStruct* png, const char* message) {
 // png_warning's body (0x5a9e64..).
 void RaiseWarning(PngStruct* png, const char* message) {
     if (png->warning_fn != nullptr) {
-        reinterpret_cast<UserMessageFn>(png->warning_fn)(png, message);
+        png->warning_fn(png, message);
         return;
     }
     if (png != nullptr) {
@@ -78,14 +77,13 @@ void RaiseWarning(PngStruct* png, const char* message) {
 
 }  // namespace
 
-using PngMessageFn = void(__cdecl*)(PngStruct* png, const char* message);
 
 void __cdecl png_error(PngStruct* png, const char* message);
 void __cdecl png_warning(PngStruct* png, const char* message);
 void __cdecl png_format_buffer(PngStruct* png, char* buffer, const char* message);
 void __cdecl png_chunk_error(PngStruct* png, const char* message);
 void __cdecl png_chunk_warning(PngStruct* png, const char* message);
-void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, void* errorFn, void* warningFn);
+void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn);
 
 S3RE_HOOK(0x005a9e20, png_error, decltype(&png_error), Original_png_error, png_error);
 S3RE_HOOK(0x005a9e60, png_warning, decltype(&png_warning), Original_png_warning, png_warning);
@@ -149,7 +147,7 @@ void __cdecl png_chunk_warning(PngStruct* png, const char* message) {
 
 // Purpose: Installs the decoder's own error and warning handlers (PaintLib's
 // CPNGDecoder does).
-void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, void* errorFn, void* warningFn) {
+void __cdecl png_set_error_fn(PngStruct* png, void* errorPtr, PngMessageFn errorFn, PngMessageFn warningFn) {
     png->error_ptr = errorPtr;
     png->error_fn = errorFn;
     png->warning_fn = warningFn;
@@ -202,7 +200,7 @@ std::vector<std::string> RunOne(const ErrorFunctions& f, int op, PngStruct& png,
             case 4: f.chunkWarning(&png, message); break;
             default:
                 f.setErrorFn(&png, reinterpret_cast<void*>(static_cast<std::uintptr_t>(errorPtr)),
-                             reinterpret_cast<void*>(&RecordAndThrow), reinterpret_cast<void*>(&RecordWarning));
+                             &RecordAndThrow, &RecordWarning);
                 break;
         }
     } catch (const ErrorThrown&) {
@@ -231,9 +229,9 @@ void CompareErrors(test::Context& ctx, const ErrorFunctions& candidate, int case
             // overwrite its return address (see the file comment).
             a.chunk_name[ctx.rng().Below(4)] = 'a' + static_cast<std::uint8_t>(ctx.rng().Below(26));
         }
-        a.error_fn = reinterpret_cast<void*>(&RecordAndThrow);
+        a.error_fn = &RecordAndThrow;
         // No warning handler: the default prints to the game's stderr (nowhere).
-        a.warning_fn = ctx.rng().Chance(1, 2) ? reinterpret_cast<void*>(&RecordWarning) : nullptr;
+        a.warning_fn = ctx.rng().Chance(1, 2) ? &RecordWarning : nullptr;
         PngStruct b = a;
         char text[100];
         ctx.rng().Fill(text, sizeof(text));

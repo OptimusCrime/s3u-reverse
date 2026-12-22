@@ -121,10 +121,6 @@ constexpr std::size_t kClearedDwords = 13;       // +0x54..+0x87 zeroed
 // The CNetThread fields this function touches beyond net::NetThread's names.
 #pragma pack(pop)
 
-using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 std::uint32_t PlayerNetId(const framework::CPlayer* player) {
     return g_gameSettings->NetIdOfPlayer(player->id);
 }
@@ -138,8 +134,7 @@ void FindPlayers(NetThread* thread) {
     thread->local_player = thread->session->LocalPlayer();
     thread->local_index = PlayerNetId(thread->local_player);
     const framework::CPlayer* reported;
-    if ((S3RE_CALL_AS(kSettingsIsHost, msvc6::StaticInit_7a7a18_470e00, Member0)(Word(thread->session), nullptr) &
-         0xff) != 0) {
+    if ((S3RE_CALL(kSettingsIsHost, CNetSession_IsTimeServer)(thread->session, nullptr) & 0xff) != 0) {
         if (thread->debug_log != 0) {
             GameDebugLog(texts::kNetTimeServer);
         }

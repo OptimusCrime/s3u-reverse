@@ -477,10 +477,14 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CSocketError": "s3re::game::lobby::CSocketError",
          "CUDPSession": "s3re::game::lobby::CUDPSession",
          "CEventFile": "s3re::game::net::CEventFile",
+         "Ostream": "s3re::msvc6::old_ios::Ostream",
          "CExecuteType": "s3re::game::net::CExecuteType",
          "CRequestType": "s3re::game::net::CRequestType",
          "MaxExecuteToMessage": "s3re::game::net::MaxExecuteToMessage",
          "CurrentStepMessage": "s3re::game::net::CurrentStepMessage",
+         "ExecuteToMessage": "s3re::game::net::ExecuteToMessage",
+         "NewHostMessage": "s3re::game::net::NewHostMessage",
+         "PingInfoMessage": "s3re::game::net::PingInfoMessage",
          "CAnnounceType": "s3re::game::net::CAnnounceType",
          "ConsoleThreadFields": "s3re::game::ConsoleThreadFields",
          "EconomyAgent": "s3re::game::ai::EconomyAgent",
@@ -493,6 +497,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "DirectPlayName": "s3re::game::framework::DirectPlayName",
          "ClipRect": "s3re::game::gfx::ClipRect",
          "SkipNonTempBase": "s3re::watcom::SkipNonTempBase",
+         "SkipLinks": "s3re::watcom::SkipLinks",
          "CMessagedThread": "s3re::game::framework::CMessagedThread",
          "IsvSList": "s3re::watcom::IsvSList",
          "IsvSListIter": "s3re::watcom::IsvSListIter",
@@ -517,7 +522,11 @@ NOT_METHODS = {"AI_Army_CheckGroupTargets", "CLogicThread_Destroy", "CNetThread_
                "CFTPThread_Destroy", "CFTPThread_Main", "CFTPThread_ScalarDeletingDestructor",
                "Win32_CMessagedThread_OnStart", "Win32_CMessagedThread_Main", "Win32_CMessagedThread_Destructor",
                "Win32_CMessagedThread_DeletingDestructor",
-               "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy"}
+               "DirectX_CGameThread_Destroy", "DirectX_CGameDrawThread_Destroy",
+               # virtual functions of real classes, called as such
+               "T_ECONOMY_AGENT_Run", "T_ECONOMY_AGENT_vf11", "T_ECONOMY_AGENT_Init",
+               # and constructors and destructors
+               "BLACK_BOARD_NOTE_Construct", "BLACK_BOARD_NOTE_Destroy", "BLACK_BOARD_NOTE_DeletingDestroy"}
 # The controls' and dialogs' functions whose `self` is the place of their
 # CScreenElement, not the object: a ui::ElementThis<Class>* (ui::ElementPlace,
 # screen_element_layout.h).

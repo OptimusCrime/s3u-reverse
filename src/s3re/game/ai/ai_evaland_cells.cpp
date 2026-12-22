@@ -128,7 +128,7 @@ constexpr std::uintptr_t kIsTreeAt = 0x00599950;          // AI::IsTreeAt (fastc
 constexpr std::uintptr_t kResourceAmountAt = 0x00599990;  // AI::ResourceAmountAt (fastcall, pointers)
 constexpr std::uintptr_t kResourceKindAt = 0x005999e0;    // AI::ResourceKindAt (fastcall, pointers)
 
-using CoordFn = std::uint32_t(__fastcall*)(const std::uint32_t* x, const std::uint32_t* y);
+using TileQuery = decltype(&AI_ResourceKindAt);  // (const std::uint16_t* x, const std::uint16_t* y)
 constexpr std::uint32_t kCellTiles = 8;
 constexpr unsigned kCellShift = 3;           // tile -> cell: / 8
 constexpr std::uint32_t kSteepSlope = 7;     // TileSlope from here on: wine land, below: grain land
@@ -142,9 +142,9 @@ constexpr std::uint16_t kNoOwner16 = 0xffff;    // CellCentreOwner off the map
 
 // The callees read words through these pointers; the original passes
 // pointers to dword copies on its stack.
-std::uint32_t AskTile(std::uintptr_t query, std::uint32_t x, std::uint32_t y) {
+std::uint32_t AskTile(TileQuery query, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t copyX = x, copyY = y;
-    return reinterpret_cast<CoordFn>(query)(&copyX, &copyY);
+    return query(ai::LowWord(&copyX), ai::LowWord(&copyY));
 }
 
 // What EvaluateCell counts over a cell's 64 tiles.
@@ -174,10 +174,10 @@ void CountGrainOrWineLand(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 // 0x5541ab..0x5542f8: a grass-class tile.
 void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x, std::uint32_t y) {
     ++tally.grass;
-    const auto stones = static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt)), x, y));
+    const auto stones = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt), x, y));
     if (stones != 0) {
         tally.stones += stones;
-    } else if (AskTile(CallAddress(S3RE_CALL(kIsTreeAt, AI_IsTreeAt)), x, y) != 0) {
+    } else if (AskTile(S3RE_CALL(kIsTreeAt, AI_IsTreeAt), x, y) != 0) {
         ++tally.trees;
     } else if ((tile.flags & kTileNotFree) != 0) {
         return;
@@ -193,8 +193,8 @@ void CountGrassTile(CellTally& tally, const layout::Tile& tile, std::uint32_t x,
 
 // 0x5542fd..0x554389: a mountain tile (both queries are made first).
 void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    const auto kind = static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt)), x, y));
-    const auto amount = static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt)), x, y));
+    const auto kind = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt), x, y));
+    const auto amount = static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt), x, y));
     switch (kind) {
     case kResourceIron: tally.resources[kGridIron] += amount; break;
     case kResourceCoal: tally.resources[kGridCoal] += amount; break;
@@ -207,8 +207,8 @@ void CountMountainTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
 
 // 0x5541e6..0x554233: a water tile.
 void CountWaterTile(CellTally& tally, std::uint32_t x, std::uint32_t y) {
-    if (static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt)), x, y)) == kResourceFish) {
-        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(CallAddress(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt)), x, y));
+    if (static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceKindAt, AI_ResourceKindAt), x, y)) == kResourceFish) {
+        tally.resources[kGridFish] += static_cast<std::uint16_t>(AskTile(S3RE_CALL(kResourceAmountAt, AI_ResourceAmountAt), x, y));
     }
 }
 

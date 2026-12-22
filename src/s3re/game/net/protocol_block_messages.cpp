@@ -66,7 +66,7 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // game/framework/folded_getters.cpp
-void __cdecl Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
+void __fastcall Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void*);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -360,11 +360,7 @@ constexpr std::uintptr_t kDictInsert = 0x0060bbe0;        // WCSkipNonTempBase::
 constexpr std::uintptr_t kPairUnwind = 0x0060b2d0;        // the pair's destructor (unwinding)
 constexpr std::uintptr_t kBareListUnwind = 0x00423a10;    // the list's destructor while destroyed inline
 
-// The dictionary's key/value pair.
-struct BlockPair {
-    std::uint32_t id;
-    msvc6::ObjectBytes<framework::CLMMessageBlock> block;
-};
+using lobby_protocol::MessageBlockPair;  // the dictionary's key/value pair
 
 std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
     return (block)->FirstMessageId();
@@ -395,7 +391,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
     msvc6::ObjectBytes<framework::CLMMessageBlock> out;
     VectorBase list;
     VectorBase temporary;
-    BlockPair pair;
+    MessageBlockPair pair;
     int stage = 0;  // 1: out, 2: + list, 3: + temporary, 4: + pair, 5: list destroyed inline
     const std::uint32_t firstId = FirstMessageId(block);
     out->Construct(block->GetAddress(), firstId);
@@ -417,12 +413,12 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
         for (std::uint32_t i = index; i < list.length; ++i) {
             out->AppendMessage(static_cast<const CLMGeneric*>(list.data) + i);
         }
-        pair.id = FirstMessageId(out.get());
-        pair.block->Copy(out.get());
+        pair.key = FirstMessageId(out.get());
+        pair.value->Copy(out.get());
         stage = 4;
         watcom::SkipListOf(&fields->blocks)->BaseInsert(&pair);
         stage = 2;
-        pair.block->Destroy();
+        pair.value->Destroy();
         fields->pendingBlocks = FirstMessageId(out.get());
         stage = 5;
         DestroyListInline(&list);
@@ -430,7 +426,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 4) {
-                S3RE_CALL_AS(kPairUnwind, Lobby_DestroyMessageBlockAt4, Fn0)(&pair, nullptr);
+                S3RE_CALL(kPairUnwind, Lobby_MessageBlockPair_Destroy)(&pair, nullptr);
             }
             if (stage == 3) {
                 S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(&temporary, nullptr);
@@ -439,8 +435,7 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
                 S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(&list, nullptr);
             }
             if (stage == 5) {
-                S3RE_CALL(kBareListUnwind, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(&list),
-                                                                             nullptr);
+                S3RE_CALL(kBareListUnwind, watcom::WCSkipNonTempBase_Destroy)(&list.vtable, nullptr);
             }
         }
         out->Destroy();
@@ -476,13 +471,13 @@ void PushMessage(std::vector<std::uint8_t>& bytes, std::uint8_t id, const std::v
 }
 
 std::uint32_t LogPair(CGameData*, std::uint32_t, const std::uint32_t* args) {
-    const auto* pair = static_cast<const BlockPair*>(Ptr(args[0]));
-    test::scene::Log({0xb10cu, pair->id, msvc6::VtableWord(pair->block.get()),
-                      msvc6::VtableWord(pair->block->block.get()), test::scene::Norm(Word(pair->block->block->data)),
-                      pair->block->block->reserved, pair->block->block->used, Word(pair->block->key),
-                      pair->block->firstSent, pair->block->resendAt, static_cast<std::uint32_t>(pair->block->resends)});
-    for (std::uint32_t i = 0; i < pair->block->block->used; ++i) {
-        test::scene::Log({pair->block->block->data[i]});
+    const auto* pair = static_cast<const MessageBlockPair*>(Ptr(args[0]));
+    test::scene::Log({0xb10cu, pair->key, msvc6::VtableWord(pair->value.get()),
+                      msvc6::VtableWord(pair->value->block.get()), test::scene::Norm(Word(pair->value->block->data)),
+                      pair->value->block->reserved, pair->value->block->used, Word(pair->value->key),
+                      pair->value->firstSent, pair->value->resendAt, static_cast<std::uint32_t>(pair->value->resends)});
+    for (std::uint32_t i = 0; i < pair->value->block->used; ++i) {
+        test::scene::Log({pair->value->block->data[i]});
     }
     return 0;
 }

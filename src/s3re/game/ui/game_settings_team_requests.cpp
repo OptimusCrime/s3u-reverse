@@ -100,7 +100,7 @@ std::uint32_t __fastcall GetMemberDword70(void* self, void*);
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // framework/win32_locks.cpp
 // net/protocol_lists.cpp
-std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(void* self, void*, std::uint32_t index);
+std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*, std::uint32_t index);
 // ui/game_player_setup_net_data.cpp
 void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other);
 // ui/game_settings.cpp
