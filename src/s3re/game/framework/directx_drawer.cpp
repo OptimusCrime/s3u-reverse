@@ -65,6 +65,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "watcom/value_slist_iter.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/thread_layout.h"
@@ -90,7 +91,6 @@ SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-s3re::game::framework::PtrSListIter* __fastcall WCListIterBase_Construct(s3re::game::framework::PtrSListIter* self, void* /*edx*/, s3re::watcom::IsvSList* list);  // framework/directx_drawer.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
                                           s3re::watcom::SLink* node);  // framework/framework_small.cpp
 
@@ -98,12 +98,10 @@ namespace {
 
 using framework::CGameDrawer;
 using framework::CSurface;
-using framework::PtrSListIter;
 
 constexpr std::uintptr_t kDDDirectDrawEnumerate = 0x005beb90;
 constexpr std::uintptr_t kPaletteRelease = 0x005bfd60;
 constexpr std::uintptr_t kReturnThis = 0x005b6c20;
-constexpr std::uintptr_t kListIterConstruct = 0x005b72b0;
 constexpr std::uintptr_t kListNewLink = 0x00463b50;
 // Callbacks the drawer hands to DirectDraw.
 S3RE_CODE_CONSTANT std::uintptr_t kEnumDevicesCallback = S3RE_CODE(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
@@ -139,27 +137,6 @@ CSurface* SurfacePart(void* object) {
 
 CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) {
     return drawer->primary != nullptr ? SurfacePart(drawer->primary) : nullptr;
-}
-
-bool Advance(PtrSListIter* iterator) {
-    return iterator->Advance(1) != nullptr;
-}
-// The iterator's current element (the library's error hook and null
-// without a list or a current link).
-void* Current(const PtrSListIter& iterator) {
-    if (iterator.list != nullptr && iterator.current != nullptr) {
-        return static_cast<const Link*>(iterator.current)->element;
-    }
-    return nullptr;
-}
-
-// A stack iterator as the walks build it: the WCListIterBase constructor,
-// then the derived iterator's vtable.
-PtrSListIter MakeIterator(watcom::IsvSList* list, std::uint32_t vtable) {
-    PtrSListIter iterator;
-    S3RE_CALL(kListIterConstruct, WCListIterBase_Construct)(&iterator, nullptr, list);
-    iterator.vtable = vtable;
-    return iterator;
 }
 
 // AddSurface's and SetPrimarySurface's append: a new link for `element`,
@@ -374,12 +351,11 @@ S3RE_HOOK(0x005b7170, DirectX_CGameDrawer_ReleaseSurfaces, decltype(&DirectX_CGa
 // display mode change or at the end), the primary surface last.
 std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void* /*edx*/, std::uint32_t /*unused*/) {
     CGameDrawer* const drawer = self;
-    PtrSListIter iterator = MakeIterator(drawer->surfaces.get(), vtables::kSurfaceListIter);
-    while (Advance(&iterator)) {
+    watcom::WCPtrConstSListIter<CSurface> iterator(drawer->surfaces.get());
+    while (iterator.Advance(1) != nullptr) {
         const CSurface* const primary = PrimaryPartOrNull(drawer);
-        void* const surface = Current(iterator);
-        if (surface != primary) {
-            static_cast<framework::CSurface*>(Current(iterator))->Virtual().Release();
+        if (iterator.Current() != primary) {
+            iterator.Current()->Virtual().Release();
         }
     }
     if (drawer->primary != nullptr) {
@@ -399,12 +375,11 @@ S3RE_HOOK(0x005b72b0, WCListIterBase_Construct, decltype(&WCListIterBase_Constru
 
 // Purpose: Constructor of a Watcom list iterator (before the first
 // element).
-s3re::game::framework::PtrSListIter* __fastcall WCListIterBase_Construct(PtrSListIter* iterator, void* /*edx*/, s3re::watcom::IsvSList* list) {
-    iterator->unk04 = 0;
+s3re::watcom::IsvSListIter* __fastcall WCListIterBase_Construct(s3re::watcom::IsvSListIter* iterator, void* /*edx*/, s3re::watcom::IsvSList* list) {
+    S3RE_ORIGINAL_VTABLE(iterator, kWCListIterBase);  // (abstract)
+    iterator->exceptions = 0;
     iterator->list = list;
-    iterator->current = nullptr;
-    iterator->state = 1;
-    iterator->vtable = vtables::kWCListIterBase;
+    iterator->Reset();
     return iterator;
 }
 
@@ -415,13 +390,11 @@ S3RE_HOOK(0x005b72e0, DirectX_CGameDrawer_RestoreSurfaces, decltype(&DirectX_CGa
 // change).
 std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void* /*edx*/) {
     CGameDrawer* const drawer = self;
-    PtrSListIter surfaces = MakeIterator(drawer->surfaces.get(), vtables::kSurfaceListIter);
+    watcom::WCPtrConstSListIter<CSurface> surfaces(drawer->surfaces.get());
     // The original also builds an iterator over the palettes (unused).
-    PtrSListIter palettes = MakeIterator(drawer->palettes.get(), vtables::kPaletteListIter);
-    (void)palettes;
-    while (Advance(&surfaces)) {
-        void* const surface = Current(surfaces);
-        static_cast<framework::CSurface*>(surface)->Virtual().RestoreIfLost();
+    watcom::WCPtrConstSListIter<framework::CPalette> palettes(drawer->palettes.get());
+    while (surfaces.Advance(1) != nullptr) {
+        surfaces.Current()->Virtual().RestoreIfLost();
     }
     return 0;
 }
@@ -433,11 +406,9 @@ S3RE_HOOK(0x005b7390, DirectX_CGameDrawer_ReleasePalettes, decltype(&DirectX_CGa
 // keeps.
 std::uint32_t __fastcall DirectX_CGameDrawer_ReleasePalettes(framework::CGameDrawer* self, void* /*edx*/, std::uint32_t /*unused*/) {
     CGameDrawer* const drawer = self;
-    // The original builds this iterator inline (the same fields as the
-    // WCListIterBase constructor's).
-    PtrSListIter iterator{vtables::kPaletteListIter, 0, drawer->palettes.get(), nullptr, 1};
-    while (Advance(&iterator)) {
-        S3RE_CALL(kPaletteRelease, DirectX_CPalette_Release)(static_cast<framework::CPalette*>(Current(iterator)), nullptr);
+    watcom::WCPtrConstSListIter<framework::CPalette> iterator(drawer->palettes.get());
+    while (iterator.Advance(1) != nullptr) {
+        S3RE_CALL(kPaletteRelease, DirectX_CPalette_Release)(iterator.Current(), nullptr);
     }
     return 0;
 }

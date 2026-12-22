@@ -179,7 +179,6 @@ struct CGameAppDraw;
 struct Guid;
 struct LobbyIdObject;
 struct PtrSList;
-using PtrSListIter = watcom::IsvSListIter;
 struct SessionDescription;
 struct SessionPlayerIndex;
 }  // namespace framework

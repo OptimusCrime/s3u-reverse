@@ -40,6 +40,7 @@
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_slist.h"
+#include "watcom/value_slist_iter.h"
 
 #include <bit>
 #include <cstdint>
@@ -68,19 +69,6 @@ SkipListIterBase* ConstructSkipListIter(SkipListIterBase* self, SkipNonTempBase*
     self->current = nullptr;
     self->at_end = 0;
     self->vtable = vtable;
-    return self;
-}
-
-// The list iterators share the layout; their state (+0x10) starts at 1.
-constexpr std::uint32_t kListIterBeforeFirst = 1;
-
-IsvSListIter* ConstructListIter(IsvSListIter* self, IsvSList* list, std::uint32_t vtable) {
-    self->unk04 = 0;
-    self->list = list;
-    self->current = nullptr;
-    self->state = 0;
-    self->vtable = vtable;
-    self->state = kListIterBeforeFirst;
     return self;
 }
 
@@ -157,10 +145,14 @@ SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(SkipListIterBase* se
 // Purpose: Constructors of iterators over the network thread's waitables
 // and the game threads' list.
 s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
-    return ConstructListIter(self, list, vt::kWCPtrSListIter_CWin32Waitable);
+    return ::new (self) WCPtrSListIter<game::framework::CWaitable>(list);
 }
 s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
-    return ConstructListIter(self, list, vt::kWCValListIterBase_CGameThreadP);
+    S3RE_ORIGINAL_VTABLE(self, kWCValListIterBase_CGameThreadP);  // (abstract)
+    self->exceptions = 0;
+    self->list = list;
+    self->Reset();
+    return self;
 }
 
 using BaseDestructorFn = void(__fastcall*)(std::uint32_t* self, void* edx);
@@ -253,14 +245,14 @@ template <typename Iter, typename Container>
 bool CompareIterConstructor(test::Context& ctx, Iter*(__fastcall* original)(Iter*, void*, Container*),
                             Iter*(__fastcall* ours)(Iter*, void*, Container*), int cases) {
     for (int i = 0; i < cases; ++i) {
-        Iter a, b;
+        msvc6::ObjectBytes<Iter> a, b;
         ctx.rng().Fill(&a, sizeof(a));
         std::memcpy(&b, &a, sizeof(a));
         // (only stored, never read)
         auto* const container = reinterpret_cast<Container*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
-        Iter* ra = original(&a, nullptr, container);
-        Iter* rb = ours(&b, nullptr, container);
-        if (!S3RE_EXPECT(ra == &a && rb == &b) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
+        Iter* ra = original(a.get(), nullptr, container);
+        Iter* rb = ours(b.get(), nullptr, container);
+        if (!S3RE_EXPECT(ra == a.get() && rb == b.get()) || !S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return false;
         }

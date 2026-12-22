@@ -25,8 +25,23 @@ struct WCExcept {
 
     std::int32_t exceptions;  // +0x04 which errors throw (the error hook 0x59f200 is empty: none do)
 };
+
+// WCIterExcept (vtable 0x656a38): the base of every iterator, laid out alike.
+struct WCIterExcept {
+    S3RE_GAME_HEAP_OPERATORS
+
+    WCIterExcept() : exceptions(0) { S3RE_ORIGINAL_VTABLE(this, kWCIterExcept); }
+    // slot 0: 0x4281d0. The derived iterators' destructors are this one
+    // (0x499620): they store no vtable of their own.
+    virtual ~WCIterExcept() noexcept(false) { S3RE_ORIGINAL_VTABLE(this, kWCIterExcept); }
+
+    WCIterExcept(const WCIterExcept&) = delete;
+    WCIterExcept& operator=(const WCIterExcept&) = delete;
+
+    std::int32_t exceptions;  // +0x04
+};
 #pragma pack(pop)
-static_assert(sizeof(WCExcept) == 8);
+static_assert(sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8);
 
 // S3RE_ORIGINAL_VTABLE for the container templates: their constructors and
 // destructors call it, and every instance in the original has a

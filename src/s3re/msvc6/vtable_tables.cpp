@@ -2394,7 +2394,7 @@ extern const std::uintptr_t g_vtable_0x657440[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00428e50, s3re::watcom::InitUpTo_428e50)),
 };
 
-// WCPtrConstSListIter<class Win32::CWin32Waitable>: kWaitablePtrSListIter
+// WCPtrConstSListIter<class Win32::CWin32Waitable>: kWCPtrConstSListIter_CWin32Waitable
 extern const std::uintptr_t g_vtable_0x65744c[] = {
     S3RE_CLASS_DATA(0x6627d0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -4254,13 +4254,13 @@ extern const std::uintptr_t g_vtable_0x65c928[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
 };
 
-// WCPtrSListIter<class DirectX::CGameThread>: kGameThreadListIter
+// WCPtrSListIter<class DirectX::CGameThread>: kWCPtrSListIter_CGameThread
 extern const std::uintptr_t g_vtable_0x65c938[] = {
     S3RE_CLASS_DATA(0x6658d0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
 };
 
-// WCPtrConstSListIter<class DirectX::CGameThread>: kGameThreadValListIter
+// WCPtrConstSListIter<class DirectX::CGameThread>: kWCPtrConstSListIter_CGameThread
 extern const std::uintptr_t g_vtable_0x65c940[] = {
     S3RE_CLASS_DATA(0x665928),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -4461,7 +4461,7 @@ extern const std::uintptr_t g_vtable_0x65cb30[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005b82f0, s3re::watcom::InitUpTo_5b82f0)),
 };
 
-// WCPtrConstSListIter<class DirectX::CSurface>: kSurfaceListIter
+// WCPtrConstSListIter<class DirectX::CSurface>: kWCPtrConstSListIter_CSurface
 extern const std::uintptr_t g_vtable_0x65cb3c[] = {
     S3RE_CLASS_DATA(0x665fa0),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),
@@ -4473,7 +4473,7 @@ extern const std::uintptr_t g_vtable_0x65cb44[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0061f061, s3re::msvc6::HostCrt_Purecall)),
 };
 
-// WCPtrConstSListIter<class DirectX::CPalette>: kPaletteListIter
+// WCPtrConstSListIter<class DirectX::CPalette>: kWCPtrConstSListIter_CPalette
 extern const std::uintptr_t g_vtable_0x65cb4c[] = {
     S3RE_CLASS_DATA(0x666060),  // raw-ok: RTTI complete object locator
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x004993d0, s3re::msvc6::ScalarDeletingDestructor_4993d0)),

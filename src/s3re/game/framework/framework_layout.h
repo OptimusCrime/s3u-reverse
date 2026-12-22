@@ -347,10 +347,6 @@ struct CDirectDraw : CObject {
 };
 static_assert(offsetof(CDirectDraw, owns) == 8);
 
-// An iterator over a PtrSList (thread_layout.h).
-using PtrSListIter = watcom::IsvSListIter;
-
-
 // CGameDrawer's devices and display modes.
 using DeviceVector = watcom::ValueVector<DirectDrawDevice>;
 using ModeVector = watcom::ValueVector<ddraw::SurfaceDesc>;

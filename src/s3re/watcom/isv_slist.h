@@ -58,23 +58,37 @@ struct IsvSList : IsvListBase {
     // </generated methods>
 };
 
-// Walks a list (WCIsvConstSListIter).
-struct IsvSListIter {
-    std::uint32_t vtable;  // +0x00
-    std::uint32_t unk04;
-    IsvSList* list;        // +0x08
-    SLink* current;        // +0x0c 0: before the first
-    std::uint32_t state;   // +0x10 bit 1: past the end
+// WCListIterBase (vtable 0x65cb44): walks a list. Slot 0, the destructor, is
+// pure. (The iterators over pointer lists: watcom/value_slist_iter.h.)
+struct IsvSListIter : WCIterExcept {
+    static constexpr std::uint32_t kBeforeFirst = 1;  // state of a new iterator
+
+    explicit IsvSListIter(IsvSList* walked) : list(walked) {
+        Reset();
+        S3RE_ORIGINAL_VTABLE(this, kWCListIterBase);
+    }
+    ~IsvSListIter() noexcept(false) override = 0;
+
+    // Back to before the first element.
+    void Reset() {
+        current = nullptr;
+        state = kBeforeFirst;
+    }
+
+    IsvSList* list;       // +0x08
+    SLink* current;       // +0x0c 0: before the first
+    std::uint32_t state;  // +0x10 bit 0: before the first, bit 1: past the end
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::watcom::SLink* Advance(std::int32_t steps);
     // </generated methods>
 };
+inline IsvSListIter::~IsvSListIter() noexcept(false) {}
 #pragma pack(pop)
 static_assert(sizeof(SLink) == 8);
 static_assert(sizeof(IsvListBase) == 0x10 && offsetof(IsvListBase, last) == 8);
 static_assert(sizeof(IsvSList) == 0x18 && offsetof(IsvSList, allocator) == 0x10);
-static_assert(sizeof(IsvSListIter) == 0x14);
+static_assert(sizeof(IsvSListIter) == 0x14 && offsetof(IsvSListIter, list) == 8);
 
 }  // namespace s3re::watcom
 

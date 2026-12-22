@@ -84,6 +84,23 @@ CPP_CLASSES = {
     "HOUSE_GROUND_REQUEST_NOTE": ("::s3re::game::ai::HouseGroundRequestNote", "game/ai/ai_layout.h"),
     "HOUSE_REQUEST_NOTE": ("::s3re::game::ai::HouseRequestNote", "game/ai/ai_layout.h"),
     "T_DO_BUILD_HOUSE_NOTE": ("::s3re::game::ai::DoBuildHouseNote", "game/ai/ai_layout.h"),
+    # Watcom's list iterators
+    "WCListIterBase":
+        ("::s3re::watcom::IsvSListIter", "watcom/isv_slist.h"),
+    "WCPtrSListIter<class Win32::CWin32Waitable>":
+        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+    "WCPtrConstSListIter<class Win32::CWin32Waitable>":
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+    "WCValListIterBase<class DirectX::CGameThread *,class WCPtrSList<class DirectX::CGameThread>,class WCNIsvSLink<class DirectX::CGameThread *> >":
+        ("::s3re::watcom::WCValListIterBase<::s3re::game::framework::CGameThread*>", "watcom/value_slist_iter.h"),
+    "WCPtrSListIter<class DirectX::CGameThread>":
+        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CGameThread>", "watcom/value_slist_iter.h"),
+    "WCPtrConstSListIter<class DirectX::CGameThread>":
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CGameThread>", "watcom/value_slist_iter.h"),
+    "WCPtrConstSListIter<class DirectX::CSurface>":
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CSurface>", "watcom/value_slist_iter.h"),
+    "WCPtrConstSListIter<class DirectX::CPalette>":
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CPalette>", "watcom/value_slist_iter.h"),
     # Watcom's lists
     "WCIsvListBase":
         ("::s3re::watcom::IsvListBase", "watcom/isv_slist.h"),

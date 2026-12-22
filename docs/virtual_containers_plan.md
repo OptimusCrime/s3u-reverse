@@ -43,6 +43,28 @@ The lists were first (2026-12-22, branch s4/wclists); the skip lists (about
 - **`DestroyInPlace(container)`** is the qualified destructor call
   (`c->X::~X()`) for a container whose memory belongs to something else.
 
+## Iterators
+
+`WCIterExcept` (`watcom/except.h`) <- `IsvSListIter` (Watcom's
+WCListIterBase, `watcom/isv_slist.h`) <- `WCValListIterBase<T>` <-
+`WCPtrSListIter<T>` <- `WCPtrConstSListIter<T>`
+(`watcom/value_slist_iter.h`, with their vtable specializations). They live
+on the stack only, so the code constructs them as ordinary C++ objects:
+
+```cpp
+watcom::WCPtrConstSListIter<CSurface> iterator(list);
+while (iterator.Advance(1) != nullptr) { iterator.Current()->...; }
+```
+
+- The original's derived iterator destructors are `~WCIterExcept` (0x499620)
+  itself, without vtable stores of their own, so ours have empty bodies.
+- A function with a `__try` can't hold one (C2712). Where the `__finally`
+  only ran the iterator's destructor, the C++ object replaces the whole
+  block (`CollectHandles`); otherwise the `__try` goes into a helper that
+  gets a pointer (`WaitForThreadGuarded`).
+- The skip lists' iterators have the same root and the same destructor; its
+  hook still takes a `uint32_t*` because their users pass `&iter.vtable`.
+
 ## Members of classes that are still plain data
 
 A container member would make the class around it non-trivial: the compiler

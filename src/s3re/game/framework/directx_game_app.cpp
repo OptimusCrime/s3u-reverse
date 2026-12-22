@@ -85,6 +85,7 @@
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
 #include "watcom/error_hook.h"
+#include "watcom/value_slist_iter.h"
 
 #include <windows.h>
 
@@ -103,8 +104,6 @@ SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
                                          std::int32_t steps);  // ../watcom/isv_slist.cpp
 SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
                                         void* const* value);  // ../watcom/isv_slist.cpp
-s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*,
-                                                        s3re::watcom::IsvSList* list);  // ../watcom/list_iterators.cpp
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom
 
@@ -132,7 +131,6 @@ std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // 
 namespace {
 
 using framework::CGameAppDraw;
-using framework::PtrSListIter;
 
 static_assert(offsetof(CGameAppDraw, active) == 0x1c);
 static_assert(offsetof(CGameAppDraw, threads) + offsetof(framework::CGameThreadBag, waitables) == 0x24);
@@ -156,7 +154,6 @@ constexpr std::uintptr_t kErrorHook = 0x0059f200;           // the Watcom contai
 constexpr std::uint32_t kThreadPartOffset = 0x40;     // the CThread part in a CGameApp
 constexpr std::uint32_t kApplicationOffset = 0x1c;    // the thread part minus this: DirectX::CApplication's `this`
 constexpr std::uint32_t kDrawExtraOffset = 8;         // CGameAppDraw's thread part is 8 bytes further in
-constexpr std::uint32_t kIteratorStart = 1;           // a new iterator's state
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall text, file; line)
 constexpr std::uintptr_t kWindowShow = 0x0060fe40;        // Win32::CWindowBase::Show
 constexpr std::uintptr_t kWindowHandle = 0x00618250;      // Folded_GetMember4 (the HWND at +4)
@@ -164,7 +161,6 @@ constexpr std::uintptr_t kGameAppAddThread = 0x005b56e0;
 constexpr std::uintptr_t kGameAppInitialize = 0x005b5550;
 constexpr std::int32_t kLineMainWindow = 193;
 constexpr std::int32_t kLineDrawThread = 197;
-constexpr std::uintptr_t kThreadIterConstruct = 0x005b7d10;  // WCValListIterBase<CGameThread*>(list)
 constexpr std::uintptr_t kThreadRequestQuit = 0x005b6490;    // DirectX::CGameThread::RequestQuit
 constexpr std::uintptr_t kGetTimeout = 0x005b8c10;           // DirectX::GetTimeout (ECX kind)
 constexpr std::uintptr_t kListGet = 0x0060b500;              // WCIsvSListBase::get
@@ -193,30 +189,13 @@ std::uint32_t SetThreadActive(framework::CGameThread* thread, std::uint32_t acti
     return thread->SetActive(active);
 }
 
-// The inlined WCPtrSListIter<CGameThread> constructor of the walks.
-PtrSListIter ThreadIterator(CGameAppDraw* app) {
-    PtrSListIter iterator{};
-    iterator.vtable = vtables::kGameThreadListIter;
+using ThreadIter = watcom::WCPtrSListIter<framework::CGameThread>;
+
+// The application's threads, as the walks take them.
+watcom::IsvSList* ThreadList(CGameAppDraw* app) {
     // (the compiler's null check of the bag: null only for a null object)
-    iterator.list = reinterpret_cast<std::uintptr_t>(app) + offsetof(CGameAppDraw, threads) != 0 ? app->threads.waitables.get()
+    return reinterpret_cast<std::uintptr_t>(app) + offsetof(CGameAppDraw, threads) != 0 ? app->threads.waitables.get()
                                                                                               : nullptr;
-    iterator.current = nullptr;
-    iterator.state = kIteratorStart;
-    return iterator;
-}
-
-watcom::SLink* Advance(PtrSListIter* iterator) {
-    return iterator->Advance(1);
-}
-
-// The iterator's current thread (the error hook and null without a list or
-// a current link).
-framework::CGameThread* CurrentThread(PtrSListIter* iterator) {
-    if (iterator->list != nullptr && iterator->current != nullptr) {
-        return static_cast<framework::CGameThread*>(static_cast<Link*>(iterator->current)->element);
-    }
-    watcom::ErrorHook(iterator);
-    return nullptr;
 }
 
 }  // namespace
@@ -275,10 +254,10 @@ void __fastcall DirectX_CGameApp_OnExit(void* self, void* /*edx*/) {
 // Purpose: tells every game thread whether the application is active (at
 // start-up).
 watcom::SLink* __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::CGameAppDraw* self, void* /*edx*/) {
-    PtrSListIter iterator = ThreadIterator(self);
-    watcom::SLink* advanced = 0;
-    while ((advanced = Advance(&iterator)) != 0) {
-        framework::CGameThread* const thread = CurrentThread(&iterator);
+    ThreadIter iterator(ThreadList(self));
+    watcom::SLink* advanced = nullptr;
+    while ((advanced = iterator.Advance(1)) != nullptr) {
+        framework::CGameThread* const thread = iterator.Current();
         SetThreadActive(thread, IsActive(self));
     }
     return advanced;
@@ -292,9 +271,9 @@ std::uint32_t __fastcall DirectX_CGameApp_Shutdown(s3re::game::framework::CGameA
 // Purpose: the game was (de)activated (WM_ACTIVATEAPP): every game thread
 // and the application's own flag learn it.
 std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGameAppDraw* self, void* /*edx*/, std::uint32_t active) {
-    PtrSListIter iterator = ThreadIterator(self);
-    while (Advance(&iterator) != 0) {
-        SetThreadActive(CurrentThread(&iterator), active);
+    ThreadIter iterator(ThreadList(self));
+    while (iterator.Advance(1) != nullptr) {
+        SetThreadActive(iterator.Current(), active);
     }
     return S3RE_CALL(kApplicationSetActive, DirectX_CApplication_SetActive)(self, nullptr, active);
 }
@@ -350,9 +329,9 @@ int StopThreadsTimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-bool WaitForThreadGuarded(PtrSListIter* iterator, void** caught) {
+bool WaitForThreadGuarded(ThreadIter* iterator, void** caught) {
     __try {
-        framework::CGameThread* const thread = CurrentThread(iterator);
+        framework::CGameThread* const thread = iterator->Current();
         const std::uint32_t timeout = S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kStopTimeoutKind);
         thread->Virtual().Wait(timeout, 1);
         return false;
@@ -366,24 +345,17 @@ bool WaitForThreadGuarded(PtrSListIter* iterator, void** caught) {
 // the game window closes and at shutdown.
 std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGameAppDraw* self, void* /*edx*/) {
     CGameAppDraw* const app = self;
-    PtrSListIter iterator;
-    // (the compiler's null check of the bag: null only for a null object)
-    watcom::IsvSList* const list = reinterpret_cast<std::uintptr_t>(app) + offsetof(CGameAppDraw, threads) != 0 ? app->threads.waitables.get()
-                                                                                              : nullptr;
-    using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, watcom::IsvSList* list);
-    S3RE_CALL(kThreadIterConstruct, watcom::ListIterConstructor_5b7d10)(&iterator, nullptr, list);
-    iterator.vtable = vtables::kGameThreadValListIter;
+    watcom::WCPtrConstSListIter<framework::CGameThread> iterator(ThreadList(app));
     if (g_stoppingThreads != 0) {
         return 0;  // (EAX not used by the callers)
     }
     g_stoppingThreads = 1;
     if (app->threads.waitables->count != 0) {
-        while (Advance(&iterator) != 0) {
-            CurrentThread(&iterator)->RequestQuit();
+        while (iterator.Advance(1) != nullptr) {
+            iterator.Current()->RequestQuit();
         }
-        iterator.current = nullptr;
-        iterator.state = kIteratorStart;
-        while (Advance(&iterator) != 0) {
+        iterator.Reset();
+        while (iterator.Advance(1) != nullptr) {
             void* caught = nullptr;
             if (WaitForThreadGuarded(&iterator, &caught)) {
                 GameDebugLog(texts::kSuppressingTimeout);

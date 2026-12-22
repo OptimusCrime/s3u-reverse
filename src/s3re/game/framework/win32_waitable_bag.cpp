@@ -66,6 +66,7 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "watcom/isv_slist.h"
+#include "watcom/value_slist_iter.h"
 #include "game/framework/thread_layout.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
@@ -79,11 +80,8 @@ namespace s3re::watcom {
 struct SLink;
 struct IsvSListIter;
 struct SkipListIterBase;
-s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*,
-                                                        s3re::watcom::IsvSList* list);  // ../watcom/list_iterators.cpp
 SLink* __fastcall WCIsvSListIter_Advance(IsvSListIter* self, void* /*edx*/,
                                          std::int32_t steps);      // ../watcom/isv_slist.cpp
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);  // ../watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -105,13 +103,10 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framewor
 using framework::CWaitable;
 using framework::CWaitableBag;
 using framework::Win32Handle;
-using framework::PtrSListIter;
 using msvc6::String;
 
 namespace {
 
-constexpr std::uintptr_t kIterConstruct = 0x00463be0;   // WCPtrSListIter<CWin32Waitable>::WCPtrSListIter (verified)
-constexpr std::uintptr_t kIterDestroy = 0x00499620;     // WCIterExcept::~WCIterExcept (verified)
 constexpr std::uintptr_t kListFind = 0x00463db0;        // WCPtrSList<CWin32Waitable>::find (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (verified)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;   // Win32::ThrowWin32Error (verified)
@@ -129,39 +124,18 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-// The iterator's current waitable (the error hook and null without a list
-// or a current link).
-CWaitable* CurrentWaitable(PtrSListIter* iterator) {
-    if (iterator->list != nullptr && iterator->current != nullptr) {
-        return static_cast<CWaitable*>(static_cast<Link*>(iterator->current)->element);
-    }
-    watcom::ErrorHook(iterator);
-    return nullptr;
-}
-
 // 0x60da61..0x60daf8: the array of the waitables' handles.
 // `file`: the source file name the inlined copy names (two copies).
 Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
-    PtrSListIter iterator;
-    using IterCtorFn = void*(__fastcall*)(PtrSListIter* self, void* edx, watcom::IsvSList* list);
-    S3RE_CALL(kIterConstruct, watcom::ListIterConstructor_463be0)(
-        &iterator, nullptr, bag != nullptr ? bag->waitables.get() : nullptr);
-    iterator.vtable = vtables::kWaitablePtrSListIter;
-    Win32Handle* handles = nullptr;
-    __try {
-        handles = static_cast<Win32Handle*>(
-            msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->waitables->count) * sizeof(Win32Handle)));
-        if (handles == nullptr) {
-            using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
-            S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpHandles.c_str(), file,
-                                                                             kLineHandles);
-        }
-        Win32Handle* out = handles;
-        while (iterator.Advance(1) != nullptr) {
-            *out++ = CurrentWaitable(&iterator)->handle.GetHandle();
-        }
-    } __finally {
-        S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(reinterpret_cast<std::uint32_t*>(&iterator), nullptr);
+    watcom::WCPtrConstSListIter<CWaitable> iterator(bag != nullptr ? bag->waitables.get() : nullptr);
+    Win32Handle* const handles = static_cast<Win32Handle*>(
+        msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->waitables->count) * sizeof(Win32Handle)));
+    if (handles == nullptr) {
+        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpHandles.c_str(), file, kLineHandles);
+    }
+    Win32Handle* out = handles;
+    while (iterator.Advance(1) != nullptr) {
+        *out++ = iterator.Current()->handle.GetHandle();
     }
     return handles;
 }
