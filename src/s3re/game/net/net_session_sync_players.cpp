@@ -72,11 +72,11 @@ SkipListIterBase* __fastcall SkipListIterConstructor_472780(
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall Record8Vector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                 std::uint32_t index);  // watcom/record8_vector.cpp
 std::uint32_t __fastcall VectorDestructor_473060(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/bare_vectors.cpp
+                                                 void*);  // watcom/vectors_net_thread.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,

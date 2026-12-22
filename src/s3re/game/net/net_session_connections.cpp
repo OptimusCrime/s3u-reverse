@@ -75,15 +75,15 @@ void* __fastcall ConnectionShortcutVector_Assign(s3re::watcom::VectorBase* self,
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_472820(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_sessions.cpp
 std::uint32_t __fastcall ConnectionShortcutVector_CopyPart(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall ElementVectorDestructor_472b10(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_sessions.cpp
 std::uint32_t __fastcall ElementVectorDestructor_4627b0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_sessions.cpp
 std::uint32_t __fastcall ElementVectorDestructor_468420(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

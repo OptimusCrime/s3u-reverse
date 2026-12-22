@@ -111,7 +111,7 @@ std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const Vecto
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
 std::uint32_t __fastcall StringVectorDestructor_44cf50(VectorBase* self, void*);
-// bare_vectors.cpp
+// vectors_*.cpp
 VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 VectorBase* __fastcall VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 std::uint32_t __fastcall VectorDestructor_44caa0(VectorBase* self, void*);

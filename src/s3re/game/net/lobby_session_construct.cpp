@@ -100,7 +100,7 @@ lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(lobby::Helpe
 namespace s3re::watcom {
 struct IsvListBase;
 struct SListObject;
-// The members' constructors and destructors (watcom/bare_vectors.cpp, element_vectors.cpp,
+// The members' constructors and destructors (watcom/vectors_*.cpp,
 // string_vector.cpp, list_iterators.cpp, slist_destructors.cpp).
 VectorBase* __fastcall VectorConstructor_5ddf90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
 VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);

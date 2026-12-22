@@ -45,7 +45,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(
-    ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/bare_vectors.cpp
+    ::s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
                                                const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
 void __fastcall StringVector_BaseCopy(::s3re::watcom::VectorBase* self, void*,

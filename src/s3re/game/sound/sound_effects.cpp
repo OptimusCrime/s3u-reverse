@@ -79,7 +79,7 @@ std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*); 
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // ../watcom/vector_insert.cpp
 VectorBase* __fastcall VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/bare_vectors.cpp
+                                                std::uint32_t grow);  // ../watcom/vectors_values.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here (S3RE_CALL, game/call.h).

@@ -51,8 +51,8 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
 struct IsvSList;
-std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*);         // ../watcom/bare_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*);  // ../watcom/element_vectors.cpp
+std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*);         // ../watcom/vectors_framework.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(VectorBase* self, void*);  // ../watcom/vectors_framework.cpp
 std::uint32_t __fastcall SListDestructor_5b7a30(IsvSList* self, void*);         // ../watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_5b79c0(IsvSList* self, void*);         // ../watcom/slist_destructors.cpp
 }  // namespace s3re::watcom

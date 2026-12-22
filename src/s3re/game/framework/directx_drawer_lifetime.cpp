@@ -45,9 +45,9 @@ namespace s3re::watcom {
 struct SLink;
 struct IsvSList;
 VectorBase* __fastcall VectorConstructor_5b7ec0(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/bare_vectors.cpp
+                                                std::uint32_t grow);  // ../watcom/vectors_framework.cpp
 VectorBase* __fastcall VectorConstructor_5b7f40(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);                      // ../watcom/bare_vectors.cpp
+                                                std::uint32_t grow);                      // ../watcom/vectors_framework.cpp
 SLink* __fastcall WCIsvSListBase_Get(IsvSList* self, void* /*edx*/, std::int32_t index);  // ../watcom/isv_slist.cpp
 std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* /*edx*/);   // ../watcom/isv_slist.cpp
 }  // namespace s3re::watcom

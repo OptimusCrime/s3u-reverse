@@ -310,7 +310,7 @@ S3RE_VTABLE(kWCVectorBase_int, 0x6559f8);            // WCVectorBase<int>
 S3RE_VTABLE(kWCBareVectorBase_uint, 0x657158);       // WCBareVectorBase<unsigned int>
 S3RE_VTABLE(kWCBareVectorBase_ushort, 0x657404);     // WCBareVectorBase<unsigned short>
 S3RE_VTABLE(kWCValOrderedVector_ushort, 0x657410);  // WCValOrderedVector<unsigned short>
-// More WCBareVectorBase<T> instantiations (watcom/bare_vectors.cpp)
+// More WCBareVectorBase<T> instantiations (watcom/vectors_*.cpp)
 S3RE_VTABLE(kWCBareVectorBase_voidp, 0x657440);            // WCBareVectorBase<void*>
 S3RE_VTABLE(kWCBareVectorBase_HFONT, 0x656a14);            // WCBareVectorBase<HFONT__*>
 S3RE_VTABLE(kWCBareVectorBase_CScreenElementP, 0x655bb8);  // WCBareVectorBase<CScreenElement*>

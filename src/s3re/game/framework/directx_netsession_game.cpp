@@ -250,18 +250,18 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-std::uint32_t __fastcall ElementVectorDestructor_4627b0(VectorBase* self, void*);  // ../watcom/element_vectors.cpp
-std::uint32_t __fastcall VectorDestructor_5bdbd0(VectorBase* self, void*);         // ../watcom/bare_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_4627b0(VectorBase* self, void*);  // ../watcom/vectors_sessions.cpp
+std::uint32_t __fastcall VectorDestructor_5bdbd0(VectorBase* self, void*);         // ../watcom/vectors_sessions.cpp
 std::uint32_t __fastcall ConnectionShortcutVector_BareResize(VectorBase* self, void*,
                                                              std::uint32_t n);     // ../watcom/vector_copies.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5bde60(VectorBase* self, void*);  // ../watcom/element_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_4629a0(VectorBase* self, void*);  // ../watcom/element_vectors.cpp
+std::uint32_t __fastcall ElementVectorDestructor_5bde60(VectorBase* self, void*);  // ../watcom/vectors_sessions.cpp
+std::uint32_t __fastcall ElementVectorDestructor_4629a0(VectorBase* self, void*);  // ../watcom/vectors_sessions.cpp
 std::uint32_t __fastcall RunningSessionVector_CopyPart(VectorBase* self, void*,
                                                        const VectorBase* from);  // ../watcom/running_session_vector.cpp
 VectorBase* __fastcall BareVectorConstructor_499690(VectorBase* self, void*,
-                                                    std::uint32_t capacity);  // ../watcom/bare_vectors.cpp
-std::uint32_t __fastcall VectorDestructor_5bdf70(VectorBase* self, void*);    // ../watcom/bare_vectors.cpp
-std::uint32_t __fastcall VectorDestructor_462b00(VectorBase* self, void*);    // ../watcom/bare_vectors.cpp
+                                                    std::uint32_t capacity);  // ../watcom/vectors_sessions.cpp
+std::uint32_t __fastcall VectorDestructor_5bdf70(VectorBase* self, void*);    // ../watcom/vectors_sessions.cpp
+std::uint32_t __fastcall VectorDestructor_462b00(VectorBase* self, void*);    // ../watcom/vectors_sessions.cpp
 std::uint32_t __fastcall Record8Vector_FixIndex(VectorBase* self, void*,
                                                 std::uint32_t index);  // ../watcom/record8_vector.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
@@ -269,9 +269,9 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*,
                                       const VectorBase* from);  // ../watcom/skiplist_nodes2.cpp
 VectorBase* __fastcall VectorConstructor_462c70(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/bare_vectors.cpp
+                                                std::uint32_t grow);  // ../watcom/vectors_sessions.cpp
 VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);  // ../watcom/bare_vectors.cpp
+                                                std::uint32_t grow);  // ../watcom/vectors_sessions.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {

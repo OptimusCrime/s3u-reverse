@@ -141,7 +141,7 @@ struct SkipNonTempBase;
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void* /*edx*/, std::int32_t index,
                                                const msvc6::String* value);  // ../watcom/string_vector.cpp
 VectorBase* __fastcall VectorConstructor_457ea0(VectorBase* self, void*, std::uint32_t capacity,
-                                                std::uint32_t grow);              // ../watcom/bare_vectors.cpp
+                                                std::uint32_t grow);              // ../watcom/vectors_values.cpp
 std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);  // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 

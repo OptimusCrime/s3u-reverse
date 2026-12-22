@@ -120,7 +120,7 @@ std::uint32_t __fastcall CompleteDestructor_423850(s3re::game::ui::CScreenGroup*
 
 namespace s3re::watcom {
 struct VectorBase;
-// watcom/element_vectors.cpp, watcom/skiplist_dicts.cpp
+// watcom/vectors_*.cpp, watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall ElementVectorDestructor_427fe0(VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_428070(VectorBase* self, void*);
 std::uint32_t __fastcall SkipListDestructor_428120(SkipNonTempBase* self, void*);

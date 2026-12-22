@@ -99,7 +99,7 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
+// watcom/vectors_*.cpp
 std::uint32_t __fastcall VectorDestructor_49b7f0(VectorBase* self, void*);
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*);

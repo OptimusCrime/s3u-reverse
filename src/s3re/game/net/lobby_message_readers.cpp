@@ -65,14 +65,14 @@ std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // game/framewor
 namespace s3re::watcom {
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_5ddf10(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                                    const ::s3re::game::lobby::ImageDescription* value);  // watcom/lobby_image_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5de5e0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/element_vectors.cpp
+                                                        void*);  // watcom/vectors_lobby.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
                                                                 std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/bare_vectors.cpp
+                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
                                                const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
