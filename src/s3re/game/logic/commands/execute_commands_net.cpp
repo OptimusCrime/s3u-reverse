@@ -55,7 +55,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
-msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, msvc6::String* result);  // net/lobby_group.cpp
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp

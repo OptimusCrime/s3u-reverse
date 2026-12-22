@@ -342,9 +342,9 @@ void AddSaves(CMapSelectDialog* self, Locals& l) {
             UseThenFree(&b, [&] { l.mapFile->Open(&b, kOpenMode); });
         });
         const auto* const header =
-            reinterpret_cast<const fileformats::SaveHeaderChunk*>(l.mapFile->GetChunk(kChunkSaveMapName, 0u));
+            static_cast<const fileformats::SaveHeaderChunk*>(l.mapFile->GetChunk(kChunkSaveMapName, 0u));
         const auto* const setup =
-            reinterpret_cast<const fileformats::SaveSetup1AChunk*>(l.mapFile->GetChunk(kChunkSaveGuid, 0u));
+            static_cast<const fileformats::SaveSetup1AChunk*>(l.mapFile->GetChunk(kChunkSaveGuid, 0u));
         if (header != nullptr) {
             if (setup != nullptr && NamedAfterItsGame(l.found, i, setup) && header->version >= kMinSaveVersion &&
                 header->version <= g_versionNumber.get()) {

@@ -127,12 +127,12 @@ inline std::vector<std::uint32_t> KeysOnLevel(const SkipListDict& dict, std::int
 }
 
 // A chunk buffer's bytes (its size is in its own header).
-inline std::vector<std::uint8_t> ChunkBytes(const std::uint8_t* buffer) {
-    if (buffer == nullptr) {
+inline std::vector<std::uint8_t> ChunkBytes(const ChunkHeader* chunk) {
+    if (chunk == nullptr) {
         return {};
     }
-    const std::uint32_t size = reinterpret_cast<const ChunkHeader*>(buffer)->size;
-    return std::vector<std::uint8_t>(buffer, buffer + size);
+    const auto* const buffer = reinterpret_cast<const std::uint8_t*>(chunk);
+    return std::vector<std::uint8_t>(buffer, buffer + chunk->size);
 }
 
 // A return value that may point into the file's dictionaries, as something
@@ -186,7 +186,8 @@ inline void CompareDict(test::Context& ctx, const SkipListDict& a, const SkipLis
     for (std::size_t i = 0; i < ea.size(); ++i) {
         S3RE_EXPECT_EQ(ea[i].key, eb[i].key);
         if (chunkValues) {
-            S3RE_EXPECT(ChunkBytes(PointerOf(ea[i].value)) == ChunkBytes(PointerOf(eb[i].value)));
+            S3RE_EXPECT(ChunkBytes(reinterpret_cast<const ChunkHeader*>(PointerOf(ea[i].value))) ==
+                        ChunkBytes(reinterpret_cast<const ChunkHeader*>(PointerOf(eb[i].value))));
         } else {
             S3RE_EXPECT_EQ(ea[i].value, eb[i].value);
         }

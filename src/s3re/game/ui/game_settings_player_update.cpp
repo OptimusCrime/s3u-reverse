@@ -74,6 +74,7 @@
 #include "game/texts.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
+#include "game/ui/game_settings_vectors.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -107,7 +108,7 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void*);
 // net/lobby_memory_block.cpp
 // net/net_help_types.cpp
 std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneric* self, void*);
-framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
+framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
                                                          std::uint32_t size);
 // net/net_player_setup.cpp
 s3re::game::framework::CPlayer* __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void*);
@@ -183,7 +184,7 @@ PlayerSetupVector* Setups(GameSettings* self) { return &self->player_setups; }
 // The setup's index through the inlined operator[] (with growth).
 std::int32_t SetupIndex(GameSettings* self, std::int32_t index) {
     PlayerSetupVector* const setups = Setups(self);
-    const DirkPlayer* const at = InlinedVectorAtResize<kPlayerResize, true>(setups, index);
+    const DirkPlayer* const at = InlinedVectorAtResize<true>(setups, index, S3RE_CALL(kPlayerResize, PlayerVector_Resize));
     return static_cast<std::int32_t>(at - setups->Elements());
 }
 
@@ -270,8 +271,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
         alignas(4) std::uint8_t data[kPlayerDataBytes];
         player->Virtual().GetPlayerData(data, &size, 0);
         framework::CLMGeneric message;  // Dirk::priv::CLMPlayerdata (a Lobby::CLMGeneric)
-        S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(&message, nullptr,
-                                                                         static_cast<std::uint32_t>(Word(data)), size);
+        S3RE_CALL(kPlayerdataConstruct, CLMPlayerdata_ConstructFromData)(&message, nullptr, data, size);
         const std::uint32_t freeId = self->LowestFreeNetId();
         auto setupField = [self](auto getter, std::uint32_t i) {
             const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
@@ -316,15 +316,16 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
         if (i < self->player_setups.length) {
             const std::uint32_t playerId = player->id;
             const auto index = static_cast<std::int32_t>(i);
-            InlinedVectorAtResize<kResizeNoClamp, false>(Setups(self), index)->SetType(kTypeLocal);
-            InlinedVectorAtResize<kResizeNoClamp, false>(Setups(self), index)
+            InlinedVectorAtResize<false>(Setups(self), index, S3RE_CALL(kResizeNoClamp, PlayerVector_ResizeClampLength))
+                ->SetType(kTypeLocal);
+            InlinedVectorAtResize<false>(Setups(self), index, S3RE_CALL(kResizeNoClamp, PlayerVector_ResizeClampLength))
                 ->AttachNetPlayer(static_cast<std::uint32_t>(freeId), static_cast<std::uint32_t>(playerId), player, 0);
             self->RequestSlotInfos();
             added = 1;
         }
         for (std::uint32_t j = 0; j < self->player_setups.length; ++j) {
             S3RE_CALL(kLogSlot, DirkPlayer_LogSlot)(
-                InlinedVectorAtResize<kPlayerResize, true>(Setups(self), static_cast<std::int32_t>(j)), nullptr);
+                InlinedVectorAtResize<true>(Setups(self), static_cast<std::int32_t>(j), S3RE_CALL(kPlayerResize, PlayerVector_Resize)), nullptr);
         }
         message.Destroy();
     } __finally {
@@ -355,7 +356,9 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
             return SetupAddress(self, checked)->Type();
         };
         auto netPlayerAt = [self](std::int32_t i) {
-            return InlinedVectorAtResize<kResizeNoClamp, false>(Setups(self), i)->NetPlayer();
+            return InlinedVectorAtResize<false>(Setups(self), i,
+                                                S3RE_CALL(kResizeNoClamp, PlayerVector_ResizeClampLength))
+                ->NetPlayer();
         };
         for (std::uint32_t i = 0; i < self->player_setups.length && result == kNoNetId; ++i) {
             const auto index = static_cast<std::int32_t>(i);
@@ -396,7 +399,8 @@ void __fastcall GameSettings_DestroyPlayer(GameSettings* self, void*, std::uint3
         if (flag & 0xff) {
             (SetupAddress(self, SetupIndex(self, index)))->SetType(kTypeLeft);
         } else {
-            DirkPlayer* const setup = InlinedVectorAt<kSetupCopy, kSetupDestruct>(Setups(self), index);
+            DirkPlayer* const setup = InlinedVectorAt(Setups(self), index, S3RE_CALL(kSetupCopy, DirkPlayer_CopyConstruct),
+                                                      S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct));
             setup->SetType(kTypeHuman);
         }
     } __finally {

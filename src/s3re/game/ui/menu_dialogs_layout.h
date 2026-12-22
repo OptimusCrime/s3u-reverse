@@ -116,8 +116,8 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t goods_objective;  // 0x31e2 GameSettings +0xcd
     std::uint8_t unk31e3[0x1];
     std::uint32_t ngo_minutes;  // 0x31e4 the goods objective's time-out
-    watcom::VectorBase humans_per_team;  // 0x31e8 a vector of int (its growth step at 0x3200)
-    watcom::VectorBase computers_per_team;  // 0x3204 a vector of int (its growth step at 0x321c)
+    watcom::IntVector humans_per_team;  // 0x31e8 a vector of int (its growth step at 0x3200)
+    watcom::IntVector computers_per_team;  // 0x3204 a vector of int (its growth step at 0x321c)
     msvc6::String map_folder;  // 0x3220
     msvc6::String map_name;  // 0x3230
     msvc6::String game_name;  // 0x3240
@@ -295,7 +295,7 @@ struct CGameLaunchDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CanStartGame();
     void CheckLobbyConnection();
-    std::uintptr_t Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
+    s3re::game::CGameLaunchDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
     void Destroy();
     void OnCancel(s3re::game::ui::CScreenElement* arg2);
     std::uint32_t OnChatCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t cell);

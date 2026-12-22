@@ -371,9 +371,9 @@ Control* NewTextControl(Context& c, const TextControl& t) {
         c.state = t.state + 4;
         const RECT* rect = c.layout.At(t.x, t.y, t.right, t.bottom);
         if constexpr (kIsButton) {
-            control = reinterpret_cast<Control*>(control->Construct(rect, &c.f.s1c, 0, kButtonStyle, 1));
+            control = control->Construct(rect, &c.f.s1c, 0, kButtonStyle, 1);
         } else {
-            control = reinterpret_cast<Control*>(control->Construct(rect, &c.f.s1c, kFont));
+            control = control->Construct(rect, &c.f.s1c, kFont);
         }
     }
     return control;
@@ -568,8 +568,7 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
                 BuildText(c, 0x90010, false, 75, &f.s3c, &f.s2c, true);
                 flags = flags | kBit;
                 state = 79;
-                text = reinterpret_cast<CStaticText*>(
-                    text->Construct(c.layout.At(32, 123, 98, 129), &f.s1c, kFont));
+                text = text->Construct(c.layout.At(32, 123, 98, 129), &f.s1c, kFont);
             }
             dialog->status_text = text;
             state = 4;

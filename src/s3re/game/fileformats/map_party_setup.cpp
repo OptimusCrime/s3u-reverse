@@ -57,7 +57,7 @@ using fileformats::CMapFile;
 using watcom::VectorBase;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint8_t* __fastcall CMapFile_GetChunk(CMapFile* self, void*, std::uint32_t type,
+fileformats::ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void*, std::uint32_t type,
                                            std::uint32_t subIndex);  // map_file.cpp
 std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void*, std::uint32_t type,
                                                std::uint32_t subIndex);  // map_file.cpp
@@ -69,8 +69,6 @@ constexpr std::uintptr_t kReleaseChunk = 0x004a6310;  // Dirk::CMapFile::Release
 
 constexpr std::uint32_t kHeaderChunk = 1;       // the map header: +0xc the number of player slots
 constexpr std::uint32_t kPartySetupChunk = 3;   // the team setups (one per subIndex)
-constexpr std::uint32_t kSlotCountOffset = 0x0c;
-constexpr std::uint32_t kSlotsOffset = 0x29;    // two bytes per slot: party, type
 constexpr std::uint8_t kNoParty = 0xff;
 constexpr std::uint8_t kComputerSlot = 2;
 
@@ -80,7 +78,7 @@ using VectorInsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx,
 using VectorIndexFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index);
 
 std::int32_t& Entry(const VectorBase& vector, std::uint32_t index) {
-    return *reinterpret_cast<std::int32_t*>(vector.Bytes() + index * 4);
+    return static_cast<std::int32_t*>(vector.data)[index];
 }
 
 // operator[] with the library's index check (0x428ee0), then the entry.
@@ -93,23 +91,22 @@ std::int32_t& CheckedEntry(VectorBase* vector, std::int32_t index) {
 void ResizeInline(VectorBase* vector, std::uint32_t n) {
     const std::int32_t keep = vector->filled < static_cast<std::int32_t>(n) ? vector->filled
                                                                           : static_cast<std::int32_t>(n);
-    std::uint32_t block = 0;
+    std::int32_t* block = nullptr;
     if (n != 0) {
-        block = reinterpret_cast<std::uintptr_t>(msvc6::GameOperatorNew(n * 4));
-        if (block == 0) {
+        block = static_cast<std::int32_t*>(msvc6::GameOperatorNew(n * 4));
+        if (block == nullptr) {
             return;  // (the original calls the library's empty error hook 0x59f200)
         }
         for (std::int32_t k = 0; k < keep; ++k) {
-            const std::uint32_t to = block + static_cast<std::uint32_t>(k) * 4;
-            if (to != 0) {  // placement new's null check
-                *reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(to)) =
-                    Entry(*vector, static_cast<std::uint32_t>(k));
+            std::int32_t* const to = block + k;
+            if (to != nullptr) {  // placement new's null check
+                *to = Entry(*vector, static_cast<std::uint32_t>(k));
             }
         }
     }
     msvc6::GameOperatorDelete(vector->data);
     vector->filled = keep;
-    vector->data = reinterpret_cast<void*>(block);
+    vector->data = block;
     vector->capacity = n;
     if (vector->length > n) {
         vector->length = n;
@@ -134,11 +131,11 @@ std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, 
                                                  std::uint8_t* hasComputer) {
     const auto getChunk = S3RE_CALL(kGetChunk, CMapFile_GetChunk);
     const auto releaseChunk = S3RE_CALL(kReleaseChunk, CMapFile_ReleaseChunk);
-    const std::uint8_t* header = getChunk(self, nullptr, kHeaderChunk, 0);
-    std::int32_t slotCount = 0;
-    std::memcpy(&slotCount, header + kSlotCountOffset, 4);
+    const auto* const header = static_cast<const fileformats::MapInfoChunk*>(getChunk(self, nullptr, kHeaderChunk, 0));
+    const auto slotCount = static_cast<std::int32_t>(header->slot_count);
     releaseChunk(self, nullptr, kHeaderChunk, 0);
-    const std::uint8_t* setup = getChunk(self, nullptr, kPartySetupChunk, subIndex);
+    const auto* const setup =
+        static_cast<const fileformats::MapTeamSetupChunk*>(getChunk(self, nullptr, kPartySetupChunk, subIndex));
 
     // Step 3: one zero per slot in both vectors.
     parties->Resize(0);
@@ -152,8 +149,8 @@ std::uint32_t __fastcall CMapFile_ReadPartySetup(CMapFile* self, void* /*edx*/, 
 
     // Step 4: count the slots of each party.
     for (std::int32_t k = 0; k < slotCount; ++k) {
-        const std::uint8_t party = setup[kSlotsOffset + 2 * k];
-        const std::uint8_t type = setup[kSlotsOffset + 2 * k + 1];
+        const std::uint8_t party = setup->slots[k].party;
+        const std::uint8_t type = setup->slots[k].type;
         if (party == kNoParty) {
             continue;
         }
@@ -282,16 +279,18 @@ Result RunOnce(ReadPartySetupFn fn, std::uint32_t subIndex, const VectorSpec& a,
 }
 
 bool Compare(test::Context& ctx, ReadPartySetupFn ours, int cases) {
+    auto* const header = reinterpret_cast<fileformats::MapInfoChunk*>(g_headerChunk);
+    auto* const setup = reinterpret_cast<fileformats::MapTeamSetupChunk*>(g_setupChunk);
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         rng.Fill(g_headerChunk, sizeof(g_headerChunk));
         rng.Fill(g_setupChunk, sizeof(g_setupChunk));
         const std::int32_t slots = rng.Chance(1, 10) ? rng.Range(-2, 0) : rng.Range(1, rng.Chance(1, 5) ? 24 : 8);
-        std::memcpy(g_headerChunk + kSlotCountOffset, &slots, 4);
+        std::memcpy(&header->slot_count, &slots, 4);
         for (int k = 0; k < 32; ++k) {
-            std::uint8_t& party = g_setupChunk[kSlotsOffset + 2 * k];
+            std::uint8_t& party = setup->slots[k].party;
             party = static_cast<std::uint8_t>(rng.Chance(1, 6) ? 0xff : rng.Chance(1, 10) ? rng.Below(256) : rng.Below(8));
-            g_setupChunk[kSlotsOffset + 2 * k + 1] = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 2 : rng.Below(4));
+            setup->slots[k].type = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 2 : rng.Below(4));
         }
         g_releaseResult = rng.Next32();
         const std::uint32_t subIndex = rng.Below(10);
@@ -313,7 +312,7 @@ bool Compare(test::Context& ctx, ReadPartySetupFn ours, int cases) {
 std::uint32_t __fastcall WrongReadPartySetup(CMapFile* self, void* edx, std::uint32_t subIndex, VectorBase* parties,
                                              VectorBase* computers, std::uint8_t* hasComputer) {
     for (int k = 0; k < 32; ++k) {
-        std::uint8_t& type = g_setupChunk[kSlotsOffset + 2 * k + 1];
+        std::uint8_t& type = reinterpret_cast<fileformats::MapTeamSetupChunk*>(g_setupChunk)->slots[k].type;
         if (type == 3) {
             type = kComputerSlot;
         }

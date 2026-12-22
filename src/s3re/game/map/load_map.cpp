@@ -48,6 +48,7 @@
 #include "game/enums/settler_types.h"
 #include "game/enums/terrain.h"
 #include "game/fileformats/map_file.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "game/globals.h"
 #include "game/replacements.h"
 #include "game/tables.h"
@@ -139,15 +140,14 @@ enum class MapChunk : std::uint32_t {
 
 // A chunk: 8 header bytes, then (for the record chunks) a little-endian
 // record count and the records, which LoadMap reads byte by byte.
-constexpr std::uint32_t kChunkDataOffset = 8;
-constexpr std::uint32_t kChunkRecordsOffset = 12;
+constexpr std::uint32_t kRecordsOffset = 4;  // in the chunk's data
 constexpr std::uint32_t kLandscapeRecordBytes = 6;
 constexpr std::uint32_t kBuildingRecordBytes = 12;
 constexpr std::uint32_t kSettlerRecordBytes = 6;
 constexpr std::uint32_t kPileRecordBytes = 8;
 
-const std::uint8_t* GetChunk(CMapFile* file, MapChunk type) {
-    return file->GetChunk(Value(type), 0);
+const fileformats::SaveDataChunk* GetChunk(CMapFile* file, MapChunk type) {
+    return static_cast<const fileformats::SaveDataChunk*>(file->GetChunk(Value(type), 0));
 }
 
 void ReleaseChunk(CMapFile* file, MapChunk type) {
@@ -163,8 +163,8 @@ std::uint32_t Word32(const std::uint8_t* bytes) {
 }
 
 // The record count of a record chunk (+8).
-std::uint32_t RecordCount(const std::uint8_t* chunk) {
-    return Word32(chunk + kChunkDataOffset);
+std::uint32_t RecordCount(const fileformats::SaveDataChunk* chunk) {
+    return Word32(chunk->data);
 }
 
 // The map's owner slots and the game's players: slotToPlayer[slot] is the
@@ -191,11 +191,11 @@ constexpr std::uint8_t kEditorWaterObjectShift = 0x62;
 // 0x4fd56e..0x4fd6c9: chunk 6, the landscape: the map size, then one
 // 6-byte record per tile (height, terrain, object, owner slot, flags,
 // resources), y in the outer loop (both bounds re-read every step).
-void LoadLandscape(CGameData* world, const std::uint8_t* chunk, const std::uint32_t* slotToPlayer) {
+void LoadLandscape(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     GameDebugLog(texts::kLoadingMap);
-    world->map_size = Word32(chunk + kChunkDataOffset);
+    world->map_size = Word32(chunk->data);
     GameDebugLog(texts::kWorldsize, world->map_size);
-    const std::uint8_t* record = chunk + kChunkRecordsOffset;
+    const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t y = 0; y < world->map_size; ++y) {
         for (std::uint32_t x = 0; x < world->map_size; ++x, record += kLandscapeRecordBytes) {
             Tile& tile = world->tiles[x][y];
@@ -252,10 +252,10 @@ Tile& LayoutTile(CGameData* world, std::uint32_t x, std::uint32_t y, const std::
 // the footprint proper also the blocked flag) of their layout's tiles. The
 // layout is the one of the race of *player number* `slot` (Player +4), not
 // of a mapped player.
-void DeleteUnusedBuildingBits(CGameData* world, const std::uint8_t* chunk, const std::uint32_t* slotToPlayer) {
+void DeleteUnusedBuildingBits(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     GameDebugLog(texts::kDeletingBuildingBits);
     const std::uint32_t count = RecordCount(chunk);
-    const std::uint8_t* record = chunk + kChunkRecordsOffset;
+    const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kBuildingRecordBytes) {
         const std::uint8_t slot = record[0];
         if (slotToPlayer[slot] != kNoPlayer) {
@@ -397,11 +397,11 @@ bool IsTower(std::uint32_t type) {
 // 0x4fd8ba..0x4fe137: chunk 8, the buildings: each one of a taken slot is
 // built as a finished building of the slot's player; towers get their
 // garrison.
-void LoadBuildings(CGameData* world, const std::uint8_t* chunk, const std::uint32_t* slotToPlayer) {
+void LoadBuildings(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     GameDebugLog(texts::kLoadingBuildings);
     const std::uint32_t count = RecordCount(chunk);
     GameDebugLog(texts::kAmountOfBuildings, count);
-    const std::uint8_t* record = chunk + kChunkRecordsOffset;
+    const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kBuildingRecordBytes) {
         const std::uint32_t slot = record[0];
         const std::uint32_t type = record[1];
@@ -431,11 +431,11 @@ constexpr std::int32_t kLastWorkerClass = 29;
 // (seven tiles) and ships (on water) are made by their own functions,
 // which get the *map slot* as the player, not the mapped player (as in the
 // original; the game's maps give their slots in player order).
-void LoadSettlers(CGameData* world, const std::uint8_t* chunk, const std::uint32_t* slotToPlayer) {
+void LoadSettlers(CGameData* world, const fileformats::SaveDataChunk* chunk, const std::uint32_t* slotToPlayer) {
     GameDebugLog(texts::kLoadingSettlers);
     const std::uint32_t count = RecordCount(chunk);
     GameDebugLog(texts::kAmountOfSettlers, count);
-    const std::uint8_t* record = chunk + kChunkRecordsOffset;
+    const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kSettlerRecordBytes) {
         const std::uint32_t slot = record[0];
         const std::uint32_t type = record[1];
@@ -503,11 +503,11 @@ void RetypeTilePile(CGameData* world, std::uint32_t x, std::uint32_t y, std::uin
 // amount, kind); none on tiles of untaken slots (search_mark from the
 // landscape). (The original also turns the goods of a record with amount
 // and kind 0 into 0xff, which nothing reads: such a record is skipped.)
-void LoadPiles(CGameData* world, const std::uint8_t* chunk) {
+void LoadPiles(CGameData* world, const fileformats::SaveDataChunk* chunk) {
     GameDebugLog(texts::kLoadingPiles);
     const std::uint32_t count = RecordCount(chunk);
     GameDebugLog(texts::kAmountOfPiles, count);
-    const std::uint8_t* record = chunk + kChunkRecordsOffset;
+    const std::uint8_t* record = chunk->data + kRecordsOffset;
     for (std::uint32_t i = 0; i < count; ++i, record += kPileRecordBytes) {
         const std::uint32_t x = Word16(record);
         const std::uint32_t y = Word16(record + 2);
@@ -527,11 +527,11 @@ void LoadPiles(CGameData* world, const std::uint8_t* chunk) {
 
 // 0x4fe4d2..0x4fe51f: chunk 10, the victory conditions.
 void LoadVictoryConditions(CGameData* world, CMapFile* file) {
-    const std::uint8_t* chunk = GetChunk(file, MapChunk::VictoryConditions);
+    const auto* const chunk = GetChunk(file, MapChunk::VictoryConditions);
     if (chunk == nullptr) {
         return;
     }
-    std::memcpy(&world->victory_conditions, chunk + kChunkDataOffset, sizeof(world->victory_conditions));
+    std::memcpy(&world->victory_conditions, chunk->data, sizeof(world->victory_conditions));
     if (world->victory_conditions.protect_players != 0) {
         g_victoryProtectActive = 1;
     }
@@ -728,10 +728,10 @@ void ApplyMissionFixUps(CGameData* world) {
 void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* file, const std::uint32_t* slotToPlayer) {
     // 0x4fd558..0x4fd8a1: the landscape, the buildings of untaken slots
     // removed from it, then the regions and areas.
-    if (const std::uint8_t* landscape = GetChunk(file, MapChunk::Landscape)) {
+    if (const auto* const landscape = GetChunk(file, MapChunk::Landscape)) {
         LoadLandscape(world, landscape, slotToPlayer);
         ReleaseChunk(file, MapChunk::Landscape);
-        if (const std::uint8_t* buildings = GetChunk(file, MapChunk::Buildings)) {
+        if (const auto* const buildings = GetChunk(file, MapChunk::Buildings)) {
             DeleteUnusedBuildingBits(world, buildings, slotToPlayer);
             ReleaseChunk(file, MapChunk::Buildings);
         }
@@ -741,10 +741,10 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* fil
     }
 
     // 0x4fd8a1..0x4fe294: buildings and settlers, or the start towns.
-    if (const std::uint8_t* buildings = GetChunk(file, MapChunk::Buildings)) {
+    if (const auto* const buildings = GetChunk(file, MapChunk::Buildings)) {
         LoadBuildings(world, buildings, slotToPlayer);
         ReleaseChunk(file, MapChunk::Buildings);
-        if (const std::uint8_t* settlers = GetChunk(file, MapChunk::Settlers)) {
+        if (const auto* const settlers = GetChunk(file, MapChunk::Settlers)) {
             LoadSettlers(world, settlers, slotToPlayer);
             ReleaseChunk(file, MapChunk::Settlers);
         }
@@ -752,7 +752,7 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* /*edx*/, CMapFile* fil
         world->AddPlayerTowns();
     }
 
-    if (const std::uint8_t* piles = GetChunk(file, MapChunk::Piles)) {
+    if (const auto* const piles = GetChunk(file, MapChunk::Piles)) {
         LoadPiles(world, piles);
         ReleaseChunk(file, MapChunk::Piles);
     }

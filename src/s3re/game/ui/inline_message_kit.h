@@ -138,8 +138,7 @@ struct MessageForm {
 // erased, ~string around the message box.
 inline void ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, std::uint32_t textId,
                                      std::uint32_t race, std::uint8_t allocator, MessageForm form) {
-    const char* text = reinterpret_cast<const char*>(
-        dialog::CallThis(S3RE_CALL(kTextAddress, CGraphicsData_TextAddress), graphics, textId, race));
+    const char* const text = graphics->TextAddress(textId, race);
     String message;
     StartEmpty(&message, allocator);
     __try {

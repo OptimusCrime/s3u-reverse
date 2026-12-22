@@ -36,6 +36,7 @@
 //   0x00551220 AI::SaveGlobals(CMapFile*) stdcall: SaveState; EAX its.
 
 #include "game/fileformats/map_file.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "msvc6/leftover_register.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
@@ -79,7 +80,6 @@ constexpr std::uintptr_t kArmyStateReset = 0x00593f50;          // AI::ArmyState
 constexpr std::uintptr_t kResetAgentData = 0x0055b770;          // AI::ResetAgentData (thiscall)
 constexpr std::uintptr_t kLoadState = 0x00596380;
 constexpr std::uintptr_t kSaveState = 0x00596330;
-constexpr std::uint32_t kChunkHeaderBytes = 8;  // the data follows the chunk header
 
 using WriteChunkFn = void(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                        std::uint32_t size, const void* data);
@@ -136,9 +136,8 @@ std::uint32_t __fastcall AI_SaveState(void* file, void* /*edx*/) {
 
 namespace {
 
-const std::uint8_t* GetChunk(void* file, std::uint32_t type) {
-    using Fn = const std::uint8_t*(__fastcall*)(void* file, void* edx, std::uint32_t type, std::uint32_t subIndex);
-    return reinterpret_cast<fileformats::CMapFile*>(file)->GetChunk(type, 0);
+const fileformats::SaveDataChunk* GetChunk(void* file, std::uint32_t type) {
+    return static_cast<const fileformats::SaveDataChunk*>(static_cast<fileformats::CMapFile*>(file)->GetChunk(type, 0));
 }
 
 void ReleaseChunk(void* file, std::uint32_t type) {
@@ -147,8 +146,8 @@ void ReleaseChunk(void* file, std::uint32_t type) {
 }
 
 // Copies a chunk's data into a global and releases the chunk.
-void LoadChunk(void* file, std::uint32_t type, const std::uint8_t* chunk, void* to, std::uint32_t size) {
-    std::memcpy(to, chunk + kChunkHeaderBytes, size);
+void LoadChunk(void* file, std::uint32_t type, const fileformats::SaveDataChunk* chunk, void* to, std::uint32_t size) {
+    std::memcpy(to, chunk->data, size);
     ReleaseChunk(file, type);
 }
 
@@ -175,7 +174,7 @@ S3RE_HOOK(0x00551220, AI_SaveGlobals, decltype(&AI_SaveGlobals), Original_AI_Sav
 // Purpose: Restores the computer players' military orders, census and
 // army state from a savegame, or resets them for a new game.
 std::uint32_t __fastcall AI_LoadState(void* file, void* /*edx*/) {
-    const std::uint8_t* chunk = GetChunk(file, kChunkGroupOrders);
+    const auto* const chunk = GetChunk(file, kChunkGroupOrders);
     std::uint32_t eax = 0x100;  // (the loop counter's leftover, see the header)
     if (chunk == nullptr) {
         g_aiSkipMilitaryReset = 0;

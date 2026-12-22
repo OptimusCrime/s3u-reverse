@@ -155,7 +155,7 @@ constexpr std::uint32_t kRandomMapChunkType = 5;
 void __fastcall GameSettings_RandomMapParams(const GameSettings* self, void*, std::uint32_t* mapSize,
                                              std::uint32_t* field0c, std::uint32_t* symmetry,
                                              std::uint32_t* mapSeed, std::uint32_t* settingsSeed) {
-    const auto* chunk = reinterpret_cast<const fileformats::RandomMapChunk*>(
+    const auto* chunk = static_cast<const fileformats::RandomMapChunk*>(
         self->map_file->GetChunk(kRandomMapChunkType, 0));
     if (chunk != nullptr) {
         *mapSize = chunk->map_size;
@@ -341,8 +341,8 @@ void CompareRandomMapParams(test::Context& ctx, RandomMapParamsFn candidate, int
         const bool withChunk = rng.Chance(3, 4);
         fileformats::RandomMapChunk chunk{};
         rng.Fill(&chunk, sizeof(chunk));
-        chunk.header.key = kRandomMapChunkType;
-        chunk.header.size = sizeof(chunk);
+        chunk.key = kRandomMapChunkType;
+        chunk.size = sizeof(chunk);
         auto build = [&]() {
             fileformats::CMapFile* file = mapfile_test::NewMapFile();
             setMemoryOnly(file, nullptr);

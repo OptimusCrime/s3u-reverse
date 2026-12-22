@@ -97,8 +97,8 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
     msvc6::String_AssignSubstr(name, nullptr, &dialog->map_name, 0, msvc6::detail::Npos());
     if (dialog->map_info.kind == kMapTypeRandom) {
         fileformats::RandomMapChunk& chunk = dialog->random_chunk;
-        chunk.header.key = kRandomMapChunk;  // index 0
-        chunk.header.size = kRandomMapChunkSize;
+        chunk.key = kRandomMapChunk;  // index 0
+        chunk.size = kRandomMapChunkSize;
         chunk.map_size = static_cast<std::uint32_t>(Selection(&dialog->size_dropdown) + kSizeBase) << kSizeShift;
         chunk.field0c = Selection(&dialog->detail_dropdown);
         chunk.symmetry = Selection(&dialog->symmetry_dropdown);
@@ -107,12 +107,12 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
         chunk.seed = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&text));
         msvc6::String_Destroy(&text, nullptr);
         dialog->map_file
-            ->AddChunk(kRandomMapChunk, 0, &chunk.header);
+            ->AddChunk(kRandomMapChunk, 0, &chunk);
         const std::uint32_t edge = chunk.map_size - kMinSize;
         const std::uint32_t value = ((edge * edge) >> kAreaShift) + 1;
         dialog->map_info.slot_count = value < kMaxSlots ? value : kMaxSlots;
         dialog->map_file
-            ->AddChunk(kSetupChunk, 0, &dialog->map_info.header);
+            ->AddChunk(kSetupChunk, 0, &dialog->map_info);
     }
     *isType1 = dialog->map_info.kind == kMapTypeTyped1 ? 1 : 0;
     *map = dialog->map_file;

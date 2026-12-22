@@ -36,9 +36,9 @@ using ConstructFn = CMapFile*(__fastcall*)(CMapFile* self, void* edx, std::uint3
 using OpenFn = void(__fastcall*)(CMapFile* self, void* edx, const msvc6::String* path, std::uint32_t mode);
 using CloseFn = void(__fastcall*)(CMapFile* self, void* edx);
 using WriteChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                       const std::uint8_t* chunk);
+                                       const ChunkHeader* chunk);
 using WriteChunkWithTailFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                               const std::uint8_t* chunk, std::uint32_t tailSize,
+                                               const ChunkHeader* chunk, std::uint32_t tailSize,
                                                const std::uint8_t* tail);
 using WriteChunkDataFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                            std::uint32_t size, const std::uint8_t* data);
@@ -46,9 +46,9 @@ CMapFile* __fastcall CMapFile_Construct(CMapFile* self, void* edx, std::uint32_t
 void __fastcall CMapFile_Open(CMapFile* self, void* edx, const msvc6::String* path, std::uint32_t mode);
 void __fastcall CMapFile_Close(CMapFile* self, void* edx);
 void __fastcall CMapFile_WriteChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                    const std::uint8_t* chunk);
+                                    const ChunkHeader* chunk);
 void __fastcall CMapFile_WriteChunkWithTail(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                            const std::uint8_t* chunk, std::uint32_t tailSize,
+                                            const ChunkHeader* chunk, std::uint32_t tailSize,
                                             const std::uint8_t* tail);
 void __fastcall CMapFile_WriteChunkData(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                         std::uint32_t size, const std::uint8_t* data);
@@ -61,7 +61,7 @@ extern WriteChunkFn Original_CMapFile_WriteChunk;
 extern WriteChunkWithTailFn Original_CMapFile_WriteChunkWithTail;
 extern WriteChunkDataFn Original_CMapFile_WriteChunkData;
 
-using GetChunkFn = std::uint8_t*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
+using GetChunkFn = ChunkHeader*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
 extern GetChunkFn Original_CMapFile_GetChunk;
 
 namespace {
@@ -259,9 +259,9 @@ std::vector<WriteOp> RandomWrites(test::Rng& rng) {
 
 void ApplyWrite(const IoFunctions& io, CMapFile* file, const WriteOp& op) {
     switch (op.kind) {
-    case 0: io.writeChunk(file, nullptr, op.type, op.sub, op.chunk.data()); break;
+    case 0: io.writeChunk(file, nullptr, op.type, op.sub, reinterpret_cast<const ChunkHeader*>(op.chunk.data())); break;
     case 1:
-        io.writeChunkWithTail(file, nullptr, op.type, op.sub, op.chunk.data(),
+        io.writeChunkWithTail(file, nullptr, op.type, op.sub, reinterpret_cast<const ChunkHeader*>(op.chunk.data()),
                               static_cast<std::uint32_t>(op.tail.size()), op.tail.data());
         break;
     default:

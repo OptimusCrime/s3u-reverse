@@ -218,13 +218,12 @@ void FillSavedPlayer(fileformats::SavedPlayerSetup& record, const DirkPlayer& se
 
 template <typename Chunk>
 void InitChunkHeader(Chunk& chunk, SaveChunk type) {
-    chunk.header.key = static_cast<std::uint32_t>(type);  // sub index 0
-    chunk.header.size = sizeof(Chunk);
+    chunk.key = static_cast<std::uint32_t>(type);  // sub index 0
+    chunk.size = sizeof(Chunk);
 }
 
-void WriteChunk(CMapFile* file, SaveChunk type, const void* chunk) {
-    file
-        ->WriteChunk(static_cast<std::uint32_t>(type), 0, reinterpret_cast<const std::uint8_t*>(chunk));
+void WriteChunk(CMapFile* file, SaveChunk type, const fileformats::ChunkHeader* chunk) {
+    file->WriteChunk(static_cast<std::uint32_t>(type), 0, chunk);
 }
 
 }  // namespace

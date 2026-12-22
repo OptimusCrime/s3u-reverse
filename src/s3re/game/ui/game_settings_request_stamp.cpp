@@ -13,6 +13,7 @@
 #include "game/framework/critical_section.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
+#include "game/ui/game_settings_vectors.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
@@ -30,8 +31,9 @@ S3RE_CODE_CONSTANT std::uintptr_t kSetupCopyConstruct = S3RE_CODE(0x0049eaf0, Di
 S3RE_CODE_CONSTANT std::uintptr_t kSetupDestruct = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);       // ~DirkPlayer (verified)
 
 std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
-    const DirkPlayer* setup =
-        InlinedVectorAt<kSetupCopyConstruct, kSetupDestruct>(&self->player_setups, static_cast<std::int32_t>(index));
+    const DirkPlayer* setup = InlinedVectorAt(&self->player_setups, static_cast<std::int32_t>(index),
+                                              S3RE_CALL(kSetupCopyConstruct, DirkPlayer_CopyConstruct),
+                                              S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct));
     return static_cast<std::int32_t>(setup->request74);
 }
 

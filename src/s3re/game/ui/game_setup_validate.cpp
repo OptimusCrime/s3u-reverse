@@ -127,7 +127,7 @@ constexpr std::uint32_t kAllText = 0xffffffffu;
 // &data[IndexCheck(i)] (the data pointer read after the check).
 std::int32_t* Element(watcom::PtrVector& v, std::int32_t i) {
     const std::uint32_t index = v.Index(i);
-    return reinterpret_cast<std::int32_t*>(v.data) + index;
+    return static_cast<std::int32_t*>(v.data) + index;
 }
 
 std::int32_t Sum(watcom::PtrVector& v) {

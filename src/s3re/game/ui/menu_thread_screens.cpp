@@ -166,7 +166,6 @@ constexpr std::uint32_t kOriginConnection = 2;
 // Map file chunks of a briefing.
 constexpr std::uint32_t kChunkBriefing = 11;
 constexpr std::uint32_t kChunkBriefingExtra = 12;
-constexpr std::uint32_t kChunkTextOffset = 8;
 
 // Dialog sizes (operator new).
 
@@ -247,20 +246,18 @@ void AssignChunkText(String* out, const char* text) {
 
 // Result 10 in single player with a briefing chunk: the briefing dialog
 // (0x49567f).
-void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, std::uint32_t briefingChunk) {
-    const std::uint32_t extraChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(map->GetChunk(kChunkBriefingExtra, 0)));
-    const char* const briefingText =
-        reinterpret_cast<const char*>(static_cast<std::uintptr_t>(briefingChunk + kChunkTextOffset));
+void ShowBriefing(CDrawThread* self, fileformats::CMapFile* map, const fileformats::MapTextChunk* briefingChunk) {
+    const auto* const extraChunk = static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefingExtra, 0));
+    const char* const briefingText = briefingChunk->text;
     String briefing{};
     String extra{};
-    if (extraChunk != 0) {
+    if (extraChunk != nullptr) {
         bool built = false;
         void* const block = msvc6::GameOperatorNew(sizeof(ui::WithElement<CBriefingDialog>));
         CBriefingDialog* dialog = nullptr;
         if (block != nullptr) {
             msvc6::String_Tidy(&extra, nullptr, 0);
-            AssignChunkText(&extra,
-                            reinterpret_cast<const char*>(static_cast<std::uintptr_t>(extraChunk + kChunkTextOffset)));
+            AssignChunkText(&extra, extraChunk->text);
             msvc6::String_Tidy(&briefing, nullptr, 0);
             AssignChunkText(&briefing, briefingText);
             built = true;
@@ -373,8 +370,9 @@ std::uint32_t __fastcall MenuDrawThread_OnGameLaunchResult(menus::CDrawThread* s
         if (static_cast<std::uint8_t>(
                 g_gameSettings.get().IsMultiplayer()) == 0) {
             fileformats::CMapFile* const map = g_gameSettings.get().GetMapFile();
-            const std::uint32_t briefingChunk = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(map->GetChunk(kChunkBriefing, 0)));
-            if (briefingChunk != 0) {
+            const auto* const briefingChunk =
+                static_cast<const fileformats::MapTextChunk*>(map->GetChunk(kChunkBriefing, 0));
+            if (briefingChunk != nullptr) {
                 ShowBriefing(self, map, briefingChunk);
                 return 1;
             }

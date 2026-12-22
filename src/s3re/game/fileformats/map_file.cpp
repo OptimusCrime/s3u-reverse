@@ -128,8 +128,8 @@ std::uint32_t BufferValue(const void* buffer) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer));
 }
 
-std::uint8_t* BufferOf(std::uint32_t value) {
-    return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(value));
+ChunkHeader* BufferOf(std::uint32_t value) {
+    return reinterpret_cast<ChunkHeader*>(static_cast<std::uintptr_t>(value));
 }
 
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
@@ -139,10 +139,10 @@ constexpr std::int32_t kAddChunkLine = 465;  // 0x1d1
 // 0x4a619d..0x4a6251: scans the file's chunks for `key` and reads the
 // matching chunk (header included); null if it isn't there or the read
 // came up short.
-std::uint8_t* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
+ChunkHeader* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
     constexpr std::int32_t kFirstChunk = 8;  // after the checksum and the file type
     StreamSeek(stream, kFirstChunk, FILE_BEGIN);
-    std::uint8_t* buffer = nullptr;
+    void* buffer = nullptr;
     ChunkHeader header;
     std::int32_t headerBytes = 0;
     do {
@@ -156,7 +156,7 @@ std::uint8_t* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
             StreamSeek(stream, static_cast<std::int32_t>(header.size), FILE_CURRENT);
             continue;
         }
-        buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(header.size));
+        buffer = msvc6::GameOperatorNew(header.size);
         if (buffer == nullptr) {
             S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kChunkName.c_str(),
                                                                  texts::kSaveGamesFile.c_str(), kGetChunkLine);
@@ -167,9 +167,9 @@ std::uint8_t* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
         }
     } while (!StreamHasError(stream) && headerBytes == sizeof(ChunkHeader) && header.key != key);
     if (buffer != nullptr) {
-        fileformats::DecodeChunkData(buffer, header.size, static_cast<std::uint8_t>(key));
+        fileformats::DecodeChunkData(static_cast<std::uint8_t*>(buffer), header.size, static_cast<std::uint8_t>(key));
     }
-    return buffer;
+    return static_cast<ChunkHeader*>(buffer);
 }
 
 }  // namespace
@@ -204,8 +204,8 @@ std::uint32_t __fastcall CMapFile_GetChecksum(CMapFile* self, void* /*edx*/) {
 
 // Purpose: gives the loaders one chunk of a map or savegame (terrain,
 // settlers, buildings, ...), decoded, from the cache or from the file.
-std::uint8_t* __fastcall CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
-                                           std::uint32_t subIndex) {
+ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
+                                          std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     if (FindNode(self->references, key) != nullptr) {
         // 0x4a6132: cached: one more reference.
@@ -217,7 +217,7 @@ std::uint8_t* __fastcall CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::u
         return nullptr;
     }
     // The decoding key is the low byte of the type argument (0x4a625f).
-    std::uint8_t* buffer = ReadChunkFromFile(&self->stream, key);
+    ChunkHeader* buffer = ReadChunkFromFile(&self->stream, key);
     if (buffer == nullptr) {
         return nullptr;
     }
@@ -251,7 +251,7 @@ std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::u
                                            std::uint32_t subIndex, const ChunkHeader* data) {
     const std::uint32_t size = data->size;
     std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    auto* buffer = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(size));
+    void* const buffer = msvc6::GameOperatorNew(size);
     if (buffer == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kNewChunkName.c_str(),
                                                              texts::kSaveGamesFile.c_str(), kAddChunkLine);
@@ -261,10 +261,10 @@ std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::u
         // 0x4a6509: a new key, with one reference.
         const std::uint32_t one = 1;
         S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(
-            reinterpret_cast<watcom::SkipNonTempBase*>(&self->references), nullptr, &key, &one);
+            watcom::SkipListOf(&self->references), nullptr, &key, &one);
         const std::uint32_t value = BufferValue(buffer);
         return S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(
-            reinterpret_cast<watcom::SkipNonTempBase*>(&self->chunks), nullptr, &key, &value);
+            watcom::SkipListOf(&self->chunks), nullptr, &key, &value);
     }
     // 0x4a6472: replace the cached buffer and add a reference.
     msvc6::GameOperatorDelete(BufferOf(*ValueOf(self->chunks, key)));

@@ -112,7 +112,7 @@ const char* Text(std::uint32_t id) {
 
 // The lobby's name of setup `player` into `out`; the returned string.
 String* LobbyName(std::uint32_t player, String* out) {
-    return (reinterpret_cast<lobby::Group*>(const_cast<DirkPlayer*>(SetupOf(player))))->GetText(out);
+    return SetupOf(player)->Name(out);
 }
 
 void SetName(String* name, std::uint32_t player) {

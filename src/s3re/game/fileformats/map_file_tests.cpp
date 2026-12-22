@@ -4,6 +4,7 @@
 // original CMapFile::Open in read mode, GENERIC_READ and FILE_SHARE_READ).
 
 #include "game/fileformats/map_file.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "game/fileformats/map_file_test_support.h"
 
 #include "game/globals.h"
@@ -29,7 +30,7 @@ bool __fastcall CMapFileStream_HasError(CMapFileStream* self, void* edx);
 void __fastcall CMapFile_SetMemoryOnly(CMapFile* self, void* edx);
 std::uint32_t __fastcall CMapFile_GetError(CMapFile* self, void* edx);
 std::uint32_t __fastcall CMapFile_GetChecksum(CMapFile* self, void* edx);
-std::uint8_t* __fastcall CMapFile_GetChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
+ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
 std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
 std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
                                            const ChunkHeader* data);
@@ -37,7 +38,7 @@ std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* edx, std::uint3
 using StreamHasErrorHookFn = bool(__fastcall*)(CMapFileStream* self, void* edx);
 using MapFileVoidFn = void(__fastcall*)(CMapFile* self, void* edx);
 using MapFileGetterFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx);
-using GetChunkFn = std::uint8_t*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
+using GetChunkFn = ChunkHeader*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
 using ReleaseChunkFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type,
                                                   std::uint32_t subIndex);
 using AddChunkFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
@@ -153,10 +154,10 @@ void CompareOperation(test::Context& ctx, CMapFile* a, CMapFile* b, const ChunkF
     std::uint64_t resultB = 0;
     const std::uint32_t op = rng.Below(20);
     if (op < 10) {
-        const std::uint8_t* chunkA = original.getChunk(a, nullptr, type, sub);
+        const ChunkHeader* chunkA = original.getChunk(a, nullptr, type, sub);
         const RandomState afterA = RandomState::Save();
         before.Restore();
-        const std::uint8_t* chunkB = ours.getChunk(b, nullptr, type, sub);
+        const ChunkHeader* chunkB = ours.getChunk(b, nullptr, type, sub);
         S3RE_EXPECT(afterA == RandomState::Save());
         S3RE_EXPECT(ChunkBytes(chunkA) == ChunkBytes(chunkB));
         resultA = chunkA != nullptr;
@@ -210,10 +211,10 @@ void CompareChunkOperations(test::Context& ctx, const ChunkFunctions& ours, int 
 }
 
 // Deliberately wrong: decodes with the subindex's low byte as the key.
-std::uint8_t* __fastcall WrongGetChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex) {
-    std::uint8_t* chunk = CMapFile_GetChunk(self, edx, type, subIndex);
-    if (chunk != nullptr && reinterpret_cast<ChunkHeader*>(chunk)->size > 8 && (subIndex & 0xff) != (type & 0xff)) {
-        chunk[8] ^= static_cast<std::uint8_t>((type ^ subIndex) & 0xff);
+ChunkHeader* __fastcall WrongGetChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex) {
+    ChunkHeader* const chunk = CMapFile_GetChunk(self, edx, type, subIndex);
+    if (chunk != nullptr && chunk->size > 8 && (subIndex & 0xff) != (type & 0xff)) {
+        static_cast<fileformats::SaveDataChunk*>(chunk)->data[0] ^= static_cast<std::uint8_t>((type ^ subIndex) & 0xff);
     }
     return chunk;
 }
@@ -337,10 +338,10 @@ S3RE_TEST(MapFile_AllGameFiles) {
                     const std::uint32_t type = chunk.key & 0xffff;
                     const std::uint32_t sub = chunk.key >> 16;
                     const RandomState before = RandomState::Save();
-                    const std::uint8_t* chunkA = Original_CMapFile_GetChunk(a, nullptr, type, sub);
+                    const ChunkHeader* chunkA = Original_CMapFile_GetChunk(a, nullptr, type, sub);
                     const RandomState afterA = RandomState::Save();
                     before.Restore();
-                    const std::uint8_t* chunkB = CMapFile_GetChunk(b, nullptr, type, sub);
+                    const ChunkHeader* chunkB = CMapFile_GetChunk(b, nullptr, type, sub);
                     S3RE_EXPECT(afterA == RandomState::Save());
                     const std::vector<std::uint8_t> bytesA = ChunkBytes(chunkA);
                     S3RE_EXPECT(bytesA == ChunkBytes(chunkB));

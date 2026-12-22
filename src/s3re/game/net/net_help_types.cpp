@@ -95,6 +95,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -201,9 +202,9 @@ framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework:
 }
 
 // Purpose: Builds a player-data message from received bytes.
-framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t data,
+framework::CLMGeneric* __fastcall CLMPlayerdata_ConstructFromData(s3re::game::framework::CLMGeneric* self, void*, const void* data,
                                                          std::uint32_t size) {
-    self->ConstructFromData(reinterpret_cast<const void*>(static_cast<std::uintptr_t>(data)), size, 0);
+    self->ConstructFromData(data, size, 0);
     self->vtable = vtables::kCLMPlayerdata;
     return self;
 }
@@ -227,23 +228,21 @@ std::uint32_t __fastcall CLMPlayerdata_ClanPack(s3re::game::framework::CLMGeneri
 }
 
 // Purpose: Reads the player-data message's text.
-std::uint32_t __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t resultAddress) {
-    String* const result = As<String>(resultAddress);
+String* __fastcall CLMPlayerdata_Text(s3re::game::framework::CLMGeneric* self, void*, String* result) {
     String text;  // its allocator byte is never read
     std::int32_t offset = kOffsetText;
     self->ReadString(&text, &offset);
-    result->allocator = static_cast<std::uint8_t>(resultAddress);  // a leftover of the original's frame
+    result->allocator = msvc6::AllocatorByteFrom(result);  // a leftover of the original's frame
     result->ptr = nullptr;
     result->len = 0;
     result->res = 0;
-    (reinterpret_cast<msvc6::String*>(static_cast<std::uintptr_t>(resultAddress)))
-        ->AssignSubstr(&text, 0, 0xffffffffu);
+    result->AssignSubstr(&text, 0, 0xffffffffu);
     // The local's destructor, inlined: erase(0, npos), then drop its buffer.
     msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
     if (text.ptr != nullptr) {
         msvc6::detail::Release(text.ptr);
     }
-    return resultAddress;
+    return result;
 }
 
 // ---------------------------------------------------------------------------
@@ -715,9 +714,9 @@ framework::CLMGeneric* __fastcall WrongPlayerdata(s3re::game::framework::CLMGene
                                          std::uint32_t clanPack, std::uint32_t text) {
     return CLMPlayerdata_Construct(self, edx, flag, v1, v2, v3, v4, v5, v4, text);  // logs the wrong value
 }
-std::uint32_t __fastcall WrongText(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t result) {
+String* __fastcall WrongText(s3re::game::framework::CLMGeneric* self, void* edx, String* result) {
     CLMPlayerdata_Text(self, edx, result);
-    As<String>(result)->allocator = 0;
+    result->allocator = 0;
     return result;
 }
 net::CRequestType* __fastcall WrongRequest(s3re::game::net::CRequestType* self, void* edx, std::uint8_t* packet, std::uint32_t value) {

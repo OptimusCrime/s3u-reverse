@@ -45,6 +45,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/ui/game_settings_vector_access.h"
+#include "game/ui/game_settings_vectors.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
@@ -85,7 +86,9 @@ constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 
 const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
-    return InlinedVectorAt<kSetupCopyConstruct, kSetupDestruct>(&self->player_setups, static_cast<std::int32_t>(index));
+    return InlinedVectorAt(&self->player_setups, static_cast<std::int32_t>(index),
+                           S3RE_CALL(kSetupCopyConstruct, DirkPlayer_CopyConstruct),
+                           S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct));
 }
 
 std::uint32_t SetupType(const DirkPlayer* setup) {
@@ -108,7 +111,7 @@ CTeam* CheckedTeam(watcom::ValueVector<CTeam>* teams, std::int32_t index) {
 }
 
 DirkPlayer* GrowingSetupAt(GameSettings* self, std::int32_t index) {
-    return InlinedVectorAtResize<kPlayerResize, true>(&self->player_setups, index);
+    return InlinedVectorAtResize<true>(&self->player_setups, index, S3RE_CALL(kPlayerResize, PlayerVector_Resize));
 }
 
 // TeamLayoutKind's results.
@@ -143,9 +146,9 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
             threeFour = TeamTest(CheckedTeam(teams, index), 3, 4, 0, 0) && threeFour;
             fiveUp = TeamTest(CheckedTeam(teams, index), 5, -1, 0, 0) && fiveUp;
             if (i == 0) {
-                split = TeamTest(InlinedVectorAtResize<kTeamResizeClamp, false>(teams, 0), 1, -1, 0, 0) && split;
+                split = TeamTest(InlinedVectorAtResize<false>(teams, 0, S3RE_CALL(kTeamResizeClamp, TeamVector_ResizeClampLength)), 1, -1, 0, 0) && split;
             } else if (i == 1) {
-                split = TeamTest(InlinedVectorAtResize<kTeamResizeClamp, false>(teams, 1), 0, 0, 1, -1) && split;
+                split = TeamTest(InlinedVectorAtResize<false>(teams, 1, S3RE_CALL(kTeamResizeClamp, TeamVector_ResizeClampLength)), 0, 0, 1, -1) && split;
             }
         }
         if (pairs) {
@@ -171,8 +174,8 @@ std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) 
     bool allOneUp = true;
     for (std::uint32_t i = 0; i < teams->length; ++i) {
         const auto index = static_cast<std::int32_t>(i);
-        singles = TeamTest(InlinedVectorAtResize<kTeamResize, true>(teams, index), 1, 1, 0, 0) && singles;
-        allOneUp = TeamTest(InlinedVectorAtResize<kTeamResize, true>(teams, index), 1, -1, 0, 0) && allOneUp;
+        singles = TeamTest(InlinedVectorAtResize<true>(teams, index, S3RE_CALL(kTeamResize, TeamVector_Resize)), 1, 1, 0, 0) && singles;
+        allOneUp = TeamTest(InlinedVectorAtResize<true>(teams, index, S3RE_CALL(kTeamResize, TeamVector_Resize)), 1, -1, 0, 0) && allOneUp;
     }
     if (singles) {
         return team_layout::kSinglesOrNone;
@@ -232,7 +235,8 @@ std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, vo
 // dialog's player rows).
 CTeam* __fastcall GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index) {
     GameLock lock(&self->lock);
-    return InlinedVectorAt<kTeamCopyConstruct, kTeamDestruct>(&self->teams, index);
+    return InlinedVectorAt(&self->teams, index, S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct),
+                           S3RE_CALL(kTeamDestruct, CTeam_Destroy));
 }
 
 using CountFn = std::uint32_t(__fastcall*)(GameSettings* self, void* edx);

@@ -321,8 +321,8 @@ void __fastcall CMapFile_Close(CMapFile* self, void* /*edx*/) {
 // Purpose: appends a chunk the caller built (header included) to a
 // savegame being written.
 void __fastcall CMapFile_WriteChunk(CMapFile* self, void* /*edx*/, std::uint32_t type, std::uint32_t /*subIndex*/,
-                                    const std::uint8_t* chunk) {
-    const std::uint32_t size = reinterpret_cast<const ChunkHeader*>(chunk)->size;
+                                    const ChunkHeader* chunk) {
+    const std::uint32_t size = chunk->size;
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkLine);
     std::memcpy(buffer, chunk, size);
     fileformats::EncodeChunkData(buffer, sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type), kEncodeCounter);
@@ -334,9 +334,9 @@ void __fastcall CMapFile_WriteChunk(CMapFile* self, void* /*edx*/, std::uint32_t
 // Purpose: appends a chunk made of a header part and a separate tail
 // (probably for chunks whose last part lives elsewhere) to a savegame.
 void __fastcall CMapFile_WriteChunkWithTail(CMapFile* self, void* /*edx*/, std::uint32_t type,
-                                            std::uint32_t /*subIndex*/, const std::uint8_t* chunk,
+                                            std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
                                             std::uint32_t tailSize, const std::uint8_t* tail) {
-    const std::uint32_t size = reinterpret_cast<const ChunkHeader*>(chunk)->size;
+    const std::uint32_t size = chunk->size;
     StreamSeek(&self->stream, 0, FILE_END);
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkWithTailLine);
     const std::uint32_t head = size - tailSize;

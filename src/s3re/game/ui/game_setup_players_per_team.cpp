@@ -78,8 +78,6 @@ constexpr std::size_t kVectorA = 0x31e8;
 constexpr std::size_t kVectorB = 0x3204;
 constexpr std::size_t kUpdating = 0x3250;
 
-PtrVector* Vector(CGameSetupDialog* self, std::size_t offset) { return reinterpret_cast<PtrVector*>(reinterpret_cast<std::uintptr_t>(self) + offset); }
-
 std::int32_t AsInt(std::uint32_t value) { return static_cast<std::int32_t>(value); }
 
 // The entry at the out-of-line checked index (the data read after the check).
@@ -90,8 +88,8 @@ std::uint32_t& At(PtrVector* v, std::int32_t index) {
 
 // One line of the players-per-team update (0x487daf..0x48810b).
 void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
-    PtrVector* a = Vector(self, kVectorA);
-    PtrVector* b = Vector(self, kVectorB);
+    PtrVector* a = &self->humans_per_team;
+    PtrVector* b = &self->computers_per_team;
     At(a, row) = self->humans_default;
     const bool flag = self->single_player != 0;
     if (row == 0) {
@@ -135,7 +133,7 @@ void UpdateTeamRow(CGameSetupDialog* self, std::int32_t row) {
 
 // One line of the second up-down's update (0x488165..0x488274).
 void UpdateSecondRow(CGameSetupDialog* self, std::int32_t row) {
-    PtrVector* b = Vector(self, kVectorB);
+    PtrVector* b = &self->computers_per_team;
     if (row == 0) {
         const std::uint32_t own = self->computers_default;
         const std::uint32_t limit = self->humans_default - 1;
@@ -281,7 +279,7 @@ void Compare(test::Context& ctx, OnPlayersPerTeamChangedFn ours, int cases) {
 // Wrong: with the flag clear, row 0's B keeps max instead of min.
 std::uint32_t __fastcall WrongOnPlayersPerTeamChanged(std::uintptr_t self, void* edx, std::uint32_t sender) {
     const std::uint32_t result = CGameSetupDialog_OnPlayersPerTeamChanged(reinterpret_cast<CGameSetupDialog*>(self), edx, reinterpret_cast<ui::CScreenElement*>(static_cast<std::uintptr_t>(sender)));
-    PtrVector* b = Vector(reinterpret_cast<game::CGameSetupDialog*>(self), kVectorB);
+    PtrVector* b = &reinterpret_cast<game::CGameSetupDialog*>(self)->computers_per_team;
     if (Byte(self, kUpdating) == 0 && Byte(self, kTeamFlag) == 0 &&
         sender == static_cast<std::uint32_t>(ElementOf(self, kPlayersPerTeam)) && b->length != 0 &&
         b->data != 0) {

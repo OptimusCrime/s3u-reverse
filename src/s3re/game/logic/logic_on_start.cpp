@@ -126,7 +126,6 @@ std::uint32_t __fastcall GetMemberDword10(void* self, void*);  // framework/fold
 std::uint32_t __stdcall AI_LoadGlobals(void* file);  // ai/ai_state.cpp
 std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-msvc6::String* __fastcall LobbyClient_CGroup_GetText(lobby::Group* self, void*, msvc6::String* result);  // net/lobby_group.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
 std::uint16_t __fastcall GameSettings_GetRandomSeed(const GameSettings* self, void*);  // ui/game_settings_access.cpp
@@ -524,20 +523,13 @@ void SetUpMapPlayerSlots(CLogicThread* self) {
 
 // 3b. 0x53cdf9..0x53d5da: a map.
 void StartFromMap(CLogicThread* self, DirkPlayer* setup, fileformats::CMapFile* mapFile, std::uint32_t* slotToPlayer) {
-    const auto* chunk = mapFile->GetChunk(kRandomMapChunk, 0);
-    if (chunk != nullptr) {
-        struct RandomMapChunk {
-            std::uint8_t header[8];
-            std::uint32_t size;      // +0x08
-            std::uint8_t unk0c[4];
-            std::uint32_t symmetry;  // +0x10
-            std::uint32_t seed;      // +0x14 GenerateRandomMap's seed
-        };
-        const auto* random = reinterpret_cast<const RandomMapChunk*>(chunk);
+    if (const auto* const random =
+            static_cast<const fileformats::RandomMapChunk*>(mapFile->GetChunk(kRandomMapChunk, 0));
+        random != nullptr) {
         // (The original reloads only AX after the DebugLog; DebugLog keeps
         // every register, so the whole dword is passed.)
-        GameDebugLog(texts::kCreateRandomWorld, random->seed, random->size, random->symmetry);
-        self->world->GenerateRandomMap(random->seed, random->size, random->symmetry);
+        GameDebugLog(texts::kCreateRandomWorld, random->seed, random->map_size, random->symmetry);
+        self->world->GenerateRandomMap(random->seed, random->map_size, random->symmetry);
         mapFile->ReleaseChunk(kRandomMapChunk, 0);
     }
     S3RE_CALL(kSeedRandom, CGameData_SeedRandom)(

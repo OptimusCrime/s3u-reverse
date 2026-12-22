@@ -108,12 +108,11 @@ void ClearMissionVector(CLoadGameDialog* self) {
 
 void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) {
     self->list.AddLine(kAppendRow, 0u);
-    self->indices.AppendFrom(reinterpret_cast<const std::uint32_t*>(mission));
+    self->indices.AppendFrom(mission);
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
     for (const Campaign& c : kCampaigns) {
         if (*mission < c.end) {
-            const std::uint32_t name = static_cast<std::uint32_t>(
-                reinterpret_cast<std::uintptr_t>(self->graphics->TextAddress(c.text, kAnyRace)));
+            const char* const name = self->graphics->TextAddress(c.text, kAnyRace);
             msvc6::Sprintf(label, texts::kMissionLabelFormat.c_str(), *mission - c.first + 1, name);
             break;
         }
