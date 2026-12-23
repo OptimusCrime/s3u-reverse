@@ -260,6 +260,10 @@ static_assert(sizeof(CMapSelectDialog) == 0x26bc);
 
 // CGameLaunchDialog: the waiting room before a multiplayer game.
 struct CGameLaunchDialog : ui::CDialog {
+    CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                      std::uint32_t inLobby);  // 0x48b8d0
+    virtual ~CGameLaunchDialog() noexcept(false);  // 0x49bcf0
+
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::MenuSharedData* shared;  // 0x00c4
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
@@ -267,15 +271,15 @@ struct CGameLaunchDialog : ui::CDialog {
     std::uint8_t hover;  // 0x00cd
     std::uint8_t show_colour;  // 0x00ce
     std::uint8_t unk00cf[0x1];
-    ui::WithElement<ui::CListView> player_list;  // 0x00d0
-    ui::WithElement<ui::CImageButton> race_button0;  // 0x068c
-    ui::WithElement<ui::CImageButton> race_button1;  // 0x070c
-    ui::WithElement<ui::CImageButton> race_button2;  // 0x078c
-    ui::WithElement<ui::CImageButton> race_button3;  // 0x080c
-    ui::WithElement<ui::CImageButton> race_button4;  // 0x088c
-    ui::WithElement<ui::CTextButton> cancel_button;  // 0x090c
-    ui::WithElement<ui::CTextButton> warp_button;  // 0x09a0
-    ui::WithElement<ui::CTextButton> start_button;  // 0x0a34
+    ui::CListView player_list;  // 0x00d0
+    ui::CImageButton race_button0;  // 0x068c
+    ui::CImageButton race_button1;  // 0x070c
+    ui::CImageButton race_button2;  // 0x078c
+    ui::CImageButton race_button3;  // 0x080c
+    ui::CImageButton race_button4;  // 0x088c
+    ui::CTextButton cancel_button;  // 0x090c
+    ui::CTextButton warp_button;  // 0x09a0
+    ui::CTextButton start_button;  // 0x0a34
     ui::CStaticText status_text;  // 0x0ac8
     ui::CStaticText map_text;  // 0x0b0c
     ui::CStaticText goods_text;  // 0x0b50
@@ -328,6 +332,9 @@ static_assert(sizeof(CGameLaunchDialog) == 0xd1c);
 
 // CConnectionDialog: connection types, running games and their players.
 struct CConnectionDialog : ui::CDialog {
+    CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData);  // 0x47bf20
+    virtual ~CConnectionDialog() noexcept(false);  // 0x47d7a0
+
     s3re::game::MenuSharedData* shared;  // 0x00c0
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c4 constructor argument 2
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
@@ -351,7 +358,7 @@ struct CConnectionDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> search_functor;  // 0x01b8
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> new_game_functor;  // 0x01d0
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> join_functor;  // 0x01e8
-    msvc6::ObjectBytes<watcom::WCValSortedVector<framework::CRunningSession>> sessions;  // 0x0200 the running sessions, 0x60 bytes each
+    watcom::WCValSortedVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
     std::uint8_t unk021c[0x4];
 
     // <generated methods: python tools/class_methods.py gen>

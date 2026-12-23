@@ -53,6 +53,7 @@ STREAMS = {
 UI_SPACE, GAME_SPACE = "@ui@game@s3re@@", "@game@s3re@@"
 NONE = 0xFFFFFFFF
 EMPTY_STRING = BUFFER + 0x20
+SHARED_DATA = BUFFER + 0x200  # a MenuSharedData: zeros
 # Stand-ins for the drawing surface and GDI, which a list box measures its font with.
 SURFACE, GDI = IMPORTS + 0x900, IMPORTS + 0x880
 CHARACTER_TYPES = TIB + 0x400  # isleadbyte's table: zeros
@@ -111,11 +112,15 @@ ELEMENTS = {
                         (*text_view_at(0xD0), *text_view_at(0x528), 0x97C, 0x9A4 + 0x74, 0xA38 + 0x74)),
     "CGameStatsDialog": (0x73C, (4, 0x3C), (0, 0, 800, 600), (0,), GAME_SPACE,
                          (0xC4, *list_view_at(0x108), 0x6C4 + 0x50)),
+    "CGameLaunchDialog": (0xCFC, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA, 0), GAME_SPACE,
+                          (*list_view_at(0xD0), *(0x68C + 0x80 * k + 0x60 for k in range(5)),
+                           *(0x90C + 0x94 * k + 0x74 for k in range(3)), 0xAC8, 0xB0C, 0xB50, 0xB94)),
+    "CConnectionDialog": (0x224, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA), GAME_SPACE, (0xCC, 0xF0)),
     "CLoadGameDialog": (0x914, (4, 0x3C), (0, 0, 800, 600), (0, 0), GAME_SPACE,
                         (*list_view_at(0x120), 0x6DC + 0x74, 0x770, 0x7B4 + 0x74, 0x848 + 0x74)),
 }
-# What the dialogs call outside the UI classes: (bytes popped, EAX or None for
-# the first argument, which gets an empty value).
+# What the dialogs call outside the UI classes: (bytes popped, EAX, None for
+# the first argument, which gets an empty value, or a function of ECX).
 DIALOG_CALLEES = {
     "CGraphicsData_GuiImagePointer": (8, None), "CGraphicsData_TextAddress": (8, EMPTY_STRING),
     "Dialog_GraphicsData": (0, 0), "Dialog_Surface": (0, SURFACE), "GameConfig_GfxGroup61": (0, 0),
@@ -123,6 +128,8 @@ DIALOG_CALLEES = {
     "GameConfig_Dword28": (0, 0), "GameConfig_HasMissionCD": (0, 0), "GameConfig_HasAmazons": (0, 0),
     "GameConfig_Byte15A": (0, 0), "GetMemberByte189": (0, 0), "GameConfig_SetCampaignId": (8, 0),
     "CLoadGameDialog_FillSaveGameList": (0, 0), "CLoadGameDialog_FillCampaignList": (0, 0),  # (they read the disk)
+    "GameConfig_String14": (0, EMPTY_STRING), "CMenuSharedData_GetLock": (0, 0),
+    "Win32_CLock_Construct": (4, lambda p, this: this), "Win32_CLock_Destroy": (0, 0), "Win32_CEvent_Pulse": (0, 0),
     "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
@@ -661,6 +668,8 @@ class ElementProgram(Program):
             if result is None:
                 uc.mem_write(first, bytes(4))
                 result = first
+            elif callable(result):
+                result = result(self, uc.reg_read(UC_X86_REG_ECX))
             uc.reg_write(UC_X86_REG_EAX, result)
             uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
             uc.reg_write(UC_X86_REG_EIP, back)
@@ -730,6 +739,7 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
         p.reset()
         p.uc.mem_write(BUFFER, struct.pack("<4i", *place))
         p.uc.mem_write(EMPTY_STRING, bytes(16))
+        p.uc.mem_write(SHARED_DATA, bytes(0x2DC))
 
     prepare()
     start = p.heap

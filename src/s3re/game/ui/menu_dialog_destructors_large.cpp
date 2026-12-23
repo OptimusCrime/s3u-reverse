@@ -84,7 +84,9 @@
 #include "game/ui/dialog_destruction.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
+#include "game/framework/critical_section.h"
 #include "game/framework/framework_layout.h"
+#include "game/framework/thread_layout.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -170,13 +172,9 @@ constexpr std::uintptr_t kSkipListClear = 0x0060bd80;  // WCSkipNonTempBase::cle
 constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock (ours)
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock (ours)
-constexpr std::uintptr_t kStringFromText = 0x00407a50;       // std::string::string(const char*, al) (ours)
-constexpr std::uintptr_t kStringFromSubstr = 0x004078a0;     // std::string::string(s, pos, n, al) (ours)
-constexpr std::uintptr_t kStringAssignSubstr = 0x00401d60;   // std::string::assign(s, pos, n) (ours)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;      // Win32::ThrowWin32Error (ours)
 constexpr std::uintptr_t kContainerHook = 0x0059f200;        // the containers' exception hook (`ret`)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;       // operator delete
-constexpr std::uint32_t kLinePulseEvent = 289;               // Win32\synchronize.ipp, CEvent::Pulse
 
 constexpr std::int32_t kFirstCampaignMissions = 24;  // missions 0..23 and 48..71 have briefing audio
 constexpr std::int32_t kSecondCampaignStart = 48;
@@ -242,22 +240,6 @@ void DestroyGameSetupMembers(CGameSetupDialog* dialog) {
     DestroyComplete(dialog->name_edit);
     dialog->name_label.Destroy();
     dialog->title.Destroy();
-}
-
-void DestroyGameLaunchMembers(CGameLaunchDialog* dialog) {
-    EraseText(dialog->objective_text);
-    EraseText(dialog->goods_text);
-    EraseText(dialog->map_text);
-    EraseText(dialog->status_text);
-    DestroyControl(dialog->start_button);
-    DestroyControl(dialog->warp_button);
-    DestroyTextButton(dialog->cancel_button);
-    DestroyButton(dialog->race_button4);
-    DestroyButton(dialog->race_button3);
-    DestroyButton(dialog->race_button2);
-    DestroyButton(dialog->race_button1);
-    DestroyButton(dialog->race_button0);
-    DestroyControl(dialog->player_list);
 }
 
 }  // namespace
@@ -339,88 +321,62 @@ void __fastcall CNationSelectDialog_Destroy(ui::ElementThis<CNationSelectDialog>
     CNationSelectDialog_DestroyPart(self);
 }
 
+CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CGameLaunchDialog_DestroyPart@4");
+}
+
+extern "C" void __fastcall CGameLaunchDialog_DestroyPart(ui::ElementThis<CGameLaunchDialog>* self) noexcept(false);
+
 // Purpose: Destroys the multiplayer game launch dialog's texts, buttons and
 // player list.
 void __fastcall CGameLaunchDialog_Destroy(ui::ElementThis<CGameLaunchDialog>* self, void*) {
-    auto* const dialog = ui::ObjectFromElement<CGameLaunchDialog>(self);
-    DestroyGameLaunchMembers(dialog);
-    DestroyGroupAndControl(dialog);
+    CGameLaunchDialog_DestroyPart(self);
 }
 
 namespace {
 
-// The VERIFY of the inlined CEvent::Pulse failed (see the header).
-void ThrowPulseEventError() {
-    msvc6::String message;  // its allocator byte: uninitialized in the original
-    message.allocator = 0;
-    message.Tidy(0);
-    std::uint8_t allocators[2] = {};
-    msvc6::String fromText;
-    msvc6::String copy;
-    const msvc6::String* const text = fromText.FromText(texts::kEmpty.c_str(), &allocators[0]);
-    const msvc6::String* const whole = copy.FromSubstr(text, 0, 0xffffffffu, &allocators[1]);
-    message.AssignSubstr(whole, 0, msvc6::detail::Npos());
-    copy.Tidy(1);
-    fromText.Tidy(1);
-    const std::uint32_t error = g_importGetLastError.get()();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
-                                                       kLinePulseEvent, error,
-                                                       &message);
-    EraseString(message);  // not reached: ThrowWin32Error throws
-}
-
 // Under the shared data's lock: a dialog closed before joining or hosting
 // sends the net thread back to idle, then wakes it.
-void ReleaseNetThread(CConnectionDialog* dialog) {
-    framework::CLock lock{};  // Win32::CLock
-    lock.Lock(dialog->shared->GetLock());
-    __try {
-        MenuSharedData& shared = *dialog->shared;
-        if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
-            shared.requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
-            shared.requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-        }
-        void* const handle = dialog->shared->net_to_event->handle;
-        if (g_importPulseEvent.get()(handle) == 0) {
-            ThrowPulseEventError();
-        }
-    } __finally {
-        // ~CLock on the unwind, as the original's EH state 4 (the PulseEvent
-        // failure's states 5..8 unwind through it).
-        if (AbnormalTermination()) {
-            lock.Unlock();
-        }
+void ReleaseNetThread(MenuSharedData& shared) {
+    const GameLock lock(shared.GetLock());
+    if (shared.net_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected) &&
+        shared.requested_state <= static_cast<std::int32_t>(MenuNetState::kSessionSelected)) {
+        shared.requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     }
-    lock.Unlock();
+    shared.net_to_event->Pulse();
 }
 
 }  // namespace
 
-// Purpose: Destroys the network connection dialog: its sub-dialogs and
-// owned objects, sends the net thread back to idle unless a game is being
-// joined or hosted, then frees the session list and its controls.
-void __fastcall CConnectionDialog_Destroy(ui::ElementThis<CConnectionDialog>* self, void*) {
-    auto* const dialog = ui::ObjectFromElement<CConnectionDialog>(self);
-    StoreOwnVtables(dialog, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group, vtables::kCConnectionDialog_element);
-    DeleteControl(dialog->address_edit);
-    DeleteControl(dialog->name_edit);
-    DeleteControl(dialog->provider_list);
-    DeleteControl(dialog->search_button);
-    DeleteControl(dialog->game_list);
-    DeleteControl(dialog->player_list);
-    DeleteControl(dialog->new_game_button);
-    DeleteControl(dialog->join_button);
-    DeleteControl(dialog->cancel_button);
+CConnectionDialog::~CConnectionDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CConnectionDialog_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCConnectionDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCConnectionDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCConnectionDialog_element);
+    delete address_edit;
+    delete name_edit;
+    delete provider_list;
+    delete search_button;
+    delete game_list;
+    delete player_list;
+    delete new_game_button;
+    delete join_button;
+    delete cancel_button;
     for (int k = 3; k >= 0; --k) {
-        DeleteOwned(dialog->captions[k]);
+        delete captions[k];
     }
-    DeleteOwned(dialog->address_label);
-    DeleteOwned(dialog->status_text);
-    ReleaseNetThread(dialog);
-    watcom::DestroyInPlace(dialog->sessions.get());
-    EraseText(dialog->title);
-    dialog->background.CScreenElement::Destroy();
-    DestroyGroupAndControl(dialog);
+    delete address_label;
+    delete status_text;
+    ReleaseNetThread(*shared);
+}
+
+extern "C" void __fastcall CConnectionDialog_DestroyPart(ui::ElementThis<CConnectionDialog>* self) noexcept(false);
+
+// Purpose: Destroys the network connection dialog: its controls, sends the
+// net thread back to idle unless a game is being joined or hosted, then
+// frees the session list and its texts.
+void __fastcall CConnectionDialog_Destroy(ui::ElementThis<CConnectionDialog>* self, void*) {
+    CConnectionDialog_DestroyPart(self);
 }
 
 S3RE_HOOK(0x0047d7a0, CConnectionDialog_Destroy, decltype(&CConnectionDialog_Destroy), Original_CConnectionDialog_Destroy, CConnectionDialog_Destroy);
@@ -507,77 +463,9 @@ void SetupGameSetup(test::Rng& r, std::uint8_t* b) {
     EmptyVectorAt(r, b, Member(InBuffer<CGameSetupDialog>()->computers_per_team));
 }
 
-// ~CConnectionDialog: the element part at kBigThis, the object at - 0x224;
-// the owned dialogs (vbptr at +4) at 0x3600 + 0x40 k, the owned objects at
-// 0x3880 + 0x10 k, each set or 0; the shared data at kShared (net state
-// and request 0..6, the event at kEvent with a random handle); the session
-// list's block at kSessions (or none) with -1..4 sessions; PulseEvent
-// fails in a third of the cases (its IAT slot patched, as GetLastError's).
-constexpr std::size_t kShared = 0x3900;
-constexpr std::size_t kEvent = 0x3940;
-constexpr std::size_t kSessions = 0x100;
-constexpr std::uint32_t kPulseId = 0xa1550d4u;
-constexpr std::uint32_t kLastErrorId = 0xa1550e8u;
-int g_pulseResult = 1;
-
-int __stdcall FakePulseEvent(void* handle) {
-    const std::uint32_t raw = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(handle));
-    kit::Record(kPulseId, 0, &raw, 1);
-    return g_pulseResult;
-}
-std::uint32_t __stdcall FakeGetLastError() {
-    return kit::Record(kLastErrorId, 0, nullptr, 0);
-}
-
-void SetupConnection(test::Rng& r, std::uint8_t* b) {
-    kit::VbPtr(b, reinterpret_cast<std::size_t>(ObjectFromElement(reinterpret_cast<ui::ElementThis<CConnectionDialog>*>(kBigThis))) + 4, 0x224 + 0x40, 0);
-    const auto maybe = [&](std::size_t at, std::size_t target) {
-        if (r.Chance(1, 4)) {
-            kit::Put(b, at, 0);
-        } else {
-            kit::Link(b, at, target);
-        }
-    };
-    std::size_t k = 0;
-    const auto control = [&](std::size_t member) {
-        const std::size_t at = 0x3600 + 0x40 * k;
-        kit::VbPtr(b, at + 4, 0x20, 1 + k);
-        maybe(member, at);
-        ++k;
-    };
-    using D = CConnectionDialog;
-    control(Member(InBuffer<D>()->address_edit));
-    control(Member(InBuffer<D>()->name_edit));
-    control(Member(InBuffer<D>()->provider_list));
-    control(Member(InBuffer<D>()->search_button));
-    control(Member(InBuffer<D>()->game_list));
-    control(Member(InBuffer<D>()->player_list));
-    control(Member(InBuffer<D>()->new_game_button));
-    control(Member(InBuffer<D>()->join_button));
-    control(Member(InBuffer<D>()->cancel_button));
-    k = 0;
-    const std::size_t captions = Member(InBuffer<D>()->captions);
-    for (const std::size_t member : {captions + 12, captions + 8, captions + 4, captions,
-                                     Member(InBuffer<D>()->address_label), Member(InBuffer<D>()->status_text)}) {
-        const std::size_t object = 0x3880 + 0x10 * k++;
-        kit::FakeObject(b, object);
-        maybe(member, object);
-    }
-    kit::Link(b, Member(InBuffer<D>()->shared), kShared);
-    kit::Link(b, kShared, kEvent);
-    kit::Put(b, kShared + 8, r.Below(7));
-    kit::Put(b, kShared + 0xc, r.Below(7));
-    const std::size_t list = Member(InBuffer<D>()->sessions);
-    maybe(list + 8, kSessions);
-    kit::Put(b, list + 0x10, static_cast<std::uint32_t>(r.Range(-1, 4)));
-    g_pulseResult = r.Chance(1, 3) ? 0 : 1;
-}
-
 struct Functions {
-    Member0 connection = test::AnyFunction(&CConnectionDialog_Destroy);
     Member0 mapSelect = test::AnyFunction(&CMapSelectDialog_Destroy);
     Member0 gameSetup = test::AnyFunction(&CGameSetupDialog_Destroy);
-    Member0 gameLaunch = test::AnyFunction(&CGameLaunchDialog_Destroy);
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
@@ -602,13 +490,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kStringErase, 2>()
         .This<kStringDestroy, 0>()
         .This<kSkipListClear, 0>()
-        .This<kGetLock, 0>()
-        .This<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .ThisOut<kStringFromText, 2>()
-        .ThisOut<kStringFromSubstr, 4>()
-        .This<kStringAssignSubstr, 3>()
-        .FastOut<kThrowWin32Error, 3>()
         .This<kContainerHook, 0>()
         .Cdecl<kOperatorDelete, 1>();
     const auto pair = [&](const char* name, Member0 original, Member0 ours, auto setup) {
@@ -617,22 +498,8 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             [&](std::uintptr_t base, test::Rng&) { return original(base + kBigThis, nullptr); },
             [&](std::uintptr_t base, test::Rng&) { return ours(base + kBigThis, nullptr); });
     };
-    {
-        const std::uint32_t pulse = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&FakePulseEvent));
-        const std::uint32_t lastError =
-            static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&FakeGetLastError));
-        test::PatchBytes(g_importPulseEvent.address(), &pulse, 4);
-        test::PatchBytes(g_importGetLastError.address(), &lastError, 4);
-        kit::Compare(
-            ctx, "~CConnectionDialog", cases, SetupConnection,
-            [&](std::uintptr_t base, test::Rng&) { return Original_CConnectionDialog_Destroy(reinterpret_cast<ui::ElementThis<CConnectionDialog>*>(base + kBigThis), nullptr); },
-            [&](std::uintptr_t base, test::Rng&) { return f.connection(base + kBigThis, nullptr); });
-        test::UnpatchBytes(g_importGetLastError.address());
-        test::UnpatchBytes(g_importPulseEvent.address());
-    }
     pair("~CMapSelectDialog", test::AnyFunction(Original_CMapSelectDialog_Destroy), f.mapSelect, &SetupMapSelect);
     pair("~CGameSetupDialog", test::AnyFunction(Original_CGameSetupDialog_Destroy), f.gameSetup, &SetupGameSetup);
-    pair("~CGameLaunchDialog", test::AnyFunction(Original_CGameLaunchDialog_Destroy), f.gameLaunch, &Setup);
 }
 
 // The destructors of the dialogs that are real C++ classes: each dialog
@@ -642,6 +509,8 @@ struct BuiltDialogs {
     decltype(&CCampaignDialog_Destroy) campaign = &CCampaignDialog_Destroy;
     decltype(&CMainMenu_Destroy) mainMenu = &CMainMenu_Destroy;
     decltype(&CNationSelectDialog_Destroy) nationSelect = &CNationSelectDialog_Destroy;
+    decltype(&CGameLaunchDialog_Destroy) gameLaunch = &CGameLaunchDialog_Destroy;
+    decltype(&CConnectionDialog_Destroy) connection = &CConnectionDialog_Destroy;
 };
 
 // What the constructors call besides the controls' callees.
@@ -650,7 +519,102 @@ msvc6::String* __fastcall NoPathStub(void*, void*, msvc6::String* out, std::uint
     return out;
 }
 
+// PulseEvent, failing in a third of the cases, and GetLastError (their IAT
+// slots patched); the inlined VERIFY's ThrowWin32Error returns.
+int g_pulseResult = 1;
+int __stdcall FakePulseEvent(void* handle) {
+    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(handle));
+    kit::Record(0x6550d4, 0, &value, 1);  // raw-ok: the import slot as the id
+    return g_pulseResult;
+}
+std::uint32_t __stdcall FakeGetLastError() {
+    return kit::Record(0x6550e8, 0, nullptr, 0);  // raw-ok: the import slot as the id
+}
+std::uint32_t __fastcall ThrowWin32ErrorStub(const char* expression, const char* file, std::uint32_t line,
+                                             std::uint32_t code, const msvc6::String* location) {
+    const std::uint32_t values[4] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(expression)),
+                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(file)), line, code};
+    kit::Record(kThrowWin32Error, 0, values, 4, false);
+    return kit::RecordText(kThrowWin32Error, 0, *location);
+}
+msvc6::String* __fastcall NoNameStub(void*, void*) {
+    static msvc6::String name{};
+    return &name;
+}
+
+constexpr std::size_t kSharedData = 0x1000;  // behind 40 strings
+constexpr std::size_t kNetEvents = 0x13e0;
+
+// The connection dialog's shared data: net state and request 0..6.
+MenuSharedData* MakeSharedData(test::Rng& r) {
+    const std::uintptr_t base = kit::Current().base;
+    auto* const shared = reinterpret_cast<MenuSharedData*>(base + kSharedData);
+    shared->net_to_event = reinterpret_cast<framework::CEvent*>(base + kNetEvents);
+    shared->net_from_event = reinterpret_cast<framework::CEvent*>(base + kNetEvents + 0x10);
+    shared->text_bc = msvc6::String{};
+    shared->net_state = r.Range(0, 6);
+    shared->requested_state = r.Range(0, 6);
+    return shared;
+}
+
+// One of the connection dialog's controls on the heap: now and then none.
+template <typename Control>
+void HeapControl(kit::MadeUp& madeUp, test::Rng& r, Control*& control) {
+    if (r.Chance(1, 4)) {
+        control = nullptr;
+    } else {
+        madeUp.Members(*control);
+    }
+}
+
+void CompareConnection(test::Context& ctx, decltype(&CConnectionDialog_Destroy) ours, int cases) {
+    const kit::ListBoxFontStubs font;
+    kit::Stubs stubs;
+    stubs.This<kGetLock, 0>()
+        .This<kLockConstruct, 1>()
+        .This<kLockDestroy, 0>()
+        .This<kContainerHook, 0>();
+    const test::ScopedJump name(0x00412120, reinterpret_cast<const void*>(&NoNameStub));  // GameConfig::String14
+    const test::ScopedJump thrower(kThrowWin32Error, reinterpret_cast<const void*>(&ThrowWin32ErrorStub));
+    const void* const pulse = reinterpret_cast<const void*>(&FakePulseEvent);
+    const void* const lastError = reinterpret_cast<const void*>(&FakeGetLastError);
+    test::PatchBytes(g_importPulseEvent.address(), &pulse, sizeof(pulse));
+    test::PatchBytes(g_importGetLastError.address(), &lastError, sizeof(lastError));
+    kit::CompareDialogDestructors<CConnectionDialog>(
+        ctx, "~CConnectionDialog", cases, Original_CConnectionDialog_Destroy, ours,
+        [](test::Rng& r, CConnectionDialog* dialog) { dialog->Construct(nullptr, nullptr, MakeSharedData(r), 1); },
+        [](kit::MadeUp& madeUp, test::Rng& r, CConnectionDialog* dialog) {
+            MakeSharedData(r);
+            g_pulseResult = r.Chance(1, 3) ? 0 : 1;
+            madeUp.Members(dialog->title);
+            for (CListBox** const list : {&dialog->provider_list, &dialog->game_list, &dialog->player_list}) {
+                HeapControl(madeUp, r, *list);
+            }
+            for (CTextButton** const button :
+                 {&dialog->search_button, &dialog->new_game_button, &dialog->join_button, &dialog->cancel_button}) {
+                HeapControl(madeUp, r, *button);
+            }
+            HeapControl(madeUp, r, dialog->name_edit);
+            HeapControl(madeUp, r, dialog->address_edit);
+            for (CStaticText*& caption : dialog->captions) {
+                HeapControl(madeUp, r, caption);
+            }
+            HeapControl(madeUp, r, dialog->address_label);
+            HeapControl(madeUp, r, dialog->status_text);
+            // Up to three sessions with a name, now and then a negative count.
+            const std::int32_t count = r.Range(0, 3);
+            for (std::int32_t k = 0; k < count; ++k) {
+                madeUp.Text(dialog->sessions.data[k].name);
+            }
+            dialog->sessions.filled = r.Chance(1, 8) ? -1 : count;
+            dialog->sessions.length = static_cast<std::uint32_t>(count);
+        });
+    test::UnpatchBytes(g_importGetLastError.address());
+    test::UnpatchBytes(g_importPulseEvent.address());
+}
+
 void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
+    CompareConnection(ctx, ours.connection, cases);
     kit::Stubs stubs;
     stubs.This<kStopBriefingAudio, 0>()
         .This<0x00414030, 0>()    // GetMemberByte189
@@ -660,7 +624,12 @@ void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
         .This<0x00413be0, 0>()    // GameConfig::GfxGroup61
         .This<0x00414020, 0>()    // GameConfig::Byte15A
         .This<0x00413bf0, 1>()    // GameConfig::CampaignMissionCD
-        .This<0x00413f20, 2>();   // GameConfig::SetCampaignId
+        .This<0x00413f20, 2>()    // GameConfig::SetCampaignId
+        .This<0x00423ab0, 4>()    // CListView::AddColumn
+        .This<0x00423d30, 5>()    // CListView::AddColumnWithTextId
+        .This<0x00423fe0, 2>()    // CListView::SetColumnTooltip
+        .This<0x00417090, 2>()    // CScreenGroup::ShowChild
+        .This<0x0048fb30, 0>();   // CGameLaunchDialog::UpdatePlayerList
     const test::ScopedJump prompt(0x00497040, reinterpret_cast<const void*>(&NoPathStub));
     kit::CompareDialogDestructors<CCampaignDialog>(
         ctx, "~CCampaignDialog", cases, Original_CCampaignDialog_Destroy, ours.campaign,
@@ -712,6 +681,26 @@ void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
                 madeUp.Members(*label);
             }
         });
+    kit::CompareDialogDestructors<CGameLaunchDialog>(
+        ctx, "~CGameLaunchDialog", cases, Original_CGameLaunchDialog_Destroy, ours.gameLaunch,
+        [](test::Rng&, CGameLaunchDialog* dialog) {
+            auto* const shared = reinterpret_cast<MenuSharedData*>(kit::Current().base + kSharedData);
+            dialog->Construct(nullptr, nullptr, shared, 0, 1);
+        },
+        [](kit::MadeUp& madeUp, test::Rng&, CGameLaunchDialog* dialog) {
+            madeUp.Members(dialog->player_list);
+            for (CImageButton* const button : {&dialog->race_button0, &dialog->race_button1, &dialog->race_button2,
+                                               &dialog->race_button3, &dialog->race_button4}) {
+                madeUp.Members(*button);
+            }
+            for (CTextButton* const button : {&dialog->cancel_button, &dialog->warp_button, &dialog->start_button}) {
+                madeUp.Members(*button);
+            }
+            for (CStaticText* const label :
+                 {&dialog->status_text, &dialog->map_text, &dialog->goods_text, &dialog->objective_text}) {
+                madeUp.Members(*label);
+            }
+        });
 }
 
 // Deliberately wrong versions for the self-check.
@@ -730,12 +719,10 @@ void __fastcall WrongNationSelect(ui::ElementThis<CNationSelectDialog>* self, vo
     msvc6::detail::Clear(&ObjectFromElement(self)->caption1.text);  // leaked
     CNationSelectDialog_Destroy(self, edx);
 }
-std::uint32_t __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* self, void* edx) {
+void __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* self, void* edx) {
     // Always back to idle.
-    ObjectFromElement<CConnectionDialog>(self)->shared->requested_state =
-        static_cast<std::int32_t>(MenuNetState::kIdle);
+    ObjectFromElement(self)->shared->requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     CConnectionDialog_Destroy(self, edx);
-    return 0;
 }
 std::uint32_t __fastcall WrongMapSelect(ui::ElementThis<CMapSelectDialog>* self, void* edx) {
     ObjectFromElement<CMapSelectDialog>(self)->map2654 = nullptr;  // the second object leaked
@@ -749,10 +736,9 @@ std::uint32_t __fastcall WrongGameSetup(ui::ElementThis<CGameSetupDialog>* self,
     ObjectFromElement<CGameSetupDialog>(self)->computers_per_team->Plain()->vtable = 0;
     return result;
 }
-std::uint32_t __fastcall WrongGameLaunch(ui::ElementThis<CGameLaunchDialog>* self, void* edx) {
-    DestroyText(ObjectFromElement<CGameLaunchDialog>(self)->objective_text);  // destroyed twice
+void __fastcall WrongGameLaunch(ui::ElementThis<CGameLaunchDialog>* self, void* edx) {
+    msvc6::detail::Clear(&ObjectFromElement(self)->objective_text.text);  // leaked
     CGameLaunchDialog_Destroy(self, edx);
-    return 0;
 }
 
 }  // namespace
@@ -767,16 +753,16 @@ S3RE_TEST(MenuDialogDestructorsLarge_ComparisonDetectsWrongImplementation) {
         Functions wrong;
         BuiltDialogs wrongBuilt;
         switch (k) {
-        case 0: wrong.connection = test::AnyFunction(&WrongConnection); break;
-        case 1: wrong.mapSelect = test::AnyFunction(&WrongMapSelect); break;
-        case 2: wrong.gameSetup = test::AnyFunction(&WrongGameSetup); break;
-        case 3: wrong.gameLaunch = test::AnyFunction(&WrongGameLaunch); break;
+        case 0: wrong.mapSelect = test::AnyFunction(&WrongMapSelect); break;
+        case 1: wrong.gameSetup = test::AnyFunction(&WrongGameSetup); break;
+        case 2: wrongBuilt.gameLaunch = &WrongGameLaunch; break;
+        case 3: wrongBuilt.connection = &WrongConnection; break;
         case 4: wrongBuilt.campaign = &WrongCampaign; break;
         case 5: wrongBuilt.mainMenu = &WrongMainMenu; break;
         default: wrongBuilt.nationSelect = &WrongNationSelect; break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        if (k < 4) {
+        if (k < 2) {
             CompareAll(probe, wrong, 50);
         } else {
             CompareBuilt(probe, wrongBuilt, 50);

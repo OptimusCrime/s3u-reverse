@@ -10,6 +10,7 @@
 // CompareDialogDestructors builds a whole dialog, gives its members made-up
 // texts and tooltips (MadeUp) and destroys it.
 
+#include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/texts.h"
 #include "game/ui/built_control_test_kit.h"
@@ -140,6 +141,64 @@ private:
     test::ScopedJump lineHeight_{0x004168d0, reinterpret_cast<const void*>(&LineHeightStub)};
 };
 
+// What a list box's constructor measures its font with: the dialog surface
+// (its IDirectDrawSurface answers GetDC and ReleaseDC), the font and two GDI
+// functions. Every call succeeds and is recorded.
+class ListBoxFontStubs {
+public:
+    ListBoxFontStubs() {
+        stubs_.Std<0x004168a0, 1>();  // Dialog::Font
+        interfaceTable()[0x44 / 4] = reinterpret_cast<const void*>(&GetDCStub);
+        interfaceTable()[0x68 / 4] = reinterpret_cast<const void*>(&ReleaseDCStub);
+        const void* const select = reinterpret_cast<const void*>(&SelectStub);
+        const void* const metrics = reinterpret_cast<const void*>(&MetricsStub);
+        test::PatchBytes(g_importSelectObject.address(), &select, sizeof(select));
+        test::PatchBytes(g_importGetTextMetricsA.address(), &metrics, sizeof(metrics));
+    }
+    ~ListBoxFontStubs() {
+        test::UnpatchBytes(g_importGetTextMetricsA.address());
+        test::UnpatchBytes(g_importSelectObject.address());
+    }
+    ListBoxFontStubs(const ListBoxFontStubs&) = delete;
+    ListBoxFontStubs& operator=(const ListBoxFontStubs&) = delete;
+
+private:
+    static const void** interfaceTable() {
+        static const void* table[64] = {};
+        return table;
+    }
+    // A CSurface as far as it is read: its IDirectDrawSurface at +8.
+    static void* __cdecl SurfaceStub() {
+        static const void* const* interfaceObject = interfaceTable();
+        static const void* surface[8] = {nullptr, nullptr, &interfaceObject};
+        return surface;
+    }
+    static std::int32_t __stdcall GetDCStub(void*, std::uint32_t* dc) {
+        *dc = Record(0xa1550d0u, 0, nullptr, 0) | 1u;
+        return 0;
+    }
+    static std::int32_t __stdcall ReleaseDCStub(void*, std::uint32_t dc) {
+        Record(0xa1550d1u, 0, &dc, 1, false);
+        return 0;
+    }
+    static std::uint32_t __stdcall SelectStub(std::uint32_t dc, std::uint32_t font) {
+        const std::uint32_t values[2] = {dc, font};
+        return Record(0xa1550d2u, 0, values, 2, false) | 1u;
+    }
+    static int __stdcall MetricsStub(std::uint32_t dc, TEXTMETRICA* metrics) {
+        const std::uint32_t drawn = Record(0xa1550d3u, 0, &dc, 1, false);
+        *metrics = TEXTMETRICA{};
+        metrics->tmAscent = 5 + drawn % 7;
+        metrics->tmDescent = 1 + drawn % 3;
+        metrics->tmExternalLeading = drawn % 4;
+        metrics->tmHeight = metrics->tmAscent + metrics->tmDescent;
+        return 1;
+    }
+
+    Stubs stubs_;
+    test::ScopedJump surface_{0x00416870, reinterpret_cast<const void*>(&SurfaceStub)};  // Dialog::Surface
+};
+
 template <typename Fn>
 std::uint32_t CatchingDialog(Fn fn) {
     test::CaughtException caught;
@@ -226,6 +285,10 @@ public:
     void Members(CListView& view) {
         Tooltip(view);
         ScrollBar(view.scroll_bar);
+    }
+    void Members(CListBox& list) {
+        Tooltip(list);
+        ScrollBar(list.scroll_bar);
     }
     // Up to three strings in a vector's block, now and then a negative count
     // (no strings).

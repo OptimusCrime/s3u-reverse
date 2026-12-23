@@ -3815,13 +3815,16 @@ extern const std::uintptr_t g_class_0x663af0[] = {  // complete object locator
     S3RE_CLASS_DATA(0x663ae0),
 };
 extern const std::uintptr_t g_class_0x663b08[] = {  // complete object locator
-    0, 0x224, 0x0, S3RE_CLASS_DATA(0x69ed10), S3RE_CLASS_DATA(0x663b70),
+    0, 0x224, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConnectionDialog)),
+    S3RE_CLASS_DATA(0x663b70),
 };
 extern const std::uintptr_t g_class_0x663b20[] = {  // complete object locator
-    0, 0x38, 0x0, S3RE_CLASS_DATA(0x69ed10), S3RE_CLASS_DATA(0x663b70),
+    0, 0x38, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConnectionDialog)),
+    S3RE_CLASS_DATA(0x663b70),
 };
 extern const std::uintptr_t g_class_0x663b38[] = {  // base class
-    S3RE_CLASS_DATA(0x69ed10), 0x6, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConnectionDialog)), 0x6, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x663b50[] = {  // base classes
     S3RE_CLASS_DATA(0x663b38), S3RE_CLASS_DATA(0x660650), S3RE_CLASS_DATA(0x65f7a8),
@@ -3832,7 +3835,8 @@ extern const std::uintptr_t g_class_0x663b70[] = {  // class hierarchy
     0, 3, 7, S3RE_CLASS_DATA(0x663b50),
 };
 extern const std::uintptr_t g_class_0x663b80[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x69ed10), S3RE_CLASS_DATA(0x663b70),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConnectionDialog)),
+    S3RE_CLASS_DATA(0x663b70),
 };
 extern const std::uintptr_t g_class_0x663b98[] = {  // complete object locator
     0, 0x269c, 0x0, S3RE_CLASS_DATA(0x69ed58), S3RE_CLASS_DATA(0x663c00),
@@ -4044,13 +4048,16 @@ extern const std::uintptr_t g_class_0x664070[] = {  // complete object locator
     S3RE_CLASS_DATA(0x664060),
 };
 extern const std::uintptr_t g_class_0x664088[] = {  // complete object locator
-    0, 0xcfc, 0x0, S3RE_CLASS_DATA(0x69f310), S3RE_CLASS_DATA(0x6640f0),
+    0, 0xcfc, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CGameLaunchDialog)),
+    S3RE_CLASS_DATA(0x6640f0),
 };
 extern const std::uintptr_t g_class_0x6640a0[] = {  // complete object locator
-    0, 0x38, 0x0, S3RE_CLASS_DATA(0x69f310), S3RE_CLASS_DATA(0x6640f0),
+    0, 0x38, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CGameLaunchDialog)),
+    S3RE_CLASS_DATA(0x6640f0),
 };
 extern const std::uintptr_t g_class_0x6640b8[] = {  // base class
-    S3RE_CLASS_DATA(0x69f310), 0x6, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CGameLaunchDialog)), 0x6, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x6640d0[] = {  // base classes
     S3RE_CLASS_DATA(0x6640b8), S3RE_CLASS_DATA(0x660650), S3RE_CLASS_DATA(0x65f7a8),
@@ -4061,7 +4068,8 @@ extern const std::uintptr_t g_class_0x6640f0[] = {  // class hierarchy
     0, 3, 7, S3RE_CLASS_DATA(0x6640d0),
 };
 extern const std::uintptr_t g_class_0x664100[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x69f310), S3RE_CLASS_DATA(0x6640f0),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CGameLaunchDialog)),
+    S3RE_CLASS_DATA(0x6640f0),
 };
 extern const std::uintptr_t g_class_0x664118[] = {  // base class
     S3RE_CLASS_DATA(0x69f340), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
@@ -9044,10 +9052,6 @@ std::uintptr_t g_class_0x69eb90[] = {  // type descriptor .?AV?$CFunctor2@PAVCSc
     0x6944656d, 0x676f6c61, 0x69727040, 0x654d4076, 0x4073756e, 0x32385040, 0x41403433, 0x41505845,
     0x48403156, 0x40405a40, 0x00000000,
 };
-std::uintptr_t g_class_0x69ed10[] = {  // type descriptor .?AVCConnectionDialog@priv@Menus@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6e6f4343, 0x7463656e,
-    0x446e6f69, 0x6f6c6169, 0x72704067, 0x4d407669, 0x73756e65, 0x00004040,
-};
 std::uintptr_t g_class_0x69ed58[] = {  // type descriptor .?AVCMapSelectDialog@priv@Menus@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x70614d43, 0x656c6553,
     0x69447463, 0x676f6c61, 0x69727040, 0x654d4076, 0x4073756e, 0x00000040,
@@ -9093,10 +9097,6 @@ std::uintptr_t g_class_0x69f110[] = {  // type descriptor .?AV?$CFunctor3@PAVCSc
 std::uintptr_t g_class_0x69f228[] = {  // type descriptor .?AVCGameSetupDialog@priv@Menus@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6d614743, 0x74655365,
     0x69447075, 0x676f6c61, 0x69727040, 0x654d4076, 0x4073756e, 0x00000040,
-};
-std::uintptr_t g_class_0x69f310[] = {  // type descriptor .?AVCGameLaunchDialog@priv@Menus@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6d614743, 0x75614c65,
-    0x4468636e, 0x6f6c6169, 0x72704067, 0x4d407669, 0x73756e65, 0x00004040,
 };
 std::uintptr_t g_class_0x69f340[] = {  // type descriptor .?AV?$CFunctor3@PAVCScreenElement@@HHVCGameLaunchDialog@priv@Menus@@P8234@AEXPAV1@HH@Z@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4643243f, 0x74636e75,
