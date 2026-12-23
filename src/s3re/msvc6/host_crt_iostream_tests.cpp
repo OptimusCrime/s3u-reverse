@@ -19,6 +19,7 @@
 // is a part of a larger object: host_crt_iostream_parts_tests.cpp.
 
 #include "msvc6/host_crt_iostream.h"
+#include "msvc6/host_crt_iostream_test_support.h"
 
 #include "game/globals.h"
 #include "game/vtables.h"

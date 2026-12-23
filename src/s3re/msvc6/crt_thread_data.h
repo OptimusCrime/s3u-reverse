@@ -41,7 +41,7 @@ struct ThreadData {
     void* exceptionPointers;         // +0x54
     std::int32_t fpeCode;            // +0x58
     std::uint32_t unknown5c;         // +0x5c
-    void* terminateHandler;          // +0x60 set_terminate
+    void(__cdecl* terminateHandler)();         // +0x60 set_terminate
     void* unexpectedHandler;         // +0x64 set_unexpected
     void* translator;                // +0x68: _set_se_translator's function
     void* currentException;          // +0x6c

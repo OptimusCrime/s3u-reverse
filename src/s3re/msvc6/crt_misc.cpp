@@ -96,19 +96,19 @@ std::int32_t __cdecl Crt_isspace(std::int32_t c) {
 // Purpose: Reads a decimal number from a text (C runtime atol), e.g. values
 // of the game's configuration and serial texts.
 std::int32_t __cdecl Crt_atol(const char* text) {
-    const auto* p = reinterpret_cast<const std::uint8_t*>(text);
-    while (CharIs(*p, kSpace) != 0) {
-        ++p;
+    const auto next = [&text] { return static_cast<std::int32_t>(static_cast<unsigned char>(*text++)); };
+    std::int32_t c = next();
+    while (CharIs(c, kSpace) != 0) {
+        c = next();
     }
-    const std::int32_t sign = *p++;
-    std::int32_t c = sign;
+    const std::int32_t sign = c;
     if (sign == '-' || sign == '+') {
-        c = *p++;
+        c = next();
     }
     std::uint32_t total = 0;
     while (CharIs(c, kDigit) != 0) {
         total = total * 10 + static_cast<std::uint32_t>(c - '0');
-        c = *p++;
+        c = next();
     }
     return static_cast<std::int32_t>(sign == '-' ? 0 - total : total);
 }

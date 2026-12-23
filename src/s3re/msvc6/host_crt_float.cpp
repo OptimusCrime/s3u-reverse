@@ -69,6 +69,8 @@
 #include <vector>
 
 namespace s3re::msvc6 {
+// Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_float.cpp).
+void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text);
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_locale.cpp).
 std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
@@ -1322,10 +1324,6 @@ std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t f
 namespace {
 
 S3RE_CODE_CONSTANT std::uintptr_t kCfltcvt = S3RE_CODE(0x0062498c, Crt_cfltcvt);   // _cfltcvt (verified)
-constexpr std::uintptr_t kCropZeros = 0x00624636;
-S3RE_CODE_CONSTANT std::uintptr_t kFassign = S3RE_CODE(0x0062469c, Crt_fassign);   // _fassign (verified)
-S3RE_CODE_CONSTANT std::uintptr_t kForceDecimalPoint = S3RE_CODE(0x006245dc, HostForceDecimalPoint);
-constexpr std::uintptr_t kPositive = 0x00624684;
 
 constexpr std::uint16_t kKeptControlBits = 0x1C3F;   // exception masks, rounding, infinity control
 constexpr std::uint16_t kPrecision53 = 0x0200;       // precision control: 53 bits
@@ -1359,10 +1357,10 @@ std::int32_t AdjustFdiv() {
 // conversion functions, the FDIV-bug flag and 53-bit x87 precision.
 void __cdecl HostFpInit() {
     game::g_crtFloatConvert = reinterpret_cast<game::CrtFloatConvertFn>(kCfltcvt);
-    game::g_crtCropZeros = reinterpret_cast<game::CrtTextFixFn>(kCropZeros);
-    game::g_crtFloatAssign = reinterpret_cast<game::CrtFloatAssignFn>(kFassign);
-    game::g_crtForceDecimalPoint = reinterpret_cast<game::CrtTextFixFn>(kForceDecimalPoint);
-    game::g_crtPositive = reinterpret_cast<game::CrtPositiveFn>(kPositive);
+    game::g_crtCropZeros = S3RE_CALL(0x00624636, HostCropZeros);
+    game::g_crtFloatAssign = S3RE_CALL(0x0062469c, Crt_fassign);
+    game::g_crtForceDecimalPoint = S3RE_CALL(0x006245dc, HostForceDecimalPoint);
+    game::g_crtPositive = S3RE_CALL(0x00624684, HostPositive);
     game::g_crtLongDoubleConvert = reinterpret_cast<game::CrtFloatConvertFn>(kCfltcvt);
     game::g_crtAdjustFdiv = AdjustFdiv();
     // _controlfp(_PC_53, _MCW_PC): the control word rebuilt from the fields
