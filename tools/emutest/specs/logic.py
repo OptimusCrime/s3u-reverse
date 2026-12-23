@@ -3582,7 +3582,8 @@ SPECS += [
 
 # CLogicThread_PollLobbyChat (logic_lobby.cpp, b2-part2): the local
 # vector's constructor and destructor run; its assignment (probed) gives it
-# a length and a `filled` of 0..5 (0 without a block); the elements'
+# a length of 0..5 and a `filled` of -1..5 (0 without a block; the
+# original's loop 0x541129 is signed: -1 destroys no element); the elements'
 # vtable is the fake one (slot 0, the destructor, probed), their
 # sender (+8, read by the real Folded_GetMember8) the server half the time;
 # TakeChatMessages returns its result; base_index_check and index clamp to
@@ -3607,11 +3608,11 @@ def chat_thread(rng, pool, args):
 def chat_assign(machine, ecx, args, h):
     data = struct.unpack("<I", machine.guest_read(ecx + 8, 4))[0]
     length = 0 if data == 0 else (h >> 8) % 6
-    filled = 0 if data == 0 else (h >> 16) % 6
+    filled = 0 if data == 0 else ((h >> 16) % 7) - 1
     for e in range(5 if data else 0):
         sender = 0 if (h >> (24 + e)) & 1 else h & 0xffffffff
         machine.guest_write(data + 0x20 * e, struct.pack("<III", FAKE_VTABLE, 0, sender))
-    machine.guest_write(ecx + 0x10, struct.pack("<II", filled, length))
+    machine.guest_write(ecx + 0x10, struct.pack("<iI", filled, length))
 
 
 def chat_taken(machine, ecx, args, h):
