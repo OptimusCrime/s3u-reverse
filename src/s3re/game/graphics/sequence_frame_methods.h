@@ -12,7 +12,7 @@ namespace s3re::game {
 
 s3re::game::gfx::GfxDword* __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::GfxDword* out);
 s3re::game::gfx::GfxDword* __fastcall SequenceFrame_ColorIndexedImage(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::GfxDword* out);
-s3re::game::gfx::SequenceFrame* __fastcall SequenceFrame_Construct(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::CGraphicsData* gfx, std::uint32_t recordAddress);
+s3re::game::gfx::SequenceFrame* __fastcall SequenceFrame_Construct(s3re::game::gfx::SequenceFrame* self, void* edx, s3re::game::gfx::CGraphicsData* gfx, const s3re::game::gfx::SequenceRecord* record);
 s3re::game::gfx::SequenceFrame* __fastcall SequenceFrame_ConstructEmpty(s3re::game::gfx::SequenceFrame* self, void* edx);
 std::uint32_t __fastcall SequenceFrame_OffsetX(s3re::game::gfx::SequenceFrame* self, void* edx);
 std::uint32_t __fastcall SequenceFrame_OffsetY(s3re::game::gfx::SequenceFrame* self, void* edx);
@@ -30,8 +30,8 @@ __forceinline s3re::game::gfx::GfxDword* SequenceFrame::BodyImage(s3re::game::gf
 __forceinline s3re::game::gfx::GfxDword* SequenceFrame::ColorIndexedImage(s3re::game::gfx::GfxDword* out) {
     return S3RE_CALL(0x005fd9b0, s3re::game::SequenceFrame_ColorIndexedImage)(this, nullptr, out);
 }
-__forceinline s3re::game::gfx::SequenceFrame* SequenceFrame::Construct(s3re::game::gfx::CGraphicsData* gfx, std::uint32_t recordAddress) {
-    return S3RE_CALL(0x005fd800, s3re::game::SequenceFrame_Construct)(this, nullptr, gfx, recordAddress);
+__forceinline s3re::game::gfx::SequenceFrame* SequenceFrame::Construct(s3re::game::gfx::CGraphicsData* gfx, const s3re::game::gfx::SequenceRecord* record) {
+    return S3RE_CALL(0x005fd800, s3re::game::SequenceFrame_Construct)(this, nullptr, gfx, record);
 }
 __forceinline s3re::game::gfx::SequenceFrame* SequenceFrame::ConstructEmpty() {
     return S3RE_CALL(0x005fd7d0, s3re::game::SequenceFrame_ConstructEmpty)(this, nullptr);

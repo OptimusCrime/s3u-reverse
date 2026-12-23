@@ -136,10 +136,10 @@ struct CGraphicsData : framework::CObject {
     // </generated methods>
 };
 
-// The address of the image or list `offset` bytes into a mapped file, as
-// GfxDword::image and the drawing records keep it (a number).
-inline std::uint32_t ImageAddress(const std::uint8_t* view, std::uint32_t offset) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view)) + offset;
+// The image or list `offset` bytes into a mapped file, as GfxDword::image
+// refers to it.
+inline const std::uint8_t* ImageAddress(const std::uint8_t* view, std::uint32_t offset) {
+    return view + offset;
 }
 
 static_assert(offsetof(CGraphicsData, name) == 0x024);

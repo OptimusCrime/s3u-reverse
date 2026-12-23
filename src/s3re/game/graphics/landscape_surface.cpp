@@ -229,7 +229,7 @@ void ConvertTextures(CLandscapeSurface* self, Leftovers& left) {
         gfx::GfxDword slot{};
         // (the original constructs its GfxDword local with 0 first, 0x5fc540)
         gfx::GfxDword texture = *self->graphics->LandscapeTexturePointer(&slot, id);
-        w.rle = reinterpret_cast<const std::uint16_t*>(texture.TextureRleData());
+        w.rle = texture.TextureRleData();
         const auto type =
             static_cast<std::uint8_t>(texture.TextureExtraByte(0));
         *w.out++ = type;

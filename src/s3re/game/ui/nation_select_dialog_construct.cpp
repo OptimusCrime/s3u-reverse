@@ -158,7 +158,7 @@ CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus
                                          std::uint32_t page)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCNationSelectDialog_group),
                       S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCNationSelectDialog))),
-      CDialog(kScreen, 0),
+      CDialog(kScreen, gfx::GfxDword{}),
       mode(page),
       race_picture0(Scaled(81, 24, 118, 118), 0),
       race_picture1(Scaled(35, 24, 71, 91), 0),

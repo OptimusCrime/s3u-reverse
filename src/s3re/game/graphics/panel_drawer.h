@@ -159,8 +159,8 @@ public:
     DrawDataView* data_;
     Rect screen_;      // [esp+0x14] (0, 0, display width, display height): the clip of the GUI images
     Rect textRect_;    // [esp+0x78] the rect of the number texts, first the panel area +0x5f654
-    std::uint32_t list_ = 0;    // [esp+0x58] the image list of the last animation
-    std::uint32_t sprite_ = 0;  // [esp+0x4c] the image DrawSprite draws
+    gfx::GfxDword list_{};    // [esp+0x58] the image list of the last animation
+    gfx::GfxDword sprite_{};  // [esp+0x4c] the image DrawSprite draws
     msvc6::String name_{};      // [esp+0xbc] the player name of menu 6
 };
 

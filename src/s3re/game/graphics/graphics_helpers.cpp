@@ -32,6 +32,7 @@
 // object constructed by 0x523480.
 
 #include "game/graphics/draw_data_layout.h"
+#include "game/graphics/drawer_layout.h"
 #include "game/graphics/gfx_records.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/file_view.h"
@@ -53,35 +54,13 @@ using gfx::GfxDword;
 using gfx::Point16;
 using gfx::CGraphicsData;
 
-template <typename T>
-T* As(void* self) {
-    return static_cast<T*>(self);
-}
-
-#pragma pack(push, 1)
-
-// The drawing object of Render_PutPixel16 / Render_Entry204 (class not
-// identified).
-struct DrawTarget {
-    std::uint8_t unk000[0x90];
-    std::uint32_t pitch;          // +0x90 in bytes
-    std::uint8_t unk094[0xa4 - 0x94];
-    std::uint32_t pixels;         // +0xa4 the 16-bit pixel buffer
-    std::uint8_t unk0a8[0x204 - 0xa8];
-    std::uint32_t* table204;      // +0x204 meaning unknown
-};
-static_assert(offsetof(DrawTarget, pitch) == 0x90);
-static_assert(offsetof(DrawTarget, pixels) == 0xa4);
-static_assert(offsetof(DrawTarget, table204) == 0x204);
-#pragma pack(pop)
-
 }  // namespace
 
 using SequenceFrameCountFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 
 std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
 std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, std::uint32_t value);
+s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
 s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
 DrawExtraSprite* __fastcall LogicRecord24_Construct(DrawExtraSprite* self, void* edx);
 
@@ -117,7 +96,7 @@ S3RE_HOOK(0x005fc540, GfxDword_Construct, SetDwordFn, Original_GfxDword_Construc
 
 // Purpose: Constructor of a one-field graphics record (probably a handle or
 // pointer wrapper).
-s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* /*edx*/, std::uint32_t value) {
+s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* /*edx*/, const std::uint8_t* value) {
     self->image = value;
     return self;
 }
@@ -173,12 +152,9 @@ using TextAddressFn = const char*(__fastcall*)(gfx::CGraphicsData* self, void* e
 
 const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void* edx, std::uint32_t id,
                                                   std::uint32_t variant);
-std::uint32_t __fastcall Render_PutPixel16(void* self, void* edx, std::uint32_t x, std::uint32_t y,
+std::uint32_t __fastcall Render_PutPixel16(CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y,
                                            std::uint32_t colour);
-std::uint32_t __fastcall Render_Entry204(void* self, void* edx, std::uint32_t i);
-
-namespace {
-}  // namespace
+std::uint32_t __fastcall Render_Entry204(CDrawer* self, void* edx, std::uint32_t i);
 
 // CGraphicsData::TextAddress's `variant` -1: the current language.
 constexpr std::uint32_t kCurrentLanguage = 0xffffffffu;
@@ -205,22 +181,21 @@ S3RE_HOOK(0x004c7ac0, Render_PutPixel16, PutPixelFn, Original_Render_PutPixel16,
 
 // Purpose: Sets one pixel of a 16-bit drawing surface, relative to the
 // current drawing origin (probably for the minimap or small markers).
-std::uint32_t __fastcall Render_PutPixel16(void* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
+std::uint32_t __fastcall Render_PutPixel16(CDrawer* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                            std::uint32_t colour) {
-    DrawTarget* const target = As<DrawTarget>(self);
-    const std::uint32_t index =
-        (target->pitch >> 1) * (y + g_drawOriginY) + g_drawOriginX + x;
-    *reinterpret_cast<std::uint16_t*>(target->pixels + index * 2) = static_cast<std::uint16_t>(colour);
+    const std::uint32_t rowPixels = static_cast<std::uint32_t>(self->surface_descriptor.pitch) >> 1;
+    const std::uint32_t index = rowPixels * (y + g_drawOriginY) + g_drawOriginX + x;
+    static_cast<std::uint16_t*>(self->surface_descriptor.surface)[index] = static_cast<std::uint16_t>(colour);
     return index;
 }
 
 using Entry204Fn = decltype(&Render_Entry204);
 S3RE_HOOK(0x004c7ab0, Render_Entry204, Entry204Fn, Original_Render_Entry204, Render_Entry204);
 
-// Purpose: Reads entry i of a table of the drawing object (+0x204; meaning
-// unknown, probably per-type graphics ids or offsets).
-std::uint32_t __fastcall Render_Entry204(void* self, void* /*edx*/, std::uint32_t i) {
-    return As<DrawTarget>(self)->table204[i];
+// Purpose: The race of player i, from the table the draw data hands to the
+// drawer (+0x204).
+std::uint32_t __fastcall Render_Entry204(CDrawer* self, void* /*edx*/, std::uint32_t i) {
+    return static_cast<std::uint32_t>(self->race_table[i]);
 }
 
 #if S3RE_WITH_TESTS
@@ -268,11 +243,12 @@ void CompareGraphics(test::Context& ctx, const GraphicsFunctions& candidate, int
             const std::uint32_t index = ctx.rng().Below(0x100);
             static_assert(sizeof(object) >= offsetof(CGraphicsData, sequenceTables) + 0xb0 * 4);
             auto* const table = reinterpret_cast<gfx::SequenceTable*>(data);
-            As<CGraphicsData>(object)->sequenceTables[group] = table;
+            reinterpret_cast<CGraphicsData*>(object)->sequenceTables[group] = table;
             // Any offset (its upper half shows in EAX); the entry points so
             // that entry + offset lands in the buffer.
             const std::uint32_t offset = ctx.rng().Next32();
-            As<CGraphicsData>(object)->views[group] = test::AnyPointer(static_cast<std::uintptr_t>(offset));
+            reinterpret_cast<CGraphicsData*>(object)->views[group] =
+                test::AnyPointer(static_cast<std::uintptr_t>(offset));
             table->sequences[index] = reinterpret_cast<std::uint32_t>(data) + 0x1000 + ctx.rng().Below(0x1000) - offset;
             same &= S3RE_EXPECT_EQ(original.frameCount(test::AnyPointer(object), nullptr, group << 16 | index),
                                    candidate.frameCount(test::AnyPointer(object), nullptr, group << 16 | index));
@@ -284,8 +260,8 @@ void CompareGraphics(test::Context& ctx, const GraphicsFunctions& candidate, int
             void* ra = nullptr;
             void* rb = nullptr;
             if (op == 2) {
-                ra = original.setDword(reinterpret_cast<s3re::game::gfx::GfxDword*>(a + 8), nullptr, x);
-                rb = candidate.setDword(reinterpret_cast<s3re::game::gfx::GfxDword*>(b + 8), nullptr, x);
+                ra = original.setDword(reinterpret_cast<s3re::game::gfx::GfxDword*>(a + 8), nullptr, test::AnyPointer(x));
+                rb = candidate.setDword(reinterpret_cast<s3re::game::gfx::GfxDword*>(b + 8), nullptr, test::AnyPointer(x));
             } else if (op == 3) {
                 ra = original.point16(reinterpret_cast<s3re::game::gfx::Point16*>(a + 8), nullptr, x, y);
                 rb = candidate.point16(reinterpret_cast<s3re::game::gfx::Point16*>(b + 8), nullptr, x, y);
@@ -340,6 +316,8 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
                                        Original_Render_Entry204};
     const std::uint32_t savedX = g_drawOriginX, savedY = g_drawOriginY;
     static std::uint8_t a[0x8000], b[0x8000];
+    auto* const drawerA = reinterpret_cast<CDrawer*>(a);  // (the start of one, all these functions use)
+    auto* const drawerB = reinterpret_cast<CDrawer*>(b);
     for (int i = 0; i < cases; ++i) {
         const int op = static_cast<int>(ctx.rng().Below(3));
         ctx.rng().Fill(a, sizeof(a));
@@ -350,11 +328,11 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
             const std::uint32_t frames = ctx.rng().Below(8);
             const std::uint32_t frame = ctx.rng().Below(8);
             std::uint32_t variant = ctx.rng().Chance(1, 3) ? 0xffffffffu : ctx.rng().Below(4);
-            As<CGraphicsData>(a)->language = ctx.rng().Below(4);
+            reinterpret_cast<CGraphicsData*>(a)->language = ctx.rng().Below(4);
             std::memcpy(b, a, sizeof(a));
             for (std::uint8_t* side : std::initializer_list<std::uint8_t*>{a, b}) {
                 auto* const table = reinterpret_cast<gfx::TextTable*>(side + 0x1000 + group * 0x40);
-                As<CGraphicsData>(side)->textTables[group] = table;
+                reinterpret_cast<CGraphicsData*>(side)->textTables[group] = table;
                 table->textsPerLanguage = static_cast<std::uint16_t>(frames);
             }
             ra = reinterpret_cast<std::uint32_t>(original.textAddress(test::AnyPointer(a), nullptr, group << 16 | frame, variant));
@@ -362,29 +340,30 @@ void CompareGraphics25(test::Context& ctx, const Graphics25Functions& candidate,
         } else if (op == 1) {
             g_drawOriginX = ctx.rng().Below(32);
             g_drawOriginY = ctx.rng().Below(32);
-            As<DrawTarget>(a)->pitch = 2 * (32 + ctx.rng().Below(32));
+            drawerA->surface_descriptor.pitch = static_cast<std::int32_t>(2 * (32 + ctx.rng().Below(32)));
             const std::uint32_t x = ctx.rng().Below(64), y = ctx.rng().Below(64);
             const std::uint32_t colour = ctx.rng().Next32();
             std::memcpy(b, a, sizeof(a));
-            As<DrawTarget>(a)->pixels = reinterpret_cast<std::uint32_t>(a + 0x100);
-            As<DrawTarget>(b)->pixels = reinterpret_cast<std::uint32_t>(b + 0x100);
-            ra = original.putPixel(a, nullptr, x, y, colour);
-            rb = candidate.putPixel(b, nullptr, x, y, colour);
+            drawerA->surface_descriptor.surface = a + 0x100;
+            drawerB->surface_descriptor.surface = b + 0x100;
+            ra = original.putPixel(drawerA, nullptr, x, y, colour);
+            rb = candidate.putPixel(drawerB, nullptr, x, y, colour);
         } else {
             std::memcpy(b, a, sizeof(a));
-            As<DrawTarget>(a)->table204 = reinterpret_cast<std::uint32_t*>(a + 0x400);
-            As<DrawTarget>(b)->table204 = reinterpret_cast<std::uint32_t*>(b + 0x400);
+            drawerA->race_table = reinterpret_cast<const std::int32_t*>(a + 0x400);
+            drawerB->race_table = reinterpret_cast<const std::int32_t*>(b + 0x400);
             const std::uint32_t index = ctx.rng().Below(0x100);
-            ra = original.entry204(a, nullptr, index);
-            rb = candidate.entry204(b, nullptr, index);
+            ra = original.entry204(drawerA, nullptr, index);
+            rb = candidate.entry204(drawerB, nullptr, index);
         }
         // The pointers set above point into each side's own buffer.
-        As<DrawTarget>(b)->pixels = As<DrawTarget>(a)->pixels;
-        As<DrawTarget>(b)->table204 = As<DrawTarget>(a)->table204;
+        drawerB->surface_descriptor.surface = drawerA->surface_descriptor.surface;
+        drawerB->race_table = drawerA->race_table;
         for (std::uint32_t group = 0; group < 176; ++group) {  // past the 70 groups, like the cases above
-            if (As<CGraphicsData>(a)->textTables[group] ==
+            if (reinterpret_cast<CGraphicsData*>(a)->textTables[group] ==
                 reinterpret_cast<const gfx::TextTable*>(a + 0x1000 + group * 0x40)) {
-                As<CGraphicsData>(b)->textTables[group] = As<CGraphicsData>(a)->textTables[group];
+                reinterpret_cast<CGraphicsData*>(b)->textTables[group] =
+                    reinterpret_cast<CGraphicsData*>(a)->textTables[group];
             }
         }
         bool same = S3RE_EXPECT_EQ(ra, rb);

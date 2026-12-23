@@ -54,8 +54,8 @@ CScreenElement* ElementOf(Control* control) {
 }
 
 // A picture of the menus' graphics file.
-inline std::uint32_t GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {
-    return gfx::GuiImage(graphics, id).image;
+inline gfx::GfxDword GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {
+    return gfx::GuiImage(graphics, id);
 }
 
 // A rectangle given in units of 4 pixels, built in `local`.

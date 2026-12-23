@@ -233,7 +233,7 @@ void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
                             });
     CompareBuilt<CDialog>(ctx, "~CDialog", Original_CDialog_Destroy, ours.dialog, cases,
                           [](test::Rng& r, std::uint8_t* b, CDialog* dialog, const RECT* place) {
-                              dialog->Construct(*place, r.Next32(), 1);
+                              dialog->Construct(*place, gfx::GfxDword{test::AnyPointer(std::uintptr_t{r.Next32()})}, 1);
                               kit::MakeTooltip(r, b, *dialog, 0);
                           });
 }

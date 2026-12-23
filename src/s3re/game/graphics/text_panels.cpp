@@ -159,7 +159,6 @@ constexpr std::uint32_t kKindFc = 0xfc;
 constexpr std::uint32_t kFullBrightness = 0xff;
 constexpr std::uint32_t kAnyPalette = 0xff;
 constexpr std::uint32_t kWholeSprite = 0x10000;          // 16.16 fraction: all of it
-constexpr std::uint32_t kFirstImageOffset = 8;           // an image list's dword +8: image 0's offset
 constexpr std::uint32_t kOneLine = 0x40;                 // DrawText flags: single line
 constexpr std::int32_t kMessageLineCells = 6;            // a message line is 6 cells high
 
@@ -470,12 +469,14 @@ bool DiffersFrom(const msvc6::WString& text, const std::uint16_t* other) {
     return text.len < otherLength || text.len != otherLength;
 }
 
-// A sprite icon: image 0 of the animation (inlined: list + its dword +8)
-// by DrawSprite.
+// Image 0 of a list (inlined: list + its dword +8, the count not checked).
+gfx::GfxDword FirstImage(gfx::GfxDword list) {
+    return {list.image + gfx::RecordOf<gfx::ImageList>(list)->offsets[0]};
+}
+
+// A sprite icon: image 0 of the animation by DrawSprite.
 void DrawIconSprite(CDrawer* drawer, std::uint32_t animation, std::uint32_t x, std::uint32_t y, const TextRect* clip) {
-    const std::uint32_t list = gfx::Animation(drawer->graphics, animation).image;
-    gfx::GfxDword image{list + *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(list) +
-                                                                          kFirstImageOffset)};
+    gfx::GfxDword image = FirstImage(gfx::Animation(drawer->graphics, animation));
     const gfx::Point16 position = gfx::MakePoint(x, y);
     image.DrawSprite(&drawer->surface_descriptor, &position, clip, kFullBrightness, kWholeSprite);
 }
@@ -501,10 +502,10 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
     const std::uint32_t headerBottom = header(3) * cell + bottomEdge();
     const std::uint32_t headerRight = header(2) * cell;
     const TextRect clip{0, 0, static_cast<std::int32_t>(width), static_cast<std::int32_t>(bottomEdge())};
-    std::uint32_t colourList = 0;
-    std::uint32_t colourImage = 0;
-    reinterpret_cast<s3re::game::gfx::GfxDword*>(&colourList)->Construct(0);
-    reinterpret_cast<s3re::game::gfx::GfxDword*>(&colourImage)->Construct(0);
+    gfx::GfxDword colourList{};
+    gfx::GfxDword colourImage{};
+    colourList.Construct(nullptr);
+    colourImage.Construct(nullptr);
 
     const DrawMessageHeader& head = data->message_header;
     if (head.shown != 0 || DiffersFrom(head.text, g_setupWideText.get())) {
@@ -524,21 +525,19 @@ void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void* /*edx*/, const Dra
             const auto iconX = [&] { return (line(0) - 2) * CellSize(); };
             const auto iconY = [&] { return (line(1) - up + 3) * CellSize() + bottomEdge(); };
             if (kind < kColourIconKinds) {
-                colourList = gfx::ColourAnimation(self->graphics, kLineColourIcons).image;
-                colourImage = gfx::ListImage({colourList}, 0).image;
+                colourList = gfx::ColourAnimation(self->graphics, kLineColourIcons);
+                colourImage = gfx::ListImage(colourList, 0);
                 const std::uint16_t* const palette =
                     self->graphics->PalettePointer(kindBits + kIconPalettes, kAnyPalette);
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX();
                 const gfx::Point16 position = gfx::MakePoint(x, y);
-                gfx::GfxDword{colourImage}.DrawColorIndexed(&self->surface_descriptor, &position, &clip, palette);
+                colourImage.DrawColorIndexed(&self->surface_descriptor, &position, &clip, palette);
             } else if (kindBits == kKindFd || kindBits == kKindFe || kindBits == kKindFc) {
                 const std::uint32_t animation = kindBits == kKindFd   ? kIconSpriteFd
                                                 : kindBits == kKindFe ? kIconSpriteFe
                                                                            : kIconSpriteFc;
-                const std::uint32_t list = gfx::Animation(self->graphics, animation).image;
-                gfx::GfxDword image{list + *reinterpret_cast<const std::uint32_t*>(
-                                                 static_cast<std::uintptr_t>(list) + kFirstImageOffset)};
+                gfx::GfxDword image = FirstImage(gfx::Animation(self->graphics, animation));
                 const std::uint32_t y = iconY();
                 const std::uint32_t x = iconX() + (kindBits == kKindFc ? 8u : 0u);
                 const gfx::Point16 position = gfx::MakePoint(x, y);

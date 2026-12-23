@@ -63,7 +63,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 std::uint32_t __stdcall CDrawer_AddHitArea(std::uint32_t kind, std::uint32_t x, std::uint32_t y, std::uint32_t value1, std::uint32_t value2);  // graphics/drawer_queues.cpp
 std::uint32_t __stdcall Render_IsNearView(std::int32_t x, std::int32_t y);  // graphics/screen_layout.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
@@ -308,8 +308,8 @@ bool HasSequenceHitArea(std::uint8_t type) {
 
 // The frame of an image list, as GfxDword::ListImageChecked and the
 // original's inlined copies: frame 0 out of range.
-std::uint32_t InlineFrame(std::uint32_t list, std::int32_t frame) {
-    return gfx::FrameOf({list}, frame).image;
+gfx::GfxDword InlineFrame(gfx::GfxDword list, std::int32_t frame) {
+    return gfx::FrameOf(list, frame);
 }
 
 struct Drawing {
@@ -326,31 +326,31 @@ struct Drawing {
     std::uint32_t Race() const { return S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner); }
     std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
 
-    std::uint32_t ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id).image; }
-    std::uint32_t ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics, id).image; }
-    std::uint32_t Animation(std::uint32_t id) const { return gfx::Animation(self->graphics, id).image; }
-    static std::uint32_t ImageAt(std::uint32_t list, std::uint32_t frame) { return gfx::ListImage({list}, frame).image; }
+    gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id); }
+    gfx::GfxDword ColourAnimation(std::uint32_t id) const { return gfx::ColourAnimation(self->graphics, id); }
+    gfx::GfxDword Animation(std::uint32_t id) const { return gfx::Animation(self->graphics, id); }
+    static gfx::GfxDword ImageAt(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImage(list, frame); }
     // Frame 0 when out of range.
-    static std::uint32_t ImageChecked(std::uint32_t list, std::uint32_t frame) { return gfx::ListImageChecked({list}, frame).image; }
-    static std::uint32_t FrameOf(std::uint32_t animation, std::uint32_t frame) {
-        return gfx::ListImageChecked_4b19c0({animation}, frame).image;
+    static gfx::GfxDword ImageChecked(gfx::GfxDword list, std::uint32_t frame) { return gfx::ListImageChecked(list, frame); }
+    static gfx::GfxDword FrameOf(gfx::GfxDword animation, std::uint32_t frame) {
+        return gfx::ListImageChecked_4b19c0(animation, frame);
     }
     const std::uint16_t* Palette(std::uint32_t player) const {
         return self->graphics->PalettePointer(g_playerColourIndex[player] + 0x10000u, param);
     }
 
-    void QueueShadow(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image) const {
+    void QueueShadow(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, gfx::GfxDword image) const {
         self->QueueShadow(queueRow, sx, sy, image);
     }
-    void QueueSprite(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image,
+    void QueueSprite(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, gfx::GfxDword image,
                      std::uint32_t spriteParam) const {
         self->QueueSprite(queueRow, sx, sy, image, spriteParam);
     }
-    std::uint32_t QueueColourLayer(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image,
+    std::uint32_t QueueColourLayer(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, gfx::GfxDword image,
                                    const std::uint16_t* palette) const {
         return self->QueueColourLayer(queueRow, sx, sy, image, palette);
     }
-    void QueueSpriteWithColour(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, std::uint32_t image,
+    void QueueSpriteWithColour(std::uint32_t queueRow, std::int32_t sx, std::int32_t sy, gfx::GfxDword image,
                                std::uint32_t layer) const {
         self->QueueSpriteWithColour(queueRow, sx, sy, image, param, layer);
     }
@@ -475,7 +475,7 @@ void QueueStatusMarkers(const Drawing& d, bool sequence) {
         if (marker.flag == kFlagUncovered && type == Value(T::Thief)) {
             continue;
         }
-        const std::uint32_t image = sequence ? Drawing::FrameOf(d.Animation(kGroupBarAnimation), marker.sequenceFrame)
+        const gfx::GfxDword image = sequence ? Drawing::FrameOf(d.Animation(kGroupBarAnimation), marker.sequenceFrame)
                                              : Drawing::FrameOf(d.Animation(marker.animation), 0);
         const std::int32_t dy = sequence ? marker.sequenceDy : marker.dy;
         d.QueueSprite(d.row, d.x + marker.dx, d.raise + d.y + dy, image, kMarkerParam);
@@ -488,7 +488,7 @@ void QueueTriple(const Drawing& d, std::uint32_t slot) {
     const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
     d.QueueShadow(d.row, d.x, d.y, Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(slot)), frame));
     const std::uint16_t* const palette = d.Palette(d.owner);
-    const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), frame);
+    const gfx::GfxDword colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), frame);
     const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
     d.QueueSpriteWithColour(d.row, d.x, d.y, Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame), layer);
 }
@@ -532,7 +532,7 @@ void QueuePassengers(const Drawing& d, std::uint32_t firstOrder, std::uint32_t q
         const std::int32_t sy = seat.dy + d.y;
         const std::uint16_t* const palette = d.Palette(d.owner);
         const std::uint32_t image = frame * 12 + kCarrierPassengerFrame;
-        const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), image);
+        const gfx::GfxDword colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 1)), image);
         const std::uint32_t layer = d.QueueColourLayer(queueRow, sx, sy, colour, palette);
         d.QueueSpriteWithColour(queueRow, sx, sy,
                                 InlineFrame(d.Animation(d.RaceAnimation(slot + 2)), static_cast<std::int32_t>(image)),
@@ -586,9 +586,9 @@ void QueueShip(Drawing& d) {
         const std::uint32_t quotient = scaled / (time * 10 + 11);
         const std::uint32_t fraction =
             quotient < kFractionKnee ? quotient >> 1 : (quotient * 0xb1dfu + 0x936fa440u) / 25535u + 20000u;
-        const std::uint32_t shadow = Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame);
+        const gfx::GfxDword shadow = Drawing::ImageChecked(d.ShadowAnimation(d.RaceAnimation(shadowSlot)), frame);
         d.self->QueueShadowPart(d.row, d.x, d.y, shadow, fraction);
-        const std::uint32_t sprite = InlineFrame(d.Animation(d.RaceAnimation(slot + 5)), d.frame);
+        const gfx::GfxDword sprite = InlineFrame(d.Animation(d.RaceAnimation(slot + 5)), d.frame);
         d.self->QueueSpritePart(d.row, d.x, d.y, sprite, d.param, fraction);
         return;
     }
@@ -607,9 +607,9 @@ void QueueShip(Drawing& d) {
         }
     }
     const std::uint16_t* const palette = d.Palette(d.owner);
-    const std::uint32_t colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 3)), frame);
+    const gfx::GfxDword colour = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(slot + 3)), frame);
     const std::uint32_t layer = d.QueueColourLayer(d.row, d.x, d.y, colour, palette);
-    const std::uint32_t hull = trade ? Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame)
+    const gfx::GfxDword hull = trade ? Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 2)), frame)
                                      : InlineFrame(d.Animation(d.RaceAnimation(slot + 2)), d.frame);
     d.QueueSpriteWithColour(d.row, d.x, d.y, hull, layer);
     if (trade) {
@@ -683,10 +683,10 @@ void QueueCatapult(Drawing& d) {
         QueueNumberLabel(d, false);
     }
     const std::uint32_t row = d.row + 3;
-    const std::uint32_t animation = d.Animation(d.RaceAnimation(cell.action - kCatapultShotOffset));
+    const gfx::GfxDword animation = d.Animation(d.RaceAnimation(cell.action - kCatapultShotOffset));
     const std::uint32_t frame = static_cast<std::uint32_t>(g_raceShotTime[d.Race()]) - cell.steps - 1;
     d.QueueSprite(row, d.x, d.y, Drawing::FrameOf(animation, frame), d.param);
-    const std::uint32_t shadow = d.ShadowAnimation(d.RaceAnimation(cell.action - kCatapultShotShadowOffset));
+    const gfx::GfxDword shadow = d.ShadowAnimation(d.RaceAnimation(cell.action - kCatapultShotShadowOffset));
     d.QueueShadow(row, d.x, d.y, Drawing::ImageChecked(shadow, frame));
     QueueCatapultHitAreas(d, false);
 }
@@ -718,19 +718,19 @@ void QueueSequence(Drawing& d) {
     gfx::GfxDword shadowSlot{};
     gfx::GfxDword shadow = *frame.ShadowImage(&shadowSlot);
     if ((shadow.IsValid() & 0xff) != 0) {
-        d.QueueShadow(row, d.x, d.y, shadow.image);
+        d.QueueShadow(row, d.x, d.y, shadow);
     }
     const std::uint16_t* const palette = d.Palette(cell.player);
     gfx::GfxDword colourSlot{};
     gfx::GfxDword colour = *frame.ColorIndexedImage(&colourSlot);
     std::uint32_t layer = 0;
     if ((colour.IsValid() & 0xff) != 0) {
-        layer = d.QueueColourLayer(row, d.x, d.y, colour.image, palette);
+        layer = d.QueueColourLayer(row, d.x, d.y, colour, palette);
     }
     gfx::GfxDword bodySlot{};
     gfx::GfxDword body = *frame.BodyImage(&bodySlot);
     if ((body.IsValid() & 0xff) != 0) {
-        d.QueueSpriteWithColour(row, d.x, d.y, body.image, layer);
+        d.QueueSpriteWithColour(row, d.x, d.y, body, layer);
     }
 }
 

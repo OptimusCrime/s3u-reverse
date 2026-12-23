@@ -180,13 +180,8 @@ constexpr std::uint32_t kOutcomeTexts[3] = {0x80113, 0x80115, 0x8015c};
 
 // --- small accessors ----------------------------------------------------------
 
-// An animation's frame image (inlined in the original): frame 0 when out of range.
-std::uint32_t FrameOf(std::uint32_t animation, std::int32_t frame) {
-    return gfx::FrameOf({animation}, frame).image;
-}
-
-std::uint32_t Animation(const CDrawer* self, std::uint32_t id) {
-    return gfx::Animation(self->graphics, id).image;
+gfx::GfxDword Animation(const CDrawer* self, std::uint32_t id) {
+    return gfx::Animation(self->graphics, id);
 }
 
 const char* TextAddress(gfx::CGraphicsData* graphics, std::uint32_t id) {
@@ -441,7 +436,7 @@ void QueueWave(const CellPass& p, const DrawCell& cell, std::uint32_t column, st
     const std::uint32_t frame = ((d->clock >> 3) + static_cast<std::uint32_t>(d->origin_row) +
                                  static_cast<std::uint32_t>(d->origin_column) + column + row) &
                                 31;
-    const std::uint32_t image = FrameOf(Animation(p.self, kWaveAnimation), static_cast<std::int32_t>(frame));
+    const gfx::GfxDword image = gfx::FrameOf(Animation(p.self, kWaveAnimation), static_cast<std::int32_t>(frame));
     p.self->QueueSprite(1, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y - cell.lift), image, light);
 }
 
@@ -534,12 +529,13 @@ void QueueExtraSprites(CDrawer* self, const DrawDataView* data) {
                 const std::uint16_t* const palette =
                     self->graphics->PalettePointer(e.colour + kPaletteGroup, static_cast<std::uint32_t>(e.param));
                 const gfx::GfxDword list = gfx::ColourAnimation(self->graphics, e.animation);
-                const std::uint32_t layer = gfx::ListImage(list, static_cast<std::uint32_t>(e.frame)).image;
+                const gfx::GfxDword layer = gfx::ListImage(list, static_cast<std::uint32_t>(e.frame));
                 const std::uint32_t record =
                     self->QueueColourLayer(queueRow, x, y, layer, palette);
-                self->QueueSpriteWithColour(queueRow, x, y, 0, static_cast<std::uint32_t>(e.param), record);
+                self->QueueSpriteWithColour(queueRow, x, y, gfx::GfxDword{}, static_cast<std::uint32_t>(e.param),
+                                            record);
             } else {
-                const std::uint32_t image = FrameOf(Animation(self, e.animation), e.frame);
+                const gfx::GfxDword image = gfx::FrameOf(Animation(self, e.animation), e.frame);
                 self->QueueSpriteWithColour(queueRow, x, y, image, static_cast<std::uint32_t>(e.param), 0);
             }
         }
@@ -610,7 +606,7 @@ void DrawMinimapBesidePanel(CDrawer* self, const DrawDataView* data) {
 }
 
 void DrawFrameSprite(CDrawer* self, std::uint32_t id, std::int32_t y, const Clip& display) {
-    gfx::GfxDword image{FrameOf(Animation(self, id), g_displayMode - 1)};
+    gfx::GfxDword image = gfx::FrameOf(Animation(self, id), g_displayMode - 1);
     const gfx::Point16 pos = Point(g_sidebarWidth, y);
     image.DrawSprite(&self->surface_descriptor, &pos, &display, kFrameBrightness, kWhole);
 }

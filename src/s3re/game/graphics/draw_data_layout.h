@@ -123,7 +123,7 @@ struct DrawDataView {
     std::int32_t unk044;          // +0x044 set to 1 with +0x3c/+0x40 on a full redraw
     std::uint32_t clock;          // +0x048 the animation clock (cycling animations are phased by it)
     const std::uint16_t* minimap; // +0x04c the minimap pixels (g_minimapWidth squared)
-    const void* race_table;       // +0x050 copied to drawer +0x204 (Render::Entry204's table)
+    const std::int32_t* race_table;  // +0x050 copied to drawer +0x204 (Render::Entry204's table)
     std::int32_t unk054;          // +0x054 CLogicThread +0x68 (PrepareDrawData)
     std::int32_t unk058;          // +0x058 CLogicThread +0x6c
     std::int32_t sound_level;     // +0x05c -1: no settler sounds; else a settler's work sound plays when its

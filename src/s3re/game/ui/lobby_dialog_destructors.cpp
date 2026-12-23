@@ -407,7 +407,7 @@ void CompareDownloadDialog(test::Context& ctx, const Members& ours, int cases) {
         ctx, "~CDownloadDialog", cases, Original_CDownloadDialog_Destroy, ours.download,
         [](test::Rng&, CDownloadDialog* dialog) {
             ui::build::StartMostDerived(dialog, vbtables::kCDownloadDialog, vbtables::kCDownloadDialog_group);
-            dialog->ui::CDialog::Construct(RECT{200, 160, 600, 360}, 0, 0);
+            dialog->ui::CDialog::Construct(RECT{200, 160, 600, 360}, gfx::GfxDword{}, 0);
         },
         [](kit::MadeUp&, test::Rng& rng, CDownloadDialog* dialog) {
             static std::uint32_t stopVtable[1];

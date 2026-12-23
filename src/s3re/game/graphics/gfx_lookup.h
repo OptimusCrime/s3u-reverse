@@ -3,6 +3,7 @@
 // Looking up images in the graphics files, with the result by value. The
 // original's functions write it through an out pointer and return that.
 
+#include "game/file_view.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/graphics/gfx_records.h"
 
@@ -65,7 +66,7 @@ static_assert(offsetof(SpriteStart, offset) == 8);
 // The record an image reference refers to.
 template <typename T>
 const T* RecordOf(GfxDword image) {
-    return reinterpret_cast<const T*>(image.image);
+    return AtFileOffset<T>(image.image, 0);
 }
 
 // One image of a list, image 0 when the index is out of range (inlined in
@@ -74,7 +75,7 @@ inline GfxDword FrameOf(GfxDword list, std::int32_t frame) {
     const ImageList* const images = RecordOf<ImageList>(list);
     const std::uint32_t offset =
         frame >= 0 && frame < images->count ? images->offsets[frame] : images->offsets[0];
-    return {offset + list.image};
+    return {list.image + offset};
 }
 
 inline Point16 MakePoint(std::uint32_t x, std::uint32_t y) {

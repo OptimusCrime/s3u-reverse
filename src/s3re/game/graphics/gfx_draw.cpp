@@ -53,6 +53,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_test_sprites.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -228,7 +229,7 @@ S3RE_HOOK(0x005fadb0, GfxDword_DrawSprite, DrawSpriteFn, Original_GfxDword_DrawS
 void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                     const ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction) {
     S3RE_CALL(kSelectBrightnessSpans, SelectBrightnessSpans)(brightness);
-    const auto offset = *reinterpret_cast<const gfx::Point16*>(self->image + 8);
+    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*self)->offset;
     std::uint32_t position = AddPoints(*pos, offset);
     std::uint32_t size = SpriteSize(self);
     const std::int32_t height = PointY(size);
@@ -309,7 +310,7 @@ S3RE_HOOK(0x005fc5f0, GfxDword_DrawColorIndexed, DrawColorFn, Original_GfxDword_
 void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void* /*edx*/, const SurfaceDesc* desc,
                                           const s3re::game::gfx::Point16* pos, const ClipRect* clip, const std::uint16_t* palette) {
     MakePoint(0, 0);
-    const auto offset = *reinterpret_cast<const gfx::Point16*>(self->image + 8);
+    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*self)->offset;
     std::uint32_t position = AddPoints(*pos, offset);
     const std::int32_t x = PointX(position);
     const std::int32_t y = PointY(position);
@@ -341,7 +342,7 @@ void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void* /*edx
     MakePoint(0, 0);
     MakePoint(0, 0);
     MakePoint(0, 0);
-    const auto offset = *reinterpret_cast<const gfx::Point16*>(self->image + 8);
+    const auto offset = gfx::RecordOf<gfx::SpriteStart>(*self)->offset;
     std::uint32_t position = AddPoints(*pos, offset);
     std::uint32_t size = SpriteSize(self);
     std::int32_t hidden = 0;
@@ -829,7 +830,7 @@ bool CompareDraw(test::Context& ctx, int kind, std::uint32_t image, const DrawFu
     const std::int16_t offsetX = *reinterpret_cast<const std::int16_t*>(image + offsetOffset);
     const std::int16_t offsetY = *reinterpret_cast<const std::int16_t*>(image + offsetOffset + 2);
     const gfx::Point16 pos = Unpacked(MakePos(x - offsetX, y - offsetY));
-    GfxDword ref{image};
+    GfxDword ref{test::AnyPointer(image)};
     SurfaceDesc descA = RandomDesc(rng);
     SurfaceDesc descB = descA;
     descA.surface = SurfaceA();

@@ -62,7 +62,7 @@ constexpr std::uint32_t kTrackDefault = 12;
 CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCreditsDialog_group),
                       S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCreditsDialog))),
-      CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage).image),
+      CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)),
       close_button(kScreen, 0) {
     S3RE_PART_FUNCTION("@CCreditsDialog_ConstructPart@16");
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreditsDialog_group);

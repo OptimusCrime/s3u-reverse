@@ -60,9 +60,9 @@ s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16*
 void __fastcall GfxDword_DrawGuiImage(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, s3re::game::gfx::Point16 pos, gfx::ClipRect clip, std::uint32_t brightness);  // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 void __fastcall CDrawer_PanelCaption(CDrawer* self, void*, std::int32_t row, const char* text);  // graphics/text_panels.cpp
-void __fastcall Render_DrawValueBar(void* target, void*, std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);  // graphics/value_bar.cpp
-std::uint32_t __fastcall Render_PutPixel16(void* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
-std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+void __fastcall Render_DrawValueBar(CDrawer* self, void*, std::uint32_t left, std::uint32_t top, std::uint32_t right, std::uint32_t bottom, std::uint32_t value, std::uint32_t limit);  // graphics/value_bar.cpp
+std::uint32_t __fastcall Render_PutPixel16(CDrawer* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t colour);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ColorIndexedAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
 void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, const std::uint16_t* palette);  // graphics/gfx_draw.cpp
 
@@ -98,20 +98,17 @@ void PanelDrawer::Gui(std::uint32_t id, std::uint32_t x, std::uint32_t y, std::u
 }
 
 void PanelDrawer::SelectSpriteInline(std::uint32_t animation, std::int32_t index) {
-    list_ = gfx::Animation(self_->graphics, animation).image;
-    const auto* header = reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(list_));
-    const auto* offsets = reinterpret_cast<const std::uint32_t*>(header + 8);
-    const std::int32_t count = header[7];
-    sprite_ = list_ + (index < 0 || index >= count ? offsets[0] : offsets[index]);
+    list_ = gfx::Animation(self_->graphics, animation);
+    sprite_ = gfx::FrameOf(list_, index);
 }
 
 void PanelDrawer::SelectSprite(std::uint32_t animation, std::int32_t index) {
-    list_ = gfx::Animation(self_->graphics, animation).image;
-    sprite_ = gfx::ListImageChecked_4b19c0({list_}, static_cast<std::uint32_t>(index)).image;
+    list_ = gfx::Animation(self_->graphics, animation);
+    sprite_ = gfx::ListImageChecked_4b19c0(list_, static_cast<std::uint32_t>(index));
 }
 
 void PanelDrawer::DrawSprite(std::uint32_t x, std::uint32_t y, const Rect* clip, std::uint32_t brightness) {
-    gfx::GfxDword image{sprite_};
+    gfx::GfxDword image = sprite_;
     const gfx::Point16 position = gfx::MakePoint(x, y);
     image.DrawSprite(&self_->surface_descriptor, &position, clip, brightness, kWholeSprite);
 }

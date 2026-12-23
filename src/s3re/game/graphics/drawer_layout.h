@@ -94,7 +94,7 @@ struct CDrawer : framework::CGameDrawer {
                                                       //        (CDrawer::DrawPanel 0x4b4d00)
     std::int32_t panel_buttons_redraw;                // +0x0fc 1: the buttons below the panel are drawn again
     std::uint8_t unk100[0x204 - 0x100];
-    const void* race_table;                           // +0x204 the draw data's +0x50 (Render::Entry204 0x4c7ab0)
+    const std::int32_t* race_table;                     // +0x204 the draw data's +0x50 (Render::Entry204 0x4c7ab0)
     std::int32_t label_text;                          // +0x208 the label's text id (the frame drawer 0x4b26c0)
     DrawQueue<ShadowRecord, 4000> shadows;            // +0x00020c
     DrawQueue<SpriteRecord, 8000> sprites;            // +0x014260
@@ -179,14 +179,14 @@ struct CDrawer : framework::CGameDrawer {
     void PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void QueueBuilding(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
     void QueueCellObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
-    std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, const std::uint16_t* palette);
+    std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, const std::uint16_t* palette);
     void QueueLandscapeObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);
     void QueueSettler(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::int32_t x, std::int32_t y);
-    void QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite);
-    void QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction);
-    void QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param);
-    void QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction);
-    void QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t sprite, std::uint32_t param, std::uint32_t colourLayer);
+    void QueueShadow(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite);
+    void QueueShadowPart(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t fraction);
+    void QueueSprite(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t param);
+    void QueueSpritePart(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t param, std::uint32_t fraction);
+    void QueueSpriteWithColour(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, std::uint32_t param, std::uint32_t colourLayer);
     void RenderMessageTexts(const s3re::game::DrawDataView* data);
     std::uint32_t SetDisplayMode(std::uint32_t width, std::uint32_t height, std::uint32_t bpp, std::uint32_t refresh, std::uint32_t arg6);
     std::uint32_t SetMouseCursor(std::int32_t id);

@@ -194,7 +194,7 @@ std::uint32_t __fastcall CDialog_FillBackground(ui::ElementThis<ui::CDialog>* se
     const LONG top = dialog->Element()->Rect()->top;
     const LONG left = dialog->Element()->Rect()->left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
-    auto* const image = reinterpret_cast<gfx::GfxDword*>(&dialog->background);
+    auto* const image = &dialog->background;
     if (static_cast<std::uint8_t>(
             image->IsValid()) == 0) {
         return dialog->CScreenGroup::FillBackground(surface, clip);
@@ -403,7 +403,7 @@ std::int32_t __fastcall WrongDraw(ui::ElementThis<CVScrollBar>* self, void* edx,
 std::uint32_t __fastcall WrongFill(ui::ElementThis<ui::CDialog>* self, void*, framework::CSurface* surface, const RECT* clip) {
     SurfaceDesc desc;
     Lock(surface, &desc);
-    reinterpret_cast<gfx::GfxDword*>(&ui::ObjectFromElement<ui::CDialog>(self)->background)->DrawGuiImage(&desc, gfx::Point16{}, AsClip(*clip), kOpaque);
+    ui::ObjectFromElement<ui::CDialog>(self)->background.DrawGuiImage(&desc, gfx::Point16{}, AsClip(*clip), kOpaque);
     return static_cast<std::uint32_t>(Unlock(surface, desc));
 }
 
@@ -418,7 +418,7 @@ std::uint32_t __fastcall WrongFillFilterOrder(ui::ElementThis<ui::CDialog>* self
     const LONG top = dialog->Element()->Rect()->top;
     const LONG left = dialog->Element()->Rect()->left;
     const gfx::Point16 point = gfx::MakePoint(static_cast<std::uint32_t>(left), static_cast<std::uint32_t>(top));
-    auto* const image = reinterpret_cast<gfx::GfxDword*>(&dialog->background);
+    auto* const image = &dialog->background;
     if (static_cast<std::uint8_t>(image->IsValid()) == 0) {
         return dialog->CScreenGroup::FillBackground(surface, clip);
     }

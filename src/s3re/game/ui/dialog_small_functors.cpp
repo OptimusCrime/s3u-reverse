@@ -165,7 +165,7 @@ std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(CCreateGroupDialog* se
     self->ShowChild(0, self->third_button.Element());
     gfx::GfxDword image;  // GuiImagePointer's output (an uninitialized local in the original)
     const gfx::GfxDword* const got = self->graphics->GuiImagePointer(&image, kExpandedImage);
-    self->background = got->image;
+    self->background = *got;
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(got));
 }
 
@@ -614,7 +614,7 @@ std::uint32_t __fastcall WrongStatusCancel(std::uintptr_t self, void*, std::uint
 }
 std::uint32_t __fastcall WrongThirdButton(std::uintptr_t self, void* edx, std::uint32_t a) {
     const std::uint32_t eax = CCreateGroupDialog_OnThirdButton(reinterpret_cast<CCreateGroupDialog*>(self), edx, a);
-    As<CCreateGroupDialog>(self)->background ^= 1;
+    As<CCreateGroupDialog>(self)->background.image += 1;
     return eax;
 }
 std::uint32_t __fastcall WrongLeave(std::uintptr_t self, void*, std::uint32_t) {

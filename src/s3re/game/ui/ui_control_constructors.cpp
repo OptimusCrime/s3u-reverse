@@ -156,7 +156,7 @@ constexpr std::uint32_t kNoBackground = 0xffffffffu;
 
 }  // namespace
 
-ui::CDialog::CDialog(RECT place, std::uint32_t image)
+ui::CDialog::CDialog(RECT place, gfx::GfxDword image)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCDialog_group),
                       S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCDialog))),
       CGroupControl(place),
@@ -169,12 +169,12 @@ ui::CDialog::CDialog(RECT place, std::uint32_t image)
     S3RE_ORIGINAL_VTABLE(Element(), kCDialog_element);
 }
 
-extern "C" ui::CDialog* __fastcall CDialog_ConstructPart(ui::CDialog* self, void* edx, RECT place, std::uint32_t image,
+extern "C" ui::CDialog* __fastcall CDialog_ConstructPart(ui::CDialog* self, void* edx, RECT place, gfx::GfxDword image,
                                                          std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a control (the base of the menu dialogs) with an optional
 // background image and no default or cancel button.
-s3re::game::ui::CDialog* __fastcall CDialog_Construct(ui::CDialog* control, void*, RECT rect, std::uint32_t background,
+s3re::game::ui::CDialog* __fastcall CDialog_Construct(ui::CDialog* control, void*, RECT rect, gfx::GfxDword background,
                                             std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return CDialog_ConstructPart(control, nullptr, rect, background, mostDerived);
@@ -525,7 +525,7 @@ void CompareBuilt(test::Context& ctx, const Members& ours, int cases) {
             RECT rect;
             std::memcpy(&rect, reinterpret_cast<const void*>(base + kRect), sizeof(rect));
             const std::uint32_t background = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 3, [&] { fn(reinterpret_cast<ui::CDialog*>(base + kThis), nullptr, rect, background, most); });
+            return Planned(r, 3, [&] { fn(reinterpret_cast<ui::CDialog*>(base + kThis), nullptr, rect, gfx::GfxDword{test::AnyPointer(std::uintptr_t{background})}, most); });
         };
     };
     kit::Compare(
@@ -548,7 +548,7 @@ void CompareBuilt(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // The default button left as it was.
-ui::CDialog* __fastcall WrongDialog(ui::CDialog* self, void* edx, RECT rect, std::uint32_t background,
+ui::CDialog* __fastcall WrongDialog(ui::CDialog* self, void* edx, RECT rect, gfx::GfxDword background,
                                     std::uint32_t mostDerived) {
     CButton* const before = self->default_button;
     ui::CDialog* const result = CDialog_Construct(self, edx, rect, background, mostDerived);

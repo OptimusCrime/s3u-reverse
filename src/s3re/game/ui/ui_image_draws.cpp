@@ -55,6 +55,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/graphics/gfx_layout.h"
+#include "game/graphics/gfx_lookup.h"
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
@@ -88,7 +89,7 @@ s3re::game::gfx::SequenceFrame* __fastcall CGraphicsData_GetSequenceFrame(gfx::C
                                                         std::uint32_t frame);
 s3re::game::gfx::GfxDword* __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);
 // graphics/graphics_helpers.cpp
-s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, std::uint32_t value);
+s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void*, const std::uint8_t* value);
 // ui/screen_element.cpp
 gfx::CGraphicsData* __cdecl Dialog_GraphicsData();
 // ui/ui_dialog_setters.cpp
@@ -118,18 +119,6 @@ using ui::CStaticFrame;
 using ui::CStaticImage;
 using ui::ElementPlace;
 using ui::ObjectFromElement;
-
-#pragma pack(push, 1)
-
-// The animation table AnimationPointer leads to: a count byte at +7 and
-// the frames' offsets (from the table) at +8.
-struct AnimationTable {
-    std::uint8_t unk00[7];
-    std::uint8_t frame_count;  // +0x07
-    std::uint32_t offsets[1];  // +0x08
-};
-#pragma pack(pop)
-
 
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -188,13 +177,7 @@ gfx::CGraphicsData& GraphicsData() {
 // The sprite of frame `frame` of animation `file`, drawn (CStaticFrame,
 // CImageButton).
 void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
-    gfx::GfxDword slot{};
-    const std::uint32_t table =
-        GraphicsData().AnimationPointer(&slot, file)->image;
-    const auto* animation = reinterpret_cast<const AnimationTable*>(static_cast<std::uintptr_t>(table));
-    const std::uint32_t offset =
-        frame >= 0 && frame < animation->frame_count ? animation->offsets[frame] : animation->offsets[0];
-    state.sprite.image = offset + table;
+    state.sprite = gfx::FrameOf(gfx::Animation(&GraphicsData(), file), frame);
     state.sprite.DrawSprite(&state.desc, &state.point, reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque, kSpriteScale);
 }
 
