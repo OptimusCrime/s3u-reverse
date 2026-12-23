@@ -5089,7 +5089,7 @@ extern const std::uintptr_t g_vtable_0x65d108[] = {
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005eec40, s3re::game::CLMMessageHandler_vf02)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005eec30, s3re::game::CLMMessageHandler_vf01)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005eec50, s3re::game::Lobby_CLMMessageHandler_Dispatch)),
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005eef60, s3re::game::Lobby_CLMMessageHandler_vf05)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005eef60, s3re::game::Lobby_CLMMessageHandler_OnConnectionClosed)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x0045c380, s3re::game::NoOp_ret8)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005f16c0, s3re::game::Lobby_CLMMessageHandler_OnMessage15)),
     reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005f18f0, s3re::game::Lobby_CLMMessageHandler_OnMessage32)),

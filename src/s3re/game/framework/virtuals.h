@@ -85,58 +85,6 @@ struct UdpSessionVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;                    // +0x04
 };
 
-// Lobby::CLMMessageHandler, the part of a lobby session the protocol calls;
-// the slots after 5 are the handlers of the single messages.
-struct MessageHandlerVirtuals {
-    virtual std::uint32_t Send(const CLMMessageBlock* block) = 0;      // +0x00
-    // The filters of a received block (AL: accepted; CLobbyProtocol::FilterReceivedBlock).
-    virtual std::uint32_t FilterMessageBegin(CLMMessageBlock* block) = 0;                // +0x04
-    virtual std::uint32_t FilterMessage(CLMMessageBlock* block, CLMGeneric* message) = 0;  // +0x08
-    virtual std::uint32_t FilterMessageEnd(CLMMessageBlock* block) = 0;                  // +0x0c
-    virtual void Dispatch(CLMMessageBlock* block, CLMGeneric* message) = 0;  // +0x10
-    virtual std::uint32_t OnConnectionClosed(lobby::SocketAddress* player, std::uint32_t lost,
-                                             std::uint32_t kind) = 0;  // +0x14
-    // The connection timeout a player asks for (CLMAdjustTimeout's value).
-    virtual std::uint32_t AdjustTimeout(lobby::SocketAddress* player, std::uint32_t value) = 0;  // +0x18
-    // The handlers of the server's messages, named by message id (Dispatch's
-    // switch, jump table 0x5eeed4; re/classes.json, vtable 0x65d108). `key`:
-    // the sender's +0x14. CLMMessageHandler's own are assertions that throw.
-    virtual void OnMessage15(std::uint32_t key, CLMGeneric* message) = 0;  // +0x1c
-    virtual void OnMessage32(std::uint32_t key, CLMGeneric* message) = 0;  // +0x20
-    virtual void OnMessage12(std::uint32_t key, CLMGeneric* message) = 0;  // +0x24
-    virtual void OnMessage37(std::uint32_t key, CLMGeneric* message) = 0;  // +0x28
-    virtual void OnMessage38(std::uint32_t key, CLMGeneric* message) = 0;  // +0x2c
-    virtual void OnMessage23(std::uint32_t key, CLMGeneric* message) = 0;  // +0x30
-    virtual void OnMessage24(std::uint32_t key, CLMGeneric* message) = 0;  // +0x34
-    virtual void OnMessage17(std::uint32_t key, CLMGeneric* message) = 0;  // +0x38
-    virtual void OnMessage11(std::uint32_t key, CLMGeneric* message) = 0;  // +0x3c
-    virtual void OnMessage30(std::uint32_t key, CLMGeneric* message) = 0;  // +0x40
-    virtual void OnMessage34(std::uint32_t key, CLMGeneric* message) = 0;  // +0x44
-    virtual void OnMessage35(std::uint32_t key, CLMGeneric* message) = 0;  // +0x48
-    virtual void OnMessage05(std::uint32_t key, CLMGeneric* message) = 0;  // +0x4c
-    virtual void OnMessage22(std::uint32_t key, CLMGeneric* message) = 0;  // +0x50
-    virtual void OnMessage26(std::uint32_t key, CLMGeneric* message) = 0;  // +0x54
-    virtual void OnMessage06(std::uint32_t key, CLMGeneric* message) = 0;  // +0x58
-    virtual void OnMessage07(std::uint32_t key, CLMGeneric* message) = 0;  // +0x5c
-    virtual void OnMessage08(std::uint32_t key, CLMGeneric* message) = 0;  // +0x60
-    virtual void OnMessage10(std::uint32_t key, CLMGeneric* message) = 0;  // +0x64
-    virtual void OnMessage04(std::uint32_t key, CLMGeneric* message) = 0;  // +0x68
-    virtual void OnMessage16(std::uint32_t key, CLMGeneric* message) = 0;  // +0x6c
-    virtual void OnMessage13(std::uint32_t key, CLMGeneric* message) = 0;  // +0x70
-    virtual void OnMessage18(std::uint32_t key, CLMGeneric* message) = 0;  // +0x74
-    virtual void OnMessage09(std::uint32_t key, CLMGeneric* message) = 0;  // +0x78
-    virtual void OnMessage27(std::uint32_t key, CLMGeneric* message) = 0;  // +0x7c
-    virtual void OnMessage14(std::uint32_t key, CLMGeneric* message) = 0;  // +0x80
-    virtual void OnMessage36(std::uint32_t key, CLMGeneric* message) = 0;  // +0x84
-    virtual void OnMessage21(std::uint32_t key, CLMGeneric* message) = 0;  // +0x88
-    virtual void OnMessage20(std::uint32_t key, CLMGeneric* message) = 0;  // +0x8c
-    virtual void OnMessage25(std::uint32_t key, CLMGeneric* message) = 0;  // +0x90
-    virtual void OnMessage33(std::uint32_t key, CLMGeneric* message) = 0;  // +0x94
-    virtual void OnMessage29(std::uint32_t key, CLMGeneric* message) = 0;  // +0x98
-    virtual void OnMessage28(std::uint32_t key, CLMGeneric* message) = 0;  // +0x9c
-    virtual void OnMessage31(std::uint32_t key, CLMGeneric* message) = 0;  // +0xa0
-};
-
 // Win32::CInternetHandle.
 struct InternetHandleVirtuals : DestructorVirtuals {
     virtual std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length) = 0;  // +0x04

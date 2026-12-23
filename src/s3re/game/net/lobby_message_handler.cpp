@@ -3,12 +3,12 @@
 // calls one virtual per message id; the class itself handles none of them:
 // every handler slot is an assertion that throws.
 //
-// Dispatch (slot 4, 0x005eec50): thiscall (sender, message) ret 8. key =
-//   sender->+0x14 (GetMemberDword14 0x49f590); id = the message's first byte
+// Dispatch (slot 4, 0x005eec50): thiscall (block, message) ret 8. key =
+//   block->+0x14, its sender's address (GetAddress 0x49f590); id = the message's first byte
 //   (0x6021a0, Dirk\protocol.cpp); a switch (jump table 0x5eeed4): ids
-//   4..38 except 19 call their handler slot (MessageHandlerVirtuals,
+//   4..38 except 19 call their handler slot (CLMMessageHandler,
 //   this->OnMessageNN(key, message)); every other id goes to the
-//   base class's dispatcher 0x603c20 (this, sender, message). EAX: the
+//   base class's dispatcher 0x603c20 (this, block, message). EAX: the
 //   called function's.
 // The handlers (slots 5, 7..40; ret 8, the two arguments unused): the
 //   inlined ASSERT(false): a string with "E:\Siedler3\Dirk\Lobby.cpp" and
@@ -21,6 +21,8 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/net/message_handler.h"
 #include "game/tables.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -37,7 +39,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall GetMemberDword14(void* self, void*);        // game/framework/folded_getters.cpp
 void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(
     void*, void*, const void*, const void* message);  // game/net/lobby_invalid_message.cpp
 }  // namespace s3re::game
@@ -51,7 +52,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kGetMemberDword14 = 0x0049f590;  // folded getter: EAX = ECX->+0x14
 constexpr std::uintptr_t kMessageId = 0x006021a0;         // AL = the message's first byte (protocol.cpp)
 constexpr std::uintptr_t kBaseDispatch = 0x00603c20;      // the base class's dispatcher (protocol.cpp)
 constexpr std::uint32_t kStringAll = 0xFFFFFFFF;           // the -1 the first copy passes as length
@@ -91,54 +91,81 @@ void AssignThroughTemporaries(String* target, const char* text) {
     LobbyAssertFailed(texts::kFalse, line);
 }
 
-using HandlerFn = void(__fastcall*)(void* self, void* edx, std::uint32_t key, const void* message);
+using HandlerFn = void(__fastcall*)(lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* sender,
+                                    framework::CLMGeneric* message);
 
 // Purpose (each): A lobby message the client doesn't expect: the base
 // handler class's slot for it is an assertion that throws a data error
 // (the lobby session then reports the error and closes).
-#define S3RE_LOBBY_UNHANDLED(name, line)                                                              \
-    void __fastcall name(void* /*self*/, void* /*edx*/, std::uint32_t /*key*/, const void* /*message*/) { \
-        LobbyAssertFalse(line);                                                                       \
+#define S3RE_LOBBY_UNHANDLED(name, slot, line)                                                                  \
+    void lobby::CLMMessageHandler::slot(lobby::SocketAddress* /*sender*/, framework::CLMGeneric* /*message*/) { \
+        LobbyAssertFalse(line);                                                                                 \
+    }                                                                                                           \
+    void __fastcall name(lobby::CLMMessageHandler* self, void* /*edx*/, lobby::SocketAddress* sender, framework::CLMGeneric* message) { \
+        self->CLMMessageHandler::slot(sender, message);                                                         \
     }
 
-// clang-format off
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_vf05, 0xa8f)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage04, 0xa96)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage05, 0xa9d)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage06, 0xaa4)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage07, 0xaab)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage08, 0xab2)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage09, 0xab9)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage10, 0xabe)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage11, 0xac5)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage30, 0xaca)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage34, 0xacf)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage35, 0xad4)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage12, 0xad9)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage37, 0xade)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage38, 0xae3)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage13, 0xaea)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage14, 0xaef)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage36, 0xaf4)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage15, 0xaf9)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage32, 0xafe)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage16, 0xb05)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage17, 0xb0c)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage18, 0xb13)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage20, 0xb18)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage21, 0xb1d)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage22, 0xb22)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage23, 0xb27)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage24, 0xb2c)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage25, 0xb31)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage33, 0xb36)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage26, 0xb3b)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage27, 0xb40)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage29, 0xb45)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage28, 0xb4a)
-S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage31, 0xb4f)
+// Purpose: The base handler's answer to a closed connection: an assertion
+// that throws, as for the messages. (The slot's third argument is unused and
+// the function never returns.)
+void lobby::CLMMessageHandler::OnConnectionClosed(lobby::SocketAddress* /*player*/, std::uint32_t /*lost*/,
+                                                  std::uint32_t /*kind*/) {
+    LobbyAssertFalse(0xa8f);
+}
+void __fastcall Lobby_CLMMessageHandler_OnConnectionClosed(lobby::CLMMessageHandler* self, void* /*edx*/,
+                                                           lobby::SocketAddress* player, std::uint32_t lost,
+                                                           std::uint32_t kind) {
+    self->CLMMessageHandler::OnConnectionClosed(player, lost, kind);
+}
 
-S3RE_HOOK(0x005eef60, Lobby_CLMMessageHandler_vf05, decltype(&Lobby_CLMMessageHandler_vf05), Original_Lobby_CLMMessageHandler_vf05, Lobby_CLMMessageHandler_vf05);
+// The filters accept everything (the hooked 0x5eec30 / 0x5eec40 are in
+// lobby_handler_constant_slots.cpp), and a timeout request is ignored
+// (0x45c380).
+std::uint32_t lobby::CLMMessageHandler::FilterMessageBegin(framework::CLMMessageBlock* /*block*/) { return 1; }
+std::uint32_t lobby::CLMMessageHandler::FilterMessage(framework::CLMMessageBlock* /*block*/,
+                                                      framework::CLMGeneric* /*message*/) {
+    return 1;
+}
+std::uint32_t lobby::CLMMessageHandler::FilterMessageEnd(framework::CLMMessageBlock* /*block*/) { return 1; }
+void lobby::CLMMessageHandler::AdjustTimeout(lobby::SocketAddress* /*player*/, std::uint32_t /*value*/) {}
+
+// clang-format off
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage04, OnMessage04, 0xa96)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage05, OnMessage05, 0xa9d)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage06, OnMessage06, 0xaa4)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage07, OnMessage07, 0xaab)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage08, OnMessage08, 0xab2)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage09, OnMessage09, 0xab9)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage10, OnMessage10, 0xabe)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage11, OnMessage11, 0xac5)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage30, OnMessage30, 0xaca)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage34, OnMessage34, 0xacf)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage35, OnMessage35, 0xad4)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage12, OnMessage12, 0xad9)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage37, OnMessage37, 0xade)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage38, OnMessage38, 0xae3)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage13, OnMessage13, 0xaea)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage14, OnMessage14, 0xaef)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage36, OnMessage36, 0xaf4)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage15, OnMessage15, 0xaf9)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage32, OnMessage32, 0xafe)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage16, OnMessage16, 0xb05)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage17, OnMessage17, 0xb0c)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage18, OnMessage18, 0xb13)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage20, OnMessage20, 0xb18)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage21, OnMessage21, 0xb1d)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage22, OnMessage22, 0xb22)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage23, OnMessage23, 0xb27)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage24, OnMessage24, 0xb2c)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage25, OnMessage25, 0xb31)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage33, OnMessage33, 0xb36)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage26, OnMessage26, 0xb3b)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage27, OnMessage27, 0xb40)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage29, OnMessage29, 0xb45)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage28, OnMessage28, 0xb4a)
+S3RE_LOBBY_UNHANDLED(Lobby_CLMMessageHandler_OnMessage31, OnMessage31, 0xb4f)
+
+S3RE_HOOK(0x005eef60, Lobby_CLMMessageHandler_OnConnectionClosed, decltype(&Lobby_CLMMessageHandler_OnConnectionClosed), Original_Lobby_CLMMessageHandler_OnConnectionClosed, Lobby_CLMMessageHandler_OnConnectionClosed);
 S3RE_HOOK(0x005ef190, Lobby_CLMMessageHandler_OnMessage04, decltype(&Lobby_CLMMessageHandler_OnMessage04), Original_Lobby_CLMMessageHandler_OnMessage04, Lobby_CLMMessageHandler_OnMessage04);
 S3RE_HOOK(0x005ef3c0, Lobby_CLMMessageHandler_OnMessage05, decltype(&Lobby_CLMMessageHandler_OnMessage05), Original_Lobby_CLMMessageHandler_OnMessage05, Lobby_CLMMessageHandler_OnMessage05);
 S3RE_HOOK(0x005ef5f0, Lobby_CLMMessageHandler_OnMessage06, decltype(&Lobby_CLMMessageHandler_OnMessage06), Original_Lobby_CLMMessageHandler_OnMessage06, Lobby_CLMMessageHandler_OnMessage06);
@@ -178,50 +205,54 @@ S3RE_HOOK(0x005f39c0, Lobby_CLMMessageHandler_OnMessage31, decltype(&Lobby_CLMMe
 // Purpose: Hands a message from the lobby server to the handler for its
 // id (the lobby client's handler class overrides them); ids the class
 // doesn't know go to the base class's dispatcher.
-void __fastcall Lobby_CLMMessageHandler_Dispatch(framework::MessageHandlerVirtuals* self, void* /*edx*/, void* sender,
-                                                 framework::CLMGeneric* message) {
-    const auto key = S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr);
+void lobby::CLMMessageHandler::Dispatch(framework::CLMMessageBlock* block, framework::CLMGeneric* message) {
+    lobby::SocketAddress* const sender = block->GetAddress();
     const std::uint32_t id = static_cast<std::uint8_t>(message->GetId());
     // clang-format off
     switch (id) {  // ids 4..38 except 19
-    case 4: self->OnMessage04(key, message); return;
-    case 5: self->OnMessage05(key, message); return;
-    case 6: self->OnMessage06(key, message); return;
-    case 7: self->OnMessage07(key, message); return;
-    case 8: self->OnMessage08(key, message); return;
-    case 9: self->OnMessage09(key, message); return;
-    case 10: self->OnMessage10(key, message); return;
-    case 11: self->OnMessage11(key, message); return;
-    case 12: self->OnMessage12(key, message); return;
-    case 13: self->OnMessage13(key, message); return;
-    case 14: self->OnMessage14(key, message); return;
-    case 15: self->OnMessage15(key, message); return;
-    case 16: self->OnMessage16(key, message); return;
-    case 17: self->OnMessage17(key, message); return;
-    case 18: self->OnMessage18(key, message); return;
-    case 20: self->OnMessage20(key, message); return;
-    case 21: self->OnMessage21(key, message); return;
-    case 22: self->OnMessage22(key, message); return;
-    case 23: self->OnMessage23(key, message); return;
-    case 24: self->OnMessage24(key, message); return;
-    case 25: self->OnMessage25(key, message); return;
-    case 26: self->OnMessage26(key, message); return;
-    case 27: self->OnMessage27(key, message); return;
-    case 28: self->OnMessage28(key, message); return;
-    case 29: self->OnMessage29(key, message); return;
-    case 30: self->OnMessage30(key, message); return;
-    case 31: self->OnMessage31(key, message); return;
-    case 32: self->OnMessage32(key, message); return;
-    case 33: self->OnMessage33(key, message); return;
-    case 34: self->OnMessage34(key, message); return;
-    case 35: self->OnMessage35(key, message); return;
-    case 36: self->OnMessage36(key, message); return;
-    case 37: self->OnMessage37(key, message); return;
-    case 38: self->OnMessage38(key, message); return;
+    case 4: OnMessage04(sender, message); return;
+    case 5: OnMessage05(sender, message); return;
+    case 6: OnMessage06(sender, message); return;
+    case 7: OnMessage07(sender, message); return;
+    case 8: OnMessage08(sender, message); return;
+    case 9: OnMessage09(sender, message); return;
+    case 10: OnMessage10(sender, message); return;
+    case 11: OnMessage11(sender, message); return;
+    case 12: OnMessage12(sender, message); return;
+    case 13: OnMessage13(sender, message); return;
+    case 14: OnMessage14(sender, message); return;
+    case 15: OnMessage15(sender, message); return;
+    case 16: OnMessage16(sender, message); return;
+    case 17: OnMessage17(sender, message); return;
+    case 18: OnMessage18(sender, message); return;
+    case 20: OnMessage20(sender, message); return;
+    case 21: OnMessage21(sender, message); return;
+    case 22: OnMessage22(sender, message); return;
+    case 23: OnMessage23(sender, message); return;
+    case 24: OnMessage24(sender, message); return;
+    case 25: OnMessage25(sender, message); return;
+    case 26: OnMessage26(sender, message); return;
+    case 27: OnMessage27(sender, message); return;
+    case 28: OnMessage28(sender, message); return;
+    case 29: OnMessage29(sender, message); return;
+    case 30: OnMessage30(sender, message); return;
+    case 31: OnMessage31(sender, message); return;
+    case 32: OnMessage32(sender, message); return;
+    case 33: OnMessage33(sender, message); return;
+    case 34: OnMessage34(sender, message); return;
+    case 35: OnMessage35(sender, message); return;
+    case 36: OnMessage36(sender, message); return;
+    case 37: OnMessage37(sender, message); return;
+    case 38: OnMessage38(sender, message); return;
     default: break;
     }
     // clang-format on
-    S3RE_CALL(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage)(self, nullptr, sender, message);
+    S3RE_CALL(kBaseDispatch, Lobby_CLMMessageHandler_OnInvalidMessage)(this, nullptr, block, message);
+}
+
+void __fastcall Lobby_CLMMessageHandler_Dispatch(lobby::CLMMessageHandler* self, void* /*edx*/,
+                                                 framework::CLMMessageBlock* block, framework::CLMGeneric* message) {
+    self->CLMMessageHandler::Dispatch(block, message);
 }
 
 using DispatchFn = decltype(&Lobby_CLMMessageHandler_Dispatch);
@@ -266,8 +297,7 @@ int ThrowFilter(EXCEPTION_POINTERS* info, Thrown* out) {
 Thrown GuardedCall(HandlerFn fn, std::uint32_t self, std::uint32_t key, std::uint32_t message) {
     Thrown out;
     __try {
-        fn(reinterpret_cast<void*>(static_cast<std::uintptr_t>(self)), nullptr, key,
-           reinterpret_cast<const void*>(static_cast<std::uintptr_t>(message)));
+        fn(test::AnyPointer(self), nullptr, test::AnyPointer(key), test::AnyPointer(message));
     } __except (ThrowFilter(GetExceptionInformation(), &out)) {
     }
     return out;
@@ -287,7 +317,10 @@ struct HandlerPair {
 
 std::vector<HandlerPair> AllHandlers() {
     return {
-        S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_vf05),        S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_OnMessage04),
+        // (its third argument is unused and it never returns)
+        HandlerPair{reinterpret_cast<HandlerFn>(Original_Lobby_CLMMessageHandler_OnConnectionClosed),
+                    reinterpret_cast<HandlerFn>(&Lobby_CLMMessageHandler_OnConnectionClosed)},
+        S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_OnMessage04),
         S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_OnMessage05), S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_OnMessage06),
         S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_OnMessage07), S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_OnMessage08),
         S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_OnMessage09), S3RE_LOBBY_PAIR(Lobby_CLMMessageHandler_OnMessage10),
@@ -340,7 +373,7 @@ int CompareHandlers(test::Context& ctx, const std::vector<HandlerPair>& handlers
     return failures;
 }
 
-void __fastcall WrongHandler(void*, void*, std::uint32_t, const void*) {
+void __fastcall WrongHandler(lobby::CLMMessageHandler*, void*, lobby::SocketAddress*, framework::CLMGeneric*) {
     LobbyAssertFalse(0xb4e);  // wrong: the line before the last handler's
 }
 
@@ -358,8 +391,10 @@ std::vector<SlotCall>* g_slotLog = nullptr;
 std::uint32_t g_slotCase = 0;
 
 template <int Slot>
-void __fastcall RecordSlot(void* self, void*, std::uint32_t key, const void* message) {
-    g_slotLog->push_back({Slot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)), key,
+void __fastcall RecordSlot(lobby::CLMMessageHandler* self, void*, lobby::SocketAddress* sender,
+                           framework::CLMGeneric* message) {
+    g_slotLog->push_back({Slot, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)),
+                          static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(sender)),
                           static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(message))});
 }
 
@@ -400,7 +435,7 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
         const DispatchFn fns[2] = {Original_Lobby_CLMMessageHandler_Dispatch, candidate};
         for (int k = 0; k < 2; ++k) {
             g_slotLog = &runs[k].slots;
-            fns[k](reinterpret_cast<framework::MessageHandlerVirtuals*>(&object), nullptr, sender,
+            fns[k](reinterpret_cast<lobby::CLMMessageHandler*>(&object), nullptr, reinterpret_cast<framework::CLMMessageBlock*>(sender),
                    test::AnyPointer(messageBytes));
             runs[k].stubs = stubs.Take();
             g_slotLog = nullptr;
@@ -416,13 +451,13 @@ int CompareDispatch(test::Context& ctx, DispatchFn candidate, int cases) {
 
 // Wrong: id 19 goes to id 20's handler (slot 35) instead of the base
 // dispatcher.
-void __fastcall WrongDispatch(framework::MessageHandlerVirtuals* self, void* edx, void* sender,
+void __fastcall WrongDispatch(lobby::CLMMessageHandler* self, void* edx, framework::CLMMessageBlock* block,
                               framework::CLMGeneric* message) {
     if (static_cast<std::uint8_t>(message->GetId()) == 19) {
-        self->OnMessage20(S3RE_CALL(kGetMemberDword14, GetMemberDword14)(sender, nullptr), message);
+        self->OnMessage20(block->GetAddress(), message);
         return;
     }
-    Lobby_CLMMessageHandler_Dispatch(self, edx, sender, message);
+    Lobby_CLMMessageHandler_Dispatch(self, edx, block, message);
 }
 
 }  // namespace

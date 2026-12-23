@@ -502,7 +502,7 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
             now - (rng.Chance(1, 2)
                        ? Near(rng, p->stamp250)
                        : Near(rng, rng.Chance(1, 2) ? 5000u : static_cast<std::uint32_t>(delays[p->unk24c])));
-        p->connection = reinterpret_cast<framework::MessageHandlerVirtuals*>(test::scene::SceneAt(kConnectionAt));
+        p->connection = reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::SceneAt(kConnectionAt));
         const std::uint32_t vtable = test::scene::ThisVtableAddress();
         std::memcpy(initial.data() + kConnectionAt, &vtable, 4);
         for (std::uint32_t k = 0; k < 3; ++k) {

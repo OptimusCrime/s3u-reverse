@@ -4,6 +4,7 @@
 // one player's connection. Constructors: protocol_lifetime.cpp.
 
 #include "game/framework/framework_layout.h"
+#include "game/net/message_handler.h"
 #include "watcom/skip_list.h"
 #include "game/net/skip_list_pair.h"
 #include "watcom/skip_list_nodes.h"
@@ -57,7 +58,7 @@ static_assert(sizeof(ProtocolRecord) == 0x1c);
 // Lobby::priv::CPlayerProtocol (0x2ac bytes).
 // A real C++ virtual class (docs/virtual_classes_plan.md).
 struct PlayerProtocol {
-    PlayerProtocol(framework::MessageHandlerVirtuals* connection, std::uint32_t arg27c, lobby::SocketAddress* key,
+    PlayerProtocol(lobby::CLMMessageHandler* connection, std::uint32_t arg27c, lobby::SocketAddress* key,
                    std::uint32_t arg250);                      // 0x603f20
     PlayerProtocol(const PlayerProtocol& other);               // (inlined in CPlayerIndex's copies)
     PlayerProtocol& operator=(const PlayerProtocol&) = delete;
@@ -86,7 +87,7 @@ struct PlayerProtocol {
     std::int32_t state;                  // +0x278 0 idle .. 8 (the list: protocol_player_state.cpp, re/structs.md)
     std::uint32_t arg27c;                // +0x27c
     lobby::SocketAddress* key;           // +0x280 the player's address (its key), the receiver of the blocks it builds
-    framework::MessageHandlerVirtuals* connection;            // +0x284 the object blocks are sent through (slot 0)
+    lobby::CLMMessageHandler* connection;            // +0x284 the object blocks are sent through (slot 0)
     std::uint32_t ackedSends;            // +0x288 the sends of the acknowledged blocks
     std::uint32_t ackedBlocks;           // +0x28c the blocks acknowledged
     std::int32_t maxSends;               // +0x290 the most sends of one block
@@ -176,14 +177,14 @@ constexpr std::size_t kMessageIds = 256;
 // (re/classes.json; the constructor 0x606e00 calls CObject's 0x610320
 // first).
 struct LobbyProtocol : framework::CObject {
-    LobbyProtocol(framework::MessageHandlerVirtuals* handler, std::uint32_t b, std::uint32_t c);  // 0x606e00
+    LobbyProtocol(lobby::CLMMessageHandler* handler, std::uint32_t b, std::uint32_t c);  // 0x606e00
     LobbyProtocol(const LobbyProtocol&) = delete;
     virtual ~LobbyProtocol() noexcept(false);  // 0x606ef0; slot 0: 0x606ed0
 
     // vptr                                   +0x000 (CObject's; vtable 0x65d5f4)
     ProtocolRecord record;                 // +0x004
     PlayerIndexVector players;             // +0x020 in the order they came
-    framework::MessageHandlerVirtuals* listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
+    lobby::CLMMessageHandler* listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
     std::uint32_t unk40;                   // +0x040 passed on to each player's protocol, as the listener is
     std::uint32_t unk44;                   // +0x044 likewise
     std::uint32_t bytesSent;               // +0x048 all bytes sent

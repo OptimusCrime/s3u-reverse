@@ -13,6 +13,7 @@
 #include "game/framework/thread_layout.h"
 #include "game/framework/virtuals.h"
 #include "game/net/lobby_udp_session_layout.h"
+#include "game/net/message_handler.h"
 #include "game/net/socket_address.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
@@ -433,18 +434,9 @@ static_assert(offsetof(LobbyClient, loggedIn) == 0xb0);
 
 struct LobbySession;
 
-// Lobby::CLMMessageHandler, a CLobbySession's second base class (+0x48). The
-// session's message handlers are its virtual functions, so they get a
-// pointer to this part.
-struct MessageHandler {
-    std::uint32_t vtable;  // +0x00 (a CLobbySession's: 0x65d01c)
-
-    LobbySession* Session();  // the session this is a part of
-};
-
 // LobbyClient::priv::CLobbySession (the part our code touches).
 struct LobbySession : CUDPSession {  // +0x00 its UDP socket (vtable 0x65d0c4)
-    MessageHandler handler;       // +0x48
+    msvc6::ObjectBytes<CLMMessageHandler> handler;  // +0x48 its second base class: the handlers are its virtual functions
     s3re::game::framework::CCriticalSection* lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
     s3re::game::lobby::HelperThread* helperThread;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
     s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
@@ -518,7 +510,7 @@ struct LobbySession : CUDPSession {  // +0x00 its UDP socket (vtable 0x65d0c4)
     void UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4, const s3re::msvc6::String* a5, std::uint32_t a6, std::uint32_t a7, const s3re::game::lobby::GroupRecord* a8, const void* a9, std::uint32_t a10);
     // </generated methods>
 };
-inline LobbySession* MessageHandler::Session() {
+inline LobbySession* CLMMessageHandler::Session() {
     return reinterpret_cast<LobbySession*>(reinterpret_cast<std::uint8_t*>(this) - offsetof(LobbySession, handler));
 }
 static_assert(offsetof(LobbySession, lock) == 0x4c);

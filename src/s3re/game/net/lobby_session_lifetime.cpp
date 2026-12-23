@@ -252,7 +252,7 @@ S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, decltype(&LobbyClient_C
 void __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
     std::uint8_t* const object = Bytes(session);
     session->vtable = vtables::kCLobbySession;
-    session->handler.vtable = vtables::kCLobbySession_messageHandler;
+    msvc6::StoreVtableWord(&session->handler, vtables::kCLobbySession_messageHandler);
     volatile std::int32_t state = kStateStart;
     __try {
         DestroyMembers(object, &state);

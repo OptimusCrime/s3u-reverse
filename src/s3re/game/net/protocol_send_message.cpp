@@ -224,7 +224,7 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
                         e->key = keys[i];
                         e->protocol = reinterpret_cast<lobby_protocol::PlayerProtocol*>(0x7000 + i);
                     }
-                    p->listener = reinterpret_cast<framework::MessageHandlerVirtuals*>(test::scene::SceneAt(kListener));
+                    p->listener = reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::SceneAt(kListener));
                     test::scene::Put32(kListener, test::scene::ThisVtableAddress());
                     std::uint8_t* bytes = test::scene::ScenePtr(kMessageBytes);
                     const std::uint32_t size = 4 + payload;

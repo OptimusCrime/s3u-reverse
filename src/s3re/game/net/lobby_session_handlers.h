@@ -86,7 +86,7 @@ inline constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromTex
 inline constexpr StringRecipe kDefaultTemps{Make::DefaultThenTemps, FirstTemp::FromText};
 inline constexpr StringRecipe kFromChars{Make::FromChars};
 
-inline LobbySession* SessionOf(s3re::game::lobby::MessageHandler* handler) {
+inline LobbySession* SessionOf(s3re::game::lobby::CLMMessageHandler* handler) {
     return handler->Session();
 }
 

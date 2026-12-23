@@ -83,9 +83,9 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct
 void __fastcall Lobby_CPlayerProtocol_Destroy(lobby_protocol::PlayerProtocol* self, void*);  // game/net/protocol_lifetime.cpp
 void __fastcall Lobby_CLobbyProtocol_Destroy(lobby_protocol::LobbyProtocol* self, void*);    // game/net/protocol_lifetime.cpp
 void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
-void __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, framework::MessageHandlerVirtuals* a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, std::uint32_t b,
                                                  std::uint32_t c);  // game/net/protocol_lifetime.cpp
-void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, framework::MessageHandlerVirtuals* a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, std::uint32_t b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game

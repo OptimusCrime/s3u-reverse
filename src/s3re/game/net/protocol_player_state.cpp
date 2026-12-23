@@ -786,7 +786,7 @@ void Setup(test::Rng& rng, const Op& op) {
         p->pending.data = reinterpret_cast<unsigned*>(SceneAt(kListBlock));
         p->pending.capacity = capacity;
         p->pending.length = rng.Chance(1, 3) ? 0 : rng.Below(7);
-        p->connection = reinterpret_cast<game::framework::MessageHandlerVirtuals*>(SceneAt(0xe00));
+        p->connection = reinterpret_cast<lobby::CLMMessageHandler*>(SceneAt(0xe00));
         Put32(0xe00, test::scene::ThisVtableAddress());
     }
     if (std::strcmp(op.name, "Answer") == 0) {
@@ -802,14 +802,14 @@ void Setup(test::Rng& rng, const Op& op) {
         } else if (rng.Chance(1, 3)) {
             p->unk2a4 = g_args[0];
         }
-        p->connection = reinterpret_cast<game::framework::MessageHandlerVirtuals*>(SceneAt(0xe00));
+        p->connection = reinterpret_cast<lobby::CLMMessageHandler*>(SceneAt(0xe00));
         Put32(0xe00, test::scene::ThisVtableAddress());
     }
     if (std::strcmp(op.name, "ReceivedClose") == 0) {
         if (rng.Chance(5, 6)) {
             p->state = rng.Chance(1, 2) ? kStateOpen : kStateCloseMe;
         }
-        p->connection = reinterpret_cast<game::framework::MessageHandlerVirtuals*>(SceneAt(0xe00));
+        p->connection = reinterpret_cast<lobby::CLMMessageHandler*>(SceneAt(0xe00));
         Put32(0xe00, test::scene::ThisVtableAddress());
     }
     if (std::strcmp(op.name, "Close") == 0 && rng.Chance(3, 4)) {
