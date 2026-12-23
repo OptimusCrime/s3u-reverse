@@ -84,6 +84,8 @@ set(S3RE_SOURCES
     msvc6/host_crt_streambuf.cpp
     msvc6/host_crt_eh.cpp
     msvc6/host_crt_eh_safeseh.asm
+    msvc6/host_crt_eh_tests.cpp
+    msvc6/host_crt_eh_tests_safeseh.asm
     msvc6/host_crt_float.cpp
     msvc6/old_iostream.cpp
     msvc6/string.cpp
@@ -960,7 +962,7 @@ option(S3RE_DIRECT_CALLS "s3re.exe: our functions called directly, no S3.EXE add
 if(S3RE_DIRECT_CALLS)
     # No original code to compare with: the tests are left out. What is left
     # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests(_safeseh\\.asm|\\.cpp)$")
     add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h)
     target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
     set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
@@ -987,6 +989,7 @@ target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/W4> $<$<COMPILE_L
 # The assembler file only registers a safe exception handler (SafeSEH table).
 set_source_files_properties(game/framework/win32_thread_execute_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
 set_source_files_properties(msvc6/host_crt_eh_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
+set_source_files_properties(msvc6/host_crt_eh_tests_safeseh.asm PROPERTIES COMPILE_OPTIONS /safeseh)
 # Symbol map next to the DLL (s3re.map), for the emulator tests in
 # tools/emutest, which call our functions by name.
 target_link_options(s3re PRIVATE /MAP)

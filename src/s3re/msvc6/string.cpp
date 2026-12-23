@@ -855,11 +855,12 @@ std::int32_t __fastcall String_CompareChars(const String* self, void* /*edx*/, s
         n = n0;
     }
     const std::uint32_t compared = n < count ? n : count;
-    const auto* p = reinterpret_cast<const unsigned char*>(self->ptr == nullptr ? nullptr : self->ptr + pos);
-    const auto* q = reinterpret_cast<const unsigned char*>(s);
+    const char* const own = self->ptr == nullptr ? nullptr : self->ptr + pos;
     for (std::uint32_t i = 0; i < compared; ++i) {
-        if (p[i] != q[i]) {
-            return p[i] < q[i] ? -1 : 1;
+        const auto a = static_cast<unsigned char>(own[i]);
+        const auto b = static_cast<unsigned char>(s[i]);
+        if (a != b) {
+            return a < b ? -1 : 1;
         }
     }
     if (n < count) {

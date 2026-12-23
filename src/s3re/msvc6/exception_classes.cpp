@@ -49,30 +49,85 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::size_t __cdecl Crt_strlen(const char* s);                              // msvc6/crt_strings.cpp
 char* __cdecl Crt_strcpy(char* to, const char* from);                       // msvc6/crt_misc.cpp
-LogicError* __fastcall LogicError_Copy(LogicError* self, void* edx, const LogicError* x);  // msvc6/exceptions.cpp
 
 namespace {
 
 const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);
 const auto CrtStrcpy = S3RE_CALL(0x00627330, Crt_strcpy);
-constexpr std::uintptr_t kExceptionFromText = 0x006215c3;
-constexpr std::uintptr_t kExceptionDestroy = 0x0062164a;
-constexpr std::uintptr_t kLogicErrorCopy = 0x00559640;
-constexpr std::uintptr_t kLengthErrorCopy = 0x0061e62e;
 constexpr std::uintptr_t kLengthErrorDestroy = 0x0061e5b8;
 
 // The text's heap copy, stored before the copy is made: the source text is
 // read again afterwards (as in the original; for an exception copied onto
 // itself that is the new block).
-void CopyTextTo(char** to, const char* const* text) {
-    char* const copy = static_cast<char*>(GameOperatorNew(static_cast<std::uint32_t>(CrtStrlen(*text) + 1)));
+void CopyTextTo(char** to, const char* const& text) {
+    char* const copy = static_cast<char*>(GameOperatorNew(static_cast<std::uint32_t>(CrtStrlen(text) + 1)));
     *to = copy;
     if (copy != nullptr) {
-        CrtStrcpy(copy, *text);
+        CrtStrcpy(copy, text);
     }
 }
 
 }  // namespace
+
+// ---------------------------------------------------------------------------
+// The classes' members (logic_error's and out_of_range's: msvc6/exceptions.cpp;
+// exception::what and the copies of the RTTI runtime's errors:
+// msvc6/host_crt_eh.cpp; bad_typeid's constructor: msvc6/crt_rtti.cpp).
+
+Exception::Exception(const char* const& text) {
+    S3RE_ORIGINAL_VTABLE(this, kCrtException);
+    CopyTextTo(&what, text);
+    owned = 1;
+}
+
+Exception::Exception(const Exception& source) {
+    S3RE_ORIGINAL_VTABLE(this, kCrtException);
+    owned = source.owned;
+    if (source.owned != 0) {
+        CopyTextTo(&what, source.what);
+    } else {
+        what = source.what;
+    }
+}
+
+Exception::~Exception() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCrtException);
+    if (owned != 0) {
+        GameOperatorDelete(what);
+    }
+}
+
+LogicError::LogicError(const String& text) : Exception(game::texts::kEmpty.c_str()) {
+    S3RE_ORIGINAL_VTABLE(this, kStdLogicError);
+    message.allocator = text.allocator;
+    String_Tidy(&message, nullptr, 0);
+    String_AssignSubstr(&message, nullptr, &text, 0, detail::Npos());
+}
+
+LengthError::LengthError(const LengthError& source) : LogicError(source) {
+    S3RE_ORIGINAL_VTABLE(this, kStdLengthError);
+}
+
+// (The original's destructors below set no vtable of their own.)
+LengthError::~LengthError() noexcept(false) {}
+BadCast::~BadCast() noexcept(false) {}
+BadTypeid::~BadTypeid() noexcept(false) {}
+NonRttiObject::~NonRttiObject() noexcept(false) {}
+
+void LengthError::Doraise() const {
+    ObjectBytes<LengthError> copy;  // destroyed through the throw info, not by this frame
+    ::new (copy.get()) LengthError(*this);
+    msvc6::ThrowObject(copy.get(), game::throw_info::kStdLengthError);
+    __assume(0);
+}
+
+NonRttiObject::NonRttiObject(const char* text) : BadTypeid(text) {
+    S3RE_ORIGINAL_VTABLE(this, kNonRttiObject);
+}
+
+BadCast::BadCast(const char* const& text) : Exception(text) {
+    S3RE_ORIGINAL_VTABLE(this, kBadCast);
+}
 
 Exception* __fastcall Exception_FromText(Exception* self, void* edx, const char* const* what);
 Exception* __fastcall Exception_Copy(Exception* self, void* edx, const Exception* x);
@@ -112,57 +167,34 @@ S3RE_HOOK(0x0061fb07, BadCast_Construct, decltype(&BadCast_Construct), Original_
 // Purpose: Constructor of the C runtime's exception class from a text (a
 // heap copy that the destructor frees).
 Exception* __fastcall Exception_FromText(Exception* self, void* /*edx*/, const char* const* what) {
-    self->vtable = game::vtables::kCrtException;
-    CopyTextTo(&self->what, what);
-    self->owned = 1;
-    return self;
+    return ::new (self) Exception(*what);
 }
 
 // Purpose: Copy constructor of the C runtime's exception class.
 Exception* __fastcall Exception_Copy(Exception* self, void* /*edx*/, const Exception* x) {
-    self->vtable = game::vtables::kCrtException;
-    self->owned = x->owned;
-    if (x->owned != 0) {
-        CopyTextTo(&self->what, &x->what);
-    } else {
-        self->what = x->what;
-    }
-    return self;
+    return ::new (self) Exception(*x);
 }
 
 // Purpose: Destructor of the C runtime's exception class.
 void __fastcall Exception_Destroy(Exception* self, void* /*edx*/) {
-    self->vtable = game::vtables::kCrtException;
-    if (self->owned != 0) {
-        GameOperatorDelete(self->what);
-    }
+    self->Exception::~Exception();
 }
 
 // Purpose: Constructor of std::logic_error from a message (and of the
 // length_error std::_Xlen throws).
 LogicError* __fastcall LogicError_FromString(LogicError* self, void* /*edx*/, const String* message) {
-    const char* empty = game::texts::kEmpty.c_str();
-    S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, &empty);
-    self->message.allocator = message->allocator;
-    String_Tidy(&self->message, nullptr, 0);
-    String_AssignSubstr(&self->message, nullptr, message, 0, detail::Npos());
-    self->vtable = game::vtables::kStdLogicError;
-    return self;
+    return ::new (self) LogicError(*message);
 }
 
 // Purpose: Copy constructor of std::length_error.
 LengthError* __fastcall LengthError_Copy(LengthError* self, void* /*edx*/, const LengthError* x) {
-    S3RE_CALL(kLogicErrorCopy, LogicError_Copy)(self, nullptr, x);
-    self->vtable = game::vtables::kStdLengthError;
-    return self;
+    return ::new (self) LengthError(*x);
 }
 
 // Purpose: Destructor of std::length_error (logic_error's: the message,
 // then exception's destructor).
 void __fastcall LengthError_Destroy(LengthError* self, void* /*edx*/) {
-    self->vtable = game::vtables::kStdLogicError;
-    String_Tidy(&self->message, nullptr, 1);
-    S3RE_CALL(kExceptionDestroy, Exception_Destroy)(self, nullptr);
+    self->LengthError::~LengthError();
 }
 
 // Purpose: The compiler's deleting destructor of std::length_error.
@@ -176,26 +208,19 @@ LengthError* __fastcall LengthError_DeletingDestructor(LengthError* self, void* 
 
 // Purpose: length_error's _Doraise virtual: throws a copy of the error.
 void __fastcall LengthError_Doraise(LengthError* self, void* /*edx*/) {
-    LengthError copy;
-    S3RE_CALL(kLengthErrorCopy, LengthError_Copy)(&copy, nullptr, self);
-    msvc6::ThrowObject(&copy, game::throw_info::kStdLengthError);
-    __assume(0);
+    self->LengthError::Doraise();
 }
 
 // Purpose: Constructor of the error __RTtypeid throws for an object
 // without run-time type information.
 NonRttiObject* __fastcall NonRttiObject_Construct(NonRttiObject* self, void* /*edx*/, const char* what) {
-    S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, &what);
-    self->vtable = game::vtables::kNonRttiObject;
-    return self;
+    return ::new (self) NonRttiObject(what);
 }
 
 // Purpose: Constructor of the error a failed dynamic_cast to a reference
 // throws (bad_cast).
 BadCast* __fastcall BadCast_Construct(BadCast* self, void* /*edx*/, const char* const* what) {
-    S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, what);
-    self->vtable = game::vtables::kBadCast;
-    return self;
+    return ::new (self) BadCast(*what);
 }
 
 #if S3RE_WITH_TESTS
@@ -212,9 +237,9 @@ const char* const kTexts[] = {"", "string too long", "invalid string position", 
 // The objects a test case works on: each operation's class (they share
 // exception's fields; logic_error's message only in `length`).
 union AnyError {
-    LengthError length;     // exception's and logic_error's functions take it as their base
-    NonRttiObject nonRtti;  // op 5
-    BadCast badCast;        // op 6
+    ObjectBytes<LengthError> length;     // exception's and logic_error's functions take it as their base
+    ObjectBytes<NonRttiObject> nonRtti;  // op 5
+    ObjectBytes<BadCast> badCast;        // op 6
 };
 
 void FillError(test::Rng& rng, LengthError& e) {
@@ -230,7 +255,7 @@ void FillError(test::Rng& rng, LengthError& e) {
 
 // thrown: copies of thrown objects, whose owned text the unwinding freed.
 bool SameError(test::Context& ctx, const LengthError& a, const LengthError& b, bool withMessage, bool thrown) {
-    bool same = S3RE_EXPECT_EQ(a.vtable, b.vtable) && S3RE_EXPECT_EQ(a.owned, b.owned);
+    bool same = S3RE_EXPECT_EQ(VtableWord(&a), VtableWord(&b)) && S3RE_EXPECT_EQ(a.owned, b.owned);
     same &= S3RE_EXPECT_EQ(a.what == nullptr, b.what == nullptr);
     if (same && a.what != nullptr && !(thrown && a.owned != 0)) {
         same &= S3RE_EXPECT_EQ(std::strcmp(a.what, b.what), 0);
@@ -286,9 +311,10 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         const int op = static_cast<int>(rng.Below(7));
-        LengthError source;
+        ObjectBytes<LengthError> sourceBytes;
+        LengthError& source = *sourceBytes;
         FillError(rng, source);
-        source.vtable = game::vtables::kStdLengthError;
+        StoreVtableWord(&source, game::vtables::kStdLengthError);
         if (rng.Chance(1, 2)) {
             source.owned = 1;
             source.what = static_cast<char*>(GameOperatorNew(8));
@@ -299,7 +325,7 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
         for (int k = 0; k < 2; ++k) {
             const ErrorOps& ops = k == 0 ? original : candidate;
             AnyError& any = results[k];
-            LengthError& r = any.length;
+            LengthError& r = *any.length;
             rng.Fill(&any, sizeof(any));
             r.message.ptr = nullptr;
             switch (op) {
@@ -311,10 +337,10 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
             case 1: ops.exceptionCopy(&r, nullptr, &source); break;
             case 2: ops.fromString(&r, nullptr, &source.message); break;
             case 3: ops.lengthCopy(&r, nullptr, &source); break;
-            case 5: ops.nonRtti(&any.nonRtti, nullptr, kTexts[i % 4]); break;
+            case 5: ops.nonRtti(any.nonRtti.get(), nullptr, kTexts[i % 4]); break;
             case 6: {
                 const char* text = kTexts[i % 4];
-                ops.badCast(&any.badCast, nullptr, &text);
+                ops.badCast(any.badCast.get(), nullptr, &text);
                 break;
             }
             default: {
@@ -325,7 +351,7 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
             }
             }
         }
-        same &= SameError(ctx, results[0].length, results[1].length, op >= 2 && op <= 4, op == 4);
+        same &= SameError(ctx, *results[0].length, *results[1].length, op >= 2 && op <= 4, op == 4);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: op %d", i, op);
             return;
@@ -335,15 +361,15 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
         for (int k = 0; k < 2 && op != 4; ++k) {
             const ErrorOps& ops = k == 0 ? original : candidate;
             if (op >= 2 && op <= 4) {
-                ops.lengthDestroy(&results[k].length, nullptr);
+                ops.lengthDestroy(results[k].length.get(), nullptr);
             } else {
-                ops.exceptionDestroy(&results[k].length, nullptr);
+                ops.exceptionDestroy(results[k].length.get(), nullptr);
             }
-            same &= S3RE_EXPECT_EQ(results[k].length.vtable,
-                                   op >= 2 ? game::vtables::kCrtException : game::vtables::kCrtException);
+            same &= S3RE_EXPECT_EQ(VtableWord(results[k].length.get()),
+                                   game::vtables::kCrtException);
         }
         if (op == 2 || op == 3) {
-            same &= S3RE_EXPECT_EQ(results[0].length.message.len, results[1].length.message.len);
+            same &= S3RE_EXPECT_EQ(results[0].length->message.len, results[1].length->message.len);
         }
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: destroy after op %d", i, op);

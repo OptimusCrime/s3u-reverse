@@ -12803,7 +12803,7 @@ SPECS += [
 
 # -- libs-r10: the eh vector element constructors (msvc6/eh_vector_elements.cpp)
 SPECS += [
-    Spec("PlayerScore_ConstructVector", 0x005469a0, "thiscall", [], max_cases=50),
+    Spec("PlayerInfo_Construct", 0x005469a0, "thiscall", [], max_cases=50),
     Spec("AiPairVector_Construct", 0x0058f910, "thiscall", [], max_cases=50),
 ]
 

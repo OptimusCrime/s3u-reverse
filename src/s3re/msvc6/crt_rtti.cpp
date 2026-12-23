@@ -110,7 +110,6 @@ S3RE_HOOK(0x0061f9d7, BadTypeid_Construct, BadTypeidFn, Original_BadTypeid_Const
 int __cdecl Crt_strcmp(const char* a, const char* b);                                 // msvc6/crt_strings.cpp
 NonRttiObject* __fastcall NonRttiObject_Construct(NonRttiObject* self, void* edx, const char* what);  // msvc6/exception_classes.cpp
 BadCast* __fastcall BadCast_Construct(BadCast* self, void* edx, const char* const* what);              // msvc6/exception_classes.cpp
-Exception* __fastcall Exception_FromText(Exception* self, void* edx, const char* const* what);          // msvc6/exception_classes.cpp
 void __fastcall Exception_Destroy(Exception* self, void* edx);                                          // msvc6/exception_classes.cpp
 
 namespace {
@@ -124,7 +123,6 @@ const auto FindVITargetTypeInstance = S3RE_CALL(0x0061fcc0, Rtti_FindVITargetTyp
 const auto NonRttiObjectConstruct = S3RE_CALL(0x0061f8ba, NonRttiObject_Construct);
 const auto BadCastConstruct = S3RE_CALL(0x0061fb07, BadCast_Construct);
 const auto BadTypeidConstruct = S3RE_CALL(0x0061f9d7, BadTypeid_Construct);
-constexpr std::uintptr_t kExceptionFromText = 0x006215c3;
 
 const CompleteObjectLocator* LocatorOf(const void* inptr) {
     const auto vtable = *static_cast<const CompleteObjectLocator* const* const*>(inptr);
@@ -163,24 +161,24 @@ bool ContainsSource(const std::uint8_t* complete, const CompleteObjectLocator* l
 }
 
 [[noreturn]] void ThrowNonRttiObject(const char* what) {
-    NonRttiObject error;
-    NonRttiObjectConstruct(&error, nullptr, what);
-    ThrowObject(&error, game::throw_info::kNonRttiObject);
+    ObjectBytes<NonRttiObject> error;  // destroyed through the throw info, not by this frame
+    NonRttiObjectConstruct(error.get(), nullptr, what);
+    ThrowObject(error.get(), game::throw_info::kNonRttiObject);
     __assume(0);
 }
 
 [[noreturn]] void ThrowBadCast() {
-    BadCast error;
+    ObjectBytes<BadCast> error;  // destroyed through the throw info, not by this frame
     const char* what = game::texts::kBadDynamicCast.c_str();
-    BadCastConstruct(&error, nullptr, &what);
-    ThrowObject(&error, game::throw_info::kBadCast);
+    BadCastConstruct(error.get(), nullptr, &what);
+    ThrowObject(error.get(), game::throw_info::kBadCast);
     __assume(0);
 }
 
 [[noreturn]] void ThrowBadTypeid() {
-    BadTypeid error;
-    BadTypeidConstruct(&error, nullptr, game::texts::kTypeidOfNull.c_str());
-    ThrowObject(&error, game::throw_info::kBadTypeid);
+    ObjectBytes<BadTypeid> error;  // destroyed through the throw info, not by this frame
+    BadTypeidConstruct(error.get(), nullptr, game::texts::kTypeidOfNull.c_str());
+    ThrowObject(error.get(), game::throw_info::kBadTypeid);
     __assume(0);
 }
 
@@ -343,12 +341,14 @@ const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr) {
     return type;
 }
 
+BadTypeid::BadTypeid(const char* text) : Exception(text) {
+    S3RE_ORIGINAL_VTABLE(this, kBadTypeid);
+}
+
 // Purpose: Constructor of the error typeid of a null pointer throws
 // (bad_typeid).
 BadTypeid* __fastcall BadTypeid_Construct(BadTypeid* self, void* /*edx*/, const char* what) {
-    S3RE_CALL(kExceptionFromText, Exception_FromText)(self, nullptr, &what);
-    self->vtable = game::vtables::kBadTypeid;
-    return self;
+    return ::new (self) BadTypeid(what);
 }
 
 #if S3RE_WITH_TESTS
@@ -382,7 +382,7 @@ int CaptureThrown(const EXCEPTION_POINTERS* pointers, Thrown* out) {
     const auto* error = reinterpret_cast<const Exception*>(record->ExceptionInformation[1]);
     out->thrown = true;
     out->info = record->ExceptionInformation[2];
-    out->vtable = error->vtable;
+    out->vtable = VtableWord(error);
     if (error->what != nullptr) {
         strncpy_s(out->what, error->what, sizeof(out->what) - 1);
     }
@@ -750,7 +750,7 @@ S3RE_TEST(BadTypeid_MatchOriginal) {
     // The object and a guard dword after it.
 #pragma pack(push, 1)
     struct Guarded {
-        BadTypeid error;
+        ObjectBytes<BadTypeid> error;
         std::uint32_t after;
     };
 #pragma pack(pop)
@@ -760,15 +760,15 @@ S3RE_TEST(BadTypeid_MatchOriginal) {
         ctx.rng().Fill(&a, sizeof(a));
         std::memcpy(&b, &a, sizeof(a));
         const char* text = texts[i % 3];
-        S3RE_EXPECT(Original_BadTypeid_Construct(&a.error, nullptr, text) == &a.error);
-        S3RE_EXPECT(BadTypeid_Construct(&b.error, nullptr, text) == &b.error);
-        S3RE_EXPECT_EQ(a.error.vtable, b.error.vtable);
-        S3RE_EXPECT_EQ(a.error.owned, b.error.owned);
+        S3RE_EXPECT(Original_BadTypeid_Construct(a.error.get(), nullptr, text) == a.error.get());
+        S3RE_EXPECT(BadTypeid_Construct(b.error.get(), nullptr, text) == b.error.get());
+        S3RE_EXPECT_EQ(VtableWord(a.error.get()), VtableWord(b.error.get()));
+        S3RE_EXPECT_EQ(a.error->owned, b.error->owned);
         S3RE_EXPECT_EQ(a.after, b.after);
-        S3RE_EXPECT_EQ(std::strcmp(a.error.what, b.error.what), 0);
+        S3RE_EXPECT_EQ(std::strcmp(a.error->what, b.error->what), 0);
         const auto destroy = S3RE_CALL(0x0062164a, Exception_Destroy);  // ~exception
-        destroy(&a.error, nullptr);
-        destroy(&b.error, nullptr);
+        destroy(a.error.get(), nullptr);
+        destroy(b.error.get(), nullptr);
     }
 }
 #endif  // S3RE_WITH_TESTS

@@ -45,7 +45,7 @@ with uncovered blocks are listed. Exit code 0 only if there were no
 mismatches (and, with --require-coverage, full coverage).
 
 Specs run in parallel worker processes (--jobs, default: the free logical
-cores minus 2, fewer if 80 % of the free memory doesn't hold WORKER_MEMORY_MB
+cores minus 2 but at most 4, fewer if 80 % of the free memory doesn't hold WORKER_MEMORY_MB
 per worker plus the Spec.memory_mb extras, or S3RE_EMU_JOBS; workers run at
 below-normal priority). Each worker has its own emulator
 and resets it before every spec (emu.Emulator.reset), so the results don't
@@ -523,7 +523,7 @@ def free_cores(sample: float = 0.5) -> float:
 
 def default_jobs(selected: list[specs.Spec]) -> tuple[int, str]:
     """Worker processes for these specs, and why: the free logical cores
-    minus 2, and no more than fit in 80 % of the free memory, counting
+    minus 2, at most DEFAULT_MAX_JOBS, and no more than fit in 80 % of the free memory, counting
     WORKER_MEMORY_MB per worker plus the extra of each spec with a larger
     Spec.memory_mb (a worker keeps its peak after such a spec). The
     environment variable S3RE_EMU_JOBS (or --jobs) overrides it."""
@@ -531,7 +531,7 @@ def default_jobs(selected: list[specs.Spec]) -> tuple[int, str]:
     if override:
         return max(1, int(override)), "S3RE_EMU_JOBS"
     cores = free_cores()
-    jobs = max(1, int(cores) - 2)
+    jobs = min(DEFAULT_MAX_JOBS, max(1, int(cores) - 2))
     why = f"{cores:.1f} free cores"
     memory = available_memory()
     if memory is not None:
@@ -648,6 +648,7 @@ def run_all(selected: list[tuple[int, specs.Spec]], self_test: bool, cases: int,
 # gave 0 mismatches over all 556 specs, like Debug, about 5x faster on the
 # heavy specs).
 DEFAULT_BUILD = "Release"
+DEFAULT_MAX_JOBS = 4  # the computer must not get hot (user, 2026-12-23); --jobs or S3RE_EMU_JOBS for more
 SAVE_INTERVAL = 60.0  # seconds between writes of the recorded passes
 
 
@@ -663,7 +664,7 @@ def main() -> int:
     parser.add_argument("--bin-dir", help="directory with s3re.dll and s3re.map "
                                           "(instead of build/x86/bin/BUILD)")
     parser.add_argument("--jobs", "-j", type=int, default=None,
-                        help="worker processes (default: cores minus 2, fewer if memory "
+                        help="worker processes (default: free cores minus 2, at most 4, fewer if memory "
                              "is short; 1 runs everything in this process)")
     parser.add_argument("--memory", action="store_true",
                         help="print the worker count, a worker's peak memory and the wall time")

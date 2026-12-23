@@ -43,6 +43,7 @@
 #include "test/difftest.h"
 
 #include <cstddef>
+#include <cstdarg>
 #include <cstdint>
 #include <cstdio>
 #include <cstring>
@@ -170,22 +171,19 @@ void __cdecl Crt_OutputWriteString(const char* string, std::int32_t len, Msvc6Fi
 
 // Purpose: printf's next 32-bit argument.
 std::uint32_t __cdecl Crt_OutputGetIntArg(char** argptr) {
-    *argptr += 4;
-    return *reinterpret_cast<const std::uint32_t*>(*argptr - 4);
+    return va_arg(*argptr, std::uint32_t);
 }
 
 // Purpose: printf's next 64-bit argument (I64).
 std::uint64_t __cdecl Crt_OutputGetInt64Arg(char** argptr) {
-    *argptr += 8;
-    return *reinterpret_cast<const std::uint64_t*>(*argptr - 8);
+    return va_arg(*argptr, std::uint64_t);
 }
 
 // Purpose: printf's next 16-bit argument (a wide character); the high half
 // of EAX is the advanced pointer's.
 std::uint32_t __cdecl Crt_OutputGetShortArg(char** argptr) {
-    *argptr += 4;
-    const auto pointer = reinterpret_cast<std::uintptr_t>(*argptr);
-    return (pointer & 0xFFFF0000u) | *reinterpret_cast<const std::uint16_t*>(*argptr - 4);
+    const std::uint16_t value = va_arg(*argptr, std::uint16_t);
+    return (reinterpret_cast<std::uintptr_t>(*argptr) & 0xFFFF0000u) | value;
 }
 
 namespace {
@@ -227,9 +225,7 @@ void ConvertFloat(Conversion& c, char ch, char*& argptr, char* buffer) {
     } else if (c.precision == 0 && ch == 'g') {
         c.precision = 1;
     }
-    argptr += 8;
-    double value;
-    std::memcpy(&value, argptr - 8, sizeof(value));
+    double value = va_arg(argptr, double);
     game::g_crtFloatConvert(&value, buffer, static_cast<std::int32_t>(static_cast<signed char>(ch)), c.precision,
                             c.capitalExponent);
     const bool alternate = (c.flags & kAlternate) != 0;
@@ -250,7 +246,7 @@ void ConvertFloat(Conversion& c, char ch, char*& argptr, char* buffer) {
 // 0x624edd..0x625123: s S (the precision limits the length).
 void ConvertString(Conversion& c, char*& argptr) {
     std::int32_t limit = c.precision == -1 ? kIntMax : c.precision;
-    const char* text = reinterpret_cast<const char*>(Crt_OutputGetIntArg(&argptr));
+    const char* text = va_arg(argptr, const char*);
     c.text = text;
     if ((c.flags & (kLong | kWideChar)) != 0) {
         if (text == nullptr) {
@@ -293,7 +289,7 @@ void ConvertChar(Conversion& c, char*& argptr, char* buffer) {
 
 // 0x624fd3..0x625014: Z (a counted string; its length in bytes).
 void ConvertCountedString(Conversion& c, char*& argptr) {
-    const auto* string = reinterpret_cast<const CountedString*>(Crt_OutputGetIntArg(&argptr));
+    const auto* string = va_arg(argptr, const CountedString*);
     if (string == nullptr || string->buffer == nullptr) {
         c.text = game::g_crtNullString;
         c.textLength = static_cast<std::int32_t>(std::strlen(c.text));
@@ -534,11 +530,10 @@ std::int32_t __cdecl Crt_Output(Msvc6File* stream, const char* format, char* arg
                 break;
             case 'n': {
                 // 0x62516b: the count so far, nothing written.
-                void* target = reinterpret_cast<void*>(Crt_OutputGetIntArg(&argptr));
                 if ((c.flags & kShort) != 0) {
-                    *static_cast<std::int16_t*>(target) = static_cast<std::int16_t>(written);
+                    *va_arg(argptr, std::int16_t*) = static_cast<std::int16_t>(written);
                 } else {
-                    *static_cast<std::int32_t*>(target) = written;
+                    *va_arg(argptr, std::int32_t*) = written;
                 }
                 c.noOutput = true;
                 break;
