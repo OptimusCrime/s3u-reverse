@@ -64,7 +64,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_Winsock_gethostbyname(const char* name);  // game/net/lobby_winsock.cpp
+const lobby::HostEnt* __fastcall Lobby_Winsock_gethostbyname(const char* name);  // game/net/lobby_winsock.cpp
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();                   // game/net/lobby_winsock.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
@@ -95,18 +95,7 @@ constexpr std::int32_t kDecimal = 10;
 constexpr std::uint32_t kSocketErrorBytes = 0x1c;
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
 
-#pragma pack(push, 1)
-
 using lobby::SocketAddress;
-
-struct HostEnt {
-    char* name;
-    char** aliases;
-    std::int16_t addressType;
-    std::int16_t length;   // +0x0a
-    char** addresses;      // +0x0c
-};
-#pragma pack(pop)
 
 CSocketError* AsError(lobby::CSocketError* self) {
     return self;
@@ -239,10 +228,8 @@ void __fastcall Lobby_CSocketAddress_Resolve(lobby::SocketAddress* self, void* /
                                    static_cast<std::uint32_t>(std::strlen(empty))) == 0) {
         return;  // equal to "" (inlined compare): nothing to resolve
     }
-    const char* name = address->host.ptr != nullptr ? address->host.ptr : reinterpret_cast<const char*>(g_stringNullBuffer.address());
-    const auto* host = reinterpret_cast<const HostEnt*>(
-        static_cast<std::uintptr_t>(S3RE_CALL(kGetHostByName, Lobby_Winsock_gethostbyname)(
-            name)));
+    const char* name = address->host.ptr != nullptr ? address->host.ptr : g_stringNullBuffer.get();
+    const lobby::HostEnt* const host = S3RE_CALL(kGetHostByName, Lobby_Winsock_gethostbyname)(name);
     if (host == nullptr) {
         const auto error = static_cast<std::int32_t>(S3RE_CALL(kWSAGetLastError, Lobby_Winsock_WSAGetLastError)());
         S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kHostNotNull.c_str(),
@@ -447,7 +434,7 @@ int CompareErrors(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Resolve: the fake host.
-HostEnt g_host{};
+lobby::HostEnt g_host{};
 char g_hostAddress[16];
 char* g_hostAddresses[2] = {g_hostAddress, nullptr};
 bool g_hostFound = true;
@@ -542,9 +529,7 @@ void __fastcall WrongResolve(lobby::SocketAddress* self, void*) {
         return;
     }
     const char* name = address->host.ptr;
-    const auto* host = reinterpret_cast<const HostEnt*>(
-        static_cast<std::uintptr_t>(S3RE_CALL(kGetHostByName, Lobby_Winsock_gethostbyname)(
-            name)));
+    const lobby::HostEnt* const host = S3RE_CALL(kGetHostByName, Lobby_Winsock_gethostbyname)(name);
     if (host == nullptr) {
         const auto error = static_cast<std::int32_t>(S3RE_CALL(kWSAGetLastError, Lobby_Winsock_WSAGetLastError)());
         S3RE_CALL(kThrowSocketError, Lobby_ThrowSocketError)(texts::kHostNotNull.c_str(),

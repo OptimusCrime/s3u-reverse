@@ -63,8 +63,6 @@ namespace s3re::watcom {
 using game::lobby::StatusMessage;
 using game::lobby::StatusMessageNode;
 
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using CopyPartFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
 using Watcom1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 s3re::game::lobby::StatusMessageNode* __fastcall StatusList_NewLink(s3re::game::framework::PtrSList* self, void* edx, const s3re::game::lobby::StatusMessage* value);
@@ -86,9 +84,9 @@ std::uint32_t __fastcall VectorFind_5df140(VectorBase* self, void* edx, const vo
 std::uint32_t __fastcall VectorFind_5df740(VectorBase* self, void* edx, const void* value, std::uint32_t unused,
                                            std::int32_t* index);
 
-// Our replacements called here (S3RE_CALL, game/call.h). The vectors' own
-// resize / copy members take their vector types; the shared helpers below
-// call them all with Watcom1Fn (S3RE_CALL_AS).
+// Our replacements called here (S3RE_CALL, game/call.h): the vectors' own
+// resize / copy members, each with its own vector type (the shared helpers
+// below are templates over them).
 struct PtrVector;
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* edx, std::uint32_t n);   // string_vector.cpp
 void __fastcall StringVector_BaseCopy(VectorBase* self, void* edx, const s3re::watcom::VectorBase* from);  // string_vector.cpp
@@ -140,6 +138,7 @@ std::uint32_t FindWithIndex(VectorBase* self, const void* value, std::uint32_t m
     return self->Find(value, mode, index);
 }
 
+template <typename CopyPartFn>
 void* Assign(CopyPartFn baseCopy, VectorBase* vector, const VectorBase* source) {
     baseCopy(vector, nullptr, source);
     vector->grow = source->grow;
@@ -147,6 +146,7 @@ void* Assign(CopyPartFn baseCopy, VectorBase* vector, const VectorBase* source) 
     return vector->data;
 }
 
+template <typename ResizeFn>
 std::uint32_t Resize(ResizeFn baseResize, VectorBase* self, std::uint32_t n) {
     const std::uint32_t result = baseResize(self, nullptr, n);
     VectorBase* const vector = self;
@@ -157,6 +157,7 @@ std::uint32_t Resize(ResizeFn baseResize, VectorBase* self, std::uint32_t n) {
 }
 
 // operator= with the self check (see the header).
+template <typename ResizeFn, typename CopyPartFn>
 void AssignFull(ResizeFn baseResize, CopyPartFn baseCopy, VectorBase* vector, const VectorBase* other) {
     if (vector == other) {
         return;
@@ -169,7 +170,9 @@ void AssignFull(ResizeFn baseResize, CopyPartFn baseCopy, VectorBase* vector, co
 
 constexpr std::uint32_t kSlotEquivalent = 2;
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;  // CLobbySession::IsConnectionLost
-constexpr std::uint32_t kSessionVector60 = 0x60;
+#if S3RE_WITH_TESTS
+constexpr std::uint32_t kSessionVector60 = offsetof(game::lobby::LobbySession, indexServerAddresses);
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t Find(VectorBase* vector, const void* value, std::int32_t* index, std::uint32_t elementSize) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(vector->length); ++i) {
@@ -189,8 +192,8 @@ S3RE_HOOK(0x005df2b0, VectorAssignFull_5df2b0, decltype(&VectorAssignFull_5df2b0
 
 // Purpose: assignment of a string vector of the lobby code.
 void __fastcall VectorAssignFull_5df2b0(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
-    AssignFull(S3RE_CALL_AS(0x0040a580, StringVector_Resize, ResizeFn),
-               S3RE_CALL_AS(0x0040a380, StringVector_BaseCopy, CopyPartFn), self, other);
+    AssignFull(S3RE_CALL(0x0040a580, StringVector_Resize),
+               S3RE_CALL(0x0040a380, StringVector_BaseCopy), self, other);
 }
 
 S3RE_HOOK(0x005df650, VectorAssignFull_5df650, decltype(&VectorAssignFull_5df650), Original_VectorAssignFull_5df650,
@@ -199,8 +202,8 @@ S3RE_HOOK(0x005df650, VectorAssignFull_5df650, decltype(&VectorAssignFull_5df650
 // Purpose: assignment of a vector of the lobby code (element type not
 // identified).
 void __fastcall VectorAssignFull_5df650(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
-    AssignFull(S3RE_CALL_AS(0x005df470, LobbyPairVector_BareResize, ResizeFn),
-               S3RE_CALL_AS(0x005e1280, LobbyPairVector_CopyPart, CopyPartFn), self, other);
+    AssignFull(S3RE_CALL(0x005df470, LobbyPairVector_BareResize),
+               S3RE_CALL(0x005e1280, LobbyPairVector_CopyPart), self, other);
 }
 
 S3RE_HOOK(0x005dbf00, LobbyClient_CGroup_SetVector100, decltype(&LobbyClient_CGroup_SetVector100), Original_LobbyClient_CGroup_SetVector100,
@@ -209,8 +212,8 @@ S3RE_HOOK(0x005dbf00, LobbyClient_CGroup_SetVector100, decltype(&LobbyClient_CGr
 // Purpose: replaces the group's vector at +0x100.
 void __fastcall LobbyClient_CGroup_SetVector100(game::lobby::Group* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
     VectorBase* const vector = self->images->Plain();
-    AssignFull(S3RE_CALL_AS(0x005de720, LobbyImageVector_BareResize, ResizeFn),
-               S3RE_CALL_AS(0x005e07b0, LobbyImageVector_CopyPart, CopyPartFn), vector, other);
+    AssignFull(S3RE_CALL(0x005de720, LobbyImageVector_BareResize),
+               S3RE_CALL(0x005e07b0, LobbyImageVector_CopyPart), vector, other);
 }
 
 S3RE_HOOK(0x005c5040, LobbyClient_CLobbySession_SetVector60, decltype(&LobbyClient_CLobbySession_SetVector60),
@@ -223,9 +226,9 @@ void __fastcall LobbyClient_CLobbySession_SetVector60(game::lobby::LobbySession*
             self->IsConnectionLost()) != 0) {
         return;
     }
-    auto* const vector = reinterpret_cast<VectorBase*>(reinterpret_cast<std::uint8_t*>(self) + kSessionVector60);
-    AssignFull(S3RE_CALL_AS(0x005deca0, SocketAddressVector_BareResize, ResizeFn),
-               S3RE_CALL_AS(0x005e11c0, SocketAddressVector_CopyPart, CopyPartFn), vector, other);
+    auto* const vector = self->indexServerAddresses->Plain();
+    AssignFull(S3RE_CALL(0x005deca0, SocketAddressVector_BareResize),
+               S3RE_CALL(0x005e11c0, SocketAddressVector_CopyPart), vector, other);
 }
 
 S3RE_HOOK(0x005df140, VectorFind_5df140, decltype(&VectorFind_5df140), Original_VectorFind_5df140, VectorFind_5df140);
@@ -317,7 +320,7 @@ S3RE_HOOK(0x005de930, VectorAssign_5de930, decltype(&VectorAssign_5de930), Origi
 
 // Purpose: assignment of a lobby vector (CGroup's at +0x100).
 void* __fastcall VectorAssign_5de930(s3re::watcom::VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
-    return Assign(S3RE_CALL_AS(0x005e07b0, LobbyImageVector_CopyPart, CopyPartFn), self, other);
+    return Assign(S3RE_CALL(0x005e07b0, LobbyImageVector_CopyPart), self, other);
 }
 
 S3RE_HOOK(0x005e00a0, VectorAssign_5e00a0, decltype(&VectorAssign_5e00a0), Original_VectorAssign_5e00a0, VectorAssign_5e00a0);
@@ -325,7 +328,7 @@ S3RE_HOOK(0x005e00a0, VectorAssign_5e00a0, decltype(&VectorAssign_5e00a0), Origi
 // Purpose: assignment of a lobby vector (the lobby server list of
 // CLobbyClient::GetLobbyServerNames).
 void* __fastcall VectorAssign_5e00a0(s3re::watcom::VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
-    return Assign(S3RE_CALL_AS(0x005e0cc0, LobbyPairVector_CopyPart, CopyPartFn), self, other);
+    return Assign(S3RE_CALL(0x005e0cc0, LobbyPairVector_CopyPart), self, other);
 }
 
 S3RE_HOOK(0x005e09d0, VectorAssign_5e09d0, decltype(&VectorAssign_5e09d0), Original_VectorAssign_5e09d0, VectorAssign_5e09d0);
@@ -333,7 +336,7 @@ S3RE_HOOK(0x005e09d0, VectorAssign_5e09d0, decltype(&VectorAssign_5e09d0), Origi
 // Purpose: assignment of a lobby vector (0x24-byte elements; CLobbySession
 // 0x5c5c10).
 void* __fastcall VectorAssign_5e09d0(VectorBase* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
-    return Assign(S3RE_CALL_AS(0x005e11c0, SocketAddressVector_CopyPart, CopyPartFn), self, other);
+    return Assign(S3RE_CALL(0x005e11c0, SocketAddressVector_CopyPart), self, other);
 }
 
 S3RE_HOOK(0x005e0a10, VectorResize_5e0a10, decltype(&VectorResize_5e0a10), Original_VectorResize_5e0a10, VectorResize_5e0a10);
@@ -341,7 +344,7 @@ S3RE_HOOK(0x005e0a10, VectorResize_5e0a10, decltype(&VectorResize_5e0a10), Origi
 // Purpose: resize of a lobby vector (0x24-byte elements), keeping the
 // length within the new size.
 std::uint32_t __fastcall VectorResize_5e0a10(VectorBase* self, void* /*edx*/, std::uint32_t n) {
-    return Resize(S3RE_CALL_AS(0x005deca0, SocketAddressVector_BareResize, ResizeFn), self, n);
+    return Resize(S3RE_CALL(0x005deca0, SocketAddressVector_BareResize), self, n);
 }
 
 S3RE_HOOK(0x005e1140, VectorResize_5e1140, decltype(&VectorResize_5e1140), Original_VectorResize_5e1140, VectorResize_5e1140);
@@ -349,7 +352,7 @@ S3RE_HOOK(0x005e1140, VectorResize_5e1140, decltype(&VectorResize_5e1140), Origi
 // Purpose: resize of a lobby vector (the lobby server list), keeping the
 // length within the new size.
 std::uint32_t __fastcall VectorResize_5e1140(VectorBase* self, void* /*edx*/, std::uint32_t n) {
-    return Resize(S3RE_CALL_AS(0x005e1460, LobbyPairVector_BareResize, ResizeFn), self, n);
+    return Resize(S3RE_CALL(0x005e1460, LobbyPairVector_BareResize), self, n);
 }
 
 #if S3RE_WITH_TESTS

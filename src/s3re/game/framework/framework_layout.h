@@ -737,12 +737,12 @@ struct CLMGeneric {
     msvc6::ObjectBytes<CMemoryBlock> block;  // +0x04
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Construct(std::uint32_t id);
+    s3re::game::framework::CLMGeneric* Construct(std::uint32_t id);
     s3re::game::framework::CLMGeneric* ConstructEmpty();
     s3re::game::framework::CLMGeneric* ConstructFromData(const void* data, std::uint32_t size, std::int32_t maxSize);
     s3re::game::framework::CLMGeneric* CopyConstruct(const s3re::game::framework::CLMGeneric* other);
     void Destroy();
-    std::uint32_t Equal(const void* other);
+    std::uint32_t Equal(const s3re::game::framework::CLMGeneric* other);
     s3re::game::framework::CMemoryBlock* GetData();
     std::uint32_t GetDwordPayload();
     std::uint32_t* GetHeader(std::uint32_t* out);
@@ -752,7 +752,7 @@ struct CLMGeneric {
     std::uint32_t ReadDword(std::int32_t* offset);
     s3re::watcom::VectorBase* ReadDwordList(s3re::watcom::VectorBase* result);
     s3re::msvc6::String* ReadString(s3re::msvc6::String* result, std::int32_t* offset);
-    s3re::watcom::VectorBase* ReadTextList(s3re::watcom::VectorBase* result, std::uint32_t* cursor);
+    s3re::watcom::VectorBase* ReadTextList(s3re::watcom::VectorBase* result, std::int32_t* cursor);
     s3re::game::framework::CLMGeneric* ScalarDeletingDestructor(std::uint32_t flags);
     void SetHeader(std::uint32_t header);
     std::uint32_t Write(const void* p, std::uint32_t n);

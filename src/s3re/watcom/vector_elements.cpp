@@ -50,7 +50,7 @@ lobby::Group* __fastcall LobbyClient_CGroup_Construct(lobby::Group* self, void*)
 // net/lobby_server.cpp
 void* __fastcall LobbyClient_CLobbyServer_Construct(framework::CLobbyServer* self, void*);
 // net/lobby_client_objects.cpp
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(lobby::Player* self, void*);
+lobby::Player* __fastcall LobbyClient_CPlayer_Construct(lobby::Player* self, void*);
 // net/lobby_private_chat.cpp
 lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Construct(lobby::PrivateChat* self, void*);
 // net/protocol_messages.cpp
@@ -82,15 +82,11 @@ namespace s3re::watcom {
 
 namespace {
 
-// A slot function's argument: it takes an element's address, some as a
-// number, some as a pointer to another class with the same first fields.
+// A slot function's argument: an element's address, for some of them as a
+// pointer to another class with the same first fields.
 template <typename Argument>
 Argument AddressAs(const void* element) {
-    if constexpr (std::is_pointer_v<Argument>) {
-        return static_cast<Argument>(const_cast<void*>(element));
-    } else {
-        return static_cast<Argument>(reinterpret_cast<std::uintptr_t>(element));
-    }
+    return static_cast<Argument>(const_cast<void*>(element));
 }
 
 template <typename A, typename B>

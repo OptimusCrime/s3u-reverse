@@ -88,12 +88,12 @@ std::uint32_t Word(const void* p) {
 
 }  // namespace
 
-using ReadTextListFn = VectorBase*(__fastcall*)(framework::CLMGeneric* self, void* edx, VectorBase* result, std::uint32_t* cursor);
+using ReadTextListFn = VectorBase*(__fastcall*)(framework::CLMGeneric* self, void* edx, VectorBase* result, std::int32_t* cursor);
 
 // Purpose: Reads a counted list of texts out of a lobby message at the
 // cursor (a dword count, then the texts).
 VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self, void* /*edx*/, VectorBase* result,
-                                                     std::uint32_t* cursor) {
+                                                     std::int32_t* cursor) {
     VectorBase list;
     String temp;
     bool tempLive = false;
@@ -101,9 +101,9 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
     bool done = false;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&list, kListCapacity, kListGrow);
     __try {
-        const auto count = static_cast<std::int32_t>(self->ReadDword(reinterpret_cast<std::int32_t*>(cursor)));
+        const auto count = static_cast<std::int32_t>(self->ReadDword(cursor));
         for (std::int32_t i = count; i > 0; --i) {
-            const msvc6::String* const read = self->ReadString(&temp, reinterpret_cast<std::int32_t*>(cursor));
+            const msvc6::String* const read = self->ReadString(&temp, cursor);
             tempLive = true;
             S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
                 &list, nullptr, list.length,
@@ -122,8 +122,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
         const auto allocator = msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) -
                                                          kListBelowReturnSlot);
         for (std::int32_t i = 0; result->data != 0 && i < result->filled; ++i) {
-            reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(i) * 16)
-                ->allocator = allocator;
+            (*watcom::VectorOf<watcom::WCValOrderedVector<msvc6::String>>(result))[i].allocator = allocator;
         }
         done = true;
     } __finally {
@@ -204,7 +203,7 @@ void Compare(test::Context& ctx, ReadTextListFn ours, int cases) {
                 test::scene::Put32(kCursor, start);
                 return Word(f(test::AnyPointer(test::scene::ScenePtr(kMessage)), nullptr,
                               reinterpret_cast<VectorBase*>(test::scene::ScenePtr(kResult)),
-                              reinterpret_cast<std::uint32_t*>(test::scene::ScenePtr(kCursor)))) -
+                              reinterpret_cast<std::int32_t*>(test::scene::ScenePtr(kCursor)))) -
                        test::scene::SceneAt(0);
             });
         };
@@ -217,7 +216,7 @@ void Compare(test::Context& ctx, ReadTextListFn ours, int cases) {
 }
 
 // Wrong: the result's length ignores whether it got a block.
-VectorBase* __fastcall WrongReadTextList(framework::CLMGeneric* self, void* edx, VectorBase* result, std::uint32_t* cursor) {
+VectorBase* __fastcall WrongReadTextList(framework::CLMGeneric* self, void* edx, VectorBase* result, std::int32_t* cursor) {
     Lobby_CLMGeneric_ReadTextList(self, edx, result, cursor);
     result->grow = 0;
     return result;

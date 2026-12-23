@@ -60,6 +60,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
@@ -264,7 +265,7 @@ void CopyPlayerRest(Player* player, const Player* other) {
 // The copy constructor's strings and address (the name destroyed when the
 // rest throws).
 void CopyPlayerStrings(Player* player, const Player* source) {
-    MakeEmpty(&player->name, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(source)));
+    MakeEmpty(&player->name, msvc6::AllocatorByteFrom(source));
     CallAssignSubstr(&player->name, &source->name);
     __try {
         CopyPlayerRest(player, source);
@@ -398,7 +399,7 @@ S3RE_HOOK(0x005da3b0, LobbyClient_CPlayer_GetName, decltype(&LobbyClient_CPlayer
 // Purpose: a copy of the player's name.
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* /*edx*/, msvc6::String* result) {
     String* const out = result;
-    MakeEmpty(out, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(result)));
+    MakeEmpty(out, msvc6::AllocatorByteFrom(result));
     msvc6::String_AssignSubstr(out, nullptr, &self->name, 0, msvc6::detail::Npos());
     return result;
 }

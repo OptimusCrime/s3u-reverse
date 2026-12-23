@@ -20,7 +20,9 @@
 // WSAGetLastError / WSACleanup, which jump to the entry point. htons and
 // ntohs set only AX to 10014 (EAX is 0 there, so EAX is 10014 too).
 
+#include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
+#include "game/net/socket_address.h"
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -132,43 +134,43 @@ namespace {
 
 template <WinsockEntry E, std::uint32_t Missing>
 std::uint32_t __stdcall Call0() {
-    auto api = reinterpret_cast<Api0>(Entry(E));
+    auto api = framework::ProcedureAs<Api0>(Entry(E));
     return api != nullptr ? api() : Missing;
 }
 
 template <WinsockEntry E>
 char* __stdcall CallStack1(std::uint32_t a) {
-    auto api = reinterpret_cast<char*(__stdcall*)(std::uint32_t)>(Entry(E));
+    auto api = framework::ProcedureAs<char*(__stdcall*)(std::uint32_t)>(Entry(E));
     return api != nullptr ? api(a) : nullptr;
 }
 
 template <WinsockEntry E, std::uint32_t Missing, typename A>
 std::uint32_t __fastcall Call1(A a) {
-    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A)>(Entry(E));
+    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A)>(Entry(E));
     return api != nullptr ? api(a) : Missing;
 }
 
 template <WinsockEntry E, typename A, typename B>
 std::uint32_t __fastcall Call2(A a, B b) {
-    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A, B)>(Entry(E));
+    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A, B)>(Entry(E));
     return api != nullptr ? api(a, b) : kWsaEFault;
 }
 
 template <WinsockEntry E, typename A, typename B, typename C>
 std::uint32_t __fastcall Call3(A a, B b, C c) {
-    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A, B, C)>(Entry(E));
+    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A, B, C)>(Entry(E));
     return api != nullptr ? api(a, b, c) : kWsaEFault;
 }
 
 template <WinsockEntry E, typename A, typename B, typename C, typename D, typename F>
 std::uint32_t __fastcall Call5(A a, B b, C c, D d, F e) {
-    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A, B, C, D, F)>(Entry(E));
+    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A, B, C, D, F)>(Entry(E));
     return api != nullptr ? api(a, b, c, d, e) : kWsaEFault;
 }
 
 template <WinsockEntry E, typename A, typename B, typename C, typename D, typename F, typename G>
 std::uint32_t __fastcall Call6(A a, B b, C c, D d, F e, G f) {
-    auto api = reinterpret_cast<std::uint32_t(__stdcall*)(A, B, C, D, F, G)>(Entry(E));
+    auto api = framework::ProcedureAs<std::uint32_t(__stdcall*)(A, B, C, D, F, G)>(Entry(E));
     return api != nullptr ? api(a, b, c, d, e, f) : kWsaEFault;
 }
 
@@ -204,8 +206,9 @@ char* __stdcall Lobby_Winsock_inet_ntoa(std::uint32_t address) {
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError() {
     return Call0<kWSAGetLastError, kWsaEFault>();
 }
-std::uint32_t __fastcall Lobby_Winsock_gethostbyname(const char* name) {
-    return Call1<kGetHostByName, 0>(name);
+const lobby::HostEnt* __fastcall Lobby_Winsock_gethostbyname(const char* name) {
+    const auto api = framework::ProcedureAs<const lobby::HostEnt*(__stdcall*)(const char*)>(Entry(kGetHostByName));
+    return api != nullptr ? api(name) : nullptr;
 }
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* data) {
     return Call2<kWSAStartup>(version, data);

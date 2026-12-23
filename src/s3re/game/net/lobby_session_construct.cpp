@@ -212,7 +212,7 @@ void* OpenLoop(LobbySession* self) {
         if (TryOpen(self, port, &error)) {
             return nullptr;
         }
-        if (reinterpret_cast<framework::CException*>(error)->GetCode() != kAddressInUse) {
+        if (static_cast<framework::CException*>(error)->GetCode() != kAddressInUse) {
             return error;  // throw;
         }
         msvc6::DeleteCaughtException(error);
@@ -236,7 +236,7 @@ void OpenSocket(LobbySession* self) {
         rethrown = caught;
     }
     if (rethrown != nullptr) {
-        OnSocketInitFailed(self, reinterpret_cast<game::framework::CException*>(rethrown));  // the outer catch's body (outside its try)
+        OnSocketInitFailed(self, static_cast<framework::CException*>(rethrown));  // the outer catch's body (outside its try)
     }
 }
 

@@ -396,13 +396,13 @@ std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBloc
 // Purpose: changes the connection timeout of a lobby player (probably),
 // checking that the player is known.
 void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key,
-                                                                  framework::CLMMessageBlock* value) {
+                                                                  std::uint32_t timeout) {
     static_cast<void>(edx);
     if ((self->HasPlayer(key) & 0xFF) == 0) {
         protocol::CheckFailed(texts::kIsPlayerContained, kPlayerContainedLine);
     }
     auto* player = self->GetPlayer(key);
-    player->AdjustConnectionTimeout(reinterpret_cast<std::uintptr_t>(value));
+    player->AdjustConnectionTimeout(timeout);
 }
 
 // Purpose: applies the message ids of a lobby message to a player's

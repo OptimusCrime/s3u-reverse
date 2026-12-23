@@ -39,12 +39,9 @@ S3RE_HOOK(0x005dce50, LobbyClient_CLobbyClient_SetTexts, decltype(&LobbyClient_C
 // name, password and a third login field).
 void __fastcall LobbyClient_CLobbyClient_SetTexts(lobby::LobbyClient* self, void* /*edx*/, const String* a, const String* b,
                                                   const String* c) {
-    auto* const base = reinterpret_cast<std::uint8_t*>(self);
-    const String* const sources[3] = {a, b, c};
-    for (int i = 0; i < 3; ++i) {
-        msvc6::String_AssignSubstr(reinterpret_cast<String*>(base + kTextOffsets[i]), nullptr, sources[i], 0,
-                                   msvc6::detail::Npos());
-    }
+    msvc6::String_AssignSubstr(&self->logon6c, nullptr, a, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->logon80, nullptr, b, 0, msvc6::detail::Npos());
+    msvc6::String_AssignSubstr(&self->logon90, nullptr, c, 0, msvc6::detail::Npos());
 }
 
 #if S3RE_WITH_TESTS

@@ -71,8 +71,6 @@ constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;        // CPlayer::CPlayer(co
 constexpr std::uintptr_t kPlayerDestroy = 0x005da200;     // CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerAssign = 0x005da500;      // CPlayer::operator=
 
-PrivateChat* AsChat(void* self) { return static_cast<PrivateChat*>(self); }
-PrivateChat* AsChat(lobby::PrivateChat* value) { return value; }
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 #endif  // S3RE_WITH_TESTS

@@ -115,7 +115,7 @@ struct Player {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::lobby::Player* Assign(const s3re::game::lobby::Player* other);
-    std::uint32_t Construct();
+    s3re::game::lobby::Player* Construct();
     s3re::game::lobby::Player* ConstructWithId(std::uint32_t id);
     s3re::game::lobby::Player* Copy(const s3re::game::lobby::Player* other);
     void Destroy();
@@ -326,7 +326,7 @@ struct ChatMessage {
     s3re::game::lobby::ChatMessage* Construct();
     s3re::game::lobby::ChatMessage* ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
     void Destroy();
-    std::uint32_t Equal(std::uint32_t other);
+    std::uint32_t Equal(const s3re::game::lobby::ChatMessage* other);
     std::uint32_t GetUnk1c();
     // </generated methods>
 };
@@ -366,7 +366,7 @@ struct PrivateChat {
     s3re::game::lobby::PrivateChat* ConstructWithId(std::uint32_t id);
     s3re::game::lobby::PrivateChat* Copy(const s3re::game::lobby::PrivateChat* other);
     void Destroy();
-    std::uint32_t Equal(std::uint32_t other);
+    std::uint32_t Equal(const s3re::game::lobby::PrivateChat* other);
     s3re::game::lobby::SocketAddress** GetAddress();
     s3re::game::lobby::Player* GetPartner();
     std::uint32_t IsFlag174();
@@ -539,7 +539,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     void ReportConnectionError(s3re::game::framework::CException* error);
     void SendGameStatus(const s3re::game::lobby::Group* group, const s3re::msvc6::String* a2, s3re::watcom::VectorBase* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
-    void SendLocked(s3re::game::framework::CLMMessageBlock* message);
+    void SendLocked(std::uint32_t timeout);
     void SendPrivateChatMessage(const s3re::game::lobby::PrivateChat* key, const s3re::msvc6::String* text);
     void SetVector60(const s3re::watcom::VectorBase* other);
     void StopHelperThread();

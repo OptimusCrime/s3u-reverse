@@ -77,9 +77,9 @@ std::uint32_t Word(const void* p) {
 #endif  // S3RE_WITH_TESTS
 
 std::uint32_t DwordAt(framework::CLMGeneric* message, std::uint32_t offset) {
-    void* const data = message->GetData();
-    return *reinterpret_cast<const std::uint32_t*>(
-        (reinterpret_cast<framework::CMemoryBlock*>(data))->CheckedAt(offset));
+    std::uint32_t value;
+    std::memcpy(&value, message->GetData()->CheckedAt(offset), sizeof(value));
+    return value;
 }
 
 // target = string(string(text)) (the allocator bytes are uninitialized

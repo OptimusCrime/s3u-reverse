@@ -78,7 +78,9 @@ constexpr std::uintptr_t kPlayerCopy = 0x005da0a0;         // CPlayer::CPlayer(c
 constexpr std::uint32_t kStatusConnectionError = 6;  // the status message's first value ...
 constexpr std::uint32_t kStatusDetailError = 5;      // ... and second, for a lost connection
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif  // S3RE_WITH_TESTS
 
 
 }  // namespace

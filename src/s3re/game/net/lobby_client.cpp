@@ -58,8 +58,8 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);              // game/framework/folded_getters.cpp
-std::uint32_t __fastcall Lobby_CServerData_Equal(const void* self, void*,
-                                                 const void* other);  // game/net/lobby_address_compare.cpp
+std::uint32_t __fastcall Lobby_CServerData_Equal(const lobby::ServerData* self, void*,
+                                                 const lobby::ServerData* other);  // game/net/lobby_address_compare.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(lobby::LobbySession* self, void* edx,
                                                                    const lobby::Group* group,
                                                                    const msvc6::String* text);  // game/net/lobby_send_chat.cpp (naked)
@@ -89,13 +89,13 @@ struct ThisCall<std::index_sequence<I...>> {
 template <std::size_t N>
 using ThisFn = typename ThisCall<std::make_index_sequence<N>>::Fn;
 
-lobby::LobbySession* Session(void* self) {
-    return static_cast<LobbyClient*>(self)->session;
+lobby::LobbySession* Session(LobbyClient* self) {
+    return self->session;
 }
 
 #if S3RE_WITH_TESTS
 template <std::uintptr_t Member, typename... Args>
-std::uint32_t CallSession(void* self, Args... args) {
+std::uint32_t CallSession(LobbyClient* self, Args... args) {
     return reinterpret_cast<ThisFn<sizeof...(Args)>>(Member)(Session(self), nullptr, args...);
 }
 #endif  // S3RE_WITH_TESTS
@@ -157,8 +157,8 @@ void __fastcall LobbyClient_CLobbyClient_SendPrivateChatMessage(lobby::LobbyClie
 void __fastcall LobbyClient_CLobbyClient_ClosePrivateChat(lobby::LobbyClient* self, void* edx, const s3re::game::lobby::PrivateChat* a0);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetTextMessage(lobby::LobbyClient* self, void* edx, std::uint32_t id, String* text, watcom::VectorBase* arguments);
 void __fastcall LobbyClient_CLobbyClient_SendGameStatus(lobby::LobbyClient* self, void* edx, const lobby::Group* game, const msvc6::String* a1, s3re::watcom::VectorBase* a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5);
-void __fastcall LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* edx, D a0);
-std::uint32_t __stdcall Lobby_CallCompare_5ddb60(D a, D b);
+void __fastcall LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* edx, std::uint32_t a0);
+std::uint32_t __stdcall Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b);
 
 S3RE_HOOK(0x005dcc70, LobbyClient_CLobbyClient_GetPatchInfos, decltype(&LobbyClient_CLobbyClient_GetPatchInfos),
           Original_LobbyClient_CLobbyClient_GetPatchInfos, LobbyClient_CLobbyClient_GetPatchInfos);
@@ -357,9 +357,9 @@ S3RE_HOOK(0x005dd730, LobbyClient_CLobbyClient_Forward_5cba60,decltype(&LobbyCli
 
 // Purpose: passes a value to the session's protocol object (meaning
 // unknown).
-void __fastcall LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* /*edx*/, D a0) {
+void __fastcall LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* /*edx*/, std::uint32_t a0) {
     (Session(self))
-        ->SendLocked(reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(a0));
+        ->SendLocked(a0);
 }
 
 using CallCompareFn = decltype(&Lobby_CallCompare_5ddb60);
@@ -368,11 +368,8 @@ S3RE_HOOK(0x005ddb60, Lobby_CallCompare_5ddb60, CallCompareFn, Original_Lobby_Ca
 
 // Purpose: probably a Watcom container's comparison callback: a->0x5e1cb0(b)
 // as a 0/1 value.
-std::uint32_t __stdcall Lobby_CallCompare_5ddb60(D a, D b) {
-    void* const object = reinterpret_cast<void*>(static_cast<std::uintptr_t>(a));
-    return S3RE_CALL(kLobbyCompare, Lobby_CServerData_Equal)(
-               object, nullptr, reinterpret_cast<const void*>(static_cast<std::uintptr_t>(b))) &
-           0xFF;
+std::uint32_t __stdcall Lobby_CallCompare_5ddb60(const s3re::game::lobby::ServerData* a, const s3re::game::lobby::ServerData* b) {
+    return S3RE_CALL(kLobbyCompare, Lobby_CServerData_Equal)(a, nullptr, b) & 0xFF;
 }
 
 #if S3RE_WITH_TESTS
@@ -541,19 +538,20 @@ Run RunCallCompare(CallCompareFn fn, const std::vector<std::uint8_t>& start, std
     test::CalleeStubs stubs;
     stubs.SetWorld(reinterpret_cast<CGameData*>(run.world.data()));
     stubs.Install<1, kLobbyCompare>([](CGameData*, std::uint32_t, const std::uint32_t*) { return g_results[0]; });
-    run.eax = fn(Word(run.world.data() + 0x100), b);
+    run.eax = fn(reinterpret_cast<const lobby::ServerData*>(run.world.data() + 0x100),
+                 reinterpret_cast<const lobby::ServerData*>(static_cast<std::uintptr_t>(b)));
     run.calls = stubs.Take();
     return run;
 }
 
 // Wrong: Logout clears the flag before the session call... and the wrong byte.
-std::uint32_t __fastcall WrongLogout(void* self, void* /*edx*/) {
+std::uint32_t __fastcall WrongLogout(LobbyClient* self, void* /*edx*/) {
     reinterpret_cast<std::uint8_t*>(self)[0xb1] = 0;
     return CallSession<kSessionLogout>(self);
 }
 
 // Wrong: swaps two arguments.
-std::uint32_t __fastcall WrongOpenPrivateChat(void* self, void* /*edx*/, D a0, D a1, D a2) {
+std::uint32_t __fastcall WrongOpenPrivateChat(LobbyClient* self, void* /*edx*/, D a0, D a1, D a2) {
     return CallSession<kSessionOpenPrivateChat>(self, a1, a0, a2);
 }
 

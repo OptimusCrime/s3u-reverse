@@ -312,9 +312,9 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             void* caught = nullptr;
             if (TryResolveAddresses(cleanups, session, &caught)) {
                 // The catch (CSocketError* e) block.
-                const std::uint32_t code = reinterpret_cast<framework::CException*>(caught)->GetCode();
+                const std::uint32_t code = static_cast<framework::CException*>(caught)->GetCode();
                 const bool unresolved =
-                    code == kHostNotFound || reinterpret_cast<framework::CException*>(caught)->GetCode() == kTryAgain;
+                    code == kHostNotFound || static_cast<framework::CException*>(caught)->GetCode() == kTryAgain;
                 if (caught != nullptr) {
                     msvc6::DeleteCaughtException(caught);
                 }

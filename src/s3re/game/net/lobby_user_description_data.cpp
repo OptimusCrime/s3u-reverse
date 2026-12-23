@@ -41,6 +41,15 @@
 namespace s3re::game {
 void __fastcall Lobby_ThrowDataError(const ::s3re::msvc6::String* text, const ::s3re::msvc6::String* file,
                                      std::int32_t line);               // game/framework/win32_exceptions.cpp
+// game/net/lobby_message_fields.cpp
+::s3re::msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText1(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText2(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* __fastcall Lobby_CLMUpdateGroup_GetText3(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+std::uint32_t __fastcall Lobby_CLMUpdateGroup_GetCount(framework::CLMGeneric* self, void*);
+::s3re::msvc6::String* __fastcall Lobby_CLMMessage33_GetText1(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* __fastcall Lobby_CLMMessage33_GetText2(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+::s3re::msvc6::String* __fastcall Lobby_CLMMessage33_GetText3(framework::CLMGeneric* self, void*, ::s3re::msvc6::String* result);
+std::uint32_t __fastcall Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self, void*);
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -49,28 +58,33 @@ namespace {
 
 using msvc6::String;
 
+using TextFn = decltype(&Lobby_CLMUpdateGroup_GetText1);
+using CountFn = decltype(&Lobby_CLMUpdateGroup_GetCount);
+
+// The message's own getters (the original calls them out of line).
 struct Layout {
-    std::uintptr_t text1;
-    std::uintptr_t text2;
-    std::uintptr_t text3;
-    std::uintptr_t size;
+    TextFn text1;
+    TextFn text2;
+    TextFn text3;
+    CountFn size;
     std::uint32_t fixedBytes;
     std::int32_t line;
 };
 
-S3RE_CODE_CONSTANT Layout kUpdateGroup{S3RE_CODE(0x005ea450, Lobby_CLMUpdateGroup_GetText1), S3RE_CODE(0x005ea580, Lobby_CLMUpdateGroup_GetText2), S3RE_CODE(0x005ea720, Lobby_CLMUpdateGroup_GetText3), S3RE_CODE(0x005eac10, Lobby_CLMUpdateGroup_GetCount), 0x47, 1603};
-S3RE_CODE_CONSTANT Layout kMessage33{S3RE_CODE(0x005eb1c0, Lobby_CLMMessage33_GetText1), S3RE_CODE(0x005eb2f0, Lobby_CLMMessage33_GetText2), S3RE_CODE(0x005eb490, Lobby_CLMMessage33_GetText3), S3RE_CODE(0x005eb9c0, Lobby_CLMMessage33_GetCount), 0x4f, 1709};
+Layout UpdateGroupLayout() {
+    return {S3RE_CALL(0x005ea450, Lobby_CLMUpdateGroup_GetText1), S3RE_CALL(0x005ea580, Lobby_CLMUpdateGroup_GetText2), S3RE_CALL(0x005ea720, Lobby_CLMUpdateGroup_GetText3), S3RE_CALL(0x005eac10, Lobby_CLMUpdateGroup_GetCount), 0x47, 1603};
+}
+Layout Message33Layout() {
+    return {S3RE_CALL(0x005eb1c0, Lobby_CLMMessage33_GetText1), S3RE_CALL(0x005eb2f0, Lobby_CLMMessage33_GetText2), S3RE_CALL(0x005eb490, Lobby_CLMMessage33_GetText3), S3RE_CALL(0x005eb9c0, Lobby_CLMMessage33_GetCount), 0x4f, 1709};
+}
 
 constexpr std::uintptr_t kGetSize = 0x006021b0;         // CLMGeneric::GetSize
 constexpr std::uintptr_t kGetData = 0x00602580;         // CLMGeneric::GetData
 constexpr std::uintptr_t kCheckedAt = 0x00600f10;       // CMemoryBlock::CheckedAt(index)
 constexpr std::uintptr_t kThrowDataError = 0x005ffcc0;  // Lobby::ThrowDataError(text, file; line)
 
-using Fn0 = std::uint32_t(__fastcall*)(void* self, void* edx);
-using TextFn = String*(__fastcall*)(void* self, void* edx, String* result);
-
-std::uint32_t TextLength(framework::CLMGeneric* self, std::uintptr_t getter, String* temp) {
-    return reinterpret_cast<TextFn>(getter)(self, nullptr, temp)->len;
+std::uint32_t TextLength(framework::CLMGeneric* self, TextFn getter, String* temp) {
+    return getter(self, nullptr, temp)->len;
 }
 
 void EraseAll(String* s) {
@@ -122,12 +136,12 @@ const void* GetUserDescriptionData(framework::CLMGeneric* self, const Layout& la
     if (first.ptr != nullptr) {
         msvc6::detail::Release(first.ptr);
     }
-    const std::uint32_t needed = reinterpret_cast<Fn0>(layout.size)(self, nullptr) + pos;
+    const std::uint32_t needed = layout.size(self, nullptr) + pos;
     if (static_cast<std::int32_t>((self)->GetSize()) <
         static_cast<std::int32_t>(needed)) {
         FailCheck(layout.line);
     }
-    if (reinterpret_cast<Fn0>(layout.size)(self, nullptr) == 0) {
+    if (layout.size(self, nullptr) == 0) {
         return 0;
     }
     return self->GetData()->CheckedAt(pos);
@@ -140,13 +154,13 @@ using GetterFn = const void*(__fastcall*)(framework::CLMGeneric* self, void* edx
 // Purpose: The user description bytes of a lobby group update message
 // (after its three texts and fixed fields), or null without any.
 const void* __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
-    return GetUserDescriptionData(self, kUpdateGroup);
+    return GetUserDescriptionData(self, UpdateGroupLayout());
 }
 
 // Purpose: The same for lobby message 33 (another group/user description
 // message, probably).
 const void* __fastcall Lobby_CLMMessage33_GetUserDescriptionData(s3re::game::framework::CLMGeneric* self, void* /*edx*/) {
-    return GetUserDescriptionData(self, kMessage33);
+    return GetUserDescriptionData(self, Message33Layout());
 }
 
 S3RE_HOOK(0x005eae00, Lobby_CLMUpdateGroup_GetUserDescriptionData, decltype(&Lobby_CLMUpdateGroup_GetUserDescriptionData),
@@ -230,15 +244,15 @@ void Compare(test::Context& ctx, std::uint32_t fixedBytes, GetterFn original, Ge
 
 // Wrong: the fixed part is one byte longer.
 const void* __fastcall WrongGet(framework::CLMGeneric* self, void* /*edx*/) {
-    Layout layout = kUpdateGroup;
+    Layout layout = UpdateGroupLayout();
     ++layout.fixedBytes;
     return GetUserDescriptionData(self, layout);
 }
 
 void CompareBoth(test::Context& ctx, GetterFn updateGroup, int cases) {
     Compare<0x005ea450, 0x005ea580, 0x005ea720, 0x005eac10>(
-        ctx, kUpdateGroup.fixedBytes, test::AnyFunction(Original_Lobby_CLMUpdateGroup_GetUserDescriptionData), updateGroup, cases);
-    Compare<0x005eb1c0, 0x005eb2f0, 0x005eb490, 0x005eb9c0>(ctx, kMessage33.fixedBytes,
+        ctx, UpdateGroupLayout().fixedBytes, test::AnyFunction(Original_Lobby_CLMUpdateGroup_GetUserDescriptionData), updateGroup, cases);
+    Compare<0x005eb1c0, 0x005eb2f0, 0x005eb490, 0x005eb9c0>(ctx, Message33Layout().fixedBytes,
                                                             test::AnyFunction(Original_Lobby_CLMMessage33_GetUserDescriptionData),
                                                             test::AnyFunction(&Lobby_CLMMessage33_GetUserDescriptionData), cases);
 }

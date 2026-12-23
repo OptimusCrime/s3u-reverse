@@ -23,6 +23,7 @@
 #include "game/vtables.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -124,7 +125,7 @@ std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, vo
         ChatMessage* const last = Entries(*self) + length;
         if (last != nullptr) {
             // (the allocator byte: the low byte of the slot's own address)
-            CopyConstruct(last, static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(last)), last - 1);
+            CopyConstruct(last, msvc6::AllocatorByteFrom(last), last - 1);
         }
         for (std::int32_t k = length - 2; k >= index; --k) {
             Assign(&Entries(*self)[k + 1], &Entries(*self)[k]);
