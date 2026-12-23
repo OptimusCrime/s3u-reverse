@@ -70,7 +70,7 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 
 // The list's group at `index` (index checked).
 game::lobby::Group* GroupAt(CLobbyDialog* self, std::uint32_t index) {
-    const std::uint32_t at = self->channels.FixIndex(index);
+    const std::uint32_t at = ListOf(self->channels).FixIndex(index);
     return self->channels.Elements() + at;
 }
 

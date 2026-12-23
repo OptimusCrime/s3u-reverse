@@ -6136,6 +6136,20 @@ SPECS += [
 # members and bases run as code on both sides (dg_spec). The lobby manager
 # (this = world 0): its name string's buffer (+0x14) is 0 or lies at +0x2000
 # (the inlined _Tidy reads its count byte), what it calls probed.
+def ld_vector(rng, vector, block, stride):
+    """A Watcom vector at world `vector`: no block or one at `block`, filled -1..2 (the elements
+    its destructor destroys, their vtable the fake one: slot 0 deletes them)."""
+    filled, block = rng.randrange(-1, 3), rng.choice([0, block, block])
+    return [(vector + 8, WORLD_BASE + block if block else 0, 4), (vector + 0x10, filled & 0xFFFFFFFF, 4)] + \
+        [(block + stride * e, FAKE_VTABLE, 4) for e in range(filled) if block and stride > 0x10]
+
+
+def ld_servers(rng, dialog):
+    """CLogonStatusDialog's members, and its server names: up to two strings."""
+    return ld_members((), (0x114,), (0x158,), (0xf4, 0x104))(rng, dialog) + ld_vector(rng, dialog + 0xd4, 0x6000, 0x10) + \
+        [field for k in range(2) for field in cd_string(rng, 0x6000 + 0x10 * k, DG_TEXTS + 10 + k)]
+
+
 def ld_members(edits, labels, buttons, strings=()):
     def members(rng, dialog):
         slot, out = DG_TEXTS, []
@@ -6168,9 +6182,8 @@ SPECS += [
     dg_spec("CLogonDialog_Destroy", 0x0044f340, 0x594,
             ld_members((0x1bc, 0x24c), (0xf0, 0x134, 0x178), (0x2dc, 0x370, 0x404, 0x498), (0xd0, 0xe0)),
             exempt_blocks=(0x44f54e,)),
-    dg_spec("CLogonStatusDialog_Destroy", 0x0044f780, 0x224, ld_members((), (0x114,), (0x158,), (0xf4, 0x104)),
-            exempt_blocks=(0x44f86f, 0x44f8b5),  # grown, split (see the constructors below)
-            callees={0x00414770: net_probe()}),  # its text list's destructor, called through the hook
+    dg_spec("CLogonStatusDialog_Destroy", 0x0044f780, 0x224, ld_servers,
+            exempt_blocks=(0x44f86f, 0x44f8b5)),  # grown, split (see the constructors below)
     dg_spec("CDownloadDialog_Destroy", 0x0043d090, 0x10c, ld_download, virtuals={0x40: 2}, exempt_blocks=(0x43d165,)),
 ]
 # The dialogs' constructors, their bases' and members' run as code on both
@@ -6326,7 +6339,7 @@ SPECS += [
 ]
 
 # CLobbyDialog: seven pages and about 60 controls. The lists' columns, lines
-# and cells, the Watcom lists' destructors and what lies outside the UI probed.
+# and cells, the Watcom lists' resizes and what lies outside the UI probed.
 LD_SHARED = 0x3000
 LD_LABELS = (0x1ec8, 0x1f0c, 0x1f50, 0x32b4, 0x5d48)
 LD_TEXT_BUTTONS = (*(0xfb0 + 0x94 * k for k in range(5)), 0x1e34, 0x2574, 0x3340, 0x33d4, 0x3468, 0x4c94, 0x5b8c, 0x5c20, 0x5cb4)
@@ -6335,6 +6348,7 @@ LD_TEXT_VIEWS = (0x578, 0x2608, 0x3500, 0x3958, 0x3db0, 0x5738)
 LD_LIST_VIEWS = (0x9d0, 0x12b8, 0x1878, 0x1fb8, 0x2b70, 0x46d8)
 LD_IMAGES = (0x52c, 0xf8c, 0x1294, 0x1f94, 0x32f8, 0x331c, 0x46b4, 0x52a8)
 LD_PAGES = tuple(0xcc + 0xa0 * k for k in range(7))
+LD_LISTS = ((0x5d8c, 0x11c), (0x5da8, 0x11c), (0x5dc4, 0x11c), (0x5de0, 0x11c), (0x5dfc, 0x54), (0x5e18, 0x17c), (0x5e80, 0xc))
 LD_LIST_SIZES = (0xb18, 0x348, 0xed8, 0x78)  # room for ten groups, players, private chats and messages
 
 
@@ -6372,6 +6386,8 @@ def ld_lobby(rng, dialog):
         out += gm_vbptr(dialog + page + 4, 2 * k, 0x7c) + gm_group_lists(rng, dialog + page) + \
             [(dialog + page + 0x80 + 0x18, 0, 4)]
         k += 1
+    for n, (at, stride) in enumerate(LD_LISTS):
+        out += ld_vector(rng, dialog + at, 0x18000 + 0x400 * n, stride)
     out += [(dialog + at + 0x18, 0, 4) for at in (*LD_IMAGES, 0x550)]
     thread = 0x5000
     return out + [
@@ -6436,7 +6452,7 @@ SPECS += [
     dg_spec("CLobbyDialog_Destroy", 0x00441850, 0x60bc, ld_lobby, this=0x10000, virtuals={0x40: 2}, max_cases=600, quick_cases=240,
             exempt_blocks=(0x44194c, 0x441974, 0x44199c, 0x4419c4, 0x4419ec, 0x441a14, 0x44246a),  # null: members' addresses
             callees={**DC_LOCK, **{address: net_probe() for address in (
-                         0x423a20, 0x60bd80, 0x4275e0, 0x4277d0, 0x44e240, 0x44db90, 0x44d290, 0x44d690, 0x467890,
+                         0x423a20, 0x60bd80, 0x4275e0, 0x4277d0, 0x467890,
                          0x4653d0, 0x601270)},
                      **{address: (1, "thiscall", "probe") for address in (0x44d4e0, 0x44d0d0, 0x44d9e0, 0x5b70c0)},
                      0x417090: (2, "thiscall", "probe"), 0x416870: (0, "cdecl", "probe"), 0x61f9f0: (5, "cdecl", "probe"),
@@ -6506,15 +6522,21 @@ SPECS += [
             )),
 ]
 LD_DESTRUCTOR_CALLEES = {address: (count, "thiscall", "probe") for address, count in (
-    (0x00407b10, 2), (0x00402170, 1), (0x00414770, 0), (0x0040a280, 0), (0x00457cb0, 0), (0x00457bb0, 0),
-    (0x00458590, 0), (0x0044dd10, 0), (0x00458770, 0), (0x005dac50, 0))}
+    (0x0060bd80, 0), (0x005dac50, 0))}
 
 
 def ld_manager_presets(rng, pool, args):
-    return [(0x14, rng.choice([0, WORLD_BASE + 0x2001]), 4), (0x2000, rng.choice([0, 1, 2, 0xFF]), 1)]
+    # The strings: the player's name, the password, the texts' last lookup and
+    # two of the argument texts' last lookup.
+    out = [field for k, at in enumerate((0x10, 0xdb4, 0xe80, 0x4000, 0x4010)) for field in cd_string(rng, at, DG_TEXTS + k)]
+    # The group, message and entry vectors, and the argument texts' last lookup.
+    for k, (vector, stride) in enumerate(((0x6c8, 0x11c), (0x804, 0x11c), (0xdc4, 0x20), (0xde4, 4), (0xf0c, 0x10))):
+        out += ld_vector(rng, vector, 0x3000 + 0x400 * k, stride)
+    return out + [(0xe04 + 0x74, rng.choice([0, 1]), 4), (0xe90 + 0x74, rng.choice([0, 1]), 4)]
 
 
-SPECS += [Spec("CLobbyManager_Destroy", 0x00450c10, "thiscall", [], presets=ld_manager_presets, eax_mask=0,
+SPECS += [Spec("CLobbyManager_Destroy", 0x00450c10, "thiscall", [], presets=ld_manager_presets, eax_mask=0, virtuals={0x00: 1},
+               exempt_blocks=(0x450e27,),  # split: a shared name got its own copy in the erase just before
                callees=LD_DESTRUCTOR_CALLEES)]
 SPECS += [Spec("Folded_GetMember8", 0x00451100, "thiscall", [])]
 
@@ -6857,25 +6879,24 @@ SPECS += [
 # CLobbyManager::MergeGroupLists 0x4570f0: the group vector +0x6c8 from
 # lm_presets (real index check 0x44d600); CGroup::GetGroups probed: the
 # vector at +0x2800 (FAKE_VTABLE, 1..3 elements at +0x2a00); the local's
-# constructor probed (it gets a block of FAKE_VTABLE groups at +0x3800 or
-# none, `filled` 0..3, a length and grow), its find (slot 3 of the real
-# sorted-vector vtable, 0x44d730) probed writing the place, insertAt, the
-# bare resize and the copy part probed; the result's bare constructor real.
+# constructor and destructor run, its find (slot 3 of the real
+# sorted-vector vtable, 0x44d730) probed writing the place, insertAt
+# probed (a FAKE_VTABLE group more in the block), the bare resize and the
+# copy part probed; the result's bare constructor real.
 def lm_merge_presets(rng, pool, args):
-    groups = [(0x3800 + 0x11c * i, FAKE_VTABLE, 4) for i in range(3)]
-    return lm_presets(rng, pool, args) + groups + [
+    return lm_presets(rng, pool, args) + [
         (0x2800, FAKE_VTABLE, 4), (0x2808, WORLD_BASE + 0x2a00, 4), (0x280c, rng.randrange(2), 4),
         (0x2814, rng.randrange(4), 4),
         (0x2900, FAKE_VTABLE, 4), (0x2908, WORLD_BASE + 0x2a00, 4), (0x290c, rng.randrange(2), 4),
         (0x2914, rng.choice([0, 1, 0x80000001]), 4)]
 
 
-def lm_merge_construct(machine, ecx, args, h):
-    machine.guest_write(ecx + 8, (WORLD_BASE + 0x3800 if h & 1 else 0).to_bytes(4, "little"))
-    machine.guest_write(ecx + 0x10, ((h >> 1) % 4).to_bytes(4, "little"))
-    machine.guest_write(ecx + 0x14, ((h >> 3) % 3).to_bytes(4, "little"))
-    machine.guest_write(ecx + 0x18, ((h >> 5) % 9).to_bytes(4, "little"))
-    return ecx
+def lm_merge_insert(machine, ecx, args, h):
+    """insertAt: one more group (with the fake vtable) in the local's block."""
+    data, capacity, filled, length = struct.unpack("<IIII", machine.guest_read(ecx + 8, 16))
+    if data and filled < capacity:
+        machine.guest_write(data + 0x11c * filled, struct.pack("<I", FAKE_VTABLE))
+        machine.guest_write(ecx + 0x10, struct.pack("<II", filled + 1, length + 1))
 
 
 def lm_merge_find(machine, ecx, args, h):
@@ -6889,11 +6910,11 @@ SPECS += [
          # 0x4571e4 (a negative element index): the index counts up from 0
          # below the sub-list's length, it never gets negative.
          exempt_blocks=(0x004571e4,),
-         callees={0x00458500: (2, "thiscall", "probe", lm_merge_construct),
-                  0x005db540: (0, "thiscall", lambda h: WORLD_BASE + (0x2800 if h % 3 else 0x2900)),
+         new_fails=0.15,
+         callees={0x005db540: (0, "thiscall", lambda h: WORLD_BASE + (0x2800 if h % 3 else 0x2900)),
                   0x0044e400: (1, "thiscall", lambda h: h % 2),
                   0x0044d730: (3, "thiscall", "probe", lm_merge_find, lm_find_record),
-                  0x004591f0: (2, "thiscall", "probe"),
+                  0x004591f0: (2, "thiscall", "probe", lm_merge_insert),
                   0x0044e5b0: (1, "thiscall", "probe", None, lm_stack_record)}),
 ]
 
@@ -8457,11 +8478,26 @@ def _lu_zero(size):
     return effect
 
 
-def _lu_fill(data):
+def _lu_fill(size):
     def effect(machine, ecx, args, h):
-        machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + data))
-        machine.guest_write(ecx + 0x14, struct.pack("<I", h % 3))
+        """An assignment: 0..2 elements of `size` bytes with the fake vtable."""
+        data = struct.unpack("<I", machine.guest_read(ecx + 8, 4))[0]
+        count = h % 3 if data else 0
+        for i in range(count):
+            machine.guest_write(data + size * i, struct.pack("<I", FAKE_VTABLE))
+        machine.guest_write(ecx + 0x10, struct.pack("<II", count, count))
     return effect
+
+
+def _lu_empty(machine, ecx, args, h):
+    """A getter's result: an empty vector in the caller's temporary, its grow
+    (+0x18) a mark by which the assignment records its source."""
+    machine.guest_write(args[0], bytes(0x18) + struct.pack("<I", h & 0xffffffff))
+    return args[0]
+
+
+def _lu_source_mark(machine, ecx, args):
+    return (machine.guest_read(args[0] + 0x18, 4),)
 
 
 def _lu_string_at(index, offset=0):
@@ -8493,20 +8529,14 @@ def _lu_norm(value):
 
 
 LU_CALLEES = {
-    0x00457f20: (2, "thiscall", "this", _lu_zero(0x1c)),
-    0x00457fb0: (2, "thiscall", "this", _lu_zero(0x1c)),
     0x005dc810: (0, "thiscall", "this", _lu_zero(12)),
     0x005da750: (0, "thiscall", "this", _lu_zero(0x11c)),
-    0x005dd3d0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
-    0x005dd4c0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+    0x005dd3d0: (1, "thiscall", "probe", _lu_empty, lambda m, ecx, a: (ecx,)),
+    0x005dd4c0: (1, "thiscall", "probe", _lu_empty, lambda m, ecx, a: (ecx,)),
     0x0044e400: (1, "thiscall", "probe"),
-    0x0044e3c0: (1, "thiscall", "probe", _lu_fill(0x3000), lambda m, ecx, a: (a[0],)),
+    0x0044e3c0: (1, "thiscall", "probe", _lu_fill(0x11c), _lu_source_mark),
     0x0044e4c0: (1, "thiscall", "probe"),
-    0x0044e480: (1, "thiscall", "probe", _lu_fill(0x4000), lambda m, ecx, a: (a[0],)),
-    0x0044d690: (0, "thiscall", "probe"),
-    0x0044de40: (0, "thiscall", "probe"),
-    0x00458770: (0, "thiscall", "probe"),
-    0x0044dd10: (0, "thiscall", "probe"),
+    0x0044e480: (1, "thiscall", "probe", _lu_fill(0x20), _lu_source_mark),
     0x00409d50: (0, "thiscall", "probe"),
     0x004524c0: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[1])),
     0x004373c0: (0, "thiscall", "probe"),
@@ -8554,7 +8584,7 @@ def _lu_world(rng, pool, args):
 SPECS += [
     Spec("CLobbyManager_Update", 0x004532f0, "thiscall", [lambda rng, pool: rng.randrange(2)], eax_mask=0,
          presets=_lu_world, globals=null_string_count, callees=LU_CALLEES,
-         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: _lu_find_effect},
+         virtuals={0x00: 1, 0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: _lu_find_effect},
          cover_until=0x0045411c,
          # the null checks of a theme name (only a negative language reaches
          # one: the original then reads its own frame) and of a literal
@@ -9649,9 +9679,9 @@ SPECS += [
 # channel vectors (+0x5d8c / +0x5da8, FAKE_VTABLE, 0..3 groups; their find,
 # slot 3, answers yes/no); the group name +0x5e38 empty. The manager's state
 # 0..7 and error code (0 or 7) are probes; the strings vector (0x414510),
-# its elements' destructor and operator delete run, the other vectors'
-# members, the CGroup members and every page helper are probed (the
-# vectors handed back by value are valid empty ones). GetSelectedText,
+# the vectors' destructors and operator delete run, their other members,
+# the CGroup members and every page helper are probed (the vectors handed
+# back by value have 0..2 elements with the fake vtable, the strings none). GetSelectedText,
 # GetName / GetText and `last` hand back strings sharing a counted world
 # buffer.
 def _loi_world(rng, pool, args):
@@ -9694,9 +9724,13 @@ def _loi_record(machine, ecx, args, h):
     return args[0]
 
 
-def _loi_empty_vector(vtable):
+def _loi_vector(vtable, stride=0):
+    """A vector returned by value: empty, or 1..2 elements of `stride` bytes for the caller's destructor."""
     def effect(machine, ecx, args, h):
-        machine.guest_write(args[0], struct.pack("<7I", vtable, 0, 0, 0, 0, 0, 0))
+        filled = h % 3 if stride else 0
+        for e in range(filled):
+            machine.guest_write(WORLD_BASE + 0x9100 + stride * e, struct.pack("<I", FAKE_VTABLE))
+        machine.guest_write(args[0], struct.pack("<7I", vtable, 0, WORLD_BASE + 0x9100 if filled else 0, filled, filled, filled, 0))
         return args[0]
     return effect
 
@@ -9732,11 +9766,8 @@ def _loi_find(machine, ecx, args, h):
 _LOI_GROUP_VECTORS = (WORLD_BASE + 0x5d8c, WORLD_BASE + 0x5da8, WORLD_BASE + 0x5dc4, WORLD_BASE + 0x5de0,
                       0x00123450)
 _LOI_NONE = lambda m, ecx, a: ()  # noqa: E731 (stack addresses only)
-_LOI_VTABLE = lambda m, ecx, a: (m.guest_read(ecx, 4),)  # noqa: E731
 
 LOI_CALLEES = {
-    0x0044ce90: (2, "thiscall", "probe"),
-    0x0044dd10: (0, "thiscall", "probe", None, _LOI_VTABLE),
     0x005da750: (0, "thiscall", "this", None, _LOI_NONE),
     0x005dac50: (0, "thiscall", "probe", None, _LOI_NONE),
     0x004672d0: (0, "thiscall", "probe"),
@@ -9748,14 +9779,14 @@ LOI_CALLEES = {
     0x00457930: (0, "thiscall", lambda h: h % 2),
     0x00457940: (0, "thiscall", lambda h: (h >> 3) % 2),
     0x004575f0: (1, "thiscall", "probe", _loi_string, _LOI_NONE),
-    0x00457790: (1, "thiscall", "probe", _loi_empty_vector(0x00657144), _LOI_NONE),
+    0x00457790: (1, "thiscall", "probe", _loi_vector(0x00657144), _LOI_NONE),
     0x00457570: (0, "thiscall", "probe"),
     0x004579f0: (2, "thiscall", "probe", _loi_selection, _LOI_NONE),
     0x00452390: (2, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (a[1],)),
-    0x00454170: (1, "thiscall", "probe", _loi_empty_vector(0x00657144), _LOI_NONE),
-    0x004570f0: (1, "thiscall", "probe", _loi_empty_vector(0x006570b0), _LOI_NONE),
+    0x00454170: (1, "thiscall", "probe", _loi_vector(0x00657144, 0x20), _LOI_NONE),
+    0x004570f0: (1, "thiscall", "probe", _loi_vector(0x006570b0, 0x11c), _LOI_NONE),
     0x00451110: (0, "thiscall", "probe"),
-    0x005dd690: (1, "thiscall", "probe", _loi_empty_vector(0x006570e0), _LOI_NONE),
+    0x005dd690: (1, "thiscall", "probe", _loi_vector(0x006570e0, 0x17c), _LOI_NONE),
     0x005db500: (1, "thiscall", "probe", _loi_block, _LOI_NONE),
     0x005db560: (0, "thiscall", "probe"),
     0x0044c620: (1, "thiscall", "probe", _loi_record, _LOI_NONE),
@@ -9772,15 +9803,12 @@ LOI_CALLEES = {
     0x0044cf10: (1, "thiscall", "probe", _loi_assign_strings, _LOI_NONE),
     0x0044e400: (1, "thiscall", "probe"),
     0x0044e3c0: (1, "thiscall", "probe"),
-    0x0044d690: (0, "thiscall", "probe", None, _LOI_VTABLE),
     0x0044e3a0: (1, "thiscall", "probe"),
     0x0044e360: (1, "thiscall", "probe"),
     0x0044e460: (1, "thiscall", "probe"),
     0x0044e420: (1, "thiscall", "probe", None, _LOI_NONE),
-    0x0044db90: (0, "thiscall", "probe", None, _LOI_VTABLE),
     0x0044e4c0: (1, "thiscall", "probe"),
     0x0044e480: (1, "thiscall", "probe", None, _LOI_NONE),
-    0x0044de40: (0, "thiscall", "probe", None, _LOI_VTABLE),
     0x00409c40: (1, "thiscall", "this", None, _LOI_NONE),
     0x004148a0: (2, "thiscall", "probe", _ssi_insert, lambda m, ecx, a: (a[0], lobby_string_contents(m, a[1]))),
     0x00428c80: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
@@ -9823,7 +9851,7 @@ SPECS += [
     Spec("CLobbyDialog_OnIdle", 0x004465e0, "thiscall", [lambda rng, pool: rng.getrandbits(32)], eax_mask=0,
          exempt_blocks=(0x0044772b, 0x00447b0b, 0x00447bd0),
          presets=_loi_world, globals=null_string_count, callees=LOI_CALLEES,
-         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}, "effect_eax": True}), 0x1c: (0, {}, {})},
+         virtuals={0: 1, 0xc: (3, {}, {"masks": {0: 0, 2: 0}, "effect_eax": True}), 0x1c: (0, {}, {})},
          virtual_effects={0xc: _loi_find}),
 ]
 

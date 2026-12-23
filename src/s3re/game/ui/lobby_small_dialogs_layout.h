@@ -79,15 +79,6 @@ static_assert(offsetof(CLogonDialog, remember_box) == 0x498);
 static_assert(offsetof(CLogonDialog, log_on_functor) == 0x530);
 static_assert(sizeof(CLogonDialog) == 0x5b4);
 
-// The lobby servers' names: a WCValSortedVector<String>.
-struct ServerNames : watcom::VectorBase {
-    ServerNames();                    // (0x43a675, inlined)
-    ~ServerNames() noexcept(false);   // (0x44f8c4, inlined)
-    ServerNames(const ServerNames&) = delete;
-    ServerNames& operator=(const ServerNames&) = delete;
-};
-static_assert(sizeof(ServerNames) == 0x1c);
-
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
     CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
@@ -100,7 +91,7 @@ struct CLogonStatusDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c8
     std::uint32_t state;  // 0x00cc OnPoll's step
     std::uint32_t state_time;  // 0x00d0 timeGetTime() when the step began
-    ServerNames servers;  // 0x00d4
+    watcom::WCValSortedVector<msvc6::String> servers;  // 0x00d4 the lobby servers' names
     std::uint8_t new_player;  // 0x00f0
     std::uint8_t remember;  // 0x00f1
     std::uint8_t unk00f2[0x2];
@@ -229,3 +220,4 @@ static_assert(sizeof(CCreateGroupDialog) == 0x554);
 #include "game/ui/download_dialog_methods.h"
 #include "game/ui/create_player_dialog_methods.h"
 #include "game/ui/create_group_dialog_methods.h"
+#include "watcom/value_vector.h"

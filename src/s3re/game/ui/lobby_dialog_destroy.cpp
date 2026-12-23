@@ -63,12 +63,6 @@
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_44e240(VectorBase* self, void*);
-// watcom/vectors_lobby.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44d290(VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_44d690(VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_44db90(VectorBase* self, void*);
 // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyGroupVector_BareResize(VectorBase* self, void*, std::uint32_t n);
 std::uint32_t __fastcall LobbyPlayerVector_BareResize(VectorBase* self, void*, std::uint32_t n);
@@ -83,13 +77,13 @@ constexpr std::uint32_t kStopTimeout = 5000;
 
 // Step 2.
 void EmptyLists(CLobbyDialog* dialog) {
-    for (lobby::GroupVector* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
-        S3RE_CALL(0x0044d4e0, watcom::LobbyGroupVector_BareResize)(groups, nullptr, 0);
+    for (auto* const groups : {&dialog->zones, &dialog->channels, &dialog->games, &dialog->groups}) {
+        S3RE_CALL(0x0044d4e0, watcom::LobbyGroupVector_BareResize)(groups->Plain(), nullptr, 0);
         groups->length = 0;
     }
-    S3RE_CALL(0x0044d0d0, watcom::LobbyPlayerVector_BareResize)(&dialog->players, nullptr, 0);
+    S3RE_CALL(0x0044d0d0, watcom::LobbyPlayerVector_BareResize)(dialog->players.Plain(), nullptr, 0);
     dialog->players.length = 0;
-    S3RE_CALL(0x0044d9e0, watcom::LobbyPrivateChatVector_BareResize)(&dialog->private_chats, nullptr, 0);
+    S3RE_CALL(0x0044d9e0, watcom::LobbyPrivateChatVector_BareResize)(dialog->private_chats.Plain(), nullptr, 0);
     dialog->private_chats.length = 0;
 }
 
@@ -118,22 +112,6 @@ void CloseTransfer(CLobbyDialog* dialog) {
 
 }  // namespace
 
-LobbyGroups::~LobbyGroups() noexcept(false) {
-    vtable = vtables::kWCSortedVectorBase_CGroup;
-    S3RE_CALL(0x0044d690, watcom::ElementVectorDestructor_44d690)(static_cast<watcom::VectorBase*>(this), nullptr);
-}
-LobbyPlayers::~LobbyPlayers() noexcept(false) {
-    vtable = vtables::kWCSortedVectorBase_LobbyPlayer;
-    S3RE_CALL(0x0044d290, watcom::ElementVectorDestructor_44d290)(static_cast<watcom::VectorBase*>(this), nullptr);
-}
-LobbyPrivateChats::~LobbyPrivateChats() noexcept(false) {
-    vtable = vtables::kWCOrderedVectorBase_CPrivateChat;
-    S3RE_CALL(0x0044db90, watcom::ElementVectorDestructor_44db90)(static_cast<watcom::VectorBase*>(this), nullptr);
-}
-LobbyMessages::~LobbyMessages() noexcept(false) {
-    vtable = vtables::kWCOrderedVectorBase_CStatusMessage;
-    S3RE_CALL(0x0044e240, watcom::VectorDestructor_44e240)(static_cast<watcom::VectorBase*>(this), nullptr);
-}
 BannerImage::~BannerImage() noexcept(false) { name.Destroy(); }
 
 CLobbyDialog::~CLobbyDialog() noexcept(false) {

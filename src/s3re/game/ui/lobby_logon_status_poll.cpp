@@ -390,7 +390,7 @@ void ListServers(CLogonStatusDialog* self) {
     VectorBase names;
     VectorBase* result = S3RE_CALL(callee::kGetServerNames, LobbyClient_GetLobbyServerNames)(
         Client(self), nullptr, &names, poll::kServerListWait);
-    AssignStrings(static_cast<VectorBase *>(&self->servers), result);
+    AssignStrings(self->servers.Plain(), result);
     watcom::DestroyVectorOf<watcom::WCValSortedVector<msvc6::String>>(&names);
     if (self->servers.length == 0) {
         return;
@@ -428,7 +428,7 @@ using LogonToServerFn = std::uint32_t(__fastcall*)(lobby::LobbyClient*, void*, c
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
     const std::uint32_t index = S3RE_CALL(callee::kIndexCheck, WCValOrderedVector_String_IndexCheck)(
-        static_cast<VectorBase *>(&self->servers), nullptr, 0);
+        self->servers.Plain(), nullptr, 0);
     const String* const server = reinterpret_cast<const String*>(self->servers.data) + index;
     const std::uint8_t newPlayer = self->new_player;
     const std::uint32_t result = reinterpret_cast<LogonToServerFn>(callee::kConnect)(Client(self), nullptr, server, newPlayer,

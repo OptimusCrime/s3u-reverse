@@ -130,7 +130,8 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
             }
         } else if (kind == kKindMessage) {
             if (message.GetValue() == 0) {
-                S3RE_CALL(fn3::kInsertAt, watcom::LobbyStatusMessageVector_InsertAt)(&self->messages, nullptr, self->messages.length, &message);
+                S3RE_CALL(fn3::kInsertAt, watcom::LobbyStatusMessageVector_InsertAt)(self->messages.Plain(), nullptr,
+                                                                                     self->messages.length, &message);
             }
         } else if (kind == kKindPrivateChat) {
             const Dword value = message.GetValue();

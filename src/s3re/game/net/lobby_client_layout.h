@@ -167,6 +167,13 @@ struct PrivateChatVector : watcom::ValueVector<PrivateChat> {
     void* Assign(const PrivateChatVector* from);  // EAX: the new element block
 };
 
+// A list as the struct above that has the game's functions for it.
+inline GroupVector& ListOf(watcom::WCVectorBase<Group>& list) { return static_cast<GroupVector&>(*list.Plain()); }
+inline PlayerVector& ListOf(watcom::WCVectorBase<Player>& list) { return static_cast<PlayerVector&>(*list.Plain()); }
+inline PrivateChatVector& ListOf(watcom::WCVectorBase<PrivateChat>& list) {
+    return static_cast<PrivateChatVector&>(*list.Plain());
+}
+
 struct GroupRecord {
     msvc6::ObjectBytes<SocketAddress> address;  // (built in place; its host name destroyed by the owner)
     std::uint8_t guid[16];       // +0x24

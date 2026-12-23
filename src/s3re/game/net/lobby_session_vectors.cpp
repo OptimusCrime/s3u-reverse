@@ -33,7 +33,6 @@
 // base_construct the result's 0x5dfd90 first; during the inline
 // destruction 0x423a10 on the local, then 0x44cb20 on the result.
 
-#include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -46,6 +45,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -61,8 +61,6 @@ namespace s3re::game {
 void NoOp();                                                               // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-VectorBase* __fastcall BareVectorConstructor_458a60(VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_lobby.cpp
-VectorBase* __fastcall BareVectorConstructor_5df8d0(VectorBase* self, void*, std::uint32_t capacity);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyPrivateChatVector_CopyPart(VectorBase* self, void*, const VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
@@ -96,14 +94,12 @@ constexpr std::uintptr_t kSectionLeave = 0x0060d680;  // Win32::CCriticalSection
 constexpr std::uintptr_t kErrorHook = 0x0059f200;     // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kSkipBaseDestroy = 0x00423a10;  // WCSkipNonTempBase::~WCSkipNonTempBase
 
-S3RE_CODE_CONSTANT std::uintptr_t kChatConstruct = S3RE_CODE(0x00458a60, BareVectorConstructor_458a60);      // WCBareVectorBase<CChatMessage>(capacity)
 constexpr std::uintptr_t kChatResize = 0x0044e980;         // WCValVector<CChatMessage>::bare_resize
 constexpr std::uintptr_t kChatAssign = 0x0044e480;         // WCValVector<CChatMessage>::assign
 S3RE_CODE_CONSTANT std::uintptr_t kChatBaseConstruct = S3RE_CODE(0x0044e750, LobbyChatMessageVector_CopyPart);  // WCValVector<CChatMessage>::base_construct
 S3RE_CODE_CONSTANT std::uintptr_t kChatDestroy = S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0);        // ~WCValOrderedVector<CChatMessage>
 S3RE_CODE_CONSTANT std::uintptr_t kChatBareDestroy = S3RE_CODE(0x00458d80, ElementVectorDestructor_458d80);    // ~WCBareVectorBase<CChatMessage>
 
-S3RE_CODE_CONSTANT std::uintptr_t kPrivateConstruct = S3RE_CODE(0x005df8d0, BareVectorConstructor_5df8d0);      // WCBareVectorBase<CPrivateChat>(capacity)
 constexpr std::uintptr_t kPrivateIndexCheck = 0x0044db00;     // base_index_check
 constexpr std::uintptr_t kPrivateInsertAt = 0x005df950;       // WCValOrderedVector<CPrivateChat>::InsertAt
 S3RE_CODE_CONSTANT std::uintptr_t kPrivateBaseConstruct = S3RE_CODE(0x0044e680, LobbyPrivateChatVector_CopyPart);  // WCValVector<CPrivateChat>::base_construct
@@ -114,7 +110,6 @@ constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint32_t kChatMessageBytes = 0x20;
 constexpr std::uint32_t kPrivateChatBytes = 0x17c;
-constexpr std::uint32_t kElementDestroyArg = 0;  // slot 0's argument (no delete)
 
 #if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
@@ -125,69 +120,41 @@ watcom::VectorBase* AsPointer(std::uint32_t value) { return reinterpret_cast<wat
 
 // One element type's functions.
 struct VectorKind {
-    watcom::VectorBase*(__fastcall* construct)(watcom::VectorBase* self, void*, std::uint32_t capacity);  // WCBareVectorBase<T>(capacity)
+    watcom::VectorBase* (*construct)(watcom::VectorBase* self, std::uint32_t capacity, std::uint32_t grow);  // WCValOrderedVector<T>
+    std::uint32_t (*destroyInline)(watcom::VectorBase* self);  // its destructor, inlined in the original
     std::uint32_t(__fastcall* baseConstruct)(watcom::VectorBase* self, void*, const watcom::VectorBase* from);  // WCValVector<T>::base_construct
     std::uint32_t(__fastcall* destroy)(watcom::VectorBase* self, void*);      // ~WCValOrderedVector<T>
     std::uint32_t(__fastcall* bareDestroy)(watcom::VectorBase* self, void*);  // ~WCBareVectorBase<T>
-    std::uint32_t vtable;          // WCValOrderedVector<T>
-    std::uint32_t bareVtable;      // WCBareVectorBase<T>
-    std::uint32_t elementBytes;
 };
 
 VectorKind Chats() {
-    return {S3RE_CALL(kChatConstruct, watcom::BareVectorConstructor_458a60),
+    return {&watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>, std::uint32_t, std::uint32_t>,
+            &watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>,
             S3RE_CALL(kChatBaseConstruct, watcom::LobbyChatMessageVector_CopyPart),
             S3RE_CALL(kChatDestroy, watcom::ElementVectorDestructor_44cbe0),
-            S3RE_CALL(kChatBareDestroy, watcom::ElementVectorDestructor_458d80),
-            vtables::kWCValOrderedVector_CChatMessage, vtables::kWCBareVectorBase_CChatMessage, kChatMessageBytes};
+            S3RE_CALL(kChatBareDestroy, watcom::ElementVectorDestructor_458d80)};
 }
 VectorKind PrivateChats() {
-    return {S3RE_CALL(kPrivateConstruct, watcom::BareVectorConstructor_5df8d0),
+    return {&watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>, std::uint32_t, std::uint32_t>,
+            &watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>,
             S3RE_CALL(kPrivateBaseConstruct, watcom::LobbyPrivateChatVector_CopyPart),
             S3RE_CALL(kPrivateDestroy, watcom::ElementVectorDestructor_44cb20),
-            S3RE_CALL(kPrivateBareDestroy, watcom::ElementVectorDestructor_5dfd90),
-            vtables::kWCValOrderedVector_CPrivateChat, vtables::kWCBareVectorBase_CPrivateChat, kPrivateChatBytes};
+            S3RE_CALL(kPrivateBareDestroy, watcom::ElementVectorDestructor_5dfd90)};
 }
 
 // Where an exception would leave the function (the EH map's states).
 enum class Stage { None, LocalBuilt, ResultBuilding, LocalDestroying };
 
-void ConstructLocal(const VectorKind& kind, watcom::VectorBase* local) {
-    kind.construct(local, nullptr, kLocalCapacity);
-    local->length = 0;
-    local->grow = kLocalGrow;
-    local->vtable = kind.vtable;
-}
-
-// The temporary's inlined destructor: each element's virtual destructor,
-// then the block.
-void DestroyLocalInline(const VectorKind& kind, watcom::VectorBase* local) {
-    if (local->data == 0) {
-        return;
-    }
-    watcom::ErrorHook(local);
-    for (std::int32_t i = 0; i < local->filled; ++i) {
-        void* const element =
-            static_cast<std::uint8_t*>(local->data) + static_cast<std::uint32_t>(i) * kind.elementBytes;
-        framework::DestructorOf(element).DeletingDestructor(kElementDestroyArg);
-    }
-    msvc6::GameOperatorDelete(local->data);
-}
-
 // The returned copy of the local, then the local destroyed.
 void BuildResult(const VectorKind& kind, watcom::VectorBase* local, watcom::VectorBase* result,
                  volatile Stage* stage) {
-    kind.construct(result, nullptr, 0);
-    result->length = 0;
-    result->grow = 0;
+    kind.construct(result, 0, 0);
     *stage = Stage::ResultBuilding;
-    result->vtable = kind.vtable;
     kind.baseConstruct(result, nullptr, local);
     result->grow = local->grow;
     result->length = result->data != 0 ? local->length : 0;
-    local->vtable = kind.bareVtable;
     *stage = Stage::LocalDestroying;
-    DestroyLocalInline(kind, local);
+    kind.destroyInline(local);
 }
 
 // The unwinding of the EH maps 0x6838d8 / 0x684150.
@@ -237,7 +204,7 @@ void TakeUnderSection(LobbySession* session, watcom::VectorBase* local) {
 
 void TakeChatMessages(LobbySession* session, watcom::VectorBase* local, lobby::ChatMessageVector* result,
                       volatile Stage* stage) {
-    ConstructLocal(Chats(), local);
+    Chats().construct(local, kLocalCapacity, kLocalGrow);
     *stage = Stage::LocalBuilt;
     session->lock->Enter();
     TakeUnderSection(session, local);
@@ -246,7 +213,7 @@ void TakeChatMessages(LobbySession* session, watcom::VectorBase* local, lobby::C
 
 void GetPrivateChats(LobbySession* session, watcom::VectorBase* local, lobby::PrivateChatVector* result,
                      volatile Stage* stage) {
-    ConstructLocal(PrivateChats(), local);
+    PrivateChats().construct(local, kLocalCapacity, kLocalGrow);
     *stage = Stage::LocalBuilt;
     auto* const chats = &session->privateChats;
     for (std::uint32_t i = 0; i < chats->length; ++i) {
@@ -304,10 +271,10 @@ s3re::game::lobby::PrivateChatVector* __fastcall LobbyClient_CLobbySession_GetPr
 // LobbySessionVectors: both members on a random session in the scene kit's
 // scene (the result vector at kResultAt; element blocks with the kit's
 // logging thiscall vtable at kElementsAt). Every callee is a recording stub
-// (CalleeStubs; ECX and arguments normalized): the constructors give the
-// vector a random block (none or the elements), capacity and `filled`
-// (-1..4), assign / insert-at / base_construct change the length, filled or
-// block at random, the index check returns a random index below 4; any stub
+// (CalleeStubs; ECX and arguments normalized): the vectors'
+// constructors and destructors run (operator new from the kit's heap),
+// assign / insert-at / base_construct change the length, filled or block
+// at random (a block of its own gets elements with the logging vtable), the index check returns a random index below 4; any stub
 // call may throw (a game C++ exception). Compared (scene::Same): EAX, the
 // exception, the stub calls, the heap log (operator delete), the scene.
 
@@ -320,6 +287,7 @@ constexpr std::uint32_t kElements = 4;
 struct TestState {
     std::uint32_t calls = 0;
     std::uint32_t throwAt = 0;
+    std::uint32_t elementBytes = 0;
 };
 TestState g_test;
 
@@ -346,21 +314,11 @@ std::uint32_t RandomBlock(test::Rng& rng) {
     return rng.Chance(1, 4) ? 0 : test::scene::SceneAt(kElementsAt);
 }
 
-void InstallStubs(test::CalleeStubs& stubs, const VectorKind& kind) {
+void InstallStubs(test::CalleeStubs& stubs, std::uint32_t elementBytes) {
     using A = const std::uint32_t*;
     auto plain = [](CGameData*, std::uint32_t, A) {
         MaybeThrow();
         return test::scene::Current().rng.Next32();
-    };
-    auto construct = [](CGameData* w, std::uint32_t self, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        watcom::VectorBase* v = VectorAt(w, self);
-        v->unk04 = rng.Next32();
-        v->data = reinterpret_cast<void*>(RandomBlock(rng));
-        v->capacity = rng.Below(8);
-        v->filled = static_cast<std::int32_t>(rng.Below(6)) - 1;
-        return rng.Next32();
     };
     auto change = [](CGameData* w, std::uint32_t self, A) {
         MaybeThrow();
@@ -372,6 +330,13 @@ void InstallStubs(test::CalleeStubs& stubs, const VectorKind& kind) {
         case 2: v->data = reinterpret_cast<void*>(RandomBlock(rng)); break;
         default: break;
         }
+        const bool inScene = self < test::scene::kSceneBytes;  // the session's vectors (random bytes) and the result
+        if (!inScene && v->data != nullptr && v->data != test::scene::ScenePtr(kElementsAt)) {  // the local's own block
+            for (std::uint32_t k = 0; k < kElements; ++k) {
+                *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(v->data) + k * g_test.elementBytes) =
+                    test::scene::ThisVtableAddress();
+            }
+        }
         return rng.Next32();
     };
     auto index = [](CGameData*, std::uint32_t, A) {
@@ -381,25 +346,18 @@ void InstallStubs(test::CalleeStubs& stubs, const VectorKind& kind) {
     stubs.Install<0, kSectionEnter>(plain);
     stubs.Install<0, kSectionLeave>(plain);
     stubs.Install<0, kErrorHook>(plain);
-    stubs.Install<0, kSkipBaseDestroy>(plain);
-    if (kind.elementBytes == kChatMessageBytes) {
-        stubs.Install<1, kChatConstruct>(construct);
+    if (elementBytes == kChatMessageBytes) {
         stubs.Install<1, kChatResize>(change);
         stubs.Install<1, kChatAssign>(change);
         stubs.Install<1, kChatBaseConstruct>(change);
-        stubs.Install<0, kChatDestroy>(plain);
-        stubs.Install<0, kChatBareDestroy>(plain);
     } else {
-        stubs.Install<1, kPrivateConstruct>(construct);
         stubs.Install<1, kPrivateIndexCheck>(index);
         stubs.Install<2, kPrivateInsertAt>(change);
         stubs.Install<1, kPrivateBaseConstruct>(change);
-        stubs.Install<0, kPrivateDestroy>(plain);
-        stubs.Install<0, kPrivateBareDestroy>(plain);
     }
 }
 
-void Compare(test::Context& ctx, SessionResultFn original, SessionResultFn ours, const VectorKind& kind,
+void Compare(test::Context& ctx, SessionResultFn original, SessionResultFn ours, std::uint32_t elementBytes,
              const char* name, int cases) {
     test::scene::State& state = test::scene::Current();
     test::scene::ThisSlot(0x00, 1);  // the elements' virtual destructor (flags)
@@ -410,7 +368,7 @@ void Compare(test::Context& ctx, SessionResultFn original, SessionResultFn ours,
         rng.Fill(initial.data(), initial.size());
         for (std::uint32_t e = 0; e < kElements; ++e) {
             const std::uint32_t vtable = test::scene::ThisVtableAddress();
-            std::memcpy(initial.data() + kElementsAt + e * kind.elementBytes, &vtable, 4);
+            std::memcpy(initial.data() + kElementsAt + e * elementBytes, &vtable, 4);
         }
         auto* const session = reinterpret_cast<LobbySession*>(initial.data());
         auto* const chats = &session->privateChats;
@@ -420,9 +378,9 @@ void Compare(test::Context& ctx, SessionResultFn original, SessionResultFn ours,
         options.seed = rng.Next32();
         const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(14) : 0;
         auto run = [&](SessionResultFn fn) {
-            g_test = TestState{0, throwAt};
+            g_test = TestState{0, throwAt, elementBytes};
             test::CalleeStubs stubs;
-            InstallStubs(stubs, kind);
+            InstallStubs(stubs, elementBytes);
             return test::scene::Run(
                 initial.data(), options,
                 [&] { return Address(fn(test::AnyPointer(test::scene::ScenePtr(0)), nullptr, reinterpret_cast<watcom::VectorBase*>(test::scene::ScenePtr(kResultAt)))); }, &stubs);
@@ -440,7 +398,7 @@ watcom::VectorBase* __fastcall WrongTake(lobby::LobbySession* self, void* /*edx*
     auto* const session = static_cast<LobbySession*>(self);
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
-    ConstructLocal(Chats(), &local);
+    Chats().construct(&local, kLocalCapacity, kLocalGrow);
     session->lock->Enter();
     auto* const messages = &session->chatMessages;
     if (S3RE_CALL(kChatResize, watcom::LobbyChatMessageVector_BareResize)(&local, nullptr, 0) != 0 &&
@@ -460,7 +418,7 @@ watcom::VectorBase* __fastcall WrongPrivate(lobby::LobbySession* self, void* /*e
     auto* const session = static_cast<LobbySession*>(self);
     watcom::VectorBase local;
     volatile Stage stage = Stage::None;
-    ConstructLocal(PrivateChats(), &local);
+    PrivateChats().construct(&local, kLocalCapacity, kLocalGrow);
     auto* const chats = &session->privateChats;
     for (std::uint32_t i = 0; i < chats->length; ++i) {
         const std::uint32_t index = S3RE_CALL(kPrivateIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, i);
@@ -475,18 +433,18 @@ watcom::VectorBase* __fastcall WrongPrivate(lobby::LobbySession* self, void* /*e
 S3RE_TEST(LobbySessionVectors_MatchOriginal) {
     Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_TakeChatMessages),
             test::AnyFunction(&LobbyClient_CLobbySession_TakeChatMessages),
-            Chats(), "TakeChatMessages", 3000);
+            kChatMessageBytes, "TakeChatMessages", 3000);
     Compare(ctx, test::AnyFunction(Original_LobbyClient_CLobbySession_GetPrivateChats),
             test::AnyFunction(&LobbyClient_CLobbySession_GetPrivateChats),
-            PrivateChats(), "GetPrivateChats", 3000);
+            kPrivateChatBytes, "GetPrivateChats", 3000);
 }
 
 S3RE_TEST(LobbySessionVectors_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_TakeChatMessages), &WrongTake, Chats(), "TakeChatMessages", 300);
+    Compare(probe, test::AnyFunction(Original_LobbyClient_CLobbySession_TakeChatMessages), &WrongTake, kChatMessageBytes, "TakeChatMessages", 300);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe2, test::AnyFunction(Original_LobbyClient_CLobbySession_GetPrivateChats), test::AnyFunction(&WrongPrivate), PrivateChats(),
+    Compare(probe2, test::AnyFunction(Original_LobbyClient_CLobbySession_GetPrivateChats), test::AnyFunction(&WrongPrivate), kPrivateChatBytes,
             "GetPrivateChats", 300);
     S3RE_EXPECT(probe2.failures() > 0);
 }

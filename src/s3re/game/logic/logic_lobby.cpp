@@ -141,6 +141,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "watcom/error_hook.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -153,7 +154,6 @@
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
 struct VectorBase;
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // 0x423a10
 std::uint32_t __fastcall VectorDestructor_541690(s3re::watcom::VectorBase* self, void*);  // 0x541690
 }  // namespace s3re::watcom
 
@@ -191,10 +191,8 @@ namespace s3re::msvc6 {
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::lobby::ChatMessage* __fastcall ChatMessageVector_Index(VectorBase* self, void*, std::int32_t index);  // watcom/vector_index.cpp
-VectorBase* __fastcall VectorConstructor_44ce90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_Resize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 void* __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_44dd10(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
@@ -311,12 +309,9 @@ using lobby_frames::Call;
 using lobby_frames::Cleanups;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kChatVectorBase = 0x0044ce90;     // WCVectorBase<CChatMessage>(capacity, grow)
 S3RE_CODE_CONSTANT std::uintptr_t kChatVectorDestroy = S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0);  // ~WCValOrderedVector<CChatMessage>
 constexpr std::uintptr_t kChatVectorResize = 0x0044e4c0;   // WCValVector<CChatMessage>::resize
 constexpr std::uintptr_t kChatVectorAssign = 0x0044e480;   // WCValVector<CChatMessage>::operator=
-constexpr std::uintptr_t kChatBareDestroy = 0x0044dd10;    // ~WCBareVectorBase<CChatMessage>
-S3RE_CODE_CONSTANT std::uintptr_t kChatSkipDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);    // ~WCSkipNonTempBase (the bare base's unwind funclet)
 constexpr std::uintptr_t kChatIndexCheck = 0x0044ddb0;     // base_index_check
 constexpr std::uintptr_t kChatIndex = 0x005415b0;          // WCValOrderedVector<CChatMessage>::index
 constexpr std::uintptr_t kTakeChatMessages = 0x00454170;   // CLobbyManager::TakeChatMessages (hidden result)
@@ -330,7 +325,6 @@ constexpr std::uint32_t kChatCapacity = 10;
 constexpr std::uint32_t kChatGrow = 5;
 constexpr std::uint32_t kChatMessageBytes = 0x20;
 constexpr std::uint32_t kServerSender = 0;
-constexpr std::uint32_t kDestroyOnly = 0;  // the element destructor's flag: don't free
 
 // The inlined _Tidy(true) of a wide string: a shared buffer's count
 // decremented, an own or frozen one freed (at ptr - 2), then emptied.
@@ -372,22 +366,9 @@ void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, st
     msvc6::String_Tidy(&text, nullptr, 1);
 }
 
-// The local vector's inlined destructor once it is the bare base.
-void DestroyMessages(VectorBase* messages) {
-    if (messages->data == 0) {
-        return;
-    }
-    watcom::ErrorHook(messages);
-    for (std::int32_t i = 0; i < messages->filled; ++i) {
-        framework::DestructorOf(static_cast<lobby::ChatMessage*>(messages->data) + i).DeletingDestructor(kDestroyOnly);
-    }
-    msvc6::GameOperatorDelete(messages->data);
-}
-
 void PollChat(Cleanups& c, CLogicThread* self) {
     VectorBase messages{};
-    S3RE_CALL(kChatVectorBase, watcom::VectorConstructor_44ce90)(&messages, nullptr, kChatCapacity, kChatGrow);
-    messages.vtable = vtables::kWCValOrderedVector_CChatMessage;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&messages, kChatCapacity, kChatGrow);
     c.Push(S3RE_CALL(kChatVectorDestroy, watcom::ElementVectorDestructor_44cbe0), &messages);
     {
         VectorBase taken{};
@@ -399,8 +380,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
             S3RE_CALL(kChatVectorAssign, watcom::LobbyChatMessageVector_Assign)(&messages, nullptr, result);
         }
         c.Pop();
-        taken.vtable = vtables::kWCVectorBase_CChatMessage;
-        S3RE_CALL(kChatBareDestroy, watcom::ElementVectorDestructor_44dd10)(&taken, nullptr);
+        watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&taken);
     }
     for (std::uint32_t i = 0; i < messages.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(&messages, nullptr, i);
@@ -411,10 +391,8 @@ void PollChat(Cleanups& c, CLogicThread* self) {
         const std::uint32_t colour = g_playerColourIndex[self->world->local_player];
         ShowServerMessage(c, self, &messages, i, colour);
     }
-    messages.vtable = vtables::kWCBareVectorBase_CChatMessage;
-    c.Retarget(S3RE_CALL(kChatSkipDestroy, watcom::WCSkipNonTempBase_Destroy));
-    DestroyMessages(&messages);
     c.Pop();
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&messages);
 }
 
 // --- SendGameStatusToLobby -------------------------------------------------
@@ -457,19 +435,8 @@ bool IsMilitary(const layout::Building& building) {
 // The inlined WCValSortedVector<CGamePlayerStatus>(10, 5); afterwards the
 // vector is the top entry of `c`.
 void ConstructStatusVector(Cleanups& c, VectorBase* v) {
-    v->unk04 = 0;
-    c.Push(S3RE_CALL(kChatSkipDestroy, watcom::WCSkipNonTempBase_Destroy), &v->vtable);
-    v->vtable = vtables::kWCBareVectorBase_CGamePlayerStatus;
-    v->capacity = kStatusCapacity;
-    v->filled = 0;
-    v->data = msvc6::GameOperatorNew(kStatusCapacity * kPlayerStatusBytes);
-    if (v->data == 0) {
-        v->capacity = 0;
-    }
-    v->length = 0;
-    v->grow = kStatusGrow;
-    v->vtable = vtables::kWCValSortedVector_CGamePlayerStatus;
-    c.Retarget(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_541690));
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::GamePlayerStatus>>(v, kStatusCapacity, kStatusGrow);
+    c.Push(S3RE_CALL(kStatusVectorDestroy, watcom::VectorDestructor_541690), v);
 }
 
 // A player's record of the game setup (looked up again for every question,
@@ -587,13 +554,8 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
             }
         }
     }
-    v.vtable = vtables::kWCBareVectorBase_CGamePlayerStatus;
-    c.Retarget(S3RE_CALL(kChatSkipDestroy, watcom::WCSkipNonTempBase_Destroy));
-    if (v.data != 0) {
-        watcom::ErrorHook(&v);
-        msvc6::GameOperatorDelete(v.data);
-    }
     c.Pop();
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::GamePlayerStatus>>(&v);
 }
 
 // --- PollLobbyStatus -------------------------------------------------------
@@ -879,9 +841,9 @@ void __fastcall WrongCheck(CLogicThread* self, void* edx) {
 
 // PollLobbyChat: the thread at the scene's start (its lobby client random),
 // the local player at kLocalPlayerAt. The containers' members are
-// recording stubs: the vector constructor makes the local's block
-// kElementsAt (or none) with a length of 0..5 and a `filled` of -1..5;
-// TakeChatMessages returns its result; base_index_check and index clamp to
+// recording stubs: the assignment puts up to five messages into the
+// local's block (the vectors' constructors and destructors run);
+// TakeChatMessages returns its result, empty; base_index_check and index clamp to
 // the five elements; GetName builds a real string "text<element>" (string
 // from chars 0x401a10). The elements' vtable is the scene's recording one;
 // their sender (+8, read by the real Folded_GetMember8) is the server half
@@ -936,25 +898,30 @@ void InstallChatStubs(test::CalleeStubs& stubs) {
         MaybeThrow();
         return test::scene::Current().rng.Next32();
     };
-    stubs.Install<2, kChatVectorBase>([](CGameData*, std::uint32_t self, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        auto* const v = reinterpret_cast<VectorBase*>(test::scene::ScenePtr(0) + self);
-        v->vtable = rng.Next32();
-        v->data = rng.Chance(1, 6) ? 0 : test::scene::ScenePtr(kElementsAt);
-        v->length = v->data == 0 ? 0 : rng.Below(kElements + 1);  // no block: no messages
-        v->filled = static_cast<std::int32_t>(rng.Below(kElements + 2)) - 1;
-        return test::scene::Address(v);
-    });
     stubs.Install<1, kTakeChatMessages>([](CGameData*, std::uint32_t, A a) {
         MaybeThrow();
+        std::memset(reinterpret_cast<void*>(a[0]), 0, sizeof(VectorBase));  // no messages
         return a[0];
     });
     stubs.Install<1, kChatVectorResize>(plain);
-    stubs.Install<1, kChatVectorAssign>(plain);
-    stubs.Install<0, kChatBareDestroy>(plain);
-    stubs.Install<0, kChatVectorDestroy>(plain);
-    stubs.Install<0, kChatSkipDestroy>(plain);
+    // Up to kElements messages with logging destructors, in the vector's block.
+    stubs.Install<1, kChatVectorAssign>([](CGameData*, std::uint32_t self, A) {
+        MaybeThrow();
+        test::Rng& rng = test::scene::Current().rng;
+        auto* const v = reinterpret_cast<VectorBase*>(test::scene::ScenePtr(0) + self);
+        const std::uint32_t count = v->data == nullptr ? 0 : rng.Below(kElements + 1);
+        for (std::uint32_t k = 0; k < count; ++k) {
+            auto* const element = static_cast<std::uint32_t*>(v->data) + k * kChatMessageBytes / 4;
+            rng.Fill(reinterpret_cast<std::uint8_t*>(element), kChatMessageBytes);
+            element[0] = test::scene::ThisVtableAddress();
+            if (rng.Chance(1, 2)) {
+                element[2] = 0;
+            }
+        }
+        v->length = count;
+        v->filled = static_cast<std::int32_t>(count);
+        return rng.Next32();
+    });
     stubs.Install<0, kErrorHook>(plain);
     stubs.Install<1, kChatIndexCheck>([](CGameData*, std::uint32_t, A a) {
         MaybeThrow();
@@ -1136,7 +1103,7 @@ void __fastcall WrongStatus(CLogicThread* self, void* edx) {
 // owners); the player setups at kSetupsAt in the scene (+0x5c 2 / 3 / other,
 // +0x64 0xff or not) through a PlayerSetup stub. IsLoggedIn, MapName (a
 // real string "map<n>"), CLobbyManager::SendGameStatus (records the name,
-// the vector's records, flags, winner) and the destructors are stubs;
+// the vector's records, flags, winner) are stubs;
 // insertAt, the vector's find, wstring_from_wcs and the string code run
 // for real on the scene heap (the block's allocation fails now and then);
 // ShowMessage recorded. Any stub call may throw.
@@ -1186,8 +1153,6 @@ void InstallSendStubs(test::CalleeStubs& stubs) {
         MaybeThrow();
         return test::scene::Current().rng.Next32();
     });
-    stubs.Install<0, kStatusVectorDestroy>(plain);
-    stubs.Install<0, kChatSkipDestroy>(plain);
     stubs.Install<0, kErrorHook>(plain);
 }
 

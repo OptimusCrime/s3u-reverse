@@ -65,18 +65,11 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::watcom {
-// watcom/vectors_*.cpp
-VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
 constexpr std::uint32_t kBackground = 0x20010;
-constexpr std::uint32_t kServersCapacity = 10;
-constexpr std::uint32_t kServersGrow = 5;
 constexpr std::uint32_t kStatusText = 0x9005f;  // raw-ok: text id
 constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kCancelText = 0x90060;  // raw-ok: text id
@@ -90,14 +83,6 @@ constexpr std::uint32_t kStateConnecting = 1;
 std::uint32_t Now() { return g_importTimeGetTime.get()(); }
 
 }  // namespace
-
-ServerNames::ServerNames() {
-    S3RE_CALL(0x00428c10, watcom::BareVectorConstructor_428c10)(static_cast<watcom::VectorBase*>(this), nullptr,
-                                                                kServersCapacity);
-    length = 0;
-    grow = kServersGrow;
-    vtable = vtables::kWCValSortedVector_String;
-}
 
 CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
                                        MenuSharedData* sharedData, const msvc6::String* nameText,

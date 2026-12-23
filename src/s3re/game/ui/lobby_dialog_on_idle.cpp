@@ -80,6 +80,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -130,6 +131,7 @@ constexpr Dword kInitialCapacity = 10;
 constexpr Dword kGrowBy = 5;
 
 // The lobby manager's states.
+constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 constexpr Dword kStateServer = 1;
 constexpr Dword kStateZones = 2;
 constexpr Dword kStateChat = 3;
@@ -284,12 +286,6 @@ void AssignVector(Vector& dst, const std::type_identity_t<Vector>* src) {
 }
 
 
-// A vector returned by value into `temp`, destroyed with its base vtable.
-void DestroyTemp(watcom::VectorBase& temp, std::uint32_t vtable, std::uint32_t destructor) {
-    temp.vtable = vtable;
-    CallThis(destructor, Addr(&temp));
-}
-
 // A copy of the manager's state group `which` handed to `use`, then destroyed.
 template <typename Use>
 void WithStateGroup(CLobbyDialog* self, Dword which, Use use) {
@@ -299,8 +295,8 @@ void WithStateGroup(CLobbyDialog* self, Dword which, Use use) {
 }
 
 // The groups inside state group `which` into one of the dialog's lists.
-void CopyGroupVector(CLobbyDialog* self, Dword which, GroupVector& list) {
-    WithStateGroup(self, which, [&](Group* group) { AssignVector(list, group->GetGroups()); });
+void CopyGroupVector(CLobbyDialog* self, Dword which, watcom::WCValSortedVector<lobby::Group>& list) {
+    WithStateGroup(self, which, [&](Group* group) { AssignVector(ListOf(list), group->GetGroups()); });
 }
 
 // text = the selected text (GetSelectedText into a temporary).
@@ -311,16 +307,15 @@ void TakeSelectedText(CLobbyDialog* self, Locals& l) {
     EraseAndTidy(&selected);
 }
 
-// strings = the selected strings; the temporary vector's destruction
-// differs between states 1 and 6.
-void TakeSelectedStrings(CLobbyDialog* self, Locals& l, std::uint32_t vtable, std::uint32_t destructor) {
+// strings = the selected strings (through a temporary vector).
+void TakeSelectedStrings(CLobbyDialog* self, Locals& l) {
     StringVector temp;
     const StringVector* const got = Manager(self)->GetSelectedStrings(&temp);
     if (&l.strings != got) {
         S3RE_CALL(oi::kStringsResize, watcom::LobbyStringVector_Resize_44e340)(&l.strings, nullptr, 0);
         CallThis(oi::kStringsAssign, Addr(&l.strings), Addr(got));
     }
-    DestroyTemp(temp, vtable, destructor);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&temp);
 }
 
 // ---------------------------------------------------------------------------
@@ -331,7 +326,7 @@ void TakeServerState(CLobbyDialog* self, Locals& l) {  // 0x446744
     l.selectionChanged = (Manager(self)->TakeSelectionChanged() & 0xff) != 0;
     l.found = (Manager(self)->FindSelectedEntry() & 0xff) != 0;
     TakeSelectedText(self, l);
-    TakeSelectedStrings(self, l, vtables::kWCOrderedVectorBase_String, oi::kStringsDestroy);
+    TakeSelectedStrings(self, l);
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Dword block[6];
         const auto* numbers =
@@ -359,10 +354,10 @@ void TakeChatState(CLobbyDialog* self, Locals& l) {  // 0x446a31
     {
         ChatMessageVector temp;
         AssignVector(l.messages, static_cast<const ChatMessageVector*>(Manager(self)->TakeChatMessages(&temp)));
-        DestroyTemp(temp, vtables::kWCOrderedVectorBase_CChatMessage, oi::kMessagesDestroy);
+        watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&temp);
     }
     WithStateGroup(self, oi::kGroupMain,
-                   [&](Group* group) { AssignVector<PlayerVector>(self->players, group->GetPlayers()); });
+                   [&](Group* group) { AssignVector(ListOf(self->players), group->GetPlayers()); });
     CopyGroupVector(self, oi::kGroupMain, self->games);
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         String name;
@@ -372,15 +367,15 @@ void TakeChatState(CLobbyDialog* self, Locals& l) {  // 0x446a31
     });
     {
         PrivateChatVector temp;
-        AssignVector<PrivateChatVector>(self->private_chats, self->shared->lobby_client->GetPrivateChats(&temp));
-        DestroyTemp(temp, vtables::kWCOrderedVectorBase_CPrivateChat, oi::kChatsDestroy);
+        AssignVector(ListOf(self->private_chats), self->shared->lobby_client->GetPrivateChats(&temp));
+        watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>(&temp);
     }
 }
 
 void TakeGameListState(CLobbyDialog* self) {  // 0x446c39
     GroupVector temp;
-    AssignVector<GroupVector>(self->games, static_cast<const GroupVector*>(Manager(self)->MergeGroupLists(&temp)));
-    DestroyTemp(temp, vtables::kWCSortedVectorBase_CGroup, oi::kGroupsDestroy);
+    AssignVector(ListOf(self->games), static_cast<const GroupVector*>(Manager(self)->MergeGroupLists(&temp)));
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&temp);
 }
 
 void TakeGroupInfoState(CLobbyDialog* self, Locals& l) {  // 0x446c9a
@@ -390,7 +385,7 @@ void TakeGroupInfoState(CLobbyDialog* self, Locals& l) {  // 0x446c9a
     l.selectionChanged = (Manager(self)->TakeSelectionChanged() & 0xff) != 0;
     self->selection_position = Manager(self)->GetSelectionPosition();
     TakeSelectedText(self, l);
-    TakeSelectedStrings(self, l, vtables::kWCVectorBase_String, oi::kStringsDestroyBase);
+    TakeSelectedStrings(self, l);
     Manager(self)->GetSelection(&l.selectionIndex, &l.selectionCount);
 }
 
@@ -471,10 +466,10 @@ void SetGroupCell(ui::CListView& list, GroupVector& groups, Dword line, Dword co
 }
 
 // Selects the line of `group` in `groups`, or none.
-void SelectGroup(ui::CListView& list, GroupVector& groups, const Group* group) {
-    Dword line = 0;
+void SelectGroup(ui::CListView& list, watcom::WCValSortedVector<lobby::Group>& groups, const Group* group) {
+    std::int32_t line = 0;
     Dword selected = oi::kNone;
-    if (groups.length != 0 && groups.Virtual().Find(group, 1, &line) != 0) {
+    if (groups.length != 0 && groups.Find(group, oi::kFindExact, &line) != 0) {
         selected = line;
     }
     list.SelectLine(selected, oi::kSelectAndShow);
@@ -485,15 +480,15 @@ void FillZoneList(CLobbyDialog* self, Locals& l) {  // 0x4470d1
     list.RemoveAllLines();
     for (Dword i = 0; i < self->zones.length; ++i) {
         list.AddLine(oi::kNone, 0);
-        SetGroupCell(list, self->zones, i, 0, &Group::GetName);
-        SetGroupCell(list, self->zones, i, 1, &Group::GetText);
+        SetGroupCell(list, ListOf(self->zones), i, 0, &Group::GetName);
+        SetGroupCell(list, ListOf(self->zones), i, 1, &Group::GetText);
     }
     SelectGroup(list, self->zones, l.zoneToSelect.get());
 }
 
 void FillChannelList(CLobbyDialog* self, Locals& l) {  // 0x447220
     ui::CListView& list = self->channel_list;
-    GroupVector& channels = self->channels;
+    GroupVector& channels = ListOf(self->channels);
     list.RemoveAllLines();
     for (Dword i = 0; i < channels.length; ++i) {
         char buffer[oi::kBufferBytes];
@@ -514,7 +509,7 @@ void FillChannelList(CLobbyDialog* self, Locals& l) {  // 0x447220
             }
         }
     }
-    SelectGroup(list, channels, l.channelToSelect.get());
+    SelectGroup(list, self->channels, l.channelToSelect.get());
 }
 
 // The caption +0x5d48 = text (a string by value built in the argument area).
@@ -548,7 +543,7 @@ void DescribeSelection(CLobbyDialog* self, Locals& l) {
 }
 
 void ShowGroupInfoPage(CLobbyDialog* self, Locals& l) {  // 0x447527
-    self->FillGroupList(&self->group_list, &self->groups);
+    self->FillGroupList(&self->group_list, &ListOf(self->groups));
     ui::CTextView& view = self->info_view;
     if (!l.groupValid) {
         view.Clear();
@@ -591,22 +586,6 @@ void ShowPage(CLobbyDialog* self, Locals& l) {
     }
 }
 
-// The strings vector's destructor as the original inlines it (0x447b26):
-// WCBareVectorBase<String>, every element of the capacity deleted (0x44e300),
-// the buffer freed, then WCExcept. The no-op virtual 0x59f200 the original
-// calls first is left out.
-void DestroyStringsInline(StringVector& strings) {
-    strings.vtable = vtables::kWCBareVectorBase_String;
-    if (strings.data != 0) {
-        for (std::int32_t i = 0; i < strings.filled; ++i) {
-            S3RE_CALL(oi::kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(static_cast<String*>(strings.data) + i, nullptr, 0);
-        }
-        using DeleteFn = void(__cdecl*)(Dword);
-        msvc6::GameOperatorDelete(strings.data);
-    }
-    strings.vtable = vtables::kWCExcept;
-}
-
 }  // namespace
 
 std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void* edx, std::uint32_t unused);
@@ -620,14 +599,12 @@ S3RE_HOOK(0x004465e0, CLobbyDialog_OnIdle, LobbyOnIdleFn, Original_CLobbyDialog_
 // refreshes the page of the current lobby state.
 std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uint32_t) {
     Locals l;
-    S3RE_CALL(oi::kChatVectorConstruct, watcom::VectorConstructor_44ce90)(&l.messages, nullptr, static_cast<std::uint32_t>(oi::kInitialCapacity), static_cast<std::uint32_t>(oi::kGrowBy));
-    l.messages.vtable = vtables::kWCValOrderedVector_CChatMessage;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&l.messages, oi::kInitialCapacity, oi::kGrowBy);
     l.zoneToSelect->Construct();
     l.channelToSelect->Construct();
     l.text.allocator = 0;
     msvc6::String_Tidy(&l.text, nullptr, 0);
-    S3RE_CALL(oi::kStringVectorConstruct, watcom::VectorConstructor_414510)(&l.strings, nullptr, static_cast<std::uint32_t>(oi::kInitialCapacity), static_cast<std::uint32_t>(oi::kGrowBy));
-    l.strings.vtable = vtables::kWCValOrderedVector_String;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&l.strings, oi::kInitialCapacity, oi::kGrowBy);
     S3RE_CALL(oi::kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(l.stats, nullptr);
     S3RE_CALL(oi::kBannerConstruct, Lobby_Init_5ebfb0)(&l.banner, nullptr);
     {
@@ -650,20 +627,18 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
     if ((self->ProcessStatusMessages() & 0xff) == 0) {
         // The lobby was left (0x446fbb).
         EraseAndTidy(&l.banner.name);
-        l.strings.vtable = vtables::kWCOrderedVectorBase_String;
-        S3RE_CALL(oi::kStringsDestroy, watcom::StringVectorDestructor_44cf50)(&l.strings, nullptr);
+        watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&l.strings);
     } else {
         self->CloseDownloadDialog();
         ShowPage(self, l);
         self->Element()->Invalidate();
         EraseAndTidy(&l.banner.name);
-        DestroyStringsInline(l.strings);
+        watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&l.strings);
     }
     EraseAndTidy(&l.text);
     l.channelToSelect->Destroy();
     l.zoneToSelect->Destroy();
-    l.messages.vtable = vtables::kWCVectorBase_CChatMessage;
-    return S3RE_CALL(oi::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&l.messages, nullptr);
+    return watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&l.messages);
 }
 
 #if S3RE_WITH_TESTS
@@ -675,8 +650,8 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
 // answers found at 0..2 or not; 0..3 groups each), the shared data in the
 // scene (client random, manager a scene address), the group name +0x5e38
 // empty. Every callee is a recording stub (CalleeStubs: arguments
-// normalized, stack addresses as one marker) except the strings vector's
-// constructor and destructors, the string code, 0x5ec1e0, 0x5ebfb0 and the
+// normalized, stack addresses as one marker) except the vectors'
+// constructors and destructors, the string code, 0x5ec1e0, 0x5ebfb0 and the
 // string compare, which run; operator new / delete are the scene's heap.
 // The manager's state 0..7 and error (0 or 7), the booleans (random upper
 // bytes), ProcessStatusMessages (false a quarter of the time) are random;
@@ -771,21 +746,12 @@ std::uint32_t Random(game::CGameData*, std::uint32_t, A) { return Next(); }
 std::uint32_t Bool(game::CGameData*, std::uint32_t, A) { return RandomBool(); }
 std::uint32_t This(game::CGameData*, std::uint32_t self, A) { return static_cast<std::uint32_t>(Pointer(self)); }
 std::uint32_t First(game::CGameData*, std::uint32_t, A args) { return args[0]; }
-std::uint32_t LogVtable(game::CGameData*, std::uint32_t self, A) {
-    scene::Log({0x77000000u, Field<Dword>(Pointer(self), 0)});
-    return Next();
-}
 std::uint32_t StringResult(game::CGameData*, std::uint32_t, A args) {
     PutString(args[0]);
     return args[0];
 }
-template <const Dword& Vtable>  // a reference: not a constant expression with S3RE_DIRECT_CALLS
 std::uint32_t EmptyVector(game::CGameData*, std::uint32_t, A args) {
-    auto* v = reinterpret_cast<Dword*>(static_cast<std::uintptr_t>(args[0]));
-    v[0] = Vtable;
-    for (int k = 1; k < 7; ++k) {
-        v[k] = 0;
-    }
+    std::memset(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), 0, sizeof(watcom::VectorBase));
     return args[0];
 }
 
@@ -825,8 +791,6 @@ int __cdecl FakeSprintf(char* buffer, const char* format, ...) {
 }
 
 void InstallStubs(test::CalleeStubs& stubs) {
-    stubs.Install<2, oi::kChatVectorConstruct>(&Random);
-    stubs.Install<0, oi::kChatVectorDestroy>(&LogVtable);
     stubs.Install<0, fn::kGroupDefault>(&This);
     stubs.Install<0, fn::kGroupDestroy>(&Random);
     stubs.Install<0, oi::kGetLock>(&Random);
@@ -838,7 +802,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<0, oi::kTakeSelectionChanged>(&Bool);
     stubs.Install<0, oi::kFindSelectedEntry>(&Bool);
     stubs.Install<1, oi::kGetSelectedText>(&StringResult);
-    stubs.Install<1, oi::kGetSelectedStrings>(&EmptyVector<vtables::kWCValOrderedVector_CChatMessage>);
+    stubs.Install<1, oi::kGetSelectedStrings>(&EmptyVector);
     stubs.Install<0, oi::kGetSelectionPosition>(&Random);
     stubs.Install<2, oi::kGetSelection>([](game::CGameData*, std::uint32_t, A args) {
         Field<Dword>(args[0], 0) = Next() % 7;
@@ -846,10 +810,10 @@ void InstallStubs(test::CalleeStubs& stubs) {
         return Next();
     });
     stubs.Install<2, oi::kGetStateGroup>(&First);
-    stubs.Install<1, oi::kTakeChatMessages>(&EmptyVector<vtables::kWCValOrderedVector_CChatMessage>);
-    stubs.Install<1, oi::kMergeGroupLists>(&EmptyVector<vtables::kWCSortedVectorBase_CGroup>);
+    stubs.Install<1, oi::kTakeChatMessages>(&EmptyVector);
+    stubs.Install<1, oi::kMergeGroupLists>(&EmptyVector);
     stubs.Install<0, oi::kClearSuspended>(&Random);
-    stubs.Install<1, oi::kGetPrivateChats>(&EmptyVector<vtables::kWCOrderedVectorBase_CPrivateChat>);
+    stubs.Install<1, oi::kGetPrivateChats>(&EmptyVector);
     stubs.Install<1, oi::kGroupBlock84>([](game::CGameData*, std::uint32_t, A args) {
         for (Dword k = 0; k < 6; ++k) {
             Field<Dword>(args[0], 4 * k) = Next() & 0xff;
@@ -891,15 +855,12 @@ void InstallStubs(test::CalleeStubs& stubs) {
     });
     stubs.Install<1, oi::kGroupsResize>(&Random);
     stubs.Install<1, oi::kGroupsAssign>(&Random);
-    stubs.Install<0, oi::kGroupsDestroy>(&LogVtable);
     stubs.Install<1, oi::kPlayersResize>(&Random);
     stubs.Install<1, oi::kPlayersAssign>(&Random);
     stubs.Install<1, oi::kChatsResize>(&Random);
     stubs.Install<1, oi::kChatsAssign>(&Random);
-    stubs.Install<0, oi::kChatsDestroy>(&LogVtable);
     stubs.Install<1, oi::kMessagesResize>(&Random);
     stubs.Install<1, oi::kMessagesAssign>(&Random);
-    stubs.Install<0, oi::kMessagesDestroy>(&LogVtable);
     stubs.Install<1, oi::kStringsCopy>(&This);
     stubs.Install<2, oi::kStringsInsertAt>([](game::CGameData*, std::uint32_t self, A args) {
         LogText(args[1]);

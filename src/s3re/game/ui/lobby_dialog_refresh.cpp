@@ -67,6 +67,7 @@ namespace {
 using namespace lobby;
 
 namespace rf {
+constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 constexpr Dword kTitleText = 0x900f4;  // raw-ok: a text id
 constexpr Dword kHighlight = 0xff00;  // raw-ok: a colour
 constexpr Dword kBbHighlight = 0xff3300;  // raw-ok: a colour
@@ -99,7 +100,7 @@ S3RE_CODE_CONSTANT std::uint32_t kMessageFlags = S3RE_CODE(0x005dc4d0, LobbyClie
 }  // namespace rf
 
 game::lobby::Player* PlayerAt(CLobbyDialog* self, Dword i) {
-    const Dword index = self->players.FixIndex(i);
+    const Dword index = ListOf(self->players).FixIndex(i);
     return self->players.Elements() + index;
 }
 
@@ -107,9 +108,9 @@ game::lobby::Player* PlayerAt(CLobbyDialog* self, Dword i) {
 Dword FindPlayer(CLobbyDialog* self, Dword id) {
     msvc6::ObjectBytes<game::lobby::Player> player;
     player->ConstructWithId(id);
-    Dword line = 0;
+    std::int32_t line = 0;
     Dword result = rf::kNone;
-    if (self->players.length != 0 && self->players.Virtual().Find(player.get(), 1, &line) != 0) {
+    if (self->players.length != 0 && self->players.Find(player.get(), rf::kFindExact, &line) != 0) {
         result = line;
     }
     player->Destroy();

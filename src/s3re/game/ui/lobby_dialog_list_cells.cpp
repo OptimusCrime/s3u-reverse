@@ -203,13 +203,13 @@ S3RE_HOOK(0x00445d30, CLobbyDialog_OnGroupListCell,decltype(&CLobbyDialog_OnGrou
 
 // Purpose: A click on a room in the lobby's room list: joins that chat room.
 void __fastcall CLobbyDialog_OnRoomListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
-    OnListCell(self, &self->zones, kKindRoom, index);
+    OnListCell(self, &ListOf(self->zones), kKindRoom, index);
 }
 
 // Purpose: A click on a game in the lobby's game list: joins that game's
 // group.
 void __fastcall CLobbyDialog_OnGroupListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
-    OnListCell(self, &self->groups, kKindGroup, index);
+    OnListCell(self, &ListOf(self->groups), kKindGroup, index);
 }
 
 #if S3RE_WITH_TESTS
@@ -306,7 +306,7 @@ int Compare(test::Context& ctx, OnListCellFn ours, OnListCellFn original, std::s
 
 // Wrong: the room list joins as a game group (kind 2).
 std::uint32_t __fastcall WrongOnRoomListCell(CLobbyDialog* self, void*, std::uint32_t, std::uint32_t index) {
-    OnListCell(self, &self->zones, kKindGroup, index);
+    OnListCell(self, &ListOf(self->zones), kKindGroup, index);
     return 0;
 }
 

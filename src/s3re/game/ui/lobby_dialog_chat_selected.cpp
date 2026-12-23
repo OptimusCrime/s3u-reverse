@@ -121,7 +121,7 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, v
     if (index == kNone) {
         return index;
     }
-    const std::uint32_t at = self->players.FixIndex(index);
+    const std::uint32_t at = ListOf(self->players).FixIndex(index);
     String name;
     self->players.Elements()[at].GetName(&name);
     __try {

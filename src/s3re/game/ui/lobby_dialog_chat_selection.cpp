@@ -53,7 +53,7 @@ S3RE_CODE_CONSTANT std::uint32_t kVectorError = S3RE_CODE(0x0059f200, NoOp);  //
 
 // The inlined index check (0x4449cc).
 std::int32_t CheckedIndex(CLobbyDialog* self, std::int32_t index) {
-    PlayerVector& players = self->players;
+    PlayerVector& players = ListOf(self->players);
     const std::int32_t last = static_cast<std::int32_t>(players.length) - 1;
     if (index >= 0 && index <= last) {
         return index;
@@ -69,7 +69,7 @@ std::int32_t FindSelected(CLobbyDialog* self) {
     player->ConstructWithId(self->selected);
     std::int32_t position = -1;
     __try {
-        PlayerVector& players = self->players;
+        PlayerVector& players = ListOf(self->players);
         Dword found = 0;
         if (players.length != 0 && players.Virtual().Find(player.get(), 1, &found) != 0) {
             position = static_cast<std::int32_t>(found);

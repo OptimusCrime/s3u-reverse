@@ -60,25 +60,14 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
+#include "watcom/dictionary_lifetime.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
 #include <initializer_list>
 
-// The functions called here.
-namespace s3re::game {
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void*);  // 0x458590
-}  // namespace s3re::game
-namespace s3re::watcom {
-struct VectorBase;
-std::uint32_t __fastcall StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
-std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
-std::uint32_t __fastcall ElementVectorDestructor_44dd10(s3re::watcom::VectorBase* self, void*);  // 0x44dd10
-std::uint32_t __fastcall SkipListDestructor_457bb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457bb0
-std::uint32_t __fastcall SkipListDestructor_457cb0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x457cb0
-std::uint32_t __fastcall ElementVectorDestructor_458770(s3re::watcom::VectorBase* self, void*);  // 0x458770
-}  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -94,13 +83,6 @@ namespace {
 
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);  // WCVectorBase<String> part
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorDestroy2 = S3RE_CODE(0x0040a280, StringVectorDestructor_40a280);  // WCValOrderedVector<String>
-S3RE_CODE_CONSTANT std::uint32_t kSkipListDestroyVector = S3RE_CODE(0x00457cb0, SkipListDestructor_457cb0);  // WCValSkipListDict<uint, vector>
-S3RE_CODE_CONSTANT std::uint32_t kSkipListDestroyString = S3RE_CODE(0x00457bb0, SkipListDestructor_457bb0);  // WCValSkipListDict<uint, String>
-S3RE_CODE_CONSTANT std::uint32_t kUIntVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kChatVectorDestroy = S3RE_CODE(0x0044dd10, ElementVectorDestructor_44dd10);
-S3RE_CODE_CONSTANT std::uint32_t kGroupVectorDestroy = S3RE_CODE(0x00458770, ElementVectorDestructor_458770);
 S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);        // LobbyClient::CGroup::~CGroup
 }  // namespace callee
 
@@ -191,12 +173,6 @@ CLogonDialog::~CLogonDialog() noexcept(false) {
     S3RE_PART_FUNCTION("@CLogonDialog_DestroyPart@4");
 }
 
-ServerNames::~ServerNames() noexcept(false) {
-    vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(callee::kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
-        static_cast<s3re::watcom::VectorBase*>(this), nullptr);
-}
-
 CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) {
     S3RE_PART_FUNCTION("@CLogonStatusDialog_DestroyPart@4");
 }
@@ -217,26 +193,16 @@ CDownloadDialog::~CDownloadDialog() noexcept(false) {
 CLobbyManager::~CLobbyManager() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCLobbyManager);
     client = nullptr;
-    text_lists.vtable = vtables::kWCValSkipListDict_UIntStringVector;
-    text_lists.last.value.vtable = vtables::kWCValOrderedVector_String;
-    S3RE_CALL(callee::kStringVectorDestroy2, watcom::StringVectorDestructor_40a280)(&text_lists.last.value,
-                                                                                    nullptr);
-    S3RE_CALL(callee::kSkipListDestroyVector, watcom::SkipListDestructor_457cb0)(&text_lists, nullptr);
-    texts.vtable = vtables::kWCValSkipListDict_UIntString;
-    EraseString(texts.lookup_value);
-    S3RE_CALL(callee::kSkipListDestroyString, watcom::SkipListDestructor_457bb0)(&texts, nullptr);
-    entries.vtable = vtables::kWCVectorBase_uint;
-    S3RE_CALL(callee::kUIntVectorDestroy, WCUIntVector_Destroy)(static_cast<watcom::VectorBase*>(&entries), nullptr);
-    chat_messages.vtable = vtables::kWCVectorBase_CChatMessage;
-    S3RE_CALL(callee::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&chat_messages, nullptr);
+    watcom::DestroyDictionaryOf<unsigned, watcom::WCValOrderedVector<msvc6::String>>(&text_lists);
+    watcom::DestroyDictionaryOf<unsigned, msvc6::String>(&texts);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(static_cast<watcom::VectorBase*>(&entries));
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&chat_messages);
     EraseString(last_chat_password);
     DestroyGroups({last_chat_group.get(), saved_group_b7c.get(), group_a5c.get(),
                    group940.get(), group824.get()});
-    game_groups.vtable = vtables::kWCVectorBase_CGroup;
-    S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&game_groups, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&game_groups);
     game_group->Destroy();
-    zone_groups.vtable = vtables::kWCVectorBase_CGroup;
-    S3RE_CALL(callee::kGroupVectorDestroy, watcom::ElementVectorDestructor_458770)(&zone_groups, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&zone_groups);
     DestroyGroups({group5ac.get(), chat_group.get(), group374.get(), group258.get(),
                    group13c.get(), lobby_group.get()});
     player_name.Erase(0u, msvc6::detail::Npos());
@@ -273,20 +239,39 @@ namespace {
 namespace kit = game::ui::kit;
 
 constexpr std::size_t kManagerThis = 0x100;
+constexpr std::size_t kElementsAt = 0x3000;  // the manager's vectors' elements
+constexpr std::size_t kManagerStrings = 60;  // the first of its strings' kit::MakeString slots, behind it
+static_assert(kit::kStringBuffers + 0x40 * kManagerStrings >= kManagerThis + sizeof(CLobbyManager));
 
-// A string's pointer: 0 or into the buffer (count byte before it random,
-// often 0 or 0xff).
-void InlineString(test::Rng& rng, std::uint8_t* b, std::size_t offset, std::size_t text) {
+// A vector with a block at `block` or none, and `filled` -1..2 (elements the
+// destructors destroy).
+void VectorSetup(test::Rng& rng, std::uint8_t* b, std::size_t vector, std::size_t block) {
     if (rng.Below(4) == 0) {
-        kit::Put(b, offset + offsetof(msvc6::String, ptr), 0);
-        return;
+        kit::Put(b, vector + offsetof(watcom::VectorBase, data), 0);
+    } else {
+        kit::Link(b, vector + offsetof(watcom::VectorBase, data), block);
     }
-    kit::Link(b, offset + offsetof(msvc6::String, ptr), text);
-    const std::uint8_t counts[] = {0, 1, 2, 0xfe, 0xff, static_cast<std::uint8_t>(rng.Below(256))};
-    b[text - 1] = counts[rng.Below(6)];
+    kit::Put(b, vector + offsetof(watcom::VectorBase, filled), rng.Below(4) - 1);
 }
 
-void ManagerSetup(test::Rng& rng, std::uint8_t* b) { InlineString(rng, b, kManagerThis + offsetof(CLobbyManager, player_name), 0x40); }
+void ManagerSetup(test::Rng& rng, std::uint8_t* b) {
+    auto* const manager = reinterpret_cast<CLobbyManager*>(b + kManagerThis);
+    kit::MakeString(rng, b, manager->player_name, kManagerStrings);
+    kit::MakeString(rng, b, manager->last_chat_password, kManagerStrings + 1);
+    kit::MakeString(rng, b, manager->texts.lookup_value, kManagerStrings + 2);
+    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, zone_groups), kElementsAt);
+    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, game_groups), kElementsAt);
+    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, chat_messages), kElementsAt + 0x300);
+    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, entries), kElementsAt + 0x400);
+    // The strings of the argument texts' last lookup.
+    VectorSetup(rng, b, kManagerThis + offsetof(CLobbyManager, text_lists) + offsetof(TextListDictionary, last.value),
+                kElementsAt + 0x500);
+    for (std::size_t k = 0; k < 2; ++k) {
+        kit::MakeString(rng, b, reinterpret_cast<msvc6::String*>(b + kElementsAt + 0x500)[k], kManagerStrings + 3 + k);
+        kit::FakeObject(b, kElementsAt + k * sizeof(lobby::Group));
+        kit::FakeObject(b, kElementsAt + 0x300 + k * sizeof(lobby::ChatMessage));
+    }
+}
 
 template <typename Dialog>
 using Destroy = void(__fastcall*)(ui::ElementThis<Dialog>*, void*);
@@ -444,18 +429,12 @@ void CompareDownloadDialog(test::Context& ctx, const Members& ours, int cases) {
 
 void CompareManager(test::Context& ctx, const Members& ours, int cases) {
     kit::Stubs stubs;
-    stubs.This<0x00407b10, 2>()   // std::string::erase
-        .This<0x00402170, 1>()    // std::string::_Tidy
-        .Cdecl<0x0061e4ef, 1>()   // operator delete
-        .This<callee::kStringVectorDestroy2, 0>()
-        .This<callee::kSkipListDestroyVector, 0>()
-        .This<callee::kSkipListDestroyString, 0>()
-        .This<callee::kUIntVectorDestroy, 0>()
-        .This<callee::kChatVectorDestroy, 0>()
-        .This<callee::kGroupVectorDestroy, 0>()
+    const kit::BuiltControls heap;  // operator new and delete
+    stubs.This<0x0060bd80, 0>()    // the dictionaries' clear
         .This<callee::kGroupDestroy, 0>();
     const auto with = [](void(__fastcall* fn)(CLobbyManager*, void*)) {
         return [fn](std::uintptr_t base, test::Rng&) {
+            kit::g_blocks.used = 0;
             fn(reinterpret_cast<s3re::game::CLobbyManager*>(base + kManagerThis), nullptr);
             return 0u;  // EAX undefined
         };

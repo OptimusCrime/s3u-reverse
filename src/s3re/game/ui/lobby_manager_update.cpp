@@ -85,14 +85,8 @@ s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(s3re::watcom::Ve
 std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50
 std::uint32_t __fastcall StringVectorDestructor_40a280(s3re::watcom::VectorBase* self, void*);  // 0x40a280
 std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
-std::uint32_t __fastcall ElementVectorDestructor_44d690(s3re::watcom::VectorBase* self, void*);  // 0x44d690
-std::uint32_t __fastcall ElementVectorDestructor_44dd10(s3re::watcom::VectorBase* self, void*);  // 0x44dd10
-std::uint32_t __fastcall ElementVectorDestructor_44de40(s3re::watcom::VectorBase* self, void*);  // 0x44de40
 s3re::watcom::VectorBase* __fastcall VectorConstructor_457ea0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x457ea0
-s3re::watcom::VectorBase* __fastcall VectorConstructor_457f20(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x457f20
-s3re::watcom::VectorBase* __fastcall VectorConstructor_457fb0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x457fb0
 s3re::watcom::KeyedStringVector* __fastcall KeyedStringVector_Construct(s3re::watcom::KeyedStringVector* self, void*, const std::uint32_t* key, const s3re::watcom::VectorBase* value);  // 0x4582b0
-std::uint32_t __fastcall ElementVectorDestructor_458770(s3re::watcom::VectorBase* self, void*);  // 0x458770
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -110,16 +104,8 @@ constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
 
 // Vtables of the local containers.
-const Dword kGroupVectorVtable = vtables::kWCValSortedVector_CGroup;
-const Dword kGroupVectorBaseVtable = vtables::kWCSortedVectorBase_CGroup;
-const Dword kGroupVectorBareVtable = vtables::kWCVectorBase_CGroup;
-const Dword kMessageVectorVtable = vtables::kWCValOrderedVector_CChatMessage;
-const Dword kMessageVectorBaseVtable = vtables::kWCOrderedVectorBase_CChatMessage;
-const Dword kMessageVectorBareVtable = vtables::kWCVectorBase_CChatMessage;
 
 // Callees.
-S3RE_CODE_CONSTANT std::uint32_t kGroupVectorBase = S3RE_CODE(0x00457f20, VectorConstructor_457f20);
-S3RE_CODE_CONSTANT std::uint32_t kMessageVectorBase = S3RE_CODE(0x00457fb0, VectorConstructor_457fb0);
 S3RE_CODE_CONSTANT std::uint32_t kZeroThreeDwords = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);
 S3RE_CODE_CONSTANT std::uint32_t kGetGroups = S3RE_CODE(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
 S3RE_CODE_CONSTANT std::uint32_t kTakeChatMessages = S3RE_CODE(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages);
@@ -127,10 +113,6 @@ S3RE_CODE_CONSTANT std::uint32_t kGroupsResize = S3RE_CODE(0x0044e400, LobbyGrou
 S3RE_CODE_CONSTANT std::uint32_t kGroupsAssign = S3RE_CODE(0x0044e3c0, LobbyGroupVector_Assign);
 S3RE_CODE_CONSTANT std::uint32_t kMessagesResize = S3RE_CODE(0x0044e4c0, LobbyChatMessageVector_Resize);
 S3RE_CODE_CONSTANT std::uint32_t kMessagesAssign = S3RE_CODE(0x0044e480, LobbyChatMessageVector_Assign);
-S3RE_CODE_CONSTANT std::uint32_t kGroupsBareDestroy = S3RE_CODE(0x0044d690, ElementVectorDestructor_44d690);
-S3RE_CODE_CONSTANT std::uint32_t kGroupsBareDestroy2 = S3RE_CODE(0x00458770, ElementVectorDestructor_458770);
-S3RE_CODE_CONSTANT std::uint32_t kMessagesBareDestroy = S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40);
-S3RE_CODE_CONSTANT std::uint32_t kMessagesBareDestroy2 = S3RE_CODE(0x0044dd10, ElementVectorDestructor_44dd10);
 S3RE_CODE_CONSTANT std::uint32_t kRefresh = S3RE_CODE(0x004524c0, Lobby_RefreshGroupFromVector);   // Lobby_RefreshGroupFromVector(groups, group)
 S3RE_CODE_CONSTANT std::uint32_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
 S3RE_CODE_CONSTANT std::uint32_t kGetVectorD4 = S3RE_CODE(0x005db550, LobbyClient_CGroup_GetTextIds);
@@ -376,14 +358,11 @@ S3RE_HOOK(0x004532f0, CLobbyManager_Update, UpdateFn, Original_CLobbyManager_Upd
 // messages for the chat group.
 std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword) {
     GroupVector groups;
-    S3RE_CALL(up::kGroupVectorBase, watcom::VectorConstructor_457f20)(&groups, nullptr, static_cast<std::uint32_t>(up::kInitialCapacity), static_cast<std::uint32_t>(up::kGrowBy));
-    groups.vtable = up::kGroupVectorVtable;
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&groups, up::kInitialCapacity, up::kGrowBy);
     ChatMessageVector messages;
-    S3RE_CALL(up::kMessageVectorBase, watcom::VectorConstructor_457fb0)(&messages, nullptr, static_cast<std::uint32_t>(up::kInitialCapacity), static_cast<std::uint32_t>(up::kGrowBy));
-    messages.vtable = up::kMessageVectorVtable;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&messages, up::kInitialCapacity, up::kGrowBy);
     GroupVector themeGroups;
-    S3RE_CALL(up::kGroupVectorBase, watcom::VectorConstructor_457f20)(&themeGroups, nullptr, static_cast<std::uint32_t>(up::kInitialCapacity), static_cast<std::uint32_t>(up::kGrowBy));
-    themeGroups.vtable = up::kGroupVectorVtable;
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&themeGroups, up::kInitialCapacity, up::kGrowBy);
     String text;
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
@@ -403,14 +382,12 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
     {
         GroupVector temporary;
         AssignVector(groups, client->GetGroups(&temporary));
-        temporary.vtable = up::kGroupVectorBaseVtable;
-        S3RE_CALL(up::kGroupsBareDestroy, watcom::ElementVectorDestructor_44d690)(&temporary, nullptr);
+        watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&temporary);
     }
     {
         ChatMessageVector temporary;
         AssignVector(messages, client->TakeChatMessages(&temporary));
-        temporary.vtable = up::kMessageVectorBaseVtable;
-        S3RE_CALL(up::kMessagesBareDestroy, watcom::ElementVectorDestructor_44de40)(&temporary, nullptr);
+        watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&temporary);
     }
     Refresh(self, groups, self->lobby_group.get());
     switch (self->state) {
@@ -444,12 +421,9 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
     english->Destroy();
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines);
     EraseAndTidy(&text);
-    themeGroups.vtable = up::kGroupVectorBareVtable;
-    S3RE_CALL(up::kGroupsBareDestroy2, watcom::ElementVectorDestructor_458770)(&themeGroups, nullptr);
-    messages.vtable = up::kMessageVectorBareVtable;
-    S3RE_CALL(up::kMessagesBareDestroy2, watcom::ElementVectorDestructor_44dd10)(&messages, nullptr);
-    groups.vtable = up::kGroupVectorBaseVtable;
-    S3RE_CALL(up::kGroupsBareDestroy, watcom::ElementVectorDestructor_44d690)(&groups, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&themeGroups);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&messages);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&groups);
     return 0;
 }
 
@@ -558,24 +532,20 @@ std::uint32_t This(game::CGameData*, std::uint32_t self, const std::uint32_t*) {
 
 void InstallUpdateStubs(test::CalleeStubs& stubs) {
     using A = const std::uint32_t*;
-    stubs.Install<2, up::kGroupVectorBase>(&ZeroThis<up::kVecBytes>);
-    stubs.Install<2, up::kMessageVectorBase>(&ZeroThis<up::kVecBytes>);
     stubs.Install<0, up::kZeroThreeDwords>(&ZeroThis<12>);
     stubs.Install<0, fn::kGroupDefault>(&ZeroThis<kGroupBytes>);
     stubs.Install<1, up::kGetGroups>([](game::CGameData*, std::uint32_t, A args) {
+        Zero(args[0], up::kVecBytes);  // an empty vector
         return Next() % 4 == 0 ? Next() : args[0];
     });
     stubs.Install<1, up::kTakeChatMessages>([](game::CGameData*, std::uint32_t, A args) {
+        Zero(args[0], up::kVecBytes);  // an empty vector
         return Next() % 4 == 0 ? Next() : args[0];
     });
     stubs.Install<1, up::kGroupsResize>(&Random);
     stubs.Install<1, up::kGroupsAssign>(&FillVector<kGroupsAt>);
     stubs.Install<1, up::kMessagesResize>(&Random);
     stubs.Install<1, up::kMessagesAssign>(&FillVector<kMessagesAt>);
-    stubs.Install<0, up::kGroupsBareDestroy>(&Random);
-    stubs.Install<0, up::kMessagesBareDestroy>(&Random);
-    stubs.Install<0, up::kGroupsBareDestroy2>(&Random);
-    stubs.Install<0, up::kMessagesBareDestroy2>(&Random);
     stubs.Install<0, up::kLinesDestroy>(&Random);
     stubs.Install<2, up::kRefresh>(&Random);
     stubs.Install<0, up::kIsSavegame>(&Bool);
@@ -669,7 +639,12 @@ int CompareUpdate(test::Context& ctx, UpdateFnPtr ours, int cases) {
                 initial.data(), options,
                 [&]() -> std::uint32_t {
                     scene::ThisSlot(up::kFindSlot, 3);
+                    scene::ThisSlot(0, 1);  // the groups' and the messages' deleting destructors
                     scene::Current().thisResult = &FindResult;
+                    for (std::size_t k = 0; k < 2; ++k) {
+                        scene::Put32(kGroupsAt + k * sizeof(Group), scene::ThisVtableAddress());
+                        scene::Put32(kMessagesAt + k * sizeof(ChatMessage), scene::ThisVtableAddress());
+                    }
                     scene::Put32(manager::kClient, scene::SceneAt(kClientAt));
                     scene::Put32(up::kOptionsData, scene::SceneAt(kOptionsAt));
                     scene::Put32(up::kIds, scene::ThisVtableAddress());

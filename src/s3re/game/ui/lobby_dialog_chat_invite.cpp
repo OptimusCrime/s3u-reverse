@@ -101,6 +101,7 @@ using msvc6::String;
 constexpr std::uintptr_t kZeroRecord = 0x005dc810;       // Lobby::ZeroThreeDwords_5dc810
 constexpr std::uintptr_t kRequestIndex = 0x0044df60;     // WCValOrderedVector<CStatusMessage>::base_index_check
 
+constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kAskYesNo = 3;             // ShowMessageBox's kind: probably yes / no
 constexpr std::uint32_t kAnswerYes = 1;
 
@@ -115,7 +116,7 @@ void Destroy(String* s) { s->Destroy(); }
 
 // Takes the first request out of the vector (0x445422..0x4454a7).
 void TakeFirst(CLobbyDialog* self, lobby::StatusMessage* request) {
-    watcom::VectorBase& v = self->messages;
+    watcom::VectorBase& v = *self->messages.Plain();
     *request = Requests(v)[S3RE_CALL(kRequestIndex, watcom::LobbyStatusMessageVector_FixIndex)(&v, nullptr, 0u)];
     if (v.length == 0) {
         watcom::ErrorHook(&v);
@@ -136,8 +137,8 @@ std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
     player->ConstructWithId(id);
     std::uint32_t index = 0xffffffffu;
     __try {
-        std::uint32_t found = 0;
-        if (self->players.length != 0 && self->players.Virtual().Find(player.get(), 1, &found) != 0) {
+        std::int32_t found = 0;
+        if (self->players.length != 0 && self->players.Find(player.get(), kFindExact, &found) != 0) {
             index = found;
         }
     } __finally {
@@ -151,7 +152,7 @@ std::uint32_t FindPlayer(CLobbyDialog* self, std::uint32_t id) {
 
 // message = name + " will mit Dir reden. Ok?" (0x445509..0x4455ce).
 void BuildQuestion(CLobbyDialog* self, String* message, std::uint32_t index) {
-    const std::uint32_t at = self->players.FixIndex(index);
+    const std::uint32_t at = ListOf(self->players).FixIndex(index);
     String name;
     self->players.Elements()[at].GetName(&name);
     __try {

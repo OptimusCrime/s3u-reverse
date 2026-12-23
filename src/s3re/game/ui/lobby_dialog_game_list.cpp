@@ -134,7 +134,7 @@ void FormatName(CLobbyDialog* self, GroupVector& games, Dword k, char* buffer) {
 
 void FillGame(CLobbyDialog* self, ui::CListView* list, Dword k) {
     const auto sprintf = S3RE_CALL(gl::kSprintf, msvc6::Crt_sprintf);
-    GroupVector& games = self->games;
+    GroupVector& games = ListOf(self->games);
     msvc6::ObjectBytes<framework::CLMGeneric> description;
     {
         const Group* const sizeOf = Game(games, k);
