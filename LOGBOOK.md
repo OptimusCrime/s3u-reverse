@@ -187,17 +187,18 @@ are named only by tests and by three lines of our own tooling (`lan_start.cpp`,
 
 Whole-game checks on 77d819e9: 13 passed; **menus did not** (7 of 11 scripts ran
 out of their 140 s in the original and in ours, every screen reached identical):
-too much other work on the computer. Nothing after 77d819e9 has whole-game
-evidence yet.
+too much other work on the computer (repeated below, alone: passed).
 
 The functions that `code_diff.py` listed as changed although nobody edited them
 (eight AI functions, music, menu thread) have identical instructions; only data
 addresses moved.
 
-**Still to do before this step counts as finished:** the full emulator suite on
-d91cb791 + s8/harness (started 21:10 in wt-c4, `build/emu-full.txt`; it can be
-continued with `--full --resume`), then all 14 whole-game checks with nothing
-else running.
+**The virtual classes step is finished.** Evidence for the final code (d91cb791):
+- Full emulator suite with the stricter harness (s8/harness): 16,636 specs, 0
+  mismatches, incomplete coverage only in the bounded RenderTerrain, ProcessEvents
+  and DrawPanel; self-test 61 of 61 caught. It found four CAnnounceType specs with
+  2% valid cases, fixed (2000 of 2000 valid, 0 mismatches). 82 minutes on 8 workers.
+- **All 14 whole-game checks passed** (22:32-23:26, nothing else running).
 
 **Next:** the ordinary C++ tail (about 610 functions; agents' plans in
 `build/setup/tail-plans.md`, rules in `build/setup/brief6.md`), then 64-bit.
