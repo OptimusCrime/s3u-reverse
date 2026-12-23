@@ -20,8 +20,8 @@ replay, savegame, random map and menus are identical to the original
 are all our own; only the numbers of the tables come from the user's
 game, through `s3re_data.dat`.
 
-**Stage 4 (idiomatic C++) is under way:** 92.09% of the functions are
-ordinary C++, 226 of 472 virtual classes are real (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
+**Stage 4 (idiomatic C++) is under way:** 92.40% of the functions are
+ordinary C++, 308 of 472 virtual classes are real (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
 elements' class, virtual calls go through interfaces, classes have real
 methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
 **Next:** see the last session entry; 64-bit after this stage (user, 2026-12-17). Whole-game
@@ -168,6 +168,49 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-23 (88): round 2 confirmed, parallel round 3
+
+**Round 2 is confirmed by the whole-game checks**, after two fixes: 13 of the
+14 passed on bc66e51f, `menus` on the next fix.
+
+- **bc66e51f, the comparison tool:** the direct build's CGameData now has the
+  compiler's vtable, which the determinism trace did not recognize (header
+  hash different at tick 32; faultmci, faultsound, focusloss). Not a game bug.
+- **"Fix the menus' missing pictures":** round 2 had left out the Draw
+  overrides of CStaticImage, CStaticFrame and CStaticColorIndexedFrame, so
+  the direct build drew nothing there (`menus`: 9 of 11 scripts). In-process
+  tests and specs can't see this: they run the injected build, with the
+  original's vtables. `vtable_order.py` now fails on a slot whose function
+  is only the base's ("no override?").
+
+**Round 3, merged** (virtual classes 226 -> 308 of 472, ordinary C++ 92.09% -> 92.40%):
+
+| Branch | Content |
+|---|---|
+| s6/sessions | session vectors, CMapFile, CSoundData, CFileMapping dictionaries |
+| s6/surfaces | CPrimarySurface, CFlipSurface, CPrimaryFlipSurface (vb5); both waitable bags |
+| s6/lobby | the lobby's vectors, queues and sessions |
+| s6/windows | 12 classes: windows, input, message queue, local players |
+| s6/netproto | protocol, net thread and CSyncInfo containers; `net::ThreadWaits` |
+| s6/uilists | list view, screen group, game settings (teams, players) |
+
+Merged tree (7401db79): 1814/1814 in-process tests; every changed spec 0
+mismatches (29 on the merged tree, the rest on the branches, same compiled
+code); `vtable_order` 308 classes, 0 FAIL, 61 undecided; `direct_objects` 38
+classes, 0 failed; `ctor_refs` read through, nothing unexpected; **all 14
+whole-game checks passed** (05:44-06:38). `CNetThread_OnPingTimeReceived` hits
+the 60 s spec budget (229 cases, all blocks, no mismatch).
+
+**Next (round 4):** vb6 and vb7 (application classes, CConsoleThread); vb9
+(buttons, edit control), then vb10-vb12 (dialogs; first read "Tooling that
+knows an object by its vtable word" in `docs/virtual_classes_plan.md`); the
+leftover containers (`docs/virtual_containers_plan.md`, "State after parallel
+round 3"); CRegistryKey, CRegistryValueInfo, CAddress/CSocketAddress; rename
+CWaitableRoot -> CWaitable and our CWaitable -> CWin32Waitable (RTTI);
+`UnmapView`'s find mode 1 has no FindMode name; `/EHa`
+(docs/todo/known-differences.md). Run `menus` after every batch that
+converts UI classes.
+
 ### 2026-12-22 (87): parallel rounds, six agents in worktrees
 
 User decision (2026-12-22): progress was too slow, work in parallel; the main
@@ -223,22 +266,6 @@ All specs 0 mismatches, `vtable_order --strict` 226 classes 0 FAIL,
 "unexpected" errors are the converted classes' own constructors (add those
 files to AUDIT_EXPECTED); no hidden object.
 
-**NEXT, before round 3: the 14 whole-game checks have NOT been run on round
-2** (user: stop after the push). Copy `build/x86-direct/bin/Release/s3re.exe`
-and `.map` of a fresh build of main to `build/x86-directm/bin/Release`, run
-`build/allchkm.sh` (~75 min, PC left alone, no remote desktop) with
-`build/setup/foreground.py` recording the foreground window. `select_checks.py`
-named lobby lobbypatch lobbygame save lan for the last merge, the agents also
-ai, menus, faultmci, faultsound, faulttimer. Last state that passed all 14:
-6fa3f2eb.
-
-**Then round 3:** containers by element type (split table in
-`docs/virtual_containers_plan.md`); vb5 (surfaces with a virtual base; untested
-draft `wt-c2/build/b4.py`); the two waitable bags, then vb6/vb7; CObject area D
-(windows, input, CLocalPlayer, CGameLocalPlayer); vb9 (buttons, edit control),
-vb10-vb12 (dialogs); CRegistryKey, CRegistryValueInfo, CAddress/CSocketAddress;
-rename CWaitableRoot -> CWaitable and our CWaitable -> CWin32Waitable (RTTI);
-`/EHa` (docs/todo/known-differences.md); leftovers by `idiomatic.py --files`.
 With the next full emulator run: `UiGroup_OnParentChanged_429fd0` in
 `RENAMED_FUNCTIONS` of `tools/emutest/run.py` should be
 `CGroupControl_OnParentChanged` (a change there selects all specs).
