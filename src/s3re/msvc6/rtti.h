@@ -73,6 +73,30 @@ inline constexpr std::uint32_t kVirtualInheritance = 2;
 inline constexpr std::uint32_t kBaseNotVisible = 1;
 inline constexpr std::uint32_t kBaseAmbiguous = 2;
 
+// Documented exceptions (docs/reimplementation_notes.md): what the runtime
+// type information gives as displacements, in an object whose class is only
+// known from that information. One helper per kind of place, each reads just
+// that.
+
+// Purpose: the record of an object's class: the slot before the vtable the
+// object points at.
+inline const CompleteObjectLocator* CompleteObjectLocatorOf(const void* object) {
+    return (*static_cast<const CompleteObjectLocator* const* const*>(object))[-1];
+}
+
+// Purpose: a virtual base's offset in the object: the place of the vbtable
+// pointer plus the displacement stored in that vbtable (where.pdisp >= 0).
+inline std::int32_t VirtualBaseOffset(const std::uint8_t* object, const Pmd& where) {
+    const std::uint8_t* const vbtable = *reinterpret_cast<const std::uint8_t* const*>(object + where.pdisp);
+    return where.pdisp + *reinterpret_cast<const std::int32_t*>(vbtable + where.vdisp);
+}
+
+// Purpose: the displacement the compiler stores in front of a virtual base
+// while the object is being constructed or destroyed (the vtordisp).
+inline std::int32_t ConstructionDisplacement(const std::uint8_t* object, std::int32_t cdOffset) {
+    return *reinterpret_cast<const std::int32_t*>(object - cdOffset);
+}
+
 }  // namespace rtti
 
 }  // namespace s3re::msvc6

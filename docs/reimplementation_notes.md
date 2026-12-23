@@ -103,6 +103,19 @@ on 2026-11-24.
     not an idiom), win32_cdaudio_proc's window procedure with number
     parameters, the HANDLEs of msvc6/host_crt_* (CRT `intptr_t` handles:
     the CRT's own API).
+  - Exception records (`msvc6/exception_record.h`, 2026-12-23):
+    `msvc6::ExceptionPointer<T>(parameter)` and
+    `msvc6::ExceptionParameterOf(pointer)`. EXCEPTION_RECORD's
+    ExceptionInformation is an array of numbers in which a C++ throw passes
+    two pointers, the thrown object and its throw info (catch_match,
+    crt_support's _CxxThrowException).
+  - Places that only the run-time type information gives (`msvc6/rtti.h`,
+    2026-12-23), as byte displacements in an object whose class is not
+    known: `rtti::CompleteObjectLocatorOf(object)` (the record in the slot
+    before the vtable), `rtti::VirtualBaseOffset(object, where)` (through
+    the vbtable at `where.pdisp`) and
+    `rtti::ConstructionDisplacement(object, cdOffset)` (the vtordisp).
+    Used by crt_rtti (dynamic_cast, typeid) and catch_match.
 - **Uninitialized stack data in general** (user decision 2026-12-04,
   extends the allocator rule above to every case). When the original
   copies, stores, sends or branches on bytes of its own frame it never

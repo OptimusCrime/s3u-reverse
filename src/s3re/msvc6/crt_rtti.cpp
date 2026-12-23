@@ -124,11 +124,6 @@ const auto NonRttiObjectConstruct = S3RE_CALL(0x0061f8ba, NonRttiObject_Construc
 const auto BadCastConstruct = S3RE_CALL(0x0061fb07, BadCast_Construct);
 const auto BadTypeidConstruct = S3RE_CALL(0x0061f9d7, BadTypeid_Construct);
 
-const CompleteObjectLocator* LocatorOf(const void* inptr) {
-    const auto vtable = *static_cast<const CompleteObjectLocator* const* const*>(inptr);
-    return vtable[-1];
-}
-
 // The same type: the same descriptor, or descriptors with equal names.
 bool SameType(const TypeDescriptor* a, const TypeDescriptor* b) {
     return a == b || CrtStrcmp(a->name, b->name) == 0;
@@ -190,7 +185,7 @@ int IsAccessViolation(unsigned long code) {
 void* DynamicCastBody(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
                       const TypeDescriptor* targetType, std::int32_t isReference) {
     const std::uint8_t* const complete = FindCompleteObject(inptr);
-    const CompleteObjectLocator* locator = LocatorOf(inptr);
+    const CompleteObjectLocator* locator = rtti::CompleteObjectLocatorOf(inptr);
     const std::int32_t srcOffset =
         static_cast<const std::uint8_t*>(inptr) - vfDelta - complete;
     const std::uint32_t attributes = locator->hierarchy->attributes;
@@ -213,7 +208,7 @@ void* DynamicCastBody(void* inptr, std::int32_t vfDelta, const TypeDescriptor* s
 
 // 0x61f959..0x61f9a4: the body of __RTtypeid's __try.
 const TypeDescriptor* TypeidBody(const void* inptr) {
-    const CompleteObjectLocator* locator = LocatorOf(inptr);
+    const CompleteObjectLocator* locator = rtti::CompleteObjectLocatorOf(inptr);
     if (IsBadReadPtr(locator->type, 8)) {
         ThrowNonRttiObject(game::texts::kBadReadPointerNoRtti.c_str());
     }
@@ -225,11 +220,11 @@ const TypeDescriptor* TypeidBody(const void* inptr) {
 // Purpose: Finds the complete object a pointer to a polymorphic subobject
 // belongs to (dynamic_cast's start).
 const std::uint8_t* __cdecl Rtti_FindCompleteObject(const void* inptr) {
-    const CompleteObjectLocator* locator = LocatorOf(inptr);
+    const CompleteObjectLocator* locator = rtti::CompleteObjectLocatorOf(inptr);
     const auto* const object = static_cast<const std::uint8_t*>(inptr);
     const std::uint8_t* complete = object - locator->offset;
     if (locator->cdOffset != 0) {
-        complete += *reinterpret_cast<const std::int32_t*>(object - locator->cdOffset);
+        complete += rtti::ConstructionDisplacement(object, locator->cdOffset);
     }
     return complete;
 }
@@ -239,9 +234,7 @@ const std::uint8_t* __cdecl Rtti_FindCompleteObject(const void* inptr) {
 std::int32_t __cdecl Rtti_PmdToOffset(const std::uint8_t* complete, const Pmd* where) {
     std::int32_t offset = 0;
     if (where->pdisp >= 0) {
-        offset = where->pdisp;
-        const std::uint8_t* const vbtable = *reinterpret_cast<const std::uint8_t* const*>(complete + where->pdisp);
-        offset += *reinterpret_cast<const std::int32_t*>(vbtable + where->vdisp);
+        offset = rtti::VirtualBaseOffset(complete, *where);
     }
     return where->mdisp + offset;
 }
@@ -457,7 +450,7 @@ bool CompareCast(test::Context& ctx, const RttiOps& ours, void* inptr, std::int3
     if (searches) {
         const std::uint8_t* const complete = original.findComplete(inptr);
         same &= S3RE_EXPECT_EQ(complete, ours.findComplete(inptr));
-        const CompleteObjectLocator* locator = LocatorOf(inptr);
+        const CompleteObjectLocator* locator = rtti::CompleteObjectLocatorOf(inptr);
         const std::int32_t srcOffset =
             static_cast<const std::uint8_t*>(inptr) - vfDelta - complete;
         same &= S3RE_EXPECT_EQ(original.si(complete, locator, src, srcOffset, target),
@@ -615,7 +608,7 @@ void CompareRtti(test::Context& ctx, const RttiOps& ours, int fakeCases) {
             word = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(zeros));
         }
         object[0] = static_cast<std::uint32_t>(game.vtables[v]);
-        const auto* locator = LocatorOf(object);
+        const auto* locator = rtti::CompleteObjectLocatorOf(object);
         if (locator->offset != 0 || locator->cdOffset != 0) {
             continue;  // a vtable of a subobject: needs the whole object (made-up cases cover the arithmetic)
         }

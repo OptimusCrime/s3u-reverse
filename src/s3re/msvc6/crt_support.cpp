@@ -38,6 +38,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/exception_record.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -111,8 +112,8 @@ std::int32_t __cdecl AtexitReg_61e6d6() {
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
     game::CxxExceptionRecordTemplate record;
     std::memcpy(&record, &game::g_cxxExceptionTemplate.get(), sizeof(record));
-    record.parameters[1] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object));
-    record.parameters[2] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(throwInfo));
+    record.parameters[1] = static_cast<std::uint32_t>(ExceptionParameterOf(object));
+    record.parameters[2] = static_cast<std::uint32_t>(ExceptionParameterOf(throwInfo));
     game::g_importRaiseException.get()(record.code, record.flags, record.parameterCount, record.parameters);
 }
 
