@@ -82,6 +82,7 @@ struct CException;
 struct CFTPSession;
 struct CFileMapping;
 struct CFileNotFound;
+struct CGameApp;
 struct CGameAppDraw;
 struct CGameDrawThread;
 struct CGameDrawer;
@@ -124,6 +125,7 @@ template <typename T>
 struct CWin32WaitableBag;
 struct CWindow;
 struct CWindowBase;
+struct CWindowedApp;
 struct CreatePlayerMessage;
 struct DirectPlayName;
 struct EffectBufferDict;
@@ -265,10 +267,10 @@ std::uint32_t __fastcall Win32_CWin32Handle_Close(s3re::game::framework::CWin32H
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(s3re::game::framework::CWaitable* self, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x60c060 game/framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::framework::CWaitable* self, void*, std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(s3re::game::framework::CWaitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
-void __fastcall Win32_CWindowedApp_Start(void*, void*);  // 0x60f860 game/framework/win32_app_members.cpp
-std::uint32_t __fastcall Win32_CWindowedApp_OnException(s3re::game::framework::CThread*, void*, std::uint32_t kind, std::uint32_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
-std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGameAppDraw* self, void*, std::uint32_t active);  // 0x5b5620 game/framework/directx_game_app.cpp
-std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5730 game/framework/directx_game_app.cpp
+void __fastcall Win32_CWindowedApp_Start(void* self, void*);  // 0x60f860 game/framework/win32_app_members.cpp
+std::uint32_t __fastcall Win32_CWindowedApp_OnException(s3re::game::framework::CWindowedApp*, void*, std::uint32_t kind, std::uint32_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
+std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGameApp* self, void*, std::uint32_t active);  // 0x5b5620 game/framework/directx_game_app.cpp
+std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGameApp* self, void*);  // 0x5b5730 game/framework/directx_game_app.cpp
 void __fastcall CConsoleThread_EnterState(s3re::game::ConsoleThreadFields* self, void*);  // 0x404b60 game/framework/console_enter_state.cpp
 void __fastcall CConsoleThread_LeaveState(s3re::game::ConsoleThreadFields* self, void*);  // 0x405380 game/framework/console_thread_members.cpp
 s3re::game::CSiedlerMainWindowFields* __fastcall CConsoleThread_vf06(const s3re::game::ConsoleThreadFields* self, void*, std::uint8_t* out);  // 0x405b00 game/framework/console_thread_small.cpp
@@ -470,10 +472,10 @@ std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(s3re::game::ai::Loc
 std::uint32_t __fastcall BLACK_BOARD_AGENT_DeletingDestructor(s3re::game::ai::BlackBoardAgent* self, void*, std::uint32_t flags);  // 0x56faa0 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // 0x618250 game/framework/folded_getters.cpp
 void __cdecl CGameApp_DeletingDestructorThunk();  // 0x5b8750 game/framework/forwarding_thunks.cpp
-s3re::watcom::SLink* __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5550 game/framework/directx_game_app.cpp
-std::uint32_t __fastcall DirectX_CGameApp_Shutdown(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5610 game/framework/directx_game_app.cpp
+std::uint32_t __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::CGameApp* self, void*);  // 0x5b5550 game/framework/directx_game_app.cpp
+std::uint32_t __fastcall DirectX_CGameApp_Shutdown(s3re::game::framework::CGameApp* self, void*);  // 0x5b5610 game/framework/directx_game_app.cpp
 void __cdecl CGameAppDraw_DeletingDestructorThunk();  // 0x5b8820 game/framework/forwarding_thunks.cpp
-s3re::watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5a40 game/framework/directx_game_app.cpp
+std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5a40 game/framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void*);  // 0x5b5cb0 game/framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void*, const s3re::msvc6::String* title);  // 0x5b5d50 game/framework/win32_windows.cpp
 WNDCLASSA* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow*, void*, WNDCLASSA* out);  // 0x60ffa0 game/framework/win32_windows.cpp
@@ -636,7 +638,7 @@ s3re::game::framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::g
 s3re::msvc6::String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void*, s3re::msvc6::String* result);  // 0x614870 game/framework/win32_structured_exception.cpp
 s3re::msvc6::String* __fastcall Win32_CRunTimeError_Describe(s3re::game::framework::CRunTimeError* self, void*, s3re::msvc6::String* result);  // 0x614c90 game/framework/win32_describe.cpp
 void __cdecl Win32Application_DeletingDestructorThunk();  // 0x610190 game/framework/forwarding_thunks.cpp
-void __fastcall Win32_CApplication_Start(void*, void*);  // 0x60ed90 game/framework/win32_app_members.cpp
+void __fastcall Win32_CApplication_Start(void* self, void*);  // 0x60ed90 game/framework/win32_app_members.cpp
 void __cdecl CMessagedThread_DeletingDestructorThunk();  // 0x610200 game/framework/forwarding_thunks.cpp
 void __cdecl CWindowedApp_DeletingDestructorThunk();  // 0x6102a0 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow*, void*, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x610020 game/framework/win32_windows.cpp

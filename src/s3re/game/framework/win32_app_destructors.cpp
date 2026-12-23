@@ -72,6 +72,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/globals.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 
@@ -147,28 +148,9 @@ constexpr std::uintptr_t kElementDestroy = 0x00428720;      // the element's (em
 constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-using framework::VirtualBase;
-using framework::Vtordisp;
-
-struct VirtualBaseVtables {
-    std::uint32_t thread;
-    std::uint32_t handle;
-    std::uint32_t queue;
-};
-
-// The stores of the CThread / CMessageQueue parts' vtables (vbptr at
-// `vbptr`).
-void StoreVirtualBaseVtables(const std::int32_t* const* vbptr, const VirtualBaseVtables& vtables) {
-    msvc6::StoreVtableWord(VirtualBase<framework::CThread>(vbptr, 1), vtables.thread);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(VirtualBase<framework::CThread>(vbptr, 1)), vtables.handle);
-    msvc6::StoreVtableWord(VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables.queue);
-}
-
-// The vtordisp before the virtual base of `entry`: the entry minus
-// `distance`.
-void StoreVtordisp(const std::int32_t* const* vbptr, int entry, std::int32_t distance) {
-    Vtordisp(vbptr, entry) = (*vbptr)[entry] - distance;
-}
+using framework::CMessageQueue;
+using framework::CThread;
+using framework::CWin32Handle;
 
 // A WCPtrSList link.
 using Link = watcom::SLink;
@@ -180,7 +162,7 @@ template <typename Object>
 Object* DestroyVirtualBases(ThreadThis<Object>* self, std::uint32_t flags, bool withQueue) {
     Object* const object = framework::ObjectFromThread(self);
     if (withQueue) {
-        S3RE_CALL(kObjectDestroyThunk, Win32_CObject_Destroy)(framework::QueuePartOf(object), nullptr);
+        S3RE_CALL(kObjectDestroyThunk, Win32_CObject_Destroy)(framework::QueueOverridePlace(object), nullptr);
     }
     S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
@@ -192,6 +174,58 @@ Object* DestroyVirtualBases(ThreadThis<Object>* self, std::uint32_t flags, bool 
 constexpr bool kWithQueue = true;
 
 }  // namespace
+
+// ---------------------------------------------------------------------------
+// The destructors (of the class's own part: the virtual bases are destroyed
+// by whoever destroys the whole object)
+// ---------------------------------------------------------------------------
+
+namespace framework {
+
+CMessagedThread::~CMessagedThread() noexcept(false) {
+    S3RE_PART_FUNCTION("@MessagedThread_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCMessagedThread_thread);
+    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCMessagedThread_handle);
+    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCMessagedThread_queue);
+    delete startedEvent;
+}
+
+CWindowedApp::~CWindowedApp() noexcept(false) {
+    S3RE_PART_FUNCTION("@WindowedApp_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCWindowedApp);
+    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCWindowedApp_thread);
+    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCWindowedApp_handle);
+    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCWindowedApp_queue);
+}
+
+// (The thread bag deletes the threads still in it.)
+CGameApp::~CGameApp() noexcept(false) {
+    S3RE_PART_FUNCTION("@GameApp_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCGameApp);
+    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameApp_thread);
+    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameApp_handle);
+    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCGameApp_queue);
+}
+
+CGameAppDraw::~CGameAppDraw() noexcept(false) {
+    S3RE_PART_FUNCTION("@GameAppDraw_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCGameAppDraw);
+    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameAppDraw_thread);
+    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameAppDraw_handle);
+    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCGameAppDraw_queue);
+}
+
+}  // namespace framework
+
+// The destructors under their second names (S3RE_PART_FUNCTION). They get
+// the CThread, whose virtual destructor they override; the original's (and
+// so the hooked functions) its CWin32Handle part.
+extern "C" {
+void __fastcall MessagedThread_DestroyPart(CThread* self) noexcept(false);
+void __fastcall WindowedApp_DestroyPart(CThread* self) noexcept(false);
+void __fastcall GameApp_DestroyPart(CThread* self) noexcept(false);
+void __fastcall GameAppDraw_DestroyPart(CThread* self) noexcept(false);
+}
 
 S3RE_HOOK(0x005b53d0, DirectX_CGameApp_Destructor, decltype(&DirectX_CGameApp_Destructor), Original_DirectX_CGameApp_Destructor,
           DirectX_CGameApp_Destructor);
@@ -223,15 +257,8 @@ S3RE_HOOK(0x006101a0, Win32_CApplication_DeletingDestructor, decltype(&Win32_CAp
 
 // Purpose: destructor of the game application: deletes every game thread
 // still in its list, then the windowed-application part.
-void __fastcall DirectX_CGameApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* /*edx*/) {
-    CGameApp* const app = framework::ObjectFromThread(self);
-    const std::int32_t* const* const vbptr = &app->CApplication::vbtable;
-    app->CApplication::vtable = vtables::kCGameApp;
-    StoreVirtualBaseVtables(vbptr, {vtables::kCGameApp_thread, vtables::kCGameApp_handle, vtables::kCGameApp_queue});
-    StoreVtordisp(vbptr, 1, 0x3c);
-    StoreVtordisp(vbptr, 2, 0x68);
-    watcom::DestroyInPlace(app->threads.get());
-    S3RE_CALL(kWindowedAppDestroy, Win32_CWindowedApp_Destructor)(framework::ThreadPlace<CWindowedApp>(app), nullptr);
+void __fastcall DirectX_CGameApp_Destructor(ThreadThis<CGameApp>* self, void* /*edx*/) {
+    GameApp_DestroyPart(framework::ObjectOfHandle<CThread>(self));
 }
 
 // Purpose: destructor of the game application's thread list: deletes the
@@ -248,46 +275,20 @@ void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framewor
 
 // Purpose: destructor of the drawing game application (then the game
 // application's).
-void __fastcall DirectX_CGameAppDraw_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* /*edx*/) {
-    CGameAppDraw* const app = framework::ObjectFromThread(self);
-    const std::int32_t* const* const vbptr = &app->CApplication::vbtable;
-    app->CApplication::vtable = vtables::kCGameAppDraw;
-    StoreVirtualBaseVtables(vbptr, {vtables::kCGameAppDraw_thread, vtables::kCGameAppDraw_handle,
-                                    vtables::kCGameAppDraw_queue});
-    StoreVtordisp(vbptr, 1, 0x44);
-    StoreVtordisp(vbptr, 2, 0x70);
-    S3RE_CALL(kGameAppDestroy, DirectX_CGameApp_Destructor)(framework::ThreadPlace<CGameApp>(app), nullptr);
+void __fastcall DirectX_CGameAppDraw_Destructor(ThreadThis<CGameAppDraw>* self, void* /*edx*/) {
+    GameAppDraw_DestroyPart(framework::ObjectOfHandle<CThread>(self));
 }
 
 // Purpose: destructor of a thread with a message queue (deletes its
 // "started" event).
-void __fastcall Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* /*edx*/) {
-    CMessagedThread* const thread = framework::ObjectFromThread(self);
-    const std::int32_t* const* const vbptr = &thread->vbtable;
-    StoreVirtualBaseVtables(vbptr, {vtables::kCMessagedThread_thread, vtables::kCMessagedThread_handle,
-                                    vtables::kCMessagedThread_queue});
-    StoreVtordisp(vbptr, 1, 0xc);
-    framework::CEvent* const event = thread->startedEvent;
-    if (event == nullptr) {
-        return;
-    }
-    delete event;
+void __fastcall Win32_CMessagedThread_Destructor(ThreadThis<CMessagedThread>* self, void* /*edx*/) {
+    MessagedThread_DestroyPart(framework::ObjectOfHandle<CThread>(self));
 }
 
 // Purpose: destructor of a windowed application (its messaged-thread and
 // application parts).
-void __fastcall Win32_CWindowedApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* /*edx*/) {
-    CWindowedApp* const app = framework::ObjectFromThread(self);
-    const std::int32_t* const* const vbptr = &app->CApplication::vbtable;
-    app->CApplication::vtable = vtables::kCWindowedApp;
-    StoreVirtualBaseVtables(vbptr, {vtables::kCWindowedApp_thread, vtables::kCWindowedApp_handle,
-                                    vtables::kCWindowedApp_queue});
-    StoreVtordisp(vbptr, 1, 0x1c);
-    StoreVtordisp(vbptr, 2, 0x48);
-    // (the conversion to the base at +0xc keeps a null object null)
-    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(
-        framework::ThreadPlace(static_cast<CMessagedThread*>(app)), nullptr);
-    S3RE_CALL(kApplicationDestroy, Win32_CApplication_Destroy)(framework::ThreadPlace<CApplication>(app), nullptr);
+void __fastcall Win32_CWindowedApp_Destructor(ThreadThis<CWindowedApp>* self, void* /*edx*/) {
+    WindowedApp_DestroyPart(framework::ObjectOfHandle<CThread>(self));
 }
 
 // Purpose: frees a link of the game-thread list (the list's own
@@ -354,16 +355,17 @@ s3re::game::framework::CApplication* __fastcall Win32_CApplication_DeletingDestr
 // Tests
 // ---------------------------------------------------------------------------
 //
-// One static arena holds the object, its virtual-base table (entries near
-// the real ones, sometimes off), a thread list of 0..4 links (ring) with
-// threads whose CWin32Handle part has a fake vtable, and the started event.
-// Stubbed (recorded, ECX relative to the arena): every destructor these
-// call (~CObject, its thunk, ~CThread, ~CGameApp / ~CWindowedApp /
-// ~CMessagedThread / ~CApplication where they are the callee), the list's
+// One static arena holds the object, its virtual-base tables (which put the
+// virtual bases somewhere behind the object's own part), a thread list of 0..4
+// links (ring) with threads whose CWin32Handle part has a fake vtable, and
+// the started event. A class's destructor runs its base classes' (the
+// compiler's calls them itself), which clears g_app.
+// Stubbed (recorded, ECX relative to the arena): the destructors a deleting
+// destructor calls (its class's own, ~CObject's thunk, ~CThread), the list's
 // get / clearAndDestroy / ~WCIsvListBase, the error hook, the element
 // destructor and operator delete; get takes the first link of the ring for
 // real (an effect), the list's slot 1 is a fake. Compared: EAX, the calls,
-// the fake-slot log and the arena.
+// the fake-slot log, the arena and g_app.
 
 namespace {
 
@@ -448,6 +450,9 @@ Functions Ours() {
              test::AnyFunction(&Win32_CWindowedApp_DeletingDestructor), test::AnyFunction(&Win32_CApplication_DeletingDestructor)}};
 }
 
+constexpr std::uint32_t kFirstDeleting = 5;  // ops 0..4: the destructors (1: the bag's)
+constexpr std::uint32_t kWaitableBagOp = 11;
+
 struct CaseInput {
     std::uint32_t op;
     std::uint32_t flags;
@@ -459,6 +464,7 @@ struct Outcome {
     std::vector<std::uint32_t> log;
     std::vector<test::StubCall> calls;
     std::uint8_t arena[kArenaBytes];
+    CApplication* app = nullptr;
 };
 
 // (The list's vtable is the real 0x65c8dc once the bag destructor stored
@@ -467,6 +473,8 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
     Outcome out;
     std::memcpy(g_arena, in.arena, kArenaBytes);
     g_log = &out.log;
+    CApplication* const savedApp = g_app.get();
+    g_app = reinterpret_cast<CApplication*>(g_arena + kObjectAt);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(g_arena));
@@ -496,25 +504,14 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
             Store(list + 0xc, Load(list + 0xc) - 1);
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(first));
         });
-        if (in.op != 0) {
-            stubs.Install<0, kGameAppDestroy>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x7401u; });
+        if (in.op >= kFirstDeleting && in.op != kWaitableBagOp) {
+            using A = const std::uint32_t*;
+            stubs.Install<0, kGameAppDestroy>([](CGameData*, std::uint32_t, A) { return 0x7401u; });
+            stubs.Install<0, kWindowedAppDestroy>([](CGameData*, std::uint32_t, A) { return 0x7402u; });
+            stubs.Install<0, kMessagedThreadDestroy>([](CGameData*, std::uint32_t, A) { return 0x7403u; });
+            stubs.Install<0, kGameAppDrawDestroy>([](CGameData*, std::uint32_t, A) { return 0x7404u; });
+            stubs.Install<0, kApplicationDestroy>([](CGameData*, std::uint32_t, A) { return 0x7405u; });
         }
-        if (in.op != 4) {
-            stubs.Install<0, kWindowedAppDestroy>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return 0x7402u;
-            });
-        }
-        if (in.op != 3) {
-            stubs.Install<0, kMessagedThreadDestroy>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return 0x7403u;
-            });
-        }
-        if (in.op != 2) {
-            stubs.Install<0, kGameAppDrawDestroy>([](CGameData*, std::uint32_t, const std::uint32_t*) {
-                return 0x7404u;
-            });
-        }
-        stubs.Install<0, kApplicationDestroy>([](CGameData*, std::uint32_t, const std::uint32_t*) { return 0x7405u; });
         g_deletedCount = 0;
         test::PatchJump(0x0061e4ef, reinterpret_cast<const void*>(&FakeOperatorDelete));
         std::uint8_t* const object = g_arena + kObjectAt;
@@ -524,10 +521,10 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
             case 2: out.eax = f.gameAppDraw(object + 0x4c, nullptr); break;
             case 3: out.eax = f.messaged(object + 0x10, nullptr); break;
             case 4: out.eax = f.windowedApp(object + 0x24, nullptr); break;
-            case 11: out.eax = f.waitableBag(object + 0x20, nullptr); break;
+            case kWaitableBagOp: out.eax = f.waitableBag(object + 0x20, nullptr); break;
             default: {
                 static constexpr std::uint32_t kSelf[] = {0x44, 0x4c, 0x28, 0x10, 0x24, 0x14};
-                const std::uint32_t k = in.op - 5;
+                const std::uint32_t k = in.op - kFirstDeleting;
                 const std::uintptr_t r = f.deleting[k](object + kSelf[k], nullptr, in.flags);
                 out.eax = static_cast<std::uint32_t>(r - reinterpret_cast<std::uintptr_t>(g_arena));
                 break;
@@ -539,6 +536,8 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
         out.log.insert(out.log.end(), g_deleted, g_deleted + (g_deletedCount < 8 ? g_deletedCount : 8));
     }
     g_log = nullptr;
+    out.app = g_app.get();
+    g_app = savedApp;
     std::memcpy(out.arena, g_arena, kArenaBytes);
     return out;
 }
@@ -549,12 +548,20 @@ void RandomInput(test::Rng& rng, CaseInput& in) {
     rng.Fill(in.arena, kArenaBytes);
     const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_arena));
     auto put = [&](std::uint32_t at, std::uint32_t value) { std::memcpy(in.arena + at, &value, 4); };
-    // The vbptr (at +0 for CMessagedThread, +4 for the others) and its table.
-    const std::uint32_t vbptrAt = in.op == 3 ? kObjectAt : kObjectAt + 4;
-    put(vbptrAt, base + kVbtableAt);
-    put(kVbtableAt, 0xFFFFFFFCu);
-    put(kVbtableAt + 4, 0x3c + 4 * rng.Below(8));
-    put(kVbtableAt + 8, 0x68 + 4 * rng.Below(8));
+    // The vbptrs (CMessagedThread's at +0, else CApplication's at +4 and the
+    // CMessagedThread part's at +0xc): both tables lead to the same bases.
+    constexpr std::uint32_t kMessagedPart = 0xc;
+    const bool messagedOnly = in.op == 3;
+    const std::uint32_t threadAt = 0x4c + 4 * rng.Below(8);  // from the object; the largest own part ends at +0x44
+    const std::uint32_t queueAt = threadAt + 0x2c + 4 * rng.Below(8);
+    const std::uint32_t vbptrs[2] = {messagedOnly ? 0u : 4u, kMessagedPart};
+    for (std::uint32_t k = 0; k < (messagedOnly ? 1u : 2u); ++k) {
+        const std::uint32_t table = kVbtableAt + 0x10 * k;
+        put(kObjectAt + vbptrs[k], base + table);
+        put(table, 0u - vbptrs[k]);
+        put(table + 4, threadAt - vbptrs[k]);
+        put(table + 8, queueAt - vbptrs[k]);
+    }
     // The thread bag's list (at the object + 0x24, or the bag + 4).
     const std::uint32_t list = kObjectAt + 0x24;  // the bag (+0x20) + 4
     const std::uint32_t count = rng.Below(5);
@@ -565,11 +572,9 @@ void RandomInput(test::Rng& rng, CaseInput& in) {
         put(kLinksAt + 8 * i + 4, rng.Chance(1, 8) ? 0 : base + kThreadsAt + 0x10 * i);
         put(kThreadsAt + 0x10 * i + 4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeHandleVtable)));
     }
-    // The started event (+4 of a CMessagedThread).
-    if (in.op == 3) {
-        put(kObjectAt + 4, rng.Chance(1, 3) ? 0 : base + kEventAt);
-        put(kEventAt + 4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeHandleVtable)));
-    }
+    // The started event (+4 of the CMessagedThread part).
+    put(kObjectAt + (messagedOnly ? 0 : kMessagedPart) + 4, rng.Chance(1, 3) ? 0 : base + kEventAt);
+    put(kEventAt + 4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeHandleVtable)));
 }
 
 bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
@@ -577,11 +582,11 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
     RandomInput(ctx.rng(), in);
     const Outcome a = RunCase(Originals(), in);
     const Outcome b = RunCase(ours, in);
-    // (the bag's EAX is 0x60b5a0's passed through ~CObject, which a stub
-    // can't pass through; the emulator spec compares it)
-    bool same = in.op == 1 || in.op == 11 || S3RE_EXPECT_EQ(a.eax, b.eax);
+    // (nobody uses a destructor's EAX; the original's are what its last call left)
+    bool same = in.op < kFirstDeleting || in.op == kWaitableBagOp || S3RE_EXPECT_EQ(a.eax, b.eax);
     same &= S3RE_EXPECT(a.log == b.log);
     same &= S3RE_EXPECT(a.calls == b.calls);
+    same &= S3RE_EXPECT(a.app == b.app);
     same &= S3RE_EXPECT_MEM_EQ(a.arena, b.arena, kArenaBytes);
     if (!same) {
         ctx.Fail(__FILE__, __LINE__, "  case %d, op %u", index, in.op);
@@ -643,7 +648,8 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 std::uint32_t __fastcall WrongMessagedDestructor(void* self, void* edx) {
     auto* const place = static_cast<ThreadThis<CMessagedThread>*>(self);
     Win32_CMessagedThread_Destructor(place, edx);
-    StoreVtordisp(&framework::ObjectFromThread(place)->vbtable, 1, 0x10);  // wrong: the vtordisp distance
+    CThread* const thread = framework::ObjectFromThread(place);
+    reinterpret_cast<std::int32_t*>(thread)[-1] += 4;  // wrong: the vtordisp
     return 0;
 }
 

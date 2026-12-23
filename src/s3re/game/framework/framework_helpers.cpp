@@ -320,7 +320,7 @@ s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thre
     return ::new (thread) CThread(a, b);
 }
 
-framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
+framework::CThread::CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDerived)
     : CWaitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);

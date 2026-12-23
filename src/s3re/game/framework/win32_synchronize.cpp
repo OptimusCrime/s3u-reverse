@@ -286,10 +286,7 @@ S3RE_HOOK(0x0060f480, Win32_CMessagedThread_PostThreadMessage, decltype(&Win32_C
 // unhandled-exception report to the parent thread).
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam) {
-    // The CThread part through the virtual-base table (entry 1: its offset).
-    const auto* thread = reinterpret_cast<const framework::CThread*>(reinterpret_cast<const std::uint8_t*>(self) +
-                                                                     self->vbtable[1]);
-    const int result = g_importPostThreadMessageA.get()(thread->threadId, message, wParam, lParam);
+    const int result = g_importPostThreadMessageA.get()(self->threadId, message, wParam, lParam);
     if (result == 0 && g_importGetLastError.get()() != 0) {
         ThrowLastError(texts::kVerifySuccess.c_str(), texts::kClassesFile.c_str(), kLinePostThreadMessage);
     }

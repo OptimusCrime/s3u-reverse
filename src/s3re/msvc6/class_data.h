@@ -14,6 +14,7 @@
 #define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))
 
 namespace s3re::game {
+extern const std::type_info* const g_class_0x695b18;  // .?AVCMessagedThread@Win32@@: typeid(::s3re::game::framework::CMessagedThread)
 extern const std::type_info* const g_class_0x695bd0;  // .?AVCThread@Win32@@: typeid(::s3re::game::framework::CThread)
 extern const std::type_info* const g_class_0x695ce8;  // .PAVCDirectInputException@DirectX@@: typeid(::s3re::game::framework::CDirectInputException*)
 extern const std::type_info* const g_class_0x695e30;  // .PAVCException@Win32@@: typeid(::s3re::game::framework::CException*)
@@ -2414,14 +2415,7 @@ extern const std::uintptr_t g_class_0x690770[];
 extern const std::uintptr_t g_class_0x690780[];
 extern const std::uintptr_t g_class_0x6907a0[];
 extern const std::uintptr_t g_class_0x6907b0[];
-extern std::uintptr_t g_class_0x695b18[];
 extern std::uintptr_t g_class_0x695b88[];
-extern std::uintptr_t g_class_0x695bf0[];
-extern std::uintptr_t g_class_0x695c18[];
-extern std::uintptr_t g_class_0x695c40[];
-extern std::uintptr_t g_class_0x695c68[];
-extern std::uintptr_t g_class_0x695c88[];
-extern std::uintptr_t g_class_0x695cb0[];
 extern std::uintptr_t g_class_0x695d18[];
 extern std::uintptr_t g_class_0x695d30[];
 extern std::uintptr_t g_class_0x695d60[];
@@ -2537,7 +2531,6 @@ extern std::uintptr_t g_class_0x69be28[];
 extern std::uintptr_t g_class_0x69be50[];
 extern std::uintptr_t g_class_0x69be78[];
 extern std::uintptr_t g_class_0x69bec0[];
-extern std::uintptr_t g_class_0x69bff0[];
 extern std::uintptr_t g_class_0x69c1e8[];
 extern std::uintptr_t g_class_0x69c228[];
 extern std::uintptr_t g_class_0x69c270[];
@@ -2624,7 +2617,6 @@ extern std::uintptr_t g_class_0x7a10d0[];
 extern std::uintptr_t g_class_0x7a1118[];
 extern std::uintptr_t g_class_0x7a11a8[];
 extern std::uintptr_t g_class_0x7a1208[];
-extern std::uintptr_t g_class_0x7a1350[];
 extern std::uintptr_t g_class_0x7a1420[];
 extern std::uintptr_t g_class_0x7a14a0[];
 extern std::uintptr_t g_class_0x7a14c8[];

@@ -326,7 +326,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindowFields* se
         self->close_pending = 1;
         return 1;
     }
-    self->console_thread->Virtual().StopThreads();
+    self->console_thread->StopThreads();
     self->console_thread->ReleaseDirectDraw();
     return self->CGameMainWindow::OnClose(hwnd);
 }

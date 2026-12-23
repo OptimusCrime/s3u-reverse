@@ -77,6 +77,7 @@ __declspec(naked) void CMessagedThread_IsMessagedThread() {
 // The same functions as CThread's slots. Main and OnExit are folded into the
 // "return 0" above and an empty function (0x428720); every game thread has its own.
 std::uint32_t framework::CThread::IsMessagedThread() { return 0; }
+std::uint32_t framework::CMessagedThread::IsMessagedThread() { return 1; }
 std::uint32_t framework::CThread::Main() { return 0; }
 void framework::CThread::OnExit() {}
 

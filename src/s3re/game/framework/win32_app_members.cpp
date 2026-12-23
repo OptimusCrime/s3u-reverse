@@ -192,17 +192,22 @@ std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind) {
     return Timeout(g_directXTimeouts.address(), kind);
 }
 
+// ~CApplication under its second name (S3RE_PART_FUNCTION): it gets the
+// CThread, the hooked function its CWin32Handle part.
+extern "C" void __fastcall Application_DestroyPart(framework::CThread* self) noexcept(false);
+
 // Purpose: Destructor of the framework's application object: restores the
 // base vtables and forgets the global application pointer.
 void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self,
                                            void* /*edx*/) {
-    framework::CApplication* const app = framework::ObjectFromThread(self);
-    const std::int32_t* const* const vbptr = &app->vbtable;
-    app->vtable = vtables::kCApplication;
-    msvc6::StoreVtableWord(framework::VirtualBase<framework::CThread>(vbptr, 1), vtables::kCApplication_vbase);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(framework::VirtualBase<framework::CThread>(vbptr, 1)), vtables::kCApplication_vbase4);
-    const std::int32_t last = (*vbptr)[1];
-    framework::Vtordisp(vbptr, 1) = last - 0xc;
+    Application_DestroyPart(framework::ObjectOfHandle<framework::CThread>(self));
+}
+
+framework::CApplication::~CApplication() noexcept(false) {
+    S3RE_PART_FUNCTION("@Application_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCApplication);
+    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCApplication_vbase);
+    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCApplication_vbase4);
     g_app = nullptr;
 }
 
@@ -213,12 +218,20 @@ void __fastcall Win32_CMessageQueue_OnIdle(framework::CMessageQueue* /*self*/, v
 }
 
 // Purpose: Asserts: an application starts by running it, not by Start.
-void __fastcall Win32_CApplication_Start(void* /*self*/, void* /*edx*/) {
+void __fastcall Win32_CApplication_Start(void* self, void* /*edx*/) {
+    static_cast<framework::CApplication*>(self)->CApplication::Start();
+}
+
+void framework::CApplication::Start() {
     Assert(texts::kApplicationsAreRun, texts::kClassesFile, kLineApplicationStart);
 }
 
 // Purpose: Asserts (the windowed application's copy of the above).
-void __fastcall Win32_CWindowedApp_Start(void* /*self*/, void* /*edx*/) {
+void __fastcall Win32_CWindowedApp_Start(void* self, void* /*edx*/) {
+    static_cast<framework::CWindowedApp*>(self)->CWindowedApp::Start();
+}
+
+void framework::CWindowedApp::Start() {
     Assert(texts::kApplicationsAreRun, texts::kClassesFile, kLineWindowedAppStart);
 }
 

@@ -294,7 +294,7 @@ CLASSES = [
           "game/framework/directdraw_device_methods.h"),
     Class("CException", "Win32_CException", "s3re::game::framework", "game/framework/exceptions.h",
           "game/framework/exception_methods.h"),
-    Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/framework_layout.h",
+    Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/message_queue_methods.h"),
     Class("CWindowBase", "Win32_CWindowBase", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/window_base_methods.h"),

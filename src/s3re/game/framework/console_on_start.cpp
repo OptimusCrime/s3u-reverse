@@ -324,7 +324,7 @@ void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<ConsoleThre
     BuildTestRunText();
     LogVersion();
 
-    framework::VirtualBase<framework::CThread>(&thread->CApplication::vbtable, 1)->SetPriority(kThreadPriority);
+    thread->SetPriority(kThreadPriority);
     thread->InstallMissionCDGraphics();
     thread->RenameOldMultiplayerMaps();
     thread->RunPatches();
@@ -340,6 +340,8 @@ void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<ConsoleThre
 
 using OnStartFn = std::uint32_t(__fastcall*)(std::uint8_t* base, void* edx);
 S3RE_HOOK(0x0040b3f0, CConsoleThread_OnStart, decltype(&CConsoleThread_OnStart), Original_CConsoleThread_OnStart, CConsoleThread_OnStart);
+
+void ConsoleThreadFields::OnStart() { CConsoleThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

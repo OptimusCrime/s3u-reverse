@@ -539,6 +539,11 @@ using EnterStateFn = std::uint32_t(__fastcall*)(ConsoleThreadFields* self, void*
 S3RE_HOOK(0x00404b60, CConsoleThread_EnterState, decltype(&CConsoleThread_EnterState), Original_CConsoleThread_EnterState,
           CConsoleThread_EnterState);
 
+std::uint32_t ConsoleThreadFields::Initialize() {
+    EnterState();
+    return 0;  // (nobody uses the original's EAX)
+}
+
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: every callee of the console code is a recording fake (ScopedJump)

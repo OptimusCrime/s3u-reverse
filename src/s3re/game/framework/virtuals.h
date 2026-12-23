@@ -21,11 +21,6 @@ struct DestructorVirtuals {
     virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;  // +0x00 bit 0: free the memory too
 };
 
-// Win32::CWin32Handle (also the handle part of a CWaitable, at +4).
-struct HandleVirtuals : DestructorVirtuals {
-    virtual std::uint32_t Close() = 0;  // +0x04
-};
-
 // Win32::CWin32Waitable.
 struct WaitableVirtuals {
     virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // +0x00
@@ -55,22 +50,6 @@ struct GameDrawThreadVirtuals : GameThreadVirtuals {
     virtual std::uint32_t StartWithWindow(void* window) = 0;     // +0x2c
     virtual CGameDrawer* CreateDrawer() = 0;                     // +0x30
     virtual std::uint32_t Draw(std::uint32_t fullRedraw) = 0;    // +0x34
-};
-
-// The application: DirectX::CGameApp and CConsoleThread.
-struct AppVirtuals {
-    virtual std::uint32_t Start(std::uint32_t instance, std::uint32_t commandLine, std::uint32_t show) = 0;  // +0x00
-    virtual std::uint32_t OnException(std::uint32_t kind, std::uint32_t exception) = 0;  // +0x04
-    virtual std::uint32_t SetActive(std::uint32_t active) = 0;                           // +0x08
-    virtual std::uint32_t StopThreads() = 0;                                             // +0x0c
-    virtual std::uint32_t Initialize() = 0;                                              // +0x10
-    virtual std::uint32_t Shutdown() = 0;                                                // +0x14
-};
-
-// DirectX::CGameAppDraw: an application with a main window and a draw thread.
-struct GameAppDrawVirtuals : AppVirtuals {
-    virtual CWindow* CreateMainWindow(std::uint8_t* owns) = 0;  // +0x18
-    virtual CGameDrawThread* GetDrawThread() = 0;                   // +0x1c
 };
 
 // A standard exception (std::exception).

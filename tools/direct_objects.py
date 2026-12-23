@@ -12,6 +12,7 @@ part and the ios) is compared.
 
   python tools/direct_objects.py            run the checks, exit 1 if one fails
   python tools/direct_objects.py --group elements   only the UI classes
+  python tools/direct_objects.py --group threads    only the thread and application classes
   python tools/direct_objects.py --calls    also print the calls of each step
   python tools/direct_objects.py --asm X    the constructor and destructor of X
 """
@@ -61,6 +62,35 @@ SURFACES = {
     "CPrimarySurface": (0x4, (0,), None), "CFlipSurface": (0x10, (0,), 0), "CPrimaryFlipSurface": (0x14, (0, 4), 4),
 }
 SURFACE_BYTES = 0x4C
+# thread class over a virtual CThread (and CMessageQueue): (its symbol scope,
+# the hooked constructor and destructor, the CThread's and the
+# CMessageQueue's place in a complete object (None: no queue), vbptr offsets,
+# arguments, whether a vtordisp stands before the CThread / the queue, whether
+# it is the application, i.e. sets g_app)
+GAME_SPACE = "@game@s3re@@"
+THREADS = {
+    "CMessagedThread": ("@framework" + GAME_SPACE, "Win32_CMessagedThread_Construct", "Win32_CMessagedThread_Destructor",
+                        0xC, 0x34, (0,), 2, (True, False), False),
+    "CApplication": ("@framework" + GAME_SPACE, "Win32_CApplication_Construct", "Win32_CApplication_Destroy",
+                     0x10, None, (4,), 1, (True, False), True),
+    "CWindowedApp": ("@framework" + GAME_SPACE, "Win32_CWindowedApp_Construct", "Win32_CWindowedApp_Destructor",
+                     0x20, 0x4C, (4, 0xC), 3, (True, True), True),
+    "CDirectXApplication": ("@framework" + GAME_SPACE, "DirectX_CApplication_Construct", "Win32_CWindowedApp_Destructor",
+                            0x24, 0x50, (4, 0xC), 3, (True, True), True),
+    "CGameApp": ("@framework" + GAME_SPACE, "DirectX_CGameApp_Construct", "DirectX_CGameApp_Destructor",
+                 0x40, 0x6C, (4, 0xC), 3, (True, True), True),
+    "CGameAppDraw": ("@framework" + GAME_SPACE, "DirectX_CGameAppDraw_Construct", "DirectX_CGameAppDraw_Destructor",
+                     0x48, 0x74, (4, 0xC), 3, (True, True), True),
+    "ConsoleThreadFields": (GAME_SPACE, "CConsoleThread_Construct", "CConsoleThread_DestroyMembers",
+                            0xD8, 0x104, (4, 0xC), 3, (True, True), True),
+    "HelperThread": ("@lobby" + GAME_SPACE, "LobbyClient_CHelperThread_Construct", "LobbyClient_CHelperThread_Destroy",
+                     0x18, 0x44, (0,), 3, (True, True), False),
+    "CFTPThread": ("@menus" + GAME_SPACE, "CFTPThread_ConstructFile", "CFTPThread_Destroy",
+                   0xA8, 0xD0, (0,), "url", (True, False), False),
+}
+THREAD_BYTES, QUEUE_BYTES = 0x28, 8
+SLOT_IS_MESSAGED, SLOT_THREAD_MESSAGE = 4 * 3, 4 * 2
+CURRENT_THREAD = IMPORTS + 0x810  # GetCurrentThread and GetCurrentThreadId
 FRAMEWORK = "@framework@game@s3re@@"
 UI_SPACE = "@ui@game@s3re@@"
 CLOCK = IMPORTS + 0x800  # timeGetTime
@@ -630,17 +660,128 @@ def check_element(p, c, name, alone, vbptrs, kind):
     print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built and destroyed as a part")
 
 
+class ThreadProgram(ElementProgram):
+    """The program for the thread and application classes. Stand-ins: the two
+    Windows functions an application's constructor calls, and the internet
+    handles' constructors and destructor (they need wininet.dll; their runs
+    are counted in `events`), and DebugLog."""
+
+    def __init__(self):
+        super().__init__()
+        self.uc.mem_write(self.one("?g_importGetCurrentThread@"), struct.pack("<I", CURRENT_THREAD))
+        self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
+        self.thread_id = self.one("?ImportThunk_622a41@")
+        self.internet = {self.one(f"?{name}@game@s3re@@"): (event, popped) for name, event, popped in (
+            ("Win32_CInternetConnection_Construct", "internet", 0), ("Win32_CFTPSession_Construct", "internet", 4),
+            ("Win32_CInternetHandle_Destroy", "~internet", 0))}
+        self.internet[self.one("?Hooked_DebugLog@")] = ("log", 0)
+        self.app = self.one("?g_app@")
+
+    def on_code(self, uc, address, size, data):
+        if address in getattr(self, "internet", ()):
+            event, popped = self.internet[address]
+            esp, this = uc.reg_read(UC_X86_REG_ESP), uc.reg_read(UC_X86_REG_ECX)
+            self.events.append((event, this))
+            uc.reg_write(UC_X86_REG_EAX, this)
+            uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
+            uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
+            return None
+        if address not in (CURRENT_THREAD, getattr(self, "thread_id", None)):
+            return super().on_code(uc, address, size, data)
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        uc.reg_write(UC_X86_REG_EAX, 0x1D if address == self.thread_id else 0xFFFFFFFE)
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+        uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
+
+
+def check_thread(p, c, name, space, constructor, destructor, alone, queue_alone, vbptrs, kind, vtordisps, is_app):
+    print(name)
+    ctor, dtor = p.one(f"?{constructor}@game@s3re@@"), p.one(f"?{destructor}@game@s3re@@")
+    messaged = queue_alone is not None
+    # CGameAppDraw is abstract; its complete object's class is in win32_app_constructors.cpp.
+    whole = "CGameAppDrawAlone" if name == "CGameAppDraw" else name
+    end = OBJECT + (queue_alone + QUEUE_BYTES if messaged else alone + THREAD_BYTES)
+
+    def prepare():
+        p.reset()
+        p.uc.mem_write(p.app, bytes(4))
+        text(p, BUFFER, b"ftp://host/folder/file")
+
+    given = (BUFFER, 7, 8) if kind == "url" else tuple(0x11110000 + k for k in range(kind))
+
+    def tables(thread, queue, name):
+        for at, what in ((thread, "CThread"), (thread + 4, "CWin32Handle")) + (((queue, "CMessageQueue"),) if messaged else ()):
+            table = p.dword(at)
+            c.expect(f"the {what} part has the class's vtable ({p.names.get(table)})", p.is_named(table, f"??_7{name}{space}"))
+        answer = p.call(p.dword(p.dword(thread) + SLOT_IS_MESSAGED), thread)
+        c.expect("IsMessagedThread answers for the class", answer == int(messaged))
+        if messaged:  # (an unknown message: every class's handler ends with 0)
+            c.expect("OnThreadMessage called", p.call(p.dword(p.dword(queue) + SLOT_THREAD_MESSAGE), queue, 0x401, 0, 0) == 0)
+
+    prepare()
+    thread, queue = OBJECT + alone, OBJECT + (queue_alone or 0)
+    result = p.call(ctor, OBJECT, *given, 1)
+    c.expect("returns this", result == OBJECT)
+    handles = sorted(at for what, at in p.events if what == "internet")
+    c.expect("the internet handles constructed", len(handles) == (2 if name == "CFTPThread" else 0))
+    for v in vbptrs:
+        table = p.dword(OBJECT + v)
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{whole}{space}"))
+        c.expect("whose entry 1 leads to the CThread", OBJECT + v + p.dword(table + 4) == thread)
+        c.expect("and entry 2 to the CMessageQueue", not messaged or OBJECT + v + p.dword(table + 8) == queue)
+    for at, has in zip((thread, queue), vtordisps):
+        c.expect("the displacement correction is 0", not has or p.dword(at - 4) == 0)
+    if is_app:
+        c.expect("g_app is the object", p.dword(p.app) == OBJECT)
+        c.expect("the class's own vtable", p.is_named(p.dword(OBJECT), f"??_7{whole}{space}") and p.dword(OBJECT) != p.dword(thread))
+        c.expect("the thread's id", p.dword(thread + 0x14) == 0x1D)
+    around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(end, 0x100))
+    c.expect("nothing written around the object", all(b == FILL for b in around))
+    tables(thread, queue, whole)
+    first = p.heap
+    p.call(p.dword(p.dword(thread + 4)), thread + 4, 1)
+    freed = [block for what, block in p.events if what == "delete" and block != 0]
+    c.expect("the object freed once, last", freed.count(OBJECT) == 1 and freed[-1] == OBJECT and len(freed) == len(set(freed)))
+    c.expect("each internet handle destroyed once", sorted(at for what, at in p.events if what == "~internet") == handles)
+    c.expect("g_app null again", not is_app or p.dword(p.app) == 0)
+    c.expect("nothing allocated by the destructor", p.heap == first)
+
+    # A part of a larger object, whose virtual bases lie FAR further away.
+    prepare()
+    far, far_queue = thread + FAR * 4, queue + FAR * 4
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<iIII", -v, far - OBJECT - v, far_queue - OBJECT - v, 0) for v in vbptrs))
+    for i, v in enumerate(vbptrs):
+        p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
+    p.uc.mem_write(far, bytes(THREAD_BYTES))
+    p.call(ctor, OBJECT, *given, 0)
+    c.expect("flag 0: the vbptrs are still the larger object's",
+             all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
+    for at, has in zip((far, far_queue), vtordisps):
+        c.expect("flag 0: the displacement correction is the distance", not has or p.dword(at - 4) == FAR * 4)
+    c.expect("flag 0: nothing written where the bases would lie alone",
+             all(b == FILL for b in p.uc.mem_read(thread, end - thread)))
+    c.expect("flag 0: the CThread's own fields untouched but for the application's",
+             p.dword(far + 0x1C) == 0 and p.dword(far + 0x14) == (0x1D if is_app else 0))
+    tables(far, far_queue, name)
+    # (DirectX's CApplication has no hooked destructor: its base's, at that class's place.)
+    p.call(dtor, OBJECT + (THREADS["CWindowedApp"][3] if destructor.startswith("Win32_CWindowedApp") else alone) + 4)
+    freed = [block for what, block in p.events if what == "delete" and block != 0]
+    c.expect("destructor of the part: the object not freed", OBJECT not in freed and len(freed) == len(set(freed)))
+    c.expect("destructor of the part: g_app null", not is_app or p.dword(p.app) == 0)
+    print("  built, called through its vtables, deleted, built and destroyed as a part")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--calls", action="store_true")
     parser.add_argument("--asm", metavar="CLASS")
-    parser.add_argument("--group", choices=("streams", "exceptions", "surfaces", "bags", "elements"), help="only these classes")
+    parser.add_argument("--group", choices=("streams", "exceptions", "surfaces", "bags", "elements", "threads"), help="only these classes")
     options = parser.parse_args()
     p = Program()
     if options.asm:
         return disassemble(p, options.asm)
     c = Checks(p, options.calls)
-    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "surfaces": SURFACES, "bags": BAGS, "elements": ELEMENTS}
+    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "surfaces": SURFACES, "bags": BAGS, "elements": ELEMENTS, "threads": THREADS}
     chosen = {group: classes if options.group in (None, group) else {} for group, classes in groups.items()}
     for name, (alone, vbptrs, kind) in chosen["streams"].items():
         check(p, c, name, alone, vbptrs, kind)
@@ -653,6 +794,10 @@ def main():
     c.p = p = ElementProgram()
     for name, row in chosen["elements"].items():
         check_element(p, c, name, *row)
+    if chosen["threads"]:
+        c.p = p = ThreadProgram()
+    for name, row in chosen["threads"].items():
+        check_thread(p, c, name, *row)
     print(f"{sum(map(len, chosen.values()))} classes, {c.failed} failed check(s)")
     return 1 if c.failed else 0
 

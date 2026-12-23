@@ -62,7 +62,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-void __fastcall LobbyClient_CHelperThread_Destroy(void* self,
+void __fastcall LobbyClient_CHelperThread_Destroy(framework::ThreadThis<lobby::HelperThread>* self,
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // game/framework/win32_thread_destructors.cpp
 void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
@@ -73,7 +73,7 @@ lobby::LobbySession* __fastcall LobbyClient_CLobbySession_Construct(lobby::Lobby
                                                                     void* edx);  // game/net/lobby_session_construct.cpp (naked)
 }  // namespace s3re::game
 namespace s3re::msvc6 {
-void __cdecl JmpThunk_5befd0();  // msvc6/thunks_adjustor.cpp
+
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::uint32_t index,
@@ -91,7 +91,7 @@ using lobby::Player;
 using Obj0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::Player* self, void* edx);
 
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* edx, std::uint32_t flags);
+std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::HelperThread>* self, void* edx, std::uint32_t flags);
 void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
 std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
 lobby::Player* __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
@@ -105,8 +105,6 @@ constexpr std::uint32_t kGetLobbyServerListId = 5;
 constexpr std::uintptr_t kHelperThreadDestroy = 0x005c44a0;  // CHelperThread::~CHelperThread
 constexpr std::uintptr_t kMember44Destroy = 0x005befd0;      // destructor of the member at +0x44
 constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;        // Win32::CThread::~CThread
-constexpr std::uint32_t kHelperThreadBase = 0x1c;            // the CThread base's offset in the object
-constexpr std::uint32_t kHelperThreadMember44 = 0x44;
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock(section)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
@@ -196,12 +194,12 @@ S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, Obj1Fn,
 
 // Purpose: deletes the lobby client's helper thread object (called through
 // its thread base).
-std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(void* self, void* /*edx*/,
+std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::HelperThread>* self, void* /*edx*/,
                                                                      std::uint32_t flags) {
-    std::uint8_t* const object = Bytes(self) - kHelperThreadBase;
+    lobby::HelperThread* const object = framework::ObjectFromThread(self);
     S3RE_CALL(kHelperThreadDestroy, LobbyClient_CHelperThread_Destroy)(self, nullptr);
-    S3RE_CALL_AS(kMember44Destroy, msvc6::JmpThunk_5befd0, Obj0Fn)(reinterpret_cast<s3re::game::lobby::Player*>(object + kHelperThreadMember44), nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(static_cast<framework::CWin32Handle*>(self), nullptr);
+    S3RE_CALL(kMember44Destroy, Win32_CObject_Destroy)(framework::QueueOverridePlace(object), nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(self, nullptr);
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(object);
     }
@@ -391,7 +389,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
     case kHelperDelete:
         block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(0x100));
         std::memcpy(block, base, 0x100);
-        self = block + kHelperThreadBase;
+        self = framework::ThreadPlace(reinterpret_cast<lobby::HelperThread*>(block));
         arg = in.flags;
         break;
     case kInsert9c:
@@ -453,7 +451,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
         if (op == kServerList || op == kPlayer || op == kNewSession) {
             run.eax = reinterpret_cast<Obj0Fn>(fn)(static_cast<s3re::game::lobby::Player*>(self), nullptr);  // no stack arguments
         } else {
-            run.eax = reinterpret_cast<Obj1Fn>(fn)(self, nullptr, arg);
+            run.eax = reinterpret_cast<Obj1Fn>(fn)(test::AnyPointer(self), nullptr, arg);
         }
         run.calls = stubs.Take();
     }

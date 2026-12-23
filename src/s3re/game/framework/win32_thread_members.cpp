@@ -183,7 +183,7 @@ std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMes
         NewObject<framework::CEvent>(kEventBytes, &ConstructEvent);
     thread->startedEvent->Create(0, 0, 0, 0);
     framework::CThread* const threadPart =
-        framework::VirtualBase<framework::CThread>(&thread->vbtable, 1);
+        thread;
     threadPart->Start(static_cast<framework::CThread*>(parent));
     const std::uint32_t timeout = S3RE_CALL(kGetTimeout, Win32_GetTimeout)(kTimeoutStart);
     thread->startedEvent->Wait(timeout, 1);

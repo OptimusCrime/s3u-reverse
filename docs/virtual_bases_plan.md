@@ -343,8 +343,9 @@ second names and both macros are gone by then.
 No real hierarchy was free: the iostream structs of `msvc6/host_crt_iostream.*`
 are being edited by the framework agent, CEventFile (which holds them by value)
 belongs to CObject's subtree, and the exceptions, threads, surfaces and UI to other
-agents. So the pilot is a self-contained test,
-`src/s3re/test/virtual_base_pilot.cpp`: small real classes compared with S3.EXE's
+agents. So the pilot was a self-contained test,
+`src/s3re/test/virtual_base_pilot.cpp` (deleted with vb6 and vb7, when the last classes it
+prototyped had converted; it is in the history before that): small real classes compared with S3.EXE's
 functions on random memory, every byte of a 0x200-byte arena, the return value
 and the lock calls.
 
@@ -365,11 +366,12 @@ functions there).
 Not covered by the pilot: deleting destructors of the application classes, the
 CTrace family, a thrown object, and the direct build (there the same technique was run
 in the separate experiment only; the test file is compiled into the injected
-build). The file goes away when the real classes have converted.
+build).
 
 ## 7. Migration order and batches
 
-Done (2026-12-22): vb2 (section 9), vb3 and vb4 (section 10).
+Done: vb2 (section 9), vb3 and vb4 (section 10; 2026-12-22), vb5 (section 11), vb6 and
+vb7 (section 12; 2026-12-23).
 
 Top-down in each family. The state in between works: a derived class that is
 not converted keeps calling the hooked constructor with flag 0.
@@ -516,4 +518,40 @@ both waitable bags (`CWin32WaitableBag<T>`). A bag that is a member of a class
 still written as plain data is an `ObjectBytes` member, built with placement
 new and destroyed in place, until its owner converts; the net thread wraps
 its bag in `ThreadWaits`, so the bag is built and destroyed in the original's
-order. Next: vb6, vb7.
+order.
+
+## 12. The thread and application classes (vb6 and vb7, 2026-12-23)
+
+CMessagedThread, Win32's CApplication and CWindowedApp, DirectX's CApplication
+(`CDirectXApplication`), CGameApp, CGameAppDraw (all in `thread_layout.h`, with
+CMessageQueue moved there), CConsoleThread (`ConsoleThreadFields`),
+CHelperThread and CFTPThread. One batch: they share the header, and the places
+below depend on each class being whole.
+
+- **sizeof is now the whole object** (0x10c for CConsoleThread, was 0xd4). The
+  own part's end is not named any more; nobody used it but the places.
+- **Places.** The hooked destructors and overrides get a place in the object, as
+  the original's (`ThreadThis`, `ThreadOverrideThis`, `QueueOverrideThis`).
+  `kThreadPlace<X>` and `kQueuePlace<X>` compute it from the class (a vtordisp
+  before the queue only if the class overrides one of the queue's functions) and
+  are asserted per class. The conversions are constant distances, because in a
+  derived object something else lies there; a `static_cast` goes through the vbtable.
+- **Overrides are thin**: `X::OnStart()` calls the hooked function with
+  `ThreadOverridePlace(this)`. The body stays in the hooked function, which can
+  be called with S3.EXE's `this`. Forwards that are only thunks in the original
+  (`CWindowedApp::Main`, `CApplication::Execute`...) are inline base calls.
+- **The destructor part** gets the CThread, the original's its CWin32Handle:
+  `ObjectOfHandle<CThread>(self)`.
+- **Tests and specs**: base constructors and destructors run instead of being
+  stubbed, so the memory needs what they read: both vbptrs leading to the same
+  bases, a started event or none, a valid thread list.
+- **`FromMostDerived` as CThread's last, defaulted argument**, not in a second
+  constructor that delegates to the first: inlined, that one refers to the
+  compiler's vtable, which the injected Release build leaves out (LNK2001; Debug
+  and the direct build link).
+- **An abstract class's constructor ignores the flag** (today's MSVC leaves the
+  virtual bases' initializers out, warning C4589; MSVC 6 didn't). The hooked
+  constructor of CGameAppDraw builds a small concrete class
+  (`CGameAppDrawAlone`) when the flag is set. The game never does that.
+- `tools/direct_objects.py --group threads` builds, calls, deletes and builds as
+  a part each class in the direct build.

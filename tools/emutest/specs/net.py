@@ -1623,9 +1623,9 @@ SPECS += [
 # -- lobbyclient-r15: CHelperThread's constructor, destructor and OnIdle
 # (lobby_helper_thread_lifetime.cpp). The object at the world; without
 # mostDerived (and for the destructor, ECX = world + 0x1c) its vbtable at
-# world + 0x100 with random base offsets. The Win32 base constructors and
-# destructors are probed (verified elsewhere; they would build real threads
-# and queues). OnIdle: ECX = world + 0x44, the session (+0xc) at world +
+# world + 0x200 with random base offsets. The Win32 base constructors and
+# destructors run (ours are the compiler's calls); the started event (+4) is
+# null or an object at world + 0x300 with the fake vtable. OnIdle: ECX = world + 0x44, the session (+0xc) at world +
 # 0x200 with vtable = emu.FAKE_VTABLE (slot 0: the wait), the protocol
 # handler (+8) at world + 0x300; the Lobby.cpp / protocol.cpp callees are
 # probed (not reimplemented yet), the receive writes the frame id through
@@ -1634,7 +1634,10 @@ SPECS += [
 # 0x5c467e: only a thrown Lobby::CSocketError* gets there; the in-process
 # test LobbyHelperThreadLifetime throws one at every call).
 def helper_thread_vbtable(rng, pool, args):
-    return [(0, WORLD_BASE + 0x100, 4)] + [(0x100 + 4 * k, 8 + rng.randrange(0x30) * 4, 4) for k in range(3)]
+    thread = 0x18 + 4 * rng.randrange(0x10)  # behind the object's own part (0x14 bytes) and the vtordisp
+    queue = thread + 0x2C + 4 * rng.randrange(0x10)
+    return [(0, WORLD_BASE + 0x200, 4), (0x200, 0, 4), (0x204, thread, 4), (0x208, queue, 4),
+            (4, 0 if rng.random() < 0.3 else WORLD_BASE + 0x300, 4), (0x304, FAKE_VTABLE, 4)]
 
 
 def helper_thread_idle_world(rng, pool, args):
@@ -1646,10 +1649,6 @@ def _frame_id_effect(machine, ecx, args, h):
 
 
 HELPER_THREAD_LIFETIME_CALLEES = {
-    0x0060df70: (2, "thiscall", "probe"),   # Win32::CThread::CThread
-    0x0060d690: (1, "thiscall", "probe"),   # Win32::CMessageQueue::CMessageQueue
-    0x0060f290: (3, "thiscall", "probe"),   # Win32::CMessagedThread::CMessagedThread
-    0x0060f340: (0, "thiscall", "probe"),   # Win32::CMessagedThread::~CMessagedThread
     0x0060f480: (3, "thiscall", "probe"),   # Win32::CMessagedThread::PostThreadMessage
     0x0060da00: (1, "thiscall", "probe"),   # Win32::CLock::CLock (a stack local)
     0x0060da20: (0, "thiscall", "probe"),   # Win32::CLock::~CLock
@@ -1667,7 +1666,7 @@ SPECS += [
          [anything, anything, anything, one_of(0, 1, 0x100)], presets=helper_thread_vbtable,
          callees=HELPER_THREAD_LIFETIME_CALLEES),
     Spec("LobbyClient_CHelperThread_Destroy", 0x005c44a0, "fastcall", [one_of(WORLD_BASE + 0x1c), anything],
-         presets=helper_thread_vbtable, callees=HELPER_THREAD_LIFETIME_CALLEES, eax_mask=0),
+         presets=helper_thread_vbtable, virtuals={0: 1}, callees=HELPER_THREAD_LIFETIME_CALLEES, eax_mask=0),
     Spec("LobbyClient_CHelperThread_OnIdle", 0x005c4520, "fastcall", [one_of(WORLD_BASE + 0x44), anything],
          presets=helper_thread_idle_world, virtuals={0: 2}, callees=HELPER_THREAD_LIFETIME_CALLEES, max_cases=400,
          cover_until=0x005c46ad, exempt_blocks=(0x005c4595, 0x005c45b8, 0x005c45c0, 0x005c45e0,
@@ -3546,11 +3545,11 @@ SPECS += [
 # object at world 0 (its vbptr preset for the not-most-derived case), the
 # URL a string at 0x200 (text at 0x301, "ftp://host/dir.../file"), the file
 # list a WCValOrderedVector<String> at 0x400 (strings 0x420.., texts
-# 0x500..), the sizes a vector at 0x480 (block 0x4a0). The Win32 base
-# constructors are probes; the string and vector code runs.
+# 0x500..), the sizes a vector at 0x480 (block 0x4a0). The internet
+# handles' constructors are probes; the thread's base classes' (ours are the
+# compiler's calls), the string and the vector code run.
 R20P3_FTP_BASES = {
-    0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
-    0x0060f290: (3, "thiscall", "probe"), 0x00618a50: (0, "thiscall", "probe"),
+    0x00618a50: (0, "thiscall", "probe"),
     0x00619110: (1, "thiscall", "probe"),
 }
 # Dead in the inlined string destructors: the unused local string (files)
@@ -4526,13 +4525,20 @@ SPECS += [
 # -- b2-part3: Menus::priv::CFTPThread::~CFTPThread (net/menu_net_thread.cpp):
 # ECX is the object's part at world 0x100 (fields below it); its three
 # strings (part -0x18, -0x6c, -0x7c) from member_strings (the string code
-# runs), the member destructors (0x458590, 0x414770, 0x618560 twice,
-# 0x60f340) probed.
+# runs), the member destructors (0x458590, 0x414770, 0x618560 twice)
+# probed; ~CMessagedThread runs (ours is the compiler's call) with the
+# class's own vbtable and a started event with the fake vtable, or none.
+def ftp_destroy_world(rng, pool, args):
+    ftp = 0x100 - 0xAC
+    return member_strings((0xe8, 0x94, 0x84))(rng, pool, args) + [
+        (ftp, 0x006574AC, 4), (ftp + 4, 0 if rng.random() < 0.3 else WORLD_BASE + 0x800, 4), (0x804, FAKE_VTABLE, 4)]
+
+
 SPECS += [
     Spec("CFTPThread_Destroy", 0x00466280, "fastcall", [one_of(WORLD_BASE + 0x100), anything],
-         presets=member_strings((0xe8, 0x94, 0x84)), globals=null_string_count,
-         callees={0x00458590: net_probe(), 0x00414770: net_probe(), 0x00618560: net_probe(),
-                  0x0060f340: net_probe()},
+         presets=ftp_destroy_world, globals=null_string_count,
+         callees={0x00458590: net_probe(), 0x00414770: net_probe(), 0x00618560: net_probe()},
+         virtuals={0: 1},
          # dead: erase(0, npos) 0x407b10 splits a shared buffer first, so the
          # inlined _Tidy(true) after it never only decrements a count
          exempt_blocks=(0x00466324,), eax_mask=0),

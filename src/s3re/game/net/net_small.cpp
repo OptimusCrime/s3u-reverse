@@ -657,10 +657,10 @@ void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) 
 // Purpose: Deletes the FTP thread (called through its thread part).
 menus::CFTPThread* __fastcall CFTPThread_ScalarDeletingDestructor(framework::ThreadThis<menus::CFTPThread>* part, void*,
                                                              std::uint32_t flags) {
-    auto* const object = static_cast<menus::CFTPThreadObject*>(framework::ObjectFromThread(part));
+    menus::CFTPThread* const object = framework::ObjectFromThread(part);
     S3RE_CALL(kFtpThreadDestroy, CFTPThread_Destroy)(part, nullptr);
-    S3RE_CALL(0x005befd0, Win32_CObject_Destroy)(&object->message_queue, nullptr);
-    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(&object->thread, nullptr);
+    S3RE_CALL(0x005befd0, Win32_CObject_Destroy)(framework::QueueOverridePlace(object), nullptr);
+    S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(part, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(object);
     }
