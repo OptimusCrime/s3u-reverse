@@ -107,8 +107,8 @@ void Rebuild(CGameSetupDialog* self, std::uint32_t kind, std::uint32_t count) {
     self->humans_default = kind;
     self->computers_default = 0;
     self->team_count = count;
-    PtrVector* a = &self->humans_per_team;
-    PtrVector* b = &self->computers_per_team;
+    PtrVector* a = self->humans_per_team->Plain();
+    PtrVector* b = self->computers_per_team->Plain();
     Reset(a);
     Insert(a, 0, kind);
     Append(a, kind);
@@ -132,8 +132,8 @@ void EmptyInline(PtrVector* v) {
 bool SetUpTeams(CGameSetupDialog* self, bool& fromMap) {
     const std::uint32_t setup = self->team_setup;
     const std::uint32_t variant = self->team_variant;
-    PtrVector* a = &self->humans_per_team;
-    PtrVector* b = &self->computers_per_team;
+    PtrVector* a = self->humans_per_team->Plain();
+    PtrVector* b = self->computers_per_team->Plain();
     if (setup == kSetupFree && self->team_setups.count != 0) {
         // 0x48a175: the map's party setup.
         if (self->teams_locked == 0) {
@@ -246,8 +246,8 @@ void __fastcall CGameSetupDialog_ApplyTeamSetup(CGameSetupDialog* self, void*) {
     if (self->single_player == 0) {
         return;
     }
-    PtrVector* a = &self->humans_per_team;
-    PtrVector* b = &self->computers_per_team;
+    PtrVector* a = self->humans_per_team->Plain();
+    PtrVector* b = self->computers_per_team->Plain();
     std::uint32_t first = 0;
     if (static_cast<std::int32_t>(watcom::PtrVector_At(a, 0) - 1) >= 0) {
         first = watcom::PtrVector_At(a, 0) - 1;

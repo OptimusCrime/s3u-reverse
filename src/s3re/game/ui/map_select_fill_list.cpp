@@ -117,10 +117,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kSortedConstruct = 0x004993f0;  // WCValSortedVector<String> base (capacity, grow)
-constexpr std::uintptr_t kSortedDestroy = 0x0044c980;    // ~WCValSortedVector<String>
-constexpr std::uintptr_t kLongConstruct = 0x00499580;    // WCOrderedVectorBase<long> (capacity, grow)
-constexpr std::uintptr_t kLongDestroy = 0x004992f0;      // ~WCValOrderedVector<long>
 S3RE_CODE_CONSTANT std::uintptr_t kFindFirst = S3RE_CODE(0x006210de, HostCrt_FindFirst);        // _findfirst
 S3RE_CODE_CONSTANT std::uintptr_t kFindNext = S3RE_CODE(0x006211ab, HostCrt_FindNext);         // _findnext
 constexpr std::uintptr_t kFindClose = 0x00621273;        // _findclose
@@ -131,9 +127,7 @@ constexpr std::uint32_t kTypeRandom = 0;
 constexpr std::uint32_t kTypeSavedMulti = 4;
 constexpr std::uint32_t kBusyCursor = 6;
 constexpr std::uint32_t kNormalCursor = 0;
-constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
-constexpr std::uint32_t kFindPosition = 3;
 constexpr std::uint32_t kOpenMode = 5;
 constexpr std::uint32_t kChunkSaveMapName = 0;  // version +8, save time +0x1c
 constexpr std::uint32_t kChunkSaveGuid = 0x1a;  // the game's GUID at +0xc
@@ -155,9 +149,9 @@ static_assert(sizeof(FindData) == 0x118);
 
 struct Locals {
     String pattern;
-    watcom::StringVector found;  // sorted
+    msvc6::ObjectBytes<watcom::WCValSortedVector<String>> found;
     msvc6::ObjectBytes<fileformats::CMapFile> mapFile;  // built and destroyed explicitly, as the original
-    watcom::IntVector times;
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<long>> times;
     FindData find;
     char date[kDateBytes];
 };
@@ -266,11 +260,11 @@ void BuildPattern(CMapSelectDialog* self, String* pattern) {
 void AddFound(Locals& l, const char* name) {
     String entry;
     WithTextString(&entry, name, [&] {
-        std::uint32_t index = 0;
-        if (l.found.length != 0) {
-            l.found.Virtual().Find(&entry, kFindPosition, &index);
+        std::int32_t index = 0;
+        if (l.found->length != 0) {
+            l.found->Find(&entry, watcom::FindMode::AfterLast, &index);
         }
-        l.found.InsertAt(index, &entry);
+        watcom::StringVectorOf(l.found.get())->InsertAt(index, &entry);
     });
     EraseAndFree(&entry);
 }
@@ -289,13 +283,13 @@ void FindFiles(Locals& l) {
 
 // EH states 25..26.
 void AddMaps(CMapSelectDialog* self, Locals& l) {
-    for (std::uint32_t i = 0; i < l.found.length; ++i) {
-        self->file_names.Append(l.found.At(i));
-        const std::uint32_t length = l.found.At(i)->len;
+    for (std::uint32_t i = 0; i < l.found->length; ++i) {
+        watcom::StringVectorOf(self->file_names.get())->Append(watcom::StringVectorOf(l.found.get())->At(i));
+        const std::uint32_t length = watcom::StringVectorOf(l.found.get())->At(i)->len;
         const std::uint8_t allocator = 0;
         String shown;
-        shown.FromSubstr(l.found.At(i), 0u, length - kExtensionLength, &allocator);
-        UseThenFree(&shown, [&] { self->shown_names.Append(&shown); });
+        shown.FromSubstr(watcom::StringVectorOf(l.found.get())->At(i), 0u, length - kExtensionLength, &allocator);
+        UseThenFree(&shown, [&] { watcom::StringVectorOf(self->shown_names.get())->Append(&shown); });
     }
 }
 
@@ -323,17 +317,17 @@ void AddSave(CMapSelectDialog* self, Locals& l, std::uint32_t i, const fileforma
     const std::int32_t* const time = &header->save_time;
     const msvc6::Msvc6Tm* const tm = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(time);
     S3RE_CALL(kStrftime, msvc6::Crt_strftime)(l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
-    l.times.AppendFrom(time);
-    self->file_names.Append(l.found.At(i));
+    watcom::IntVectorOf(l.times.get())->AppendFrom(time);
+    watcom::StringVectorOf(self->file_names.get())->Append(watcom::StringVectorOf(l.found.get())->At(i));
     String shown;
-    WithTextString(&shown, l.date, [&] { self->shown_names.Append(&shown); });
+    WithTextString(&shown, l.date, [&] { watcom::StringVectorOf(self->shown_names.get())->Append(&shown); });
     Destroy(&shown);
 }
 
 // EH states 27..30 around the open.
 void AddSaves(CMapSelectDialog* self, Locals& l) {
-    for (std::uint32_t i = 0; i < l.found.length; ++i) {
-        const String* const entry = l.found.At(i);
+    for (std::uint32_t i = 0; i < l.found->length; ++i) {
+        const String* const entry = watcom::StringVectorOf(l.found.get())->At(i);
         String a;
         String b;
         Concat(&a, &g_gameFolder.get(), texts::kSaveMultiPath.c_str());
@@ -346,8 +340,8 @@ void AddSaves(CMapSelectDialog* self, Locals& l) {
         const auto* const setup =
             static_cast<const fileformats::SaveSetup1AChunk*>(l.mapFile->GetChunk(kChunkSaveGuid, 0u));
         if (header != nullptr) {
-            if (setup != nullptr && NamedAfterItsGame(l.found, i, setup) && header->version >= kMinSaveVersion &&
-                header->version <= g_versionNumber.get()) {
+            if (setup != nullptr && NamedAfterItsGame(*watcom::StringVectorOf(l.found.get()), i, setup) &&
+                header->version >= kMinSaveVersion && header->version <= g_versionNumber.get()) {
                 AddSave(self, l, i, header);
             }
             l.mapFile->ReleaseChunk(kChunkSaveMapName, 0u);
@@ -361,8 +355,8 @@ void AddSaves(CMapSelectDialog* self, Locals& l) {
 
 void FillListBox(CMapSelectDialog* self) {
     self->map_list.Clear();
-    for (std::uint32_t i = 0; i < self->shown_names.length; ++i) {
-        self->map_list.AddItem(self->shown_names.At(i), 0u);
+    for (std::uint32_t i = 0; i < self->shown_names->length; ++i) {
+        self->map_list.AddItem(watcom::StringVectorOf(self->shown_names.get())->At(i), 0u);
     }
     reinterpret_cast<ui::CTextView*>(&self->map_list)->ScrollTo(0u);  // one function for both classes
 }
@@ -370,8 +364,8 @@ void FillListBox(CMapSelectDialog* self) {
 void Body(CMapSelectDialog* self, Locals& l) {
     self->owner->SetCursor(kBusyCursor);
     BuildPattern(self, &l.pattern);
-    self->file_names.Clear();
-    self->shown_names.Clear();
+    watcom::StringVectorOf(self->file_names.get())->Clear();
+    watcom::StringVectorOf(self->shown_names.get())->Clear();
     if (static_cast<std::uint32_t>(self->map_type) != kTypeRandom) {
         const std::uint8_t allocator = 0;
         String empty;
@@ -411,33 +405,31 @@ void __fastcall CMapSelectDialog_FillMapList(CMapSelectDialog* self, void*) {
         const std::uint8_t allocator = 0;
         l.pattern.Default(&allocator);
         constructed = 1;
-        S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_4993f0)(&l.found, nullptr, kVectorCapacity, kVectorGrow);
-        l.found.vtable = vtables::kWCValSortedVector_String;
+        ::new (l.found.get()) watcom::WCValSortedVector<String>();
         constructed = 2;
         l.mapFile->Construct(0u);
         constructed = 3;
-        S3RE_CALL(kLongConstruct, watcom::VectorConstructor_499580)(&l.times, nullptr, kVectorCapacity, kVectorGrow);
-        l.times.vtable = vtables::kWCValOrderedVector_long;
+        ::new (l.times.get()) watcom::WCValOrderedVector<long>();
         constructed = 4;
         Body(self, l);
         constructed = 3;
-        S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0)(&l.times, nullptr);
+        watcom::DestroyInPlace(l.times.get());
         constructed = 2;
         l.mapFile->Destruct();
         constructed = 1;
-        S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980)(&l.found, nullptr);
+        watcom::DestroyInPlace(l.found.get());
         constructed = 0;
         l.pattern.Destroy();
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {
-                S3RE_CALL(kLongDestroy, watcom::VectorDestructor_4992f0)(&l.times, nullptr);
+                watcom::DestroyInPlace(l.times.get());
             }
             if (constructed >= 3) {
                 l.mapFile->Destruct();
             }
             if (constructed >= 2) {
-                S3RE_CALL(kSortedDestroy, watcom::StringVectorDestructor_44c980)(&l.found, nullptr);
+                watcom::DestroyInPlace(l.found.get());
             }
             if (constructed >= 1) {
                 l.pattern.Destroy();

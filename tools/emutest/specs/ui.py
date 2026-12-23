@@ -5781,13 +5781,23 @@ DD_CALLEES = {
     0x00423870: net_probe(), 0x0041f010: net_probe(), 0x0041e210: net_probe(), 0x00615f70: net_probe(),
     0x005a4220: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe(),
     0x0061e860: net_probe(3, "cdecl"), 0x004020a0: net_probe(), 0x00401f80: net_probe(2), 0x00401f60: net_probe(1),
-    0x00402170: net_probe(1), 0x00407b10: net_probe(2), 0x00401b60: net_probe(), 0x00414590: net_probe(),
-    0x0049b7f0: net_probe(), 0x00414770: net_probe(), 0x0047d7a0: net_probe(),
+    0x00402170: net_probe(1), 0x00407b10: net_probe(2), 0x00401b60: net_probe(), 0x0047d7a0: net_probe(),
 }
 
 
-def dd_spec(name, address, extra=(), **kwargs):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DD_THIS), anything, *extra], presets=dd_world,
+def empty_vectors(presets, *places):
+    """`presets` plus vectors at these world offsets with a block (or none)
+    and no elements: the destructors run, the elements' are not reached."""
+    def build(rng, pool, args):
+        out = presets(rng, pool, args)
+        for slot, place in enumerate(places):
+            out += [(place + 8, rng.choice([0, WORLD_BASE + 0xa000 + 0x40 * slot]), 4), (place + 0x10, 0, 4)]
+        return out
+    return build
+
+
+def dd_spec(name, address, extra=(), presets=dd_world, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DD_THIS), anything, *extra], presets=presets,
                 callees=DD_CALLEES, virtuals={0: 1}, **kwargs)
 
 
@@ -5798,7 +5808,8 @@ SPECS += [
     dd_spec("CGameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
     dd_spec("CCampaignEndDialog_Destroy", 0x0049a1d0, exempt_blocks=(0x49a238,)),
     dd_spec("CBriefingDialog_Destroy", 0x0049b1c0),
-    dd_spec("CLoadGameDialog_Destroy", 0x0049b650),
+    dd_spec("CLoadGameDialog_Destroy", 0x0049b650,
+            presets=empty_vectors(dd_world, *(DD_THIS - 0x914 + at for at in (0xc8, 0xe4, 0x100)))),
     dd_spec("CConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
 # -- lobbydialogs-r15: the lobby manager's small members
@@ -6104,19 +6115,21 @@ def dl_world(rng, pool, args):
 DL_CALLEES = {address: net_probe() for address in (
     0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x00423870, 0x00421fc0, 0x00421f50, 0x0042b380,
     0x0042b100, 0x0042ab70, 0x0041c580, 0x0041f010, 0x0041e210, 0x00439520, 0x00476ef0, 0x00421f30,
-    0x004979e0, 0x00401b60, 0x0044cf50, 0x0040a280, 0x00499290, 0x00499630)}
+    0x004979e0, 0x00401b60, 0x00499290)}
 DL_CALLEES.update({0x00402170: net_probe(1), 0x00407b10: net_probe(2)})
 
 
-def dl_spec(name, address, **kwargs):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything], presets=dl_world,
+def dl_spec(name, address, presets=dl_world, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything], presets=presets,
                 callees=DL_CALLEES, virtuals={0: 1}, **kwargs)
 
 
 SPECS += [
     dl_spec("CCampaignDialog_Destroy", 0x004797e0, exempt_blocks=(0x4799fd,)),
-    dl_spec("CMapSelectDialog_Destroy", 0x004816f0),
-    dl_spec("CGameSetupDialog_Destroy", 0x00486950),
+    dl_spec("CMapSelectDialog_Destroy", 0x004816f0,
+            presets=empty_vectors(dl_world, *(DL_THIS - 0x269c + at for at in (0x257c, 0x2598)))),
+    dl_spec("CGameSetupDialog_Destroy", 0x00486950,
+            presets=empty_vectors(dl_world, *(DL_THIS - 0x32e4 + at for at in (0x31e8, 0x3204)))),
     dl_spec("CMainMenu_Destroy", 0x0049a7e0),
     dl_spec("CNationSelectDialog_Destroy", 0x0049ad10),
     dl_spec("CGameLaunchDialog_Destroy", 0x0049bcf0),
@@ -10518,7 +10531,6 @@ def _t5sm_new_game(machine, ecx, args):
 
 
 T5SM_CALLEES = {
-    0x004376b0: (2, "thiscall", "this"), 0x004145f0: net_probe(), 0x00499630: net_probe(),
     0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (1 if h % 6 == 0 else 0)),
     0x00413bf0: (1, "thiscall", lambda h: h % 3),
     0x00497040: (3, "thiscall", "probe", p1_get_text, lambda m, ecx, a: (a[1], a[2])),
@@ -10534,7 +10546,7 @@ T5SM_CALLEES = {
 }
 
 SPECS += [
-    Spec("CCampaignDialog_OnStartMission", 0x00479a30, "thiscall", [anything], presets=t5sm_world,
+    Spec("CCampaignDialog_OnStartMission", 0x00479a30, "thiscall", [anything], presets=t5sm_world, eax_mask=0,
          globals=null_string_count, callees=T5SM_CALLEES, new_fails=0.1, new_fails_size=0x134,
          exempt_blocks=(0x00479adb,)),  # the dead `je` on the constant "" (never null)
 ]

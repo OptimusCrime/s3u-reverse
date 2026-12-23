@@ -7,6 +7,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/fileformats/map_file.h"
+#include "game/framework/running_session.h"
 #include "game/fileformats/savegame_chunks.h"
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
@@ -116,8 +117,8 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t goods_objective;  // 0x31e2 GameSettings +0xcd
     std::uint8_t unk31e3[0x1];
     std::uint32_t ngo_minutes;  // 0x31e4 the goods objective's time-out
-    watcom::IntVector humans_per_team;  // 0x31e8 a vector of int (its growth step at 0x3200)
-    watcom::IntVector computers_per_team;  // 0x3204 a vector of int (its growth step at 0x321c)
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> computers_per_team;  // 0x3204 (its growth step at 0x321c)
     msvc6::String map_folder;  // 0x3220
     msvc6::String map_name;  // 0x3230
     msvc6::String game_name;  // 0x3240
@@ -201,8 +202,8 @@ struct CMapSelectDialog : ui::CDialog {
     ui::CStaticText saved_caption3;  // 0x20d0
     std::uint8_t unk2114[0x4];
     ui::WithElement<ui::CListBox> player_list;  // 0x2118
-    watcom::StringVector file_names;  // 0x257c
-    watcom::StringVector shown_names;  // 0x2598
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<msvc6::String>> file_names;   // 0x257c
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<msvc6::String>> shown_names;  // 0x2598
     std::uint8_t unk25b4[0x4];
     ui::CDefaultFunctor<CMapSelectDialog> tab_functor;  // 0x25b8
     ui::CDefaultFunctor<CMapSelectDialog> ok_functor;  // 0x25d0
@@ -350,7 +351,7 @@ struct CConnectionDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> search_functor;  // 0x01b8
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> new_game_functor;  // 0x01d0
     ui::CFunctor1<ui::CScreenElement*, CConnectionDialog> join_functor;  // 0x01e8
-    watcom::ValueVector<framework::CRunningSession> sessions;  // 0x0200 the running sessions, 0x60 bytes each
+    msvc6::ObjectBytes<watcom::WCValSortedVector<framework::CRunningSession>> sessions;  // 0x0200 the running sessions, 0x60 bytes each
     std::uint8_t unk021c[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -371,9 +372,9 @@ static_assert(sizeof(CConnectionDialog) == 0x244);
 struct CLoadGameDialog : ui::CDialog {
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    watcom::StringVector names;  // 0x00c8
-    watcom::ValueVector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 of fileformats::SaveHeaderChunk (the original's GameChunkDescription)
-    watcom::IntVector indices;  // 0x0100 the campaign numbers
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<msvc6::String>> names;  // 0x00c8
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<fileformats::SaveHeaderChunk>> chunks;  // 0x00e4 (the original's GameChunkDescription)
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> indices;  // 0x0100 the campaign numbers
     std::uint8_t campaign_tab;  // 0x011c the campaigns are shown
     std::uint8_t unk011d[0x3];
     ui::WithElement<ui::CListView> list;  // 0x0120

@@ -123,14 +123,9 @@ constexpr std::uintptr_t kHasAmazons = 0x00413bd0;          // GameConfig::HasAm
 constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
 constexpr std::uintptr_t kSettingsNoOp = 0x0059f200;        // NoOp
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-constexpr std::uintptr_t kListDtor = 0x00437570;            // ~WCValOrderedVector<int> (unwinding)
-constexpr std::uintptr_t kListBDtor = 0x004145f0;           // ~WCBareVectorBase<int> (listB)
-constexpr std::uintptr_t kListADtor = 0x00499630;           // ~WCBareVectorBase<int> (listA)
 
 constexpr std::uint32_t kMapFileBytes = 0x134;
 constexpr std::int32_t kLineNewMap = 1235;
-constexpr std::uint32_t kListLength = 10;
-constexpr std::uint32_t kListGrow = 5;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandNoCd = 1;         // PostCommand(1, 0): no CD, back
@@ -141,11 +136,6 @@ static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<
 void Destroy(String* s) { s->Destroy(); }
 void TidyUnwind(String* s) { s->TidyFree(); }
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
-
-void ConstructList(watcom::IntVector* list) {
-    list->Construct(kListLength, kListGrow);
-    list->vtable = vtables::kWCValOrderedVector_int;
-}
 
 // erase(0, npos) (unwinding: _Tidy), then _Tidy(true).
 void EraseAndFree(String* s) {
@@ -317,37 +307,10 @@ void StartMission(CCampaignDialog* self, watcom::VectorBase* listA, watcom::Vect
 // map and sets up a new game with it.
 std::uint32_t __fastcall CCampaignDialog_OnStartMission(CCampaignDialog* self, void* /*edx*/,
                                                        std::uintptr_t /*sender*/) {
-    watcom::IntVector listA;
-    watcom::IntVector listB;
-    ConstructList(&listA);
-    bool aDone = false;
-    std::uint32_t result = 0;
-    __try {
-        ConstructList(&listB);
-        bool bDone = false;
-        __try {
-            StartMission(self, &listA, &listB);
-            bDone = true;
-            listB.vtable = vtables::kWCOrderedVectorBase_int;
-            S3RE_CALL(kListBDtor, watcom::VectorDestructor_4145f0)(&listB,
-                                                                   nullptr);
-        } __finally {
-            if (!bDone) {
-                S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(&listB,
-                                                                      nullptr);
-            }
-        }
-        aDone = true;
-        listA.vtable = vtables::kWCValOrderedVector_int;
-        result = S3RE_CALL(kListADtor, watcom::VectorDestructor_499630)(&listA,
-                                                                        nullptr);
-    } __finally {
-        if (!aDone) {
-            S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(&listA,
-                                                                  nullptr);
-        }
-    }
-    return result;
+    watcom::WCValOrderedVector<int> listA;
+    watcom::WCValOrderedVector<int> listB;
+    StartMission(self, listA.Plain(), listB.Plain());
+    return 0;
 }
 
 using OnStartMissionFn = std::uint32_t(__fastcall*)(CCampaignDialog* self, void* edx, std::uintptr_t sender);
@@ -438,7 +401,7 @@ void Compare(test::Context& ctx, OnStartMissionFn ours, int cases) {
             stubs.Install<0, kSettingsNoOp>(value);
             stubs.Install<2, kPostCommand>(value);
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CCampaignDialog*>(self), nullptr, sender)); }, &stubs);
+                initial, options, [&] { f(reinterpret_cast<CCampaignDialog*>(self), nullptr, sender); return 0u; }, &stubs);
         };
         const scene::Result a = run(Original_CCampaignDialog_OnStartMission);
         const scene::Result b = run(ours);

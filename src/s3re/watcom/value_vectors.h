@@ -107,6 +107,11 @@ IntVector* IntVectorOf(WCVectorBase<T>* vector) {
     return static_cast<IntVector*>(vector->Plain());
 }
 
+// A vector of strings as that class.
+inline StringVector* StringVectorOf(WCVectorBase<msvc6::String>* vector) {
+    return static_cast<StringVector*>(vector->Plain());
+}
+
 // operator= of a vector of dwords, which the original inlines: nothing for
 // the vector itself, else its clear() (resize(0), and the length 0 if that
 // worked) and the copy. Two versions of the resize exist:

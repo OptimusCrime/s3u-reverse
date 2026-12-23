@@ -111,12 +111,9 @@ constexpr std::uintptr_t kReadPartySetup = 0x004a67c0;      // Dirk::CMapFile::R
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;   // GameConfig::HasAmazons
 constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
-constexpr std::uintptr_t kListDtor = 0x00437570;            // ~WCValOrderedVector<int>
 
 constexpr std::uint32_t kMapFileBytes = 0x134;
 constexpr std::int32_t kLineNewMap = 626;
-constexpr std::uint32_t kListLength = 10;
-constexpr std::uint32_t kListGrow = 5;
 constexpr std::uint32_t kCdPromptMode = 2;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
@@ -126,16 +123,6 @@ static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<
 
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }
-
-void ConstructList(watcom::IntVector* list) {
-    list->Construct(kListLength, kListGrow);
-    list->vtable = vtables::kWCValOrderedVector_int;
-}
-
-void DestroyList(watcom::IntVector* list) {
-    list->vtable = vtables::kWCVectorBase_int;
-    list->Destroy();
-}
 
 void EraseAndFree(String* s) {
     __try {
@@ -242,31 +229,9 @@ void StartTutorial(CMainMenu* self, watcom::VectorBase* listA, watcom::VectorBas
 // Purpose: Starts the tutorial map when the main menu's "Tutorial" button is
 // pressed (after the CD and serial number checks).
 void __fastcall CMainMenu_OnTutorialButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
-    watcom::IntVector listA;
-    watcom::IntVector listB;
-    ConstructList(&listA);
-    bool aDone = false;
-    __try {
-        ConstructList(&listB);
-        bool bDone = false;
-        __try {
-            StartTutorial(self, &listA, &listB);
-            bDone = true;
-            DestroyList(&listB);
-        } __finally {
-            if (!bDone) {
-                S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(&listB,
-                                                                      nullptr);
-            }
-        }
-        aDone = true;
-        DestroyList(&listA);
-    } __finally {
-        if (!aDone) {
-            S3RE_CALL(kListDtor, watcom::VectorDestructor_437570)(&listA,
-                                                                  nullptr);
-        }
-    }
+    watcom::WCValOrderedVector<int> listA;
+    watcom::WCValOrderedVector<int> listB;
+    StartTutorial(self, listA.Plain(), listB.Plain());
 }
 
 using OnTutorialButtonFn = std::uint32_t(__fastcall*)(CMainMenu* self, void* edx, std::uintptr_t sender);
