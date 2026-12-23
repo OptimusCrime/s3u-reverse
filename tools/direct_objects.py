@@ -63,9 +63,14 @@ def scroll_bar_at(place):
     return (place + 0x2F4, *(place + button for button in SCROLL_BAR))
 
 
+def text_view_at(place):
+    """The elements of a text view that is a member at `place`: its own, then its scroll bar's."""
+    return (place + 0x434, *scroll_bar_at(place + 0xC0))
+
+
 # UI class over a virtual CScreenElement: (the element's place in a complete
-# object, vbptr offsets, how the constructor gets its rectangle, its other
-# arguments, its namespace; the places of its members' elements in the order
+# object, vbptr offsets, how the constructor gets its rectangle (or the
+# place it chooses itself), its other arguments, its namespace; the places of its members' elements in the order
 # they are built)
 ELEMENTS = {
     "CScreenGroup": (0x80, (4,), "pointer", (), UI_SPACE), "CScreen": (0x98, (4,), "", (), UI_SPACE),
@@ -83,6 +88,31 @@ ELEMENTS = {
     "CDropdown": (0x66C, (4, 0x3C), "pointer", (), GAME_SPACE, (0x128, 0x1A8, 0x1C8 + 0x444, *scroll_bar_at(0x1C8 + 0xC0))),
     "CListView": (0x59C, (4, 0x3C), "pointer", (0, 20), UI_SPACE, (*scroll_bar_at(0x198), 0x574)),
     "CDialog": (0xC4, (4, 0x3C), "value", (0,), UI_SPACE),
+    # The menus' dialogs (a message box: its label, on the heap; not counted).
+    "CCampaignEndDialog": (0x158, (4, 0x3C), (0, 0, 800, 600), (0, 0, 0), GAME_SPACE, (0xC0, 0x134)),
+    "CCreditsDialog": (0x1A8, (4, 0x3C), (0, 0, 800, 600), (0,), GAME_SPACE, (0x184,)),
+    "CMessageBox": (0xF4, (4, 0x3C), (200, 160, 600, 360), (0, EMPTY_STRING, EMPTY_STRING, 0), GAME_SPACE),
+    "CBriefingDialog": (0xAA4, (4, 0x3C), (0, 0, 800, 600), (0, 0, EMPTY_STRING, EMPTY_STRING), GAME_SPACE,
+                        (*text_view_at(0xC8), *text_view_at(0x520), 0x9E8, 0xA7C)),
+    "CMainMenu": (0x96C, (4, 0x3C), (0, 0, 800, 600), (0, 0), GAME_SPACE,
+                  (*(0xC8 + 0x94 * k + 0x74 for k in range(13)), 0x84C)),
+    "CNationSelectDialog": (0xBE0, (4, 0x3C), (0, 0, 800, 600), (0, 0, 0), GAME_SPACE,
+                            (*(0xC4 + 0x70 * k + 0x50 for k in range(3)), *(0x214 + 0x94 * k + 0x74 for k in range(3)),
+                             *(0x3D0 + 0x80 * k + 0x60 for k in range(5)), *(0x650 + 0x44 * k for k in range(6)),
+                             *(0x7E8 + 0x70 * k + 0x50 for k in range(3)), 0x938, 0x97C, 0x9C0 + 0x50, 0xA30 + 0x50,
+                             0xAA0, 0xAE4, 0xB28, 0xB6C + 0x50)),
+    "CCampaignDialog": (0xAEC, (4, 0x3C), (0, 0, 800, 600), (0, 0, 30), GAME_SPACE,
+                        (*text_view_at(0xD0), *text_view_at(0x528), 0x97C, 0x9A4 + 0x74, 0xA38 + 0x74)),
+}
+# What the dialogs call outside the UI classes: (bytes popped, EAX or None for
+# the first argument, which gets an empty value).
+DIALOG_CALLEES = {
+    "CGraphicsData_GuiImagePointer": (8, None), "CGraphicsData_TextAddress": (8, EMPTY_STRING),
+    "Dialog_GraphicsData": (0, 0), "Dialog_Surface": (0, SURFACE), "GameConfig_GfxGroup61": (0, 0),
+    "Credits_CreditsView_Init": (4, 0), "Credits_CreditsView_ClearSurface": (0, 0),
+    "GameConfig_Dword28": (0, 0), "GameConfig_HasMissionCD": (0, 0), "GameConfig_HasAmazons": (0, 0),
+    "GameConfig_Byte15A": (0, 0), "GetMemberByte189": (0, 0), "GameConfig_SetCampaignId": (8, 0),
+    "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
 # object, vbptr offsets, where its flip part starts or None)
@@ -569,6 +599,7 @@ class ElementProgram(Program):
         self.uc.mem_write(self.one("?g_pctype@"), struct.pack("<I", CHARACTER_TYPES))
         self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
         self.element_vtable = self.one("??_7CScreenElement" + UI_SPACE)
+        self.callees = {self.one(f"?{name}@"): what for name, what in DIALOG_CALLEES.items()}
         self.named = {}
         for name, address in self.address.items():
             self.named.setdefault(address, set()).add(name)
@@ -582,6 +613,16 @@ class ElementProgram(Program):
                 uc.mem_write(result, struct.pack("<I", 10) * (14 if what == 1 else 1))
             uc.reg_write(UC_X86_REG_EAX, 1 if what < 2 else 10 if what == 4 else 0)
             uc.reg_write(UC_X86_REG_ESP, esp + (24 if what == 4 else 12))
+            uc.reg_write(UC_X86_REG_EIP, back)
+            return None
+        if address in getattr(self, "callees", ()):
+            popped, result = self.callees[address]
+            back, first = struct.unpack("<2I", uc.mem_read(esp, 8))
+            if result is None:
+                uc.mem_write(first, bytes(4))
+                result = first
+            uc.reg_write(UC_X86_REG_EAX, result)
+            uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
             uc.reg_write(UC_X86_REG_EIP, back)
             return None
         if address != CLOCK:
@@ -614,21 +655,25 @@ class ElementProgram(Program):
 def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=()):
     print(name)
     place = (10, 20, 110, 220)
-    given = {"pointer": (BUFFER,), "value": place, "": ()}[kind] + arguments
+    given = {"pointer": (BUFFER,), "value": place}.get(kind, ()) + arguments
     ctor = p.one(f"?{name}_Construct@game@s3re@@")
     if any(n.startswith(f"?{name}_Destroy@game@s3re@@") for n in p.address):
         dtor = p.one(f"?{name}_Destroy@game@s3re@@")
     else:
         # (the original's is folded into the base class's; ours may be inlined)
         dtor = p.one(f"??1{name}{space}") if any(n.startswith(f"??1{name}{space}") for n in p.address) else None
-    expected = place if kind else (0, 0, 800, 600)
+    expected = kind if isinstance(kind, tuple) else place if kind else (0, 0, 800, 600)
     element, far = OBJECT + alone, OBJECT + alone + FAR
     members = [OBJECT + member for member in members]
 
     def destroyed():
         """The elements destroyed, in order (a destructor may store the vtable twice)."""
         tables = p.element_tables()
-        return [a for i, a in enumerate(tables) if a not in tables[i + 1:]]
+        return [a for i, a in enumerate(tables) if a not in tables[i + 1:] and a < HEAP]
+
+    def built():
+        """The elements constructed in the object itself (not in blocks it owns)."""
+        return [a for a in p.built() if a < HEAP]
 
     def freed():
         return [block for what, block in p.events if what == "delete" and block != 0]
@@ -652,7 +697,7 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
     allocated = [size for what, size in p.events if what == "new"]
     first_block, owned = start, len(allocated) - len(freed())  # (a constructor may use a block for a while)
     c.expect("returns this", result == OBJECT)
-    c.expect(f"its element constructed, then its members' ({[hex(a - OBJECT) for a in p.built()]})", p.built() == [element, *members])
+    c.expect(f"its element constructed, then its members' ({[hex(a - OBJECT) for a in built()]})", built() == [element, *members])
     for v in vbptrs:
         table = p.dword(OBJECT + v)
         c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{space}"))
@@ -665,7 +710,7 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
     c.expect("nothing written around the object", all(b == FILL for b in around))
     virtual_calls(element)
     p.call(p.dword(p.dword(element)), element, 1)
-    c.expect("the members' elements destroyed, then its own", destroyed() == [*reversed(members), element] and not p.built())
+    c.expect("the members' elements destroyed, then its own", destroyed() == [*reversed(members), element] and not built())
     c.expect("every block freed once, the object last", len(freed()) == owned + 1 == len(set(freed())) and freed()[-1] == OBJECT
              and all(b >= first_block for b in freed()[:-1]))
 
@@ -676,7 +721,7 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
         p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
     p.uc.mem_write(far, struct.pack("<I", p.element_vtable) + bytes(ELEMENT_BYTES - 4))
     p.call(ctor, OBJECT, *given, 0)
-    c.expect("flag 0: only the members' elements constructed", p.built() == members and not set(p.element_tables()) - set(members))
+    c.expect("flag 0: only the members' elements constructed", built() == members and not {a for a in p.element_tables() if a < HEAP} - set(members))
     c.expect("flag 0: the vbptrs are still the larger object's",
              all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
     c.expect("flag 0: the displacement correction is the distance", p.dword(far - 4) == FAR)
@@ -688,7 +733,7 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
         print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built as a part")
         return
     p.call(dtor, element)  # `this`: where the element of a complete object of the class would be
-    c.expect("destructor of the part: only the members' elements destroyed", destroyed() == members[::-1] and not p.built())
+    c.expect("destructor of the part: only the members' elements destroyed", destroyed() == members[::-1] and not built())
     c.expect("destructor of the part: its own blocks freed, nothing else", len(freed()) == owned == len(set(freed()))
              and OBJECT not in freed())
     print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built and destroyed as a part")

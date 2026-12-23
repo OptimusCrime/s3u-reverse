@@ -770,12 +770,15 @@ void Scroller::Tick(std::int32_t /*now*/) {
 // whole text has passed, then back to the start.
 void __fastcall Credits_Scroller_Tick(Scroller* self, void* /*edx*/, std::int32_t now) { self->Scroller::Tick(now); }
 
+CreditsView::CreditsView() {
+    text.notLoaded = 1;
+    S3RE_CALL(0x005a1e80, Credits_TextLayout_Construct)(&text.layout, nullptr);  // TextLayout::TextLayout
+    text.scroller = nullptr;
+}
+
 // Purpose: Sets up the credits view: text not loaded yet, no scroller.
 s3re::game::credits::CreditsView* __fastcall Credits_CreditsView_Construct(CreditsView* view, void* /*edx*/) {
-    view->text.notLoaded = 1;
-    S3RE_CALL(0x005a1e80, Credits_TextLayout_Construct)(&view->text.layout, nullptr);  // TextLayout::TextLayout
-    view->text.scroller = nullptr;
-    return view;
+    return ::new (view) CreditsView();
 }
 
 // Purpose: Forgets the credits view's surface (the dialog's destructor).

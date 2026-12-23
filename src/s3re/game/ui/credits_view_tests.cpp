@@ -84,13 +84,14 @@ struct Outcome {
     std::uint32_t eax;
 };
 
-void Run(bool init, InitFn initFn, ViewFn drawFn, std::uint64_t seed, const CreditsView& start, Outcome& out) {
+void Run(bool init, InitFn initFn, ViewFn drawFn, std::uint64_t seed, const msvc6::ObjectBytes<CreditsView>& start, Outcome& out) {
     test::Rng rng(seed);
     FakeSurface iface{FakeVtable(), &rng, &out.log};
     msvc6::ObjectBytes<CSurface> surface{};
     surface->surface = reinterpret_cast<ddraw::Surface*>(&iface);
     msvc6::ObjectBytes<Scroller> scroller{};
-    CreditsView view = start;
+    msvc6::ObjectBytes<CreditsView> bytes = start;
+    CreditsView& view = *bytes;
     view.surface = surface.get();
     view.text.scroller = scroller.get();
     test::Rng checkRng(seed ^ 0x5eed);
@@ -132,7 +133,7 @@ void Run(bool init, InitFn initFn, ViewFn drawFn, std::uint64_t seed, const Cred
 void CompareView(test::Context& ctx, InitFn initFn, ViewFn drawFn, int cases) {
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
-        CreditsView start;
+        msvc6::ObjectBytes<CreditsView> start;
         rng.Fill(&start, sizeof(start));
         const std::uint64_t seed = rng.Next64();
         const bool init = rng.Chance(1, 2);

@@ -5803,30 +5803,130 @@ SPECS += [
 ]
 
 
+# -- the menu dialogs that are real C++ classes (menu_dialog_destructors*.cpp):
+# whole dialogs as in the controls' destructors (cd_*), `this` at world
+# DG_THIS; the members' controls number 1, 2, ..., their texts in scratch
+# slots DG_TEXTS on.
+DG_THIS = 0x4000
+DG_TEXTS = 60
+
+
+def dg_text_button(rng, button, k, slot):
+    return cd_control(rng, button, 0x74, k) + cd_string(rng, button + 0x5c, slot) + \
+        [(button + 0x49, rng.choice([0, 1, 0x80]), 1), (button + 0x40, rng.choice([0, uictl_fake(2 * k + 1)]), 4),
+         (button + 0x74 + 0x18, 0, 4)]
+
+
+def dg_text_view(rng, view, k, slot):
+    """(six controls: k .. k + 5)"""
+    return cd_group(rng, 0x434, k, view) + cd_scroll_bar_at(rng, view + 0xc0, k + 1) + cd_string(rng, view + 0x410, slot)
+
+
+def dg_plain_button(rng, button, k):
+    return cd_control(rng, button, 0x50, k) + \
+        [(button + 0x49, rng.choice([0, 1, 0x80]), 1), (button + 0x40, rng.choice([0, uictl_fake(2 * k + 1)]), 4),
+         (button + 0x50 + 0x18, 0, 4)]
+
+
+def dg_dialog(element, members):
+    """Presets for a dialog with its element at `element`: its own parts, then members(rng, dialog)."""
+    def presets(rng, pool, args):
+        return cd_group(rng, element, 0, DG_THIS - element) + members(rng, DG_THIS - element)
+    return presets
+
+
+def dg_message_box(rng, box):
+    """The label an object with a fake vtable; the buttons controls whose element has one."""
+    out = [(0x5000, FAKE_VTABLE, 4), (box + 0xc4, rng.choice([0, WORLD_BASE + 0x5000]), 4)]
+    for at, button in ((0xc8, 0x5100), (0xcc, 0x5200)):
+        out += [(box + at, 0 if rng.random() < 0.25 else WORLD_BASE + button, 4), (button + 0x74, FAKE_VTABLE, 4),
+                *gm_vbptr(button + 4, 2, 0x70)]
+    return out
+
+
+def dg_credits(rng, dialog):
+    return dd_view(rng, dialog + 0xc0) + dg_plain_button(rng, dialog + 0x134, 1)
+
+
+def dd_view(rng, view):
+    """Credits::CreditsView: its first text piece and its scroller, each set or 0."""
+    return [(view + offset, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
+            for offset, target in ((8, 0x2c00), (0x68, 0x2b00))]
+
+
+def dg_image_button(rng, button, k):
+    return cd_control(rng, button, 0x60, k) + \
+        [(button + 0x49, rng.choice([0, 1, 0x80]), 1), (button + 0x40, rng.choice([0, uictl_fake(2 * k + 1)]), 4),
+         (button + 0x60 + 0x18, 0, 4)]
+
+
+def dg_campaign(rng, dialog):
+    """The mission near both audio ranges' edges."""
+    return dg_text_view(rng, dialog + 0xd0, 1, DG_TEXTS) + dg_text_view(rng, dialog + 0x528, 7, DG_TEXTS + 1) + \
+        dg_text_button(rng, dialog + 0x9a4, 13, DG_TEXTS + 2) + dg_text_button(rng, dialog + 0xa38, 14, DG_TEXTS + 3) + \
+        [(dialog + 0x97c + 0x18, 0, 4),
+         (dialog + 0xc8, rng.choice([-1, 0, 5, 23, 24, 30, 47, 48, 60, 71, 72, 100]) & 0xFFFFFFFF, 4)]
+
+
+def dg_main_menu(rng, menu):
+    return [row for k in range(13) for row in dg_text_button(rng, menu + 0xc8 + 0x94 * k, 1 + k, DG_TEXTS + k)] + \
+        cd_label(rng, menu + 0x84c, DG_TEXTS + 13)
+
+
+def dg_nation_select(rng, dialog):
+    out = []
+    for k, at in enumerate((0xc4, 0x134, 0x1a4, 0x7e8, 0x858, 0x8c8, 0x9c0, 0xa30, 0xb6c)):
+        out += dg_plain_button(rng, dialog + at, 1 + k)
+    for k in range(3):
+        out += dg_text_button(rng, dialog + 0x214 + 0x94 * k, 10 + k, DG_TEXTS + k)
+    for k in range(5):
+        out += dg_image_button(rng, dialog + 0x3d0 + 0x80 * k, 13 + k)
+    for k, at in enumerate((0x650, 0x694, 0x6d8, 0x71c, 0x760, 0x7a4, 0x938, 0x97c, 0xaa0, 0xae4, 0xb28)):
+        out += cd_label(rng, dialog + at, DG_TEXTS + 3 + k)
+    return out
+
+
+DG_CALLEES = {**CD_BASES_RUN, 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe()}
+
+
+def dg_spec(name, address, element, members, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DG_THIS), anything], presets=dg_dialog(element, members),
+                virtuals={0: 1}, callees=DG_CALLEES, eax_mask=0, **kwargs)
+
+
+SPECS += [
+    # Dead in each: the base pointer's null check (an object at address 0xb8).
+    dg_spec("CMessageBox_Destroy", 0x00492c50, 0xf4, dg_message_box, exempt_blocks=(0x492d10,)),
+    dg_spec("CCreditsDialog_Destroy", 0x00492620, 0x1a8, dg_credits, exempt_blocks=(0x492715,)),
+    dg_spec("CCampaignEndDialog_Destroy", 0x0049a1d0, 0x158,
+            lambda rng, dialog: dg_plain_button(rng, dialog + 0xe4, 1) + [(dialog + 0xc0 + 0x18, 0, 4)],
+            exempt_blocks=(0x49a238,)),
+    dg_spec("CBriefingDialog_Destroy", 0x0049b1c0, 0xaa4,
+            lambda rng, dialog: dg_text_view(rng, dialog + 0xc8, 1, DG_TEXTS) +
+            dg_text_view(rng, dialog + 0x520, 7, DG_TEXTS + 1) +
+            dg_text_button(rng, dialog + 0x974, 13, DG_TEXTS + 2) + dg_text_button(rng, dialog + 0xa08, 14, DG_TEXTS + 3)),
+    dg_spec("CCampaignDialog_Destroy", 0x004797e0, 0xaec, dg_campaign, exempt_blocks=(0x4799fd,)),
+    dg_spec("CMainMenu_Destroy", 0x0049a7e0, 0x96c, dg_main_menu),
+    dg_spec("CNationSelectDialog_Destroy", 0x0049ad10, 0xbe0, dg_nation_select),
+]
+
+
 # -- wip/netdialogs-r15: menu dialog destructors (menu_dialog_destructors.cpp).
-# `this` at world 0x1000; the vbptrs of the dialogs that restore their
-# vtables (this - 0xf4 / 0x1a8 / 0x73c + 4) lead to vbtables at world
-# 0x3100..; the message box's owned object (this - 0x30, FAKE_VTABLE) and
-# dialogs (this - 0x28 / 0x2c, vbptr at +4), the credits view's members and
-# the statistics text's string are set or 0. Every callee is probed
-# (operator delete is the emulator's). The group control's null check (a
-# part at address 0xb8) is never taken: its `xor eax, eax` blocks are exempt.
+# `this` at world 0x1000; the vbptr of the statistics dialog, which restores
+# its vtables (this - 0x73c + 4), leads to a vbtable at world 0x3110; the
+# credits view's members and the statistics text's string are set or 0. Every
+# callee is probed (operator delete is the emulator's). The group control's
+# null check (a part at address 0xb8) is never taken: its `xor eax, eax`
+# blocks are exempt.
 DD_THIS = 0x1000
 
 
 def dd_world(rng, pool, args):
     def maybe(at, target):
         return (at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
-    out = [(DD_THIS - 0xf0, WORLD_BASE + 0x3100, 4), (0x3104, 0x200, 4),
-           (DD_THIS - 0x1a4, WORLD_BASE + 0x3108, 4), (0x310c, 0x300, 4),
-           (DD_THIS - 0x738, WORLD_BASE + 0x3110, 4), (0x3114, 0x900, 4),
-           (0x2800, FAKE_VTABLE, 4), (0x2904, WORLD_BASE + 0x3118, 4), (0x2a04, WORLD_BASE + 0x3118, 4),
-           (0x311c, 0x40, 4), (0x2944, FAKE_VTABLE, 4), (0x2a44, FAKE_VTABLE, 4),
-           maybe(DD_THIS - 0x30, 0x2800), maybe(DD_THIS - 0x28, 0x2900), maybe(DD_THIS - 0x2c, 0x2a00),
-           maybe(DD_THIS - 0x80, 0x2b00), maybe(DD_THIS - 0xe0, 0x2c00),
-           maybe(DD_THIS + 0x68, 0x2b00), maybe(DD_THIS + 0x8, 0x2c00),
-           maybe(DD_THIS - 0x650 + 4, 0x3201), (DD_THIS - 0x650 + 8, rng.choice([0, rng.randrange(40)]), 4)]
-    return out
+    return dd_view(rng, DD_THIS) + [
+        (DD_THIS - 0x738, WORLD_BASE + 0x3110, 4), (0x3114, 0x900, 4), (0x2800, FAKE_VTABLE, 4),
+        maybe(DD_THIS - 0x650 + 4, 0x3201), (DD_THIS - 0x650 + 8, rng.choice([0, rng.randrange(40)]), 4)]
 
 
 DD_CALLEES = {
@@ -5845,12 +5945,8 @@ def dd_spec(name, address, extra=(), **kwargs):
 
 
 SPECS += [
-    dd_spec("CMessageBox_Destroy", 0x00492c50, exempt_blocks=(0x492d10,)),
-    dd_spec("CCreditsDialog_Destroy", 0x00492620, exempt_blocks=(0x492715,)),
     dd_spec("CreditsView_Destroy", 0x00492590, eax_mask=0),
     dd_spec("CGameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
-    dd_spec("CCampaignEndDialog_Destroy", 0x0049a1d0, exempt_blocks=(0x49a238,)),
-    dd_spec("CBriefingDialog_Destroy", 0x0049b1c0),
     dd_spec("CLoadGameDialog_Destroy", 0x0049b650),
     dd_spec("CConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
@@ -6146,9 +6242,8 @@ def dl_world(rng, pool, args):
     def maybe(at, target):
         return (DL_THIS - at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
     out = [(0x9200, FAKE_VTABLE, 4), (0x9240, FAKE_VTABLE, 4), (0x9280, FAKE_VTABLE, 4),
-           maybe(0x4c, 0x9200), maybe(0x48, 0x9240), maybe(0x134, 0x9280),
-           (DL_THIS - 0xa24, rng.choice([-1, 0, 5, 23, 24, 30, 47, 48, 60, 71, 72, 100]) & 0xFFFFFFFF, 4)]
-    for slot, part in enumerate((0xaec, 0x269c, 0x32e4)):
+           maybe(0x4c, 0x9200), maybe(0x48, 0x9240), maybe(0x134, 0x9280)]
+    for slot, part in enumerate((0x269c, 0x32e4)):
         vbtable = 0x9100 + 8 * slot
         out += [(DL_THIS - part + 4, WORLD_BASE + vbtable, 4), (vbtable + 4, part + 0x40, 4)]
     return out
@@ -6167,11 +6262,8 @@ def dl_spec(name, address, **kwargs):
 
 
 SPECS += [
-    dl_spec("CCampaignDialog_Destroy", 0x004797e0, exempt_blocks=(0x4799fd,)),
     dl_spec("CMapSelectDialog_Destroy", 0x004816f0),
     dl_spec("CGameSetupDialog_Destroy", 0x00486950),
-    dl_spec("CMainMenu_Destroy", 0x0049a7e0),
-    dl_spec("CNationSelectDialog_Destroy", 0x0049ad10),
     dl_spec("CGameLaunchDialog_Destroy", 0x0049bcf0),
 ]
 

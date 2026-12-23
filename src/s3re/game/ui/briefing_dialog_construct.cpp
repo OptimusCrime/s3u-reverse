@@ -25,118 +25,40 @@
 //     text view 2, button +0xa08, button +0x974 (each null for a null
 //     member, which can't happen); SetDefaultButton(+0x974) 0x427920,
 //     SetCancelButton(+0xa08) 0x427930.
-// Unwinding (funcinfo 0x6775c8): state 5 ~CTextButton 0x439520 on +0xa08,
-// 4 the same on +0x974, 3 ~CTextView 0x4416e0 on +0x520, 2 the same on
-// +0xc8, 1 ~CDialog 0x42a0a0 on +0xc4, 0 with the base built
-// ~CScreenElement 0x4156b0 on +0xaa4. Ours does the same in a __finally.
+// Unwinding (funcinfo 0x6775c8): the members in reverse order, the CDialog
+// part and (most derived) the element, as the C++ compiler does for ours.
 
 #include "game/ui/screen_dialogs_layout.h"
+#include "game/call.h"
+#include "game/ui/built_dialog_test_kit.h"
+#include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
-#include "game/ui/dialog_destruction.h"
-#include "game/call.h"
-#include "game/graphics/gfx_layout.h"
-#include "msvc6/string.h"
-#include "game/ui/member_test_kit.h"
-#include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
+#include "msvc6/string.h"
+#include "msvc6/virtual_base.h"
 #include "test/difftest.h"
-#include "test/fake_win32.h"
 
 #include <windows.h>
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/deleting_destructors.cpp
-std::uint32_t __fastcall CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*);
-std::uint32_t __fastcall CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/framework_small.cpp
-RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                              std::uint32_t d);
-// ui/screen_element.cpp
-// ui/ui_control_constructors.cpp
-// ui/ui_control_destructors.cpp
-void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void*);
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_children.cpp
-// ui/ui_text_control_constructors.cpp
-// ui/ui_text_view_text.cpp
-std::uint32_t __fastcall CTextView_SetText(ui::CTextView* self, void*, const msvc6::String* text);
 
 namespace {
 
-constexpr std::uintptr_t kElementConstruct = 0x00415610;  // CScreenElement::CScreenElement()
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;    // CScreenElement::~CScreenElement
-constexpr std::uintptr_t kDialogConstruct = 0x00427850;   // CDialog::CDialog
-constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;     // CDialog::~CDialog
-constexpr std::uintptr_t kGuiImage = 0x005fac70;          // CGraphicsData::GuiImagePointer
-constexpr std::uintptr_t kScaleBy4 = 0x0044c450;          // Lobby_ScaleBy4 (rect from 4-pixel units)
-constexpr std::uintptr_t kTextViewConstruct = 0x00420510;  // CTextView::CTextView
-constexpr std::uintptr_t kTextViewDestroy = 0x004416e0;    // ~CTextView
-constexpr std::uintptr_t kButtonConstruct = 0x0041b640;    // CTextButton::CTextButton (text id)
-constexpr std::uintptr_t kButtonDestroy = 0x00439520;      // ~CTextButton
-constexpr std::uintptr_t kSetText = 0x00420890;            // CTextView::SetText
-constexpr std::uintptr_t kScrollTo = 0x00420d60;           // CTextView::ScrollTo
-constexpr std::uintptr_t kGroupAddChild = 0x00416f10;      // CScreenGroup::AddChild
-constexpr std::uintptr_t kSetDefaultButton = 0x00427920;   // CDialog::SetDefaultButton
-constexpr std::uintptr_t kSetCancelButton = 0x00427930;    // CDialog::SetCancelButton
-
-constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kTextView = offsetof(CBriefingDialog, text_view);
-constexpr std::size_t kTitleView = offsetof(CBriefingDialog, title_view);
-constexpr std::size_t kOkButton = offsetof(CBriefingDialog, ok_button);
-constexpr std::size_t kBackButton = offsetof(CBriefingDialog, back_button);
-constexpr std::size_t kElement = sizeof(CBriefingDialog) - sizeof(ui::CScreenElement);
-constexpr std::size_t kViewVbPtr = 4;     // a control's vbptr, relative to the control
 constexpr std::uint32_t kOkResult = 2;
 constexpr std::uint32_t kBackResult = 1;
 constexpr std::uint32_t kBackgroundImage = 0x20008;
 constexpr std::uint32_t kOkText = 0x900d1;    // raw-ok: a text id
 constexpr std::uint32_t kBackText = 0x900d2;  // raw-ok: a text id
 constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr LONG kScreenWidth = 800;
-constexpr LONG kScreenHeight = 600;
+constexpr RECT kScreen{0, 0, 800, 600};
 
 namespace build = ui::build;
-using build::Address;
-using ui::CScreenElement;
-using ui::StoreOwnVtables;
 
-void Unwind(CBriefingDialog* dialog, int state, bool builtBase) {
-    if (state >= 5) {
-        ui::DestroyComplete(dialog->back_button);
-    }
-    if (state >= 4) {
-        ui::DestroyComplete(dialog->ok_button);
-    }
-    if (state >= 3) {
-        ui::DestroyComplete(dialog->title_view);
-    }
-    if (state >= 2) {
-        ui::DestroyComplete(dialog->text_view);
-    }
-    if (state >= 1) {
-        dialog->ui::CDialog::Destroy();
-    }
-    if (state >= 0 && builtBase) {
-        dialog->Element()->Destroy();
-    }
-}
-
-// A text view's text, scrolled to the top, then its element's slot 6 (1).
+// A text view's text, scrolled to the top, transparent.
 void FillView(ui::CTextView& view, const msvc6::String* text) {
     view.SetText(text);
     view.ScrollTo(0);
@@ -145,13 +67,39 @@ void FillView(ui::CTextView& view, const msvc6::String* text) {
 
 }  // namespace
 
-s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(s3re::game::CBriefingDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                                    menus::CDrawThread* drawThread, const msvc6::String* text,
-                                                    const msvc6::String* title, std::uint32_t mostDerived);
-using BriefingConstructFn = decltype(&CBriefingDialog_Construct);
+CBriefingDialog::CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+                                 const msvc6::String* text, const msvc6::String* title)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCBriefingDialog_group),
+                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCBriefingDialog))),
+      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+      draw_thread(drawThread),
+      graphics(graphicsData),
+      text_view(Place{Scaled(21, 15, 175, 72)}, 1),
+      title_view(Place{Scaled(83, 83, 175, 135)}, 0),
+      ok_button(Place{Scaled(170, 139, 195, 145)}, kOkText, 0, kButtonStyle),
+      back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle) {
+    S3RE_PART_FUNCTION("@CBriefingDialog_ConstructPart@28");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCBriefingDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCBriefingDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCBriefingDialog_element);
+    FillView(text_view, text);
+    FillView(title_view, title);
+    back_button.command_id = kBackResult;
+    ok_button.command_id = kOkResult;
+    CScreenGroup::AddChild(text_view.Element());
+    CScreenGroup::AddChild(title_view.Element());
+    CScreenGroup::AddChild(back_button.Element());
+    CScreenGroup::AddChild(ok_button.Element());
+    SetDefaultButton(&ok_button);
+    SetCancelButton(&back_button);
+}
 
-S3RE_HOOK(0x00479de0, CBriefingDialog_Construct, decltype(&CBriefingDialog_Construct), Original_CBriefingDialog_Construct,
-          CBriefingDialog_Construct);
+extern "C" CBriefingDialog* __fastcall CBriefingDialog_ConstructPart(CBriefingDialog* self, void* edx,
+                                                                     gfx::CGraphicsData* graphicsData,
+                                                                     menus::CDrawThread* drawThread,
+                                                                     const msvc6::String* text,
+                                                                     const msvc6::String* title,
+                                                                     std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds the mission briefing screen: the briefing text and its
 // title in two text views over the briefing background, with two buttons
@@ -159,189 +107,48 @@ S3RE_HOOK(0x00479de0, CBriefingDialog_Construct, decltype(&CBriefingDialog_Const
 s3re::game::CBriefingDialog* __fastcall CBriefingDialog_Construct(CBriefingDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, const msvc6::String* text,
                                                     const msvc6::String* title, std::uint32_t mostDerived) {
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    __try {
-        if (mostDerived != 0) {
-            build::StartMostDerived(dialog, vbtables::kCBriefingDialog, vbtables::kCBriefingDialog_group);
-            builtBase = true;
-            state = 0;
-        }
-        auto* const graphics = graphicsData;
-        const std::uint32_t background = build::GuiImage(graphics, kBackgroundImage);
-        const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        dialog->CDialog::Construct(screen, background, 0);
-        dialog->graphics = graphics;
-        state = 1;
-        dialog->draw_thread = drawThread;
-        build::Layout layout;
-        build::Layout other;  // the original alternates between two rectangles
-        dialog->text_view.Construct(layout.At(21, 15, 175, 72), 1, 1);
-        state = 2;
-        dialog->title_view.Construct(other.At(83, 83, 175, 135), 0, 1);
-        state = 3;
-        dialog->ok_button.ConstructTextId(layout.At(170, 139, 195, 145), kOkText, 0, kButtonStyle, 1);
-        state = 4;
-        dialog->back_button.ConstructTextId(other.At(140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
-        state = 5;
-        StoreOwnVtables(dialog, vtables::kCBriefingDialog, vtables::kCBriefingDialog_group,
-                        vtables::kCBriefingDialog_element);
-        FillView(dialog->text_view, text);
-        FillView(dialog->title_view, title);
-        dialog->back_button.command_id = kBackResult;
-        dialog->ok_button.command_id = kOkResult;
-        dialog->CScreenGroup::AddChild(dialog->text_view.Element());
-        dialog->CScreenGroup::AddChild(dialog->title_view.Element());
-        dialog->CScreenGroup::AddChild(dialog->back_button.Element());
-        dialog->CScreenGroup::AddChild(dialog->ok_button.Element());
-        dialog->SetDefaultButton(&dialog->ok_button);
-        dialog->SetCancelButton(&dialog->back_button);
-    } __finally {
-        if (AbnormalTermination()) {
-            Unwind(dialog, state, builtBase);
-        }
-    }
-    return dialog;
+    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CBriefingDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, text, title, mostDerived);
+    });
 }
 
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): every callee a recording stub;
-// GuiImagePointer writes a value to its result and returns it, ScaleBy4
-// fills its rect from its arguments and returns it (the constructors record
-// the rect's contents). The element's vbtable either the class's own (most
-// derived) or one in the buffer; the four controls' vbptrs ones in the
-// buffer (their elements fake objects whose virtual slots record). One case
-// in three makes the n-th recorded call throw a game exception
-// (Win32::ThrowOutOfMemory, real): the unwind actions are compared through
-// the destructor stubs' calls.
-// ---------------------------------------------------------------------------
+S3RE_HOOK(0x00479de0, CBriefingDialog_Construct, decltype(&CBriefingDialog_Construct), Original_CBriefingDialog_Construct,
+          CBriefingDialog_Construct);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 namespace kit = ui::kit;
-using kit::kThis;
 
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
+constexpr std::size_t kGraphics = 0x0100;  // these two are only passed on
+constexpr std::size_t kThread = 0x0110;
+constexpr std::size_t kText = 0x0120;  // the two strings; their texts in kit::MakeString's slots 0 and 1
+constexpr std::size_t kTitle = 0x0140;
 
-int g_calls = 0;
-int g_throwAt = -1;
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    if (g_calls++ == g_throwAt) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
-    }
-    if (call.callee == kGuiImage) {
-        *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(raw[0])) = 0x5000u + raw[1];
-        return raw[0];
-    }
-    if (call.callee == kScaleBy4) {
-        auto* rect = reinterpret_cast<RECT*>(static_cast<std::uintptr_t>(raw[0]));
-        rect->left = static_cast<LONG>(raw[1] * 4);
-        rect->top = static_cast<LONG>(raw[2] * 4);
-        rect->right = static_cast<LONG>(raw[3] * 4);
-        rect->bottom = static_cast<LONG>(raw[4] * 4);
-        return raw[0];
-    }
-    return (call.callee * 2654435761u) ^ call.self;
-}
-
-std::uint32_t __fastcall DialogStub(std::uint32_t self, void*, RECT rect, std::uint32_t background,
-                                    std::uint32_t mostDerived) {
-    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
-                                     background, mostDerived};
-    return kit::Record(kDialogConstruct, self, values, 6, false);
-}
-
-template <typename Fn>
-std::uint32_t Catching(Fn fn) {
-    test::CaughtException caught;
-    __try {
-        fn();
-    } __except (test::CatchGameException(GetExceptionInformation(), &caught)) {
-        return 0xdead;
-    }
-    return 0;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    if (r.Chance(1, 2)) {
-        kit::Put(b, kThis + kElementVbPtr, vbtables::kCBriefingDialog);
-    } else {
-        kit::VbPtr(b, kThis + kElementVbPtr, static_cast<std::int32_t>(kElement - kElementVbPtr), 2);
-    }
-    kit::FakeObject(b, kThis + kElement);
-    kit::VbPtr(b, kThis + kTextView + kViewVbPtr, 0x40, 3);
-    kit::VbPtr(b, kThis + kTitleView + kViewVbPtr, 0x48, 4);
-    kit::VbPtr(b, kThis + kOkButton + kViewVbPtr, 0x30, 5);
-    kit::VbPtr(b, kThis + kBackButton + kViewVbPtr, 0x38, 6);
-}
-
-struct Args {
-    std::uint32_t graphics, draw, text, title, most;
-    int throwAt;
-};
-Args Draw(test::Rng& r) {
-    Args args{};
-    args.graphics = r.Next32();
-    args.draw = r.Next32();
-    args.text = r.Next32();
-    args.title = r.Next32();
-    args.most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-    args.throwAt = r.Chance(1, 3) ? static_cast<int>(r.Below(24)) : -1;
-    return args;
-}
-
-void CompareAll(test::Context& ctx, BriefingConstructFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kElementConstruct, 0>()
-        .This<kElementDestroy, 0>()
-        .This<kDialogDestroy, 0>()
-        .This<kTextViewDestroy, 0>()
-        .This<kButtonDestroy, 0>()
-        .ThisOut<kGuiImage, 2>()
-        .StdOut<kScaleBy4, 5>()
-        .This<kTextViewConstruct, 3>()
-        .This<kButtonConstruct, 5>()
-        .This<kSetText, 1>()
-        .This<kScrollTo, 1>()
-        .This<kSetCancelButton, 1>()
-        .This<kSetDefaultButton, 1>()
-        .This<kGroupAddChild, 1>();
-    test::ScopedJump dialog(kDialogConstruct, reinterpret_cast<const void*>(&DialogStub));
-    kit::Compare(
-        ctx, "CBriefingDialog", cases, Setup,
-        [](std::uintptr_t base, test::Rng& r) {
-            const Args args = Draw(r);
-            g_calls = 0;
-            g_throwAt = args.throwAt;
-            std::uintptr_t eax = 0;
-            const std::uint32_t threw = Catching([&] {
-                eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CBriefingDialog_Construct(reinterpret_cast<s3re::game::CBriefingDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.draw), reinterpret_cast<const s3re::msvc6::String*>(args.text),
-                                                         reinterpret_cast<const s3re::msvc6::String*>(args.title), args.most)));
-            });
-            return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const Args args = Draw(r);
-            g_calls = 0;
-            g_throwAt = args.throwAt;
-            std::uintptr_t eax = 0;
-            const std::uint32_t threw = Catching([&] {
-                eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CBriefingDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.graphics), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.draw), reinterpret_cast<const s3re::msvc6::String*>(args.text), reinterpret_cast<const s3re::msvc6::String*>(args.title), args.most)));
-            });
-            return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
-        },
-        0xffffffffu, &Effect);
+void Compare(test::Context& ctx, decltype(&CBriefingDialog_Construct) ours, int cases) {
+    const auto with = [](decltype(&CBriefingDialog_Construct) fn) {
+        return [fn](CBriefingDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
+            const std::uintptr_t base = kit::Current().base;
+            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
+            auto* const text = reinterpret_cast<msvc6::String*>(base + kText);
+            auto* const title = reinterpret_cast<msvc6::String*>(base + kTitle);
+            kit::MakeString(r, buffer, *text, 0);
+            kit::MakeString(r, buffer, *title, 1);
+            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
+                      reinterpret_cast<menus::CDrawThread*>(base + kThread), text, title, mostDerived);
+        };
+    };
+    kit::CompareDialogConstructors<CBriefingDialog>(
+        ctx, "CBriefingDialog", cases, 60, vbtables::kCBriefingDialog, vbtables::kCBriefingDialog_group,
+        with(Original_CBriefingDialog_Construct), with(ours), [](CBriefingDialog*) {});
 }
 
 // Wrong: the two button results swapped.
-std::uintptr_t __fastcall WrongConstruct(CBriefingDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                         menus::CDrawThread* drawThread, const msvc6::String* text, const msvc6::String* title,
-                                         std::uint32_t mostDerived) {
-    const std::uintptr_t result =
-        reinterpret_cast<std::uintptr_t>(CBriefingDialog_Construct(self, edx, graphicsData, drawThread, text, title, mostDerived));
+CBriefingDialog* __fastcall WrongConstruct(CBriefingDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
+                                           menus::CDrawThread* drawThread, const msvc6::String* text,
+                                           const msvc6::String* title, std::uint32_t mostDerived) {
+    CBriefingDialog* const result =
+        CBriefingDialog_Construct(self, edx, graphicsData, drawThread, text, title, mostDerived);
     self->back_button.command_id = kOkResult;
     self->ok_button.command_id = kBackResult;
     return result;
@@ -350,12 +157,14 @@ std::uintptr_t __fastcall WrongConstruct(CBriefingDialog* self, void* edx, gfx::
 }  // namespace
 
 S3RE_TEST(CBriefingDialog_MatchOriginal) {
-    CompareAll(ctx, &CBriefingDialog_Construct, 400);
+    kit::g_dialogsThrown = 0;
+    Compare(ctx, &CBriefingDialog_Construct, 400);
+    S3RE_EXPECT(kit::g_dialogsThrown > 40);
 }
 
 S3RE_TEST(CBriefingDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongConstruct), 100);
+    Compare(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

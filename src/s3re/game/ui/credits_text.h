@@ -125,6 +125,11 @@ static_assert(sizeof(CreditsText) == 0x68);
 
 // The credits dialog's view: a surface, the text and the surface's size.
 struct CreditsView {
+    CreditsView();                    // 0x5a3fa0: no text yet
+    ~CreditsView() noexcept(false);   // 0x492590
+    CreditsView(const CreditsView&) = delete;
+    CreditsView& operator=(const CreditsView&) = delete;
+
     framework::CSurface* surface;           // +0x00 DirectX::CSurface*
     CreditsText text;        // +0x04
     std::int32_t width;      // +0x6c the surface's (GetSurfaceDesc dwWidth)
