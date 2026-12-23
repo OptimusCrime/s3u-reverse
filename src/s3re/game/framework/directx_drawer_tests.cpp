@@ -246,11 +246,11 @@ bool CompareOnce(test::Context& ctx, const std::vector<Op>& ops, const std::vect
                 test::AnyPointer(paletteFakes[k] == 0 ? nullptr : FakeDDraw::Palette(paletteFakes[k] - 1));
         }
         // The primary surface: real vbtable, its CSurface with the fake vtable.
-        std::uint32_t vbtable = vtables::kCPrimarySurface_vbtable;
+        std::uint32_t vbtable = vbtables::kCPrimarySurface;
         std::memcpy(a + kPrimary, &vbtable, 4);
         auto* const base = reinterpret_cast<framework::CSurface*>(a + kPrimary + 4);
         msvc6::StoreVtableWord(base, Address(FakeDDraw::GameVtable()));
-        drawer->primary = hasPrimary ? a + kPrimary : nullptr;
+        drawer->primary = hasPrimary ? reinterpret_cast<framework::CPrimarySurface*>(a + kPrimary) : nullptr;
         if (modesData) {
             modeBlocks[side] = msvc6::GameOperatorNew(16);
         }

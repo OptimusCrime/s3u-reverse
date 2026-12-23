@@ -142,7 +142,7 @@ struct CDrawer : framework::CGameDrawer {
     std::int32_t width;          // +0x80 the menu resolution (the config's, or 640 x 480)
     std::int32_t height;         // +0x84
     std::uint32_t depth;         // +0x88 the config's colour depth (GameConfig::Dword94)
-    framework::CPrimarySurfaceObject* primary;  // +0x8c the primary surface (its CSurface through its vbptr)
+    framework::CPrimarySurface* primary;  // +0x8c the primary surface (its CSurface through its vbptr)
     framework::CSurface* back;          // +0x90 the surface the menus are drawn into
     gfx::CMouseSurface* mouse_surface;  // +0x94 the Dirk::CMouseSurface of the software cursor (0: Windows draws it)
     gfx::CGraphicsData* graphics;  // +0x98 (constructor argument 2; closed by ReleaseSurfaces)

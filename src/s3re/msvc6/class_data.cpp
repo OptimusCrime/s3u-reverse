@@ -5468,7 +5468,8 @@ extern const std::uintptr_t g_class_0x666a00[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CSurface)), 0x3, 0x0, 0x0, 0x4, 0x10,
 };
 extern const std::uintptr_t g_class_0x666a18[] = {  // base class
-    S3RE_CLASS_DATA(0x7a0278), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CFlipSurface)), 0x4, 0x0, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666a30[] = {  // base classes
     S3RE_CLASS_DATA(0x666a18), S3RE_CLASS_DATA(0x666a00), S3RE_CLASS_DATA(0x6669e8),
@@ -5478,10 +5479,12 @@ extern const std::uintptr_t g_class_0x666a48[] = {  // class hierarchy
     0, 0, 5, S3RE_CLASS_DATA(0x666a30),
 };
 extern const std::uintptr_t g_class_0x666a58[] = {  // complete object locator
-    0, 0x10, 0x0, S3RE_CLASS_DATA(0x7a0278), S3RE_CLASS_DATA(0x666a48),
+    0, 0x10, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CFlipSurface)),
+    S3RE_CLASS_DATA(0x666a48),
 };
 extern const std::uintptr_t g_class_0x666a70[] = {  // base class
-    S3RE_CLASS_DATA(0x7a02e0), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CPrimarySurface)), 0x4, 0x0, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666a88[] = {  // base classes
     S3RE_CLASS_DATA(0x666a70), S3RE_CLASS_DATA(0x666a00), S3RE_CLASS_DATA(0x6669e8),
@@ -5491,13 +5494,16 @@ extern const std::uintptr_t g_class_0x666aa0[] = {  // class hierarchy
     0, 0, 5, S3RE_CLASS_DATA(0x666a88),
 };
 extern const std::uintptr_t g_class_0x666ab0[] = {  // complete object locator
-    0, 0x4, 0x0, S3RE_CLASS_DATA(0x7a02e0), S3RE_CLASS_DATA(0x666aa0),
+    0, 0x4, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CPrimarySurface)),
+    S3RE_CLASS_DATA(0x666aa0),
 };
 extern const std::uintptr_t g_class_0x666ac8[] = {  // base class
-    S3RE_CLASS_DATA(0x7a0278), 0x4, 0x4, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CFlipSurface)), 0x4, 0x4, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666ae0[] = {  // base class
-    S3RE_CLASS_DATA(0x7a0308), 0xa, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CPrimaryFlipSurface)), 0xa, 0x0,
+    0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666af8[] = {  // base classes
     S3RE_CLASS_DATA(0x666ae0), S3RE_CLASS_DATA(0x666a70), S3RE_CLASS_DATA(0x666a00),
@@ -5509,7 +5515,8 @@ extern const std::uintptr_t g_class_0x666b28[] = {  // class hierarchy
     0, 3, 11, S3RE_CLASS_DATA(0x666af8),
 };
 extern const std::uintptr_t g_class_0x666b38[] = {  // complete object locator
-    0, 0x14, 0x0, S3RE_CLASS_DATA(0x7a0308), S3RE_CLASS_DATA(0x666b28),
+    0, 0x14, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CPrimaryFlipSurface)),
+    S3RE_CLASS_DATA(0x666b28),
 };
 extern const std::uintptr_t g_class_0x666b50[] = {  // base classes
     S3RE_CLASS_DATA(0x664c28), S3RE_CLASS_DATA(0x662ae0), S3RE_CLASS_DATA(0x662ac8),
@@ -9183,18 +9190,6 @@ std::uintptr_t g_class_0x79f2c0[] = {  // type descriptor .?AVCLocalPlayer@Direc
 std::uintptr_t g_class_0x79f2e8[] = {  // type descriptor .?AVCGameLocalPlayer@DirectX@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6d614743, 0x636f4c65,
     0x6c506c61, 0x72657961, 0x72694440, 0x58746365, 0x00004040,
-};
-std::uintptr_t g_class_0x7a0278[] = {  // type descriptor .?AVCFlipSurface@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x696c4643, 0x72755370,
-    0x65636166, 0x72694440, 0x58746365, 0x00004040,
-};
-std::uintptr_t g_class_0x7a02e0[] = {  // type descriptor .?AVCPrimarySurface@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x69725043, 0x7972616d,
-    0x66727553, 0x40656361, 0x65726944, 0x40587463, 0x00000040,
-};
-std::uintptr_t g_class_0x7a0308[] = {  // type descriptor .?AVCPrimaryFlipSurface@DirectX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x69725043, 0x7972616d,
-    0x70696c46, 0x66727553, 0x40656361, 0x65726944, 0x40587463, 0x00000040,
 };
 std::uintptr_t g_class_0x7a0da8[] = {  // type descriptor .?AVCDirectSoundErrorHandler@DirectX@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x72694443, 0x53746365,

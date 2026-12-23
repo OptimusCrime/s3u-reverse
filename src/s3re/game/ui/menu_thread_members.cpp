@@ -282,12 +282,6 @@ CDrawThread* Thread(std::uintptr_t self) {
 }
 #endif  // S3RE_WITH_TESTS
 
-// The CSurface virtual base of a surface object (its vbptr at +0).
-framework::CSurface* SurfaceOf(framework::CPrimarySurfaceObject* surface) {
-    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(surface);
-    return reinterpret_cast<game::framework::CSurface*>(reinterpret_cast<std::uint8_t*>(surface) + vbtable[1]);
-}
-
 // Deletes a dialog through its element's scalar deleting destructor.
 void DeleteDialog(ui::CDialog* dialog) { delete dialog->Element(); }
 
@@ -759,7 +753,7 @@ std::uint32_t __fastcall MenuDrawer_DrawAndFlip(s3re::game::menus::CDrawer* self
     RECT clip{0, 0, drawer->width, drawer->height};
     RECT source{0, 0, drawer->width, drawer->height};
     element->DrawClipped(drawer->back, &clip);
-    framework::CSurface* const primary = SurfaceOf(drawer->primary);
+    framework::CSurface* const primary = drawer->primary;
     return primary->DDBltFast(0, 0, drawer->back, &source, 0);
 }
 
@@ -1268,7 +1262,7 @@ std::uint32_t __fastcall WrongDrawAndFlip(std::uintptr_t self, void*, std::uint3
     CDrawer* const drawer = As<CDrawer>(self);
     RECT clip{0, 0, drawer->width, drawer->height};
     Call2(kDrawClipped, element, reinterpret_cast<std::uintptr_t>(drawer->back), Address(&clip));
-    return Call5(kDDBltFast, reinterpret_cast<std::uintptr_t>(SurfaceOf(drawer->primary)), 0, 0,
+    return Call5(kDDBltFast, reinterpret_cast<std::uintptr_t>(static_cast<framework::CSurface*>(drawer->primary)), 0, 0,
                  reinterpret_cast<std::uintptr_t>(drawer->back), Address(&clip), 1);
 }
 menus::CDrawer* __fastcall WrongDrawer(s3re::game::menus::CDrawer* self, void* edx, const framework::CDirectDraw* a, s3re::game::gfx::CGraphicsData* graphics,

@@ -125,8 +125,8 @@ struct CDrawer : framework::CGameDrawer {
                                                       //           (CDrawer::QueueCellObject 0x4d5a50)
     sound::CSoundData* sound;                                      // +0x05f6bc the CSoundData of the drawing's sound effects
                                                       //           (PlayAmbientSounds 0x4c7730, CDrawer::QueueLandscapeObject 0x4d3050)
-    framework::CPrimaryFlipSurfaceObject* primary_surface;  // +0x05f6c0 the surfaces CDrawer::InitSurfaces 0x42e4xx creates
-    void* back_surface;                               // +0x05f6c4  (primary = the flip surface, DoFlip 0x42cd70);
+    framework::CPrimaryFlipSurface* primary_surface;  // +0x05f6c0 the surfaces CDrawer::InitSurfaces 0x42e4xx creates
+    framework::CPrimarySurface* back_surface;         // +0x05f6c4  (primary = the flip surface, DoFlip 0x42cd70);
     framework::CSimpleSurface* draw_surface;          // +0x05f6c8  ReleaseSurfaces 0x42caa0 forgets all four;
                                                       //   flip mode: the back buffer (CFlipSurface::GetBackBuffer),
                                                       //   else a COffscreenSurface (InitSurfaces dynamic_casts it

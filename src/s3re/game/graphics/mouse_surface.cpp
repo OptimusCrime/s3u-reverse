@@ -182,16 +182,6 @@ using UpdateOverlayFn = std::uint32_t(__fastcall*)(void* self, void* edx, const 
                                                    const void* destination, std::uint32_t flags, void* fx);
 
 
-// The CSurface part of a surface object with a virtual CSurface base
-// (vbtable[1]), or null.
-CSurface* SurfaceBase(void* object) {
-    if (object == nullptr) {
-        return nullptr;
-    }
-    const auto* const vbtable = *static_cast<const std::int32_t* const*>(object);
-    return reinterpret_cast<CSurface*>(static_cast<std::uint8_t*>(object) + vbtable[1]);
-}
-
 int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCAppNotActiveExceptionPointerPointer, kAppNotActivePointerPointerName);
@@ -206,8 +196,8 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
 void UpdateOverlay(CMouseSurface* surface, const RECT* source, const RECT* clip) {
     void* caught = nullptr;
     __try {
-        S3RE_CALL_AS(kOverlayUpdate, DirectX_COverlaySurface_DDUpdateOverlay, UpdateOverlayFn)(surface, nullptr, source, SurfaceBase(surface->target),
-                                                          clip, kOverlayShow, surface->overlay_fx);
+        S3RE_CALL_AS(kOverlayUpdate, DirectX_COverlaySurface_DDUpdateOverlay, UpdateOverlayFn)(
+            surface, nullptr, source, static_cast<CSurface*>(surface->target), clip, kOverlayShow, surface->overlay_fx);
     } __except (AppNotActiveFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::GameOperatorDelete(caught);
     }
@@ -217,7 +207,7 @@ void UpdateOverlay(CMouseSurface* surface, const RECT* source, const RECT* clip)
 
 s3re::game::gfx::CMouseSurface* __fastcall CMouseSurface_Construct(gfx::CMouseSurface* self, void* edx);
 void __fastcall CMouseSurface_Destroy(gfx::CMouseSurface* self, void* edx);
-void __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* edx, void* target, std::uint32_t width,
+void __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* edx, framework::CPrimarySurface* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
 void __fastcall CMouseSurface_Show(gfx::CMouseSurface* self, void* edx);
 std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* edx);
@@ -263,14 +253,14 @@ S3RE_HOOK(0x004690c0, CMouseSurface_Create, decltype(&CMouseSurface_Create), Ori
 
 // Purpose: creates the cursor overlay of the given size on the target
 // surface, with the image's hotspot.
-void __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* /*edx*/, void* target, std::uint32_t width,
+void __fastcall CMouseSurface_Create(gfx::CMouseSurface* self, void* /*edx*/, framework::CPrimarySurface* target, std::uint32_t width,
                                               std::uint32_t height, std::int32_t hotX, std::int32_t hotY) {
     self->lock.Enter();
     S3RE_CALL(kOverlayCreate, DirectX_COverlaySurface_Create)(self, nullptr, width, height);
     self->hotspot_y = hotY;
     self->hotspot_x = hotX;
     self->target = target;
-    const CSurface* const base = SurfaceBase(target);
+    const CSurface* const base = target;
     for (int i = 0; i < 4; ++i) {
         self->target_rect[i] = base->rect[i];
     }
@@ -295,7 +285,7 @@ S3RE_HOOK(0x00469190, CMouseSurface_Hide, MouseThisFn, Original_CMouseSurface_Hi
 std::uint32_t __fastcall CMouseSurface_Hide(gfx::CMouseSurface* self, void* /*edx*/) {
     self->lock.Enter();
     if (--self->shown <= 0) {
-        S3RE_CALL(kOverlayHide, DirectX_COverlaySurface_Hide)(self, nullptr, SurfaceBase(self->target));
+        S3RE_CALL(kOverlayHide, DirectX_COverlaySurface_Hide)(self, nullptr, self->target);
     }
     return self->lock.Leave();
 }
@@ -571,6 +561,10 @@ struct alignas(16) MouseTarget {
     std::uint8_t base[0x60];    // the CSurface base; its rect at +0x38
 };
 
+framework::CPrimarySurface* SurfaceOf(MouseTarget* target) {
+    return reinterpret_cast<framework::CPrimarySurface*>(target);
+}
+
 struct MouseRun {
     std::vector<std::uint32_t> log;
     msvc6::ObjectBytes<CMouseSurface> object;
@@ -676,7 +670,7 @@ MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& star
             case MouseOp::kCtor: run.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(f.ctor(surface, nullptr))); break;
             case MouseOp::kDtor: f.dtor(surface, nullptr); break;  // (void: EAX is ~CObject's leftover)
             case MouseOp::kCreate:
-                run.eax = (f.create(surface, nullptr, target, static_cast<std::uint32_t>(args[0]),
+                run.eax = (f.create(surface, nullptr, SurfaceOf(target), static_cast<std::uint32_t>(args[0]),
                                    static_cast<std::uint32_t>(args[1]), args[2], args[3]), 0u);
                 break;
             case MouseOp::kShow: run.eax = f.show(surface, nullptr); break;
@@ -690,7 +684,7 @@ MouseRun RunMouse(const MouseFunctions& f, MouseOp op, const CMouseSurface& star
         run.eax = 0x5e1f5e1f;
     }
     if (Word(surface->target) == Word(target)) {
-        surface->target = reinterpret_cast<void*>(0x7a7a7a7a);
+        surface->target = reinterpret_cast<framework::CPrimarySurface*>(0x7a7a7a7a);
     }
     return run;
 }
@@ -718,7 +712,7 @@ void CompareMouse(test::Context& ctx, const MouseFunctions& candidate, int cases
         target.vbtable_slot = static_cast<std::int32_t>(Word(target.vbtable));
         target.vbtable[1] = static_cast<std::int32_t>(Word(target.base) - Word(&target));
         start->shown = rng.Range(-2, 3);
-        start->target = rng.Chance(1, 5) ? nullptr : &target;
+        start->target = rng.Chance(1, 5) ? nullptr : SurfaceOf(&target);
         auto smallValue = [&rng]() { return rng.Chance(3, 4) ? rng.Range(-50, 900) : static_cast<std::int32_t>(rng.Next32()); };
         for (std::int32_t& v : start->rect) {
             v = smallValue();
@@ -743,7 +737,7 @@ void CompareMouse(test::Context& ctx, const MouseFunctions& candidate, int cases
         const auto op = static_cast<MouseOp>(rng.Below(static_cast<std::uint32_t>(MouseOp::kCount)));
         if (op == MouseOp::kCreate || op == MouseOp::kHide || op == MouseOp::kShow || op == MouseOp::kSetPosition) {
             if (op == MouseOp::kCreate) {
-                start->target = &target;
+                start->target = SurfaceOf(&target);
             }
         }
         const MouseRun a = RunMouse(original, op, *start.get(), &target, caps, args);
