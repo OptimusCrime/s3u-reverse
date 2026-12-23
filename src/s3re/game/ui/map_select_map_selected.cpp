@@ -101,8 +101,8 @@ void __fastcall CMapSelectDialog_OnMapSelected(CMapSelectDialog* self, void*, st
     if (index == kNoMap) {
         ClearName(self, allocator);
     } else {
-        msvc6::String_AssignSubstr(&self->map_name, nullptr, watcom::StringVectorOf(self->file_names.get())->At(index),
-                                   0, g_stringNpos.get());
+        msvc6::String_AssignSubstr(&self->map_name, nullptr, watcom::StringVectorOf(&self->file_names)->At(index), 0,
+                                   g_stringNpos.get());
     }
     const std::uint32_t result = self->OpenSelectedMap();
     if (result == kOpenUnreadable) {

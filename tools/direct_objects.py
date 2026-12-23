@@ -35,9 +35,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build", "x86-direct", "bin", "Release")
 STACK, GDT, TIB, ARENA, STOP = 0x00200000, 0x00310000, 0x00320000, 0x00400000, 0x00500000
 IMPORTS = 0x00600000
-STACK_BYTES, ARENA_BYTES = 0x100000, 0x10000
-COPY = ARENA + 0x6000
-OBJECT, BUFFER, TABLES, TEXT, HEAP = ARENA + 0x1000, ARENA + 0x3000, ARENA + 0x4000, ARENA + 0x5000, ARENA + 0x8000
+STACK_BYTES, ARENA_BYTES = 0x100000, 0x40000
+COPY = ARENA + 0xB000
+OBJECT, BUFFER, TABLES, TEXT, HEAP = ARENA + 0x1000, ARENA + 0x8000, ARENA + 0x9000, ARENA + 0xA000, ARENA + 0xD000
 FILL = 0xA5
 FAR = 0x40  # how much further away the derived object has the virtual base
 IOS_BYTES, IOS_LOCK = 0x50, 0x38
@@ -73,6 +73,16 @@ def text_view_at(place):
 def list_view_at(place):
     """The elements of a list view that is a member at `place`: its own, then its scroll bar's and its header's."""
     return (place + 0x59C, *scroll_bar_at(place + 0x198), place + 0x574)
+
+
+def list_box_at(place):
+    """The elements of a list box that is a member at `place`: its own, then its scroll bar's."""
+    return (place + 0x444, *scroll_bar_at(place + 0xC0))
+
+
+def dropdown_at(place):
+    """The elements of a drop-down list that is a member at `place`: its own, its field's, arrow's and list's."""
+    return (place + 0x66C, place + 0x128, place + 0x1A8, *list_box_at(place + 0x1C8))
 
 
 # UI class over a virtual CScreenElement: (the element's place in a complete
@@ -115,6 +125,11 @@ ELEMENTS = {
     "CGameLaunchDialog": (0xCFC, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA, 0), GAME_SPACE,
                           (*list_view_at(0xD0), *(0x68C + 0x80 * k + 0x60 for k in range(5)),
                            *(0x90C + 0x94 * k + 0x74 for k in range(3)), 0xAC8, 0xB0C, 0xB50, 0xB94)),
+    "CMapSelectDialog": (0x269C, (4, 0x3C), (100, 100, 700, 500), (0, 0, 0), GAME_SPACE,
+                         (*(0xC8 + 0x94 * k + 0x74 for k in range(7)), *list_box_at(0x4D8), 0x93C + 0x80,
+                          0x9DC, *dropdown_at(0xA20), 0x10AC, *dropdown_at(0x10F0), 0x177C, *dropdown_at(0x17C0),
+                          0x1E4C, 0x1E90 + 0x70, 0x1F20 + 0x80, *(0x1FC0 + 0x44 * k for k in range(5)),
+                          *list_box_at(0x2118))),
     "CConnectionDialog": (0x224, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA), GAME_SPACE, (0xCC, 0xF0)),
     "CLoadGameDialog": (0x914, (4, 0x3C), (0, 0, 800, 600), (0, 0), GAME_SPACE,
                         (*list_view_at(0x120), 0x6DC + 0x74, 0x770, 0x7B4 + 0x74, 0x848 + 0x74)),
@@ -127,10 +142,11 @@ DIALOG_CALLEES = {
     "Credits_CreditsView_Init": (4, 0), "Credits_CreditsView_ClearSurface": (0, 0),
     "GameConfig_Dword28": (0, 0), "GameConfig_HasMissionCD": (0, 0), "GameConfig_HasAmazons": (0, 0),
     "GameConfig_Byte15A": (0, 0), "GetMemberByte189": (0, 0), "GameConfig_SetCampaignId": (8, 0),
-    "CLoadGameDialog_FillSaveGameList": (0, 0), "CLoadGameDialog_FillCampaignList": (0, 0),  # (they read the disk)
+    "CLoadGameDialog_FillSaveGameList": (0, 0), "CLoadGameDialog_FillCampaignList": (0, 0), "CMapSelectDialog_FillMapList": (0, 0),  # (they read the disk)
     "GameConfig_String14": (0, EMPTY_STRING), "CMenuSharedData_GetLock": (0, 0),
     "Win32_CLock_Construct": (4, lambda p, this: this), "Win32_CLock_Destroy": (0, 0), "Win32_CEvent_Pulse": (0, 0),
-    "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
+    "CMapSelectDialog_UpdateMapTypeTabs": (0, 0),
+    "Crt_rand": (0, 7), "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
 # object, vbptr offsets, where its flip part starts or None)

@@ -134,8 +134,7 @@ needs a decision.
   - constructors: CLobbyManager 0x4506c0 (EH map
     0x637814), CCreatePlayerDialog 0x43bf90, CLogonStatusDialog 0x43a5a0
     (the shared data's lock would stay held), CLogonDialog 0x438d70,
-    CCreateGroupDialog 0x43d9a0, CMapSelectDialog 0x47fea0 (86 states, none
-    mirrored), CLobbyDialog 0x43e800, CDownloadDialog
+    CCreateGroupDialog 0x43d9a0, CLobbyDialog 0x43e800, CDownloadDialog
     0x43cad0 (mirrored except state 4's DebugLog), the CFTPThread
     constructors 0x464a10 / 0x464df0, framework-r12's operator new blocks
     (CGameThread, CMessagedThread::Start, ...), CLobbyClient 0x5dc870;

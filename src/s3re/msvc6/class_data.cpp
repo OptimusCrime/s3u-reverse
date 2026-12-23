@@ -3839,13 +3839,15 @@ extern const std::uintptr_t g_class_0x663b80[] = {  // complete object locator
     S3RE_CLASS_DATA(0x663b70),
 };
 extern const std::uintptr_t g_class_0x663b98[] = {  // complete object locator
-    0, 0x269c, 0x0, S3RE_CLASS_DATA(0x69ed58), S3RE_CLASS_DATA(0x663c00),
+    0, 0x269c, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CMapSelectDialog)),
+    S3RE_CLASS_DATA(0x663c00),
 };
 extern const std::uintptr_t g_class_0x663bb0[] = {  // complete object locator
-    0, 0x38, 0x0, S3RE_CLASS_DATA(0x69ed58), S3RE_CLASS_DATA(0x663c00),
+    0, 0x38, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CMapSelectDialog)),
+    S3RE_CLASS_DATA(0x663c00),
 };
 extern const std::uintptr_t g_class_0x663bc8[] = {  // base class
-    S3RE_CLASS_DATA(0x69ed58), 0x6, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CMapSelectDialog)), 0x6, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x663be0[] = {  // base classes
     S3RE_CLASS_DATA(0x663bc8), S3RE_CLASS_DATA(0x660650), S3RE_CLASS_DATA(0x65f7a8),
@@ -3856,7 +3858,8 @@ extern const std::uintptr_t g_class_0x663c00[] = {  // class hierarchy
     0, 3, 7, S3RE_CLASS_DATA(0x663be0),
 };
 extern const std::uintptr_t g_class_0x663c10[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x69ed58), S3RE_CLASS_DATA(0x663c00),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CMapSelectDialog)),
+    S3RE_CLASS_DATA(0x663c00),
 };
 extern const std::uintptr_t g_class_0x663c28[] = {  // base class
     S3RE_CLASS_DATA(0x69ed88), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
@@ -9051,10 +9054,6 @@ std::uintptr_t g_class_0x69eb90[] = {  // type descriptor .?AV?$CFunctor2@PAVCSc
     0x4032726f, 0x43564150, 0x65726353, 0x6c456e65, 0x6e656d65, 0x48404074, 0x6f4c4356, 0x61476461,
     0x6944656d, 0x676f6c61, 0x69727040, 0x654d4076, 0x4073756e, 0x32385040, 0x41403433, 0x41505845,
     0x48403156, 0x40405a40, 0x00000000,
-};
-std::uintptr_t g_class_0x69ed58[] = {  // type descriptor .?AVCMapSelectDialog@priv@Menus@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x70614d43, 0x656c6553,
-    0x69447463, 0x676f6c61, 0x69727040, 0x654d4076, 0x4073756e, 0x00000040,
 };
 std::uintptr_t g_class_0x69ed88[] = {  // type descriptor .?AV?$CFunctor2@PAVCScreenElement@@HVCMapSelectDialog@priv@Menus@@P8234@AEXPAV1@H@Z@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4643243f, 0x74636e75,

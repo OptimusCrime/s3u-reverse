@@ -2091,13 +2091,17 @@ def cd_list_box(rng, pool, args):
     return cd_list_box_at(rng, CD_THIS - 0x444)
 
 
-def cd_dropdown(rng, pool, args):
-    dropdown = CD_THIS - 0x66c
-    text = SCRATCH + 18 * SCRATCH_SLOT_BYTES + 0x200  # the field's wide text: count byte 1 before it
-    return cd_group(rng, 0x66c) + cd_control(rng, dropdown + 0xb8, 0x70, 1) + \
+def cd_dropdown_at(rng, dropdown, k=0, slot=18):
+    """A drop-down list (nine controls: k .. k + 8; its field's text in scratch slot `slot`)."""
+    text = SCRATCH + slot * SCRATCH_SLOT_BYTES + 0x200  # the field's wide text: count byte 1 before it
+    return cd_group(rng, 0x66c, k, dropdown if k else None) + cd_control(rng, dropdown + 0xb8, 0x70, k + 1) + \
         [(text + 1, rng.choice([0, 0xff, 1, 2, 0xfe]), 1),
          (dropdown + 0xb8 + 0x50, rng.choice([0, WORLD_BASE + text + 2]), 4), (dropdown + 0xb8 + 0x70 + 0x18, 0, 4)] + \
-        cd_button(rng, dropdown + 0x148, 2) + cd_list_box_at(rng, dropdown + 0x1c8, 3)
+        cd_button(rng, dropdown + 0x148, k + 2) + cd_list_box_at(rng, dropdown + 0x1c8, k + 3)
+
+
+def cd_dropdown(rng, pool, args):
+    return cd_dropdown_at(rng, CD_THIS - 0x66c)
 
 
 def cd_progress_bar(rng, pool, args):
@@ -5934,6 +5938,39 @@ def dg_connection(rng, dialog):
     return out + cd_label(rng, dialog + 0xf0, DG_TEXTS)
 
 
+# A page: a CScreenGroup member whose vbtable is number `slot`.
+def dg_page(rng, page, slot):
+    return gm_vbptr(page + 4, slot, 0x7c) + gm_group_lists(rng, page) + [(page + 0x80 + 0x18, 0, 4)]
+
+
+# An edit field; its wide text in a scratch slot, a count byte before it.
+def dg_edit(rng, edit, k, slot):
+    """A CEditControl; no parent."""
+    text = SCRATCH + slot * SCRATCH_SLOT_BYTES  # its wide text, a count byte before it
+    return cd_control(rng, edit, 0x70, k) + \
+        [(text + 1, rng.choice([0, 0xff, 1, 2, 0xfe]), 1),
+         (edit + 0x50, rng.choice([0, WORLD_BASE + text + 2]), 4), (edit + 0x70 + 0x18, 0, 4)]
+
+
+# The map selection dialog: its two map files FAKE_VTABLE objects or 0. The
+# drop-down lists' and lists' items share their slots.
+def dg_map_select(rng, dialog):
+    out = [(0x9200, FAKE_VTABLE, 4), (0x9240, FAKE_VTABLE, 4)] + \
+        [(dialog + at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4) for at, target in ((0x2650, 0x9200), (0x2654, 0x9240))]
+    for k in range(7):
+        out += dg_text_button(rng, dialog + 0xc8 + 0x94 * k, 1 + k, DG_TEXTS + k)
+    out += cd_list_box_at(rng, dialog + 0x4d8, 8) + cd_list_box_at(rng, dialog + 0x2118, 14)
+    for k, at in enumerate((0xa20, 0x10f0, 0x17c0)):
+        out += cd_dropdown_at(rng, dialog + at, 20 + 9 * k, DG_TEXTS + 7 + k)
+    out += dg_edit(rng, dialog + 0x1e90, 47, DG_TEXTS + 10)
+    out += dg_page(rng, dialog + 0x93c, 2 * 48) + dg_page(rng, dialog + 0x1f20, 2 * 48 + 1)
+    for k, at in enumerate((0x9dc, 0x10ac, 0x177c, 0x1e4c, 0x1fc0, 0x2004, 0x2048, 0x208c, 0x20d0)):
+        out += cd_label(rng, dialog + at, DG_TEXTS + 11 + k)
+    for k, at in enumerate((0x261c, 0x262c, 0x2640)):
+        out += cd_string(rng, dialog + at, DG_TEXTS + 20 + k)
+    return out + dg_vector(rng, dialog + 0x257c, 0) + dg_vector(rng, dialog + 0x2598, 1)
+
+
 def dg_load_game(rng, dialog):
     return [row for k, at in enumerate((0xc8, 0xe4, 0x100)) for row in dg_vector(rng, dialog + at, k)] + \
         cd_list_view_at(rng, dialog + 0x120, 1) + cd_label(rng, dialog + 0x770, DG_TEXTS) + \
@@ -5971,6 +6008,7 @@ SPECS += [
     # 0x492358: the _Eos of the title's erase(0, npos) (nothing is left, _Grow(0) is false).
     dg_spec("CGameStatsDialog_Destroy", 0x00492270, 0x73c, dg_game_stats, exempt_blocks=(0x492358, 0x492394)),
     dg_spec("CLoadGameDialog_Destroy", 0x0049b650, 0x914, dg_load_game),
+    dg_spec("CMapSelectDialog_Destroy", 0x004816f0, 0x269c, dg_map_select),
     dg_spec("CGameLaunchDialog_Destroy", 0x0049bcf0, 0xcfc, dg_game_launch),
     dg_spec("CConnectionDialog_Destroy", 0x0047d7a0, 0x224, dg_connection, globals=empty_text,
             exempt_blocks=(0x47da62, 0x47db55)),
@@ -6328,8 +6366,6 @@ def dl_spec(name, address, presets=dl_world, **kwargs):
 
 
 SPECS += [
-    dl_spec("CMapSelectDialog_Destroy", 0x004816f0,
-            presets=empty_vectors(dl_world, *(DL_THIS - 0x269c + at for at in (0x257c, 0x2598)))),
     dl_spec("CGameSetupDialog_Destroy", 0x00486950,
             presets=empty_vectors(dl_world, *(DL_THIS - 0x32e4 + at for at in (0x31e8, 0x3204)))),
 ]

@@ -39,6 +39,20 @@ namespace s3re::game::ui::kit {
 inline constexpr std::uint32_t kThrewOutOfMemory = 0xdead;
 inline constexpr std::size_t kGroupVbptr = 0x38 + 4;  // the vbptr of a dialog's CScreenGroup part
 
+// Where a dialog lies in the buffer: at kThis, or, too big for that, behind
+// the usual buffer, with room after it for what it allocates or, when it is
+// about to be destroyed, for its members' strings and tooltips.
+inline constexpr std::size_t kBigDialogRoom = 0x3000;
+template <typename Dialog>
+inline constexpr bool kBigDialog = kThis + sizeof(Dialog) + 0x400 >= kVtable;
+template <typename Dialog>
+inline constexpr std::size_t kDialogAt = kBigDialog<Dialog> ? kBytes : kThis;
+template <typename Dialog>
+inline constexpr std::size_t kDialogBytes =
+    kBigDialog<Dialog> ? (kBytes + sizeof(Dialog) + kBigDialogRoom + 0xf) & ~std::size_t{0xf} : kBytes;
+// The end of the buffer that objects may lie in.
+inline std::size_t ObjectBytes() { return Current().bytes == kBytes ? kVtable : Current().bytes; }
+
 struct DialogRun {
     int calls = 0;
     int throwAt = -1;               // the recorded call that throws, or none
@@ -69,7 +83,7 @@ inline std::uint32_t DialogEffect(const Call& call, const std::uint32_t*) {
 
 // Whether a control made by the constructor is there to be compared.
 inline bool InBuffer(const void* object) {
-    return reinterpret_cast<std::uintptr_t>(object) - Current().base < kVtable;
+    return reinterpret_cast<std::uintptr_t>(object) - Current().base < ObjectBytes();
 }
 
 inline std::uint32_t __cdecl DialogNew(std::uint32_t size) {
@@ -79,7 +93,7 @@ inline std::uint32_t __cdecl DialogNew(std::uint32_t size) {
     }
     const std::uintptr_t block = g_dialogRun.heap;
     const std::uint32_t bytes = (size + 7) & ~7u;
-    if (block == 0 || block + bytes > Current().base + kVtable) {
+    if (block == 0 || block + bytes > Current().base + ObjectBytes()) {
         g_dialogRun.heap = 0;
         return ArenaNew(size);
     }
@@ -218,13 +232,13 @@ std::uint32_t CatchingDialog(Fn fn) {
 template <typename Dialog, typename Original, typename Ours, typename Normalize>
 void CompareDialogConstructors(test::Context& ctx, const char* name, int cases, int calls, std::uint32_t vbtable,
                                std::uint32_t groupVbtable, Original original, Ours ours, Normalize normalize) {
-    static_assert(kThis + sizeof(Dialog) + 0x400 < kVtable);
+    constexpr std::size_t kAt = kDialogAt<Dialog>;
     auto run = [&](auto construct) {
         return [=](std::uintptr_t base, test::Rng& r) {
-            auto* const dialog = reinterpret_cast<Dialog*>(base + kThis);
+            auto* const dialog = reinterpret_cast<Dialog*>(base + kAt);
             std::memset(&g_blocks, 0, sizeof(g_blocks));
             g_dialogRun = DialogRun{};
-            g_dialogRun.heap = base + ((kThis + sizeof(Dialog) + 0xf) & ~std::size_t{7});
+            g_dialogRun.heap = base + ((kAt + sizeof(Dialog) + 0xf) & ~std::size_t{7});
             g_dialogRun.salt = r.Next32();
             const std::uint32_t mostDerived = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             if (r.Chance(1, 3)) {
@@ -244,11 +258,11 @@ void CompareDialogConstructors(test::Context& ctx, const char* name, int cases, 
     stubs.This<0x004156e0, 1>()  // CScreenElement::SetRect, the rect by contents
         .This<0x00416f10, 1>()   // CScreenGroup::AddChild
         .This<0x00417be0, 1>();  // CScreenGroup::SetFlag1F
-    Compare(
+    Compare<kDialogBytes<Dialog>>(
         ctx, name, cases,
         [&](test::Rng&, std::uint8_t* b) {  // (when not most derived: the caller's vbtables)
-            Put(b, kThis + kVbptrOffset, vbtable);
-            Put(b, kThis + kGroupVbptr, groupVbtable);
+            Put(b, kAt + kVbptrOffset, vbtable);
+            Put(b, kAt + kGroupVbptr, groupVbtable);
         },
         run(original), run(ours), 0xffffffffu, &DialogEffect);
 }
@@ -257,11 +271,14 @@ void CompareDialogConstructors(test::Context& ctx, const char* name, int cases, 
 class MadeUp {
 public:
     MadeUp(test::Rng& rng, std::uint8_t* buffer) : rng_(rng), buffer_(buffer) {}
+    // The strings and tooltips from `room` on instead (a big dialog's).
+    MadeUp(test::Rng& rng, std::uint8_t* buffer, std::size_t room)
+        : rng_(rng), buffer_(buffer), strings_((room - kStringBuffers + 0x3f) / 0x40), fakesAt_(room + 0x2400) {}
 
     void Text(msvc6::String& text) { MakeString(rng_, buffer_, text, strings_++); }  // (0x40 bytes each)
     void Tooltip(CControl& control) {
         Text(control.tooltip_text);
-        const std::size_t at = kFakes + 0x10 * fakes_++;
+        const std::size_t at = fakesAt_ + 0x10 * fakes_++;
         if (rng_.Chance(1, 2)) {
             FakeObject(buffer_, at);
             control.tooltip = reinterpret_cast<CStaticText*>(buffer_ + at);
@@ -290,6 +307,18 @@ public:
         Tooltip(list);
         ScrollBar(list.scroll_bar);
     }
+    void Members(CDropdown& dropdown) {
+        Tooltip(dropdown);
+        Members(dropdown.edit);
+        Members(dropdown.arrow);
+        Members(dropdown.list);
+    }
+    void Members(CUpDown& upDown) {
+        Tooltip(upDown);
+        Text(upDown.text.text);
+        Members(upDown.up);
+        Members(upDown.down);
+    }
     // Up to three strings in a vector's block, now and then a negative count
     // (no strings).
     void Elements(watcom::WCVectorBase<msvc6::String>& strings) {
@@ -314,31 +343,32 @@ private:
     test::Rng& rng_;
     std::uint8_t* buffer_;
     std::size_t strings_ = 0;
+    std::size_t fakesAt_ = kFakes;
     std::size_t fakes_ = 0;
 };
 
-// build(rng, dialog) builds the dialog at kThis; fill(madeUp, rng, dialog)
+// build(rng, dialog) builds the dialog at kDialogAt; fill(madeUp, rng, dialog)
 // gives its members something to release.
 template <typename Dialog, typename Build, typename Fill>
 void CompareDialogDestructors(test::Context& ctx, const char* name, int cases,
                               void(__fastcall* original)(ElementThis<Dialog>*, void*),
                               void(__fastcall* ours)(ElementThis<Dialog>*, void*), Build build, Fill fill) {
-    static_assert(kThis + sizeof(Dialog) < kVtable);
+    constexpr std::size_t kAt = kDialogAt<Dialog>;
     const DialogStubs built;
     auto destroy = [](void(__fastcall* fn)(ElementThis<Dialog>*, void*)) {
         return [fn](std::uintptr_t base, test::Rng&) {
-            fn(ElementPlace(reinterpret_cast<Dialog*>(base + kThis)), nullptr);
+            fn(ElementPlace(reinterpret_cast<Dialog*>(base + kAt)), nullptr);
         };
     };
-    Compare(
+    Compare<kDialogBytes<Dialog>>(
         ctx, name, cases,
         [&](test::Rng& r, std::uint8_t* b) {
             std::memset(&g_blocks, 0, sizeof(g_blocks));
             g_dialogRun = DialogRun{};
             Current().base = reinterpret_cast<std::uintptr_t>(b);  // (the stubs record during the build too)
-            auto* const dialog = reinterpret_cast<Dialog*>(b + kThis);
+            auto* const dialog = reinterpret_cast<Dialog*>(b + kAt);
             build(r, dialog);
-            MadeUp madeUp(r, b);
+            MadeUp madeUp = kBigDialog<Dialog> ? MadeUp(r, b, kAt + sizeof(Dialog)) : MadeUp(r, b);
             madeUp.Tooltip(*dialog);
             fill(madeUp, r, dialog);
         },

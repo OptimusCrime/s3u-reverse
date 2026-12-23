@@ -56,6 +56,7 @@ using Effect = std::uint32_t (*)(const Call& call, const std::uint32_t* raw);
 
 struct State {
     std::uintptr_t base = 0;
+    std::size_t bytes = kBytes;  // the buffer's size (Compare's Bytes)
     std::vector<Call>* log = nullptr;
     Effect effect = nullptr;
 };
@@ -73,7 +74,7 @@ inline bool OnStack(std::uint32_t value) {
 
 inline std::uint32_t Normalize(std::uint32_t value) {
     const std::uintptr_t base = Current().base;
-    if (value - base < kBytes) {
+    if (value - base < Current().bytes) {
         return 0xbe000000u + static_cast<std::uint32_t>(value - base);
     }
     return OnStack(value) ? kStackTag : value;
@@ -88,7 +89,7 @@ inline std::uint32_t Record(std::uint32_t callee, std::uint32_t self, const std:
     for (std::uint32_t i = 0; i < count && i < 8; ++i) {
         call.args[i] = Normalize(args[i]);
         if (pointees && i < 2 &&
-            (args[i] - Current().base < kBytes - 16 || (OnStack(args[i]) && OnStack(args[i] + 15)))) {
+            (args[i] - Current().base < Current().bytes - 16 || (OnStack(args[i]) && OnStack(args[i] + 15)))) {
             std::memcpy(call.pointee[i], reinterpret_cast<const void*>(args[i]), 16);
         }
     }
@@ -306,18 +307,21 @@ Run RunOn(std::uint8_t* buffer, Effect effect, CallFn call) {
 }
 
 // One member's comparison: setup(rng, buffer) prepares the buffer (after a
-// random fill and the fake vtable), call(base, argumentRng) runs it.
-template <typename Setup, typename CallA, typename CallB>
+// random fill and the fake vtable), call(base, argumentRng) runs it. Bytes:
+// the buffer's size, for an object that needs more room behind the usual
+// places.
+template <std::size_t Bytes = kBytes, typename Setup, typename CallA, typename CallB>
 bool Compare(test::Context& ctx, const char* name, int cases, Setup setup, CallA original, CallB ours,
              std::uint32_t eaxMask = 0xffffffffu, Effect effect = nullptr) {
-    static std::uint8_t buffer[kBytes], afterOriginal[kBytes];
+    static std::uint8_t buffer[Bytes], afterOriginal[Bytes];
     bool ok = true;
+    Current().bytes = Bytes;
     for (int i = 0; ok && i < cases; ++i) {
         const std::uint64_t seed = ctx.rng().Next64();
         const std::uint64_t argumentSeed = ctx.rng().Next64();
         auto prepare = [&] {
             test::Rng fill(seed);
-            fill.Fill(buffer, kBytes);
+            fill.Fill(buffer, Bytes);
             FakeVtable(buffer);
             setup(fill, buffer);
         };
@@ -326,18 +330,19 @@ bool Compare(test::Context& ctx, const char* name, int cases, Setup setup, CallA
             test::Rng args(argumentSeed);
             return original(base, args);
         });
-        std::memcpy(afterOriginal, buffer, kBytes);
+        std::memcpy(afterOriginal, buffer, Bytes);
         prepare();
         const Run b = RunOn(buffer, effect, [&](std::uintptr_t base) {
             test::Rng args(argumentSeed);
             return ours(base, args);
         });
         if (!S3RE_EXPECT_EQ(a.eax & eaxMask, b.eax & eaxMask) || !S3RE_EXPECT_EQ(a.calls.size(), b.calls.size()) ||
-            !S3RE_EXPECT(a.calls == b.calls) || !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, kBytes)) {
+            !S3RE_EXPECT(a.calls == b.calls) || !S3RE_EXPECT_MEM_EQ(afterOriginal, buffer, Bytes)) {
             ctx.Fail(__FILE__, __LINE__, "  %s case %d", name, i);
             ok = false;
         }
     }
+    Current().bytes = kBytes;
     return ok;
 }
 

@@ -179,33 +179,6 @@ constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;       // operator delete
 constexpr std::int32_t kFirstCampaignMissions = 24;  // missions 0..23 and 48..71 have briefing audio
 constexpr std::int32_t kSecondCampaignStart = 48;
 
-void DestroyMapSelectMembers(CMapSelectDialog* dialog) {
-    DestroyControl(dialog->player_list);
-    DestroyText(dialog->saved_caption3);
-    DestroyText(dialog->saved_text2);
-    DestroyText(dialog->saved_caption2);
-    DestroyText(dialog->saved_text1);
-    DestroyText(dialog->saved_caption1);
-    DestroyControl(dialog->saved_page);
-    DestroyControl(dialog->seed_edit);
-    DestroyText(dialog->seed_caption);
-    DestroyControl(dialog->symmetry_dropdown);
-    DestroyText(dialog->symmetry_caption);
-    DestroyControl(dialog->detail_dropdown);
-    DestroyText(dialog->detail_caption);
-    DestroyControl(dialog->size_dropdown);
-    DestroyText(dialog->size_caption);
-    DestroyControl(dialog->random_page);
-    DestroyControl(dialog->map_list);
-    DestroyControl(dialog->ok_button);
-    DestroyControl(dialog->cancel_button);
-    DestroyControl(dialog->tab_saved);
-    DestroyControl(dialog->tab_user);
-    DestroyControl(dialog->tab_multi);
-    DestroyControl(dialog->tab_single);
-    DestroyComplete(dialog->tab_random);
-}
-
 void DestroyGameSetupMembers(CGameSetupDialog* dialog) {
     DestroyControl(dialog->ok_button);
     DestroyControl(dialog->cancel_button);
@@ -265,20 +238,21 @@ void __fastcall CCampaignDialog_Destroy(ui::ElementThis<CCampaignDialog>* self, 
     CCampaignDialog_DestroyPart(self);
 }
 
-// Purpose: Destroys the map selection dialog: its owned objects, texts,
-// name lists and controls.
+CMapSelectDialog::~CMapSelectDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CMapSelectDialog_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMapSelectDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCMapSelectDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCMapSelectDialog_element);
+    delete map_file;
+    delete map2654;
+}
+
+extern "C" void __fastcall CMapSelectDialog_DestroyPart(ui::ElementThis<CMapSelectDialog>* self) noexcept(false);
+
+// Purpose: Destroys the map selection dialog: its map files, texts, name
+// lists and controls.
 void __fastcall CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self, void*) {
-    auto* const dialog = ui::ObjectFromElement<CMapSelectDialog>(self);
-    StoreOwnVtables(dialog, vtables::kCMapSelectDialog, vtables::kCMapSelectDialog_group, vtables::kCMapSelectDialog_element);
-    DeleteOwned(dialog->map_file);
-    DeleteOwned(dialog->map2654);
-    EraseString(dialog->opened_name);
-    EraseString(dialog->map_name);
-    EraseString(dialog->directory);
-    watcom::DestroyInPlace(dialog->shown_names.get());
-    watcom::DestroyInPlace(dialog->file_names.get());
-    DestroyMapSelectMembers(dialog);
-    DestroyGroupControl(dialog);
+    CMapSelectDialog_DestroyPart(self);
 }
 
 // Purpose: Destroys the game setup dialog: its owned object, the team
@@ -421,8 +395,7 @@ std::size_t Member(const T& member) {
 
 void Setup(test::Rng& r, std::uint8_t* b) {
     std::size_t slot = 0;
-    for (const std::size_t part : {reinterpret_cast<std::size_t>(ElementPlace(static_cast<CMapSelectDialog*>(nullptr))),
-                                   reinterpret_cast<std::size_t>(ElementPlace(static_cast<CGameSetupDialog*>(nullptr)))}) {
+    for (const std::size_t part : {reinterpret_cast<std::size_t>(ElementPlace(static_cast<CGameSetupDialog*>(nullptr)))}) {
         kit::VbPtr(b, kBigThis - part + 4, static_cast<std::int32_t>(part) + 0x40, slot++);
     }
     for (const std::size_t object : {kOwnedA, kOwnedB, kOwnedC}) {
@@ -435,8 +408,6 @@ void Setup(test::Rng& r, std::uint8_t* b) {
             kit::Link(b, at, target);
         }
     };
-    maybe(Member(InBuffer<CMapSelectDialog>()->map_file), kOwnedA);
-    maybe(Member(InBuffer<CMapSelectDialog>()->map2654), kOwnedB);
     maybe(Member(InBuffer<CGameSetupDialog>()->map_file), kOwnedC);
 }
 
@@ -451,12 +422,6 @@ void EmptyVectorAt(test::Rng& r, std::uint8_t* b, std::size_t vector) {
     kit::Put(b, vector + offsetof(watcom::VectorBase, filled), 0);
 }
 
-void SetupMapSelect(test::Rng& r, std::uint8_t* b) {
-    Setup(r, b);
-    EmptyVectorAt(r, b, Member(InBuffer<CMapSelectDialog>()->file_names));
-    EmptyVectorAt(r, b, Member(InBuffer<CMapSelectDialog>()->shown_names));
-}
-
 void SetupGameSetup(test::Rng& r, std::uint8_t* b) {
     Setup(r, b);
     EmptyVectorAt(r, b, Member(InBuffer<CGameSetupDialog>()->humans_per_team));
@@ -464,7 +429,6 @@ void SetupGameSetup(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Functions {
-    Member0 mapSelect = test::AnyFunction(&CMapSelectDialog_Destroy);
     Member0 gameSetup = test::AnyFunction(&CGameSetupDialog_Destroy);
 };
 
@@ -498,7 +462,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             [&](std::uintptr_t base, test::Rng&) { return original(base + kBigThis, nullptr); },
             [&](std::uintptr_t base, test::Rng&) { return ours(base + kBigThis, nullptr); });
     };
-    pair("~CMapSelectDialog", test::AnyFunction(Original_CMapSelectDialog_Destroy), f.mapSelect, &SetupMapSelect);
     pair("~CGameSetupDialog", test::AnyFunction(Original_CGameSetupDialog_Destroy), f.gameSetup, &SetupGameSetup);
 }
 
@@ -511,6 +474,7 @@ struct BuiltDialogs {
     decltype(&CNationSelectDialog_Destroy) nationSelect = &CNationSelectDialog_Destroy;
     decltype(&CGameLaunchDialog_Destroy) gameLaunch = &CGameLaunchDialog_Destroy;
     decltype(&CConnectionDialog_Destroy) connection = &CConnectionDialog_Destroy;
+    decltype(&CMapSelectDialog_Destroy) mapSelect = &CMapSelectDialog_Destroy;
 };
 
 // What the constructors call besides the controls' callees.
@@ -613,8 +577,59 @@ void CompareConnection(test::Context& ctx, decltype(&CConnectionDialog_Destroy) 
     test::UnpatchBytes(g_importPulseEvent.address());
 }
 
+// A map file a dialog owns: none, or an object with a fake vtable.
+fileformats::CMapFile* OwnedMapFile(test::Rng& r, std::size_t at) {
+    auto* const buffer = reinterpret_cast<std::uint8_t*>(kit::Current().base);
+    if (r.Chance(1, 4)) {
+        return nullptr;
+    }
+    kit::FakeObject(buffer, at);
+    return reinterpret_cast<fileformats::CMapFile*>(buffer + at);
+}
+
+void CompareMapSelect(test::Context& ctx, decltype(&CMapSelectDialog_Destroy) ours, int cases) {
+    const kit::ListBoxFontStubs font;
+    kit::Stubs stubs;
+    stubs.Cdecl<0x0061f802, 0>()  // rand
+        .This<0x004221d0, 1>()    // CDropdown::SetItems
+        .This<0x00418b40, 1>()    // CEditControl::SetText
+        .This<0x004821a0, 0>()    // CMapSelectDialog::FillMapList
+        .This<0x00482d00, 0>();   // CMapSelectDialog::UpdateMapTypeTabs
+    kit::CompareDialogDestructors<CMapSelectDialog>(
+        ctx, "~CMapSelectDialog", cases, Original_CMapSelectDialog_Destroy, ours,
+        [](test::Rng&, CMapSelectDialog* dialog) { dialog->Construct(nullptr, nullptr, 0, 1); },
+        [](kit::MadeUp& madeUp, test::Rng& r, CMapSelectDialog* dialog) {
+            dialog->map_file = OwnedMapFile(r, 0x1000);
+            dialog->map2654 = OwnedMapFile(r, 0x1010);
+            for (CTextButton* const button :
+                 {&dialog->tab_random, &dialog->tab_single, &dialog->tab_multi, &dialog->tab_user, &dialog->tab_saved,
+                  &dialog->cancel_button, &dialog->ok_button}) {
+                madeUp.Members(*button);
+            }
+            madeUp.Members(dialog->map_list);
+            madeUp.Members(dialog->player_list);
+            for (CDropdown* const dropdown :
+                 {&dialog->size_dropdown, &dialog->detail_dropdown, &dialog->symmetry_dropdown}) {
+                madeUp.Members(*dropdown);
+            }
+            madeUp.Members(dialog->seed_edit);
+            for (CStaticText* const label :
+                 {&dialog->size_caption, &dialog->detail_caption, &dialog->symmetry_caption, &dialog->seed_caption,
+                  &dialog->saved_caption1, &dialog->saved_text1, &dialog->saved_caption2, &dialog->saved_text2,
+                  &dialog->saved_caption3}) {
+                madeUp.Members(*label);
+            }
+            madeUp.Text(dialog->directory);
+            madeUp.Text(dialog->map_name);
+            madeUp.Text(dialog->opened_name);
+            madeUp.Elements(dialog->file_names);
+            madeUp.Elements(dialog->shown_names);
+        });
+}
+
 void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
     CompareConnection(ctx, ours.connection, cases);
+    CompareMapSelect(ctx, ours.mapSelect, cases);
     kit::Stubs stubs;
     stubs.This<kStopBriefingAudio, 0>()
         .This<0x00414030, 0>()    // GetMemberByte189
@@ -724,10 +739,9 @@ void __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* self, void* 
     ObjectFromElement(self)->shared->requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     CConnectionDialog_Destroy(self, edx);
 }
-std::uint32_t __fastcall WrongMapSelect(ui::ElementThis<CMapSelectDialog>* self, void* edx) {
-    ObjectFromElement<CMapSelectDialog>(self)->map2654 = nullptr;  // the second object leaked
+void __fastcall WrongMapSelect(ui::ElementThis<CMapSelectDialog>* self, void* edx) {
+    ObjectFromElement(self)->map2654 = nullptr;  // the second object leaked
     CMapSelectDialog_Destroy(self, edx);
-    return 0;
 }
 std::uint32_t __fastcall WrongGameSetup(ui::ElementThis<CGameSetupDialog>* self, void* edx) {
     CGameSetupDialog_Destroy(self, edx);
@@ -753,8 +767,8 @@ S3RE_TEST(MenuDialogDestructorsLarge_ComparisonDetectsWrongImplementation) {
         Functions wrong;
         BuiltDialogs wrongBuilt;
         switch (k) {
-        case 0: wrong.mapSelect = test::AnyFunction(&WrongMapSelect); break;
-        case 1: wrong.gameSetup = test::AnyFunction(&WrongGameSetup); break;
+        case 0: wrong.gameSetup = test::AnyFunction(&WrongGameSetup); break;
+        case 1: wrongBuilt.mapSelect = &WrongMapSelect; break;
         case 2: wrongBuilt.gameLaunch = &WrongGameLaunch; break;
         case 3: wrongBuilt.connection = &WrongConnection; break;
         case 4: wrongBuilt.campaign = &WrongCampaign; break;
@@ -762,7 +776,7 @@ S3RE_TEST(MenuDialogDestructorsLarge_ComparisonDetectsWrongImplementation) {
         default: wrongBuilt.nationSelect = &WrongNationSelect; break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        if (k < 2) {
+        if (k < 1) {
             CompareAll(probe, wrong, 50);
         } else {
             CompareBuilt(probe, wrongBuilt, 50);
