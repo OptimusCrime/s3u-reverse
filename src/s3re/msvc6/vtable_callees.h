@@ -208,12 +208,14 @@ struct Message;
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
+struct Exception;
 struct LengthError;
 struct LogicError;
 template <typename T>
 struct ObjectBytes;
 struct OutOfRange;
 struct String;
+struct TypeInfo;
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::old_ios {
@@ -1477,10 +1479,10 @@ std::uintptr_t __fastcall ScalarDeletingDestructor_6195e0(std::uintptr_t self, v
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_61ab10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x61ab10 msvc6/deleting_destructors.cpp
 s3re::msvc6::LengthError* __fastcall LengthError_DeletingDestructor(s3re::msvc6::LengthError* self, void*, std::uint32_t flags);  // 0x61e612 msvc6/exception_classes.cpp
 void __fastcall LengthError_Doraise(s3re::msvc6::LengthError* self, void*);  // 0x61e5f5 msvc6/exception_classes.cpp
-void __cdecl HostTypeInfoDeletingDestructor();  // 0x61eff0 msvc6/host_crt_eh.cpp
-void __cdecl HostRttiErrorDeletingDestructor();  // 0x61fb1f msvc6/host_crt_eh.cpp
-void __cdecl HostExceptionWhat();  // 0x621660 msvc6/host_crt_eh.cpp
-void __cdecl HostExceptionDeletingDestructor();  // 0x6215a7 msvc6/host_crt_eh.cpp
+s3re::msvc6::TypeInfo* __fastcall HostTypeInfoDeletingDestructor(s3re::msvc6::TypeInfo* self, void*, std::uint32_t flags);  // 0x61eff0 msvc6/host_crt_eh.cpp
+s3re::msvc6::Exception* __fastcall HostRttiErrorDeletingDestructor(s3re::msvc6::Exception* self, void*, std::uint32_t flags);  // 0x61fb1f msvc6/host_crt_eh.cpp
+const char* __fastcall HostExceptionWhat(const s3re::msvc6::Exception* self, void*);  // 0x621660 msvc6/host_crt_eh.cpp
+s3re::msvc6::Exception* __fastcall HostExceptionDeletingDestructor(s3re::msvc6::Exception* self, void*, std::uint32_t flags);  // 0x6215a7 msvc6/host_crt_eh.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6::old_ios {

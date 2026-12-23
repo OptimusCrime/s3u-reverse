@@ -16,9 +16,12 @@ struct CStructuredException;
 }  // namespace s3re::game::framework
 
 namespace s3re::msvc6 {
+struct BadCast;
+struct BadTypeid;
 struct Exception;
 struct LengthError;
 struct LogicError;
+struct NonRttiObject;
 struct OutOfRange;
 }  // namespace s3re::msvc6
 
@@ -42,7 +45,10 @@ s3re::msvc6::OutOfRange* __fastcall OutOfRange_Copy(s3re::msvc6::OutOfRange* sel
 void __fastcall LogicError_Destroy(s3re::msvc6::LogicError* self, void*);  // 0x5597e0 msvc6/exceptions.cpp
 s3re::msvc6::LengthError* __fastcall LengthError_Copy(s3re::msvc6::LengthError* self, void*, const s3re::msvc6::LengthError* x);  // 0x61e62e msvc6/exception_classes.cpp
 void __fastcall LengthError_Destroy(s3re::msvc6::LengthError* self, void*);  // 0x61e5b8 msvc6/exception_classes.cpp
-void __cdecl HostExceptionDestroyThunk();  // 0x61f90c msvc6/host_crt_eh.cpp
+s3re::msvc6::BadTypeid* __fastcall HostBadTypeidCopy(s3re::msvc6::BadTypeid* self, void*, const s3re::msvc6::BadTypeid* source);  // 0x61f8f4 msvc6/host_crt_eh.cpp
+s3re::msvc6::NonRttiObject* __fastcall HostNonRttiObjectCopy(s3re::msvc6::NonRttiObject* self, void*, const s3re::msvc6::NonRttiObject* source);  // 0x61f8dc msvc6/host_crt_eh.cpp
+void __fastcall HostExceptionDestroyThunk(s3re::msvc6::Exception* self, void*);  // 0x61f90c msvc6/host_crt_eh.cpp
+s3re::msvc6::BadCast* __fastcall HostBadCastCopy(s3re::msvc6::BadCast* self, void*, const s3re::msvc6::BadCast* source);  // 0x61fb3b msvc6/host_crt_eh.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::thirdparty {
