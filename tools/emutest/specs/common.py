@@ -108,6 +108,12 @@ class Spec:
     # correct implementations; say why at the spec. A self-test pairing must
     # show that the neighbouring bytes are still compared.
     ignore_bytes: tuple[int, ...] = ()
+    # World offsets whose final bytes are not compared in the cases that end
+    # in a throw; in every other case they are. For state between the throw
+    # and the unwinding, which the emulator doesn't run (e.g. a C++
+    # constructor stores its vtables before its members' constructors, the
+    # original after them): compare the unwound result in-process.
+    ignore_when_thrown: tuple[int, ...] = ()
     # Side effects of virtual calls: {slot offset: effect(machine, ecx, args,
     # h)}, run after the call is recorded; `h` is a random 64-bit value fixed
     # by the case and the call's position, so both functions see the same

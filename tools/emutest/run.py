@@ -118,7 +118,7 @@ def first_difference(original: emu.Outcome, ours: emu.Outcome, mask: int,
             return f"{name}: original {original.saved[name]:#x}, ours {ours.saved[name]:#x}"
     for address in sorted(set(original.final) | set(ours.final)):
         if address in ignored:
-            continue  # Spec.ignore_bytes
+            continue  # Spec.ignore_bytes, ignore_when_thrown
         before = original.initial.get(address, ours.initial.get(address))
         a = original.final.get(address, before)
         b = ours.final.get(address, before)
@@ -135,6 +135,18 @@ def first_difference(original: emu.Outcome, ours: emu.Outcome, mask: int,
 QUICK_FRACTION = 0.25
 # Quick runs: seconds per spec after which no further case starts.
 DEFAULT_BUDGET = 60.0
+
+
+# A spec with fewer valid cases than this fraction hardly tests anything (both
+# functions fault in the rest): reported as "few", listed at the end. Not for
+# runs of less than MIN_CASES_FOR_VALID cases.
+MIN_VALID_FRACTION = 0.05
+MIN_CASES_FOR_VALID = 40
+
+
+def few_valid_cases(cases: int, invalid: int) -> bool:
+    ran = cases + invalid
+    return ran >= MIN_CASES_FOR_VALID and cases < ran * MIN_VALID_FRACTION
 
 
 def case_count(spec: specs.Spec, cases: int) -> int:
@@ -241,6 +253,7 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
     machine.virtual_effects = spec.virtual_effects or {}
     machine.set_callees(spec.callees or {})
     ignored = frozenset(emu.WORLD_BASE + offset for offset in spec.ignore_bytes)
+    ignored_thrown = ignored | {emu.WORLD_BASE + offset for offset in spec.ignore_when_thrown}
     result = {"cases": 0, "invalid": 0, "mismatch": None, "mismatch_case": None, "stopped": None}
     cases = quick_case_count(spec, cases) if quick else case_count(spec, cases)
     last = cases if last is None else min(last, cases)
@@ -313,7 +326,8 @@ def run_spec(machine: emu.Emulator, spec: specs.Spec, cases: int, seed: int,
             result["invalid"] += 1
             continue
         result["cases"] += 1
-        problem = first_difference(a, b, spec.eax_mask, ignored, spec.out_registers)
+        problem = first_difference(a, b, spec.eax_mask, ignored if a.thrown is None else ignored_thrown,
+                                   spec.out_registers)
         if problem is None and a.thrown is None:
             for name, value in registers.items():
                 if name != "eax" and name not in spec.changes_registers and a.saved[name] != value:
@@ -805,6 +819,7 @@ def main() -> int:
     incomplete = 0
     incomplete_names: list[str] = []
     over_budget: list[str] = []
+    few_valid: list[str] = []  # specs where nearly every case was invalid input
     capped: list[str] = []  # quick runs: specs that ran all their Spec.quick_cases
     passes: dict[str, dict] = {}
     budget_runs: dict[str, dict] = {}
@@ -853,6 +868,9 @@ def main() -> int:
             # --full runs reach the coverage.
             stopped = f" (quick_cases: {r['cases'] + r['invalid']} of {r['planned']} cases)"
             capped.append(spec.ours)
+        if few_valid_cases(r["cases"], r["invalid"]):
+            status = "few" if status == "ok" else status
+            few_valid.append(f"{spec.ours} ({r['cases']} of {r['cases'] + r['invalid']})")
         print(f"{status:8} {spec.ours:45} {r['cases']:6} cases, {r['invalid']:4} invalid, "
               f"{coverage}{stopped}  [{seconds:.1f}s]", flush=True)
         if r["mismatch"]:
@@ -865,7 +883,7 @@ def main() -> int:
             if run_commit is None:
                 run_commit = changed.head_commit()
             passes[spec_key(spec)] = unsaved[spec_key(spec)] = {
-                **key, "mode": "quick" if quick else "full", "cases": r["cases"],
+                **key, "mode": "quick" if quick else "full", "cases": r["cases"], "invalid": r["invalid"],
                 "covered": r["covered"], "blocks": r["blocks"], "commit": run_commit,
                 "uncovered": bool(r["uncovered"]) and not set(r["uncovered"]) <= set(elsewhere),
                 "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
@@ -882,6 +900,9 @@ def main() -> int:
             changed.record_passes(budget_runs, section="budget")
     print(f"{len(selected)} function(s): {mismatches} mismatch(es), "
           f"{incomplete} with incomplete coverage")
+    if few_valid:
+        print(f"WARNING: {len(few_valid)} spec(s) with under {MIN_VALID_FRACTION:.0%} valid cases "
+              f"(both functions fault in the others; fix their presets): {', '.join(few_valid)}")
     if over_budget:
         print(f"WARNING: {len(over_budget)} spec(s) hit the time budget before full coverage "
               f"(not recorded as passed; run them with --full): {', '.join(over_budget)}")

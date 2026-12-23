@@ -4280,13 +4280,13 @@ SPECS += [
     lvc_built_spec("CTextView_Construct", 0x00420510, [LVC_RECT, anything, lvc_most], 0x006565f4, 0x006565ec,
                    callees=TCC_BUILT_CALLEES),
     # Dead: the field's address (this + 0xb8) tested for null (0x421ed1).
-    # ignore_bytes: its own vtable words and the displacement correction
-    # before the element (+0x668). When the list box's constructor
+    # ignore_when_thrown: its own vtable words and the displacement
+    # correction before the element (+0x668). When the list box's constructor
     # throws (the emulator stops there, without unwinding), a C++ object has
     # them already, the original's still has its base's. Compared in-process,
     # built and unwound (UiTextControlConstructors).
     lvc_built_spec("CDropdown_Construct", 0x00421c90, [LVC_RECT, lvc_most], 0x006566ac, 0x006566a4,
-                   exempt_blocks=(0x00421ed1,), ignore_bytes=TCC_DROPDOWN_VTABLES, **TCC_LISTBOX),
+                   exempt_blocks=(0x00421ed1,), ignore_when_thrown=TCC_DROPDOWN_VTABLES, **TCC_LISTBOX),
 ]
 
 
