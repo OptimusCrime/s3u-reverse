@@ -171,12 +171,12 @@ std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* s
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original
     }
     self->ReadControls();
-    ResizeA(dialog->humans_per_team->Plain(), static_cast<std::uint32_t>(dialog->team_count));
-    ResizeInline(dialog->computers_per_team->Plain(), static_cast<std::uint32_t>(dialog->team_count));
+    ResizeA(dialog->humans_per_team.Plain(), static_cast<std::uint32_t>(dialog->team_count));
+    ResizeInline(dialog->computers_per_team.Plain(), static_cast<std::uint32_t>(dialog->team_count));
     for (std::int32_t i = dialog->shown_team_count; i < dialog->team_count; ++i) {
-        watcom::IntVectorOf(dialog->humans_per_team->Plain())
-            ->InsertAt(dialog->humans_per_team->length, &dialog->humans_default);
-        AppendInline(dialog->computers_per_team->Plain(), dialog->computers_per_team->grow, dialog->computers_default);
+        watcom::IntVectorOf(dialog->humans_per_team.Plain())
+            ->InsertAt(dialog->humans_per_team.length, &dialog->humans_default);
+        AppendInline(dialog->computers_per_team.Plain(), dialog->computers_per_team.grow, dialog->computers_default);
     }
     self->UpdateGameTypeOptions();
     return self->UpdateControls();

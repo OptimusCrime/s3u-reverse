@@ -216,13 +216,13 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, v
     ReadGameName(self, dialog);
 
     // The per-team values (0x488c0c).
-    dialog->humans_per_team->Plain()->Resize(0u);
-    dialog->humans_per_team->length = 0;
-    ClearInline(dialog->computers_per_team->Plain());
+    dialog->humans_per_team.Plain()->Resize(0u);
+    dialog->humans_per_team.length = 0;
+    ClearInline(dialog->computers_per_team.Plain());
     for (std::int32_t team = 0; team < dialog->shown_team_count; ++team) {
         std::uint32_t valueA = CellValue(self, team, kColumnA);
-        watcom::IntVectorOf(dialog->humans_per_team->Plain())->InsertAt(dialog->humans_per_team->length, &valueA);
-        AppendInline(dialog->computers_per_team->Plain(), dialog->computers_per_team->grow,
+        watcom::IntVectorOf(dialog->humans_per_team.Plain())->InsertAt(dialog->humans_per_team.length, &valueA);
+        AppendInline(dialog->computers_per_team.Plain(), dialog->computers_per_team.grow,
                      CellValue(self, team, kColumnB));
     }
 

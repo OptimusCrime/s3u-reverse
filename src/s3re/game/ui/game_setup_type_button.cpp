@@ -194,14 +194,14 @@ void ChooseGoodsObjectiveTeams(CGameSetupDialog* self) {
         SetSetup(self, kSetupFixed, 0);
         return;
     }
-    PtrVector* a = self->humans_per_team->Plain();
+    PtrVector* a = self->humans_per_team.Plain();
     const std::uint32_t* first = &At(a, 0);
     const std::uint32_t second = At(a, 1);  // the first entry is read after this check, as in the original
     if (*first != second) {
         SetSetup(self, kSetupFixed, 0);
         return;
     }
-    PtrVector* b = self->computers_per_team->Plain();
+    PtrVector* b = self->computers_per_team.Plain();
     At(b, 0) = 0;
     At(b, 1) = 0;
     SetSetup(self, kSetupFixed, kVariantPairs);
@@ -258,13 +258,13 @@ void OnEvenTeams(CGameSetupDialog* self) {
     if (static_cast<std::uint32_t>(self->team_count) != kPairTeams) {
         SetSetup(self, kSetupFixed, 0);
     } else {
-        PtrVector* a = self->humans_per_team->Plain();
+        PtrVector* a = self->humans_per_team.Plain();
         const std::uint32_t* first = &At(a, 0);
         bool pairs = false;
         const std::uint32_t second = InlineAt(a, 1, Grow::kResizeClamp);  // read before the first, as in the original
         if (*first == second &&
             static_cast<std::int32_t>(InlineAt(a, 0, Grow::kResizeClamp)) >= kMinPairSize) {
-            PtrVector* b = self->computers_per_team->Plain();
+            PtrVector* b = self->computers_per_team.Plain();
             InlineAt(b, 0, Grow::kResizeClamp) = 0;
             InlineAt(b, 1, Grow::kResizeClamp) = 0;
             SetSetup(self, kSetupFixed, kVariantPairs);
