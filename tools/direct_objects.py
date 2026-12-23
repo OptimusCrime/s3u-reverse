@@ -868,9 +868,10 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
 
 class ThreadProgram(ElementProgram):
     """The program for the thread and application classes. Stand-ins: the two
-    Windows functions an application's constructor calls, and the internet
-    handles' constructors and destructor (they need wininet.dll; their runs
-    are counted in `events`), and DebugLog."""
+    Windows functions an application's constructor calls, the loader of
+    wininet.dll (each internet handle's constructor calls it) and DebugLog.
+    The handles' constructors and destructors run and are counted in
+    `events`."""
 
     def __init__(self):
         super().__init__()
@@ -878,12 +879,14 @@ class ThreadProgram(ElementProgram):
         self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
         self.thread_id = self.one("?ImportThunk_622a41@")
         self.internet = {self.one(f"?{name}@game@s3re@@"): (event, popped) for name, event, popped in (
-            ("Win32_CInternetConnection_Construct", "internet", 0), ("Win32_CFTPSession_Construct", "internet", 4),
-            ("Win32_CInternetHandle_Destroy", "~internet", 0))}
+            ("Win32_CWininetLoader_Construct", "internet", 0),)}
+        self.handle_destructor = self.one("??1CInternetHandle@framework@game@s3re@@")
         self.internet[self.one("?Hooked_DebugLog@")] = ("log", 0)
         self.app = self.one("?g_app@")
 
     def on_code(self, uc, address, size, data):
+        if address == getattr(self, "handle_destructor", None):  # (and it runs)
+            self.events.append(("~internet", uc.reg_read(UC_X86_REG_ECX)))
         if address in getattr(self, "internet", ()):
             event, popped = self.internet[address]
             esp, this = uc.reg_read(UC_X86_REG_ESP), uc.reg_read(UC_X86_REG_ECX)
@@ -928,8 +931,11 @@ def check_thread(p, c, name, space, constructor, destructor, alone, queue_alone,
     thread, queue = OBJECT + alone, OBJECT + (queue_alone or 0)
     result = p.call(ctor, OBJECT, *given, 1)
     c.expect("returns this", result == OBJECT)
-    handles = sorted(at for what, at in p.events if what == "internet")
-    c.expect("the internet handles constructed", len(handles) == (2 if name == "CFTPThread" else 0))
+    handles = sorted(at - 4 for what, at in p.events if what == "internet")  # (the loader is the empty base at +4)
+    classes = ("CInternetConnection", "CFTPSession") if name == "CFTPThread" else ()
+    c.expect("the internet handles constructed", len(handles) == len(classes))
+    for at, handle_class in zip(handles, classes):
+        c.expect(f"the {handle_class} has its vtable", p.is_named(p.dword(at), f"??_7{handle_class}@framework{GAME_SPACE}"))
     for v in vbptrs:
         table = p.dword(OBJECT + v)
         c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{whole}{space}"))
