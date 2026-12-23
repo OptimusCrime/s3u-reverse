@@ -201,14 +201,16 @@ classes, 0 failed; `ctor_refs` read through, nothing unexpected; **all 14
 whole-game checks passed** (05:44-06:38). `CNetThread_OnPingTimeReceived` hits
 the 60 s spec budget (229 cases, all blocks, no mismatch).
 
-**The full emulator suite (`--full`) of this round is still to do.** A run
-was stopped at the user's 08:00 limit after 64 min without a printed result,
-so it is no evidence either way. By the recorded times it needs at least 54
-min on 16 workers (14.5 h of work, 16,620 specs); allow two hours. Results
-are printed in list order while the slowest specs run first, and passes are
-recorded only at the end: a stopped run leaves nothing. Worth changing first:
-record and print each spec as it finishes. Do the `OnParentChanged` rename
-(round 2, below) before that run.
+**The full emulator suite (`--full`) of this round is done** (2026-12-23,
+11:40-13:38, 8 workers, round 3's code): 16,620 specs, 0 mismatches; 3 with
+incomplete coverage (CDrawer_DrawPanel, CLogicThread_ProcessEvents, CLandscapeSurface_RenderTerrain).
+Passes are now recorded while a run goes on: a stopped full run continues with
+`--full --resume`. The `OnParentChanged` rename (round 2, below) is done.
+
+**Round 4 is running** (user, 2026-12-23: at most 2-3 agents, the computer must
+not get hot; no time pressure): `wt-c1` s7/apps (vb6, vb7, vb13), `wt-c2`
+s7/controls (vb9-vb11), `wt-c3` s7/containers (leftover containers, registry,
+addresses). Brief: `build/setup/brief4.md`, with the load limits.
 
 **Next (round 4):** vb6 and vb7 (application classes, CConsoleThread); vb9
 (buttons, edit control), then vb10-vb12 (dialogs; first read "Tooling that
@@ -274,10 +276,6 @@ All specs 0 mismatches, `vtable_order --strict` 226 classes 0 FAIL,
 `direct_objects.py` 33 classes 0 failed. `cobject_root.py --audit`: its 18
 "unexpected" errors are the converted classes' own constructors (add those
 files to AUDIT_EXPECTED); no hidden object.
-
-With the next full emulator run: `UiGroup_OnParentChanged_429fd0` in
-`RENAMED_FUNCTIONS` of `tools/emutest/run.py` should be
-`CGroupControl_OnParentChanged` (a change there selects all specs).
 
 **Pitfalls:** Git Bash rewrites `/MPn` in environment variables to a path (use
 `-p:CL_MPCount`); stopping a build can leave its Tracker/cl tree running, which
