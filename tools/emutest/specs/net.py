@@ -812,8 +812,9 @@ def nd_pending_world(rng, pool, args):
     return out
 
 
-def nd_player(rng, pool):
-    return (rng.getrandbits(32) & 0xFFFFFF00) | rng.randrange(20)
+def nd_player_index(rng, pool):
+    """A player number where the original indexes with the whole dword."""
+    return rng.randrange(20)
 
 
 ND_OTHER_ARG = one_of(WORLD_BASE + ND_OTHER)
@@ -851,11 +852,11 @@ SPECS += [
     Spec("CExecuteType_Destroy", 0x0049d980, "thiscall", [], eax_mask=0,
          presets=lambda rng, pool, args: [(0, rng.choice([0, WORLD_BASE + SCRATCH]), 4)]),
     # AL: the upper bytes of EAX are the caller's.
-    Spec("CAnnounceType_Acknowledge", 0x0049d890, "thiscall", [nd_player], eax_mask=0xFF,
+    Spec("CAnnounceType_Acknowledge", 0x0049d890, "thiscall", [nd_player_index], eax_mask=0xFF,
          presets=nd_pending_world),
-    Spec("CAnnounceType_IsAcknowledged", 0x0049d8c0, "thiscall", [nd_player], presets=nd_pending_world),
-    Spec("CAnnounceType_CountResend", 0x0049d8d0, "thiscall", [nd_player], eax_mask=0),
-    Spec("CAnnounceType_Resends", 0x0049d8e0, "thiscall", [nd_player]),
+    Spec("CAnnounceType_IsAcknowledged", 0x0049d8c0, "thiscall", [nd_player_index], presets=nd_pending_world),
+    Spec("CAnnounceType_CountResend", 0x0049d8d0, "thiscall", [nd_player_index], eax_mask=0),
+    Spec("CAnnounceType_Resends", 0x0049d8e0, "thiscall", [nd_player_index]),
     Spec("GetMemberDword2C", 0x0049d8f0, "thiscall", []),
     Spec("CEventFile_Construct", 0x0049da20, "thiscall", [],
          callees={0x0061d1cb: net_probe(1)}),
