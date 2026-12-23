@@ -389,16 +389,17 @@ void DeleteTree(const std::string& folder) {
 }
 
 // The same files in a fresh folder: times in winter, summer and on the days
-// next to the daylight saving changes of 2030 (not on them: there the
-// original's _isindst reads uninitialized minutes, see the header), sizes,
-// a read-only file, a sub-folder.
+// next to the daylight saving changes of 2030, in Central Europe also as
+// local dates (not on them: there the original's _isindst reads tm_min and
+// tm_sec, 0x625b98 / 0x625b9e, which __loctotime_t never stores), sizes, a
+// read-only file, a sub-folder.
 void MakeTree(const std::string& folder) {
     DeleteTree(folder);
     CreateDirectoryA(folder.c_str(), nullptr);
     MakeFile(folder + "\\a.txt", 10, FileTimeOf(2000, 1, 15, 12, 0));
     MakeFile(folder + "\\b.txt", 0, FileTimeOf(2000, 7, 15, 12, 0));
     MakeFile(folder + "\\c.sav", 70000, FileTimeOf(2030, 3, 30, 0, 30));
-    MakeFile(folder + "\\d.sav", 5, FileTimeOf(2030, 10, 26, 23, 30));
+    MakeFile(folder + "\\d.sav", 5, FileTimeOf(2030, 10, 26, 21, 30));
     MakeFile(folder + "\\e.sav", 5, FileTimeOf(2030, 10, 28, 1, 30));
     MakeFile(folder + "\\old.txt", 1, FileTimeOf(1970, 1, 2, 0, 0));
     MakeFile(folder + "\\late.txt", 1, FileTimeOf(2040, 1, 1, 0, 0));
