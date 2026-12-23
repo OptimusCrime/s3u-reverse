@@ -7,6 +7,7 @@
 #include "game/framework/netsession_layout.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
+#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -30,13 +31,9 @@ struct SyncInfo {
     std::uint32_t flags;
     std::uint32_t unk04;
 };
-// WCValSkipListDict<unsigned long, CNetSession::CSyncInfo>; with entries the
-// destructor calls the error hook first.
-struct SyncInfoDictionary : watcom::SkipNonTempBase {
-    std::uint32_t key;  // +0x78 the key the lookups take
-    SyncInfo info;      // +0x7c
-};
+using SyncInfoDictionary = watcom::WCValSkipListDict<unsigned long, SyncInfo>;
 static_assert(sizeof(SyncInfoDictionary) == 0x84);
+using SyncInfoIterator = watcom::WCValSkipListDictIter<unsigned long, SyncInfo>;
 // A node; the links lead from `next` to `next`.
 struct SyncInfoNode {
     std::uint32_t key;
@@ -75,7 +72,9 @@ struct NetSession : framework::CGameNetSession {
     msvc6::String short_name;     // +0x118
     char short_text[kSessionNameBytes];  // +0x128
     char long_text[kSessionNameBytes];   // +0x528
-    SyncInfoDictionary sync_list;  // +0x928
+    // +0x928; bytes, since the original destroys it before the two names
+    // (~NetSession).
+    msvc6::ObjectBytes<SyncInfoDictionary> sync_list;
 
     // The player with this id, null when there is none (0x471590; a static
     // member: the session is passed but not used).
@@ -113,7 +112,7 @@ static_assert(offsetof(NetSession, save_refused) == 0x107);
 static_assert(offsetof(NetSession, long_name) == 0x108);
 static_assert(offsetof(NetSession, short_name) == 0x118);
 static_assert(offsetof(NetSession, sync_list) == 0x928);
-static_assert(offsetof(NetSession, sync_list.key) == 0x9a0);
+static_assert(offsetof(NetSession, sync_list) + offsetof(SyncInfoDictionary, last) == 0x9a0);
 
 }  // namespace s3re::game::net
 

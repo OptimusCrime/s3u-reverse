@@ -67,16 +67,9 @@ namespace s3re::watcom {
 struct SkipListIterBase;
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
-SkipListIterBase* __fastcall SkipListIterConstructor_472780(
-    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);                    // watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_472700(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall Record8Vector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                 std::uint32_t index);  // watcom/record8_vector.cpp
-std::uint32_t __fastcall VectorDestructor_473060(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
@@ -94,9 +87,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kSortedConstruct = 0x00472700;  // WCSortedVectorBase<unsigned long>(capacity, grow)
-constexpr std::uintptr_t kSortedDestroy = 0x00473060;    // ~WCBareVectorBase<unsigned long>
-constexpr std::uintptr_t kIterConstruct = 0x00472780;    // the sync dictionary's iterator(list)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;    // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterElement = 0x00473110;      // Net_IsvListFirst0c: the current element
 constexpr std::uintptr_t kListClear = 0x0060bd80;        // WCSkipNonTempBase::clear
@@ -109,20 +99,17 @@ constexpr std::uintptr_t kGetPlayer = 0x005bd080;        // DirectX::CGameNetSes
 constexpr std::uintptr_t kSettingsCount = 0x0049f540;    // the settings' dword +0x6c (record count)
 constexpr std::uintptr_t kSettingsSetPlayer = 0x00437080;  // Net_sub_437080(record, player, local)
 
-const std::uint32_t kSortedVtable = vtables::kWCValSortedVector_ulong;
-const std::uint32_t kSortedDestroyVtable = vtables::kWCSortedVectorBase_ulong;  // its destructor's
-const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ULongSyncInfo;
-const std::uint32_t kIterBaseVtable = vtables::kWCIterExcept;
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kFindSlot = 3;
-constexpr std::uint32_t kModeInsert = 3;
 constexpr std::uint32_t kModeAny = 0;
-constexpr std::uint32_t kModeExact = 1;
+constexpr auto kModeExact = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kSyncAdd = 1;
 constexpr std::uint32_t kSyncDelete = 2;
 constexpr std::size_t kRecordBytes = 24;
 
+// (The tests' view of a dictionary entry.)
+#if S3RE_WITH_TESTS
 #pragma pack(push, 1)
 struct SyncInfo {
     std::uint32_t id;
@@ -130,6 +117,9 @@ struct SyncInfo {
     std::uint32_t time;
 };
 #pragma pack(pop)
+#endif  // S3RE_WITH_TESTS
+
+using IdVector = watcom::WCValSortedVector<unsigned long>;
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
@@ -139,43 +129,41 @@ std::uint32_t Find(VectorBase* vector, const void* value, std::uint32_t mode, st
 }
 
 // find (mode 3) on a non-empty vector, then insertAt.
-void InsertSorted(VectorBase* vector, const std::uint32_t* value) {
-    std::uint32_t pos = 0;
+void InsertSorted(IdVector* vector, unsigned long value) {
+    std::int32_t pos = 0;
     if (vector->length != 0) {
-        Find(vector, value, kModeInsert, &pos);
+        vector->Find(&value, watcom::FindMode::AfterLast, &pos);
     }
-    watcom::IntVectorOf(vector)->InsertAt(pos, value);
+    watcom::IntVectorOf(vector->Plain())->InsertAt(static_cast<std::uint32_t>(pos), &value);
 }
 
 // The sync dictionary: true when `key` is there (the key goes through +0x9a0).
 bool SyncHas(net::NetSession* session, std::uint32_t key) {
-    session->sync_list.key = key;
-    return watcom::SkipListOf(&session->sync_list)->BaseFind(&session->sync_list.key) != nullptr;
+    net::SyncInfoDictionary* const list = session->sync_list.get();
+    list->last.key = key;
+    return list->Plain()->BaseFind(&list->last.key) != nullptr;
 }
 
 void AddSync(net::NetSession* session, std::uint32_t id, std::uint32_t flags, std::uint32_t time) {
-    SyncInfo info{id, flags, time};
-    watcom::SkipListOf(&session->sync_list)->BaseInsert(&info);
+    const net::SyncInfoDictionary::Pair info{id, {flags, time}};
+    session->sync_list->Plain()->BaseInsert(&info);
 }
 
 // 0x471a8d..0x471b39: the old entries logged, the dictionary cleared.
 void ClearSyncList(net::NetSession* session) {
-    watcom::SkipListIterBase iterator{};
-    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_472780)(&iterator, nullptr, &session->sync_list);
-    iterator.vtable = kIterVtable;
-    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iterator, nullptr) != 0) {
+    net::SyncInfoIterator iterator(*session->sync_list);
+    while (++iterator != 0) {
         std::uint32_t flags = 0;
         if (iterator.current != 0) {
-            flags = S3RE_CALL(kIterElement, Net_IsvListFirst0c)(&iterator, nullptr)->info.flags;
+            flags = S3RE_CALL(kIterElement, Net_IsvListFirst0c)(iterator.Plain(), nullptr)->info.flags;
         }
         std::uint32_t key = 0;
         if (iterator.current != 0) {
-            key = S3RE_CALL(kIterElement, Net_IsvListFirst0c)(&iterator, nullptr)->key;
+            key = S3RE_CALL(kIterElement, Net_IsvListFirst0c)(iterator.Plain(), nullptr)->key;
         }
         GameDebugLog(texts::kNetClearingSyncEntry, key, flags);
     }
-    watcom::SkipListOf(&session->sync_list)->Clear();
-    iterator.vtable = kIterBaseVtable;  // (stored at the end in the original; the local is not read again)
+    session->sync_list->Clear();
 }
 
 }  // namespace
@@ -190,18 +178,13 @@ S3RE_HOOK(0x00471a60, CNetSession_SyncPlayerList, decltype(&CNetSession_SyncPlay
 // player list: players that joined get an "add" entry, players that left
 // a "delete" entry, and each settings record learns its session player.
 void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const std::uint8_t* records) {
-    VectorBase gone, seen;
-    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(&gone,
-                                                                  nullptr, kCapacity, kGrow);
-    gone.vtable = kSortedVtable;
-    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472700)(&seen,
-                                                                  nullptr, kCapacity, kGrow);
-    seen.vtable = kSortedVtable;
+    IdVector gone(kCapacity, kGrow);
+    IdVector seen(kCapacity, kGrow);
     ClearSyncList(self);
     for (std::uint32_t i = 0; i < self->playerIndex.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kFixIndex, watcom::Record8Vector_FixIndex)(
             &self->playerIndex, nullptr, i);
-        InsertSorted(&gone, &self->playerIndex[at].id);
+        InsertSorted(&gone, self->playerIndex[at].id);
     }
     std::uint32_t id = 0;  // the stale local (see the header)
     // The count is read again before each record.
@@ -212,15 +195,18 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
         std::memcpy(&id, entry, sizeof(id));
         framework::CPlayer* player = nullptr;
         if (id != 0) {
-            InsertSorted(&seen, &id);
+            InsertSorted(&seen, id);
             std::uint32_t pair[2];
             S3RE_CALL(kSetPair, NetSession_SetPair_5bd200)(pair, nullptr, id, 0);
             std::uint32_t pos = 0;
             const bool known = self->playerIndex.length != 0 && Find(&self->playerIndex, pair, kModeAny, &pos) != 0;
             if (known) {
-                pos = 0;
-                if (gone.length != 0 && Find(&gone, &id, kModeExact, &pos) != 0) {
-                    S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(&gone, nullptr, pos);
+                std::int32_t goneAt = 0;
+                const unsigned long left = id;
+                IdVector* const ids = &gone;
+                if (ids->length != 0 && ids->Find(&left, kModeExact, &goneAt) != 0) {
+                    S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(gone.Plain(), nullptr,
+                                                                            static_cast<std::uint32_t>(goneAt));
                 }
                 player = self->GetPlayer(id);
             } else if (!SyncHas(self, id)) {
@@ -237,20 +223,10 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
         if (SyncHas(self, id)) {
             continue;
         }
-        const std::uint32_t* data = gone.Words();
-        GameDebugLog(texts::kNetAddingDelSync,
-                     data[static_cast<std::uint32_t>(gone.Index(i))]);
+        GameDebugLog(texts::kNetAddingDelSync, static_cast<std::uint32_t>(gone[gone.Plain()->Index(i)]));
         const std::uint32_t time = g_importTimeGetTime.get()();
-        const std::uint32_t at = gone.Index(i);
-        data = gone.Words();
-        AddSync(self, data[at], kSyncDelete, time);
+        AddSync(self, gone[gone.Plain()->Index(i)], kSyncDelete, time);
     }
-    seen.vtable = kSortedDestroyVtable;
-    S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(&seen,
-                                                               nullptr);
-    gone.vtable = kSortedDestroyVtable;
-    S3RE_CALL(kSortedDestroy, watcom::VectorDestructor_473060)(&gone,
-                                                                      nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -306,14 +282,6 @@ private:
 
 std::uint32_t Base(std::size_t offset) { return static_cast<std::uint32_t>(kit::Current().base + offset); }
 
-std::uint32_t __fastcall IterConstructStub(std::uint32_t self, void*, std::uint32_t list) {
-    auto* const iterator = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(self));
-    for (int k = 0; k < 5; ++k) {
-        iterator[k] = 0x11110000u + k;
-    }
-    const std::uint32_t args[1] = {list};
-    return kit::Record(kIterConstruct, self, args, 1, false);
-}
 std::uint32_t __fastcall IterIncrementStub(std::uint32_t self, void*) {
     auto* const iterator = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(self));
     const std::uint32_t step = g_steps++;
@@ -405,7 +373,6 @@ void CompareAll(test::Context& ctx, SyncPlayerListFn ours, int cases) {
         .Cdecl<kDebugLog, 3>()
         .Cdecl<msvc6::kOperatorNew, 1>()
         .Cdecl<msvc6::kOperatorDelete, 1>();
-    test::ScopedJump iterConstruct(kIterConstruct, reinterpret_cast<const void*>(&IterConstructStub));
     test::ScopedJump iterIncrement(kIterIncrement, reinterpret_cast<const void*>(&IterIncrementStub));
     test::ScopedJump iterElement(kIterElement, reinterpret_cast<const void*>(&IterElementStub));
     test::ScopedJump insert(kListInsert, reinterpret_cast<const void*>(&InsertStub));
@@ -421,14 +388,14 @@ void CompareAll(test::Context& ctx, SyncPlayerListFn ours, int cases) {
             Reset();
             return ours(test::AnyPointer(base + kThis), nullptr, test::AnyPointer(Base(kRecords)));
         },
-        0xffffffffu, Effect);
+        0, Effect);  // (its callers, 0x470ea6 and 0x470ec3, ignore EAX)
 }
 
 // Wrong: the search key changed.
 std::uint32_t __fastcall WrongSync(net::NetSession* self, void* edx, const std::uint8_t* records) {
     CNetSession_SyncPlayerList(self, edx, records);
     const std::uint32_t result = 0;
-    self->sync_list.key ^= 0x80;
+    self->sync_list->last.key ^= 0x80;
     return result;
 }
 

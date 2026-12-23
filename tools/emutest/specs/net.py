@@ -2879,8 +2879,11 @@ SPECS += [
 SPECS += [
     # ignore_bytes: the two strings' allocator bytes come from an
     # uninitialized byte of the original's frame (ours: 0).
+    # The dictionary's base constructor clears +4 as the real one does (ours
+    # has its base class's part inlined).
     Spec("CNetSession_Construct", 0x0046f9c0, "thiscall", [],
-         callees={0x0060b9f0: net_probe(3)}, ignore_bytes=(0x108, 0x118)),
+         callees={0x0060b9f0: (3, "thiscall", "probe", lambda m, ecx, a, h: m.guest_write(ecx + 4, bytes(4)))},
+         ignore_bytes=(0x108, 0x118)),
     Spec("CNetSession_CloseSession", 0x00470170, "thiscall", [],
          callees={0x005b6c20: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
                   0x00433810: net_probe(), 0x0060bd80: net_probe(), 0x005bb950: net_probe()},
@@ -5892,7 +5895,7 @@ SPECS += [
 # length +0x24 0..4), the local player +0xf8; the settings' records at
 # world 0x1c00 (24 bytes, ids from a small pool so they meet the list's),
 # their count (the settings 0x7a7a18 + 0x6c) 0..4. The sync dictionary
-# +0x928: its iterator constructor, ++ (a count at world 0x1f00 up to the
+# +0x928: its iterator's ++ (a count at world 0x1f00 up to the
 # limit byte 0x1f04 % 4; the current node +0xc set or null), the element
 # getter (entries at world 0x1e00), clear, find (by the key's bytes) and
 # insert (by the inserted triple) probed; GetPlayer and ApplySlotInfo
@@ -5929,10 +5932,7 @@ SPECS += [
          presets=b2sp_world, eax_mask=0,  # the caller ignores EAX
          globals=lambda rng, pool, args: [(0x7a7a18 + 0x6c, rng.randrange(5), 4)],
          virtuals={0x0c: (3, {0: 8, 2: 4}, {"effect_eax": True})}, virtual_effects={0x0c: b2tis_find},
-         callees={0x00472780: (1, "thiscall", "probe",
-                               lambda m, ecx, a, h: m.guest_write(ecx + 0xc, struct.pack("<I", 0)),
-                               lambda m, ecx, a: ()),
-                  0x00499df0: (0, "thiscall", "probe", b2sp_next, lambda m, ecx, a: ()),
+         callees={0x00499df0: (0, "thiscall", "probe", b2sp_next, lambda m, ecx, a: ()),
                   0x00473110: (0, "thiscall", lambda h: WORLD_BASE + 0x1e00 + 0x10 * (h % 4), None,
                                lambda m, ecx, a: ()),
                   0x0060bd80: (0, "thiscall", "probe"),

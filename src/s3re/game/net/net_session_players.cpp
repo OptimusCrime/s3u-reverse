@@ -111,12 +111,12 @@ std::uint32_t __fastcall CNetSession_OnDeletePlayer(net::NetSession* self, void*
         }
     }
     S3RE_CALL(kBaseOnDeletePlayer, DirectX_CGameNetSession_OnDestroyPlayer)(self, nullptr, message);
-    self->sync_list.key = *leaving;
-    if (watcom::SkipListOf(&self->sync_list)->BaseFind(&self->sync_list.key) == nullptr) {
+    self->sync_list->last.key = *leaving;
+    if (self->sync_list->Plain()->BaseFind(&self->sync_list->last.key) == nullptr) {
         return 0;
     }
-    self->sync_list.key = *leaving;
-    watcom::SkipListOf(&self->sync_list)->BaseRemove(&self->sync_list.key);
+    self->sync_list->last.key = *leaving;
+    self->sync_list->Plain()->BaseRemove(&self->sync_list->last.key);
     Log(texts::kNetDeletingDelSyncEntry, *leaving);
     return *leaving;  // DebugLog is a bare `ret`: EAX keeps the id the original pushed from it
 }
