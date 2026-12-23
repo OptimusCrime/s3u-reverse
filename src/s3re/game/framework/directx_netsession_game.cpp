@@ -369,6 +369,11 @@ constexpr std::uintptr_t kLocalGetMessageCount = 0x005c1450;
 constexpr std::uintptr_t kRemoteDestroyPlayer = 0x005c1560;
 constexpr std::uintptr_t kGameLocalClear = 0x005bd330;
 constexpr std::uintptr_t kGameLocalDestroy = 0x005bd2c0;
+#if S3RE_WITH_TESTS
+constexpr std::uintptr_t kGameLocalConstruct = 0x005bd270;
+constexpr std::uintptr_t kEventConstruct = 0x0060c510;  // Win32::CEvent::CEvent
+constexpr std::uintptr_t kEventCreate = 0x0060c530;     // Win32::CEvent::Create
+#endif  // S3RE_WITH_TESTS
 constexpr std::uintptr_t kGameRemoteClear = 0x005bd9f0;
 constexpr std::uintptr_t kGameRemoteDestroy = 0x005bd980;
 #if S3RE_WITH_TESTS
@@ -925,9 +930,7 @@ void* __fastcall DirectX_CPlayerIndex_Construct(framework::SessionPlayerIndex* s
 
 // Purpose: deletes the player an index entry owns.
 void __fastcall DirectX_CPlayerIndex_DeletePlayer(framework::SessionPlayerIndex* self, void*) {
-    if (self->player != nullptr) {
-        framework::DestructorOf(self->player).DeletingDestructor(1);
-    }
+    delete self->player;
     self->player = nullptr;
 }
 
@@ -941,23 +944,17 @@ std::uint32_t __fastcall DirectX_CPlayerIndex_Less(framework::SessionPlayerIndex
 // CGameLocalPlayer
 // ---------------------------------------------------------------------------
 
-namespace {
-
-void SetGameLocalVtables(CPlayer* self) {
-    framework::CGameLocalPlayer* const local = AsLocal(self);
-    msvc6::StoreVtableWord(local, vtables::kCGameLocalPlayer);
-    msvc6::StoreVtableWord(&local->waitable, vtables::kCGameLocalPlayer_waitable);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(&local->waitable), vtables::kCGameLocalPlayer_handle);
-}
-
-}  // namespace
-
 // Purpose: the local player of the game's session.
 framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::framework::CPlayer* self, void*) {
-    S3RE_CALL(kLocalConstruct, DirectX_CLocalPlayer_Construct)(self, nullptr);
-    AsLocal(self)->sessionLost = 0;
-    SetGameLocalVtables(self);
-    return self;
+    return ::new (self) framework::CGameLocalPlayer();
+}
+
+framework::CGameLocalPlayer::CGameLocalPlayer() : sessionLost(0) {
+    CWaitable* const waitablePart = this;
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCGameLocalPlayer);
+    S3RE_ORIGINAL_VTABLE(waitablePart, kCGameLocalPlayer_waitable);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCGameLocalPlayer_handle);
 }
 
 // Purpose: destroys the local player and frees it when asked.
@@ -969,29 +966,21 @@ framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_ScalarDeletingDestructor
     return self;
 }
 
-namespace {
-
-template <typename Clear, typename Unwind>
-void ClearUnwinding(CPlayer* self, Clear clear, Unwind unwind) {
-    __try {
-        clear(self, nullptr);
-    } __finally {
-        if (AbnormalTermination()) {
-            UnwindThen(unwind, self);
-        }
-    }
-}
-
-}  // namespace
-
 // Purpose: destructor of the local player (removes it from the session).
 void __fastcall DirectX_CGameLocalPlayer_Destroy(s3re::game::framework::CPlayer* self, void*) {
-    SetGameLocalVtables(self);
-    if (self->id != 0) {
-        ClearUnwinding(self, S3RE_CALL(kGameLocalClear, DirectX_CGameLocalPlayer_Clear),
-                       S3RE_CALL(kLocalDestroy, DirectX_CLocalPlayer_Destroy));
+    AsLocal(self)->CGameLocalPlayer::~CGameLocalPlayer();
+}
+
+framework::CGameLocalPlayer::~CGameLocalPlayer() noexcept(false) {
+    CWaitable* const waitablePart = this;
+    CWin32Handle* const handlePart = this;
+    S3RE_ORIGINAL_VTABLE(this, kCGameLocalPlayer);
+    S3RE_ORIGINAL_VTABLE(waitablePart, kCGameLocalPlayer_waitable);
+    S3RE_ORIGINAL_VTABLE(handlePart, kCGameLocalPlayer_handle);
+    if (id != 0) {
+        msvc6::DestroyingBaseOnFault([this] { S3RE_CALL(kGameLocalClear, DirectX_CGameLocalPlayer_Clear)(this, nullptr); },
+                                     [this] { this->CLocalPlayer::~CLocalPlayer(); });
     }
-    S3RE_CALL(kLocalDestroy, DirectX_CLocalPlayer_Destroy)(self, nullptr);
 }
 
 namespace {
@@ -1013,19 +1002,22 @@ void RemoveFromIndex(CPlayer* player) {
 
 // Purpose: removes the local player from the session (and its index).
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Clear(s3re::game::framework::CPlayer* self, void*) {
-    CPlayer* const player = self;
-    RemoveFromIndex(player);
-    if (AsLocal(self)->sessionLost != 0) {
-        player->id = 0;
+    return AsLocal(self)->CGameLocalPlayer::Clear();
+}
+
+std::uint32_t framework::CGameLocalPlayer::Clear() {
+    RemoveFromIndex(this);
+    if (sessionLost != 0) {
+        id = 0;
     }
     CaughtException caught;
     const std::uint32_t eax =
-        Guarded([&] { return S3RE_CALL(kLocalClear, DirectX_CLocalPlayer_Clear)(self, nullptr); }, &caught);
+        Guarded([&] { return S3RE_CALL(kLocalClear, DirectX_CLocalPlayer_Clear)(this, nullptr); }, &caught);
     if (!caught.caught) {
         return eax;
     }
-    DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(caught.object), player->id);
-    ReportAndDelete(player, caught.object);
+    DebugLog(texts::kDPlayDestroyPlayerError, CodeOf(caught.object), id);
+    ReportAndDelete(this, caught.object);
     return kAfterCatchLocalClear;
 }
 
@@ -1056,45 +1048,55 @@ std::uint32_t GetPlayerDataCatching(CPlayer* self, void* data, std::uint32_t* si
 // reported, the size set to 0).
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetPlayerData(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size,
                                                                 std::uint32_t flags) {
-    return GetPlayerDataCatching(self, data, size, flags, kAfterCatchLocalGetPlayerData);
+    return AsLocal(self)->CGameLocalPlayer::GetPlayerData(data, size, flags);
+}
+
+std::uint32_t framework::CGameLocalPlayer::GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) {
+    return GetPlayerDataCatching(this, data, size, flags, kAfterCatchLocalGetPlayerData);
 }
 
 // Purpose: sends a message from the local player (a failure is logged and
 // reported).
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Send(s3re::game::framework::CPlayer* self, void*, const CPlayer* to, std::uint32_t flags,
                                                        const void* data, std::uint32_t size) {
-    CPlayer* const player = self;
+    return AsLocal(self)->CGameLocalPlayer::Send(to, flags, data, size);
+}
+
+std::uint32_t framework::CGameLocalPlayer::Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) {
     CaughtException caught;
     const std::uint32_t eax = Guarded(
-        [&] { return S3RE_CALL(kLocalSend, DirectX_CLocalPlayer_Send)(self, nullptr, to, flags, data, size); },
+        [&] { return S3RE_CALL(kLocalSend, DirectX_CLocalPlayer_Send)(this, nullptr, to, flags, data, size); },
         &caught);
     if (!caught.caught) {
         return eax;
     }
     if (to != nullptr) {
-        DebugLog(texts::kDPlaySendError, CodeOf(caught.object), player->id, to->id, flags);
+        DebugLog(texts::kDPlaySendError, CodeOf(caught.object), id, to->id, flags);
     } else {
-        DebugLog(texts::kDPlaySendToAllError, CodeOf(caught.object), player->id, flags);
+        DebugLog(texts::kDPlaySendToAllError, CodeOf(caught.object), id, flags);
     }
-    ReportAndDelete(player, caught.object);
+    ReportAndDelete(this, caught.object);
     return kAfterCatchLocalSend;
 }
 
 // Purpose: the number of messages waiting for the local player; a failure
 // is logged and treated as a lost session.
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self, void*) {
-    CPlayer* const player = self;
+    return AsLocal(self)->CGameLocalPlayer::GetMessageCount();
+}
+
+std::uint32_t framework::CGameLocalPlayer::GetMessageCount() {
     CaughtException caught;
     const std::uint32_t eax = Guarded(
-        [&] { return S3RE_CALL(kLocalGetMessageCount, DirectX_CLocalPlayer_GetMessageCount)(self, nullptr); }, &caught);
+        [&] { return S3RE_CALL(kLocalGetMessageCount, DirectX_CLocalPlayer_GetMessageCount)(this, nullptr); }, &caught);
     if (!caught.caught) {
         return eax;
     }
     std::uint32_t message = kSessionLost;
-    DebugLog(texts::kDPlayGetMessageCountError, CodeOf(caught.object), player->id);
-    SessionOf(player)->OnSessionLost(&message);
+    DebugLog(texts::kDPlayGetMessageCountError, CodeOf(caught.object), id);
+    SessionOf(this)->OnSessionLost(&message);
     msvc6::DeleteCaughtException(caught.object);
-    AsLocal(self)->sessionLost = 1;
+    sessionLost = 1;
     return 0;
 }
 
@@ -1102,11 +1104,15 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_GetMessageCount(s3re::game::fr
 // session's player index.
 std::uint32_t __fastcall DirectX_CGameLocalPlayer_Create(s3re::game::framework::CPlayer* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
                                                          std::uint32_t size, std::uint32_t flags) {
-    CPlayer* const player = self;
-    S3RE_CALL(kLocalCreate, DirectX_CLocalPlayer_Create)(AsLocal(self), nullptr, name, data, size, flags);
-    const PlayerIndex entry{player->id, player};
-    const std::uint32_t eax = InsertIndex(&SessionOf(player)->playerIndex, entry);
-    AsLocal(self)->sessionLost = 0;
+    return AsLocal(self)->CGameLocalPlayer::Create(name, data, size, flags);
+}
+
+std::uint32_t framework::CGameLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size,
+                                                  std::uint32_t flags) {
+    S3RE_CALL(kLocalCreate, DirectX_CLocalPlayer_Create)(this, nullptr, name, data, size, flags);
+    const PlayerIndex entry{id, this};
+    const std::uint32_t eax = InsertIndex(&SessionOf(this)->playerIndex, entry);
+    sessionLost = 0;
     return eax;
 }
 
@@ -1115,14 +1121,17 @@ std::uint32_t __fastcall DirectX_CGameLocalPlayer_Create(s3re::game::framework::
 // sender's record for a player's message.
 std::uint8_t __fastcall DirectX_CGameLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size,
                                                  s3re::game::framework::CPlayer** from) {
-    CPlayer* const player = self;
+    return AsLocal(self)->CGameLocalPlayer::ReceiveFrom(data, size, from);
+}
+
+std::uint8_t framework::CGameLocalPlayer::ReceiveFrom(void* data, std::uint32_t* size, CPlayer** from) {
     std::uint32_t sender = reinterpret_cast<std::uintptr_t>(size);  // the stack slot of `size` (see the file comment)
     const auto received = static_cast<std::uint8_t>(
-        S3RE_CALL(kLocalReceive, DirectX_CLocalPlayer_Receive)(self, nullptr, data, size, &sender));
+        S3RE_CALL(kLocalReceive, DirectX_CLocalPlayer_Receive)(this, nullptr, data, size, &sender));
     if (received != 1) {
         return received;  // AL as Receive returned it
     }
-    CGameNetSession* const session = SessionOf(player);
+    CGameNetSession* const session = SessionOf(this);
     if (sender == 0) {
         session->OnSystemMessage(static_cast<const std::uint32_t*>(data), *size);
         return 0;
@@ -2523,7 +2532,7 @@ std::uint32_t SelfAddress(Self self) {
 }
 
 enum class Args {
-    None, Value, Small, Shortcut, Message, Entry, Player, PlayerOrNull, Two, RemotePlayer, NamedPlayer, Data, Send, Receive, Out, Find, System,
+    None, Value, Small, Shortcut, Message, Entry, Player, PlayerOrNull, Two, RemotePlayer, NamedPlayer, LocalPlayer, Data, Send, Receive, Out, Find, System,
     EnumConnection, EnumPlayer, EnumSessions, GetPlayers, CollectSession, TcpShortcut, MatchSession
 };
 
@@ -2567,6 +2576,16 @@ std::uint32_t Invoke(std::uintptr_t fn, Self self, Args args) {
         // The player's names are valid strings (~CPlayer frees them).
         test::scene::PutRandomString(test::scene::Current().rng, kPlayer + 0x0c, kNameBuffers);
         test::scene::PutRandomString(test::scene::Current().rng, kPlayer + 0x1c, kNameBuffers + 0x40);
+        return reinterpret_cast<Fn0>(fn)(at, 0);
+    case Args::LocalPlayer:
+        // As NamedPlayer, and what ~CLocalPlayer frees: the waitable part
+        // without a bag and with a handle it doesn't own, the message event
+        // (its handle part is the recording fake kPlayer2) or none.
+        test::scene::PutRandomString(test::scene::Current().rng, kPlayer + 0x0c, kNameBuffers);
+        test::scene::PutRandomString(test::scene::Current().rng, kPlayer + 0x1c, kNameBuffers + 0x40);
+        Put32(kPlayer + 0x38, 0);
+        Put32(kPlayer + 0x3c, 0);
+        Put32(kPlayer + 0x40, (g_args[1] & 3) == 0 ? 0 : SceneAt(kPlayer2) - 4);
         return reinterpret_cast<Fn0>(fn)(at, 0);
     case Args::Data:
         return reinterpret_cast<Fn3>(fn)(at, 0, g_args[0], SceneAt(kSize), g_args[2]);
@@ -2662,6 +2681,10 @@ bool IsBasePart(std::uintptr_t tested, std::uintptr_t callee) {
         return callee == kRemotePlayerConstruct;
     case kGameRemoteDestroy:
         return callee == kPlayerDestroy;
+    case kGameLocalConstruct:
+        return callee == kLocalConstruct;
+    case kGameLocalDestroy:
+        return callee == kLocalDestroy || callee == kPlayerDestroy;
     case kGameNetSessionConstruct:
         return callee == kDirectPlayConstruct;
     case kGameNetSessionDestroy:
@@ -2699,7 +2722,11 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(1, kDPLConnectApplication, MayThrow);
     S3RE_STUB(2, kRemotePlayerConstruct, MayThrow);
     S3RE_STUB(1, kPlayerSetDirectPlay, Returns);
-    if (tested == kGameRemoteDestroy) {
+    if (tested == kGameLocalConstruct) {  // called by CLocalPlayer's constructor
+        S3RE_STUB(0, kEventConstruct, Returns);
+        S3RE_STUB(4, kEventCreate, MayThrow);
+    }
+    if (tested == kGameRemoteDestroy || tested == kGameLocalDestroy) {
         S3RE_STUB(0, kPlayerClear, MayThrowFirst);  // called by ~CPlayer
     } else {
         S3RE_STUB(0, kPlayerClear, MayThrow);
@@ -2709,7 +2736,11 @@ void InstallStubs(test::CalleeStubs& stubs, std::uintptr_t tested) {
     S3RE_STUB(0, kLocalConstruct, Returns);
     S3RE_STUB(0, kLocalDestroy, Returns);
     S3RE_STUB(4, kLocalCreate, CreateEffect);
-    S3RE_STUB(0, kLocalClear, MayThrow);
+    if (tested == kGameLocalDestroy) {
+        S3RE_STUB(0, kLocalClear, MayThrowFirst);  // called by ~CLocalPlayer
+    } else {
+        S3RE_STUB(0, kLocalClear, MayThrow);
+    }
     S3RE_STUB(3, kLocalReceive, ReceiveEffect);
     S3RE_STUB(4, kLocalSend, MayThrow);
     S3RE_STUB(0, kLocalGetMessageCount, MayThrow);
@@ -2961,7 +2992,7 @@ const Op* Ops(std::size_t* count, bool wrong) {
             S3RE_OP("LocalConstruct", 0x005bd270, DirectX_CGameLocalPlayer_Construct, ~0u, Player, None),
             S3RE_OP("LocalScalarDtor", 0x005bd2a0, DirectX_CGameLocalPlayer_ScalarDeletingDestructor, ~0u, Player,
                     Value),
-            S3RE_OP("LocalDestroy", 0x005bd2c0, DirectX_CGameLocalPlayer_Destroy, ~0u, Player, None),
+            S3RE_OP("LocalDestroy", 0x005bd2c0, DirectX_CGameLocalPlayer_Destroy, 0, Player, LocalPlayer),
             S3RE_OP("LocalClear", 0x005bd330, DirectX_CGameLocalPlayer_Clear, ~0u, Player, None),
             S3RE_OP("LocalGetPlayerData", 0x005bd7f0, DirectX_CGameLocalPlayer_GetPlayerData, ~0u, Player, Data),
             S3RE_OP("LocalSend", 0x005bd5b0, DirectX_CGameLocalPlayer_Send, ~0u, Player, Send),

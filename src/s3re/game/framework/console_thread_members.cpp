@@ -215,9 +215,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         DeleteObject(self->lobby);
     }
     self->lobby = nullptr;
-    if (self->main_window != 0) {
-        self->main_window->Virtual().DeletingDestructor(1);
-    }
+    delete self->main_window;
     self->main_window = 0;
     if (self->console_queue != 0) {
         delete self->console_queue;

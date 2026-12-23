@@ -53,27 +53,20 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* /*edx*/);  // framework/win32_classes.cpp
 s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);  // framework/win32_classes.cpp
 
 namespace {
 
-constexpr std::uintptr_t kWindowBaseConstruct = 0x0060f960;  // Win32::CWindowBase::CWindowBase (ours)
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (ours)
 
 constexpr std::uint32_t kLineMessageQueueOnIdle = 550;  // Win32\synchronize.ipp
 constexpr std::uint32_t kLineApplicationStart = 274;    // Win32\Classes.cpp
 constexpr std::uint32_t kLineWindowedAppStart = 432;
 
+#if S3RE_WITH_TESTS
 using CtorFn = void*(__fastcall*)(void* self, void* edx);
-
-template <typename Target>
-void* ConstructWindowPart(Target baseConstructor, void* self, std::uint32_t vtable) {
-    reinterpret_cast<CtorFn>(baseConstructor)(self, nullptr);
-    *static_cast<std::uint32_t*>(self) = vtable;
-    return self;
-}
+#endif  // S3RE_WITH_TESTS
 
 // The timeout tables: kind k's {normal, debug} pair at table + 8k.
 std::uint32_t Timeout(std::uintptr_t table, std::uint32_t kind) {
@@ -93,17 +86,17 @@ using TimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
 using DisplacementFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using VoidMemberFn = void(__fastcall*)(void* self, void* edx);
 
-void* __fastcall Win32_CWindow_Construct(void* self, void* edx);
-void* __fastcall Win32_CMainWindow_Construct(void* self, void* edx);
-void* __fastcall DirectX_CDirectXMainWindow_Construct(void* self, void* edx);
-void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* edx);
+s3re::game::framework::CWindow* __fastcall Win32_CWindow_Construct(s3re::game::framework::CWindow* self, void* edx);
+s3re::game::framework::CMainWindow* __fastcall Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self, void* edx);
+s3re::game::framework::CDirectXMainWindow* __fastcall DirectX_CDirectXMainWindow_Construct(s3re::game::framework::CDirectXMainWindow* self, void* edx);
+s3re::game::framework::CGameMainWindow* __fastcall DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* edx);
 s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* edx);
 s3re::game::framework::CMutex* __fastcall Win32_CMutex_Construct(s3re::game::framework::CMutex* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWaitable* self, void* edx, void* other);
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);
 void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* edx);
-void __fastcall Win32_CMessageQueue_OnIdle(void* self, void* edx);
+void __fastcall Win32_CMessageQueue_OnIdle(framework::CMessageQueue* self, void* edx);
 void __fastcall Win32_CApplication_Start(void* self, void* edx);
 void __fastcall Win32_CWindowedApp_Start(void* self, void* edx);
 
@@ -131,25 +124,34 @@ S3RE_HOOK(0x0060f860, Win32_CWindowedApp_Start, decltype(&Win32_CWindowedApp_Sta
           Win32_CWindowedApp_Start);
 
 // Purpose: Constructor of a framework window (no window handle yet).
-void* __fastcall Win32_CWindow_Construct(void* self, void* /*edx*/) {
-    return ConstructWindowPart(S3RE_CALL(kWindowBaseConstruct, Win32_CWindowBase_Construct), self, vtables::kCWindow);
+s3re::game::framework::CWindow* __fastcall Win32_CWindow_Construct(s3re::game::framework::CWindow* self, void* /*edx*/) {
+    return ::new (self) framework::CWindow();
 }
+
+framework::CWindow::CWindow() { S3RE_ORIGINAL_VTABLE(this, kCWindow); }
 
 // Purpose: Constructor of the framework's main window class.
-void* __fastcall Win32_CMainWindow_Construct(void* self, void* /*edx*/) {
-    return ConstructWindowPart(S3RE_CALL(0x0060fe50, Win32_CWindow_Construct), self, vtables::kCMainWindow);
+s3re::game::framework::CMainWindow* __fastcall Win32_CMainWindow_Construct(s3re::game::framework::CMainWindow* self, void* /*edx*/) {
+    return ::new (self) framework::CMainWindow();
 }
+
+framework::CMainWindow::CMainWindow() { S3RE_ORIGINAL_VTABLE(this, kCMainWindow); }
 
 // Purpose: Constructor of the DirectX layer's main window class.
-void* __fastcall DirectX_CDirectXMainWindow_Construct(void* self, void* /*edx*/) {
-    return ConstructWindowPart(S3RE_CALL(0x006100a0, Win32_CMainWindow_Construct), self, vtables::kCDirectXMainWindow);
+s3re::game::framework::CDirectXMainWindow* __fastcall DirectX_CDirectXMainWindow_Construct(s3re::game::framework::CDirectXMainWindow* self, void* /*edx*/) {
+    return ::new (self) framework::CDirectXMainWindow();
 }
 
+framework::CDirectXMainWindow::CDirectXMainWindow() { S3RE_ORIGINAL_VTABLE(this, kCDirectXMainWindow); }
+
 // Purpose: Constructor of the game's main window; remembers it globally.
-void* __fastcall DirectX_CGameMainWindow_Construct(void* self, void* /*edx*/) {
-    ConstructWindowPart(S3RE_CALL(0x005b8fc0, DirectX_CDirectXMainWindow_Construct), self, vtables::kCGameMainWindow);
-    g_gameMainWindow = static_cast<std::uint8_t*>(self);
-    return self;
+s3re::game::framework::CGameMainWindow* __fastcall DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* /*edx*/) {
+    return ::new (self) framework::CGameMainWindow();
+}
+
+framework::CGameMainWindow::CGameMainWindow() {
+    S3RE_ORIGINAL_VTABLE(this, kCGameMainWindow);
+    g_gameMainWindow = this;
 }
 
 // Purpose: Constructor of a semaphore wrapper (no Windows object yet).
@@ -206,7 +208,7 @@ void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3r
 
 // Purpose: A message queue's idle handler that derived classes must
 // replace (asserts).
-void __fastcall Win32_CMessageQueue_OnIdle(void* /*self*/, void* /*edx*/) {
+void __fastcall Win32_CMessageQueue_OnIdle(framework::CMessageQueue* /*self*/, void* /*edx*/) {
     Assert(texts::kNearlyPureVirtual, texts::kSynchronizeFile, kLineMessageQueueOnIdle);
 }
 
@@ -262,20 +264,20 @@ struct Functions {
 };
 
 Functions Originals() {
-    return {Original_Win32_CWindow_Construct,     Original_Win32_CMainWindow_Construct,
-            Original_DirectX_CDirectXMainWindow_Construct, Original_DirectX_CGameMainWindow_Construct,
+    return {test::AnyFunction(Original_Win32_CWindow_Construct),     test::AnyFunction(Original_Win32_CMainWindow_Construct),
+            test::AnyFunction(Original_DirectX_CDirectXMainWindow_Construct), test::AnyFunction(Original_DirectX_CGameMainWindow_Construct),
             test::AnyFunction(Original_Win32_CSemaphore_Construct),  test::AnyFunction(Original_Win32_CMutex_Construct),
             Original_Win32_CWin32Waitable_IsSame, Original_Win32_GetTimeout,
             Original_DirectX_GetTimeout,          test::AnyFunction(Original_Win32_CApplication_Destroy),
-            Original_Win32_CMessageQueue_OnIdle,  Original_Win32_CApplication_Start,
+            test::AnyFunction(Original_Win32_CMessageQueue_OnIdle),  Original_Win32_CApplication_Start,
             Original_Win32_CWindowedApp_Start};
 }
 
 Functions Ours() {
-    return {&Win32_CWindow_Construct,     &Win32_CMainWindow_Construct, &DirectX_CDirectXMainWindow_Construct,
-            &DirectX_CGameMainWindow_Construct, test::AnyFunction(&Win32_CSemaphore_Construct), test::AnyFunction(&Win32_CMutex_Construct),
+    return {test::AnyFunction(&Win32_CWindow_Construct),     test::AnyFunction(&Win32_CMainWindow_Construct), test::AnyFunction(&DirectX_CDirectXMainWindow_Construct),
+            test::AnyFunction(&DirectX_CGameMainWindow_Construct), test::AnyFunction(&Win32_CSemaphore_Construct), test::AnyFunction(&Win32_CMutex_Construct),
             &Win32_CWin32Waitable_IsSame, &Win32_GetTimeout,           &DirectX_GetTimeout,
-            test::AnyFunction(&Win32_CApplication_Destroy),  &Win32_CMessageQueue_OnIdle, &Win32_CApplication_Start,
+            test::AnyFunction(&Win32_CApplication_Destroy),  test::AnyFunction(&Win32_CMessageQueue_OnIdle), &Win32_CApplication_Start,
             &Win32_CWindowedApp_Start};
 }
 
@@ -316,7 +318,7 @@ Outcome Run(const Functions& f, int op, const std::uint8_t* initial, std::uint32
     const auto table = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(out.bytes + 0x50));
     std::memcpy(self - 0x10, &table, 4);
     std::memcpy(out.bytes + 0x54, &displacement, 4);
-    std::uint8_t* const savedWindow = g_gameMainWindow;
+    framework::CGameMainWindow* const savedWindow = g_gameMainWindow.get();
     framework::CApplication* const savedApp = g_app.get();
     const std::uint32_t savedDebug = g_debugSwitch;
     g_gameMainWindow = nullptr;

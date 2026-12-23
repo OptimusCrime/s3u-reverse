@@ -215,6 +215,7 @@
 
 #include "game/call.h"
 #include "game/class_types.h"
+#include "game/framework/framework_layout.h"
 #include "game/net/net_help_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -735,7 +736,7 @@ s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_4a8e90(s3re::
 
 // Purpose: The same for the DirectX and Win32 framework classes and their
 // containers (wip/app-r4); the "sub" ones are a second base at +4.
-s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_5b5d10(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags) {
+s3re::game::framework::CGameMainWindow* __fastcall ScalarDeletingDestructor_5b5d10(s3re::game::framework::CGameMainWindow* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b5d30, game::DirectX_CGameMainWindow_Destructor), self, flags);  // DirectX::CGameMainWindow
 }
 s3re::game::framework::CGameDrawer* __fastcall ScalarDeletingDestructor_5b6d50(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t flags) {
@@ -789,7 +790,7 @@ s3re::game::framework::CWin32Handle* __fastcall ScalarDeletingDestructor_60be90(
 s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_60f980(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x0060f9a0, game::Win32_CWindowBase_Destructor), self, flags);  // Win32::CWindowBase
 }
-s3re::game::framework::CWindowBase* __fastcall ScalarDeletingDestructor_60fe70(s3re::game::framework::CWindowBase* self, void*, std::uint32_t flags) {
+s3re::game::framework::CWindow* __fastcall ScalarDeletingDestructor_60fe70(s3re::game::framework::CWindow* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x0060fe90, game::Win32_CWindow_Destructor), self, flags);  // Win32::CWindow
 }
 s3re::game::framework::CFileNotFound* __fastcall ScalarDeletingDestructor_612040(s3re::game::framework::CFileNotFound* self, void*, std::uint32_t flags) {

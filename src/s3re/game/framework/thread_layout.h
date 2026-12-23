@@ -331,7 +331,7 @@ static_assert(sizeof(CGameApp) == 0x3c);
 
 // DirectX::CGameAppDraw: a game application with a main window.
 struct CGameAppDraw : CGameApp {
-    CWindowBase* mainWindow;       // +0x3c
+    CWindow* mainWindow;           // +0x3c
     std::uint8_t ownsWindow;       // +0x40 the application made the window (1 after construction;
                                    //       Shutdown destroys it)
     std::uint8_t unk41[3];

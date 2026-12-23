@@ -295,7 +295,7 @@ void CreateWindowWithTitle(ConsoleThreadFields* self) {
         }
     }
     __try {
-        self->main_window->Virtual().Create(&title);
+        self->main_window->Create(&title);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::String_Destroy(&title, nullptr);  // the unwind action: ~string 0x401b60

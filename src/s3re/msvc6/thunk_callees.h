@@ -60,7 +60,7 @@ struct CSurface;
 struct CThread;
 struct CWaitableBag;
 struct CWin32Handle;
-struct CWindowBase;
+struct CWindow;
 struct CWindowedApp;
 template <typename Object>
 struct QueueOverrideThis;
@@ -234,7 +234,7 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Size(s3re::game::framework::CMemoryBl
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // 0x618250 game/framework/folded_getters.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60bfe0 game/framework/win32_thread_destructors.cpp
 void __fastcall Win32_CThread_OnStart(s3re::game::framework::CThread* self, void*);  // 0x610370 game/framework/win32_app_start.cpp
-void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp
+void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp
 s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void*, std::uint32_t flags);  // 0x610210 game/framework/win32_app_destructors.cpp
 void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60beb0 game/framework/win32_thread_destructors.cpp
 }  // namespace s3re::game

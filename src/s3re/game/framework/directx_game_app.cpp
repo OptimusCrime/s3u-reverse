@@ -320,9 +320,7 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CG
     CGameAppDraw* const app = self;
     if (app->ownsWindow != 0 && app->mainWindow != nullptr) {
         app->mainWindow->Destroy();
-        if (framework::CWindowBase* const window = app->mainWindow; window != nullptr) {
-            window->Virtual().DeletingDestructor(1);
-        }
+        delete app->mainWindow;
         app->mainWindow = nullptr;
         app->ownsWindow = 1;
     }
@@ -417,7 +415,7 @@ watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework:
         msvc6::String title;
         framework::MakeEmpty(&title, allocator);
         framework::AssignThroughAssigns(&title, texts::kGameWindowTitle.c_str(), allocator);
-        app->mainWindow->Virtual().Create(&title);
+        app->mainWindow->Create(&title);
         msvc6::String_Split(&title, nullptr);
         framework::EraseAndFree(&title);
     }

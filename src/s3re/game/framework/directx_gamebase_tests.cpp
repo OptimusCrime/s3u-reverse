@@ -32,12 +32,12 @@ void __fastcall DirectX_CGameThread_RequestQuit(framework::CGameThread* self, vo
 std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* self, void* edx, std::uint32_t active);
 void __fastcall DirectX_CGameThread_RequestStop(framework::CGameThread* self, void* edx, std::uint32_t result);
 std::uint32_t __fastcall DirectX_CGameThread_Main(framework::CGameThread* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* self, void* edx, HWND__* window);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(void* self, void* edx, HWND__* window);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(void* self, void* edx, HWND__* window,
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* window);
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* window);
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* window,
                                                              std::uint32_t cursorWindow, std::uint32_t hitTest,
                                                              std::uint32_t message);
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(void* self, void* edx, HWND__* window,
+std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* window,
                                                               std::uint32_t command, std::uint32_t x, std::uint32_t y);
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();
 
@@ -45,10 +45,10 @@ extern decltype(&DirectX_CGameThread_RequestQuit) Original_DirectX_CGameThread_R
 extern decltype(&DirectX_CGameThread_SetActive) Original_DirectX_CGameThread_SetActive;
 extern decltype(&DirectX_CGameThread_RequestStop) Original_DirectX_CGameThread_RequestStop;
 extern decltype(&DirectX_CGameThread_Main) Original_DirectX_CGameThread_Main;
-extern WindowHandlerFn Original_DirectX_CGameMainWindow_OnClose;
-extern WindowHandlerFn Original_DirectX_CGameMainWindow_OnPaint;
-extern WindowHandler4Fn Original_DirectX_CGameMainWindow_OnSetCursor;
-extern WindowHandler4Fn Original_DirectX_CGameMainWindow_OnSysCommand;
+extern decltype(&DirectX_CGameMainWindow_OnClose) Original_DirectX_CGameMainWindow_OnClose;
+extern decltype(&DirectX_CGameMainWindow_OnPaint) Original_DirectX_CGameMainWindow_OnPaint;
+extern decltype(&DirectX_CGameMainWindow_OnSetCursor) Original_DirectX_CGameMainWindow_OnSetCursor;
+extern decltype(&DirectX_CGameMainWindow_OnSysCommand) Original_DirectX_CGameMainWindow_OnSysCommand;
 extern GetApplicationFn Original_DirectX_GetApplication;
 
 namespace {
@@ -127,15 +127,15 @@ struct Functions {
 Functions Originals() {
     return {test::AnyFunction(Original_DirectX_CGameThread_RequestQuit), test::AnyFunction(Original_DirectX_CGameThread_SetActive),
             test::AnyFunction(Original_DirectX_CGameThread_RequestStop), test::AnyFunction(Original_DirectX_CGameThread_Main),
-            Original_DirectX_CGameMainWindow_OnClose, Original_DirectX_CGameMainWindow_OnPaint,
-            Original_DirectX_CGameMainWindow_OnSetCursor, Original_DirectX_CGameMainWindow_OnSysCommand,
+            test::AnyFunction(Original_DirectX_CGameMainWindow_OnClose), test::AnyFunction(Original_DirectX_CGameMainWindow_OnPaint),
+            test::AnyFunction(Original_DirectX_CGameMainWindow_OnSetCursor), test::AnyFunction(Original_DirectX_CGameMainWindow_OnSysCommand),
             Original_DirectX_GetApplication};
 }
 
 Functions Ours() {
     return {test::AnyFunction(&DirectX_CGameThread_RequestQuit), test::AnyFunction(&DirectX_CGameThread_SetActive), test::AnyFunction(&DirectX_CGameThread_RequestStop),
-            test::AnyFunction(&DirectX_CGameThread_Main), &DirectX_CGameMainWindow_OnClose, &DirectX_CGameMainWindow_OnPaint,
-            &DirectX_CGameMainWindow_OnSetCursor, &DirectX_CGameMainWindow_OnSysCommand, &DirectX_GetApplication};
+            test::AnyFunction(&DirectX_CGameThread_Main), test::AnyFunction(&DirectX_CGameMainWindow_OnClose), test::AnyFunction(&DirectX_CGameMainWindow_OnPaint),
+            test::AnyFunction(&DirectX_CGameMainWindow_OnSetCursor), test::AnyFunction(&DirectX_CGameMainWindow_OnSysCommand), &DirectX_GetApplication};
 }
 
 constexpr std::uint32_t kOps = 9;

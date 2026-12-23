@@ -6,35 +6,34 @@
 // (directx_play_players.cpp, directx_netsession_game.cpp).
 
 #include "game/framework/framework_layout.h"
-#include "game/framework/virtuals.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game::framework {
 
-// The virtual functions, in vtable order.
-struct LocalPlayerVirtuals : PlayerVirtuals {
-    virtual std::uint32_t ReceiveFromId(void* data, std::uint32_t* size, std::uint32_t* from) = 0;     // +0x0c
-    virtual std::uint32_t Send(CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) = 0;  // +0x10
-    virtual std::uint32_t GetMessageCount() = 0;                                                       // +0x14
-    virtual std::uint32_t Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags) = 0;  // +0x18
-    // CGameLocalPlayer only: true (AL) for a player's message; *from is its sender.
-    virtual std::uint32_t Receive(void* data, std::uint32_t* size, CPlayer** from) = 0;                // +0x1c
-};
-
 #pragma pack(push, 1)
-struct CLocalPlayer : CPlayer {
-    CWaitable waitable;  // +0x2c signalled when a message came
+// DirectX::CLocalPlayer: a player and, at +0x2c, the object a thread waits
+// for until a message came (its handle is the message event's).
+struct CLocalPlayer : CPlayer, CWaitable {
+    S3RE_GAME_HEAP_OPERATORS
+    CLocalPlayer();                            // 0x5c1140
+    ~CLocalPlayer() noexcept(false) override;  // 0x5c1220; slot 0: 0x5c1200 (the handle part's: 0x5c15b0)
+    std::uint32_t Clear() override;            // slot 1: 0x5c1350
+    virtual std::uint32_t Receive(void* data, std::uint32_t* size, std::uint32_t* from);  // slot 3: 0x5c1380
+    // To one player, or to all of them (null).
+    virtual std::uint32_t Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size);  // slot 4: 0x5c13f0
+    virtual std::uint32_t GetMessageCount();   // slot 5: 0x5c1450
+    virtual std::uint32_t Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags);  // slot 6: 0x5c12d0
+    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // the CWaitable part's slot 0: 0x5c1480
+    // The handle part's slot 1 (0x5c15c0, CGameLocalPlayer's 0x5be170: jumps
+    // to the class's Clear; probably one function in the original's source).
+    std::uint32_t Close() override { return Clear(); }
+
     CEvent* messageEvent;  // +0x40 (lpMessageEvent)
 
-    LocalPlayerVirtuals& Virtual() { return *reinterpret_cast<LocalPlayerVirtuals*>(this); }
-    // To one player, or to all of them (null).
-    std::uint32_t Send(CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) {
-        return Virtual().Send(to, flags, data, size);
-    }
     // The part the threads wait on (null without a player).
-    static CWaitable* WaitableOf(CLocalPlayer* player) { return player != nullptr ? &player->waitable : nullptr; }
+    static CWaitable* WaitableOf(CLocalPlayer* player) { return player; }
 };
 
 // DirectX::CRemotePlayer (vtable 0x65ce90): another computer's player. Its
@@ -59,12 +58,22 @@ static_assert(sizeof(CGameRemotePlayer) == sizeof(CPlayer));
 
 // DirectX::CGameLocalPlayer (0x48 bytes).
 struct CGameLocalPlayer : CLocalPlayer {
+    CGameLocalPlayer();                            // 0x5bd270
+    ~CGameLocalPlayer() noexcept(false) override;  // 0x5bd2c0; slot 0: 0x5bd2a0 (the handle part's: 0x5be160)
+    std::uint32_t Clear() override;                // slot 1: 0x5bd330
+    std::uint32_t GetPlayerData(void* data, std::uint32_t* size, std::uint32_t flags) override;  // slot 2: 0x5bd7f0
+    std::uint32_t Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size) override;  // slot 4: 0x5bd5b0
+    std::uint32_t GetMessageCount() override;      // slot 5: 0x5bd890
+    std::uint32_t Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags) override;  // slot 6: 0x5bd680
+    // True (AL) for a player's message; *from is its sender.
+    virtual std::uint8_t ReceiveFrom(void* data, std::uint32_t* size, CPlayer** from);  // slot 7: 0x5bd490
+
     std::uint8_t sessionLost;  // +0x44 GetMessageCount failed: Clear doesn't ask DirectPlay to destroy the player
     std::uint8_t pad45[3];
 };
 #pragma pack(pop)
 static_assert(sizeof(CGameLocalPlayer) == 0x48);
-static_assert(offsetof(CLocalPlayer, waitable) == 0x2c);
+static_assert(offsetof(CLocalPlayer, handle) == 0x34);  // (the CWaitable part is at +0x2c)
 static_assert(offsetof(CLocalPlayer, messageEvent) == 0x40);
 
 }  // namespace s3re::game::framework

@@ -391,14 +391,8 @@ struct DeviceFunctions {
 };
 
 constexpr std::uintptr_t kCheckResult = 0x005b9bb0;
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;
-constexpr std::uintptr_t kWaitableConstruct = 0x0060bf50;
-constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;
 constexpr std::uintptr_t kDeviceRelease = 0x005b9f70;
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;
-constexpr std::uintptr_t kDeviceConstruct = 0x005b9d80;
-constexpr std::uintptr_t kDeviceDestroy = 0x005b9e40;
 constexpr std::uintptr_t kEventConstruct = 0x0060c510;
 constexpr std::uintptr_t kEventCreate = 0x0060c530;
 constexpr std::uintptr_t kDeviceCreate = 0x005b9ec0;
@@ -443,10 +437,6 @@ Run RunOp(const DeviceFunctions& f, Op op, const std::uint8_t* start, const std:
                 std::strlen(reinterpret_cast<const char*>(a[1]))) : 0});
             return a[0] ^ 0x100;
         });
-        stubs.Install<0, kObjectConstruct>(logStub(0x610320));
-        stubs.Install<0, kObjectDestroy>(logStub(0x610330));
-        stubs.Install<2, kWaitableConstruct>(logStub(0x60bf50));
-        stubs.Install<0, kWaitableDestroy>(logStub(0x60bfe0));
         if (op != Op::kRelease) {
             stubs.Install<0, kDeviceRelease>(logStub(0x5b9f70));
         }
@@ -454,12 +444,7 @@ Run RunOp(const DeviceFunctions& f, Op op, const std::uint8_t* start, const std:
             Log({0x5b8c00});
             return Word(g_application);
         });
-        if (op != Op::kCtor) {
-            stubs.Install<0, kDeviceConstruct>(logStub(0x5b9d80));
-        }
-        if (op != Op::kDtor) {
-            stubs.Install<0, kDeviceDestroy>(logStub(0x5b9e40));
-        }
+        // (the base classes' constructors and destructors run: C++ calls ours directly)
         stubs.Install<0, kEventConstruct>([](CGameData*, std::uint32_t self, const std::uint32_t*) {
             Log({0x60c510});
             auto* const event = reinterpret_cast<std::uint32_t*>(self);
@@ -495,7 +480,7 @@ Run RunOp(const DeviceFunctions& f, Op op, const std::uint8_t* start, const std:
         std::uint32_t count = args[2];
         switch (op) {
             case Op::kCtor: run.eax = f.ctor(self, nullptr); break;
-            case Op::kDtor: run.eax = f.dtor(self, nullptr); break;
+            case Op::kDtor: f.dtor(self, nullptr); break;  // (no result)
             case Op::kCreate: run.eax = f.create(self, nullptr, run.object + 0xc0); break;
             case Op::kRelease: run.eax = f.release(self, nullptr); break;
             case Op::kAcquire: run.eax = f.acquire(self, nullptr); break;
@@ -509,7 +494,7 @@ Run RunOp(const DeviceFunctions& f, Op op, const std::uint8_t* start, const std:
             case Op::kNotify: run.eax = static_cast<std::uint32_t>(f.notify(self, nullptr, args[0])); break;
             case Op::kProperty: run.eax = static_cast<std::uint32_t>(f.property(self, nullptr, args[0], args[1])); break;
             case Op::kMouseCtor: run.eax = f.mouseCtor(self, nullptr); break;
-            case Op::kMouseDtor: run.eax = f.mouseDtor(self, nullptr); break;
+            case Op::kMouseDtor: f.mouseDtor(self, nullptr); break;  // (no result)
             case Op::kMouseInit: run.eax = f.mouseInit(self, nullptr); break;
             case Op::kMouseHas: run.eax = f.mouseHas(self, nullptr); break;
             case Op::kMouseRead: run.eax = f.mouseRead(self, nullptr, run.object + 0xd0, args[0], args[1]); break;
@@ -560,6 +545,10 @@ void CompareDevices(test::Context& ctx, const DeviceFunctions& candidate, int ca
         const bool mayLackDevice = op == Op::kDtor || op == Op::kMouseDtor || op == Op::kCtor ||
                                    op == Op::kMouseCtor || op == Op::kCreate;
         words[7] = mayLackDevice && rng.Chance(1, 4) ? 0 : Word(&g_device);
+        if (op == Op::kDtor || op == Op::kMouseDtor) {
+            words[4] = 0;  // the handle isn't owned (~CWin32Handle would close a random one)
+            words[5] = 0;  // no bag
+        }
         mouseEvent[1] = Word(g_eventVtable);
         mouseEvent[2] = rng.Next32();
         words[8] = op != Op::kMouseInit && rng.Chance(1, 4) ? 0 : Word(mouseEvent);

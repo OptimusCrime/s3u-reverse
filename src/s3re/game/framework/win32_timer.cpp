@@ -348,8 +348,8 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framewor
     }
     g_importTranslateMessage.get()(&message);
     if (message.hwnd == nullptr) {
-        self->Virtual().OnThreadMessage(message.message, static_cast<std::uint32_t>(message.wParam),
-                                        static_cast<std::uint32_t>(message.lParam));
+        self->OnThreadMessage(message.message, static_cast<std::uint32_t>(message.wParam),
+                              static_cast<std::uint32_t>(message.lParam));
     }
     g_importDispatchMessageA.get()(&message);
     return 0;

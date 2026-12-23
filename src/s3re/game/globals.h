@@ -36,7 +36,8 @@ struct SettlerGroups;
 namespace framework {
 struct CApplication;          // framework/thread_layout.h
 struct CCDAudio;              // framework/win32_cdaudio_layout.h
-struct CWindowBase;           // framework/framework_layout.h
+struct CWindow;               // framework/framework_layout.h
+struct CGameMainWindow;       // framework/framework_layout.h
 struct CStructuredException;  // framework/structured_exception.h
 }  // namespace framework
 
@@ -393,7 +394,7 @@ S3RE_GLOBAL(g_app, 0x7e9168, framework::CApplication*);
 S3RE_GLOBAL(g_debugSwitch, 0x7e916c, std::uint32_t);
 // The game's main window (DirectX::CGameMainWindow; set by its constructor
 // 0x5b5cf0).
-S3RE_GLOBAL(g_gameMainWindow, 0x7e8be8, std::uint8_t*);
+S3RE_GLOBAL(g_gameMainWindow, 0x7e8be8, framework::CGameMainWindow*);
 // Outcome of the current game: -1 while undecided, then set by the game-end
 // check 0x511c50 (1 or 0 by the mission's goals).
 S3RE_GLOBAL(g_gameOutcome, 0x730f64, std::int32_t);
@@ -1227,7 +1228,7 @@ S3RE_IMPORT(g_importSetWindowLongA, 0x655338, SetWindowLongAImport);      // USE
 // window being created (attached by the window procedure on its first
 // message, then cleared).
 S3RE_GLOBAL(g_windowObjectOffset, 0x7e9170, std::int32_t);
-S3RE_GLOBAL(g_windowBeingCreated, 0x7e9174, framework::CWindowBase*);
+S3RE_GLOBAL(g_windowBeingCreated, 0x7e9174, framework::CWindow*);
 using GetCurrentThreadImport = void*(__stdcall*)();
 S3RE_IMPORT(g_importGetCurrentThread, 0x6551e4, GetCurrentThreadImport);  // KERNEL32.dll
 // DirectX::CGameApp::StopThreads runs (its re-entry guard).
