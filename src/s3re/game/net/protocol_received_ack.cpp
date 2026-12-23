@@ -246,7 +246,7 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
                 initial.data(), options,
                 [&] {
                     auto* q = reinterpret_cast<PlayerProtocol*>(test::scene::ScenePtr(kPlayer));
-                    msvc6::StoreVtableWord(&q->acknowledgedAhead, vtables::kWCValSortedVector_uint);
+                    ::new (static_cast<void*>(&q->acknowledgedAhead)) watcom::WCValSortedVector<unsigned>(0, 5);
                     q->acknowledgedAhead.exceptions = 0x6a;
                     q->acknowledgedAhead.data = reinterpret_cast<unsigned*>(test::scene::ScenePtr(kIds));
                     q->acknowledgedAhead.capacity = 16;

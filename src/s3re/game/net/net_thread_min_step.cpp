@@ -34,17 +34,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);  // game/framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
-                                               std::uint32_t b);  // game/framework/framework_small.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -55,17 +44,8 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
 constexpr std::uintptr_t kIntVectorResize = 0x00429a00;     // resize (verified)
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;     // DwordVector_Assign (verified)
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int> (verified)
 constexpr std::uintptr_t kIndexCheck = 0x00428ee0;          // operator[]'s index check (verified)
-constexpr std::uint32_t kIdsCapacity = 10;
-constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint32_t kNoStep = 0xFFFFFFFFu;
-
-
-void DestroyIds(VectorBase* ids) {
-    ids->vtable = vtables::kWCVectorBase_int;
-    watcom::IntVectorOf(ids)->Destroy();
-}
 
 }  // namespace
 
@@ -78,31 +58,18 @@ S3RE_HOOK(0x0046dc60, CNetThread_MinActivePlayerStep, MinStepFn, Original_CNetTh
 // Purpose: The lowest step any active network player has reached (the
 // lockstep's limit for how far the game may run).
 std::uint32_t __fastcall CNetThread_MinActivePlayerStep(NetThread* self, void*) {
-    watcom::IntVector ids;
-    ids.Construct(kIdsCapacity, kIdsGrow);
-    ids.vtable = vtables::kWCValSortedVector_int;
-    VectorBase fetched;  // filled by the callee
-    const watcom::VectorBase* const from =
-        g_gameSettings->SortedPlayerIdsOfType1(&fetched);
-    if (&ids != from) {
-        if (ids.Resize(0) != 0 && ids.length != 0) {
-            ids.length = 0;
-        }
-        ids.Assign(from);
-    }
-    DestroyIds(&fetched);
+    watcom::WCValSortedVector<int> ids;
+    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
     std::uint32_t lowest = kNoStep;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
-        const std::uint32_t at = ids.Index(i);
-        const auto* const data = static_cast<const std::uint32_t*>(ids.data);
-        if (self->player_active[data[at]] == 0) {
+        const std::uint32_t at = ids.Plain()->Index(static_cast<std::int32_t>(i));
+        if (self->player_active[ids[at]] == 0) {
             continue;
         }
-        if (lowest >= self->player_steps[data[i]]) {
-            lowest = self->player_steps[data[i]];
+        if (lowest >= self->player_steps[ids[i]]) {
+            lowest = self->player_steps[ids[i]];
         }
     }
-    DestroyIds(&ids);
     return lowest;
 }
 
@@ -174,7 +141,6 @@ void CompareAll(test::Context& ctx, MinStepFn ours, int cases) {
     kit::Stubs stubs;
     stubs.ThisOut<kSortedPlayerIds, 1>()
         .This<kIntVectorResize, 1>()
-        .This<kIntVectorDestroy, 0>()
         .This<kIndexCheck, 1>()
         .Cdecl<msvc6::kOperatorNew, 1>()
         .Cdecl<msvc6::kOperatorDelete, 1>();

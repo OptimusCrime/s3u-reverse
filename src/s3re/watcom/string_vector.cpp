@@ -71,6 +71,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstring>
 
@@ -130,44 +131,35 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/, std
 
 using StringVectorDestructorFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx);
 
-namespace {
-
-std::uint32_t DestroyStringVector(VectorBase* self) {
-    return DestroyVector(self, game::vtables::kWCBareVectorBase_String, game::vtables::kWCExcept, sizeof(String),
-                         [](void* string) { msvc6::String_Destroy(static_cast<String*>(string), nullptr); });
-}
-
-}  // namespace
-
 // Purpose: Destructors of the console's and menus' vectors of strings:
 // destroy each string, then free the block.
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*) {
-    return DestroyStringVector(self);
+    return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
 std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*) {
-    return DestroyStringVector(self);
+    return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
 std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*) {
-    return DestroyStringVector(self);
+    return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
 std::uint32_t __fastcall StringVectorDestructor_44cf50(VectorBase* self, void*) {
-    return DestroyStringVector(self);
+    return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
 std::uint32_t __fastcall StringVectorDestructor_5df310(VectorBase* self, void*) {
-    return DestroyStringVector(self);
+    return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
 std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*) {
-    return DestroyStringVector(self);
+    return DestroyVectorOf<WCValOrderedVector<String>>(self);
 }
 // (0x4583d0 destroys the vector at +4 of its object: an object's member
 // destructor that is only this.)
 std::uint32_t __fastcall StringVectorDestructor_4583d0(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
-    return DestroyStringVector(&self->value);
+    return DestroyVectorOf<WCValOrderedVector<String>>(&self->value);
 }
 // (0x459550 is the same for the menus' dictionary pairs <key, vector of
 // strings>: the pair's destructor, the value at +4.)
 std::uint32_t __fastcall StringVectorDestructor_459550(s3re::watcom::KeyValue<s3re::watcom::VectorBase>* self, void*) {
-    return DestroyStringVector(&self->value);
+    return DestroyVectorOf<WCValOrderedVector<String>>(&self->value);
 }
 
 namespace {
@@ -245,14 +237,11 @@ std::uint32_t __fastcall StringVector_RemoveAt(PtrVector* self, void* /*edx*/, s
 // list, the lobby's chat lines).
 namespace {
 VectorBase* CopyStrings(VectorBase* self, const VectorBase* from) {
-    return CopyVector(self, from, game::vtables::kWCValOrderedVector_String, sizeof(String),
-                      [](std::int32_t index, void* to, const void* source) {
-                          auto* string = static_cast<String*>(to);
-                          string->allocator = static_cast<std::uint8_t>(index);  // (the loop counter's slot)
-                          msvc6::detail::Clear(string);
-                          msvc6::String_AssignSubstr(string, nullptr, static_cast<const String*>(source), 0,
-                                                     0xFFFFFFFFu);
-                      });
+    CopyConstructVectorOf<WCValOrderedVector<String>>(self, from);
+    for (std::int32_t i = 0; self->data != nullptr && i < self->filled; ++i) {
+        Entries(self)[i].allocator = static_cast<std::uint8_t>(i);  // (the loop counter's slot)
+    }
+    return self;
 }
 }  // namespace
 

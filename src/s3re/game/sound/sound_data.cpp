@@ -128,6 +128,7 @@
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -187,8 +188,6 @@ constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kThrowHResult = 0x00611050;
 constexpr std::uintptr_t kCFileNotFoundConstruct = 0x00611db0;
-constexpr std::uintptr_t kStringVectorConstruct = 0x00457ea0;  // WCBareVectorBase<string>(capacity, grow)
-constexpr std::uintptr_t kStringVectorDestroy = 0x0040a280;
 constexpr std::uintptr_t kStringEqualsText = 0x00444710;    // fastcall (string*, text): *s == text
 constexpr std::uintptr_t kIsPathOnRemovableDrive = 0x005fa750;
 constexpr std::uintptr_t kDetachMemory = 0x0061ab60;
@@ -769,8 +768,7 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uin
     InitText(&names[0], g_gfxGroupNames[kName00]);
     InitText(&names[1], g_gfxGroupNames[kName01]);
     StringVector folders;
-    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_457ea0)(&folders, nullptr, kFolderVectorCapacity, kFolderVectorGrowth);
-    folders.vtable = vtables::kWCValOrderedVector_String;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<String>>(&folders, kFolderVectorCapacity, kFolderVectorGrowth);
 
     sound->format = format;
     OpenDirectSound(sound, window);
@@ -834,8 +832,7 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, std::uin
     }
 
     // The locals' destructors, in the original's order.
-    folders.vtable = vtables::kWCValOrderedVector_String;
-    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280)(&folders, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<String>>(&folders);
     msvc6::String_Destroy(&names[1], nullptr);
     msvc6::String_Destroy(&names[0], nullptr);
     msvc6::String_Destroy(&file, nullptr);

@@ -46,6 +46,7 @@
 #include "watcom/vector_base.h"
 #include "game/call.h"
 #include "watcom/value_vectors.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -68,10 +69,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<String>(capacity, grow)
-constexpr std::uintptr_t kIntVectorConstruct = 0x00414410;     // WCSortedVectorBase<int>(capacity, grow)
-constexpr std::uintptr_t kIntVectorDestruct = 0x004145f0;      // ~WCBareVectorBase<int>
-constexpr std::uintptr_t kStringVectorDestruct = 0x00414770;   // ~WCBareVectorBase<String>
 constexpr std::uint32_t kVectorCapacity = 10;
 constexpr std::uint32_t kVectorGrow = 5;
 
@@ -108,9 +105,8 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->has_direct_sound = 0;
     self->directplay = 0;
     self->has_direct_input = 0;
-    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(&self->index_servers, nullptr, kVectorCapacity,
-                                                                        kVectorGrow);
-    self->index_servers.vtable = vtables::kWCValOrderedVector_String;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&self->index_servers, kVectorCapacity,
+                                                                         kVectorGrow);
     std::memcpy(self->bytes58, kDefaultFlags58, sizeof(kDefaultFlags58));
     self->unk060[0] = 1;
     self->notification_level = 9;
@@ -143,9 +139,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
     self->gfx_group61 = 0;
     self->byte15a = 0;
     framework::MakeEmpty(&self->start_map, kFrameAllocator);
-    S3RE_CALL(kIntVectorConstruct, watcom::VectorConstructor_414410)(&self->campaign_ids, nullptr, kVectorCapacity,
-                                                                     kVectorGrow);
-    self->campaign_ids.vtable = vtables::kWCValSortedVector_int;
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<int>>(&self->campaign_ids, kVectorCapacity, kVectorGrow);
     self->campaign_ids_changed = 0;
     self->unk189 = 0;
     return self;
@@ -153,8 +147,7 @@ GameConfig* __fastcall GameConfig_Construct(GameConfig* self, void*) {
 
 // Purpose: Destroys the global configuration object at program exit.
 void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
-    self->campaign_ids.vtable = vtables::kWCSortedVectorBase_int;
-    S3RE_CALL(kIntVectorDestruct, watcom::VectorDestructor_4145f0)(&self->campaign_ids, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<int>>(&self->campaign_ids);
     framework::CallEraseAndFree(&self->start_map);
     framework::CallEraseAndFree(&self->font_name);
     for (int i = 5; i >= 0; --i) {
@@ -162,8 +155,7 @@ void __fastcall GameConfig_Destruct(GameConfig* self, void*) {
     }
     framework::CallEraseAndFree(&self->stringAC);
     framework::CallEraseAndFree(&self->string9c);
-    self->index_servers.vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(kStringVectorDestruct, watcom::StringVectorDestructor_414770)(&self->index_servers, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&self->index_servers);
     framework::CallEraseAndFree(&self->player_name);
     framework::CallEraseAndFree(&self->serial);
 }

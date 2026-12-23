@@ -642,7 +642,7 @@ CPP_CLASSES = {
     "WCValOrderedVector<long>":
         ("::s3re::watcom::WCValOrderedVector<long>", "watcom/value_vector.h"),
     "WCValOrderedVector<struct GameChunkDescription>":
-        ("::s3re::watcom::WCValOrderedVector<::s3re::game::fileformats::SaveHeaderChunk>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::fileformats::SaveHeaderChunk>", "game/fileformats/savegame_chunks.h"),
     "WCValOrderedVector<struct HFONT__ *>":
         ("::s3re::watcom::WCValOrderedVector<HFONT__*>", "watcom/value_vector.h"),
     "WCValOrderedVector<unsigned int>":

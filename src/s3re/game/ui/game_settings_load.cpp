@@ -269,7 +269,7 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
         S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
     }
     std::uint32_t id = netId;
-    self->net_ids.InsertAt(self->net_ids.length, &id);
+    watcom::IntVectorOf(self->net_ids.get())->InsertAt(self->net_ids->length, &id);
     const std::int32_t teamIndex = TeamVectorIndex(teams, static_cast<std::int32_t>(party));
     S3RE_CALL(kAddPlayerId, CTeam_AddPlayerId)(teams->Elements() + teamIndex, nullptr, static_cast<std::int32_t>(slot));
     std::uint32_t type = savedType;
@@ -311,8 +311,8 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     self->teams->length = 0;
     S3RE_CALL(kPlayerResize, PlayerVector_Resize)(self->player_setups.get(), nullptr, 0);
     self->player_setups->length = 0;
-    self->net_ids.Resize(0);
-    self->net_ids.length = 0;
+    self->net_ids->Plain()->Resize(0);
+    self->net_ids->length = 0;
     self->local_net_id = kNoValue;
 
     const auto* const header = GetChunk<fileformats::SaveHeaderChunk>(file, SaveChunk::Header);
@@ -392,9 +392,8 @@ std::uint32_t __fastcall GameSettings_LoadSaveGame(GameSettings* self, void*, co
         }
         self->map_file = nullptr;
     }
-    for (std::uint32_t i = 0; i < self->net_ids.length; ++i) {
-        const std::uint32_t id = watcom::PtrVector_At(&self->net_ids,
-                                                      static_cast<std::int32_t>(i));
+    for (std::uint32_t i = 0; i < self->net_ids->length; ++i) {
+        const std::uint32_t id = watcom::PtrVector_At(self->net_ids->Plain(), static_cast<std::int32_t>(i));
         GameDebugLog(texts::kNetMapping, id, i);
     }
     return result;

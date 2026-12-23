@@ -31,6 +31,7 @@
 #include "test/fake_dsound.h"
 #include "test/fake_win32.h"
 #include "game/fileformats/map_file.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <windows.h>
 
@@ -392,8 +393,9 @@ std::uint32_t RunStep(const Guarded* g) {
             return value != nullptr ? 1 : 0;
         }
         case Kind::IterValue: {
-            SkipListIterBase iter{vtables::kWCValSkipListDictIter_IntSoundEffectBuffer, 0, effect->duplicates.get(),
-                                  NthNode(effect, step.pick % 4), 0};
+            SkipListIterBase iter;
+            watcom::ConstructIteratorOf<int, CSoundEffectBuffer>(&iter, effect->duplicates.get());
+            iter.current = NthNode(effect, step.pick % 4);
             if (step.pick % 5 == 0) {
                 iter.current = nullptr;
             }

@@ -3152,7 +3152,6 @@ R20P3_CONNECTIONS_CALLEES = {
     0x005bb810: (1, "thiscall", "probe"),                                           # Connect
     0x005c0a20: (2, "thiscall", "probe", _r20p3_caps,
                  lambda m, ecx, a: (_stack_or(a[0]), a[1])),                         # DPGetCaps
-    0x00468420: (0, "thiscall", "probe"),                                           # ~WCBareVectorBase
 }
 
 SPECS += [
@@ -3208,7 +3207,6 @@ def _r20p3_push_record(machine, ecx, args):
 
 R20P3_SILENT_CALLEES = {
     0x00434cd0: (1, "thiscall", "probe", _r20p3_player_ids, lambda m, ecx, a: (_stack_or(a[0]),)),
-    0x004145f0: (0, "thiscall", "probe"),                    # ~WCBareVectorBase<int> (the id list)
     0x0049d8c0: (1, "thiscall", "probe"),                    # IsAcknowledged (AL)
     0x0049d8f0: (0, "thiscall", "probe",
                  lambda m, ecx, a, h: ((struct.unpack("<I", m.guest_read(WORLD_BASE + 0x1184, 4))[0]
@@ -3264,12 +3262,6 @@ def _r20p3_u32(machine, address):
     return struct.unpack("<I", machine.guest_read(address, 4))[0]
 
 
-def _r20p3_iter_construct(machine, ecx, args, h):
-    machine.guest_write(ecx + 4, struct.pack("<I", 0))
-    machine.guest_write(ecx + 0xc, struct.pack("<I", 0))
-    return ecx
-
-
 def _r20p3_iter_increment(machine, ecx, args, h):
     position = _r20p3_u32(machine, ecx + 4)
     if position >= _r20p3_u32(machine, WORLD_BASE + 0x300):
@@ -3293,7 +3285,6 @@ def _r20p3_iter_value(machine, ecx, args, h):
 
 
 R20P3_CORRECT_CALLEES = {
-    0x004726e0: (1, "thiscall", "probe", _r20p3_iter_construct),
     0x00499df0: (0, "thiscall", "probe", _r20p3_iter_increment),
     0x00473100: (0, "thiscall", "probe", _r20p3_iter_key),
     0x00472ef0: (1, "thiscall", "probe", _r20p3_iter_value, lambda m, ecx, a: (_stack_or(a[0]),)),
@@ -3305,7 +3296,7 @@ R20P3_CORRECT_CALLEES = {
 
 SPECS += [
     Spec("CNetThread_CorrectExecuteTo", 0x0046d820, "thiscall", [one_of(WORLD_BASE + 0x80)],
-         presets=r20p3_correct_world, callees=R20P3_CORRECT_CALLEES,
+         presets=r20p3_correct_world, eax_mask=0, callees=R20P3_CORRECT_CALLEES,
          # Dead: the second key read without a node (the first read of the
          # same entry had one; value() doesn't move the iterator).
          exempt_blocks=(0x0046d999,)),
@@ -4605,12 +4596,19 @@ def b2a_assign_ids(machine, ecx, args, h):
     return None
 
 
+# SortedPlayerIdsOfType1's result: only its block (or none) matters, which the
+# caller's temporary frees (its destructor 0x414590 runs as code).
+def b2ms_temporary(machine, ecx, args, h):
+    machine.guest_write(args[0] + 8, struct.pack("<I", 0 if h % 3 == 0 else WORLD_BASE + 0x3a00))
+    return args[0]
+
+
 B2A_CALLEES = {
     0x00434cb0: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 5 == 0 else h % 3),
-    0x00434cd0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (_stack_or(a[0]),)),
+    0x00434cd0: (1, "thiscall", "probe", b2ms_temporary, lambda m, ecx, a: (_stack_or(a[0]),)),
     0x00429a00: (1, "thiscall", lambda h: h & 1),
     0x00463ab0: (1, "thiscall", "probe", b2a_assign_ids, lambda m, ecx, a: (_stack_or(a[0]),)),
-    0x00414590: net_probe(), 0x00437fe0: net_probe(1),
+    0x00437fe0: net_probe(1),
     0x00471590: (1, "thiscall", lambda h: WORLD_BASE + 0x800 + 0x10 * (h % 4)),
     0x005b7160: net_probe(1), 0x00434a00: net_probe(2),
     B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: (1, 3, 5, 6, 7))),
@@ -4701,11 +4699,6 @@ def b2ms_world(rng, pool, args):
     return fields
 
 
-def b2ms_temporary(machine, ecx, args, h):
-    machine.guest_write(args[0] + 8, struct.pack("<I", 0 if h % 3 == 0 else WORLD_BASE + 0x3a00))
-    return args[0]
-
-
 B2MS_CALLEES = {**B2A_CALLEES,
                 0x0046dbd0: (2, "thiscall", "probe", None,
                              lambda m, ecx, a: (bytes(m.guest_read(a[0], 4 * min(a[1], 64))), a[1])),
@@ -4719,7 +4712,6 @@ SPECS += [
     Spec("CNetThread_SendToPlayerMask", 0x0046c6e0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2ms_world,
          eax_mask=0,  # unused by the caller
          callees={**B2MS_CALLEES,
-                  0x00434cd0: (1, "thiscall", "probe", b2ms_temporary, lambda m, ecx, a: (_stack_or(a[0]),)),
                   B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: ()))},
          # dead: the local id vector is new (length 0) when the inlined operator= resizes it to 0
          exempt_blocks=(0x0046c795,)),
@@ -6251,7 +6243,7 @@ B3_ONSTART_CALLEES = {
     0x00470e00: (0, "thiscall", lambda h: h & 1),                    # IsHost (folded)
     0x00434ec0: net_probe(1),                                        # GameSettings::NetIdOfPlayer
     0x00434cd0: B2A_CALLEES[0x00434cd0], 0x00463ab0: B2A_CALLEES[0x00463ab0],
-    0x00437fe0: net_probe(1), 0x00414590: net_probe(), 0x004143b0: net_probe(),
+    0x00437fe0: net_probe(1),
     0x00473270: (1, "thiscall", "probe", None,                       # Net_LinkInit(&value)
                  lambda m, ecx, a: (_stack_or(a[0]), struct.unpack("<I", m.guest_read(a[0], 4))[0])),
     0x0060b430: net_probe(1),                                        # WCIsvList::insert

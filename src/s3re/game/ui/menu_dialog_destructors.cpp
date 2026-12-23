@@ -117,7 +117,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/win32_cdaudio.cpp
 // ui/menu_dialog_destructors_large.cpp
 // ui/screen_element.cpp
@@ -141,9 +141,6 @@ constexpr std::uintptr_t kContainerHook = 0x0059f200;       // the containers' e
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;      // operator delete
 constexpr std::uintptr_t kMemmove = 0x0061e860;             // memmove
 constexpr std::uintptr_t kStringGrow = 0x00401f80;          // std::string::_Grow (ours)
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // WCBareVectorBase<int>::~WCBareVectorBase (ours)
-constexpr std::uintptr_t kChunkVectorDestroy = 0x0049b7f0;  // WCBareVectorBase<GameChunkDescription>::~ (ours)
-constexpr std::uintptr_t kStringVectorDestroy = 0x00414770;  // WCBareVectorBase<String>::~WCBareVectorBase (ours)
 constexpr std::uintptr_t kConnectionDialogDestroy = 0x0047d7a0;  // CConnectionDialog::~CConnectionDialog
 
 void GameDelete(void* block) {
@@ -261,12 +258,9 @@ void __fastcall CLoadGameDialog_Destroy(ui::ElementThis<CLoadGameDialog>* self, 
     EraseText(dialog->title);
     EraseTextButton(dialog->load_button);
     DestroyControl(dialog->list);
-    dialog->indices.vtable = vtables::kWCVectorBase_int;
-    dialog->indices.Destroy();
-    dialog->chunks.vtable = vtables::kWCVectorBase_GameChunkDescription;
-    S3RE_CALL(kChunkVectorDestroy, watcom::VectorDestructor_49b7f0)(&dialog->chunks, nullptr);
-    dialog->names.vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(&dialog->names, nullptr);
+    watcom::DestroyInPlace(dialog->indices.get());
+    watcom::DestroyInPlace(dialog->chunks.get());
+    watcom::DestroyInPlace(dialog->names.get());
     DestroyGroupAndControl(dialog);
 }
 
@@ -349,6 +343,12 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     // record them).
     maybe(kThis + kViewTextBlock, 0x2b00);
     maybe(kThis + kViewTextPiece, 0x2c00);
+    // The load game dialog's vectors: a block or none, no elements.
+    auto* const load = ObjectFromElement(reinterpret_cast<ui::ElementThis<CLoadGameDialog>*>(kThis));
+    for (const std::size_t vector : {at(load->names), at(load->chunks), at(load->indices)}) {
+        maybe(vector + offsetof(watcom::VectorBase, data), 0x2d00);
+        kit::Put(b, vector + offsetof(watcom::VectorBase, filled), 0);
+    }
     // The statistics text's string: an unshared buffer in the buffer, or none.
     const std::size_t s = at(stats->title.text);
     if (r.Chance(1, 3)) {
@@ -387,9 +387,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kStringTidy, 1>()
         .This<kStringErase, 2>()
         .This<kStringDestroy, 0>()
-        .This<kIntVectorDestroy, 0>()
-        .This<kChunkVectorDestroy, 0>()
-        .This<kStringVectorDestroy, 0>()
         .This<kConnectionDialogDestroy, 0>();
     const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr); };
     const auto pair = [&](const char* name, Member0 original, Member0 ours, std::uint32_t mask) {
@@ -503,7 +500,7 @@ std::uint32_t __fastcall WrongStats(ui::ElementThis<CGameStatsDialog>* self, voi
 std::uint32_t __fastcall WrongLoadGame(ui::ElementThis<CLoadGameDialog>* self, void* edx) {
     CLoadGameDialog_Destroy(self, edx);
     // A wrong vtable left behind.
-    return ObjectFromElement<CLoadGameDialog>(self)->indices.vtable = vtables::kWCVectorBase_String;
+    return ObjectFromElement<CLoadGameDialog>(self)->indices->Plain()->vtable = 0;
 }
 CConnectionDialog* __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* element, void* edx, std::uint32_t flags) {
     return CConnectionDialog_ScalarDeletingDestructor(element, edx, flags != 0 ? 1 : 0);  // the whole flags

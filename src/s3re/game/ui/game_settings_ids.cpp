@@ -58,14 +58,9 @@ std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self,
 
 namespace {
 
-constexpr std::uintptr_t kBareIntConstruct = 0x00437730;    // WCBareVectorBase<int>(capacity) (verified)
 constexpr std::uintptr_t kIndexCheck = 0x00437950;          // WCValOrderedVector<CPlayer>::IndexCheck (verified)
 constexpr std::uintptr_t kResizeClamp = 0x00438070;         // WCValOrderedVector<CPlayer>::resize_clamp_length
-constexpr std::uintptr_t kBaseCopy = 0x004732f0;            // WCBareVectorBase<void>::base_copy (verified)
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint32_t kTypeLocal = 1;  // Dirk::CPlayer::type of the local player(s)
-constexpr std::int32_t kInsertPosition = 3;
 
 // The inlined operator[] of this function (0x434d5a..0x434db1): growth of
 // an empty vector through resize_clamp_length(1).
@@ -91,12 +86,10 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
 
 // Purpose: Lists the network ids of the local player setups, sorted (for
 // the network threads and the drawer's connection messages).
-watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings* self, void*,
-                                                                   watcom::VectorBase* result) {
+watcom::WCValSortedVector<int>* __fastcall GameSettings_SortedPlayerIdsOfType1(
+    GameSettings* self, void*, watcom::WCValSortedVector<int>* result) {
     GameLock lock(&self->lock);
-    watcom::IntVector local;
-    local.Construct(kLocalCapacity, kLocalGrow);
-    local.vtable = vtables::kWCValSortedVector_int;
+    watcom::WCValSortedVector<int> local;
     PlayerSetupVector* setups = self->player_setups.get();
     for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
         const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
@@ -105,27 +98,15 @@ watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings*
             kTypeLocal) {
             continue;
         }
-        const std::uint32_t id = InlinedAt(setups, static_cast<std::int32_t>(i))->PlayerId();
+        const auto id = static_cast<int>(InlinedAt(setups, static_cast<std::int32_t>(i))->PlayerId());
         std::int32_t position = 0;
         if (local.length != 0) {
-            local.Find(&id, kInsertPosition, &position);
+            local.Find(&id, watcom::FindMode::AfterLast, &position);
         }
-        local.InsertAt(position, &id);
+        watcom::IntVectorOf(&local)->InsertAt(position, &id);
     }
-    S3RE_CALL(kBareIntConstruct, WCIntVector_ConstructBare)(result, nullptr, 0);
-    result->length = 0;
-    result->grow = 0;
-    result->vtable = vtables::kWCValSortedVector_int;
-    S3RE_CALL(kBaseCopy, watcom::VectorBaseCopy_4732f0)(result, nullptr, &local);
-    result->grow = local.grow;
-    result->length = result->data != 0 ? local.length : 0;
-    // 0x434e5d: the local destroyed (~WCBareVectorBase<int> inlined).
-    local.vtable = vtables::kWCBareVectorBase_int;
-    if (local.data != 0) {
-        msvc6::GameOperatorDelete(local.data);
-    }
-    local.vtable = vtables::kWCExcept;
-    return result;
+    return ::new (static_cast<void*>(result))
+        watcom::WCValSortedVector<int>(local);
 }
 
 using SortedIdsFn = decltype(&GameSettings_SortedPlayerIdsOfType1);
@@ -170,7 +151,7 @@ IdsOutcome RunIds(SortedIdsFn fn, const std::vector<DirkPlayer>& setups) {
     IdsSettings settings(setups);
     watcom::VectorBase result;
     std::memset(&result, 0xcd, sizeof(result));
-    fn(settings.get(), nullptr, &result);
+    fn(settings.get(), nullptr, watcom::VectorOf<watcom::WCValSortedVector<int>>(&result));
     IdsOutcome out{result.vtable, result.unk04, result.capacity, result.length, result.grow, result.filled, {}};
     const auto* data = static_cast<const std::uint32_t*>(result.data);
     for (std::int32_t i = 0; data != nullptr && i < result.filled; ++i) {
@@ -200,9 +181,9 @@ void CompareIds(test::Context& ctx, SortedIdsFn candidate, int cases) {
 }
 
 // Wrong: keeps the ids in setup order.
-watcom::VectorBase* __fastcall WrongSortedIds(GameSettings* self, void* edx, watcom::VectorBase* result) {
+watcom::WCValSortedVector<int>* __fastcall WrongSortedIds(GameSettings* self, void* edx, watcom::WCValSortedVector<int>* result) {
     GameSettings_SortedPlayerIdsOfType1(self, edx, result);
-    auto* data = static_cast<std::uint32_t*>(result->data);
+    int* const data = result->data;
     if (result->length >= 2 && data[0] != data[1]) {
         std::swap(data[0], data[1]);
     }

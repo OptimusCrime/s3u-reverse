@@ -59,6 +59,8 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
+#include "watcom/dictionary_lifetime.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstdint>
 #include <cstddef>
@@ -84,6 +86,45 @@ std::uint32_t __fastcall VectorDestructor_462eb0(VectorBase* self, void* edx);  
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // below
 
 namespace vt = game::vtables;
+
+// The values of the dictionaries of strings and of string lists
+// (watcom/dictionary_values.h). A node's strings have the low byte of its
+// address as their allocator byte (deliberate: the original's reused stack
+// slot).
+using StringList = WCValOrderedVector<msvc6::String>;
+template <>
+void ClassValue<msvc6::String>::Construct(msvc6::String* value) {
+    value->allocator = 0;
+    msvc6::String_Tidy(value, nullptr, 0);
+}
+template <>
+void ClassValue<msvc6::String>::CopyIntoNode(msvc6::String* to, const msvc6::String& from, const void* node) {
+    to->allocator = msvc6::AllocatorByteFrom(node);
+    msvc6::String_Tidy(to, nullptr, 0);
+    msvc6::String_AssignSubstr(to, nullptr, &from, 0, 0xFFFFFFFFu);
+}
+template <>
+void ClassValue<msvc6::String>::Destroy(msvc6::String* value) {
+    value->Destroy();
+}
+template <>
+void ClassValue<StringList>::Construct(StringList* value) {
+    ::new (static_cast<void*>(value)) StringList(10, 5);
+}
+template <>
+void ClassValue<StringList>::CopyIntoNode(StringList* to, const StringList& from, const void* node) {
+    ::new (static_cast<void*>(to)) StringList(from, [node](VectorBase* self, const VectorBase* source) {
+        CopyVector(self, source, self->vtable, sizeof(msvc6::String),
+                   [node](std::int32_t, void* element, const void* value) {
+                       ClassValue<msvc6::String>::CopyIntoNode(static_cast<msvc6::String*>(element),
+                                                               *static_cast<const msvc6::String*>(value), node);
+                   });
+    });
+}
+template <>
+void ClassValue<StringList>::Destroy(StringList* value) {
+    DestroyInPlace(value);
+}
 
 s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level);
 s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level);
@@ -129,7 +170,7 @@ std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-using StringVectorDict = SkipListDict<VectorBase>;
+using ExecuteTypes = WCPtrSortedVector<game::net::CExecuteType>;
 
 // A node whose pair is copied as plain dwords.
 template <typename Pair>
@@ -165,10 +206,7 @@ s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTemp
         return nullptr;
     }
     node->pair.key = pair->key;
-    CopyVector(&node->pair.value, &pair->value, vt::kWCPtrSortedVector_CExecuteType, sizeof(std::uint32_t),
-               [](std::int32_t, void* to, const void* from) {
-                   *static_cast<std::uint32_t*>(to) = *static_cast<const std::uint32_t*>(from);
-               });
+    CopyConstructVectorOf<ExecuteTypes>(&node->pair.value, &pair->value);
     return &node->links;
 }
 
@@ -195,25 +233,15 @@ s3re::watcom::SkipLinks* __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTemp
         return nullptr;
     }
     node->pair.key = pair->key;
-    const auto allocatorByte = msvc6::AllocatorByteFrom(node);  // deliberate: the original's reused stack slot
-    CopyVector(&node->pair.value, &pair->value, vt::kWCValOrderedVector_String, sizeof(msvc6::String),
-               [allocatorByte](std::int32_t, void* to, const void* from) {
-                   auto* const copy = static_cast<msvc6::String*>(to);
-                   copy->allocator = allocatorByte;
-                   msvc6::String_Tidy(copy, nullptr, 0);
-                   msvc6::String_AssignSubstr(copy, nullptr, static_cast<const msvc6::String*>(from), 0, kWholeString);
-               });
+    ClassValue<StringList>::CopyIntoNode(VectorOf<StringList>(&node->pair.value),
+                                         *VectorOf<StringList>(const_cast<VectorBase*>(&pair->value)), node);
     return &node->links;
 }
 
 // Purpose: Constructor of the lobby's dictionary of string lists (with an
 // empty list as the default value).
 s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*, std::uint32_t a, std::uint32_t b) {
-    self->Construct(a, b, 0);
-    self->vtable = vt::kWCSkipListBase_UIntStringVector;
-    ConstructVector(&self->last.value, kDictVectorCapacity, kDictVectorGrow, sizeof(msvc6::String),
-                    vt::kWCBareVectorBase_String, vt::kWCValOrderedVector_String);
-    self->vtable = vt::kWCValSkipListDict_UIntStringVector;
+    ConstructDictionaryOf<unsigned, StringList>(self, a, b);
     return self;
 }
 
@@ -260,24 +288,12 @@ s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::Sk
     if (node == nullptr) {
         // (The library's error hook 0x59f200 here.) A default value: an empty
         // WCVectorBase<void*>(10, 5), copied.
-        VectorBase empty;
-        S3RE_CALL(kVoidVectorConstruct, VectorConstructor_468330)(&empty, nullptr, kDefaultCapacity, kDefaultGrow);
-        empty.vtable = vt::kWCPtrSortedVector_CExecuteType;
-        S3RE_CALL(kSortedVoidVectorConstruct, VectorConstructor_462c70)(out, nullptr, 0, 0);
-        out->vtable = vt::kWCPtrSortedVector_CExecuteType;
-        S3RE_CALL(kPtrVectorAssign, VectorBaseCopy_4732f0)(out, nullptr, &empty);
-        out->grow = empty.grow;
-        out->length = out->data != 0 ? empty.length : 0;
-        empty.vtable = vt::kWCVectorBase_voidp;
-        S3RE_CALL(kVoidVectorDestroy, VectorDestructor_462eb0)(&empty, nullptr);
+        const ExecuteTypes empty(kDefaultCapacity, kDefaultGrow);
+        ::new (static_cast<void*>(out)) ExecuteTypes(empty);
         return result;
     }
     const auto* const value = &SkipNode<VectorKeyVal>::Of(node)->pair.value;
-    S3RE_CALL(kVoidVectorConstruct, VectorConstructor_468330)(out, nullptr, 0, 0);
-    out->vtable = vt::kWCPtrSortedVector_CExecuteType;
-    S3RE_CALL(kPtrVectorAssign, VectorBaseCopy_4732f0)(out, nullptr, value);
-    out->grow = value->grow;
-    out->length = out->data != 0 ? value->length : 0;
+    CopyConstructVectorOf<ExecuteTypes>(out, value);
     return result;
 }
 
@@ -471,6 +487,8 @@ SkipLinks* __fastcall WrongNewNode(SkipNonTempBase* self, void* edx, const Vecto
     return node;
 }
 
+using StringVectorDict = SkipListDict<VectorBase>;
+
 bool CompareDictConstructor(test::Context& ctx, DictConstructFn ours, int cases) {
     constexpr std::size_t kDict = 0x98;
     for (int i = 0; i < cases; ++i) {
@@ -480,8 +498,12 @@ bool CompareDictConstructor(test::Context& ctx, DictConstructFn ours, int cases)
         auto run = [&](DictConstructFn fn, std::uint8_t* object, std::vector<test::StubCall>& calls) {
             std::memcpy(object, initial, kDict);
             test::CalleeStubs stubs;
+            // (As the real one, it clears +4: the class's WCExcept part does too.)
             stubs.Install<3, kSkipBaseConstruct>(
-                [](game::CGameData*, std::uint32_t self, const std::uint32_t*) { return self; });
+                [](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
+                    reinterpret_cast<SkipNonTempBase*>(world)->unk04 = 0;
+                    return self;
+                });
             stubs.SetWorld(reinterpret_cast<game::CGameData*>(object));
             const std::uint32_t eax = static_cast<std::uint32_t>(
                 reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<StringVectorDict*>(object), nullptr, a, b)) -

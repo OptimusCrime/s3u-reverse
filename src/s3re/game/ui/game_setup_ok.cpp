@@ -250,14 +250,14 @@ void StartNewGame(CGameSetupDialog* dialog, std::uint32_t teamValue, OkFrame& fr
     const msvc6::String* const pathAt = msvc6::Join(&frame.s3c, first, &dialog->map_name);
     state = 13;
     const std::uint32_t multiplayer =
-        msvc6::ByteOverLeftover(&dialog->humans_per_team, dialog->single_player == 0 ? 1 : 0);
-    const std::uint32_t either = msvc6::ByteOverLeftover(&dialog->computers_per_team, dialog->ladder);
+        msvc6::ByteOverLeftover(dialog->humans_per_team->Plain(), dialog->single_player == 0 ? 1 : 0);
+    const std::uint32_t either = msvc6::ByteOverLeftover(dialog->computers_per_team->Plain(), dialog->ladder);
     const std::uint32_t checked1284 = msvc6::ByteOverLeftover(dialog->map_file, dialog->by_clan);
     const std::uint32_t checked1318 = (dialog->ngo_minutes & 0xffffff00u) | dialog->random_amazons;
     const std::uint32_t checked13ac = msvc6::ByteOverLeftover(pathAt, dialog->goods_objective);
     S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
-        &g_gameSettings.get(), nullptr, multiplayer, either, checked1284, &dialog->humans_per_team,
-        &dialog->computers_per_team, dialog->map_file, pathAt, static_cast<std::int32_t>(teamValue),
+        &g_gameSettings.get(), nullptr, multiplayer, either, checked1284, dialog->humans_per_team->Plain(),
+        dialog->computers_per_team->Plain(), dialog->map_file, pathAt, static_cast<std::int32_t>(teamValue),
         dialog->goods_choice, dialog->timeout_choice, checked1318, checked13ac, dialog->ngo_minutes);
     DestroyString(&frame.s3c, state, 14, 14);
     DestroyString(&frame.s4c, state, 15, 0);

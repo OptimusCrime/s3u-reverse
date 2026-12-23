@@ -53,15 +53,12 @@ namespace {
 
 using Team = CTeam;
 
-constexpr std::uint32_t kInitialCapacity = 10;
-constexpr std::uint32_t kGrowStep = 5;
 constexpr std::int32_t kNoId = -1;
 constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // Dirk::CPlayer::~CPlayer (ours)
 
 void ConstructMembers(Team* team) {
-    watcom::ConstructVector(&team->player_ids, kInitialCapacity, kGrowStep, sizeof(std::int32_t),
-                            vtables::kWCBareVectorBase_int, vtables::kWCValSortedVector_int);
-    ::new (team->players.get()) PlayerSetupVector();  // (10, 5)
+    ::new (team->player_ids.get()) watcom::WCValSortedVector<int>();  // (10, 5)
+    ::new (team->players.get()) PlayerSetupVector();                  // (10, 5)
 }
 
 // EAX of the byte-returning comparisons: the low byte replaced in `upper`.
@@ -93,8 +90,7 @@ Team* __fastcall CTeam_ConstructId(Team* self, void*, std::int32_t id) {
 // lists.
 void __fastcall CTeam_Destroy(Team* self, void*) {
     watcom::DestroyInPlace(self->players.get());
-    watcom::DestroyVector(&self->player_ids, vtables::kWCBareVectorBase_int, vtables::kWCExcept, 0,
-                          [](void*) {});
+    watcom::DestroyInPlace(self->player_ids.get());
 }
 
 // Purpose: Orders teams by id (the sorted vector of teams).
@@ -110,11 +106,9 @@ std::uint32_t __fastcall DirkPlayer_Equal(const DirkPlayer* self, void*, const D
 
 // Purpose: Gives a copy of a team's list of player ids (probably; the
 // game launch dialog and the settings read it).
-watcom::VectorBase* __fastcall CTeam_PlayerIds(const Team* self, void*, watcom::VectorBase* result) {
-    return watcom::CopyVector(result, &self->player_ids, vtables::kWCValSortedVector_int, sizeof(std::int32_t),
-                              [](std::int32_t, void* to, const void* from) {
-                                  *static_cast<std::uint32_t*>(to) = *static_cast<const std::uint32_t*>(from);
-                              });
+watcom::WCValSortedVector<int>* __fastcall CTeam_PlayerIds(const Team* self, void*,
+                                                          watcom::WCValSortedVector<int>* result) {
+    return ::new (static_cast<void*>(result)) watcom::WCValSortedVector<int>(*self->player_ids);
 }
 
 using TeamPlayerIdsFn = decltype(&CTeam_PlayerIds);
@@ -151,7 +145,7 @@ bool SameConstructedTeams(test::Context& ctx, Team& a, Team& b) {
         msvc6::GameOperatorDelete(y.data);
         x.data = y.data = 0;
     };
-    compareAndFree(a.player_ids, b.player_ids);
+    compareAndFree(*a.player_ids->Plain(), *b.player_ids->Plain());
     compareAndFree(*a.players->Plain(), *b.players->Plain());
     return S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a)) && same;
 }
@@ -191,18 +185,18 @@ void CompareDestructor(test::Context& ctx, TeamDestructorFn candidate, int cases
         Team a, b;
         ctx.rng().Fill(&a, sizeof(a));
         a.players->filled = ctx.rng().Range(-2, 6);
-        a.player_ids.filled = ctx.rng().Range(-2, 6);
+        a.player_ids->filled = ctx.rng().Range(-2, 6);
         std::memcpy(&b, &a, sizeof(a));
         const bool intBlock = ctx.rng().Chance(3, 4);
         const bool playerBlock = ctx.rng().Chance(3, 4);
         for (Team* team : {&a, &b}) {
-            team->player_ids.data = intBlock ? msvc6::GameOperatorNew(40) : 0;
+            team->player_ids->data = intBlock ? static_cast<int*>(msvc6::GameOperatorNew(40)) : nullptr;
             team->players->data =
                 playerBlock ? static_cast<DirkPlayer*>(msvc6::GameOperatorNew(6 * sizeof(DirkPlayer))) : nullptr;
         }
         const DestroyRun ra = RunDestroy(test::AnyFunction(Original_CTeam_Destroy), a);
         const DestroyRun rb = RunDestroy(candidate, b);
-        a.player_ids.data = b.player_ids.data = nullptr;
+        a.player_ids->data = b.player_ids->data = nullptr;
         a.players->data = b.players->data = nullptr;  // freed (or none)
         bool same = S3RE_EXPECT(ra.calls == rb.calls) && S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
         if (!intBlock) {
@@ -240,18 +234,19 @@ void ComparePlayerIds(test::Context& ctx, TeamPlayerIdsFn candidate, int cases) 
     for (int i = 0; i < cases; ++i) {
         Team team;
         ctx.rng().Fill(&team, sizeof(team));
-        std::uint32_t ints[8];
+        int ints[8];
         ctx.rng().Fill(ints, sizeof(ints));
-        team.player_ids.data = ints;
-        team.player_ids.capacity = ctx.rng().Chance(1, 8) ? 0x80000000u : ctx.rng().Below(9);
+        team.player_ids->data = ints;
+        team.player_ids->capacity = ctx.rng().Chance(1, 8) ? 0x80000000u : ctx.rng().Below(9);
         // (more filled than capacity would overrun the new block in both)
-        team.player_ids.filled = ctx.rng().Range(-1, team.player_ids.capacity > 8 ? 8 : static_cast<std::int32_t>(team.player_ids.capacity));
+        team.player_ids->filled = ctx.rng().Range(
+            -1, team.player_ids->capacity > 8 ? 8 : static_cast<std::int32_t>(team.player_ids->capacity));
         watcom::VectorBase a, b;
         ctx.rng().Fill(&a, sizeof(a));
         std::memcpy(&b, &a, sizeof(b));
-        watcom::VectorBase* ra = Original_CTeam_PlayerIds(&team, nullptr, &a);
-        watcom::VectorBase* rb = candidate(&team, nullptr, &b);
-        bool same = S3RE_EXPECT(ra == &a && rb == &b) && S3RE_EXPECT_EQ(a.data == 0, b.data == 0);
+        const auto* ra = Original_CTeam_PlayerIds(&team, nullptr, watcom::VectorOf<watcom::WCValSortedVector<int>>(&a));
+        const auto* rb = candidate(&team, nullptr, watcom::VectorOf<watcom::WCValSortedVector<int>>(&b));
+        bool same = S3RE_EXPECT(ra->Plain() == &a && rb->Plain() == &b) && S3RE_EXPECT_EQ(a.data == 0, b.data == 0);
         if (same && a.data != 0 && a.filled > 0) {
             same = S3RE_EXPECT_MEM_EQ(reinterpret_cast<void*>(a.data), reinterpret_cast<void*>(b.data), a.filled * 4u);
         }
@@ -267,9 +262,10 @@ void ComparePlayerIds(test::Context& ctx, TeamPlayerIdsFn candidate, int cases) 
 }
 
 // Wrong: the length copied even without a block.
-watcom::VectorBase* __fastcall WrongPlayerIds(const Team* self, void* edx, watcom::VectorBase* result) {
+watcom::WCValSortedVector<int>* __fastcall WrongPlayerIds(const Team* self, void* edx,
+                                                         watcom::WCValSortedVector<int>* result) {
     CTeam_PlayerIds(self, edx, result);
-    result->length = self->player_ids.length;
+    result->length = self->player_ids->length;
     return result;
 }
 

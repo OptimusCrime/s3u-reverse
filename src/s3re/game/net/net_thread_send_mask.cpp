@@ -40,22 +40,11 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*,
-                                                   std::uint32_t capacity);  // game/framework/framework_small.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<int>(capacity)
-
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
 constexpr int kPlayers = 20;
 constexpr std::size_t kFrameBuffer = 0x400;
 
@@ -82,16 +71,6 @@ std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
 }
 #endif  // S3RE_WITH_TESTS
 
-// The inlined ~WCBareVectorBase<int>.
-std::uint32_t DestroyIntVector(watcom::VectorBase& v) {
-    v.vtable = vtables::kWCBareVectorBase_int;
-    if (v.data == 0) {
-        return 0;
-    }
-    watcom::ErrorHook(&v);
-    return msvc6::GameOperatorDelete(v.data);
-}
-
 }  // namespace
 
 using SendToPlayerMaskFn = std::uint32_t(__fastcall*)(net::NetThread* self, void* edx, const NetMessageHead* message);
@@ -104,11 +83,7 @@ S3RE_HOOK(0x0046c6e0, CNetThread_SendToPlayerMask,decltype(&CNetThread_SendToPla
 // Purpose: Probably sends a message, with a checksum in front, to each
 // player named in its player mask who is a network player of the game.
 void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const NetMessageHead* message) {
-    watcom::IntVector ids{};
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&ids, nullptr, kLocalCapacity);
-    ids.grow = kLocalGrow;
-    ids.length = 0;
-    ids.vtable = vtables::kWCValSortedVector_int;
+    watcom::WCValSortedVector<int> ids;
 
     // 0x46c730: the checksummed copy.
     struct {
@@ -120,15 +95,7 @@ void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const N
     packet.crc = self->Crc32(packet.bytes, size >> 2);
 
     // 0x46c759: ids = GameSettings::SortedPlayerIdsOfType1().
-    watcom::VectorBase found;
-    const watcom::VectorBase* const result = g_gameSettings->SortedPlayerIdsOfType1(&found);
-    if (result != &ids) {
-        if (ids.Resize(0) != 0 && ids.length > 0) {
-            ids.length = 0;
-        }
-        ids.Assign(result);
-    }
-    DestroyIntVector(found);
+    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
 
     // 0x46c7dd: the players in the mask.
     const net::NetThread* const thread = self;
@@ -137,18 +104,17 @@ void __fastcall CNetThread_SendToPlayerMask(net::NetThread* self, void*, const N
         if ((message->players & bit) == 0) {
             continue;
         }
-        std::uint32_t where = 0;
+        std::int32_t where = 0;
         if (ids.length == 0) {
             continue;
         }
-        if (ids.Find(&player, 0, &where) == 0) {  // WCValSortedVector<int>::find (slot 3)
+        if (ids.Find(&player, watcom::FindMode::First, &where) == 0) {
             continue;
         }
         DirkPlayer* const setup = g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
         framework::CPlayer* const netPlayer = setup->NetPlayer();
         thread->local_player->Send(netPlayer, 0, &packet, size + 4);
     }
-    DestroyIntVector(ids);
 }
 
 #if S3RE_WITH_TESTS

@@ -108,7 +108,7 @@ using PlaceFn = std::uint32_t(__fastcall*)(s3re::game::CTeam* self, void* edx);
 // in the team (negative: slots left over); probably used when players
 // switch teams in the game setup.
 std::int32_t __fastcall CTeam_MissingFreeSlots(CTeam* self, void*) {
-    watcom::VectorBase& ids = self->player_ids;
+    watcom::VectorBase& ids = *self->player_ids->Plain();
     std::uint32_t count = self->players->length;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t index = InlineIndex(ids, static_cast<std::int32_t>(i),
@@ -125,7 +125,7 @@ std::int32_t __fastcall CTeam_MissingFreeSlots(CTeam* self, void*) {
 std::uint32_t __fastcall CTeam_FitsPlayerCounts(CTeam* self, void*, std::int32_t minHumans,
                                                 std::int32_t maxHumans, std::int32_t minComputers,
                                                 std::int32_t maxComputers) {
-    watcom::VectorBase& ids = self->player_ids;
+    watcom::VectorBase& ids = *self->player_ids->Plain();
     std::int32_t humans = 0;
     std::int32_t computers = 0;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
@@ -165,7 +165,7 @@ void __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, const DirkPlayer* pla
 // Purpose: Moves a team's waiting players into its free (human) slots,
 // then empties the waiting list.
 void __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
-    watcom::VectorBase& ids = self->player_ids;
+    watcom::VectorBase& ids = *self->player_ids->Plain();
     PlayerSetupVector& players = *self->players;
     for (std::uint32_t j = 0; j < players.length; ++j) {
         std::uint32_t slot = 0;

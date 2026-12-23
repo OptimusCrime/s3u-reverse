@@ -64,7 +64,7 @@
 
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);  // 0x458590
+std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void*);  // 0x458590
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
@@ -262,7 +262,7 @@ CLobbyManager::~CLobbyManager() noexcept(false) {
     EraseString(texts.lookup_value);
     S3RE_CALL(callee::kSkipListDestroyString, watcom::SkipListDestructor_457bb0)(&texts, nullptr);
     entries.vtable = vtables::kWCVectorBase_uint;
-    S3RE_CALL(callee::kUIntVectorDestroy, WCUIntVector_Destroy)(&entries, nullptr);
+    S3RE_CALL(callee::kUIntVectorDestroy, WCUIntVector_Destroy)(static_cast<watcom::VectorBase*>(&entries), nullptr);
     chat_messages.vtable = vtables::kWCVectorBase_CChatMessage;
     S3RE_CALL(callee::kChatVectorDestroy, watcom::ElementVectorDestructor_44dd10)(&chat_messages, nullptr);
     EraseString(last_chat_password);

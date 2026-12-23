@@ -150,7 +150,6 @@ constexpr std::uintptr_t kStaticTextId = 0x0041c680;       // CStaticText::CStat
 constexpr std::uintptr_t kStaticText = 0x0041c3e0;         // CStaticText::CStaticText (string)
 S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);  // CStaticText::~CStaticText
 constexpr std::uintptr_t kSetFontType = 0x0041ca60;        // CStaticText::SetFontType
-constexpr std::uintptr_t kSessionVector = 0x00499690;      // WCBareVectorBase<CRunningSession>(capacity)
 S3RE_CODE_CONSTANT std::uintptr_t kSessionVectorDestroy = S3RE_CODE(0x004629a0, ElementVectorDestructor_4629a0);  // its destructor (EH)
 constexpr std::uintptr_t kListBox = 0x0041ea20;            // CListBox::CListBox
 constexpr std::uintptr_t kTextButton = 0x0041b470;         // CTextButton::CTextButton (string)
@@ -191,8 +190,6 @@ constexpr std::uint32_t kTextButtonBytes = sizeof(ui::WithElement<ui::CTextButto
 constexpr std::uint32_t kEditBytes = sizeof(ui::WithElement<ui::CEditControl>);
 constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);
 static_assert(kListBoxBytes == 0x464 && kTextButtonBytes == 0x94 && kEditBytes == 0x90 && kStaticTextBytes == 0x44);
-constexpr std::uint32_t kSessionCapacity = 10;
-constexpr std::uint32_t kSessionGrow = 5;
 constexpr std::uint32_t kNameLength = 32;
 constexpr std::uint32_t kPulseEventLine = 289;
 constexpr LONG kScreenWidth = 800;
@@ -527,10 +524,7 @@ s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectio
             dialog, S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame));
         ::new (&dialog->join_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
             dialog, S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame));
-        S3RE_CALL(kSessionVector, watcom::BareVectorConstructor_499690)(&dialog->sessions, nullptr, kSessionCapacity);
-        dialog->sessions.length = 0;
-        dialog->sessions.grow = kSessionGrow;
-        dialog->sessions.vtable = vtables::kWCValSortedVector_CRunningSession;
+        ::new (dialog->sessions.get()) watcom::WCValSortedVector<framework::CRunningSession>();
         StoreOwnVtables(dialog, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group,
                         vtables::kCConnectionDialog_element);
         state = 4;
@@ -722,7 +716,6 @@ void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
         .This<kStaticText, 3>()
         .This<kStaticTextDestroy, 0>()
         .This<kSetFontType, 1>()
-        .This<kSessionVector, 1>()
         .This<kSessionVectorDestroy, 0>()
         .This<kTextButton, 5>()
         .This<kSetMaxLength, 1>()

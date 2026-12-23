@@ -2712,6 +2712,7 @@ GSLT_STRING18_BUFFER = SCRATCH + 7 * SCRATCH_SLOT_BYTES
 GSLT_NAME_BUFFER = SCRATCH + 8 * SCRATCH_SLOT_BYTES
 GSLT_TEAMS = SCRATCH + 9 * SCRATCH_SLOT_BYTES
 GSLT_PLAYERS = SCRATCH + 10 * SCRATCH_SLOT_BYTES
+GSLT_NET_IDS = SCRATCH + 11 * SCRATCH_SLOT_BYTES
 GSLT_RESET_CALLEES = {
     **GS_LOCK_CALLEES,
     0x00437d00: (1, "thiscall", "probe"),  # WCValSortedVector<CTeam>::resize
@@ -2737,7 +2738,8 @@ def gslt_destroy_world(rng, pool, args):
     else:
         fields += [(0x44, WORLD_BASE + GSLT_TEAMS, 4), (0x4c, rng.choice([0, 1, 2, 3, 0xffffffff]), 4)]
     fields += [(0x60, rng.choice([0, WORLD_BASE + GSLT_PLAYERS, WORLD_BASE + GSLT_PLAYERS]), 4),
-               (0x68, rng.choice([0, 1, 2, 3, 0xffffffff]), 4)]
+               (0x68, rng.choice([0, 1, 2, 3, 0xffffffff]), 4),
+               (0x98, rng.choice([0, WORLD_BASE + GSLT_NET_IDS]), 4)]
     return fields
 
 
@@ -2752,8 +2754,7 @@ SPECS += [
                   0x0061f7f5: (1, "cdecl", "probe")},    # srand
          ignore_bytes=(0x18, 0x2c)),
     Spec("GameSettings_Destruct", 0x0040cf10, "thiscall", [], eax_mask=0, presets=gslt_destroy_world,
-         callees={0x00414590: (0, "thiscall", "probe"),  # ~WCBareVectorBase<int>
-                  0x0049ec80: (0, "thiscall", "probe"),  # ~DirkPlayer
+         callees={0x0049ec80: (0, "thiscall", "probe"),  # ~DirkPlayer
                   0x004a04d0: (0, "thiscall", "probe"),  # ~CTeam
                   0x0060d660: (0, "thiscall", "probe")},  # ~CCriticalSection
          exempt_blocks=(0x0040cffe, 0x0040d060)),
@@ -5934,20 +5935,31 @@ DD_CALLEES = {
     0x00423870: net_probe(), 0x0041f010: net_probe(), 0x0041e210: net_probe(), 0x00615f70: net_probe(),
     0x005a4220: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe(),
     0x0061e860: net_probe(3, "cdecl"), 0x004020a0: net_probe(), 0x00401f80: net_probe(2), 0x00401f60: net_probe(1),
-    0x00402170: net_probe(1), 0x00407b10: net_probe(2), 0x00401b60: net_probe(), 0x00414590: net_probe(),
-    0x0049b7f0: net_probe(), 0x00414770: net_probe(), 0x0047d7a0: net_probe(),
+    0x00402170: net_probe(1), 0x00407b10: net_probe(2), 0x00401b60: net_probe(), 0x0047d7a0: net_probe(),
 }
 
 
-def dd_spec(name, address, extra=(), **kwargs):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DD_THIS), anything, *extra], presets=dd_world,
+def empty_vectors(presets, *places):
+    """`presets` plus vectors at these world offsets with a block (or none)
+    and no elements: the destructors run, the elements' are not reached."""
+    def build(rng, pool, args):
+        out = presets(rng, pool, args)
+        for slot, place in enumerate(places):
+            out += [(place + 8, rng.choice([0, WORLD_BASE + 0xa000 + 0x40 * slot]), 4), (place + 0x10, 0, 4)]
+        return out
+    return build
+
+
+def dd_spec(name, address, extra=(), presets=dd_world, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DD_THIS), anything, *extra], presets=presets,
                 callees=DD_CALLEES, virtuals={0: 1}, **kwargs)
 
 
 SPECS += [
     dd_spec("CreditsView_Destroy", 0x00492590, eax_mask=0),
     dd_spec("CGameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
-    dd_spec("CLoadGameDialog_Destroy", 0x0049b650),
+    dd_spec("CLoadGameDialog_Destroy", 0x0049b650,
+            presets=empty_vectors(dd_world, *(DD_THIS - 0x914 + at for at in (0xc8, 0xe4, 0x100)))),
     dd_spec("CConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
 # -- lobbydialogs-r15: the lobby manager's small members
@@ -6252,18 +6264,20 @@ def dl_world(rng, pool, args):
 DL_CALLEES = {address: net_probe() for address in (
     0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x00423870, 0x00421fc0, 0x00421f50, 0x0042b380,
     0x0042b100, 0x0042ab70, 0x0041c580, 0x0041f010, 0x0041e210, 0x00439520, 0x00476ef0, 0x00421f30,
-    0x004979e0, 0x00401b60, 0x0044cf50, 0x0040a280, 0x00499290, 0x00499630)}
+    0x004979e0, 0x00401b60, 0x0060bd80)}
 DL_CALLEES.update({0x00402170: net_probe(1), 0x00407b10: net_probe(2)})
 
 
-def dl_spec(name, address, **kwargs):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything], presets=dl_world,
+def dl_spec(name, address, presets=dl_world, **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything], presets=presets,
                 callees=DL_CALLEES, virtuals={0: 1}, **kwargs)
 
 
 SPECS += [
-    dl_spec("CMapSelectDialog_Destroy", 0x004816f0),
-    dl_spec("CGameSetupDialog_Destroy", 0x00486950),
+    dl_spec("CMapSelectDialog_Destroy", 0x004816f0,
+            presets=empty_vectors(dl_world, *(DL_THIS - 0x269c + at for at in (0x257c, 0x2598)))),
+    dl_spec("CGameSetupDialog_Destroy", 0x00486950,
+            presets=empty_vectors(dl_world, *(DL_THIS - 0x32e4 + at for at in (0x31e8, 0x3204)))),
     dl_spec("CGameLaunchDialog_Destroy", 0x0049bcf0),
 ]
 
@@ -9685,8 +9699,7 @@ SPECS += [
 # CLoadGameDialog::FillSaveGameList has in-process tests only (its spec:
 # backlog, docs/todo/ui.md); CGameSetupDialog::Validate's spec is above.
 B3P7_CAN_START_CALLEES = {
-    0x004376b0: (2, "thiscall", "probe"), 0x004143b0: (0, "thiscall", "probe"),
-    0x00414590: (0, "thiscall", "probe"), 0x0049e8f0: (0, "thiscall", "probe"),
+    0x0049e8f0: (0, "thiscall", "probe"),
     0x0049ec80: (0, "thiscall", "probe"), 0x0049edf0: (1, "thiscall", "probe"),
     0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (1 if h % 5 else 0)),
     0x0049f540: (0, "thiscall", lambda h: h % 5),
@@ -9704,7 +9717,7 @@ def b3p7_can_start_world(rng, pool, args):
 
 
 SPECS += [
-    Spec("CGameLaunchDialog_CanStartGame", 0x004912d0, "thiscall", [], presets=b3p7_can_start_world,
+    Spec("CGameLaunchDialog_CanStartGame", 0x004912d0, "thiscall", [], presets=b3p7_can_start_world, eax_mask=0xFF,
          globals=null_string_count, callees=B3P7_CAN_START_CALLEES),
 ]
 
@@ -10589,7 +10602,6 @@ def _t5pl_narrow_record(machine, ecx, args):
 
 
 T5PL_CALLEES = {
-    0x00437730: (1, "thiscall", "this"), 0x00414590: net_probe(),
     0x0049e8f0: (0, "thiscall", "this"), 0x0049ec80: net_probe(), 0x0049edf0: (1, "thiscall", "this"),
     0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
     0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if h % 6 == 0 else 1)),
@@ -10667,7 +10679,6 @@ def _t5sm_new_game(machine, ecx, args):
 
 
 T5SM_CALLEES = {
-    0x004376b0: (2, "thiscall", "this"), 0x004145f0: net_probe(), 0x00499630: net_probe(),
     0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (1 if h % 6 == 0 else 0)),
     0x00413bf0: (1, "thiscall", lambda h: h % 3),
     0x00497040: (3, "thiscall", "probe", p1_get_text, lambda m, ecx, a: (a[1], a[2])),
@@ -10683,7 +10694,7 @@ T5SM_CALLEES = {
 }
 
 SPECS += [
-    Spec("CCampaignDialog_OnStartMission", 0x00479a30, "thiscall", [anything], presets=t5sm_world,
+    Spec("CCampaignDialog_OnStartMission", 0x00479a30, "thiscall", [anything], presets=t5sm_world, eax_mask=0,
          globals=null_string_count, callees=T5SM_CALLEES, new_fails=0.1, new_fails_size=0x134,
          exempt_blocks=(0x00479adb,)),  # the dead `je` on the constant "" (never null)
 ]

@@ -66,36 +66,12 @@ using namespace ui::dialog;
 constexpr std::uintptr_t kReadControls = 0x00488ac0;    // CGameSetupDialog::ReadControls
 constexpr std::uintptr_t kApplyTeamSetup = 0x0048a150;  // CGameSetupDialog::ApplyTeamSetup
 constexpr std::uintptr_t kUpdateControls = 0x00488dc0;  // CGameSetupDialog::UpdateControls
-constexpr std::uintptr_t kOrderedVectorDestroy = 0x00409d50;  // WCValOrderedVector<String>::~
-constexpr std::uintptr_t kBareVectorDestroy = 0x00423a10;     // WCBareVectorBase<String>::~
 
 constexpr std::size_t kTeamSetup = 0x14c8;  // the team setup dropdown, vbptr at +4
 constexpr std::size_t kTeamFlag = 0x31b7;
 constexpr std::size_t kTeamSetupIndex = 0x31b8;
 constexpr std::size_t kTeamMode = 0x31bc;
 constexpr std::size_t kLocked = 0x3250;
-
-constexpr std::uint32_t kCapacity = 10;
-constexpr std::uint32_t kGrowBy = 5;
-
-// The inlined WCValOrderedVector<String> (Watcom, 28 bytes).
-struct LocalVector {
-    std::uint32_t vtable;
-    std::uint32_t field4;
-    msvc6::String* buffer;
-    std::uint32_t capacity;
-    std::uint32_t count;
-    std::uint32_t field14;
-    std::uint32_t growBy;
-};
-
-void UnwindVector(LocalVector& vector, int state) {
-    if (state == 1) {
-        S3RE_CALL(kOrderedVectorDestroy, watcom::StringVectorDestructor_409d50)(reinterpret_cast<s3re::watcom::VectorBase*>(&vector), nullptr);
-    } else if (state >= 0) {
-        S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(&vector.vtable, nullptr);
-    }
-}
 
 }  // namespace
 
@@ -112,49 +88,17 @@ S3RE_HOOK(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected, TeamSetupFn,
 // the dialog is locked).
 std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(CGameSetupDialog* self, void*, s3re::game::ui::CScreenElement* element,
                                                               std::uint32_t) {
-    LocalVector vector{};
-    volatile int state = -1;
-    __try {
-        vector.vtable = vtables::kWCBareVectorBase_String;
-        state = 0;
-        vector.capacity = kCapacity;
-        vector.count = 0;
-        vector.buffer = static_cast<msvc6::String*>(
-            S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kCapacity * sizeof(msvc6::String)));
-        if (vector.buffer == nullptr) {
-            vector.capacity = 0;
-        }
-        vector.field14 = 0;
-        vector.growBy = kGrowBy;
-        vector.vtable = vtables::kWCValOrderedVector_String;
-        state = 1;
-        int endState = 2;
-        if (self->updating == 0) {
-            self->ReadControls();
-            if (element == self->team_setup_dropdown.Element()) {
-                self->team_variant = 0;
-                if (self->single_player != 0 && self->team_setup == 1) {
-                    self->team_variant = 1;
-                }
+    watcom::WCValOrderedVector<msvc6::String> unused;
+    if (self->updating == 0) {
+        self->ReadControls();
+        if (element == self->team_setup_dropdown.Element()) {
+            self->team_variant = 0;
+            if (self->single_player != 0 && self->team_setup == 1) {
+                self->team_variant = 1;
             }
-            self->ApplyTeamSetup();
-            self->UpdateControls();
-            endState = 3;
         }
-        // 0x486f1b / 0x486fc1: the vector's inlined destructor.
-        vector.vtable = vtables::kWCBareVectorBase_String;
-        state = endState;
-        if (vector.buffer != nullptr) {
-            watcom::ErrorHook(&vector);
-            for (std::uint32_t i = 0; static_cast<std::int32_t>(i) < static_cast<std::int32_t>(vector.count); ++i) {
-                vector.buffer[i].Destroy();
-            }
-            msvc6::GameOperatorDelete(vector.buffer);
-        }
-    } __finally {
-        if (AbnormalTermination()) {
-            UnwindVector(vector, state);
-        }
+        self->ApplyTeamSetup();
+        self->UpdateControls();
     }
     return 0;
 }

@@ -730,7 +730,8 @@ SPECS += [Spec("WCSkipNonTempBase_Construct", 0x0060b9f0, "thiscall", [anything,
                callees={0x0060bb80: (2, "thiscall", "probe")})]
 SPECS += [Spec(f"SkipListConstructor_{a:x}", a, "thiscall", [anything, anything, anything], callees=SKIP_BASE_CALLEES)
           for a in (0x609f20, 0x609ed0, 0x458030)]
-SPECS += [Spec("SkipDictConstructor_616020", 0x00616020, "thiscall", [anything, anything], callees=SKIP_BASE_CALLEES)]
+SPECS += [Spec("SkipDictConstructor_616020", 0x00616020, "thiscall", [anything, anything],
+               callees={0x0060bb80: (2, "thiscall", "probe")})]
 SPECS += [Spec(f"SkipInsert_{a:x}", a, "thiscall", [anything], callees={0x0060bbe0: (1, "thiscall", "probe")})
           for a in (0x609b90, 0x472400, 0x499270)]
 # drawer-r11: insert(key, value) of the map file's dictionaries: the pair is
@@ -820,7 +821,8 @@ SPECS += [Spec("SkipNewNode_459030", 0x00459030, "thiscall", NODES2_ARGS, preset
 # drawer-r11: the folded base_new_node of the dictionaries with 8-byte pairs.
 SPECS += [Spec("SkipNewNode_4a6d40", 0x004a6d40, "thiscall", NODES2_ARGS, presets=nodes2_world(False),
                virtuals=ISV_VIRTUALS, new_fails=0.2)]
-SPECS += [Spec("SkipDictConstructor_457c10", 0x00457c10, "thiscall", [anything, anything], callees=SKIP_BASE_CALLEES,
+SPECS += [Spec("SkipDictConstructor_457c10", 0x00457c10, "thiscall", [anything, anything],
+               callees={0x0060bb80: (2, "thiscall", "probe")},
                new_fails=0.2)]
 
 

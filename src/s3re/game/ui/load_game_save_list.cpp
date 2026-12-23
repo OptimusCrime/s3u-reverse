@@ -223,17 +223,17 @@ void WithInlineString(const char* text, msg::HeldBy held, msg::CopyBy copy, Use 
 using fileformats::SaveHeaderChunk;
 
 const SaveHeaderChunk& Header(CLoadGameDialog* self, std::uint32_t i) {
-    auto* const headers = &self->chunks;
-    const std::uint32_t index = S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex)(headers, nullptr, i);
-    return static_cast<const SaveHeaderChunk*>(headers->data)[index];
+    const std::uint32_t index =
+        S3RE_CALL(kHeaderIndex, watcom::GameChunkVector_FixIndex)(self->chunks->Plain(), nullptr, i);
+    return (*self->chunks)[index];
 }
 
 // The inlined check: in range nothing is called.
 const SaveHeaderChunk& HeaderInlined(CLoadGameDialog* self, std::uint32_t i) {
-    const auto& headers = self->chunks;
+    const auto& headers = *self->chunks;
     const std::int32_t index = static_cast<std::int32_t>(i);
     if (index >= 0 && index <= static_cast<std::int32_t>(headers.length) - 1) {
-        return static_cast<const SaveHeaderChunk*>(headers.data)[i];
+        return headers[i];
     }
     return Header(self, i);
 }
@@ -257,11 +257,11 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
     if (chunk != nullptr) {
         const std::int32_t version = chunk->version;
         if (version >= kMinimumVersion && version <= g_versionNumber.get()) {
-            auto* headers = &self->chunks;
+            auto* headers = self->chunks->Plain();
             S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt)(
                 headers, nullptr,
                 static_cast<std::int32_t>(headers->length), reinterpret_cast<std::uint32_t>(chunk));
-            auto* names = &self->names;
+            auto* names = self->names->Plain();
             WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
                 S3RE_CALL(kNamesInsert, watcom::StringVector_InsertAt)(names, nullptr,
                                                                        static_cast<std::int32_t>(names->length), name);
@@ -352,10 +352,10 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
             EraseThenTidy(&joinedPattern);
             mapFileAt->Construct(0u);
             __try {
-                auto* names = &self->names;
+                auto* names = self->names->Plain();
                 S3RE_CALL(kNamesResize, watcom::StringVector_Resize)(names, nullptr, 0u);
                 names->length = 0;
-                auto* headers = &self->chunks;
+                auto* headers = self->chunks->Plain();
                 S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize)(headers, nullptr, 0u);
                 headers->length = 0;
                 const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();

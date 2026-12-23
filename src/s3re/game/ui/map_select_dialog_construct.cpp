@@ -152,8 +152,6 @@ constexpr std::uint32_t kTextFlags = 0x24;
 constexpr std::uint32_t kCombo2Text = 0x90094;  // raw-ok: a text id, not a world offset
 constexpr std::uint32_t kAllChars = 0xffffffffu;
 constexpr std::int32_t kLineNewMap = 2033;
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::int32_t kMinMapSize = 384;
 constexpr std::int32_t kMaxMapSize = 768;
 constexpr std::int32_t kMapSizeStep = 64;
@@ -162,16 +160,6 @@ constexpr std::int32_t kMapSizeStep = 64;
 using build::Address;
 using build::Layout;
 using watcom::VectorBase;
-
-
-// A WCValOrderedVector<String>: the bare base (capacity 10), length 0,
-// grow 5, the vtable (0x4806a5.., 0x4808b3..).
-void ConstructStringVector(VectorBase* vector) {
-    S3RE_CALL(msd::kBareStringVector, watcom::BareVectorConstructor_428c10)(vector, nullptr, msd::kVectorCapacity);
-    vector->length = 0;
-    vector->grow = msd::kVectorGrow;
-    vector->vtable = vtables::kWCValOrderedVector_String;
-}
 
 void EmptyStringVector(VectorBase* vector) {
     S3RE_CALL(msd::kStringVectorResize, watcom::StringVector_Resize)(vector,
@@ -278,8 +266,8 @@ void ConstructControls(CMapSelectDialog* dialog, Layout* layout, std::uint8_t al
 
 // 0x48069f..0x48089c: the vectors, functors, strings and vtables.
 void ConstructMembers(CMapSelectDialog* dialog, std::uint8_t allocator) {
-    ConstructStringVector(&dialog->file_names);
-    ConstructStringVector(&dialog->shown_names);
+    ::new (dialog->file_names.get()) watcom::WCValOrderedVector<String>();
+    ::new (dialog->shown_names.get()) watcom::WCValOrderedVector<String>();
     ::new (&dialog->tab_functor)
         ui::CDefaultFunctor<CMapSelectDialog>(dialog, S3RE_CALL(0x00482fb0, CMapSelectDialog_OnTabButton));
     ::new (&dialog->ok_functor)
@@ -332,8 +320,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     ConstructMembers(dialog, allocator);
 
     // 0x4808b3: the local list of combo entries.
-    VectorBase items{};
-    ConstructStringVector(&items);
+    watcom::WCValOrderedVector<String> items;
 
     // 0x4808d0..0x480922: the map file.
     void* const memory = S3RE_CALL(msd::kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(fileformats::CMapFile));
@@ -387,20 +374,20 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     }
 
     // 0x480c46..0x4814db: the combos' entries.
-    EmptyStringVector(&items);
+    EmptyStringVector(items.Plain());
     for (int k = 0; k < 4; ++k) {
-        AppendText(&items, TextAddress(dialog, g_randomMapSymmetryTexts.get()[k]), allocator);
+        AppendText(items.Plain(), TextAddress(dialog, g_randomMapSymmetryTexts.get()[k]), allocator);
     }
-    dialog->symmetry_dropdown.SetItems(&items);
-    EmptyStringVector(&items);
-    AppendText(&items, TextAddress(dialog, msd::kCombo2Text), allocator);
-    dialog->detail_dropdown.SetItems(&items);
-    EmptyStringVector(&items);
+    dialog->symmetry_dropdown.SetItems(items.Plain());
+    EmptyStringVector(items.Plain());
+    AppendText(items.Plain(), TextAddress(dialog, msd::kCombo2Text), allocator);
+    dialog->detail_dropdown.SetItems(items.Plain());
+    EmptyStringVector(items.Plain());
     for (std::int32_t size = msd::kMinMapSize; size <= msd::kMaxMapSize; size += msd::kMapSizeStep) {
         S3RE_CALL(msd::kSprintf, msvc6::Crt_sprintf)(buffer, texts::kIntFormat.c_str(), size);
-        AppendText(&items, buffer, allocator);
+        AppendText(items.Plain(), buffer, allocator);
     }
-    dialog->size_dropdown.SetItems(&items);
+    dialog->size_dropdown.SetItems(items.Plain());
 
     // 0x4814e0..0x481633: the dialog's children, Cancel, the first list.
     dialog->CScreenGroup::AddChild(dialog->ok_button.Element());
@@ -417,16 +404,6 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDi
     dialog->FillMapList();
     dialog->UpdateMapTypeTabs();
 
-    // 0x481634..0x4816a9: the local list destroyed (inline).
-    items.vtable = vtables::kWCBareVectorBase_String;
-    if (items.data != 0) {
-        watcom::ErrorHook(&items);
-        auto* const strings = static_cast<String*>(items.data);
-        for (std::int32_t i = 0; i < static_cast<std::int32_t>(items.filled); ++i) {
-            EraseAndTidy(&strings[i]);
-        }
-        msvc6::GameOperatorDelete(strings);
-    }
     return dialog;
 }
 

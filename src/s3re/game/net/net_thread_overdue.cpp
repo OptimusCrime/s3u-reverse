@@ -38,25 +38,12 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
-                                               std::uint32_t b);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
 constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::SortedPlayerIdsOfType1(result)
 
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint32_t kSilenceMs = 5000;   // a player silent this long is overdue
 constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
 
@@ -64,10 +51,6 @@ constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
 #pragma pack(pop)
 
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
-
-std::uint32_t IdAt(const watcom::VectorBase& v, std::uint32_t index) {
-    return static_cast<const std::uint32_t*>(v.data)[index];
-}
 
 }  // namespace
 
@@ -82,32 +65,20 @@ S3RE_HOOK(0x0046bd40, CNetThread_CheckPlayersOverdue, decltype(&CNetThread_Check
 // for five seconds (at most once every five seconds), so the net thread can
 // react to a stalled game.
 std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, void*) {
-    watcom::IntVector ids{};
-    ids.Construct(kLocalCapacity, kLocalGrow);
-    ids.vtable = vtables::kWCValSortedVector_int;
+    watcom::WCValSortedVector<int> ids;
     bool overdue = false;
     const std::uint32_t now = self->now;
     if (self->is_host != 0) {
-        watcom::IntVector found;
-        const watcom::VectorBase* const result =
-            g_gameSettings->SortedPlayerIdsOfType1(&found);
-        if (result != &ids) {
-            if (ids.Resize(0) != 0 && ids.length > 0) {
-                ids.length = 0;
-            }
-            ids.Assign(result);
-        }
-        found.vtable = vtables::kWCVectorBase_int;
-        found.Destroy();
+        watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t id = IdAt(ids, ids.Index(i));
+            const auto id = static_cast<std::uint32_t>(ids[ids.Plain()->Index(static_cast<std::int32_t>(i))]);
             if (self->player_active[id] == 0) {
                 continue;
             }
-            if (IdAt(ids, i) == self->local_index) {
+            if (static_cast<std::uint32_t>(ids[i]) == self->local_index) {
                 continue;
             }
-            if (self->now - self->player_times[IdAt(ids, i)] >= kSilenceMs) {
+            if (self->now - self->player_times[ids[i]] >= kSilenceMs) {
                 overdue = true;
             }
         }
@@ -127,9 +98,7 @@ std::uint32_t __fastcall CNetThread_CheckPlayersOverdue(net::NetThread* self, vo
     } else if (overdue) {
         self->last_overdue = at;
     }
-    ids.vtable = vtables::kWCVectorBase_int;
-    const std::uint32_t eax = ids.Destroy();
-    return (eax & 0xffffff00u) | (overdue ? 1u : 0u);
+    return overdue ? 1 : 0;  // (AL; the callers test only that)
 }
 
 #if S3RE_WITH_TESTS

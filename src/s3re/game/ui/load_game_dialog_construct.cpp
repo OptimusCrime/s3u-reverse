@@ -146,8 +146,6 @@ constexpr std::uint32_t kCampaignsText = 0x90124;     // raw-ok: a text id
 constexpr std::uint32_t kNameColumnText = 0x900e5;    // raw-ok: a text id
 constexpr std::uint32_t kSecondColumnText = 0x900e6;  // raw-ok: a text id
 constexpr std::uint32_t kListTooltip = 0x9010e;       // raw-ok: a text id
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
 
 S3RE_CODE_CONSTANT UnwindEntry kUnwindMap[] = {
     {-1, kElementDestroy, kElement, true},       // 0
@@ -196,17 +194,13 @@ s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialo
         state = 1;
 
         state = 2;
-        ConstructVectorAt(dialog->names, kVectorCapacity, 16, kVectorGrow, vtables::kWCBareVectorBase_String,
-                          vtables::kWCValOrderedVector_String);
+        ::new (dialog->names.get()) watcom::WCValOrderedVector<msvc6::String>();
         state = 3;
         state = 4;
-        ConstructVectorAt(dialog->chunks, kVectorCapacity, 0x120, kVectorGrow,
-                          vtables::kWCBareVectorBase_GameChunkDescription,
-                          vtables::kWCValOrderedVector_GameChunkDescription);
+        ::new (dialog->chunks.get()) watcom::WCValOrderedVector<fileformats::SaveHeaderChunk>();
         state = 5;
         state = 6;
-        ConstructVectorAt(dialog->indices, kVectorCapacity, 4, kVectorGrow, vtables::kWCBareVectorBase_int,
-                          vtables::kWCValOrderedVector_int);
+        ::new (dialog->indices.get()) watcom::WCValOrderedVector<int>();
         state = 7;
         dialog->campaign_tab = 0;
 
@@ -266,7 +260,8 @@ s3re::game::CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialo
 // (their elements fake objects whose virtual slots record) or, for the
 // dialog's own, at the class's. One case in three makes the n-th recorded
 // call throw a game exception (Win32::ThrowOutOfMemory, real): the unwind
-// actions are compared through the destructor stubs' calls.
+// actions are compared through the destructor stubs' calls. (operator new
+// never throws, as the game's: it returns null.)
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -284,7 +279,7 @@ std::uint32_t g_arenaUsed = 0;
 bool g_throwing = false;
 
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t* raw) {
-    if (g_calls++ == g_throwAt) {
+    if (g_calls++ == g_throwAt && call.callee != kOperatorNew) {
         g_throwing = true;  // the exception's own allocations always succeed
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
     }

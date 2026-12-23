@@ -95,8 +95,8 @@ void __fastcall CGameSetupDialog_UpdateGameTypeOptions(CGameSetupDialog* self, v
         optionB = false;
         optionC = false;
     } else {
-        watcom::PtrVector& players = self->humans_per_team;
-        watcom::PtrVector& computers = self->computers_per_team;
+        watcom::PtrVector& players = *self->humans_per_team->Plain();
+        watcom::PtrVector& computers = *self->computers_per_team->Plain();
         const std::int32_t* first = EntryChecked(players, 0);
         const std::int32_t* second = EntryChecked(players, 1);
         if (*first != *second) {

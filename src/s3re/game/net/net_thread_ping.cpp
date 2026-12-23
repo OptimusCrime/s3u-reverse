@@ -50,17 +50,9 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
-                                               std::uint32_t b);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
-}  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -73,7 +65,6 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
 constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSetTimesFromPing = 0x0046f100;    // CNetThread::SetTimesFromPing
 constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
@@ -151,17 +142,7 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     }
     // 0x46ee76..0x46f043: the worst average.
     self->ping = 0;
-    watcom::IntVector fetched;  // filled by the callee
-    const watcom::VectorBase* const from =
-        g_gameSettings->SortedPlayerIdsOfType1(&fetched);
-    if (ids.Plain() != from) {
-        if (ids.Plain()->Resize(0) != 0 && ids.length != 0) {
-            ids.length = 0;
-        }
-        watcom::IntVectorOf(ids.Plain())->Assign(from);
-    }
-    fetched.vtable = vtables::kWCVectorBase_int;
-    fetched.Destroy();
+    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
     auto worst = static_cast<std::uint32_t>(slot);
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         if (view->average_ping[At(ids.Plain(), i)] > self->ping) {
@@ -187,8 +168,8 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
 // Tests (game/ui/member_test_kit.h): the thread at kThis in a random
 // buffer with rings that are empty, partly or fully filled (count 1..30);
 // real: the sorted vector (constructor, find, insertAt, growing), the
-// index checks; recording stubs: operator new (successive blocks in the
-// buffer) and delete, the ids' fetch / resize / destroy, assign (copies
+// index checks, the ids' destructor; recording stubs: operator new (successive blocks in the
+// buffer) and delete, the ids' fetch / resize, assign (copies
 // the source's block and length), SetTimesFromPing, DebugLog (format and
 // values).
 // ---------------------------------------------------------------------------
@@ -266,7 +247,6 @@ void CompareAll(test::Context& ctx, OnPingFn ours, int cases) {
     kit::Stubs stubs;
     stubs.ThisOut<kSortedPlayerIds, 1>()
         .This<kIntVectorResize, 1>()
-        .This<kIntVectorDestroy, 0>()
         .This<kSetTimesFromPing, 0>()
         .Cdecl<msvc6::kOperatorNew, 1>()
         .Cdecl<msvc6::kOperatorDelete, 1>();

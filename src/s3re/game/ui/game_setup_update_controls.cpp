@@ -53,6 +53,7 @@
 #include "watcom/ptr_vector.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -105,11 +106,8 @@ using msvc6::String;
 using namespace ui::dialog;
 using watcom::PtrVector;
 
-constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCValVector<String>(capacity, grow)
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);    // ~WCValOrderedVector<String> (EH)
 S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // ~WCBareVectorBase (EH)
-constexpr std::uintptr_t kStringDestroyFlags = 0x0044e300;     // String's deleting destructor (flags)
-constexpr std::uintptr_t kIterConstruct = 0x00499600;  // WCSkipListIterBase<...>(dict)
 S3RE_CODE_CONSTANT std::uintptr_t kIterDestroy = S3RE_CODE(0x00499620, WCIterExcept_Destroy);    // ~WCIterExcept (EH)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;  // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterValue = 0x00499e40;      // WCValSkipListDictIter<int, String>::value
@@ -128,12 +126,11 @@ constexpr std::uint32_t kFrameCell = 0x2000d;
 constexpr std::uint32_t kLineHeight = 0x18;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrow = 5;
 
 using Iter = watcom::SkipListIterBase;
 
 struct Frame {
-    watcom::StringVector items;  // esp+0x60
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<String>> items;  // esp+0x60
     Iter iter;     // esp+0x4c
     String t1c, t2c, t3c;
     String* argument;  // esp+0x18: the string in SetText's argument area
@@ -217,7 +214,7 @@ void AppendText(CGameSetupDialog* self, Frame& f, volatile int& state, std::uint
         msvc6::String_Tidy(first, nullptr, 1);
     }
     state = s + 3;
-    f.items.Append(&f.t1c);
+    watcom::StringVectorOf(f.items.get())->Append(&f.t1c);
     state = s + 4;
     f.t1c.Erase(0, msvc6::detail::Npos());
     state = 1;
@@ -236,7 +233,7 @@ void FillVariants(CGameSetupDialog* self, Frame& f, volatile int& state) {
         while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&f.iter, nullptr) != 0) {
             const auto* const name = S3RE_CALL(kIterValue, StringDictIter_Value)(&f.iter, nullptr, &f.t2c);
             state = 7;
-            f.items.Append(name);
+            watcom::StringVectorOf(f.items.get())->Append(name);
             state = 8;
             f.t2c.Erase(0, msvc6::detail::Npos());
             state = 1;
@@ -275,7 +272,7 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
         list->AddLine(kLineHeight, 0u);
     }
     list->SetCellFrame(Row(self, team), 0u, kFrameCell, static_cast<std::uint32_t>(team * 2), 0u);
-    const std::uint32_t a = watcom::PtrVector_At(&self->humans_per_team, team);
+    const std::uint32_t a = watcom::PtrVector_At(self->humans_per_team->Plain(), team);
     list->SetCellUpDown(Row(self, team), 1u, 1u, self->max_players, a);
     Enable(list->GetCellUpDown(Row(self, team), 1u), self->humans_locked == 0);
 
@@ -283,9 +280,9 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
     // bounds one less.
     const bool flag = self->single_player != 0;
     const std::uint32_t less = team == 0 ? 1 : 0;
-    const std::uint32_t* b = EntryAddress(self->computers_per_team, team);
-    const std::uint32_t* highAt = EntryAddress(self->humans_per_team, team);
-    const std::uint32_t* lowAt = flag ? EntryAddress(self->humans_per_team, team) : nullptr;
+    const std::uint32_t* b = EntryAddress(*self->computers_per_team->Plain(), team);
+    const std::uint32_t* highAt = EntryAddress(*self->humans_per_team->Plain(), team);
+    const std::uint32_t* lowAt = flag ? EntryAddress(*self->humans_per_team->Plain(), team) : nullptr;
     const std::uint32_t bValue = *b;
     const std::uint32_t high = *highAt - less;
     const std::uint32_t low = flag ? *lowAt - less : 0;
@@ -358,24 +355,20 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;
     __try {
-        S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(&f.items, nullptr, kListCapacity, kListGrow);
-        f.items.vtable = vtables::kWCValOrderedVector_String;
+        ::new (f.items.get()) watcom::WCValOrderedVector<String>();
         state = 0;
-        S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600)(
-            &f.iter, nullptr,
-            &self->team_setups);
-        f.iter.vtable = vtables::kWCValSkipListDictIter_IntString;
+        watcom::ConstructIteratorOf<int, String>(&f.iter, &self->team_setups);
         state = 1;
         self->updating = 1;
         self->goods_dropdown.SetSelection(self->goods_choice);
         self->timeout_dropdown.SetSelection(self->timeout_choice);
         self->amazons_button.SetChecked(static_cast<std::uint32_t>(self->random_amazons));
-        f.items.Clear();
+        watcom::StringVectorOf(f.items.get())->Clear();
         FillVariants(self, f, state);
 
         // 0x48973e: the dropdowns and up-downs.
         const bool locked = self->teams_locked != 0;
-        self->team_variant_dropdown.SetItems(&f.items);
+        self->team_variant_dropdown.SetItems(f.items->Plain());
         Enable(&self->goods_dropdown, !locked);
         self->team_setup_dropdown.SetSelection(self->team_setup);
         Enable(&self->team_setup_dropdown, self->teams_locked == 0);
@@ -420,16 +413,9 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         self->updating = 0;
 
         // 0x48a0d0: the iterator and the list destroyed (inline).
-        f.iter.vtable = vtables::kWCIterExcept;
-        f.items.vtable = vtables::kWCBareVectorBase_String;
+        watcom::DestroyIteratorOf<int, String>(&f.iter);
         state = 60;
-        if (f.items.data != 0) {
-            watcom::ErrorHook(&f.items);
-            for (std::int32_t i = 0; i < f.items.filled; ++i) {
-                S3RE_CALL(kStringDestroyFlags, msvc6::ScalarDeletingDestructor_44e300)(f.items.Strings() + i, nullptr, 0u);
-            }
-            msvc6::GameOperatorDelete(f.items.data);
-        }
+        watcom::DestroyInPlace(f.items.get());
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(f, state);

@@ -75,13 +75,13 @@ VectorBase* __fastcall VectorConstructor_499580(VectorBase* self, void*, std::ui
 // Purpose: Constructors of the bare part of the list views' and screen
 // groups' vectors; the derived constructors inlined around them set the rest.
 VectorBase* __fastcall BareVectorConstructor_428e70(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVector(self, capacity, 4, vt::kWCBareVectorBase_CScreenElementP);
+    return ConstructBareVectorOf<game::ui::CScreenElement*>(self, capacity);
 }
 VectorBase* __fastcall BareVectorConstructor_429080(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVector(self, capacity, 32, vt::kWCBareVectorBase_CColumn);
+    return ConstructBareVectorOf<game::ListColumn>(self, capacity);
 }
 VectorBase* __fastcall BareVectorConstructor_429410(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVector(self, capacity, 20, vt::kWCBareVectorBase_CLine);
+    return ConstructBareVectorOf<game::ListLine>(self, capacity);
 }
 
 S3RE_HOOK(0x00427e40, VectorDestructor_427e40, decltype(&VectorDestructor_427e40), Original_VectorDestructor_427e40,
@@ -115,10 +115,12 @@ S3RE_HOOK(0x00429410, BareVectorConstructor_429410, decltype(&BareVectorConstruc
 #if S3RE_WITH_TESTS
 namespace {
 
-// Wrong: the line vector with the column size.
+// Wrong: one line fewer destroyed.
 std::uint32_t __fastcall WrongLineDestructor(VectorBase* self, void*) {
-    return DestroyVector(self, vt::kWCBareVectorBase_CLine, vt::kWCExcept, sizeof(game::ListColumn),
-                         [](void* element) { static_cast<game::ListLine*>(element)->Destroy(); });
+    --self->filled;
+    const std::uint32_t result = ElementVectorDestructor_428070(self, nullptr);
+    ++self->filled;
+    return result;
 }
 }  // namespace
 

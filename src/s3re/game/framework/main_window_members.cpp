@@ -44,6 +44,7 @@
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/skip_list.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <windows.h>
 
@@ -69,8 +70,6 @@ namespace {
 using msvc6::String;
 using Self = CSiedlerMainWindowFields;
 
-
-constexpr std::uint32_t kSkipListConstruct = 0x0060b9f0;  // WCSkipNonTempBase::WCSkipNonTempBase
 constexpr std::uint32_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear
 constexpr std::uint32_t kCreateEx = 0x0060ff00;           // Win32::CWindow::CreateEx
 constexpr std::uint32_t kBaseWindowClass = 0x0060ffa0;    // Win32::CWindow::GetWindowClass
@@ -113,8 +112,7 @@ CSiedlerMainWindowFields::CSiedlerMainWindowFields(ConsoleThreadFields* consoleT
     char_bytes[0] = 0;
     mouse_surface = 0;
     cursor_hidden = 0;
-    cursor_cache.Construct(kCacheProbability, kCacheMaxLevel, 0u);
-    cursor_cache.vtable = vtables::kWCValSkipListDict_IntHICON;
+    watcom::ConstructDictionaryOf<int, HICON__*>(&cursor_cache, kCacheProbability, kCacheMaxLevel);
 }
 
 // Purpose: Gives the window the DirectInput mouse, which it acquires while
@@ -132,9 +130,7 @@ void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
 
 CSiedlerMainWindowFields::~CSiedlerMainWindowFields() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCSiedlerMainWindow);
-    cursor_cache.vtable = vtables::kWCSkipListBase_IntHICON;
-    cursor_cache.Clear();
-    cursor_cache.vtable = vtables::kWCExcept;
+    watcom::DestroyDictionaryOf<int, HICON__*>(&cursor_cache);
 }
 
 // Purpose: Creates the game's window: a topmost popup over the whole
@@ -315,8 +311,7 @@ struct Members {
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Stubs stubs;
-    stubs.This<kSkipListConstruct, 3>()
-        .This<kSkipListClear, 0>();
+    stubs.This<kSkipListClear, 0>();
     test::PatchJump(kCreateEx, reinterpret_cast<const void*>(&FakeCreateEx));
     test::PatchJump(kBaseWindowClass, reinterpret_cast<const void*>(&FakeBaseWindowClass));
     PatchImports();
