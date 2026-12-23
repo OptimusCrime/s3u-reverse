@@ -6459,25 +6459,24 @@ SPECS += [
 # CLobbyManager::MergeGroupLists 0x4570f0: the group vector +0x6c8 from
 # lm_presets (real index check 0x44d600); CGroup::GetGroups probed: the
 # vector at +0x2800 (FAKE_VTABLE, 1..3 elements at +0x2a00); the local's
-# constructor probed (it gets a block of FAKE_VTABLE groups at +0x3800 or
-# none, `filled` 0..3, a length and grow), its find (slot 3 of the real
-# sorted-vector vtable, 0x44d730) probed writing the place, insertAt, the
-# bare resize and the copy part probed; the result's bare constructor real.
+# constructor and destructor run, its find (slot 3 of the real
+# sorted-vector vtable, 0x44d730) probed writing the place, insertAt
+# probed (a FAKE_VTABLE group more in the block), the bare resize and the
+# copy part probed; the result's bare constructor real.
 def lm_merge_presets(rng, pool, args):
-    groups = [(0x3800 + 0x11c * i, FAKE_VTABLE, 4) for i in range(3)]
-    return lm_presets(rng, pool, args) + groups + [
+    return lm_presets(rng, pool, args) + [
         (0x2800, FAKE_VTABLE, 4), (0x2808, WORLD_BASE + 0x2a00, 4), (0x280c, rng.randrange(2), 4),
         (0x2814, rng.randrange(4), 4),
         (0x2900, FAKE_VTABLE, 4), (0x2908, WORLD_BASE + 0x2a00, 4), (0x290c, rng.randrange(2), 4),
         (0x2914, rng.choice([0, 1, 0x80000001]), 4)]
 
 
-def lm_merge_construct(machine, ecx, args, h):
-    machine.guest_write(ecx + 8, (WORLD_BASE + 0x3800 if h & 1 else 0).to_bytes(4, "little"))
-    machine.guest_write(ecx + 0x10, ((h >> 1) % 4).to_bytes(4, "little"))
-    machine.guest_write(ecx + 0x14, ((h >> 3) % 3).to_bytes(4, "little"))
-    machine.guest_write(ecx + 0x18, ((h >> 5) % 9).to_bytes(4, "little"))
-    return ecx
+def lm_merge_insert(machine, ecx, args, h):
+    """insertAt: one more group (with the fake vtable) in the local's block."""
+    data, capacity, filled, length = struct.unpack("<IIII", machine.guest_read(ecx + 8, 16))
+    if data and filled < capacity:
+        machine.guest_write(data + 0x11c * filled, struct.pack("<I", FAKE_VTABLE))
+        machine.guest_write(ecx + 0x10, struct.pack("<II", filled + 1, length + 1))
 
 
 def lm_merge_find(machine, ecx, args, h):
@@ -6491,11 +6490,11 @@ SPECS += [
          # 0x4571e4 (a negative element index): the index counts up from 0
          # below the sub-list's length, it never gets negative.
          exempt_blocks=(0x004571e4,),
-         callees={0x00458500: (2, "thiscall", "probe", lm_merge_construct),
-                  0x005db540: (0, "thiscall", lambda h: WORLD_BASE + (0x2800 if h % 3 else 0x2900)),
+         new_fails=0.15,
+         callees={0x005db540: (0, "thiscall", lambda h: WORLD_BASE + (0x2800 if h % 3 else 0x2900)),
                   0x0044e400: (1, "thiscall", lambda h: h % 2),
                   0x0044d730: (3, "thiscall", "probe", lm_merge_find, lm_find_record),
-                  0x004591f0: (2, "thiscall", "probe"),
+                  0x004591f0: (2, "thiscall", "probe", lm_merge_insert),
                   0x0044e5b0: (1, "thiscall", "probe", None, lm_stack_record)}),
 ]
 
@@ -8058,11 +8057,26 @@ def _lu_zero(size):
     return effect
 
 
-def _lu_fill(data):
+def _lu_fill(size):
     def effect(machine, ecx, args, h):
-        machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + data))
-        machine.guest_write(ecx + 0x14, struct.pack("<I", h % 3))
+        """An assignment: 0..2 elements of `size` bytes with the fake vtable."""
+        data = struct.unpack("<I", machine.guest_read(ecx + 8, 4))[0]
+        count = h % 3 if data else 0
+        for i in range(count):
+            machine.guest_write(data + size * i, struct.pack("<I", FAKE_VTABLE))
+        machine.guest_write(ecx + 0x10, struct.pack("<II", count, count))
     return effect
+
+
+def _lu_empty(machine, ecx, args, h):
+    """A getter's result: an empty vector in the caller's temporary, its grow
+    (+0x18) a mark by which the assignment records its source."""
+    machine.guest_write(args[0], bytes(0x18) + struct.pack("<I", h & 0xffffffff))
+    return args[0]
+
+
+def _lu_source_mark(machine, ecx, args):
+    return (machine.guest_read(args[0] + 0x18, 4),)
 
 
 def _lu_string_at(index, offset=0):
@@ -8094,21 +8108,15 @@ def _lu_norm(value):
 
 
 LU_CALLEES = {
-    0x00457f20: (2, "thiscall", "this", _lu_zero(0x1c)),
-    0x00457fb0: (2, "thiscall", "this", _lu_zero(0x1c)),
     0x00457ea0: (2, "thiscall", "this", _lu_zero(0x1c)),
     0x005dc810: (0, "thiscall", "this", _lu_zero(12)),
     0x005da750: (0, "thiscall", "this", _lu_zero(0x11c)),
-    0x005dd3d0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
-    0x005dd4c0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
+    0x005dd3d0: (1, "thiscall", "probe", _lu_empty, lambda m, ecx, a: (ecx,)),
+    0x005dd4c0: (1, "thiscall", "probe", _lu_empty, lambda m, ecx, a: (ecx,)),
     0x0044e400: (1, "thiscall", "probe"),
-    0x0044e3c0: (1, "thiscall", "probe", _lu_fill(0x3000), lambda m, ecx, a: (a[0],)),
+    0x0044e3c0: (1, "thiscall", "probe", _lu_fill(0x11c), _lu_source_mark),
     0x0044e4c0: (1, "thiscall", "probe"),
-    0x0044e480: (1, "thiscall", "probe", _lu_fill(0x4000), lambda m, ecx, a: (a[0],)),
-    0x0044d690: (0, "thiscall", "probe"),
-    0x0044de40: (0, "thiscall", "probe"),
-    0x00458770: (0, "thiscall", "probe"),
-    0x0044dd10: (0, "thiscall", "probe"),
+    0x0044e480: (1, "thiscall", "probe", _lu_fill(0x20), _lu_source_mark),
     0x00414770: (0, "thiscall", "probe"),
     0x0040a280: (0, "thiscall", "probe"),
     0x00409d50: (0, "thiscall", "probe"),
@@ -8158,7 +8166,7 @@ def _lu_world(rng, pool, args):
 SPECS += [
     Spec("CLobbyManager_Update", 0x004532f0, "thiscall", [lambda rng, pool: rng.randrange(2)], eax_mask=0,
          presets=_lu_world, globals=null_string_count, callees=LU_CALLEES,
-         virtuals={0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: _lu_find_effect},
+         virtuals={0x00: 1, 0xc: (3, {}, {"masks": {0: 0, 2: 0}})}, virtual_effects={0xc: _lu_find_effect},
          cover_until=0x0045411c,
          # the null checks of a theme name (only a negative language reaches
          # one: the original then reads its own frame) and of a literal

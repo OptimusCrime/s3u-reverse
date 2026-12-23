@@ -117,6 +117,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "watcom/skip_list.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -144,10 +145,7 @@ s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(s3re::watcom::
 std::uint32_t __fastcall ElementVectorDestructor_44c580(s3re::watcom::VectorBase* self, void*);  // 0x44c580
 void* __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
 std::uint32_t __fastcall LobbyGroupVector_CopyPart(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44e5b0
-s3re::watcom::VectorBase* __fastcall VectorConstructor_458500(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x458500
-s3re::watcom::VectorBase* __fastcall BareVectorConstructor_4586f0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x4586f0
 std::uint32_t __fastcall ElementVectorDestructor_458980(s3re::watcom::VectorBase* self, void*);  // 0x458980
-s3re::watcom::VectorBase* __fastcall BareVectorConstructor_458a60(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x458a60
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -204,7 +202,6 @@ S3RE_CODE_CONSTANT std::uint32_t kReleaseGroup = S3RE_CODE(0x00451eb0, CLobbyMan
 S3RE_CODE_CONSTANT std::uint32_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);
 S3RE_CODE_CONSTANT std::uint32_t kSetOption = S3RE_CODE(0x004564a0, CLobbyManager_SetOption);
 S3RE_CODE_CONSTANT std::uint32_t kIsSet = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);              // byte getter (GameSettings::IsSavegame)
-S3RE_CODE_CONSTANT std::uint32_t kChatBaseConstruct = S3RE_CODE(0x00458a60, BareVectorConstructor_458a60);  // WCBareVectorBase<CChatMessage>(n)
 S3RE_CODE_CONSTANT std::uint32_t kChatCopyPart = S3RE_CODE(0x0044e750, LobbyChatMessageVector_CopyPart);
 S3RE_CODE_CONSTANT std::uint32_t kChatBareResize = S3RE_CODE(0x0044e980, LobbyChatMessageVector_BareResize);
 S3RE_CODE_CONSTANT std::uint32_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
@@ -428,10 +425,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
     lobby::ChatMessageVector& messages = self->chat_messages;
     // The vector's copy constructor, inlined.
     auto copyInto = [](lobby::ChatMessageVector* target, const lobby::ChatMessageVector* source) {
-        S3RE_CALL(callee::kChatBaseConstruct, watcom::BareVectorConstructor_458a60)(target, nullptr, 0u);
-        target->length = 0;
-        target->grow = 0;
-        target->vtable = vtables::kWCValOrderedVector_CChatMessage;
+        watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(target, 0, 0);
         target->CopyPart(source);
         target->grow = source->grow;
         target->length = target->data != 0 ? source->length : 0;
@@ -441,16 +435,7 @@ lobby::ChatMessageVector* __fastcall CLobbyManager_TakeChatMessages(CLobbyManage
     messages.BareResize(0);
     messages.length = 0;
     copyInto(result, &temporary);
-    // The temporary's destructor (WCBareVectorBase<CChatMessage>).
-    temporary.vtable = vtables::kWCBareVectorBase_CChatMessage;
-    if (temporary.data != 0) {
-        lobby::ChatMessage* const elements = temporary.Elements();
-        for (std::int32_t i = 0; i < static_cast<std::int32_t>(temporary.length); ++i) {
-            elements[i].~ChatMessage();
-        }
-        using DeleteFn = void(__cdecl*)(void*);
-        msvc6::GameOperatorDelete(elements);
-    }
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&temporary);
     return result;
 }
 
@@ -1054,6 +1039,7 @@ std::uint32_t __fastcall FakeChatCopyPart(std::uintptr_t self, void*, std::uint3
     const std::uint32_t eax = kit::Record(callee::kChatCopyPart, static_cast<std::uint32_t>(self), &other, 1);
     const std::uintptr_t base = kit::Current().base;
     Field<std::uint32_t>(self, vec::kData) = (eax & 1) != 0 ? static_cast<std::uint32_t>(base + kBlock) : 0;
+    Field<std::uint32_t>(self, offsetof(watcom::VectorBase, filled)) = (eax >> 1) % 4;
     for (std::uint32_t i = 0; i < 3; ++i) {
         kit::FakeObject(reinterpret_cast<std::uint8_t*>(base), kBlock + i * vec::kChatMessageBytes);
     }
@@ -2004,12 +1990,10 @@ namespace s3re::game::ui {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uint32_t kGroupVectorConstruct = S3RE_CODE(0x00458500, VectorConstructor_458500);  // WCVectorBase<CGroup>(capacity, grow)
 S3RE_CODE_CONSTANT std::uint32_t kGroupIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);       // WCValOrderedVector<CGroup>::base_index_check
 S3RE_CODE_CONSTANT std::uint32_t kGroupGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetGroups);      // CGroup::GetGroups
 S3RE_CODE_CONSTANT std::uint32_t kGroupResize = S3RE_CODE(0x0044e400, LobbyGroupVector_Resize);           // WCValVector<CGroup>::resize
 S3RE_CODE_CONSTANT std::uint32_t kGroupInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);         // WCValOrderedVector<CGroup>::insertAt
-S3RE_CODE_CONSTANT std::uint32_t kGroupBareVector = S3RE_CODE(0x004586f0, BareVectorConstructor_4586f0);       // WCBareVectorBase<CGroup>(capacity)
 S3RE_CODE_CONSTANT std::uint32_t kGroupCopyPart = S3RE_CODE(0x0044e5b0, LobbyGroupVector_CopyPart);         // WCValVector<CGroup>::base_construct
 constexpr std::uint32_t kGroupSortedFind = 0x0044d730;       // slot 3 of the sorted vector: base_find_with_index
 constexpr std::uint32_t kFindInsertPlace = 3;
@@ -2028,8 +2012,7 @@ lobby::GroupVector& GroupSubList(lobby::GroupVector& groups, std::uint32_t i) {
 // the lobby's group list (probably the games or players of every channel).
 lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self, void*, lobby::GroupVector* result) {
     lobby::GroupVector local{};
-    S3RE_CALL(kGroupVectorConstruct, watcom::VectorConstructor_458500)(&local, nullptr, kLocalCapacity, kLocalGrow);
-    local.vtable = vtables::kWCValSortedVector_CGroup;
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&local, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
         [&] {
             lobby::GroupVector& groups = self->zone_groups;
@@ -2051,12 +2034,9 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
                 } while (j < GroupSubList(groups, i).length);
             }
             // 0x457278: the result.
-            S3RE_CALL(kGroupBareVector, watcom::BareVectorConstructor_4586f0)(result, nullptr, 0u);
-            result->length = 0;
-            result->grow = 0;
+            watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(result, 0, 0);
             framework::UndoOnUnwind(  // state 2
                 [&] {
-                    result->vtable = vtables::kWCValSortedVector_CGroup;
                     S3RE_CALL(kGroupCopyPart, watcom::LobbyGroupVector_CopyPart)(result, nullptr, &local);
                 },
                 [&] { S3RE_CALL(kBareGroupsDestroy, watcom::ElementVectorDestructor_458980)(result, nullptr); });
@@ -2068,15 +2048,7 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
         [&] {
             framework::UndoOnUnwind(  // state 3
                 [&] {
-                    // 0x4572c2: the local's destructor, inline.
-                    local.vtable = vtables::kWCBareVectorBase_CGroup;
-                    if (local.data != 0) {
-                        watcom::ErrorHook(&local);
-                        for (std::int32_t b = 0; b < local.filled; ++b) {
-                            (local.Elements() + b)->~Group();  // virtual: slot 0 with flags 0
-                        }
-                        msvc6::GameOperatorDelete(local.data);
-                    }
+                    watcom::DestroyVectorOf<watcom::WCValSortedVector<lobby::Group>>(&local);  // 0x4572c2
                 },
                 [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&local.vtable, nullptr); });
         },
@@ -2093,15 +2065,14 @@ namespace {
 constexpr std::size_t kSubList = 0x2e00;    // the vector GetVectorB8 returns
 constexpr std::size_t kSubBlock = 0x700;    // its block (elements only addressed)
 
-std::uint32_t __fastcall FakeGroupVectorConstruct(watcom::VectorBase* self, void*, std::uint32_t capacity,
-                                                  std::uint32_t grow) {
-    const std::uint32_t args[2] = {capacity, grow};
-    const std::uint32_t eax = kit::Record(kGroupVectorConstruct, reinterpret_cast<std::uintptr_t>(self), args, 2);
-    auto* vector = self;
-    vector->data = (eax & 1) != 0 ? reinterpret_cast<void*>(kit::Current().base + kBlock) : nullptr;
-    vector->filled = static_cast<std::int32_t>(eax >> 1) % 4;
-    vector->length = (eax >> 3) % 3;
-    vector->grow = eax >> 5;
+// insertAt: records the call; up to four groups (fake objects at kBlock).
+std::uint32_t __fastcall FakeGroupInsertAt(watcom::VectorBase* self, void*, std::uint32_t place, std::uint32_t element) {
+    const std::uint32_t args[2] = {place, element};
+    const std::uint32_t eax = kit::Record(kGroupInsertAt, reinterpret_cast<std::uintptr_t>(self), args, 2);
+    if (self->data != nullptr) {
+        self->filled = self->filled < 4 ? self->filled + 1 : 4;
+        ++self->length;
+    }
     return eax;
 }
 
@@ -2114,6 +2085,8 @@ std::uint32_t MergeEffect(const kit::Call& call, const std::uint32_t* raw) {
     hash = hash * 31 + static_cast<std::uint32_t>(kit::Current().log->size());
     hash ^= hash >> 13;
     switch (call.callee) {
+    case callee::kOperatorNew:  // the local's block
+        return hash % 3 == 0 ? 0 : static_cast<std::uint32_t>(kit::Current().base + kBlock);
     case kGroupIndexCheck: return hash % 3;
     case kGroupGetVectorB8: return static_cast<std::uint32_t>(kit::Current().base + kSubList);
     case kGroupSortedFind:
@@ -2138,12 +2111,11 @@ int CompareMergeGroupLists(test::Context& ctx, StringsFn ours, int cases) {
         .This<kGroupGetVectorB8, 0>()
         .This<kGroupResize, 1>()
         .This<kGroupSortedFind, 3>()
-        .This<kGroupInsertAt, 2>()
-        .This<kGroupBareVector, 1>()
         .This<kGroupCopyPart, 1>()
         .This<callee::kNoOp, 0>()
+        .Cdecl<callee::kOperatorNew, 1>()
         .Cdecl<callee::kOperatorDelete, 1>();
-    test::PatchJump(kGroupVectorConstruct, reinterpret_cast<const void*>(&FakeGroupVectorConstruct));
+    test::PatchJump(kGroupInsertAt, reinterpret_cast<const void*>(&FakeGroupInsertAt));
     const bool ok = kit::Compare(
         ctx, "MergeGroupLists", cases, MergeSetup,
         [&](std::uintptr_t base, test::Rng&) {
@@ -2158,7 +2130,7 @@ int CompareMergeGroupLists(test::Context& ctx, StringsFn ours, int cases) {
             return Address(ours(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, result));
         },
         0xffffffffu, &MergeEffect);
-    test::UnpatchJump(kGroupVectorConstruct);
+    test::UnpatchJump(kGroupInsertAt);
     return ok ? 0 : 1;
 }
 

@@ -3581,9 +3581,9 @@ SPECS += [
 
 
 # CLogicThread_PollLobbyChat (logic_lobby.cpp, b2-part2): the local
-# vector's constructor (probed) makes the block CHAT_ELEMENTS (or none) with
-# a length of 0..5 (0 without a block) and a `filled` of -1..5; the
-# elements' vtable is the fake one (slot 0, the destructor, probed), their
+# vector's constructor and destructor run; its assignment (probed) gives it
+# a length and a `filled` of 0..5 (0 without a block); the elements'
+# vtable is the fake one (slot 0, the destructor, probed), their
 # sender (+8, read by the real Folded_GetMember8) the server half the time;
 # TakeChatMessages returns its result; base_index_check and index clamp to
 # the five elements; GetName gives a shared string (count byte 1);
@@ -3604,12 +3604,19 @@ def chat_thread(rng, pool, args):
     return fields
 
 
-def chat_vector(machine, ecx, args, h):
-    data = 0 if h % 6 == 0 else WORLD_BASE + CHAT_ELEMENTS
+def chat_assign(machine, ecx, args, h):
+    data = struct.unpack("<I", machine.guest_read(ecx + 8, 4))[0]
     length = 0 if data == 0 else (h >> 8) % 6
-    filled = ((h >> 16) % 7) - 1
-    machine.guest_write(ecx, struct.pack("<IIIIiII", h >> 32 & 0xffffffff, 0, data, 10, filled, length, 5))
-    return ecx
+    filled = 0 if data == 0 else (h >> 16) % 6
+    for e in range(5 if data else 0):
+        sender = 0 if (h >> (24 + e)) & 1 else h & 0xffffffff
+        machine.guest_write(data + 0x20 * e, struct.pack("<III", FAKE_VTABLE, 0, sender))
+    machine.guest_write(ecx + 0x10, struct.pack("<II", filled, length))
+
+
+def chat_taken(machine, ecx, args, h):
+    machine.guest_write(args[0], bytes(0x1c))  # an empty vector
+    return args[0]
 
 
 def chat_text(machine, ecx, args, h):
@@ -3642,12 +3649,10 @@ def chat_element(index):
 
 SPECS += [
     Spec("CLogicThread_PollLobbyChat", 0x00540f40, "logicthread", [], eax_mask=0, presets=chat_thread,
-         virtuals={0: 1}, exempt_blocks=(0x005410d4,),
-         callees={0x0044ce90: (2, "thiscall", "this", chat_vector),                       # WCVectorBase(10, 5)
-                  0x00454170: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: ()),
+         virtuals={0: 1}, new_fails=0.15, exempt_blocks=(0x005410d4,),
+         callees={0x00454170: (1, "thiscall", "probe", chat_taken, lambda m, ecx, a: ()),
                   0x0044e4c0: (1, "thiscall", "probe"),                                    # resize
-                  0x0044e480: (1, "thiscall", "probe", None, lambda m, ecx, a: ()),         # assign
-                  0x0044dd10: (0, "thiscall", "probe"),                                    # ~WCBareVectorBase
+                  0x0044e480: (1, "thiscall", "probe", chat_assign, lambda m, ecx, a: ()),  # assign
                   0x0044ddb0: (1, "thiscall", "probe", lambda m, ecx, a, h: min(a[0], 4)),  # base_index_check
                   0x005415b0: (1, "thiscall", "probe", lambda m, ecx, a, h: chat_element(a[0])),  # index
                   0x005da3b0: (1, "thiscall", "probe", chat_text, lambda m, ecx, a: ()),   # GetName

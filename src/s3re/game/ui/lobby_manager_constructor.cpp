@@ -51,6 +51,7 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -92,8 +93,6 @@ S3RE_CODE_CONSTANT std::uint32_t kStringErase = S3RE_CODE(0x00407b10, String_Era
 S3RE_CODE_CONSTANT std::uint32_t kEntryConstruct = S3RE_CODE(0x005e3aa0, Lobby_CGroupEntry_Construct);    // Lobby::CGroupEntry::CGroupEntry
 S3RE_CODE_CONSTANT std::uint32_t kGroupFull = S3RE_CODE(0x005da8a0, LobbyClient_CGroup_ConstructFull);         // LobbyClient::CGroup::CGroup_full (8 arguments)
 S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);    // LobbyClient::CGroup::CGroup()
-S3RE_CODE_CONSTANT std::uint32_t kGroupVectorBase = S3RE_CODE(0x00458500, VectorConstructor_458500);   // WCVectorBase<CGroup>(10, 5)
-S3RE_CODE_CONSTANT std::uint32_t kChatVectorBase = S3RE_CODE(0x0044ce90, VectorConstructor_44ce90);    // WCVectorBase<CChatMessage>(10, 5)
 S3RE_CODE_CONSTANT std::uint32_t kUIntVectorBase = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);    // WCVectorBase<unsigned>(10, 5)
 S3RE_CODE_CONSTANT std::uint32_t kSkipListBase = S3RE_CODE(0x00458030, SkipListConstructor_458030);      // WCSkipListBase<KeyVal<unsigned, String>>(3, 8, 0)
 S3RE_CODE_CONSTANT std::uint32_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);       // std::string::string_empty
@@ -190,10 +189,10 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
                                 chat_group.get(), group5ac.get()}) {
         group->Construct();
     }
-    ConstructVector(&zone_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&zone_groups, ctor::kVectorGrow, ctor::kVectorSecond);
     option_mask = 0;
     game_group->Construct();
-    ConstructVector(&game_groups, ctor::kGroupVectorBase, vtables::kWCValSortedVector_CGroup);
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<lobby::Group>>(&game_groups, ctor::kVectorGrow, ctor::kVectorSecond);
     for (lobby::Group* group : {group824.get(), group940.get(), group_a5c.get(),
                                 saved_group_b7c.get(), last_chat_group.get()}) {
         group->Construct();
@@ -201,7 +200,7 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
 
     // 0x4509f6..0x450aa9: the text, the chat messages, the entry lists.
     TidyEmpty(&last_chat_password);
-    ConstructVector(&chat_messages, ctor::kChatVectorBase, vtables::kWCValOrderedVector_CChatMessage);
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&chat_messages, ctor::kVectorGrow, ctor::kVectorSecond);
     language = 0;
     ConstructVector(&entries, ctor::kUIntVectorBase, vtables::kWCValSortedVector_uint);
     selected_index = -1;
@@ -250,6 +249,20 @@ void ClearAllocatorBytes(std::uintptr_t base) {
 
 void NoSetup(test::Rng&, std::uint8_t*) {}
 
+// operator new's blocks (the vectors' and the dictionaries' first nodes),
+// the same in both runs.
+alignas(16) std::uint8_t g_arena[0x10000];
+std::uint32_t g_arenaUsed = 0;
+
+std::uint32_t ConstructEffect(const kit::Call& call, const std::uint32_t* raw) {
+    if (call.callee == 0x0061efb9 && g_arenaUsed + raw[0] <= sizeof(g_arena)) {
+        const auto block = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_arena + g_arenaUsed));
+        g_arenaUsed += (raw[0] + 15) & ~15u;
+        return block;
+    }
+    return (call.callee * 2654435761u) ^ call.self ^ 0x10u;
+}
+
 int CompareConstruct(test::Context& ctx, ConstructFn ours, int cases) {
     kit::Stubs stubs;
     stubs.This<ctor::kStringTidy, 1>()
@@ -260,21 +273,21 @@ int CompareConstruct(test::Context& ctx, ConstructFn ours, int cases) {
         .This<ctor::kEntryConstruct, 0>()
         .This<ctor::kGroupFull, 8>()
         .This<ctor::kGroupConstruct, 0>()
-        .This<ctor::kGroupVectorBase, 2>()
-        .This<ctor::kChatVectorBase, 2>()
         .This<ctor::kUIntVectorBase, 2>()
         .This<ctor::kSkipListBase, 3>()
         .This<ctor::kStringEmpty, 0>()
-        .This<ctor::kTextListsConstruct, 2>();
+        .This<ctor::kTextListsConstruct, 2>()
+        .Cdecl<0x0061efb9, 1>();  // operator new
     auto run = [](ConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t client = r.Next32();
+            g_arenaUsed = 0;
             const std::uintptr_t result = fn(base + kThis, nullptr, client);
             ClearAllocatorBytes(base);
             return static_cast<std::uint32_t>(result);
         };
     };
-    return kit::Compare(ctx, "Construct", cases, NoSetup, run(reinterpret_cast<ConstructFn>(Original_CLobbyManager_Construct)), run(ours)) ? 0
+    return kit::Compare(ctx, "Construct", cases, NoSetup, run(reinterpret_cast<ConstructFn>(Original_CLobbyManager_Construct)), run(ours), 0xffffffffu, &ConstructEffect) ? 0
                                                                                                             : 1;
 }
 
