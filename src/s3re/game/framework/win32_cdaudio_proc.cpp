@@ -65,15 +65,12 @@ constexpr std::uint32_t kStopMessage = 0x601;
 constexpr std::uint32_t kTrackCountMessage = 0x602;
 
 
-// The inlined operator[]: the address of the window's entry (0 when neither
-// find nor insert gives one).
-std::uint32_t* EntryOf(std::uint32_t hwnd) {
-    g_cdAudioWindowKey = hwnd;
-    return watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(kWindowDict)->FindOrInsert(&g_cdAudioWindowKey));
-}
-
+// The player of a window: the dictionary's operator[], inlined (an entry is
+// made for an unknown window).
 framework::CCDAudio* AudioOf(std::uint32_t hwnd) {
-    return reinterpret_cast<framework::CCDAudio*>(*EntryOf(hwnd));
+    g_cdAudioWindowKey = hwnd;
+    return *watcom::ValueOfNode<framework::CCDAudio*>(
+        watcom::SkipListOf(kWindowDict)->FindOrInsert(&g_cdAudioWindowKey));
 }
 
 }  // namespace

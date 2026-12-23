@@ -29,6 +29,7 @@ struct CCDAudio {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
     void* Construct();
+    void CreateCallbackWindow();
     void Destroy();
     void DoPlay(std::uint32_t from, std::uint32_t to);
     void DoStop();

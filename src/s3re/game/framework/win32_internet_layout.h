@@ -19,7 +19,7 @@ struct CInternetHandle {
     CInternetHandle(const CInternetHandle&) = delete;
     CInternetHandle& operator=(const CInternetHandle&) = delete;  // (Assign)
     virtual ~CInternetHandle() noexcept(false);             // slot 0 (0x618540); 0x618560
-    virtual std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length);  // slot 1 (0x618a20)
+    virtual std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length);  // slot 1 (0x618a20)
     S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)              // +0x00
@@ -52,7 +52,7 @@ static_assert(sizeof(CInternetConnection) == 0x10);
 // Win32::CFTPSession (0x14 bytes).
 struct CFTPSession : CInternetHandle {
     explicit CFTPSession(void* internet);  // 0x619110
-    std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length) override;  // slot 1 (0x619560)
+    std::uint32_t OnStatusCallback(std::uint32_t status, const void* info, std::uint32_t length) override;  // slot 1 (0x619560)
 
     std::uint32_t bytesReceived;  // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
 

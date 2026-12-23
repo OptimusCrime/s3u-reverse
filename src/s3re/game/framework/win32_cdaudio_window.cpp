@@ -19,6 +19,7 @@
 // destroys the location, is not reached.
 
 #include "game/framework/exception_strings.h"
+#include "game/framework/win32_cdaudio_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -44,15 +45,7 @@ namespace {
 
 using msvc6::String;
 
-#pragma pack(push, 1)
-struct CDAudioWindowFields {
-    std::uint32_t vtable;  // +0x00
-    void* instance;        // +0x04 HINSTANCE
-    std::uint32_t device;  // +0x08
-    void* window;          // +0x0c the callback window
-};
-#pragma pack(pop)
-static_assert(offsetof(CDAudioWindowFields, window) == 0x0c);
+using framework::CCDAudio;
 
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 S3RE_CODE_CONSTANT std::uintptr_t kWindowProc = S3RE_CODE(0x00615bd0, Win32_CCDAudio_CallbackWindowProc);  // the callback window's procedure (original)
@@ -87,7 +80,7 @@ void AssignThroughAssignAndCopy(String* target, const char* text, const std::uin
 
 }  // namespace
 
-void __fastcall Win32_CCDAudio_CreateCallbackWindow(CDAudioWindowFields* self, void* edx);
+void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void* edx);
 
 using CreateCallbackWindowFn = decltype(&Win32_CCDAudio_CreateCallbackWindow);
 S3RE_HOOK(0x006157c0, Win32_CCDAudio_CreateCallbackWindow, CreateCallbackWindowFn,
@@ -95,7 +88,7 @@ S3RE_HOOK(0x006157c0, Win32_CCDAudio_CreateCallbackWindow, CreateCallbackWindowF
 
 // Purpose: creates the hidden window the CD music player's commands and
 // notifications go through.
-void __fastcall Win32_CCDAudio_CreateCallbackWindow(CDAudioWindowFields* self, void*) {
+void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
     WNDCLASSEXA windowClass;
     windowClass.cbSize = sizeof(WNDCLASSEXA);
     windowClass.style = 0;
@@ -191,7 +184,7 @@ struct WindowOutcome {
     test::CaughtException caught;
 };
 
-void RunGuarded(CreateCallbackWindowFn fn, CDAudioWindowFields* self, test::CaughtException* caught) {
+void RunGuarded(CreateCallbackWindowFn fn, CCDAudio* self, test::CaughtException* caught) {
     __try {
         fn(self, nullptr);
     } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
@@ -211,7 +204,7 @@ WindowOutcome RunWindow(const std::vector<std::uint8_t>& start, std::uint64_t se
     test::PatchBytes(g_importRegisterClassExA.address(), &registerFake, sizeof(registerFake));
     test::PatchBytes(g_importCreateWindowExA.address(), &createFake, sizeof(createFake));
     test::PatchBytes(g_importGetLastError.address(), &errorFake, sizeof(errorFake));
-    RunGuarded(fn, reinterpret_cast<CDAudioWindowFields*>(out.image.data()), &out.caught);
+    RunGuarded(fn, reinterpret_cast<CCDAudio*>(out.image.data()), &out.caught);
     test::UnpatchBytes(g_importGetLastError.address());
     test::UnpatchBytes(g_importCreateWindowExA.address());
     test::UnpatchBytes(g_importRegisterClassExA.address());
@@ -242,7 +235,7 @@ int CompareWindows(test::Context& ctx, CreateCallbackWindowFn fn, int cases) {
 }
 
 // Wrong: the window handle is stored off by one.
-void __fastcall WrongCreateCallbackWindow(CDAudioWindowFields* self, void* edx) {
+void __fastcall WrongCreateCallbackWindow(CCDAudio* self, void* edx) {
     Win32_CCDAudio_CreateCallbackWindow(self, edx);
     if (self->window != nullptr) {
         self->window = static_cast<std::uint8_t*>(self->window) + 1;

@@ -653,9 +653,9 @@ s3re::msvc6::String* __fastcall Win32_CMCIException_Describe(s3re::game::framewo
 s3re::msvc6::String* __fastcall Win32_CProgrammingError_Describe(s3re::game::framework::CProgrammingError* self, void*, s3re::msvc6::String* result);  // 0x614f00 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Win32_CTimeout_Describe(s3re::game::framework::CTimeout* self, void*, s3re::msvc6::String* result);  // 0x615270 game/framework/win32_describe.cpp
 s3re::game::framework::CInternetHandle* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags);  // 0x618540 game/framework/win32_internet.cpp
-std::uint32_t __fastcall Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t status, std::uint32_t, std::uint32_t);  // 0x618a20 game/framework/win32_internet.cpp
+std::uint32_t __fastcall Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t status, const void*, std::uint32_t);  // 0x618a20 game/framework/win32_internet.cpp
 s3re::game::framework::CInternetHandle* __fastcall Win32_CInternetConnection_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags);  // 0x618a70 game/framework/win32_internet.cpp
-std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void*, std::uint32_t status, std::uint32_t info, std::uint32_t length);  // 0x619560 game/framework/win32_internet.cpp
+std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void*, std::uint32_t status, const void* info, std::uint32_t length);  // 0x619560 game/framework/win32_internet.cpp
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void*, std::uint32_t flags);  // 0x61a440 game/framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFileMapping_Close(s3re::game::framework::CFileMapping* self, void*);  // 0x61a7a0 game/framework/win32_mapping.cpp
 }  // namespace s3re::game
