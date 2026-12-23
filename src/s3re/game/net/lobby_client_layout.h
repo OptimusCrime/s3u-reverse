@@ -200,6 +200,12 @@ struct ServerData {
 };
 static_assert(sizeof(ServerData) == 0x20);
 
+// The lobby's lists of these records.
+using ImageVector = watcom::WCValOrderedVector<ImageDescription>;
+using ServerDataVector = watcom::WCValOrderedVector<ServerData>;
+using LobbyServerVector = watcom::WCValSortedVector<framework::CLobbyServer>;  // by address
+using SocketAddressVector = watcom::WCValOrderedVector<SocketAddress>;
+
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238): a real C++ virtual
 // class (docs/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
 // Code that builds and destroys one explicitly through the hooked functions
@@ -368,15 +374,15 @@ static_assert(offsetof(PrivateChat, address) == 0x178);
 struct LobbyClient : framework::CObject {
     // The servers as "host:port" texts; `addressAllocator`: the allocator
     // byte of the copied addresses' host names (lobby_client_construct.cpp).
-    LobbyClient(watcom::StringVector* serverTexts, const framework::Guid* game, std::uint8_t addressAllocator);  // 0x5dc870
+    LobbyClient(watcom::WCValOrderedVector<msvc6::String>& serverTexts, const framework::Guid* game, std::uint8_t addressAllocator);  // 0x5dc870
     LobbyClient(const LobbyClient&) = delete;
     virtual ~LobbyClient() noexcept(false);  // 0x5dca40; slot 0: 0x5dca20
 
     // vptr +0x00 (CObject's; vtable 0x65d284)
     LobbySession* session;    // +0x04 the LobbyClient::priv::CLobbySession (0 when none)
-    watcom::VectorBase vector08;  // +0x08 handed to a new session (CLobbySession::SetVector60)
-    watcom::ValueVector<framework::CLobbyServer> servers;    // +0x24 a Watcom vector of CLobbyServer (0x20 bytes; length at +0x38)
-    watcom::VectorBase addresses;  // +0x40 WCValOrderedVector<CSocketAddress> (length at +0x54)
+    SocketAddressVector indexServerAddresses;  // +0x08 handed to a new session (CLobbySession::SetVector60)
+    LobbyServerVector servers;      // +0x24 the lobby servers the player can choose
+    SocketAddressVector addresses;  // +0x40 the addresses of the chosen server (LogonToServer)
     framework::Guid application;  // +0x5c the game's GUID (a constructor argument)
     msvc6::String logon6c;    // +0x6c passed to CLobbySession::Logon (by LogonToServer 0x5dd090)
     std::uint32_t loginArg;   // +0x7c the second argument of the last GetPatchInfos (0x5dcc70)
@@ -414,6 +420,7 @@ struct LobbyClient : framework::CObject {
     void UpdateGroup(const s3re::game::lobby::Group* group, std::uint32_t changes, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, const s3re::msvc6::String* a4, std::uint32_t flags, std::uint32_t a6, const s3re::game::lobby::GroupRecord* info, const void* data, std::uint32_t size);
     // </generated methods>
 };
+static_assert(offsetof(LobbyClient, indexServerAddresses) == 0x08);
 static_assert(offsetof(LobbyClient, servers) == 0x24);
 static_assert(offsetof(LobbyClient, addresses) == 0x40);
 static_assert(offsetof(LobbyClient, application) == 0x5c);

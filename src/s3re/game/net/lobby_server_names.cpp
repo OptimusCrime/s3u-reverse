@@ -29,6 +29,8 @@
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/net/lobby_frames.h"
 #include "game/vtables.h"
 #include "msvc6/allocator_byte.h"
 #include "hooks.h"
@@ -74,8 +76,8 @@ std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBas
                                                        void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-watcom::VectorBase* __fastcall LobbyClient_CLobbySession_GetLobbyServer(lobby::LobbySession* self, void* edx,
-                                                                       watcom::VectorBase* result);  // game/net/lobby_get_lobby_server.cpp (naked)
+lobby::LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(lobby::LobbySession* self, void* edx,
+                                                                       lobby::LobbyServerVector* result);  // game/net/lobby_get_lobby_server.cpp (naked)
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -85,37 +87,19 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kStringVectorConstruct = 0x00414510;  // WCVectorBase<String>(capacity, grow)
-constexpr std::uintptr_t kBareStringVector = 0x00428c10;       // WCBareVectorBase<String>(capacity)
 constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;       // its base copy
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // insertAt(index, &value)
-constexpr std::uintptr_t kStringVectorDestroy = 0x00414770;    // ~WCBareVectorBase<String>
 constexpr std::uintptr_t kGetLobbyServer = 0x005c5730;         // CLobbySession::GetLobbyServer(result)
 constexpr std::uintptr_t kServersResize = 0x005e1140;
 constexpr std::uintptr_t kServersAssign = 0x005e00a0;
-constexpr std::uintptr_t kServersDestroy = 0x005dff70;
 constexpr std::uintptr_t kServersIndex = 0x005e00e0;           // the checked index
 constexpr std::uintptr_t kServerName = 0x005c4820;             // CLobbyServer::GetSecond
-constexpr std::uintptr_t kSortedStringVectorDestroy = 0x0044c980;  // ~WCValSortedVector<String> (unwinding)
-constexpr std::uintptr_t kServersSortedDestroy = 0x005ddba0;    // ~WCValSortedVector<CLobbyServer> (unwinding)
-constexpr std::uintptr_t kBareStringVectorDestroy = 0x005df310;  // ~WCBareVectorBase<String> (unwinding)
 
-constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrow = 5;
 constexpr std::uint32_t kServerSize = 32;
-constexpr std::uint32_t kFindContains = 0;
-constexpr std::uint32_t kFindInsertAt = 3;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x44;
 
-#pragma pack(push, 1)
-struct LobbyClientServers {
-    std::uint32_t vtable;
-    lobby::LobbySession* session;  // +0x04
-    std::uint8_t unk08[0x24 - 0x08];
-    VectorBase servers;     // +0x24 (length +0x38)
-};
-#pragma pack(pop)
-static_assert(offsetof(LobbyClientServers, servers) == 0x24);
+using lobby::LobbyServerVector;
+using NameVector = watcom::WCValSortedVector<String>;
 
 
 #if S3RE_WITH_TESTS
@@ -124,14 +108,10 @@ std::uint32_t Word(const void* p) {
 }
 #endif  // S3RE_WITH_TESTS
 
-std::uint32_t Find(VectorBase* v, std::uint32_t value, std::uint32_t mode, std::int32_t* at) {
-    return v->Find(reinterpret_cast<const void*>(value), mode, at);
-}
-
-std::uint32_t ServerName(VectorBase* servers, std::uint32_t i) {
-    const std::uint32_t index = S3RE_CALL(kServersIndex, watcom::LobbyVector_CheckIndex_5e00e0)(
-        servers, nullptr, i);
-    return (reinterpret_cast<framework::CLobbyServer*>(servers->Bytes() + index * kServerSize))->GetSecond();
+const String* ServerName(LobbyServerVector* servers, std::uint32_t i) {
+    const std::uint32_t index =
+        S3RE_CALL(kServersIndex, watcom::LobbyVector_CheckIndex_5e00e0)(servers->Plain(), nullptr, i);
+    return static_cast<const String*>(lobby_frames::Pointer((*servers)[index].GetSecond()));
 }
 
 }  // namespace
@@ -140,85 +120,56 @@ std::uint32_t ServerName(VectorBase* servers, std::uint32_t i) {
 // session first), probably for the server selection list.
 VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void* /*edx*/, VectorBase* result,
                                                      std::uint32_t /*unused*/) {
-    auto* self = static_cast<LobbyClientServers*>(selfPtr);
-    VectorBase list;
-    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(
-        &list, nullptr, kListCapacity, kListGrow);
-    list.vtable = vtables::kWCValSortedVector_String;
+    auto* const self = static_cast<lobby::LobbyClient*>(selfPtr);
+    NameVector* const names = watcom::VectorOf<NameVector>(result);
+    msvc6::ObjectBytes<NameVector> list;  // destroyed while the result is still undone (state 0)
+    ::new (list.get()) NameVector();
     framework::UndoOnUnwind(  // state 1
         [&] {
-            VectorBase temp;
-            const VectorBase* fresh =
-                S3RE_CALL(kGetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer)(self->session, nullptr, &temp);
-            VectorBase* const servers = &self->servers;
+            msvc6::ObjectBytes<LobbyServerVector> temp;  // built by GetLobbyServer
+            const LobbyServerVector* fresh = S3RE_CALL(kGetLobbyServer, LobbyClient_CLobbySession_GetLobbyServer)(
+                self->session, nullptr, temp.get());
+            LobbyServerVector* const servers = &self->servers;
             framework::UndoOnUnwind(  // state 2
                 [&] {
                     if (servers != fresh) {
-                        S3RE_CALL(kServersResize, watcom::VectorResize_5e1140)(servers, nullptr,
-                                                                               0);
-                        S3RE_CALL(kServersAssign, watcom::VectorAssign_5e00a0)(servers, nullptr, fresh);
+                        S3RE_CALL(kServersResize, watcom::VectorResize_5e1140)(servers->Plain(), nullptr, 0);
+                        S3RE_CALL(kServersAssign, watcom::VectorAssign_5e00a0)(servers->Plain(), nullptr,
+                                                                               fresh->Plain());
                     }
                 },
-                [&] {
-                    S3RE_CALL(kServersSortedDestroy, watcom::ElementVectorDestructor_5ddba0)(
-                        &temp, nullptr);
-                });
-            temp.vtable = vtables::kWCVectorBase_CLobbyServer;
-            S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dff70)(
-                &temp, nullptr);
+                [&] { watcom::DestroyInPlace(temp.get()); });
+            watcom::DestroyInPlace(temp.get());
             for (std::uint32_t i = 0; i < servers->length; ++i) {
                 std::int32_t found = 0;
-                const std::uint32_t name = ServerName(servers, i);
-                if (list.length != 0 && Find(&list, name, kFindContains, &found) != 0) {
+                const String* const name = ServerName(servers, i);
+                if (list->length != 0 && list->Find(name, watcom::FindMode::First, &found) != 0) {
                     continue;
                 }
-                const std::uint32_t again = ServerName(servers, i);
+                const String* const again = ServerName(servers, i);
                 std::int32_t at = 0;
-                if (list.length != 0) {
-                    Find(&list, again, kFindInsertAt, &at);
+                if (list->length != 0) {
+                    list->Find(again, watcom::FindMode::AfterLast, &at);
                 }
-                S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-                    &list, nullptr, static_cast<std::uint32_t>(at),
-                    reinterpret_cast<const msvc6::String*>(static_cast<std::uintptr_t>(again)));
+                S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(list->Plain(), nullptr, at, again);
             }
-            S3RE_CALL(kBareStringVector, watcom::BareVectorConstructor_428c10)(
-                result, nullptr, 0);
-            result->length = 0;
-            result->grow = 0;
+            ::new (names) NameVector(0, 0);
             framework::UndoOnUnwind(  // state 3
                 [&] {
-                    result->vtable = vtables::kWCValSortedVector_String;
-                    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(
-                        result, nullptr,
-                        &list);
+                    S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(result, nullptr, list->Plain());
                 },
-                [&] {
-                    S3RE_CALL(kBareStringVectorDestroy, watcom::StringVectorDestructor_5df310)(
-                        result, nullptr);
-                });
-            result->grow = list.grow;
-            result->length = result->data != 0 ? list.length : 0;
+                [&] { watcom::DestroyInPlace(names); });
+            names->grow = list->grow;
+            names->length = names->data != nullptr ? list->length : 0;
         },
-        [&] {
-            S3RE_CALL(kSortedStringVectorDestroy, watcom::StringVectorDestructor_44c980)(
-                &list, nullptr);
-        });
+        [&] { watcom::DestroyInPlace(list.get()); });
     const auto allocator =
         msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kListBelowReturnSlot);
-    for (std::int32_t k = 0; result->data != 0 && k < result->filled; ++k) {
-        reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(k) * 16)
-            ->allocator = allocator;
+    for (std::int32_t k = 0; names->data != nullptr && k < names->filled; ++k) {
+        (*names)[k].allocator = allocator;
     }
     framework::UndoOnUnwind(  // state 0 (the result built)
-        [&] {
-            list.vtable = vtables::kWCVectorBase_String;
-            S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
-                &list, nullptr);
-        },
-        [&] {
-            S3RE_CALL(kSortedStringVectorDestroy, watcom::StringVectorDestructor_44c980)(
-                result, nullptr);
-        });
+        [&] { watcom::DestroyInPlace(list.get()); }, [&] { watcom::DestroyInPlace(names); });
     return result;
 }
 
@@ -269,11 +220,11 @@ void Compare(test::Context& ctx, GetNamesFn ours, int cases) {
         auto run = [&](GetNamesFn f) {
             test::CalleeStubs stubs;
             stubs.Install<1, kGetLobbyServer>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
+                ::new (lobby_frames::Pointer(args[0])) LobbyServerVector(0, 0);  // (the caller destroys it)
                 return g_returnMember ? test::scene::SceneAt(kClient + 0x24) : args[0];
             });
             stubs.Install<1, kServersResize>();
             stubs.Install<1, kServersAssign>();
-            stubs.Install<0, kServersDestroy>();
             stubs.Install<1, kServersIndex>([](CGameData*, std::uint32_t, const std::uint32_t* args) {
                 return args[0];
             });

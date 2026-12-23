@@ -9,7 +9,7 @@
 //   0x5dff70), +8 (0x65d28c, ~ 0x5deb60). Then ~Win32::CObject (0x610330),
 //   which leaves EAX alone: EAX is the last vector destructor's.
 // Unwinding (0x64bb3e): the remaining members on a throw (none of these
-// calls throws in practice); ours has none.
+// calls throws in practice); ours destroys the vectors.
 
 #include "game/framework/virtuals.h"
 #include "game/framework/thread_layout.h"
@@ -35,19 +35,8 @@ using msvc6::String;
 namespace {
 
 constexpr std::uintptr_t kLogout = 0x005dd380;               // CLobbyClient::Logout
-S3RE_CODE_CONSTANT std::uintptr_t kAddressVectorDestroy = S3RE_CODE(0x005deb60, ElementVectorDestructor_5deb60);  // ~WCBareVectorBase<CSocketAddress>
-S3RE_CODE_CONSTANT std::uintptr_t kServerVectorDestroy = S3RE_CODE(0x005dff70, ElementVectorDestructor_5dff70);   // ~WCBareVectorBase<CLobbyServer>
 constexpr std::uint32_t kDeletingDestructorSlot = 1;
 constexpr std::uint32_t kDeleteFlag = 1;
-
-using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-std::uint32_t CallThis(std::uintptr_t address, void* self) { return reinterpret_cast<ThisFn>(address)(self, nullptr); }
-
-std::uint32_t DestroyVector(watcom::PtrVector* vector, std::uint32_t baseVtable, std::uintptr_t destructor) {
-    vector->vtable = baseVtable;
-    return CallThis(destructor, vector);
-}
 
 }  // namespace
 
@@ -72,9 +61,6 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
         msvc6::String_Erase(text, nullptr, 0, msvc6::detail::Npos());
         msvc6::detail::TidyFreeReturningEax(text);
     }
-    DestroyVector(&addresses, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
-    DestroyVector(&servers, vtables::kWCVectorBase_CLobbyServer, kServerVectorDestroy);
-    DestroyVector(&vector08, vtables::kWCVectorBase_CSocketAddress, kAddressVectorDestroy);
 }
 
 // Purpose: tears the lobby client down: logs out and deletes the session,
@@ -109,8 +95,9 @@ int CompareDestroy(test::Context& ctx, LobbyClientDestroyFn fn, int cases) {
         test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, logon80), 0x1100);
         test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, logon90), 0x1200);
         test::scene::PutRandomString(rng, offsetof(lobby::LobbyClient, serverName), 0x1300);
-        watcom::PtrVector* const vectors[] = {&c->vector08, &c->servers, &c->addresses};
-        for (watcom::PtrVector* vector : vectors) {
+        watcom::VectorBase* const vectors[] = {c->indexServerAddresses.Plain(), c->servers.Plain(),
+                                               c->addresses.Plain()};
+        for (watcom::VectorBase* vector : vectors) {
             const std::uint32_t data = rng.Chance(1, 3) ? 0 : test::scene::SceneAt(0x1800 + rng.Below(8) * 0x40);
             std::memcpy(&vector->data, &data, 4);
             vector->filled = 0;

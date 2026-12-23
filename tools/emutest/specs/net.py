@@ -5719,8 +5719,9 @@ SPECS += [
 
 # -- b2-part3: CLobbyClient::GetLobbyServerNames (net/lobby_server_names.cpp;
 # result at STRING_RESULT): the servers +0x24 (length +0x38 0..5); the
-# session's GetLobbyServer probed (its temporary result kept as it is),
-# the member's resize / assignment and the temporary's destructor probed;
+# session's GetLobbyServer probed (it leaves an empty vector in its
+# temporary result, with a block or without; the temporary is destroyed for
+# real, inlined in ours), the member's resize / assignment probed;
 # the checked index 0x5e00e0 answers i (the block +0x2c at world 0x1000,
 # 32-byte entries); CLobbyServer::GetSecond probed, answering a name by
 # the entry's name index (world byte entry + 4: one of three strings at
@@ -5740,6 +5741,13 @@ def b2sn_world(rng, pool, args):
     return fields
 
 
+def b2sn_servers(machine, ecx, args, h):
+    block = WORLD_BASE + 0x3000 if h & 1 else 0
+    fields = (0, 0, block, 10 if block else 0, 0, 0, 5)  # vtable, exceptions, data, capacity, filled, length, grow
+    machine.guest_write(args[0], b"".join(field.to_bytes(4, "little") for field in fields))
+    return args[0]
+
+
 def b2sn_name(machine, ecx, args, h):
     return WORLD_BASE + 0x2000 + 0x20 * machine.guest_read(ecx + 4, 1)[0]
 
@@ -5747,10 +5755,9 @@ def b2sn_name(machine, ecx, args, h):
 SPECS += [
     Spec("LobbyClient_GetLobbyServerNames", 0x005dccb0, "thiscall", [one_of(STRING_RESULT_PTR), anything],
          presets=b2sn_world, globals=null_string_count,
-         callees={0x005c5730: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (_stack_or(a[0]),)),
+         callees={0x005c5730: (1, "thiscall", "probe", b2sn_servers, lambda m, ecx, a: (_stack_or(a[0]),)),
                   0x005e1140: (1, "thiscall", lambda h: h & 1), 0x005e00a0: (1, "thiscall", "probe", None,
                                                                             lambda m, ecx, a: (_stack_or(a[0]),)),
-                  0x005dff70: net_probe(),
                   0x005e00e0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
                   0x005c4820: (0, "thiscall", "probe", b2sn_name)}),
 ]

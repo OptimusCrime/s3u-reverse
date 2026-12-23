@@ -39,6 +39,19 @@ template <typename Vector, typename... Arguments>
 VectorBase* ConstructVectorOf(VectorBase* self, Arguments... arguments) {
     return (::new (static_cast<void*>(self)) Vector(arguments...))->Plain();
 }
+// A (capacity) constructor: the abstract WCBareVectorBase<T>'s alone, which
+// leaves its own vtable (novtable: this class stores none) and touches
+// nothing above it.
+template <typename T>
+struct __declspec(novtable) BareVectorPart : WCBareVectorBase<T> {
+    explicit BareVectorPart(std::uint32_t capacity) : WCBareVectorBase<T>(capacity) {}
+    ~BareVectorPart() noexcept(false) override {}
+};
+template <typename T>
+VectorBase* ConstructBareVectorOf(VectorBase* self, std::uint32_t capacity) {
+    ::new (static_cast<void*>(self)) BareVectorPart<T>(capacity);
+    return self;
+}
 template <typename Vector>
 std::uint32_t DestroyVectorOf(VectorBase* self) {
     DestroyInPlace(VectorOf<Vector>(self));
