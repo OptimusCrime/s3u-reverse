@@ -87,7 +87,6 @@ constexpr std::uint32_t kThreadBaseEntry = 1;  // the helper thread's vbtable en
 
 constexpr std::uintptr_t kGroupsClear = 0x0044d4e0;     // on the group vector at +0x11c (0)
 constexpr std::uintptr_t kSession5ee520 = 0x005ee520;   // a Lobby::CUDPSession member (closes the socket?)
-S3RE_CODE_CONSTANT std::uintptr_t kUdpSessionDestroy = S3RE_CODE(0x005ee0e0, Lobby_CUDPSession_Destroy);  // Lobby::CUDPSession::~CUDPSession
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // the string's unwind action
 constexpr std::uintptr_t kStreamDestroy = 0x0061cd79;   // the stream at +0x1e0: its destructor ...
 constexpr std::uintptr_t kIosDestroy = 0x0061cb9e;      // ... and ios::~ios
@@ -134,7 +133,7 @@ struct UnwindAction {
 };
 
 S3RE_CODE_CONSTANT UnwindAction kUnwind[] = {
-    {0x000, kUdpSessionDestroy, -1},  // 0
+    {0x000, 0, -1},  // 0  ~CUDPSession: the C++ destructor's own (see ~LobbySession)
     {offsetof(LobbySession, indexServerAddresses), S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 0},           // 1  ~WCValOrderedVector<CSocketAddress>
     {offsetof(LobbySession, patchFiles), S3RE_CODE(0x0044c980, StringVectorDestructor_44c980), 1},           // 2  ~WCValSortedVector<String>
     {offsetof(LobbySession, patchVersions), S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 2},           // 3  ~WCValOrderedVector<String>
@@ -154,7 +153,7 @@ S3RE_CODE_CONSTANT UnwindAction kUnwind[] = {
 };
 
 void Unwind(std::uint8_t* object, std::int32_t state) {
-    while (state != kStateDone) {
+    while (state > 0) {
         const UnwindAction& action = kUnwind[state];
         Call0(action.destroy, object + action.offset);
         state = action.previous;
@@ -212,6 +211,19 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     *state = kStateDone;
 }
 
+// The same with the members left when something throws destroyed, as the
+// original's frame does.
+void DestroySessionMembers(LobbySession* session) {
+    volatile std::int32_t state = kStateStart;
+    __try {
+        DestroyMembers(Bytes(session), &state);
+    } __finally {
+        if (AbnormalTermination()) {
+            Unwind(Bytes(session), state);
+        }
+    }
+}
+
 }  // namespace
 
 S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread,decltype(&LobbyClient_CLobbySession_StopHelperThread),
@@ -243,18 +255,14 @@ S3RE_HOOK(0x005c4d30, LobbyClient_CLobbySession_Destroy, decltype(&LobbyClient_C
 // Purpose: destructor of the lobby client's session: stops its helper
 // thread, deletes the connection and the lock, and destroys its lists.
 void __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /*edx*/) {
-    std::uint8_t* const object = Bytes(session);
-    session->vtable = vtables::kCLobbySession;
-    msvc6::StoreVtableWord(&session->handler, vtables::kCLobbySession_messageHandler);
-    volatile std::int32_t state = kStateStart;
-    __try {
-        DestroyMembers(object, &state);
-    } __finally {
-        if (AbnormalTermination()) {
-            Unwind(object, state);
-        }
-    }
-    reinterpret_cast<s3re::game::lobby::CUDPSession*>(object)->Destroy();
+    session->LobbySession::~LobbySession();
+}
+
+lobby::LobbySession::~LobbySession() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(static_cast<CUDPSession*>(this), kCLobbySession);
+    S3RE_ORIGINAL_VTABLE(static_cast<CLMMessageHandler*>(this), kCLobbySession_messageHandler);
+    msvc6::DestroyingBaseOnFault([this] { DestroySessionMembers(this); },
+                                 [this] { this->CUDPSession::~CUDPSession(); });
 }
 
 #if S3RE_WITH_TESTS
@@ -264,7 +272,7 @@ void __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /
 //
 // LobbySessionLifetime: both functions on a session at world + 0x40 (random
 // bytes, 0x300 of them; its lists see kLists) with recording callee stubs
-// for every callee but the lists' destructors; the
+// for every callee but the lists' destructors and the UDP socket base's; the
 // helper thread at world + 0x400 with a vbtable of random offsets and
 // vtables of ours (recorded), the connection's vtable likewise. The lock
 // pointer: a block of the game's heap or 0 (the free compared by the
@@ -282,6 +290,8 @@ constexpr std::uintptr_t kStringErase = 0x00407b10;     // std::string::erase(po
 constexpr std::uintptr_t kSectionDestroy = 0x0060d660;  // Win32::CCriticalSection::~CCriticalSection
 
 constexpr std::uintptr_t kStopHelperThread = 0x005c4f30;   // CLobbySession::StopHelperThread (ours)
+
+constexpr std::uintptr_t kWSACleanup = 0x005ec900;  // ~CUDPSession's WinSock wrapper
 
 constexpr std::uint32_t kWorldBytes = 0x600;
 constexpr std::uint32_t kObjectAt = 0x40;
@@ -401,7 +411,7 @@ void ReleaseLists(std::uint8_t* object) {
 }
 
 constexpr std::uintptr_t kStubbed0[] = {
-    kSectionDestroy, kSession5ee520, kUdpSessionDestroy, kStreamDestroy, kIosDestroy, kStringTidyFree,
+    kSectionDestroy, kSession5ee520, kStreamDestroy, kIosDestroy, kStringTidyFree,
     0x005dd8a0, 0x0044c980, 0x00409d50, 0x0044caa0, 0x005dd9c0,
     0x0044c580, 0x0044cb20, 0x0044cbe0, 0x00457a10, 0x005ddaf0, 0x00401b60, 0x00411520};
 
@@ -446,6 +456,10 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
             return g_case.results[1];
         };
         InstallStubbed0(stubs, plain, std::make_index_sequence<std::size(kStubbed0)>{});
+        stubs.Install<0, kWSACleanup>([](CGameData*, std::uint32_t, const std::uint32_t*) {
+            Tick();
+            return 0u;
+        });
         stubs.Install<3, kPostThreadMessage>(plain);
         stubs.Install<1, kGroupsClear>(plain);
         stubs.Install<2, kStringErase>(plain);
@@ -504,6 +518,16 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
             }
         }
         session->statusList.last = nullptr;  // no status messages
+        // The UDP base, destroyed for real: no socket, no senders, no host name.
+        session->socket = 0xFFFFFFFFu;
+        watcom::VectorBase& senders = session->senders;
+        senders.data = nullptr;
+        senders.capacity = 0;
+        senders.length = 0;
+        senders.filled = 0;
+        session->local->host.ptr = nullptr;
+        session->local->host.len = 0;
+        session->local->host.res = 0;
         const bool withLock = rng.Chance(3, 4);
         g_case.results[0] = rng.Next32();
         g_case.results[1] = rng.Next32();
@@ -551,16 +575,18 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
 std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
     std::uint8_t* const object = Bytes(self);
     At(object, 0) = vtables::kCLobbySession;
-    At(object, offsetof(LobbySession, handler)) = vtables::kCLobbySession_messageHandler;
+    At(object, lobby::kSessionHandlerAt) = vtables::kCLobbySession_messageHandler;
     volatile std::int32_t state = kStateStart;
     __try {
         DestroyMembers(object, &state);
     } __finally {
         if (AbnormalTermination()) {
             Unwind(object, state == kStateTextErase ? kStateTextTidy : state);
+            reinterpret_cast<LobbySession*>(object)->CUDPSession::~CUDPSession();
         }
     }
-    return Call0(kUdpSessionDestroy, object);
+    reinterpret_cast<LobbySession*>(object)->CUDPSession::~CUDPSession();
+    return 0;
 }
 
 }  // namespace

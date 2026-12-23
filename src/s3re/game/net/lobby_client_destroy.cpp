@@ -36,7 +36,6 @@ namespace {
 
 constexpr std::uintptr_t kLogout = 0x005dd380;               // CLobbyClient::Logout
 constexpr std::uint32_t kDeletingDestructorSlot = 1;
-constexpr std::uint32_t kDeleteFlag = 1;
 
 }  // namespace
 
@@ -50,7 +49,7 @@ lobby::LobbyClient::~LobbyClient() noexcept(false) {
     if (session != nullptr) {
         Logout();
         if (session != nullptr) {
-            session->Virtual().DeletingDestructor(kDeleteFlag);
+            delete session;
         }
     }
     for (String* text : {&serverName, &logon90}) {

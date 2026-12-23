@@ -1118,7 +1118,7 @@ std::uint32_t CallOp(Op op, void* fn, std::uint32_t id, std::uint32_t arguments)
         return reinterpret_cast<LogonFn>(fn)(test::scene::ScenePtr(0), nullptr, arguments, a[1], a[2], a[3], a[4]);
     }
     if (op == Op::SendDatagram) {
-        return reinterpret_cast<SendDatagramFn>(fn)(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))), nullptr,
+        return reinterpret_cast<SendDatagramFn>(fn)(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(lobby::kSessionHandlerAt)), nullptr,
                                                     reinterpret_cast<s3re::game::framework::CLMMessageBlock*>(test::scene::SceneAt(kMessageAt)));
     }
     if (op == Op::CreateGame) {

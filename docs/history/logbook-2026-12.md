@@ -3,6 +3,56 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-21 (86): real virtual classes, design and first conversions
+
+The user chose real C++ virtual classes (option (a)) and asked for the
+design batch. **Design: `docs/virtual_classes_plan.md`** (with dated
+corrections from the batches). In short: hooked `X_Construct` becomes
+`::new (self) X()`; destructors `noexcept(false)` (same EH frame as MSVC
+6); a class-level game-heap `operator delete` makes slot 0 the scalar
+deleting destructor through 0x61e4ef; virtuals declared in re/classes.json
+slot order; **injected build: option (i)**, each constructor/destructor
+level stores S3.EXE's vtable (`S3RE_ORIGINAL_VTABLE`) so the original's
+code and its dynamic_cast keep working and tests compare equal; the direct
+build uses the compiler's vtables and, for converted classes, the
+compiler's type descriptors (`tools/class_data.py`). Thrown classes keep
+`msvc6::ThrowObject` with the original's throw info and hold the object in
+`msvc6::ObjectBytes<T>`. Migration: roots outside CObject first (~8-10
+batches), then one mechanical batch for `CObject`, then subtree by subtree
+(~15-20), Watcom templates (~5), virtual bases (~10).
+
+**User decisions (2026-12-21):** virtual classes are a separate figure, a
+sub-goal of stage 4 (`idiomatic.py --virtual`); the progress page got tabs
+(Overview, Reverse engineering, Ordinary C++, History; opens on the current
+milestone's tab), more page iterations later, low priority. Roadmap: stage
+3 done, "Ordinary C++" current, 64-bit next (24b76a2d).
+
+| Commit | Batch | Whole-game | Virtual classes | Ordinary C++ |
+|---|---|---|---|---|
+| 0ee318f2 | design + pilot: PaintLib `CDataSource`/`CFileSource` real (`msvc6/virtual_class.h`). 17/16 tests (a first run crashed: a test used the objects as plain data, so the real destructor ran on garbage); specs 0 mismatches | lobby, lobbygame passed | 2 of 470 | 83.79% |
+| 0450dcf8 | `idiomatic.py --virtual` (rule in its docstring: a class is real when its vtable constants appear only in `S3RE_ORIGINAL_VTABLE`), tabs on `docs/progress.html` (checked under node with a DOM shim and headless Edge screenshots) | (no game code) | 2 of 470; 1,610 places, 678 stores, 527 view calls | 83.79% |
+| b1e9dea6 | PaintLib `CBmp` (abstract), `CAnyBmp`, `CPicDecoder`, `CPNGDecoder` real; `ObjectBytes<T>`. 15/14 tests; 9 + 14 specs 0 mismatches; `CLobbyDialog_LoadBanner` + helper changed without a spec (in-process passed) | lobby, lobbygame passed | 6 of 470 | 83.82% |
+| 91c20226 | compiler type descriptors for converted classes in the direct build (`class_data.py` `CPP_CLASSES`; tests `CrtRtti_CompilerDescriptorsInMixedHierarchy`, `TextException_ThrowWithCompilerDescriptor`), `CTextException` real; counting fix (throw_info/type_descriptor constants no longer counted as vtable uses: 1,601 -> 1,434 places). 20/19 tests; specs 0 mismatches | all 14 + 11 menu scripts passed | 7 of 470 | 83.83% |
+| 1e037b24 | `Dirk::CMapFile` real (Watcom dictionary members stay plain data with their own vtable words; hand-built stack CMapFiles as `ObjectBytes`; `DeleteOwned` uses `delete` for polymorphic classes). 154/153 tests; specs 0 mismatches (`--full`) | selected: save, passed | 8 of 470 | 83.83% |
+| 25615f7e | `CRequestType` real; `DestructorOf(r).DeletingDestructor(1)` -> `delete r`. First test round failed (NetHelpTypes_MatchOriginal, spec ScalarDeletingDestructor): the qualified `~X()` call in the hooked deleting destructor was inlined, but the original calls ~CRequestType and test and spec watch that call; fixed by calling it through its S3.EXE address (plan section 1 corrected). 42/41 tests; specs 0 mismatches | selected: lan, passed; all 14 + 11 menu scripts passed (session-end run) | 9 of 470 | 83.83% |
+| f83ee971 | `LobbyClient::CPlayer` real (4 constructors, destructor; 24 hand-built objects as `ObjectBytes<Player>`); `msvc6::ConstructKeepingVtableWordOnThrow`: MSVC 6's CPlayer/CGroup constructors store the vtable late, so after a throw the original leaves the old word at +0 (caught by in-process throw cases). **CGroup taken out:** converted, 15 specs passed, but LobbyGroup_MatchOriginal (same vtable-word case; CGroup() stores earlier, needs a conditional helper) and LobbyChatReceived_MatchOriginal case 10 (the original allocates 0x21 bytes and throws, ours builds a whole CGroup) failed; unexplained, attempt saved in `build/vc6-cplayer-cgroup-attempt.patch` (gitignored). 229/226 tests; 4 + 6 specs 0 mismatches; OnGroupMessage, AddPlayer, BuildPlayer changed without own specs (in-process passed) | lobby, lobbypatch passed; lobbygame failed in both builds (focus: DIERR_OTHERAPPHASPRIO while the user typed), rerun passed | 10 of 470 | 83.85% |
+
+- Known difference (documented in the plan, vc4): the original's CMapFile
+  constructor/destructor have EH frames that destroy members on unwind;
+  ours have none (matters only if Close or a dictionary constructor throws).
+
+**Next time:** CGroup again from the saved patch: a conditional
+keep-the-old-word helper (keep it only for throws before the original's
+store), then explain LobbyChatReceived case 10 before committing; then
+`CPrivateChat` (needs CGroup; its constructors build members through S3.EXE
+addresses that specs watch), `CMemoryBlock` together with `Lobby::CLMGeneric`,
+AI agents, the 24 lobby message classes;
+callers of CMapFile/CRequestType still construct through the hooked
+functions (`new`/locals need each frame's EH states checked);
+`tools/vtable_order.py` with the first `CObject` batch. Progress page
+iterations (low priority): tables behind toggles, the virtual figure per
+hierarchy, a measured standalone figure on the overview.
+
 ### 2026-12-21 (85): less test time, sweep 7 passes 3 to 5
 
 **User decision (2026-12-21, "too much time running tests"), now step 9 of

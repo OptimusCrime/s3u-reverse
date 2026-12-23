@@ -435,8 +435,39 @@ static_assert(offsetof(LobbyClient, loggedIn) == 0xb0);
 struct LobbySession;
 
 // LobbyClient::priv::CLobbySession (the part our code touches).
-struct LobbySession : CUDPSession {  // +0x00 its UDP socket (vtable 0x65d0c4)
-    msvc6::ObjectBytes<CLMMessageHandler> handler;  // +0x48 its second base class: the handlers are its virtual functions
+// A real C++ virtual class (docs/virtual_classes_plan.md). Bases: +0x00 its UDP
+// socket (vtable 0x65d0c4), +0x48 the message handler (vtable 0x65d01c),
+// whose slots below are in lobby_session_slots.cpp.
+struct LobbySession : CUDPSession, CLMMessageHandler {
+    S3RE_GAME_HEAP_OPERATORS
+    explicit LobbySession(std::uint8_t textAllocator);  // 0x5c4930 (`text`'s allocator byte: a leftover of its frame)
+    ~LobbySession() noexcept(false) override;           // 0x5c4d30; slot 1 of +0x00: 0x5c4d10
+
+    std::uint32_t Send(const framework::CLMMessageBlock* block) override;  // 0x5cbad0
+    void OnConnectionClosed(SocketAddress* player, std::uint32_t lost, std::uint32_t kind) override;  // 0x5cc840
+    void OnMessage15(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d2790
+    void OnMessage32(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d3b50
+    void OnMessage12(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d5990
+    void OnMessage37(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d5f60
+    void OnMessage38(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d6520
+    void OnMessage11(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d0800
+    void OnMessage30(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d1610
+    void OnMessage35(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d2420
+    void OnMessage26(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d8580
+    void OnMessage06(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5cd310
+    void OnMessage16(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d5360
+    void OnMessage13(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d6af0
+    void OnMessage18(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5ccc50
+    void OnMessage09(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5cd820
+    void OnMessage27(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d96b0
+    void OnMessage14(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d7300
+    void OnMessage36(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d7830
+    void OnMessage21(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d8270
+    void OnMessage20(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d7d60
+    void OnMessage25(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d8a50
+    void OnMessage33(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d9090
+    void OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d4e50
+
     s3re::game::framework::CCriticalSection* lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
     s3re::game::lobby::HelperThread* helperThread;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
     s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
@@ -511,8 +542,10 @@ struct LobbySession : CUDPSession {  // +0x00 its UDP socket (vtable 0x65d0c4)
     // </generated methods>
 };
 inline LobbySession* CLMMessageHandler::Session() {
-    return reinterpret_cast<LobbySession*>(reinterpret_cast<std::uint8_t*>(this) - offsetof(LobbySession, handler));
+    return static_cast<LobbySession*>(this);
 }
+// Where a session's message handler part lies.
+inline constexpr std::uint32_t kSessionHandlerAt = 0x48;
 static_assert(offsetof(LobbySession, lock) == 0x4c);
 static_assert(offsetof(LobbySession, connection) == 0x54);
 static_assert(offsetof(LobbySession, ownPlayer) == 0x5c);

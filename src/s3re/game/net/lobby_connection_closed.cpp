@@ -493,7 +493,7 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
             InstallStubs(stubs);
             test::ScopedJump cast(kDynamicCast, reinterpret_cast<const void*>(&FakeDynamicCast));
             return test::scene::Run(initial.data(), options, [&] {
-                return fn(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))), nullptr, address, byLocal, reason);
+                return fn(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(lobby::kSessionHandlerAt)), nullptr, address, byLocal, reason);
             }, &stubs);
         };
         const test::scene::Result a = run(original);

@@ -300,7 +300,7 @@ S3RE_HOOK(0x005dcbd0, LobbyClient_CLobbyClient_NewSession,decltype(&LobbyClient_
 void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* /*edx*/) {
     LobbyClient* const client = self;
     if (client->session != 0) {
-        client->session->Virtual().DeletingDestructor(kDeleteFlag);
+        delete client->session;
     }
     client->session = 0;
     client->unkB1 = 0;

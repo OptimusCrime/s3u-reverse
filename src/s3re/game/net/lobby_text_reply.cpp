@@ -1854,7 +1854,7 @@ void Compare(test::Context& ctx, void* fn, int cases) {
             test::CalleeStubs stubs;
             InstallStubs(stubs);
             return test::scene::Run(initial.data(), options, [&] {
-                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))),
+                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(lobby::kSessionHandlerAt)),
                                                         nullptr, sender, reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
@@ -2011,7 +2011,7 @@ void CompareGroupStatus(test::Context& ctx, void* fn, int cases) {
             stubs.Install<1, kReadPlayerStatus>(plain);
             stubs.Install<1, kGroupSetBlock84>(plain);
             return test::scene::Run(initial.data(), options, [&] {
-                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))),
+                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(lobby::kSessionHandlerAt)),
                                                         nullptr, sender, reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };
@@ -2244,7 +2244,7 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             stubs.Install<1, kGroupSetImages>(plain);
             stubs.Install<0, kImageListDestroy>(plain);
             return test::scene::Run(initial.data(), options, [&] {
-                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))),
+                return reinterpret_cast<TextReplyFn>(f)(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(lobby::kSessionHandlerAt)),
                                                         nullptr, sender, reinterpret_cast<s3re::game::framework::CLMGeneric*>(test::scene::SceneAt(kMessageAt)));
             }, &stubs);
         };

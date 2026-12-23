@@ -121,8 +121,6 @@ using namespace lobby_frames;
 using lobby::LobbySession;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kUdpConstruct = 0x005edfd0;   // Lobby::CUDPSession::CUDPSession
-S3RE_CODE_CONSTANT std::uintptr_t kUdpDestroy = S3RE_CODE(0x005ee0e0, Lobby_CUDPSession_Destroy);     // Lobby::CUDPSession::~CUDPSession
 constexpr std::uintptr_t kIfstreamConstruct = 0x0061ccc8;  // IOS_sub_61ccc8 (an ifstream, (1))
 S3RE_CODE_CONSTANT std::uintptr_t kIfstreamDestroy = S3RE_CODE(0x00411520, IfstreamCompleteDestructor);    // ifstream::vbase_destructor
 S3RE_CODE_CONSTANT std::uintptr_t kGuardConstruct = S3RE_CODE(0x0060d650, Win32_CCriticalSection_Construct);     // Win32::CCriticalSection::CCriticalSection
@@ -131,10 +129,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kProtocolConstruct = S3RE_CODE(0x00606e00, Lob
 S3RE_CODE_CONSTANT std::uintptr_t kHelperConstruct = S3RE_CODE(0x005c43c0, LobbyClient_CHelperThread_Construct);    // LobbyClient::priv::CHelperThread::CHelperThread
 constexpr std::uintptr_t kThreadStart = 0x0060f390;        // Win32::CMessagedThread::Start
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall, line)
-
-const std::uint32_t kHandlerVtableConstructing = vtables::kCLMMessageHandler;
-const std::uint32_t kSessionVtable = vtables::kCLobbySession;
-const std::uint32_t kHandlerVtable = vtables::kCLobbySession_messageHandler;
 
 constexpr std::uint32_t kFirstPort = 3343;
 constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
@@ -266,12 +260,16 @@ S3RE_HOOK_NAKED(0x005c4930, LobbyClient_CLobbySession_Construct, SessionConstruc
 // thread that runs it.
 LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* frame,
                                               const SessionConstructArgs* /*args*/) {
-    LobbySession* const session = self;
+    return ::new (self) LobbySession(frame[kStringAllocatorAt]);
+}
+
+// The UDP socket base is destroyed when the body throws; the members are built and unwound here, as the original's frame does.
+lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
+    S3RE_ORIGINAL_VTABLE(static_cast<CUDPSession*>(this), kCUDPSession);
+    S3RE_ORIGINAL_VTABLE(static_cast<CLMMessageHandler*>(this), kCLMMessageHandler);
+    LobbySession* const session = this;
     Cleanups c;
-    Guarded(c, [&] {
-        static_cast<lobby::CUDPSession*>(session)->Construct();
-        c.Push(S3RE_CALL(kUdpDestroy, Lobby_CUDPSession_Destroy), session);
-        msvc6::StoreVtableWord(&session->handler, kHandlerVtableConstructing);
+    const auto buildMembers = [&] {
         session->lock = nullptr;
         session->helperThread = nullptr;
         session->connection = nullptr;
@@ -303,7 +301,7 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         ConstructStatusQueue(c, session->statusList);
         session->textId = 0xFFFFFFFFu;
         String& text = session->text;
-        text.allocator = frame[kStringAllocatorAt];
+        text.allocator = textAllocator;
         text.Tidy(0);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
         ConstructMember(c, session->textArguments.get(), S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
@@ -313,8 +311,8 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         c.Push(S3RE_CALL(kIfstreamDestroy, msvc6::IfstreamCompleteDestructor), session->chatLog.bytes);
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
                         S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));
-        session->vtable = kSessionVtable;
-        msvc6::StoreVtableWord(&session->handler, kHandlerVtable);
+        S3RE_ORIGINAL_VTABLE(static_cast<CUDPSession*>(session), kCLobbySession);
+        S3RE_ORIGINAL_VTABLE(static_cast<CLMMessageHandler*>(session), kCLobbySession_messageHandler);
 
         session->lock = static_cast<framework::CCriticalSection*>(
             NewObject(c, kGuardBytes, S3RE_CALL(kGuardConstruct, Win32_CCriticalSection_Construct)));
@@ -326,7 +324,7 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         // (+0x48; its virtual functions are the handlers), its second
         // argument the address of the session's own socket address (kept
         // as a number, CLobbyProtocol +0x40).
-        lobby::CLMMessageHandler* const handler = session->handler.get();
+        lobby::CLMMessageHandler* const handler = session;
         const auto local = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->local.get()));
         session->connection =
             NewObject(c, kProtocolBytes, S3RE_CALL(kProtocolConstruct, Lobby_CLobbyProtocol_Construct), handler, local,
@@ -336,19 +334,20 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         }
         session->helperThread =
             NewObject(c, kHelperBytes, S3RE_CALL(kHelperConstruct, LobbyClient_CHelperThread_Construct),
-                      session->connection, self, session->lock, kHelperArg);
+                      session->connection, session, session->lock, kHelperArg);
         if (session->helperThread == nullptr) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }
         session->helperThread->CMessagedThread::Start(framework::AppThread());
-    });
-    return self;
+    };
+    msvc6::DestroyingBaseOnFault([&] { Guarded(c, buildMembers); }, [this] { this->CUDPSession::~CUDPSession(); });
 }
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the constructor on a random 0x24c-byte block in the scene kit's
-// scene. Stubs: every member's destructor (the unwinding), the base, the ifstream, the critical section, protocol
+// scene. The UDP socket base is built and unwound for real (WSAStartup and
+// WSACleanup are stubs). Stubs: every member's destructor (the unwinding), the ifstream, the critical section, protocol
 // and helper constructors (their block, or 0 one time in sixteen: the
 // out-of-memory throws), Open (throws a Lobby::CSocketError* one time in
 // three, address in use or another code), the thread start, the thrower.
@@ -367,6 +366,9 @@ T& Field(std::uint32_t self, std::uint32_t offset) {
 }
 
 using namespace lobby_handlers::testing;
+
+constexpr std::uintptr_t kWSAStartup = 0x005ec8e0;  // the base's WinSock wrappers
+constexpr std::uintptr_t kWSACleanup = 0x005ec900;
 
 constexpr std::uint32_t kErrorAt = 0x2f00;      // the fake CSocketError in the scene
 constexpr std::uint32_t kErrorVtableAt = 0x2f40;
@@ -396,8 +398,12 @@ void InstallStubs(test::CalleeStubs& stubs) {
         MaybeThrow();
         return test::scene::Current().rng.Chance(1, 16) ? 0u : Address(w) + s;
     };
-    stubs.Install<0, kUdpConstruct>(plain);
-    stubs.Install<0, kUdpDestroy>(plain);
+    const auto succeeds = [](CGameData*, std::uint32_t, A) {
+        MaybeThrow();
+        return 0u;
+    };
+    stubs.Install<0, kWSAStartup>(succeeds);
+    stubs.Install<0, kWSACleanup>(succeeds);
     stubs.Install<0, 0x005dd8a0>(plain);
     stubs.Install<0, 0x0044c980>(plain);
     stubs.Install<0, 0x00409d50>(plain);

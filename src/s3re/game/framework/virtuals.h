@@ -26,13 +26,6 @@ struct StdExceptionVirtuals : DestructorVirtuals {
     virtual const char* what() const = 0;  // +0x04
 };
 
-// Lobby::CUDPSession and LobbyClient::CLobbySession (slot 0 waits, so the
-// destructor is in slot 1).
-struct UdpSessionVirtuals {
-    virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // +0x00
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;                    // +0x04
-};
-
 // An object of a class we only delete through its vtable.
 inline DestructorVirtuals& DestructorOf(void* object) { return *static_cast<DestructorVirtuals*>(object); }
 inline DestructorVirtuals& DestructorOf(std::uintptr_t object) { return *reinterpret_cast<DestructorVirtuals*>(object); }
