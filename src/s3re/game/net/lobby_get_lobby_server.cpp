@@ -137,7 +137,7 @@ void EraseAndFree(Cleanups& c, String* s) {
 
 
 void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) {
-    VectorBase* const servers = &session->serverData;
+    VectorBase* const servers = session->serverData->Plain();
     S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers, nullptr, 0);
     servers->length = 0;
     session->protocolPending = 1;
@@ -175,7 +175,7 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, const LobbyServerVector* re
 
 void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, volatile std::uint32_t& flags,
                     const LobbyServerVector* result) {
-    watcom::ValueVector<lobby::ServerData>* const servers = &session->serverData;
+    lobby::ServerDataVector* const servers = session->serverData.get();
     if (servers->length == 0) {
         ThrowNoServer(c, frame, result, flags);
     }
@@ -184,10 +184,10 @@ void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, vol
     String* const server = &built->first;
     String* const second = &built->second;
     for (std::uint32_t i = 0; i < servers->length; ++i) {
-        const lobby::ServerData* const a =
-            &(*servers)[S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i)];
-        const lobby::ServerData* const b =
-            &(*servers)[S3RE_CALL(kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers, nullptr, i)];
+        const lobby::ServerData* const a = &(*servers)[S3RE_CALL(
+            kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers->Plain(), nullptr, i)];
+        const lobby::ServerData* const b = &(*servers)[S3RE_CALL(
+            kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers->Plain(), nullptr, i)];
         framework::CLobbyServer* const made = S3RE_CALL(kServerFromStrings, LobbyClient_CLobbyServer_ConstructFrom)(
             built, nullptr, &b->name, &a->address);
         c.Push(S3RE_CALL(kServerUnwind, LobbyClient_CLobbyServer_Destroy), built);  // its first string (+0)

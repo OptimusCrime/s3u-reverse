@@ -405,7 +405,7 @@ void TakeArguments(LobbySession* session, s3re::game::framework::CLMGeneric* mes
     const watcom::VectorBase* const list =
         S3RE_CALL(kGetTextList, Lobby_CLMTextList_GetTextList)(message, nullptr, &local);
     __try {
-        AssignStrings(&session->textArguments, list);
+        AssignStrings(session->textArguments->Plain(), list);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(
@@ -1343,7 +1343,7 @@ void TakeServers(LobbySession* session, s3re::game::framework::CLMGeneric* messa
     const watcom::VectorBase* const servers =
         S3RE_CALL(kGetServers, Lobby_CLMLobbyServerList_GetServers)(message, nullptr, &local);
     __try {
-        S3RE_CALL(kServersAssign, watcom::VectorAssignFull_5df650)(&session->serverData, nullptr, servers);
+        S3RE_CALL(kServersAssign, watcom::VectorAssignFull_5df650)(session->serverData->Plain(), nullptr, servers);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kServersDestroy, watcom::ElementVectorDestructor_5dd9c0)(
@@ -1527,9 +1527,9 @@ void __fastcall LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::MessageH
     session->answerReceived = 1;
     session->answerCode = kLogonAnswerState;
     session->patchDword = S3RE_CALL(kAnswerDword4, Lobby_CLMMessage18_GetDword4)(message, nullptr);
-    TakeList<PatchFiles>(&session->patchFiles, message);
-    TakeList<PatchVersions>(&session->patchVersions, message);
-    TakeList<PatchIds>(&session->patchIds, message);
+    TakeList<PatchFiles>(session->patchFiles->Plain(), message);
+    TakeList<PatchVersions>(session->patchVersions->Plain(), message);
+    TakeList<PatchIds>(session->patchIds->Plain(), message);
     session->server = sender;
     std::uint32_t count =
         session->connection->GetPlayerCount();
@@ -1871,8 +1871,8 @@ std::uint32_t __fastcall WrongTextReply(s3re::game::lobby::MessageHandler* self,
     auto* const session =
         self->Session();
     LobbyClient_CLobbySession_vf34_sub48(self, edx, sender, message);
-    if (session->textArguments.data == 0) {
-        session->textArguments.length = 1;
+    if (session->textArguments->data == nullptr) {
+        session->textArguments->length = 1;
     }
     return 0;
 }

@@ -98,19 +98,9 @@ lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(lobby::Helpe
                                                                     std::uint32_t mostDerived);  // game/net/lobby_helper_thread_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-struct IsvListBase;
 struct SListObject;
-// The members' constructors and destructors (watcom/vectors_*.cpp,
-// string_vector.cpp, list_iterators.cpp, slist_destructors.cpp).
-VectorBase* __fastcall VectorConstructor_5ddf90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std::uint32_t capacity);
-VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* __fastcall VectorConstructor_44ce10(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* __fastcall VectorConstructor_5de010(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* __fastcall VectorConstructor_458500(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-VectorBase* __fastcall BareVectorConstructor_5df8d0(VectorBase* self, void*, std::uint32_t capacity);
-VectorBase* __fastcall VectorConstructor_44ce90(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);
-IsvListBase* __fastcall IsvListConstructor_5de110(IsvListBase* self, void*);
+// The members' destructors, for the unwinding (watcom/vectors_*.cpp,
+// string_vector.cpp, slist_destructors.cpp).
 std::uint32_t __fastcall ElementVectorDestructor_5dd8a0(VectorBase* self, void*);
 std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
@@ -146,8 +136,6 @@ const std::uint32_t kHandlerVtableConstructing = vtables::kCLMMessageHandler;
 const std::uint32_t kSessionVtable = vtables::kCLobbySession;
 const std::uint32_t kHandlerVtable = vtables::kCLobbySession_messageHandler;
 
-constexpr std::uint32_t kCapacity = 10;
-constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kFirstPort = 3343;
 constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
 constexpr std::uint32_t kProtocolArg = 250;
@@ -164,42 +152,19 @@ constexpr std::size_t kStringAllocatorAt = 0x1f;  // [ebp-11h]: the frame byte t
 
 constexpr std::uint32_t kValue80Initial = 0x66;
 constexpr std::uint32_t kValue118Initial = 2;
-enum class Form { CapacityGrow, Bare, List };  // the members' constructors (the tests' stubs)
-
-using VectorConstructFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, std::uint32_t capacity,
-                                                   std::uint32_t grow);
-using BareVectorConstructFn = VectorBase*(__fastcall*)(VectorBase* self, void* edx, std::uint32_t capacity);
 using VectorDestroyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx);
 
-// A vector member: constructed (capacity, grow), its vtable set, its
-// destructor for the unwinding.
-void ConstructMember(Cleanups& c, VectorBase& vector, VectorConstructFn construct, std::uint32_t vtable,
-                     VectorDestroyFn destroy) {
-    construct(&vector, nullptr, kCapacity, kGrow);
-    vector.vtable = vtable;
-    c.Push(destroy, &vector);
+// A vector member: constructed, its destructor for the unwinding.
+template <typename Vector>
+void ConstructMember(Cleanups& c, Vector* vector, VectorDestroyFn destroy) {
+    ::new (vector) Vector();
+    c.Push(destroy, vector->Plain());
 }
 
-// A vector member whose constructor takes the capacity only (the grow
-// step and length set afterwards).
-void ConstructMember(Cleanups& c, VectorBase& vector, BareVectorConstructFn construct, std::uint32_t vtable,
-                     VectorDestroyFn destroy) {
-    construct(&vector, nullptr, kCapacity);
-    vector.length = 0;
-    vector.grow = kGrow;
-    vector.vtable = vtable;
-    c.Push(destroy, &vector);
-}
-
-// The status message queue (WCQueue<CStatusMessage>, a WCPtrSList). Its
-// constructor and destructor are the shared Watcom list members, declared
-// with their files' own views of the list (watcom/list_iterators.cpp,
-// slist_destructors.cpp; not yet the IsvSList the queue derives from).
+// The status message queue. Its destructor is declared with its file's own
+// view of a list (slist_destructors.cpp).
 void ConstructStatusQueue(Cleanups& c, framework::PtrSList& queue) {
-    S3RE_CALL(0x005de110, watcom::IsvListConstructor_5de110)(reinterpret_cast<watcom::IsvListBase*>(&queue), nullptr);
-    queue.allocator = nullptr;
-    queue.deallocator = nullptr;
-    queue.vtable = vtables::kWCQueue_CStatusMessage;
+    ::new (&queue) watcom::WCQueue<lobby::StatusMessage>();
     c.Push(S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0), reinterpret_cast<watcom::SListObject*>(&queue));
 }
 
@@ -312,56 +277,41 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         session->connection = nullptr;
         session->server = 0;
         session->ownPlayer = 0;
-        ConstructMember(c, session->indexServerAddresses, S3RE_CALL(0x005ddf90, watcom::VectorConstructor_5ddf90),
-                        vtables::kWCValOrderedVector_CSocketAddress,
+        ConstructMember(c, session->indexServerAddresses.get(),
                         S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0));
         session->connectionLost = 0;
         session->protocolPending = 0;
         session->answerReceived = 0;
         session->answerCode = kValue80Initial;
-        ConstructMember(c, session->patchFiles, S3RE_CALL(0x00428c10, watcom::BareVectorConstructor_428c10),
-                        vtables::kWCValSortedVector_String,
-                        S3RE_CALL(0x0044c980, watcom::StringVectorDestructor_44c980));
-        ConstructMember(c, session->patchVersions, S3RE_CALL(0x00414510, watcom::VectorConstructor_414510),
-                        vtables::kWCValOrderedVector_String,
-                        S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
-        ConstructMember(c, session->patchIds, S3RE_CALL(0x0044ce10, watcom::VectorConstructor_44ce10),
-                        vtables::kWCValOrderedVector_uint, S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0));
-        ConstructMember(c, session->serverData, S3RE_CALL(0x005de010, watcom::VectorConstructor_5de010),
-                        vtables::kWCValOrderedVector_CServerData,
-                        S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0));
-        ConstructMember(c, session->serverAddresses, S3RE_CALL(0x005ddf90, watcom::VectorConstructor_5ddf90),
-                        vtables::kWCValOrderedVector_CSocketAddress,
+        ConstructMember(c, session->patchFiles.get(), S3RE_CALL(0x0044c980, watcom::StringVectorDestructor_44c980));
+        ConstructMember(c, session->patchVersions.get(), S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
+        ConstructMember(c, session->patchIds.get(), S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0));
+        ConstructMember(c, session->serverData.get(), S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0));
+        ConstructMember(c, session->serverAddresses.get(),
                         S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0));
         session->indexServer = 0;
         session->lobbyServer = 0;
         session->logonRetval = kValue118Initial;
-        ConstructMember(c, session->groups, S3RE_CALL(0x00458500, watcom::VectorConstructor_458500),
-                        vtables::kWCValSortedVector_CGroup,
+        ConstructMember(c, watcom::VectorOf<watcom::WCValSortedVector<lobby::Group>>(&session->groups),
                         S3RE_CALL(0x0044c580, watcom::ElementVectorDestructor_44c580));
-        ConstructMember(c, session->privateChats, S3RE_CALL(0x005df8d0, watcom::BareVectorConstructor_5df8d0),
-                        vtables::kWCValOrderedVector_CPrivateChat,
+        ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>(&session->privateChats),
                         S3RE_CALL(0x0044cb20, watcom::ElementVectorDestructor_44cb20));
-        ConstructMember(c, session->chatMessages, S3RE_CALL(0x0044ce90, watcom::VectorConstructor_44ce90),
-                        vtables::kWCValOrderedVector_CChatMessage,
+        ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatMessages),
                         S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));
-        ConstructMember(c, session->ignoredPlayers, S3RE_CALL(0x0044ce10, watcom::VectorConstructor_44ce10),
-                        vtables::kWCValSortedVector_uint, S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10));
+        ConstructMember(c, watcom::VectorOf<watcom::WCValSortedVector<std::uint32_t>>(&session->ignoredPlayers),
+                        S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10));
         ConstructStatusQueue(c, session->statusList);
         session->textId = 0xFFFFFFFFu;
         String& text = session->text;
         text.allocator = frame[kStringAllocatorAt];
         text.Tidy(0);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
-        ConstructMember(c, session->textArguments, S3RE_CALL(0x00414510, watcom::VectorConstructor_414510),
-                        vtables::kWCValOrderedVector_String,
-                        S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
+        ConstructMember(c, session->textArguments.get(), S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
         session->chatLogEnabled = 0;
         S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(session->chatLog.get(), nullptr,
                                                                           kIfstreamArg);
         c.Push(S3RE_CALL(kIfstreamDestroy, msvc6::IfstreamCompleteDestructor), session->chatLog.bytes);
-        ConstructMember(c, session->chatBacklog, S3RE_CALL(0x0044ce90, watcom::VectorConstructor_44ce90),
-                        vtables::kWCValOrderedVector_CChatMessage,
+        ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
                         S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));
         session->vtable = kSessionVtable;
         session->handler.vtable = kHandlerVtable;
@@ -400,13 +350,12 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests: the constructor on a random 0x24c-byte block in the scene kit's
-// scene. Stubs: every member's constructor (a random word at the member)
-// and destructor, the base, the ifstream, the critical section, protocol
+// scene. Stubs: every member's destructor (the unwinding), the base, the ifstream, the critical section, protocol
 // and helper constructors (their block, or 0 one time in sixteen: the
 // out-of-memory throws), Open (throws a Lobby::CSocketError* one time in
 // three, address in use or another code), the thread start, the thrower.
 // The error object is a fake in the scene with a logging deleting
-// destructor. Real: operator new / delete (the scene heap), the string's
+// destructor. Real: the members' constructors, operator new / delete (the scene heap), the string's
 // _Tidy, the error code, DebugLog. Any stub may throw a CHResult* (one
 // throw per run). Compared: EAX, the exception, the stub calls, the heap
 // log and arena, the scene.
@@ -439,27 +388,6 @@ void ThrowSocketError() {
     msvc6::ThrowObject(&thrown, throw_info::kCSocketErrorPointer);
 }
 
-template <std::uintptr_t Address_>
-void InstallMember(test::CalleeStubs& stubs, Form form) {
-    using A = const std::uint32_t*;
-    auto construct = [](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        Field<std::uint32_t>(Address(w) + s, 4) = test::scene::Current().rng.Next32();
-        return Address(w) + s;
-    };
-    switch (form) {
-    case Form::CapacityGrow:
-        stubs.Install<2, Address_>(construct);
-        break;
-    case Form::Bare:
-        stubs.Install<1, Address_>(construct);
-        break;
-    case Form::List:
-        stubs.Install<0, Address_>(construct);
-        break;
-    }
-}
-
 void InstallStubs(test::CalleeStubs& stubs) {
     using A = const std::uint32_t*;
     auto plain = [](CGameData*, std::uint32_t, A) {
@@ -472,15 +400,6 @@ void InstallStubs(test::CalleeStubs& stubs) {
     };
     stubs.Install<0, kUdpConstruct>(plain);
     stubs.Install<0, kUdpDestroy>(plain);
-    InstallMember<0x005ddf90>(stubs, Form::CapacityGrow);
-    InstallMember<0x00428c10>(stubs, Form::Bare);
-    InstallMember<0x00414510>(stubs, Form::CapacityGrow);
-    InstallMember<0x0044ce10>(stubs, Form::CapacityGrow);
-    InstallMember<0x005de010>(stubs, Form::CapacityGrow);
-    InstallMember<0x00458500>(stubs, Form::CapacityGrow);
-    InstallMember<0x005df8d0>(stubs, Form::Bare);
-    InstallMember<0x0044ce90>(stubs, Form::CapacityGrow);
-    InstallMember<0x005de110>(stubs, Form::List);
     stubs.Install<0, 0x005dd8a0>(plain);
     stubs.Install<0, 0x0044c980>(plain);
     stubs.Install<0, 0x00409d50>(plain);
@@ -516,7 +435,7 @@ void Compare(test::Context& ctx, SessionConstructFn original, SessionConstructFn
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         rng.Fill(initial.data(), initial.size());
-        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(40) : 0;
+        const std::uint32_t throwAt = rng.Chance(1, 3) ? 1 + rng.Below(16) : 0;
         test::scene::RunOptions options;
         options.seed = rng.Next32();
         auto run = [&](SessionConstructFn f) {

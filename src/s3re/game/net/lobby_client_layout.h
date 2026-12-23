@@ -205,6 +205,7 @@ using ImageVector = watcom::WCValOrderedVector<ImageDescription>;
 using ServerDataVector = watcom::WCValOrderedVector<ServerData>;
 using LobbyServerVector = watcom::WCValSortedVector<framework::CLobbyServer>;  // by address
 using SocketAddressVector = watcom::WCValOrderedVector<SocketAddress>;
+using TextVector = watcom::WCValOrderedVector<msvc6::String>;
 
 // LobbyClient::CGroup (0x11c bytes; vtable 0x65d238): a real C++ virtual
 // class (docs/virtual_classes_plan.md); its bodies are in lobby_group.cpp.
@@ -239,7 +240,7 @@ struct Group {
     GroupVector groups;               // +0xb8 the groups inside this one (vtable 0x65707c)
     watcom::IntVector text_ids;      // +0xd4 WCValSortedVector<unsigned>, the ids of its texts
     msvc6::ObjectBytes<framework::CMemoryBlock> user_data;  // +0xf0 the bytes the group's owner gave it (the "user description" data)
-    watcom::ValueVector<ImageDescription> images;        // +0x100 WCValOrderedVector<CImageDescription> (vtable 0x65d240)
+    msvc6::ObjectBytes<ImageVector> images;  // +0x100 (built and destroyed in place, between the other steps; lobby_group.cpp)
 
     // Shared members (game/net/lobby_group_access.h).
     const Group* ConstructDefault();  // Construct; the original passes its result on
@@ -450,19 +451,22 @@ struct LobbySession : CUDPSession {  // +0x00 its UDP socket (vtable 0x65d0c4)
     SocketAddress* server;        // +0x58 lpServer: the server's address (a sender of the UDP session; 0: none),
                                   //       the key of its player in the protocol
     Player* ownPlayer;      // +0x5c the own CPlayer record, or 0
-    watcom::ValueVector<SocketAddress> indexServerAddresses;  // +0x60 CSocketAddress records: probably the index servers (SetVector60 0x5c5040)
+    // The lists are built and destroyed in place, between the other steps of
+    // the original's constructor and destructor (lobby_session_construct.cpp,
+    // lobby_session_lifetime.cpp).
+    msvc6::ObjectBytes<SocketAddressVector> indexServerAddresses;  // +0x60 probably the index servers (SetVector60 0x5c5040)
     std::uint8_t connectionLost;  // +0x7c set by ReportConnectionError (0x5c4fe0)
     std::uint8_t protocolPending;  // +0x7d bProtocolPending: a request (patch infos, server list) sent,
                                    //       its answer awaited; also set while Logon (0x5c5c10) opens the servers
     std::uint8_t answerReceived;   // +0x7e bProtocolAnswerReceived: its answer arrived
     std::uint8_t pad7f;
     std::uint32_t answerCode;     // +0x80 the answer's result code (GetPatchInfos: 102 or 9 = success)
-    watcom::StringVector patchFiles;     // +0x84 a Watcom string vector (GetPatchInfos' first result)
-    watcom::StringVector patchVersions;  // +0xa0 a Watcom string vector (its second)
-    watcom::IntVector patchIds;       // +0xbc a Watcom dword vector (its third)
+    msvc6::ObjectBytes<watcom::WCValSortedVector<msvc6::String>> patchFiles;  // +0x84 GetPatchInfos' first result
+    msvc6::ObjectBytes<TextVector> patchVersions;                             // +0xa0 its second
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<std::uint32_t>> patchIds;   // +0xbc its third
     std::uint32_t patchDword;     // +0xd8 GetPatchInfos' last result
-    watcom::ValueVector<ServerData> serverData;  // +0xdc the CServerData vector (GetLobbyServer)
-    watcom::ValueVector<SocketAddress> serverAddresses;  // +0xf8 WCValOrderedVector<CSocketAddress>: the servers Logon opens
+    msvc6::ObjectBytes<ServerDataVector> serverData;          // +0xdc the lobby servers (GetLobbyServer)
+    msvc6::ObjectBytes<SocketAddressVector> serverAddresses;  // +0xf8 the servers Logon opens
     std::uint8_t indexServer;     // +0x114 bIndexServer (OnResult's ASSERTs): set by GetPatchInfos,
                                   //        cleared by GetLobbyServer
     std::uint8_t lobbyServer;     // +0x115 bLobbyServer: set by Logon, cleared by Logout
@@ -478,7 +482,7 @@ struct LobbySession : CUDPSession {  // +0x00 its UDP socket (vtable 0x65d0c4)
                                     //        +0x10/+0x14 0; the constructor 0x5c4930)
     std::uint32_t textId;           // +0x1a4 the id GetTextMessage asked for (-1: none)
     msvc6::String text;             // +0x1a8 its text ("" until it arrived)
-    watcom::StringVector textArguments;  // +0x1b8 WCValVector<String>: the text's arguments
+    msvc6::ObjectBytes<TextVector> textArguments;  // +0x1b8 the text's arguments
     std::uint8_t chatLogEnabled;    // +0x1d4 chat lines go to the chat log (AddChatMessage 0x5cbd00)
     std::uint8_t pad1d5[3];
     msvc6::ObjectBytes<msvc6::old_ios::Ofstream> chatLog;  // +0x1d8 the chat log file stream (MSVCIRT ofstream, "Chatlog.txt")
@@ -524,6 +528,9 @@ static_assert(offsetof(LobbySession, indexServerAddresses) == 0x60);
 static_assert(offsetof(LobbySession, connectionLost) == 0x7c);
 static_assert(offsetof(LobbySession, groups) == 0x11c);
 static_assert(offsetof(LobbySession, answerCode) == 0x80);
+static_assert(offsetof(LobbySession, patchFiles) == 0x84);
+static_assert(offsetof(LobbySession, patchVersions) == 0xa0);
+static_assert(offsetof(LobbySession, patchIds) == 0xbc);
 static_assert(offsetof(LobbySession, patchDword) == 0xd8);
 static_assert(offsetof(LobbySession, serverData) == 0xdc);
 static_assert(offsetof(LobbySession, serverAddresses) == 0xf8);
