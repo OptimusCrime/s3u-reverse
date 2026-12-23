@@ -284,12 +284,12 @@ void FindFiles(Locals& l) {
 // EH states 25..26.
 void AddMaps(CMapSelectDialog* self, Locals& l) {
     for (std::uint32_t i = 0; i < l.found->length; ++i) {
-        watcom::StringVectorOf(self->file_names.get())->Append(watcom::StringVectorOf(l.found.get())->At(i));
+        watcom::StringVectorOf(&self->file_names)->Append(watcom::StringVectorOf(l.found.get())->At(i));
         const std::uint32_t length = watcom::StringVectorOf(l.found.get())->At(i)->len;
         const std::uint8_t allocator = 0;
         String shown;
         shown.FromSubstr(watcom::StringVectorOf(l.found.get())->At(i), 0u, length - kExtensionLength, &allocator);
-        UseThenFree(&shown, [&] { watcom::StringVectorOf(self->shown_names.get())->Append(&shown); });
+        UseThenFree(&shown, [&] { watcom::StringVectorOf(&self->shown_names)->Append(&shown); });
     }
 }
 
@@ -318,9 +318,9 @@ void AddSave(CMapSelectDialog* self, Locals& l, std::uint32_t i, const fileforma
     const msvc6::Msvc6Tm* const tm = S3RE_CALL(kLocaltime, msvc6::HostCrt_Localtime)(time);
     S3RE_CALL(kStrftime, msvc6::Crt_strftime)(l.date, kDateBytes, texts::kDateFormat.c_str(), tm);
     watcom::IntVectorOf(l.times.get())->AppendFrom(time);
-    watcom::StringVectorOf(self->file_names.get())->Append(watcom::StringVectorOf(l.found.get())->At(i));
+    watcom::StringVectorOf(&self->file_names)->Append(watcom::StringVectorOf(l.found.get())->At(i));
     String shown;
-    WithTextString(&shown, l.date, [&] { watcom::StringVectorOf(self->shown_names.get())->Append(&shown); });
+    WithTextString(&shown, l.date, [&] { watcom::StringVectorOf(&self->shown_names)->Append(&shown); });
     Destroy(&shown);
 }
 
@@ -355,8 +355,8 @@ void AddSaves(CMapSelectDialog* self, Locals& l) {
 
 void FillListBox(CMapSelectDialog* self) {
     self->map_list.Clear();
-    for (std::uint32_t i = 0; i < self->shown_names->length; ++i) {
-        self->map_list.AddItem(watcom::StringVectorOf(self->shown_names.get())->At(i), 0u);
+    for (std::uint32_t i = 0; i < self->shown_names.length; ++i) {
+        self->map_list.AddItem(watcom::StringVectorOf(&self->shown_names)->At(i), 0u);
     }
     reinterpret_cast<ui::CTextView*>(&self->map_list)->ScrollTo(0u);  // one function for both classes
 }
@@ -364,8 +364,8 @@ void FillListBox(CMapSelectDialog* self) {
 void Body(CMapSelectDialog* self, Locals& l) {
     self->owner->SetCursor(kBusyCursor);
     BuildPattern(self, &l.pattern);
-    watcom::StringVectorOf(self->file_names.get())->Clear();
-    watcom::StringVectorOf(self->shown_names.get())->Clear();
+    watcom::StringVectorOf(&self->file_names)->Clear();
+    watcom::StringVectorOf(&self->shown_names)->Clear();
     if (static_cast<std::uint32_t>(self->map_type) != kTypeRandom) {
         const std::uint8_t allocator = 0;
         String empty;

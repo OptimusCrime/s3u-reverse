@@ -132,8 +132,7 @@ needs a decision.
   `ConstructThrownObject` in game/framework/exception_strings.h,
   `protocol::CheckFailed`, the scene kit's heap log to compare frees):
   - constructors: CLobbyManager 0x4506c0 (EH map
-    0x637814), CMapSelectDialog 0x47fea0 (86 states, none
-    mirrored), CLobbyDialog 0x43e800, CDownloadDialog
+    0x637814), CLobbyDialog 0x43e800, CDownloadDialog
     0x43cad0 (only state 4's DebugLog missing), the CFTPThread
     constructors 0x464a10 / 0x464df0, framework-r12's operator new blocks
     (CGameThread, CMessagedThread::Start, ...), CLobbyClient 0x5dc870;

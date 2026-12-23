@@ -4,6 +4,7 @@
 // CScreenElement virtual base; the constructors are described in
 // *_dialog_construct.cpp.
 
+#include "game/framework/string_member.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/fileformats/map_file.h"
@@ -174,47 +175,51 @@ static_assert(sizeof(CGameSetupDialog) == 0x3304);
 
 // CMapSelectDialog: the "other maps" dialog of the game setup.
 struct CMapSelectDialog : ui::CDialog {
+    CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::uint32_t showSavedTab);  // 0x47fea0
+    virtual ~CMapSelectDialog() noexcept(false);  // 0x4816f0
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x484260
+
     s3re::game::menus::CDrawThread* owner;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::WithElement<ui::CTextButton> tab_random;  // 0x00c8
-    ui::WithElement<ui::CTextButton> tab_single;  // 0x015c
-    ui::WithElement<ui::CTextButton> tab_multi;  // 0x01f0
-    ui::WithElement<ui::CTextButton> tab_user;  // 0x0284
-    ui::WithElement<ui::CTextButton> tab_saved;  // 0x0318
-    ui::WithElement<ui::CTextButton> cancel_button;  // 0x03ac
-    ui::WithElement<ui::CTextButton> ok_button;  // 0x0440
+    ui::CTextButton tab_random;  // 0x00c8
+    ui::CTextButton tab_single;  // 0x015c
+    ui::CTextButton tab_multi;  // 0x01f0
+    ui::CTextButton tab_user;  // 0x0284
+    ui::CTextButton tab_saved;  // 0x0318
+    ui::CTextButton cancel_button;  // 0x03ac
+    ui::CTextButton ok_button;  // 0x0440
     std::uint8_t unk04d4[0x4];
-    ui::WithElement<ui::CListBox> map_list;  // 0x04d8
-    ui::WithElement<ui::CScreenGroup> random_page;  // 0x093c
+    ui::CListBox map_list;  // 0x04d8
+    ui::CScreenGroup random_page;  // 0x093c
     ui::CStaticText size_caption;  // 0x09dc
-    ui::WithElement<CDropdown> size_dropdown;  // 0x0a20
+    CDropdown size_dropdown;  // 0x0a20
     ui::CStaticText detail_caption;  // 0x10ac
-    ui::WithElement<CDropdown> detail_dropdown;  // 0x10f0
+    CDropdown detail_dropdown;  // 0x10f0
     ui::CStaticText symmetry_caption;  // 0x177c
-    ui::WithElement<CDropdown> symmetry_dropdown;  // 0x17c0
+    CDropdown symmetry_dropdown;  // 0x17c0
     ui::CStaticText seed_caption;  // 0x1e4c
-    ui::WithElement<ui::CEditControl> seed_edit;  // 0x1e90
-    ui::WithElement<ui::CScreenGroup> saved_page;  // 0x1f20 the saved game's details
+    ui::CEditControl seed_edit;  // 0x1e90
+    ui::CScreenGroup saved_page;  // 0x1f20 the saved game's details
     ui::CStaticText saved_caption1;  // 0x1fc0
     ui::CStaticText saved_text1;  // 0x2004
     ui::CStaticText saved_caption2;  // 0x2048
     ui::CStaticText saved_text2;  // 0x208c
     ui::CStaticText saved_caption3;  // 0x20d0
     std::uint8_t unk2114[0x4];
-    ui::WithElement<ui::CListBox> player_list;  // 0x2118
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<msvc6::String>> file_names;   // 0x257c
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<msvc6::String>> shown_names;  // 0x2598
+    ui::CListBox player_list;  // 0x2118
+    watcom::WCValOrderedVector<msvc6::String> file_names;   // 0x257c
+    watcom::WCValOrderedVector<msvc6::String> shown_names;  // 0x2598
     std::uint8_t unk25b4[0x4];
     ui::CDefaultFunctor<CMapSelectDialog> tab_functor;  // 0x25b8
     ui::CDefaultFunctor<CMapSelectDialog> ok_functor;  // 0x25d0
     ui::CDefaultFunctor<CMapSelectDialog> cancel_functor;  // 0x25e8
     ui::CSelectFunctor<CMapSelectDialog> select_functor;  // 0x2600
     std::int32_t map_type;  // 0x2618 the tab shown: 0 random, 1 single, 2 multi, 3 user, 4 saved multi
-    msvc6::String directory;  // 0x261c
-    msvc6::String map_name;  // 0x262c
+    framework::StringMember directory;  // 0x261c
+    framework::StringMember map_name;  // 0x262c
     std::uint8_t unk263c;  // 0x263c
     std::uint8_t unk263d[0x3];
-    msvc6::String opened_name;  // 0x2640 the map_name map_file was opened for
+    framework::StringMember opened_name;  // 0x2640 the map_name map_file was opened for
     s3re::game::fileformats::CMapFile* map_file;  // 0x2650
     s3re::game::fileformats::CMapFile* map2654;  // 0x2654 the map the dialog was opened on (SetCurrentMap), handed back on Cancel
     fileformats::MapInfoChunk map_info;  // 0x2658 the map's chunk 1
@@ -223,9 +228,8 @@ struct CMapSelectDialog : ui::CDialog {
     std::uint8_t unk2691[0x7];
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CMapSelectDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsArgument, s3re::game::menus::CDrawThread* owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
+    s3re::game::CMapSelectDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
     void FillMapList();
     std::uint32_t GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map);
     void OnCancel(std::uint32_t arg2);
