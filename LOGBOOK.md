@@ -168,6 +168,36 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-23 (89): rounds 4 and 5
+
+User: at most 2-3 agents and low load (the computer must not get hot; six agents
+only until 17:00 that day), go on round after round, the screen is free.
+
+| Merge | Content | Tests of the merged tree |
+|---|---|---|
+| 72e4148f | s7/controls: buttons, edit field, lists, scroll bar, CDialog (vb9-vb11) | branch: 772 in-process, specs 0 mismatches |
+| 0cabb89a | s7/apps: application, threads, menu draw thread (vb6, vb7, vb13); CWaitable names | 1761 in-process, 19 specs |
+| 4e5f948b | s7/sound, s7/runtime: sound, internet, CD audio; exceptions, stream buffers, type_info | 789 in-process |
+| 677ac106 | s7/containers, s7/lobbysess (addresses, message handler), s8/dialogs-a (7 dialogs) | 777 in-process, 31 specs |
+
+Virtual classes 308 -> 420 of 472, ordinary C++ 92.40% -> 93.1%. No mismatches,
+vtable_order 0 FAIL, direct_objects 0 failed after every merge.
+**All 14 whole-game checks passed on 4e5f948b** (17:29-18:23). 677ac106 and later
+merges still need them (and a full emulator suite, `--full`, with the harness
+change of docs/todo/evidence.md just before it).
+
+Fixed on the way: CScreenElement's delegating constructors stored the compiler's
+vtable again (injected build, only when a constructor throws); HostFpInit stored
+two S3.EXE addresses in s3re.exe's CRT table; HostCrtFiles_MatchOriginal's test
+date was on a clock-change day, where the original reads uninitialized memory.
+
+**Running:** wt-c2 s8/dialogs-a (the 6 lobby dialogs, vb12c), wt-c4 s8/dialogs-b
+(connection dialog and the 5 large ones, vb12b), wt-c3 s8/containers (registry,
+WCExcept, sound and FTP members, then the lobby containers with the scripts in
+`build/setup/s7-containers-draft/`), wt-c5 s8/merge2 (merge of CUDPSession and
+CLobbySession, being tested). Patterns: `build/setup/dialog-pattern.md`; brief:
+`build/setup/brief4.md`; merge and test in a worktree: `build/merge_wt.sh` there.
+
 ### 2026-12-23 (88): round 2 confirmed, parallel round 3
 
 **Round 2 is confirmed by the whole-game checks**, after two fixes: 13 of the
@@ -207,10 +237,7 @@ incomplete coverage (CDrawer_DrawPanel, CLogicThread_ProcessEvents, CLandscapeSu
 Passes are now recorded while a run goes on: a stopped full run continues with
 `--full --resume`. The `OnParentChanged` rename (round 2, below) is done.
 
-**Round 4 is running** (user, 2026-12-23: at most 2-3 agents, the computer must
-not get hot; no time pressure): `wt-c1` s7/apps (vb6, vb7, vb13), `wt-c2`
-s7/controls (vb9-vb11), `wt-c3` s7/containers (leftover containers, registry,
-addresses). Brief: `build/setup/brief4.md`, with the load limits.
+Rounds 4 and 5: next entry.
 
 **Then (user, 2026-12-23: go on round after round without asking; 2-3 agents):**
 per round: merge the branches one by one, build, changed in-process tests and
@@ -291,53 +318,3 @@ files to AUDIT_EXPECTED); no hidden object.
 locks headers (check by worktree path and start time, stop by id); a real class
 as a template value, local or by-value argument runs hidden constructors
 (`tools/ctor_refs.py`).
-
-### 2026-12-21 (86): real virtual classes, design and first conversions
-
-The user chose real C++ virtual classes (option (a)) and asked for the
-design batch. **Design: `docs/virtual_classes_plan.md`** (with dated
-corrections from the batches). In short: hooked `X_Construct` becomes
-`::new (self) X()`; destructors `noexcept(false)` (same EH frame as MSVC
-6); a class-level game-heap `operator delete` makes slot 0 the scalar
-deleting destructor through 0x61e4ef; virtuals declared in re/classes.json
-slot order; **injected build: option (i)**, each constructor/destructor
-level stores S3.EXE's vtable (`S3RE_ORIGINAL_VTABLE`) so the original's
-code and its dynamic_cast keep working and tests compare equal; the direct
-build uses the compiler's vtables and, for converted classes, the
-compiler's type descriptors (`tools/class_data.py`). Thrown classes keep
-`msvc6::ThrowObject` with the original's throw info and hold the object in
-`msvc6::ObjectBytes<T>`. Migration: roots outside CObject first (~8-10
-batches), then one mechanical batch for `CObject`, then subtree by subtree
-(~15-20), Watcom templates (~5), virtual bases (~10).
-
-**User decisions (2026-12-21):** virtual classes are a separate figure, a
-sub-goal of stage 4 (`idiomatic.py --virtual`); the progress page got tabs
-(Overview, Reverse engineering, Ordinary C++, History; opens on the current
-milestone's tab), more page iterations later, low priority. Roadmap: stage
-3 done, "Ordinary C++" current, 64-bit next (24b76a2d).
-
-| Commit | Batch | Whole-game | Virtual classes | Ordinary C++ |
-|---|---|---|---|---|
-| 0ee318f2 | design + pilot: PaintLib `CDataSource`/`CFileSource` real (`msvc6/virtual_class.h`). 17/16 tests (a first run crashed: a test used the objects as plain data, so the real destructor ran on garbage); specs 0 mismatches | lobby, lobbygame passed | 2 of 470 | 83.79% |
-| 0450dcf8 | `idiomatic.py --virtual` (rule in its docstring: a class is real when its vtable constants appear only in `S3RE_ORIGINAL_VTABLE`), tabs on `docs/progress.html` (checked under node with a DOM shim and headless Edge screenshots) | (no game code) | 2 of 470; 1,610 places, 678 stores, 527 view calls | 83.79% |
-| b1e9dea6 | PaintLib `CBmp` (abstract), `CAnyBmp`, `CPicDecoder`, `CPNGDecoder` real; `ObjectBytes<T>`. 15/14 tests; 9 + 14 specs 0 mismatches; `CLobbyDialog_LoadBanner` + helper changed without a spec (in-process passed) | lobby, lobbygame passed | 6 of 470 | 83.82% |
-| 91c20226 | compiler type descriptors for converted classes in the direct build (`class_data.py` `CPP_CLASSES`; tests `CrtRtti_CompilerDescriptorsInMixedHierarchy`, `TextException_ThrowWithCompilerDescriptor`), `CTextException` real; counting fix (throw_info/type_descriptor constants no longer counted as vtable uses: 1,601 -> 1,434 places). 20/19 tests; specs 0 mismatches | all 14 + 11 menu scripts passed | 7 of 470 | 83.83% |
-| 1e037b24 | `Dirk::CMapFile` real (Watcom dictionary members stay plain data with their own vtable words; hand-built stack CMapFiles as `ObjectBytes`; `DeleteOwned` uses `delete` for polymorphic classes). 154/153 tests; specs 0 mismatches (`--full`) | selected: save, passed | 8 of 470 | 83.83% |
-| 25615f7e | `CRequestType` real; `DestructorOf(r).DeletingDestructor(1)` -> `delete r`. First test round failed (NetHelpTypes_MatchOriginal, spec ScalarDeletingDestructor): the qualified `~X()` call in the hooked deleting destructor was inlined, but the original calls ~CRequestType and test and spec watch that call; fixed by calling it through its S3.EXE address (plan section 1 corrected). 42/41 tests; specs 0 mismatches | selected: lan, passed; all 14 + 11 menu scripts passed (session-end run) | 9 of 470 | 83.83% |
-| f83ee971 | `LobbyClient::CPlayer` real (4 constructors, destructor; 24 hand-built objects as `ObjectBytes<Player>`); `msvc6::ConstructKeepingVtableWordOnThrow`: MSVC 6's CPlayer/CGroup constructors store the vtable late, so after a throw the original leaves the old word at +0 (caught by in-process throw cases). **CGroup taken out:** converted, 15 specs passed, but LobbyGroup_MatchOriginal (same vtable-word case; CGroup() stores earlier, needs a conditional helper) and LobbyChatReceived_MatchOriginal case 10 (the original allocates 0x21 bytes and throws, ours builds a whole CGroup) failed; unexplained, attempt saved in `build/vc6-cplayer-cgroup-attempt.patch` (gitignored). 229/226 tests; 4 + 6 specs 0 mismatches; OnGroupMessage, AddPlayer, BuildPlayer changed without own specs (in-process passed) | lobby, lobbypatch passed; lobbygame failed in both builds (focus: DIERR_OTHERAPPHASPRIO while the user typed), rerun passed | 10 of 470 | 83.85% |
-
-- Known difference (documented in the plan, vc4): the original's CMapFile
-  constructor/destructor have EH frames that destroy members on unwind;
-  ours have none (matters only if Close or a dictionary constructor throws).
-
-**Next time:** CGroup again from the saved patch: a conditional
-keep-the-old-word helper (keep it only for throws before the original's
-store), then explain LobbyChatReceived case 10 before committing; then
-`CPrivateChat` (needs CGroup; its constructors build members through S3.EXE
-addresses that specs watch), `CMemoryBlock` together with `Lobby::CLMGeneric`,
-AI agents, the 24 lobby message classes;
-callers of CMapFile/CRequestType still construct through the hooked
-functions (`new`/locals need each frame's EH states checked);
-`tools/vtable_order.py` with the first `CObject` batch. Progress page
-iterations (low priority): tables behind toggles, the virtual figure per
-hierarchy, a measured standalone figure on the overview.
