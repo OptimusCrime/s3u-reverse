@@ -103,8 +103,6 @@ constexpr std::int32_t kLanguages = 7;
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
 
-// Vtables of the local containers.
-
 // Callees.
 S3RE_CODE_CONSTANT std::uint32_t kZeroThreeDwords = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);
 S3RE_CODE_CONSTANT std::uint32_t kGetGroups = S3RE_CODE(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
