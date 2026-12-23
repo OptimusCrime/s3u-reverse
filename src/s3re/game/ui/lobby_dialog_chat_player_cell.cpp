@@ -154,7 +154,7 @@ void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
 
 // Part 1: text + " " + name.
 void AppendName(CLobbyDialog* self, std::uint32_t index) {
-    const std::uint32_t at = self->players.FixIndex(index);
+    const std::uint32_t at = ListOf(self->players).FixIndex(index);
     String name;
     self->players.Elements()[at].GetName(Address(&name));
     LiveThenInline(&name, [&] {

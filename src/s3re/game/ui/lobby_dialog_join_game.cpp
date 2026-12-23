@@ -133,7 +133,7 @@ void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword 
     if (index != jg::kNoIndex && self->games.length != 0) {
         bool busy = false;
         WithSharedLock(self->shared, [&] {
-            const Dword at = self->games.FixIndex(index);
+            const Dword at = ListOf(self->games).FixIndex(index);
             game->Assign(self->games.Elements() + at);
             busy = self->shared->busy != 0;
         });

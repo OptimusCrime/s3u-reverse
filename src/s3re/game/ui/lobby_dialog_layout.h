@@ -28,32 +28,8 @@ namespace s3re::game {
 
 #pragma pack(push, 1)
 
-// The dialog's lists (Watcom vectors) and its picture: built and destroyed
-// inline by the dialog's constructor and destructor.
-struct LobbyGroups : lobby::GroupVector {
-    LobbyGroups();
-    ~LobbyGroups() noexcept(false);
-    LobbyGroups(const LobbyGroups&) = delete;
-    LobbyGroups& operator=(const LobbyGroups&) = delete;
-};
-struct LobbyPlayers : lobby::PlayerVector {
-    LobbyPlayers();
-    ~LobbyPlayers() noexcept(false);
-    LobbyPlayers(const LobbyPlayers&) = delete;
-    LobbyPlayers& operator=(const LobbyPlayers&) = delete;
-};
-struct LobbyPrivateChats : lobby::PrivateChatVector {
-    LobbyPrivateChats();
-    ~LobbyPrivateChats() noexcept(false);
-    LobbyPrivateChats(const LobbyPrivateChats&) = delete;
-    LobbyPrivateChats& operator=(const LobbyPrivateChats&) = delete;
-};
-struct LobbyMessages : watcom::VectorBase {  // of 12 bytes: probably the pending private chat invitations
-    LobbyMessages();
-    ~LobbyMessages() noexcept(false);
-    LobbyMessages(const LobbyMessages&) = delete;
-    LobbyMessages& operator=(const LobbyMessages&) = delete;
-};
+// The dialog's picture: built and destroyed inline by its constructor and
+// destructor.
 struct BannerImage : lobby::ImageDescription {
     BannerImage();
     ~BannerImage() noexcept(false);
@@ -134,12 +110,12 @@ struct CLobbyDialog : ui::CDialog {
     ui::WithElement<ui::CTextButton> previous_button;  // 0x5c20 MoveSelection(1)
     ui::WithElement<ui::CTextButton> last_button;  // 0x5cb4 MoveSelection(4)
     ui::CStaticText info_caption;  // 0x5d48
-    LobbyGroups zones;  // 0x5d8c
-    LobbyGroups channels;  // 0x5da8
-    LobbyGroups games;  // 0x5dc4
-    LobbyGroups groups;  // 0x5de0
-    LobbyPlayers players;  // 0x5dfc
-    LobbyPrivateChats private_chats;  // 0x5e18
+    watcom::WCValSortedVector<lobby::Group> zones;  // 0x5d8c
+    watcom::WCValSortedVector<lobby::Group> channels;  // 0x5da8
+    watcom::WCValSortedVector<lobby::Group> games;  // 0x5dc4
+    watcom::WCValSortedVector<lobby::Group> groups;  // 0x5de0
+    watcom::WCValSortedVector<lobby::Player> players;  // 0x5dfc
+    watcom::WCValOrderedVector<lobby::PrivateChat> private_chats;  // 0x5e18
     std::uint32_t selection_position;  // 0x5e34 CLobbyManager::GetSelectionPosition (the constructor
                                        //        leaves it unwritten, like slot_flags: heap contents)
     framework::StringMember group_name;  // 0x5e38
@@ -151,7 +127,7 @@ struct CLobbyDialog : ui::CDialog {
     std::uint32_t slot_ids[3];  // 0x5e70 of the private chats shown
     std::uint8_t slot_flags[4];  // 0x5e7c never written by the constructor (nor by the original's): what
                                  //        the heap block held, 0 in a fresh heap (host_crt_heap.cpp)
-    LobbyMessages messages;  // 0x5e80
+    watcom::WCValOrderedVector<lobby::StatusMessage> messages;  // 0x5e80 probably the pending private chat invitations
     std::uint32_t option_mask;  // 0x5e9c of the game list
     s3re::game::CButton* default_send_button;  // 0x5ea0 the send button of the active edit line
     std::uint8_t leaving;  // 0x5ea4 the lobby is being left (the exit button, or the connection is lost)

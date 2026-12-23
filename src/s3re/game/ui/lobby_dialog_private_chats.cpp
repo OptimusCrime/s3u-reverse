@@ -43,7 +43,7 @@ using namespace lobby;
 namespace chats {
 constexpr int kSlots = 3;
 constexpr Dword kNoChat = 0xffffffffu;
-constexpr Dword kFindMode = 1;
+constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 }  // namespace chats
 
 // The text views of the three slots.
@@ -58,7 +58,7 @@ std::int32_t FindChat(CLobbyDialog* self, Dword id) {
     std::int32_t index = 0;
     std::int32_t found = -1;
     if (self->private_chats.length != 0 &&
-        self->private_chats.Virtual().Find(key.get(), chats::kFindMode, &index) != 0) {
+        self->private_chats.Find(key.get(), chats::kFindMode, &index) != 0) {
         found = index;
     }
     key->Destroy();
@@ -76,7 +76,7 @@ void CopyTexts(CLobbyDialog* self, int from, int to) {
 }
 
 void ClearIfFlagged(CLobbyDialog* self, int k, std::int32_t index) {
-    const Dword fixed = self->private_chats.FixIndex(static_cast<Dword>(index));
+    const Dword fixed = ListOf(self->private_chats).FixIndex(static_cast<Dword>(index));
     if ((self->private_chats.Elements()[fixed].IsFlag174() & 0xff) == 0 || self->slot_flags[k] == 0) {
         return;
     }

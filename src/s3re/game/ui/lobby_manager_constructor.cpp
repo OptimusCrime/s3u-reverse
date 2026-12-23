@@ -52,6 +52,7 @@
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "watcom/vector_lifetime.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -136,13 +137,6 @@ void DestroyString(msvc6::String* string) {
     string->Tidy(1u);
 }
 
-// A Watcom vector: its base constructor (10, 5), then its vtable.
-template <typename Vector>
-void ConstructVector(Vector* vector, std::uint32_t base, std::uint32_t vtable) {
-    CallThis(base, Address(vector), ctor::kVectorGrow, ctor::kVectorSecond);
-    vector->vtable = vtable;
-}
-
 }  // namespace
 
 // Purpose: Builds the lobby manager (the state of the lobby screens: the
@@ -202,14 +196,12 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
     TidyEmpty(&last_chat_password);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&chat_messages, ctor::kVectorGrow, ctor::kVectorSecond);
     language = 0;
-    ConstructVector(&entries, ctor::kUIntVectorBase, vtables::kWCValSortedVector_uint);
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(static_cast<watcom::VectorBase*>(&entries),
+                                                                   ctor::kVectorGrow, ctor::kVectorSecond);
     selected_index = -1;
-    S3RE_CALL(ctor::kSkipListBase, watcom::SkipListConstructor_458030)(&texts, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels), static_cast<std::uint32_t>(ctor::kSkipListSecond), 0u);
-    S3RE_CALL(ctor::kStringEmpty, String_EmptyHighByteAllocator)(&texts.lookup_value, nullptr);
-    texts.vtable = vtables::kWCValSkipListDict_UIntString;
-    S3RE_CALL(ctor::kTextListsConstruct, watcom::SkipDictConstructor_457c10)(
-        &text_lists, nullptr, static_cast<std::uint32_t>(ctor::kSkipListLevels),
-        static_cast<std::uint32_t>(ctor::kSkipListSecond));
+    watcom::ConstructDictionaryOf<unsigned, msvc6::String>(&texts, ctor::kSkipListLevels, ctor::kSkipListSecond);
+    watcom::ConstructDictionaryOf<unsigned, watcom::WCValOrderedVector<msvc6::String>>(
+        &text_lists, ctor::kSkipListLevels, ctor::kSkipListSecond);
     selected_key = -1;
 }
 
@@ -228,6 +220,7 @@ namespace {
 namespace ctor {
 constexpr std::int32_t kPlayerName = 0x10;      // std::string
 constexpr std::int32_t kText = 0xdb4;           // std::string
+constexpr std::int32_t kLookupText = 0xe80;     // std::string: the lookup entry of `texts`
 constexpr std::int32_t kSelectedKey = 0xf28;
 }  // namespace ctor
 
@@ -240,11 +233,12 @@ T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: lobby manager f
 
 using kit::kThis;
 
-// The two member strings' allocator bytes (uninitialized frame bytes in the
+// The three member strings' allocator bytes (uninitialized frame bytes in the
 // original): cleared after both runs.
 void ClearAllocatorBytes(std::uintptr_t base) {
     *reinterpret_cast<std::uint8_t*>(base + kThis + ctor::kPlayerName) = 0;  // raw-ok: test buffer
     *reinterpret_cast<std::uint8_t*>(base + kThis + ctor::kText) = 0;        // raw-ok: test buffer
+    *reinterpret_cast<std::uint8_t*>(base + kThis + ctor::kLookupText) = 0;  // raw-ok: test buffer
 }
 
 void NoSetup(test::Rng&, std::uint8_t*) {}
@@ -273,10 +267,6 @@ int CompareConstruct(test::Context& ctx, ConstructFn ours, int cases) {
         .This<ctor::kEntryConstruct, 0>()
         .This<ctor::kGroupFull, 8>()
         .This<ctor::kGroupConstruct, 0>()
-        .This<ctor::kUIntVectorBase, 2>()
-        .This<ctor::kSkipListBase, 3>()
-        .This<ctor::kStringEmpty, 0>()
-        .This<ctor::kTextListsConstruct, 2>()
         .Cdecl<0x0061efb9, 1>();  // operator new
     auto run = [](ConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {

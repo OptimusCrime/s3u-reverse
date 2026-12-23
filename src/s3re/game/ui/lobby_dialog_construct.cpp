@@ -100,28 +100,6 @@ constexpr std::uint32_t kCloseGfx = 0x2001b;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::uint32_t kFont = 0x24;
 
-// ---- step 4: the lobby lists (inlined WCValVector constructors).
-
-constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrowStep = 5;
-constexpr std::uint32_t kStatusMessageBytes = 12;
-
-// WCBareVectorBase<T>(10), then WCValVector<T>'s fields and vtable.
-void ConstructList(watcom::VectorBase& list, std::uint32_t elementSize, std::uint32_t bareVtable,
-                   std::uint32_t vtable) {
-    list.unk04 = 0;
-    list.vtable = bareVtable;
-    list.capacity = kListCapacity;
-    list.filled = 0;
-    list.data = msvc6::GameOperatorNew(kListCapacity * elementSize);
-    if (list.data == nullptr) {
-        list.capacity = 0;
-    }
-    list.length = 0;
-    list.grow = kListGrowStep;
-    list.vtable = vtable;
-}
-
 // The game list's five columns (0x440eac..0x440f58, 0x4413bf..0x441465).
 void AddGameColumns(ui::CListView& list) {
     list.AddColumnWithTextId(0x900dcu, 0u, 0xc8u, 0x20u, 0u);
@@ -154,21 +132,6 @@ void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
 
 }  // namespace
 
-LobbyGroups::LobbyGroups() {
-    ConstructList(*this, sizeof(lobby::Group), vtables::kWCBareVectorBase_CGroup, vtables::kWCValSortedVector_CGroup);
-}
-LobbyPlayers::LobbyPlayers() {
-    ConstructList(*this, sizeof(lobby::Player), vtables::kWCBareVectorBase_LobbyPlayer,
-                  vtables::kWCValSortedVector_LobbyPlayer);
-}
-LobbyPrivateChats::LobbyPrivateChats() {
-    ConstructList(*this, sizeof(lobby::PrivateChat), vtables::kWCBareVectorBase_CPrivateChat,
-                  vtables::kWCValOrderedVector_CPrivateChat);
-}
-LobbyMessages::LobbyMessages() {
-    ConstructList(*this, kStatusMessageBytes, vtables::kWCBareVectorBase_CStatusMessage,
-                  vtables::kWCValOrderedVector_CStatusMessage);
-}
 BannerImage::BannerImage() { S3RE_CALL(0x005ebfb0, Lobby_Init_5ebfb0)(this, nullptr); }
 
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
