@@ -254,7 +254,6 @@ constexpr LONG kListHeight = 40;
 constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
 
 // The unwind states (as the original numbers them).
-enum EditState { kEditTextArgument = 0, kEditBase = 1, kEditControl = 2, kEditWideText = 3 };
 enum TextViewState { kViewGroup = 1, kViewText = 3 };
 enum ListBoxState { kListGroup = 1, kListScrollBar = 2, kListItems = 3 };
 enum DropdownState { kDropGroup = 1, kDropField = 2, kDropArrow = 3, kDropList = 4 };
@@ -307,56 +306,45 @@ void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
     control->CStaticSurface::~CStaticSurface();
 }
 
+// The cursor stands behind the start text; no length limit.
+ui::CEditControl::CEditControl(RECT place, const String* startText)
+    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCEditControl), &place), CControl(place) {
+    S3RE_PART_FUNCTION("@CEditControl_ConstructPart@32");
+    S3RE_ORIGINAL_VTABLE(this, kCEditControl);
+    S3RE_ORIGINAL_VTABLE(Element(), kCEditControl_element);
+    change_functor = nullptr;
+    reject_functor = nullptr;
+    unk40 = kNone;
+    cursor_keys = 1;
+    ascii_only = 0;
+    any_character = 0;
+    password = 0;
+    clear_on_delete = 0;
+    S3RE_CALL(kNarrowToWide, NarrowToWideString)(&text, startText);
+    first_visible = 0;
+    cursor = startText->len;
+    max_length = kNone;
+}
+
+extern "C" ui::CEditControl* __fastcall CEditControl_ConstructPart(ui::CEditControl* self, void* edx, RECT place,
+                                                                   const String* startText,
+                                                                   std::uint32_t mostDerived) noexcept(false);
+
 // Purpose: Builds a one-line text field (the player name and chat inputs):
 // a wide-character copy of the start text, the cursor behind it, no
 // length limit.
 s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(ui::CEditControl* control, void*, RECT rect, String text,
                                                  std::uint32_t mostDerived) {
-    volatile int state = kEditTextArgument;
-    volatile bool builtBase = false;
-    __try {
-        if (mostDerived != 0) {
-            ui::StoreVbptr(control, static_cast<std::uint32_t>(vbtables::kCEditControl));
-            ui::CompleteElement(*control).ConstructRect(&rect);
-            builtBase = true;
-            state = kEditBase;
-        }
-        control->CControl::Construct(rect, 0);
-        state = kEditControl;
-        control->change_functor = nullptr;
-        control->reject_functor = nullptr;
-        control->unk40 = kNone;
-        control->cursor_keys = 1;
-        control->ascii_only = 0;
-        control->any_character = 0;
-        control->password = 0;
-        control->clear_on_delete = 0;
-        S3RE_CALL(kNarrowToWide, NarrowToWideString)(&control->text, &text);
-        state = kEditWideText;
-        control->first_visible = 0;
-        control->cursor = text.len;
-        control->max_length = kNone;
-        msvc6::StoreVtableWord(control, vtables::kCEditControl);
-        ui::StoreElementVtable(control, vtables::kCEditControl_element);
-        // The argument's inlined destructor, still in state 3 (a throwing
-        // operator delete frees it once more through _Tidy_free).
-        msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-        msvc6::detail::TidyFreeReturningEax(&text);
-    } __finally {
-        if (AbnormalTermination()) {
-            if (state == kEditWideText) {
-                (&text)->TidyFree();
-            } else {
-                if (state >= kEditControl) {
-                    control->CControl::Destroy();
-                }
-                if (state >= kEditBase && builtBase) {
-                    reinterpret_cast<ui::CScreenElement*>(ui::ElementPlace(control))->Destroy();
-                }
-                text.Destroy();
-            }
-        }
-    }
+    framework::UndoOnUnwind([&] { CEditControl_ConstructPart(control, nullptr, rect, &text, mostDerived); },
+                            [&] { text.Destroy(); });  // state 0
+    // The argument's inlined destructor, in state 3 (a throwing operator
+    // delete frees it once more through _Tidy_free; the control stays built).
+    framework::UndoOnUnwind(
+        [&] {
+            msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
+            msvc6::detail::TidyFreeReturningEax(&text);
+        },
+        [&] { text.TidyFree(); });
     return control;
 }
 

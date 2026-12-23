@@ -249,7 +249,7 @@ ORIGINAL_VTABLE = re.compile(
 # name (throw_info::kCTextException; S3RE_ORIGINAL_VBTABLE(this, offset, constant),
 # msvc6/virtual_base.h): not a vtable.
 OTHER_CLASS_DATA = re.compile(
-    r"\b(?:vbtables|throw_info|type_descriptor)::k\w+|\bS3RE_ORIGINAL_VBTABLE\s*\([^,()]*,[^,()]*,\s*k\w+")
+    r"\b(?:vbtables|throw_info|type_descriptor)::k\w+|\bS3RE_ORIGINAL_VBTABLE\s*\((?:[^,()]|\([^,()]*\))*,[^,()]*,\s*k\w+")
 VIEW_DEFINITION = re.compile(r"\b\w+Virtuals\s*(?:const\s*)?[&*]\s*(?:\w+::)*(\w+)\s*\(")
 VIEW_CALL = re.compile(r"\b(\w*Virtual\w*|\w+Of|\w+At)\s*\(")
 VTABLES_HEADER = SOURCE + "/game/vtables.h"

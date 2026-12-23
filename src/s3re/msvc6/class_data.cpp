@@ -45,6 +45,7 @@
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/ui/screen_element_layout.h"
+#include "game/ui/ui_control_fields.h"
 #include "msvc6/host_crt_iostream.h"
 #include "thirdparty/paintlib_layout.h"
 #include "watcom/isv_slist.h"
@@ -69,7 +70,12 @@ extern const std::type_info* const g_class_0x697510 = &typeid(::s3re::game::fram
 extern const std::type_info* const g_class_0x697540 = &typeid(::s3re::game::framework::CDirectPlayException*);  // .PAVCDirectPlayException@DirectX@@
 extern const std::type_info* const g_class_0x697570 = &typeid(::s3re::game::lobby::CSocketError*);  // .PAVCSocketError@Lobby@@
 extern const std::type_info* const g_class_0x6976a0 = &typeid(::s3re::game::ui::CScreenElement);  // .?AVCScreenElement@@
+extern const std::type_info* const g_class_0x697960 = &typeid(::s3re::game::ui::CScreenGroup);  // .?AVCScreenGroup@@
 extern const std::type_info* const g_class_0x697cb8 = &typeid(::s3re::game::ui::CControl);  // .?AVCControl@@
+extern const std::type_info* const g_class_0x697ce0 = &typeid(::s3re::game::ui::CEditControl);  // .?AVCEditControl@@
+extern const std::type_info* const g_class_0x697e48 = &typeid(::s3re::game::CButton);  // .?AVCButton@@
+extern const std::type_info* const g_class_0x697e60 = &typeid(::s3re::game::ui::CImageButton);  // .?AVCImageButton@@
+extern const std::type_info* const g_class_0x697eb0 = &typeid(::s3re::game::ui::CTextButton);  // .?AVCTextButton@@
 extern const std::type_info* const g_class_0x697fa8 = &typeid(::s3re::game::ui::CStaticText);  // .?AVCStaticText@@
 extern const std::type_info* const g_class_0x698210 = &typeid(::s3re::game::ui::CStaticImage);  // .?AVCStaticImage@@
 extern const std::type_info* const g_class_0x698230 = &typeid(::s3re::game::ui::CStaticFrame);  // .?AVCStaticFrame@@
@@ -685,13 +691,14 @@ extern const std::uintptr_t g_class_0x65f1d0[] = {  // complete object locator
     S3RE_CLASS_DATA(0x65f1c0),
 };
 extern const std::uintptr_t g_class_0x65f1e8[] = {  // complete object locator
-    0, 0x80, 0x0, S3RE_CLASS_DATA(0x697960), S3RE_CLASS_DATA(0x65f240),
+    0, 0x80, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CScreenGroup)),
+    S3RE_CLASS_DATA(0x65f240),
 };
 extern const std::uintptr_t g_class_0x65f200[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CScreenElement)), 0x0, 0x0, 0x4, 0x4, 0x10,
 };
 extern const std::uintptr_t g_class_0x65f218[] = {  // base class
-    S3RE_CLASS_DATA(0x697960), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CScreenGroup)), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x65f230[] = {  // base classes
     S3RE_CLASS_DATA(0x65f218), S3RE_CLASS_DATA(0x65f200),
@@ -700,7 +707,8 @@ extern const std::uintptr_t g_class_0x65f240[] = {  // class hierarchy
     0, 0, 2, S3RE_CLASS_DATA(0x65f230),
 };
 extern const std::uintptr_t g_class_0x65f250[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x697960), S3RE_CLASS_DATA(0x65f240),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CScreenGroup)),
+    S3RE_CLASS_DATA(0x65f240),
 };
 extern const std::uintptr_t g_class_0x65f268[] = {  // base class
     S3RE_CLASS_DATA(0x697980), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
@@ -892,10 +900,11 @@ extern const std::uintptr_t g_class_0x65f6e0[] = {  // complete object locator
     S3RE_CLASS_DATA(0x65f6d0),
 };
 extern const std::uintptr_t g_class_0x65f6f8[] = {  // complete object locator
-    0, 0x70, 0x0, S3RE_CLASS_DATA(0x697ce0), S3RE_CLASS_DATA(0x65f738),
+    0, 0x70, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CEditControl)),
+    S3RE_CLASS_DATA(0x65f738),
 };
 extern const std::uintptr_t g_class_0x65f710[] = {  // base class
-    S3RE_CLASS_DATA(0x697ce0), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CEditControl)), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x65f728[] = {  // base classes
     S3RE_CLASS_DATA(0x65f710), S3RE_CLASS_DATA(0x65f6a8), S3RE_CLASS_DATA(0x65f200),
@@ -904,19 +913,24 @@ extern const std::uintptr_t g_class_0x65f738[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x65f728),
 };
 extern const std::uintptr_t g_class_0x65f748[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x697ce0), S3RE_CLASS_DATA(0x65f738),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CEditControl)),
+    S3RE_CLASS_DATA(0x65f738),
 };
 extern const std::uintptr_t g_class_0x65f760[] = {  // complete object locator
-    0, 0xb8, 0x0, S3RE_CLASS_DATA(0x697e28), S3RE_CLASS_DATA(0x65f7d8),
+    0, 0xb8, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CGroupControl)),
+    S3RE_CLASS_DATA(0x65f7d8),
 };
 extern const std::uintptr_t g_class_0x65f778[] = {  // complete object locator
-    0, 0x38, 0x0, S3RE_CLASS_DATA(0x697e28), S3RE_CLASS_DATA(0x65f7d8),
+    0, 0x38, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CGroupControl)),
+    S3RE_CLASS_DATA(0x65f7d8),
 };
 extern const std::uintptr_t g_class_0x65f790[] = {  // base class
-    S3RE_CLASS_DATA(0x697960), 0x1, 0x38, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CScreenGroup)), 0x1, 0x38, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x65f7a8[] = {  // base class
-    S3RE_CLASS_DATA(0x697e28), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CGroupControl)), 0x4, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x65f7c0[] = {  // base classes
     S3RE_CLASS_DATA(0x65f7a8), S3RE_CLASS_DATA(0x65f6a8), S3RE_CLASS_DATA(0x65f200),
@@ -926,13 +940,14 @@ extern const std::uintptr_t g_class_0x65f7d8[] = {  // class hierarchy
     0, 3, 5, S3RE_CLASS_DATA(0x65f7c0),
 };
 extern const std::uintptr_t g_class_0x65f7e8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x697e28), S3RE_CLASS_DATA(0x65f7d8),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CGroupControl)),
+    S3RE_CLASS_DATA(0x65f7d8),
 };
 extern const std::uintptr_t g_class_0x65f800[] = {  // complete object locator
-    0, 0x50, 0x0, S3RE_CLASS_DATA(0x697e48), S3RE_CLASS_DATA(0x65f840),
+    0, 0x50, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CButton)), S3RE_CLASS_DATA(0x65f840),
 };
 extern const std::uintptr_t g_class_0x65f818[] = {  // base class
-    S3RE_CLASS_DATA(0x697e48), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CButton)), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x65f830[] = {  // base classes
     S3RE_CLASS_DATA(0x65f818), S3RE_CLASS_DATA(0x65f6a8), S3RE_CLASS_DATA(0x65f200),
@@ -941,13 +956,14 @@ extern const std::uintptr_t g_class_0x65f840[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x65f830),
 };
 extern const std::uintptr_t g_class_0x65f850[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x697e48), S3RE_CLASS_DATA(0x65f840),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CButton)), S3RE_CLASS_DATA(0x65f840),
 };
 extern const std::uintptr_t g_class_0x65f868[] = {  // complete object locator
-    0, 0x60, 0x0, S3RE_CLASS_DATA(0x697e60), S3RE_CLASS_DATA(0x65f8b0),
+    0, 0x60, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CImageButton)),
+    S3RE_CLASS_DATA(0x65f8b0),
 };
 extern const std::uintptr_t g_class_0x65f880[] = {  // base class
-    S3RE_CLASS_DATA(0x697e60), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CImageButton)), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x65f898[] = {  // base classes
     S3RE_CLASS_DATA(0x65f880), S3RE_CLASS_DATA(0x65f818), S3RE_CLASS_DATA(0x65f6a8),
@@ -957,7 +973,8 @@ extern const std::uintptr_t g_class_0x65f8b0[] = {  // class hierarchy
     0, 0, 4, S3RE_CLASS_DATA(0x65f898),
 };
 extern const std::uintptr_t g_class_0x65f8c0[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x697e60), S3RE_CLASS_DATA(0x65f8b0),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CImageButton)),
+    S3RE_CLASS_DATA(0x65f8b0),
 };
 extern const std::uintptr_t g_class_0x65f8d8[] = {  // base classes
     S3RE_CLASS_DATA(0x65f518), S3RE_CLASS_DATA(0x65edc8),
@@ -970,10 +987,12 @@ extern const std::uintptr_t g_class_0x65f8f8[] = {  // complete object locator
     S3RE_CLASS_DATA(0x65f8e8),
 };
 extern const std::uintptr_t g_class_0x65f910[] = {  // complete object locator
-    0, 0x68, 0x0, S3RE_CLASS_DATA(0x697e90), S3RE_CLASS_DATA(0x65f958),
+    0, 0x68, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CAnimatedButton)),
+    S3RE_CLASS_DATA(0x65f958),
 };
 extern const std::uintptr_t g_class_0x65f928[] = {  // base class
-    S3RE_CLASS_DATA(0x697e90), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CAnimatedButton)), 0x3, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x65f940[] = {  // base classes
     S3RE_CLASS_DATA(0x65f928), S3RE_CLASS_DATA(0x65f818), S3RE_CLASS_DATA(0x65f6a8),
@@ -983,13 +1002,15 @@ extern const std::uintptr_t g_class_0x65f958[] = {  // class hierarchy
     0, 0, 4, S3RE_CLASS_DATA(0x65f940),
 };
 extern const std::uintptr_t g_class_0x65f968[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x697e90), S3RE_CLASS_DATA(0x65f958),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CAnimatedButton)),
+    S3RE_CLASS_DATA(0x65f958),
 };
 extern const std::uintptr_t g_class_0x65f980[] = {  // complete object locator
-    0, 0x74, 0x0, S3RE_CLASS_DATA(0x697eb0), S3RE_CLASS_DATA(0x65f9c8),
+    0, 0x74, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CTextButton)),
+    S3RE_CLASS_DATA(0x65f9c8),
 };
 extern const std::uintptr_t g_class_0x65f998[] = {  // base class
-    S3RE_CLASS_DATA(0x697eb0), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CTextButton)), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x65f9b0[] = {  // base classes
     S3RE_CLASS_DATA(0x65f998), S3RE_CLASS_DATA(0x65f880), S3RE_CLASS_DATA(0x65f818),
@@ -999,7 +1020,8 @@ extern const std::uintptr_t g_class_0x65f9c8[] = {  // class hierarchy
     0, 0, 5, S3RE_CLASS_DATA(0x65f9b0),
 };
 extern const std::uintptr_t g_class_0x65f9d8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x697eb0), S3RE_CLASS_DATA(0x65f9c8),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CTextButton)),
+    S3RE_CLASS_DATA(0x65f9c8),
 };
 extern const std::uintptr_t g_class_0x65f9f0[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CStaticControl)), 0x1, 0x0, 0xffffffff, 0x0,
@@ -3985,7 +4007,8 @@ extern const std::uintptr_t g_class_0x664430[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CScreenElement)), 0x0, 0x0, 0x58, 0x4, 0x10,
 };
 extern const std::uintptr_t g_class_0x664448[] = {  // base class
-    S3RE_CLASS_DATA(0x697960), 0x1, 0x54, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CScreenGroup)), 0x1, 0x54, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x664460[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ui::CScreen)), 0x2, 0x54, 0xffffffff, 0x0, 0x0,
@@ -8394,10 +8417,6 @@ std::uintptr_t g_class_0x6978e0[] = {  // type descriptor .?AV?$WCValSList@PAVCS
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
     0x7473694c, 0x56415040, 0x72635343, 0x456e6565, 0x656d656c, 0x4040746e, 0x00004040,
 };
-std::uintptr_t g_class_0x697960[] = {  // type descriptor .?AVCScreenGroup@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x72635343, 0x476e6565,
-    0x70756f72, 0x00004040,
-};
 std::uintptr_t g_class_0x697980[] = {  // type descriptor .?AV?$WCBareVectorBase@PAVCScreenElement@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x65726142,
     0x74636556, 0x6142726f, 0x50406573, 0x53435641, 0x65657263, 0x656c456e, 0x746e656d, 0x40404040,
@@ -8419,30 +8438,6 @@ std::uintptr_t g_class_0x697b18[] = {  // type descriptor .?AV?$WCValSList@_N@@
 std::uintptr_t g_class_0x697c40[] = {  // type descriptor .?AV?$WCValSList@VMsgConsole@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
     0x7473694c, 0x734d5640, 0x6e6f4367, 0x656c6f73, 0x40404040, 0x00000000,
-};
-std::uintptr_t g_class_0x697ce0[] = {  // type descriptor .?AVCEditControl@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x69644543, 0x6e6f4374,
-    0x6c6f7274, 0x00004040,
-};
-std::uintptr_t g_class_0x697e28[] = {  // type descriptor .?AVCGroupControl@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x6f724743, 0x6f437075,
-    0x6f72746e, 0x0040406c,
-};
-std::uintptr_t g_class_0x697e48[] = {  // type descriptor .?AVCButton@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x74754243, 0x406e6f74,
-    0x00000040,
-};
-std::uintptr_t g_class_0x697e60[] = {  // type descriptor .?AVCImageButton@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x616d4943, 0x75426567,
-    0x6e6f7474, 0x00004040,
-};
-std::uintptr_t g_class_0x697e90[] = {  // type descriptor .?AVCAnimatedButton@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x696e4143, 0x6574616d,
-    0x74754264, 0x406e6f74, 0x00000040,
-};
-std::uintptr_t g_class_0x697eb0[] = {  // type descriptor .?AVCTextButton@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x78655443, 0x74754274,
-    0x406e6f74, 0x00000040,
 };
 std::uintptr_t g_class_0x6982f0[] = {  // type descriptor .?AV?$CFunctor1Base@PAVCScreenElement@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4643243f, 0x74636e75,

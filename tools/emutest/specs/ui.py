@@ -686,8 +686,14 @@ SPECS += [
                 presets=member_vbptrs(-0x124, -0xa4)),
     # The text's buffer in MEMBER_B (count byte 0, 0xff or shared) or none.
     member_spec("CEditControl_Destroy", 0x00421f50, [],
-                presets=member_state(fields=((MEMBER_THIS - 0x20, lambda rng: rng.choice([0, WORLD_BASE + MEMBER_B + 2]), 4),
-                                             (MEMBER_B + 1, lambda rng: rng.choice([0, 0xff, 1, 2, 0xfe]), 1))), eax_mask=0),
+                # ~CControl runs as code (no tooltip, no tooltip text).
+                callees={address: entry for address, entry in MEMBER_CALLEES.items() if address != 0x4180a0},
+                presets=member_state(fields=((MEMBER_THIS - 0x6c, WORLD_BASE + MEMBER_VBTABLE, 4),
+                                             (MEMBER_VBTABLE + 4, lambda rng: 0x6c + 4 * rng.randrange(8), 4),
+                                             (MEMBER_THIS - 0x20, lambda rng: rng.choice([0, WORLD_BASE + MEMBER_B + 2]), 4),
+                                             (MEMBER_B + 1, lambda rng: rng.choice([0, 0xff, 1, 2, 0xfe]), 1),
+                                             (MEMBER_THIS - 0x5c, 0, 4), (MEMBER_THIS - 0x58, 0, 4),
+                                             (MEMBER_THIS - 0x54, 0, 4), (MEMBER_THIS - 0x50, 0, 4))), eax_mask=0),
     Spec("UI_MoveWords", 0x00418cf0, "fastcall",
          [lambda rng, pool: WORLD_BASE + MEMBER_A + 2 * rng.randrange(-20, 84), words_move,
           lambda rng, pool: rng.randrange(40)]),
@@ -874,21 +880,19 @@ SPECS += [
 # virtual base at the class's size or a little further (never inside the
 # class's own fields: the vtable stores would overwrite them). Functors and
 # the tooltip are fake objects (vtable emu.FAKE_VTABLE, slot 0 with one
-# argument) in scratch slot 7. The base constructors, SetRect (rects
-# recorded by contents), IsOffScreen, ShowTooltip (GDI) and the class
-# constructors/destructors called by the derived ones are probed.
+# argument) in scratch slot 7. SetRect (rects recorded by contents),
+# IsOffScreen and ShowTooltip (GDI) are probed; the constructors and
+# destructors of the bases (real C++ classes of ours) run as code on both
+# sides.
 
 UICTL_OBJECT = 0x400
 UICTL_VBTABLE = SCRATCH + 6 * SCRATCH_SLOT_BYTES
 UICTL_FAKES = SCRATCH + 7 * SCRATCH_SLOT_BYTES
 UICTL_RECT_PROBE = (1, "thiscall", "probe", None, lambda m, ecx, args: (bytes(m.guest_read(args[0], 16)),))
-UICTL_CALLEES = {0x415610: (0, "thiscall", "probe"), 0x415660: UICTL_RECT_PROBE, 0x4156e0: UICTL_RECT_PROBE,
-                 0x415840: (0, "thiscall", "probe"), 0x418550: (0, "thiscall", "probe"),
-                 0x417fe0: (5, "thiscall", "probe"), 0x4180a0: (0, "thiscall", "probe"),
-                 0x4183c0: (0, "thiscall", "probe"), 0x41a830: (6, "thiscall", "probe"),
+UICTL_CALLEES = {0x4156e0: UICTL_RECT_PROBE, 0x415840: (0, "thiscall", "probe"), 0x418550: (0, "thiscall", "probe"),
+                 0x4183c0: (0, "thiscall", "probe"),
                  0x4168c0: (0, "stdcall", "probe"), 0x5faaa0: (2, "thiscall", lambda h: uictl_text(h)),
-                 0x5fad20: (1, "thiscall", "probe"), 0x41c3c0: (1, "thiscall", "probe"),
-                 0x41abe0: (7, "thiscall", "probe"), 0x41a900: (0, "thiscall", "probe")}
+                 0x5fad20: (1, "thiscall", "probe")}
 UICTL_TEXT = SCRATCH + 0x300  # TextAddress's text (random letters)
 
 
@@ -901,10 +905,9 @@ def uictl_text(h):
 STATIC_BASES = (0x41c3c0, 0x415660)
 
 
-def uictl_callees(own, *run):
-    """The probed callees, without the function itself and those that `run`
-    as code on both sides (real C++ base classes of ours)."""
-    return {address: entry for address, entry in UICTL_CALLEES.items() if address != own and address not in run}
+def uictl_callees(own):
+    """The probed callees, without the function itself."""
+    return {address: entry for address, entry in UICTL_CALLEES.items() if address != own}
 
 
 def uictl_fake(k):
@@ -935,12 +938,16 @@ def uictl_most_derived(rng, pool):
     return rng.choice([0, 0, 1, 0x100, rng.getrandbits(32)])
 
 
-def uictl_control_to_destroy(size):
-    base = uictl_objects(size, ((0x20, lambda rng: rng.choice([0, uictl_fake(0)]), 4),))
+def uictl_control_to_destroy(size, fields=(), string_at=None):
+    """A control with a tooltip or none and any tooltip text; string_at: the
+    offset of a derived class's own string."""
+    base = uictl_objects(size, ((0x20, lambda rng: rng.choice([0, uictl_fake(0)]), 4), *fields))
 
     def presets(rng, pool, args):
-        fields, _ = string_fields(rng, UICTL_OBJECT + 0x10, SCRATCH)
-        return base(rng, pool, args) + fields
+        out = base(rng, pool, args) + string_fields(rng, UICTL_OBJECT + 0x10, SCRATCH)[0]
+        if string_at is not None:
+            out += string_fields(rng, UICTL_OBJECT + string_at, SCRATCH + SCRATCH_SLOT_BYTES)[0]
+        return out
     return presets
 
 
@@ -950,6 +957,8 @@ def uictl_link(h):
 
 UICTL_OBJ = WORLD_BASE + UICTL_OBJECT
 UICTL_ELEMENT = lambda size: one_of(UICTL_OBJ + size)  # noqa: E731  (this = the element part, no jitter: probes only)
+UICTL_PRESSED_FIELDS = ((0x49, lambda rng: rng.choice([0, 1, 0x80]), 1),
+                        (0x40, lambda rng: rng.choice([0, uictl_fake(2)]), 4))
 UICTL_TIMER_FIELDS = ((None, lambda rng: rng.choice([0, 0, 1, 0x80]), 1),  # the element's mouse_inside
                       (0x20, lambda rng: rng.choice([0, 0, uictl_fake(0)]), 4),
                       (0x08, lambda rng: rng.choice([0, uictl_fake(1)]), 4))
@@ -957,7 +966,7 @@ UICTL_TIMER_FIELDS = ((None, lambda rng: rng.choice([0, 0, 1, 0x80]), 1),  # the
 SPECS += [
     Spec("CControl_Construct", 0x00417fe0, "fastcall",
          [one_of(UICTL_OBJ), anything] + [uictl_rect] * 4 + [uictl_most_derived],
-         presets=uictl_objects(0x3c), callees=uictl_callees(0x00417fe0, 0x415610, 0x415660)),
+         presets=uictl_objects(0x3c), callees=uictl_callees(0x00417fe0)),
     # Dead (as in CStaticText_Destroy): the inlined ~string's _Eos after
     # erase(0, npos) and its release's decrement.
     Spec("CControl_Destroy", 0x004180a0, "fastcall", [one_of(UICTL_OBJ + 0x3c), anything], eax_mask=0,
@@ -976,8 +985,7 @@ SPECS += [
          [one_of(UICTL_OBJ), anything] + [uictl_rect] * 4 + [anything, uictl_most_derived],
          presets=uictl_objects(0x50), callees=uictl_callees(0x0041a830)),
     Spec("CButton_Destroy", 0x0041a900, "fastcall", [one_of(UICTL_OBJ + 0x50), anything],
-         presets=uictl_objects(0x50, ((0x49, lambda rng: rng.choice([0, 1, 0x80]), 1),
-                                      (0x40, lambda rng: rng.choice([0, uictl_fake(2)]), 4))),
+         presets=uictl_control_to_destroy(0x50, UICTL_PRESSED_FIELDS),
          virtuals={0: 1}, callees=uictl_callees(0x0041a900), eax_mask=0),
     Spec("CImageButton_Construct", 0x0041abe0, "fastcall",
          [one_of(UICTL_OBJ), anything, one_of(WORLD_BASE + SCRATCH + 0x100)] + [anything] * 5 + [uictl_most_derived],
@@ -1021,18 +1029,13 @@ def uictl_rect_ptr(rng, pool):
     return WORLD_BASE + SCRATCH + 0x100 + 4 * rng.randrange(4)
 
 
-def uictl_text_button_to_destroy(rng, pool, args):
-    fields, _ = string_fields(rng, UICTL_OBJECT + 0x5c, SCRATCH)
-    return fields
-
-
 def uictl_sequence(rng, pool):
     return rng.choice([0xFFFFFFFF, 0, rng.randrange(300), rng.getrandbits(32)])
 
 
 SPECS += [
     Spec("CScreenGroup_Construct", 0x00416c70, "fastcall", [one_of(UICTL_OBJ), anything, uictl_rect_ptr, uictl_most_derived],
-         presets=uictl_objects(0x80), callees=uictl_callees(0x00416c70, 0x415610, 0x415660)),
+         presets=uictl_objects(0x80), callees=uictl_callees(0x00416c70)),
     # Exempt: the inlined assign's "argument is this string" branch
     # (0x41b507..0x41b563; the argument would have to be the button's own
     # text member, which the constructor has only just cleared) and its
@@ -1054,11 +1057,12 @@ SPECS += [
     # Dead (as in CStaticText_Destroy): the inlined ~string's _Eos after
     # erase(0, npos) and its release's decrement.
     Spec("CTextButton_Destroy", 0x0042ab70, "fastcall", [one_of(UICTL_OBJ + 0x74), anything], eax_mask=0,
-         presets=uictl_text_button_to_destroy, callees=uictl_callees(0x0042ab70),
+         presets=uictl_control_to_destroy(0x74, UICTL_PRESSED_FIELDS, string_at=0x5c), virtuals={0: 1},
+         callees=uictl_callees(0x0042ab70),
          exempt_blocks=(0x0042ac0d, 0x0042ac2f)),
     Spec("CStaticText_ConstructTextId", 0x0041c680, "fastcall",
          [one_of(UICTL_OBJ), anything, uictl_rect_ptr, anything, lambda rng, pool: rng.choice([0, rng.getrandbits(32)])],
-         presets=uictl_texts(0x44), callees=uictl_callees(0x0041c680, *STATIC_BASES),
+         presets=uictl_texts(0x44), callees=uictl_callees(0x0041c680),
          exempt_blocks=(0x0041c7a0, 0x0041c7ce)),
     Spec("CAnimatedButton_Construct", 0x0041b0a0, "fastcall",
          [one_of(UICTL_OBJ), anything, uictl_rect_ptr, anything, uictl_sequence, anything, anything, anything,
@@ -1073,16 +1077,12 @@ def uictl_group_control(rng, pool, args):
     return uictl_objects(0xb8)(rng, pool, args) + [(UICTL_OBJECT + 0x3c, WORLD_BASE + UICTL_VBTABLE, 4)]
 
 
-# CScreenGroup's constructor, probed with its rect (a local) by contents.
-UICTL_CALLEES[0x416c70] = (2, "thiscall", "probe", None,
-                           lambda m, ecx, args: (bytes(m.guest_read(args[0], 16)), args[1]))
-
 SPECS += [
     Spec("CGroupControl_Construct", 0x0041a5a0, "fastcall",
          [one_of(UICTL_OBJ), anything] + [uictl_rect] * 4 + [uictl_most_derived],
-         presets=uictl_group_control, callees=uictl_callees(0x0041a5a0, 0x415610, 0x415660, 0x416c70, 0x417fe0)),
+         presets=uictl_group_control, callees=uictl_callees(0x0041a5a0)),
     Spec("CScreen_Construct", 0x00417d10, "fastcall", [one_of(UICTL_OBJ), anything, uictl_most_derived],
-         presets=uictl_objects(0x98), callees=uictl_callees(0x00417d10, 0x415610, 0x415660, 0x416c70)),
+         presets=uictl_objects(0x98), callees=uictl_callees(0x00417d10)),
 ]
 
 
@@ -4141,6 +4141,12 @@ TCC_CALLEES.update({
 })
 
 
+# CEditControl's bases (real C++ classes of ours) run as code on both sides.
+TCC_EDIT_CALLEES = {address: entry for address, entry in TCC_CALLEES.items()
+                    if address not in (0x418820, 0x415660, 0x4156b0, 0x417fe0, 0x4180a0)}
+TCC_EDIT_CALLEES[0x4156e0] = UICTL_RECT_PROBE
+
+
 def tcc_world(vbtable):
     def part(rng):
         out = [(DLG_THIS + 4, vbtable, 4), (MEMBER_VBTABLE + 4, 0x100, 4), (DLG_THIS + 0xb8, FAKE_VTABLE, 4)]
@@ -4189,7 +4195,7 @@ SPECS += [
     Spec("CEditControl_Construct", 0x00418820, "fastcall",
          [one_of(WORLD_BASE + DLG_THIS), anything] + [lvc_coordinate] * 4 +
          [anything, one_of(0, WORLD_BASE + TCC_TEXT + 1), tcc_text_length, tcc_text_length, lvc_most],
-         presets=tcc_text_presets, callees={k: v for k, v in TCC_CALLEES.items() if k != 0x418820},
+         presets=tcc_text_presets, callees=TCC_EDIT_CALLEES,
          # Dead in the argument's inlined destructor: erase(0, npos) leaves
          # length 0, whose _Grow(0, false) never succeeds (0x4189bf), and
          # the split before it leaves no shared buffer to count down

@@ -164,7 +164,6 @@ constexpr std::uintptr_t kControlOnLButtonDown = 0x00418380;  // CControl's hand
 constexpr std::uintptr_t kGroupOnMoved = 0x00417ab0;          // CScreenGroup::OnMoved (ours)
 constexpr std::uintptr_t kGroupSetFlag1F = 0x00417be0;        // CScreenGroup::SetFlag1F (ours)
 constexpr std::uintptr_t kSetRect = 0x004156e0;               // CScreenElement::SetRect (ours)
-constexpr std::uintptr_t kControlDestroy = 0x004180a0;        // CControl::~CControl (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;        // the game's operator delete
 constexpr std::uintptr_t kDrawClipped = 0x00415aa0;           // CScreenElement::DrawClipped (ours)
 constexpr std::uintptr_t kIntersectRects = 0x00415b20;        // CScreenElement::IntersectRects (ours)
@@ -385,10 +384,11 @@ std::uint32_t __fastcall CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*
     return PlaceMember(spinner->down.Element(), rect->right - kDropButtonWidth, downMiddle, rect->right, rect->bottom);
 }
 
-// Purpose: Destroys an edit field: releases its text, then the control.
-void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*) {
-    auto* const edit = ObjectFromElement<ui::CEditControl>(self);
-    msvc6::WString& text = edit->text;
+// Releases the text; ~CControl follows.
+ui::CEditControl::~CEditControl() noexcept(false) {
+    S3RE_PART_FUNCTION("@CEditControl_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCEditControl);
+    S3RE_ORIGINAL_VTABLE(Element(), kCEditControl_element);
     if (text.ptr != nullptr) {
         std::uint8_t& count = text.ReferenceCount();
         if (count != 0 && count != 0xff) {
@@ -400,7 +400,13 @@ void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, vo
     text.ptr = nullptr;
     text.len = 0;
     text.res = 0;
-    S3RE_CALL(kControlDestroy, CControl_Destroy)(ui::ElementPlace<ui::CControl>(edit), nullptr);
+}
+
+extern "C" void __fastcall CEditControl_DestroyPart(ui::ElementThis<ui::CEditControl>* self) noexcept(false);
+
+// Purpose: Destroys an edit field: releases its text, then the control.
+void __fastcall CEditControl_Destroy(ui::ElementThis<ui::CEditControl>* self, void*) {
+    CEditControl_DestroyPart(self);
 }
 
 // Purpose: Draws a list view: its frame, header, border and the visible
@@ -646,7 +652,6 @@ void InstallStubs() {
     test::PatchJump(kGroupOnMoved, reinterpret_cast<const void*>(&RecordingStub<kGroupOnMoved, 0, 1>));
     test::PatchJump(kGroupSetFlag1F, reinterpret_cast<const void*>(&RecordingStub<kGroupSetFlag1F, 0>));
     test::PatchJump(kSetRect, reinterpret_cast<const void*>(&RecordingStub<kSetRect, 0>));
-    test::PatchJump(kControlDestroy, reinterpret_cast<const void*>(&RecordingStub<kControlDestroy>));
     test::PatchJump(kOperatorDelete, reinterpret_cast<const void*>(&DeleteStub));
     test::PatchJump(kIntersectRects, reinterpret_cast<const void*>(&IntersectStub));
     test::PatchJump(kDrawClipped, reinterpret_cast<const void*>(&RectStub<kDrawClipped>));
@@ -660,7 +665,7 @@ void InstallStubs() {
 
 void RemoveStubs() {
     for (std::uintptr_t callee : {kLinkDestroy, kColumnEqual, kElementRect, kSurfaceBlt, kGroupFillBackground,
-                                  kGroupDraw, kDrawClipped, kIntersectRects, kOperatorDelete, kControlDestroy, kSetRect, kGroupSetFlag1F, kGroupOnMoved, kControlOnLButtonDown,
+                                  kGroupDraw, kDrawClipped, kIntersectRects, kOperatorDelete, kSetRect, kGroupSetFlag1F, kGroupOnMoved, kControlOnLButtonDown,
                                   kElementOnLButtonDown, kAssignText, kTextAddress, kGraphicsData, kDrawRect}) {
         test::UnpatchJump(callee);
     }
@@ -1020,11 +1025,16 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             cases);
     }
     // ~CEditControl: the text buffer in the buffer (or none), its count
-    // byte 0, 0xff or shared.
+    // byte 0, 0xff or shared; ~CControl runs (no tooltip, no tooltip text).
     CompareMember(
         ctx, "CEditControl::~CEditControl",
         [](test::Rng& rng, std::uint8_t* buf) {
             RandomBuffer(rng, buf);
+            // The element where a complete object has it or a little further.
+            Link(buf, kThis - 0x6c, kTable);
+            const std::int32_t displacement = 0x6c + 4 * rng.Range(0, 7);
+            std::memcpy(buf + kTable + 4, &displacement, 4);
+            std::memset(buf + kThis - 0x60, 0, sizeof(msvc6::String) + 4);
             const std::uint32_t text =
                 rng.Chance(1, 4) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buf + 0x302));
             std::memcpy(buf + kThis - 0x20, &text, 4);

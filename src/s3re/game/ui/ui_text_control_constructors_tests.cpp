@@ -12,6 +12,7 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
+#include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -213,8 +214,9 @@ std::uint32_t __fastcall BltStub(std::uint32_t self, void*, std::uint32_t a, std
     return kit::Record(kBlt, self, values, 6, false);
 }
 
-// CScreenElement's own functions run for real in the static controls' tests
-// (their constructors and destructors call them in C++).
+// The constructors and destructors of CScreenElement and CControl run for
+// real in the tests of the static controls and of CEditControl (which call
+// them in C++).
 void StubElement(kit::Stubs& stubs) {
     stubs.This<0x00415610, 0>()   // CScreenElement()
         .This<0x00415660, 1>()    // CScreenElement(rect)
@@ -222,9 +224,7 @@ void StubElement(kit::Stubs& stubs) {
 }
 
 void Stub(kit::Stubs& stubs) {
-    stubs.This<0x00417fe0, 5>()    // CControl(rect, most derived)
-        .This<0x004180a0, 0>()    // ~CControl
-        .This<0x0041a5a0, 5>()    // CGroupControl(rect, most derived)
+    stubs.This<0x0041a5a0, 5>()    // CGroupControl(rect, most derived)
         .This<0x0041e210, 0>()    // ~CGroupControl
         .This<0x0041abe0, 7>()    // CImageButton
         .This<0x0041e270, 0>()
@@ -254,6 +254,18 @@ void Stub(kit::Stubs& stubs) {
         .Std<0x004168a0, 1>()     // Dialog::Font
         .This<kCheckResult, 2>();
 }
+
+// timeGetTime (CControl's constructor) standing still.
+DWORD WINAPI FakeTimeGetTime() { return 0x00c10c00u; }
+struct FakeClock {
+    FakeClock() {
+        const void* const clock = reinterpret_cast<const void*>(&FakeTimeGetTime);
+        test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime), &clock, sizeof(clock));
+    }
+    ~FakeClock() { test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime)); }
+    FakeClock(const FakeClock&) = delete;
+    FakeClock& operator=(const FakeClock&) = delete;
+};
 
 void RandomRect(test::Rng& r, std::uint8_t* b, std::size_t at) {
     for (int k = 0; k < 4; ++k) {
@@ -353,7 +365,6 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
             }
         },
         surfaceDestroy(original.surfaceDestroy), surfaceDestroy(ours.surfaceDestroy), 0xffffffffu, &Effect);
-    StubElement(stubs);
     auto edit = [](EditConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const RECT rect = ReadRect(base);
@@ -362,10 +373,16 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
             return Planned(r, 6, [&] { fn(reinterpret_cast<s3re::game::ui::CEditControl*>(base + kThis), nullptr, rect, text, most); });
         };
     };
-    kit::Compare(
-        ctx, "CEditControl", cases,
-        [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCEditControl, 0x70); }, edit(original.edit),
-        edit(ours.edit), 0xffffffffu, &Effect);
+    {
+        const FakeClock clock;
+        kit::Stubs setRect;
+        setRect.ThisOut<0x004156e0, 1>();
+        kit::Compare(
+            ctx, "CEditControl", cases,
+            [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCEditControl, 0x70); }, edit(original.edit),
+            edit(ours.edit), 0xffffffffu, &Effect);
+    }
+    StubElement(stubs);
     auto textView = [](TextViewConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t flags = r.Next32(), most = Most(r);

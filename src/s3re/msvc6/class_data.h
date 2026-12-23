@@ -23,7 +23,12 @@ extern const std::type_info* const g_class_0x697510;  // .PAVCDirectSoundExcepti
 extern const std::type_info* const g_class_0x697540;  // .PAVCDirectPlayException@DirectX@@: typeid(::s3re::game::framework::CDirectPlayException*)
 extern const std::type_info* const g_class_0x697570;  // .PAVCSocketError@Lobby@@: typeid(::s3re::game::lobby::CSocketError*)
 extern const std::type_info* const g_class_0x6976a0;  // .?AVCScreenElement@@: typeid(::s3re::game::ui::CScreenElement)
+extern const std::type_info* const g_class_0x697960;  // .?AVCScreenGroup@@: typeid(::s3re::game::ui::CScreenGroup)
 extern const std::type_info* const g_class_0x697cb8;  // .?AVCControl@@: typeid(::s3re::game::ui::CControl)
+extern const std::type_info* const g_class_0x697ce0;  // .?AVCEditControl@@: typeid(::s3re::game::ui::CEditControl)
+extern const std::type_info* const g_class_0x697e48;  // .?AVCButton@@: typeid(::s3re::game::CButton)
+extern const std::type_info* const g_class_0x697e60;  // .?AVCImageButton@@: typeid(::s3re::game::ui::CImageButton)
+extern const std::type_info* const g_class_0x697eb0;  // .?AVCTextButton@@: typeid(::s3re::game::ui::CTextButton)
 extern const std::type_info* const g_class_0x697fa8;  // .?AVCStaticText@@: typeid(::s3re::game::ui::CStaticText)
 extern const std::type_info* const g_class_0x698210;  // .?AVCStaticImage@@: typeid(::s3re::game::ui::CStaticImage)
 extern const std::type_info* const g_class_0x698230;  // .?AVCStaticFrame@@: typeid(::s3re::game::ui::CStaticFrame)
@@ -2436,18 +2441,11 @@ extern std::uintptr_t g_class_0x6973b0[];
 extern std::uintptr_t g_class_0x6973e0[];
 extern std::uintptr_t g_class_0x697408[];
 extern std::uintptr_t g_class_0x6978e0[];
-extern std::uintptr_t g_class_0x697960[];
 extern std::uintptr_t g_class_0x697980[];
 extern std::uintptr_t g_class_0x6979b8[];
 extern std::uintptr_t g_class_0x6979f0[];
 extern std::uintptr_t g_class_0x697b18[];
 extern std::uintptr_t g_class_0x697c40[];
-extern std::uintptr_t g_class_0x697ce0[];
-extern std::uintptr_t g_class_0x697e28[];
-extern std::uintptr_t g_class_0x697e48[];
-extern std::uintptr_t g_class_0x697e60[];
-extern std::uintptr_t g_class_0x697e90[];
-extern std::uintptr_t g_class_0x697eb0[];
 extern std::uintptr_t g_class_0x6982f0[];
 extern std::uintptr_t g_class_0x698328[];
 extern std::uintptr_t g_class_0x6983a8[];

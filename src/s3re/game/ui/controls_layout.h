@@ -53,8 +53,15 @@ struct CDialog : CGroupControl {
 static_assert(offsetof(CDialog, default_button) == 0xb8);
 static_assert(sizeof(CDialog) == 0xe4);
 
-// CImageButton: a button drawn from the GUI images.
+// CImageButton (vtables 0x655f94, the element's 0x655f10): a button drawn
+// from the GUI images. Its destructor is ~CButton's.
 struct CImageButton : CButton {
+    CImageButton(const RECT* place, std::uint32_t isToggle, std::uint32_t gfxFile, std::uint32_t normalFrame,
+                 std::uint32_t pressedFrame, std::uint32_t hoverFrame);  // 0x41abe0
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41ad70
+    std::uint32_t OnMouseEnter(Message message) override;       // slot 23: 0x41acf0
+    std::uint32_t OnMouseLeave(Message message) override;       // slot 24: 0x41ad30
+
     std::uint32_t file;     // 0x4c
     std::uint32_t normal;   // 0x50 frames, -1 = none
     std::uint32_t pressed;  // 0x54
@@ -62,25 +69,26 @@ struct CImageButton : CButton {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CImageButton* Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover, std::uint32_t mostDerived);
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
-    std::uint32_t OnMouseEnter(s3re::game::ui::Message message);
-    std::uint32_t OnMouseLeave(s3re::game::ui::Message message);
     void SetGfxFile(std::uint32_t file);
     std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
     // </generated methods>
 };
 static_assert(sizeof(CImageButton) == 0x80);
 
-// CAnimatedButton: a button that cycles through its images.
+// CAnimatedButton (vtables 0x656034, the element's 0x655fb0): a button that
+// cycles through its images. Its destructor is ~CButton's.
 struct CAnimatedButton : CButton {
+    CAnimatedButton(const RECT* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b, std::uint32_t c,
+                    std::uint32_t d);                           // 0x41b0a0
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41b2b0
+    std::uint32_t OnTimer() override;                           // slot 21: 0x41b1b0
+
     std::int32_t state;          // 0x4c the current sequence: 0 idle, 1 pressed, 2 / 3 the changes to them
     std::int32_t frame;          // 0x50 the frame shown, counting down; -1: none
     std::uint32_t sequences[4];  // 0x54 GFX sequence ids by state, -1 = none
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CAnimatedButton* Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
-    std::uint32_t OnTimer();
     // </generated methods>
 };
 static_assert(sizeof(CAnimatedButton) == 0x88);
@@ -367,8 +375,17 @@ static_assert(offsetof(CListView, selection) == 0x194);
 static_assert(offsetof(CListView, client) == 0x4e0);
 static_assert(offsetof(CListView, header_group) == 0x4f4);
 
-// CEditControl: a line of text the player can edit.
+// CEditControl (vtables 0x655dbc, the element's 0x655d38): a line of text the
+// player can edit.
 struct CEditControl : CControl {
+    CEditControl(RECT place, const msvc6::String* startText);   // 0x418820
+    virtual ~CEditControl() noexcept(false);                    // 0x421f50
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x419b80
+    std::uint32_t OnLButtonDown(Message message) override;      // slot 12: 0x419b30
+    std::uint32_t OnKeyDown(Message message) override;          // slot 17: 0x418fe0
+    std::uint32_t OnChar(Message message) override;             // slot 19: 0x419280
+    std::uint32_t OnFocusChanged(std::uint32_t focused) override;  // slot 25: 0x419b10
+
     ui::SenderCallback* change_functor;    // 0x38
     ui::SenderCallback* reject_functor;    // 0x3c called for a character that is not allowed
     std::uint32_t unk40;
@@ -386,14 +403,9 @@ struct CEditControl : CControl {
 
     // <generated methods: python tools/class_methods.py gen>
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
     s3re::msvc6::WString* GetTextW(s3re::msvc6::WString* result);
     void NotifyRejectedChar();
-    std::uint32_t OnChar(s3re::game::ui::Message message);
-    std::uint32_t OnFocusChanged(std::uint32_t focused);
-    std::uint32_t OnKeyDown(s3re::game::ui::Message message);
-    std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
     void ScrollToCursor();
     void SetMaxLength(std::uint32_t n);
     std::uint32_t SetText(const s3re::msvc6::String* text);
@@ -402,9 +414,17 @@ struct CEditControl : CControl {
 };
 static_assert(offsetof(CEditControl, text) == 0x4c);
 static_assert(offsetof(CEditControl, max_length) == 0x68);
+static_assert(sizeof(CEditControl) == 0x90);
 
-// CTextButton: an image button with a text on it.
+// CTextButton (vtables 0x6560c8, the element's 0x656044): an image button
+// with a text on it.
 struct CTextButton : CImageButton {
+    CTextButton(const RECT* place, const msvc6::String* label, std::uint32_t isToggle,
+                std::uint32_t gfxFile);                         // 0x41b470
+    CTextButton(const RECT* place, std::uint32_t textId, std::uint32_t isToggle, std::uint32_t gfxFile);  // 0x41b640
+    virtual ~CTextButton() noexcept(false);                     // 0x42ab70
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41b980
+
     msvc6::String text;         // 0x5c
     std::uint32_t style;        // 0x6c
 
@@ -412,12 +432,12 @@ struct CTextButton : CImageButton {
     s3re::game::ui::CTextButton* Construct(const RECT* rect, const s3re::msvc6::String* text, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
     s3re::game::ui::CTextButton* ConstructTextId(const RECT* rect, std::uint32_t textId, std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* area, const RECT* b);
     void SetStyle(std::uint32_t style);
     std::uint32_t SetText(const s3re::msvc6::String* text);
     // </generated methods>
 };
 static_assert(offsetof(CTextButton, style) == 0x6c);
+static_assert(sizeof(CTextButton) == 0x94);
 
 }  // namespace s3re::game::ui
 

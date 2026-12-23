@@ -49,11 +49,20 @@ STREAMS = {
     "Ostrstream": (0x8, (0,), "text"), "Istream": (0xC, (0,), "buffer"), "Iostream": (0x14, (0, 0xC), "buffer"),
     "Fstream": (0x14, (0, 0xC), ""),
 }
+UI_SPACE, GAME_SPACE = "@ui@game@s3re@@", "@game@s3re@@"
+NONE = 0xFFFFFFFF
+EMPTY_STRING = BUFFER + 0x20
 # UI class over a virtual CScreenElement: (the element's place in a complete
-# object, vbptr offsets, how the constructor gets its rectangle)
+# object, vbptr offsets, how the constructor gets its rectangle, its other
+# arguments, its namespace)
 ELEMENTS = {
-    "CScreenGroup": (0x80, (4,), "pointer"), "CScreen": (0x98, (4,), ""),
-    "CControl": (0x3C, (4,), "value"), "CGroupControl": (0xB8, (4, 0x3C), "value"),
+    "CScreenGroup": (0x80, (4,), "pointer", (), UI_SPACE), "CScreen": (0x98, (4,), "", (), UI_SPACE),
+    "CControl": (0x3C, (4,), "value", (), UI_SPACE), "CGroupControl": (0xB8, (4, 0x3C), "value", (), UI_SPACE),
+    "CButton": (0x50, (4,), "value", (1,), GAME_SPACE),
+    "CImageButton": (0x60, (4,), "pointer", (1, 2, 3, 4, 5), UI_SPACE),
+    "CAnimatedButton": (0x68, (4,), "pointer", (1, NONE, 2, 3, 4), UI_SPACE),
+    "CTextButton": (0x74, (4,), "pointer", (EMPTY_STRING, 1, 2), UI_SPACE),
+    "CEditControl": (0x70, (4,), "value", (0, 0, 0, 0), UI_SPACE),  # (an empty std::string by value)
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
 # object, vbptr offsets, where its flip part starts or None)
@@ -62,7 +71,6 @@ SURFACES = {
 }
 SURFACE_BYTES = 0x4C
 FRAMEWORK = "@framework@game@s3re@@"
-UI_SPACE = "@ui@game@s3re@@"
 CLOCK = IMPORTS + 0x800  # timeGetTime
 ELEMENT_BYTES, ELEMENT_BACKGROUND = 0x20, 0x1111
 SLOT_ACCEPTS_FOCUS, SLOT_GET_SCREEN = 4 * 5, 4 * 30
@@ -562,11 +570,16 @@ class ElementProgram(Program):
         return [a for a, value in self.writes if value == self.element_vtable]
 
 
-def check_element(p, c, name, alone, vbptrs, kind):
+def check_element(p, c, name, alone, vbptrs, kind, arguments, space):
     print(name)
     place = (10, 20, 110, 220)
-    given = {"pointer": (BUFFER,), "value": place, "": ()}[kind]
-    ctor, dtor = p.one(f"?{name}_Construct@game@s3re@@"), p.one(f"?{name}_Destroy@game@s3re@@")
+    given = {"pointer": (BUFFER,), "value": place, "": ()}[kind] + arguments
+    ctor = p.one(f"?{name}_Construct@game@s3re@@")
+    if any(n.startswith(f"?{name}_Destroy@game@s3re@@") for n in p.address):
+        dtor = p.one(f"?{name}_Destroy@game@s3re@@")
+    else:
+        # (the original's is folded into the base class's; ours may be inlined)
+        dtor = p.one(f"??1{name}{space}") if any(n.startswith(f"??1{name}{space}") for n in p.address) else None
     expected = place if kind else (0, 0, 800, 600)
     element, far = OBJECT + alone, OBJECT + alone + FAR
 
@@ -575,31 +588,32 @@ def check_element(p, c, name, alone, vbptrs, kind):
 
     def virtual_calls(at):
         vtable = p.dword(at)
-        c.expect(f"the element has the class's vtable ({p.names.get(vtable)})", p.is_named(vtable, f"??_7{name}{UI_SPACE}"))
+        c.expect(f"the element has the class's vtable ({p.names.get(vtable)})", p.is_named(vtable, f"??_7{name}{space}"))
         focus = p.call(p.dword(vtable + SLOT_ACCEPTS_FOCUS), at) & 0xFF
-        c.expect("AcceptsFocus answers for the class", focus == ("Control" in name))
+        c.expect("AcceptsFocus answers for the class", focus == (name not in ("CScreenGroup", "CScreen")))
         screen = p.call(p.dword(vtable + SLOT_GET_SCREEN), at)
         c.expect("GetScreen finds the object from the element", screen == (OBJECT if name == "CScreen" else 0))
 
     def prepare():
         p.reset()
         p.uc.mem_write(BUFFER, struct.pack("<4i", *place))
+        p.uc.mem_write(EMPTY_STRING, bytes(16))
 
     prepare()
     start = p.heap
     result = p.call(ctor, OBJECT, *given, 1)
     allocated = [size for what, size in p.events if what == "new"]
-    first_block, owned = start, len(allocated)
+    first_block, owned = start, len(allocated) - len(freed())  # (a constructor may use a block for a while)
     c.expect("returns this", result == OBJECT)
     c.expect(f"one element constructed ({[hex(a - OBJECT) for a in p.built()]}, {[hex(a - OBJECT) for a in p.element_tables()]}), at the class's own place", p.built() == [element])
     for v in vbptrs:
         table = p.dword(OBJECT + v)
-        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{UI_SPACE}"))
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{space}"))
         c.expect("whose entry 1 leads to the element", OBJECT + v + p.dword(table + 4) == element)
     c.expect("the displacement correction is 0", p.dword(element - 4) == 0)
     c.expect("the element has the place given", struct.unpack("<4i", p.uc.mem_read(element + 8, 16)) == expected)
     own = p.dword(OBJECT)
-    c.expect(f"the class's own vtable ({p.names.get(own)})", p.is_named(own, f"??_7{name}{UI_SPACE}") and own != p.dword(element))
+    c.expect(f"the class's own vtable ({p.names.get(own)})", p.is_named(own, f"??_7{name}{space}") and own != p.dword(element))
     around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(element + ELEMENT_BYTES, 0x100))
     c.expect("nothing written around the object", all(b == FILL for b in around))
     virtual_calls(element)
@@ -623,6 +637,9 @@ def check_element(p, c, name, alone, vbptrs, kind):
     c.expect("flag 0: nothing written where the element would lie alone",
              all(b == FILL for b in p.uc.mem_read(element, FAR - 4)))
     virtual_calls(far)  # through the thunks that use the correction
+    if dtor is None:
+        print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built as a part")
+        return
     p.call(dtor, element)  # `this`: where the element of a complete object of the class would be
     c.expect("destructor of the part: no element destroyed", not p.element_tables() and not p.built())
     c.expect("destructor of the part: its own blocks freed, nothing else", len(freed()) == owned == len(set(freed()))
