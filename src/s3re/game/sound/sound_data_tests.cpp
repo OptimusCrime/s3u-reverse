@@ -250,16 +250,14 @@ void Normalize(CSoundData* s, const CSoundData* original) {
         }
         dict->level = 0;
     }
-    s->primary = reinterpret_cast<framework::CDirectSoundBuffer*>(s->primary != nullptr ? 1 : 0);
+    s->primary = reinterpret_cast<framework::CPrimaryBuffer*>(s->primary != nullptr ? 1 : 0);
 }
 
 bool SameObject(test::Context& ctx, const CSoundData* a, const CSoundData* b) {
-    CSoundData ca;
-    CSoundData cb;
-    std::memcpy(&ca, a, sizeof(ca));
-    std::memcpy(&cb, b, sizeof(cb));
-    Normalize(&ca, a);
-    Normalize(&cb, b);
+    msvc6::ObjectBytes<CSoundData> ca = msvc6::BytesOf(*a);
+    msvc6::ObjectBytes<CSoundData> cb = msvc6::BytesOf(*b);
+    Normalize(ca.get(), a);
+    Normalize(cb.get(), b);
     bool same = S3RE_EXPECT_MEM_EQ(&ca, &cb, sizeof(ca));
     same &= S3RE_EXPECT(Text(a->folder) == Text(b->folder));
     if (a->primary != nullptr && b->primary != nullptr) {
@@ -308,7 +306,7 @@ void ApplyState(CSoundData* s, const State& st) {
     }
     s->sound = test::AnyPointer(st.sound ? FakeDSound::Sound() : nullptr);
     if (st.primary) {
-        auto* const buffer = static_cast<framework::CDirectSoundBuffer*>(msvc6::GameOperatorNew(0xc));
+        auto* const buffer = static_cast<framework::CPrimaryBuffer*>(msvc6::GameOperatorNew(0xc));
         S3RE_CALL(kPrimaryConstruct, DirectX_CPrimaryBuffer_Construct)(buffer, nullptr);
         buffer->buffer = test::AnyPointer(st.primaryBuffer);
         buffer->createFlags = st.createFlags;
@@ -533,20 +531,20 @@ bool CompareDetach(test::Context& ctx, const Functions& ours) {
     test::Rng& rng = ctx.rng();
     static void* const area = VirtualAlloc(nullptr, 0x40000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
     const std::uint32_t low = reinterpret_cast<std::uint32_t>(area);
-    static CSoundData a;
-    static CSoundData b;
+    static msvc6::ObjectBytes<CSoundData> a;
+    static msvc6::ObjectBytes<CSoundData> b;
     rng.Fill(&a, sizeof(a));
     for (std::size_t i = 0; i < sound::kFiles; ++i) {
-        a.views[i] = rng.Chance(2, 3) ? static_cast<std::uint8_t*>(area) + rng.Below(0x20000) : nullptr;
-        a.fileSizes[i] = rng.Below(0x18000);
+        a->views[i] = rng.Chance(2, 3) ? static_cast<std::uint8_t*>(area) + rng.Below(0x20000) : nullptr;
+        a->fileSizes[i] = rng.Below(0x18000);
     }
-    a.enabled = rng.Chance(3, 4) ? 1 : 0;
+    a->enabled = rng.Chance(3, 4) ? 1 : 0;
     std::memcpy(&b, &a, sizeof(a));
     const char* const folder = rng.Chance(1, 2) ? "D:\\Snd\\" : "C:\\S3\\Snd\\";
-    msvc6::detail::Clear(&a.folder);
-    msvc6::detail::Clear(&b.folder);
-    msvc6::String_AssignText(&a.folder, nullptr, folder);
-    msvc6::String_AssignText(&b.folder, nullptr, folder);
+    msvc6::detail::Clear(&a->folder);
+    msvc6::detail::Clear(&b->folder);
+    msvc6::String_AssignText(&a->folder, nullptr, folder);
+    msvc6::String_AssignText(&b->folder, nullptr, folder);
     FakeWin32Config config;
     config.regionLow = low;
     config.regionHigh = low + 0x40000;
@@ -561,9 +559,9 @@ bool CompareDetach(test::Context& ctx, const Functions& ours) {
     FakeWin32 wb(seed, imports, config);
     const Functions originals = Originals();
     const std::uint32_t savedPageSize = g_detachPageSize.get();
-    Call ca{Op::Detach, &a, otherwise, nullptr, nullptr, nullptr, nullptr, 0, 0};
+    Call ca{Op::Detach, a.get(), otherwise, nullptr, nullptr, nullptr, nullptr, 0, 0};
     Call cb = ca;
-    cb.self = &b;
+    cb.self = b.get();
     std::vector<DebugLogCall> logA;
     std::vector<DebugLogCall> logB;
     g_detachPageSize.get() = 0;
@@ -582,8 +580,8 @@ bool CompareDetach(test::Context& ctx, const Functions& ours) {
     bool same = S3RE_EXPECT(oa.caught == ob.caught);
     same &= S3RE_EXPECT(wa.log_ == wb.log_);
     same &= S3RE_EXPECT(logA == logB);
-    msvc6::String_Destroy(&a.folder, nullptr);
-    msvc6::String_Destroy(&b.folder, nullptr);
+    msvc6::String_Destroy(&a->folder, nullptr);
+    msvc6::String_Destroy(&b->folder, nullptr);
     return same;
 }
 
@@ -603,7 +601,7 @@ OpenState RunOpen(const Functions& f, CSoundData* sound, std::uint64_t seed, con
     FakeDSound fake(seed, config);
     FakeDSound::ResetObjects();
     // The lost-buffer path calls g_directSound's slot 1: a logging fake.
-    sound->vtable = FakeDSound::Game(1)->vtable;
+    msvc6::StoreVtableWord(sound, msvc6::VtableWord(FakeDSound::Game(1)));
     g_directSound = sound;
     Call call{Op::Open, sound, window, nullptr, nullptr, nullptr, basePath, detachMode, format};
     fake.Install();
@@ -679,7 +677,7 @@ int CompareOpenOnce(test::Context& ctx, const Functions& ours, std::uint32_t for
         if (s->primary != nullptr && s->primary->buffer == nullptr) {
             s->primary->buffer = test::AnyPointer(FakeDSound::Buffer(0));
         }
-        s->vtable = vtables::kCSoundData;
+        msvc6::StoreVtableWord(s, vtables::kCSoundData);
         g_directSound = s;
         Original_CSoundData_DeletingDestroy(s, nullptr, 1);
     }

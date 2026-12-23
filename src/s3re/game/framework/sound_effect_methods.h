@@ -16,7 +16,7 @@ void __fastcall DirectX_CSoundEffect_Load(s3re::game::framework::CSoundEffect* s
 std::int32_t __fastcall DirectX_CSoundEffect_Play(s3re::game::framework::CSoundEffect* self, void* edx, std::int32_t volume, std::int32_t pan, std::uint32_t flags);
 std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(s3re::game::framework::CSoundEffect* self, void* edx);
 std::uint32_t __fastcall DirectX_CSoundEffect_Restore(s3re::game::framework::CSoundEffect* self, void* edx);
-std::uint32_t __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void* edx);
+void __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -40,7 +40,7 @@ __forceinline std::uint32_t CSoundEffect::PurgeStoppedDuplicates() {
 __forceinline std::uint32_t CSoundEffect::Restore() {
     return S3RE_CALL(0x005c2d20, s3re::game::DirectX_CSoundEffect_Restore)(this, nullptr);
 }
-__forceinline std::uint32_t CSoundEffect::Unload() {
+__forceinline void CSoundEffect::Unload() {
     return S3RE_CALL(0x005c2ce0, s3re::game::DirectX_CSoundEffect_Unload)(this, nullptr);
 }
 

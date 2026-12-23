@@ -66,7 +66,7 @@ using msvc6::String;
 
 using framework::CCDAudio;
 
-S3RE_CODE_CONSTANT std::uintptr_t kCreateCallbackWindow = S3RE_CODE(0x006157c0, Win32_CCDAudio_CreateCallbackWindow);  // CCDAudio::CreateCallbackWindow (ours)
+constexpr std::uintptr_t kCreateCallbackWindow = 0x006157c0;  // CCDAudio::CreateCallbackWindow (ours)
 constexpr std::uintptr_t kOpen = 0x00615740;                  // CCDAudio::Open (ours)
 constexpr std::uintptr_t kSetTimeFormatTMSF = 0x00615e60;     // CCDAudio::SetTimeFormatTMSF (ours)
 constexpr std::uintptr_t kClose = 0x00615e20;                 // CCDAudio::Close (ours)
@@ -74,14 +74,8 @@ constexpr std::uint32_t kAfterSecondCatch = 0x00615716;       // the continuatio
 
 constexpr char kMCIExceptionName[] = ".PAVCMCIException@Win32@@";
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using DescribeFn = String*(__fastcall*)(void* self, void* edx, String* out);
 using ConcatTextLeftFn = String*(__fastcall*)(String* self, const char* left, const String* right);
-
-template <typename Target>
-std::uint32_t CallMember(Target address, void* self) {
-    return reinterpret_cast<MemberFn>(address)(self, nullptr);
-}
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
 void BuildMessage(void* caught, String* described, String* message) {
@@ -104,7 +98,7 @@ int OpenFilter(const EXCEPTION_RECORD* record, void** caught) {
 void CreateAndOpen(CCDAudio* self) {
     void* caught = nullptr;
     __try {
-        CallMember(kCreateCallbackWindow, self);
+        self->CreateCallbackWindow();
         self->Open();
     } __except (OpenFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         String described{};
@@ -286,9 +280,9 @@ std::uint32_t __fastcall WrongInit(CCDAudio* self, void*, void* instance, void* 
     void* caught = nullptr;
     std::uint32_t eax = 0;
     __try {
-        eax = CallMember(kSetTimeFormatTMSF, self);
+        eax = self->SetTimeFormatTMSF();
     } __except (OpenFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
-        CallMember(kClose, self);
+        self->Close();
         msvc6::DeleteCaughtException(caught);
         return kAfterSecondCatch;
     }

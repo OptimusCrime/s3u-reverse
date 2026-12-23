@@ -252,7 +252,7 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
     // The objects: vtable = a fake game vtable (their own virtual calls are
     // logged), +4 a fake interface or null, +8 flags.
     auto fill = [&](std::uint8_t* object, void* iface) {
-        std::memcpy(object, &FakeDSound::Game(1)->vtable, 4);
+        msvc6::StoreVtableWord(object, msvc6::VtableWord(FakeDSound::Game(1)));
         std::memcpy(object + 4, &iface, 4);
     };
     const bool soundObject = op == kSoundDestroy || op == kSoundDeleting || op == kConnect || op == kDisconnect ||

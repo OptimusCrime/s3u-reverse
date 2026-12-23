@@ -33,7 +33,7 @@ void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* se
 framework::CMemorySoundFile* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, void* format,
+std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, framework::WaveFormat* format,
                                                             std::uint32_t* bytes);
 void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
 s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
@@ -339,8 +339,8 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
             } else if (op == kGetFormat) {
                 auto* bytesA = reinterpret_cast<std::uint32_t*>(outA + 0x40);
                 auto* bytesB = reinterpret_cast<std::uint32_t*>(outB + 0x40);
-                const std::uint32_t ra = originals.getFormat(test::AnyPointer(objectA), nullptr, outA + kGuard, bytesA);
-                const std::uint32_t rb = ours.getFormat(test::AnyPointer(objectB), nullptr, outB + kGuard, bytesB);
+                const std::uint32_t ra = originals.getFormat(test::AnyPointer(objectA), nullptr, test::AnyPointer(outA + kGuard), bytesA);
+                const std::uint32_t rb = ours.getFormat(test::AnyPointer(objectB), nullptr, test::AnyPointer(outB + kGuard), bytesB);
                 same &= S3RE_EXPECT_EQ(ra & 0xFFFF, rb & 0xFFFF);  // the high word: the object's address
             } else {
                 const auto ra = reinterpret_cast<std::uintptr_t>(originals.read(test::AnyPointer(objectA), nullptr, count, outA + kGuard));

@@ -31,10 +31,12 @@ struct FakeComObject {
     std::uint32_t id;
 };
 
-// A fake game object with a logging vtable: a DirectX::CDirectSound
-// (+4 the interface, a FakeComObject), so it can stand in for
-// g_directSound.
-struct FakeGameObject : game::framework::CDirectSound {
+// A fake game object with a logging vtable, laid out as a
+// DirectX::CDirectSound (+4 the interface, a FakeComObject), so it can stand
+// in for g_directSound.
+struct FakeGameObject {
+    std::uint32_t vtable;
+    FakeComObject* sound;
     std::uint32_t id;
     std::uint8_t padding[0x40];
 };
@@ -67,7 +69,7 @@ public:
     static FakeComObject* Buffer(std::size_t i);
     // Fake game object number i (vtable slots log and return a scripted
     // value; slot 0 takes one stack argument, the others none).
-    static FakeGameObject* Game(std::size_t i);
+    static game::framework::CDirectSound* Game(std::size_t i);
     // Resets the fake objects' fields (call before each case).
     static void ResetObjects();
 

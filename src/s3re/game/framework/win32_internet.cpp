@@ -89,7 +89,7 @@
 // (0x4078a0). The throwers never return; the original's clean-up after
 // them is not reached, ours returns.
 
-#include "game/framework/virtuals.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/framework/win32_internet_layout.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -251,13 +251,13 @@ void ThrowServerAnswer(const char* infoExpression, std::uint32_t infoLine, const
 
 // Purpose: closes a WinINet handle through the loaded wininet.dll.
 std::uint32_t __fastcall Win32_CWininetLoader_InternetCloseHandle(void* handle) {
-    const auto entry = reinterpret_cast<std::uint32_t(__stdcall*)(void*)>(g_wininetInternetCloseHandle.get());
+    const auto entry = framework::ProcedureAs<std::uint32_t(__stdcall*)(void*)>(g_wininetInternetCloseHandle.get());
     return entry != nullptr ? entry(handle) : NotLoaded();
 }
 
 // Purpose: installs a handle's status callback through the loaded wininet.dll.
 std::uint32_t __fastcall Win32_CWininetLoader_InternetSetStatusCallback(void* handle, std::uintptr_t callback) {
-    const auto entry = reinterpret_cast<std::uint32_t(__stdcall*)(void*, std::uintptr_t)>(
+    const auto entry = framework::ProcedureAs<std::uint32_t(__stdcall*)(void*, std::uintptr_t)>(
         g_wininetInternetSetStatusCallback.get());
     return entry != nullptr ? entry(handle, callback) : NotLoaded();
 }
@@ -266,7 +266,7 @@ std::uint32_t __fastcall Win32_CWininetLoader_InternetSetStatusCallback(void* ha
 void* __fastcall Win32_CWininetLoader_InternetOpenA(const char* agent, std::uint32_t accessType, const char* proxy,
                                                    const char* proxyBypass, std::uint32_t flags) {
     using Entry = void*(__stdcall*)(const char*, std::uint32_t, const char*, const char*, std::uint32_t);
-    const auto entry = reinterpret_cast<Entry>(g_wininetInternetOpenA.get());
+    const auto entry = framework::ProcedureAs<Entry>(g_wininetInternetOpenA.get());
     if (entry == nullptr) {
         NotLoaded();
         return nullptr;
@@ -281,7 +281,7 @@ void* __fastcall Win32_CWininetLoader_InternetConnectA(void* internet, const cha
                                                       std::uint32_t flags, void* context) {
     using Entry = void*(__stdcall*)(void*, const char*, std::uint32_t, const char*, const char*, std::uint32_t,
                                     std::uint32_t, void*);
-    const auto entry = reinterpret_cast<Entry>(g_wininetInternetConnectA.get());
+    const auto entry = framework::ProcedureAs<Entry>(g_wininetInternetConnectA.get());
     if (entry == nullptr) {
         NotLoaded();
         return nullptr;
@@ -293,7 +293,7 @@ void* __fastcall Win32_CWininetLoader_InternetConnectA(void* internet, const cha
 std::uint32_t __fastcall Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
                                                                            std::uint32_t* length) {
     using Entry = std::uint32_t(__stdcall*)(std::uint32_t*, char*, std::uint32_t*);
-    const auto entry = reinterpret_cast<Entry>(g_wininetInternetGetLastResponseInfoA.get());
+    const auto entry = framework::ProcedureAs<Entry>(g_wininetInternetGetLastResponseInfoA.get());
     return entry != nullptr ? entry(error, buffer, length) : NotLoaded();
 }
 
@@ -303,7 +303,7 @@ std::uint32_t __fastcall Win32_CWininetLoader_FtpGetFileA(void* connection, cons
                                                           std::uint32_t flags, void* context) {
     using Entry = std::uint32_t(__stdcall*)(void*, const char*, const char*, std::uint32_t, std::uint32_t,
                                             std::uint32_t, void*);
-    const auto entry = reinterpret_cast<Entry>(g_wininetFtpGetFileA.get());
+    const auto entry = framework::ProcedureAs<Entry>(g_wininetFtpGetFileA.get());
     return entry != nullptr ? entry(connection, remote, local, failIfExists, attributes, flags, context)
                             : NotLoaded();
 }
@@ -335,13 +335,14 @@ S3RE_HOOK(0x006184d0, Win32_CWininetLoader_FtpGetFileA, LoaderFtpGetFileFn, Orig
 
 // Purpose: makes the owner of a WinINet handle (loads wininet.dll first).
 framework::CInternetHandle* __fastcall Win32_CInternetHandle_Construct(s3re::game::framework::CInternetHandle* self, void*, void* handle, std::uint32_t owns) {
-    CInternetHandle* const object = self;
-    S3RE_CALL(kLoaderConstruct, Win32_CWininetLoader_Construct)(
-        reinterpret_cast<s3re::game::framework::CInternetHandle*>(&object->handle), nullptr);
-    object->handle = handle;
-    object->owns = static_cast<std::uint8_t>(owns);
-    object->vtable = vtables::kCInternetHandle;
-    return self;
+    return ::new (self) CInternetHandle(handle, owns);
+}
+
+framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt) {
+    S3RE_ORIGINAL_VTABLE(this, kCInternetHandle);
+    S3RE_CALL(kLoaderConstruct, Win32_CWininetLoader_Construct)(&handle, nullptr);  // the empty base at +4
+    handle = internet;
+    owns = static_cast<std::uint8_t>(ownsIt);
 }
 
 // Purpose: destroys an Internet handle object and frees it when asked.
@@ -355,12 +356,14 @@ framework::CInternetHandle* __fastcall Win32_CInternetHandle_ScalarDeletingDestr
 
 // Purpose: closes the handle when the object goes away.
 void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*) {
-    CInternetHandle* const object = self;
-    object->vtable = vtables::kCInternetHandle;
-    if (object->handle == nullptr) {
-        return;
+    self->CInternetHandle::~CInternetHandle();
+}
+
+framework::CInternetHandle::~CInternetHandle() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCInternetHandle);
+    if (handle != nullptr) {
+        Close();
     }
-    static_cast<framework::CInternetHandle*>(self)->Close();
 }
 
 // Purpose: closes the WinINet handle if this object owns it, and forgets it.
@@ -405,12 +408,12 @@ std::uint32_t __fastcall Win32_CInternetHandle_Attach(s3re::game::framework::CIn
 
 // Purpose: remembers the last status WinINet reported for the handle.
 std::uint32_t __fastcall Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t status,
-                                                                std::uint32_t, std::uint32_t) {
+                                                                const void*, std::uint32_t) {
     self->lastStatus = status;
     return status;
 }
 
-using StatusCallbackFn = std::uint32_t(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, std::uint32_t status, std::uint32_t info,
+using StatusCallbackFn = std::uint32_t(__fastcall*)(s3re::game::framework::CInternetHandle* self, void* edx, std::uint32_t status, const void* info,
                                                     std::uint32_t length);
 
 S3RE_HOOK(0x00618510, Win32_CInternetHandle_Construct, decltype(&Win32_CInternetHandle_Construct), Original_Win32_CInternetHandle_Construct,
@@ -432,8 +435,8 @@ S3RE_HOOK(0x00618a20, Win32_CInternetHandle_OnStatusCallback, decltype(&Win32_CI
 // passes each status report on to the handle it belongs to (slot 1,
 // OnStatusCallback).
 std::uint32_t __stdcall Win32_CInternetHandle_StatusCallbackThunk(void*, void* context, std::uint32_t status,
-                                                                  std::uint32_t info, std::uint32_t length) {
-    return static_cast<framework::InternetHandleVirtuals*>(context)->OnStatusCallback(status, info, length);
+                                                                  const void* info, std::uint32_t length) {
+    return static_cast<CInternetHandle*>(context)->OnStatusCallback(status, info, length);
 }
 
 
@@ -447,9 +450,11 @@ S3RE_HOOK(0x00618a30, Win32_CInternetHandle_StatusCallbackThunk, StatusThunkFn,
 
 // Purpose: makes an (unopened) WinINet session object.
 framework::CInternetHandle* __fastcall Win32_CInternetConnection_Construct(s3re::game::framework::CInternetHandle* self, void*) {
-    self->Construct(nullptr, 1);
-    self->vtable = vtables::kCInternetConnection;
-    return self;
+    return ::new (self) framework::CInternetConnection();
+}
+
+framework::CInternetConnection::CInternetConnection() : CInternetHandle(nullptr, 1) {
+    S3RE_ORIGINAL_VTABLE(this, kCInternetConnection);
 }
 
 // Purpose: destroys a session or FTP connection object and frees it when
@@ -495,11 +500,11 @@ framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::ga
 
 // Purpose: makes the object of one FTP connection (the handle is not owned).
 framework::CFTPSession* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle) {
-    self->CInternetHandle::Construct(handle, 0);
-    CFTPSession* const session = self;
-    session->bytesReceived = 0;
-    session->vtable = vtables::kCFTPSession;
-    return self;
+    return ::new (self) CFTPSession(handle);
+}
+
+framework::CFTPSession::CFTPSession(void* internet) : CInternetHandle(internet, 0), bytesReceived(0) {
+    S3RE_ORIGINAL_VTABLE(this, kCFTPSession);
 }
 
 // Purpose: downloads one file from the FTP server; a failure becomes an
@@ -537,20 +542,18 @@ S3RE_HOOK(0x00619110, Win32_CFTPSession_Construct, decltype(&Win32_CFTPSession_C
 S3RE_HOOK(0x00619140, Win32_CFTPSession_GetFile, decltype(&Win32_CFTPSession_GetFile), Original_Win32_CFTPSession_GetFile,
           Win32_CFTPSession_GetFile);
 
-using FtpStatusCallbackFn = std::uint32_t(__fastcall*)(s3re::game::framework::CFTPSession* self, void* edx, std::uint32_t status, std::uint32_t info,
+using FtpStatusCallbackFn = std::uint32_t(__fastcall*)(s3re::game::framework::CFTPSession* self, void* edx, std::uint32_t status, const void* info,
                                                        std::uint32_t length);
 
 // Purpose: the FTP session's status callback: besides remembering the
 // status, counts the bytes received so far (the download progress the
 // lobby's FTP thread shows, probably).
 std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void*, std::uint32_t status,
-                                                            std::uint32_t info, std::uint32_t length) {
+                                                            const void* info, std::uint32_t length) {
     std::uint32_t result = self->CInternetHandle::OnStatusCallback(status, info, length);
     if (status == kStatusResponseReceived) {
-        CFTPSession* const session = self;
-        const std::uint32_t received = *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(info));
-        session->bytesReceived += received;
-        result = session->bytesReceived;
+        self->bytesReceived += *static_cast<const std::uint32_t*>(info);
+        result = self->bytesReceived;
     }
     return result;
 }
@@ -1043,12 +1046,12 @@ bool CompareThunk(test::Context& ctx, StatusThunkFn ours, int cases) {
         std::memcpy(object, initial, sizeof(object));
         g_thunkCalls = &callsA;
         const std::uint32_t eaxA = Original_Win32_CInternetHandle_StatusCallbackThunk(
-            reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), object, args[1], args[2], args[3]);
+            reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), object, args[1], test::AnyPointer(args[2]), args[3]);
         std::memcpy(a, object, sizeof(a));
         std::memcpy(object, initial, sizeof(object));
         g_thunkCalls = &callsB;
         const std::uint32_t eaxB =
-            ours(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), object, args[1], args[2], args[3]);
+            ours(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[0])), object, args[1], test::AnyPointer(args[2]), args[3]);
         std::memcpy(b, object, sizeof(b));
         g_thunkCalls = nullptr;
         if (!S3RE_EXPECT_EQ(eaxA, eaxB) || !S3RE_EXPECT_MEM_EQ(a, b, sizeof(a)) || !S3RE_EXPECT(callsA == callsB)) {
@@ -1060,9 +1063,10 @@ bool CompareThunk(test::Context& ctx, StatusThunkFn ours, int cases) {
 }
 
 // Wrong: passes info and length swapped.
-std::uint32_t __stdcall WrongThunk(void* handle, void* context, std::uint32_t status, std::uint32_t info,
+std::uint32_t __stdcall WrongThunk(void* handle, void* context, std::uint32_t status, const void* info,
                                    std::uint32_t length) {
-    return Win32_CInternetHandle_StatusCallbackThunk(handle, context, status, length, info);
+    return Win32_CInternetHandle_StatusCallbackThunk(handle, context, status, test::AnyPointer(length),
+                                                     static_cast<std::uint32_t>(test::AnyPointer(info)));
 }
 
 }  // namespace
@@ -1116,7 +1120,7 @@ int CompareFtpStatus(test::Context& ctx, FtpStatusCallbackFn ours, int cases) {
         std::uint8_t a[0x18], b[0x18];
         std::memcpy(object, initial, sizeof(object));
         received = receivedInit;
-        const std::uint32_t info = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&received));
+        const void* const info = &received;
         const std::uint32_t eaxA = Original_Win32_CFTPSession_OnStatusCallback(test::AnyPointer(object), nullptr, status, info, length);
         std::memcpy(a, object, sizeof(a));
         const std::uint32_t receivedA = received;
@@ -1135,11 +1139,11 @@ int CompareFtpStatus(test::Context& ctx, FtpStatusCallbackFn ours, int cases) {
 }
 
 // Wrong: counts every status, not only RESPONSE_RECEIVED.
-std::uint32_t __fastcall WrongFtpStatus(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t status, std::uint32_t info,
+std::uint32_t __fastcall WrongFtpStatus(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t status, const void* info,
                                         std::uint32_t length) {
     Win32_CInternetHandle_OnStatusCallback(self, nullptr, status, info, length);
     CFTPSession* const session = reinterpret_cast<CFTPSession*>(self);
-    session->bytesReceived += *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(info));
+    session->bytesReceived += *static_cast<const std::uint32_t*>(info);
     return session->bytesReceived;
 }
 

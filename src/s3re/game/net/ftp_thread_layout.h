@@ -30,8 +30,9 @@ struct CFTPThread : framework::CMessagedThread {
     virtual ~CFTPThread() noexcept(false);  // 0x466280; slot 0: 0x466240
     std::uint32_t Main() override;          // slot 5: 0x465520
 
-    framework::CInternetHandle connection;  // +0x08 Win32::CInternetConnection
-    framework::CFTPSession session;  // +0x18 Win32::CFTPSession
+    // (Built and destroyed by hand in the constructor's and destructor's functions.)
+    msvc6::ObjectBytes<framework::CInternetConnection> connection;  // +0x08
+    msvc6::ObjectBytes<framework::CFTPSession> session;  // +0x18
     std::uint32_t owner;             // +0x2c (0: patches; otherwise the lobby banner)
     msvc6::String host;              // +0x30
     msvc6::String path;              // +0x40

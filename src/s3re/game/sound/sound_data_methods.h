@@ -69,8 +69,9 @@ __forceinline void CSoundData::PurgeEffects(std::uint32_t id, std::uint32_t vari
 __forceinline void CSoundData::ReleaseBuffers() {
     return S3RE_CALL(0x005fde20, s3re::game::CSoundData_ReleaseBuffers)(this, nullptr);
 }
-__forceinline void CSoundData::Restore() {
-    return S3RE_CALL(0x005fdef0, s3re::game::CSoundData_Restore)(this, nullptr);
+__forceinline std::uint32_t CSoundData::Restore() {
+    S3RE_CALL(0x005fdef0, s3re::game::CSoundData_Restore)(this, nullptr);
+    return 0;
 }
 __forceinline void CSoundData::SetVolume(std::int32_t volume) {
     return S3RE_CALL(0x005ff9f0, s3re::game::CSoundData_SetVolume)(this, nullptr, volume);

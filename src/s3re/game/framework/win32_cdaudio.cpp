@@ -113,6 +113,22 @@ void CheckMci(std::uint32_t error, std::uint32_t line) {
     }
 }
 
+// The MCI commands' parameter blocks (MCI_OPEN_PARMS, MCI_PLAY_PARMS).
+struct OpenParameters {
+    void* callback;  // the window told of the command's end
+    std::uint32_t device;
+    const char* deviceType;
+    const char* elementName;
+    const char* alias;
+};
+static_assert(sizeof(OpenParameters) == 0x14);
+struct PlayParameters {
+    void* callback;
+    std::uint32_t from;
+    std::uint32_t to;
+};
+static_assert(sizeof(PlayParameters) == 0x0c);
+
 CCDAudio* AsCD(framework::CCDAudio* self) {
     return self;
 }
@@ -150,13 +166,11 @@ S3RE_HOOK(0x006154c0, Win32_CCDAudio_Construct, decltype(&Win32_CCDAudio_Constru
 
 // Purpose: constructor of the CD music player (not opened yet).
 void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
-    CCDAudio* const cd = self;
-    cd->instance = nullptr;
-    cd->device = 0;
-    cd->window = nullptr;
-    cd->notified = 0;
-    cd->vtable = vtables::kCCDAudio;
-    return self;
+    return ::new (self) CCDAudio();
+}
+
+framework::CCDAudio::CCDAudio() : instance(nullptr), device(0), window(nullptr), notified(0) {  // (+0x10 is left)
+    S3RE_ORIGINAL_VTABLE(this, kCCDAudio);
 }
 
 S3RE_HOOK(0x00615e60, Win32_CCDAudio_SetTimeFormatTMSF, decltype(&Win32_CCDAudio_SetTimeFormatTMSF), Original_Win32_CCDAudio_SetTimeFormatTMSF,
@@ -237,14 +251,11 @@ S3RE_HOOK(0x00615740, Win32_CCDAudio_Open, decltype(&Win32_CCDAudio_Open), Origi
 // Purpose: opens the CD audio device (on GOG: _INMM.dll's track files);
 // MCI notifications go to the hidden callback window.
 std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
-    CCDAudio* const cd = self;
-    // MCI_OPEN_PARMS: callback, device id, device type, element, alias.
-    std::uint32_t parameters[5] = {reinterpret_cast<std::uint32_t>(cd->window), 0,
-                                   reinterpret_cast<std::uint32_t>(texts::kCDAudioDevice.c_str()), 0, 0};
-    const std::uint32_t error = SendCommand(0, kMciOpen, kOpenTypeShareable, parameters);
+    OpenParameters parameters{self->window, 0, texts::kCDAudioDevice.c_str(), nullptr, nullptr};
+    const std::uint32_t error = SendCommand(0, kMciOpen, kOpenTypeShareable, &parameters);
     CheckMci(error, kLineOpen);
-    cd->device = parameters[1];
-    return parameters[1];
+    self->device = parameters.device;
+    return parameters.device;
 }
 
 S3RE_HOOK(0x00615e20, Win32_CCDAudio_Close, decltype(&Win32_CCDAudio_Close), Original_Win32_CCDAudio_Close, Win32_CCDAudio_Close);
@@ -266,9 +277,7 @@ void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, voi
     if (cd->device == 0) {
         return;
     }
-    // MCI_PLAY_PARMS: callback, from, to.
-    std::uint32_t parameters[3] = {reinterpret_cast<std::uint32_t>(cd->window), from & kTrackMask,
-                                   (to + 1) & kTrackMask};
+    PlayParameters parameters{cd->window, from & kTrackMask, (to + 1) & kTrackMask};
     std::uint32_t flags = cd->window != nullptr ? kMciNotify : 0;
     if (from != kNoTrack) {
         flags |= kMciFrom;
@@ -276,7 +285,7 @@ void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, voi
     if (to != kNoTrack && to < self->GetTrackCount()) {
         flags |= kMciTo;
     }
-    const std::uint32_t error = SendCommand(cd->device, kMciPlay, flags, parameters);
+    const std::uint32_t error = SendCommand(cd->device, kMciPlay, flags, &parameters);
     if (error != 0) {
         LogError(texts::kCDPlayError, error);
         return;
@@ -287,12 +296,14 @@ S3RE_HOOK(0x00615500, Win32_CCDAudio_Destroy,decltype(&Win32_CCDAudio_Destroy), 
 
 // Purpose: destructor of the CD music player (closes the device).
 void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
-    CCDAudio* const cd = self;
-    cd->vtable = vtables::kCCDAudio;
-    if (cd->device == 0) {
-        return;
+    self->CCDAudio::~CCDAudio();
+}
+
+framework::CCDAudio::~CCDAudio() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCCDAudio);
+    if (device != 0) {
+        Close();
     }
-    static_cast<framework::CCDAudio*>(self)->Close();
 }
 
 #if S3RE_WITH_TESTS

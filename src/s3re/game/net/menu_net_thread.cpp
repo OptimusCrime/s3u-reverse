@@ -323,8 +323,8 @@ menus::CFTPThread::~CFTPThread() noexcept(false) {
     S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(&files, nullptr);
     EraseAndTidyInline(&path);
     EraseAndTidy(&host);
-    session.Destroy();
-    connection.Destroy();
+    session->Destroy();
+    connection->Destroy();
 }
 
 // The destructor under its second name (S3RE_PART_FUNCTION): it gets the

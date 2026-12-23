@@ -106,6 +106,7 @@ struct CObject;
 struct COffscreenSurface;
 struct COutOfMemory;
 struct CPlayer;
+struct CPrimaryBuffer;
 struct CProgrammingError;
 struct CRegistryKey;
 struct CRegistryValueInfo;
@@ -132,6 +133,7 @@ struct EffectBufferDict;
 struct LobbyIdObject;
 struct MessageHandlerVirtuals;
 struct SessionPlayerIndex;
+struct WaveFormat;
 }  // namespace s3re::game::framework
 
 namespace s3re::game::gfx {
@@ -543,12 +545,12 @@ s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_Release(s3re::game::framework::CDirectSoundBuffer* self, void*);  // 0x5c2030 game/framework/directx_sound.cpp
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSRestore(s3re::game::framework::CDirectSoundBuffer* self, void*);  // 0x5c2100 game/framework/directx_sound.cpp
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_RestoreAll(void*, void*);  // 0x5c20f0 game/framework/directx_sound.cpp
-s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CDirectSoundBuffer* self, void*, std::uint32_t flags);  // 0x5c21a0 game/framework/directx_sound.cpp
+s3re::game::framework::CPrimaryBuffer* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CPrimaryBuffer* self, void*, std::uint32_t flags);  // 0x5c21a0 game/framework/directx_sound.cpp
 void __fastcall DirectX_CMemorySoundFile_Rewind(s3re::game::framework::CMemorySoundFile* self, void*);  // 0x5c27b0 game/framework/directx_sound_files.cpp
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, void*, void* format, std::uint32_t* bytes);  // 0x5c27c0 game/framework/directx_sound_files.cpp
+std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, void*, s3re::game::framework::WaveFormat* format, std::uint32_t* bytes);  // 0x5c27c0 game/framework/directx_sound_files.cpp
 void* __fastcall DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, void*, std::uint32_t count, void* dest);  // 0x5c2800 game/framework/directx_sound_files.cpp
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void*);  // 0x5c28e0 game/framework/directx_sound_effect.cpp
-std::uint32_t __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void*);  // 0x5c2ce0 game/framework/directx_sound_effect.cpp
+void __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void*);  // 0x5c2ce0 game/framework/directx_sound_effect.cpp
 s3re::watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(s3re::game::framework::EffectBufferDict* dict, void*, const void* pair, std::uint32_t level);  // 0x5c3510 game/framework/directx_sound_effect.cpp
 std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::framework::EffectBufferDict* dict, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x5c35c0 game/framework/directx_sound_effect.cpp
 void __cdecl CHelperThread_DeletingDestructorThunk();  // 0x5e1680 game/framework/forwarding_thunks.cpp
@@ -653,9 +655,9 @@ s3re::msvc6::String* __fastcall Win32_CMCIException_Describe(s3re::game::framewo
 s3re::msvc6::String* __fastcall Win32_CProgrammingError_Describe(s3re::game::framework::CProgrammingError* self, void*, s3re::msvc6::String* result);  // 0x614f00 game/framework/win32_describe.cpp
 s3re::msvc6::String* __fastcall Win32_CTimeout_Describe(s3re::game::framework::CTimeout* self, void*, s3re::msvc6::String* result);  // 0x615270 game/framework/win32_describe.cpp
 s3re::game::framework::CInternetHandle* __fastcall Win32_CInternetHandle_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags);  // 0x618540 game/framework/win32_internet.cpp
-std::uint32_t __fastcall Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t status, std::uint32_t, std::uint32_t);  // 0x618a20 game/framework/win32_internet.cpp
+std::uint32_t __fastcall Win32_CInternetHandle_OnStatusCallback(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t status, const void*, std::uint32_t);  // 0x618a20 game/framework/win32_internet.cpp
 s3re::game::framework::CInternetHandle* __fastcall Win32_CInternetConnection_ScalarDeletingDestructor(s3re::game::framework::CInternetHandle* self, void*, std::uint32_t flags);  // 0x618a70 game/framework/win32_internet.cpp
-std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void*, std::uint32_t status, std::uint32_t info, std::uint32_t length);  // 0x619560 game/framework/win32_internet.cpp
+std::uint32_t __fastcall Win32_CFTPSession_OnStatusCallback(s3re::game::framework::CFTPSession* self, void*, std::uint32_t status, const void* info, std::uint32_t length);  // 0x619560 game/framework/win32_internet.cpp
 s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void*, std::uint32_t flags);  // 0x61a440 game/framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFileMapping_Close(s3re::game::framework::CFileMapping* self, void*);  // 0x61a7a0 game/framework/win32_mapping.cpp
 }  // namespace s3re::game

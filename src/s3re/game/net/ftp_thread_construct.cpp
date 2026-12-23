@@ -126,8 +126,8 @@ void AssignPiece(String* target, const String* source, std::uint32_t pos, std::u
 // The members up to +0x6c (both constructors).
 void ConstructMembers(CFTPThread* ftp, std::uint32_t owner, std::uint8_t allocator) {
     S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(
-        &ftp->connection, nullptr);
-    ftp->session.Construct(0);
+        ftp->connection.get(), nullptr);
+    ftp->session->Construct(0);
     ftp->owner = owner;
     ftp->host.allocator = allocator;
     msvc6::String_Tidy(&ftp->host, nullptr, 0);

@@ -857,7 +857,6 @@ extern const std::uintptr_t s3re_code_0x00610de0;
 extern const std::uintptr_t s3re_code_0x006119b0;
 extern const std::uintptr_t s3re_code_0x00613900;
 extern const std::uintptr_t s3re_code_0x00613910;
-extern const std::uintptr_t s3re_code_0x006157c0;
 extern const std::uintptr_t s3re_code_0x00615bd0;
 extern const std::uintptr_t s3re_code_0x00616430;
 extern const std::uintptr_t s3re_code_0x00616490;

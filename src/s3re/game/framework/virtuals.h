@@ -85,33 +85,6 @@ struct MessageHandlerVirtuals {
     virtual void OnMessage31(std::uint32_t key, CLMGeneric* message) = 0;  // +0xa0
 };
 
-// Win32::CInternetHandle.
-struct InternetHandleVirtuals : DestructorVirtuals {
-    virtual std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length) = 0;  // +0x04
-};
-
-// DirectX::CDirectSound.
-struct DirectSoundVirtuals : DestructorVirtuals {
-    virtual std::uint32_t RestoreIfActive() = 0;  // +0x04
-    virtual std::uint32_t ReleaseBuffers() = 0;   // +0x08
-    virtual std::uint32_t RestoreBuffers() = 0;   // +0x0c
-};
-
-// DirectX::CDirectSoundBuffer.
-struct SoundBufferVirtuals : DestructorVirtuals {
-    virtual std::uint32_t Release() = 0;     // +0x04
-    virtual std::uint32_t Restore() = 0;     // +0x08
-    virtual std::uint32_t RestoreAll() = 0;  // +0x0c
-};
-
-// DirectX::CSoundFile.
-struct SoundFileVirtuals : DestructorVirtuals {
-    virtual std::uint32_t Open() = 0;                                        // +0x04
-    virtual std::uint32_t Close() = 0;                                       // +0x08
-    virtual std::uint32_t GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;  // +0x0c
-    virtual std::uint32_t Read(std::uint32_t bytes, void* to) = 0;           // +0x10
-};
-
 // An object of a class we only delete through its vtable.
 inline DestructorVirtuals& DestructorOf(void* object) { return *static_cast<DestructorVirtuals*>(object); }
 inline DestructorVirtuals& DestructorOf(std::uintptr_t object) { return *reinterpret_cast<DestructorVirtuals*>(object); }

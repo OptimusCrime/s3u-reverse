@@ -206,7 +206,7 @@ struct Frame {
     String log5;                  // -0xc4 + folder
     String log6;                  // -0xe4 + "\"
     String remote;                // -0x114 path + files[i]
-    framework::CFTPSession connected;  // -0x9c
+    msvc6::ObjectBytes<framework::CFTPSession> connected;  // -0x9c
     std::uint32_t verifyFlags;    // -0x18 (the VERIFYs' bits)
     volatile int state;           // the EH state
 };
@@ -295,7 +295,7 @@ void UnwindBody(Frame& f) {
                 }
                 break;
             case kDestroyHandle:
-                S3RE_CALL(0x00464de0, Win32_CInternetHandle_Destroy)(&f.connected, nullptr);  // through a jump
+                S3RE_CALL(0x00464de0, Win32_CInternetHandle_Destroy)(f.connected.get(), nullptr);  // through a jump
                 break;
             case kNone:
                 break;
@@ -345,12 +345,12 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
     CFTPThread* const t = f.thread;
     S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect)(
-        &t->connection, nullptr, &f.connected, CStr(&t->host), kFtpPort, user, password, 0);
+        t->connection.get(), nullptr, f.connected.get(), CStr(&t->host), kFtpPort, user, password, 0);
     f.state = assigning;
-    t->session.Assign(&f.connected);
+    t->session->Assign(f.connected.get());
     f.state = kTryState;
-    t->session.bytesReceived = f.connected.bytesReceived;
-    f.connected.Destroy();
+    t->session->bytesReceived = f.connected->bytesReceived;
+    f.connected->Destroy();
 }
 
 const String* FileName(CFTPThread* t, std::uint32_t index) {
@@ -396,7 +396,7 @@ void Download(Frame& f, std::uint32_t index) {
     const char* const local = CStr(&f.fromText);
     msvc6::Join(&f.remote, &t->path, FileName(t, index));
     f.state = 42;
-    t->session.GetFile(CStr(&f.remote), local, 0, kFileAttributesNormal, kGetFileFlags);
+    t->session->GetFile(CStr(&f.remote), local, 0, kFileAttributesNormal, kGetFileFlags);
     f.state = 43;
     Erase(&f.remote);
     f.state = 41;
@@ -493,7 +493,7 @@ void Body(Frame& f) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 
-    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(&t->connection, nullptr, texts::kSiedler3Agent.c_str(),
+    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(t->connection.get(), nullptr, texts::kSiedler3Agent.c_str(),
                                                      kOpenPreconfig, nullptr, nullptr, 0);
     GameDebugLog(texts::kFtpConnectionEstablished);
     GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
@@ -506,7 +506,7 @@ void Body(Frame& f) {
     GameDebugLog(texts::kFtpSessionOpened);
 
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
-        t->progress += S3RE_CALL(kSessionDword10, GetMemberDword10)(&t->session, nullptr);
+        t->progress += S3RE_CALL(kSessionDword10, GetMemberDword10)(t->session.get(), nullptr);
         if (t->owner == 0) {
             Assign(&f.file, FileName(t, i));
         } else {
@@ -524,8 +524,8 @@ void Body(Frame& f) {
             RegisterPatch(f, i);
         }
     }
-    t->session.Close();
-    t->connection.Close();
+    t->session->Close();
+    t->connection->Close();
 }
 
 // 0x465fee..0x46610c: the catch block (states 48..54); the message
