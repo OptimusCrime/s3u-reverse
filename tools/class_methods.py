@@ -536,7 +536,7 @@ BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ddraw::DeviceContext", "s3re::
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
-DEFINITION = re.compile(r"^([\w:]+[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)\)\s*\{", re.M)
+DEFINITION = re.compile(r"^([\w:]+(?:<[\w:\s\*&<>]*?>)?[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)\)\s*\{", re.M)
 HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
 RESERVED = {"EmptyHighByteAllocator"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
@@ -751,7 +751,7 @@ def registrations():
 def full_type(text):
     """The type with its full name, or None for one we don't know."""
     # A typed Watcom vector: the element type resolved like any other.
-    vector = re.fullmatch(r"(const )?(?:s3re::)?watcom::(ValueVector|PointerVector)<\s*(.+?)\s*>(( ?\*)+)", text)
+    vector = re.fullmatch(r"(const )?(?:s3re::)?watcom::(ValueVector|PointerVector|WC(?:Val|Ptr)(?:Ordered|Sorted)Vector)<\s*(.+?)\s*>(( ?\*)+)", text)
     if vector:
         element = full_type(vector[3] + "*")
         if element is None:

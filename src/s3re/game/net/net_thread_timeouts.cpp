@@ -35,8 +35,7 @@
 // Unwinding (EH map 0x676040, handler 0x63b068; only out of memory in the
 // vector code): the local (state 0, ~WCValSortedVector<int> 0x4143b0), the
 // second local while it is assigned (1, the same), the local's base part
-// while it is destroyed inline (2, 0x423a10); ours: framework::UndoOnUnwind
-// per state (c5).
+// while it is destroyed inline (2, 0x423a10); ours: C++ objects.
 
 #include "game/net/net_help_layout.h"
 #include "game/net/net_thread_layout.h"
@@ -64,18 +63,10 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
-                                               std::uint32_t b);  // game/framework/framework_small.cpp
 std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // game/net/net_help_types.cpp
 void NoOp();                                                                     // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-std::uint32_t __fastcall VectorDestructor_4143b0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_4145f0(::s3re::watcom::VectorBase* self,
-                                                 void*);                // watcom/vectors_values.cpp
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
@@ -86,18 +77,10 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
-constexpr std::uintptr_t kIntVectorDestroy = 0x004145f0;    // ~WCBareVectorBase<int>
-constexpr std::uintptr_t kIntSortedDestroy = 0x004143b0;    // ~WCValSortedVector<int> (unwinding)
-constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;   // the vectors' empty base destructor (unwinding)
 constexpr std::uintptr_t kIsAcknowledged = 0x0049d8c0;      // CAnnounceType::IsAcknowledged(player) (AL)
 constexpr std::uintptr_t kSendTime = 0x0049d8f0;            // GetMemberDword2C: the packet's send time
 constexpr std::uintptr_t kQueuePush = 0x004309c0;           // MessageQueue::Push(message, dwords, 0)
 
-const std::uint32_t kSortedIntVectorVtable = vtables::kWCValSortedVector_int;
-const std::uint32_t kSortedIntBaseVtable = vtables::kWCSortedVectorBase_int;  // the second local's destructor's
-const std::uint32_t kIntBareVtable = vtables::kWCBareVectorBase_int;          // the local's destructor's
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint8_t kMessageSilentPlayer = 3;  // net -> logic: a player has been silent (byte 1, ms at +4)
 constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kMessageDwords = 2;
@@ -108,10 +91,9 @@ constexpr std::uint32_t kPendingGraceMs = 10000;  // an unacknowledged packet ma
 // of them; +0x198 and +0x308 are not there).
 #pragma pack(pop)
 
-
 // The element's address through the checked operator[].
-std::uint32_t* At(VectorBase* vector, std::uint32_t i) {
-    return vector->Words() + vector->Index(i);
+const int* At(watcom::WCValSortedVector<int>& vector, std::uint32_t i) {
+    return vector.Elements() + vector.Plain()->Index(static_cast<std::int32_t>(i));
 }
 
 }  // namespace
@@ -128,85 +110,47 @@ S3RE_HOOK(0x0046de70, CNetThread_ReportSilentPlayers,decltype(&CNetThread_Report
 // what shows the "waiting for player" state; repeated at most once per
 // timeout per player.
 void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
-    watcom::IntVector players;
     std::uint8_t message[kMessageBytes] = {kMessageSilentPlayer, 0, kMessageBytes, 0, 0, 0, 0, 0};
-    players.Construct(kLocalCapacity, kLocalGrow);
-    players.vtable = kSortedIntVectorVtable;
-    framework::UndoOnUnwind(  // state 0
-        [&] {
-            if (self->is_host != 0 && self->ttp_refused == 0) {
-                const std::uint32_t now = self->now;
-                VectorBase ids;
-                const watcom::VectorBase* const from =
-                    g_gameSettings->SortedPlayerIdsOfType1(&ids);
-                framework::UndoOnUnwind(  // state 1
-                    [&] {
-                        if (&players != from) {
-                            players.ResizeClampLength(0);
-                            players.Assign(from);
-                        }
-                    },
-                    [&] {
-                        S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0)(
-                            &ids, nullptr);
-                    });
-                ids.vtable = kSortedIntBaseVtable;
-                S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_4145f0)(
-                    &ids, nullptr);
-                for (std::uint32_t i = 0; i < players.length; ++i) {
-                    if (self->player_active[*At(&players, i)] == 0 || *At(&players, i) == self->local_index) {
-                        continue;
-                    }
-                    const bool late = now - self->player_times[*At(&players, i)] > self->silence_timeout;
-                    std::uint32_t oldest = now;
-                    // 0x46dfc4: the oldest packet this player hasn't acknowledged.
-                    for (std::uint32_t k = 0; k < self->pending.length; ++k) {
-                        const std::uint32_t* const player = At(&players, i);
-                        net::CAnnounceType* const packet = self->pending.At(k);
-                        if ((packet->IsAcknowledged(*player) & 0xff) != 0) {
-                            continue;
-                        }
-                        if (static_cast<std::int32_t>(self->pending.At(k)->GetSentTime()) <
-                            static_cast<std::int32_t>(oldest)) {
-                            oldest = self->pending.At(k)->GetSentTime();
-                        }
-                    }
-                    if (now - oldest <= self->silence_timeout + kPendingGraceMs && !late) {
-                        continue;
-                    }
-                    // 0x46e064: report it, at most once per timeout.
-                    if (self->player_misses[*At(&players, i)] != 0 &&
-                        now - self->player_misses[*At(&players, i)] <= self->silence_timeout) {
-                        continue;
-                    }
-                    const std::uint32_t* const list = players.Words();  // i < length: the inlined checks pass
-                    message[1] = static_cast<std::uint8_t>(list[i]);
-                    const std::uint32_t elapsed = now - self->player_times[list[i]];
-                    std::memcpy(message + 4, &elapsed, 4);
-                    S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
-                        self->from_net_queue,
-                        nullptr, message, kMessageDwords, 0);
-                    self->player_misses[list[i]] = now;
-                }
+    watcom::WCValSortedVector<int> players;
+    if (self->is_host == 0 || self->ttp_refused != 0) {
+        return;
+    }
+    const std::uint32_t now = self->now;
+    watcom::AssignDwordsClamped(&players, SortedPlayerIds(&g_gameSettings.get()).get());
+    for (std::uint32_t i = 0; i < players.length; ++i) {
+        if (self->player_active[*At(players, i)] == 0 ||
+            static_cast<std::uint32_t>(*At(players, i)) == self->local_index) {
+            continue;
+        }
+        const bool late = now - self->player_times[*At(players, i)] > self->silence_timeout;
+        std::uint32_t oldest = now;
+        // 0x46dfc4: the oldest packet this player hasn't acknowledged.
+        for (std::uint32_t k = 0; k < self->pending.length; ++k) {
+            const int* const player = At(players, i);
+            net::CAnnounceType* const packet = self->pending.At(k);
+            if ((packet->IsAcknowledged(static_cast<std::uint32_t>(*player)) & 0xff) != 0) {
+                continue;
             }
-        },
-        [&] {
-            S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0)(
-                &players, nullptr);
-        });
-    // 0x46e24a: the local destroyed.
-    framework::UndoOnUnwind(  // state 2
-        [&] {
-            players.vtable = kIntBareVtable;
-            if (players.data != 0) {
-                watcom::ErrorHook(&players);
-                msvc6::GameOperatorDelete(players.data);
+            if (static_cast<std::int32_t>(self->pending.At(k)->GetSentTime()) < static_cast<std::int32_t>(oldest)) {
+                oldest = self->pending.At(k)->GetSentTime();
             }
-        },
-        [&] {
-            S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(
-                &players.vtable, nullptr);
-        });
+        }
+        if (now - oldest <= self->silence_timeout + kPendingGraceMs && !late) {
+            continue;
+        }
+        // 0x46e064: report it, at most once per timeout.
+        if (self->player_misses[*At(players, i)] != 0 &&
+            now - self->player_misses[*At(players, i)] <= self->silence_timeout) {
+            continue;
+        }
+        const int silent = players[i];  // i < length: the inlined checks pass
+        message[1] = static_cast<std::uint8_t>(silent);
+        const std::uint32_t elapsed = now - self->player_times[silent];
+        std::memcpy(message + 4, &elapsed, 4);
+        S3RE_CALL_TOOLED(0x004309c0, Hooked_MessageQueue_Push, decltype(&MessageQueue_Push))(
+            self->from_net_queue, nullptr, message, kMessageDwords, 0);
+        self->player_misses[silent] = now;
+    }
 }
 
 #if S3RE_WITH_TESTS

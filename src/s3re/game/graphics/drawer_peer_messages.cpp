@@ -64,11 +64,6 @@ namespace s3re::game {
 struct DirkPlayer;
 }  // namespace s3re::game
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall VectorDestructor_42f8c0(VectorBase* self, void*);  // watcom/vectors_values.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -87,7 +82,6 @@ constexpr std::uintptr_t kOption2A = 0x00435aa0;            // GameSettings::Opt
 constexpr std::uintptr_t kPlayerName = 0x005db260;          // DirkPlayer: its name (+0x18) into result
 constexpr std::uintptr_t kTextAddress = 0x005faaa0;         // CGraphicsData::TextAddress(id, variant)
 constexpr std::uintptr_t kShowTextScreen = 0x0042dbb0;      // CDrawer::ShowTextScreen(surface, string)
-constexpr std::uintptr_t kIntVectorDestroy = 0x0042f8c0;    // ~WCBareVectorBase<int>
 
 // Text ids: group << 16 | entry (CGraphicsData's text table).
 constexpr std::uint32_t TextId(std::uint32_t group, std::uint32_t entry) {
@@ -132,28 +126,18 @@ void TextLine(String* line, const char* text) {
     }
 }
 
-// The ids vector of the setups (a fresh one, as the original's loop
-// condition and body each fetch it), destroyed with the vtable the
-// original stores first.
-void DestroyIds(VectorBase* ids) {
-    ids->vtable = vtables::kWCValSortedVector_int;
-    S3RE_CALL(kIntVectorDestroy, watcom::VectorDestructor_42f8c0)(ids, nullptr);
-}
-
+// (Fetches the ids again for each use, as the original's loop condition and
+// body do.)
 bool HasPlayer(std::uint32_t index) {
-    VectorBase ids;
-    Settings()->SortedPlayerIdsOfType1(&ids);
-    const bool more = index < ids.length;
-    DestroyIds(&ids);
-    return more;
+    const SortedPlayerIds ids(Settings());
+    return index < ids->length;
 }
 
 // 0x42e04d..0x42e119: message += the name of player `index` + "\n".
 void AppendPlayerName(String* message, std::uint32_t index) {
-    VectorBase ids;
-    Settings()->SortedPlayerIdsOfType1(&ids);
-    const std::uint32_t at = ids.Index(index);
-    const std::uint32_t id = *reinterpret_cast<const std::uint32_t*>(ids.Bytes() + at * 4);
+    const SortedPlayerIds ids(Settings());
+    const std::uint32_t at = ids->Plain()->Index(static_cast<std::int32_t>(index));
+    const auto id = static_cast<std::uint32_t>((*ids.get())[at]);
     auto* setup = reinterpret_cast<lobby::Group*>(Settings()->PlayerSetupById(id));
     String name;
     (setup)->GetText(&name);
@@ -162,7 +146,6 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     msvc6::String_AppendSubstr(message, nullptr, &line, 0, msvc6::detail::Npos());
     framework::CallEraseAndFree(&line);
     framework::CallEraseAndFree(&name);
-    DestroyIds(&ids);
 }
 
 }  // namespace

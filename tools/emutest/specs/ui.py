@@ -2638,6 +2638,7 @@ GSLT_STRING18_BUFFER = SCRATCH + 7 * SCRATCH_SLOT_BYTES
 GSLT_NAME_BUFFER = SCRATCH + 8 * SCRATCH_SLOT_BYTES
 GSLT_TEAMS = SCRATCH + 9 * SCRATCH_SLOT_BYTES
 GSLT_PLAYERS = SCRATCH + 10 * SCRATCH_SLOT_BYTES
+GSLT_NET_IDS = SCRATCH + 11 * SCRATCH_SLOT_BYTES
 GSLT_RESET_CALLEES = {
     **GS_LOCK_CALLEES,
     0x00437d00: (1, "thiscall", "probe"),  # WCValSortedVector<CTeam>::resize
@@ -2663,7 +2664,8 @@ def gslt_destroy_world(rng, pool, args):
     else:
         fields += [(0x44, WORLD_BASE + GSLT_TEAMS, 4), (0x4c, rng.choice([0, 1, 2, 3, 0xffffffff]), 4)]
     fields += [(0x60, rng.choice([0, WORLD_BASE + GSLT_PLAYERS, WORLD_BASE + GSLT_PLAYERS]), 4),
-               (0x68, rng.choice([0, 1, 2, 3, 0xffffffff]), 4)]
+               (0x68, rng.choice([0, 1, 2, 3, 0xffffffff]), 4),
+               (0x98, rng.choice([0, WORLD_BASE + GSLT_NET_IDS]), 4)]
     return fields
 
 
@@ -2678,8 +2680,7 @@ SPECS += [
                   0x0061f7f5: (1, "cdecl", "probe")},    # srand
          ignore_bytes=(0x18, 0x2c)),
     Spec("GameSettings_Destruct", 0x0040cf10, "thiscall", [], eax_mask=0, presets=gslt_destroy_world,
-         callees={0x00414590: (0, "thiscall", "probe"),  # ~WCBareVectorBase<int>
-                  0x0049ec80: (0, "thiscall", "probe"),  # ~DirkPlayer
+         callees={0x0049ec80: (0, "thiscall", "probe"),  # ~DirkPlayer
                   0x004a04d0: (0, "thiscall", "probe"),  # ~CTeam
                   0x0060d660: (0, "thiscall", "probe")},  # ~CCriticalSection
          exempt_blocks=(0x0040cffe, 0x0040d060)),
@@ -9537,8 +9538,7 @@ SPECS += [
 # CLoadGameDialog::FillSaveGameList has in-process tests only (its spec:
 # backlog, docs/todo/ui.md); CGameSetupDialog::Validate's spec is above.
 B3P7_CAN_START_CALLEES = {
-    0x004376b0: (2, "thiscall", "probe"), 0x004143b0: (0, "thiscall", "probe"),
-    0x00414590: (0, "thiscall", "probe"), 0x0049e8f0: (0, "thiscall", "probe"),
+    0x0049e8f0: (0, "thiscall", "probe"),
     0x0049ec80: (0, "thiscall", "probe"), 0x0049edf0: (1, "thiscall", "probe"),
     0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (1 if h % 5 else 0)),
     0x0049f540: (0, "thiscall", lambda h: h % 5),
@@ -9556,7 +9556,7 @@ def b3p7_can_start_world(rng, pool, args):
 
 
 SPECS += [
-    Spec("CGameLaunchDialog_CanStartGame", 0x004912d0, "thiscall", [], presets=b3p7_can_start_world,
+    Spec("CGameLaunchDialog_CanStartGame", 0x004912d0, "thiscall", [], presets=b3p7_can_start_world, eax_mask=0xFF,
          globals=null_string_count, callees=B3P7_CAN_START_CALLEES),
 ]
 
@@ -10441,7 +10441,6 @@ def _t5pl_narrow_record(machine, ecx, args):
 
 
 T5PL_CALLEES = {
-    0x00437730: (1, "thiscall", "this"), 0x00414590: net_probe(),
     0x0049e8f0: (0, "thiscall", "this"), 0x0049ec80: net_probe(), 0x0049edf0: (1, "thiscall", "this"),
     0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
     0x00431900: (0, "thiscall", lambda h: (h & 0xFFFFFF00) | (0 if h % 6 == 0 else 1)),

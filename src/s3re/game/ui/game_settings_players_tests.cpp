@@ -816,9 +816,9 @@ void AppendVectorFields(std::vector<std::uint8_t>& out, const VectorBase& v) {
 void AppendTeam(std::vector<std::uint8_t>& out, const CTeam* team, bool inBlock = false) {
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(team);
     out.insert(out.end(), bytes, bytes + (inBlock ? 4 : 8));
-    AppendVectorFields(out, team->player_ids);
-    for (std::int32_t i = 0; i < team->player_ids.filled && team->player_ids.data != 0; ++i) {
-        const auto* id = static_cast<const std::uint8_t*>(team->player_ids.data) + 4u * i;
+    AppendVectorFields(out, *team->player_ids->Plain());
+    for (std::int32_t i = 0; i < team->player_ids->filled && team->player_ids->data != 0; ++i) {
+        const auto* id = reinterpret_cast<const std::uint8_t*>(team->player_ids->data + i);
         out.insert(out.end(), id, id + 4);
     }
     AppendVectorFields(out, *team->players->Plain());
@@ -858,14 +858,14 @@ const auto kTeamDestroy = reinterpret_cast<TeamDestroyFn>(0x004a04d0);
 void FillTeam(test::Rng& rng, CTeam* team) {
     kTeamConstructId(team, nullptr, rng.Chance(1, 4) ? -1 : static_cast<std::int32_t>(rng.Below(20)));
     team->unk04 = rng.Next32();
-    const std::uint32_t ids = rng.Below(team->player_ids.capacity + 1);
+    const std::uint32_t ids = rng.Below(team->player_ids->capacity + 1);
     std::int32_t id = static_cast<std::int32_t>(rng.Below(5)) - 2;
     for (std::uint32_t i = 0; i < ids; ++i) {
-        static_cast<std::int32_t*>(team->player_ids.data)[i] = id;
+        team->player_ids->data[i] = id;
         id += static_cast<std::int32_t>(rng.Below(4));
     }
-    team->player_ids.filled = static_cast<std::int32_t>(ids);
-    team->player_ids.length = ids;
+    team->player_ids->filled = static_cast<std::int32_t>(ids);
+    team->player_ids->length = ids;
     const std::uint32_t players = rng.Below(4);
     for (std::uint32_t i = 0; i < players; ++i) {
         FillSetupForCopy(rng, team->players->data + i);
@@ -1025,7 +1025,7 @@ VectorOutcome RunVectorCase(const VectorFns& fns, int op, std::uint64_t seed) {
             alignas(4) CTeam teamBytes;
             auto* team = &teamBytes;
             FillTeam(rng, team);
-            team->player_ids.grow = rng.Chance(1, 4) ? 0 : rng.Below(3);
+            team->player_ids->grow = rng.Chance(1, 4) ? 0 : rng.Below(3);
             const std::int32_t id = static_cast<std::int32_t>(rng.Below(30)) - 4;
             out.eax = fns.addPlayerId(team, nullptr, id);
             AppendTeam(out.state, team);

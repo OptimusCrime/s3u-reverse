@@ -96,7 +96,7 @@
 // The functions called here.
 namespace s3re::game {
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
-std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);  // 0x458590
+std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void*);  // 0x458590
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;

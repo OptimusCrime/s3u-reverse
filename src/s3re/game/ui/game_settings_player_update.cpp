@@ -285,9 +285,9 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
         if (self->is_savegame != 0) {
             for (; i < self->player_setups->length; ++i) {
                 const std::int32_t entry =
-                    self->net_ids.Index(static_cast<std::int32_t>(i));
-                const auto* ids = static_cast<const std::uint32_t*>(self->net_ids.data);
-                if (ids[entry] == netId && setupField(typeOf, i) == kTypeOpen) {
+                    self->net_ids->Plain()->Index(static_cast<std::int32_t>(i));
+                if (static_cast<std::uint32_t>((*self->net_ids)[entry]) == netId &&
+                    setupField(typeOf, i) == kTypeOpen) {
                     break;
                 }
             }

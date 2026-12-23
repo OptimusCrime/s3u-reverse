@@ -45,16 +45,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
-                                               std::uint32_t b);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -62,9 +54,6 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
-constexpr std::uint32_t kIdsCapacity = 10;
-constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint8_t kMessageAlive = 0x10;
 constexpr std::uint32_t kMessageBytes = 12;
 constexpr std::uint8_t kNoPlayerByte = 0xff;
@@ -99,41 +88,25 @@ S3RE_HOOK(0x004715b0, CNetSession_SendAliveToPlayers, decltype(&CNetSession_Send
 // Purpose: Sends every other player of the network game setup a small
 // timestamped message from the local player (probably a keep-alive).
 void __fastcall CNetSession_SendAliveToPlayers(net::NetSession* self, void*) {
-    watcom::IntVector ids;
-    ids.Construct(kIdsCapacity, kIdsGrow);
-    ids.vtable = vtables::kWCValSortedVector_int;
+    watcom::WCValSortedVector<int> ids;
     AliveMessage message{};
     message.type = kMessageAlive;
     message.size = static_cast<std::uint8_t>(kMessageBytes);
     message.player = static_cast<std::uint8_t>(
         g_gameSettings->LocalPlayerId());
     if (message.player != kNoPlayerByte) {
-        watcom::IntVector fetched;  // filled by the callee
-        const watcom::VectorBase* const from =
-            g_gameSettings->SortedPlayerIdsOfType1(&fetched);
-        if (&ids != from) {
-            if (ids.Resize(0) != 0 && ids.length != 0) {
-                ids.length = 0;
-            }
-            ids.Assign(from);
-        }
-        fetched.vtable = vtables::kWCVectorBase_int;
-        fetched.Destroy();
+        watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t local =
                 g_gameSettings->LocalPlayerId();
-            const auto* data = static_cast<const std::uint32_t*>(ids.data);
-            if (data[i] == local) {
+            if (static_cast<std::uint32_t>(ids[i]) == local) {
                 continue;
             }
             message.time = g_importTimeGetTime.get()();
-            data = static_cast<const std::uint32_t*>(ids.data);
-            framework::CPlayer* const to = self->PlayerOfId(data[i]);
+            framework::CPlayer* const to = self->PlayerOfId(static_cast<std::uint32_t>(ids[i]));
             self->local_player->Send(to, kSendFlags, &message, kMessageBytes);
         }
     }
-    ids.vtable = vtables::kWCVectorBase_int;
-    ids.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -247,7 +220,6 @@ void CompareAll(test::Context& ctx, SendAliveFn ours, int cases) {
     stubs.ThisOut<kSortedPlayerIds, 1>()
         .This<kLocalPlayerId, 0>()
         .This<kIntVectorResize, 1>()
-        .This<kIntVectorDestroy, 0>()
         .This<kPlayerOfId, 1>()
         .Cdecl<msvc6::kOperatorNew, 1>()
         .Cdecl<msvc6::kOperatorDelete, 1>();

@@ -51,16 +51,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
-                                               std::uint32_t b);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 void NoOp();                      // game/ai/ai_constant_slots.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -74,19 +66,11 @@ constexpr std::uintptr_t kSendMessage46d370 = 0x0046d370;   // Net_sub_46d370(me
 constexpr std::uintptr_t kSendToPlayer = 0x0046b5d0;        // CNetThread::BundleNetDataServer(id, message, flag, buffer)
 constexpr std::uintptr_t kSendClient = 0x0046b940;          // CNetThread::BundleNetDataClient(0, buffer)
 
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
-
 #pragma pack(push, 1)
 struct StepMessage : net::ExecuteToMessage {  // header {0x11, 0, 8, 1}
     std::uint32_t flag;      // low byte only (see the known difference)
 };
 #pragma pack(pop)
-
-
-std::uint32_t At(const watcom::VectorBase& v, std::uint32_t index) {
-    return static_cast<const std::uint32_t*>(v.data)[index];
-}
 
 // The first pending entry's dword +6, through IndexCheck.
 std::uint32_t FirstPendingValue(net::NetThread* thread) {
@@ -110,9 +94,7 @@ S3RE_HOOK(0x0046b270, CNetThread_SendStepMessages,decltype(&CNetThread_SendStepM
 // other player up to which step the game may run (with ping information
 // when players are overdue); a client reports to the host.
 void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
-    watcom::IntVector ids{};
-    ids.Construct(kLocalCapacity, kLocalGrow);
-    ids.vtable = vtables::kWCValSortedVector_int;
+    watcom::WCValSortedVector<int> ids;
     StepMessage message{{{0x11, 0, 8, 1}, 0}, 0};
     alignas(4) net::PingInfoMessage status;
     std::memset(&status, 0, sizeof(status));  // filled by FillPingInfo when used
@@ -150,37 +132,23 @@ void __fastcall CNetThread_SendStepMessages(net::NetThread* self, void*) {
             self->PostStatus(&status);
         }
         // 0x46b393: the players.
-        watcom::IntVector found;
-        const watcom::VectorBase* const result =
-            g_gameSettings->SortedPlayerIdsOfType1(&found);
-        if (result != &ids) {
-            ids.ResizeClampLength(0);
-            ids.Assign(result);
-        }
-        found.vtable = vtables::kWCVectorBase_int;
-        found.Destroy();
+        watcom::AssignDwordsClamped(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
         const std::uint32_t flag = message.flag;
+        const auto at = [&](std::uint32_t i) { return ids.Plain()->Index(static_cast<std::int32_t>(i)); };
         for (std::uint32_t i = 0; i < ids.length; ++i) {
-            const std::uint32_t id = At(ids, ids.Index(i));
+            const int id = ids[at(i)];
             if (self->player_active[id] == 0) {
                 continue;
             }
-            if (self->player_marks[At(ids, ids.Index(i))] != 0) {
+            if (self->player_marks[ids[at(i)]] != 0) {
                 continue;
             }
-            if (At(ids, i) == self->local_index) {
+            if (static_cast<std::uint32_t>(ids[i]) == self->local_index) {
                 continue;
             }
-            self->BundleNetDataServer(At(ids, i), &message, flag, &status);
+            self->BundleNetDataServer(static_cast<std::uint32_t>(ids[i]), &message, flag, &status);
         }
     }
-    // 0x46b586: the local vector's inlined destructor.
-    ids.vtable = vtables::kWCBareVectorBase_int;
-    if (ids.data == 0) {
-        return;
-    }
-    watcom::ErrorHook(&ids);
-    msvc6::GameOperatorDelete(ids.data);
 }
 
 #if S3RE_WITH_TESTS

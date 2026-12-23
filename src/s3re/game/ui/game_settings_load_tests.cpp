@@ -154,14 +154,14 @@ public:
         s->teams->grow = model.teams->grow;
         s->player_setups->Plain()->vtable = model.player_setups->Plain()->vtable;
         s->player_setups->grow = model.player_setups->grow;
-        s->net_ids.vtable = model.net_ids.vtable;
-        s->net_ids.grow = model.net_ids.grow;
+        s->net_ids->Plain()->vtable = model.net_ids->Plain()->vtable;
+        s->net_ids->grow = model.net_ids->grow;
     }
     ~TestSettings() {
         GameSettings* s = get();
         Call(kTeamResize, s->teams.get(), 0);
         Call(kPlayerResize, s->player_setups.get(), 0);
-        Call(kIntResize, &s->net_ids, 0);
+        Call(kIntResize, s->net_ids->Plain(), 0);
         msvc6::String_Destroy(&s->map_name, nullptr);
         if (s->map_file != nullptr) {
             DeleteMapFile(s->map_file);
@@ -179,7 +179,8 @@ private:
 
 bool ModelUsable() {
     const GameSettings& model = g_gameSettings.get();
-    return model.teams->Plain()->vtable != 0 && model.player_setups->Plain()->vtable != 0 && model.net_ids.vtable != 0;
+    return model.teams->Plain()->vtable != 0 && model.player_setups->Plain()->vtable != 0 &&
+           model.net_ids->Plain()->vtable != 0;
 }
 
 // g_gameSettings' IsHost byte held at 0 and the Amazons flag restored
@@ -287,14 +288,14 @@ std::vector<std::uint32_t> Describe(GameSettings* s) {
     for (std::int32_t i = 0; s->teams->data != 0 && i < s->teams->filled; ++i) {
         const CTeam& team = (*s->teams)[i];
         out.push_back(static_cast<std::uint32_t>(team.id));
-        AppendInts(out, team.player_ids);
+        AppendInts(out, *team.player_ids->Plain());
         AppendSetups(out, *team.players->Plain());
     }
     AppendSetups(out, *Players(s));
     AppendBytes(out, bytes + 0x70, 0x84 - 0x70);
     out.push_back(s->map_file != nullptr ? 1 : 0);
     AppendBytes(out, bytes + 0x88, 0x90 - 0x88);
-    AppendInts(out, s->net_ids);
+    AppendInts(out, *s->net_ids->Plain());
     AppendBytes(out, bytes + 0xac, kSettingsBytes - 0xac);
     return out;
 }
@@ -549,15 +550,15 @@ void BuildSettings(std::uint64_t seed, GameSettings* s, bool somePlayers) {
     const std::uint32_t netIds = rng.Chance(1, 3) ? players : rng.Below(8);
     for (std::uint32_t k = 0; k < netIds; ++k) {
         std::uint32_t id = SmallOrAny(rng, 6);
-        Call(kIntInsertAt, &s->net_ids, s->net_ids.length, Addr(&id));
+        Call(kIntInsertAt, s->net_ids->Plain(), s->net_ids->length, Addr(&id));
     }
     if (netIds == 0) {
         // A block for the index check to use, its element set: the check
         // makes an empty vector's element 0 "filled" without writing it
         // (slot 1, base_init_upto 0x428e50), so both versions would keep
         // what the heap block held (the emulator spec covers the growth).
-        Call(kIntResize, &s->net_ids, 1);
-        *static_cast<std::uint32_t*>(s->net_ids.data) = 0x1d1d;
+        Call(kIntResize, s->net_ids->Plain(), 1);
+        *s->net_ids->data = 0x1d1d;
     }
 }
 
@@ -871,7 +872,7 @@ NewGameFn OriginalNewGame() {
 class PartyVector {
 public:
     PartyVector(const std::vector<std::int32_t>& values, std::uint32_t spare) {
-        vector_.vtable = g_gameSettings->net_ids.vtable;
+        vector_.vtable = g_gameSettings->net_ids->Plain()->vtable;
         vector_.capacity = static_cast<std::uint32_t>(values.size()) + spare;
         vector_.data = vector_.capacity == 0 ? 0 : msvc6::GameOperatorNew(vector_.capacity * 4);
         if (vector_.data != 0) {

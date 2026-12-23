@@ -85,7 +85,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void NoOp();                                                                       // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/);          // framework/framework_small.cpp
+std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/);          // framework/framework_small.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
 

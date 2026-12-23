@@ -153,13 +153,9 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;    // Win32::ThrowOutOf
 constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // Dirk::CPlayer::CPlayer
 constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt
-constexpr std::uintptr_t kIntSortedDestroy = 0x004143b0;    // ~WCValSortedVector<int> (unwinding)
-constexpr std::uintptr_t kVectorBaseDestroy = 0x00423a10;   // the vectors' empty base destructor (unwinding)
 
 constexpr std::uint32_t kMapFileSize = 0x134;
 constexpr std::uint32_t kOutOfMemoryLine = 344;  // 0x158
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kWholeString = 0xffffffff;  // string_substr's n (not npos read from S3.EXE)
 
 constexpr std::uint32_t kChunkGame = 0x1a;     // the savegame's game values (fileformats/savegame_chunks.h)
@@ -175,9 +171,6 @@ using GameChunk = fileformats::SaveSetup1AChunk;
 
 // Chunk 1 of a random map (0x20 bytes, as the map dialog builds it).
 using fileformats::MapInfoChunk;
-
-
-
 
 std::uint32_t Npos() {
     return static_cast<std::uint32_t>(g_stringNpos);
@@ -389,87 +382,72 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
     bool ok = false;
     framework::UndoOnUnwind(  // state 0
         [&] {
-            watcom::IntVector unused{};  // made and freed, never used
-            unused.Construct(kVectorCapacity, kVectorGrow);
-            unused.vtable = vtables::kWCValSortedVector_int;
-            framework::UndoOnUnwind(  // state 1
-                [&] {
-                    // Step 1 (0x43232a..0x43243a).
-                    GameDebugLog(texts::kNetRemoteSetupMap, mapName->ptr != nullptr
-                                                                ? mapName->ptr
-                                                                : static_cast<const char*>(g_stringNullBuffer.get()));
-                    const std::uint32_t amazonsByte = amazons & 0xff;
-                    GameDebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
-                    self->multiplayer = 1;
-                    self->is_host = 0;
-                    self->map_name.AssignSubstr(mapName, 0, Npos());
-                    self->option2a = static_cast<std::uint8_t>(option2a);
-                    self->by_clan = static_cast<std::uint8_t>(byClan);
-                    self->start_goods = startGoods;
-                    self->valueC8 = valueC8;
-                    // A dword store over the seed word and the two bytes after it.
-                    std::memcpy(&self->seed, &seed, sizeof(seed));
-                    std::memcpy(self->game_guid, guid, sizeof(self->game_guid));
-                    self->saved_seed = static_cast<std::uint16_t>(savedSeed);
-                    self->saved_tick = counter;
-                    self->randomRaceAmazons = static_cast<std::uint8_t>(amazons);
-                    self->goods_objective = static_cast<std::uint8_t>(goodsObjective);
-                    self->ngo_timeout = ngoTimeout;
-                    GameDebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
+            watcom::WCValSortedVector<int> unused;  // made and freed, never used
+            // Step 1 (0x43232a..0x43243a).
+            GameDebugLog(texts::kNetRemoteSetupMap,
+                         mapName->ptr != nullptr ? mapName->ptr : static_cast<const char*>(g_stringNullBuffer.get()));
+            const std::uint32_t amazonsByte = amazons & 0xff;
+            GameDebugLog(texts::kNetRemoteSetupAmazons, amazonsByte);
+            self->multiplayer = 1;
+            self->is_host = 0;
+            self->map_name.AssignSubstr(mapName, 0, Npos());
+            self->option2a = static_cast<std::uint8_t>(option2a);
+            self->by_clan = static_cast<std::uint8_t>(byClan);
+            self->start_goods = startGoods;
+            self->valueC8 = valueC8;
+            // A dword store over the seed word and the two bytes after it.
+            std::memcpy(&self->seed, &seed, sizeof(seed));
+            std::memcpy(self->game_guid, guid, sizeof(self->game_guid));
+            self->saved_seed = static_cast<std::uint16_t>(savedSeed);
+            self->saved_tick = counter;
+            self->randomRaceAmazons = static_cast<std::uint8_t>(amazons);
+            self->goods_objective = static_cast<std::uint8_t>(goodsObjective);
+            self->ngo_timeout = ngoTimeout;
+            GameDebugLog(texts::kNetRemoteSetupAmazons2, amazonsByte, amazonsByte);
 
-                    // Step 2.
-                    void* block = msvc6::GameOperatorNew(kMapFileSize);
-                    CMapFile* file = nullptr;
-                    if (block != nullptr) {
-                        framework::UndoOnUnwind(  // state 2
-                            [&] {
-                                file = static_cast<fileformats::CMapFile*>(block)->Construct(0);
-                            },
-                            [&] { msvc6::GameOperatorDelete(block); });
-                    }
-                    self->map_file = file;
-                    if (file == nullptr) {
-                        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
-                            texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
-                    }
+            // Step 2.
+            void* block = msvc6::GameOperatorNew(kMapFileSize);
+            CMapFile* file = nullptr;
+            if (block != nullptr) {
+                framework::UndoOnUnwind(  // state 2
+                    [&] {
+                        file = static_cast<fileformats::CMapFile*>(block)->Construct(0);
+                    },
+                    [&] { msvc6::GameOperatorDelete(block); });
+            }
+            self->map_file = file;
+            if (file == nullptr) {
+                S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
+                    texts::kLpMapFile.c_str(), texts::kGameParamsFile.c_str(), kOutOfMemoryLine);
+            }
 
-                    // Step 3.
-                    bool failed = false;
-                    if ((savegame & 0xff) != 0) {
-                        failed = OpenSavegame(self);
-                    } else if (IsRandomMapName(self)) {
-                        MakeRandomMap(self, mapSize, field0c, symmetry, mapSeed);
-                    } else {
-                        failed = OpenMap(self, checksum);
-                    }
+            // Step 3.
+            bool failed = false;
+            if ((savegame & 0xff) != 0) {
+                failed = OpenSavegame(self);
+            } else if (IsRandomMapName(self)) {
+                MakeRandomMap(self, mapSize, field0c, symmetry, mapSeed);
+            } else {
+                failed = OpenMap(self, checksum);
+            }
 
-                    // Step 4 (0x432a20..0x432a63).
-                    for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
-                        alignas(4) DirkPlayer setup;
-                        DirkPlayer* const constructed =
-                            setup.Construct();  // (EAX = the setup)
-                        framework::UndoOnUnwind(                                // state 20
-                            [&] {
-                                S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
-                                    self->player_setups.get(), nullptr,
-                                    static_cast<std::int32_t>(self->player_setups->length), constructed);
-                            },
-                            [&] { setup.Destruct(); });
-                        setup.Destruct();
-                    }
+            // Step 4 (0x432a20..0x432a63).
+            for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
+                alignas(4) DirkPlayer setup;
+                DirkPlayer* const constructed =
+                    setup.Construct();  // (EAX = the setup)
+                framework::UndoOnUnwind(                                // state 20
+                    [&] {
+                        S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
+                            self->player_setups.get(), nullptr,
+                            static_cast<std::int32_t>(self->player_setups->length), constructed);
+                    },
+                    [&] { setup.Destruct(); });
+                setup.Destruct();
+            }
 
-                    // Step 5.
-                    ok = !failed && self->map_file->GetError() == 0;
-                },
-                [&] { S3RE_CALL(kIntSortedDestroy, watcom::VectorDestructor_4143b0)(&unused, nullptr); });
-            framework::UndoOnUnwind(  // state 21
-                [&] {
-                    if (unused.data != 0) {
-                        msvc6::GameOperatorDelete(
-                            unused.data);
-                    }
-                },
-                [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&unused.vtable, nullptr); });
+            // Step 5.
+            ok = !failed && self->map_file->GetError() == 0;
         },
         [&] { lock.Unlock(); });
     lock.Unlock();

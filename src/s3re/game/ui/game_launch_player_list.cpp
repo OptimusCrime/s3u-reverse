@@ -98,7 +98,7 @@ namespace s3re::game {
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/wide_strings.cpp
 msvc6::String* __fastcall WideToNarrowString(msvc6::String* result, const msvc6::WString* source);
 // framework/win32_locks.cpp
@@ -118,12 +118,8 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<int>(capacity)
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
-constexpr std::uintptr_t kIntVectorUnwind = 0x004143b0;     // its twin, the unwinding's (state 0)
 constexpr std::uintptr_t kWideToNarrow = 0x0060b6a0;        // WideToNarrowString (fastcall)
 constexpr std::uintptr_t kWideDestroy = 0x00409a50;         // the chat line's std::wstring destructor (unwinding)
-
 
 constexpr std::uint32_t kNone = 0xffffffffu;
 constexpr std::uint32_t kAnyRace = 0xffffffffu;
@@ -152,7 +148,6 @@ constexpr std::uint32_t kClosedImage = 0x20018;
 constexpr std::uint32_t kOpenImage = 0x20019;
 
 struct Locals {
-    watcom::VectorBase vector;
     DirkPlayer player;
     String empty;
     framework::CLock lock{};
@@ -441,27 +436,11 @@ void Fill(CGameLaunchDialog* self, Locals& l) {
     self->show_colour = self->show_colour == 0 ? 1 : 0;
 }
 
-}  // namespace
-
-void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
-using UpdatePlayerListFn = decltype(&CGameLaunchDialog_UpdatePlayerList);
-
-S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, decltype(&CGameLaunchDialog_UpdatePlayerList),
-          Original_CGameLaunchDialog_UpdatePlayerList, CGameLaunchDialog_UpdatePlayerList);
-
-// Purpose: Refreshes the game launch screen's player list: one row per
-// player slot (grouped by team) with name or slot state, race, colour,
-// connection quality, chat line and the host's buttons.
-void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void*) {
+void UpdatePlayerList(CGameLaunchDialog* self) {
     Locals l;
     std::memset(static_cast<void*>(&l), 0, sizeof(l));
     int constructed = 0;
     __try {
-        S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&l.vector, nullptr, 10u);
-        l.vector.grow = 5;
-        l.vector.length = 0;
-        l.vector.vtable = vtables::kWCValSortedVector_int;
-        constructed = 1;
         l.player.Construct();
         constructed = 2;
         l.empty.allocator = 0;
@@ -474,16 +453,13 @@ void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void
         }
         constructed = 3;
         l.lock.Unlock();
-        constructed = 2;  // state 66: the string by its erase's own unwinding, then the player and the vector
+        constructed = 2;  // state 66: the string by its erase's own unwinding, then the player
         WithString(&l.empty, false, [&] {
             l.empty.Erase(0u, msvc6::detail::Npos());
         });
         ReleaseNarrowInline(&l.empty);
-        constructed = 1;
-        l.player.Destruct();
         constructed = 0;
-        l.vector.vtable = vtables::kWCVectorBase_int;
-        watcom::IntVectorOf(&l.vector)->Destroy();
+        l.player.Destruct();
     } __finally {
         if (_abnormal_termination()) {
             if (constructed >= 4) {
@@ -495,12 +471,24 @@ void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void
             if (constructed >= 2) {
                 l.player.Destruct();
             }
-            if (constructed >= 1) {
-                S3RE_CALL(kIntVectorUnwind, watcom::VectorDestructor_4143b0)(
-                    &l.vector, nullptr);  // state 0: the twin destructor, the vtable as it is
-            }
         }
     }
+}
+
+}  // namespace
+
+void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void* edx);
+using UpdatePlayerListFn = decltype(&CGameLaunchDialog_UpdatePlayerList);
+
+S3RE_HOOK(0x0048fb30, CGameLaunchDialog_UpdatePlayerList, decltype(&CGameLaunchDialog_UpdatePlayerList),
+          Original_CGameLaunchDialog_UpdatePlayerList, CGameLaunchDialog_UpdatePlayerList);
+
+// Purpose: Refreshes the game launch screen's player list: one row per
+// player slot (grouped by team) with name or slot state, race, colour,
+// connection quality, chat line and the host's buttons.
+void __fastcall CGameLaunchDialog_UpdatePlayerList(CGameLaunchDialog* self, void*) {
+    watcom::WCValSortedVector<int> unused;
+    UpdatePlayerList(self);
 }
 
 #if S3RE_WITH_TESTS
@@ -632,11 +620,7 @@ void WriteString(std::uint32_t at, char* text, std::uint32_t length) {
 
 void Compare(test::Context& ctx, UpdatePlayerListFn ours, int cases) {
     dt::Stubs stubs;
-    // The int vector's constructor runs (its buffer from the scene heap):
-    // the unwinding frees it through the real 0x4143b0, so a stub would
-    // leave the original's frame garbage there.
-    stubs.This<kIntVectorDestroy, 0>()
-        .This<kPlayerConstruct, 0>()
+    stubs.This<kPlayerConstruct, 0>()
         .This<kPlayerDestroy, 0>()
         .This<kPlayerAssign, 1>()
         .This<kGetLock, 0>()

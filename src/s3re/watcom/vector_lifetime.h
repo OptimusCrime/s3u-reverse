@@ -42,6 +42,11 @@ VectorBase* ConstructVectorOf(VectorBase* self, Arguments... arguments) {
     return (::new (static_cast<void*>(self)) Vector(arguments...))->Plain();
 }
 template <typename Vector>
+VectorBase* CopyConstructVectorOf(VectorBase* self, const VectorBase* from) {
+    const Vector* const source = VectorOf<Vector>(const_cast<VectorBase*>(from));
+    return (::new (static_cast<void*>(self)) Vector(*source))->Plain();
+}
+template <typename Vector>
 std::uint32_t DestroyVectorOf(VectorBase* self) {
     DestroyInPlace(VectorOf<Vector>(self));
     return 0;

@@ -135,15 +135,11 @@ using watcom::VectorBase;
 
 constexpr std::uint32_t kGuidErrorLine = 171;  // 0xab
 constexpr std::uint32_t kDefaultStartPositions = 20;
-constexpr std::uint32_t kTakenInitialCapacity = 10;
-constexpr std::uint32_t kTakenGrow = 5;
 constexpr std::int32_t kNoSetup = -1;
 constexpr std::uint32_t kUnset = 0xffffffff;
 constexpr std::uint32_t kRandomRace = 0xff;
 constexpr std::uint32_t kHuman = 0;
 constexpr std::uint32_t kComputer = 2;
-constexpr std::uint32_t kFindExact = 0;           // the sorted vector's find (slot 3): is the value there
-constexpr std::uint32_t kFindInsertPosition = 3;  // where to insert it
 
 // The map file's chunks NewGame reads.
 constexpr std::uint32_t kChunkMapInfo = 1;
@@ -158,8 +154,6 @@ constexpr std::uintptr_t kTeamDestroy = 0x004a04d0;         // ~Dirk::CTeam (ver
 constexpr std::uintptr_t kTeamResize = 0x00437d00;          // WCValSortedVector<CTeam>::resize (verified)
 constexpr std::uintptr_t kSetupSet = 0x0049f120;            // Dirk::CPlayer::Set (ours, through its hook)
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt (verified)
-
-
 
 std::int32_t CrtRand() { return S3RE_CALL(kCrtRand, msvc6::Crt_rand)(); }
 
@@ -180,12 +174,6 @@ std::int32_t CheckedEntry(VectorBase* vector, std::int32_t index) {
 
 std::uint32_t GrowIntVectorToOne(VectorBase* vector) {
     return vector->ResizeClampLength(1);
-}
-
-// The sorted vectors' virtual find (slot 3): (const T* value, mode, int*
-// index) -> whether the value is there; `index` gets the position.
-std::uint32_t VirtualFind(VectorBase* vector, const void* value, std::uint32_t mode, std::int32_t* index) {
-    return vector->Find(value, mode, index);
 }
 
 // The start-position values a player setup gets.
@@ -212,7 +200,7 @@ struct NewGameState {
     std::uint32_t startPositions;      // chunk 1 +0xc, or 20
     const fileformats::MapSlotsChunk* positions;   // chunk 2
     const fileformats::MapTeamSetupChunk* setups;  // chunk 3 entry setupIndex (or null)
-    VectorBase taken;                  // the start positions taken so far (sorted)
+    watcom::WCValSortedVector<int> taken{10, 5};  // the start positions taken so far (sorted)
 };
 
 // The type of party p's player i from the two vectors (0x431e27..0x431f1a).
@@ -233,10 +221,10 @@ std::uint32_t TakeRandomStartPosition(NewGameState& s) {
     do {
         position = CrtRand() % static_cast<std::int32_t>(s.startPositions);
         index = 0;
-    } while (s.taken.length != 0 && VirtualFind(&s.taken, &position, kFindExact, &index) != 0);
+    } while (s.taken.length != 0 && s.taken.Find(&position, watcom::FindMode::First, &index) != 0);
     index = 0;
     if (s.taken.length != 0) {
-        VirtualFind(&s.taken, &position, kFindInsertPosition, &index);
+        s.taken.Find(&position, watcom::FindMode::AfterLast, &index);
     }
     watcom::IntVectorOf(&s.taken)->InsertAt(index, &position);
     return static_cast<std::uint32_t>(position);
@@ -360,10 +348,7 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
                                      std::uint32_t startGoods, std::uint32_t valueC8, std::uint32_t randomRaceAmazons,
                                      std::uint32_t goodsObjective, std::uint32_t ngoTimeout) {
     GameLock lock(&self->lock);
-    NewGameState s{self, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr,
-                   {}};
-    watcom::IntVectorOf(&s.taken)->Construct(kTakenInitialCapacity, kTakenGrow);
-    s.taken.vtable = vtables::kWCValSortedVector_int;
+    NewGameState s{self, multiplayer, playersPerParty, computersPerParty, 0, kDefaultStartPositions, nullptr, nullptr};
     GameDebugLog(texts::kGameParamGameSetup);
     StoreOptions(self, multiplayer, option2a, byClan, mapFile, mapName, startGoods, valueC8, randomRaceAmazons,
                  goodsObjective, ngoTimeout);
@@ -401,9 +386,6 @@ void __fastcall GameSettings_NewGame(GameSettings* self, void*, std::uint32_t mu
     self->map_file->ReleaseChunk(kChunkSetups, 0);
     if ((multiplayer & 0xff) == 0) {
         self->SetupLocalPlayer(nullptr, 0);
-    }
-    if (s.taken.data != 0) {
-        msvc6::GameOperatorDelete(s.taken.data);
     }
 }
 

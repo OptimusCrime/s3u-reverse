@@ -7,7 +7,9 @@
 
 #include "game/call.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
@@ -20,7 +22,7 @@ struct StringVector;
 namespace s3re::game {
 // framework/framework_small.cpp, ui/ui_list_vectors.cpp
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 }  // namespace s3re::game
 
@@ -99,5 +101,51 @@ static_assert(sizeof(PointerVector<void>) == sizeof(VectorBase));
 // Any vector of dwords (numbers or pointers) as that class.
 inline IntVector* IntVectorOf(void* vector) { return static_cast<IntVector*>(vector); }
 inline IntVector* IntVectorOf(IntVector* vector) { return vector; }
+template <typename T>
+IntVector* IntVectorOf(WCVectorBase<T>* vector) {
+    static_assert(sizeof(T) == sizeof(std::uint32_t), "a vector of dwords");
+    return static_cast<IntVector*>(vector->Plain());
+}
+
+// operator= of a vector of dwords, which the original inlines: nothing for
+// the vector itself, else its clear() (resize(0), and the length 0 if that
+// worked) and the copy. Two versions of the resize exist:
+template <typename T>
+void AssignDwords(WCVectorBase<T>* to, const WCVectorBase<T>* from) {  // resize 0x429a00
+    if (to == from) {
+        return;
+    }
+    if (to->Plain()->Resize(0) != 0 && to->length != 0) {
+        to->length = 0;
+    }
+    IntVectorOf(to)->Assign(from->Plain());
+}
+template <typename T>
+void AssignDwordsClamped(WCVectorBase<T>* to, const WCVectorBase<T>* from) {  // resize 0x437fe0, which sets the length
+    if (to != from) {
+        to->Plain()->ResizeClampLength(0);
+        IntVectorOf(to)->Assign(from->Plain());
+    }
+}
+
+// The vector a function returns by value: `build(memory)` calls it (the
+// callee constructs its result in the caller's memory and returns the
+// address), the end of the scope destroys it.
+template <typename Vector>
+class ReturnedVector {
+public:
+    template <typename Build>
+    explicit ReturnedVector(Build build) : vector_(build(storage_.get())) {}
+    ~ReturnedVector() noexcept(false) { DestroyInPlace(storage_.get()); }
+    ReturnedVector(const ReturnedVector&) = delete;
+    ReturnedVector& operator=(const ReturnedVector&) = delete;
+
+    Vector* get() const { return vector_; }
+    Vector* operator->() const { return vector_; }
+
+private:
+    msvc6::ObjectBytes<Vector> storage_;
+    Vector* vector_;
+};
 
 }  // namespace s3re::watcom

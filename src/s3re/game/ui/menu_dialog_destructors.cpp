@@ -112,7 +112,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/win32_cdaudio.cpp
 // ui/menu_dialog_destructors_large.cpp
 // ui/screen_element.cpp

@@ -55,7 +55,7 @@ namespace s3re::game {
 // framework/framework_helpers.cpp
 // framework/framework_small.cpp
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // net/net_player_setup.cpp
 // ui/game_settings_access.cpp
 
@@ -64,14 +64,6 @@ namespace {
 using namespace ui::dialog;
 namespace msg = ui::message;
 using watcom::VectorBase;
-
-constexpr std::uintptr_t kIntVectorConstruct = 0x004376b0;  // WCValVector<int>(capacity, grow) (ours)
-constexpr std::uintptr_t kSortedVectorDestroy = 0x004143b0; // ~WCValSortedVector<int> (ours)
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int> (ours)
-
-
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
 
 constexpr std::uint32_t kTextNotSynchronized = 0x900af;  // raw-ok: text ids
 constexpr std::uint32_t kTextNotReady = 0x900ae;         // raw-ok
@@ -110,6 +102,23 @@ bool CheckPlayers(CGameLaunchDialog* self, DirkPlayer& player) {
     return ok;
 }
 
+bool PlayersAreReady(CGameLaunchDialog* self) {
+    bool ok = true;
+    DirkPlayer player;
+    player.Construct();
+    __try {
+        if ((Settings().FirstSetupHasParty() & 0xff) == 0) {
+            ok = false;
+        }
+        if (self->in_lobby == 0 && ok) {
+            ok = CheckPlayers(self, player);
+        }
+    } __finally {
+        player.Destruct();
+    }
+    return ok;
+}
+
 }  // namespace
 
 std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void* edx);
@@ -122,31 +131,8 @@ S3RE_HOOK(0x004912d0, CGameLaunchDialog_CanStartGame, CanStartGameFn,
 // synchronized, ready and that all slots are filled; tells the host what is
 // missing in a message box.
 std::uint32_t __fastcall CGameLaunchDialog_CanStartGame(CGameLaunchDialog* self, void*) {
-    watcom::IntVector unused;
-    unused.Construct(kVectorCapacity, kVectorGrow);
-    unused.vtable = vtables::kWCValSortedVector_int;
-    bool ok = true;
-    __try {
-        DirkPlayer player;
-        player.Construct();
-        __try {
-            if ((Settings().FirstSetupHasParty() & 0xff) == 0) {
-                ok = false;
-            }
-            if (self->in_lobby == 0 && ok) {
-                ok = CheckPlayers(self, player);
-            }
-        } __finally {
-            player.Destruct();
-        }
-    } __finally {
-        if (AbnormalTermination()) {
-            S3RE_CALL(kSortedVectorDestroy, watcom::VectorDestructor_4143b0)(&unused, nullptr);
-        }
-    }
-    unused.vtable = vtables::kWCVectorBase_int;
-    const std::uint32_t eax = unused.Destroy();
-    return (eax & 0xffffff00u) | (ok ? 1u : 0u);
+    watcom::WCValSortedVector<int> unused;
+    return PlayersAreReady(self) ? 1u : 0u;
 }
 
 #if S3RE_WITH_TESTS
@@ -189,7 +175,6 @@ constexpr std::size_t kText = 0x3c00;
 
 void Compare(test::Context& ctx, CanStartGameFn ours, CanStartGameFn original, int cases) {
     dt::Stubs stubs;
-    stubs.This<kIntVectorConstruct, 2>().This<kSortedVectorDestroy, 0>().This<kIntVectorDestroy, 0>();
     stubs.This<kPlayerConstruct, 0>().This<kPlayerDestruct, 0>().This<kPlayerAssign, 1>();
     stubs.This<kFirstSetupHasParty, 0>().This<kPlayerCount, 0>().This<kPlayerSetup, 1>();
     stubs.This<kPlayerValue58, 0>().This<kPlayerFlag54, 0>().This<kPlayerDword5C, 0>();
@@ -231,7 +216,7 @@ void Compare(test::Context& ctx, CanStartGameFn ours, CanStartGameFn original, i
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(40)) : -1;
         const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] { return original(self, nullptr); });
         const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
-        if (!scene::Same(ctx, r1, r2, 0xffffffffu, "CanStartGame", i)) {
+        if (!scene::Same(ctx, r1, r2, 0xffu, "CanStartGame", i)) {
             dt::ReportLogDifference(ctx, r1, r2);
             ++failures;
         }
