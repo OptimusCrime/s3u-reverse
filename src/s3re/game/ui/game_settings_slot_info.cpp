@@ -50,8 +50,8 @@ std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::ui
                                             std::uint32_t party, std::uint32_t race, std::uint32_t raceByte,
                                             std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
-std::uint32_t __fastcall TeamVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
+std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
+std::uint32_t __fastcall TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
 void __fastcall CTeam_Destroy(CTeam* self, void*);
@@ -71,7 +71,6 @@ constexpr std::uintptr_t kSetupSet = 0x0049f120;          // Dirk::CPlayer::Set 
 constexpr std::uintptr_t kAttachNetPlayer = 0x0049f190;   // Dirk::CPlayer::AttachNetPlayer
 constexpr std::uintptr_t kLogSlot = 0x004a01c0;           // Dirk::CPlayer::LogSlot
 constexpr std::size_t kFindSlot = 3;                      // the vector's find(value*, occurrence, index*)
-constexpr std::uint32_t kFindOccurrence = 3;              // (as the original passes it)
 constexpr std::int32_t kNoParty = -1;
 
 std::uint32_t Dword09(const SlotInfo& info) {
@@ -81,19 +80,19 @@ std::uint32_t Dword09(const SlotInfo& info) {
 }
 
 
-watcom::ValueVector<CTeam>* Teams(GameSettings* self) { return &self->teams; }
-PlayerSetupVector* Setups(GameSettings* self) { return &self->player_setups; }
+TeamVector* Teams(GameSettings* self) { return self->teams.get(); }
+PlayerSetupVector* Setups(GameSettings* self) { return self->player_setups.get(); }
 
 // Adds teams until `party` is a valid team index, then puts the slot into it.
 void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
-    watcom::ValueVector<CTeam>* teams = Teams(self);
+    TeamVector* teams = Teams(self);
     while (party >= teams->length) {
         alignas(4) CTeam team;
         S3RE_CALL(kTeamConstruct, CTeam_ConstructId)(&team, nullptr,
                                                      static_cast<std::int32_t>(teams->length));
         std::int32_t index = 0;
         if (teams->length > 0) {
-            teams->Find(&team, kFindOccurrence, &index);
+            teams->Find(&team, watcom::FindMode::AfterLast, &index);
         }
         S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, index, &team);
         S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);

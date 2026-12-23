@@ -54,6 +54,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <new>
 #include <string>
 
 namespace s3re::msvc6 {
@@ -62,20 +63,10 @@ namespace s3re::msvc6 {
 void __cdecl Crt_srand(std::uint32_t seed);
 }  // namespace s3re::msvc6
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/vectors_*.cpp
-VectorBase* __fastcall BareVectorConstructor_4377a0(VectorBase* self, void*, std::uint32_t capacity);
-VectorBase* __fastcall BareVectorConstructor_437c90(VectorBase* self, void*, std::uint32_t capacity);
-std::uint32_t __fastcall VectorDestructor_4146d0(VectorBase* self, void*);
-}  // namespace s3re::watcom
-
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_random.cpp
 void __cdecl Crt_srand(std::uint32_t seed);
-// msvc6/deleting_destructors.cpp
-s3re::game::CTeam* __fastcall ScalarDeletingDestructor_414b90(s3re::game::CTeam* self, void*, std::uint32_t flags);
 // msvc6/host_crt_time.cpp
 std::int32_t __cdecl HostCrt_Time(std::int32_t* timer);
 }  // namespace s3re::msvc6
@@ -91,26 +82,21 @@ std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
 // ui/game_settings_lifetime.cpp
 void __fastcall GameSettings_Reset(GameSettings* self, void*);
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall PlayerVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
-std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
+std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 
 namespace {
 
 using DeletingDestructorFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-constexpr std::uintptr_t kTeamVectorConstruct = 0x00437c90;       // WCBareVectorBase<Dirk::CTeam>(capacity)
-constexpr std::uintptr_t kPlayerVectorConstruct = 0x004377a0;     // WCBareVectorBase<Dirk::CPlayer>(capacity)
 constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;        // WCBareVectorBase<int>(capacity)
 constexpr std::uintptr_t kTeamVectorResize = 0x00437d00;          // WCValSortedVector<Dirk::CTeam>::resize
 constexpr std::uintptr_t kPlayerVectorResize = 0x00437820;        // WCValOrderedVector<Dirk::CPlayer>::resize
-constexpr std::uintptr_t kPlayerVectorDestruct = 0x004146d0;      // ~WCBareVectorBase<Dirk::CPlayer>
-constexpr std::uintptr_t kTeamDeletingDestructor = 0x00414b90;    // Dirk::CTeam's scalar deleting destructor
 using ResetFn = void(__fastcall*)(GameSettings* self, void* edx);
 constexpr std::uintptr_t kTime = 0x0061f6a7;   // the CRT's time
 constexpr std::uintptr_t kSrand = 0x0061f7f5;  // the CRT's srand
 
 constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowStep = 5;
-constexpr std::uint32_t kTeamBytes = 0x40;
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
 // The allocator byte the original takes from an uninitialized byte of its
@@ -143,10 +129,10 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     self->multiplayer = 0;
     self->option2a = 0;
     self->by_clan = 0;
-    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(&self->teams, nullptr, 0);
-    self->teams.length = 0;
-    S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(&self->player_setups, nullptr, 0);
-    self->player_setups.length = 0;
+    S3RE_CALL(kTeamVectorResize, TeamVector_Resize)(self->teams.get(), nullptr, 0);
+    self->teams->length = 0;
+    S3RE_CALL(kPlayerVectorResize, PlayerVector_Resize)(self->player_setups.get(), nullptr, 0);
+    self->player_setups->length = 0;
     self->start_goods = 0;
     self->local_player_id = kNoPlayer;
     self->is_host = 0;
@@ -177,16 +163,8 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
     framework::MakeEmpty(&self->string18, kFrameAllocator);
     self->map_name.allocator = kFrameAllocator;
     msvc6::detail::Clear(&self->map_name);
-    S3RE_CALL(kTeamVectorConstruct, watcom::BareVectorConstructor_437c90)(
-        &self->teams, nullptr, kInitialCapacity);
-    self->teams.length = 0;
-    self->teams.grow = kGrowStep;
-    self->teams.vtable = vtables::kWCValSortedVector_CTeam;
-    S3RE_CALL(kPlayerVectorConstruct, watcom::BareVectorConstructor_4377a0)(
-        &self->player_setups, nullptr, kInitialCapacity);
-    self->player_setups.length = 0;
-    self->player_setups.grow = kGrowStep;
-    self->player_setups.vtable = vtables::kWCValOrderedVector_CPlayer;
+    ::new (self->teams.get()) TeamVector();
+    ::new (self->player_setups.get()) PlayerSetupVector();
     self->map_file = nullptr;
     S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&self->net_ids, nullptr, kInitialCapacity);
     self->net_ids.length = 0;
@@ -204,14 +182,8 @@ GameSettings* __fastcall GameSettings_Construct(GameSettings* self, void*) {
 void __fastcall GameSettings_Destruct(GameSettings* self, void*) {
     self->net_ids.vtable = vtables::kWCVectorBase_int;
     self->net_ids.Destroy();
-    self->player_setups.vtable = vtables::kWCVectorBase_CPlayer;
-    S3RE_CALL(kPlayerVectorDestruct, watcom::VectorDestructor_4146d0)(
-        &self->player_setups, nullptr);
-    watcom::DestroyVector(
-        &self->teams, vtables::kWCBareVectorBase_CTeam, vtables::kWCExcept, kTeamBytes, [](void* team) {
-            S3RE_CALL(kTeamDeletingDestructor, msvc6::ScalarDeletingDestructor_414b90)(
-                static_cast<CTeam*>(team), nullptr, 0);
-        });
+    watcom::DestroyInPlace(self->player_setups.get());
+    watcom::DestroyInPlace(self->teams.get());
     framework::EraseAndFree(&self->map_name);
     framework::EraseAndFree(&self->string18);
     self->lock.Destroy();
@@ -246,13 +218,13 @@ bool SameSettings(test::Context& ctx, const GameSettings& a, const GameSettings&
     const auto* pb = reinterpret_cast<const std::uint8_t*>(&b);
     return S3RE_EXPECT(Text(a.string18) == Text(b.string18) && a.string18.res == b.string18.res) &&
            S3RE_EXPECT(Text(a.map_name) == Text(b.map_name) && a.map_name.res == b.map_name.res) &&
-           S3RE_EXPECT_MEM_EQ(pa + 0x28, pb + 0x28, 4) && SameVector(ctx, &a.teams, &b.teams) &&
-           S3RE_EXPECT(a.player_setups.vtable == b.player_setups.vtable &&
-                       a.player_setups.capacity == b.player_setups.capacity &&
-                       a.player_setups.filled == b.player_setups.filled &&
-                       a.player_setups.length == b.player_setups.length &&
-                       a.player_setups.grow == b.player_setups.grow &&
-                       (a.player_setups.data == 0) == (b.player_setups.data == 0)) &&
+           S3RE_EXPECT_MEM_EQ(pa + 0x28, pb + 0x28, 4) && SameVector(ctx, a.teams->Plain(), b.teams->Plain()) &&
+           S3RE_EXPECT(a.player_setups->Plain()->vtable == b.player_setups->Plain()->vtable &&
+                       a.player_setups->capacity == b.player_setups->capacity &&
+                       a.player_setups->filled == b.player_setups->filled &&
+                       a.player_setups->length == b.player_setups->length &&
+                       a.player_setups->grow == b.player_setups->grow &&
+                       (a.player_setups->data == 0) == (b.player_setups->data == 0)) &&
            S3RE_EXPECT_MEM_EQ(pa + 0x74, pb + 0x74, 0x84 - 0x74) && S3RE_EXPECT(a.map_file == b.map_file) &&
            S3RE_EXPECT_MEM_EQ(pa + 0x88, pb + 0x88, 0x90 - 0x88) && SameVector(ctx, &a.net_ids, &b.net_ids) &&
            S3RE_EXPECT_MEM_EQ(pa + 0xac, pb + 0xac, sizeof(GameSettings) - 0xac);
@@ -329,9 +301,10 @@ void CompareLifetime(test::Context& ctx, const LifetimeFunctions& candidate, int
         b->map_file = nullptr;
         Original_GameSettings_Destruct(a, nullptr);
         candidate.destruct(b, nullptr);
-        if (!S3RE_EXPECT(a->teams.vtable == b->teams.vtable && a->net_ids.vtable == b->net_ids.vtable &&
-                         a->player_setups.vtable == b->player_setups.vtable && a->map_name.ptr == nullptr &&
-                         b->map_name.ptr == nullptr && b->string18.ptr == nullptr)) {
+        if (!S3RE_EXPECT(a->teams->Plain()->vtable == b->teams->Plain()->vtable &&
+                         a->net_ids.vtable == b->net_ids.vtable &&
+                         a->player_setups->Plain()->vtable == b->player_setups->Plain()->vtable &&
+                         a->map_name.ptr == nullptr && b->map_name.ptr == nullptr && b->string18.ptr == nullptr)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: after the destructor", i);
             return;
         }

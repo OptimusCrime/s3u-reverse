@@ -27,7 +27,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -64,7 +64,7 @@ void __fastcall GameSettings_SavedTickAndSeed(GameSettings* self, void*, std::ui
 }
 
 // Purpose: Resizes the team vector, shortening its length when it shrinks.
-std::uint32_t __fastcall TeamVector_ResizeClampLength(watcom::VectorBase* vector, void*, std::uint32_t n) {
+std::uint32_t __fastcall TeamVector_ResizeClampLength(TeamVector* vector, void*, std::uint32_t n) {
     const std::uint32_t resized =
         S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(vector, nullptr, n);
     if (resized != 0 && vector->length > n) {
@@ -128,7 +128,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
          [](test::Rng& r, std::uint8_t* b) { kit::Put(b, kThis + 0x14, static_cast<std::uint32_t>(r.Range(-2, 40))); },
          Original_TeamVector_ResizeClampLength, f.resize,
          [](Member1 fn, std::uintptr_t base, test::Rng& r) {
-             return fn(reinterpret_cast<s3re::watcom::VectorBase*>(base + kThis), nullptr, static_cast<std::uint32_t>(r.Range(-2, 40)));
+             return fn(reinterpret_cast<TeamVector*>(base + kThis), nullptr, static_cast<std::uint32_t>(r.Range(-2, 40)));
          },
          0xffffffffu, sometimesFails);
 }
@@ -138,8 +138,8 @@ std::uint32_t __fastcall WrongSavedTick(std::uintptr_t self, void* edx, std::uin
     return Settings(reinterpret_cast<GameSettings*>(self))->saved_tick;
 }
 std::uint32_t __fastcall WrongResize(GameSettings* self, void*, std::uint32_t n) {
-    const std::uint32_t resized = S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(reinterpret_cast<watcom::VectorBase*>(self), nullptr, n);
-    watcom::VectorBase* const vector = reinterpret_cast<watcom::VectorBase*>(self);
+    const std::uint32_t resized = S3RE_CALL(kTeamVectorBaseResize, TeamVector_Resize)(reinterpret_cast<TeamVector*>(self), nullptr, n);
+    TeamVector* const vector = reinterpret_cast<TeamVector*>(self);
     if (resized != 0 && static_cast<std::int32_t>(vector->length) > static_cast<std::int32_t>(n)) {
         vector->length = n;
     }

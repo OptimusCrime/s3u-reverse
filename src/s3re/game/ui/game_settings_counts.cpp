@@ -69,7 +69,7 @@ std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*);
 // ui/game_settings_local_player.cpp
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
+std::int32_t __fastcall TeamVector_Index(TeamVector* self, void*, std::int32_t index);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
 void __fastcall CTeam_Destroy(CTeam* self, void*);
@@ -86,7 +86,7 @@ constexpr std::uint32_t kTypeLocal = 1;
 constexpr std::uint32_t kTypeComputer = 2;
 
 const DirkPlayer* SetupAt(GameSettings* self, std::uint32_t index) {
-    return InlinedVectorAt(&self->player_setups, static_cast<std::int32_t>(index),
+    return InlinedVectorAt(self->player_setups.get(), static_cast<std::int32_t>(index),
                            S3RE_CALL(kSetupCopyConstruct, DirkPlayer_CopyConstruct),
                            S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct));
 }
@@ -105,13 +105,13 @@ bool TeamTest(CTeam* team, std::int32_t a, std::int32_t b, std::int32_t c, std::
     return (team->FitsPlayerCounts(a, b, c, d) & 0xff) != 0;
 }
 
-CTeam* CheckedTeam(watcom::ValueVector<CTeam>* teams, std::int32_t index) {
+CTeam* CheckedTeam(TeamVector* teams, std::int32_t index) {
     const std::int32_t checked = S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(teams, nullptr, index);
     return teams->Elements() + checked;
 }
 
 DirkPlayer* GrowingSetupAt(GameSettings* self, std::int32_t index) {
-    return InlinedVectorAtResize<true>(&self->player_setups, index, S3RE_CALL(kPlayerResize, PlayerVector_Resize));
+    return InlinedVectorAtResize<true>(self->player_setups.get(), index, S3RE_CALL(kPlayerResize, PlayerVector_Resize));
 }
 
 // TeamLayoutKind's results.
@@ -132,7 +132,7 @@ constexpr std::uint32_t kOther = 0x100;
 // Purpose: Classifies how the players are split into teams (probably which
 // team modes the game launch dialog and the lobby can offer).
 std::uint32_t __fastcall GameSettings_TeamLayoutKind(GameSettings* self, void*) {
-    watcom::ValueVector<CTeam>* teams = &self->teams;
+    TeamVector* teams = self->teams.get();
     if (teams->length == 2) {
         bool pairs = true;
         bool twoTwo = true;
@@ -210,7 +210,7 @@ void __fastcall GameSettings_SetPlayerType(GameSettings* self, void*, std::int32
 std::uint32_t __fastcall GameSettings_HumanPlayerCount(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
         const std::uint32_t type = SetupType(SetupAt(self, i));
         if (type == kTypeHuman || type == kTypeLocal) {
             ++count;
@@ -223,7 +223,7 @@ std::uint32_t __fastcall GameSettings_HumanPlayerCount(GameSettings* self, void*
 std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
         if (SetupType(SetupAt(self, i)) == kTypeComputer) {
             ++count;
         }
@@ -235,7 +235,7 @@ std::uint32_t __fastcall GameSettings_ComputerPlayerCount(GameSettings* self, vo
 // dialog's player rows).
 CTeam* __fastcall GameSettings_TeamAt(GameSettings* self, void*, std::int32_t index) {
     GameLock lock(&self->lock);
-    return InlinedVectorAt(&self->teams, index, S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct),
+    return InlinedVectorAt(self->teams.get(), index, S3RE_CALL(kTeamCopyConstruct, CTeam_CopyConstruct),
                            S3RE_CALL(kTeamDestruct, CTeam_Destroy));
 }
 
@@ -271,12 +271,12 @@ struct CountSettings {
             setup.type = rng.Below(5);
         }
         rng.Fill(teams.data(), teams.size() * sizeof(CTeam));
-        PlayerSetupVector& v = get()->player_setups;
+        PlayerSetupVector& v = *get()->player_setups;
         v.SetElements(setups.empty() ? nullptr : setups.data());
         v.capacity = players;
         v.filled = static_cast<std::int32_t>(players);
         v.length = players;
-        watcom::VectorBase& t = get()->teams;
+        TeamVector& t = *get()->teams;
         t.data = teams.data();
         t.capacity = teamCount;
         t.filled = static_cast<std::int32_t>(teamCount);
@@ -314,7 +314,7 @@ void CompareCounts(test::Context& ctx, const CountFunctions& candidate, int case
 std::uint32_t __fastcall WrongComputerPlayerCount(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     std::uint32_t count = 0;
-    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
         const std::uint32_t type = SetupType(SetupAt(self, i));
         if (type == kTypeComputer || type == kTypeLocal) {
             ++count;
@@ -359,16 +359,16 @@ public:
             }
         }
         GameSettings* s = get();
-        s->teams.vtable = g_gameSettings->teams.vtable;
-        s->teams.data = teams_.data();
-        s->teams.capacity = teamCount;
-        s->teams.filled = static_cast<std::int32_t>(teamCount);
-        s->teams.length = teamCount;
-        s->player_setups.vtable = g_gameSettings->player_setups.vtable;
-        s->player_setups.SetElements(setups.data());
-        s->player_setups.capacity = static_cast<std::uint32_t>(setups.size());
-        s->player_setups.filled = static_cast<std::int32_t>(setups.size());
-        s->player_setups.length = static_cast<std::uint32_t>(setups.size());
+        s->teams->Plain()->vtable = g_gameSettings->teams->Plain()->vtable;
+        s->teams->data = teams_.data();
+        s->teams->capacity = teamCount;
+        s->teams->filled = static_cast<std::int32_t>(teamCount);
+        s->teams->length = teamCount;
+        s->player_setups->Plain()->vtable = g_gameSettings->player_setups->Plain()->vtable;
+        s->player_setups->SetElements(setups.data());
+        s->player_setups->capacity = static_cast<std::uint32_t>(setups.size());
+        s->player_setups->filled = static_cast<std::int32_t>(setups.size());
+        s->player_setups->length = static_cast<std::uint32_t>(setups.size());
     }
     ~LayoutSettings() {
         for (CTeam& team : teams_) {
@@ -382,13 +382,13 @@ public:
 
     template <typename F>
     std::uint32_t WithGlobalPlayers(F call) {
-        PlayerSetupVector saved;
-        std::memcpy(&saved, &g_gameSettings->player_setups, sizeof(saved));
+        msvc6::ObjectBytes<PlayerSetupVector> saved;
+        std::memcpy(&saved, g_gameSettings->player_setups.get(), sizeof(saved));
         const std::uint8_t savedHost = g_gameSettings->is_host;
         g_gameSettings->is_host = 0;
-        std::memcpy(&g_gameSettings->player_setups, &get()->player_setups, sizeof(saved));
+        std::memcpy(g_gameSettings->player_setups.get(), get()->player_setups.get(), sizeof(saved));
         const std::uint32_t result = call();
-        std::memcpy(&g_gameSettings->player_setups, &saved, sizeof(saved));
+        std::memcpy(g_gameSettings->player_setups.get(), &saved, sizeof(saved));
         g_gameSettings->is_host = savedHost;
         return result;
     }

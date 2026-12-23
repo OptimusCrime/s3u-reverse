@@ -195,7 +195,7 @@ DirkPlayer* PlayerSetupAt(PlayerSetupVector* vector, std::int32_t index) {
             vector->length = 1;
         }
     }
-    vector->LengthChanged();
+    vector->InitUpTo(0);
     vector->length = 1;
     return &(*vector)[0];
 }
@@ -458,7 +458,7 @@ S3RE_HOOK(0x00435390, GameSettings_PlayerSetupById, PlayerSetupByIdFn, Original_
 // read the players through it.
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void* /*edx*/, std::int32_t index) {
     GameLock lock(&self->lock);
-    return PlayerSetupAt(&self->player_setups, index);
+    return PlayerSetupAt(self->player_setups.get(), index);
 }
 
 namespace {
@@ -467,13 +467,13 @@ using SetupConstructIdFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx,
 
 // The vector's virtual find (slot 3) for a temporary setup with network id
 // `id` (destroyed again before returning); false on an empty vector.
-bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, std::int32_t occurrence, std::int32_t* index) {
+bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, watcom::FindMode mode, std::int32_t* index) {
     alignas(4) DirkPlayer keyBytes;
     auto* key =
         S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(&keyBytes, nullptr, id);
     bool found = false;
     if (vector->length != 0) {
-        found = vector->Find(key, occurrence, index) != 0;
+        found = vector->Find(key, mode, index) != 0;
     }
     DestroySetup(key);
     return found;
@@ -484,20 +484,19 @@ bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, std::int32_t occ
 // Purpose: Finds the setup of the player with a network id (the first
 // setup when there is none).
 DirkPlayer* __fastcall GameSettings_PlayerSetupById(GameSettings* self, void* /*edx*/, std::uint32_t id) {
-    constexpr std::int32_t kFirstOccurrence = 1;
+    constexpr watcom::FindMode kMode{1};  // (an ordered vector ignores it)
     constexpr std::int32_t kNotFound = -1;
     GameLock lock(&self->lock);
     std::int32_t index = 0;
-    const std::int32_t found = FindSetupById(&self->player_setups, id, kFirstOccurrence, &index) ? index : kNotFound;
-    return PlayerSetupAt(&self->player_setups, found);
+    const std::int32_t found = FindSetupById(self->player_setups.get(), id, kMode, &index) ? index : kNotFound;
+    return PlayerSetupAt(self->player_setups.get(), found);
 }
 
 // Purpose: Whether a player with this network id is in the game setup.
 std::uint32_t __fastcall GameSettings_HasPlayerId(GameSettings* self, void* /*edx*/, std::uint32_t id) {
-    constexpr std::int32_t kAnyOccurrence = 0;
     GameLock lock(&self->lock);
     std::int32_t index = 0;
-    return FindSetupById(&self->player_setups, id, kAnyOccurrence, &index) ? 1 : 0;
+    return FindSetupById(self->player_setups.get(), id, watcom::FindMode::First, &index) ? 1 : 0;
 }
 
 // Purpose: Writes the game setup (the players, the local player, the game's
@@ -512,9 +511,9 @@ void __fastcall GameSettings_SaveSetup(GameSettings* self, void* /*edx*/, CMapFi
     fileformats::SaveSetupPlayersChunk players;
     std::memset(&players, 0, sizeof(players));
     InitChunkHeader(players, SaveChunk::SetupPlayers);
-    players.count = self->player_setups.length;
-    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {  // the length is re-read each time
-        DirkPlayer* setup = PlayerSetupAt(&self->player_setups, static_cast<std::int32_t>(i));
+    players.count = self->player_setups->length;
+    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {  // the length is re-read each time
+        DirkPlayer* setup = PlayerSetupAt(self->player_setups.get(), static_cast<std::int32_t>(i));
         local->Assign(setup);
         if (i < fileformats::kSavedPlayerSetups) {
             FillSavedPlayer(players.players[i], *local, i);

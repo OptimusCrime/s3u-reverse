@@ -50,8 +50,8 @@
 
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall PlayerVector_Resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x437820
-std::uint32_t __fastcall PlayerVector_ResizeClampLength(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x438070
+std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);  // 0x437820
+std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n);  // 0x438070
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
@@ -63,7 +63,7 @@ namespace s3re::game {
 // framework/folded_getters.cpp
 std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
 
 namespace {
 
@@ -109,7 +109,7 @@ using PlaceFn = std::uint32_t(__fastcall*)(s3re::game::CTeam* self, void* edx);
 // switch teams in the game setup.
 std::int32_t __fastcall CTeam_MissingFreeSlots(CTeam* self, void*) {
     watcom::VectorBase& ids = self->player_ids;
-    std::uint32_t count = self->players.length;
+    std::uint32_t count = self->players->length;
     for (std::uint32_t i = 0; i < ids.length; ++i) {
         const std::uint32_t index = InlineIndex(ids, static_cast<std::int32_t>(i),
                                                 S3RE_CALL(kIdVectorResize, watcom::PtrVector_Resize), Resize::kBare);
@@ -156,7 +156,7 @@ std::uint32_t __fastcall CTeam_FitsPlayerCounts(CTeam* self, void*, std::int32_t
 // Purpose: Puts a player on a team's waiting list (team changes in the
 // game setup).
 void __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, const DirkPlayer* player) {
-    watcom::VectorBase& players = self->players;
+    PlayerSetupVector& players = *self->players;
     S3RE_CALL(kPlayerVectorInsertAt, PlayerVector_InsertAt)(&players,
                                                                    nullptr, players.length,
                                                                    player);
@@ -166,7 +166,7 @@ void __fastcall CTeam_AddWaitingPlayer(CTeam* self, void*, const DirkPlayer* pla
 // then empties the waiting list.
 void __fastcall CTeam_PlaceWaitingPlayers(CTeam* self, void*) {
     watcom::VectorBase& ids = self->player_ids;
-    watcom::ValueVector<DirkPlayer>& players = self->players;
+    PlayerSetupVector& players = *self->players;
     for (std::uint32_t j = 0; j < players.length; ++j) {
         std::uint32_t slot = 0;
         for (; slot < ids.length; ++slot) {

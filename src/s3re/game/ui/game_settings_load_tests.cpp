@@ -83,9 +83,9 @@ void __fastcall DirkPlayer_SetType(DirkPlayer*, void*, std::uint32_t);
 void __fastcall DirkPlayer_AttachNetPlayer(DirkPlayer*, void*, std::uint32_t, std::uint32_t,
                                                          s3re::game::framework::CPlayer*, std::uint32_t);
 std::uint32_t __fastcall DirkPlayer_Clan(const DirkPlayer*, void*);
-std::int32_t __fastcall PlayerVector_Index(VectorBase*, void*, std::int32_t);
-std::int32_t __fastcall TeamVector_Index(VectorBase*, void*, std::int32_t);
-std::uint32_t __fastcall PlayerVector_ResizeClampLength(VectorBase*, void*, std::uint32_t);
+std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector*, void*, std::int32_t);
+std::int32_t __fastcall TeamVector_Index(TeamVector*, void*, std::int32_t);
+std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector*, void*, std::uint32_t);
 
 extern LoadSaveGameFn Original_GameSettings_LoadSaveGame;
 extern ConfigFlagFn Original_GameConfig_HasAmazons;
@@ -99,9 +99,9 @@ extern decltype(&CTeam_CheckClans) Original_CTeam_CheckClans;
 extern SetTypeFn Original_DirkPlayer_SetType;
 extern decltype(&DirkPlayer_AttachNetPlayer) Original_DirkPlayer_AttachNetPlayer;
 extern SetupResultFn Original_DirkPlayer_Clan;
-extern IndexFn Original_PlayerVector_Index;
-extern IndexFn Original_TeamVector_Index;
-extern ResizeFn Original_PlayerVector_ResizeClampLength;
+extern decltype(&PlayerVector_Index) Original_PlayerVector_Index;
+extern decltype(&TeamVector_Index) Original_TeamVector_Index;
+extern decltype(&PlayerVector_ResizeClampLength) Original_PlayerVector_ResizeClampLength;
 
 namespace {
 
@@ -136,7 +136,7 @@ std::uint32_t Addr(const T* p) {
 }
 
 VectorBase* Players(GameSettings* s) {
-    return reinterpret_cast<VectorBase*>(&s->player_setups);
+    return s->player_setups->Plain();
 }
 
 // ---------------------------------------------------------------------------
@@ -150,17 +150,17 @@ public:
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
         const GameSettings& model = g_gameSettings.get();
         GameSettings* s = get();
-        s->teams.vtable = model.teams.vtable;
-        s->teams.grow = model.teams.grow;
-        s->player_setups.vtable = model.player_setups.vtable;
-        s->player_setups.grow = model.player_setups.grow;
+        s->teams->Plain()->vtable = model.teams->Plain()->vtable;
+        s->teams->grow = model.teams->grow;
+        s->player_setups->Plain()->vtable = model.player_setups->Plain()->vtable;
+        s->player_setups->grow = model.player_setups->grow;
         s->net_ids.vtable = model.net_ids.vtable;
         s->net_ids.grow = model.net_ids.grow;
     }
     ~TestSettings() {
         GameSettings* s = get();
-        Call(kTeamResize, &s->teams, 0);
-        Call(kPlayerResize, &s->player_setups, 0);
+        Call(kTeamResize, s->teams.get(), 0);
+        Call(kPlayerResize, s->player_setups.get(), 0);
         Call(kIntResize, &s->net_ids, 0);
         msvc6::String_Destroy(&s->map_name, nullptr);
         if (s->map_file != nullptr) {
@@ -179,7 +179,7 @@ private:
 
 bool ModelUsable() {
     const GameSettings& model = g_gameSettings.get();
-    return model.teams.vtable != 0 && model.player_setups.vtable != 0 && model.net_ids.vtable != 0;
+    return model.teams->Plain()->vtable != 0 && model.player_setups->Plain()->vtable != 0 && model.net_ids.vtable != 0;
 }
 
 // g_gameSettings' IsHost byte held at 0 and the Amazons flag restored
@@ -205,12 +205,12 @@ private:
 // takes the vector back afterwards: the call may have grown it).
 template <typename F>
 std::uint32_t WithGlobalPlayers(GameSettings* settings, F call) {
-    PlayerSetupVector saved;
-    std::memcpy(&saved, &g_gameSettings->player_setups, sizeof(saved));
-    std::memcpy(&g_gameSettings->player_setups, &settings->player_setups, sizeof(saved));
+    msvc6::ObjectBytes<PlayerSetupVector> saved;
+    std::memcpy(&saved, g_gameSettings->player_setups.get(), sizeof(saved));
+    std::memcpy(g_gameSettings->player_setups.get(), settings->player_setups.get(), sizeof(saved));
     const std::uint32_t result = call();
-    std::memcpy(&settings->player_setups, &g_gameSettings->player_setups, sizeof(saved));
-    std::memcpy(&g_gameSettings->player_setups, &saved, sizeof(saved));
+    std::memcpy(settings->player_setups.get(), g_gameSettings->player_setups.get(), sizeof(saved));
+    std::memcpy(g_gameSettings->player_setups.get(), &saved, sizeof(saved));
     return result;
 }
 
@@ -283,12 +283,12 @@ std::vector<std::uint32_t> Describe(GameSettings* s) {
     const auto* bytes = reinterpret_cast<const std::uint8_t*>(s);
     AppendBytes(out, bytes + 0x18, 0x2c - 0x18);
     AppendText(out, s->map_name);
-    AppendHeader(out, s->teams);
-    for (std::int32_t i = 0; s->teams.data != 0 && i < s->teams.filled; ++i) {
-        const CTeam& team = static_cast<const CTeam*>(s->teams.data)[i];
+    AppendHeader(out, *s->teams->Plain());
+    for (std::int32_t i = 0; s->teams->data != 0 && i < s->teams->filled; ++i) {
+        const CTeam& team = (*s->teams)[i];
         out.push_back(static_cast<std::uint32_t>(team.id));
         AppendInts(out, team.player_ids);
-        AppendSetups(out, team.players);
+        AppendSetups(out, *team.players->Plain());
     }
     AppendSetups(out, *Players(s));
     AppendBytes(out, bytes + 0x70, 0x84 - 0x70);
@@ -488,8 +488,8 @@ void RunLoadCases(test::Context& ctx, LoadSaveGameFn candidate, int synthetic) {
 // Wrong: the first setup's colour changed.
 std::uint32_t __fastcall WrongLoad(GameSettings* self, void* edx, const msvc6::String* path, std::uint32_t mp) {
     const std::uint32_t result = GameSettings_LoadSaveGame(self, edx, path, mp);
-    if (self->player_setups.length > 0 && self->player_setups.data != 0) {
-        self->player_setups[0].colour ^= 1;
+    if (self->player_setups->length > 0 && self->player_setups->data != 0) {
+        (*self->player_setups)[0].colour ^= 1;
     }
     return result;
 }
@@ -529,7 +529,7 @@ void BuildSettings(std::uint64_t seed, GameSettings* s, bool somePlayers) {
         setup.party = rng.Below(4);
         setup.clan = rng.Chance(1, 2) ? 0 : rng.Below(4);
         setup.race_byte = static_cast<std::uint8_t>(rng.Below(2));
-        Call(kPlayerInsertAt, Players(s), s->player_setups.length, Addr(&setup));
+        Call(kPlayerInsertAt, Players(s), s->player_setups->length, Addr(&setup));
         Call(kSetupDestroy, &setup);
     }
     std::uint32_t teams = rng.Below(5);
@@ -543,7 +543,7 @@ void BuildSettings(std::uint64_t seed, GameSettings* s, bool somePlayers) {
         for (std::uint32_t k = 0; k < ids; ++k) {
             Call(kAddPlayerId, &team, rng.Below(players + 1));
         }
-        Call(kTeamInsertAt, &s->teams, s->teams.length, Addr(&team));
+        Call(kTeamInsertAt, s->teams.get(), s->teams->length, Addr(&team));
         Call(kTeamDestroy, &team);
     }
     const std::uint32_t netIds = rng.Chance(1, 3) ? players : rng.Below(8);
@@ -575,14 +575,14 @@ struct LocalFns {
 LocalFns OriginalLocalFns() {
     return {test::AnyFunction(Original_GameSettings_SetupLocalPlayer), Original_GameSettings_LowestFreeNetId,
             Original_GameSettings_FindTeamForClan,  Original_CTeam_FirstClan,
-            test::AnyFunction(Original_CTeam_CheckClans),              Original_PlayerVector_Index,
-            Original_TeamVector_Index,              Original_PlayerVector_ResizeClampLength};
+            test::AnyFunction(Original_CTeam_CheckClans), test::AnyFunction(Original_PlayerVector_Index),
+            test::AnyFunction(Original_TeamVector_Index), test::AnyFunction(Original_PlayerVector_ResizeClampLength)};
 }
 
 LocalFns OurLocalFns() {
     return {test::AnyFunction(&GameSettings_SetupLocalPlayer), &GameSettings_LowestFreeNetId, &GameSettings_FindTeamForClan,
-            &CTeam_FirstClan,               test::AnyFunction(&CTeam_CheckClans),             &PlayerVector_Index,
-            &TeamVector_Index,              &PlayerVector_ResizeClampLength};
+            &CTeam_FirstClan,               test::AnyFunction(&CTeam_CheckClans), test::AnyFunction(&PlayerVector_Index),
+            test::AnyFunction(&TeamVector_Index), test::AnyFunction(&PlayerVector_ResizeClampLength)};
 }
 
 constexpr int kLocalOps = 7;
@@ -598,10 +598,10 @@ std::uint32_t RunLocalOp(const LocalFns& fns, int op, std::uint64_t seed, GameSe
         case 2: return WithGlobalPlayers(s, [&] { return fns.findTeam(s, nullptr, clan); });
         case 3:
         case 4: {
-            if (s->teams.length == 0) {
+            if (s->teams->length == 0) {
                 return 0xdead;
             }
-            auto* team = static_cast<CTeam*>(s->teams.data) + rng.Below(s->teams.length);
+            auto* team = s->teams->Elements() + rng.Below(s->teams->length);
             return WithGlobalPlayers(s, [&] {
                 return op == 3 ? fns.firstClan(team, nullptr) : fns.checkClans(team, nullptr, clan);
             });
@@ -610,14 +610,14 @@ std::uint32_t RunLocalOp(const LocalFns& fns, int op, std::uint64_t seed, GameSe
             const std::int32_t index = rng.Range(-3, 10);
             const bool teams = rng.Chance(1, 2);
             if (rng.Chance(1, 3)) {  // an empty vector, with or without a block
-                Call(teams ? kTeamResize : kPlayerResize, teams ? &s->teams : Players(s), rng.Below(2));
+                Call(teams ? kTeamResize : kPlayerResize, teams ? s->teams->Plain() : Players(s), rng.Below(2));
                 if (teams) {
-                    s->teams.length = 0;
+                    s->teams->length = 0;
                 } else {
-                    s->player_setups.length = 0;
+                    s->player_setups->length = 0;
                 }
             }
-            return static_cast<std::uint32_t>(teams ? fns.teamIndex(&s->teams, nullptr, index)
+            return static_cast<std::uint32_t>(teams ? fns.teamIndex(s->teams->Plain(), nullptr, index)
                                                     : fns.playerIndex(Players(s), nullptr, index));
         }
         default: return fns.resizeClamp(Players(s), nullptr, rng.Below(6));
@@ -677,10 +677,10 @@ std::int32_t __fastcall WrongIndex(VectorBase* self, void* edx, std::int32_t ind
     if (self->length != 0 && index >= static_cast<std::int32_t>(self->length)) {
         return static_cast<std::int32_t>(self->length);
     }
-    return PlayerVector_Index(self, edx, index);
+    return PlayerVector_Index(watcom::VectorOf<PlayerSetupVector>(self), edx, index);
 }
 std::uint32_t __fastcall WrongResizeClamp(VectorBase* self, void* edx, std::uint32_t n) {
-    return PlayerVector_ResizeClampLength(self, edx, n + 1);
+    return PlayerVector_ResizeClampLength(watcom::VectorOf<PlayerSetupVector>(self), edx, n + 1);
 }
 
 // ---------------------------------------------------------------------------
@@ -1022,8 +1022,8 @@ void __fastcall WrongNewGame(GameSettings* self, void* edx, std::uint32_t multip
                              std::uint32_t ngoTimeout) {
     GameSettings_NewGame(self, edx, multiplayer, option2a, byClan, players, computers, mapFile, mapName, setupIndex,
                          startGoods, valueC8, amazons, goodsObjective, ngoTimeout);
-    if (self->player_setups.length > 0) {
-        self->player_setups[self->player_setups.length - 1].type ^= 2;
+    if (self->player_setups->length > 0) {
+        (*self->player_setups)[self->player_setups->length - 1].type ^= 2;
     }
 }
 

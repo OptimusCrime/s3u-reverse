@@ -31,7 +31,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kSetupCopyConstruct = S3RE_CODE(0x0049eaf0, Di
 S3RE_CODE_CONSTANT std::uintptr_t kSetupDestruct = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);       // ~DirkPlayer (verified)
 
 std::int32_t StampAt(GameSettings* self, std::uint32_t index) {
-    const DirkPlayer* setup = InlinedVectorAt(&self->player_setups, static_cast<std::int32_t>(index),
+    const DirkPlayer* setup = InlinedVectorAt(self->player_setups.get(), static_cast<std::int32_t>(index),
                                               S3RE_CALL(kSetupCopyConstruct, DirkPlayer_CopyConstruct),
                                               S3RE_CALL(kSetupDestruct, DirkPlayer_Destruct));
     return static_cast<std::int32_t>(setup->request74);
@@ -49,7 +49,7 @@ S3RE_HOOK(0x00435e90, GameSettings_NextRequestStamp, StampFn, Original_GameSetti
 std::uint32_t __fastcall GameSettings_NextRequestStamp(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     std::int32_t newest = 0;
-    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
         if (newest <= StampAt(self, i)) {
             newest = StampAt(self, i);
         }
@@ -81,7 +81,7 @@ struct StampSettings {
                 default: break;  // random
             }
         }
-        PlayerSetupVector& v = get()->player_setups;
+        PlayerSetupVector& v = *get()->player_setups;
         v.SetElements(setups.empty() ? nullptr : setups.data());
         v.capacity = players;
         v.filled = static_cast<std::int32_t>(players);
@@ -116,7 +116,7 @@ int CompareStamps(test::Context& ctx, StampFn ours, int cases) {
 std::uint32_t __fastcall WrongNextRequestStamp(GameSettings* self, void*) {
     GameLock lock(&self->lock);
     std::uint32_t newest = 0;
-    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
         const auto stamp = static_cast<std::uint32_t>(StampAt(self, i));
         newest = stamp > newest ? stamp : newest;
     }

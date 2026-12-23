@@ -122,8 +122,8 @@ std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::ui
 // ui/game_settings_vectors.cpp
 CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from);
 CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from);
-std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
-std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
+std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
 void __fastcall CTeam_Destroy(CTeam* self, void*);
@@ -261,7 +261,7 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
     }
     StartValues values;
     if (s.positions == nullptr) {
-        values = {kRandomRace, kUnset, kUnset, kUnset, self->player_setups.length};
+        values = {kRandomRace, kUnset, kUnset, kUnset, self->player_setups->length};
     } else if (s.setups != nullptr) {
         search = FindSetupSlot(s, search, party);
         if (type == kUnset) {
@@ -276,22 +276,22 @@ void AddPlayer(NewGameState& s, CTeam* team, std::int32_t party, std::int32_t pl
         values = FromStartPosition(s.positions, position, position);
     }
     S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(&setup, nullptr, type, 0, static_cast<std::uint32_t>(party), values.race, values.race != kRandomRace ? 1 : 0, values.slot, values.valueC, values.value10, values.colour);
-    S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(&self->player_setups, nullptr,
-                                                      static_cast<std::int32_t>(self->player_setups.length), &setup);
-    team->AddPlayerId(self->player_setups.length - 1);
+    S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(self->player_setups.get(), nullptr,
+                                                      static_cast<std::int32_t>(self->player_setups->length), &setup);
+    team->AddPlayerId(self->player_setups->length - 1);
     setup.Destruct();
 }
 
-CTeam* TeamAt(const watcom::ValueVector<CTeam>* teams, std::int32_t index) {
+CTeam* TeamAt(const TeamVector* teams, std::int32_t index) {
     return teams->Elements() + index;
 }
 
 // The team vector's inlined sorted insert (0x4320cb..0x43220f).
 void InsertTeam(GameSettings* self, const CTeam* team) {
-    watcom::ValueVector<CTeam>* const teams = &self->teams;
+    TeamVector* const teams = self->teams.get();
     std::int32_t index = 0;
     if (teams->length != 0) {
-        VirtualFind(teams, team, kFindInsertPosition, &index);
+        teams->Find(team, watcom::FindMode::AfterLast, &index);
     }
     if (index > static_cast<std::int32_t>(teams->length)) {
         index = static_cast<std::int32_t>(teams->length);

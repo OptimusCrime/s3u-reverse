@@ -128,8 +128,8 @@ DirkPlayer* __fastcall DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::
 DirkPlayer* __fastcall DirkPlayer_CopyConstruct(DirkPlayer* self, void*, const DirkPlayer* from);
 // ui/game_settings_team_requests.cpp
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
-std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
+std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
+std::int32_t __fastcall TeamVector_Index(TeamVector* self, void*, std::int32_t index);
 std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void*);
 
 namespace {
@@ -169,7 +169,7 @@ constexpr std::size_t kPlayerDataSlot = 2;              // (buffer, size*, 0)
 constexpr std::uint32_t kPlayerDataBytes = 0x400;
 constexpr std::uint32_t kTypeOpen = 0;                  // an open (human) slot
 constexpr std::size_t kFindSlot = 3;                     // find(value*, occurrence, index*)
-constexpr std::uint32_t kFirstOccurrence = 1;
+constexpr watcom::FindMode kFindMode{1};  // (an ordered vector ignores it)
 constexpr std::int32_t kNotFound = -1;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
@@ -180,7 +180,7 @@ std::uintptr_t Word(const void* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
 
-PlayerSetupVector* Setups(GameSettings* self) { return &self->player_setups; }
+PlayerSetupVector* Setups(GameSettings* self) { return self->player_setups.get(); }
 
 // The setup's index through the inlined operator[] (with growth).
 std::int32_t SetupIndex(GameSettings* self, std::int32_t index) {
@@ -200,8 +200,8 @@ std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
     S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(&local, nullptr, id);
     std::int32_t found = 0;
     std::int32_t index = kNotFound;
-    if (self->player_setups.length != 0) {
-        if (self->player_setups.Find(&local, kFirstOccurrence, &found) != 0) {
+    if (self->player_setups->length != 0) {
+        if (self->player_setups->Find(&local, kFindMode, &found) != 0) {
             index = found;
         }
     }
@@ -244,7 +244,7 @@ DirkPlayer* SetupAtDeleting(PlayerSetupVector* vector, std::int32_t index) {
             vector->length = 1;
         }
     }
-    vector->LengthChanged();
+    vector->InitUpTo(0);
     vector->length = 1;
     return vector->Elements();
 }
@@ -283,7 +283,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
         auto partyOf = [](const DirkPlayer* setup) { return setup->Party(); };
         std::uint32_t i = 0;
         if (self->is_savegame != 0) {
-            for (; i < self->player_setups.length; ++i) {
+            for (; i < self->player_setups->length; ++i) {
                 const std::int32_t entry =
                     self->net_ids.Index(static_cast<std::int32_t>(i));
                 const auto* ids = static_cast<const std::uint32_t*>(self->net_ids.data);
@@ -295,26 +295,26 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
             const std::uint32_t team = self
                                            ->FindTeamForClan(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(
                                                message.get(), nullptr));
-            for (; i < self->player_setups.length; ++i) {
+            for (; i < self->player_setups->length; ++i) {
                 if (setupField(typeOf, i) == kTypeOpen && setupField(partyOf, i) == team) {
                     break;
                 }
             }
-            if (i < self->player_setups.length) {
+            if (i < self->player_setups->length) {
                 const std::uint32_t party = setupField(partyOf, i);
                 const std::int32_t checked = S3RE_CALL(kTeamIndexCheck, TeamVector_Index)(
-                    &self->teams, nullptr, static_cast<std::int32_t>(party));
-                CTeam* const teamAddress = self->teams.Elements() + checked;
+                    self->teams.get(), nullptr, static_cast<std::int32_t>(party));
+                CTeam* const teamAddress = self->teams->Elements() + checked;
                 teamAddress->CheckClans(S3RE_CALL(kClanPack, CLMPlayerdata_ClanPack)(message.get(), nullptr));
             }
         } else {
-            for (; i < self->player_setups.length; ++i) {
+            for (; i < self->player_setups->length; ++i) {
                 if (setupField(typeOf, i) == kTypeOpen) {
                     break;
                 }
             }
         }
-        if (i < self->player_setups.length) {
+        if (i < self->player_setups->length) {
             const std::uint32_t playerId = player->id;
             const auto index = static_cast<std::int32_t>(i);
             InlinedVectorAtResize<false>(Setups(self), index, S3RE_CALL(kResizeNoClamp, PlayerVector_ResizeClampLength))
@@ -324,7 +324,7 @@ std::uint8_t __fastcall GameSettings_AddNetPlayer(GameSettings* self, void*, s3r
             self->RequestSlotInfos();
             added = 1;
         }
-        for (std::uint32_t j = 0; j < self->player_setups.length; ++j) {
+        for (std::uint32_t j = 0; j < self->player_setups->length; ++j) {
             S3RE_CALL(kLogSlot, DirkPlayer_LogSlot)(
                 InlinedVectorAtResize<true>(Setups(self), static_cast<std::int32_t>(j), S3RE_CALL(kPlayerResize, PlayerVector_Resize)), nullptr);
         }
@@ -361,7 +361,7 @@ std::uint32_t __fastcall GameSettings_NetIdOfPlayer(GameSettings* self, void*, s
                                                 S3RE_CALL(kResizeNoClamp, PlayerVector_ResizeClampLength))
                 ->NetPlayer();
         };
-        for (std::uint32_t i = 0; i < self->player_setups.length && result == kNoNetId; ++i) {
+        for (std::uint32_t i = 0; i < self->player_setups->length && result == kNoNetId; ++i) {
             const auto index = static_cast<std::int32_t>(i);
             if (typeAt(index) != kTypeLocal && typeAt(index) != kTypeComputer) {
                 continue;
@@ -425,7 +425,7 @@ void __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, s3
                                                    std::uint32_t id, framework::CPlayer* player, std::uint32_t flag);
     const std::uint32_t playerId = player->id;
     std::uint32_t i = 0;
-    for (; i < self->player_setups.length; ++i) {
+    for (; i < self->player_setups->length; ++i) {
         const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
             Setups(self), nullptr, static_cast<std::int32_t>(i));
         if (SetupAddress(self, checked)->NetPlayerId() ==
@@ -433,7 +433,7 @@ void __fastcall GameSettings_AttachNetPlayerToSlot(GameSettings* self, void*, s3
             break;
         }
     }
-    if (i >= self->player_setups.length) {
+    if (i >= self->player_setups->length) {
         return;
     }
     const std::int32_t first = SetupIndex(self, static_cast<std::int32_t>(i));
@@ -697,7 +697,7 @@ int Compare(test::Context& ctx, UpdateFn ours, int cases, AttachFn attach = test
 // Wrong: the last matching setup instead of the first.
 std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, framework::CPlayer* player) {
     const std::uint32_t playerId = player->id;
-    const std::uint32_t length = self->player_setups.length;
+    const std::uint32_t length = self->player_setups->length;
     for (std::uint32_t i = length; i-- > 0;) {
         auto* setup = SetupAddress(self, static_cast<std::int32_t>(i));
         if (setup->id04 == playerId) {
@@ -721,7 +721,7 @@ std::uint32_t __fastcall WrongAttach(GameSettings* self, void* edx, framework::C
 // Wrong: computer players not considered.
 std::uint32_t __fastcall WrongNetId(GameSettings* self, void* edx, std::uint32_t id) {
     std::vector<std::uint32_t> types;
-    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
         auto* setup = SetupAddress(self, static_cast<std::int32_t>(i));
         types.push_back(setup->type);
         if (setup->type == kTypeComputer) {

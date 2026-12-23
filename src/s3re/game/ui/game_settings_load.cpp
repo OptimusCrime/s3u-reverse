@@ -120,10 +120,10 @@ std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::ui
                                             std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t colour);
 // ui/game_settings_vectors.cpp
 std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id);
-std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
-std::uint32_t __fastcall PlayerVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
-std::uint32_t __fastcall TeamVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
-std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
+std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
+std::uint32_t __fastcall TeamVector_InsertAt(TeamVector* self, void*, std::int32_t index, const CTeam* value);
+std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void*, std::uint32_t n);
 // ui/game_teams.cpp
 CTeam* __fastcall CTeam_ConstructId(CTeam* self, void*, std::int32_t id);
 void __fastcall CTeam_Destroy(CTeam* self, void*);
@@ -149,7 +149,6 @@ constexpr std::uint8_t kSavedLocalPlayer = 1;  // -> 0 (human)
 constexpr std::uint8_t kSavedType3 = 3;        // -> 2 (computer)
 constexpr std::uint32_t kHuman = 0;
 constexpr std::uint32_t kComputer = 2;
-constexpr std::uint32_t kFindInsertPosition = 3;
 
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kThrowHResult = 0x00611050;      // Win32::ThrowHResult (never returns)
@@ -258,13 +257,13 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     const std::uint32_t slot = record.index;
     const std::uint32_t party = record.party;
     const std::uint8_t savedType = record.type;
-    watcom::ValueVector<CTeam>* const teams = &self->teams;
+    TeamVector* const teams = self->teams.get();
     while (party >= teams->length) {
         CTeam team;
         S3RE_CALL(kTeamConstructId, CTeam_ConstructId)(&team, nullptr, teams->length);
         std::int32_t position = 0;
         if (teams->length != 0) {
-            teams->Find(&team, kFindInsertPosition, &position);
+            teams->Find(&team, watcom::FindMode::AfterLast, &position);
         }
         S3RE_CALL(kTeamInsertAt, TeamVector_InsertAt)(teams, nullptr, position, &team);
         S3RE_CALL(kTeamDestroy, CTeam_Destroy)(&team, nullptr);
@@ -279,7 +278,7 @@ void TakePlayerRecord(GameSettings* self, const fileformats::SavedPlayerSetup& s
     } else if (savedType == kSavedType3) {
         type = kComputer;
     }
-    PlayerSetupVector* const players = &self->player_setups;
+    PlayerSetupVector* const players = self->player_setups.get();
     DirkPlayer* setup = SetupAt(players, slot);
     S3RE_CALL(kSetupSet, DirkPlayer_SetHook)(setup, nullptr, type, type == kComputer ? 1 : 0, party, record.race, 1, record.saved_values[0], record.saved_values[1], record.saved_values[2], record.zero_a);
     SetupAt(players, slot)->LogSlot();
@@ -291,8 +290,8 @@ void TakePlayers(GameSettings* self, const fileformats::SaveSetupPlayersChunk* c
         DirkPlayer setup;
         setup.Construct();
         S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
-            &self->player_setups, nullptr,
-            static_cast<std::int32_t>(self->player_setups.length), &setup);
+            self->player_setups.get(), nullptr,
+            static_cast<std::int32_t>(self->player_setups->length), &setup);
         setup.Destruct();
     }
     for (std::int32_t i = 0; i < static_cast<std::int32_t>(chunk->count); ++i) {
@@ -308,10 +307,10 @@ std::uint32_t ReadSetup(GameSettings* self, std::uint32_t multiplayer) {
     self->is_host = 1;
     self->option2a = 0;
     self->by_clan = 0;
-    S3RE_CALL(kTeamResize, TeamVector_Resize)(&self->teams, nullptr, 0);
-    self->teams.length = 0;
-    S3RE_CALL(kPlayerResize, PlayerVector_Resize)(&self->player_setups, nullptr, 0);
-    self->player_setups.length = 0;
+    S3RE_CALL(kTeamResize, TeamVector_Resize)(self->teams.get(), nullptr, 0);
+    self->teams->length = 0;
+    S3RE_CALL(kPlayerResize, PlayerVector_Resize)(self->player_setups.get(), nullptr, 0);
+    self->player_setups->length = 0;
     self->net_ids.Resize(0);
     self->net_ids.length = 0;
     self->local_net_id = kNoValue;
