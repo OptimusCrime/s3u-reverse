@@ -316,6 +316,8 @@ def slot_verdict(original, declarations, class_name, key, k, address, symbols):
         numbers = {int(n) for n in re.findall(r"\bslot (\d+)", text)}
         if numbers and k not in numbers:
             return "FAIL", f"{method} is in slot {k}, its comment says {sorted(numbers)}"
+        if numbers and method == "Draw":
+            break  # (CGameDrawThread's and CScreenElement's are two functions; Menus::CDrawThread has both)
     if theirs.lower() == method.lower():
         # The same name isn't enough: a class that doesn't declare its own
         # version inherits the base's function of that name.

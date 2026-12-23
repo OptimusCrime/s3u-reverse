@@ -95,12 +95,14 @@
 
 #include "game/call.h"
 #include "tooling/lobby_script.h"
+#include "tooling/dialog_class.h"
 
 #include "tooling/screen_hash.h"
 
 #include "game/net/lobby_client_layout.h"
+#include "game/ui/lobby_dialog_layout.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "game/vtables.h"
 #include "log.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
@@ -603,12 +605,8 @@ void TypeChar(std::uintptr_t edit, unsigned char c) {
 
 // The created-group dialog shown modally over the lobby dialog (0: none).
 std::uintptr_t ModalCreateGroupDialog(std::uintptr_t dialog) {
-    const std::uintptr_t element = At(dialog + kScreenCaptured);
-    if (element == 0) {
-        return 0;
-    }
-    const std::uintptr_t created = element - 4 - At(game::vbtables::kCCreateGroupDialog + 4);
-    return At(created + 4) == game::vbtables::kCCreateGroupDialog ? created : 0;
+    return reinterpret_cast<std::uintptr_t>(ModalDialog<game::CCreateGroupDialog>(
+        reinterpret_cast<const game::CLobbyDialog*>(dialog), "CCreateGroupDialog"));
 }
 
 // Runs one step (the dialog is the current screen; a message box only for
@@ -805,8 +803,8 @@ bool DriveLobbyScript(game::menus::CDrawThread* thread) {
     // The dialog: the current screen, or with a message box the screen
     // under it (the lobby dialog stays the current screen).
     const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
-    if (At(dialog) != game::vtables::kCLobbyDialog) {
-        S3RE_LOG("lobby-script: the screen is not the lobby dialog (vtable 0x%x); stopped", At(dialog));
+    if (const std::string screen = ClassNameOf(thread->current_screen); screen != "CLobbyDialog") {
+        S3RE_LOG("lobby-script: the screen is not the lobby dialog (%s); stopped", screen.c_str());
         s.done = true;
         return false;
     }

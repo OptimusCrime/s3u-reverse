@@ -108,13 +108,13 @@ std::uint32_t __fastcall SListDestructor_428290(IsvSList* self, void*) {
     return DestroyValueList<WCQueue<ui::Message>>(self);
 }
 std::uint32_t __fastcall SListDestructor_4628f0(IsvSList* self, void*) {
-    return DestroyValueList<WCPtrSList<framework::CWaitable>>(self);
+    return DestroyValueList<WCPtrSList<framework::CWin32Waitable>>(self);
 }
 std::uint32_t __fastcall SListDestructor_462bc0(IsvSList* self, void*) {
-    return DestroyValueList<WCValSList<framework::CWaitable*>>(self);
+    return DestroyValueList<WCValSList<framework::CWin32Waitable*>>(self);
 }
 std::uint32_t __fastcall SListDestructor_462f80(IsvSList* self, void*) {
-    return DestroyValueList<WCValListBase<framework::CWaitable*>>(self);
+    return DestroyValueList<WCValListBase<framework::CWin32Waitable*>>(self);
 }
 std::uint32_t __fastcall SListDestructor_5b7950(IsvSList* self, void*) {
     return DestroyValueList<WCPtrSList<framework::CGameThread>>(self);
@@ -152,7 +152,7 @@ SLink* __fastcall IsvSListDestructor_428ff0(IsvSList* self, void*) {
     return DestroyIsvSList<ui::Message>(self);
 }
 SLink* __fastcall IsvSListDestructor_462f70(IsvSList* self, void*) {
-    return DestroyIsvSList<framework::CWaitable*>(self);
+    return DestroyIsvSList<framework::CWin32Waitable*>(self);
 }
 SLink* __fastcall IsvSListDestructor_5b7fd0(IsvSList* self, void*) {
     return DestroyIsvSList<framework::CGameThread*>(self);

@@ -240,6 +240,7 @@
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -407,7 +408,6 @@ S3RE_CODE_CONSTANT std::uint32_t kCollectConnectionCallback = S3RE_CODE(0x005bc1
 constexpr std::uint32_t kEnumConnectionsFlags = 1;           // DPCONNECTION_DIRECTPLAY
 constexpr std::uint32_t kEnumSessionsAsync = 0x10;           // DPENUMSESSIONS_ASYNC
 // CDirectPlay::EnumSessions 0x5bbd60 (r18-part5)
-constexpr std::uintptr_t kRunningSessionsConstruct = 0x00499690;  // WCBareVectorBase<CRunningSession>(capacity)
 constexpr std::uintptr_t kRunningSessionsCopyPart = 0x00463dd0;
 constexpr std::uintptr_t kRunningSessionsDestroy = 0x004629a0;    // ~WCValSortedVector<CRunningSession>
 constexpr std::uintptr_t kRunningSessionsBareDestroy = 0x005bde60;  // ~WCBareVectorBase<CRunningSession>
@@ -418,8 +418,6 @@ constexpr std::uint32_t kRunningSessionsGrow = 5;
 constexpr std::uint32_t kRunningSessionBytes = 0x60;
 constexpr std::uint32_t kRunningSessionName = 0x50;  // the element's std::string
 // CDirectPlay::GetPlayers 0x5bbfe0 (r18-part5)
-constexpr std::uintptr_t kPlayerVectorConstruct = 0x00462c70;  // WCSortedVectorBase<void*>(capacity, grow)
-constexpr std::uintptr_t kPlayerVectorConstructEmpty = 0x00468330;  // WCVectorBase<void*>(0, 0)
 constexpr std::uintptr_t kPlayerVectorCopyPart = 0x004732f0;
 constexpr std::uintptr_t kPlayerVectorDestroy = 0x00462b00;    // ~WCPtrSortedVector<CPlayer>
 constexpr std::uintptr_t kPlayerVectorBareDestroy = 0x005bdf70;  // ~WCBareVectorBase<void*>
@@ -645,10 +643,8 @@ int UnwindThen(Target unwind, Self* self) {
 
 framework::CGameNetSession::CGameNetSession(const Guid* applicationGuid) {
     S3RE_ORIGINAL_VTABLE(this, kCGameNetSession);
-    watcom::ConstructVector(&playerIndex, kIndexCapacity, kListGrow, sizeof(PlayerIndex),
-                            vtables::kWCBareVectorBase_NetPlayerIndex, vtables::kWCValSortedVector_NetPlayerIndex);
-    watcom::ConstructVector(&shortcuts, kIndexCapacity, kListGrow, sizeof(CConnectionShortcut),
-                            vtables::kWCBareVectorBase_CConnectionShortcut, vtables::kWCValOrderedVector_CConnectionShortcut);
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<PlayerIndex>>(&playerIndex, kIndexCapacity, kListGrow);
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts, kIndexCapacity, kListGrow);
     application = applicationGuid;
     open = 0;
     shortcut->ConstructEmpty();
@@ -686,19 +682,8 @@ framework::CGameNetSession::~CGameNetSession() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCGameNetSession);
     msvc6::DestroyingBaseOnFault([this] { CloseUnwinding(this); }, [this] { this->CDirectPlay::~CDirectPlay(); });
     shortcut->Destroy();
-    shortcuts.vtable = vtables::kWCBareVectorBase_CConnectionShortcut;
-    if (shortcuts.data != 0) {
-        for (std::int32_t i = 0; i < shortcuts.filled; ++i) {
-            DestructorOf(&shortcuts[static_cast<std::uint32_t>(i)]).DeletingDestructor(0);
-        }
-        msvc6::GameOperatorDelete(shortcuts.Elements());
-    }
-    shortcuts.vtable = vtables::kWCExcept;
-    playerIndex.vtable = vtables::kWCBareVectorBase_NetPlayerIndex;
-    if (playerIndex.data != 0) {
-        msvc6::GameOperatorDelete(playerIndex.Elements());
-    }
-    playerIndex.vtable = vtables::kWCExcept;
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<CConnectionShortcut>>(&shortcuts);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<PlayerIndex>>(&playerIndex);
 }
 
 // Purpose: destructor of the session (closes it, frees the lists).
@@ -950,7 +935,7 @@ framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::fr
 }
 
 framework::CGameLocalPlayer::CGameLocalPlayer() : sessionLost(0) {
-    CWaitable* const waitablePart = this;
+    CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCGameLocalPlayer);
     S3RE_ORIGINAL_VTABLE(waitablePart, kCGameLocalPlayer_waitable);
@@ -972,7 +957,7 @@ void __fastcall DirectX_CGameLocalPlayer_Destroy(s3re::game::framework::CPlayer*
 }
 
 framework::CGameLocalPlayer::~CGameLocalPlayer() noexcept(false) {
-    CWaitable* const waitablePart = this;
+    CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCGameLocalPlayer);
     S3RE_ORIGINAL_VTABLE(waitablePart, kCGameLocalPlayer_waitable);
@@ -1536,29 +1521,15 @@ void CopyInto(VectorBase* result, VectorBase* temp) {
 VectorBase* __fastcall DirectX_CDirectPlay_EnumSessions(framework::CDirectPlay* self, void*, VectorBase* result, framework::SessionDescription desc,
                                                        std::uint32_t flags) {
     RunningSessionVector temp;
-    S3RE_CALL(kRunningSessionsConstruct, watcom::BareVectorConstructor_499690)(&temp, nullptr, kRunningSessionsCapacity);
-    temp.length = 0;
-    temp.grow = kRunningSessionsGrow;
-    temp.vtable = vtables::kWCValSortedVector_CRunningSession;
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<framework::CRunningSession>>(&temp, kRunningSessionsCapacity, kRunningSessionsGrow);
     EnumInto(AsSession(self), &temp, &desc, flags);
 
-    S3RE_CALL(kRunningSessionsConstruct, watcom::BareVectorConstructor_499690)(result, nullptr, 0);
-    result->length = 0;
-    result->grow = 0;
-    result->vtable = vtables::kWCValSortedVector_CRunningSession;
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<framework::CRunningSession>>(result, 0, 0);
     CopyInto(result, &temp);
     result->grow = temp.grow;
     result->length = result->data != 0 ? temp.length : 0;
 
-    // The temporary's destructor, inlined (as 0x4629a0; its empty "clear"
-    // 0x59f200 call has no effect).
-    temp.vtable = vtables::kWCBareVectorBase_CRunningSession;
-    if (temp.data != 0) {
-        for (std::int32_t i = 0; i < temp.filled; ++i) {
-            temp[static_cast<std::uint32_t>(i)].name.Destroy();
-        }
-        msvc6::GameOperatorDelete(temp.Elements());
-    }
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<framework::CRunningSession>>(&temp);
     return result;
 }
 
@@ -1649,8 +1620,7 @@ VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(framework::CDirectPlay* se
                                                      s3re::game::framework::CRunningSession* runningSession) {
     CGameNetSession* const session = AsSession(self);
     PlayerVector temp;
-    S3RE_CALL(kPlayerVectorConstruct, watcom::VectorConstructor_462c70)(&temp, nullptr, kPlayerVectorCapacity, kPlayerVectorGrow);
-    temp.vtable = vtables::kWCPtrSortedVector_CPlayer;
+    watcom::ConstructVectorOf<watcom::WCPtrSortedVector<CPlayer>>(&temp, kPlayerVectorCapacity, kPlayerVectorGrow);
     temp.unk04 = kPlayerVectorExceptions;
     if (runningSession != nullptr) {
         EnumPlayersInto(session, &temp, runningSession);
@@ -1658,18 +1628,12 @@ VectorBase* __fastcall DirectX_CDirectPlay_GetPlayers(framework::CDirectPlay* se
         CopyIndexPlayers(session, &temp);
     }
 
-    S3RE_CALL(kPlayerVectorConstructEmpty, watcom::VectorConstructor_468330)(result, nullptr, 0, 0);
-    result->vtable = vtables::kWCPtrSortedVector_CPlayer;
+    watcom::ConstructVectorOf<watcom::WCPtrSortedVector<CPlayer>>(result, 0, 0);
     CopyPlayers(result, &temp);
     result->grow = temp.grow;
     result->length = result->data != 0 ? temp.length : 0;
 
-    // The temporary's destructor, inlined (its empty "clear" 0x59f200 call
-    // has no effect).
-    temp.vtable = vtables::kWCBareVectorBase_voidp;
-    if (temp.data != 0) {
-        msvc6::GameOperatorDelete(temp.Elements());
-    }
+    watcom::DestroyVectorOf<watcom::WCPtrSortedVector<CPlayer>>(&temp);
     return result;
 }
 

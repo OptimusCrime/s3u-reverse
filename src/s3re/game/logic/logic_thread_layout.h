@@ -25,8 +25,8 @@ struct CGameData;  // layout.h
 // for a message).
 // A Win32::CWin32Waitable (RTTI CEventQueue; vtable +0x00, its
 // CWin32Handle part at +0x04 holding the event's handle, the bag at +0x10;
-// the constructor 0x430780 runs CWaitable::CWaitable 0x60bf50 on it).
-struct MessageQueue : framework::CWaitable {
+// the constructor 0x430780 runs CWin32Waitable::CWin32Waitable 0x60bf50 on it).
+struct MessageQueue : framework::CWin32Waitable {
     explicit MessageQueue(std::uint32_t capacity);  // 0x430780
     ~MessageQueue() noexcept(false) override;       // 0x4308e0; the handle part's slot 0: 0x4308b0
     // Until something is in the queue: the number of dwords in it. (Slot 0,

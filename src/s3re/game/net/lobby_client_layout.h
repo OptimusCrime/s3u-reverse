@@ -577,18 +577,25 @@ static_assert(offsetof(LobbySession, chatBacklog) == 0x230);
 // one as the vector it is.
 inline watcom::VectorBase* VectorOf(watcom::VectorBase* bytes) { return bytes; }
 
-// LobbyClient::priv::CHelperThread (the part before its virtual bases;
-// vbtable 0x65d00c: CThread at +0x18, CMessageQueue at +0x44). Its
-// constructor 0x5c43c0 stores the three fields.
-struct HelperThread {
-    std::uint32_t vbtable;   // +0x00
-    std::uint32_t unk04;     // +0x04
+// LobbyClient::priv::CHelperThread: the thread that serves the session's
+// socket.
+struct HelperThread : framework::CMessagedThread {
+    HelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
+                 framework::CCriticalSection* sessionLock);  // 0x5c43c0
+    virtual ~HelperThread() noexcept(false);                 // 0x5c44a0; slot 0: 0x5e1690
+    void OnStart() override;                                 // slot 4: 0x5c44f0
+    std::uint32_t Main() override;                           // slot 5: 0x5c4510
+    void OnExit() override {}                                // slot 6: 0x59f200 (folded: empty)
+    void OnIdle() override;                                  // slot 1: 0x5c4520
+
     lobby_protocol::LobbyProtocol* protocol;  // +0x08 the protocol handler the frames go to (0x6075b0 is called on it)
-    s3re::game::lobby::LobbySession* session;   // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
-    s3re::game::framework::CCriticalSection* lock;      // +0x10 the session's critical section (Win32::CLock)
+    LobbySession* session;                    // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
+    framework::CCriticalSection* lock;        // +0x10 the session's critical section (Win32::CLock)
 };
 static_assert(offsetof(HelperThread, session) == 0x0c);
 static_assert(offsetof(HelperThread, lock) == 0x10);
+static_assert(sizeof(HelperThread) == 0x4c);
+static_assert(framework::kThreadPlace<HelperThread> == 0x18 && framework::kQueuePlace<HelperThread> == 0x44);
 
 #pragma pack(pop)
 

@@ -299,7 +299,7 @@ const framework::SessionDescription& Description(framework::CRunningSession& ses
     return static_cast<framework::CRunningSession*>(S3RE_CALL(kReturnThis, ReturnThis)(&session, nullptr))->desc;
 }
 const framework::SessionDescription& Description(CConnectionDialog* self, std::uint32_t k) {
-    return Description(SessionAt(self->sessions, k));
+    return Description(SessionAt(*self->sessions->Plain(), k));
 }
 
 // 0x47e70f: " " + the "other build" note appended.
@@ -329,8 +329,8 @@ void AppendBuildNote(CConnectionDialog* self, Frame& f, volatile int& state) {
 
 // 0x47e83c: " (" + major + "." + minor + ")" appended.
 void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::uint32_t k) {
-    framework::CRunningSession& minorSession = SessionAt(self->sessions, k);
-    framework::CRunningSession& majorSession = SessionAt(self->sessions, k);
+    framework::CRunningSession& minorSession = SessionAt(*self->sessions->Plain(), k);
+    framework::CRunningSession& majorSession = SessionAt(*self->sessions->Plain(), k);
     Empty(&f.cat);
     state = 12;
     const std::uint8_t allocator = 0;
@@ -375,11 +375,11 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
 
 // 0x47e5f4: the session copy and the game list.
 void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
-    AssignSessions(&self->sessions, self->shared->sessions->Plain());
+    AssignSessions(self->sessions->Plain(), self->shared->sessions->Plain());
     self->game_list->Clear();
-    for (std::uint32_t k = 0; k < self->sessions.length; ++k) {
+    for (std::uint32_t k = 0; k < self->sessions->length; ++k) {
         f.flag = k;
-        const String* const name = SessionAt(self->sessions, k).GetName(&f.t78);
+        const String* const name = SessionAt(*self->sessions->Plain(), k).GetName(&f.t78);
         state = 10;
         msvc6::String_AssignSubstr(&f.line, nullptr, name, 0, msvc6::detail::Npos());
         state = 11;
@@ -397,7 +397,7 @@ void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
         self->game_list->AddItem(&f.line, kScrollTo);
     }
     // 0x47eab7
-    self->game_list->SetSelection(Find(self->sessions, &self->shared->session, f), kSelect);
+    self->game_list->SetSelection(Find(*self->sessions->Plain(), &self->shared->session, f), kSelect);
 }
 
 // 0x47eafb: the players and the status text.

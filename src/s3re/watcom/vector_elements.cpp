@@ -233,7 +233,7 @@ void ClassElement<game::framework::CRunningSession>::Construct(game::framework::
 }
 template <>
 void ClassElement<game::framework::CRunningSession>::Destroy(game::framework::CRunningSession* element) {
-    msvc6::String_Destroy(&element->name, nullptr);
+    element->name.Destroy();
 }
 template <>
 std::uint32_t ClassElement<game::framework::CRunningSession>::Equal(const game::framework::CRunningSession* a,
@@ -510,6 +510,13 @@ std::uint32_t ClassElement<game::lobby_protocol::PlayerIndex>::Equal(const game:
 template <>
 void ClassElement<msvc6::String>::Construct(msvc6::String* element, std::int32_t last) {
     EmptyString(*element, last);
+}
+// (The allocator byte 0: the original's is whatever its stack slot held.)
+template <>
+void ClassElement<msvc6::String>::Copy(msvc6::String* to, const msvc6::String& from) {
+    to->allocator = 0;
+    msvc6::String_Tidy(to, nullptr, 0);
+    msvc6::String_AssignSubstr(to, nullptr, &from, 0, 0xFFFFFFFFu);
 }
 template <>
 void ClassElement<msvc6::String>::Destroy(msvc6::String* element) {

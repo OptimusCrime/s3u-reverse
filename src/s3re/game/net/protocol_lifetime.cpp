@@ -140,7 +140,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 lobby_protocol::ProtocolRecord* __fastcall Lobby_ResetRecord_603ef0(lobby_protocol::ProtocolRecord* self, void*);          // game/net/protocol_messages.cpp
 void __fastcall Lobby_ThrowSyncError(const msvc6::String* text, const msvc6::String* file, std::int32_t line);  // game/framework/win32_exceptions.cpp
-std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void*);        // game/framework/framework_small.cpp
+std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void*);        // game/framework/framework_small.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);                 // game/framework/win32_classes.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {

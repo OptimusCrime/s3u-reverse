@@ -234,7 +234,7 @@ std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* sel
             frame.lock.Lock(self->shared->GetLock());
             state = 5;
             if (index != kNoGame) {
-                const framework::CRunningSession& chosen = SessionAt(self->sessions, index);
+                const framework::CRunningSession& chosen = SessionAt(*self->sessions->Plain(), index);
                 self->shared->session.desc = chosen.desc;
                 msvc6::String_AssignSubstr(&self->shared->session.name, nullptr, &chosen.name, 0,
                                            msvc6::detail::Npos());

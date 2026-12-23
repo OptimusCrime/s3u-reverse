@@ -143,7 +143,7 @@ framework::CMessagedThread* FindMessagedThread(const framework::CThread* thread)
     }
     // The application's CThread part: its virtual base (vbtable at +4).
     framework::CApplication* const app = g_app;
-    auto* const appThread = framework::VirtualBase<framework::CThread>(&app->vbtable, 1);
+    auto* const appThread = static_cast<framework::CThread*>(app);
     if (appThread->IsMessagedThread() == 0) {
         return nullptr;
     }
@@ -245,6 +245,10 @@ void __fastcall Win32_CApplication_HandleUnhandledException(framework::ThreadOve
     DescribeForReport(&message, kind, exception, allocator);
     ShowErrorBox(TextOf(&message));
     ExitProcessNow();
+}
+
+void framework::CApplication::HandleUnhandledException(std::uint32_t kind, void* exception) {
+    Win32_CApplication_HandleUnhandledException(ThreadOverridePlace(this), nullptr, kind, exception);
 }
 
 }  // namespace s3re::game

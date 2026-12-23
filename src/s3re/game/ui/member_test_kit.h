@@ -15,6 +15,7 @@
 // value fixed by that call (or what the test's effect function returns).
 // Compared: EAX (masked), the calls, the whole buffer.
 
+#include "game/globals.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -339,6 +340,18 @@ bool Compare(test::Context& ctx, const char* name, int cases, Setup setup, CallA
     }
     return ok;
 }
+
+// timeGetTime (CControl's constructor) standing still.
+inline DWORD WINAPI FakeTimeGetTime() { return 0x00c10c00u; }
+struct FakeClock {
+    FakeClock() {
+        const void* const clock = reinterpret_cast<const void*>(&FakeTimeGetTime);
+        test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime), &clock, sizeof(clock));
+    }
+    ~FakeClock() { test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime)); }
+    FakeClock(const FakeClock&) = delete;
+    FakeClock& operator=(const FakeClock&) = delete;
+};
 
 inline std::uint32_t At(std::uintptr_t base, std::size_t offset) {
     return static_cast<std::uint32_t>(base + offset);

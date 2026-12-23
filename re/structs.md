@@ -750,7 +750,7 @@ virtual find, slot 3, mode 3), +0x24 WCValOrderedVector<Dirk::CPlayer>
   dwFillColor at +0x50, as CScreenElement_FillBackground builds it.
 - **DirectX::CDirectInputDevice** (0x20 bytes, DirectX\Dxbase.cpp;
   wip/drawer-r9, `framework/directx_input.cpp`): vtable +0, a
-  Win32::CWaitable at +4 (its CWin32Handle part at +8 holds the event
+  Win32::CWin32Waitable at +4 (its CWin32Handle part at +8 holds the event
   handle), +0x18 the IDirectInput (only during Create), +0x1c the
   IDirectInputDevice. **DirectX::CDIMouse** adds +0x20, a Win32::CEvent*
   (0x14 bytes) that DirectInput signals. **DirectX::CDirectInputException**

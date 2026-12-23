@@ -83,9 +83,9 @@ AbortFn g_abort = &Abort;
 using TerminateHandlerFn = void(__cdecl*)();
 
 // The handler call of terminate: whatever it raises is swallowed.
-void CallTerminateHandler(void* handler) {
+void CallTerminateHandler(TerminateHandlerFn handler) {
     __try {
-        reinterpret_cast<TerminateHandlerFn>(handler)();
+        handler();
     } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
 }
@@ -291,12 +291,11 @@ void ComparePurecall(test::Context& ctx, VoidFn hostPurecall) {
 void CompareTerminate(test::Context& ctx, VoidFn hostTerminate) {
     ThreadData* original = CrtGetPtd();
     ThreadData* host = host_crt::CurrentThreadData();
-    void* const savedOriginal = original->terminateHandler;
-    void* const savedHost = host->terminateHandler;
+    const TerminateHandlerFn savedOriginal = original->terminateHandler;
+    const TerminateHandlerFn savedHost = host->terminateHandler;
     const AbortFn savedAbort = g_abort;
-    void* const handlers[] = {nullptr, reinterpret_cast<void*>(&ReturningHandler),
-                              reinterpret_cast<void*>(&RaisingHandler)};
-    for (void* handler : handlers) {
+    const TerminateHandlerFn handlers[] = {nullptr, &ReturningHandler, &RaisingHandler};
+    for (const TerminateHandlerFn handler : handlers) {
         original->terminateHandler = handler;
         host->terminateHandler = handler;
         Recorded a{};

@@ -37,17 +37,12 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
+#include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*,
-                                                   std::uint32_t capacity);  // game/framework/framework_small.cpp
-}  // namespace s3re::game
 
 namespace s3re::game {
 
@@ -55,9 +50,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;  // WCBareVectorBase<int>(capacity) (verified)
-constexpr std::uint32_t kRecipientsCapacity = 10;
-constexpr std::uint32_t kRecipientsGrow = 5;
 constexpr std::uint8_t kMessageTypedKeys = 0x1b;
 constexpr std::uint32_t kHeaderBytes = 4;
 constexpr std::uint32_t kMaxKeys = 1022;  // the room in the original's frame
@@ -66,7 +58,7 @@ constexpr std::uint32_t kSendGuaranteed = 1;
 
 #pragma pack(push, 1)
 struct KeysMessage {
-    VectorBase recipients;  // +0x00 WCValSortedVector<int>, probably the recipients (unused here)
+    watcom::WCValSortedVector<int> recipients{10, 5};  // +0x00 probably the recipients (unused here)
     std::uint8_t type;      // +0x1c
     std::uint8_t unk1d;     // never written (see the header)
     std::uint8_t size;      // +0x1e the packet size's low byte
@@ -96,10 +88,6 @@ S3RE_HOOK(0x00471ed0, CNetSession_SendTypedKeys, decltype(&CNetSession_SendTyped
 // (its chat line) to the other players as a message of type 0x1b.
 void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*, const VectorBase* keys) {
     KeysMessage message{};
-    S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(&message.recipients, nullptr, kRecipientsCapacity);
-    message.recipients.grow = kRecipientsGrow;
-    message.recipients.length = 0;
-    message.recipients.vtable = vtables::kWCValSortedVector_int;
     message.type = kMessageTypedKeys;
     message.size = static_cast<std::uint8_t>((static_cast<std::uint8_t>(keys->length) + 2) * 2);
     // 0x471f3d..0x471fad: the keys, through the inlined operator[].
@@ -108,12 +96,6 @@ void __fastcall CNetSession_SendTypedKeys(net::NetSession* self, void*, const Ve
     }
     const std::uint32_t count = keys->length;
     self->local_player->Send(kSendTo, kSendGuaranteed, &message.type, count * 2 + kHeaderBytes);
-    // 0x471fd1..0x472004: ~WCBareVectorBase<int> inlined.
-    message.recipients.vtable = vtables::kWCBareVectorBase_int;
-    if (message.recipients.data == 0) {
-        return;
-    }
-    msvc6::GameOperatorDelete(message.recipients.data);
 }
 
 #if S3RE_WITH_TESTS

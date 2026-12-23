@@ -82,7 +82,7 @@ std::uint32_t Word(const void* p) {
 
 // The index of the link holding `value` in the list, or -1 (0x461c41..;
 // the list's slot 2 compares the link's element with `value`).
-std::uint32_t FindPlayer(watcom::WCPtrSList<framework::CWaitable>* list, framework::CWaitable* value) {
+std::uint32_t FindPlayer(watcom::WCPtrSList<framework::CWin32Waitable>* list, framework::CWin32Waitable* value) {
     std::uint32_t index = 0;
     for (watcom::SLink* link = list->Next(nullptr, 1); link != nullptr; link = list->Next(link, 0), ++index) {
         if (list->Equivalent(&list->ValueOf(link), &value) != 0) {
@@ -92,7 +92,7 @@ std::uint32_t FindPlayer(watcom::WCPtrSList<framework::CWaitable>* list, framewo
     return 0xffffffffu;
 }
 
-framework::CWaitable* PlayerLink(const menus::CNetThread* thread) {
+framework::CWin32Waitable* PlayerLink(const menus::CNetThread* thread) {
     return framework::CLocalPlayer::WaitableOf(thread->local_player);
 }
 
@@ -113,7 +113,7 @@ S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession,decltype(&MenuCNetThread_Leave
 void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
                                                      std::uint32_t setRequest) {
     self->shared->BeginNetOperation(setRequest);
-    watcom::WCPtrSList<framework::CWaitable>* const list = self->waits.get();
+    watcom::WCPtrSList<framework::CWin32Waitable>* const list = self->waits.get();
     if (FindPlayer(list, PlayerLink(self)) != 0xffffffffu) {
         const std::uint32_t index = FindPlayer(list, PlayerLink(self));
         watcom::SLink* const link = list->Get(static_cast<std::int32_t>(index));

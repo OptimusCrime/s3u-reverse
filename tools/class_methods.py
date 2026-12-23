@@ -38,6 +38,7 @@ Usage: python tools/class_methods.py gen|check|skipped   (check: part of
 import os
 import re
 import sys
+import generated_file  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "src", "s3re")
@@ -144,6 +145,12 @@ CLASSES = [
           "game/framework/directplay_player_methods.h"),
     Class("CDirectSoundBuffer", "DirectX_CDirectSoundBuffer", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/sound_buffer_methods.h"),
+    Class("CPrimaryBuffer", "DirectX_CPrimaryBuffer", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/primary_buffer_methods.h"),
+    Class("CSecondaryBuffer", "DirectX_CSecondaryBuffer", "s3re::game::framework", "game/framework/framework_layout.h",
+          "game/framework/secondary_buffer_methods.h"),
+    Class("CSoundEffectBuffer", "DirectX_CSoundEffectBuffer", "s3re::game::framework",
+          "game/framework/framework_layout.h", "game/framework/sound_effect_buffer_methods.h"),
     Class("CDirectDraw", "DirectX_CDirectDraw", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/directdraw_methods.h"),
     Class("CConnectionShortcut", "DirectX_CConnectionShortcut", "s3re::game::framework", "game/framework/running_session.h",
@@ -184,7 +191,7 @@ CLASSES = [
           "game/framework/lock_methods.h"),
     Class("CWin32Handle", "Win32_CWin32Handle", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/win32_handle_methods.h"),
-    Class("CWaitable", "Win32_CWin32Waitable", "s3re::game::framework", "game/framework/thread_layout.h",
+    Class("CWin32Waitable", "Win32_CWin32Waitable", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/waitable_methods.h"),
     Class("CEvent", "Win32_CEvent", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/event_methods.h"),
@@ -294,7 +301,7 @@ CLASSES = [
           "game/framework/directdraw_device_methods.h"),
     Class("CException", "Win32_CException", "s3re::game::framework", "game/framework/exceptions.h",
           "game/framework/exception_methods.h"),
-    Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/framework_layout.h",
+    Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/message_queue_methods.h"),
     Class("CWindowBase", "Win32_CWindowBase", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/window_base_methods.h"),
@@ -375,6 +382,9 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CDirectDraw": "s3re::game::framework::CDirectDraw",
          "CDirectPlay": "s3re::game::framework::CDirectPlay",
          "CDirectSoundBuffer": "s3re::game::framework::CDirectSoundBuffer",
+         "CPrimaryBuffer": "s3re::game::framework::CPrimaryBuffer",
+         "CSecondaryBuffer": "s3re::game::framework::CSecondaryBuffer",
+         "WaveFormat": "s3re::game::framework::WaveFormat",
          "CEvent": "s3re::game::framework::CEvent",
          "CException": "s3re::game::framework::CException",
          "CLMGeneric": "s3re::game::framework::CLMGeneric",
@@ -441,7 +451,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CSimpleSurface": "s3re::game::framework::CSimpleSurface",
          "CSoundFile": "s3re::game::framework::CSoundFile",
          "CThread": "s3re::game::framework::CThread",
-         "CWaitable": "s3re::game::framework::CWaitable",
+         "CWin32Waitable": "s3re::game::framework::CWin32Waitable",
          "CWin32Handle": "s3re::game::framework::CWin32Handle",
          "CFile": "s3re::game::framework::CFile",
          "CWindowBase": "s3re::game::framework::CWindowBase",
@@ -536,7 +546,7 @@ BY_VALUE = {"std::uint32_t", "RECT", "s3re::game::ddraw::DeviceContext", "s3re::
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 
-DEFINITION = re.compile(r"^([\w:]+[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)\)\s*\{", re.M)
+DEFINITION = re.compile(r"^([\w:]+(?:<[\w:\s\*&<>]*?>)?[\w:\s\*&]*?)\s*__fastcall\s+(\w+)\(([^;{}]*?)\)\s*\{", re.M)
 HOOK = re.compile(r"\bS3RE_HOOK(?:_UNVERIFIED)?\(\s*(0x[0-9a-fA-F]+)\s*,([^;]*?)\)\s*;", re.S)
 RESERVED = {"EmptyHighByteAllocator"}
 # Named after a class, but `this` is something else: CheckGroupTargets takes a
@@ -595,7 +605,7 @@ for _control, _names in {
     "CScreen": "DispatchMessage PostMessage Destroy OnMessage",
     "CControl": "Destroy Draw OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow",
     "CButton": "Destroy KillFocus OnLButtonDown OnLButtonUp OnMouseLeave OnMouseEnter",
-    "CVScrollBar": "Destroy OnLButtonDown OnMoved OnResized",
+    "CVScrollBar": "Destroy Draw OnLButtonDown OnMoved OnResized",
     "CProgressBar": "Destroy Draw",
     "CUpDown": "Destroy OnResized",
     "CAnimatedButton": "OnTimer Draw",
@@ -751,7 +761,7 @@ def registrations():
 def full_type(text):
     """The type with its full name, or None for one we don't know."""
     # A typed Watcom vector: the element type resolved like any other.
-    vector = re.fullmatch(r"(const )?(?:s3re::)?watcom::(ValueVector|PointerVector)<\s*(.+?)\s*>(( ?\*)+)", text)
+    vector = re.fullmatch(r"(const )?(?:s3re::)?watcom::(ValueVector|PointerVector|WC(?:Val|Ptr)(?:Ordered|Sorted)Vector)<\s*(.+?)\s*>(( ?\*)+)", text)
     if vector:
         element = full_type(vector[3] + "*")
         if element is None:
@@ -909,8 +919,7 @@ def errors():
 def main():
     if sys.argv[1:] == ["gen"]:
         for path, text in generated().items():
-            with open(path, "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
+            generated_file.write(path, text)
         sources = registrations()
         print(", ".join(f"{c.name} {len(methods(c, sources)[0])}" for c in CLASSES))
         return 0

@@ -130,6 +130,8 @@ void __fastcall DirectX_CApplication_OnStart(framework::ThreadOverrideThis<frame
     InitializeCom(texts::kDxbaseFile.c_str(), kLineDxbase);
 }
 
+void framework::CDirectXApplication::OnStart() { DirectX_CApplication_OnStart(ThreadOverridePlace(this), nullptr); }
+
 using AppSetActiveFn = decltype(&DirectX_CApplication_SetActive);
 S3RE_HOOK(0x005b8c30, DirectX_CApplication_SetActive, AppSetActiveFn, Original_DirectX_CApplication_SetActive,
           DirectX_CApplication_SetActive);
@@ -140,6 +142,10 @@ std::uint32_t __fastcall DirectX_CApplication_SetActive(s3re::game::framework::C
     const auto flag = static_cast<std::uint8_t>(active);
     self->active = flag;
     return flag;
+}
+
+std::uint32_t framework::CDirectXApplication::SetActive(std::uint32_t nowActive) {
+    return DirectX_CApplication_SetActive(this, nullptr, nowActive);
 }
 
 using IsActiveFn = decltype(&DirectX_CApplication_IsActive);

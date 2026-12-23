@@ -19,7 +19,7 @@ namespace s3re::watcom {
 using DwordKeyVal = KeyValue<std::uint32_t>;  // numbers, handles and pointers
 using VectorKeyVal = KeyValue<VectorBase>;    // strings (the menus) or request types (the network)
 using SyncInfoKeyVal = KeyValue<game::net::SyncInfo>;
-using SoundBufferKeyVal = KeyValue<game::framework::CSoundEffectBuffer>;
+using SoundBufferKeyVal = KeyValue<msvc6::ObjectBytes<game::framework::CSoundEffectBuffer>>;
 using MessageBlockKeyVal = KeyValue<msvc6::ObjectBytes<game::framework::CLMMessageBlock>>;
 static_assert(sizeof(DwordKeyVal) == 0x08);
 static_assert(sizeof(SyncInfoKeyVal) == 0x0c);

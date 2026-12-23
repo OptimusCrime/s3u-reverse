@@ -134,9 +134,6 @@ constexpr std::uint32_t kType3 = 3;        // unknown; keeps the race and the te
 constexpr std::uint32_t kNoNetId = 0xffffffff;
 constexpr std::uint32_t kRandomRace = 0xff;
 constexpr std::int32_t kNoTeam = -1;
-constexpr std::uint32_t kIdCapacity = 10;  // the local id vector of LowestFreeNetId
-constexpr std::uint32_t kIdGrow = 5;
-constexpr std::uint32_t kFindInsertPosition = 3;  // the sorted vector's find mode (slot 3)
 
 // The original functions these call (ours in the game, through their
 // S3.EXE addresses as the original does).
@@ -174,8 +171,8 @@ std::uint32_t GrowWithResizeClamp(PlayerSetupVector* players) {
 // team's players; `last` gets the last clan read.
 std::uint32_t ScanClans(CTeam* team, std::uint32_t* last) {
     std::uint32_t first = 0;
-    for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < team->player_ids.length; ++i) {
-        const std::uint32_t id = IntAt(&team->player_ids, i);
+    for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < team->player_ids->length; ++i) {
+        const std::uint32_t id = IntAt(team->player_ids->Plain(), i);
         const auto* setup =
             g_gameSettings.get().PlayerSetup(id);
         const std::uint32_t clan = setup->clan;  // (the getter 0x4a01b0)
@@ -256,7 +253,7 @@ void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, framewo
     if (self->is_savegame != 0) {
         GameDebugLog(texts::kSearchingForNetId, self->local_net_id);
         for (; inRange(slot); ++slot) {
-            if (IntAt(&self->net_ids, slot) == self->local_net_id) {
+            if (IntAt(self->net_ids->Plain(), slot) == self->local_net_id) {
                 break;
             }
         }
@@ -295,33 +292,25 @@ void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, framewo
 // local player).
 std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*) {
     GameLock lock(&self->lock);
-    watcom::IntVector ids;
-    ids.Construct(kIdCapacity, kIdGrow);
-    ids.vtable = vtables::kWCValSortedVector_int;
+    watcom::WCValSortedVector<int> ids;
     PlayerSetupVector* const players = self->player_setups.get();
     for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < self->player_setups->length; ++i) {
         if (SetupAt(players, i)->value10 == kNoNetId) {
             continue;
         }
-        std::uint32_t id = SetupAt(players, i)->value10;
+        const int id = static_cast<int>(SetupAt(players, i)->value10);
         std::int32_t position = 0;
         if (ids.length != 0) {
-            ids.Find(&id, kFindInsertPosition, &position);
+            ids.Find(&id, watcom::FindMode::AfterLast, &position);
         }
-        ids.InsertAt(position, &id);
+        watcom::IntVectorOf(&ids)->InsertAt(position, &id);
     }
     std::uint32_t free = 0;
     for (; free < ids.length; ++free) {
-        if (IntAt(&ids, static_cast<std::int32_t>(free)) != free) {
+        if (IntAt(ids.Plain(), static_cast<std::int32_t>(free)) != free) {
             break;
         }
     }
-    // ~WCValSortedVector<int>, inlined.
-    ids.vtable = vtables::kWCBareVectorBase_int;
-    if (ids.data != 0) {
-        msvc6::GameOperatorDelete(ids.data);
-    }
-    ids.vtable = vtables::kWCExcept;
     return free;
 }
 

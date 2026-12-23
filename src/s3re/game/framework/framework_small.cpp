@@ -32,7 +32,7 @@
 //   same object: FreeBlock (0x601250), Append(other) (0x601170). EAX = this.
 // Win32::CRegistryKey::CRegistryKey (0x00616430): +4 = 0, vtable 0x65d98c;
 //   EAX = this.
-// Win32::CEvent::CEvent (0x0060c510): CWaitable(0, 0) (0x60bf50), vtables
+// Win32::CEvent::CEvent (0x0060c510): CWin32Waitable(0, 0) (0x60bf50), vtables
 //   +0 = 0x65d690, +4 = 0x65d684; EAX = this.
 // Lobby_HasField4_5da3a0 (0x005da3a0): EAX = (+4 != 0).
 // UI_CopyWords_418fb0 (0x00418fb0): fastcall (ECX = to, EDX = from, stack:
@@ -58,6 +58,7 @@
 #include "test/difftest.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -67,7 +68,7 @@
 namespace s3re::game {
 
 // win32_classes.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 // framework_helpers.cpp
 void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // lobby_memory_block.cpp
@@ -78,7 +79,7 @@ namespace {
 
 using framework::CLMMessageBlock;
 using framework::CRegistryKey;
-using framework::CWaitable;
+using framework::CWin32Waitable;
 using framework::CWin32Handle;
 using framework::WideString;
 
@@ -87,35 +88,8 @@ T* As(void* self) {
     return static_cast<T*>(self);
 }
 
-#pragma pack(push, 1)
-// A Watcom vector of ints: the vector layout of watcom/ptr_vector.h plus one
-// field of the derived class.
-struct IntVector {
-    watcom::PtrVector vector;  // +0x00
-    std::uint32_t unk18;       // +0x18 second constructor argument
-};
-static_assert(offsetof(IntVector, unk18) == 0x18);
-#pragma pack(pop)
-
 std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-void ConstructIntVectorStart(watcom::VectorBase* self, std::uint32_t capacity) {
-    watcom::PtrVector* const vector = As<watcom::PtrVector>(self);
-    vector->unk04 = 0;
-    vector->vtable = vtables::kWCBareVectorBase_int;
-    vector->capacity = capacity;
-    vector->filled = 0;
-    if (capacity != 0) {
-        void* block = msvc6::GameOperatorNew(capacity * 4);  // int elements
-        vector->data = block;
-        if (block == nullptr) {
-            vector->capacity = 0;
-        }
-    } else {
-        vector->data = 0;
-    }
 }
 
 }  // namespace
@@ -125,10 +99,10 @@ using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* edx);
+std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void* edx);
 RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
-std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* edx);
+std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* edx);
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
 std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
@@ -174,40 +148,23 @@ S3RE_HOOK(0x004376b0, WCIntVector_Construct, decltype(&WCIntVector_Construct), O
 // Purpose: Constructor of a Watcom vector of ints with room for `capacity`
 // entries.
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* /*edx*/, std::uint32_t capacity, std::uint32_t b) {
-    ConstructIntVectorStart(self, capacity);
-    IntVector* const vector = As<IntVector>(self);
-    vector->vector.length = 0;
-    vector->unk18 = b;
-    vector->vector.vtable = vtables::kWCVectorBase_int;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<int>>(self, capacity, b);
+    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_int);  // (of the abstract base)
     return self;
 }
 
 S3RE_HOOK(0x00414590, WCIntVector_Destroy, decltype(&WCIntVector_Destroy), Original_WCIntVector_Destroy, WCIntVector_Destroy);
 
 // Purpose: Destructor of a Watcom vector of ints (frees its block).
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void* /*edx*/) {
-    watcom::PtrVector* const vector = As<watcom::PtrVector>(self);
-    vector->vtable = vtables::kWCBareVectorBase_int;
-    std::uint32_t result = 0;  // EAX: 0 without a block (the block address itself)
-    if (vector->data != nullptr) {
-        result = msvc6::GameOperatorDelete(vector->Words());  // (after the empty error hook 0x59f200)
-    }
-    vector->vtable = vtables::kWCExcept;
-    return result;
+std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/) {
+    return watcom::DestroyVectorOf<watcom::WCValOrderedVector<int>>(self);
 }
 
 S3RE_HOOK(0x00458590, WCUIntVector_Destroy, decltype(&WCUIntVector_Destroy), Original_WCUIntVector_Destroy, WCUIntVector_Destroy);
 
 // Purpose: Destructor of a Watcom vector of unsigned ints (frees its block).
-std::uint32_t __fastcall WCUIntVector_Destroy(void* self, void* /*edx*/) {
-    watcom::PtrVector* const vector = As<watcom::PtrVector>(self);
-    vector->vtable = vtables::kWCBareVectorBase_uint;
-    std::uint32_t result = 0;  // EAX: 0 without a block (the block address itself)
-    if (vector->data != nullptr) {
-        result = msvc6::GameOperatorDelete(vector->Words());  // (after the empty error hook 0x59f200)
-    }
-    vector->vtable = vtables::kWCExcept;
-    return result;
+std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* /*edx*/) {
+    return watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned int>>(self);
 }
 
 using This1Fn = decltype(&WCIntVector_ConstructBare);
@@ -217,8 +174,7 @@ S3RE_HOOK(0x00437730, WCIntVector_ConstructBare, This1Fn, Original_WCIntVector_C
 // Purpose: Constructor of the base part of a Watcom vector of ints with room
 // for `capacity` entries.
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* /*edx*/, std::uint32_t capacity) {
-    ConstructIntVectorStart(self, capacity);
-    return self;
+    return watcom::ConstructBareVectorOf<int>(self, capacity);
 }
 
 S3RE_HOOK(0x00601470, Lobby_CLMMessageBlock_Copy, decltype(&Lobby_CLMMessageBlock_Copy), Original_Lobby_CLMMessageBlock_Copy,
@@ -292,7 +248,7 @@ s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::fra
     return ::new (self) framework::CEvent();
 }
 
-framework::CEvent::CEvent() : CWaitable(nullptr, 0) {
+framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCEvent);
     S3RE_ORIGINAL_VTABLE(handlePart, kCEvent_sub4);
@@ -384,7 +340,7 @@ struct Functions {
     ThisFn isvDestroy;
     decltype(&WCIsvList_Insert) isvInsert;
     This2Fn intCtor;
-    ThisFn intDtor;
+    decltype(&WCIntVector_Destroy) intDtor;
     ScaleFn scale;
     This2Fn handleSet;
     Any1Fn blockAssign;
@@ -395,7 +351,7 @@ struct Functions {
     Any1Fn wideEos;
     This2Fn framePointer;
     This2Fn animationPointer;
-    ThisFn uintDtor;
+    decltype(&WCUIntVector_Destroy) uintDtor;
     Any1Fn intCtorBare;
     Any1Fn messageBlockCopy;
 };
@@ -512,8 +468,8 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                 break;
             }
             case 3:
-                ra = original.intDtor(p.a, nullptr);
-                rb = candidate.intDtor(p.b, nullptr);
+                ra = original.intDtor(As<watcom::VectorBase>(p.a), nullptr);
+                rb = candidate.intDtor(As<watcom::VectorBase>(p.b), nullptr);
                 break;
             case 4: {
                 auto* outA = reinterpret_cast<RECT*>(p.a + 8);
@@ -560,8 +516,8 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
                 break;
             }
             case 14:
-                ra = original.uintDtor(p.a, nullptr);
-                rb = candidate.uintDtor(p.b, nullptr);
+                ra = original.uintDtor(As<watcom::VectorBase>(p.a), nullptr);
+                rb = candidate.uintDtor(As<watcom::VectorBase>(p.b), nullptr);
                 break;
             case 15:
             case 16: {

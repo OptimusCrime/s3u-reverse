@@ -171,7 +171,7 @@ enum SetupMessage : std::uint32_t {
 using Shortcut = msvc6::ObjectBytes<framework::CConnectionShortcut>;
 using RunningSession = framework::CRunningSession;
 
-using BagWaitForFn = framework::CWaitable*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
+using BagWaitForFn = framework::CWin32Waitable*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
                                                         std::uint32_t throwOnTimeout);
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }

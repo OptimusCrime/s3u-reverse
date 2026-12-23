@@ -246,7 +246,7 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
 // 0x493622..0x49370d: the timer, the event queue and the net event go into the
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
-    watcom::IsvSList* const list = thread->waits.get();
+    watcom::IsvSList* const list = &thread->waits;
     void* const timer = thread->timer;
     watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {
@@ -284,11 +284,11 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     VerifyNotNull(self->sound, texts::kSoundDataNotNull, kLineSoundData);
     S3RE_CALL(0x005b65d0, DirectX_CGameDrawThread_OnStart)(self, nullptr);
     gfx::CGraphicsData* const graphics = self->graphics;
-    self->screen->InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
+    self->InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
 
     self->current_screen = FirstScreen(self);
     VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);
-    self->screen->AddChild(ui::ElementOrNull(self->current_screen));
+    self->AddChild(ui::ElementOrNull(self->current_screen));
 
     framework::CTimer* const timer = self->timer;
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(timer, nullptr, 0, 0, 0);
@@ -418,7 +418,7 @@ void Compare(test::Context& ctx, MenuDrawThreadOnStartFn ours, int cases) {
         test::Rng fill(ctx.rng().Next64());
         fill.Fill(scene::Current().scene, scene::kSceneBytes);
         auto* const thread = reinterpret_cast<CDrawThread*>(scene::ScenePtr(kTestThis));
-        scene::Put32(kTestThis + offsetof(CDrawThread, screen), scene::ThisVtableAddress());
+        scene::Put32(kTestThis + sizeof(framework::CGameDrawThread), scene::ThisVtableAddress());
         thread->shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(scene::SceneAt(kTestThird)));
         const std::uint32_t states[] = {kStateMainMenu,      kStateStartupCheck, kStateStartupCheck,
                                         kStateStartupCheck,  kStateGameEnded,    kStateGameEndedAlt,

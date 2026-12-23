@@ -105,7 +105,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
-watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
 // ui/game_settings_vectors.cpp
 std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void*, std::uint32_t n);
 void __fastcall PlayerBareVector_CopyContents(PlayerSetupVector* self, void*, const PlayerSetupVector* from);
@@ -235,30 +234,6 @@ std::uint32_t InsertElement(watcom::WCVectorBase<T>* v, std::int32_t index, cons
     return 1;
 }
 
-// The id vector's contents from `from` (the inlined copy of the copy
-// constructor and operator=; the ints copied).
-void CopyIds(VectorBase* v, const VectorBase* from) {
-    v->unk04 = from->unk04;
-    v->filled = from->filled;
-    v->capacity = from->capacity;
-    if (static_cast<std::int32_t>(v->capacity) > 0) {
-        v->data = msvc6::GameOperatorNew(v->capacity * sizeof(std::int32_t));
-        if (v->data == nullptr) {
-            v->filled = 0;
-            v->capacity = 0;  // (then the empty error hook 0x59f200)
-            return;
-        }
-        for (std::int32_t i = 0; i < v->filled; ++i) {
-            std::int32_t* const to = ElementAt<std::int32_t>(v, i);
-            if (to != nullptr) {
-                *to = *ElementAt<const std::int32_t>(from, i);
-            }
-        }
-    } else {
-        v->data = nullptr;
-    }
-}
-
 // After a vector's contents were copied: grow, and the length when there
 // is a block.
 template <typename Vector>
@@ -358,12 +333,7 @@ void __fastcall PlayerBareVector_CopyContents(PlayerSetupVector* self, void*, co
 // record, e.g. when the vector of teams grows.
 CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void*, const CTeam* from) {
     self->id = from->id;
-    S3RE_CALL(0x00437730, WCIntVector_ConstructBare)(&self->player_ids, nullptr, 0);
-    self->player_ids.length = 0;
-    self->player_ids.grow = 0;
-    self->player_ids.vtable = vtables::kWCValSortedVector_int;
-    CopyIds(&self->player_ids, &from->player_ids);
-    CopyGrowAndLength(&self->player_ids, &from->player_ids);
+    ::new (self->player_ids.get()) watcom::WCValSortedVector<int>(*from->player_ids);
     ::new (self->players.get()) PlayerSetupVector(0, 0);  // (its bare part: 0x4377a0)
     CopyPlayers(self->players.get(), from->players.get());
     CopyGrowAndLength(self->players.get(), from->players.get());
@@ -377,9 +347,7 @@ CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from) {
         return self;
     }
     self->id = from->id;
-    ClearLengthAfterResize(&self->player_ids, self->player_ids.Resize(0));
-    CopyIds(&self->player_ids, &from->player_ids);
-    CopyGrowAndLength(&self->player_ids, &from->player_ids);
+    watcom::AssignDwords(self->player_ids.get(), from->player_ids.get());
     ClearLengthAfterResize(self->players.get(),
                            S3RE_CALL(0x00437820, PlayerVector_Resize)(self->players.get(), nullptr, 0));
     CopyPlayers(self->players.get(), from->players.get());
@@ -390,7 +358,7 @@ CTeam* __fastcall CTeam_Assign(CTeam* self, void*, const CTeam* from) {
 // Purpose: Adds a player id to a team's sorted list of player ids (the game
 // settings when they build the teams).
 std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void*, std::int32_t id) {
-    VectorBase* ids = &self->player_ids;
+    VectorBase* ids = self->player_ids->Plain();
     std::int32_t index = 0;
     if (ids->length > 0) {
         ids->Find(&id, kFindInsertPosition, &index);

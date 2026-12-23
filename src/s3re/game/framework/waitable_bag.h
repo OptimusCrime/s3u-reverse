@@ -35,7 +35,7 @@ inline void AppendLink(watcom::IsvSList* list, watcom::SLink* link) {
 }
 
 // WCPtrSList::append.
-inline void AppendWaitable(watcom::IsvSList* list, CWaitable* waitable) {
+inline void AppendWaitable(watcom::IsvSList* list, CWin32Waitable* waitable) {
     watcom::SLink* const link = AllocateLink(list);
     if (link != nullptr) {
         link->next = nullptr;

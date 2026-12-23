@@ -96,7 +96,6 @@ using framework::CSoundFile;
 using framework::WaveFormat;
 using msvc6::String;
 
-constexpr std::uintptr_t kSoundFileConstruct = 0x005c2270;
 constexpr std::uintptr_t kExceptionDescribe = 0x005c1930;  // CDirectSoundException::Describe
 constexpr std::uintptr_t kDSErrorText = 0x005c1c10;
 
@@ -150,6 +149,36 @@ void CallEraseAndFree(String* s) {
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
+// The name of a sample in memory, for CMemorySoundFile's constructor. All
+// three strings (this one and the two temporaries) take the low byte of the
+// constructor's `format` as allocator byte (its stack slot holds their empty
+// allocator arguments in the original; deliberate).
+class MemoryFileName {
+public:
+    explicit MemoryFileName(const void* format) {
+        const auto allocator = msvc6::AllocatorByteFrom(format);
+        framework::MakeEmpty(&name_, allocator);
+        AssignThroughTemporaries(&name_, texts::kMemoryMappedFile.c_str(), allocator);
+    }
+    ~MemoryFileName() noexcept(false) { EraseAndFree(&name_); }
+    MemoryFileName(const MemoryFileName&) = delete;
+    MemoryFileName& operator=(const MemoryFileName&) = delete;
+    const String* get() const { return &name_; }
+
+private:
+    String name_;
+};
+
+// CSoundFile as its hooked constructor builds it: with the class's own vtable
+// (slots 1..4 are pure), so this class's isn't stored.
+struct __declspec(novtable) SoundFilePart : CSoundFile {
+    using CSoundFile::CSoundFile;
+    void Open() override {}
+    void Close() override {}
+    std::uint32_t GetFormat(WaveFormat*, std::uint32_t*) override { return 0; }
+    void* Read(std::uint32_t, void*) override { return nullptr; }
+};
+
 // The mode 4 and mode 2 conversions of the constructor.
 void ApplyConversion(CMemorySoundFile* file) {
     WaveFormat& format = file->format;
@@ -183,7 +212,7 @@ void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* se
 framework::CMemorySoundFile* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, void* format,
+std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, WaveFormat* format,
                                                             std::uint32_t* bytes);
 void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
 s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
@@ -212,12 +241,16 @@ S3RE_HOOK(0x005c2270, DirectX_CSoundFile_Construct, SoundFileConstructFn, Origin
 // Purpose: constructor of the abstract sound source of an effect (keeps
 // its name).
 s3re::game::framework::CSoundFile* __fastcall DirectX_CSoundFile_Construct(CSoundFile* file, void* /*edx*/, const String* name) {
+    msvc6::ConstructKeepingVtableWordOnThrow(file, [&] { ::new (file) SoundFilePart(name); });
+    return file;
+}
+
+framework::CSoundFile::CSoundFile(const String* fileName) {
+    S3RE_ORIGINAL_VTABLE(this, kCSoundFile);
     // The copy constructor's allocator byte: the low byte of the argument
     // (deliberate, see the header).
-    const auto allocator = msvc6::AllocatorByteFrom(name);
-    msvc6::String_FromSubstr(&file->name, nullptr, name, 0, 0xFFFFFFFFu, &allocator);
-    file->vtable = vtables::kCSoundFile;
-    return file;
+    const auto allocator = msvc6::AllocatorByteFrom(fileName);
+    msvc6::String_FromSubstr(&name, nullptr, fileName, 0, 0xFFFFFFFFu, &allocator);
 }
 
 S3RE_HOOK(0x005c23d0, DirectX_CSoundFile_Destroy, decltype(&DirectX_CSoundFile_Destroy), Original_DirectX_CSoundFile_Destroy,
@@ -225,8 +258,12 @@ S3RE_HOOK(0x005c23d0, DirectX_CSoundFile_Destroy, decltype(&DirectX_CSoundFile_D
 
 // Purpose: destructor of a sound source (frees its name).
 void __fastcall DirectX_CSoundFile_Destroy(CSoundFile* file, void* /*edx*/) {
-    file->vtable = vtables::kCSoundFile;
-    EraseAndFree(&file->name);
+    file->CSoundFile::~CSoundFile();
+}
+
+framework::CSoundFile::~CSoundFile() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCSoundFile);
+    game::EraseAndFree(&name);
 }
 
 using MemorySoundFileConstructFn = decltype(&DirectX_CMemorySoundFile_Construct);
@@ -238,25 +275,17 @@ S3RE_HOOK(0x005c24e0, DirectX_CMemorySoundFile_Construct, MemorySoundFileConstru
 // half the rate for slower machines.
 framework::CMemorySoundFile* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* /*edx*/, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode) {
-    // All three temporaries take the low byte of `format` (its stack slot
-    // holds their empty allocator arguments; deliberate).
-    const auto allocator = msvc6::AllocatorByteFrom(format);
-    String name;
-    name.allocator = allocator;
-    msvc6::String_Tidy(&name, nullptr, 0);
-    AssignThroughTemporaries(&name, texts::kMemoryMappedFile.c_str(), allocator);
-    S3RE_CALL(kSoundFileConstruct, DirectX_CSoundFile_Construct)(self, nullptr, &name);
-    EraseAndFree(&name);
-
-    CMemorySoundFile* const file = self;
-    std::memcpy(&file->format, format, sizeof(WaveFormat));
-    file->data = static_cast<const std::uint8_t*>(data);
-    file->bytes = bytes;
-    file->position = 0;
-    file->mode = mode;
-    file->vtable = vtables::kCMemorySoundFile;
-    ApplyConversion(file);
+    msvc6::ConstructKeepingVtableWordOnThrow(self, [&] { ::new (self) CMemorySoundFile(format, data, bytes, mode); });
     return self;
+}
+
+framework::CMemorySoundFile::CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
+                                              std::uint32_t conversion)
+    : CSoundFile(MemoryFileName(sourceFormat).get()), data(static_cast<const std::uint8_t*>(samples)), bytes(sampleBytes),
+      position(0), mode(conversion) {
+    S3RE_ORIGINAL_VTABLE(this, kCMemorySoundFile);
+    std::memcpy(&format, sourceFormat, sizeof(format));
+    ApplyConversion(this);
 }
 
 S3RE_HOOK(0x005c27b0, DirectX_CMemorySoundFile_Rewind, decltype(&DirectX_CMemorySoundFile_Rewind), Original_DirectX_CMemorySoundFile_Rewind,
@@ -273,7 +302,7 @@ S3RE_HOOK(0x005c27c0, DirectX_CMemorySoundFile_GetFormat, decltype(&DirectX_CMem
 
 // Purpose: tells the effect the sample's format and size (to create its
 // DirectSound buffer).
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* /*edx*/, void* format,
+std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* /*edx*/, WaveFormat* format,
                                                             std::uint32_t* bytes) {
     CMemorySoundFile* const file = self;
     std::memcpy(format, &file->format, sizeof(WaveFormat));

@@ -191,7 +191,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                     // 0x47a8c6: the CD of the campaign (3, 4 or 5).
                     std::uint32_t cd = 0;
                     for (std::uint32_t i = 0; i < 3; ++i) {
-                        if (self->indices.At(index) < kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
+                        if (watcom::IntVectorOf(self->indices.get())->At(index) <
+                            kCampaignsPerCD * static_cast<std::int32_t>(i + 1)) {
                             cd = kFirstCampaignCD + i;
                             break;
                         }
@@ -206,7 +207,7 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                         state = 0;
                         msvc6::String_Tidy(&frame.temp, nullptr, 1);
                         if (!IsEmptyText(&frame.chosen)) {
-                            const std::int32_t number = self->indices.At(index);
+                            const std::int32_t number = watcom::IntVectorOf(self->indices.get())->At(index);
                             self->Element()
                                 ->PostCommand(kStartCampaign, number);
                         }
@@ -222,7 +223,8 @@ std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, vo
                 state = 0;
                 msvc6::String_Tidy(&frame.temp, nullptr, 1);
                 if (haveCD) {
-                    const String* const name = self->names.At(static_cast<std::uint32_t>(index));
+                    const String* const name =
+                        watcom::StringVectorOf(self->names.get())->At(static_cast<std::uint32_t>(index));
                     msvc6::String_ConcatChars(&frame.a, &g_gameFolder.get(), texts::kSaveFolderPrefix.c_str());
                     state = 9;
                     msvc6::Join(&frame.temp, &frame.a, name);

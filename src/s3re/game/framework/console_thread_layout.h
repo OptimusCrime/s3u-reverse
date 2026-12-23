@@ -10,7 +10,6 @@
 #include "game/class_types.h"
 #include "game/framework/thread_layout.h"
 #include "game/framework/directx_game_app_layout.h"
-#include "game/framework/virtuals.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -30,10 +29,22 @@ struct LobbyClient;
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-// A DirectX::CGameAppDraw (+0x00 the vtable 0x6553fc, +0x08 the instance,
-// +0x14 the command line, +0x3c its main window).
+// CConsoleThread, the game's application: a DirectX::CGameAppDraw (+0x08 the
+// instance, +0x14 the command line, +0x3c its main window).
+#pragma warning(push)
+#pragma warning(disable : 4250)  // (a part's functions inherited "by dominance", as meant)
 struct ConsoleThreadFields : framework::CGameAppDraw {
+    ConsoleThreadFields(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x4043d0
+    virtual ~ConsoleThreadFields() noexcept(false);     // 0x40a860; slot 0: 0x40a820
+    std::uint32_t Initialize() override;                // own slot 4: 0x404b60 (EnterState)
+    std::uint32_t Shutdown() override;                  // own slot 5: 0x405380 (LeaveState)
+    framework::CWindow* CreateMainWindow(std::uint8_t* owns) override;  // own slot 6: 0x405b00
+    framework::CGameDrawThread* GetDrawThread() override;               // own slot 7: 0x405b10
+    void OnStart() override;                            // slot 4: 0x40b3f0
+    std::uint32_t Main() override;                      // slot 5: 0x404860
+    void OnExit() override;                             // slot 6: 0x404b10
+    std::uint32_t OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 2: 0x405c20
+
     std::uint32_t game_state;     // +0x44 0, 1 or 2 (vf07, SetGameState; -demo sets 1)
     MessageQueue* console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);
                                   //       passed to the menu draw thread (EnterMenus) and CLogicThread::Setup;
@@ -70,9 +81,7 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     std::uint32_t step_key_b8;    // +0xb8 the value CountStartupStep counts
     std::uint32_t value_bc;       // +0xbc 14 or 15 (SetGameState from state 1)
     framework::CMutex mutex_c0;  // +0xc0
-                                  // (+0xd4 the virtual bases follow: framework::CompleteApp)
-
-    framework::AppVirtuals& Virtual() { return *reinterpret_cast<framework::AppVirtuals*>(this); }
+                                  // (+0xd4 the virtual bases follow)
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t CountStartupStep(std::uint32_t value);
@@ -94,7 +103,7 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     s3re::game::framework::CGameDrawThread* vf07() const;
     // </generated methods>
 };
-#pragma pack(pop)
+#pragma warning(pop)
 static_assert(offsetof(ConsoleThreadFields, game_state) == 0x44);
 static_assert(offsetof(ConsoleThreadFields, console_queue) == 0x48);
 static_assert(offsetof(ConsoleThreadFields, object4c) == 0x4c);
@@ -117,7 +126,9 @@ static_assert(offsetof(ConsoleThreadFields, network_b2) == 0xb2);
 static_assert(offsetof(ConsoleThreadFields, value_bc) == 0xbc);
 static_assert(offsetof(ConsoleThreadFields, commandLine) == 0x14);
 static_assert(offsetof(ConsoleThreadFields, mutex_c0) == 0xc0);
-static_assert(sizeof(ConsoleThreadFields) == 0xd4);
+static_assert(sizeof(ConsoleThreadFields) == 0x10c);
+static_assert(framework::kThreadPlace<ConsoleThreadFields> == 0xd8);
+static_assert(framework::kQueuePlace<ConsoleThreadFields> == 0x104);
 
 }  // namespace s3re::game
 

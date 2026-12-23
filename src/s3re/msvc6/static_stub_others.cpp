@@ -152,7 +152,7 @@ S3RE_HOOK(0x00615bb0, StaticDtor_at_615bb0, VoidStubFn, Original_StaticDtor_at_6
 // Purpose: Constructs the 20 player info records (g_playerInfo 0x7acfa8,
 // 0x44 bytes each: ctor 0x5469a0, dtor PlayerInfo::~PlayerInfo 0x5469c0).
 std::uint32_t __cdecl StaticInit_7acfa8() {
-    return EhVectorConstruct(S3RE_DATA(0x7acfa8), 0x44, kPlayerCount, CallAddress(S3RE_CALL(0x005469a0, PlayerScore_ConstructVector)),  // raw-ok
+    return EhVectorConstruct(S3RE_DATA(0x7acfa8), 0x44, kPlayerCount, CallAddress(S3RE_CALL(0x005469a0, PlayerInfo_Construct)),  // raw-ok
                              CallAddress(S3RE_CALL(0x005469c0, PlayerInfo_Destroy)));  // raw-ok
 }
 S3RE_HOOK(0x00546950, StaticInit_7acfa8, StubFn, Original_StaticInit_7acfa8, StaticInit_7acfa8);
@@ -208,7 +208,7 @@ S3RE_HOOK(0x00589830, StaticInit_at_589830, VoidStubFn, Original_StaticInit_at_5
 
 // Purpose: Empties the credits' font list (head 0x7e8630, Credits::TextStyle
 // nodes with their HFONTs) at program start.
-void __cdecl Credits_FontCache_FontCache() { *reinterpret_cast<volatile std::uint32_t*>(S3RE_DATA(0x7e8630)) = 0; }  // raw-ok
+void __cdecl Credits_FontCache_FontCache() { game::g_creditsFontCache = nullptr; }
 S3RE_HOOK(0x005a0930, Credits_FontCache_FontCache, VoidStubFn, Original_Credits_FontCache_FontCache,
           Credits_FontCache_FontCache);
 

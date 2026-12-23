@@ -30,21 +30,24 @@ namespace s3re::game {
 
 // CMainMenu: the main menu.
 struct CMainMenu : ui::CDialog {
+    CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x474010
+    virtual ~CMainMenu() noexcept(false);  // 0x49a7e0
+
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::WithElement<ui::CTextButton> tutorial_button;  // 0x00c8
-    ui::WithElement<ui::CTextButton> campaign_button;  // 0x015c
-    ui::WithElement<ui::CTextButton> mission_cd_button;  // 0x01f0 the Mission CD's campaigns (or the Amazons' picture)
-    ui::WithElement<ui::CTextButton> amazon_campaign_button;  // 0x0284
-    ui::WithElement<ui::CTextButton> option_button;  // 0x0318 text id 0x90170/0x90171, checked by the configuration's byte +0x189
-    ui::WithElement<ui::CTextButton> single_player_button;  // 0x03ac
-    ui::WithElement<ui::CTextButton> lan_button;  // 0x0440
-    ui::WithElement<ui::CTextButton> internet_button;  // 0x04d4
-    ui::WithElement<ui::CTextButton> help_button;  // 0x0568
-    ui::WithElement<ui::CTextButton> tips_button;  // 0x05fc "Tips & Tricks"
-    ui::WithElement<ui::CTextButton> credits_button;  // 0x0690
-    ui::WithElement<ui::CTextButton> quit_button;  // 0x0724 result 1
-    ui::WithElement<ui::CTextButton> load_game_button;  // 0x07b8 result 22
+    ui::CTextButton tutorial_button;  // 0x00c8
+    ui::CTextButton campaign_button;  // 0x015c
+    ui::CTextButton mission_cd_button;  // 0x01f0 the Mission CD's campaigns (or the Amazons' picture)
+    ui::CTextButton amazon_campaign_button;  // 0x0284
+    ui::CTextButton option_button;  // 0x0318 text id 0x90170/0x90171, checked by the configuration's byte +0x189
+    ui::CTextButton single_player_button;  // 0x03ac
+    ui::CTextButton lan_button;  // 0x0440
+    ui::CTextButton internet_button;  // 0x04d4
+    ui::CTextButton help_button;  // 0x0568
+    ui::CTextButton tips_button;  // 0x05fc "Tips & Tricks"
+    ui::CTextButton credits_button;  // 0x0690
+    ui::CTextButton quit_button;  // 0x0724 result 1
+    ui::CTextButton load_game_button;  // 0x07b8 result 22
     ui::CStaticText version_text;  // 0x084c
     ui::CDefaultFunctor<CMainMenu> tutorial_functor;  // 0x0890
     ui::CDefaultFunctor<CMainMenu> campaign_functor;  // 0x08a8
@@ -87,38 +90,41 @@ static_assert(sizeof(CMainMenu) == 0x98c);
 
 // CNationSelectDialog: the choice of a race or of a campaign, as pictures.
 struct CNationSelectDialog : ui::CDialog {
+    CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused, std::uint32_t page);  // 0x476f10
+    virtual ~CNationSelectDialog() noexcept(false);  // 0x49ad10
+
     std::uint32_t mode;  // 0x00c0 0 a race, 1 and 2 a campaign
-    ui::WithElement<CButton> race_picture0;  // 0x00c4 mode 0
-    ui::WithElement<CButton> race_picture1;  // 0x0134 mode 0
-    ui::WithElement<CButton> race_picture2;  // 0x01a4 mode 0
-    ui::WithElement<ui::CTextButton> race_button0;  // 0x0214 mode 0
-    ui::WithElement<ui::CTextButton> race_button1;  // 0x02a8 mode 0
-    ui::WithElement<ui::CTextButton> race_button2;  // 0x033c mode 0
-    ui::WithElement<ui::CImageButton> campaign_button0;  // 0x03d0 mode 1
-    ui::WithElement<ui::CImageButton> campaign_button1;  // 0x0450 mode 1
-    ui::WithElement<ui::CImageButton> campaign_button2;  // 0x04d0 mode 1
-    ui::WithElement<ui::CImageButton> campaign_button3;  // 0x0550 mode 2
-    ui::WithElement<ui::CImageButton> campaign_button4;  // 0x05d0 mode 2
+    CButton race_picture0;  // 0x00c4 mode 0
+    CButton race_picture1;  // 0x0134 mode 0
+    CButton race_picture2;  // 0x01a4 mode 0
+    ui::CTextButton race_button0;  // 0x0214 mode 0
+    ui::CTextButton race_button1;  // 0x02a8 mode 0
+    ui::CTextButton race_button2;  // 0x033c mode 0
+    ui::CImageButton campaign_button0;  // 0x03d0 mode 1
+    ui::CImageButton campaign_button1;  // 0x0450 mode 1
+    ui::CImageButton campaign_button2;  // 0x04d0 mode 1
+    ui::CImageButton campaign_button3;  // 0x0550 mode 2
+    ui::CImageButton campaign_button4;  // 0x05d0 mode 2
     ui::CStaticText race_label0;  // 0x0650 mode 0
     ui::CStaticText race_label1;  // 0x0694 mode 0
     ui::CStaticText race_label2;  // 0x06d8 mode 0
     ui::CStaticText mission_cd_text0;  // 0x071c mode 1
     ui::CStaticText mission_cd_text1;  // 0x0760 mode 1
     ui::CStaticText mission_cd_text2;  // 0x07a4 mode 1
-    ui::WithElement<CButton> mission_cd_picture0;  // 0x07e8 mode 1
-    ui::WithElement<CButton> mission_cd_picture1;  // 0x0858 mode 1
-    ui::WithElement<CButton> mission_cd_picture2;  // 0x08c8 mode 1
+    CButton mission_cd_picture0;  // 0x07e8 mode 1
+    CButton mission_cd_picture1;  // 0x0858 mode 1
+    CButton mission_cd_picture2;  // 0x08c8 mode 1
     ui::CStaticText amazon_text0;  // 0x0938 mode 2
     ui::CStaticText amazon_text1;  // 0x097c mode 2
-    ui::WithElement<CButton> amazon_picture0;  // 0x09c0 mode 2
-    ui::WithElement<CButton> amazon_picture1;  // 0x0a30 mode 2
+    CButton amazon_picture0;  // 0x09c0 mode 2
+    CButton amazon_picture1;  // 0x0a30 mode 2
     ui::CStaticText caption0;  // 0x0aa0 mode 0
     ui::CStaticText caption1;  // 0x0ae4 mode 1
     ui::CStaticText caption2;  // 0x0b28 mode 2
-    ui::WithElement<CButton> close_button;  // 0x0b6c the whole screen
+    CButton close_button;  // 0x0b6c the whole screen
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::CNationSelectDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* arg3, std::uint32_t mode, std::uint32_t mostDerived);
+    s3re::game::CNationSelectDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* unused, std::uint32_t mode, std::uint32_t mostDerived);
     void Destroy();
     // </generated methods>
 };
@@ -142,16 +148,19 @@ static_assert(sizeof(CNationSelectDialog) == 0xc00);
 
 // CCampaignDialog: a campaign mission's briefing.
 struct CCampaignDialog : ui::CDialog {
+    CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number);  // 0x478b90
+    virtual ~CCampaignDialog() noexcept(false);  // 0x4797e0
+
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     std::int32_t mission;  // 0x00c8
     std::uint8_t unk00cc[0x4];
-    ui::WithElement<ui::CTextView> briefing_view;  // 0x00d0
+    ui::CTextView briefing_view;  // 0x00d0
     std::uint8_t unk0524[0x4];
-    ui::WithElement<ui::CTextView> goals_view;  // 0x0528 probably the goals
+    ui::CTextView goals_view;  // 0x0528 probably the goals
     ui::CStaticFrame frame;  // 0x097c
-    ui::WithElement<ui::CTextButton> start_button;  // 0x09a4
-    ui::WithElement<ui::CTextButton> back_button;  // 0x0a38 result 1
+    ui::CTextButton start_button;  // 0x09a4
+    ui::CTextButton back_button;  // 0x0a38 result 1
     std::uint8_t unk0acc[0x4];
     ui::CDefaultFunctor<CCampaignDialog> start_functor;  // 0x0ad0
 
@@ -170,19 +179,23 @@ static_assert(sizeof(CCampaignDialog) == 0xb0c);
 
 // CBriefingDialog: the briefing of a map.
 struct CBriefingDialog : ui::CDialog {
+    CBriefingDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, const msvc6::String* text,
+                    const msvc6::String* title);  // 0x479de0
+    virtual ~CBriefingDialog() noexcept(false);  // 0x49b1c0
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x47a0c0
+
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    ui::WithElement<ui::CTextView> text_view;  // 0x00c8
+    ui::CTextView text_view;  // 0x00c8
     std::uint8_t unk051c[0x4];
-    ui::WithElement<ui::CTextView> title_view;  // 0x0520
-    ui::WithElement<ui::CTextButton> ok_button;  // 0x0974
-    ui::WithElement<ui::CTextButton> back_button;  // 0x0a08
+    ui::CTextView title_view;  // 0x0520
+    ui::CTextButton ok_button;  // 0x0974
+    ui::CTextButton back_button;  // 0x0a08
     std::uint8_t unk0a9c[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CBriefingDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, const s3re::msvc6::String* text, const s3re::msvc6::String* title, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
     // </generated methods>
 };
 static_assert(offsetof(CBriefingDialog, title_view) == 0x520);
@@ -194,8 +207,8 @@ static_assert(sizeof(CBriefingDialog) == 0xac4);
 struct CGameStatsDialog : ui::CDialog {
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c0
     ui::CStaticText title;  // 0x00c4
-    ui::WithElement<ui::CListView> list;  // 0x0108
-    ui::WithElement<CButton> close_button;  // 0x06c4 the whole screen
+    ui::CListView list;  // 0x0108
+    CButton close_button;  // 0x06c4 the whole screen
     std::uint8_t unk0734[0x4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -208,8 +221,12 @@ static_assert(sizeof(CGameStatsDialog) == 0x75c);
 
 // CCampaignEndDialog: the picture after the last mission.
 struct CCampaignEndDialog : ui::CDialog {
+    CCampaignEndDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+                       std::int32_t pictureNumber);  // 0x476d60
+    virtual ~CCampaignEndDialog() noexcept(false);  // 0x49a1d0
+
     ui::CStaticImage picture;  // 0x00c0
-    ui::WithElement<CButton> close_button;  // 0x00e4 the whole screen
+    CButton close_button;  // 0x00e4 the whole screen
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CCampaignEndDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::int32_t picture, std::uint32_t mostDerived);
@@ -220,20 +237,27 @@ static_assert(sizeof(CCampaignEndDialog) == 0x178);
 
 // CCreditsDialog: the credits.
 struct CCreditsDialog : ui::CDialog {
+    explicit CCreditsDialog(gfx::CGraphicsData* graphics);  // 0x4923d0
+    virtual ~CCreditsDialog() noexcept(false);  // 0x492620
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x492790
+    std::uint32_t OnMessage20(ui::Message message) override;    // slot 20: 0x492750
+
     credits::CreditsView view;  // 0x00c0
-    ui::WithElement<CButton> close_button;  // 0x0134 the whole screen
+    CButton close_button;  // 0x0134 the whole screen
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CCreditsDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
-    std::uint32_t OnMessage20(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4, std::uint32_t arg5, std::uint32_t arg6);
     // </generated methods>
 };
 static_assert(sizeof(CCreditsDialog) == 0x1c8);
 
 // CMessageBox: a text with OK and Cancel, or an input field.
 struct CMessageBox : ui::CDialog {
+    CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* title, msvc6::String* callersText,
+                std::uint32_t flags);  // 0x4927e0
+    virtual ~CMessageBox() noexcept(false);  // 0x492c50
+
     msvc6::String* text;  // 0x00c0 the caller's string for the input field's text
     s3re::game::ui::CStaticText* text_control;  // 0x00c4
     s3re::game::ui::CTextButton* ok_button;  // 0x00c8

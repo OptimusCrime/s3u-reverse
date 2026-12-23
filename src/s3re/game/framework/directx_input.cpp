@@ -43,7 +43,7 @@
 //   " at " + where is built and destroyed again (a removed log call).
 //   EAX = hr.
 // CDirectInputDevice::CDirectInputDevice (0x005b9d80): CObject(); vtable
-//   0x65cc84; CWaitable(+4; 0, 0) (0x60bf50), its vtable 0x65cc74; +0x18 =
+//   0x65cc84; CWin32Waitable(+4; 0, 0) (0x60bf50), its vtable 0x65cc74; +0x18 =
 //   +0x1c = 0; vtables 0x65cc6c (+0) and 0x65cc60 (+8, the CWin32Handle
 //   part). EAX = this.
 // ~CDirectInputDevice (0x005b9e40): the vtables again; Release() when the
@@ -123,7 +123,7 @@ namespace s3re::game {
 std::int32_t __fastcall DirectX_CDirectInputErrorHandler_CheckResult(void* /*self*/, void* /*edx*/, std::int32_t hr,
                                                                      const char* where);  // framework/directx_input.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void* /*edx*/);                      // framework/win32_classes.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, void* handle,
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);                             // framework/win32_classes.cpp
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/);  // framework/directx_input.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
@@ -151,7 +151,7 @@ using framework::CDirectInputDevice;
 using framework::CDIMouse;
 using framework::CallEraseAndFree;
 using framework::CException;
-using framework::CWaitable;
+using framework::CWin32Waitable;
 using framework::EraseAndFree;
 using framework::MakeEmpty;
 using msvc6::String;
@@ -510,8 +510,8 @@ framework::CDirectInputErrorHandler::CDirectInputErrorHandler() {
     S3RE_ORIGINAL_VTABLE(this, kCDirectInputDevice_construct);
 }
 
-framework::CDirectInputDevice::CDirectInputDevice() : CWaitable(nullptr, 0), directInput(nullptr), device(nullptr) {
-    CWaitable* const waitablePart = this;
+framework::CDirectInputDevice::CDirectInputDevice() : CWin32Waitable(nullptr, 0), directInput(nullptr), device(nullptr) {
+    CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCDirectInputDevice);
     S3RE_ORIGINAL_VTABLE(waitablePart, kCDirectInputDevice_waitable);
@@ -528,7 +528,7 @@ void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirec
 }
 
 framework::CDirectInputDevice::~CDirectInputDevice() noexcept(false) {
-    CWaitable* const waitablePart = this;
+    CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCDirectInputDevice);
     S3RE_ORIGINAL_VTABLE(waitablePart, kCDirectInputDevice_waitable);
@@ -656,7 +656,7 @@ s3re::game::framework::CDIMouse* __fastcall DirectX_CDIMouse_Construct(s3re::gam
 }
 
 framework::CDIMouse::CDIMouse() : event(nullptr) {
-    CWaitable* const waitablePart = this;
+    CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCDIMouse);
     S3RE_ORIGINAL_VTABLE(waitablePart, kCDIMouse_waitable);
@@ -683,7 +683,7 @@ void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, 
 }
 
 framework::CDIMouse::~CDIMouse() noexcept(false) {
-    CWaitable* const waitablePart = this;
+    CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCDIMouse);
     S3RE_ORIGINAL_VTABLE(waitablePart, kCDIMouse_waitable);

@@ -1623,9 +1623,9 @@ SPECS += [
 # -- lobbyclient-r15: CHelperThread's constructor, destructor and OnIdle
 # (lobby_helper_thread_lifetime.cpp). The object at the world; without
 # mostDerived (and for the destructor, ECX = world + 0x1c) its vbtable at
-# world + 0x100 with random base offsets. The Win32 base constructors and
-# destructors are probed (verified elsewhere; they would build real threads
-# and queues). OnIdle: ECX = world + 0x44, the session (+0xc) at world +
+# world + 0x200 with random base offsets. The Win32 base constructors and
+# destructors run (ours are the compiler's calls); the started event (+4) is
+# null or an object at world + 0x300 with the fake vtable. OnIdle: ECX = world + 0x44, the session (+0xc) at world +
 # 0x200 with vtable = emu.FAKE_VTABLE (slot 0: the wait), the protocol
 # handler (+8) at world + 0x300; the Lobby.cpp / protocol.cpp callees are
 # probed (not reimplemented yet), the receive writes the frame id through
@@ -1634,7 +1634,10 @@ SPECS += [
 # 0x5c467e: only a thrown Lobby::CSocketError* gets there; the in-process
 # test LobbyHelperThreadLifetime throws one at every call).
 def helper_thread_vbtable(rng, pool, args):
-    return [(0, WORLD_BASE + 0x100, 4)] + [(0x100 + 4 * k, 8 + rng.randrange(0x30) * 4, 4) for k in range(3)]
+    thread = 0x18 + 4 * rng.randrange(0x10)  # behind the object's own part (0x14 bytes) and the vtordisp
+    queue = thread + 0x2C + 4 * rng.randrange(0x10)
+    return [(0, WORLD_BASE + 0x200, 4), (0x200, 0, 4), (0x204, thread, 4), (0x208, queue, 4),
+            (4, 0 if rng.random() < 0.3 else WORLD_BASE + 0x300, 4), (0x304, FAKE_VTABLE, 4)]
 
 
 def helper_thread_idle_world(rng, pool, args):
@@ -1646,10 +1649,6 @@ def _frame_id_effect(machine, ecx, args, h):
 
 
 HELPER_THREAD_LIFETIME_CALLEES = {
-    0x0060df70: (2, "thiscall", "probe"),   # Win32::CThread::CThread
-    0x0060d690: (1, "thiscall", "probe"),   # Win32::CMessageQueue::CMessageQueue
-    0x0060f290: (3, "thiscall", "probe"),   # Win32::CMessagedThread::CMessagedThread
-    0x0060f340: (0, "thiscall", "probe"),   # Win32::CMessagedThread::~CMessagedThread
     0x0060f480: (3, "thiscall", "probe"),   # Win32::CMessagedThread::PostThreadMessage
     0x0060da00: (1, "thiscall", "probe"),   # Win32::CLock::CLock (a stack local)
     0x0060da20: (0, "thiscall", "probe"),   # Win32::CLock::~CLock
@@ -1667,7 +1666,7 @@ SPECS += [
          [anything, anything, anything, one_of(0, 1, 0x100)], presets=helper_thread_vbtable,
          callees=HELPER_THREAD_LIFETIME_CALLEES),
     Spec("LobbyClient_CHelperThread_Destroy", 0x005c44a0, "fastcall", [one_of(WORLD_BASE + 0x1c), anything],
-         presets=helper_thread_vbtable, callees=HELPER_THREAD_LIFETIME_CALLEES, eax_mask=0),
+         presets=helper_thread_vbtable, virtuals={0: 1}, callees=HELPER_THREAD_LIFETIME_CALLEES, eax_mask=0),
     Spec("LobbyClient_CHelperThread_OnIdle", 0x005c4520, "fastcall", [one_of(WORLD_BASE + 0x44), anything],
          presets=helper_thread_idle_world, virtuals={0: 2}, callees=HELPER_THREAD_LIFETIME_CALLEES, max_cases=400,
          cover_until=0x005c46ad, exempt_blocks=(0x005c4595, 0x005c45b8, 0x005c45c0, 0x005c45e0,
@@ -3159,7 +3158,6 @@ R20P3_CONNECTIONS_CALLEES = {
     0x005bb810: (1, "thiscall", "probe"),                                           # Connect
     0x005c0a20: (2, "thiscall", "probe", _r20p3_caps,
                  lambda m, ecx, a: (_stack_or(a[0]), a[1])),                         # DPGetCaps
-    0x00468420: (0, "thiscall", "probe"),                                           # ~WCBareVectorBase
 }
 
 SPECS += [
@@ -3215,7 +3213,6 @@ def _r20p3_push_record(machine, ecx, args):
 
 R20P3_SILENT_CALLEES = {
     0x00434cd0: (1, "thiscall", "probe", _r20p3_player_ids, lambda m, ecx, a: (_stack_or(a[0]),)),
-    0x004145f0: (0, "thiscall", "probe"),                    # ~WCBareVectorBase<int> (the id list)
     0x0049d8c0: (1, "thiscall", "probe"),                    # IsAcknowledged (AL)
     0x0049d8f0: (0, "thiscall", "probe",
                  lambda m, ecx, a, h: ((struct.unpack("<I", m.guest_read(WORLD_BASE + 0x1184, 4))[0]
@@ -3271,12 +3268,6 @@ def _r20p3_u32(machine, address):
     return struct.unpack("<I", machine.guest_read(address, 4))[0]
 
 
-def _r20p3_iter_construct(machine, ecx, args, h):
-    machine.guest_write(ecx + 4, struct.pack("<I", 0))
-    machine.guest_write(ecx + 0xc, struct.pack("<I", 0))
-    return ecx
-
-
 def _r20p3_iter_increment(machine, ecx, args, h):
     position = _r20p3_u32(machine, ecx + 4)
     if position >= _r20p3_u32(machine, WORLD_BASE + 0x300):
@@ -3300,7 +3291,6 @@ def _r20p3_iter_value(machine, ecx, args, h):
 
 
 R20P3_CORRECT_CALLEES = {
-    0x004726e0: (1, "thiscall", "probe", _r20p3_iter_construct),
     0x00499df0: (0, "thiscall", "probe", _r20p3_iter_increment),
     0x00473100: (0, "thiscall", "probe", _r20p3_iter_key),
     0x00472ef0: (1, "thiscall", "probe", _r20p3_iter_value, lambda m, ecx, a: (_stack_or(a[0]),)),
@@ -3312,7 +3302,7 @@ R20P3_CORRECT_CALLEES = {
 
 SPECS += [
     Spec("CNetThread_CorrectExecuteTo", 0x0046d820, "thiscall", [one_of(WORLD_BASE + 0x80)],
-         presets=r20p3_correct_world, callees=R20P3_CORRECT_CALLEES,
+         presets=r20p3_correct_world, eax_mask=0, callees=R20P3_CORRECT_CALLEES,
          # Dead: the second key read without a node (the first read of the
          # same entry had one; value() doesn't move the iterator).
          exempt_blocks=(0x0046d999,)),
@@ -3552,11 +3542,11 @@ SPECS += [
 # object at world 0 (its vbptr preset for the not-most-derived case), the
 # URL a string at 0x200 (text at 0x301, "ftp://host/dir.../file"), the file
 # list a WCValOrderedVector<String> at 0x400 (strings 0x420.., texts
-# 0x500..), the sizes a vector at 0x480 (block 0x4a0). The Win32 base
-# constructors are probes; the string and vector code runs.
+# 0x500..), the sizes a vector at 0x480 (block 0x4a0). The internet
+# handles' constructors are probes; the thread's base classes' (ours are the
+# compiler's calls), the string and the vector code run.
 R20P3_FTP_BASES = {
-    0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
-    0x0060f290: (3, "thiscall", "probe"), 0x00618a50: (0, "thiscall", "probe"),
+    0x00618a50: (0, "thiscall", "probe"),
     0x00619110: (1, "thiscall", "probe"),
 }
 # Dead in the inlined string destructors: the unused local string (files)
@@ -4532,13 +4522,20 @@ SPECS += [
 # -- b2-part3: Menus::priv::CFTPThread::~CFTPThread (net/menu_net_thread.cpp):
 # ECX is the object's part at world 0x100 (fields below it); its three
 # strings (part -0x18, -0x6c, -0x7c) from member_strings (the string code
-# runs), the member destructors (0x458590, 0x414770, 0x618560 twice,
-# 0x60f340) probed.
+# runs), the member destructors (0x458590, 0x414770, 0x618560 twice)
+# probed; ~CMessagedThread runs (ours is the compiler's call) with the
+# class's own vbtable and a started event with the fake vtable, or none.
+def ftp_destroy_world(rng, pool, args):
+    ftp = 0x100 - 0xAC
+    return member_strings((0xe8, 0x94, 0x84))(rng, pool, args) + [
+        (ftp, 0x006574AC, 4), (ftp + 4, 0 if rng.random() < 0.3 else WORLD_BASE + 0x800, 4), (0x804, FAKE_VTABLE, 4)]
+
+
 SPECS += [
     Spec("CFTPThread_Destroy", 0x00466280, "fastcall", [one_of(WORLD_BASE + 0x100), anything],
-         presets=member_strings((0xe8, 0x94, 0x84)), globals=null_string_count,
-         callees={0x00458590: net_probe(), 0x00414770: net_probe(), 0x00618560: net_probe(),
-                  0x0060f340: net_probe()},
+         presets=ftp_destroy_world, globals=null_string_count,
+         callees={0x00458590: net_probe(), 0x00414770: net_probe(), 0x00618560: net_probe()},
+         virtuals={0: 1},
          # dead: erase(0, npos) 0x407b10 splits a shared buffer first, so the
          # inlined _Tidy(true) after it never only decrements a count
          exempt_blocks=(0x00466324,), eax_mask=0),
@@ -4605,12 +4602,19 @@ def b2a_assign_ids(machine, ecx, args, h):
     return None
 
 
+# SortedPlayerIdsOfType1's result: only its block (or none) matters, which the
+# caller's temporary frees (its destructor 0x414590 runs as code).
+def b2ms_temporary(machine, ecx, args, h):
+    machine.guest_write(args[0] + 8, struct.pack("<I", 0 if h % 3 == 0 else WORLD_BASE + 0x3a00))
+    return args[0]
+
+
 B2A_CALLEES = {
     0x00434cb0: (0, "thiscall", lambda h: 0xFFFFFFFF if h % 5 == 0 else h % 3),
-    0x00434cd0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (_stack_or(a[0]),)),
+    0x00434cd0: (1, "thiscall", "probe", b2ms_temporary, lambda m, ecx, a: (_stack_or(a[0]),)),
     0x00429a00: (1, "thiscall", lambda h: h & 1),
     0x00463ab0: (1, "thiscall", "probe", b2a_assign_ids, lambda m, ecx, a: (_stack_or(a[0]),)),
-    0x00414590: net_probe(), 0x00437fe0: net_probe(1),
+    0x00437fe0: net_probe(1),
     0x00471590: (1, "thiscall", lambda h: WORLD_BASE + 0x800 + 0x10 * (h % 4)),
     0x005b7160: net_probe(1), 0x00434a00: net_probe(2),
     B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: (1, 3, 5, 6, 7))),
@@ -4701,11 +4705,6 @@ def b2ms_world(rng, pool, args):
     return fields
 
 
-def b2ms_temporary(machine, ecx, args, h):
-    machine.guest_write(args[0] + 8, struct.pack("<I", 0 if h % 3 == 0 else WORLD_BASE + 0x3a00))
-    return args[0]
-
-
 B2MS_CALLEES = {**B2A_CALLEES,
                 0x0046dbd0: (2, "thiscall", "probe", None,
                              lambda m, ecx, a: (bytes(m.guest_read(a[0], 4 * min(a[1], 64))), a[1])),
@@ -4719,7 +4718,6 @@ SPECS += [
     Spec("CNetThread_SendToPlayerMask", 0x0046c6e0, "thiscall", [one_of(WORLD_BASE + 0x400)], presets=b2ms_world,
          eax_mask=0,  # unused by the caller
          callees={**B2MS_CALLEES,
-                  0x00434cd0: (1, "thiscall", "probe", b2ms_temporary, lambda m, ecx, a: (_stack_or(a[0]),)),
                   B2_STUB_SEND: (4, "thiscall", "probe", None, b2_packet_record(lambda n: ()))},
          # dead: the local id vector is new (length 0) when the inlined operator= resizes it to 0
          exempt_blocks=(0x0046c795,)),
@@ -6251,7 +6249,7 @@ B3_ONSTART_CALLEES = {
     0x00470e00: (0, "thiscall", lambda h: h & 1),                    # IsHost (folded)
     0x00434ec0: net_probe(1),                                        # GameSettings::NetIdOfPlayer
     0x00434cd0: B2A_CALLEES[0x00434cd0], 0x00463ab0: B2A_CALLEES[0x00463ab0],
-    0x00437fe0: net_probe(1), 0x00414590: net_probe(), 0x004143b0: net_probe(),
+    0x00437fe0: net_probe(1),
     0x00473270: (1, "thiscall", "probe", None,                       # Net_LinkInit(&value)
                  lambda m, ecx, a: (_stack_or(a[0]), struct.unpack("<I", m.guest_read(a[0], 4))[0])),
     0x0060b430: net_probe(1),                                        # WCIsvList::insert

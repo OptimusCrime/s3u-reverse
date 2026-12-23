@@ -44,15 +44,7 @@
 namespace s3re::game {
 std::uint32_t __fastcall CNetThread_CorrectExecuteTo(
     net::NetThread* self, void* edx, const net::ExecuteToMessage* message);  // game/net/net_thread_correct_execute.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
-                                               std::uint32_t b);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 }  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -61,10 +53,7 @@ using net::NetThread;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kCorrectExecuteTo = 0x0046d820;    // CNetThread::CorrectExecuteTo(message)
-constexpr std::uint32_t kIdsCapacity = 10;
-constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint8_t kMessageCorrectExecuteTo = 0x18;
 constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kMessageDwords = 2;
@@ -92,30 +81,17 @@ S3RE_HOOK(0x0046f250, CNetThread_BroadcastCorrectExecuteTo, decltype(&CNetThread
 void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
     bool allReported = true;
     net::ExecuteToMessage message{{kMessageCorrectExecuteTo, 0, kMessageBytes, 0}, 0};
-    watcom::IntVector ids;
-    ids.Construct(kIdsCapacity, kIdsGrow);
-    ids.vtable = vtables::kWCValSortedVector_int;
-    watcom::IntVector fetched;  // filled by the callee
-    const watcom::VectorBase* const from =
-        g_gameSettings->SortedPlayerIdsOfType1(&fetched);
-    if (&ids != from) {
-        if (ids.Resize(0) != 0 && ids.length != 0) {
-            ids.length = 0;
-        }
-        ids.Assign(from);
-    }
-    fetched.vtable = vtables::kWCVectorBase_int;
-    fetched.Destroy();
+    watcom::WCValSortedVector<int> ids;
+    watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
     std::uint32_t step = 0;
     for (std::uint32_t i = 0; i < ids.length && allReported; ++i) {
-        const std::uint32_t at = ids.Index(i);
-        const auto* const data = static_cast<const std::uint32_t*>(ids.data);
-        if (self->max_execute_received[data[at]] == 0) {
+        const std::uint32_t at = ids.Plain()->Index(static_cast<std::int32_t>(i));
+        if (self->max_execute_received[ids[at]] == 0) {
             allReported = false;
             continue;
         }
-        if (step <= self->max_execute_to[data[i]]) {
-            step = self->max_execute_to[data[i]];
+        if (step <= self->max_execute_to[ids[i]]) {
+            step = self->max_execute_to[ids[i]];
         }
     }
     if (allReported) {
@@ -126,8 +102,6 @@ void __fastcall CNetThread_BroadcastCorrectExecuteTo(NetThread* self, void*) {
         packet[0] = self->Crc32(&packet[1], kMessageDwords);
         self->local_player->Send(kSendToAll, kSendGuaranteed, packet, kPacketBytes);
     }
-    ids.vtable = vtables::kWCVectorBase_int;
-    ids.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -235,7 +209,6 @@ void CompareAll(test::Context& ctx, BroadcastFn ours, int cases) {
     kit::Stubs stubs;
     stubs.ThisOut<kSortedPlayerIds, 1>()
         .This<kIntVectorResize, 1>()
-        .This<kIntVectorDestroy, 0>()
         .This<kIndexCheck, 1>()
         .Cdecl<msvc6::kOperatorNew, 1>()
         .Cdecl<msvc6::kOperatorDelete, 1>();

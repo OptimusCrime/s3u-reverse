@@ -12,6 +12,7 @@ namespace s3re::game {
 
 std::uint32_t __fastcall Win32_CCDAudio_Close(s3re::game::framework::CCDAudio* self, void* edx);
 void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* edx);
+void __fastcall Win32_CCDAudio_CreateCallbackWindow(s3re::game::framework::CCDAudio* self, void* edx);
 void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* edx);
 void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, void* edx, std::uint32_t from, std::uint32_t to);
 void __fastcall Win32_CCDAudio_DoStop(s3re::game::framework::CCDAudio* self, void* edx);
@@ -31,6 +32,9 @@ __forceinline std::uint32_t CCDAudio::Close() {
 }
 __forceinline void* CCDAudio::Construct() {
     return S3RE_CALL(0x006154c0, s3re::game::Win32_CCDAudio_Construct)(this, nullptr);
+}
+__forceinline void CCDAudio::CreateCallbackWindow() {
+    return S3RE_CALL(0x006157c0, s3re::game::Win32_CCDAudio_CreateCallbackWindow)(this, nullptr);
 }
 __forceinline void CCDAudio::Destroy() {
     return S3RE_CALL(0x00615500, s3re::game::Win32_CCDAudio_Destroy)(this, nullptr);

@@ -168,7 +168,7 @@ constexpr std::uint32_t kLineCreateDirectory = 0x79;
 constexpr std::uint32_t kLineRestoreDirectory = 0x7c;
 constexpr std::size_t kPathBytes = 0x400;
 constexpr std::uint32_t kAll = 0xffffffffu;            // the literal -1 of the copies
-constexpr std::int32_t kThreadPart = 0xa8;             // the CThread part's offset in CFTPThread
+constexpr std::size_t kThreadPart = framework::kThreadPlace<menus::CFTPThread>;  // the CThread part's offset
 
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
@@ -206,7 +206,7 @@ struct Frame {
     String log5;                  // -0xc4 + folder
     String log6;                  // -0xe4 + "\"
     String remote;                // -0x114 path + files[i]
-    framework::CFTPSession connected;  // -0x9c
+    msvc6::ObjectBytes<framework::CFTPSession> connected;  // -0x9c
     std::uint32_t verifyFlags;    // -0x18 (the VERIFYs' bits)
     volatile int state;           // the EH state
 };
@@ -295,7 +295,7 @@ void UnwindBody(Frame& f) {
                 }
                 break;
             case kDestroyHandle:
-                S3RE_CALL(0x00464de0, Win32_CInternetHandle_Destroy)(&f.connected, nullptr);  // through a jump
+                S3RE_CALL(0x00464de0, Win32_CInternetHandle_Destroy)(f.connected.get(), nullptr);  // through a jump
                 break;
             case kNone:
                 break;
@@ -345,12 +345,12 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
     CFTPThread* const t = f.thread;
     S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect)(
-        &t->connection, nullptr, &f.connected, CStr(&t->host), kFtpPort, user, password, 0);
+        t->connection.get(), nullptr, f.connected.get(), CStr(&t->host), kFtpPort, user, password, 0);
     f.state = assigning;
-    t->session.Assign(&f.connected);
+    t->session->Assign(f.connected.get());
     f.state = kTryState;
-    t->session.bytesReceived = f.connected.bytesReceived;
-    f.connected.Destroy();
+    t->session->bytesReceived = f.connected->bytesReceived;
+    f.connected->Destroy();
 }
 
 const String* FileName(CFTPThread* t, std::uint32_t index) {
@@ -396,7 +396,7 @@ void Download(Frame& f, std::uint32_t index) {
     const char* const local = CStr(&f.fromText);
     msvc6::Join(&f.remote, &t->path, FileName(t, index));
     f.state = 42;
-    t->session.GetFile(CStr(&f.remote), local, 0, kFileAttributesNormal, kGetFileFlags);
+    t->session->GetFile(CStr(&f.remote), local, 0, kFileAttributesNormal, kGetFileFlags);
     f.state = 43;
     Erase(&f.remote);
     f.state = 41;
@@ -493,7 +493,7 @@ void Body(Frame& f) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 
-    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(&t->connection, nullptr, texts::kSiedler3Agent.c_str(),
+    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(t->connection.get(), nullptr, texts::kSiedler3Agent.c_str(),
                                                      kOpenPreconfig, nullptr, nullptr, 0);
     GameDebugLog(texts::kFtpConnectionEstablished);
     GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
@@ -506,7 +506,7 @@ void Body(Frame& f) {
     GameDebugLog(texts::kFtpSessionOpened);
 
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
-        t->progress += S3RE_CALL(kSessionDword10, GetMemberDword10)(&t->session, nullptr);
+        t->progress += S3RE_CALL(kSessionDword10, GetMemberDword10)(t->session.get(), nullptr);
         if (t->owner == 0) {
             Assign(&f.file, FileName(t, i));
         } else {
@@ -524,8 +524,8 @@ void Body(Frame& f) {
             RegisterPatch(f, i);
         }
     }
-    t->session.Close();
-    t->connection.Close();
+    t->session->Close();
+    t->connection->Close();
 }
 
 // 0x465fee..0x46610c: the catch block (states 48..54); the message
@@ -587,7 +587,7 @@ void TryBody(Frame& f) {
 // With the locals made (state 3).
 void RunWithLocals(Frame& f) {
     CFTPThread* const t = f.thread;
-    t->ThreadPart()->SetPriority(kThreadPriorityAboveNormal);
+    t->SetPriority(kThreadPriorityAboveNormal);
     TryBody(f);
     t->done = 1;
     // file: erase (out of line), then free (state 55: _Tidy_free).
@@ -607,9 +607,9 @@ void RunWithLocals(Frame& f) {
 // the FTP server (patches into "Patches", the lobby banner into "Banner"),
 // records each downloaded patch in the registry for the patch runner, and
 // leaves the error and status text for the dialog showing the download.
-std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
+std::uint32_t __fastcall CFTPThread_Main(framework::ThreadOverrideThis<CFTPThread>* threadPart, void*) {
     Frame f{};
-    f.thread = reinterpret_cast<CFTPThread*>(reinterpret_cast<std::uintptr_t>(threadPart) - kThreadPart);
+    f.thread = framework::ObjectFromThread(threadPart);
     f.state = -1;
     f.patches.Construct();
     __try {
@@ -648,6 +648,8 @@ std::uint32_t __fastcall CFTPThread_Main(void* threadPart, void*) {
     }
     return 0;
 }
+
+std::uint32_t CFTPThread::Main() { return CFTPThread_Main(framework::ThreadOverridePlace(this), nullptr); }
 
 using FtpMainFn = decltype(&CFTPThread_Main);
 S3RE_HOOK(0x00465520, CFTPThread_Main, FtpMainFn, Original_CFTPThread_Main, CFTPThread_Main);
@@ -916,7 +918,7 @@ void Prepare(test::Rng& fill) {
     scene::PutString(fill, kException + 0x1c, kMessageText, fill.Chance(1, 2) ? 0 : 1 + fill.Below(20), 0);
     scene::PutString(fill, kFolderOffset, kFolderText, fill.Chance(1, 4) ? 0xFFFFFFFFu : 1 + fill.Below(30), 0);
     auto* t = reinterpret_cast<CFTPThread*>(scene::ScenePtr(kThread));
-    t->vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(scene::SceneAt(kVbTable)));
+    scene::Put32(kThread, static_cast<std::uint32_t>(scene::SceneAt(kVbTable)));  // the vbptr
     t->owner = fill.Chance(1, 2) ? 0 : fill.Next32() | 1;
     if (fill.Chance(1, 2)) {  // the patch server
         const char* const server = texts::kFtpPatchServer.c_str();
@@ -978,7 +980,8 @@ void FtpMainCompare(test::Context& ctx, FtpMainFn ours, int cases) {
         g_case.failEvery = fill.Chance(1, 3) ? 2 + fill.Below(3) : 0;
         scene::RunOptions options;
         options.seed = fill.Next64();
-        void* const threadPart = scene::ScenePtr(kThread + kThreadPart);
+        auto* const threadPart =
+            framework::ThreadOverridePlace(reinterpret_cast<CFTPThread*>(scene::ScenePtr(kThread)));
         const auto run = [&](FtpMainFn fn) {
             return scene::Run(initial, options, [&] {
                 g_calls = 0;
@@ -1000,8 +1003,8 @@ void FtpMainCompare(test::Context& ctx, FtpMainFn ours, int cases) {
 
 // Wrong: the error code not stored (+0x90 keeps its old value) after the
 // run; detected through cases with a caught error.
-std::uint32_t __fastcall WrongMain(void* threadPart, void* edx) {
-    auto* t = reinterpret_cast<CFTPThread*>(reinterpret_cast<std::uintptr_t>(threadPart) - kThreadPart);
+std::uint32_t __fastcall WrongMain(framework::ThreadOverrideThis<CFTPThread>* threadPart, void* edx) {
+    CFTPThread* const t = framework::ObjectFromThread(threadPart);
     const std::uint32_t before = t->error;
     const std::uint32_t result = CFTPThread_Main(threadPart, edx);
     t->error = before;

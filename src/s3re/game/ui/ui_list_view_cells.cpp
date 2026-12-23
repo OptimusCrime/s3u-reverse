@@ -147,7 +147,7 @@ void __fastcall CListView_SetCellProgress(ui::CListView* self, void*, std::uint3
 void __fastcall CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint32_t column, std::uint32_t textId) {
     ColumnBare(self, column).SetTooltipTextId(textId);
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < self->lines->length; ++line, key += 0x10000) {
+    for (std::uint32_t line = 0; line < self->lines.length; ++line, key += 0x10000) {
         CellAs<ui::CControl>(self, key, type_descriptor::kCControl)->SetTooltipTextId(textId);
     }
 }
@@ -156,8 +156,7 @@ void __fastcall CListView_SetColumnTooltip(ui::CListView* self, void*, std::uint
 // and sizes the client area to match.
 std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
     const LONG elementTop = self->Element()->rect.top;
-    self->scroll_bar.SetRange(self->top_line, static_cast<std::int32_t>(self->lines->length),
-                              self->fully_visible_lines);
+    self->scroll_bar.SetRange(self->top_line, static_cast<std::int32_t>(self->lines.length), self->fully_visible_lines);
     LONG y = elementTop;
     if (self->headers_shown != 0) {
         y += static_cast<LONG>(self->header_height);
@@ -166,7 +165,7 @@ std::uint32_t __fastcall CListView_UpdateScrollBar(ui::CListView* self, void*) {
     auto rect = [&]() -> const RECT& { return self->Element()->rect; };
     RECT& client = self->client;
     const bool allFit =
-        self->lines->length <= static_cast<std::uint32_t>(self->fully_visible_lines) && self->top_line <= 0;
+        self->lines.length <= static_cast<std::uint32_t>(self->fully_visible_lines) && self->top_line <= 0;
     const LONG left = rect().left;
     client.top = y + kClientInset;
     client.left = left + kClientInset;
@@ -194,7 +193,7 @@ void __fastcall CListView_LayoutColumns(ui::CListView* self, void*) {
     if (x > client.right) {
         return;
     }
-    for (std::uint32_t i = 0; i < self->columns->length; ++i) {
+    for (std::uint32_t i = 0; i < self->columns.length; ++i) {
         const LONG start = x;
         x += ColumnBare(self, i).width;
         ListColumn& column = ColumnBare(self, i);
@@ -423,7 +422,7 @@ void __fastcall WrongUpDown(ui::CListView* self, void* edx, std::uint32_t line, 
 void __fastcall WrongTooltip(ui::CListView* self, void* edx, std::uint32_t column, std::uint32_t textId) {
     // Without the column's own tooltip.
     std::uint32_t key = column;
-    for (std::uint32_t line = 0; line < self->lines->length; ++line, key += 0x10000) {
+    for (std::uint32_t line = 0; line < self->lines.length; ++line, key += 0x10000) {
         CellAs<ui::CControl>(self, key, type_descriptor::kCControl)->SetTooltipTextId(textId);
     }
     (void)edx;

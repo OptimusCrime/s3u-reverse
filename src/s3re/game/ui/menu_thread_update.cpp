@@ -131,7 +131,7 @@ void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const ms
 // fileformats/map_party_setup.cpp
 // framework/framework_small.cpp
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);
+std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/game_config.cpp
 msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);
 // framework/game_config_cd.cpp
@@ -222,9 +222,9 @@ using Event = ui::Message;  // a menu event / message (its code: `type`)
 using WaitForFn = void*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
                                      std::uint32_t throwOnTimeout);
 
-ui::CScreen* ScreenPart(CDrawThread* self) { return self->screen.get(); }
+ui::CScreen* ScreenPart(CDrawThread* self) { return self; }
 
-ui::CScreenElement* ScreenElement(CDrawThread* self) { return self->screen->Element(); }
+ui::CScreenElement* ScreenElement(CDrawThread* self) { return self->Element(); }
 
 void ExitMenus(CDrawThread* self, std::uint32_t code) {
     self->ExitMenus(code);
@@ -355,7 +355,7 @@ void StartStartupMap(CDrawThread* self) {
 void PlayIntroVideo(CDrawThread* self) {
     self->menuState = kStateVideo;
     self->unk108 = 0;
-    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->screen->Element(), nullptr);
+    S3RE_CALL(kShutdown, Dialog_Shutdown)(self->Element(), nullptr);
     String directory{};
     String file{};
     const auto* folder = g_config.get().GetCDVideoDirectory(&directory, kIntroVideoDirectory);
@@ -475,6 +475,11 @@ bool IsStartupMapNewGameCall() {
     return g_inStartupMapNewGame;
 }
 
+std::uint32_t menus::CDrawThread::Draw(std::uint32_t fullRedraw) {
+    return S3RE_CALL_TOOLED(0x00493880, MenuDrawThread_UpdateWithTooling, decltype(&MenuDrawThread_Update))(
+        this, nullptr, fullRedraw);
+}
+
 std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/, std::uint32_t redraw) {
     if (self->menuState == kStateStartupMap && self->unk134 == 0) {
         StartStartupMap(self);
@@ -487,8 +492,8 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     if (self->menuState != kStateMenusDone && self->menuState != kStateStartGame &&
         self->menuState != kStateLobbyGame) {
         const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindMenu);
-        signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(self->waits.get(),
-                                                                                              nullptr, timeout, 0);
+        signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(&self->waits, nullptr,
+                                                                                              timeout, 0);
     }
 
     Event event{};

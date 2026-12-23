@@ -1,7 +1,7 @@
 // CImageButton's construction (Dirk\dialog.cpp; layouts in re/ui_classes.md
 // and controls_layout.h). Its drawing: ui_image_draws.cpp.
-// All thiscall; the class derives virtually from CScreenElement: how its
-// constructor and destructor get at it is in control_building.h.
+// All thiscall; a real C++ class with the virtual base CScreenElement
+// (msvc6/virtual_base.h).
 //
 // CImageButton::CImageButton (0x0041abe0): (const RECT*, toggle, GFX file,
 //   normal, pressed and hover frames, most derived) ret 0x1c: most derived:
@@ -14,11 +14,8 @@
 // 0x4156b0) only when this constructor built it (most derived). Here: only
 // the base.
 
-#include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/call.h"
-#include "game/framework/exception_strings.h"
 #include "game/vtables.h"
 #include "hooks.h"
 
@@ -29,21 +26,28 @@
 
 namespace s3re::game {
 
+ui::CImageButton::CImageButton(const RECT* place, std::uint32_t isToggle, std::uint32_t gfxFile,
+                               std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame)
+    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCImageButton)), CButton(*place, isToggle) {
+    S3RE_PART_FUNCTION("@CImageButton_ConstructPart@36");
+    S3RE_ORIGINAL_VTABLE(this, kCImageButton);
+    S3RE_ORIGINAL_VTABLE(Element(), kCImageButton_element);
+    file = gfxFile;
+    normal = normalFrame;
+    pressed = pressedFrame;
+    hover = hoverFrame;
+}
+
+extern "C" ui::CImageButton* __fastcall CImageButton_ConstructPart(
+    ui::CImageButton* self, void* edx, const RECT* place, std::uint32_t isToggle, std::uint32_t gfxFile,
+    std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame,
+    std::uint32_t mostDerived) noexcept(false);
+
 // Purpose: Builds a button drawn with GFX frames (normal, pressed, hover).
 s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        PlaceElement(button, vbtables::kCImageButton)->Construct();
-    }
-    framework::UndoOnUnwind([&] { button->CButton::Construct(*rect, toggle, 0); },
-                            [&] { DestroyBuiltElement(button, mostDerived); });
-    button->file = file;
-    button->normal = normal;
-    button->pressed = pressed;
-    button->hover = hover;
-    StoreVtables(button, vtables::kCImageButton, vtables::kCImageButton_element);
-    return button;
+    return CImageButton_ConstructPart(button, nullptr, rect, toggle, file, normal, pressed, hover, mostDerived);
 }
 
 using ImageButtonConstructFn = decltype(&CImageButton_Construct);

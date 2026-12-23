@@ -324,7 +324,7 @@ std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::fr
     auto* const app = static_cast<framework::CGameAppDraw*>(S3RE_CALL(kGetApplication, DirectX_GetApplication)());
     // (the pushed dword: `active`'s upper bytes, the bool in the low byte)
     const std::uint32_t flag = (active & 0xFFFFFF00u) | (active != 0 ? 1u : 0u);
-    return app->Virtual().SetActive(flag);
+    return app->SetActive(flag);
 }
 
 // Purpose: the DirectX main window's message handling: WM_ACTIVATEAPP goes

@@ -152,7 +152,7 @@ constinit const GameVariable<std::uint8_t> g_drawSetupByte{0x7a8008};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionNetMon{0x7a8009};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionRecord{0x7a800a};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionPlay{0x7a800b};  // raw-ok
-constinit const GameVariable<framework::CWaitable*> g_graphicsDataLock{0x7a800c};  // raw-ok
+constinit const GameVariable<framework::CWin32Waitable*> g_graphicsDataLock{0x7a800c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_gfxData{0x7a8010};  // raw-ok
 constinit const GameVariable<void*> g_soundData{0x7a8014};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionDemo{0x7a8018};  // raw-ok

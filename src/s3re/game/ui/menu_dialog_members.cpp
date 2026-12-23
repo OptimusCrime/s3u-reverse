@@ -138,8 +138,7 @@ static_assert(offsetof(MenuSharedDataFields, lobby_manager) == 0x164);
 // Purpose: Starts the credits music when the credits screen opens (CD track
 // 12, or 10 with the configuration's graphics group 61 flag; probably the
 // edition's own credits track).
-std::uint32_t __fastcall CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDialog>*, void*, std::uint32_t, std::uint32_t,
-                                                   std::uint32_t, std::uint32_t, std::uint32_t) {
+std::uint32_t __fastcall CCreditsDialog_OnMessage20(ui::ElementThis<CCreditsDialog>*, void*, ui::Message) {
     const std::uint32_t track =
         static_cast<std::uint8_t>(g_config.get().GfxGroup61()) == 0
             ? kCreditsTrack
@@ -352,8 +351,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kUpdateControls, 0>();
     Pair(ctx, "CCreditsDialog::OnMessage20", cases, Original_CCreditsDialog_OnMessage20, f.onMessage20,
          [](MessageFn fn, std::uintptr_t base, test::Rng& r) {
-             const std::uint32_t m0 = r.Next32(), m1 = r.Next32(), m2 = r.Next32(), m3 = r.Next32(), m4 = r.Next32();
-             return fn(reinterpret_cast<ui::ElementThis<CCreditsDialog>*>(base + kThis), nullptr, m0, m1, m2, m3, m4);
+             ui::Message message;
+             r.Fill(&message, sizeof(message));
+             return fn(reinterpret_cast<ui::ElementThis<CCreditsDialog>*>(base + kThis), nullptr, message);
          });
     Pair(ctx, "CCreditsDialog::Draw", cases, Original_CCreditsDialog_Draw, f.draw,
          [](decltype(&CCreditsDialog_Draw) fn, std::uintptr_t base, test::Rng& r) {

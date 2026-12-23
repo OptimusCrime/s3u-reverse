@@ -1,6 +1,9 @@
 #pragma once
 
-// Win32::CCDAudio: the CD music player.
+// Win32::CCDAudio: the CD music player, a real C++ virtual class
+// (docs/virtual_classes_plan.md).
+
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +13,13 @@ namespace s3re::game::framework {
 #pragma pack(push, 1)
 
 struct CCDAudio {
-    std::uint32_t vtable;    // +0x00
+    CCDAudio();                           // 0x6154c0
+    CCDAudio(const CCDAudio&) = delete;
+    CCDAudio& operator=(const CCDAudio&) = delete;
+    virtual ~CCDAudio() noexcept(false);  // slot 0 (0x6154e0); 0x615500
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)            // +0x00
     void* instance;          // +0x04 HINSTANCE (Init)
     std::uint32_t device;    // +0x08 MCI device id (0: closed)
     void* window;            // +0x0c the hidden callback window
@@ -20,6 +29,7 @@ struct CCDAudio {
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Close();
     void* Construct();
+    void CreateCallbackWindow();
     void Destroy();
     void DoPlay(std::uint32_t from, std::uint32_t to);
     void DoStop();
@@ -31,6 +41,8 @@ struct CCDAudio {
     void Stop();
     // </generated methods>
 };
+static_assert(offsetof(CCDAudio, instance) == 0x04);
+static_assert(sizeof(CCDAudio) == 0x18);
 
 #pragma pack(pop)
 

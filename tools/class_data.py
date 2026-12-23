@@ -37,6 +37,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generated_file  # noqa: E402
 import call_lint  # noqa: E402
 import declare_callees  # noqa: E402
 import idiomatic  # noqa: E402
@@ -60,12 +61,40 @@ CPP_CLASSES = {
     "CScreen": ("::s3re::game::ui::CScreen", "game/ui/screen_element_layout.h"),
     "CControl": ("::s3re::game::ui::CControl", "game/ui/screen_element_layout.h"),
     "CGroupControl": ("::s3re::game::ui::CGroupControl", "game/ui/screen_element_layout.h"),
+    "CButton": ("::s3re::game::CButton", "game/ui/ui_control_fields.h"),
+    "CImageButton": ("::s3re::game::ui::CImageButton", "game/ui/controls_layout.h"),
+    "CAnimatedButton": ("::s3re::game::ui::CAnimatedButton", "game/ui/controls_layout.h"),
+    "CTextButton": ("::s3re::game::ui::CTextButton", "game/ui/controls_layout.h"),
+    "CEditControl": ("::s3re::game::ui::CEditControl", "game/ui/controls_layout.h"),
+    "CVScrollBar": ("::s3re::game::CVScrollBar", "game/ui/controls_layout.h"),
+    "CUpDown": ("::s3re::game::CUpDown", "game/ui/controls_layout.h"),
+    "CProgressBar": ("::s3re::game::ui::CProgressBar", "game/ui/controls_layout.h"),
+    "CTextView": ("::s3re::game::ui::CTextView", "game/ui/controls_layout.h"),
+    "CListBox": ("::s3re::game::ui::CListBox", "game/ui/controls_layout.h"),
+    "CDropdown": ("::s3re::game::CDropdown", "game/ui/controls_layout.h"),
+    "CListView": ("::s3re::game::ui::CListView", "game/ui/controls_layout.h"),
+    "CDialog": ("::s3re::game::ui::CDialog", "game/ui/controls_layout.h"),
+    "Menus::priv::CMessageBox": ("::s3re::game::CMessageBox", "game/ui/screen_dialogs_layout.h"),
+    "Menus::priv::CCreditsDialog": ("::s3re::game::CCreditsDialog", "game/ui/screen_dialogs_layout.h"),
+    "Menus::priv::CCampaignEndDialog": ("::s3re::game::CCampaignEndDialog", "game/ui/screen_dialogs_layout.h"),
+    "Menus::priv::CBriefingDialog": ("::s3re::game::CBriefingDialog", "game/ui/screen_dialogs_layout.h"),
+    "Menus::priv::CMainMenu": ("::s3re::game::CMainMenu", "game/ui/screen_dialogs_layout.h"),
+    "Menus::priv::CNationSelectDialog": ("::s3re::game::CNationSelectDialog", "game/ui/screen_dialogs_layout.h"),
+    "Menus::priv::CCampaignDialog": ("::s3re::game::CCampaignDialog", "game/ui/screen_dialogs_layout.h"),
     "CStaticControl": ("::s3re::game::ui::CStaticControl", "game/ui/screen_element_layout.h"),
     "CStaticText": ("::s3re::game::ui::CStaticText", "game/ui/screen_element_layout.h"),
     "CStaticImage": ("::s3re::game::ui::CStaticImage", "game/ui/controls_layout.h"),
     "CStaticSurface": ("::s3re::game::ui::CStaticSurface", "game/ui/controls_layout.h"),
     "CStaticFrame": ("::s3re::game::ui::CStaticFrame", "game/ui/controls_layout.h"),
     "CStaticColorIndexedFrame": ("::s3re::game::ui::CStaticColorIndexedFrame", "game/ui/controls_layout.h"),
+    "exception": ("::s3re::msvc6::Exception", "msvc6/exception.h"),
+    "bad_cast": ("::s3re::msvc6::BadCast", "msvc6/exception.h"),
+    "bad_typeid": ("::s3re::msvc6::BadTypeid", "msvc6/exception.h"),
+    "__non_rtti_object": ("::s3re::msvc6::NonRttiObject", "msvc6/exception.h"),
+    "std::logic_error": ("::s3re::msvc6::LogicError", "msvc6/exception.h"),
+    "std::length_error": ("::s3re::msvc6::LengthError", "msvc6/exception.h"),
+    "std::out_of_range": ("::s3re::msvc6::OutOfRange", "msvc6/exception.h"),
+    "type_info": ("::s3re::msvc6::TypeInfo", "msvc6/rtti.h"),
     "fstream": ("::s3re::msvc6::old_ios::Fstream", "msvc6/host_crt_iostream.h"),
     "ios": ("::s3re::msvc6::old_ios::Ios", "msvc6/host_crt_iostream.h"),
     "iostream": ("::s3re::msvc6::old_ios::Iostream", "msvc6/host_crt_iostream.h"),
@@ -73,6 +102,9 @@ CPP_CLASSES = {
     "ofstream": ("::s3re::msvc6::old_ios::Ofstream", "msvc6/host_crt_iostream.h"),
     "ostream": ("::s3re::msvc6::old_ios::Ostream", "msvc6/host_crt_iostream.h"),
     "ostream_withassign": ("::s3re::msvc6::old_ios::OstreamWithassign", "msvc6/host_crt_iostream.h"),
+    "streambuf": ("::s3re::msvc6::old_ios::Streambuf", "msvc6/host_crt_iostream.h"),
+    "filebuf": ("::s3re::msvc6::old_ios::Filebuf", "msvc6/host_crt_iostream.h"),
+    "strstreambuf": ("::s3re::msvc6::old_ios::Strstreambuf", "msvc6/host_crt_iostream.h"),
     "ostrstream": ("::s3re::msvc6::old_ios::Ostrstream", "msvc6/host_crt_iostream.h"),
     "Win32::CException": ("::s3re::game::framework::CException", "game/framework/exceptions.h"),
     "Win32::CRunTimeError": ("::s3re::game::framework::CRunTimeError", "game/framework/exceptions.h"),
@@ -96,7 +128,7 @@ CPP_CLASSES = {
     "Lobby::CSocketError": ("::s3re::game::lobby::CSocketError", "game/net/lobby_errors_layout.h"),
     "LobbyClient::CLobbyClientError": ("::s3re::game::lobby::CLobbyClientError", "game/net/lobby_errors_layout.h"),
     "CEventQueueOverflow": ("::s3re::game::CEventQueueOverflow", "game/logic/event_queue_overflow.h"),
-    "Win32::CMessageQueue": ("::s3re::game::framework::CMessageQueue", "game/framework/framework_layout.h"),
+    "Win32::CMessageQueue": ("::s3re::game::framework::CMessageQueue", "game/framework/thread_layout.h"),
     "Win32::CWindowBase": ("::s3re::game::framework::CWindowBase", "game/framework/framework_layout.h"),
     "Win32::CWindow": ("::s3re::game::framework::CWindow", "game/framework/framework_layout.h"),
     "Win32::CMainWindow": ("::s3re::game::framework::CMainWindow", "game/framework/framework_layout.h"),
@@ -124,6 +156,19 @@ CPP_CLASSES = {
     "cpp::exo::text::_t_Scroller": ("::s3re::game::credits::Scroller", "game/ui/credits_text.h"),
     "CNetSession": ("::s3re::game::net::NetSession", "game/net/net_session_layout.h"),
     "DirectX::CDirectPlay": ("::s3re::game::framework::CDirectPlay", "game/framework/framework_layout.h"),
+    "DirectX::CDirectSound": ("::s3re::game::framework::CDirectSound", "game/framework/framework_layout.h"),
+    "DirectX::CDirectSoundBuffer": ("::s3re::game::framework::CDirectSoundBuffer", "game/framework/framework_layout.h"),
+    "DirectX::CPrimaryBuffer": ("::s3re::game::framework::CPrimaryBuffer", "game/framework/framework_layout.h"),
+    "DirectX::CSecondaryBuffer": ("::s3re::game::framework::CSecondaryBuffer", "game/framework/framework_layout.h"),
+    "DirectX::CSoundEffectBuffer": ("::s3re::game::framework::CSoundEffectBuffer", "game/framework/framework_layout.h"),
+    "DirectX::CSoundEffect": ("::s3re::game::framework::CSoundEffect", "game/framework/directx_sound_layout.h"),
+    "DirectX::CSoundFile": ("::s3re::game::framework::CSoundFile", "game/framework/directx_sound_layout.h"),
+    "DirectX::CMemorySoundFile": ("::s3re::game::framework::CMemorySoundFile", "game/framework/directx_sound_layout.h"),
+    "CSoundData": ("::s3re::game::sound::CSoundData", "game/sound/sound_layout.h"),
+    "Win32::CInternetHandle": ("::s3re::game::framework::CInternetHandle", "game/framework/win32_internet_layout.h"),
+    "Win32::CInternetConnection": ("::s3re::game::framework::CInternetConnection", "game/framework/win32_internet_layout.h"),
+    "Win32::CFTPSession": ("::s3re::game::framework::CFTPSession", "game/framework/win32_internet_layout.h"),
+    "Win32::CCDAudio": ("::s3re::game::framework::CCDAudio", "game/framework/win32_cdaudio_layout.h"),
     "DirectX::CGameNetSession": ("::s3re::game::framework::CGameNetSession", "game/framework/netsession_layout.h"),
     "DirectX::CGameRemotePlayer": ("::s3re::game::framework::CGameRemotePlayer", "game/framework/local_player.h"),
     "DirectX::CPlayer": ("::s3re::game::framework::CPlayer", "game/framework/framework_layout.h"),
@@ -139,6 +184,7 @@ CPP_CLASSES = {
     "Win32::CMutex": ("::s3re::game::framework::CMutex", "game/framework/thread_layout.h"),
     "Win32::CSemaphore": ("::s3re::game::framework::CSemaphore", "game/framework/thread_layout.h"),
     "Win32::CTimer": ("::s3re::game::framework::CTimer", "game/framework/framework_layout.h"),
+    "Menus::CDrawThread": ("::s3re::game::menus::CDrawThread", "game/ui/menus_layout.h"),
     "DirectX::CGameThread": ("::s3re::game::framework::CGameThread", "game/framework/thread_layout.h"),
     "DirectX::CGameDrawThread": ("::s3re::game::framework::CGameDrawThread", "game/framework/thread_layout.h"),
     "CLogicThread": ("::s3re::game::CLogicThread", "game/logic/logic_thread_layout.h"),
@@ -147,10 +193,19 @@ CPP_CLASSES = {
     "CNetBounceThread": ("::s3re::game::net::BounceThread", "game/net/net_bounce_thread_layout.h"),
     "Menus::CNetThread": ("::s3re::game::menus::CNetThread", "game/net/menu_net_thread_layout.h"),
     "CDrawThread": ("::s3re::game::gfx::CDrawThread", "game/graphics/draw_thread_layout.h"),
+    "Win32::CMessagedThread": ("::s3re::game::framework::CMessagedThread", "game/framework/thread_layout.h"),
+    "Win32::CApplication": ("::s3re::game::framework::CApplication", "game/framework/thread_layout.h"),
+    "Win32::CWindowedApp": ("::s3re::game::framework::CWindowedApp", "game/framework/thread_layout.h"),
+    "DirectX::CApplication": ("::s3re::game::framework::CDirectXApplication", "game/framework/thread_layout.h"),
+    "DirectX::CGameApp": ("::s3re::game::framework::CGameApp", "game/framework/thread_layout.h"),
+    "DirectX::CGameAppDraw": ("::s3re::game::framework::CGameAppDraw", "game/framework/thread_layout.h"),
+    "CConsoleThread": ("::s3re::game::ConsoleThreadFields", "game/framework/console_thread_layout.h"),
+    "LobbyClient::priv::CHelperThread": ("::s3re::game::lobby::HelperThread", "game/net/lobby_client_layout.h"),
+    "Menus::priv::CFTPThread": ("::s3re::game::menus::CFTPThread", "game/net/ftp_thread_layout.h"),
     "Win32::CThread": ("::s3re::game::framework::CThread", "game/framework/thread_layout.h"),
-    "Win32::CWaitable": ("::s3re::game::framework::CWaitableRoot", "game/framework/thread_layout.h"),
+    "Win32::CWaitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
     "Win32::CWin32Handle": ("::s3re::game::framework::CWin32Handle", "game/framework/thread_layout.h"),
-    "Win32::CWin32Waitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
+    "Win32::CWin32Waitable": ("::s3re::game::framework::CWin32Waitable", "game/framework/thread_layout.h"),
     "CLandscapeSurface": ("::s3re::game::framework::CLandscapeSurface", "game/framework/framework_layout.h"),
     "Dirk::CMouseSurface": ("::s3re::game::gfx::CMouseSurface", "game/graphics/mouse_surface_layout.h"),
     "DirectX::CFlipSurface": ("::s3re::game::framework::CFlipSurface", "game/framework/framework_layout.h"),
@@ -293,9 +348,9 @@ CPP_CLASSES = {
     "WCListIterBase":
         ("::s3re::watcom::IsvSListIter", "watcom/isv_slist.h"),
     "WCPtrSListIter<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWin32Waitable>", "watcom/value_slist_iter.h"),
     "WCPtrConstSListIter<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWin32Waitable>", "watcom/value_slist_iter.h"),
     "WCValListIterBase<class DirectX::CGameThread *,class WCPtrSList<class DirectX::CGameThread>,class WCNIsvSLink<class DirectX::CGameThread *> >":
         ("::s3re::watcom::WCValListIterBase<::s3re::game::framework::CGameThread*>", "watcom/value_slist_iter.h"),
     "WCPtrSListIter<class DirectX::CGameThread>":
@@ -342,19 +397,19 @@ CPP_CLASSES = {
     "WCQueue<class LobbyClient::CStatusMessage,class WCValSList<class LobbyClient::CStatusMessage> >":
         ("::s3re::watcom::WCQueue<::s3re::game::lobby::StatusMessage>", "game/net/lobby_client_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCValListBase<class Win32::CWin32Waitable *,class WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >,class WCNIsvSLink<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCValSList<class Win32::CWin32Waitable *>":
-        ("::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCValSList<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCPtrListBase<class Win32::CWin32Waitable,class WCValSList<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "Win32::CWin32WaitableBag<class Win32::CWin32Waitable>":
-        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "Win32::CWin32WaitableBag<class DirectX::CGameThread>":
         ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CGameThread>", "game/framework/thread_layout.h"),
     "WCPtrSList<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >":
         ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CGameThread*>", "game/framework/thread_layout.h"),
     "WCValListBase<class DirectX::CGameThread *,class WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >,class WCNIsvSLink<class DirectX::CGameThread *> >":
@@ -589,7 +644,7 @@ CPP_CLASSES = {
     "WCValOrderedVector<long>":
         ("::s3re::watcom::WCValOrderedVector<long>", "watcom/value_vector.h"),
     "WCValOrderedVector<struct GameChunkDescription>":
-        ("::s3re::watcom::WCValOrderedVector<::s3re::game::fileformats::SaveHeaderChunk>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::fileformats::SaveHeaderChunk>", "game/fileformats/savegame_chunks.h"),
     "WCValOrderedVector<struct HFONT__ *>":
         ("::s3re::watcom::WCValOrderedVector<HFONT__*>", "watcom/value_vector.h"),
     "WCValOrderedVector<unsigned int>":
@@ -933,8 +988,7 @@ def main(argv):
         return 0 if ok else 1
     source, header, build = generate()
     for path, text in ((OUT_CPP, source), (OUT_H, header)):
-        with open(os.path.join(ROOT, path), "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+        generated_file.write(os.path.join(ROOT, path), text)
     print(f"{OUT_CPP}: {len(build.structures)} structures; functions we don't provide: "
           f"{', '.join(hex(a) for a in build.not_ours) or 'none'}")
     return declare_callees.main(["--out", os.path.join(ROOT, OUT_CALLEES), "--scan", OUT_CPP,

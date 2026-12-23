@@ -77,12 +77,12 @@ using framework::CWaitableBag;
 
 namespace {
 
-using framework::CWaitable;
+using framework::CWin32Waitable;
 
 using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
 // 0x60c2db..0x60c3a9 (0x60c3fb..0x60c4c9 in MsgWaitFor).
-void EnsureBag(CWaitable* self, std::uint32_t line) {
+void EnsureBag(CWin32Waitable* self, std::uint32_t line) {
     if (self->bag != nullptr) {
         return;
     }
@@ -101,13 +101,13 @@ void EnsureBag(CWaitable* self, std::uint32_t line) {
 
 // Purpose: Waits for the waitable (an event, a timer, a thread) while still
 // handing window messages to the given message queue.
-std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(framework::CWaitable* self, void*, std::uint32_t queue,
+std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(framework::CWin32Waitable* self, void*, std::uint32_t queue,
                                                                          std::uint32_t timeout,
                                                                          std::uint32_t wakeMask) {
-    return self->CWaitable::WaitForDispatchingMessages(queue, timeout, wakeMask);
+    return self->CWin32Waitable::WaitForDispatchingMessages(queue, timeout, wakeMask);
 }
 
-std::uint32_t framework::CWaitable::WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout,
+std::uint32_t framework::CWin32Waitable::WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout,
                                                                std::uint32_t wakeMask) {
     EnsureBag(this, kLineDispatchingBag);
     return S3RE_CALL(kBagWaitDispatching, Win32_CWin32WaitableBag_WaitForDispatchingMessages)(bag, nullptr, queue, timeout,
@@ -116,12 +116,12 @@ std::uint32_t framework::CWaitable::WaitForDispatchingMessages(std::uint32_t que
 
 // Purpose: Waits until either the waitable is signalled or a window message
 // arrives; tells which (1: a message).
-std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(framework::CWaitable* self, void*, std::uint32_t timeout,
+std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(framework::CWin32Waitable* self, void*, std::uint32_t timeout,
                                                          std::uint32_t wakeMask) {
-    return self->CWaitable::MsgWaitFor(timeout, wakeMask);
+    return self->CWin32Waitable::MsgWaitFor(timeout, wakeMask);
 }
 
-std::uint32_t framework::CWaitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
+std::uint32_t framework::CWin32Waitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
     EnsureBag(this, kLineMsgWaitBag);
     return S3RE_CALL(kBagMsgWaitFor, Win32_CWin32WaitableBag_MsgWaitFor)(bag, nullptr, timeout, wakeMask) == 0 ? 1u : 0u;
 }
@@ -174,8 +174,8 @@ std::string Describe(std::uint32_t value, std::uintptr_t waitable, std::uintptr_
 
 WaitRun RunWait(WaitDispatchingFn dispatching, MsgWaitForFn msgWait, bool hasBag, const std::uint32_t* args) {
     WaitRun run;
-    msvc6::ObjectBytes<framework::CWaitable> waitableBytes{};
-    framework::CWaitable* const waitable = waitableBytes.get();
+    msvc6::ObjectBytes<framework::CWin32Waitable> waitableBytes{};
+    framework::CWin32Waitable* const waitable = waitableBytes.get();
     msvc6::ObjectBytes<CWaitableBag> oldBag{};
     if (hasBag) {
         waitable->bag = oldBag.get();
@@ -243,7 +243,7 @@ int CompareWaits(test::Context& ctx, WaitDispatchingFn dispatching, MsgWaitForFn
 }
 
 // Wrong: reports a message when the object was signalled.
-std::uint32_t __fastcall WrongMsgWaitFor(framework::CWaitable* self, void* edx, std::uint32_t timeout, std::uint32_t wakeMask) {
+std::uint32_t __fastcall WrongMsgWaitFor(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout, std::uint32_t wakeMask) {
     return Win32_CWin32Waitable_MsgWaitFor(self, edx, timeout, wakeMask) ^ 1;
 }
 

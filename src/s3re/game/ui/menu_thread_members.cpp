@@ -323,7 +323,7 @@ void StartGameIfCD(CDrawThread* self, std::uint32_t cd) {
 s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestructor(s3re::game::framework::CWin32Handle* part, void*, std::uint32_t flags) {
     CDrawThread* const thread = framework::ObjectOfHandle<CDrawThread>(part);
     S3RE_CALL(kDrawThreadDestroy, MenusDrawThread_Destroy)(thread, nullptr);
-    thread->element.Destroy();
+    ui::CompleteElement(*thread).Destroy();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(thread);
     }
@@ -333,13 +333,13 @@ s3re::game::menus::CDrawThread* __fastcall MenuDrawThread_ScalarDeletingDestruct
 // Purpose: The menu thread's cleanup when it ends: closes the current screen
 // and the menu resources, and remembers the chosen campaign mission.
 void __fastcall MenuDrawThread_OnExit(menus::CDrawThread* self, void*) {
-    self->waits->ClearAndDestroy();
+    self->waits.ClearAndDestroy();
     S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(self->timer, nullptr);
-    self->screen->RemoveChild(ui::ElementOrNull(self->current_screen));
+    self->RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {
         DeleteDialog(self->current_screen);
     }
-    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->screen->Element(), nullptr);
+    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->Element(), nullptr);
     S3RE_CALL(0x005b6670, DirectX_CGameDrawThread_OnExit)(self, nullptr);
     if (self->sound != nullptr) {
         framework::DestructorOf(self->sound).DeletingDestructor(1);
@@ -385,8 +385,12 @@ std::uint32_t __fastcall MenuDrawThread_OnMessage10(ui::ElementThis<menus::CDraw
         return (self->OnVideoFinished() & 0xffffff00u) |
                1;  // AL = 1, the rest left over
     }
-    return S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown)(self->screen->Element(), nullptr, message);
+    return S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown)(self->Element(), nullptr, message);
 }
+
+// (One function in the original, for both slots.)
+std::uint32_t menus::CDrawThread::OnLButtonDown(ui::Message message) { return OnMessage10(message); }
+std::uint32_t menus::CDrawThread::OnMessage20(ui::Message message) { return OnMessage10(message); }
 
 // Purpose: Ends a playing video on a key press (not Alt); other keys go to
 // the screen.
@@ -396,7 +400,7 @@ std::uint32_t __fastcall MenuDrawThread_OnKeyDown(ui::ElementThis<menus::CDrawTh
     if (message.key != kKeyMenu && self->menuState == kStateVideo) {
         return (self->OnVideoFinished() & 0xffffff00u) | 1;
     }
-    return S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown)(self->screen->Element(), nullptr, message);
+    return S3RE_CALL(kElementVf12, CScreenElement_OnLButtonDown)(self->Element(), nullptr, message);
 }
 
 // Purpose: A message box closed: its buttons 1 and 2 end the thread with
@@ -629,7 +633,7 @@ void __fastcall MenuDrawThread_ExitMenus(menus::CDrawThread* self, void*, std::u
 std::uint32_t __fastcall MenuDrawThread_RunModalDialog(menus::CDrawThread* self, void*, s3re::game::ui::CDialog* dialog) {
     ++self->modal_depth;
     self->current_screen->PushModal(ui::ElementOrNull(dialog));
-    const std::uint32_t result = self->Virtual().Main();
+    const std::uint32_t result = self->Main();
     self->current_screen->PopModal(ui::ElementOrNull(dialog));
     --self->modal_depth;
     return result;
@@ -641,7 +645,7 @@ namespace {
 std::uint32_t RunMessageBox(CDrawThread* self, CMessageBox* box) {
     self->message_box = box;
     self->current_screen->PushModal(ui::ElementOrNull(box));
-    const std::uint32_t result = self->Virtual().Main();
+    const std::uint32_t result = self->Main();
     self->unk134 = 0;
     self->current_screen->PopModal(ui::ElementOrNull(self->message_box));
     if (self->message_box != nullptr) {
@@ -702,13 +706,13 @@ std::uint32_t __fastcall MenuDrawThread_OnVideoFinished(menus::CDrawThread* self
     MenuDrawer(self)->StopVideo();
     gfx::CGraphicsData* const graphics = self->graphics;
     framework::CSurface* const surface = static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface();
-    self->screen->InitDialogs(surface, graphics);
+    self->InitDialogs(surface, graphics);
     CNationSelectDialog* dialog = nullptr;
     if (self->unk108 == kStateNationSelect) {
         dialog = NewScreen<CNationSelectDialog>(self->graphics, self, 2u);
     }
     self->SetActualScreen(self->unk108, dialog);
-    return self->screen->Element()->Invalidate();
+    return self->Element()->Invalidate();
 }
 
 // Purpose: Sets the menus' mouse cursor.
@@ -1250,7 +1254,7 @@ std::uint32_t __fastcall WrongRunModal(std::uintptr_t self, void*, std::uint32_t
     CDrawThread* const thread = Thread(self);
     Call1(kPushModal, Address(thread->current_screen) + kScreenGroupPart,
           reinterpret_cast<std::uintptr_t>(ElementOf(dialog)));
-    const std::uint32_t result = thread->Virtual().Main();
+    const std::uint32_t result = thread->Main();
     Call1(kPopModal, Address(thread->current_screen) + kScreenGroupPart,
           reinterpret_cast<std::uintptr_t>(ElementOf(dialog)));
     return result;

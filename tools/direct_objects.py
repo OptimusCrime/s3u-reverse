@@ -12,6 +12,7 @@ part and the ios) is compared.
 
   python tools/direct_objects.py            run the checks, exit 1 if one fails
   python tools/direct_objects.py --group elements   only the UI classes
+  python tools/direct_objects.py --group threads    only the thread and application classes
   python tools/direct_objects.py --calls    also print the calls of each step
   python tools/direct_objects.py --asm X    the constructor and destructor of X
 """
@@ -49,11 +50,70 @@ STREAMS = {
     "Ostrstream": (0x8, (0,), "text"), "Istream": (0xC, (0,), "buffer"), "Iostream": (0x14, (0, 0xC), "buffer"),
     "Fstream": (0x14, (0, 0xC), ""),
 }
+UI_SPACE, GAME_SPACE = "@ui@game@s3re@@", "@game@s3re@@"
+NONE = 0xFFFFFFFF
+EMPTY_STRING = BUFFER + 0x20
+# Stand-ins for the drawing surface and GDI, which a list box measures its font with.
+SURFACE, GDI = IMPORTS + 0x900, IMPORTS + 0x880
+CHARACTER_TYPES = TIB + 0x400  # isleadbyte's table: zeros
+SCROLL_BAR = (0x118, 0x198, 0x218, 0x298)  # the elements of a CVScrollBar's buttons
+
+
+def scroll_bar_at(place):
+    """The elements of a scroll bar that is a member at `place`."""
+    return (place + 0x2F4, *(place + button for button in SCROLL_BAR))
+
+
+def text_view_at(place):
+    """The elements of a text view that is a member at `place`: its own, then its scroll bar's."""
+    return (place + 0x434, *scroll_bar_at(place + 0xC0))
+
+
 # UI class over a virtual CScreenElement: (the element's place in a complete
-# object, vbptr offsets, how the constructor gets its rectangle)
+# object, vbptr offsets, how the constructor gets its rectangle (or the
+# place it chooses itself), its other arguments, its namespace; the places of its members' elements in the order
+# they are built)
 ELEMENTS = {
-    "CScreenGroup": (0x80, (4,), "pointer"), "CScreen": (0x98, (4,), ""),
-    "CControl": (0x3C, (4,), "value"), "CGroupControl": (0xB8, (4, 0x3C), "value"),
+    "CScreenGroup": (0x80, (4,), "pointer", (), UI_SPACE), "CScreen": (0x98, (4,), "", (), UI_SPACE),
+    "CControl": (0x3C, (4,), "value", (), UI_SPACE), "CGroupControl": (0xB8, (4, 0x3C), "value", (), UI_SPACE),
+    "CButton": (0x50, (4,), "value", (1,), GAME_SPACE),
+    "CImageButton": (0x60, (4,), "pointer", (1, 2, 3, 4, 5), UI_SPACE),
+    "CAnimatedButton": (0x68, (4,), "pointer", (1, NONE, 2, 3, 4), UI_SPACE),
+    "CTextButton": (0x74, (4,), "pointer", (EMPTY_STRING, 1, 2), UI_SPACE),
+    "CEditControl": (0x70, (4,), "value", (0, 0, 0, 0), UI_SPACE),  # (an empty std::string by value)
+    "CVScrollBar": (0x2F4, (4, 0x3C), "pointer", (0,), GAME_SPACE, SCROLL_BAR),
+    "CUpDown": (0x224, (4, 0x3C), "pointer", (0, 10), GAME_SPACE, (0xB8, 0x15C, 0x1DC)),
+    "CProgressBar": (0x10C, (4, 0x3C), "pointer", (), UI_SPACE, (0xB4,)),
+    "CTextView": (0x434, (4, 0x3C), "pointer", (0,), UI_SPACE, scroll_bar_at(0xC0)),
+    "CListBox": (0x444, (4, 0x3C), "value", (0,), UI_SPACE, scroll_bar_at(0xC0)),
+    "CDropdown": (0x66C, (4, 0x3C), "pointer", (), GAME_SPACE, (0x128, 0x1A8, 0x1C8 + 0x444, *scroll_bar_at(0x1C8 + 0xC0))),
+    "CListView": (0x59C, (4, 0x3C), "pointer", (0, 20), UI_SPACE, (*scroll_bar_at(0x198), 0x574)),
+    "CDialog": (0xC4, (4, 0x3C), "value", (0,), UI_SPACE),
+    # The menus' dialogs (a message box: its label, on the heap; not counted).
+    "CCampaignEndDialog": (0x158, (4, 0x3C), (0, 0, 800, 600), (0, 0, 0), GAME_SPACE, (0xC0, 0x134)),
+    "CCreditsDialog": (0x1A8, (4, 0x3C), (0, 0, 800, 600), (0,), GAME_SPACE, (0x184,)),
+    "CMessageBox": (0xF4, (4, 0x3C), (200, 160, 600, 360), (0, EMPTY_STRING, EMPTY_STRING, 0), GAME_SPACE),
+    "CBriefingDialog": (0xAA4, (4, 0x3C), (0, 0, 800, 600), (0, 0, EMPTY_STRING, EMPTY_STRING), GAME_SPACE,
+                        (*text_view_at(0xC8), *text_view_at(0x520), 0x9E8, 0xA7C)),
+    "CMainMenu": (0x96C, (4, 0x3C), (0, 0, 800, 600), (0, 0), GAME_SPACE,
+                  (*(0xC8 + 0x94 * k + 0x74 for k in range(13)), 0x84C)),
+    "CNationSelectDialog": (0xBE0, (4, 0x3C), (0, 0, 800, 600), (0, 0, 0), GAME_SPACE,
+                            (*(0xC4 + 0x70 * k + 0x50 for k in range(3)), *(0x214 + 0x94 * k + 0x74 for k in range(3)),
+                             *(0x3D0 + 0x80 * k + 0x60 for k in range(5)), *(0x650 + 0x44 * k for k in range(6)),
+                             *(0x7E8 + 0x70 * k + 0x50 for k in range(3)), 0x938, 0x97C, 0x9C0 + 0x50, 0xA30 + 0x50,
+                             0xAA0, 0xAE4, 0xB28, 0xB6C + 0x50)),
+    "CCampaignDialog": (0xAEC, (4, 0x3C), (0, 0, 800, 600), (0, 0, 30), GAME_SPACE,
+                        (*text_view_at(0xD0), *text_view_at(0x528), 0x97C, 0x9A4 + 0x74, 0xA38 + 0x74)),
+}
+# What the dialogs call outside the UI classes: (bytes popped, EAX or None for
+# the first argument, which gets an empty value).
+DIALOG_CALLEES = {
+    "CGraphicsData_GuiImagePointer": (8, None), "CGraphicsData_TextAddress": (8, EMPTY_STRING),
+    "Dialog_GraphicsData": (0, 0), "Dialog_Surface": (0, SURFACE), "GameConfig_GfxGroup61": (0, 0),
+    "Credits_CreditsView_Init": (4, 0), "Credits_CreditsView_ClearSurface": (0, 0),
+    "GameConfig_Dword28": (0, 0), "GameConfig_HasMissionCD": (0, 0), "GameConfig_HasAmazons": (0, 0),
+    "GameConfig_Byte15A": (0, 0), "GetMemberByte189": (0, 0), "GameConfig_SetCampaignId": (8, 0),
+    "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
 # object, vbptr offsets, where its flip part starts or None)
@@ -61,8 +121,36 @@ SURFACES = {
     "CPrimarySurface": (0x4, (0,), None), "CFlipSurface": (0x10, (0,), 0), "CPrimaryFlipSurface": (0x14, (0, 4), 4),
 }
 SURFACE_BYTES = 0x4C
+# thread class over a virtual CThread (and CMessageQueue): (its symbol scope,
+# the hooked constructor and destructor, the CThread's and the
+# CMessageQueue's place in a complete object (None: no queue), vbptr offsets,
+# arguments, whether a vtordisp stands before the CThread / the queue, whether
+# it is the application, i.e. sets g_app)
+GAME_SPACE = "@game@s3re@@"
+THREADS = {
+    "CMessagedThread": ("@framework" + GAME_SPACE, "Win32_CMessagedThread_Construct", "Win32_CMessagedThread_Destructor",
+                        0xC, 0x34, (0,), 2, (True, False), False),
+    "CApplication": ("@framework" + GAME_SPACE, "Win32_CApplication_Construct", "Win32_CApplication_Destroy",
+                     0x10, None, (4,), 1, (True, False), True),
+    "CWindowedApp": ("@framework" + GAME_SPACE, "Win32_CWindowedApp_Construct", "Win32_CWindowedApp_Destructor",
+                     0x20, 0x4C, (4, 0xC), 3, (True, True), True),
+    "CDirectXApplication": ("@framework" + GAME_SPACE, "DirectX_CApplication_Construct", "Win32_CWindowedApp_Destructor",
+                            0x24, 0x50, (4, 0xC), 3, (True, True), True),
+    "CGameApp": ("@framework" + GAME_SPACE, "DirectX_CGameApp_Construct", "DirectX_CGameApp_Destructor",
+                 0x40, 0x6C, (4, 0xC), 3, (True, True), True),
+    "CGameAppDraw": ("@framework" + GAME_SPACE, "DirectX_CGameAppDraw_Construct", "DirectX_CGameAppDraw_Destructor",
+                     0x48, 0x74, (4, 0xC), 3, (True, True), True),
+    "ConsoleThreadFields": (GAME_SPACE, "CConsoleThread_Construct", "CConsoleThread_DestroyMembers",
+                            0xD8, 0x104, (4, 0xC), 3, (True, True), True),
+    "HelperThread": ("@lobby" + GAME_SPACE, "LobbyClient_CHelperThread_Construct", "LobbyClient_CHelperThread_Destroy",
+                     0x18, 0x44, (0,), 3, (True, True), False),
+    "CFTPThread": ("@menus" + GAME_SPACE, "CFTPThread_ConstructFile", "CFTPThread_Destroy",
+                   0xA8, 0xD0, (0,), "url", (True, False), False),
+}
+THREAD_BYTES, QUEUE_BYTES = 0x28, 8
+SLOT_IS_MESSAGED, SLOT_THREAD_MESSAGE = 4 * 3, 4 * 2
+CURRENT_THREAD = IMPORTS + 0x810  # GetCurrentThread and GetCurrentThreadId
 FRAMEWORK = "@framework@game@s3re@@"
-UI_SPACE = "@ui@game@s3re@@"
 CLOCK = IMPORTS + 0x800  # timeGetTime
 ELEMENT_BYTES, ELEMENT_BACKGROUND = 0x20, 0x1111
 SLOT_ACCEPTS_FOCUS, SLOT_GET_SCREEN = 4 * 5, 4 * 30
@@ -470,7 +558,7 @@ def check_surface(p, c, name, alone, vbptrs, flip):
 
 # Win32::CWin32WaitableBag<T>: T, and the function that builds an object to
 # put into the bag (None: only an empty bag).
-BAGS = {"CWaitable": "?Win32_CEvent_Construct@game@s3re@@", "CGameThread": None}
+BAGS = {"CWin32Waitable": "?Win32_CEvent_Construct@game@s3re@@", "CGameThread": None}
 BAG_BYTES = 0x1C
 
 
@@ -530,16 +618,45 @@ class ElementProgram(Program):
             if re.match(r"\?\?__Ek(Element|Bool)StackDestroy@", name):
                 self.call(address, 0)
         self.uc.mem_write(self.one("?g_importTimeGetTime@"), struct.pack("<I", CLOCK))
+        for i, name in enumerate(("?g_importSelectObject@", "?g_importGetTextMetricsA@")):
+            self.uc.mem_write(self.one(name), struct.pack("<I", GDI + 0x10 * i))
+        self.uc.mem_write(self.one("?g_dialogSurface@"), struct.pack("<I", SURFACE))
+        self.uc.mem_write(SURFACE, struct.pack("<4I", 0, 0, SURFACE + 0x10, SURFACE + 0x10))
+        self.uc.mem_write(SURFACE + 0x10, struct.pack("<I", SURFACE + 0x20))
+        self.uc.mem_write(self.one("?g_importDrawTextA@"), struct.pack("<I", GDI + 0x40))
+        for slot, i in ((0x44, 2), (0x68, 3)):  # IDirectDrawSurface's GetDC and ReleaseDC
+            self.uc.mem_write(SURFACE + 0x20 + slot, struct.pack("<I", GDI + 0x10 * i))
+        self.uc.mem_write(self.one("?g_pctype@"), struct.pack("<I", CHARACTER_TYPES))
         self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
         self.element_vtable = self.one("??_7CScreenElement" + UI_SPACE)
+        self.callees = {self.one(f"?{name}@"): what for name, what in DIALOG_CALLEES.items()}
         self.named = {}
         for name, address in self.address.items():
             self.named.setdefault(address, set()).add(name)
 
     def on_code(self, uc, address, size, data):
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        if GDI <= address < SURFACE:  # stdcall, two arguments (DrawTextA five)
+            back, _, result = struct.unpack("<3I", uc.mem_read(esp, 12))
+            what = (address - GDI) // 0x10
+            if what in (1, 2):  # GetTextMetricsA (every size 10), GetDC
+                uc.mem_write(result, struct.pack("<I", 10) * (14 if what == 1 else 1))
+            uc.reg_write(UC_X86_REG_EAX, 1 if what < 2 else 10 if what == 4 else 0)
+            uc.reg_write(UC_X86_REG_ESP, esp + (24 if what == 4 else 12))
+            uc.reg_write(UC_X86_REG_EIP, back)
+            return None
+        if address in getattr(self, "callees", ()):
+            popped, result = self.callees[address]
+            back, first = struct.unpack("<2I", uc.mem_read(esp, 8))
+            if result is None:
+                uc.mem_write(first, bytes(4))
+                result = first
+            uc.reg_write(UC_X86_REG_EAX, result)
+            uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
+            uc.reg_write(UC_X86_REG_EIP, back)
+            return None
         if address != CLOCK:
             return super().on_code(uc, address, size, data)
-        esp = uc.reg_read(UC_X86_REG_ESP)
         uc.reg_write(UC_X86_REG_EAX, 1000)
         uc.reg_write(UC_X86_REG_ESP, esp + 4)
         uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
@@ -556,66 +673,85 @@ class ElementProgram(Program):
         return any(n.startswith(start) for n in self.named.get(address, ()))
 
     def built(self):
-        return [a - 4 for a, value in self.writes if value == ELEMENT_BACKGROUND]
+        """The elements constructed, in order (a scroll bar has a member that
+        starts with the same value, but no vtable before it)."""
+        return [a - 4 for a, value in self.writes if value == ELEMENT_BACKGROUND
+                and any(n.startswith("??_7") for n in self.named.get(self.dword(a - 4), ()))]
 
     def element_tables(self):
         return [a for a, value in self.writes if value == self.element_vtable]
 
 
-def check_element(p, c, name, alone, vbptrs, kind):
+def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=()):
     print(name)
     place = (10, 20, 110, 220)
-    given = {"pointer": (BUFFER,), "value": place, "": ()}[kind]
-    ctor, dtor = p.one(f"?{name}_Construct@game@s3re@@"), p.one(f"?{name}_Destroy@game@s3re@@")
-    expected = place if kind else (0, 0, 800, 600)
+    given = {"pointer": (BUFFER,), "value": place}.get(kind, ()) + arguments
+    ctor = p.one(f"?{name}_Construct@game@s3re@@")
+    if any(n.startswith(f"?{name}_Destroy@game@s3re@@") for n in p.address):
+        dtor = p.one(f"?{name}_Destroy@game@s3re@@")
+    else:
+        # (the original's is folded into the base class's; ours may be inlined)
+        dtor = p.one(f"??1{name}{space}") if any(n.startswith(f"??1{name}{space}") for n in p.address) else None
+    expected = kind if isinstance(kind, tuple) else place if kind else (0, 0, 800, 600)
     element, far = OBJECT + alone, OBJECT + alone + FAR
+    members = [OBJECT + member for member in members]
+
+    def destroyed():
+        """The elements destroyed, in order (a destructor may store the vtable twice)."""
+        tables = p.element_tables()
+        return [a for i, a in enumerate(tables) if a not in tables[i + 1:] and a < HEAP]
+
+    def built():
+        """The elements constructed in the object itself (not in blocks it owns)."""
+        return [a for a in p.built() if a < HEAP]
 
     def freed():
         return [block for what, block in p.events if what == "delete" and block != 0]
 
     def virtual_calls(at):
         vtable = p.dword(at)
-        c.expect(f"the element has the class's vtable ({p.names.get(vtable)})", p.is_named(vtable, f"??_7{name}{UI_SPACE}"))
+        c.expect(f"the element has the class's vtable ({p.names.get(vtable)})", p.is_named(vtable, f"??_7{name}{space}"))
         focus = p.call(p.dword(vtable + SLOT_ACCEPTS_FOCUS), at) & 0xFF
-        c.expect("AcceptsFocus answers for the class", focus == ("Control" in name))
+        c.expect("AcceptsFocus answers for the class", focus == (name not in ("CScreenGroup", "CScreen")))
         screen = p.call(p.dword(vtable + SLOT_GET_SCREEN), at)
         c.expect("GetScreen finds the object from the element", screen == (OBJECT if name == "CScreen" else 0))
 
     def prepare():
         p.reset()
         p.uc.mem_write(BUFFER, struct.pack("<4i", *place))
+        p.uc.mem_write(EMPTY_STRING, bytes(16))
 
     prepare()
     start = p.heap
     result = p.call(ctor, OBJECT, *given, 1)
     allocated = [size for what, size in p.events if what == "new"]
-    first_block, owned = start, len(allocated)
+    first_block, owned = start, len(allocated) - len(freed())  # (a constructor may use a block for a while)
     c.expect("returns this", result == OBJECT)
-    c.expect(f"one element constructed ({[hex(a - OBJECT) for a in p.built()]}, {[hex(a - OBJECT) for a in p.element_tables()]}), at the class's own place", p.built() == [element])
+    c.expect(f"its element constructed, then its members' ({[hex(a - OBJECT) for a in built()]})", built() == [element, *members])
     for v in vbptrs:
         table = p.dword(OBJECT + v)
-        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{UI_SPACE}"))
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{space}"))
         c.expect("whose entry 1 leads to the element", OBJECT + v + p.dword(table + 4) == element)
     c.expect("the displacement correction is 0", p.dword(element - 4) == 0)
     c.expect("the element has the place given", struct.unpack("<4i", p.uc.mem_read(element + 8, 16)) == expected)
     own = p.dword(OBJECT)
-    c.expect(f"the class's own vtable ({p.names.get(own)})", p.is_named(own, f"??_7{name}{UI_SPACE}") and own != p.dword(element))
+    c.expect(f"the class's own vtable ({p.names.get(own)})", p.is_named(own, f"??_7{name}{space}") and own != p.dword(element))
     around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(element + ELEMENT_BYTES, 0x100))
     c.expect("nothing written around the object", all(b == FILL for b in around))
     virtual_calls(element)
     p.call(p.dword(p.dword(element)), element, 1)
-    c.expect("one element destroyed", p.element_tables() == [element] and not p.built())
+    c.expect("the members' elements destroyed, then its own", destroyed() == [*reversed(members), element] and not built())
     c.expect("every block freed once, the object last", len(freed()) == owned + 1 == len(set(freed())) and freed()[-1] == OBJECT
              and all(b >= first_block for b in freed()[:-1]))
 
     # A part of a larger object, whose element (built by it) lies FAR further away.
     prepare()
-    p.uc.mem_write(TABLES, b"".join(struct.pack("<4I", 0, far - OBJECT - v, 0, 0) for v in vbptrs))
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<4i", -4, far - OBJECT - v, 0, 0) for v in vbptrs))
     for i, v in enumerate(vbptrs):
         p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
     p.uc.mem_write(far, struct.pack("<I", p.element_vtable) + bytes(ELEMENT_BYTES - 4))
     p.call(ctor, OBJECT, *given, 0)
-    c.expect("flag 0: no element constructed", not p.built() and not p.element_tables())
+    c.expect("flag 0: only the members' elements constructed", built() == members and not {a for a in p.element_tables() if a < HEAP} - set(members))
     c.expect("flag 0: the vbptrs are still the larger object's",
              all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
     c.expect("flag 0: the displacement correction is the distance", p.dword(far - 4) == FAR)
@@ -623,24 +759,201 @@ def check_element(p, c, name, alone, vbptrs, kind):
     c.expect("flag 0: nothing written where the element would lie alone",
              all(b == FILL for b in p.uc.mem_read(element, FAR - 4)))
     virtual_calls(far)  # through the thunks that use the correction
+    if dtor is None:
+        print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built as a part")
+        return
     p.call(dtor, element)  # `this`: where the element of a complete object of the class would be
-    c.expect("destructor of the part: no element destroyed", not p.element_tables() and not p.built())
+    c.expect("destructor of the part: only the members' elements destroyed", destroyed() == members[::-1] and not built())
     c.expect("destructor of the part: its own blocks freed, nothing else", len(freed()) == owned == len(set(freed()))
              and OBJECT not in freed())
     print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built and destroyed as a part")
+
+
+class ThreadProgram(ElementProgram):
+    """The program for the thread and application classes. Stand-ins: the two
+    Windows functions an application's constructor calls, and the internet
+    handles' constructors and destructor (they need wininet.dll; their runs
+    are counted in `events`), and DebugLog."""
+
+    def __init__(self):
+        super().__init__()
+        self.uc.mem_write(self.one("?g_importGetCurrentThread@"), struct.pack("<I", CURRENT_THREAD))
+        self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
+        self.thread_id = self.one("?ImportThunk_622a41@")
+        self.internet = {self.one(f"?{name}@game@s3re@@"): (event, popped) for name, event, popped in (
+            ("Win32_CInternetConnection_Construct", "internet", 0), ("Win32_CFTPSession_Construct", "internet", 4),
+            ("Win32_CInternetHandle_Destroy", "~internet", 0))}
+        self.internet[self.one("?Hooked_DebugLog@")] = ("log", 0)
+        self.app = self.one("?g_app@")
+
+    def on_code(self, uc, address, size, data):
+        if address in getattr(self, "internet", ()):
+            event, popped = self.internet[address]
+            esp, this = uc.reg_read(UC_X86_REG_ESP), uc.reg_read(UC_X86_REG_ECX)
+            self.events.append((event, this))
+            uc.reg_write(UC_X86_REG_EAX, this)
+            uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
+            uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
+            return None
+        if address not in (CURRENT_THREAD, getattr(self, "thread_id", None)):
+            return super().on_code(uc, address, size, data)
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        uc.reg_write(UC_X86_REG_EAX, 0x1D if address == self.thread_id else 0xFFFFFFFE)
+        uc.reg_write(UC_X86_REG_ESP, esp + 4)
+        uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
+
+
+def check_thread(p, c, name, space, constructor, destructor, alone, queue_alone, vbptrs, kind, vtordisps, is_app):
+    print(name)
+    ctor, dtor = p.one(f"?{constructor}@game@s3re@@"), p.one(f"?{destructor}@game@s3re@@")
+    messaged = queue_alone is not None
+    # CGameAppDraw is abstract; its complete object's class is in win32_app_constructors.cpp.
+    whole = "CGameAppDrawAlone" if name == "CGameAppDraw" else name
+    end = OBJECT + (queue_alone + QUEUE_BYTES if messaged else alone + THREAD_BYTES)
+
+    def prepare():
+        p.reset()
+        p.uc.mem_write(p.app, bytes(4))
+        text(p, BUFFER, b"ftp://host/folder/file")
+
+    given = (BUFFER, 7, 8) if kind == "url" else tuple(0x11110000 + k for k in range(kind))
+
+    def tables(thread, queue, name):
+        for at, what in ((thread, "CThread"), (thread + 4, "CWin32Handle")) + (((queue, "CMessageQueue"),) if messaged else ()):
+            table = p.dword(at)
+            c.expect(f"the {what} part has the class's vtable ({p.names.get(table)})", p.is_named(table, f"??_7{name}{space}"))
+        answer = p.call(p.dword(p.dword(thread) + SLOT_IS_MESSAGED), thread)
+        c.expect("IsMessagedThread answers for the class", answer == int(messaged))
+        if messaged:  # (an unknown message: every class's handler ends with 0)
+            c.expect("OnThreadMessage called", p.call(p.dword(p.dword(queue) + SLOT_THREAD_MESSAGE), queue, 0x401, 0, 0) == 0)
+
+    prepare()
+    thread, queue = OBJECT + alone, OBJECT + (queue_alone or 0)
+    result = p.call(ctor, OBJECT, *given, 1)
+    c.expect("returns this", result == OBJECT)
+    handles = sorted(at for what, at in p.events if what == "internet")
+    c.expect("the internet handles constructed", len(handles) == (2 if name == "CFTPThread" else 0))
+    for v in vbptrs:
+        table = p.dword(OBJECT + v)
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{whole}{space}"))
+        c.expect("whose entry 1 leads to the CThread", OBJECT + v + p.dword(table + 4) == thread)
+        c.expect("and entry 2 to the CMessageQueue", not messaged or OBJECT + v + p.dword(table + 8) == queue)
+    for at, has in zip((thread, queue), vtordisps):
+        c.expect("the displacement correction is 0", not has or p.dword(at - 4) == 0)
+    if is_app:
+        c.expect("g_app is the object", p.dword(p.app) == OBJECT)
+        c.expect("the class's own vtable", p.is_named(p.dword(OBJECT), f"??_7{whole}{space}") and p.dword(OBJECT) != p.dword(thread))
+        c.expect("the thread's id", p.dword(thread + 0x14) == 0x1D)
+    around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(end, 0x100))
+    c.expect("nothing written around the object", all(b == FILL for b in around))
+    tables(thread, queue, whole)
+    first = p.heap
+    p.call(p.dword(p.dword(thread + 4)), thread + 4, 1)
+    freed = [block for what, block in p.events if what == "delete" and block != 0]
+    c.expect("the object freed once, last", freed.count(OBJECT) == 1 and freed[-1] == OBJECT and len(freed) == len(set(freed)))
+    c.expect("each internet handle destroyed once", sorted(at for what, at in p.events if what == "~internet") == handles)
+    c.expect("g_app null again", not is_app or p.dword(p.app) == 0)
+    c.expect("nothing allocated by the destructor", p.heap == first)
+
+    # A part of a larger object, whose virtual bases lie FAR further away.
+    prepare()
+    far, far_queue = thread + FAR * 4, queue + FAR * 4
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<iIII", -v, far - OBJECT - v, far_queue - OBJECT - v, 0) for v in vbptrs))
+    for i, v in enumerate(vbptrs):
+        p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
+    p.uc.mem_write(far, bytes(THREAD_BYTES))
+    p.call(ctor, OBJECT, *given, 0)
+    c.expect("flag 0: the vbptrs are still the larger object's",
+             all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
+    for at, has in zip((far, far_queue), vtordisps):
+        c.expect("flag 0: the displacement correction is the distance", not has or p.dword(at - 4) == FAR * 4)
+    c.expect("flag 0: nothing written where the bases would lie alone",
+             all(b == FILL for b in p.uc.mem_read(thread, end - thread)))
+    c.expect("flag 0: the CThread's own fields untouched but for the application's",
+             p.dword(far + 0x1C) == 0 and p.dword(far + 0x14) == (0x1D if is_app else 0))
+    tables(far, far_queue, name)
+    # (DirectX's CApplication has no hooked destructor: its base's, at that class's place.)
+    p.call(dtor, OBJECT + (THREADS["CWindowedApp"][3] if destructor.startswith("Win32_CWindowedApp") else alone) + 4)
+    freed = [block for what, block in p.events if what == "delete" and block != 0]
+    c.expect("destructor of the part: the object not freed", OBJECT not in freed and len(freed) == len(set(freed)))
+    c.expect("destructor of the part: g_app null", not is_app or p.dword(p.app) == 0)
+    print("  built, called through its vtables, deleted, built and destroyed as a part")
+
+
+class MenuThreadProgram(ElementProgram):
+    """The program for Menus::CDrawThread. Stand-ins: the Windows functions
+    behind its event, critical section and timer (each gives 0x77)."""
+
+    WINDOWS = {"CreateEventA": 16, "InitializeCriticalSection": 4, "DeleteCriticalSection": 4, "CloseHandle": 4,
+               "GetProcAddress": 8, "GetModuleHandleA": 4}
+
+    def __init__(self):
+        super().__init__()
+        self.windows = {}
+        for k, (name, popped) in enumerate(self.WINDOWS.items()):
+            self.windows[IMPORTS + 0x820 + 0x10 * k] = (name, popped)
+            self.uc.mem_write(self.one(f"?g_import{name}@"), struct.pack("<I", IMPORTS + 0x820 + 0x10 * k))
+        self.uc.mem_write(self.one("?g_campaignMission@"), struct.pack("<I", 5))
+        self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
+
+    def on_code(self, uc, address, size, data):
+        if address not in getattr(self, "windows", ()):
+            return super().on_code(uc, address, size, data)
+        name, popped = self.windows[address]
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        self.events.append((name, self.dword(esp + 4)))
+        uc.reg_write(UC_X86_REG_EAX, 0x77)
+        uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
+        uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
+
+
+def check_menu_thread(p, c):
+    """Menus::CDrawThread: a thread at +0, a screen at +0x54, the screen's
+    element at +0x150. Never a part of a larger object."""
+    print("Menus::CDrawThread")
+    space = "@menus" + GAME_SPACE
+    end, vbptr, element = OBJECT + 0x170, OBJECT + 0x58, OBJECT + 0x150
+    ctor = p.one("?MenusDrawThread_Construct@game@s3re@@")
+    for through, part in (("the handle part", 4), ("the element", 0x150)):
+        p.reset()
+        c.expect("returns this", p.call(ctor, OBJECT, 0x11110001, 0x11110002, 0x11110003, 1, 9, 1) == OBJECT)
+        fields = [p.dword(OBJECT + at) for at in (0xE8, 0xEC, 0xF0, 0x104, 0x144, 0x14C)]
+        c.expect(f"the arguments, the state, the mission and the displacement correction {[hex(v) for v in fields]}",
+                 fields == [0x11110001, 0x11110002, 0x11110003, 3, 4, 0])
+        c.expect("g_drawThread is the object", p.dword(p.one("?g_drawThread@")) == OBJECT)
+        c.expect("one element constructed, at its place", p.built() == [element])
+        table = p.dword(vbptr)
+        c.expect("the vbptr is the compiler's table and leads to the element",
+                 p.is_named(table, "??_8CDrawThread" + space) and vbptr + p.dword(table + 4) == element)
+        for at in (0, 4, 0x54, 0x150):
+            c.expect(f"the class's vtable at {at:#x}", p.is_named(p.dword(OBJECT + at), "??_7CDrawThread" + space))
+        c.expect("the bag's vtables", all("CWin32WaitableBag" in p.names.get(p.dword(OBJECT + at), "") for at in (0x114, 0x118)))
+        screen = p.call(p.dword(p.dword(element) + SLOT_GET_SCREEN), element)
+        c.expect("GetScreen finds the screen part from the element", screen == OBJECT + 0x54)
+        around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(end, 0x100))
+        c.expect("nothing written around the object", all(b == FILL for b in around))
+        blocks = p.heap
+        p.call(p.dword(p.dword(OBJECT + part)), OBJECT + part, 1)
+        freed = [block for what, block in p.events if what == "delete" and block != 0]
+        c.expect(f"deleted through {through}: the object freed once, last, with its four blocks {[hex(b) for b in freed]}",
+                 freed.count(OBJECT) == 1 and freed[-1] == OBJECT and len(freed) == len(set(freed)) == 5)
+        c.expect("the element destroyed once", p.element_tables() == [element])
+        c.expect("g_drawThread null again", p.dword(p.one("?g_drawThread@")) == 0)
+        c.expect("nothing allocated by the destructor", p.heap == blocks)
+    print("  built, deleted through both tables")
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--calls", action="store_true")
     parser.add_argument("--asm", metavar="CLASS")
-    parser.add_argument("--group", choices=("streams", "exceptions", "surfaces", "bags", "elements"), help="only these classes")
+    parser.add_argument("--group", choices=("streams", "exceptions", "surfaces", "bags", "elements", "threads"), help="only these classes")
     options = parser.parse_args()
     p = Program()
     if options.asm:
         return disassemble(p, options.asm)
     c = Checks(p, options.calls)
-    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "surfaces": SURFACES, "bags": BAGS, "elements": ELEMENTS}
+    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "surfaces": SURFACES, "bags": BAGS, "elements": ELEMENTS, "threads": THREADS}
     chosen = {group: classes if options.group in (None, group) else {} for group, classes in groups.items()}
     for name, (alone, vbptrs, kind) in chosen["streams"].items():
         check(p, c, name, alone, vbptrs, kind)
@@ -653,7 +966,15 @@ def main():
     c.p = p = ElementProgram()
     for name, row in chosen["elements"].items():
         check_element(p, c, name, *row)
-    print(f"{sum(map(len, chosen.values()))} classes, {c.failed} failed check(s)")
+    if chosen["threads"]:
+        c.p = p = ThreadProgram()
+    for name, row in chosen["threads"].items():
+        check_thread(p, c, name, *row)
+    menu_thread = options.group in (None, "threads")
+    if menu_thread:
+        c.p = p = MenuThreadProgram()
+        check_menu_thread(p, c)
+    print(f"{sum(map(len, chosen.values())) + menu_thread} classes, {c.failed} failed check(s)")
     return 1 if c.failed else 0
 
 

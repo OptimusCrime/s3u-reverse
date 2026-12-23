@@ -10,16 +10,9 @@
 
 namespace s3re::game::framework {
 
-// The Win32::CThread virtual base of the application object, null without an
-// application. The object is the game's CConsoleThread, whose vbptr is its
-// second dword; the base's displacement is the vbtable's second entry.
-inline void* AppThread() {
-    CApplication* const app = g_app.get();
-    if (app == nullptr) {
-        return nullptr;
-    }
-    return VirtualBase<CThread>(&app->vbtable, 1);
-}
+// The application's thread (its Win32::CThread virtual base), null without
+// an application.
+inline CThread* AppThread() { return g_app.get(); }
 
 // The application's Win32::CMessagedThread part (CConsoleThread +0x0c): the
 // other threads post their messages to the game's window loop through it.

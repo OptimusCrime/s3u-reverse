@@ -305,3 +305,10 @@ that leave registers"). Earlier rounds may have the same pattern, e.g.
 `String_MaxSize` 0x402260: list the hooked functions of at most ~8 bytes
 with a C++ body and check whether any caller uses a register they change;
 make those naked copies.
+
+- **Before the next full emulator suite** (a harness change invalidates every
+  recorded pass, so do both together): a `Spec.ignore_when_thrown` in
+  `tools/emutest` (bytes ignored only in cases that throw), used by
+  `CDropdown_Construct` instead of its 16 `ignore_bytes` (own vtable words and
+  +0x668); and make `run.py` report a spec with very few valid cases (say under
+  5%) instead of printing "ok" (found 2026-12-23, vb11).

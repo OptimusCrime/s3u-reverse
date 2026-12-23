@@ -14,6 +14,7 @@
 #define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))
 
 namespace s3re::game {
+extern const std::type_info* const g_class_0x695b18;  // .?AVCMessagedThread@Win32@@: typeid(::s3re::game::framework::CMessagedThread)
 extern const std::type_info* const g_class_0x695bd0;  // .?AVCThread@Win32@@: typeid(::s3re::game::framework::CThread)
 extern const std::type_info* const g_class_0x695ce8;  // .PAVCDirectInputException@DirectX@@: typeid(::s3re::game::framework::CDirectInputException*)
 extern const std::type_info* const g_class_0x695e30;  // .PAVCException@Win32@@: typeid(::s3re::game::framework::CException*)
@@ -23,13 +24,21 @@ extern const std::type_info* const g_class_0x697510;  // .PAVCDirectSoundExcepti
 extern const std::type_info* const g_class_0x697540;  // .PAVCDirectPlayException@DirectX@@: typeid(::s3re::game::framework::CDirectPlayException*)
 extern const std::type_info* const g_class_0x697570;  // .PAVCSocketError@Lobby@@: typeid(::s3re::game::lobby::CSocketError*)
 extern const std::type_info* const g_class_0x6976a0;  // .?AVCScreenElement@@: typeid(::s3re::game::ui::CScreenElement)
+extern const std::type_info* const g_class_0x697960;  // .?AVCScreenGroup@@: typeid(::s3re::game::ui::CScreenGroup)
 extern const std::type_info* const g_class_0x697cb8;  // .?AVCControl@@: typeid(::s3re::game::ui::CControl)
+extern const std::type_info* const g_class_0x697ce0;  // .?AVCEditControl@@: typeid(::s3re::game::ui::CEditControl)
+extern const std::type_info* const g_class_0x697e48;  // .?AVCButton@@: typeid(::s3re::game::CButton)
+extern const std::type_info* const g_class_0x697e60;  // .?AVCImageButton@@: typeid(::s3re::game::ui::CImageButton)
+extern const std::type_info* const g_class_0x697eb0;  // .?AVCTextButton@@: typeid(::s3re::game::ui::CTextButton)
 extern const std::type_info* const g_class_0x697fa8;  // .?AVCStaticText@@: typeid(::s3re::game::ui::CStaticText)
 extern const std::type_info* const g_class_0x698210;  // .?AVCStaticImage@@: typeid(::s3re::game::ui::CStaticImage)
 extern const std::type_info* const g_class_0x698230;  // .?AVCStaticFrame@@: typeid(::s3re::game::ui::CStaticFrame)
 extern const std::type_info* const g_class_0x698250;  // .?AVCStaticColorIndexedFrame@@: typeid(::s3re::game::ui::CStaticColorIndexedFrame)
 extern const std::type_info* const g_class_0x698298;  // .?AVCDirectDraw@DirectX@@: typeid(::s3re::game::framework::CDirectDraw)
 extern const std::type_info* const g_class_0x6982c0;  // .?AVCGameDrawer@DirectX@@: typeid(::s3re::game::framework::CGameDrawer)
+extern const std::type_info* const g_class_0x6985a8;  // .?AVCDropdown@@: typeid(::s3re::game::CDropdown)
+extern const std::type_info* const g_class_0x698750;  // .?AVCUpDown@@: typeid(::s3re::game::CUpDown)
+extern const std::type_info* const g_class_0x6987f0;  // .?AVCProgressBar@@: typeid(::s3re::game::ui::CProgressBar)
 extern const std::type_info* const g_class_0x698dd0;  // .PAVCAppNotActiveException@DirectX@@: typeid(::s3re::game::framework::CAppNotActiveException*)
 extern const std::type_info* const g_class_0x698e98;  // .PAVCTimeout@Win32@@: typeid(::s3re::game::framework::CTimeout*)
 extern const std::type_info* const g_class_0x699168;  // .?AVCSimpleSurface@DirectX@@: typeid(::s3re::game::framework::CSimpleSurface)
@@ -41,6 +50,7 @@ extern const std::type_info* const g_class_0x69d030;  // .?AVCRemotePlayer@Direc
 extern const std::type_info* const g_class_0x69d608;  // .?AVCGameRemotePlayer@DirectX@@: typeid(::s3re::game::framework::CGameRemotePlayer)
 extern const std::type_info* const g_class_0x69f640;  // .?AVCDrawer@priv@Menus@@: typeid(::s3re::game::menus::CDrawer)
 extern const std::type_info* const g_class_0x69f908;  // .PAVCFileNotFound@Win32@@: typeid(::s3re::game::framework::CFileNotFound*)
+extern const std::type_info* const g_class_0x7313f0;  // .?AVexception@@: typeid(::s3re::msvc6::Exception)
 extern const std::type_info* const g_class_0x7a1ce0;  // .?AVCAddress@Lobby@@: typeid(::s3re::game::lobby::CAddress)
 extern const std::type_info* const g_class_0x7a1d00;  // .?AVCSocketAddress@Lobby@@: typeid(::s3re::game::lobby::SocketAddress)
 extern const std::type_info* const g_class_0x7a3380;  // .PAVCDataError@priv@Lobby@@: typeid(::s3re::game::lobby::CDataError*)
@@ -2416,13 +2426,6 @@ extern const std::uintptr_t g_class_0x690770[];
 extern const std::uintptr_t g_class_0x690780[];
 extern const std::uintptr_t g_class_0x6907a0[];
 extern const std::uintptr_t g_class_0x6907b0[];
-extern std::uintptr_t g_class_0x695b18[];
-extern std::uintptr_t g_class_0x695bf0[];
-extern std::uintptr_t g_class_0x695c18[];
-extern std::uintptr_t g_class_0x695c40[];
-extern std::uintptr_t g_class_0x695c68[];
-extern std::uintptr_t g_class_0x695c88[];
-extern std::uintptr_t g_class_0x695cb0[];
 extern std::uintptr_t g_class_0x695d18[];
 extern std::uintptr_t g_class_0x695d30[];
 extern std::uintptr_t g_class_0x695d60[];
@@ -2430,55 +2433,31 @@ extern std::uintptr_t g_class_0x695d88[];
 extern std::uintptr_t g_class_0x695db8[];
 extern std::uintptr_t g_class_0x695de8[];
 extern std::uintptr_t g_class_0x695df8[];
-extern std::uintptr_t g_class_0x697300[];
 extern std::uintptr_t g_class_0x697328[];
-extern std::uintptr_t g_class_0x697348[];
-extern std::uintptr_t g_class_0x6973b0[];
-extern std::uintptr_t g_class_0x6973e0[];
-extern std::uintptr_t g_class_0x697408[];
 extern std::uintptr_t g_class_0x6978e0[];
-extern std::uintptr_t g_class_0x697960[];
-extern std::uintptr_t g_class_0x697980[];
 extern std::uintptr_t g_class_0x6979b8[];
 extern std::uintptr_t g_class_0x6979f0[];
 extern std::uintptr_t g_class_0x697b18[];
 extern std::uintptr_t g_class_0x697c40[];
-extern std::uintptr_t g_class_0x697ce0[];
-extern std::uintptr_t g_class_0x697e28[];
-extern std::uintptr_t g_class_0x697e48[];
-extern std::uintptr_t g_class_0x697e60[];
-extern std::uintptr_t g_class_0x697e90[];
-extern std::uintptr_t g_class_0x697eb0[];
 extern std::uintptr_t g_class_0x6982f0[];
 extern std::uintptr_t g_class_0x698328[];
-extern std::uintptr_t g_class_0x6983a8[];
 extern std::uintptr_t g_class_0x6983c8[];
 extern std::uintptr_t g_class_0x698400[];
-extern std::uintptr_t g_class_0x698480[];
-extern std::uintptr_t g_class_0x6985a8[];
-extern std::uintptr_t g_class_0x6985c0[];
 extern std::uintptr_t g_class_0x6985d8[];
 extern std::uintptr_t g_class_0x698658[];
 extern std::uintptr_t g_class_0x6986d0[];
-extern std::uintptr_t g_class_0x698750[];
 extern std::uintptr_t g_class_0x698768[];
-extern std::uintptr_t g_class_0x6987f0[];
-extern std::uintptr_t g_class_0x698810[];
 extern std::uintptr_t g_class_0x698828[];
-extern std::uintptr_t g_class_0x698948[];
 extern std::uintptr_t g_class_0x6989b8[];
-extern std::uintptr_t g_class_0x698a30[];
 extern std::uintptr_t g_class_0x698a98[];
 extern std::uintptr_t g_class_0x698b08[];
 extern std::uintptr_t g_class_0x698bb8[];
 extern std::uintptr_t g_class_0x698bd8[];
-extern std::uintptr_t g_class_0x698c80[];
 extern std::uintptr_t g_class_0x698cc8[];
 extern std::uintptr_t g_class_0x698cf8[];
 extern std::uintptr_t g_class_0x698eb8[];
 extern std::uintptr_t g_class_0x6991e8[];
 extern std::uintptr_t g_class_0x699340[];
-extern std::uintptr_t g_class_0x6993b0[];
 extern std::uintptr_t g_class_0x6993d8[];
 extern std::uintptr_t g_class_0x699400[];
 extern std::uintptr_t g_class_0x699430[];
@@ -2487,9 +2466,7 @@ extern std::uintptr_t g_class_0x699798[];
 extern std::uintptr_t g_class_0x699840[];
 extern std::uintptr_t g_class_0x699870[];
 extern std::uintptr_t g_class_0x6998a0[];
-extern std::uintptr_t g_class_0x699908[];
 extern std::uintptr_t g_class_0x699930[];
-extern std::uintptr_t g_class_0x699950[];
 extern std::uintptr_t g_class_0x699978[];
 extern std::uintptr_t g_class_0x6999b0[];
 extern std::uintptr_t g_class_0x699a58[];
@@ -2518,85 +2495,43 @@ extern std::uintptr_t g_class_0x69a2f0[];
 extern std::uintptr_t g_class_0x69a330[];
 extern std::uintptr_t g_class_0x69a370[];
 extern std::uintptr_t g_class_0x69a3b0[];
-extern std::uintptr_t g_class_0x69a648[];
 extern std::uintptr_t g_class_0x69a690[];
-extern std::uintptr_t g_class_0x69a6c0[];
 extern std::uintptr_t g_class_0x69a6e8[];
-extern std::uintptr_t g_class_0x69a738[];
 extern std::uintptr_t g_class_0x69a798[];
-extern std::uintptr_t g_class_0x69a948[];
-extern std::uintptr_t g_class_0x69a990[];
-extern std::uintptr_t g_class_0x69ba20[];
-extern std::uintptr_t g_class_0x69ba60[];
-extern std::uintptr_t g_class_0x69bb18[];
 extern std::uintptr_t g_class_0x69bd08[];
-extern std::uintptr_t g_class_0x69bd58[];
-extern std::uintptr_t g_class_0x69bdb8[];
-extern std::uintptr_t g_class_0x69bde0[];
 extern std::uintptr_t g_class_0x69be08[];
 extern std::uintptr_t g_class_0x69be28[];
-extern std::uintptr_t g_class_0x69be50[];
-extern std::uintptr_t g_class_0x69be78[];
 extern std::uintptr_t g_class_0x69bec0[];
-extern std::uintptr_t g_class_0x69bff0[];
-extern std::uintptr_t g_class_0x69c1e8[];
 extern std::uintptr_t g_class_0x69c228[];
-extern std::uintptr_t g_class_0x69c270[];
 extern std::uintptr_t g_class_0x69c3a0[];
 extern std::uintptr_t g_class_0x69c560[];
-extern std::uintptr_t g_class_0x69c6e0[];
-extern std::uintptr_t g_class_0x69c748[];
-extern std::uintptr_t g_class_0x69ce58[];
-extern std::uintptr_t g_class_0x69cea0[];
-extern std::uintptr_t g_class_0x69cec8[];
 extern std::uintptr_t g_class_0x69d2a0[];
-extern std::uintptr_t g_class_0x69d670[];
 extern std::uintptr_t g_class_0x69e708[];
-extern std::uintptr_t g_class_0x69e798[];
-extern std::uintptr_t g_class_0x69e868[];
-extern std::uintptr_t g_class_0x69e898[];
 extern std::uintptr_t g_class_0x69e8c8[];
-extern std::uintptr_t g_class_0x69e968[];
-extern std::uintptr_t g_class_0x69e998[];
-extern std::uintptr_t g_class_0x69e9c8[];
 extern std::uintptr_t g_class_0x69ea00[];
-extern std::uintptr_t g_class_0x69ea40[];
 extern std::uintptr_t g_class_0x69ea80[];
 extern std::uintptr_t g_class_0x69eab0[];
-extern std::uintptr_t g_class_0x69eb50[];
 extern std::uintptr_t g_class_0x69eb90[];
 extern std::uintptr_t g_class_0x69ed10[];
 extern std::uintptr_t g_class_0x69ed58[];
 extern std::uintptr_t g_class_0x69ed88[];
 extern std::uintptr_t g_class_0x69ee28[];
 extern std::uintptr_t g_class_0x69ef08[];
-extern std::uintptr_t g_class_0x69ef50[];
 extern std::uintptr_t g_class_0x69ef98[];
 extern std::uintptr_t g_class_0x69f038[];
 extern std::uintptr_t g_class_0x69f0d8[];
 extern std::uintptr_t g_class_0x69f110[];
-extern std::uintptr_t g_class_0x69f1b0[];
-extern std::uintptr_t g_class_0x69f1f8[];
 extern std::uintptr_t g_class_0x69f228[];
-extern std::uintptr_t g_class_0x69f270[];
-extern std::uintptr_t g_class_0x69f2b8[];
 extern std::uintptr_t g_class_0x69f310[];
 extern std::uintptr_t g_class_0x69f340[];
 extern std::uintptr_t g_class_0x69f3f0[];
 extern std::uintptr_t g_class_0x69f508[];
-extern std::uintptr_t g_class_0x69f538[];
-extern std::uintptr_t g_class_0x69f5b8[];
-extern std::uintptr_t g_class_0x69f5e8[];
-extern std::uintptr_t g_class_0x69fb68[];
 extern std::uintptr_t g_class_0x69fc58[];
 extern std::uintptr_t g_class_0x69fdd8[];
 extern std::uintptr_t g_class_0x730c90[];
 extern std::uintptr_t g_class_0x730cd0[];
 extern std::uintptr_t g_class_0x730d08[];
 extern std::uintptr_t g_class_0x730d48[];
-extern std::uintptr_t g_class_0x7313f0[];
-extern std::uintptr_t g_class_0x731408[];
-extern std::uintptr_t g_class_0x731428[];
 extern std::uintptr_t g_class_0x733128[];
 extern std::uintptr_t g_class_0x79dc68[];
 extern std::uintptr_t g_class_0x79dca0[];
@@ -2608,58 +2543,23 @@ extern std::uintptr_t g_class_0x79e500[];
 extern std::uintptr_t g_class_0x79e588[];
 extern std::uintptr_t g_class_0x79e5f8[];
 extern std::uintptr_t g_class_0x79e680[];
-extern std::uintptr_t g_class_0x79efa8[];
 extern std::uintptr_t g_class_0x79eff8[];
 extern std::uintptr_t g_class_0x79f040[];
-extern std::uintptr_t g_class_0x79f090[];
 extern std::uintptr_t g_class_0x7a0da8[];
-extern std::uintptr_t g_class_0x7a0dd8[];
-extern std::uintptr_t g_class_0x7a0e90[];
-extern std::uintptr_t g_class_0x7a0f40[];
-extern std::uintptr_t g_class_0x7a0f68[];
-extern std::uintptr_t g_class_0x7a0f90[];
-extern std::uintptr_t g_class_0x7a0fb8[];
-extern std::uintptr_t g_class_0x7a1048[];
-extern std::uintptr_t g_class_0x7a1078[];
-extern std::uintptr_t g_class_0x7a10d0[];
-extern std::uintptr_t g_class_0x7a1118[];
-extern std::uintptr_t g_class_0x7a11a8[];
-extern std::uintptr_t g_class_0x7a1208[];
-extern std::uintptr_t g_class_0x7a1350[];
 extern std::uintptr_t g_class_0x7a1420[];
 extern std::uintptr_t g_class_0x7a14a0[];
 extern std::uintptr_t g_class_0x7a14f0[];
 extern std::uintptr_t g_class_0x7a21f8[];
 extern std::uintptr_t g_class_0x7a2a48[];
-extern std::uintptr_t g_class_0x7a3000[];
-extern std::uintptr_t g_class_0x7a3140[];
-extern std::uintptr_t g_class_0x7a3a48[];
 extern std::uintptr_t g_class_0x7a3af0[];
-extern std::uintptr_t g_class_0x7a3b68[];
-extern std::uintptr_t g_class_0x7a3ba8[];
-extern std::uintptr_t g_class_0x7a3c00[];
-extern std::uintptr_t g_class_0x7a3c40[];
 extern std::uintptr_t g_class_0x7a3d78[];
 extern std::uintptr_t g_class_0x7a3db0[];
 extern std::uintptr_t g_class_0x7a4320[];
 extern std::uintptr_t g_class_0x7a4548[];
 extern std::uintptr_t g_class_0x7a4558[];
-extern std::uintptr_t g_class_0x7a4a28[];
-extern std::uintptr_t g_class_0x7a4ba8[];
 extern std::uintptr_t g_class_0x7a4bf0[];
 extern std::uintptr_t g_class_0x7a4c18[];
 extern std::uintptr_t g_class_0x7a4e08[];
-extern std::uintptr_t g_class_0x7a4e30[];
-extern std::uintptr_t g_class_0x7a4ea8[];
-extern std::uintptr_t g_class_0x7a4f00[];
-extern std::uintptr_t g_class_0x7a5680[];
-extern std::uintptr_t g_class_0x7a5698[];
-extern std::uintptr_t g_class_0x7a56f8[];
-extern std::uintptr_t g_class_0x7a5738[];
-extern std::uintptr_t g_class_0x7a5788[];
-extern std::uintptr_t g_class_0x7a57b0[];
-extern std::uintptr_t g_class_0x7a57d0[];
-extern std::uintptr_t g_class_0x7a57f0[];
 }  // namespace s3re::game
 
 #else

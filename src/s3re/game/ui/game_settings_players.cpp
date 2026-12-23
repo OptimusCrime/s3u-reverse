@@ -112,6 +112,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/wstring.h"
 #include "tooling/random_map_start.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -235,7 +236,6 @@ S3RE_HOOK(0x0049e8f0, DirkPlayer_Construct, SetupConstructHookFn, Original_DirkP
 
 namespace {
 
-constexpr std::uintptr_t kUShortVectorConstruct = 0x00462df0;  // WCBareVectorBase<unsigned short> (ours)
 constexpr std::uint32_t kSetupVectorCapacity = 10;
 constexpr std::uint32_t kSetupVectorField18 = 5;  // +0x18 of the vector (probably its growth step)
 constexpr std::uint32_t kRandomRace = 0xff;
@@ -252,11 +252,8 @@ void EmptyString(void* string) {
 }
 
 void ConstructShorts(watcom::VectorBase* shorts) {
-    S3RE_CALL(kUShortVectorConstruct, watcom::WCBareVectorBase_UShort_Construct)(
-        reinterpret_cast<watcom::UShortVectorBase*>(shorts), nullptr, kSetupVectorCapacity);
-    shorts->length = 0;
-    shorts->grow = kSetupVectorField18;
-    shorts->vtable = vtables::kWCValOrderedVector_ushort;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned short>>(shorts, kSetupVectorCapacity,
+                                                                          kSetupVectorField18);
 }
 
 }  // namespace

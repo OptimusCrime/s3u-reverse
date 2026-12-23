@@ -45,11 +45,10 @@ namespace s3re::game::ui {
 // element->CScreenElement::Invalidate().
 struct CScreenElement {
     S3RE_GAME_HEAP_OPERATORS
-    CScreenElement();                                // 0x415610: an empty rectangle
-    explicit CScreenElement(const RECT* place);      // 0x415660: leaves flag1f as it was
-    // The same two as a virtual base (S3RE_ORIGINAL_VBTABLE).
-    explicit CScreenElement(msvc6::FromMostDerived) : CScreenElement() {}
-    CScreenElement(msvc6::FromMostDerived, const RECT* place) : CScreenElement(place) {}
+    // FromMostDerived: built as a virtual base (S3RE_ORIGINAL_VBTABLE). No
+    // delegating constructors: they store the compiler's vtable again.
+    explicit CScreenElement(msvc6::FromMostDerived = {});                            // 0x415610: an empty rectangle
+    CScreenElement(msvc6::FromMostDerived, const RECT* place);                       // 0x415660: leaves flag1f as it was
     CScreenElement(const CScreenElement&) = delete;
     CScreenElement& operator=(const CScreenElement&) = delete;
     virtual ~CScreenElement() noexcept(false);       // 0x4156b0; slot 0: 0x415640

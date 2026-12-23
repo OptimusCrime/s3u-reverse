@@ -10,7 +10,7 @@
 //   DirectX::CGameMainWindow (0x005b5cf0): CDirectXMainWindow, 0x65c9c8,
 //     and the game's main window pointer 0x7e8be8 = this.
 // Win32::CSemaphore::CSemaphore (0x0060c770) / CMutex::CMutex (0x0060c9e0):
-//   CWaitable(0, 0) 0x60bf50, then the vtables (0x65d6ac / +4 0x65d6a0;
+//   CWin32Waitable(0, 0) 0x60bf50, then the vtables (0x65d6ac / +4 0x65d6a0;
 //   0x65d6c8 / +4 0x65d6bc). EAX = this.
 // Win32::CWin32Waitable::IsSame (0x0060c500): (other) ret 4: EAX = this ==
 //   other.
@@ -53,7 +53,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, void* handle,
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);  // framework/win32_classes.cpp
 
 namespace {
@@ -81,7 +81,7 @@ void Assert(const GameText& expression, const GameText& file, std::uint32_t line
 
 }  // namespace
 
-using IsSameFn = std::uint32_t(__fastcall*)(framework::CWaitable* self, void* edx, void* other);
+using IsSameFn = std::uint32_t(__fastcall*)(framework::CWin32Waitable* self, void* edx, void* other);
 using TimeoutFn = std::uint32_t(__fastcall*)(std::uint32_t kind);
 using DisplacementFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using VoidMemberFn = void(__fastcall*)(void* self, void* edx);
@@ -92,7 +92,7 @@ s3re::game::framework::CDirectXMainWindow* __fastcall DirectX_CDirectXMainWindow
 s3re::game::framework::CGameMainWindow* __fastcall DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* edx);
 s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* edx);
 s3re::game::framework::CMutex* __fastcall Win32_CMutex_Construct(s3re::game::framework::CMutex* self, void* edx);
-std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWaitable* self, void* edx, void* other);
+std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWin32Waitable* self, void* edx, void* other);
 std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);
 void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* edx);
@@ -159,7 +159,7 @@ s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::g
     return ::new (waitable) framework::CSemaphore();
 }
 
-framework::CSemaphore::CSemaphore() : CWaitable(nullptr, 0) {
+framework::CSemaphore::CSemaphore() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCSemaphore);
     S3RE_ORIGINAL_VTABLE(handlePart, kCSemaphore_sub4);
@@ -170,7 +170,7 @@ s3re::game::framework::CMutex* __fastcall Win32_CMutex_Construct(s3re::game::fra
     return ::new (waitable) framework::CMutex();
 }
 
-framework::CMutex::CMutex() : CWaitable(nullptr, 0) {
+framework::CMutex::CMutex() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCMutex);
     S3RE_ORIGINAL_VTABLE(handlePart, kCMutex_sub4);
@@ -178,7 +178,7 @@ framework::CMutex::CMutex() : CWaitable(nullptr, 0) {
 
 // Purpose: Whether two waitable objects are the same object (used when
 // waiting for one of several).
-std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWaitable* self, void* /*edx*/, void* other) {
+std::uint32_t __fastcall Win32_CWin32Waitable_IsSame(framework::CWin32Waitable* self, void* /*edx*/, void* other) {
     return self == other ? 1 : 0;
 }
 
@@ -192,17 +192,22 @@ std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind) {
     return Timeout(g_directXTimeouts.address(), kind);
 }
 
+// ~CApplication under its second name (S3RE_PART_FUNCTION): it gets the
+// CThread, the hooked function its CWin32Handle part.
+extern "C" void __fastcall Application_DestroyPart(framework::CThread* self) noexcept(false);
+
 // Purpose: Destructor of the framework's application object: restores the
 // base vtables and forgets the global application pointer.
 void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self,
                                            void* /*edx*/) {
-    framework::CApplication* const app = framework::ObjectFromThread(self);
-    const std::int32_t* const* const vbptr = &app->vbtable;
-    app->vtable = vtables::kCApplication;
-    msvc6::StoreVtableWord(framework::VirtualBase<framework::CThread>(vbptr, 1), vtables::kCApplication_vbase);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(framework::VirtualBase<framework::CThread>(vbptr, 1)), vtables::kCApplication_vbase4);
-    const std::int32_t last = (*vbptr)[1];
-    framework::Vtordisp(vbptr, 1) = last - 0xc;
+    Application_DestroyPart(framework::ObjectOfHandle<framework::CThread>(self));
+}
+
+framework::CApplication::~CApplication() noexcept(false) {
+    S3RE_PART_FUNCTION("@Application_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCApplication);
+    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCApplication_vbase);
+    S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCApplication_vbase4);
     g_app = nullptr;
 }
 
@@ -213,12 +218,20 @@ void __fastcall Win32_CMessageQueue_OnIdle(framework::CMessageQueue* /*self*/, v
 }
 
 // Purpose: Asserts: an application starts by running it, not by Start.
-void __fastcall Win32_CApplication_Start(void* /*self*/, void* /*edx*/) {
+void __fastcall Win32_CApplication_Start(void* self, void* /*edx*/) {
+    static_cast<framework::CApplication*>(self)->CApplication::Start();
+}
+
+void framework::CApplication::Start() {
     Assert(texts::kApplicationsAreRun, texts::kClassesFile, kLineApplicationStart);
 }
 
 // Purpose: Asserts (the windowed application's copy of the above).
-void __fastcall Win32_CWindowedApp_Start(void* /*self*/, void* /*edx*/) {
+void __fastcall Win32_CWindowedApp_Start(void* self, void* /*edx*/) {
+    static_cast<framework::CWindowedApp*>(self)->CWindowedApp::Start();
+}
+
+void framework::CWindowedApp::Start() {
     Assert(texts::kApplicationsAreRun, texts::kClassesFile, kLineWindowedAppStart);
 }
 

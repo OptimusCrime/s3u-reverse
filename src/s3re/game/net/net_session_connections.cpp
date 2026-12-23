@@ -55,6 +55,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -92,7 +93,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kVectorConstruct = 0x00472820;   // WCBareVectorBase<CConnectionShortcut>(capacity, grow)
 constexpr std::uintptr_t kGetConnections = 0x005bbb00;    // DirectX::CGameNetSession::GetConnections
 constexpr std::uintptr_t kVectorResize = 0x004685b0;      // WCValOrderedVector<CConnectionShortcut>::resize
 constexpr std::uintptr_t kVectorAssign = 0x00472ad0;      // ConnectionShortcutVector_Assign
@@ -104,12 +104,9 @@ constexpr std::uintptr_t kReleasePlay = 0x005c2030;       // releases the IDirec
 constexpr std::uintptr_t kSessionConnect = 0x005bb810;    // DirectX::CGameNetSession::Connect
 constexpr std::uintptr_t kGetCaps = 0x005c0a20;           // DirectX::CDirectPlay::DPGetCaps
 constexpr std::uintptr_t kVectorCopyPart = 0x00473120;    // WCValOrderedVector<CConnectionShortcut>::CopyPart
-constexpr std::uintptr_t kVectorDestroy = 0x00468420;     // ~WCBareVectorBase<CConnectionShortcut>
 constexpr std::uintptr_t kOrderedDestroy = 0x004627b0;    // ~WCValOrderedVector<CConnectionShortcut> (unwinding)
 constexpr std::uintptr_t kBareDestroy = 0x00472b10;       // ~WCBareVectorBase<CConnectionShortcut> (unwinding)
 
-const std::uint32_t kListVtable = vtables::kWCValOrderedVector_CConnectionShortcut;
-const std::uint32_t kListDestroyVtable = vtables::kWCVectorBase_CConnectionShortcut;
 constexpr std::uint32_t kShortcutBytes = 0x40;
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
@@ -130,7 +127,6 @@ struct DpCaps {  // DPCAPS
 };
 #pragma pack(pop)
 static_assert(sizeof(DpCaps) == kCapsBytes);
-
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
@@ -183,9 +179,7 @@ S3RE_HOOK(0x0046fca0, CNetSession_GetUsableConnections, decltype(&CNetSession_Ge
 // that can't send guaranteed messages.
 VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, void*, VectorBase* result) {
     VectorBase list;
-    S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_472820)(&list,
-                                                                  nullptr, kLocalCapacity, kLocalGrow);
-    list.vtable = kListVtable;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
         [&] {
             bool connected = false;
@@ -226,11 +220,9 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
                 }
             }
             // 0x46fefb: the result built as a copy of the local.
-            S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_472820)(
-                result, nullptr, 0, 0);
+            watcom::ConstructVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(result, 0, 0);
             framework::UndoOnUnwind(  // state 2
                 [&] {
-                    result->vtable = kListVtable;
                     S3RE_CALL(kVectorCopyPart, watcom::ConnectionShortcutVector_CopyPart)(
                         result, nullptr,
                         &list);
@@ -248,9 +240,7 @@ VectorBase* __fastcall CNetSession_GetUsableConnections(net::NetSession* self, v
         });
     framework::UndoOnUnwind(  // state 0 (the result built)
         [&] {
-            list.vtable = kListDestroyVtable;
-            S3RE_CALL(kVectorDestroy, watcom::ElementVectorDestructor_468420)(
-                &list, nullptr);
+            watcom::DestroyVectorOf<watcom::WCValOrderedVector<framework::CConnectionShortcut>>(&list);
         },
         [&] {
             S3RE_CALL(kOrderedDestroy, watcom::ElementVectorDestructor_4627b0)(
@@ -306,16 +296,6 @@ std::uint32_t Raw(game::CGameData* world, std::uint32_t self) {
 }
 
 void InstallStubs(test::CalleeStubs& stubs) {
-    stubs.Install<2, kVectorConstruct>([](game::CGameData* world, std::uint32_t self, const std::uint32_t* args) {
-        auto* const v = reinterpret_cast<VectorBase*>(static_cast<std::uintptr_t>(Raw(world, self)));
-        v->unk04 = 0;
-        v->data = 0;
-        v->capacity = args[0];
-        v->filled = 0;
-        v->length = 0;
-        v->grow = 0x77;
-        return Raw(world, self);
-    });
     stubs.Install<0, kGetConnections>([](game::CGameData*, std::uint32_t, const std::uint32_t*) {
         return SceneAt(kList);
     });
@@ -348,7 +328,6 @@ void InstallStubs(test::CalleeStubs& stubs) {
         g_capsFlags = (g_capsFlags >> 1) | (g_capsFlags << 31);
         return 0u;
     });
-    stubs.Install<0, kVectorDestroy>();
     stubs.Install<0, kOrderedDestroy>();  // (only while unwinding)
     stubs.Install<0, kBareDestroy>();
 }

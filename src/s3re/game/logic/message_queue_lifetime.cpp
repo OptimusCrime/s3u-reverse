@@ -1,10 +1,10 @@
 // The message queue's constructor and destructor (Dirk\eventqueue.cpp,
 // wip/dialog-r11; RTTI class CEventQueue, our MessageQueue in
 // logic_thread_layout.h, Pop / Push in message_queue.cpp). A
-// Win32::CWaitable (vtable +0, its CWin32Handle part at +4) whose handle is
+// Win32::CWin32Waitable (vtable +0, its CWin32Handle part at +4) whose handle is
 // the queue's event.
 //
-// CEventQueue::CEventQueue (0x00430780): (capacity) ret 4. CWaitable(0, 0)
+// CEventQueue::CEventQueue (0x00430780): (capacity) ret 4. CWin32Waitable(0, 0)
 //   0x60bf50 (unwind: ~CWin32Waitable 0x60bfe0 on +4); capacity +0x18;
 //   buffer, read, write, count, event, lock, peak = 0; vtables 0x656b44 /
 //   0x656b38; the buffer = operator new(capacity * 4) (null ->
@@ -42,7 +42,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void*, void* handle, std::uint32_t b);  // framework/win32_classes.cpp
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void*);  // framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void*);  // framework/win32_synchronize.cpp
@@ -102,7 +102,7 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*, std::u
 }
 
 MessageQueue::MessageQueue(std::uint32_t capacity_)
-    : CWaitable(nullptr, 0),
+    : CWin32Waitable(nullptr, 0),
       buffer(nullptr),
       capacity(capacity_),
       read(0),

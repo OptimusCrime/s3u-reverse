@@ -43,6 +43,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generated_file  # noqa: E402
 import call_lint  # noqa: E402
 
 ROOT = call_lint.ROOT
@@ -494,8 +495,7 @@ def write_header(path, title, entries, types, command, includes=()):
         funcs.setdefault(ns, []).append(decl)
     for ns in sorted(funcs):
         out += in_namespace(ns, funcs[ns])
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write("\n".join(out))
+    generated_file.write(path, "\n".join(out))
 
 
 def main(argv):

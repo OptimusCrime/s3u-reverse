@@ -76,7 +76,8 @@ on 2026-11-24.
     one helper each, used only where the API's own declaration forces
     the cast: `framework::ProcedureAs<Fn>(p)` (GetProcAddress's untyped
     result as the function's type: directx_com_start, directx_draw,
-    directx_input, directx_sound, win32_timer),
+    directx_input, directx_sound, win32_timer, win32_internet: the
+    WinINet functions win32_wininet_loader keeps untyped),
     `framework::AllocatedBufferArgument(char**)` (FormatMessageA with
     FORMAT_MESSAGE_ALLOCATE_BUFFER takes a `char**` through its `char*`
     parameter: win32_throwers), `framework::WindowLongOf(object)` and

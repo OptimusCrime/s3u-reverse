@@ -1,11 +1,8 @@
 // Constructors of CStaticSurface, CEditControl, CTextView, CListBox and
 // CDropdown and ~CStaticSurface (Dirk\control.cpp, wip/control-r11). All
-// thiscall, EAX = this. Layouts in re/ui_classes.md; the unwinding is done
-// as in ui_control_constructors.cpp: the original's state number (and its
-// "virtual base built" flag) in a volatile local, the parts built so far
-// undone in a __finally in the original's order (the states and actions
-// come from each frame handler's FuncInfo: `mov eax, FuncInfo` before the
-// jump to __CxxFrameHandler).
+// thiscall, EAX = this. Layouts in re/ui_classes.md. All real C++ classes:
+// the compiler builds and unwinds their bases and members, in the original's
+// order (its states and actions: each frame handler's FuncInfo).
 //
 // CStaticSurface::CStaticSurface (0x0041dd60): (const RECT*) ret 4:
 //   CStaticControl(rect) 0x41c3c0 (unwind: ~CScreenElement 0x4156b0 through
@@ -101,10 +98,10 @@
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/wstring.h"
 #include "game/texts.h"
-#include "game/ui/group_control_construction.h"
+#include "game/ui/control_building.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
-#include "game/ui/ui_captions.h"
+#include "game/ui/text_by_id.h"
 #include "game/ui/ui_dialog_gdi.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -122,13 +119,6 @@
 #include <cstring>
 
 // The functions called here.
-namespace s3re::msvc6 {
-// msvc6/deleting_destructors.cpp
-std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
-std::uint32_t __fastcall CompleteDestructor_41eff0(s3re::game::CVScrollBar* self, void*);
-std::uint32_t __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*);
-std::uint32_t __fastcall CompleteDestructor_421fa0(s3re::game::ui::CListBox* self, void*);
-}  // namespace s3re::msvc6
 namespace s3re::game {
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, void* owner);  // 0x5bf2b0
 }  // namespace s3re::game
@@ -138,11 +128,6 @@ struct CSurface;
 namespace s3re::game::ui {
 struct CScreenElement;
 }  // namespace s3re::game::ui
-namespace s3re::watcom {
-struct VectorBase;
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // 0x409d50
-s3re::watcom::VectorBase* __fastcall BareVectorConstructor_428c10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x428c10
-}  // namespace s3re::watcom
 
 namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
@@ -170,10 +155,6 @@ void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, voi
 // ui/ui_control_constructors.cpp
 // ui/ui_group_members.cpp
 // ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
-                                                 std::uint32_t mostDerived);
-s3re::game::ui::CListBox* __fastcall CListBox_Construct(s3re::game::ui::CListBox* self, void*, RECT rect, std::uint32_t flags,
-                                             std::uint32_t mostDerived);
 // ui/ui_text_view_layout.cpp
 
 namespace {
@@ -181,13 +162,6 @@ namespace {
 using namespace ui::list_view;  // NOLINT: Field, VirtualBase, CallAt, Thiscall*
 using msvc6::String;
 
-S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);     // CImageButton::vbase_destructor (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, CompleteDestructor_41eff0);       // CVScrollBar::vbase_destructor (ours)
-constexpr std::uintptr_t kEditConstruct = 0x00418820;          // CEditControl::CEditControl
-S3RE_CODE_CONSTANT std::uintptr_t kEditDestroy = S3RE_CODE(0x00421f30, CompleteDestructor_421f30);            // CEditControl::vbase_destructor (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListBoxDestroy = S3RE_CODE(0x00421fa0, CompleteDestructor_421fa0);         // CListBox::vbase_destructor (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kItemsConstruct = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);         // WCBareVectorBase<String>(capacity) (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kItemsDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);           // ~WCValOrderedVector<String> (ours)
 constexpr std::uintptr_t kNarrowToWide = 0x0060b840;           // fastcall (ECX = wide string out, EDX = text)
 S3RE_CODE_CONSTANT std::uintptr_t kSetDirectDraw = S3RE_CODE(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw);          // DirectX::CSimpleSurface::SetDirectDraw (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (ours)
@@ -199,10 +173,9 @@ constexpr std::uint32_t kNoFrame = 0xffffffffu;
 LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
 
-// The scroll bar of a text view or list box: at {right - 12, top, right, bottom}.
-void BuildScrollBar(CVScrollBar& scrollBar, const RECT& rect) {
-    const RECT bar{Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom};
-    scrollBar.Construct(&bar, 0, 1);
+// Where a text view or list box has its scroll bar and a dropdown its arrow.
+Place ScrollBarPlace(const RECT& rect) {
+    return {{Minus(rect.right, kSideButtonWidth), rect.top, rect.right, rect.bottom}};
 }
 
 // The dialog surface's DirectDraw object (its owner at +0x0c, read through
@@ -235,8 +208,7 @@ constexpr std::uint32_t kTextViewLineFont = 5;     // GetLineHeight's argument
 constexpr LONG kTextInset = 4;
 
 // CListBox's.
-constexpr std::uint32_t kItemsCapacity = 10;
-constexpr std::uint32_t kItemsGrowStep = 5;
+constexpr std::int32_t kNoSelection = -1;
 constexpr std::uint32_t kFixedRangeFlag = 1;
 constexpr std::uint32_t kNoScrollBarFlag = 2;
 constexpr std::uint32_t kDisabledFlag = 4;
@@ -252,12 +224,6 @@ constexpr LONG kListTopGap = 2;
 constexpr LONG kListRightInset = 10;
 constexpr LONG kListHeight = 40;
 constexpr std::uint32_t kListFlags = kNoScrollBarFlag;
-
-// The unwind states (as the original numbers them).
-enum EditState { kEditTextArgument = 0, kEditBase = 1, kEditControl = 2, kEditWideText = 3 };
-enum TextViewState { kViewGroup = 1, kViewText = 3 };
-enum ListBoxState { kListGroup = 1, kListScrollBar = 2, kListItems = 3 };
-enum DropdownState { kDropGroup = 1, kDropField = 2, kDropArrow = 3, kDropList = 4 };
 
 }  // namespace
 
@@ -307,261 +273,201 @@ void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
     control->CStaticSurface::~CStaticSurface();
 }
 
+// The cursor stands behind the start text; no length limit.
+ui::CEditControl::CEditControl(RECT place, const String* startText)
+    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCEditControl), &place), CControl(place) {
+    S3RE_PART_FUNCTION("@CEditControl_ConstructPart@32");
+    S3RE_ORIGINAL_VTABLE(this, kCEditControl);
+    S3RE_ORIGINAL_VTABLE(Element(), kCEditControl_element);
+    change_functor = nullptr;
+    reject_functor = nullptr;
+    unk40 = kNone;
+    cursor_keys = 1;
+    ascii_only = 0;
+    any_character = 0;
+    password = 0;
+    clear_on_delete = 0;
+    S3RE_CALL(kNarrowToWide, NarrowToWideString)(&text, startText);
+    first_visible = 0;
+    cursor = startText->len;
+    max_length = kNone;
+}
+
+extern "C" ui::CEditControl* __fastcall CEditControl_ConstructPart(ui::CEditControl* self, void* edx, RECT place,
+                                                                   const String* startText,
+                                                                   std::uint32_t mostDerived) noexcept(false);
+
 // Purpose: Builds a one-line text field (the player name and chat inputs):
 // a wide-character copy of the start text, the cursor behind it, no
 // length limit.
 s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(ui::CEditControl* control, void*, RECT rect, String text,
                                                  std::uint32_t mostDerived) {
-    volatile int state = kEditTextArgument;
-    volatile bool builtBase = false;
-    __try {
-        if (mostDerived != 0) {
-            ui::StoreVbptr(control, static_cast<std::uint32_t>(vbtables::kCEditControl));
-            ui::CompleteElement(*control).ConstructRect(&rect);
-            builtBase = true;
-            state = kEditBase;
-        }
-        control->CControl::Construct(rect, 0);
-        state = kEditControl;
-        control->change_functor = nullptr;
-        control->reject_functor = nullptr;
-        control->unk40 = kNone;
-        control->cursor_keys = 1;
-        control->ascii_only = 0;
-        control->any_character = 0;
-        control->password = 0;
-        control->clear_on_delete = 0;
-        S3RE_CALL(kNarrowToWide, NarrowToWideString)(&control->text, &text);
-        state = kEditWideText;
-        control->first_visible = 0;
-        control->cursor = text.len;
-        control->max_length = kNone;
-        msvc6::StoreVtableWord(control, vtables::kCEditControl);
-        ui::StoreElementVtable(control, vtables::kCEditControl_element);
-        // The argument's inlined destructor, still in state 3 (a throwing
-        // operator delete frees it once more through _Tidy_free).
-        msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
-        msvc6::detail::TidyFreeReturningEax(&text);
-    } __finally {
-        if (AbnormalTermination()) {
-            if (state == kEditWideText) {
-                (&text)->TidyFree();
-            } else {
-                if (state >= kEditControl) {
-                    control->CControl::Destroy();
-                }
-                if (state >= kEditBase && builtBase) {
-                    reinterpret_cast<ui::CScreenElement*>(ui::ElementPlace(control))->Destroy();
-                }
-                text.Destroy();
-            }
-        }
-    }
+    framework::UndoOnUnwind([&] { CEditControl_ConstructPart(control, nullptr, rect, &text, mostDerived); },
+                            [&] { text.Destroy(); });  // state 0
+    // The argument's inlined destructor, in state 3 (a throwing operator
+    // delete frees it once more through _Tidy_free; the control stays built).
+    framework::UndoOnUnwind(
+        [&] {
+            msvc6::detail::Erase(&text, 0, msvc6::detail::Npos());
+            msvc6::detail::TidyFreeReturningEax(&text);
+        },
+        [&] { text.TidyFree(); });
     return control;
 }
+
+ui::CTextView::CTextView(const RECT* place, std::uint32_t flags)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCTextView_group),
+                      S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCTextView))),
+      CGroupControl(*place),
+      scroll_listener(nullptr),
+      background_colour(0),
+      scroll_bar(ScrollBarPlace(*place), 0),
+      scroll_callback(this, S3RE_CALL(0x00421260, CTextView_OnScrollBarMoved)),
+      first_line(0),
+      visible_lines(0),
+      line_count(0),
+      line_height(0),
+      max_lines(kNone),
+      word_wrap(static_cast<std::uint8_t>(~flags & 1)) {
+    S3RE_PART_FUNCTION("@CTextView_ConstructPart@20");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCTextView_group);
+    S3RE_ORIGINAL_VTABLE(this, kCTextView);
+    S3RE_ORIGINAL_VTABLE(Element(), kCTextView_element);
+    EmptyString(text, kCompleteObjectAllocator);
+    framework::UndoOnUnwind(
+        [&] {
+            format = word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
+            scroll_bar.scroll_functor = &scroll_callback;
+            line_height = GetLineHeight(kTextViewLineFont);
+            client.top = Plus(place->top, kTextInset);
+            client.bottom = Minus(place->bottom, kTextInset);
+            visible_lines = Minus(Minus(client.bottom, client.top), 1) / line_height;
+            scroll_bar.SetRange(first_line, line_count, visible_lines);
+            UpdateLayout();
+            scroll_bar.Element()->SetFlag1F(1);
+        },
+        [&] { text.Destroy(); });
+}
+
+extern "C" ui::CTextView* __fastcall CTextView_ConstructPart(ui::CTextView* self, void* edx, const RECT* place,
+                                                             std::uint32_t flags,
+                                                             std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a multi-line text display with a scroll bar (the lobby
 // chat, mission texts), empty; word wrap unless flags bit 0 is set.
 s3re::game::ui::CTextView* __fastcall CTextView_Construct(ui::CTextView* control, void*, const RECT* rect, std::uint32_t flags,
                                               std::uint32_t mostDerived) {
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    __try {
-        if (mostDerived != 0) {
-            ui::BuildVirtualBase(control, vbtables::kCTextView, vbtables::kCTextView_group);
-            builtBase = true;
-            state = 0;
-        }
-        control->CGroupControl::Construct(*rect, 0);
-        control->scroll_listener = nullptr;
-        control->background_colour = 0;
-        state = kViewGroup;
-        BuildScrollBar(control->scroll_bar, *rect);
-        ::new (&control->scroll_callback)
-            ui::CScrollFunctor<ui::CTextView>(control, S3RE_CALL(0x00421260, CTextView_OnScrollBarMoved));
-        control->first_line = 0;
-        control->visible_lines = 0;
-        control->line_count = 0;
-        control->line_height = 0;
-        // The empty text: its allocator byte is "most derived"'s low byte
-        // (the compiler reused that argument's stack slot).
-        control->text.allocator = static_cast<std::uint8_t>(mostDerived);
-        control->text.ptr = nullptr;
-        control->text.len = 0;
-        control->text.res = 0;
-        control->max_lines = kNone;
-        control->word_wrap = static_cast<std::uint8_t>(~flags & 1);
-        ui::StoreVtables(control, vtables::kCTextView, vtables::kCTextView_group, vtables::kCTextView_element);
-        state = kViewText;
-        control->format =
-            control->word_wrap != 0 ? kWrappedFormat : kSingleLineFormat;
-        control->scroll_bar.scroll_functor = &control->scroll_callback;
-        const auto lineHeight = static_cast<std::int32_t>(
-            control->Element()->GetLineHeight(kTextViewLineFont));
-        control->line_height = lineHeight;
-        const LONG top = Plus(rect->top, kTextInset);
-        control->client.top = top;
-        const LONG bottom = Minus(rect->bottom, kTextInset);
-        control->client.bottom = bottom;
-        const std::int32_t visible = Minus(Minus(bottom, top), 1) / lineHeight;
-        control->visible_lines = visible;
-        control->scroll_bar.SetRange(control->first_line, control->line_count, visible);
-        control->UpdateLayout();
-        control->scroll_bar.Element()->SetFlag1F(1);
-    } __finally {
-        if (AbnormalTermination()) {
-            if (state >= kViewText) {
-                control->text.Destroy();
-                S3RE_CALL(kScrollBarDestroy, msvc6::CompleteDestructor_41eff0)(&control->scroll_bar, nullptr);
-            }
-            ui::UnwindGroupControl(control, state > kViewGroup ? kViewGroup : state, builtBase);
-        }
-    }
-    return control;
+    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
+        return WithAllocatorByte(control, mostDerived,
+                                 [&] { CTextView_ConstructPart(control, nullptr, rect, flags, mostDerived); });
+    });
 }
+
+ui::CListBox::CListBox(RECT place, std::uint32_t flags)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCListBox_group),
+                      S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCListBox))),
+      CGroupControl(place),
+      listener(nullptr),
+      scroll_listener(nullptr),
+      background_colour(0),
+      scroll_bar(ScrollBarPlace(place), 0),
+      scroll_callback(this, S3RE_CALL(0x0041f6b0, CListBox_OnScrollBarMoved)),
+      fixed_range(static_cast<std::uint8_t>(flags & kFixedRangeFlag)),
+      scroll_bar_allowed(static_cast<std::uint8_t>((flags & kNoScrollBarFlag) == 0)),
+      line_height(0),
+      text_height(0),
+      range(0),
+      first_visible(0),
+      visible(0),
+      selection(kNoSelection),
+      max_items(kNone) {
+    S3RE_PART_FUNCTION("@CListBox_ConstructPart@32");
+    using namespace ui::gdi;  // NOLINT
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCListBox_group);
+    S3RE_ORIGINAL_VTABLE(this, kCListBox);
+    S3RE_ORIGINAL_VTABLE(Element(), kCListBox_element);
+    ::new (Items()) ItemVector();
+    framework::UndoOnUnwind(
+        [&] {
+            disabled = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
+            scroll_bar.scroll_functor = &scroll_callback;
+            scroll_bar.Element()->SetFlag1F(1);
+
+            // CScreenElement::GetLineHeight's code, inlined.
+            HDC dc = nullptr;
+            SurfaceGetDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), &dc);
+            if (g_importSelectObject.get()(dc, Font(kListBoxFont)) == nullptr) {
+                ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
+            }
+            TEXTMETRICA metrics;
+            if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
+                ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
+            }
+            text_height = static_cast<std::uint32_t>(metrics.tmDescent + metrics.tmAscent);
+            line_height = static_cast<std::uint32_t>(metrics.tmExternalLeading) + text_height;
+            SurfaceReleaseDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
+
+            text_rect.bottom = Minus(place.bottom, kTextInset);
+            text_rect.top = Plus(place.top, kTextInset);
+            visible = Minus(Minus(text_rect.bottom, text_rect.top), 1) / static_cast<std::int32_t>(line_height);
+            scroll_bar.SetRange(first_visible, range, visible);
+            UpdateLayout();
+        },
+        [&] { watcom::DestroyInPlace(Items()); });
+}
+
+extern "C" ui::CListBox* __fastcall CListBox_ConstructPart(ui::CListBox* self, void* edx, RECT place,
+                                                           std::uint32_t flags,
+                                                           std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a list box (selectable lines of text with a scroll bar),
 // empty; its line height is the list box font's.
 s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived) {
-    using namespace ui::gdi;  // NOLINT
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    __try {
-        if (mostDerived != 0) {
-            ui::BuildVirtualBase(control, vbtables::kCListBox, vbtables::kCListBox_group);
-            builtBase = true;
-            state = 0;
-        }
-        control->CGroupControl::Construct(rect, 0);
-        state = kListGroup;
-        control->listener = nullptr;
-        control->scroll_listener = nullptr;
-        control->background_colour = 0;
-        BuildScrollBar(control->scroll_bar, rect);
-        ::new (&control->scroll_callback)
-            ui::CScrollFunctor<ui::CListBox>(control, S3RE_CALL(0x0041f6b0, CListBox_OnScrollBarMoved));
-        state = kListScrollBar;
-        control->line_height = 0;
-        control->text_height = 0;
-        control->range = 0;
-        control->first_visible = 0;
-        control->visible = 0;
-        control->fixed_range = static_cast<std::uint8_t>(flags & kFixedRangeFlag);
-        control->scroll_bar_allowed = static_cast<std::uint8_t>(~(flags >> 1) & 1);
-        control->selection = kNone;
-        control->max_items = kNone;
-        S3RE_CALL(kItemsConstruct, watcom::BareVectorConstructor_428c10)(&control->items, nullptr, kItemsCapacity);
-        control->items.length = 0;
-        control->items.grow = kItemsGrowStep;
-        control->items.vtable = vtables::kWCValOrderedVector_String;
-        ui::StoreVtables(control, vtables::kCListBox, vtables::kCListBox_group, vtables::kCListBox_element);
-        state = kListItems;
-        control->disabled = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
-        control->scroll_bar.scroll_functor = &control->scroll_callback;
-        control->scroll_bar.Element()->SetFlag1F(1);
-
-        // CScreenElement::GetLineHeight's code, inlined.
-        HDC dc = nullptr;
-        SurfaceGetDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), &dc);
-        if (g_importSelectObject.get()(dc, Font(kListBoxFont)) == nullptr) {
-            ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
-        }
-        TEXTMETRICA metrics;
-        if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
-            ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
-        }
-        const std::int32_t textHeight = metrics.tmDescent + metrics.tmAscent;
-        control->text_height = textHeight;
-        const std::int32_t lineHeight = metrics.tmExternalLeading + textHeight;
-        control->line_height = lineHeight;
-        SurfaceReleaseDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
-
-        const LONG bottom = Minus(rect.bottom, kTextInset);
-        control->text_rect.bottom = bottom;
-        const LONG top = Plus(rect.top, kTextInset);
-        control->text_rect.top = top;
-        const std::int32_t page = Minus(Minus(bottom, top), 1) / static_cast<std::int32_t>(control->line_height);
-        control->visible = page;
-        control->scroll_bar.SetRange(control->first_visible, control->range, page);
-        control->UpdateLayout();
-    } __finally {
-        if (AbnormalTermination()) {
-            const int reached = state;
-            if (reached >= kListItems) {
-                S3RE_CALL(kItemsDestroy, watcom::StringVectorDestructor_409d50)(&control->items, nullptr);
-            }
-            if (reached >= kListScrollBar) {
-                S3RE_CALL(kScrollBarDestroy, msvc6::CompleteDestructor_41eff0)(&control->scroll_bar, nullptr);
-            }
-            ui::UnwindGroupControl(control, reached > kListGroup ? kListGroup : reached, builtBase);
-        }
-    }
-    return control;
+    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CListBox_ConstructPart(control, nullptr, rect, flags, mostDerived);
+    });
 }
+
+CDropdown::CDropdown(const RECT* place)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCDropdown_group),
+                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCDropdown))),
+      CGroupControl(*place),
+      listener(nullptr),
+      edit(RECT{place->left, place->top, Minus(place->right, kFieldArrowGap), place->bottom}, &kNoCaption),
+      arrow(ScrollBarPlace(*place), 0, kArrowImage, 0, 1, kNoFrame),
+      list(RECT{Minus(place->left, kListLeftInset), Plus(place->bottom, kListTopGap),
+                Minus(place->right, kListRightInset), Plus(place->bottom, kListHeight)},
+           kListFlags),
+      arrow_callback(this, S3RE_CALL(0x00422590, CDropdown_OnArrowClicked)),
+      list_callback(this, S3RE_CALL(0x00422670, CDropdown_OnListSelect)),
+      open(0),
+      list_height(0) {
+    S3RE_PART_FUNCTION("@CDropdown_ConstructPart@16");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDropdown_group);
+    S3RE_ORIGINAL_VTABLE(this, kCDropdown);
+    S3RE_ORIGINAL_VTABLE(Element(), kCDropdown_element);
+    only_inside = 0;
+    flag1f = 1;
+    edit.SetEnabled(0);
+    edit.Element()->SetFlag1F(1);
+    list.listener = &list_callback;
+    list.Element()->SetFlag1F(0);
+    arrow.click_functor = &arrow_callback;
+    CScreenGroup::AddChild(edit.Element());
+    CScreenGroup::AddChild(arrow.Element());
+}
+
+extern "C" CDropdown* __fastcall CDropdown_ConstructPart(CDropdown* self, void* edx, const RECT* place,
+                                                         std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a drop-down list (a read-only field, an arrow button and
 // a list box that opens below the field), empty.
 s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*, const RECT* rect,
                                               std::uint32_t mostDerived) {
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    __try {
-        if (mostDerived != 0) {
-            ui::BuildVirtualBase(control, vbtables::kCDropdown, vbtables::kCDropdown_group);
-            builtBase = true;
-            state = 0;
-        }
-        control->CGroupControl::Construct(*rect, 0);
-        control->listener = nullptr;
-        const RECT field{rect->left, rect->top, Minus(rect->right, kFieldArrowGap), rect->bottom};
-        state = kDropGroup;
-        String text;  // string("", npos), handed to the field (which destroys it)
-        (&text)
-            ->FromChars(texts::kEmpty.c_str(), msvc6::detail::Npos());
-        S3RE_CALL(kEditConstruct, CEditControl_Construct)(
-            &control->edit, nullptr, field, text, 1);
-        state = kDropField;
-        const RECT arrow{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, rect->bottom};
-        control->arrow
-                .Construct(&arrow, 0, kArrowImage, 0, 1, kNoFrame, 1);
-        state = kDropArrow;
-        const RECT list{Minus(rect->left, kListLeftInset), Plus(rect->bottom, kListTopGap),
-                        Minus(rect->right, kListRightInset), Plus(rect->bottom, kListHeight)};
-        control->list.Construct(list, kListFlags, 1);
-        ::new (&control->arrow_callback)
-            ui::CDefaultFunctor<CDropdown>(control, S3RE_CALL(0x00422590, CDropdown_OnArrowClicked));
-        state = kDropList;
-        ::new (&control->list_callback)
-            ui::CSelectFunctor<CDropdown>(control, S3RE_CALL(0x00422670, CDropdown_OnListSelect));
-        control->open = 0;
-        control->list_height = 0;
-        ui::StoreVtables(control, vtables::kCDropdown, vtables::kCDropdown_group, vtables::kCDropdown_element);
-        control->only_inside = 0;
-        control->Element()->flag1f = 1;
-        control->edit.SetEnabled(0);
-        control->edit.Element()->SetFlag1F(1);
-        control->list.listener = &control->list_callback;
-        control->list.Element()->SetFlag1F(0);
-        control->arrow.click_functor = &control->arrow_callback;
-        control->CScreenGroup::AddChild(control->edit.Element());
-        control->CScreenGroup::AddChild(control->arrow.Element());
-    } __finally {
-        if (AbnormalTermination()) {
-            const int reached = state;
-            if (reached >= kDropList) {
-                S3RE_CALL(kListBoxDestroy, msvc6::CompleteDestructor_421fa0)(&control->list, nullptr);
-            }
-            if (reached >= kDropArrow) {
-                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->arrow, nullptr);
-            }
-            if (reached >= kDropField) {
-                S3RE_CALL(kEditDestroy, msvc6::CompleteDestructor_421f30)(&control->edit, nullptr);
-            }
-            ui::UnwindGroupControl(control, reached > kDropGroup ? kDropGroup : reached, builtBase);
-        }
-    }
-    return control;
+    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CDropdown_ConstructPart(control, nullptr, rect, mostDerived);
+    });
 }
 
 using StaticSurfaceConstructFn = decltype(&CStaticSurface_Construct);

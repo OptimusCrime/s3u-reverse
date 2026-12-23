@@ -338,8 +338,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         if (session->helperThread == nullptr) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }
-        reinterpret_cast<framework::CMessagedThread*>(session->helperThread)
-            ->Start(framework::AppThread());
+        session->helperThread->CMessagedThread::Start(framework::AppThread());
     };
     msvc6::DestroyingBaseOnFault([&] { Guarded(c, buildMembers); }, [this] { this->CUDPSession::~CUDPSession(); });
 }

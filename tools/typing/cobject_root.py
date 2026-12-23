@@ -20,7 +20,7 @@ that hold CObject itself are changed by exact replacements (ROOT_EDITS), which
 stop with a message when their text has changed meanwhile.
 
 By-value uses that need ObjectBytes: variables and members of a class of the
-subtree, or of a layout class that holds one (CWaitable with its CWin32Handle),
+subtree, or of a layout class that holds one (CWin32Waitable with its CWin32Handle),
 in code that creates the object: a C++ constructor and destructor would run
 there, which neither the original nor the hand-written code around it does. A
 member of a layout class stays what it is, except below a class that already

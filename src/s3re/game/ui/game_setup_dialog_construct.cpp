@@ -83,6 +83,7 @@
 #include "test/stack_fill.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <windows.h>
 
@@ -207,14 +208,11 @@ constexpr std::uintptr_t kUpDownConstruct = 0x00422830;       // CUpDown::CUpDow
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownDestroy = S3RE_CODE(0x00486930, CompleteDestructor_486930);         // CUpDown::vbase_destructor
 constexpr std::uintptr_t kListViewConstruct = 0x00423540;     // CListView::CListView
 S3RE_CODE_CONSTANT std::uintptr_t kListViewDestroy = S3RE_CODE(0x00441700, CompleteDestructor_441700);       // CListView's destructor
-constexpr std::uintptr_t kIntVectorConstruct = 0x00437730;    // WCBareVectorBase<int>(capacity)
 S3RE_CODE_CONSTANT std::uintptr_t kIntVectorDestroy = S3RE_CODE(0x00437570, VectorDestructor_437570);      // ~WCValOrderedVector<int>
-constexpr std::uintptr_t kStringVectorConstruct = 0x00428c10;  // WCBareVectorBase<String>(capacity)
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);    // ~WCValOrderedVector<String>
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorBareDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);  // the bare base's destructor (state 112)
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;     // WCValVector<String>::resize
-constexpr std::uintptr_t kSkipListConstruct = 0x0060b9f0;      // WCSkipNonTempBase::WCSkipNonTempBase
 S3RE_CODE_CONSTANT std::uintptr_t kSkipListDestroy = S3RE_CODE(0x00499150, SkipListDestructor_499150);        // ~WCValSkipListDict<int, String>
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;             // GameConfig::HasAmazons
 constexpr std::uintptr_t kConfigString14 = 0x00412120;         // GameConfig::String14 (the player name)
@@ -297,8 +295,6 @@ constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kTitleFont = 7;
 constexpr std::uint32_t kTitleFormat = 0x25;
 constexpr std::uint32_t kAll = 0xffffffffu;  // the literal -1
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrowBy = 5;
 constexpr std::uint32_t kMapFileBytes = offsetof(CGameSetupDialog, name_label.text_colour);
 constexpr std::uint32_t kMapFileLine = offsetof(CGameSetupDialog, timeout_label.rect);
 constexpr std::uint32_t kNameMaxLength = 32;
@@ -315,7 +311,7 @@ struct Frame {
     String s18{};              // esp+0x18
     String s28{};              // esp+0x28
     String s38{};              // esp+0x38
-    watcom::VectorBase list{};                // esp+0x48: WCValOrderedVector<String>
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<String>> list{};  // esp+0x48
     String* element = nullptr;                // esp+0x78: the element being destroyed
     msvc6::ObjectBytes<lobby::Player> player{};                   // esp+0x80
 };
@@ -411,7 +407,6 @@ S3RE_CODE_CONSTANT FrameUnwind kTailUnwind[] = {
 constexpr int kLockState = 110;
 constexpr int kPlayerState = 111;
 constexpr int kListDestroyState = 112;
-constexpr int kElementState = 113;
 
 FrameUnwind EntryFor(int state) {
     if (state < kFirstItemState) {
@@ -505,7 +500,7 @@ void AddItem(CGameSetupDialog* dialog, Frame& frame, volatile int& state, std::u
     BuildString(&frame.s18, &frame.s38, &frame.s28, text, state, allocator, first);
     state = first + 3;
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-        &frame.list, nullptr, static_cast<std::int32_t>(frame.list.length),
+        frame.list->Plain(), nullptr, static_cast<std::int32_t>(frame.list->length),
         &frame.s18);
     state = first + 4;
     msvc6::detail::Erase(&frame.s18, 0, msvc6::detail::Npos());
@@ -515,9 +510,8 @@ void AddItem(CGameSetupDialog* dialog, Frame& frame, volatile int& state, std::u
 
 // The local list emptied for the next dropdown (resize(0), length 0).
 void ClearList(Frame& frame) {
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&frame.list,
-                                                                nullptr, 0);
-    frame.list.length = 0;
+    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(frame.list->Plain(), nullptr, 0);
+    frame.list->length = 0;
 }
 
 // The game name gets "' game" after an 's', else "'s game" (0x485162).
@@ -534,31 +528,6 @@ void AppendGameSuffix(CGameSetupDialog* dialog, Frame& frame, volatile int& stat
     msvc6::detail::Erase(&frame.s18, 0, msvc6::detail::Npos());
     state = kListState;
     msvc6::String_Tidy(&frame.s18, nullptr, 1);
-}
-
-// The local vector's inlined destructor (0x486820): the bare vtable, each
-// built element erased and tidied, the block freed.
-void DestroyList(Frame& frame, volatile int& state) {
-    watcom::VectorBase& list = frame.list;
-    list.vtable = vtables::kWCBareVectorBase_String;
-    state = kListDestroyState;
-    if (list.data == 0) {
-        return;
-    }
-    watcom::ErrorHook(&list);
-    const std::int32_t filled = list.filled;
-    for (std::int32_t i = 0; i < filled; ++i) {
-        String* element = static_cast<String*>(list.data) + i;
-        frame.element = element;
-        state = kElementState;
-        msvc6::String_Erase(element, nullptr, 0, msvc6::detail::Npos());
-        state = kListDestroyState;
-        if (element->ptr != nullptr) {
-            msvc6::detail::Release(element->ptr);
-        }
-        msvc6::detail::Clear(element);
-    }
-    msvc6::GameOperatorDelete(list.data);
 }
 
 }  // namespace
@@ -729,12 +698,8 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         dialog->goods_objective = 0;
         dialog->ngo_minutes = kDefaultNgoMinutes;
         int vectorState = 42;
-        for (watcom::PtrVector* const counts : {&dialog->humans_per_team, &dialog->computers_per_team}) {
-            auto* const vector = static_cast<watcom::VectorBase *>(counts);
-            S3RE_CALL(kIntVectorConstruct, WCIntVector_ConstructBare)(vector, nullptr, kVectorCapacity);
-            vector->length = 0;
-            vector->grow = kVectorGrowBy;
-            vector->vtable = vtables::kWCValOrderedVector_int;
+        for (auto* const vector : {dialog->humans_per_team.get(), dialog->computers_per_team.get()}) {
+            ::new (vector) watcom::WCValOrderedVector<int>();
             state = vectorState++;
         }
 
@@ -753,18 +718,12 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         msvc6::String_AssignSubstr(gameName, nullptr, build::As<const String>(playerName), 0, kAll);
         state = 52;
         dialog->updating = 0;
-        watcom::SkipListOf(&dialog->team_setups)->Construct(3, 8, 0);
-        dialog->team_setups.vtable = vtables::kWCSkipListBase_IntString;
-        std::uint8_t defaultAllocator = allocator;
-        dialog->team_setups_value.Default(&defaultAllocator);
-        dialog->team_setups.vtable = vtables::kWCValSkipListDict_IntString;
+        watcom::ConstructDictionaryOf<int, String>(&dialog->team_setups, 3, 8);
+        dialog->team_setups_value.allocator = allocator;
         StoreOwnVtables(dialog, vtables::kCGameSetupDialog, vtables::kCGameSetupDialog_group,
                         vtables::kCGameSetupDialog_element);
         state = 53;
-        S3RE_CALL(kStringVectorConstruct, watcom::BareVectorConstructor_428c10)(&frame.list, nullptr, kVectorCapacity);
-        frame.list.length = 0;
-        frame.list.grow = kVectorGrowBy;
-        frame.list.vtable = vtables::kWCValOrderedVector_String;
+        ::new (frame.list.get()) watcom::WCValOrderedVector<String>();
         state = kListState;
 
         // 0x485137: the variant, the game name's suffix, the map file.
@@ -793,7 +752,7 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         for (const std::uint32_t id : {0x9007cu, 0x9007du, 0x9007eu}) {
             AddItem(dialog, frame, state, allocator, id, item++);
         }
-        dialog->team_setup_dropdown.SetItems(&frame.list);
+        dialog->team_setup_dropdown.SetItems(frame.list->Plain());
         dialog->team_setup_dropdown.listener = &dialog->team_setup_functor;
         dialog->team_variant_dropdown.listener = &dialog->team_setup_functor;
         dialog->team_setup_dropdown.SetTooltipTextId(0x90115);
@@ -804,13 +763,13 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         for (const std::uint32_t id : {0x90043u, 0x90044u, 0x90045u, 0x90046u}) {
             AddItem(dialog, frame, state, allocator, id, item++);
         }
-        dialog->goods_dropdown.SetItems(&frame.list);
+        dialog->goods_dropdown.SetItems(frame.list->Plain());
         dialog->goods_dropdown.SetTooltipTextId(0x90118);
         ClearList(frame);
         for (const std::uint32_t id : {0x90131u, 0x90132u, 0x90133u}) {
             AddItem(dialog, frame, state, allocator, id, item++);
         }
-        dialog->timeout_dropdown.SetItems(&frame.list);
+        dialog->timeout_dropdown.SetItems(frame.list->Plain());
         dialog->timeout_dropdown.SetTooltipTextId(0x90130);
 
         // 0x4861c1: the up-downs and the team list.
@@ -913,7 +872,8 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         add(dialog->name_edit.Element());
         dialog->ApplyTeamSetup();
         dialog->UpdateControls();
-        DestroyList(frame, state);
+        state = kListDestroyState;
+        watcom::DestroyInPlace(frame.list.get());
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(dialog, frame, state, builtBase);
@@ -1000,9 +960,7 @@ void Compare(test::Context& ctx, GameSetupConstructFn ours, int cases) {
         .This<kUpDownDestroy, 0>()
         .This<kListViewConstruct, 4>()
         .This<kListViewDestroy, 0>()
-        .This<kIntVectorConstruct, 1>()
         .This<kIntVectorDestroy, 0>()
-        .This<kSkipListConstruct, 3>()
         .This<kSkipListDestroy, 0>()
         .This<kHasAmazons, 0>()
         .This<kConfigString14, 0>()

@@ -30,7 +30,7 @@
 //   if the handle +4 is not 0 and +8 == 1 (the object owns it), CloseHandle
 //   (import 0x655180); then +4 = +8 = 0. EAX = CloseHandle's result if it
 //   was called, else the handle that was read.
-// Win32::CThread::CThread (0x0060df70): (a, b) CWaitable(0, 0), +0x14 = 0,
+// Win32::CThread::CThread (0x0060df70): (a, b) CWin32Waitable(0, 0), +0x14 = 0,
 //   +0x1c = a, +0x18 = 1, +0x20 = b, +0x24 = 0, vtables +0 = 0x65d710 and
 //   +4 = 0x65d704; EAX = this. ret 8.
 
@@ -48,6 +48,7 @@
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -63,7 +64,7 @@ void NoOp();  // ai/ai_constant_slots.cpp
 
 // win32_classes.cpp
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 
 namespace {
 
@@ -111,8 +112,8 @@ struct NetHelpRecord {
     std::uint8_t unk00[0x18];
     msvc6::String text18;        // +0x18
     WideString wide28;           // +0x28
-    watcom::PtrVector vector38;  // +0x38 a Watcom vector of a trivial type
-    std::uint8_t unk50[0xbc - 0x50];
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<unsigned short>> vector38;  // +0x38
+    std::uint8_t unk54[0xbc - 0x54];
     msvc6::String textBc;        // +0xbc
 };
 static_assert(offsetof(NetHelpRecord, text18) == 0x18);
@@ -320,8 +321,8 @@ s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thre
     return ::new (thread) CThread(a, b);
 }
 
-framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
-    : CWaitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
+framework::CThread::CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDerived)
+    : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);
     S3RE_ORIGINAL_VTABLE(this, kCThread);
@@ -560,13 +561,7 @@ S3RE_HOOK(0x0049ec80, DirkPlayer_Destruct, DestroyMembersFn, Original_DirkPlayer
 void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* /*edx*/) {
     NetHelpRecord* const record = As<NetHelpRecord>(self);
     msvc6::String_Destroy(&record->textBc, nullptr);
-    record->vector38.vtable = vtables::kWCBareVectorBase_ushort;
-    if (record->vector38.data != 0) {
-        using NoOpFn = void(__fastcall*)(void* self, void* edx);
-        watcom::ErrorHook(&record->vector38);
-        msvc6::GameOperatorDelete(record->vector38.Words());
-    }
-    record->vector38.vtable = vtables::kWCExcept;
+    watcom::DestroyInPlace(record->vector38.get());
     auto* wide = reinterpret_cast<std::uint8_t*>(record->wide28.ptr);
     if (wide != nullptr) {
         const std::uint8_t count = wide[-1];
@@ -617,7 +612,7 @@ NetBuffers PrepareNet(std::uint8_t* object, std::uint32_t mode, const std::uint8
         s.res = length;
         buffers.narrow[k] = s.ptr;
     }
-    record->vector38.data = ((mode >> 2) & 1) != 0 ? 0 : msvc6::GameOperatorNew(24);
+    record->vector38->Plain()->data = ((mode >> 2) & 1) != 0 ? nullptr : msvc6::GameOperatorNew(24);
     if (((mode >> 3) & 1) != 0) {
         record->wide28.ptr = nullptr;
     } else {
@@ -658,7 +653,7 @@ void CompareSetupDestruct(test::Context& ctx, DestroyMembersFn candidate, int ca
             same &= S3RE_EXPECT_EQ(ba.wide[-1], bb.wide[-1]);
         }
         // The freed vector buffers differ.
-        As<NetHelpRecord>(a)->vector38.data = As<NetHelpRecord>(b)->vector38.data = 0;
+        As<NetHelpRecord>(a)->vector38->data = As<NetHelpRecord>(b)->vector38->data = nullptr;
         same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, mode %08x", i, mode);
@@ -669,7 +664,7 @@ void CompareSetupDestruct(test::Context& ctx, DestroyMembersFn candidate, int ca
 
 void __fastcall WrongNetDestroy(s3re::game::DirkPlayer* self, void* edx) {
     DirkPlayer_Destruct(self, edx);
-    As<NetHelpRecord>(self)->vector38.vtable = vtables::kWCBareVectorBase_ushort;  // wrong: the base vtable is not restored
+    As<NetHelpRecord>(self)->vector38->Plain()->vtable = 0;  // wrong: not the library base's vtable
 }
 
 }  // namespace

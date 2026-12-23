@@ -1,49 +1,121 @@
 #pragma once
 
-// What the hand-written constructors and destructors of the buttons share
-// (button.cpp, image_button.cpp, ...), as long as those classes have none of
-// their own (CControl's and CScreenGroup's are C++ ones already). A
-// constructor gets the object's start and a "most derived" flag (only the
-// most derived class builds the virtual base and sets the vbtable pointer);
-// destructors and virtual members get the CScreenElement part (ElementPlace).
-// At the end: what the hooked constructors of the groups need.
+// What the hooked constructors of CScreenGroup and the classes with a
+// CScreenGroup part need.
 
+#include "game/call.h"
+#include "game/framework/exception_strings.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
+#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
 
 #include <cstdint>
 
+namespace s3re::msvc6 {
+S3RE_INSTANCE_VTABLE(kCScreenGroup, ::s3re::game::ui::CScreenGroup);
+}  // namespace s3re::msvc6
+
 namespace s3re::game {
 
-// Stores a class's vtables: its own at the object's start, the element's in
-// the virtual base, and the displacement correction just before the base
-// (how far the base lies from its place in a plain object of this class).
-template <typename Object>
-void StoreVtables(Object* object, std::uint32_t own, std::uint32_t element) {
-    msvc6::StoreVtableWord(object, own);
-    msvc6::StoreVtableWord(object->Element(), element);
-    reinterpret_cast<std::int32_t*>(object->Element())[-1] =
-        ui::VtordispOf(object);
+// Our replacement called here (S3RE_CALL, game/call.h).
+void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);  // ui/ui_static_text.cpp
+
+// The rectangle of a member, passed to its constructor by address.
+struct Place {
+    RECT rect;
+    operator const RECT*() const { return &rect; }
+};
+
+// The original builds string("") on its stack for a text without a caption.
+inline constexpr msvc6::String kNoCaption{};
+
+// The dialogs' layout is in units of 4 pixels (the original calls
+// Lobby_ScaleBy4 0x44c450 or has it inlined).
+constexpr RECT Scaled(LONG left, LONG top, LONG right, LONG bottom) {
+    return RECT{left * 4, top * 4, right * 4, bottom * 4};
 }
 
-// The virtual base of a most derived object, which its constructor builds
-// first: the vbtable pointer and the place of the element.
-template <typename Object>
-ui::CScreenElement* PlaceElement(Object* object, std::uint32_t vbtable) {
-    ui::StoreVbptr(object, vbtable);
-    return &ui::CompleteElement(*object);
-}
+// string(text): a copy of a text for one expression.
+class StringCopy {
+public:
+    explicit StringCopy(const msvc6::String* text) { string_.FromSubstrDefault(text, 0, msvc6::detail::Npos()); }
+    ~StringCopy() noexcept(false) { framework::EraseAndFree(&string_); }
+    StringCopy(const StringCopy&) = delete;
+    StringCopy& operator=(const StringCopy&) = delete;
+    const msvc6::String* get() const { return &string_; }
 
-// The virtual base destroyed while unwinding, when this constructor built it
-// (the original's EH state 0 tests the "built" flag).
-template <typename Object>
-void DestroyBuiltElement(Object* object, std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        ui::CompleteElement(*object).Destroy();
+private:
+    msvc6::String string_;
+};
+
+// string(text) for one expression, or an empty string for no text.
+class TextCopy {
+public:
+    explicit TextCopy(const char* text) {
+        if (text != nullptr) {
+            framework::AssignThroughAssigns(&string_, text, 0);
+        }
     }
+    ~TextCopy() noexcept(false) { framework::EraseAndFree(&string_); }
+    TextCopy(const TextCopy&) = delete;
+    TextCopy& operator=(const TextCopy&) = delete;
+    const msvc6::String* get() const { return &string_; }
+    // The string for a by-value argument, which the callee destroys.
+    msvc6::String Release() {
+        const msvc6::String given = string_;
+        msvc6::detail::Clear(&string_);
+        return given;
+    }
+
+private:
+    msvc6::String string_{};
+};
+
+// The string a callee returns by value: it builds it in out().
+class StringResult {
+public:
+    StringResult() = default;
+    ~StringResult() noexcept(false) { framework::EraseAndFree(&string_); }
+    StringResult(const StringResult&) = delete;
+    StringResult& operator=(const StringResult&) = delete;
+    msvc6::String* out() { return &string_; }
+    const msvc6::String* get() const { return &string_; }
+
+private:
+    msvc6::String string_{};
+};
+
+// label.SetText(text) with the game's by-value string argument.
+inline void SetLabel(ui::CStaticText& label, const char* text) {
+    TextCopy copy(text);
+    S3RE_CALL(0x0041c810, CStaticText_SetText)(&label, nullptr, copy.Release());
+}
+
+// The allocator byte of an empty text that a constructor makes (an empty
+// class, never read) is the low byte of the "most derived" argument, whose
+// stack slot the original's compiler let it share: 1 in a complete object.
+inline constexpr std::uint8_t kCompleteObjectAllocator = 1;
+
+// Runs a hooked constructor whose class has such a text: the byte is stored
+// here, also when an exception leaves the constructor after the text was
+// built (and destroyed again: no buffer).
+template <typename Object, typename Construct>
+Object* WithAllocatorByte(Object* object, [[maybe_unused]] std::uint32_t mostDerived, Construct construct) {
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    construct();
+#else
+    const auto storeAllocator = [&] { object->text.allocator = static_cast<std::uint8_t>(mostDerived); };
+    framework::UndoOnUnwind(construct, [&] {
+        if (object->text.ptr == nullptr) {
+            storeAllocator();
+        }
+    });
+    storeAllocator();
+#endif
+    return object;
 }
 
 // CScreenGroup's constructor stores its vtables only after it allocated the
@@ -71,7 +143,7 @@ Object* ConstructKeepingGroupWords([[maybe_unused]] Object* object, [[maybe_unus
     __try {
         built = construct();
     } __finally {
-        if (AbnormalTermination() && msvc6::VtableWord(group) != vtables::kCScreenGroup) {
+        if (AbnormalTermination() && msvc6::VtableWord(group) != msvc6::InstanceVtable<ui::CScreenGroup>::Address()) {
             msvc6::StoreVtableWord(group, groupWord);
             if (kept == KeptWords::kAll) {
                 *vtordisp = vtordispWord;

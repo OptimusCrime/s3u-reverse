@@ -155,7 +155,7 @@ using PlayerSetupVector = watcom::WCValOrderedVector<DirkPlayer>;
 struct CTeam {
     std::int32_t id;               // +0x00 -1 from the default constructor; the sort key
     std::uint32_t unk04;           // +0x04 (not copied by the copy constructor or operator=)
-    watcom::IntVector player_ids; // +0x08 WCValSortedVector<int> (vtable 0x655a0c), probably the ids of
+    msvc6::ObjectBytes<watcom::WCValSortedVector<int>> player_ids;  // +0x08 probably the ids of
                                    //       the team's players
     msvc6::ObjectBytes<PlayerSetupVector> players;  // +0x24 the players waiting for a slot (AddWaitingPlayer)
 
@@ -205,7 +205,7 @@ struct GameSettings {
     std::uint8_t slot_infos_requested;  // +0x8c set by GameSettings::RequestSlotInfos 0x437060 ("NET:
                                         //       SendSlotInfos requested")
     std::uint8_t unk08d[3];
-    watcom::IntVector net_ids;  // +0x90 a vector of ints (watcom::PtrVector code; length +0xa4): the network
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> net_ids;  // +0x90 (length +0xa4): the network
                                  //       id of each player slot (LoadSaveGame fills it from chunk 0x14 +4 and
                                  //       logs "NET: Mapping %i to %i")
     std::uint32_t local_net_id;  // +0xac the local player's network id: a savegame's chunk 0x1a +8 (the saved
@@ -271,7 +271,7 @@ struct GameSettings {
     void SetPlayerType(std::int32_t index, std::uint32_t type);
     void SetValue80(s3re::game::net::NetSession* value);
     void SetupLocalPlayer(s3re::game::framework::CPlayer* netPlayer, std::uint32_t clan);
-    s3re::watcom::VectorBase* SortedPlayerIdsOfType1(s3re::watcom::VectorBase* result);
+    s3re::watcom::WCValSortedVector<int>* SortedPlayerIdsOfType1(s3re::watcom::WCValSortedVector<int>* result);
     std::uint32_t StartGoods() const;
     s3re::msvc6::String* String18();
     std::uint32_t TeamCount();
@@ -331,6 +331,21 @@ static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa
 }  // namespace s3re::game
 
 #include "game/ui/game_settings_methods.h"
+
+namespace s3re::game {
+
+// The sorted network ids of the player setups of type 1
+// (SortedPlayerIdsOfType1's result), for a scope.
+class SortedPlayerIds : public watcom::ReturnedVector<watcom::WCValSortedVector<int>> {
+public:
+    explicit SortedPlayerIds(GameSettings* settings)
+        : ReturnedVector([&](watcom::WCValSortedVector<int>* result) {
+              return settings->SortedPlayerIdsOfType1(result);
+          }) {}
+};
+
+}  // namespace s3re::game
+
 #include "game/ui/dirk_player_methods.h"
 
 namespace s3re::game {

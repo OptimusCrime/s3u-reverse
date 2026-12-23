@@ -147,8 +147,8 @@ constexpr std::uint8_t kPlayerKindNone = 4;
 constexpr std::uint32_t kDateBytes = 0x800;
 
 struct Frame {
-    watcom::IntVector first;   // +0x6c
-    watcom::IntVector second;  // +0x88
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> first;   // +0x6c
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> second;  // +0x88
     String t20, t5c, t4c, t3c;
     String* argument;  // +0x18: the string in SetText's argument area
     String argumentStorage;
@@ -247,10 +247,10 @@ void SetStaticText(ui::CStaticText& label, Frame& f, volatile int& state, const 
 void OpenRandom(CMapSelectDialog* self, Frame& f, volatile int& state) {
     self->map_file->Close();
     self->map_file->SetMemoryOnly();
-    f.first.Append(1);
-    f.first.Append(1);
-    f.second.Append(0);
-    f.second.Append(1);
+    watcom::IntVectorOf(f.first.get())->Append(1);
+    watcom::IntVectorOf(f.first.get())->Append(1);
+    watcom::IntVectorOf(f.second.get())->Append(0);
+    watcom::IntVectorOf(f.second.get())->Append(1);
     self->map_info = {{kChunkMapInfo, sizeof(self->map_info)}, kKindRandomMap, kRandomMapSlots, 0, {}};
     self->random_chunk.key = kChunkRandomMap;
     self->random_chunk.size = kRandomChunkSize;
@@ -453,11 +453,9 @@ std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self
     volatile int state = -1;
     std::uint32_t result = kResultDone;
     __try {
-        f.first.Construct(10, 5);
-        f.first.vtable = vtables::kWCValOrderedVector_int;
+        ::new (f.first.get()) watcom::WCValOrderedVector<int>();
         state = 0;
-        f.second.Construct(10, 5);
-        f.second.vtable = vtables::kWCValOrderedVector_int;
+        ::new (f.second.get()) watcom::WCValOrderedVector<int>();
         state = 1;
         const String* opened = &self->opened_name;
         const char* openedText = opened->ptr != nullptr ? opened->ptr : msvc6::detail::CStr(opened);
@@ -473,15 +471,10 @@ std::uint32_t __fastcall CMapSelectDialog_OpenSelectedMap(CMapSelectDialog* self
             }
         }
         // 0x4841e4: the vectors destroyed.
-        f.second.vtable = vtables::kWCVectorBase_int;
         state = 0;
-        f.second.Destroy();
-        f.first.vtable = vtables::kWCBareVectorBase_int;
+        watcom::DestroyInPlace(f.second.get());
         state = 34;
-        if (f.first.data != 0) {
-            watcom::ErrorHook(&f.first);
-            msvc6::GameOperatorDelete(f.first.data);
-        }
+        watcom::DestroyInPlace(f.first.get());
     } __finally {
         if (AbnormalTermination()) {
             UnwindFrame(f, state);

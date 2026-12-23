@@ -111,7 +111,7 @@ using MouseEvent = DIDEVICEOBJECTDATA;
 // The virtual base Win32::CMessageQueue: the vbptr at the thread's +4,
 // its entry [2] the displacement from there.
 framework::CMessageQueue* QueueOf(ConsoleThreadFields* thread) {
-    return framework::VirtualBase<framework::CMessageQueue>(&thread->CApplication::vbtable, 2);
+    return thread;
 }
 
 bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
@@ -243,6 +243,10 @@ std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<Conso
 
 using MainFn = decltype(&CConsoleThread_Main);
 S3RE_HOOK(0x00404860, CConsoleThread_Main, MainFn, Original_CConsoleThread_Main, CConsoleThread_Main);
+
+std::uint32_t ConsoleThreadFields::Main() {
+    return CConsoleThread_Main(framework::ThreadOverridePlace(this), nullptr);
+}
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

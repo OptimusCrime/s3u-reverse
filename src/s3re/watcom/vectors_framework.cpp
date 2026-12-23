@@ -42,7 +42,7 @@ std::uint32_t __fastcall VectorDestructor_5b7c10(VectorBase* self, void*) {
     return DestroyVectorOf<WCValOrderedVector<SurfaceDesc>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_61aab0(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_voidp);
+    return DestroyVectorOf<WCValOrderedVector<void*>>(self);
 }
 
 // Purpose: Destructor of the drawer's vector of DirectDraw devices: destroy

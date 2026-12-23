@@ -53,6 +53,8 @@
 
 #include <windows.h>
 
+#include <array>
+#include <bit>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -129,29 +131,27 @@ enum MenuState : std::uint32_t {
     kStateCampaignEnd = 22,
 };
 
-// OnResultMessage's table (0x4944f4): which handler gets the result in each
-// menu state 0..22 (null: none).
-using ResultHandler = std::uint32_t (menus::MenuDrawThreadVirtuals::*)(std::uint32_t, std::uint32_t, std::uint32_t,
-                                                                       std::uint32_t, std::uint32_t);
-ResultHandler HandlerOfState(std::uint32_t state) {
-    using Handlers = menus::MenuDrawThreadVirtuals;
+// OnResultMessage's table (0x4944f4): the handler that gets the result in each
+// menu state 0..22.
+std::uint32_t ResultOfState(CDrawThread* self, std::uint32_t state, std::uint32_t m0, std::uint32_t m1,
+                            std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) {
     switch (state) {
-    case kStateMainMenu: return &Handlers::OnMainMenuResult;
-    case kStateConnection: return &Handlers::OnConnectionResult;
-    case kStateGameLaunch: return &Handlers::OnGameLaunchResult;
-    case 6: return &Handlers::OnLogonResult;
-    case kStateLobby: return &Handlers::OnLobbyResult;
-    case 8: return &Handlers::OnScreen8Result;
-    case 9: return &Handlers::OnGameSetupResult;
+    case kStateMainMenu: return self->OnMainMenuResult(m0, m1, m2, m3, m4);
+    case kStateConnection: return self->OnConnectionResult(m0, m1, m2, m3, m4);
+    case kStateGameLaunch: return self->OnGameLaunchResult(m0, m1, m2, m3, m4);
+    case 6: return self->OnLogonResult(m0, m1, m2, m3, m4);
+    case kStateLobby: return self->OnLobbyResult(m0, m1, m2, m3, m4);
+    case 8: return self->OnScreen8Result(m0, m1, m2, m3, m4);
+    case 9: return self->OnGameSetupResult(m0, m1, m2, m3, m4);
     case 14:
-    case 15: return &Handlers::OnGameEnded;
-    case kStateCampaign: return &Handlers::OnCampaignResult;
-    case 17: return &Handlers::OnCampaignSelectResult;
-    case kStateLoadGame: return &Handlers::OnLoadGameResult;
-    case kStateCredits: return &Handlers::OnCreditsResult;
-    case kStateBriefing: return &Handlers::OnBriefingResult;
-    case kStateCampaignEnd: return &Handlers::OnCampaignEndResult;
-    default: return nullptr;
+    case 15: return self->OnGameEnded(m0, m1, m2, m3, m4);
+    case kStateCampaign: return self->OnCampaignResult(m0, m1, m2, m3, m4);
+    case 17: return self->OnCampaignSelectResult(m0, m1, m2, m3, m4);
+    case kStateLoadGame: return self->OnLoadGameResult(m0, m1, m2, m3, m4);
+    case kStateCredits: return self->OnCreditsResult(m0, m1, m2, m3, m4);
+    case kStateBriefing: return self->OnBriefingResult(m0, m1, m2, m3, m4);
+    case kStateCampaignEnd: return self->OnCampaignEndResult(m0, m1, m2, m3, m4);
+    default: return state & 0xffffff00u;  // (no handler)
     }
 }
 
@@ -308,20 +308,22 @@ std::uint32_t __fastcall MenuDrawThread_OnResultMessage(ui::ElementThis<menus::C
                                                         std::uint32_t m4) {
     CDrawThread* const self = ui::ObjectFromElement(element);
     if (self->unk134 != 0) {
-        return self->Virtual().OnMessageBoxResult(m0, m1, m2, m3, m4);
+        return self->OnMessageBoxResult(m0, m1, m2, m3, m4);
     }
     if (self->modal_depth != 0) {
-        return self->Virtual().OnModalDialogResult(m0, m1, m2, m3, m4);
+        return self->OnModalDialogResult(m0, m1, m2, m3, m4);
     }
     const std::uint32_t state = self->menuState;
     if (state == kStateQuit) {
         return 1;  // EAX still holds the state, 1
     }
-    const ResultHandler handler = HandlerOfState(state);
-    if (handler == nullptr) {
-        return state & 0xffffff00u;
-    }
-    return (self->Virtual().*handler)(m0, m1, m2, m3, m4);
+    return ResultOfState(self, state, m0, m1, m2, m3, m4);
+}
+
+std::uint32_t menus::CDrawThread::OnCommand(ui::Message message) {
+    const auto dwords = std::bit_cast<std::array<std::uint32_t, 5>>(message);
+    return MenuDrawThread_OnResultMessage(ui::ElementPlace(this), nullptr, dwords[0], dwords[1], dwords[2], dwords[3],
+                                          dwords[4]);
 }
 
 // Purpose: Switches the menus to another screen: closes the current one and
@@ -329,7 +331,7 @@ std::uint32_t __fastcall MenuDrawThread_OnResultMessage(ui::ElementThis<menus::C
 void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, std::uint32_t state,
                                                         ui::CDialog* screen) {
     self->menuState = state;
-    self->screen->RemoveChild(ui::ElementOrNull(self->current_screen));
+    self->RemoveChild(ui::ElementOrNull(self->current_screen));
     if (self->current_screen != nullptr) {
         delete self->current_screen->Element();
     }
@@ -341,7 +343,7 @@ void __fastcall MenuDrawThread_SetActualScreen(menus::CDrawThread* self, void*, 
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kActualScreenPtr.c_str(),
                                                              texts::kNetdialogsFile.c_str(), kNoScreenLine);
     }
-    self->screen->AddChild(ui::ElementOrNull(self->current_screen));
+    self->AddChild(ui::ElementOrNull(self->current_screen));
 }
 
 // Purpose: The game launch dialog closed: back to where it came from, to the
@@ -470,7 +472,7 @@ void EraseAndRelease(String* s) {
 void PlayAmazonsIntro(CDrawThread* self) {
     self->unk108 = kStateNationSelect;
     self->menuState = kStateVideo;
-    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->screen->Element(), nullptr);
+    S3RE_CALL(kDialogShutdown, Dialog_Shutdown)(self->Element(), nullptr);
     String directory{};
     String file{};
     const msvc6::String* const built = g_config.get().GetCDVideoDirectory(&directory, kAmazonsVideos);
@@ -935,7 +937,7 @@ std::uint32_t __fastcall WrongOnResult(ui::ElementThis<menus::CDrawThread>* elem
                                        std::uint32_t m2, std::uint32_t m3, std::uint32_t m4) {
     const std::uintptr_t self = reinterpret_cast<std::uintptr_t>(element) - kElementPart;
     if (Thread(reinterpret_cast<game::menus::CDrawThread*>(self))->menuState == 15) {
-        return reinterpret_cast<menus::CDrawThread*>(self)->Virtual().OnMainMenuResult(
+        return reinterpret_cast<menus::CDrawThread*>(self)->OnMainMenuResult(
             m0, m1, m2, m3, m4);  // 15 is OnGameEnded's, not the main menu's
     }
     return MenuDrawThread_OnResultMessage(element, edx, m0, m1, m2, m3, m4);

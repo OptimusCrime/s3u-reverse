@@ -9,6 +9,7 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "watcom/skip_list.h"
 #include "watcom/skip_list_nodes.h"
 
@@ -35,17 +36,34 @@ static_assert(sizeof(WaveFormat) == 0x12);
 // 1..4 pure: Open, Close, GetFormat, Read): an abstract sound source with
 // a name.
 struct CSoundFile {
-    std::uint32_t vtable;  // +0x00
-    msvc6::String name;    // +0x04
+    explicit CSoundFile(const msvc6::String* fileName);  // 0x5c2270
+    CSoundFile(const CSoundFile&) = delete;
+    CSoundFile& operator=(const CSoundFile&) = delete;
+    virtual ~CSoundFile() noexcept(false);                                             // slot 0 (0x5c23b0); 0x5c23d0
+    virtual void Open() = 0;                                                           // slot 1
+    virtual void Close() = 0;                                                          // slot 2
+    virtual std::uint32_t GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;     // slot 3
+    virtual void* Read(std::uint32_t count, void* dest) = 0;                           // slot 4
+    S3RE_GAME_HEAP_OPERATORS
 
-    SoundFileVirtuals& Virtual() { return *reinterpret_cast<SoundFileVirtuals*>(this); }
+    // (the vptr)          // +0x00
+    msvc6::String name;    // +0x04
 };
+static_assert(offsetof(CSoundFile, name) == 0x04);
 static_assert(sizeof(CSoundFile) == 0x14);
 
 // DirectX::CMemorySoundFile (0x38 bytes, vtable 0x65cf20: 0 scalar deleting
 // destructor 0x5c2780, 1 Open and 2 Close 0x5c27b0 (rewind), 3 GetFormat
 // 0x5c27c0, 4 Read 0x5c2800): a sample in memory (the mapped SND file).
 struct CMemorySoundFile : CSoundFile {
+    CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
+                     std::uint32_t conversion);  // 0x5c24e0
+    // No destructor of its own (slot 0, 0x5c2780: ~CSoundFile through a jump).
+    void Open() override { Rewind(); }   // slot 1 (0x5c27b0)
+    void Close() override { Rewind(); }  // slot 2 (0x5c27b0)
+    std::uint32_t GetFormat(WaveFormat* format, std::uint32_t* bytes) override;  // slot 3 (0x5c27c0)
+    void* Read(std::uint32_t count, void* dest) override;                        // slot 4 (0x5c2800)
+
     WaveFormat format;        // +0x14 as converted by the constructor
     std::uint8_t pad26[2];    // +0x26
     const std::uint8_t* data;  // +0x28 the PCM data
@@ -55,8 +73,6 @@ struct CMemorySoundFile : CSoundFile {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CMemorySoundFile* Construct(const void* format, const void* data, std::uint32_t bytes, std::uint32_t mode);
-    std::uint32_t GetFormat(void* format, std::uint32_t* bytes);
-    void* Read(std::uint32_t count, void* dest);
     void Rewind();
     // </generated methods>
 };
@@ -70,7 +86,8 @@ static_assert(sizeof(CMemorySoundFile) == 0x38);
 // key/value pair (key, CSoundEffectBuffer) that the find/insert callers use
 // as the lookup argument.
 struct EffectBufferDict : watcom::SkipNonTempBase {
-    using Node = watcom::SkipNode<watcom::KeyValue<CSoundEffectBuffer>>;
+    using Pair = watcom::KeyValue<msvc6::ObjectBytes<CSoundEffectBuffer>>;
+    using Node = watcom::SkipNode<Pair>;
 
     std::int32_t keySlot;          // +0x78
     CSoundEffectBuffer valueSlot;  // +0x7c
@@ -80,10 +97,21 @@ static_assert(sizeof(EffectBufferDict) == 0x8c);
 // DirectX::CSoundEffect (0xc0 bytes, vtable 0x65cf4c: 0 Unload 0x5c2ce0):
 // one sample in a secondary buffer, plus duplicates of it for playing it
 // several times at once.
+//
+// The dictionary and the master buffer are built and destroyed by the
+// constructor's and destructor's bodies (in this order) until the dictionary
+// is a class template as CSoundData's.
 struct CSoundEffect {
-    std::uint32_t vtable;         // +0x00
-    EffectBufferDict duplicates;  // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
-    CSoundEffectBuffer master;    // +0x90 the buffer the sample is loaded into
+    CSoundEffect();                                // 0x5c2aa0
+    CSoundEffect(const CSoundEffect&) = delete;
+    CSoundEffect& operator=(const CSoundEffect&) = delete;
+    ~CSoundEffect() noexcept(false);               // 0x5c2b00 (not virtual)
+    virtual void Unload();                         // slot 0 (0x5c2ce0)
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)                 // +0x00
+    msvc6::ObjectBytes<EffectBufferDict> duplicates;  // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
+    msvc6::ObjectBytes<CSoundEffectBuffer> master;    // +0x90 the buffer the sample is loaded into
     CSoundFile* file;             // +0xa0 (owned; not set by the constructor)
     WaveFormat format;            // +0xa4 from the file
     std::uint8_t padb6[2];        // +0xb6
@@ -97,7 +125,6 @@ struct CSoundEffect {
     std::int32_t Play(std::int32_t volume, std::int32_t pan, std::uint32_t flags);
     std::uint32_t PurgeStoppedDuplicates();
     std::uint32_t Restore();
-    std::uint32_t Unload();
     // </generated methods>
 };
 static_assert(offsetof(CSoundEffect, duplicates) == 0x04);

@@ -191,13 +191,13 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(menus::CDra
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState,
                                                    std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
-std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::CGameAppDraw* self, void* /*edx*/,
+std::uint32_t __fastcall DirectX_CGameApp_AddThread(s3re::game::framework::CGameApp* self, void* /*edx*/,
                                                     s3re::game::framework::CGameThread* thread);            // framework/directx_game_app.cpp
-watcom::SLink* __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
+std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* /*edx*/);          // framework/win32_app_members.cpp
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  const char* name);            // framework/win32_synchronize.cpp
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
@@ -208,9 +208,6 @@ CLogicThread* __fastcall CLogicThread_Construct(CLogicThread* self, void* /*edx*
 void __fastcall DirectX_CGameApp_OnExit(framework::ThreadOverrideThis<framework::CGameApp>* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall Win32_CApplication_HandleUnhandledException(framework::ThreadOverrideThis<framework::CApplication>* /*self*/, void* /*edx*/, std::uint32_t kind,
                                                             void* exception);  // framework/win32_unhandled.cpp
-void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);      // framework/win32_thread_destructors.cpp
-void __fastcall DirectX_CGameAppDraw_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self,
-                                                         void* /*edx*/);  // framework/win32_app_destructors.cpp
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);        // framework/win32_thread_destructors.cpp
 void __fastcall Win32_CObject_Destroy(framework::CObject* self, void* /*edx*/);                 // framework/win32_classes.cpp
 
@@ -244,6 +241,9 @@ s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const Con
     }
     }
 }
+
+framework::CWindow* ConsoleThreadFields::CreateMainWindow(std::uint8_t* owns) { return vf06(owns); }
+framework::CGameDrawThread* ConsoleThreadFields::GetDrawThread() { return vf07(); }
 
 // Purpose: Where a string's text keeps the count of its other users: the
 // byte just before it.
@@ -289,7 +289,7 @@ constexpr std::uint32_t kValueFromStateOneWithFlag = 14;
 constexpr std::uint32_t kValueFromStateOne = 15;
 
 // Deletes a waitable object (through its handle part, as the compiler does).
-void DeleteWaitable(framework::CWaitable* object) {
+void DeleteWaitable(framework::CWin32Waitable* object) {
     delete object;
 }
 
@@ -321,9 +321,9 @@ std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, 
         self->value_bc = (flag & 0xff) != 0 ? kValueFromStateOneWithFlag : kValueFromStateOne;
     }
     self->main_window->SetActiveMode(state, 0);
-    self->Virtual().Shutdown();
+    self->Shutdown();
     self->game_state = state;
-    return self->Virtual().Initialize();
+    return self->Initialize();
 }
 
 // Purpose: The console thread's handler of its thread messages (startup
@@ -347,6 +347,10 @@ std::uint32_t __fastcall CConsoleThread_OnThreadMessage(framework::QueueOverride
         framework::QueueOverridePlace<framework::CWindowedApp>(thread), nullptr, message, wParam, lParam);
 }
 
+std::uint32_t ConsoleThreadFields::OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+    return CConsoleThread_OnThreadMessage(framework::QueueOverridePlace(this), nullptr, message, wParam, lParam);
+}
+
 // Purpose: Tears down what a running game needed when the console thread
 // leaves the game (threads, graphics lock, game objects; resets the game
 // setup of a single-player game).
@@ -354,7 +358,7 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     self->ready_b0 = 0;
     self->main_window->SetActiveMode(self->game_state, 0);
     S3RE_CALL(kAppShutdown, DirectX_CGameAppDraw_Shutdown)(self, nullptr);
-    framework::CWaitable*& graphicsLock = g_graphicsDataLock.get();
+    framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
     if (graphicsLock != nullptr) {
         DeleteWaitable(graphicsLock);
     }
@@ -373,8 +377,8 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     }
     self->object60 = 0;
     // (through pointers: the original calls both through their vtables)
-    framework::CWaitable* const drawRequest = &self->event78;
-    framework::CWaitable* const draw = &self->event64;
+    framework::CWin32Waitable* const drawRequest = &self->event78;
+    framework::CWin32Waitable* const draw = &self->event64;
     drawRequest->Close();
     draw->Close();
     if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
@@ -532,7 +536,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     self->event64.Create(0, 0, 0, 0);
     const std::uint32_t localPlayer =
         g_gameSettings.get().LocalPlayerId() & 0xff;
-    framework::CWaitable*& graphicsLock = g_graphicsDataLock.get();
+    framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
     graphicsLock = NewObject<framework::CSemaphore>(kSemaphoreBytes, [](framework::CSemaphore* block) {
         return S3RE_CALL(kSemaphoreConstruct, Win32_CSemaphore_Construct)(block, nullptr);
     });
@@ -596,8 +600,6 @@ constexpr std::uintptr_t kGameAppOnExit = 0x005b5530;         // DirectX::CGameA
 constexpr std::uintptr_t kConfigOnExit = 0x0040f4a0;          // App_sub_40f4a0 (on g_config)
 constexpr std::uintptr_t kConsoleOnExitTail = 0x00407c30;     // App_sub_407c30 (on the thread)
 constexpr std::uintptr_t kHandleUnhandled = 0x0060f010;       // Win32::CApplication::HandleUnhandledException
-constexpr std::uintptr_t kWaitableDestroy = 0x0060bfe0;       // Win32::CWin32Waitable::~CWin32Waitable (verified)
-constexpr std::uintptr_t kGameAppDrawDestroy = 0x005b59d0;    // DirectX::CGameAppDraw::~CGameAppDraw
 constexpr std::uintptr_t kMessageTargetDestroy = 0x005befd0;  // jmp Win32::CObject::~CObject
 constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;         // Win32::CThread::~CThread (verified)
 
@@ -618,6 +620,8 @@ void __fastcall CConsoleThread_OnExit(framework::ThreadOverrideThis<ConsoleThrea
     self->RunPatches();
 }
 
+void ConsoleThreadFields::OnExit() { CConsoleThread_OnExit(framework::ThreadOverridePlace(this), nullptr); }
+
 // Purpose: Passes an exception nobody caught in a windowed application's
 // thread on to the application's handler.
 void __fastcall Win32_CWindowedApp_HandleUnhandledException(
@@ -627,14 +631,21 @@ void __fastcall Win32_CWindowedApp_HandleUnhandledException(
         exception);
 }
 
+void framework::CWindowedApp::HandleUnhandledException(std::uint32_t kind, void* exception) {
+    Win32_CWindowedApp_HandleUnhandledException(ThreadOverridePlace(this), nullptr, kind, exception);
+}
+
+// (Its mutex and events and the application base go by themselves.)
+ConsoleThreadFields::~ConsoleThreadFields() noexcept(false) { S3RE_PART_FUNCTION("@ConsoleThread_DestroyPart@4"); }
+
+// The destructor under its second name (S3RE_PART_FUNCTION): it gets the
+// CThread, the hooked function its CWin32Handle part.
+extern "C" void __fastcall ConsoleThread_DestroyPart(framework::CThread* self) noexcept(false);
+
 // Purpose: Destroys the console thread's members (the events and the
 // application base).
 void __fastcall CConsoleThread_DestroyMembers(framework::ThreadThis<ConsoleThreadFields>* part, void*) {
-    ConsoleThreadFields* const self = framework::ObjectFromThread(part);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->mutex_c0, nullptr);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event78, nullptr);
-    S3RE_CALL(kWaitableDestroy, Win32_CWin32Waitable_Destroy)(&self->event64, nullptr);
-    S3RE_CALL(kGameAppDrawDestroy, DirectX_CGameAppDraw_Destructor)(framework::ThreadPlace<framework::CGameAppDraw>(self), nullptr);
+    ConsoleThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(part));
 }
 
 // Purpose: Destroys the console thread and frees it when asked.
@@ -642,7 +653,7 @@ ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(
     framework::ThreadThis<ConsoleThreadFields>* part, void*, std::uint32_t flags) {
     ConsoleThreadFields* const self = framework::ObjectFromThread(part);
     S3RE_CALL(0x0040a860, CConsoleThread_DestroyMembers)(part, nullptr);
-    S3RE_CALL(kMessageTargetDestroy, Win32_CObject_Destroy)(framework::QueuePartOf(self), nullptr);
+    S3RE_CALL(kMessageTargetDestroy, Win32_CObject_Destroy)(framework::QueueOverridePlace(self), nullptr);
     S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(part, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
@@ -884,6 +895,26 @@ struct StateOutcome {
     std::vector<test::StubCall> calls;
 };
 
+// What the destructor needs, which runs its members' and base classes'
+// destructors: the class's own vbtables, no started event, no game threads,
+// events and a mutex without an owned handle or a bag.
+void MakeDestroyable(std::uint8_t* image) {
+    const auto put = [image](std::size_t at, std::uint32_t value) { std::memcpy(image + at, &value, sizeof(value)); };
+    put(4, vbtables::kCConsoleThread);
+    put(0xc, vbtables::kCConsoleThread_messaged);
+    auto* const thread = reinterpret_cast<ConsoleThreadFields*>(image);
+    thread->startedEvent = nullptr;
+    thread->threads.allocator = nullptr;
+    thread->threads.last = nullptr;
+    thread->threads.count = 0;
+    for (framework::CWin32Waitable* const waitable : {static_cast<framework::CWin32Waitable*>(&thread->event64),
+                                                      static_cast<framework::CWin32Waitable*>(&thread->event78),
+                                                      static_cast<framework::CWin32Waitable*>(&thread->mutex_c0)}) {
+        waitable->owned = 0;
+        waitable->bag = nullptr;
+    }
+}
+
 using StateCall = std::function<std::uint32_t(std::uint8_t* image, bool original)>;
 
 StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t multiplayer, const StateCall& call,
@@ -912,12 +943,13 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
     for (std::size_t at : {std::size_t{0x104}, std::size_t{0x114}, std::size_t{0x124}, std::size_t{0x154}}) {
         put(at, reinterpret_cast<std::uintptr_t>(kSubobjectVtable));
     }
-    framework::CWaitable*& lock = g_graphicsDataLock.get();
+    framework::CWin32Waitable*& lock = g_graphicsDataLock.get();
     auto* const savedLock = lock;
-    lock = (mask & 16) != 0 ? nullptr : reinterpret_cast<framework::CWaitable*>(g_stateBase + 0x120);
+    lock = (mask & 16) != 0 ? nullptr : reinterpret_cast<framework::CWin32Waitable*>(g_stateBase + 0x120);
     test::PatchJump(kOperatorDeleteAddress, reinterpret_cast<const void*>(&FakeOperatorDelete));
     test::PatchJump(kOperatorNewAddress, reinterpret_cast<const void*>(&FakeOperatorNew));
     framework::CEvent* savedMouse = nullptr;
+    framework::CApplication* const savedApp = g_app.get();  // (the destructor clears it)
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(image));
@@ -984,14 +1016,13 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
         stubs.Install<0, kConfigOnExit>();
         stubs.Install<0, kConsoleOnExitTail>();
         stubs.Install<2, kHandleUnhandled>();
-        stubs.Install<0, kWaitableDestroy>();
-        stubs.Install<0, kGameAppDrawDestroy>();
         stubs.Install<0, kMessageTargetDestroy>();
         stubs.Install<0, kThreadDestroy>();
         framework::CEvent*& mouseEvent = g_mouseTypeChanged.get();
         savedMouse = mouseEvent;
         mouseEvent = (mask & 32) != 0 ? nullptr : reinterpret_cast<framework::CEvent*>(g_stateBase + 0x150);
         out.eax = call(image, original);
+        g_app = savedApp;
         out.calls = stubs.Take();
     }
     // The stubs record ECX relative to the buffer: absolute again unless
@@ -1108,9 +1139,11 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
                     return f.forward(framework::ThreadOverridePlace<framework::CWindowedApp>(thread), nullptr, a,
                                      reinterpret_cast<void*>(static_cast<std::uintptr_t>(b)));
                 case 9:
+                    MakeDestroyable(image);
                     f.destroyMembers(framework::ThreadPlace(thread), nullptr);
                     return 0;
                 default:
+                    MakeDestroyable(image);
                     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
                                f.deleting(framework::ThreadPlace(thread), nullptr, b)) -
                            reinterpret_cast<std::uintptr_t>(image));

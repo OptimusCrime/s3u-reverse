@@ -9,7 +9,7 @@
 // savegame_start.cpp), as lobby_start.cpp and lan_start.cpp do.
 //
 // A script is a list of steps. Each step waits for a menu state (CDrawThread
-// +0x104) and a screen (the current screen's vtable), with no message box
+// +0x104) and a screen (the current screen's class), with no message box
 // and no modal dialog (or, for a message-box step, with a message box), for
 // kSettleFrames frames in a row; then it acts and the next step starts.
 // A video (menu state 10, e.g. the intro) is skipped after kSettleFrames
@@ -80,10 +80,14 @@
 #include "game/call.h"
 #include "tooling/menu_script.h"
 
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
-#include "game/vtables.h"
 #include "log.h"
 #include "msvc6/string.h"
+#include "game/vtables.h"
+#include "msvc6/virtual_class.h"
+#include "test/difftest.h"
+#include "tooling/dialog_class.h"
 #include "tooling/input_inject.h"
 #include "tooling/screen_hash.h"
 #include "watcom/vector_base.h"
@@ -157,9 +161,6 @@ constexpr std::uint32_t kMainSinglePlayer = 0x3ac;
 // screen's group (+0x38) as its captured child (+0x30)); CMapSelectDialog
 // 0x47fea0: its element at +0x269c, the "Single" maps tab +0x15c, OK +0x440,
 // the list's names (WCValOrderedVector<String>) +0x257c.
-constexpr std::uint32_t kScreenModalGroup = 0x38;
-constexpr std::uint32_t kGroupCaptured = 0x30;
-constexpr std::uint32_t kMapSelectElement = 0x269c;
 constexpr std::uint32_t kMapSelectSingleTab = 0x15c;
 constexpr std::uint32_t kMapSelectOk = 0x440;
 constexpr std::uint32_t kMapSelectNames = 0x257c;
@@ -213,7 +214,7 @@ enum class Wait {
 struct Step {
     const char* label;
     int state;              // the menu state to wait for (kAnyState, kGameEndedStates)
-    std::uint32_t vtable;   // the current screen's vtable (0: any)
+    const char* screen;     // the current screen's class (null: any)
     Wait wait;
     Op op;
     std::uint32_t arg;
@@ -225,16 +226,15 @@ constexpr Wait kIdle = Wait::Idle;
 constexpr Wait kBox = Wait::Box;
 constexpr Wait kModal = Wait::Modal;
 
-using game::vtables::kCBriefingDialog;
-using game::vtables::kCCampaignDialog;
-using game::vtables::kCGameLaunchDialog;
-using game::vtables::kCGameSetupDialog;
-using game::vtables::kCMapSelectDialog_element;
-using game::vtables::kCCreditsDialog;
-using game::vtables::kCGameStatsDialog;
-using game::vtables::kCLoadGameDialog;
-using game::vtables::kCMainMenu;
-using game::vtables::kCNationSelectDialog;
+constexpr const char* kCBriefingDialog = "CBriefingDialog";
+constexpr const char* kCCampaignDialog = "CCampaignDialog";
+constexpr const char* kCGameLaunchDialog = "CGameLaunchDialog";
+constexpr const char* kCGameSetupDialog = "CGameSetupDialog";
+constexpr const char* kCCreditsDialog = "CCreditsDialog";
+constexpr const char* kCGameStatsDialog = "CGameStatsDialog";
+constexpr const char* kCLoadGameDialog = "CLoadGameDialog";
+constexpr const char* kCMainMenu = "CMainMenu";
+constexpr const char* kCNationSelectDialog = "CNationSelectDialog";
 
 constexpr int kMain = static_cast<int>(kStateMainMenu);
 constexpr int kLoad = static_cast<int>(kStateLoadGame);
@@ -450,7 +450,7 @@ struct ScriptState {
     int frames = 0;
     DWORD readySince = 0;
     std::uint32_t lastState = 0xffffffffu;
-    std::uint32_t lastScreen = 0xffffffffu;
+    std::string lastScreen;
     bool lastBox = false;
     DWORD lastHeartbeat = 0;
 };
@@ -554,14 +554,11 @@ void ChooseSave(std::uintptr_t dialog) {
 
 // The map selection running as a modal dialog over the current screen, or 0.
 std::uintptr_t ModalMapSelect(const game::menus::CDrawThread* thread) {
-    if (thread->current_screen == 0 || thread->modal_depth == 0) {
+    if (thread->modal_depth == 0) {
         return 0;
     }
-    const std::uint32_t captured = At(reinterpret_cast<std::uintptr_t>(thread->current_screen) + kScreenModalGroup + kGroupCaptured);
-    if (captured == 0 || At(captured) != kCMapSelectDialog_element) {
-        return 0;
-    }
-    return captured - kMapSelectElement;
+    return reinterpret_cast<std::uintptr_t>(
+        ModalDialog<game::CMapSelectDialog>(thread->current_screen, "CMapSelectDialog"));
 }
 
 // The map S3RE_MENU_MAP (default "Beginner I"; compared without case, and
@@ -782,9 +779,9 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         return;
     }
     const bool box = thread->unk134 != 0 && thread->message_box != 0;
-    const std::uint32_t screenVtable = thread->current_screen != 0 ? At(reinterpret_cast<std::uintptr_t>(thread->current_screen)) : 0;
-    if (thread->menuState != s.lastState || screenVtable != s.lastScreen || box != s.lastBox) {
-        S3RE_LOG("menu-script: menu state %u, screen vtable 0x%x%s", thread->menuState, screenVtable,
+    const std::string screen = ClassNameOf(thread->current_screen);
+    if (thread->menuState != s.lastState || screen != s.lastScreen || box != s.lastBox) {
+        S3RE_LOG("menu-script: menu state %u, screen %s%s", thread->menuState, screen.c_str(),
                  box ? ", a message box" : "");
         if (box && !s.lastBox) {
             const std::uint32_t text = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kBoxText);
@@ -795,7 +792,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
                                : "");
         }
         s.lastState = thread->menuState;
-        s.lastScreen = screenVtable;
+        s.lastScreen = screen;
         s.lastBox = box;
         s.frames = 0;
     }
@@ -803,8 +800,8 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
     const DWORD now = GetTickCount();
     if (now - s.lastHeartbeat >= kHeartbeatMs) {
         s.lastHeartbeat = now;
-        S3RE_LOG("menu-script: heartbeat: step %u '%s' waits (menu state %u, screen 0x%x%s, modal %d)",
-                 static_cast<unsigned>(s.next), step.label, thread->menuState, screenVtable,
+        S3RE_LOG("menu-script: heartbeat: step %u '%s' waits (menu state %u, screen %s%s, modal %d)",
+                 static_cast<unsigned>(s.next), step.label, thread->menuState, screen.c_str(),
                  box ? ", a message box" : "", thread->modal_depth);
     }
     if (thread->menuState == kStateVideo && !StateMatches(step.state, kStateVideo)) {
@@ -815,7 +812,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         return;
     }
     const bool idle = !box && thread->modal_depth == 0 && thread->current_screen != 0;
-    const bool ready = StateMatches(step.state, thread->menuState) && (step.vtable == 0 || step.vtable == screenVtable) &&
+    const bool ready = StateMatches(step.state, thread->menuState) && (step.screen == nullptr || step.screen == screen) &&
                        (step.wait == Wait::Box    ? box
                         : step.wait == Wait::Modal ? !box && ModalMapSelect(thread) != 0
                                                    : idle);
@@ -838,5 +835,32 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         S3RE_LOG("menu-script: script '%s' done", s.name.c_str());
     }
 }
+
+#if S3RE_WITH_TESTS
+// The class names in the RTTI of S3.EXE's own vtables (an object's word at
+// its element); a modal dialog found from its captured element.
+S3RE_TEST(DialogClass_NamesFromRtti) {
+    static msvc6::ObjectBytes<game::CGameSetupDialog> screen;
+    static msvc6::ObjectBytes<game::CMapSelectDialog> modal;
+    game::ui::CScreenElement* const element = &game::ui::CompleteElement(*modal);
+    S3RE_EXPECT(ClassNameOf(static_cast<const game::ui::CScreenElement*>(nullptr)).empty());
+    const std::pair<std::uint32_t, const char*> classes[] = {
+        {game::vtables::kCMainMenu_element, kCMainMenu},
+        {game::vtables::kCGameSetupDialog_element, kCGameSetupDialog},
+        {game::vtables::kCLobbyDialog_element, "CLobbyDialog"},
+        {game::vtables::kCDialog_element, "CDialog"},
+        {game::vtables::kCMapSelectDialog_element, "CMapSelectDialog"},
+    };
+    for (const auto& [vtable, name] : classes) {
+        msvc6::StoreVtableWord(element, vtable);
+        S3RE_EXPECT(ClassNameOf(element) == name);
+    }
+    screen->captured = nullptr;
+    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMapSelectDialog") == nullptr);
+    screen->captured = element;
+    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMapSelectDialog") == modal.get());
+    S3RE_EXPECT(ModalDialog<game::CMapSelectDialog>(screen.get(), "CMainMenu") == nullptr);
+}
+#endif  // S3RE_WITH_TESTS
 
 }  // namespace s3re::tooling

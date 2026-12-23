@@ -44,10 +44,10 @@ std::uint32_t __fastcall VectorDestructor_414240(VectorBase* self, void*) {
 // Purpose: Constructors of the bare part of the vectors of player setups and
 // teams; the derived constructors inlined around them set the rest.
 VectorBase* __fastcall BareVectorConstructor_437c90(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVector(self, capacity, 64, vt::kWCBareVectorBase_CTeam);
+    return ConstructBareVectorOf<game::CTeam>(self, capacity);
 }
 VectorBase* __fastcall BareVectorConstructor_4377a0(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVector(self, capacity, 204, vt::kWCBareVectorBase_CPlayer);
+    return ConstructBareVectorOf<game::DirkPlayer>(self, capacity);
 }
 
 S3RE_HOOK(0x004141a0, VectorDestructor_4141a0, decltype(&VectorDestructor_4141a0), Original_VectorDestructor_4141a0,

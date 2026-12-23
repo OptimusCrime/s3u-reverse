@@ -37,17 +37,6 @@
 #include <cstdint>
 #include <cstring>
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::game {
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity,
-                                               std::uint32_t b);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
-}  // namespace s3re::game
-namespace s3re::watcom {
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
@@ -58,11 +47,8 @@ constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;       // GameSettings::Loc
 constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
 constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
-constexpr std::uintptr_t kIntVectorDestroy = 0x00414590;    // ~WCBareVectorBase<int>
 constexpr std::uintptr_t kSetIsHost = 0x005b7160;           // SetMemberByte7CToOne (+0x7c = 1)
 constexpr std::uintptr_t kDestroyPlayer = 0x00434a00;       // GameSettings::DestroyPlayer(id, flag)
-constexpr std::uint32_t kIdsCapacity = 10;
-constexpr std::uint32_t kIdsGrow = 5;
 constexpr std::uint32_t kSetIsHostArgument = 1;  // ignored by the setter
 constexpr std::uint32_t kMarkGone = 1;          // DestroyPlayer's flag: SetType(3)
 
@@ -79,36 +65,22 @@ void net::NetSession::OnSessionLost(const std::uint32_t* message) { CNetSession_
 // host while the game runs: marks the game settings as host and every
 // other player as gone (once per session).
 void __fastcall CNetSession_BecomeHost(net::NetSession* self, void*, const std::uint32_t* /*message*/) {
-    watcom::IntVector ids;
-    ids.Construct(kIdsCapacity, kIdsGrow);
-    ids.vtable = vtables::kWCValSortedVector_int;
+    watcom::WCValSortedVector<int> ids;
     if (self->closed != 0 && self->became_host == 0) {
         self->remote_player = nullptr;
         S3RE_CALL(0x005b7160, GameSettings_SetIsHost)(&g_gameSettings.get(), nullptr, kSetIsHostArgument);
-        watcom::IntVector fetched;  // filled by the callee
-        const watcom::VectorBase* const from =
-            g_gameSettings->SortedPlayerIdsOfType1(&fetched);
-        if (&ids != from) {
-            if (ids.Resize(0) != 0 && ids.length != 0) {
-                ids.length = 0;
-            }
-            ids.Assign(from);
-        }
-        fetched.vtable = vtables::kWCVectorBase_int;
-        fetched.Destroy();
+        watcom::AssignDwords(&ids, SortedPlayerIds(&g_gameSettings.get()).get());
         for (std::uint32_t i = 0; i < ids.length; ++i) {
             const std::uint32_t local =
                 g_gameSettings->LocalPlayerId();
-            const auto* data = static_cast<const std::uint32_t*>(ids.data);
-            if (data[i] == local) {
+            const auto id = static_cast<std::uint32_t>(ids[i]);
+            if (id == local) {
                 continue;
             }
-            g_gameSettings->DestroyPlayer(data[i], kMarkGone);
+            g_gameSettings->DestroyPlayer(id, kMarkGone);
         }
     }
     self->became_host = 1;
-    ids.vtable = vtables::kWCVectorBase_int;
-    ids.Destroy();
 }
 
 #if S3RE_WITH_TESTS
@@ -180,7 +152,6 @@ void CompareAll(test::Context& ctx, BecomeHostFn ours, int cases) {
     stubs.ThisOut<kSortedPlayerIds, 1>()
         .This<kLocalPlayerId, 0>()
         .This<kIntVectorResize, 1>()
-        .This<kIntVectorDestroy, 0>()
         .This<kSetIsHost, 1>()
         .This<kDestroyPlayer, 2>()
         .Cdecl<msvc6::kOperatorNew, 1>()
