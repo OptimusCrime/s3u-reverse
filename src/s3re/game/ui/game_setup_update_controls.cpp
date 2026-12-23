@@ -78,6 +78,10 @@ VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::ui
 // watcom/list_iterators.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
+void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);
+void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);
+// watcom/string_vector.cpp
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -111,8 +115,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCS
 S3RE_CODE_CONSTANT std::uintptr_t kIterDestroy = S3RE_CODE(0x00499620, WCIterExcept_Destroy);    // ~WCIterExcept (EH)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;  // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterValue = 0x00499e40;      // WCValSkipListDictIter<int, String>::value
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;   // CStaticText::SetText (string by value)
 
 // The dialog.
@@ -137,21 +139,21 @@ struct Frame {
     String argumentStorage;
 };
 
-enum Slot : std::uint8_t { kItems, kIter, kT1c, kT2c, kT3c, kArg };
+enum Slot : std::uint8_t { kItems, kBareItems, kIter, kT1c, kT2c, kT3c, kArg };
 struct FrameUnwind {
     int toState;
     Slot slot;
-    std::uintptr_t destroy;
+    StringUndo undo;  // for the strings
 };
-S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
-S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
+constexpr StringUndo D = StringUndo::kDestroy;
+constexpr StringUndo T = StringUndo::kTidyFree;
 // A text block's five states from `s`: t1c, the first and second
 // temporaries, then t1c (destroyed, tidied).
 #define S3RE_TEXT_BLOCK(s, first, second) \
     {1, kT1c, T}, {s, first, T}, {s + 1, second, T}, {1, kT1c, D}, { 1, kT1c, T }
-S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
-    {-1, kItems, kStringVectorDestroy},  // 0
-    {0, kIter, kIterDestroy},            // 1
+constexpr FrameUnwind kUnwind[] = {
+    {-1, kItems},                        // 0
+    {0, kIter},                          // 1
     S3RE_TEXT_BLOCK(2, kT3c, kT2c),      // 2..6
     {1, kT2c, D}, {1, kT2c, T},          // 7, 8
     S3RE_TEXT_BLOCK(9, kT2c, kT3c),  S3RE_TEXT_BLOCK(14, kT2c, kT3c), S3RE_TEXT_BLOCK(19, kT2c, kT3c),
@@ -159,25 +161,30 @@ S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     S3RE_TEXT_BLOCK(39, kT2c, kT3c), S3RE_TEXT_BLOCK(44, kT2c, kT3c), S3RE_TEXT_BLOCK(49, kT2c, kT3c),
     {1, kArg, T}, {54, kT2c, T}, {55, kT1c, T},  // 54..56
     {1, kArg, T}, {57, kT2c, T}, {58, kT3c, T},  // 57..59
-    {-1, kItems, kBareVectorDestroy},            // 60
+    {-1, kBareItems},                            // 60
 };
 #undef S3RE_TEXT_BLOCK
 static_assert(sizeof(kUnwind) / sizeof(kUnwind[0]) == 61);
 
-void* SlotAddress(Frame& f, Slot slot) {
-    switch (slot) {
-        case kItems: return &f.items;
-        case kIter: return &f.iter;
-        case kT1c: return &f.t1c;
-        case kT2c: return &f.t2c;
-        case kT3c: return &f.t3c;
-        default: return f.argument;
+void UndoSlot(Frame& f, const FrameUnwind& entry) {
+    switch (entry.slot) {
+        case kItems:
+            S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(f.items->Plain(), nullptr);
+            break;
+        case kBareItems:  // only its empty base is left
+            S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(&f.items->Plain()->vtable, nullptr);
+            break;
+        case kIter: S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(&f.iter.vtable, nullptr); break;
+        case kT1c: Undo(f.t1c, entry.undo); break;
+        case kT2c: Undo(f.t2c, entry.undo); break;
+        case kT3c: Undo(f.t3c, entry.undo); break;
+        case kArg: Undo(*f.argument, entry.undo); break;
     }
 }
 
 void UnwindFrame(Frame& f, int state) {
     while (state >= 0) {
-        CallThis(kUnwind[state].destroy, SlotAddress(f, kUnwind[state].slot));
+        UndoSlot(f, kUnwind[state]);
         state = kUnwind[state].toState;
     }
 }

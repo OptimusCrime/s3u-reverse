@@ -71,6 +71,7 @@
 #include "game/call.h"
 #include "msvc6/string.h"
 #include "game/texts.h"
+#include "game/ui/lobby_server_info.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/net/menu_shared_layout.h"
 #include "game/ui/lobby_kit.h"
@@ -231,24 +232,7 @@ S3RE_CODE_CONSTANT std::uint32_t kFillGameList = S3RE_CODE(0x0044aeb0, CLobbyDia
 // WCValOrderedVector<String>.
 using StringVector = watcom::VectorBase;
 
-#pragma pack(push, 1)
-struct Banner {  // CImageDescription (and LobbyRecord18)
-    Dword id;
-    Dword second;
-    String name;
-};
-static_assert(sizeof(Banner) == 0x18);
-
-struct ServerInfoArgs {  // ShowServerInfo's arguments (ui/lobby_dialog_server_info.cpp)
-    Dword received;
-    Dword showMotd;
-    const String* title;
-    StringVector lines;
-    Dword stats[6];
-    Banner banner;
-};
-static_assert(sizeof(ServerInfoArgs) == 0x58);
-#pragma pack(pop)
+using Banner = game::lobby::ImageDescription;
 
 // OnIdle's locals that live across the two switches.
 struct Locals {
@@ -313,7 +297,7 @@ void TakeSelectedStrings(CLobbyDialog* self, Locals& l) {
     const StringVector* const got = Manager(self)->GetSelectedStrings(&temp);
     if (&l.strings != got) {
         S3RE_CALL(oi::kStringsResize, watcom::LobbyStringVector_Resize_44e340)(&l.strings, nullptr, 0);
-        CallThis(oi::kStringsAssign, Addr(&l.strings), Addr(got));
+        S3RE_CALL(oi::kStringsAssign, watcom::LobbyStringVector_Assign_44cf10)(&l.strings, nullptr, got);
     }
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&temp);
 }
@@ -329,8 +313,8 @@ void TakeServerState(CLobbyDialog* self, Locals& l) {  // 0x446744
     TakeSelectedStrings(self, l);
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Dword block[6];
-        const auto* numbers =
-            reinterpret_cast<const Dword*>(static_cast<std::uintptr_t>(group->GetServerNumbers(Addr(block))));
+        const auto* numbers = reinterpret_cast<const Dword*>(
+            static_cast<std::uintptr_t>(group->GetServerNumbers(reinterpret_cast<std::uintptr_t>(block))));
         std::memcpy(l.stats, numbers, sizeof(l.stats));
     });
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
@@ -448,8 +432,7 @@ void ShowServerPage(CLobbyDialog* self, Locals& l) {  // 0x447043
     args.received = l.found ? 1 : 0;
     args.showMotd = l.selectionChanged ? 1 : 0;
     args.title = &l.text;
-    using ShowFn = Dword(__fastcall*)(CLobbyDialog*, void*, ServerInfoArgs);
-    reinterpret_cast<ShowFn>(oi::kShowServerInfo)(self, nullptr, args);
+    S3RE_CALL(oi::kShowServerInfo, CLobbyDialog_ShowServerInfo)(self, nullptr, args);
 }
 
 Group* GroupAt(GroupVector& groups, Dword i) {

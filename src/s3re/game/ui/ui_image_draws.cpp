@@ -61,6 +61,7 @@
 #include "game/ui/ui_control_fields.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "game/graphics/gfx_lookup.h"
 
 #include <windows.h>
 
@@ -119,17 +120,8 @@ using ui::CStaticImage;
 using ui::ElementPlace;
 using ui::ObjectFromElement;
 
-#pragma pack(push, 1)
-
-// The animation table AnimationPointer leads to: a count byte at +7 and
-// the frames' offsets (from the table) at +8.
-struct AnimationTable {
-    std::uint8_t unk00[7];
-    std::uint8_t frame_count;  // +0x07
-    std::uint32_t offsets[1];  // +0x08
-};
-#pragma pack(pop)
-
+// The drawing code's own rect type, made of the UI's.
+gfx::ClipRect ClipOf(const RECT& rect) { return {rect.left, rect.top, rect.right, rect.bottom}; }
 
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -189,12 +181,7 @@ gfx::CGraphicsData& GraphicsData() {
 // CImageButton).
 void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
     gfx::GfxDword slot{};
-    const std::uint32_t table =
-        GraphicsData().AnimationPointer(&slot, file)->image;
-    const auto* animation = reinterpret_cast<const AnimationTable*>(static_cast<std::uintptr_t>(table));
-    const std::uint32_t offset =
-        frame >= 0 && frame < animation->frame_count ? animation->offsets[frame] : animation->offsets[0];
-    state.sprite.image = offset + table;
+    state.sprite = gfx::FrameOf(*GraphicsData().AnimationPointer(&slot, file), frame);
     state.sprite.DrawSprite(&state.desc, &state.point, reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque, kSpriteScale);
 }
 
@@ -231,7 +218,7 @@ void StaticImageBody(ControlDrawState<CStaticImage>& state) {
     gfx::GfxDword slot{};
     gfx::GfxDword* const picture =
         GraphicsData().GuiImagePointer(&slot, static_cast<std::uint32_t>(image));
-    picture->DrawGuiImage(&state.desc, state.point, *reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque);
+    picture->DrawGuiImage(&state.desc, state.point, ClipOf(*state.clip), kOpaque);
 }
 
 void StaticFrameBody(ControlDrawState<CStaticFrame>& state) {

@@ -92,7 +92,9 @@ constexpr std::uint32_t kDataBytes = 0x400;
 using Member0 = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
+#if S3RE_WITH_TESTS
 std::uint32_t Ptr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+#endif
 
 // The inlined std::string::operator= (assign(x, 0, npos)); a throw
 // destroys the local string first.

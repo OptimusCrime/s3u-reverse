@@ -180,11 +180,13 @@ Place ScrollBarPlace(const RECT& rect) {
 
 // The dialog surface's DirectDraw object (its owner at +0x0c, read through
 // the folded getter 0x601270 the original calls).
-void* DialogDirectDraw() {
-    auto* surface = reinterpret_cast<framework::CMemoryBlock*>(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)());
-    const std::uint32_t directDraw =
-        (surface)->Size();
-    return reinterpret_cast<void*>(directDraw);
+framework::CDirectDraw* __fastcall CSimpleSurface_GetOwner(const framework::CSimpleSurface* self, void*) {
+    return self->owner;
+}
+S3RE_FOLDED(0x00601270, Lobby_MemoryBlock_Size, CSimpleSurface_GetOwner);
+
+framework::CDirectDraw* DialogDirectDraw() {
+    return S3RE_CALL(0x00601270, CSimpleSurface_GetOwner)(S3RE_CALL(ui::gdi::kDialogSurface, Dialog_Surface)(), nullptr);
 }
 
 // The control surface's DirectDraw object as the game drawer (dynamic_cast).

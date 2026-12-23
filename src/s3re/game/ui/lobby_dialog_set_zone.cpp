@@ -46,6 +46,9 @@ void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);
 
 namespace s3re::game::ui {
 
+// ui/lobby_manager_members.cpp
+std::uint32_t __stdcall Lobby_SetButtonPressed(std::uint32_t value, std::uint32_t selected, CImageButton* button);
+
 namespace {
 
 namespace sz {
@@ -97,13 +100,11 @@ void __fastcall CLobbyDialog_SetZone(CLobbyDialog* self, void*, std::uint32_t zo
         }
         msvc6::String_Tidy(&text, nullptr, 1);
     }
-    using PressedFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uintptr_t);
-    const auto pressed = reinterpret_cast<PressedFn>(sz::kSetButtonPressed);
-    pressed(1, zone, reinterpret_cast<std::uintptr_t>(&self->zone_buttons[0]));
-    pressed(4, zone, reinterpret_cast<std::uintptr_t>(&self->zone_buttons[2]));
-    pressed(6, zone, reinterpret_cast<std::uintptr_t>(&self->zone_buttons[3]));
-    pressed(2, zone == sz::kZoneGroups || zone == sz::kZoneChat ? sz::kZoneGroups : zone,
-            reinterpret_cast<std::uintptr_t>(&self->zone_buttons[1]));
+    const auto pressed = S3RE_CALL(sz::kSetButtonPressed, Lobby_SetButtonPressed);
+    pressed(1, zone, &self->zone_buttons[0]);
+    pressed(4, zone, &self->zone_buttons[2]);
+    pressed(6, zone, &self->zone_buttons[3]);
+    pressed(2, zone == sz::kZoneGroups || zone == sz::kZoneChat ? sz::kZoneGroups : zone, &self->zone_buttons[1]);
     if (!chatShown) {
         // 0x448251..0x4482af: when the chat panel is (now) in the container,
         // the chat input's element gets slot 3 (0).

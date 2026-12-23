@@ -171,20 +171,21 @@ void ClearText(WString* text) {
 }
 
 // 0x4190e5..0x419202: removes the character at the cursor (head + tail).
-// `head` is the message's stack slot in the original.
-void RemoveAtCursor(WString* text, std::uint32_t cursor, std::uint8_t allocator, WString* head) {
+// (`head` lies in the message's stack slot in the original.)
+void RemoveAtCursor(WString* text, std::uint32_t cursor, std::uint8_t allocator) {
     WString tail;
     tail.allocator = allocator;
     tail.Tidy(0);
     tail.AssignSubstr(text, cursor + 1, 0xffffffffu);
-    head->allocator = allocator;
-    head->Tidy(0);
-    head->AssignSubstr(text, 0, cursor);
+    WString head;
+    head.allocator = allocator;
+    head.Tidy(0);
+    head.AssignSubstr(text, 0, cursor);
     WString joined;
-    WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, head, &tail);
+    WString* sum = S3RE_CALL(kWideConcat, msvc6::WString_Concat)(&joined, &head, &tail);
     text->AssignSubstr(sum, 0, g_wstringNpos.get());
     DestroyInline(&joined);
-    DestroyInline(head);
+    DestroyInline(&head);
     DestroyInline(&tail);
 }
 
@@ -496,7 +497,7 @@ std::uint32_t __fastcall CEditControl_OnKeyDown(ui::ElementThis<ui::CEditControl
             cursor = 0;
             ClearText(text);
         } else if (cursor < text->len) {
-            RemoveAtCursor(text, cursor, message.type, reinterpret_cast<WString*>(&message));
+            RemoveAtCursor(text, cursor, message.type);
         } else {
             break;
         }
@@ -515,8 +516,9 @@ std::uint32_t __fastcall CEditControl_OnChar(ui::ElementThis<ui::CEditControl>* 
     auto* const edit = ui::ObjectFromElement<ui::CEditControl>(self);
     std::uint8_t handled = 0;
     if (edit->disabled == 0) {
-        std::uint32_t c;
-        std::memcpy(&c, reinterpret_cast<const std::uint8_t*>(&message) + 6, sizeof(c));
+        // The dword at +6 of the message (a character message keeps its code there).
+        const std::uint32_t c = message.unk05[1] | static_cast<std::uint32_t>(message.unk05[2]) << 8 |
+                                static_cast<std::uint32_t>(message.x) << 16;
         auto& cursor = edit->cursor;
         auto* text = &edit->text;
         const auto iswctype = S3RE_CALL(kIswctype, msvc6::HostCrt_Iswctype);

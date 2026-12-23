@@ -114,9 +114,11 @@
 #include "tooling/random_map_start.h"
 #include "watcom/vector_lifetime.h"
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -308,14 +310,29 @@ DirkPlayer* __fastcall DirkPlayer_ConstructId(DirkPlayer* self, void* edx, std::
 
 namespace {
 
-// The plain fields both copy functions copy ([begin, end) byte ranges).
-constexpr std::size_t kCopiedFields[][2] = {{0x00, 0x0d}, {0x10, 0x18}, {0x54, 0x55},
-                                            {0x58, 0x61}, {0x64, 0x69}, {0x6c, 0xbc}};
+// The plain fields both copy functions copy.
 void CopyPlainFields(DirkPlayer* self, const DirkPlayer* from) {
-    for (const auto& range : kCopiedFields) {
-        std::memcpy(reinterpret_cast<std::uint8_t*>(self) + range[0],  // raw-ok: unnamed fields of the record
-                    reinterpret_cast<const std::uint8_t*>(from) + range[0], range[1] - range[0]);
-    }
+    self->net_player = from->net_player;
+    self->id04 = from->id04;
+    self->version = from->version;
+    self->is_local = from->is_local;
+    self->value10 = from->value10;
+    self->party = from->party;
+    self->flag54 = from->flag54;
+    self->value58 = from->value58;
+    self->type = from->type;
+    self->byte60 = from->byte60;
+    self->race = from->race;
+    self->race_byte = from->race_byte;
+    self->race6c = from->race6c;
+    self->party70 = from->party70;
+    self->request74 = from->request74;
+    self->ping_count = from->ping_count;
+    std::copy(std::begin(from->ping_times), std::end(from->ping_times), self->ping_times);
+    self->ping_next = from->ping_next;
+    std::copy(std::begin(from->saved_values), std::end(from->saved_values), self->saved_values);
+    self->colour = from->colour;
+    self->clan = from->clan;
 }
 
 // std::string::assign(x, 0, n) 0x401d60 and std::wstring::assign(x, 0, n)
@@ -423,6 +440,7 @@ std::uint32_t __fastcall DirkPlayer_SetHook(DirkPlayer* self, void* edx, std::ui
     return DirkPlayer_Set(self, edx, type, byte60, party, race, raceByte, a, b, c, colour);
 }
 
+#if S3RE_WITH_TESTS
 // For the emulator's self-test and the wrong-implementation check: also
 // writes the padding byte after the allocator byte at +0x18 (which the
 // comparisons leave out).
@@ -431,6 +449,14 @@ DirkPlayer* __fastcall WrongDirkPlayerConstruct(DirkPlayer* self, void* edx) {
     reinterpret_cast<std::uint8_t*>(self)[0x19] = 0x5a;  // raw-ok: deliberately wrong
     return self;
 }
+#endif
+
+// The number of players' setups: the same code as Dirk::CPlayer::RequestedRace
+// (both read the dword at +0x6c), folded by the linker.
+std::uint32_t __fastcall GameSettings_PlayerCount(const GameSettings* self, void*) {
+    return self->player_setups->length;
+}
+S3RE_FOLDED(0x0049f540, DirkPlayer_RequestedRace, GameSettings_PlayerCount);
 
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void* edx, std::int32_t index);
 void __fastcall GameSettings_SaveSetup(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,

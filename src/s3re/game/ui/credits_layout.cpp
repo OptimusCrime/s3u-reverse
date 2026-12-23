@@ -76,6 +76,7 @@
 #include "game/vtables.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/throw.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/leftover_register.h"
@@ -117,7 +118,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...);
 // msvc6/crt_support.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 // msvc6/host_crt_heap.cpp
 void __cdecl HostCrt_Free(void* block);
 }  // namespace s3re::msvc6
@@ -137,7 +137,6 @@ constexpr std::uintptr_t kStyleConstruct = 0x005a0960;      // TextStyle::TextSt
 constexpr std::uintptr_t kTimerConstruct = 0x0059f210;      // cmy::impuls::Timer(owner)
 constexpr std::uintptr_t kReportCreatingException = 0x0059e7d0;
 constexpr std::uintptr_t kReportCaughtUnknown = 0x0059e760;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uintptr_t kFree = 0x00621b7e;                // the CRT's free
 constexpr std::uintptr_t kSscanf = 0x00621a4c;              // the CRT's sscanf
 constexpr std::uintptr_t kFileDataDestroy = 0x005a2140;
@@ -163,8 +162,7 @@ void Free(char* block) { S3RE_CALL(kFree, msvc6::HostCrt_Free)(block); }
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
     S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, file, line);
     volatile std::uint8_t exception;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
-        const_cast<std::uint8_t*>(&exception), reinterpret_cast<const void*>(throw_info::kCmyException));
+    msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
     __assume(0);
 }
 

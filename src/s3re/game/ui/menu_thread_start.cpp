@@ -191,8 +191,8 @@ T* NewObject(std::uint32_t size, Construct construct) {
     return object;
 }
 
-void VerifyNotNull(const void* object, const GameText& name, std::uint32_t line) {
-    if (object == nullptr) {
+void VerifyThere(bool there, const GameText& name, std::uint32_t line) {
+    if (!there) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kNetdialogsFile.c_str(), line);
     }
 }
@@ -278,16 +278,16 @@ void __fastcall MenuDrawThread_OnStart(CDrawThread* self, void* /*edx*/) {
     S3RE_CALL(kSrand, msvc6::Crt_srand)(S3RE_CALL(kTime, msvc6::HostCrt_Time)(nullptr));
     self->graphics =
         NewObject<gfx::CGraphicsData>(kGraphicsDataBytes, [](gfx::CGraphicsData* block) { return block->Construct(); });
-    VerifyNotNull(self->graphics, texts::kGraphicsDataNotNull, kLineGraphicsData);
+    VerifyThere(self->graphics != nullptr, texts::kGraphicsDataNotNull, kLineGraphicsData);
     self->sound =
         NewObject<sound::CSoundData>(kSoundDataBytes, [](sound::CSoundData* block) { return block->Construct(); });
-    VerifyNotNull(self->sound, texts::kSoundDataNotNull, kLineSoundData);
+    VerifyThere(self->sound != nullptr, texts::kSoundDataNotNull, kLineSoundData);
     S3RE_CALL(0x005b65d0, DirectX_CGameDrawThread_OnStart)(self, nullptr);
     gfx::CGraphicsData* const graphics = self->graphics;
     self->InitDialogs(static_cast<menus::CDrawer*>(self->drawer)->GetBackSurface(), graphics);
 
     self->current_screen = FirstScreen(self);
-    VerifyNotNull(self->current_screen, texts::kActualScreenPtr, kLineActualScreen);
+    VerifyThere(self->current_screen != nullptr, texts::kActualScreenPtr, kLineActualScreen);
     self->AddChild(ui::ElementOrNull(self->current_screen));
 
     framework::CTimer* const timer = self->timer;

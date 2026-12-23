@@ -85,27 +85,10 @@ constexpr std::uint32_t kWholeSprite = 0x10000;       // DrawSprite's visible fr
 constexpr std::int32_t kNoCursor = -1;
 constexpr std::uint32_t kMessageSetCursor = 0x802;    // to the window: wParam = cursor resource
 
-#pragma pack(push, 1)
-struct ImageList {             // an animation list of CGraphicsData
-    std::uint8_t unk00[7];
-    std::uint8_t count;        // +0x07
-    std::uint32_t offsets[1];  // +0x08 per frame the image's offset from the list
-};
-struct ImageHeader {
-    std::uint8_t unk00[8];
-    gfx::Point16 offset;      // +0x08
-};
-#pragma pack(pop)
-static_assert(offsetof(ImageList, count) == 7);
-static_assert(offsetof(ImageList, offsets) == 8);
-static_assert(offsetof(ImageHeader, offset) == 8);
-
-
-
 // 0x49877c..0x4987c3, the try block: the image drawn at its negated offset.
 void DrawCursorImage(CDrawer* self, gfx::GfxDword* image, const ddraw::SurfaceDesc* desc) {
     const gfx::ClipRect clip{0, 0, kCursorSize, kCursorSize};
-    gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image->image)->offset;
+    gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(*image)->offset;
     gfx::Point16 negated{};
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498819)
         [&] {
@@ -121,11 +104,8 @@ std::uint32_t DrawSoftwareCursor(CDrawer* self, std::int32_t cursor) {
         mouse->Show();
     }
     const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
-    const auto* const list = reinterpret_cast<const ImageList*>(cursors.image);
-    const std::uint32_t frameOffset =
-        (cursor >= 0 && cursor < list->count) ? list->offsets[cursor] : list->offsets[0];
-    gfx::GfxDword image{cursors.image + frameOffset};
-    const gfx::Point16 offset = reinterpret_cast<const ImageHeader*>(image.image)->offset;
+    gfx::GfxDword image = gfx::FrameOf(cursors, cursor);
+    const gfx::Point16 offset = gfx::RecordOf<gfx::SpriteStart>(image)->offset;
     const auto x = static_cast<std::int16_t>(offset.x);
     const auto y = static_cast<std::int16_t>(offset.y);
     mouse->SetHotspot(-x, -y);

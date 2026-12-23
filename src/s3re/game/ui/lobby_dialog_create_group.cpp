@@ -154,7 +154,7 @@ void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_
     msvc6::String_Tidy(&password, nullptr, 1);
     msvc6::String_Erase(&description, nullptr, 0, g_stringNpos.get());
     if (description.ptr != nullptr) {  // the inlined release
-        auto* count = reinterpret_cast<std::uint8_t*>(description.ptr - 1);
+        auto* count = &description.ReferenceCount();
         if (*count == 0 || *count == 0xff) {
             msvc6::GameOperatorDelete(count);
         } else {

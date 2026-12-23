@@ -104,6 +104,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/lobby_keyed_text.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
@@ -118,6 +119,7 @@
 #include "watcom/error_hook.h"
 #include "watcom/skip_list.h"
 #include "watcom/vector_lifetime.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -167,12 +169,16 @@ namespace s3re::game::ui {
 namespace {
 
 
+#if S3RE_WITH_TESTS
+std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+
 // A thiscall callee of S3.EXE.
 template <typename... Args>
 std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
     return reinterpret_cast<Fn>(address)(self, nullptr, args...);
 }
+#endif
 
 namespace callee {
 S3RE_CODE_CONSTANT std::uint32_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);        // CGroup::operator=
@@ -239,12 +245,8 @@ constexpr std::uint32_t kNone = 0xffffffffu;
 // The inline WCValOrderedVector index check (as 0x44d600): an index outside
 // 0..length-1 becomes 0 or length-1; an empty vector first gets one
 // default element (bare resize to 1 when it has no block, then slot 1).
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-template <typename Vector>
-std::uint32_t CheckIndex(Vector& vector, std::int32_t index, std::uint32_t bareResize) {
+template <typename Vector, typename Resize>
+std::uint32_t CheckIndex(Vector& vector, std::int32_t index, Resize* bareResize) {
     const std::uint32_t length = vector.length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -253,9 +255,8 @@ std::uint32_t CheckIndex(Vector& vector, std::int32_t index, std::uint32_t bareR
     if (length != 0) {
         return index < 0 ? 0u : static_cast<std::uint32_t>(last);
     }
-    const auto address = reinterpret_cast<std::uintptr_t>(&vector);
     if (vector.capacity == 0) {
-        if (CallThis(bareResize, address, 1u) == 0) {
+        if (bareResize(&vector, nullptr, 1u) == 0) {
             return 0;
         }
         if (vector.length > 1) {
@@ -268,7 +269,8 @@ std::uint32_t CheckIndex(Vector& vector, std::int32_t index, std::uint32_t bareR
 }
 
 lobby::Group* GroupAt(lobby::GroupVector& groups, std::uint32_t index) {
-    const std::uint32_t checked = CheckIndex(groups, static_cast<std::int32_t>(index), callee::kGroupBareResize);
+    const std::uint32_t checked = CheckIndex(groups, static_cast<std::int32_t>(index),
+                                             S3RE_CALL(callee::kGroupBareResize, watcom::LobbyGroupVector_BareResize));
     return groups.Elements() + checked;
 }
 
@@ -559,10 +561,10 @@ std::uint32_t __fastcall CLobbyManager_FindSelectedEntry(CLobbyManager* self, vo
     if (index == -1) {
         return 1;  // AL only
     }
-    self->texts.lookup_key = self->entries.Words()[CheckIndex(self->entries, index, callee::kPtrVectorResize)];
-    const std::uint32_t eax = static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key)));
-    return (eax & 0xffffff00u) | (eax != 0 ? 1u : 0u);
+    const auto resize = S3RE_CALL(callee::kPtrVectorResize, watcom::PtrVector_Resize);
+    self->texts.lookup_key = self->entries.Words()[CheckIndex(self->entries, index, resize)];
+    const watcom::SkipLinks* const found = watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key);
+    return msvc6::ByteOverLeftover(found, found != nullptr ? 1 : 0);
 }
 
 // Purpose: Returns the selected index and the number of entries.
@@ -575,7 +577,7 @@ std::uint32_t __fastcall CLobbyManager_GetSelection(CLobbyManager* self, void*, 
 
 // Purpose: Refreshes a group record from a sorted group vector (the
 // vector's copy of the same group), if it is in there.
-std::uint32_t __stdcall Lobby_RefreshGroupFromVector(lobby::GroupVector* groups, lobby::Group* group) {
+std::uint32_t __fastcall Lobby_RefreshGroupFromVector(CLobbyManager* /*self*/, void*, lobby::GroupVector* groups, lobby::Group* group) {
     std::uint32_t eax = group->IsValidEax();
     if ((eax & 0xff) == 0) {
         return eax;
@@ -696,7 +698,6 @@ void __fastcall CLobbyManager_UnlinkGameGroups(CLobbyManager* self, void*, std::
 // Purpose: Gives the text of the selected entry of the lobby's list (empty
 // when nothing is selected).
 msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, void*, msvc6::String* result) {
-    constexpr std::int32_t kTextBeforeFound = 0x10;  // the found pointer - 0x10 is the record's text
     constexpr std::uint32_t kAll = 0xffffffffu;
     const auto allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String text;
@@ -709,11 +710,8 @@ msvc6::String* __fastcall CLobbyManager_GetSelectedText(CLobbyManager* self, voi
             return watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key);
         };
         if (findSelected() != nullptr) {
-            const auto found = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(findSelected()));
-            const msvc6::String* source = 0;
-            if (found != 0) {
-                source = reinterpret_cast<const msvc6::String*>(found - kTextBeforeFound);
-            } else {
+            const msvc6::String* const source = watcom::ValueOfNode<msvc6::String>(findSelected());
+            if (source == nullptr) {
                 watcom::ErrorHook(&self->texts);
             }
             msvc6::String_AssignSubstr(&text, nullptr, source, 0,
@@ -768,12 +766,6 @@ void __fastcall CLobbyManager_JoinStateGroup(CLobbyManager* self, void*, std::ui
 }
 
 // ---- the entry list's record
-
-struct LobbyKeyedText {
-    std::uint32_t key;
-    msvc6::String text;
-};
-static_assert(sizeof(LobbyKeyedText) == 0x14);
 
 // Purpose: Builds an entry of the lobby manager's entry list (a key and a
 // copy of its text) before it is inserted.
@@ -1220,10 +1212,10 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     on(
         "RefreshGroupFromVector", RefreshSetup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_Lobby_RefreshGroupFromVector(reinterpret_cast<lobby::GroupVector*>(base + kSecondVector),
+            return Original_Lobby_RefreshGroupFromVector(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<lobby::GroupVector*>(base + kSecondVector),
                                                          reinterpret_cast<lobby::Group*>(base + kThis));
         },
-        [&](std::uintptr_t base, test::Rng&) { return Lobby_RefreshGroupFromVector(reinterpret_cast<lobby::GroupVector*>(base + kSecondVector),
+        [&](std::uintptr_t base, test::Rng&) { return Lobby_RefreshGroupFromVector(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, reinterpret_cast<lobby::GroupVector*>(base + kSecondVector),
                                                 reinterpret_cast<lobby::Group*>(base + kThis)); });
     set1("SetNameText", NoSetup, static_cast<Fn1>(test::AnyFunction(Original_CCreatePlayerDialog_SetNameText)), static_cast<Fn1>(test::AnyFunction(&CCreatePlayerDialog_SetNameText)));
     set1("DownloadCancel", VbSetup, reinterpret_cast<Fn1>(Original_CDownloadDialog_Cancel), reinterpret_cast<Fn1>(&CDownloadDialog_Cancel));
@@ -1311,12 +1303,12 @@ std::uint32_t __fastcall WrongUnlink(std::uintptr_t self, void*, std::uint32_t) 
     // The ids logged in the other order.
     const std::uintptr_t groups = self + lm::kGroupVector804;
     for (std::uint32_t i = 0; i < Field<std::uint32_t>(groups, vec::kLength); ++i) {
-        const std::int32_t index = static_cast<std::int32_t>(CheckIndex(*reinterpret_cast<lobby::GroupVector*>(groups), static_cast<std::int32_t>(i), callee::kGroupBareResize));
+        const std::int32_t index = static_cast<std::int32_t>(CheckIndex(*reinterpret_cast<lobby::GroupVector*>(groups), static_cast<std::int32_t>(i), S3RE_CALL(callee::kGroupBareResize, watcom::LobbyGroupVector_BareResize)));
         const std::uintptr_t group = Field<std::uintptr_t>(groups, vec::kData) + index * vec::kGroupBytes;
         const std::uint32_t groupId = CallThis(callee::kGetMember4, group);
         const std::uint32_t gameId = CallThis(callee::kGetMember4, self + lm::kGameGroup);
         GameDebugLog(texts::kLobUnlink, groupId, gameId);
-        CheckIndex(*reinterpret_cast<lobby::GroupVector*>(groups), static_cast<std::int32_t>(i), callee::kGroupBareResize);
+        CheckIndex(*reinterpret_cast<lobby::GroupVector*>(groups), static_cast<std::int32_t>(i), S3RE_CALL(callee::kGroupBareResize, watcom::LobbyGroupVector_BareResize));
         CallThis(callee::kRemoveGroup, Field<std::uintptr_t>(self, lm::kClient), group, self + lm::kGameGroup);
     }
     return CallThis(callee::kClientForward, Field<std::uintptr_t>(self, lm::kClient), 600000u);
@@ -1569,20 +1561,19 @@ std::uint32_t FindEntry(watcom::PtrVector& entries, const void* value, std::int3
 // function 0x59f200); an empty vector gets a block of one element (bare
 // resize 0x437fe0 when it has none; if that fails, index 0 as it is) and
 // one default element (slot 1, length 1).
-template <typename Vector>
-std::int32_t ClampedIndex(Vector& vector, std::int32_t index, std::uint32_t bareResize) {
+template <typename Vector, typename Resize>
+std::int32_t ClampedIndex(Vector& vector, std::int32_t index, Resize* bareResize) {
     const auto last = static_cast<std::int32_t>(vector.length - 1);
     if (index >= 0 && index <= last) {
         return index;
     }
-    const std::uint32_t address = Address(&vector);
     if (vector.length != 0) {
         watcom::ErrorHook(&vector);
         return index < 0 ? 0 : last;
     }
     watcom::ErrorHook(&vector);
     watcom::ErrorHook(&vector);
-    if (vector.capacity == 0 && CallThis(bareResize, address, 1u) == 0) {
+    if (vector.capacity == 0 && bareResize(&vector, nullptr, 1u) == 0) {
         return 0;
     }
     vector.Virtual().LengthChanged(0);
@@ -1596,6 +1587,7 @@ std::int32_t ClampedIndex(Vector& vector, std::int32_t index, std::uint32_t bare
 // the last entry (the list's scroll buttons, probably also the arrow keys).
 void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uint32_t direction) {
     watcom::PtrVector& entries = self->entries;
+    const auto bareResize = S3RE_CALL(kEntriesBareResize, watcom::PtrVector_ResizeClampLength);
     std::uint32_t key = 0;  // uninitialized in the original (see above)
 
     // 0x457336..0x457386: the current position.
@@ -1628,7 +1620,7 @@ void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uin
         break;
     case kMoveToLast: {
         const std::int32_t index =
-            ClampedIndex(entries, static_cast<std::int32_t>(entries.length - 1), kEntriesBareResize);
+            ClampedIndex(entries, static_cast<std::int32_t>(entries.length - 1), bareResize);
         key = entries.Words()[index];
         break;
     }
@@ -1641,7 +1633,7 @@ void __fastcall CLobbyManager_MoveSelection(CLobbyManager* self, void*, std::uin
     }
 
     // 0x45748c..0x45750f: is the selected entry in the skip list?
-    const std::int32_t selected = ClampedIndex(entries, self->selected_index, kEntriesBareResize);
+    const std::int32_t selected = ClampedIndex(entries, self->selected_index, bareResize);
     self->texts.lookup_key = entries.Words()[selected];
     if (watcom::SkipListOf(&self->texts)->BaseFind(&self->texts.lookup_key) == nullptr) {
         self->selected_key = key;
@@ -1790,11 +1782,10 @@ constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 
 // The selected entry's key looked up in the skip list +0xe90.
-std::uint32_t FindSelectedStrings(CLobbyManager* self) {
+watcom::SkipLinks* FindSelectedStrings(CLobbyManager* self) {
     const std::uint32_t index = self->entries.Index(self->selected_index);
     self->text_lists.last.key = self->entries.Words()[index];
-    return static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(watcom::SkipListOf(&self->text_lists)->BaseFind(&self->text_lists.last.key)));
+    return watcom::SkipListOf(&self->text_lists)->BaseFind(&self->text_lists.last.key);
 }
 
 }  // namespace
@@ -1808,16 +1799,14 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
         [&] {
-            if (self->selected_index != -1 && FindSelectedStrings(self) != 0) {
-                const std::uint32_t found = FindSelectedStrings(self);
-                const watcom::VectorBase* source = 0;
-                if (found != 0) {
-                    source = reinterpret_cast<const watcom::VectorBase*>(found - kStringsBeforeFound);
-                } else {
+            if (self->selected_index != -1 && FindSelectedStrings(self) != nullptr) {
+                const watcom::VectorBase* const source =
+                    watcom::ValueOfNode<watcom::VectorBase>(FindSelectedStrings(self));
+                if (source == nullptr) {
                     watcom::ErrorHook(&self->text_lists);
                 }
                 // 0x457844: the inline operator= (its self check never holds).
-                if (Address(&local) != reinterpret_cast<std::uintptr_t>(source)) {
+                if (&local != source) {
                     if (S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&local, nullptr, 0u) != 0 && local.length != 0) {
                         local.length = 0;
                     }
@@ -1998,7 +1987,8 @@ lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(CLobbyManager* self
                 std::uint32_t j = 0;
                 do {
                     lobby::GroupVector& sub = GroupSubList(groups, i);
-                    const std::int32_t k = ClampedIndex(sub, static_cast<std::int32_t>(j), kGroupResize);
+                    const std::int32_t k = ClampedIndex(sub, static_cast<std::int32_t>(j),
+                                                        S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_Resize));
                     const lobby::Group* const element = sub.Elements() + k;
                     std::int32_t place = 0;
                     if (local.length != 0) {
@@ -2306,7 +2296,8 @@ void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CList
     }
     listBox->Clear();
     for (std::uint32_t b = 0; b < groups->length; ++b) {
-        const std::int32_t k = ClampedIndex(*groups, static_cast<std::int32_t>(b), kGroupResize);
+        const std::int32_t k = ClampedIndex(*groups, static_cast<std::int32_t>(b),
+                                            S3RE_CALL(kGroupResize, watcom::LobbyGroupVector_Resize));
         msvc6::String name;  // constructed by GetName
         const msvc6::String* const text = (groups->Elements() + k)->GetName(&name);
         listBox->AddItem(text, 0u);

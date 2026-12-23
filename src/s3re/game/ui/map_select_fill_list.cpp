@@ -110,6 +110,7 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 // ui/menu_thread_members.cpp
 // ui/ui_dialog_setters.cpp
+std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint32_t line);
 // ui/ui_group_members.cpp
 
 namespace {
@@ -358,7 +359,7 @@ void FillListBox(CMapSelectDialog* self) {
     for (std::uint32_t i = 0; i < self->shown_names.length; ++i) {
         self->map_list.AddItem(watcom::StringVectorOf(&self->shown_names)->At(i), 0u);
     }
-    reinterpret_cast<ui::CTextView*>(&self->map_list)->ScrollTo(0u);  // one function for both classes
+    S3RE_CALL(0x00420d60, CListBox_ScrollTo)(&self->map_list, nullptr, 0u);  // (folded with the text view's)
 }
 
 void Body(CMapSelectDialog* self, Locals& l) {

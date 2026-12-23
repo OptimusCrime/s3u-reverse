@@ -92,6 +92,10 @@ String* __fastcall String_ConcatString(String* self, const String* left, const S
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);
+// watcom/vectors_values.cpp
+std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -114,8 +118,6 @@ using namespace ui::dialog;
 
 S3RE_CODE_CONSTANT std::uintptr_t kOrderedVectorDestroy = S3RE_CODE(0x00437570, VectorDestructor_437570);  // ~WCValOrderedVector<int>
 S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);     // ~WCBareVectorBase (int)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kRand = 0x0061f802;            // rand
 S3RE_CODE_CONSTANT std::uintptr_t kLocaltime = S3RE_CODE(0x0061f547, HostCrt_Localtime);       // localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);        // strftime
@@ -155,16 +157,16 @@ struct Frame {
     char date[kDateBytes];  // +0xa4
 };
 
-enum Slot : std::uint8_t { kFirst, kSecond, kT20, kT5c, kT4c, kT3c, kArg };
+enum Slot : std::uint8_t { kFirst, kBareFirst, kSecond, kT20, kT5c, kT4c, kT3c, kArg };
 struct FrameUnwind {
     int toState;
     Slot slot;
-    std::uintptr_t destroy;
+    StringUndo undo;  // for the strings
 };
-S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
-S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
-S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
-    {-1, kFirst, kOrderedVectorDestroy}, {0, kSecond, kOrderedVectorDestroy}, {1, kT20, T},   // 0..2
+constexpr StringUndo D = StringUndo::kDestroy;
+constexpr StringUndo T = StringUndo::kTidyFree;
+constexpr FrameUnwind kUnwind[] = {
+    {-1, kFirst}, {0, kSecond}, {1, kT20, T},                                                // 0..2
     {1, kT5c, D}, {3, kT20, D}, {3, kT20, T}, {1, kT5c, T},                                  // 3..6
     {1, kArg, T}, {7, kT4c, T}, {8, kT3c, T},                                                // 7..9
     {1, kArg, T}, {10, kT4c, T}, {11, kT3c, T},                                              // 10..12
@@ -173,24 +175,28 @@ S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     {19, kT20, T}, {18, kT4c, T}, {1, kT3c, T},                                              // 23..25
     {1, kT4c, D}, {26, kT3c, D}, {26, kT3c, T}, {1, kT4c, T},                                // 26..29
     {1, kT3c, D}, {30, kT20, D}, {30, kT20, T}, {1, kT3c, T},                                // 30..33
-    {-1, kFirst, kBareVectorDestroy},                                                        // 34
+    {-1, kBareFirst},                                                                        // 34
 };
 
-void* SlotAddress(Frame& f, Slot slot) {
-    switch (slot) {
-        case kFirst: return &f.first;
-        case kSecond: return &f.second;
-        case kT20: return &f.t20;
-        case kT5c: return &f.t5c;
-        case kT4c: return &f.t4c;
-        case kT3c: return &f.t3c;
-        default: return f.argument;
+void UndoSlot(Frame& f, const FrameUnwind& entry) {
+    const auto destroyVector = S3RE_CALL(kOrderedVectorDestroy, watcom::VectorDestructor_437570);
+    switch (entry.slot) {
+        case kFirst: destroyVector(f.first->Plain(), nullptr); break;
+        case kBareFirst:  // only its empty base is left
+            S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(&f.first->Plain()->vtable, nullptr);
+            break;
+        case kSecond: destroyVector(f.second->Plain(), nullptr); break;
+        case kT20: Undo(f.t20, entry.undo); break;
+        case kT5c: Undo(f.t5c, entry.undo); break;
+        case kT4c: Undo(f.t4c, entry.undo); break;
+        case kT3c: Undo(f.t3c, entry.undo); break;
+        case kArg: Undo(*f.argument, entry.undo); break;
     }
 }
 
 void UnwindFrame(Frame& f, int state) {
     while (state >= 0) {
-        CallThis(kUnwind[state].destroy, SlotAddress(f, kUnwind[state].slot));
+        UndoSlot(f, kUnwind[state]);
         state = kUnwind[state].toState;
     }
 }

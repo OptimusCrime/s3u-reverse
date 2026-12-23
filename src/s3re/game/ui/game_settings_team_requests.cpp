@@ -142,6 +142,7 @@ using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t a);
 using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uintptr_t a, std::uintptr_t b);
 
+#if S3RE_WITH_TESTS
 std::uintptr_t Word(const void* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
@@ -150,6 +151,7 @@ template <typename F>
 std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
+#endif
 
 using IdVector = watcom::WCValOrderedVector<int>;
 using SortedIdVector = watcom::WCValSortedVector<int>;

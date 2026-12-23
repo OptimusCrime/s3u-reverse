@@ -56,10 +56,10 @@ void AssignText(String* text, const char* chars) {
 }  // namespace
 
 namespace {
-void ChatCommandBody(CLobbyDialog* self, Dword sender, String* text);
+void ChatCommandBody(CLobbyDialog* self, const ui::CScreenElement* sender, String* text);
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void* edx, Dword sender);
+std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
 using OnChatCommandFn = decltype(&CLobbyDialog_OnChatCommandButton);
 
 S3RE_HOOK(0x00446270, CLobbyDialog_OnChatCommandButton, OnChatCommandFn, Original_CLobbyDialog_OnChatCommandButton,
@@ -67,7 +67,7 @@ S3RE_HOOK(0x00446270, CLobbyDialog_OnChatCommandButton, OnChatCommandFn, Origina
 
 // Purpose: Puts a chat command (/help, /whisper, /ignore) into the lobby's
 // chat line when its button is pressed; /help is sent right away.
-std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void*, Dword sender) {
+std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
     String text;
     StartEmpty(&text);
     framework::UndoOnUnwind([&] { ChatCommandBody(self, sender, &text); },  // state 0
@@ -81,22 +81,22 @@ std::uint32_t __fastcall CLobbyDialog_OnChatCommandButton(CLobbyDialog* self, vo
 namespace {
 
 // The body under state 0: the text chosen and put into the chat edit.
-void ChatCommandBody(CLobbyDialog* self, Dword sender, String* textPtr) {
+void ChatCommandBody(CLobbyDialog* self, const ui::CScreenElement* sender, String* textPtr) {
     String& text = *textPtr;
     bool send = false;
-    if (Addr(self->help_button.Element()) == sender) {
+    if (self->help_button.Element() == sender) {
         AssignText(&text, texts::kChatHelp.c_str());
         send = true;
-    } else if (Addr(self->whisper_button.Element()) == sender) {
+    } else if (self->whisper_button.Element() == sender) {
         AssignText(&text, texts::kChatWhisper.c_str());
-    } else if (Addr(self->ignore_button.Element()) == sender) {
+    } else if (self->ignore_button.Element() == sender) {
         AssignText(&text, texts::kChatIgnore.c_str());
     }
     self->chat_edit.SetText(&text);
     self->player_list.SelectLine(cc::kNoLine, 1);
     self->chat_edit.Element()->SetFocus(nullptr);
     if (send) {
-        self->OnSendChat(Addr(self->Element()));
+        self->OnSendChat(self->Element());
     }
 }
 
@@ -189,7 +189,7 @@ int Compare(test::Context& ctx, OnChatCommandFn ours, int cases) {
         const auto run = [&](OnChatCommandFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             return scene::Run(initial, options, [&] {
-                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, sender);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, reinterpret_cast<ui::CScreenElement*>(sender));
                 return 0u;
             });
         };
@@ -209,10 +209,10 @@ int Compare(test::Context& ctx, OnChatCommandFn ours, int cases) {
 }  // namespace
 
 // Wrong: /whisper is sent too.
-std::uint32_t __fastcall WrongOnChatCommandButton(CLobbyDialog* self, void* edx, Dword sender) {
+std::uint32_t __fastcall WrongOnChatCommandButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender) {
     const Dword result = CLobbyDialog_OnChatCommandButton(self, edx, sender);
-    if (Addr(self->whisper_button.Element()) == sender) {
-        self->OnSendChat(Addr(self->Element()));
+    if (self->whisper_button.Element() == sender) {
+        self->OnSendChat(self->Element());
     }
     return result;
 }

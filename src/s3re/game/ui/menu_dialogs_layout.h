@@ -410,7 +410,7 @@ struct CLoadGameDialog : ui::CDialog {
     std::uint32_t FillList();
     void FillSaveGameList();
     std::uint32_t OnEntryChosen(std::uint32_t arg2, std::int32_t index);
-    std::uint32_t OnTabButton(std::uintptr_t sender);
+    std::uint32_t OnTabButton(s3re::game::ui::CScreenElement* sender);
     // </generated methods>
 };
 static_assert(offsetof(CLoadGameDialog, list) == 0x120);

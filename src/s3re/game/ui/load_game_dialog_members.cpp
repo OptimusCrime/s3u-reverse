@@ -76,32 +76,16 @@ std::uint32_t __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*) 
 
 S3RE_HOOK(0x0047a7b0, CLoadGameDialog_FillList, decltype(&CLoadGameDialog_FillList), Original_CLoadGameDialog_FillList, CLoadGameDialog_FillList);
 
-namespace {
-
-// The CScreenElement virtual base of the Campaigns button (null for a null
-// button, which cannot happen: the original's check of the member address).
-std::uintptr_t CampaignsElement(CLoadGameDialog* self) {
-    auto* dialog = self;
-    const auto button = reinterpret_cast<std::uintptr_t>(&dialog->campaigns_button);
-    if (button == 0) {
-        return 0;
-    }
-    const std::uintptr_t vbptr = button + 4;  // its vbtable entry [1]: the CScreenElement base
-    return vbptr + (*reinterpret_cast<const std::int32_t* const*>(vbptr))[1];
-}
-
-}  // namespace
-
 // Purpose: Switches the load game dialog between its "Saved Games" and
 // "Campaigns" tabs when one of the tab buttons is pressed.
-std::uint32_t __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, std::uintptr_t sender) {
+std::uint32_t __fastcall CLoadGameDialog_OnTabButton(CLoadGameDialog* self, void*, ui::CScreenElement* sender) {
     auto* dialog = self;
-    CButton* const button = msvc6::DynamicCast<CButton>(reinterpret_cast<void*>(sender), type_descriptor::kCScreenElement, type_descriptor::kCButton);
+    CButton* const button = msvc6::DynamicCast<CButton>(sender, type_descriptor::kCScreenElement, type_descriptor::kCButton);
     const std::uint32_t checked = button->IsChecked();
     if (static_cast<std::uint8_t>(checked) == 0) {
         return checked;
     }
-    dialog->campaign_tab = sender == CampaignsElement(self) ? 1 : 0;
+    dialog->campaign_tab = sender == dialog->campaigns_button.Element() ? 1 : 0;
     dialog->saved_games_button.SetChecked(dialog->campaign_tab == 0 ? 1 : 0);
     dialog->campaigns_button.SetChecked(dialog->campaign_tab);
     return self->FillList();
@@ -187,7 +171,8 @@ void CompareTab(test::Context& ctx, Member1 ours, int cases) {
     kit::Compare(
         ctx, "OnTabButton", cases, SetupTab,
         [&](std::uintptr_t base, test::Rng& args) {
-            return Original_CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(base + kit::kThis), nullptr, TabSender(base, args));
+            return Original_CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(base + kit::kThis), nullptr,
+                                                        reinterpret_cast<ui::CScreenElement*>(TabSender(base, args)));
         },
         [&](std::uintptr_t base, test::Rng& args) { return ours(base + kit::kThis, nullptr, TabSender(base, args)); },
         // (EAX: a button's callback, nobody reads its result; the original leaves IsChecked's upper bytes in it)
@@ -201,7 +186,8 @@ void CompareTab(test::Context& ctx, Member1 ours, int cases) {
 
 // Wrong: the tab flag inverted.
 std::uint32_t __fastcall WrongOnTabButton(std::uintptr_t self, void*, std::uintptr_t sender) {
-    const std::uint32_t eax = CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(self), nullptr, sender);
+    const std::uint32_t eax = CLoadGameDialog_OnTabButton(reinterpret_cast<CLoadGameDialog*>(self), nullptr,
+                                                          reinterpret_cast<ui::CScreenElement*>(sender));
     reinterpret_cast<CLoadGameDialog*>(self)->campaign_tab ^= 1;
     return eax;
 }

@@ -64,7 +64,7 @@ struct CLogonDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CLogonDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
     void Destroy();
-    void LogOn(std::uint32_t arg);
+    void LogOn(s3re::game::ui::CScreenElement* sender);
     void OnCancel(std::uint32_t arg2);
     void OnPoll(std::uint32_t arg2);
     // </generated methods>
@@ -200,7 +200,7 @@ struct CCreateGroupDialog : ui::CDialog {
     void Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
     void OnConfirm(std::uint32_t arg2);
-    std::uint32_t OnThirdButton(std::uint32_t arg2);
+    const s3re::game::gfx::GfxDword* OnThirdButton(std::uint32_t arg2);
     // </generated methods>
 };
 static_assert(offsetof(CCreateGroupDialog, description_edit) == 0x158);

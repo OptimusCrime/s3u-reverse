@@ -159,14 +159,14 @@ void __fastcall CLogonStatusDialog_OnCancel(CLogonStatusDialog* self, void*, std
 // Purpose: The create-group dialog's third button: shows the extra fields,
 // hides the button and switches to the larger background (probably the
 // "more options" view).
-std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(CCreateGroupDialog* self, void*, std::uint32_t) {
+const gfx::GfxDword* __fastcall CCreateGroupDialog_OnThirdButton(CCreateGroupDialog* self, void*, std::uint32_t) {
     self->ShowChild(1, self->password_edit.Element());
     self->ShowChild(1, &self->password_caption);
     self->ShowChild(0, self->third_button.Element());
     gfx::GfxDword image;  // GuiImagePointer's output (an uninitialized local in the original)
     const gfx::GfxDword* const got = self->graphics->GuiImagePointer(&image, kExpandedImage);
     self->background = got->image;
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(got));
+    return got;
 }
 
 // Purpose: The lobby's exit button (the side menu's last): marks the lobby as left and closes it.
@@ -177,7 +177,7 @@ std::uint32_t __fastcall CLobbyDialog_OnExitButton(CLobbyDialog* self, void*, st
 
 // Purpose: When one of the lobby's text fields becomes active, its send
 // button becomes the default (Enter) button.
-std::uint32_t __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*, std::uint32_t sender) {
+const void* __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
     const struct {
         const ui::CEditControl* edit;
         ui::CImageButton* send;
@@ -185,12 +185,12 @@ std::uint32_t __fastcall CLobbyDialog_OnEditActivated(CLobbyDialog* self, void*,
                   {&self->private_edits[0], &self->private_send_buttons[0]},
                   {&self->private_edits[1], &self->private_send_buttons[1]},
                   {&self->private_edits[2], &self->private_send_buttons[2]}};
-    std::uint32_t element = 0;
+    const ui::CScreenElement* element = nullptr;  // (the callers ignore the result: what EAX held)
     for (const auto& pair : kEdits) {
-        element = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(pair.edit->Element()));
+        element = pair.edit->Element();
         if (sender == element) {
             self->default_send_button = pair.send;
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->SetDefaultButton(pair.send)));
+            return self->SetDefaultButton(pair.send);
         }
     }
     return element;
@@ -613,7 +613,7 @@ std::uint32_t __fastcall WrongStatusCancel(std::uintptr_t self, void*, std::uint
     return Call1(kStatusClose, self, 0);
 }
 std::uint32_t __fastcall WrongThirdButton(std::uintptr_t self, void* edx, std::uint32_t a) {
-    const std::uint32_t eax = CCreateGroupDialog_OnThirdButton(reinterpret_cast<CCreateGroupDialog*>(self), edx, a);
+    const std::uint32_t eax = reinterpret_cast<std::uint32_t>(CCreateGroupDialog_OnThirdButton(reinterpret_cast<CCreateGroupDialog*>(self), edx, a));
     As<CCreateGroupDialog>(self)->background ^= 1;
     return eax;
 }
@@ -625,7 +625,8 @@ std::uint32_t __fastcall WrongEditActivated(std::uintptr_t self, void*, std::uin
     if (sender == element) {
         return Call1(kSetDefaultButton, self, static_cast<std::uint32_t>(self + 0x2aec));  // +0x5ea0 not stored
     }
-    return CLobbyDialog_OnEditActivated(reinterpret_cast<CLobbyDialog*>(self), nullptr, sender);
+    return reinterpret_cast<std::uint32_t>(CLobbyDialog_OnEditActivated(
+        reinterpret_cast<CLobbyDialog*>(self), nullptr, reinterpret_cast<ui::CScreenElement*>(sender)));
 }
 std::uint32_t __fastcall WrongCloseChat(std::uintptr_t self, void*, std::uint32_t sender) {
     auto* const dialog = As<CLobbyDialog>(self);

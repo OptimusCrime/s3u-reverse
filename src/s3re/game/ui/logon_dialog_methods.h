@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void __fastcall CLogonDialog_LogOn(s3re::game::CLogonDialog* self, void* edx, std::uint32_t arg);
+void __fastcall CLogonDialog_LogOn(s3re::game::CLogonDialog* self, void* edx, s3re::game::ui::CScreenElement* sender);
 void __fastcall CLogonDialog_OnCancel(s3re::game::CLogonDialog* self, void* edx, std::uint32_t arg2);
 void __fastcall CLogonDialog_OnPoll(s3re::game::CLogonDialog* self, void* edx, std::uint32_t arg2);
 
@@ -31,8 +31,8 @@ __forceinline s3re::game::CLogonDialog* CLogonDialog::Construct(s3re::game::gfx:
 __forceinline void CLogonDialog::Destroy() {
     return S3RE_CALL(0x0044f340, s3re::game::ui::CLogonDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline void CLogonDialog::LogOn(std::uint32_t arg) {
-    return S3RE_CALL(0x0043a130, CLogonDialog_LogOn)(this, nullptr, arg);
+__forceinline void CLogonDialog::LogOn(s3re::game::ui::CScreenElement* sender) {
+    return S3RE_CALL(0x0043a130, CLogonDialog_LogOn)(this, nullptr, sender);
 }
 __forceinline void CLogonDialog::OnCancel(std::uint32_t arg2) {
     return S3RE_CALL(0x00439f30, CLogonDialog_OnCancel)(this, nullptr, arg2);

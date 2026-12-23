@@ -57,6 +57,8 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "msvc6/throw.h"
+#include "msvc6/allocator_byte.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -161,7 +163,7 @@ void CopyEditText(ui::CEditControl* edit, String* target, bool eraseOutOfLine) {
     }
 }
 
-void LogOn(CLogonDialog* d, String* serial, std::uint32_t arg) {
+void LogOn(CLogonDialog* d, String* serial, const ui::CScreenElement* sender) {
     CopyEditText(&d->name_edit, &d->name, true);
     CopyEditText(&d->password_edit, &d->password, false);
     {
@@ -174,10 +176,10 @@ void LogOn(CLogonDialog* d, String* serial, std::uint32_t arg) {
     if (static_cast<std::uint32_t>(serial->CompareChars(0, serial->len, texts::kEmpty.c_str(), 0)) == 0) {
         return;
     }
-    // arg is the address of the button that was pressed; its low byte is
-    // reused for "a new player" (the original keeps both in one register).
-    if (arg == static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(d->log_on_button.Element()))) {
-        arg = (arg & ~0xFFu) | 1;
+    // The original keeps "a new player" in the low byte of the argument's
+    // stack slot.
+    const bool newPlayer = sender == d->log_on_button.Element();
+    if (newPlayer) {
         auto* const dialog = NewDialog<CCreatePlayerDialog>(d->graphics, d->draw_thread, 1u);
         if (dialog == nullptr) {
             ThrowOutOfMemory(texts::kLpDialog.c_str(), kCreatePlayerLine);
@@ -187,13 +189,11 @@ void LogOn(CLogonDialog* d, String* serial, std::uint32_t arg) {
             return;
         }
         dialog->GetTexts(&d->name, &d->password);
-    } else {
-        arg &= ~0xFFu;
     }
     g_config->SetPlayerName(&d->name);
     g_config.get().SetByte24(remember);
     auto* const dialog = NewDialog<CLogonStatusDialog>(d->graphics, d->draw_thread, d->shared, &d->name, &d->password,
-                                                       arg, remember, 1u);
+                                                       msvc6::ByteOverLeftover(sender, newPlayer ? 1 : 0), remember, 1u);
     if (dialog == nullptr) {
         ThrowOutOfMemory(texts::kLpStatusDialog.c_str(), kStatusDialogLine);
     }
@@ -214,17 +214,17 @@ void LogOn(CLogonDialog* d, String* serial, std::uint32_t arg) {
 // Purpose: Logs on to the internet lobby with the name and password typed
 // into the logon dialog: asks for the serial, maybe creates a new player
 // first, then shows the logon status dialog and remembers the login.
-void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, std::uint32_t arg) {
+void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender) {
     String serial{};
-    framework::MakeEmpty(&serial, static_cast<std::uint8_t>(arg));
+    framework::MakeEmpty(&serial, msvc6::AllocatorByteFrom(sender));
     __try {
-        LogOn(self, &serial, arg);
+        LogOn(self, &serial, sender);
     } __finally {
         msvc6::String_Destroy(&serial, nullptr);
     }
 }
 
-using LogOnFn = void(__fastcall*)(CLogonDialog* self, void* edx, std::uint32_t arg);
+using LogOnFn = decltype(&CLogonDialog_LogOn);
 S3RE_HOOK(0x0043a130, CLogonDialog_LogOn, decltype(&CLogonDialog_LogOn), Original_CLogonDialog_LogOn, CLogonDialog_LogOn);
 
 
@@ -422,11 +422,11 @@ void LogOnCompare(test::Context& ctx, LogOnFn ours, int cases) {
             options.failSize = fill.Chance(1, 2) ? kCreatePlayerDialogBytes : kLogonStatusDialogBytes;
         }
         const scene::Result a = scene::Run(initial, options, [&] {
-            Original_CLogonDialog_LogOn(reinterpret_cast<CLogonDialog*>(self), nullptr, arg);
+            Original_CLogonDialog_LogOn(reinterpret_cast<CLogonDialog*>(self), nullptr, reinterpret_cast<ui::CScreenElement*>(arg));
             return 0u;
         });
         const scene::Result b = scene::Run(initial, options, [&] {
-            ours(reinterpret_cast<CLogonDialog*>(self), nullptr, arg);
+            ours(reinterpret_cast<CLogonDialog*>(self), nullptr, reinterpret_cast<ui::CScreenElement*>(arg));
             return 0u;
         });
         if (!scene::Same(ctx, a, b, 0, "CLogonDialog_LogOn", i)) {
@@ -436,7 +436,7 @@ void LogOnCompare(test::Context& ctx, LogOnFn ours, int cases) {
 }
 
 // Wrong: the remember flag is not passed to the status dialog.
-void __fastcall WrongLogOn(CLogonDialog* self, void* edx, std::uint32_t arg) {
+void __fastcall WrongLogOn(CLogonDialog* self, void* edx, ui::CScreenElement* arg) {
     CLogonDialog_LogOn(self, edx, arg);
     g_config.get().SetByte24(9);
 }

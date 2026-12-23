@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 void __fastcall CCreateGroupDialog_OnConfirm(s3re::game::CCreateGroupDialog* self, void* edx, std::uint32_t arg2);
-std::uint32_t __fastcall CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGroupDialog* self, void* edx, std::uint32_t arg2);
+const s3re::game::gfx::GfxDword* __fastcall CCreateGroupDialog_OnThirdButton(s3re::game::CCreateGroupDialog* self, void* edx, std::uint32_t arg2);
 
 }  // namespace s3re::game
 
@@ -37,7 +37,7 @@ __forceinline std::uint32_t CCreateGroupDialog::GetTexts(s3re::msvc6::String* na
 __forceinline void CCreateGroupDialog::OnConfirm(std::uint32_t arg2) {
     return S3RE_CALL(0x0043e510, CCreateGroupDialog_OnConfirm)(this, nullptr, arg2);
 }
-__forceinline std::uint32_t CCreateGroupDialog::OnThirdButton(std::uint32_t arg2) {
+__forceinline const s3re::game::gfx::GfxDword* CCreateGroupDialog::OnThirdButton(std::uint32_t arg2) {
     return S3RE_CALL(0x0043e770, CCreateGroupDialog_OnThirdButton)(this, nullptr, arg2);
 }
 

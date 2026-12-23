@@ -114,8 +114,6 @@ namespace {
 using msvc6::String;
 using namespace ui::dialog;
 
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);   // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);  // std::string::_Tidy(true)
 constexpr std::uintptr_t kConcatCstr2 = 0x00437480;     // its byte-identical twin
 constexpr std::uintptr_t kItoa = 0x00621380;            // _itoa
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
@@ -154,14 +152,13 @@ enum Slot : std::uint8_t {
 struct FrameUnwind {
     int toState;
     Slot slot;
-    std::uintptr_t destroy;
+    StringUndo undo;  // (a lock is just unlocked)
 };
-S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
-S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
-S3RE_CODE_CONSTANT std::uintptr_t L = kLockDestroy;
-S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
+constexpr StringUndo D = StringUndo::kDestroy;
+constexpr StringUndo T = StringUndo::kTidyFree;
+constexpr FrameUnwind kUnwind[] = {
     {-1, kMessage, D}, {0, kLine, D}, {1, kErr, D}, {2, kCat, D}, {2, kCat, T},          // 0..4
-    {1, kErr, T}, {1, kLockA, L}, {6, kCat, D}, {6, kCat, T}, {1, kLockB, L},           // 5..9
+    {1, kErr, T}, {1, kLockA}, {6, kCat, D}, {6, kCat, T}, {1, kLockB},           // 5..9
     {9, kT78, D}, {9, kT78, T}, {9, kCat, T}, {12, kT68, T}, {13, kTF8, T},             // 10..14
     {9, kCat, D}, {15, kTA8, D}, {16, kT88, D}, {17, kTB8, D}, {18, kTC8, D},           // 15..19
     {18, kTC8, T}, {17, kTB8, T}, {16, kT88, T}, {15, kTA8, T}, {9, kCat, T},           // 20..24
@@ -170,14 +167,12 @@ S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
     {0, kLine, T}, {-1, kMessage, T},                                                    // 35, 36
 };
 
-void* SlotAddress(Frame& f, Slot slot) {
+String* StringIn(Frame& f, Slot slot) {
     switch (slot) {
         case kMessage: return &f.message;
         case kLine: return &f.line;
         case kErr: return &f.err;
         case kCat: return &f.cat;
-        case kLockA: return &f.lockA;
-        case kLockB: return &f.lockB;
         case kT68: return &f.t68;
         case kT78: return &f.t78;
         case kT88: return &f.t88;
@@ -197,7 +192,11 @@ void UnwindFrame(Frame& f, int state) {
         const FrameUnwind& e = kUnwind[state];
         // State 7: the error message only when its flag is set (always, there).
         if (state != 7 || (f.flag & 1) != 0) {
-            CallThis(e.destroy, SlotAddress(f, e.slot));
+            switch (e.slot) {
+                case kLockA: f.lockA.Unlock(); break;
+                case kLockB: f.lockB.Unlock(); break;
+                default: Undo(*StringIn(f, e.slot), e.undo); break;
+            }
         }
         state = e.toState;
     }

@@ -59,6 +59,8 @@ struct TypeDescriptor;
 
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
+// watcom/isv_slist.cpp
+SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void*, void* const* value);
 // watcom/ptr_vector.cpp
 }  // namespace s3re::watcom
 
@@ -72,6 +74,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/framework_small.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
+// ui/ui_dialog_setters.cpp
+watcom::SLink* __fastcall WCValSList_bool_NewLink(watcom::IsvSList* self, void*, const std::uint8_t* value);
 
 namespace {
 
@@ -81,28 +85,29 @@ S3RE_CODE_CONSTANT std::uintptr_t kBoolListNewLink = S3RE_CODE(0x004298d0, WCVal
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;      // __RTDynamicCast (CRT)
 
 
-namespace off {
-}  // namespace off
-
-
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 std::uint32_t FindChild(ui::CScreenGroup* group, ui::CScreenElement* const* child, watcom::FindMode mode,
                         std::int32_t* index) {
     return group->children->Find(child, mode, index);
 }
 
-// A new link for `value` pushed on the list (none: nothing).
-template <typename T>
-void Push(watcom::IsvSList& list, std::uintptr_t newLink, const T* value) {
-    const std::uint32_t link = reinterpret_cast<Thiscall1>(newLink)(reinterpret_cast<std::uintptr_t>(&list), nullptr,
-                                                                    AddressOf(value));
-    if (link != 0) {
-        list.Insert(reinterpret_cast<watcom::SLink*>(static_cast<std::uintptr_t>(link)));
+// WCPtrSList<CScreenElement>'s NewLink: folded with every pointer list's.
+watcom::SLink* __fastcall ElementList_NewLink(watcom::IsvSList* self, void*, ui::CScreenElement* const* element) {
+    void* const value = *element;
+    return watcom::WCPtrListBase_NewLink(self, nullptr, &value);
+}
+S3RE_FOLDED(0x00463b50, watcom::WCPtrListBase_NewLink, ElementList_NewLink);
+
+// A new link for the value pushed on the stack (none: nothing).
+void Push(watcom::IsvSList& stack, watcom::SLink* link) {
+    if (link != nullptr) {
+        stack.Insert(link);
     }
+}
+void PushElement(watcom::IsvSList& stack, ui::CScreenElement* const& element) {
+    Push(stack, S3RE_CALL(kPtrListNewLink, ElementList_NewLink)(&stack, nullptr, &element));
+}
+void PushFlag(watcom::IsvSList& stack, std::uint8_t flag) {
+    Push(stack, S3RE_CALL(kBoolListNewLink, WCValSList_bool_NewLink)(&stack, nullptr, &flag));
 }
 
 }  // namespace
@@ -179,8 +184,8 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
 // Purpose: Makes a child (a dialog) modal: saves the focus and capture for
 // PopModal, adds the child if needed, gives it the focus and the input.
 void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
-    Push(*self->saved_focus.get(), kPtrListNewLink, &self->focus);
-    Push(*self->saved_captured.get(), kPtrListNewLink, &self->captured);
+    PushElement(*self->saved_focus.get(), self->focus);
+    PushElement(*self->saved_captured.get(), self->captured);
     const ui::ChildVector& children = *self->children;
     std::int32_t index = 0;
     std::uint8_t added;
@@ -190,7 +195,7 @@ void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScree
         self->AddChild(element);
         added = 1;
     }
-    Push(*self->saved_added.get(), kBoolListNewLink, &added);
+    PushFlag(*self->saved_added.get(), added);
     const auto* const group = msvc6::DynamicCast<ui::CScreenGroup>(element, type_descriptor::kCScreenElement, type_descriptor::kCScreenGroup);
     element->SetFocus(group->focus);
     self->captured = element;
@@ -223,6 +228,8 @@ S3RE_HOOK(0x00416140, CScreenElement_PostCommand, decltype(&CScreenElement_PostC
 // ---------------------------------------------------------------------------
 
 namespace {
+
+std::uint32_t AddressOf(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 
 constexpr std::int32_t kFocus = 0x28;
 

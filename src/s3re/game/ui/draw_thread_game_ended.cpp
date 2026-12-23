@@ -115,8 +115,6 @@ constexpr std::uintptr_t kConcat = 0x004077f0;             // std::string::strin
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;        // __RTDynamicCast (cdecl)
 constexpr std::uintptr_t kPlayVideo = 0x004988d0;          // Menus::priv::CDrawer::PlayVideo
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
 
 constexpr std::size_t kLogonDialogBytes = 0x5b4;
 constexpr std::size_t kMainMenuBytes = 0x98c;
@@ -154,45 +152,48 @@ struct Frame {
 struct FrameUnwind {
     int toState;
     String Frame::*slot;  // null: delete the allocation
-    std::uintptr_t destroy;
+    StringUndo undo;
 };
 
-const FrameUnwind kUnwindMap[] = {
-    {-1, &Frame::login, kStringDestroy},     // 0
-    {0, &Frame::password, kStringDestroy},   // 1
-    {1, &Frame::video, kStringDestroy},      // 2
-    {2, nullptr, 0},                         // 3
-    {2, nullptr, 0},                         // 4
-    {2, &Frame::temp, kStringDestroy},       // 5
-    {2, &Frame::temp, kStringTidyFree},      // 6
-    {2, &Frame::temp, kStringTidyFree},      // 7
-    {2, &Frame::temp34, kStringDestroy},     // 8
-    {8, &Frame::temp, kStringDestroy},       // 9
-    {8, &Frame::temp, kStringTidyFree},      // 10
-    {2, &Frame::temp34, kStringTidyFree},    // 11
-    {2, &Frame::temp, kStringTidyFree},      // 12
-    {12, &Frame::temp70, kStringTidyFree},   // 13
-    {13, &Frame::temp34, kStringTidyFree},   // 14
-    {2, &Frame::temp, kStringDestroy},       // 15
-    {2, &Frame::temp, kStringTidyFree},      // 16
-    {2, &Frame::temp, kStringTidyFree},      // 17
-    {2, &Frame::temp, kStringTidyFree},      // 18
-    {2, &Frame::temp, kStringTidyFree},      // 19
-    {2, &Frame::temp, kStringTidyFree},      // 20
-    {2, &Frame::temp, kStringTidyFree},      // 21
-    {2, &Frame::temp, kStringTidyFree},      // 22
-    {2, &Frame::temp, kStringDestroy},       // 23
-    {23, &Frame::temp34, kStringDestroy},    // 24
-    {23, &Frame::temp34, kStringTidyFree},   // 25
-    {2, &Frame::temp, kStringTidyFree},      // 26
-    {2, &Frame::temp, kStringTidyFree},      // 27
-    {27, &Frame::temp34, kStringTidyFree},   // 28
-    {28, &Frame::temp70, kStringTidyFree},   // 29
-    {2, &Frame::temp, kStringDestroy},       // 30
-    {2, &Frame::temp, kStringTidyFree},      // 31
-    {1, &Frame::video, kStringTidyFree},     // 32
-    {0, &Frame::password, kStringTidyFree},  // 33
-    {-1, &Frame::login, kStringTidyFree},    // 34
+constexpr StringUndo kDestroy = StringUndo::kDestroy;
+constexpr StringUndo kTidyFree = StringUndo::kTidyFree;
+
+constexpr FrameUnwind kUnwindMap[] = {
+    {-1, &Frame::login, kDestroy},     // 0
+    {0, &Frame::password, kDestroy},   // 1
+    {1, &Frame::video, kDestroy},      // 2
+    {2, nullptr},                         // 3
+    {2, nullptr},                         // 4
+    {2, &Frame::temp, kDestroy},       // 5
+    {2, &Frame::temp, kTidyFree},      // 6
+    {2, &Frame::temp, kTidyFree},      // 7
+    {2, &Frame::temp34, kDestroy},     // 8
+    {8, &Frame::temp, kDestroy},       // 9
+    {8, &Frame::temp, kTidyFree},      // 10
+    {2, &Frame::temp34, kTidyFree},    // 11
+    {2, &Frame::temp, kTidyFree},      // 12
+    {12, &Frame::temp70, kTidyFree},   // 13
+    {13, &Frame::temp34, kTidyFree},   // 14
+    {2, &Frame::temp, kDestroy},       // 15
+    {2, &Frame::temp, kTidyFree},      // 16
+    {2, &Frame::temp, kTidyFree},      // 17
+    {2, &Frame::temp, kTidyFree},      // 18
+    {2, &Frame::temp, kTidyFree},      // 19
+    {2, &Frame::temp, kTidyFree},      // 20
+    {2, &Frame::temp, kTidyFree},      // 21
+    {2, &Frame::temp, kTidyFree},      // 22
+    {2, &Frame::temp, kDestroy},       // 23
+    {23, &Frame::temp34, kDestroy},    // 24
+    {23, &Frame::temp34, kTidyFree},   // 25
+    {2, &Frame::temp, kTidyFree},      // 26
+    {2, &Frame::temp, kTidyFree},      // 27
+    {27, &Frame::temp34, kTidyFree},   // 28
+    {28, &Frame::temp70, kTidyFree},   // 29
+    {2, &Frame::temp, kDestroy},       // 30
+    {2, &Frame::temp, kTidyFree},      // 31
+    {1, &Frame::video, kTidyFree},     // 32
+    {0, &Frame::password, kTidyFree},  // 33
+    {-1, &Frame::login, kTidyFree},    // 34
 };
 
 void UnwindFrame(Frame& frame, int state) {
@@ -201,7 +202,7 @@ void UnwindFrame(Frame& frame, int state) {
         if (entry.slot == nullptr) {
             msvc6::GameOperatorDelete(frame.allocation);
         } else {
-            CallThis(entry.destroy, &(frame.*entry.slot));
+            Undo(frame.*entry.slot, entry.undo);
         }
         state = entry.toState;
     }

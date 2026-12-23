@@ -43,6 +43,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "msvc6/allocator_byte.h"
 
 #include <cstring>
 
@@ -135,9 +136,15 @@ void SetTitle(CLobbyDialog* self) {
     EraseAndTidy(&label);
 }
 
-const String* StringAt(Dword address) {
-    return reinterpret_cast<const String*>(static_cast<std::uintptr_t>(address));
+// A copy of a chat message's text: the same code as CPlayer::GetName (both
+// strings are at +0x0c), folded by the linker.
+String* __fastcall ChatMessage_GetText(const ChatMessage* self, void*, String* result) {
+    result->allocator = msvc6::AllocatorByteFrom(result);
+    result->Tidy(0);
+    result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
+    return result;
 }
+S3RE_FOLDED(0x005da3b0, LobbyClient_CPlayer_GetName, ChatMessage_GetText);
 
 void FillPlayers(CLobbyDialog* self) {
     ui::CListView& list = self->player_list;
@@ -160,8 +167,8 @@ void FillPlayers(CLobbyDialog* self) {
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             String extra;
-            const Dword got = reinterpret_cast<std::uint32_t>(S3RE_CALL(rf::kPlayerString1c, GetMemberString1c)(PlayerAt(self, i), nullptr, &extra));
-            const bool bb = static_cast<std::uint32_t>(S3RE_CALL(rf::kCompareText, msvc6::String_CompareText)(reinterpret_cast<const s3re::msvc6::String*>(got), nullptr, reinterpret_cast<const char*>(texts::kBb.address()))) == 0;
+            const String* const got = S3RE_CALL(rf::kPlayerString1c, GetMemberString1c)(PlayerAt(self, i), nullptr, &extra);
+            const bool bb = S3RE_CALL(rf::kCompareText, msvc6::String_CompareText)(got, nullptr, texts::kBb.c_str()) == 0;
             EraseAndTidy(&extra);
             if (bb) {
                 list.SetCellTextColor(i, 0, rf::kBbHighlight);
@@ -199,9 +206,9 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     ui::CTextView* const view = &self->chat_view;
     if (message()->GetMember8() == 0) {
         String text;
-        const Dword got = reinterpret_cast<std::uintptr_t>(reinterpret_cast<lobby::Player*>(message())->GetName(&text));
+        const String* const got = S3RE_CALL(0x005da3b0, ChatMessage_GetText)(message(), nullptr, &text);
         String line;
-        msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), StringAt(got));
+        msvc6::String_ConcatCharsLeft(&line, texts::kServerPrefix.c_str(), got);
         view->AppendLine(&line, 1);
         EraseAndTidy(&line);
         EraseAndTidy(&text);
@@ -213,7 +220,7 @@ void AppendMessage(CLobbyDialog* self, ChatMessageVector* messages, Dword k) {
     }
     const bool whispered = (message()->GetUnk1c() & 1) != 0;
     String text;
-    const String* const got = reinterpret_cast<lobby::Player*>(message())->GetName(&text);
+    const String* const got = S3RE_CALL(0x005da3b0, ChatMessage_GetText)(message(), nullptr, &text);
     String who;
     const String* const name = PlayerAt(self, line)->GetName(&who);
     String prefix;

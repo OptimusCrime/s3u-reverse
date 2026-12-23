@@ -39,7 +39,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kVectorError = S3RE_CODE(0x0059f200, NoOp);   
 enum class Grow { kResizeClamp, kResize };
 
 inline std::uint32_t InlineIndex(watcom::PtrVector* v, std::int32_t index, Grow grow) {
-    using dialog::CallThis;
     const std::int32_t last = static_cast<std::int32_t>(v->length) - 1;
     if (index >= 0 && index <= last) {
         return static_cast<std::uint32_t>(index);

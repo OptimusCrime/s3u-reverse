@@ -54,7 +54,7 @@ namespace s3re::game {
 // framework/win32_locks.cpp
 // net/menu_shared_data.cpp
 // ui/lobby_logon.cpp
-void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, std::uint32_t arg);
+void __fastcall CLogonDialog_LogOn(CLogonDialog* self, void*, ui::CScreenElement* sender);
 // ui/ui_group_children.cpp
 // ui/ui_text_getters.cpp
 msvc6::String* __fastcall CEditControl_GetText(ui::CEditControl* self, void*, msvc6::String* result);
@@ -79,7 +79,7 @@ void AskLogOn(CLogonDialog* self) {
     form.answer = &answer;
     ui::message::ShowTextMessage(self->graphics, self->draw_thread, kTextAskLogOn, kAnyRace, 0, form);
     if (answer == kAnswerYes) {
-        self->LogOn(reinterpret_cast<std::uint32_t>(self->log_on_button.Element()));
+        self->LogOn(self->log_on_button.Element());
     }
 }
 
@@ -108,7 +108,7 @@ void StoreName(CLogonDialog* self) {
 void LogOnNow(CLogonDialog* self) {
     if (self->shared->online == 0) {
         ui::CScreenElement* const element = self != nullptr ? self->Element() : nullptr;
-        self->LogOn(reinterpret_cast<std::uint32_t>(element));
+        self->LogOn(element);
         return;
     }
     framework::CLock lock{};  // a Win32::CLock

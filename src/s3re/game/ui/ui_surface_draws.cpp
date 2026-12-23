@@ -122,7 +122,7 @@ std::int32_t Unlock(framework::CSurface* surface, const SurfaceDesc& desc) {
     return ddraw::UnlockChecked(surface, desc.surface);
 }
 
-const gfx::ClipRect& AsClip(const RECT& rect) { return reinterpret_cast<const gfx::ClipRect&>(rect); }
+gfx::ClipRect AsClip(const RECT& rect) { return {rect.left, rect.top, rect.right, rect.bottom}; }
 
 // One GUI image at `part`'s top-left, clipped to `clip`.
 void DrawPart(SurfaceDesc* desc, const RECT* clip, const RECT& part, std::uint32_t image) {

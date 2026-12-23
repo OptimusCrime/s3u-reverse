@@ -121,14 +121,6 @@ namespace {
 using menus::CDrawer;
 using msvc6::String;
 
-#pragma pack(push, 1)
-struct ImageList {  // an animation list of CGraphicsData
-    std::uint8_t unk00[8];
-    std::uint32_t offsets[1];  // +0x08 per frame the image's offset from the list
-};
-#pragma pack(pop)
-static_assert(offsetof(ImageList, offsets) == 8);
-
 constexpr std::uintptr_t kConfigByte59 = 0x004122a0;      // GameConfig::Byte59: no software cursor
 constexpr std::uintptr_t kConfigDword84 = 0x00412340;     // GetMemberDword84
 constexpr std::uintptr_t kConfigDword2C = 0x0049d8f0;     // GetMemberDword2C (the detach flags)
@@ -264,8 +256,7 @@ void DrawCursorImage(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     msvc6::CatchAllCleanUpRethrow(  // catch (...) { unlock; throw; } (0x498502)
         [&] {
             const gfx::GfxDword cursors = gfx::Animation(self->graphics, kCursorAnimation);
-            const auto* const list = reinterpret_cast<const ImageList*>(cursors.image);
-            gfx::GfxDword image{cursors.image + list->offsets[0]};
+            gfx::GfxDword image{cursors.image + gfx::RecordOf<gfx::ImageList>(cursors)->offsets[0]};
             const gfx::Point16 position = gfx::MakePoint(kMouseHotspot, kMouseHotspot);
             image.DrawSprite(desc, &position, &clip, kFullBrightness, kWholeSprite);
         },

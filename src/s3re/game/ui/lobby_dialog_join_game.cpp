@@ -111,7 +111,7 @@ void Join(CLobbyDialog* self, const Group& game) {
     }
     String text;
     BuildText(&text, texts::kEmpty.c_str(), EmptyStart::kDefault, TextTemp::kConstruct);
-    self->shared->RequestJoinLobbyGame(reinterpret_cast<lobby::Group*>(Addr(&game)), &text);
+    self->shared->RequestJoinLobbyGame(const_cast<Group*>(&game), &text);
     EraseAndTidy(&text);
     self->Element()->PostCommand(kCommandJoined, 0);
 }
