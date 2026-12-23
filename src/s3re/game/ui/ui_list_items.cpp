@@ -198,7 +198,7 @@ using Set2Fn = std::uint32_t(__fastcall*)(s3re::game::ui::CProgressBar* self, vo
 // Purpose: Replaces a list box's items (map lists, player lists), dropping
 // the oldest beyond its maximum; clears the selection.
 void __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom::VectorBase* items) {
-    watcom::VectorBase& own = self->items;
+    watcom::VectorBase& own = *self->items.Plain();
     self->selection = static_cast<std::int32_t>(kNoSelection);
     if (&own != items) {
         AssignItems(own, *items);
@@ -220,10 +220,10 @@ void __fastcall CListBox_SetItems(ui::CListBox* self, void*, const s3re::watcom:
 void __fastcall CListBox_AddItem(ui::CListBox* self, void*, const s3re::msvc6::String* item, std::uint32_t scrollTo) {
     auto index = static_cast<std::int32_t>(self->items.length);
     S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-        &self->items, nullptr, static_cast<std::uint32_t>(index), item);
+        self->items.Plain(), nullptr, static_cast<std::uint32_t>(index), item);
     const std::uint32_t maximum = self->max_items;
     if (maximum != kNoMaximum && self->items.length > maximum) {
-        RemoveFirstItem(self->items);
+        RemoveFirstItem(*self->items.Plain());
         --index;
     }
     UpdateRange(self, static_cast<std::uint32_t>(self->first_visible));

@@ -71,57 +71,6 @@ VectorVirtuals& VectorAt(const Vector& vector) {
     return *reinterpret_cast<VectorVirtuals*>(const_cast<Vector*>(&vector));
 }
 
-// WCBareVectorBase<T>(capacity): +4 = 0, the vtable, capacity, filled = 0,
-// and a block of capacity * elementSize bytes (32-bit product; none for
-// capacity 0; capacity = 0 when operator new returns null). The elements
-// are not constructed (filled stays 0).
-inline VectorBase* ConstructBareVector(VectorBase* self, std::uint32_t capacity, std::uint32_t elementSize,
-                                       std::uint32_t vtable) {
-    self->unk04 = 0;
-    self->vtable = vtable;
-    self->capacity = capacity;
-    self->filled = 0;
-    if (capacity == 0) {
-        self->data = nullptr;
-        return self;
-    }
-    self->data = msvc6::GameOperatorNew(capacity * elementSize);
-    if (self->data == nullptr) {
-        self->capacity = 0;
-    }
-    return self;
-}
-
-// WCVectorBase<T>(capacity, grow) and the classes above it: the bare vector,
-// then length = 0, grow, and the class's own vtable.
-inline VectorBase* ConstructVector(VectorBase* self, std::uint32_t capacity, std::uint32_t grow,
-                                   std::uint32_t elementSize, std::uint32_t bareVtable, std::uint32_t vtable) {
-    ConstructBareVector(self, capacity, elementSize, bareVtable);
-    self->length = 0;
-    self->grow = grow;
-    self->vtable = vtable;
-    return self;
-}
-
-// ~WCBareVectorBase<T>: the vtable, then, if there is a block, each of the
-// `filled` elements destroyed by `destroyElement(void* element)` (filled and the
-// block re-read per element, as the original does) and the block freed;
-// then the root vtable. EAX: operator delete's, or 0 without a block.
-template <typename DestroyElement>
-std::uint32_t DestroyVector(VectorBase* self, std::uint32_t vtable, std::uint32_t rootVtable,
-                            std::uint32_t elementSize, DestroyElement destroyElement) {
-    self->vtable = vtable;
-    std::uint32_t result = 0;
-    if (self->data != nullptr) {
-        for (std::int32_t i = 0; i < self->filled; ++i) {
-            destroyElement(static_cast<void*>(self->BytesAt(static_cast<std::uint32_t>(i), elementSize)));
-        }
-        result = msvc6::GameOperatorDelete(self->data);
-    }
-    self->vtable = rootVtable;
-    return result;
-}
-
 // The copy constructors (WCValOrderedVector(const&) and the like): every
 // field from `from`, a new block of capacity * elementSize bytes when the
 // capacity is positive (signed; operator new failing: filled = capacity =

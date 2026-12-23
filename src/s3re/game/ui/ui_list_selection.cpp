@@ -157,7 +157,7 @@ void __fastcall CListBox_SelectString(ui::CListBox* self, void*, const msvc6::St
     std::uint32_t index = 0;
     std::uint32_t found = 0;
     if (self->items.length != 0) {
-        found = self->items.Find(text, 1, &index);
+        found = watcom::StringVectorOf(&self->items)->Find(text, 1, &index);
     }
     const std::uint32_t selection = found != 0 ? index : static_cast<std::uint32_t>(kNoSelection);
     self->SetSelection(selection, ensureVisible);
@@ -333,7 +333,7 @@ std::uint32_t __fastcall WrongSelectString(std::uintptr_t self, void* edx, std::
     std::uint32_t index = 0;
     auto* const list = reinterpret_cast<ui::CListBox*>(self);
     const std::uint32_t found =
-        watcom::VectorAt(list->items).Find(reinterpret_cast<const void*>(text), 1, &index);  // no count check
+        watcom::VectorAt(*list->items.Plain()).Find(reinterpret_cast<const void*>(text), 1, &index);  // no count check
     (void)edx;
     S3RE_CALL(kListBoxSetSelection, CListBox_SetSelection)(list, nullptr, found != 0 ? index : 0xffffffffu, flag);
     return 0;

@@ -646,7 +646,7 @@ std::uint8_t __fastcall Menu_FtpByte8C(menus::CFTPThread* self, void*) {
 
 // Purpose: Closes the FTP transfer's internet handle if it is open.
 void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void*) {
-    framework::CInternetHandle* const handle = self->connection.get();
+    framework::CInternetHandle* const handle = &self->connection;
     const void* const open = handle->GetHandle();
     if (open == nullptr) {
         return;

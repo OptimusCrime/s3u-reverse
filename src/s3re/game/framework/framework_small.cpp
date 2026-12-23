@@ -236,10 +236,10 @@ S3RE_HOOK(0x00616430, Win32_CRegistryKey_Construct, decltype(&Win32_CRegistryKey
 
 // Purpose: Constructor of the registry key wrapper (no key open yet).
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(CRegistryKey* self, void* /*edx*/) {
-    self->key = 0;
-    msvc6::StoreVtableWord(self, vtables::kCRegistryKey);
-    return self;
+    return ::new (self) CRegistryKey();
 }
+
+framework::CRegistryKey::CRegistryKey() : key(nullptr) { S3RE_ORIGINAL_VTABLE(this, kCRegistryKey); }
 
 S3RE_HOOK(0x0060c510, Win32_CEvent_Construct, decltype(&Win32_CEvent_Construct), Original_Win32_CEvent_Construct, Win32_CEvent_Construct);
 

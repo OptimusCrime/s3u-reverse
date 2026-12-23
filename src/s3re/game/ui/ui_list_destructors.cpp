@@ -72,7 +72,6 @@ namespace s3re::watcom {
 // watcom/vectors_*.cpp
 // watcom/skiplist_ops.cpp
 // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -86,7 +85,6 @@ using namespace ui;
 // Its items; then the scroll bar and the control, by their destructors.
 ui::CListBox::~CListBox() noexcept(false) {
     S3RE_PART_FUNCTION("@CListBox_DestroyPart@4");
-    watcom::DestroyInPlace(Items());
 }
 
 // The list box, the arrow button, the edit field, then the control, by their
@@ -160,7 +158,7 @@ void MakeListBox(test::Rng& r, std::uint8_t* b, CListBox& box, const RECT* place
     kit::BuildBases(&box, place, vbtables::kCListBox, vbtables::kCListBox_group);
     kit::MakeTooltip(r, b, box, slot);
     kit::MakeScrollBar(r, b, box.scroll_bar, place, slot + 1);
-    auto* const items = ::new (box.Items()) CListBox::ItemVector();
+    auto* const items = ::new (&box.items) CListBox::ItemVector();
     const std::int32_t count = r.Range(0, 4);
     for (std::int32_t k = 0; k < count; ++k) {
         items->data[k].allocator = 0;

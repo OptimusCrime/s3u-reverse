@@ -487,12 +487,12 @@ s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound
     return ::new (self) CSoundData();
 }
 
-sound::CSoundData::CSoundData() : enabled(0) {
+sound::CSoundData::CSoundData()
+    : enabled(0),
+      folder(std::uint8_t{0}),  // the original's byte is an uninitialized local (known difference)
+      effects(kDictProbability, kDictMaxLevels),
+      lastUse(kDictProbability, kDictMaxLevels) {
     S3RE_ORIGINAL_VTABLE(this, kCSoundData);
-    folder.allocator = 0;  // the original's is an uninitialized local (known difference)
-    msvc6::detail::Clear(&folder);
-    ::new (effects.get()) sound::EffectDict(kDictProbability, kDictMaxLevels);
-    ::new (lastUse.get()) sound::LastUseDict(kDictProbability, kDictMaxLevels);
     primary = nullptr;
     createdTime = g_importTimeGetTime.get()();
     unk148 = kNoValue;
@@ -528,9 +528,6 @@ sound::CSoundData::~CSoundData() noexcept(false) {
     for (framework::CFileMapping* const mapping : mappings) {
         delete mapping;
     }
-    watcom::DestroyInPlace(lastUse.get());
-    watcom::DestroyInPlace(effects.get());
-    msvc6::String_Destroy(&folder, nullptr);
 }
 
 S3RE_HOOK(0x005fdc70, CSoundData_DeletingDestroy, SndDeletingFn, Original_CSoundData_DeletingDestroy,
@@ -577,15 +574,15 @@ S3RE_HOOK(0x005fde20, CSoundData_ReleaseBuffers, decltype(&CSoundData_ReleaseBuf
 // (before the DirectSound object goes away).
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
-    for (const watcom::SkipLinks* node = NextNode(*sound->effects, nullptr); node != nullptr;
-         node = NextNode(*sound->effects, node)) {
+    for (const watcom::SkipLinks* node = NextNode(sound->effects, nullptr); node != nullptr;
+         node = NextNode(sound->effects, node)) {
         framework::CSoundEffect* const effect = NodeValue(node);
         if (effect != nullptr) {
             effect->Destroy();
             msvc6::GameOperatorDelete(effect);
         }
     }
-    sound->effects->Clear();
+    sound->effects.Clear();
     if (sound->primary != nullptr) {
         sound->primary->Release();
     }
@@ -594,8 +591,8 @@ void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/
 namespace {
 
 void RestoreEffects(CSoundData* sound) {
-    for (const watcom::SkipLinks* node = NextNode(*sound->effects, nullptr); node != nullptr;
-         node = NextNode(*sound->effects, node)) {
+    for (const watcom::SkipLinks* node = NextNode(sound->effects, nullptr); node != nullptr;
+         node = NextNode(sound->effects, node)) {
         NodeValue(node)->Restore();
     }
 }

@@ -300,7 +300,7 @@ std::int32_t __fastcall CListBox_Draw(ui::ElementThis<ui::CListBox>* self, void*
         if (g_importSetBkMode.get()(dc, kTransparent) == 0) {
             ThrowVerify(texts::kVerifyRetval, kLineListBkMode, 0);
         }
-        watcom::StringVector& items = list->items;
+        watcom::StringVector& items = *watcom::StringVectorOf(&list->items);
         for (std::uint32_t row = 0;; ++row) {
             const std::uint32_t count = list->items.length;
             const std::uint32_t rows = static_cast<std::uint32_t>(list->visible) + 1;

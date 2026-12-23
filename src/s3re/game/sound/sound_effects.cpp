@@ -120,13 +120,13 @@ bool PurgeStoppedDuplicates(CSoundEffect* effect) {
 
 // The collection pass over every effect (id -1).
 void CollectStoppedEffects(CSoundData* sound, watcom::IntVector* keys, std::uint32_t now) {
-    watcom::WCValSkipListDictIter<unsigned, CSoundEffect*> iter(*sound->effects);
+    watcom::WCValSkipListDictIter<unsigned, CSoundEffect*> iter(sound->effects);
     while (++iter != 0) {
         if (!PurgeStoppedDuplicates(iter.Entry().value)) {
             continue;
         }
         const std::uint32_t key = iter.Entry().key;
-        const std::uint32_t* const lastUse = sound->lastUse->ValueOf(key);
+        const std::uint32_t* const lastUse = sound->lastUse.ValueOf(key);
         if (now - *lastUse != kKeepPlayedAgo) {
             std::uint32_t value = key;  // the original passes its own stack slot
             keys->AppendFrom(&value);
@@ -143,7 +143,7 @@ void CollectStoppedVariants(CSoundData* sound, watcom::IntVector* keys, std::uin
             continue;
         }
         const std::uint32_t key = (id << 24) | v;
-        CSoundEffect* const effect = *sound->effects->ValueOf(key);
+        CSoundEffect* const effect = *sound->effects.ValueOf(key);
         if (PurgeStoppedDuplicates(effect)) {
             std::uint32_t value = key;
             keys->AppendFrom(&value);
@@ -190,15 +190,15 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
             continue;
         }
         framework::CSoundEffect* const effect =
-            *sound->effects->ValueOf(KeyAt(&keys, i));
+            *sound->effects.ValueOf(KeyAt(&keys, i));
         if (effect != nullptr) {
             effect->Destroy();
             msvc6::GameOperatorDelete(effect);
         }
-        sound->effects->last.key = KeyAt(&keys, i);
-        sound->effects->Plain()->BaseRemove(&sound->effects->last);
-        sound->lastUse->last.key = KeyAt(&keys, i);
-        sound->lastUse->Plain()->BaseRemove(&sound->lastUse->last);
+        sound->effects.last.key = KeyAt(&keys, i);
+        sound->effects.Plain()->BaseRemove(&sound->effects.last);
+        sound->lastUse.last.key = KeyAt(&keys, i);
+        sound->lastUse.Plain()->BaseRemove(&sound->lastUse.last);
     }
     watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned>>(&keys);
 }
@@ -219,8 +219,8 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     }
     const std::uint32_t key = (id << 24) | variant;
     *logged = key;
-    sound->effects->last.key = key;
-    if (sound->effects->Plain()->BaseFind(&sound->effects->last) == nullptr) {
+    sound->effects.last.key = key;
+    if (sound->effects.Plain()->BaseFind(&sound->effects.last) == nullptr) {
         const auto* const sample =
             AtFileOffset<SndSample>(sound->views[file], entry->variants[variant]);
         CSoundEffect* effect = framework::AllocateObject<CSoundEffect>(kEffectSize);
@@ -236,10 +236,10 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
             soundFile = soundFile->Construct(sample->format, sample->data, sample->size - 0x16, sound->format);
         }
         effect->Load(soundFile, 1);
-        *sound->effects->ValueOf(key) = effect;
+        *sound->effects.ValueOf(key) = effect;
     }
-    CSoundEffect* const effect = *sound->effects->ValueOf(key);
-    std::uint32_t* const lastUse = sound->lastUse->ValueOf(key);
+    CSoundEffect* const effect = *sound->effects.ValueOf(key);
+    std::uint32_t* const lastUse = sound->lastUse.ValueOf(key);
     *lastUse = g_importTimeGetTime.get()();
     sound->PurgeEffects(kAnyVariant, kAnyVariant, key);
     return effect;

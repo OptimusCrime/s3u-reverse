@@ -8,6 +8,8 @@
 
 #include <cstdint>
 
+#if S3RE_WITH_TESTS
+
 namespace s3re::watcom {
 
 // What the real ~WCIsvListBase leaves in the object: WCExcept's vtable (a
@@ -27,3 +29,5 @@ inline void LeaveDestroyedListBase(void* world, std::uint32_t self) {
 }
 
 }  // namespace s3re::watcom
+
+#endif  // S3RE_WITH_TESTS

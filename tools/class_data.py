@@ -191,6 +191,8 @@ CPP_CLASSES = {
     "Win32::CFile": ("::s3re::game::framework::CFile", "game/framework/thread_layout.h"),
     "Win32::CFileMapping": ("::s3re::game::framework::CFileMapping", "game/framework/framework_layout.h"),
     "Win32::CMutex": ("::s3re::game::framework::CMutex", "game/framework/thread_layout.h"),
+    "Win32::CRegistryKey": ("::s3re::game::framework::CRegistryKey", "game/framework/framework_layout.h"),
+    "Win32::CRegistryValueInfo": ("::s3re::game::framework::CRegistryValueInfo", "game/framework/framework_layout.h"),
     "Win32::CSemaphore": ("::s3re::game::framework::CSemaphore", "game/framework/thread_layout.h"),
     "Win32::CTimer": ("::s3re::game::framework::CTimer", "game/framework/framework_layout.h"),
     "Menus::CDrawThread": ("::s3re::game::menus::CDrawThread", "game/ui/menus_layout.h"),
@@ -775,6 +777,8 @@ CPP_CLASSES = {
     "WCVectorBase<void *>":
         ("::s3re::watcom::WCVectorBase<void*>", "watcom/value_vector.h"),
     "WCSkipNonTempBase": ("::s3re::watcom::WCSkipNonTempBase", "watcom/value_skip_list.h"),
+    "WCExcept": ("::s3re::watcom::WCExcept", "watcom/except.h"),
+    "WCIterExcept": ("::s3re::watcom::WCIterExcept", "watcom/except.h"),
 }
 
 

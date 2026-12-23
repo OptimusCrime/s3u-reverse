@@ -3546,8 +3546,7 @@ SPECS += [
 # handles' constructors are probes; the thread's base classes' (ours are the
 # compiler's calls), the string and the vector code run.
 R20P3_FTP_BASES = {
-    0x00618a50: (0, "thiscall", "probe"),
-    0x00619110: (1, "thiscall", "probe"),
+    0x006182c0: (0, "thiscall", "probe"),  # CWininetLoader (the internet handles' library loader)
 }
 # Dead in the inlined string destructors: the unused local string (files)
 # is empty, so its erase moves nothing and _Grow(0) fails; the file name
@@ -4522,19 +4521,30 @@ SPECS += [
 # -- b2-part3: Menus::priv::CFTPThread::~CFTPThread (net/menu_net_thread.cpp):
 # ECX is the object's part at world 0x100 (fields below it); its three
 # strings (part -0x18, -0x6c, -0x7c) from member_strings (the string code
-# runs), the member destructors (0x458590, 0x414770, 0x618560 twice)
-# probed; ~CMessagedThread runs (ours is the compiler's call) with the
+# runs), its vectors and internet handles destroyed for real, the handles'
+# Close (0x618580) probed; ~CMessagedThread runs (ours is the compiler's call) with the
 # class's own vbtable and a started event with the fake vtable, or none.
 def ftp_destroy_world(rng, pool, args):
     ftp = 0x100 - 0xAC
-    return member_strings((0xe8, 0x94, 0x84))(rng, pool, args) + [
+    fields = member_strings((0xe8, 0x94, 0x84))(rng, pool, args) + [
         (ftp, 0x006574AC, 4), (ftp + 4, 0 if rng.random() < 0.3 else WORLD_BASE + 0x800, 4), (0x804, FAKE_VTABLE, 4)]
+    # The internet handles (none or one).
+    fields += [(ftp + at + 4, rng.choice([0, rng.getrandbits(32)]), 4) for at in (0x08, 0x18)]
+    # The two vectors: 0..2 file names, versions (or no block).
+    names = SCRATCH + 9 * SCRATCH_SLOT_BYTES
+    count = rng.randrange(3)
+    fields += [(ftp + 0x50 + 8, rng.choice([0, WORLD_BASE + names, WORLD_BASE + names]), 4), (ftp + 0x50 + 0x10, count, 4),
+               (ftp + 0x6c + 8, rng.choice([0, WORLD_BASE + names + 0x80]), 4), (ftp + 0x6c + 0x10, rng.randrange(3), 4)]
+    for k in range(count):
+        more, _ = string_fields(rng, names + 0x10 * k, SCRATCH + (10 + k) * SCRATCH_SLOT_BYTES)
+        fields += more
+    return fields
 
 
 SPECS += [
     Spec("CFTPThread_Destroy", 0x00466280, "fastcall", [one_of(WORLD_BASE + 0x100), anything],
          presets=ftp_destroy_world, globals=null_string_count,
-         callees={0x00458590: net_probe(), 0x00414770: net_probe(), 0x00618560: net_probe()},
+         callees={0x00618580: net_probe()},
          virtuals={0: 1},
          # dead: erase(0, npos) 0x407b10 splits a shared buffer first, so the
          # inlined _Tidy(true) after it never only decrements a count

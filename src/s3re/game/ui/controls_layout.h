@@ -226,9 +226,7 @@ struct CListBox : CGroupControl {
     std::uint32_t OnLButtonDown(Message message) override;                          // slot 12: 0x4203f0
     std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta) override;  // slot 29: 0x4204d0
 
-    // The items as the vector class they are.
     using ItemVector = watcom::WCValOrderedVector<msvc6::String>;
-    ItemVector* Items() { return reinterpret_cast<ItemVector*>(&items); }  // raw-ok: the same bytes (static_assert below)
 
     ui::IndexCallback* listener;          // 0x0b4 told about a selection
     ui::IndexCallback* scroll_listener;   // 0x0b8 told (list box, first visible item)
@@ -247,7 +245,7 @@ struct CListBox : CGroupControl {
     std::int32_t visible;            // 0x414
     std::int32_t selection;          // 0x418 -1 = none
     std::uint32_t max_items;         // 0x41c
-    watcom::StringVector items;      // 0x420 (its grow at 0x438)
+    ItemVector items;                // 0x420 (its grow at 0x438)
     std::uint8_t pad43c[4];
 
     // <generated methods: python tools/class_methods.py gen>
@@ -266,8 +264,7 @@ struct CListBox : CGroupControl {
 };
 static_assert(offsetof(CListBox, fixed_range) == 0x3f0);
 static_assert(offsetof(CListBox, selection) == 0x418);
-static_assert(sizeof(CListBox::ItemVector) == sizeof(watcom::StringVector));
-static_assert(offsetof(CListBox, items) + offsetof(watcom::PtrVector, length) == 0x434);
+static_assert(offsetof(CListBox, items) + offsetof(CListBox::ItemVector, length) == 0x434);
 
 // CTextView: several lines of text with a scroll bar.
 struct CTextView : CGroupControl {

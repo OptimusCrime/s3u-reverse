@@ -80,7 +80,6 @@ struct CWin32WaitableBag;
 struct CWindow;
 struct CWindowBase;
 struct DirectDrawDevice;
-struct EffectBufferDict;
 }  // namespace s3re::game::framework
 
 namespace s3re::game::gfx {
@@ -284,7 +283,7 @@ std::uint32_t __fastcall VectorDestructor_472440(s3re::watcom::VectorBase* self,
 std::uint32_t __fastcall VectorDestructor_4990c0(s3re::watcom::VectorBase* self, void*);  // 0x4990c0 watcom/vectors_ui.cpp
 std::uint32_t __fastcall VectorDestructor_4992f0(s3re::watcom::VectorBase* self, void*);  // 0x4992f0 watcom/vectors_ui.cpp
 std::uint32_t __fastcall VectorDestructor_414240(s3re::watcom::VectorBase* self, void*);  // 0x414240 watcom/vectors_settings.cpp
-std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::game::framework::EffectBufferDict* self, void*);  // 0x5c33e0 watcom/skiplist_dicts.cpp
+std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5c33e0 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SkipListDestructor_5c3450(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5c3450 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SkipListDestructor_5ffa60(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffa60 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SkipListDestructor_5ffb60(s3re::watcom::SkipNonTempBase* self, void*);  // 0x5ffb60 watcom/skiplist_dicts.cpp

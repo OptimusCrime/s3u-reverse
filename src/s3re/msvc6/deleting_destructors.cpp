@@ -290,10 +290,12 @@ Object* SubobjectDeletingDestructor(Destructor destructor, std::uint32_t offset,
     return object;
 }
 
-std::uintptr_t InlineDeletingDestructor(std::uint32_t vtable, std::uintptr_t self, std::uint32_t flags) {
-    *reinterpret_cast<std::uint32_t*>(self) = vtable;
+// The classes whose destructor the original has only inlined.
+template <typename Object>
+Object* InlineDeletingDestructor(Object* self, std::uint32_t flags) {
+    watcom::DestroyInPlace(self);
     if ((flags & 1) != 0) {
-        GameOperatorDelete(reinterpret_cast<void*>(self));
+        GameOperatorDelete(self);
     }
     return self;
 }
@@ -429,7 +431,7 @@ s3re::game::framework::CDirectSoundException* __fastcall ScalarDeletingDestructo
 s3re::game::framework::CAppNotActiveException* __fastcall ScalarDeletingDestructor_5b88c0(s3re::game::framework::CAppNotActiveException* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b88e0, game::DirectX_CAppNotActiveException_Destroy), self, flags);
 }
-s3re::game::framework::EffectBufferDict* __fastcall ScalarDeletingDestructor_5c34b0(s3re::game::framework::EffectBufferDict* self, void*, std::uint32_t flags) {
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5c34b0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005c33e0, watcom::SkipListDestructor_5c33e0), self, flags);
 }
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5c34d0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
@@ -541,11 +543,11 @@ s3re::game::CLoadGameDialog* __fastcall ScalarDeletingDestructor_49b610(s3re::ga
 
 // Purpose: The same for the Watcom container library's exception base
 // classes, whose destructors only store the vtable.
-std::uintptr_t __fastcall ScalarDeletingDestructor_405360(std::uintptr_t self, void*, std::uint32_t flags) {
-    return InlineDeletingDestructor(game::vtables::kWCExcept, self, flags);
+s3re::watcom::WCExcept* __fastcall ScalarDeletingDestructor_405360(s3re::watcom::WCExcept* self, void*, std::uint32_t flags) {
+    return InlineDeletingDestructor(self, flags);
 }
-std::uintptr_t __fastcall ScalarDeletingDestructor_4281d0(std::uintptr_t self, void*, std::uint32_t flags) {
-    return InlineDeletingDestructor(game::vtables::kWCIterExcept, self, flags);
+s3re::watcom::WCIterExcept* __fastcall ScalarDeletingDestructor_4281d0(s3re::watcom::WCIterExcept* self, void*, std::uint32_t flags) {
+    return InlineDeletingDestructor(self, flags);
 }
 
 // Purpose: The same for the UI controls and menus, the Watcom lists, skip
@@ -1803,8 +1805,8 @@ std::uintptr_t __fastcall WrongVirtualBaseDeleting(std::uintptr_t self, void*, s
     ScalarDeletingDestructor_42b340(reinterpret_cast<game::ui::ElementThis<game::CDropdown>*>(self), nullptr, flags);
     return self;  // `this`, not the object
 }
-std::uintptr_t __fastcall WrongInline(std::uintptr_t self, void*, std::uint32_t flags) {
-    return InlineDeletingDestructor(game::vtables::kWCIterExcept, self, flags);  // 0x405360 stores WCExcept
+s3re::watcom::WCIterExcept* __fastcall WrongInline(s3re::watcom::WCIterExcept* self, void*, std::uint32_t flags) {
+    return InlineDeletingDestructor(self, flags);  // 0x405360 stores WCExcept
 }
 game::gfx::CDrawThread* __fastcall WrongSubobject(game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
     return SubobjectDeletingDestructor<game::gfx::CDrawThread>(

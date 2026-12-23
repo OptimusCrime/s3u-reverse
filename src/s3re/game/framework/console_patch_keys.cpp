@@ -218,12 +218,12 @@ int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, 
 
 // 0x408fb3..0x408fd5: sub = key->GetSubKey(index), through a temporary.
 void OpenSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index) {
-    framework::CRegistryKey temp{};
-    key->GetSubKey(&temp, index);
+    msvc6::ObjectBytes<framework::CRegistryKey> temp{};
+    key->GetSubKey(temp.get(), index);
     __try {
-        sub->Assign(&temp);
+        sub->Assign(temp.get());
     } __finally {
-        temp.Destroy();
+        temp->Destroy();
     }
 }
 
@@ -250,14 +250,14 @@ void WalkSubKeys(framework::CRegistryKey* key, framework::CRegistryKey* sub, Str
 // files, at startup.
 void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framework::CRegistryKey* key) {
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(key, msvc6::LeftoverByte::High);
-    framework::CRegistryKey sub{};
-    sub.Construct();
+    msvc6::ObjectBytes<framework::CRegistryKey> sub{};
+    sub->Construct();
     String file{};
     String name{};
     framework::MakeEmpty(&file, allocator);
     framework::MakeEmpty(&name, allocator);
     __try {
-        WalkSubKeys(key, &sub, &file, &name, allocator);
+        WalkSubKeys(key, sub.get(), &file, &name, allocator);
         msvc6::String_Destroy(&name, nullptr);
         framework::CallEraseAndFree(&file);
     } __finally {
@@ -265,7 +265,7 @@ void __fastcall CConsoleThread_DeleteDonePatchKeys(void* /*self*/, void*, framew
             msvc6::String_Destroy(&name, nullptr);
             msvc6::String_Destroy(&file, nullptr);
         }
-        sub.Destroy();
+        sub->Destroy();
     }
 }
 
@@ -349,7 +349,7 @@ framework::CRegistryKey* KeyOf(void* p) { return static_cast<framework::CRegistr
 
 void* __fastcall FakeConstruct(void* self, void*) {
     Step({12});
-    KeyOf(self)->vtable = kFakeKeyVtable;
+    msvc6::StoreVtableWord(self, kFakeKeyVtable);
     KeyOf(self)->key = nullptr;
     return self;
 }
@@ -381,7 +381,7 @@ std::uint32_t __fastcall FakeEnumKey(void* self, void*, std::uint32_t index, cha
 }
 void* __fastcall FakeGetSubKey(void* self, void*, void* result, std::uint32_t index) {
     const std::uint32_t h = Step({3, KeyBits(KeyOf(self)->key), index});
-    KeyOf(result)->vtable = kFakeKeyVtable;
+    msvc6::StoreVtableWord(result, kFakeKeyVtable);
     KeyOf(result)->key = MakeFakeKey(h | 1);
     return result;
 }

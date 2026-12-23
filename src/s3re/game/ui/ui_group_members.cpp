@@ -236,7 +236,7 @@ std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/
 // Purpose: Removes all items of a list box.
 std::uint32_t __fastcall CListBox_Clear(ui::CListBox* self, void* /*edx*/) {
     self->selection = -1;  // no selection
-    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(&self->items, nullptr, 0);
+    S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(self->items.Plain(), nullptr, 0);
     self->items.length = 0;
     if (self->fixed_range == 0) {
         self->range = self->items.length;

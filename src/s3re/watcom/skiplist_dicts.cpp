@@ -66,6 +66,7 @@
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
+#include "watcom/dictionary_lifetime.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
 
@@ -129,10 +130,10 @@ std::uint32_t __fastcall SkipListDestructor_5ffc00(s3re::watcom::SkipNonTempBase
 }
 
 // Purpose: destructor of an effect's dictionary of duplicate buffers.
-std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::game::framework::EffectBufferDict* self, void*) {
+std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::watcom::SkipNonTempBase* self, void*) {
     // The value is a CSoundEffectBuffer (a CDirectSoundBuffer).
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_IntSoundEffectBuffer);
-    self->valueSlot.Destroy();
+    DictionaryOf<int, game::framework::CSoundEffectBuffer>(self)->last.Value()->Destroy();
     return DestroySkipList<int, game::framework::CSoundEffectBuffer>(self);
 }
 

@@ -151,9 +151,15 @@ struct CGameMainWindow : CDirectXMainWindow {
 };
 static_assert(sizeof(CGameMainWindow) == sizeof(CWindowBase));
 
-// Win32::CRegistryKey.
+// Win32::CRegistryKey (vtable 0x65d98c: slot 0 only).
 struct CRegistryKey {
-    std::uint32_t vtable;  // +0x00
+    CRegistryKey();                                // 0x616430: no key open
+    CRegistryKey(const CRegistryKey& other);       // 0x616460: its own handle to the same key
+    virtual ~CRegistryKey() noexcept(false);       // slot 0 (0x616440); 0x616490: closes the key
+    CRegistryKey& operator=(const CRegistryKey&) = delete;  // (Assign, 0x618260)
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)          // +0x00
     HKEY key;              // +0x04 the HKEY (null: none open)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -182,12 +188,25 @@ struct CRegistryKey {
     // </generated methods>
 };
 
-// Win32::CRegistryValueInfo: a registry value's name and a number.
+static_assert(offsetof(CRegistryKey, key) == 0x04);
+static_assert(sizeof(CRegistryKey) == 0x08);
+
+// Win32::CRegistryValueInfo (vtable 0x65d984: slot 0 only): a registry
+// value's name and a number.
 struct CRegistryValueInfo {
-    std::uint32_t vtable;  // +0x00
+    // `allocator`: the name's allocator byte (0x6161e0; the copy GetValueInfo
+    // 0x617350 returns).
+    CRegistryValueInfo(const msvc6::String& valueName, std::uint32_t valueType, std::uint8_t allocator);
+    CRegistryValueInfo(const CRegistryValueInfo&) = delete;
+    CRegistryValueInfo& operator=(const CRegistryValueInfo&) = delete;
+    virtual ~CRegistryValueInfo() noexcept(false);  // slot 0 (0x616300); 0x616320
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)          // +0x00
     msvc6::String name;    // +0x04
     std::uint32_t value;   // +0x14 probably the value's type or size
 };
+static_assert(sizeof(CRegistryValueInfo) == 0x18);
 static_assert(offsetof(CRegistryValueInfo, name) == 0x04);
 static_assert(offsetof(CRegistryValueInfo, value) == 0x14);
 
