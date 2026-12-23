@@ -74,6 +74,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 #include "msvc6/throw.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -390,8 +391,7 @@ void ListServers(CLogonStatusDialog* self) {
     VectorBase* result = S3RE_CALL(callee::kGetServerNames, LobbyClient_GetLobbyServerNames)(
         Client(self), nullptr, &names, poll::kServerListWait);
     AssignStrings(static_cast<VectorBase *>(&self->servers), result);
-    names.vtable = vtables::kWCSortedVectorBase_String;
-    S3RE_CALL(callee::kBareStringsDestruct, watcom::StringVectorDestructor_44cf50)(&names, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValSortedVector<msvc6::String>>(&names);
     if (self->servers.length == 0) {
         return;
     }
@@ -499,15 +499,9 @@ std::uint32_t DestroyLocals(Locals* locals) {
 // takes too long.
 std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, void*, std::uint32_t /*unused*/) {
     Locals locals;
-    S3RE_CALL(callee::kStringVectorConstruct, watcom::VectorConstructor_414510)(&locals.servers, nullptr, poll::kVectorCapacity,
-                                              poll::kVectorGrow);
-    locals.servers.vtable = vtables::kWCValSortedVector_String;
-    S3RE_CALL(callee::kStringVectorConstruct, watcom::VectorConstructor_414510)(&locals.files, nullptr, poll::kVectorCapacity,
-                                              poll::kVectorGrow);
-    locals.files.vtable = vtables::kWCValOrderedVector_String;
-    S3RE_CALL(callee::kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(&locals.ids, nullptr, poll::kVectorCapacity,
-                                              poll::kVectorGrow);
-    locals.ids.vtable = vtables::kWCValOrderedVector_uint;
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(&locals.servers, poll::kVectorCapacity, poll::kVectorGrow);
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&locals.files, poll::kVectorCapacity, poll::kVectorGrow);
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned>>(&locals.ids, poll::kVectorCapacity, poll::kVectorGrow);
     locals.lock.Lock(self->shared->GetLock());
     bool done = false;
     std::uint32_t eax = 0;
@@ -664,6 +658,7 @@ std::uint32_t __fastcall DownloadStub(void* self, void*) {
 std::uint32_t __fastcall NamesStub(void* self, void*, VectorBase* result, std::uint32_t wait) {
     scene::Log({kIdNames, NormP(self), NormP(result), wait});
     MaybeThrow(2);
+    std::memset(result, 0, sizeof(*result));  // no names
     // The result, or (as a test of the self-assignment check) the dialog's own list.
     return Rng().Chance(1, 8) ? scene::SceneAt(kThis + poll::kServers) : scene::Address(result);
 }
@@ -708,14 +703,9 @@ std::uint32_t __fastcall ClearSerialStub(void* self, void*) {
 }
 
 void PollCompare(test::Context& ctx, OnPollFn ours, int cases) {
-    test::ScopedJump j1(callee::kStringVectorConstruct, reinterpret_cast<const void*>(&VectorStub));
-    test::ScopedJump j2(callee::kUIntVectorConstruct, reinterpret_cast<const void*>(&VectorStub));
     test::ScopedJump j3(callee::kGetLock, reinterpret_cast<const void*>(&GetLockStub));
     test::ScopedJump j4(callee::kLockConstruct, reinterpret_cast<const void*>(&LockStub));
     test::ScopedJump j5(callee::kLockDestruct, reinterpret_cast<const void*>(&DestructStub<1>));
-    test::ScopedJump j6(callee::kUIntVectorDestruct, reinterpret_cast<const void*>(&DestructStub<2>));
-    test::ScopedJump j7(callee::kFilesDestruct, reinterpret_cast<const void*>(&DestructStub<3>));
-    test::ScopedJump j8(callee::kServersDestruct, reinterpret_cast<const void*>(&DestructStub<4>));
     test::ScopedJump j9(callee::kWaitTime, reinterpret_cast<const void*>(&WaitStub));
     test::ScopedJump j10(callee::kTextAddress, reinterpret_cast<const void*>(&ds::TextAddressStub));
     test::ScopedJump j11(callee::kShowMessageBox, reinterpret_cast<const void*>(&BoxStub));
@@ -730,7 +720,6 @@ void PollCompare(test::Context& ctx, OnPollFn ours, int cases) {
     test::ScopedJump j20(callee::kIdsAssign, reinterpret_cast<const void*>(&AssignStub));
     test::ScopedJump j21(callee::kRunDownloadDialog, reinterpret_cast<const void*>(&DownloadStub));
     test::ScopedJump j22(callee::kGetServerNames, reinterpret_cast<const void*>(&NamesStub));
-    test::ScopedJump j23(callee::kBareStringsDestruct, reinterpret_cast<const void*>(&BareDestructStub));
     test::ScopedJump j24(callee::kSerialNumber, reinterpret_cast<const void*>(&SerialStub));
     test::ScopedJump j25(callee::kSetTexts, reinterpret_cast<const void*>(&SetTextsStub));
     test::ScopedJump j26(callee::kIndexCheck, reinterpret_cast<const void*>(&IndexStub));

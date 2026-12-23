@@ -117,6 +117,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "watcom/skip_list.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -1819,8 +1820,7 @@ std::uint32_t FindSelectedStrings(CLobbyManager* self) {
 watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* self, void*,
                                                                 watcom::VectorBase* result) {
     watcom::VectorBase local{};
-    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(&local, nullptr, kLocalCapacity, kLocalGrow);
-    local.vtable = vtables::kWCValOrderedVector_String;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local, kLocalCapacity, kLocalGrow);
     framework::UndoOnUnwind(  // state 1
         [&] {
             if (self->selected_index != -1 && FindSelectedStrings(self) != 0) {
@@ -1843,12 +1843,9 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
                 }
             }
             // 0x45788a: the result.
-            S3RE_CALL(kStringVectorBare, watcom::BareVectorConstructor_428c10)(result, nullptr, 0u);
-            result->length = 0;
-            result->grow = 0;
+            watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(result, 0, 0);
             framework::UndoOnUnwind(  // state 2
                 [&] {
-                    result->vtable = vtables::kWCValOrderedVector_String;
                     S3RE_CALL(kStringVectorAssign, watcom::LobbyStringVector_Assign_44cf10)(result, nullptr, &local);
                 },
                 [&] { S3RE_CALL(kBareStringsDestroy, watcom::StringVectorDestructor_40a280)(result, nullptr); });
@@ -1858,15 +1855,7 @@ watcom::VectorBase* __fastcall CLobbyManager_GetSelectedStrings(CLobbyManager* s
         [&] {
             framework::UndoOnUnwind(  // state 3
                 [&] {
-                    // 0x4578bb: the local's destructor, inline.
-                    local.vtable = vtables::kWCBareVectorBase_String;
-                    if (local.data != 0) {
-                        watcom::ErrorHook(&local);
-                        for (std::int32_t i = 0; i < local.filled; ++i) {
-                            S3RE_CALL(kStringDelete, msvc6::ScalarDeletingDestructor_44e300)(static_cast<msvc6::String*>(local.data) + i, nullptr, 0u);
-                        }
-                        msvc6::GameOperatorDelete(local.data);
-                    }
+                    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local);  // 0x4578bb
                 },
                 [&] { S3RE_CALL(kVectorBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&local.vtable, nullptr); });
         },
@@ -1884,23 +1873,13 @@ namespace {
 constexpr std::size_t kStringsResult = 0x2d00;   // the result vector
 constexpr std::size_t kStringsRecord = 0x2c00;   // found - 0x1c: the record's string vector
 
-// The local's constructor: records the call and gives the vector a block
-// of strings (at kBlock, `filled` 0..3) or none.
-std::uint32_t __fastcall FakeStringVectorConstruct(watcom::VectorBase* self, void*, std::uint32_t capacity,
-                                                   std::uint32_t grow) {
-    const std::uint32_t args[2] = {capacity, grow};
-    const std::uint32_t eax = kit::Record(kStringVectorConstruct, reinterpret_cast<std::uintptr_t>(self), args, 2);
-    auto* vector = self;
-    vector->data = (eax & 1) != 0 ? reinterpret_cast<void*>(kit::Current().base + kBlock) : nullptr;
-    vector->filled = static_cast<std::int32_t>(eax >> 1) % 4;
-    return eax;
-}
-
-// The base copy: gives the local a block or none (as a real copy would).
+// The base copy: gives the local a block of 0..3 empty strings or none (as
+// a real copy would).
 std::uint32_t __fastcall FakeStringVectorCopy(watcom::VectorBase* self, void*, std::uint32_t other) {
     const std::uint32_t eax = kit::Record(kStringVectorCopy, reinterpret_cast<std::uintptr_t>(self), &other, 1);
     auto* vector = self;
     vector->data = (eax & 2) != 0 ? reinterpret_cast<void*>(kit::Current().base + kBlock) : nullptr;
+    vector->filled = static_cast<std::int32_t>(eax >> 2) % 4;
     return eax;
 }
 
@@ -1922,6 +1901,7 @@ std::uint32_t StringsEffect(const kit::Call& call, const std::uint32_t* raw) {
 
 void StringsSetup(test::Rng& rng, std::uint8_t* b) {
     EntriesSetup<false>(rng, b);
+    std::memset(b + kBlock, 0, 4 * sizeof(msvc6::String));
     kit::Put(b, kStringsRecord + 0x14, rng.Below(5));     // length
     kit::Put(b, kStringsRecord + 0x18, rng.Below(9));     // grow
 }
@@ -1932,12 +1912,9 @@ int CompareSelectedStrings(test::Context& ctx, StringsFn ours, int cases) {
         .This<callee::kSkipListFind, 1>()
         .This<callee::kNoOp, 0>()
         .This<kStringVectorResize, 1>()
-        .This<kStringVectorBare, 1>()
         .This<kStringVectorAssign, 1>()
-        .This<kStringDelete, 1>()
         .Cdecl<callee::kOperatorNew, 1>()
         .Cdecl<callee::kOperatorDelete, 1>();
-    test::PatchJump(kStringVectorConstruct, reinterpret_cast<const void*>(&FakeStringVectorConstruct));
     test::PatchJump(kStringVectorCopy, reinterpret_cast<const void*>(&FakeStringVectorCopy));
     const bool ok = kit::Compare(
         ctx, "GetSelectedStrings", cases, StringsSetup,
@@ -1952,7 +1929,6 @@ int CompareSelectedStrings(test::Context& ctx, StringsFn ours, int cases) {
             return Address(ours(reinterpret_cast<CLobbyManager*>(base + kThis), nullptr, result));
         },
         0xffffffffu, &StringsEffect);
-    test::UnpatchJump(kStringVectorConstruct);
     test::UnpatchJump(kStringVectorCopy);
     return ok ? 0 : 1;
 }

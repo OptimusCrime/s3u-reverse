@@ -8048,7 +8048,8 @@ SPECS += [
 # vector +0xde4 (fake vtable: find probed, writes a position; data
 # +0xdec in world, count +0xdf8 0..3), selection +0xe00 -1 or 0..3, the
 # pending id +0xf28, the option groups +0x6d0/+0x6dc. Every callee is
-# probed; the local containers' constructors zero them, the vector
+# probed, except the string vectors' constructor and destructors (they
+# run); the other local containers' constructors zero them, the vector
 # assignments give them 0..2 elements in world memory, the string makers
 # write empty strings.
 def _lu_zero(size):
@@ -8096,7 +8097,6 @@ def _lu_norm(value):
 LU_CALLEES = {
     0x00457f20: (2, "thiscall", "this", _lu_zero(0x1c)),
     0x00457fb0: (2, "thiscall", "this", _lu_zero(0x1c)),
-    0x00457ea0: (2, "thiscall", "this", _lu_zero(0x1c)),
     0x005dc810: (0, "thiscall", "this", _lu_zero(12)),
     0x005da750: (0, "thiscall", "this", _lu_zero(0x11c)),
     0x005dd3d0: (1, "thiscall", "probe", None, lambda m, ecx, a: (ecx,)),
@@ -8109,8 +8109,6 @@ LU_CALLEES = {
     0x0044de40: (0, "thiscall", "probe"),
     0x00458770: (0, "thiscall", "probe"),
     0x0044dd10: (0, "thiscall", "probe"),
-    0x00414770: (0, "thiscall", "probe"),
-    0x0040a280: (0, "thiscall", "probe"),
     0x00409d50: (0, "thiscall", "probe"),
     0x004524c0: (2, "thiscall", "probe", None, lambda m, ecx, a: (ecx, a[1])),
     0x004373c0: (0, "thiscall", "probe"),

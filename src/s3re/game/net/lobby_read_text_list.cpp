@@ -34,6 +34,7 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
+#include "watcom/vector_lifetime.h"
 
 #include <intrin.h>
 #include <windows.h>
@@ -70,46 +71,20 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kBareStringVector = 0x00428c10;      // WCBareVectorBase<String>(capacity)
 constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;      // its base copy
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;  // WCValOrderedVector<String>::insertAt
 constexpr std::uintptr_t kListUnwind = 0x00409d50;            // the local vector's destructor (unwinding)
 constexpr std::uintptr_t kResultUnwind = 0x0040a280;          // the result's (unwinding)
-constexpr std::uintptr_t kStringDeletingDestructor = 0x0044e300;  // String's (flags)
 
 constexpr std::uint32_t kListCapacity = 10;
 constexpr std::uint32_t kListGrow = 5;
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
-
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 #endif  // S3RE_WITH_TESTS
-
-// WCBareVectorBase<String>(capacity), length and grow, the vtable.
-void ConstructList(VectorBase* v, std::uint32_t capacity, std::uint32_t grow) {
-    S3RE_CALL(kBareStringVector, watcom::BareVectorConstructor_428c10)(v,
-                                                                       nullptr, capacity);
-    v->length = 0;
-    v->grow = grow;
-    v->vtable = vtables::kWCValOrderedVector_String;
-}
-
-// The local vector's inlined destructor.
-void DestroyListInline(VectorBase* v) {
-    v->vtable = vtables::kWCBareVectorBase_String;
-    if (v->data == 0) {
-        return;
-    }
-    watcom::ErrorHook(v);
-    for (std::int32_t i = 0; i < v->filled; ++i) {
-        S3RE_CALL(kStringDeletingDestructor, msvc6::ScalarDeletingDestructor_44e300)(
-            static_cast<msvc6::String*>(v->data) + i, nullptr, 0);
-    }
-    msvc6::GameOperatorDelete(v->data);
-}
 
 }  // namespace
 
@@ -124,7 +99,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
     bool tempLive = false;
     bool resultBegun = false;
     bool done = false;
-    ConstructList(&list, kListCapacity, kListGrow);
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&list, kListCapacity, kListGrow);
     __try {
         const auto count = static_cast<std::int32_t>(self->ReadDword(reinterpret_cast<std::int32_t*>(cursor)));
         for (std::int32_t i = count; i > 0; --i) {
@@ -138,7 +113,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
             msvc6::String_Tidy(&temp, nullptr, 1);
         }
         resultBegun = true;
-        ConstructList(result, 0, 0);
+        watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(result, 0, 0);
         S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy)(
             result, nullptr,
             &list);
@@ -153,7 +128,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadTextList(framework::CLMGeneric* self
         done = true;
     } __finally {
         if (done) {
-            DestroyListInline(&list);
+            watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&list);
         } else {
             // The original's unwinding (FuncInfo 0x68ca28).
             if (tempLive) {
