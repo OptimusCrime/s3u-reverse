@@ -16,7 +16,7 @@ namespace s3re::game::lobby {
 
 struct CUDPSession {
     std::uint32_t vtable;          // +0x00
-    SocketAddress local;           // +0x04
+    msvc6::ObjectBytes<SocketAddress> local;  // +0x04 (built and destroyed in place)
     std::uint32_t socket;          // +0x28
     watcom::PointerVector<SocketAddress> senders;  // +0x2c WCPtrSortedVector<CSocketAddress>
 

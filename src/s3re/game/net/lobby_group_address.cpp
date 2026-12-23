@@ -61,7 +61,7 @@ void CopyText(String* result, String* local) {
 // probably for joining its game.
 String* __fastcall LobbyClient_CGroup_GetAddressText(Group* self, void* /*edx*/, String* result) {
     String local;
-    self->entry.address.GetText(&local, 0);
+    self->entry.address->GetText(&local, 0);
     CopyText(result, &local);
     msvc6::detail::Erase(&local, 0, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&local);

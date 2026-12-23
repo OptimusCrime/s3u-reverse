@@ -358,7 +358,7 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
             take = MessageAt(messages, i)->GetMember8() == 0;
         }
         group->Destroy();
-        EraseAndTidy(&entry.address.host);
+        EraseAndTidy(&entry.address->host);
         EraseAndTidy(&second);
         EraseAndTidy(&first);
         if (take) {

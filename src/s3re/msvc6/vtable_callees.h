@@ -131,7 +131,6 @@ struct CreatePlayerMessage;
 struct DirectPlayName;
 struct EffectBufferDict;
 struct LobbyIdObject;
-struct MessageHandlerVirtuals;
 struct SessionPlayerIndex;
 struct WaveFormat;
 }  // namespace s3re::game::framework
@@ -144,6 +143,7 @@ struct CMouseSurface;
 
 namespace s3re::game::lobby {
 struct CDataError;
+struct CLMMessageHandler;
 struct CLobbyClientError;
 struct CReparseError;
 struct CSocketError;
@@ -154,7 +154,6 @@ struct Group;
 struct ImageDescription;
 struct LobbyClient;
 struct LobbySession;
-struct MessageHandler;
 struct Player;
 struct PrivateChat;
 struct SocketAddress;
@@ -556,72 +555,72 @@ void __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect*
 s3re::watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(s3re::game::framework::EffectBufferDict* dict, void*, const void* pair, std::uint32_t level);  // 0x5c3510 game/framework/directx_sound_effect.cpp
 std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::framework::EffectBufferDict* dict, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x5c35c0 game/framework/directx_sound_effect.cpp
 void __cdecl CHelperThread_DeletingDestructorThunk();  // 0x5e1680 game/framework/forwarding_thunks.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::framework::CLMMessageBlock* message);  // 0x5cbad0 game/net/lobby_session_logout.cpp
+std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::framework::CLMMessageBlock* message);  // 0x5cbad0 game/net/lobby_session_logout.cpp
 void __cdecl CLMMessageHandler_vf01();  // 0x5eec30 game/net/lobby_handler_constant_slots.cpp
 void __cdecl CLMMessageHandler_vf02();  // 0x5eec40 game/net/lobby_handler_constant_slots.cpp
-void __fastcall Lobby_CLMMessageHandler_Dispatch(s3re::game::framework::MessageHandlerVirtuals* self, void*, void* sender, s3re::game::framework::CLMGeneric* message);  // 0x5eec50 game/net/lobby_message_handler.cpp
-void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal, std::uint32_t reason);  // 0x5cc840 game/net/lobby_connection_closed.cpp
-void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2790 game/net/lobby_add_group.cpp
-void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d3b50 game/net/lobby_add_group.cpp
-void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5990 game/net/lobby_group_players.cpp
-void __fastcall LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5f60 game/net/lobby_group_players.cpp
-void __fastcall LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d6520 game/net/lobby_group_players.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage23(void*, void*, std::uint32_t, const void*);  // 0x5f2840 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage24(void*, void*, std::uint32_t, const void*);  // 0x5f2a70 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage17(void*, void*, std::uint32_t, const void*);  // 0x5f1d50 game/net/lobby_message_handler.cpp
-void __fastcall LobbyClient_CLobbySession_OnChatMessage(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d0800 game/net/lobby_chat_received.cpp
-void __fastcall LobbyClient_CLobbySession_OnChatMessage2(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d1610 game/net/lobby_chat_received.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage34(void*, void*, std::uint32_t, const void*);  // 0x5f0540 game/net/lobby_message_handler.cpp
-void __fastcall LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2420 game/net/lobby_text_reply.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage05(void*, void*, std::uint32_t, const void*);  // 0x5ef3c0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage22(void*, void*, std::uint32_t, const void*);  // 0x5f2610 game/net/lobby_message_handler.cpp
-void __fastcall LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8580 game/net/lobby_text_reply.cpp
-void __fastcall LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5cd310 game/net/lobby_text_reply.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage07(void*, void*, std::uint32_t, const void*);  // 0x5ef820 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage08(void*, void*, std::uint32_t, const void*);  // 0x5efa50 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage10(void*, void*, std::uint32_t, const void*);  // 0x5efeb0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage04(void*, void*, std::uint32_t, const void*);  // 0x5ef190 game/net/lobby_message_handler.cpp
-void __fastcall LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5360 game/net/lobby_text_reply.cpp
-void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d6af0 game/net/lobby_remove_player.cpp
-void __fastcall LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ccc50 game/net/lobby_text_reply.cpp
-void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5cd820 game/net/lobby_result.cpp
-void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d96b0 game/net/lobby_text_reply.cpp
-void __fastcall LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7300 game/net/lobby_own_player.cpp
-void __fastcall LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7830 game/net/lobby_own_player.cpp
-void __fastcall LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8270 game/net/lobby_text_reply.cpp
-void __fastcall LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7d60 game/net/lobby_text_reply.cpp
-void __fastcall LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8a50 game/net/lobby_text_reply.cpp
-void __fastcall LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d9090 game/net/lobby_text_reply.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage29(void*, void*, std::uint32_t, const void*);  // 0x5f3560 game/net/lobby_message_handler.cpp
-void __fastcall LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::MessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d4e50 game/net/lobby_text_reply.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage31(void*, void*, std::uint32_t, const void*);  // 0x5f39c0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_Dispatch(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::framework::CLMMessageBlock* block, s3re::game::framework::CLMGeneric* message);  // 0x5eec50 game/net/lobby_message_handler.cpp
+void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal, std::uint32_t reason);  // 0x5cc840 game/net/lobby_connection_closed.cpp
+void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2790 game/net/lobby_add_group.cpp
+void __fastcall LobbyClient_CLobbySession_OnAddGroupToGroup2(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d3b50 game/net/lobby_add_group.cpp
+void __fastcall LobbyClient_CLobbySession_OnAddPlayerToGroup(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5990 game/net/lobby_group_players.cpp
+void __fastcall LobbyClient_CLobbySession_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5f60 game/net/lobby_group_players.cpp
+void __fastcall LobbyClient_CLobbySession_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d6520 game/net/lobby_group_players.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage23(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2840 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage24(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2a70 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage17(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1d50 game/net/lobby_message_handler.cpp
+void __fastcall LobbyClient_CLobbySession_OnChatMessage(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d0800 game/net/lobby_chat_received.cpp
+void __fastcall LobbyClient_CLobbySession_OnChatMessage2(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d1610 game/net/lobby_chat_received.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage34(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0540 game/net/lobby_message_handler.cpp
+void __fastcall LobbyClient_CLobbySession_vf18_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d2420 game/net/lobby_text_reply.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage05(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef3c0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage22(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2610 game/net/lobby_message_handler.cpp
+void __fastcall LobbyClient_CLobbySession_vf21_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8580 game/net/lobby_text_reply.cpp
+void __fastcall LobbyClient_CLobbySession_vf22_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5cd310 game/net/lobby_text_reply.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage07(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef820 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage08(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efa50 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage10(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efeb0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage04(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef190 game/net/lobby_message_handler.cpp
+void __fastcall LobbyClient_CLobbySession_vf27_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d5360 game/net/lobby_text_reply.cpp
+void __fastcall LobbyClient_CLobbySession_OnRemovePlayerFromGroup(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d6af0 game/net/lobby_remove_player.cpp
+void __fastcall LobbyClient_CLobbySession_vf29_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ccc50 game/net/lobby_text_reply.cpp
+void __fastcall LobbyClient_CLobbySession_OnResult(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5cd820 game/net/lobby_result.cpp
+void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d96b0 game/net/lobby_text_reply.cpp
+void __fastcall LobbyClient_CLobbySession_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7300 game/net/lobby_own_player.cpp
+void __fastcall LobbyClient_CLobbySession_OnClanLogon(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7830 game/net/lobby_own_player.cpp
+void __fastcall LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8270 game/net/lobby_text_reply.cpp
+void __fastcall LobbyClient_CLobbySession_vf35_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d7d60 game/net/lobby_text_reply.cpp
+void __fastcall LobbyClient_CLobbySession_vf36_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d8a50 game/net/lobby_text_reply.cpp
+void __fastcall LobbyClient_CLobbySession_vf37_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d9090 game/net/lobby_text_reply.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage29(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3560 game/net/lobby_message_handler.cpp
+void __fastcall LobbyClient_CLobbySession_vf39_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5d4e50 game/net/lobby_text_reply.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage31(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f39c0 game/net/lobby_message_handler.cpp
 std::uint32_t __fastcall Lobby_CUDPSession_Wait(s3re::game::lobby::CUDPSession* self, void*, std::uint32_t milliseconds, std::uint32_t throwOnTimeout);  // 0x5eeb60 game/net/lobby_udp_session.cpp
 std::uint32_t __stdcall Lobby_CallCompare_5ddb60(std::uint32_t a, std::uint32_t b);  // 0x5ddb60 game/net/lobby_client.cpp
-void __fastcall Lobby_CLMMessageHandler_vf05(void*, void*, std::uint32_t, const void*);  // 0x5eef60 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage15(void*, void*, std::uint32_t, const void*);  // 0x5f16c0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage32(void*, void*, std::uint32_t, const void*);  // 0x5f18f0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage12(void*, void*, std::uint32_t, const void*);  // 0x5f09a0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage37(void*, void*, std::uint32_t, const void*);  // 0x5f0bd0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage38(void*, void*, std::uint32_t, const void*);  // 0x5f0e00 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage11(void*, void*, std::uint32_t, const void*);  // 0x5f00e0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage30(void*, void*, std::uint32_t, const void*);  // 0x5f0310 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage35(void*, void*, std::uint32_t, const void*);  // 0x5f0770 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage26(void*, void*, std::uint32_t, const void*);  // 0x5f3100 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage06(void*, void*, std::uint32_t, const void*);  // 0x5ef5f0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage16(void*, void*, std::uint32_t, const void*);  // 0x5f1b20 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage13(void*, void*, std::uint32_t, const void*);  // 0x5f1030 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage18(void*, void*, std::uint32_t, const void*);  // 0x5f1f80 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage09(void*, void*, std::uint32_t, const void*);  // 0x5efc80 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage27(void*, void*, std::uint32_t, const void*);  // 0x5f3330 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage14(void*, void*, std::uint32_t, const void*);  // 0x5f1260 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage36(void*, void*, std::uint32_t, const void*);  // 0x5f1490 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage21(void*, void*, std::uint32_t, const void*);  // 0x5f23e0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage20(void*, void*, std::uint32_t, const void*);  // 0x5f21b0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage25(void*, void*, std::uint32_t, const void*);  // 0x5f2ca0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage33(void*, void*, std::uint32_t, const void*);  // 0x5f2ed0 game/net/lobby_message_handler.cpp
-void __fastcall Lobby_CLMMessageHandler_OnMessage28(void*, void*, std::uint32_t, const void*);  // 0x5f3790 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* player, std::uint32_t lost, std::uint32_t kind);  // 0x5eef60 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage15(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f16c0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage32(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f18f0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage12(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f09a0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage37(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0bd0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage38(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0e00 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage11(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f00e0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage30(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0310 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage35(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f0770 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage26(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3100 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage06(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5ef5f0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage16(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1b20 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage13(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1030 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage18(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1f80 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage09(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5efc80 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage27(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3330 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage14(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1260 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage36(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f1490 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage21(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f23e0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage20(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f21b0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage25(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2ca0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage33(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f2ed0 game/net/lobby_message_handler.cpp
+void __fastcall Lobby_CLMMessageHandler_OnMessage28(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::lobby::SocketAddress* sender, s3re::game::framework::CLMGeneric* message);  // 0x5f3790 game/net/lobby_message_handler.cpp
 s3re::msvc6::String* __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void*, s3re::msvc6::String* result);  // 0x5d9cc0 game/net/lobby_player_records.cpp
-std::uint32_t __fastcall Lobby_CSocketAddress_vf00(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a);  // 0x5ed210 game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CSocketAddress_IsEqual(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a);  // 0x5ed210 game/net/lobby_socket_address.cpp
 s3re::game::lobby::CSocketError* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, void*, std::uint32_t flags);  // 0x5ed970 game/net/lobby_socket_error.cpp
 s3re::msvc6::String* __fastcall Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, void*, s3re::msvc6::String* result);  // 0x5eda90 game/net/lobby_socket_error.cpp
 s3re::game::lobby::CUDPSession* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void*, std::uint32_t flags);  // 0x5ee0c0 game/net/lobby_udp_session.cpp

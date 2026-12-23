@@ -238,7 +238,7 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     c.Pop();
     group->Destroy();
     c.Pop();
-    entry.address.host.Destroy();
+    entry.address->host.Destroy();
     EraseAndFree(c, &second);
     EraseAndFree(c, &first);
     return index;

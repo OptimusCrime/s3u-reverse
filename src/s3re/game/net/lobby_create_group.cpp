@@ -151,7 +151,7 @@ void __fastcall LobbyClient_CLobbySession_CreateGroup(LobbySession* self, void* 
         c.Pop();
         message->Destroy();
         c.Pop();
-        String* const host = &info.address.host;
+        String* const host = &info.address->host;
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), host);
         EraseAndFree(c, host);
         EraseAndFree(c, &third);

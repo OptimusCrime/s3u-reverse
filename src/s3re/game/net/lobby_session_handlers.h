@@ -72,8 +72,8 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerFull = S3RE_CODE(0x005d9f40, Lob
 inline S3RE_CODE_CONSTANT std::uintptr_t kPlayerDestroy = S3RE_CODE(0x005da200, LobbyClient_CPlayer_Destroy);   // LobbyClient::CPlayer::~CPlayer
 inline S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);  // ~Lobby::CSocketAddress
 
-// Lobby::CSocketAddress passed by value (0x24 bytes).
-using AddressByValue = lobby::SocketAddress;
+// Lobby::CSocketAddress passed by value (0x24 bytes): the callee destroys it.
+using AddressByValue = msvc6::ObjectBytes<lobby::SocketAddress>;
 static_assert(sizeof(AddressByValue) == 0x24);
 
 
@@ -86,7 +86,7 @@ inline constexpr StringRecipe kTidyTemps{Make::TidyThenTemps, FirstTemp::FromTex
 inline constexpr StringRecipe kDefaultTemps{Make::DefaultThenTemps, FirstTemp::FromText};
 inline constexpr StringRecipe kFromChars{Make::FromChars};
 
-inline LobbySession* SessionOf(s3re::game::lobby::MessageHandler* handler) {
+inline LobbySession* SessionOf(s3re::game::lobby::CLMMessageHandler* handler) {
     return handler->Session();
 }
 
@@ -138,7 +138,7 @@ inline std::uint32_t FindGroup(Cleanups& c, LobbySession* session, s3re::game::f
     c.Pop();
     group->Destroy();
     c.Pop();
-    entry.address.host.Destroy();
+    entry.address->host.Destroy();
     c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
     second.Erase(0, Npos());
     c.Pop();

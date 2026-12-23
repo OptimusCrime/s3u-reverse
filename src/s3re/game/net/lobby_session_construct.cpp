@@ -88,7 +88,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 void* __fastcall Win32_CCriticalSection_Construct(framework::CCriticalSection* self, void*);  // game/framework/win32_synchronize.cpp
 lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Construct(lobby_protocol::LobbyProtocol* p, void* edx,
-                                                                         framework::MessageHandlerVirtuals* a,
+                                                                         lobby::CLMMessageHandler* a,
                                                                          std::uint32_t b,
                                                                          std::uint32_t c);  // game/net/protocol_lifetime.cpp
 lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(lobby::HelperThread* thread, void*,
@@ -271,7 +271,7 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
     Guarded(c, [&] {
         static_cast<lobby::CUDPSession*>(session)->Construct();
         c.Push(S3RE_CALL(kUdpDestroy, Lobby_CUDPSession_Destroy), session);
-        session->handler.vtable = kHandlerVtableConstructing;
+        msvc6::StoreVtableWord(&session->handler, kHandlerVtableConstructing);
         session->lock = nullptr;
         session->helperThread = nullptr;
         session->connection = nullptr;
@@ -314,7 +314,7 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
                         S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));
         session->vtable = kSessionVtable;
-        session->handler.vtable = kHandlerVtable;
+        msvc6::StoreVtableWord(&session->handler, kHandlerVtable);
 
         session->lock = static_cast<framework::CCriticalSection*>(
             NewObject(c, kGuardBytes, S3RE_CALL(kGuardConstruct, Win32_CCriticalSection_Construct)));
@@ -326,9 +326,8 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         // (+0x48; its virtual functions are the handlers), its second
         // argument the address of the session's own socket address (kept
         // as a number, CLobbyProtocol +0x40).
-        auto* const handler = reinterpret_cast<framework::MessageHandlerVirtuals*>(
-            session != nullptr ? &session->handler : nullptr);
-        const auto local = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&session->local));
+        lobby::CLMMessageHandler* const handler = session->handler.get();
+        const auto local = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->local.get()));
         session->connection =
             NewObject(c, kProtocolBytes, S3RE_CALL(kProtocolConstruct, Lobby_CLobbyProtocol_Construct), handler, local,
                       kProtocolArg);

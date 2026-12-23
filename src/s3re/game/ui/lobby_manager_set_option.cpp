@@ -76,7 +76,7 @@ public:
     }
     ~TypeGroup() {
         group_->Destroy();
-        Destroy(&entry_.address.host);
+        Destroy(&entry_.address->host);
         if (how_ == Strings::kBuilt) {
             EraseAndTidy(&second_);
             EraseAndTidy(&first_);

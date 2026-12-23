@@ -210,7 +210,7 @@ void* SockAddrOf(SocketAddress* address) {
 // The local address = temporary (operator=), then the temporary's host
 // name destroyed (inlined).
 void AssignLocal(CUDPSession* session, SocketAddress* temporary) {
-    static_cast<lobby::SocketAddress*>(&session->local)->Assign(temporary);
+    session->local->Assign(temporary);
     framework::EraseAndFree(&temporary->host);
 }
 
@@ -220,7 +220,7 @@ void AssignLocal(CUDPSession* session, SocketAddress* temporary) {
 void DestroyMembersOnUnwind(CUDPSession* session) {
     S3RE_CALL(kSendersDestroy, watcom::VectorDestructor_5f3de0)(
         &session->senders, nullptr);
-    S3RE_CALL(kDestroyHostName, DestroyStringMember14_411980)(&session->local, nullptr);
+    S3RE_CALL(kDestroyHostName, DestroyStringMember14_411980)(session->local.get(), nullptr);
 }
 
 // The constructor's WSAStartup check (members already built).
@@ -309,7 +309,7 @@ void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* sel
     CUDPSession* const session = self;
     session->vtable = vtables::kCWaitable;
     S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(&session->local, nullptr);
-    static_cast<lobby::SocketAddress*>(&session->local)->Construct(0, 0);
+    session->local->Construct(0, 0);
     session->socket = kInvalidSocket;
     ::new (watcom::VectorOf<SenderVector>(&session->senders)) SenderVector();
     session->vtable = vtables::kCUDPSession;
@@ -334,7 +334,7 @@ void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, 
     senders.Resize(0);
     senders.length = 0;
     watcom::DestroyInPlace(watcom::VectorOf<SenderVector>(&senders));
-    framework::EraseAndFree(&session->local.host);
+    framework::EraseAndFree(&session->local->host);
 }
 
 // Purpose: The deleting destructor of the lobby's UDP socket object.
@@ -356,15 +356,15 @@ std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* 
     // temporary carries stack leftovers into the local address (kept until
     // getsockname's address replaces it, i.e. only after a failed socket /
     // bind); ours zeroes it (deterministic; bind ignores sin_zero).
-    SocketAddress requested{};
-    requested.Construct(0, port);
-    AssignLocal(session, &requested);
+    msvc6::ObjectBytes<SocketAddress> requested{};
+    requested->Construct(0, port);
+    AssignLocal(session, requested.get());
     session->socket = static_cast<std::uint32_t>(
         static_cast<std::int32_t>(S3RE_CALL(kSocket, Lobby_Winsock_socket)(kAfInet, kSockDgram, 0)));
     if (session->socket == kInvalidSocket) {
         ThrowSocketError(texts::kSocketValid, kLineSocket, LastError());
     }
-    void* const local = SockAddrOf(&session->local);
+    void* const local = SockAddrOf(session->local.get());
     if (static_cast<std::int32_t>(S3RE_CALL(kBind, Lobby_Winsock_bind)(session->socket, local, kSockAddrBytes)) !=
         0) {
         ThrowSocketError(texts::kRetvalZero, kLineBind, LastError());
@@ -375,9 +375,9 @@ std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* 
             S3RE_CALL(kGetSockName, Lobby_Winsock_getsockname)(session->socket, bound, &length)) != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineGetSockName, LastError());
     }
-    SocketAddress actual;
-    actual.ConstructFromSockAddr(bound);
-    AssignLocal(session, &actual);
+    msvc6::ObjectBytes<SocketAddress> actual;
+    actual->ConstructFromSockAddr(bound);
+    AssignLocal(session, actual.get());
     return 0;
 }
 
@@ -707,7 +707,7 @@ bool SameString(test::Context& ctx, const String& a, const String& b) {
 // `bytes`: 8 for the local address, whose sin_zero Open copies from an
 // uninitialized temporary.
 bool SameAddress(test::Context& ctx, const SocketAddress& a, const SocketAddress& b, std::size_t bytes = 16) {
-    bool same = S3RE_EXPECT_EQ(a.vtable, b.vtable);
+    bool same = S3RE_EXPECT_EQ(msvc6::VtableWord(&a), msvc6::VtableWord(&b));
     same &= S3RE_EXPECT_MEM_EQ(&a.family, &b.family, bytes);
     same &= SameString(ctx, a.host, b.host);
     return same;
@@ -715,7 +715,7 @@ bool SameAddress(test::Context& ctx, const SocketAddress& a, const SocketAddress
 
 bool SameSession(test::Context& ctx, const CUDPSession& a, const CUDPSession& b) {
     bool same = S3RE_EXPECT_EQ(a.vtable, b.vtable);
-    same &= SameAddress(ctx, a.local, b.local, 8);
+    same &= SameAddress(ctx, *a.local, *b.local, 8);
     same &= S3RE_EXPECT_EQ(a.socket, b.socket);
     const watcom::VectorBase& va = a.senders;
     const watcom::VectorBase& vb = b.senders;
@@ -763,8 +763,8 @@ void RandomResults(test::Context& ctx) {
 
 // Random addresses from a small pool (some equal), built by the original
 // constructor into `storage`.
-SocketAddress* PoolAddress(test::Context& ctx, SocketAddress* storage, int count) {
-    return &storage[ctx.rng().Below(static_cast<std::uint32_t>(count))];
+SocketAddress* PoolAddress(test::Context& ctx, msvc6::ObjectBytes<SocketAddress>* storage, int count) {
+    return storage[ctx.rng().Below(static_cast<std::uint32_t>(count))].get();
 }
 
 int CompareSessions(test::Context& ctx, const Functions& ours, int cases, int* returned = nullptr) {
@@ -772,10 +772,10 @@ int CompareSessions(test::Context& ctx, const Functions& ours, int cases, int* r
     FakeWinsock fakes;
     int failures = 0;
     constexpr int kPool = 6;
-    SocketAddress pool[kPool];
+    msvc6::ObjectBytes<SocketAddress> pool[kPool];
     for (int k = 0; k < kPool; ++k) {
         S3RE_CALL(kAddressConstruct, Lobby_CSocketAddress_Construct)(
-            &pool[k], nullptr, 0x7F000001u + static_cast<std::uint32_t>(k % 3), 2000u + static_cast<std::uint32_t>(k / 3));
+            pool[k].get(), nullptr, 0x7F000001u + static_cast<std::uint32_t>(k % 3), 2000u + static_cast<std::uint32_t>(k / 3));
     }
     std::uint8_t payload[64];
     for (int i = 0; i < cases && failures < 3; ++i) {
@@ -855,8 +855,8 @@ int CompareSessions(test::Context& ctx, const Functions& ours, int cases, int* r
         // The sessions are leaked (a thrown destructor or constructor leaves
         // them half-built; the blocks are small).
     }
-    for (SocketAddress& address : pool) {
-        framework::EraseAndFree(&address.host);
+    for (msvc6::ObjectBytes<SocketAddress>& address : pool) {
+        framework::EraseAndFree(&address->host);
     }
     return failures;
 }

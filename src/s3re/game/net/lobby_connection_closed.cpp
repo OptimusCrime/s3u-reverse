@@ -92,10 +92,10 @@ namespace s3re::game {
 
 using lobby::LobbySession;
 
-using ConnectionClosedFn = std::uint32_t(__fastcall*)(lobby::MessageHandler* self, void* edx, lobby::SocketAddress* address,
+using ConnectionClosedFn = std::uint32_t(__fastcall*)(lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* address,
                                                         std::uint32_t byLocal, std::uint32_t reason);
 
-void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::MessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* address,
+void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* edx, s3re::game::lobby::SocketAddress* address,
                                                                       std::uint32_t byLocal, std::uint32_t reason);
 
 namespace {
@@ -327,7 +327,7 @@ S3RE_HOOK(0x005cc840, LobbyClient_CLobbySession_OnConnectionClosed, decltype(&Lo
 // Purpose: a lobby connection was closed: the server's (log out, report it
 // in the status messages, forget the server) or a private chat's (close the
 // chat or report its partner gone and drop it).
-void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::MessageHandler* self, void* /*edx*/,
+void __fastcall LobbyClient_CLobbySession_OnConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* /*edx*/,
                                                                       s3re::game::lobby::SocketAddress* address, std::uint32_t byLocal,
                                                                       std::uint32_t reason) {
     auto* const session =
@@ -493,7 +493,7 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
             InstallStubs(stubs);
             test::ScopedJump cast(kDynamicCast, reinterpret_cast<const void*>(&FakeDynamicCast));
             return test::scene::Run(initial.data(), options, [&] {
-                return fn(reinterpret_cast<lobby::MessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))), nullptr, address, byLocal, reason);
+                return fn(reinterpret_cast<lobby::CLMMessageHandler*>(test::scene::ScenePtr(offsetof(LobbySession, handler))), nullptr, address, byLocal, reason);
             }, &stubs);
         };
         const test::scene::Result a = run(original);
@@ -505,7 +505,7 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
 }
 
 // Wrong: the server's status code for reason 1 is 5 (as for the others).
-std::uint32_t __fastcall WrongConnectionClosed(s3re::game::lobby::MessageHandler* self, void* edx, lobby::SocketAddress* address, std::uint32_t byLocal,
+std::uint32_t __fastcall WrongConnectionClosed(s3re::game::lobby::CLMMessageHandler* self, void* edx, lobby::SocketAddress* address, std::uint32_t byLocal,
                                                std::uint32_t reason) {
     LobbyClient_CLobbySession_OnConnectionClosed(self, edx, address, byLocal, reason == 1 ? 2 : reason);
     return 0;

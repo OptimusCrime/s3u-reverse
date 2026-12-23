@@ -61,7 +61,7 @@ bool SearchGroup(Cleanups& c, LobbySession* session, s3re::game::framework::CLMG
     c.Pop();
     group->Destroy();
     c.Pop();
-    String& host = entry.address.host;
+    String& host = entry.address->host;
     if (how.inlineEntryHost) {
         c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &host);
         host.Erase(0, Npos());

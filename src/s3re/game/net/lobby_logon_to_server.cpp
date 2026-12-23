@@ -257,7 +257,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<1, kAddressFromText>([](CGameData* w, std::uint32_t s, A) {
         MaybeThrow();
         auto* const local = static_cast<SocketAddress*>(Pointer(Address(w) + s));
-        local->vtable = test::scene::Current().rng.Next32();
+        msvc6::StoreVtableWord(local, test::scene::Current().rng.Next32());
         test::scene::Current().rng.Fill(&local->family, offsetof(SocketAddress, host) - offsetof(SocketAddress, family));
         PutRandomString(&local->host, 0x3600);
         return Address(local);

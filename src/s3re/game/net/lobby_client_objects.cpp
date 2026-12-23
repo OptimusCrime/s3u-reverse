@@ -145,7 +145,7 @@ std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocat
     EmptyString(player->name, allocator);
     EmptyString(player->text1c, allocator);
     __try {
-        player->address.Construct(0, 0);
+        player->address->Construct(0, 0);
     } __finally {
         if (AbnormalTermination()) {
             msvc6::String_Destroy(&player->text1c, nullptr);

@@ -98,9 +98,9 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         // The constructor leaves sin_zero (+0x0c..+0x13) alone: in the
         // original, uninitialized bytes of its frame, copied into `local`
         // and passed to bind (which ignores them); ours 0.
-        SocketAddress any{};
-        Lobby_CSocketAddress_Construct(&any, nullptr, 0, 0);
-        AssignFromTemporary(local, &any);
+        msvc6::ObjectBytes<SocketAddress> any{};
+        Lobby_CSocketAddress_Construct(any.get(), nullptr, 0, 0);
+        AssignFromTemporary(local, any.get());
         if (config->winsock_works != 0) {
             s = Lobby_Winsock_socket(kAfInet, kSockDgram, 0);
             if (s == kInvalidSocket) {
@@ -123,9 +123,9 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
         config->winsock_works = 0;
         return;
     }
-    SocketAddress bound;
-    Lobby_CSocketAddress_ConstructFromSockAddr(&bound, nullptr, name);
-    AssignFromTemporary(local, &bound);
+    msvc6::ObjectBytes<SocketAddress> bound;
+    Lobby_CSocketAddress_ConstructFromSockAddr(bound.get(), nullptr, name);
+    AssignFromTemporary(local, bound.get());
 }
 
 void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
@@ -145,8 +145,8 @@ void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
 // the internet lobby can be offered; the result is the flag at +0x39.
 void __fastcall GameConfig_CheckWinsock(GameConfig* self, void*) {
     GameConfig* const config = self;
-    SocketAddress local;
-    Lobby_CSocketAddress_Construct(&local, nullptr, 0, 0);
+    msvc6::ObjectBytes<SocketAddress> local;
+    Lobby_CSocketAddress_Construct(local.get(), nullptr, 0, 0);
     __try {
         std::uint32_t loader = 0;  // the CWinsockLoader (an empty object)
         Lobby_CWinsockLoader_Construct(&loader, nullptr);
@@ -155,11 +155,11 @@ void __fastcall GameConfig_CheckWinsock(GameConfig* self, void*) {
         if (Lobby_Winsock_WSAStartup(kWinsockVersion, data) != 0) {
             config->winsock_works = 0;
         }
-        TryOpenTestSocket(config, &local);
+        TryOpenTestSocket(config, local.get());
         Lobby_Winsock_WSACleanup();
     } __finally {
         // The original's state 0/7 unwind action and its inline destroy.
-        msvc6::String_Destroy(&local.host, nullptr);
+        msvc6::String_Destroy(&local->host, nullptr);
     }
 }
 

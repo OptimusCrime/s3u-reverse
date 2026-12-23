@@ -224,7 +224,7 @@ SPECS += [
 # _CxxThrowException, compared). cover_until: the code after the call to
 # ThrowDataError (start + 0x1a6) is the frame's never-reached clean-up.
 LOBBY_UNHANDLED = (
-    ("vf05", 0x005eef60), ("OnMessage04", 0x005ef190), ("OnMessage05", 0x005ef3c0), ("OnMessage06", 0x005ef5f0),
+    ("OnConnectionClosed", 0x005eef60), ("OnMessage04", 0x005ef190), ("OnMessage05", 0x005ef3c0), ("OnMessage06", 0x005ef5f0),
     ("OnMessage07", 0x005ef820), ("OnMessage08", 0x005efa50), ("OnMessage09", 0x005efc80),
     ("OnMessage10", 0x005efeb0), ("OnMessage11", 0x005f00e0), ("OnMessage30", 0x005f0310),
     ("OnMessage34", 0x005f0540), ("OnMessage35", 0x005f0770), ("OnMessage12", 0x005f09a0),
@@ -348,7 +348,7 @@ SPECS += [
     Spec("Lobby_CSocketAddress_SetPort", 0x005ecec0, "thiscall", [anything], globals=lobby_address_globals,
          callees=LOBBY_FIELD_CALLEES, eax_mask=0),
     Spec("Lobby_CSocketAddress_GetSockAddr", 0x005ed200, "thiscall", [], callees=LOBBY_FIELD_CALLEES),
-    Spec("Lobby_CSocketAddress_vf00", 0x005ed210, "thiscall", [anything], callees=LOBBY_FIELD_CALLEES),
+    Spec("Lobby_CSocketAddress_IsEqual", 0x005ed210, "thiscall", [anything], callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_CGroupInfo_Construct", 0x005e2d20, "thiscall", [], globals=lobby_address_globals,
          callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_CGroupEntry_Construct", 0x005e3aa0, "thiscall", [], globals=lobby_address_globals,
