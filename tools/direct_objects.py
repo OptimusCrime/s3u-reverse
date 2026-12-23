@@ -69,6 +69,11 @@ def text_view_at(place):
     return (place + 0x434, *scroll_bar_at(place + 0xC0))
 
 
+def list_view_at(place):
+    """The elements of a list view that is a member at `place`: its own, then its scroll bar's and its header's."""
+    return (place + 0x59C, *scroll_bar_at(place + 0x198), place + 0x574)
+
+
 # UI class over a virtual CScreenElement: (the element's place in a complete
 # object, vbptr offsets, how the constructor gets its rectangle (or the
 # place it chooses itself), its other arguments, its namespace; the places of its members' elements in the order
@@ -104,6 +109,10 @@ ELEMENTS = {
                              0xAA0, 0xAE4, 0xB28, 0xB6C + 0x50)),
     "CCampaignDialog": (0xAEC, (4, 0x3C), (0, 0, 800, 600), (0, 0, 30), GAME_SPACE,
                         (*text_view_at(0xD0), *text_view_at(0x528), 0x97C, 0x9A4 + 0x74, 0xA38 + 0x74)),
+    "CGameStatsDialog": (0x73C, (4, 0x3C), (0, 0, 800, 600), (0,), GAME_SPACE,
+                         (0xC4, *list_view_at(0x108), 0x6C4 + 0x50)),
+    "CLoadGameDialog": (0x914, (4, 0x3C), (0, 0, 800, 600), (0, 0), GAME_SPACE,
+                        (*list_view_at(0x120), 0x6DC + 0x74, 0x770, 0x7B4 + 0x74, 0x848 + 0x74)),
 }
 # What the dialogs call outside the UI classes: (bytes popped, EAX or None for
 # the first argument, which gets an empty value).
@@ -113,6 +122,7 @@ DIALOG_CALLEES = {
     "Credits_CreditsView_Init": (4, 0), "Credits_CreditsView_ClearSurface": (0, 0),
     "GameConfig_Dword28": (0, 0), "GameConfig_HasMissionCD": (0, 0), "GameConfig_HasAmazons": (0, 0),
     "GameConfig_Byte15A": (0, 0), "GetMemberByte189": (0, 0), "GameConfig_SetCampaignId": (8, 0),
+    "CLoadGameDialog_FillSaveGameList": (0, 0), "CLoadGameDialog_FillCampaignList": (0, 0),  # (they read the disk)
     "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete

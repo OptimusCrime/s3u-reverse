@@ -8,8 +8,8 @@
 // the compiler's null check), then ~CControl 0x4180a0 (part - 0x7c). EAX =
 // ~CControl's.
 //
-// CMessageBox, CCreditsDialog, CCampaignEndDialog and CBriefingDialog are
-// real C++ classes: the compiler destroys their members and bases.
+// The dialogs are real C++ classes: the compiler destroys their members and
+// bases.
 //
 // A dialog with its own virtual-base layout first restores its vtables (the
 // object at P = this - A: [P] the dialog's, [P + 0x38] its CScreenGroup
@@ -131,37 +131,16 @@ namespace {
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
-using DeleteFn = void(__cdecl*)(void* block);
 
 constexpr std::uintptr_t kCDAudioStop = 0x00615f70;         // Win32::CCDAudio::Stop (ours)
 constexpr std::uintptr_t kViewClearSurface = 0x005a4220;    // Credits::CreditsView::ClearSurface (ours)
 constexpr std::uintptr_t kTextPieceDestroy = 0x005a19a0;    // Credits::TextStueck::~TextStueck (ours)
 constexpr std::uintptr_t kContainerHook = 0x0059f200;       // the containers' exception hook (`ret`)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;      // operator delete
-constexpr std::uintptr_t kMemmove = 0x0061e860;             // memmove
-constexpr std::uintptr_t kStringGrow = 0x00401f80;          // std::string::_Grow (ours)
 constexpr std::uintptr_t kConnectionDialogDestroy = 0x0047d7a0;  // CConnectionDialog::~CConnectionDialog
 
 void GameDelete(void* block) {
     msvc6::GameOperatorDelete(block);
-}
-
-// A string's erase(0, npos) as ~CGameStatsDialog inlines it, then _Tidy(1).
-void DestroyStringInlined(msvc6::String* s) {
-    std::uint32_t m = msvc6::detail::Npos();
-    s->Split();
-    if (s->len < m) {
-        m = s->len;
-    }
-    if (m > 0) {
-        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + m, s->len - m);
-        const std::uint32_t n = s->len - m;
-        if (static_cast<std::uint8_t>(s->Grow(n, 0)) != 0) {
-            s->Eos(n);
-        }
-    }
-    s->Tidy(1);
 }
 
 }  // namespace
@@ -217,15 +196,18 @@ void __fastcall CreditsView_Destroy(credits::CreditsView* self, void*) {
     self->~CreditsView();
 }
 
+CGameStatsDialog::~CGameStatsDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CGameStatsDialog_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameStatsDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCGameStatsDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCGameStatsDialog_element);
+}
+
+extern "C" void __fastcall CGameStatsDialog_DestroyPart(ui::ElementThis<CGameStatsDialog>* self) noexcept(false);
+
 // Purpose: Destroys the game statistics dialog's controls.
 void __fastcall CGameStatsDialog_Destroy(ui::ElementThis<CGameStatsDialog>* self, void*) {
-    auto* const dialog = ObjectFromElement<CGameStatsDialog>(self);
-    StoreOwnVtables(dialog, vtables::kCGameStatsDialog, vtables::kCGameStatsDialog_group, vtables::kCGameStatsDialog_element);
-    DestroyButton(dialog->close_button);
-    DestroyControl(dialog->list);
-    DestroyStringInlined(&dialog->title.text);
-    dialog->title.CScreenElement::Destroy();
-    DestroyGroupAndControl(dialog);
+    CGameStatsDialog_DestroyPart(self);
 }
 
 CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {
@@ -250,18 +232,15 @@ void __fastcall CBriefingDialog_Destroy(ui::ElementThis<CBriefingDialog>* self, 
     CBriefingDialog_DestroyPart(self);
 }
 
+CLoadGameDialog::~CLoadGameDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CLoadGameDialog_DestroyPart@4");
+}
+
+extern "C" void __fastcall CLoadGameDialog_DestroyPart(ui::ElementThis<CLoadGameDialog>* self) noexcept(false);
+
 // Purpose: Destroys the load game dialog's controls and lists.
 void __fastcall CLoadGameDialog_Destroy(ui::ElementThis<CLoadGameDialog>* self, void*) {
-    auto* const dialog = ObjectFromElement<CLoadGameDialog>(self);
-    DestroyTextButton(dialog->campaigns_button);
-    DestroyTextButton(dialog->saved_games_button);
-    EraseText(dialog->title);
-    EraseTextButton(dialog->load_button);
-    DestroyControl(dialog->list);
-    watcom::DestroyInPlace(dialog->indices.get());
-    watcom::DestroyInPlace(dialog->chunks.get());
-    watcom::DestroyInPlace(dialog->names.get());
-    DestroyGroupAndControl(dialog);
+    CLoadGameDialog_DestroyPart(self);
 }
 
 // Purpose: Destroys (and with flag bit 0 frees) a network connection dialog.
@@ -301,37 +280,12 @@ constexpr std::uintptr_t kViewTextBlock = 0x68;
 
 constexpr std::uintptr_t kViewTextPiece = 0x8;
 
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // std::string::~string (ours)
-
-constexpr std::uintptr_t kStringErase = 0x00407b10;         // std::string::erase (ours)
-
-constexpr std::uintptr_t kStringTidy = 0x00402170;          // std::string::_Tidy (ours)
-
-constexpr std::uintptr_t kStringEos = 0x00401f60;           // std::string::_Eos (ours)
-
-constexpr std::uintptr_t kStringSplit = 0x004020a0;         // std::string::_Split (ours)
-
-constexpr std::uintptr_t kGroupControlDestroy = 0x0041e210;  // CGroupControl::~CGroupControl (ours)
-
-constexpr std::uintptr_t kScrollBarDestroy = 0x0041f010;    // CVScrollBar::~CVScrollBar (ours)
-
-constexpr std::uintptr_t kListViewDestroy = 0x00423870;     // CListView::~CListView (ours)
-
 constexpr std::uintptr_t kElementDestroy = 0x004156b0;      // CScreenElement::~CScreenElement (ours)
-
-constexpr std::uintptr_t kButtonDestroy = 0x0041a900;       // CButton::~CButton (ours)
-
-constexpr std::uintptr_t kControlDestroy = 0x004180a0;      // CControl::~CControl (ours)
-
-constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;  // CScreenGroup::~CScreenGroup (ours)
 
 namespace kit = ui::kit;
 using kit::kThis;
 
 void Setup(test::Rng& r, std::uint8_t* b) {
-    const auto* const stats = ObjectFromElement(reinterpret_cast<ui::ElementThis<CGameStatsDialog>*>(kThis));
-    const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
-    kit::VbPtr(b, kThis - 0x73c + 4, 0x73c + 0x40, 0);
     const auto maybe = [&](std::size_t at, std::size_t target) {
         if (r.Chance(1, 4)) {
             kit::Put(b, at, 0);
@@ -343,50 +297,18 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     // record them).
     maybe(kThis + kViewTextBlock, 0x2b00);
     maybe(kThis + kViewTextPiece, 0x2c00);
-    // The load game dialog's vectors: a block or none, no elements.
-    auto* const load = ObjectFromElement(reinterpret_cast<ui::ElementThis<CLoadGameDialog>*>(kThis));
-    for (const std::size_t vector : {at(load->names), at(load->chunks), at(load->indices)}) {
-        maybe(vector + offsetof(watcom::VectorBase, data), 0x2d00);
-        kit::Put(b, vector + offsetof(watcom::VectorBase, filled), 0);
-    }
-    // The statistics text's string: an unshared buffer in the buffer, or none.
-    const std::size_t s = at(stats->title.text);
-    if (r.Chance(1, 3)) {
-        kit::Put(b, s + 4, 0);
-        kit::Put(b, s + 8, 0);
-    } else {
-        b[0x3000] = 0;  // the reference count
-        kit::Link(b, s + 4, 0x3001);
-        kit::Put(b, s + 8, r.Below(40));
-        kit::Put(b, s + 12, 40);
-    }
 }
 
 struct Functions {
-    Member0 stats = test::AnyFunction(&CGameStatsDialog_Destroy);
-    Member0 loadGame = test::AnyFunction(&CLoadGameDialog_Destroy);
     Member1 connection = test::AnyFunction(&CConnectionDialog_ScalarDeletingDestructor);
 };
 
 void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     kit::Stubs stubs;
-    stubs.This<kScreenGroupDestroy, 0>()
-        .This<kControlDestroy, 0>()
-        .This<kButtonDestroy, 0>()
-        .This<kElementDestroy, 0>()
-        .This<kListViewDestroy, 0>()
-        .This<kScrollBarDestroy, 0>()
-        .This<kGroupControlDestroy, 0>()
-        .This<kTextPieceDestroy, 0>()
+    stubs.This<kTextPieceDestroy, 0>()
         .This<kContainerHook, 0>()
+        .This<kElementDestroy, 0>()
         .Cdecl<kOperatorDelete, 1>()
-        .Cdecl<kMemmove, 3>()
-        .This<kStringSplit, 0>()
-        .This<kStringGrow, 2>()
-        .This<kStringEos, 1>()
-        .This<kStringTidy, 1>()
-        .This<kStringErase, 2>()
-        .This<kStringDestroy, 0>()
         .This<kConnectionDialogDestroy, 0>();
     const auto m0 = [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis, nullptr); };
     const auto pair = [&](const char* name, Member0 original, Member0 ours, std::uint32_t mask) {
@@ -396,8 +318,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     };
     pair("~CreditsView", static_cast<Member0>(test::AnyFunction(Original_CreditsView_Destroy)),
          static_cast<Member0>(test::AnyFunction(&CreditsView_Destroy)), 0);
-    pair("~CGameStatsDialog", test::AnyFunction(Original_CGameStatsDialog_Destroy), f.stats, 0xffffffffu);
-    pair("~CLoadGameDialog", test::AnyFunction(Original_CLoadGameDialog_Destroy), f.loadGame, 0xffffffffu);
     kit::Compare(
         ctx, "CConnectionDialog deleting", cases, Setup,
         [&](std::uintptr_t base, test::Rng& r) {
@@ -414,6 +334,8 @@ struct BuiltDialogs {
     decltype(&CCreditsDialog_Destroy) credits = &CCreditsDialog_Destroy;
     decltype(&CCampaignEndDialog_Destroy) campaignEnd = &CCampaignEndDialog_Destroy;
     decltype(&CBriefingDialog_Destroy) briefing = &CBriefingDialog_Destroy;
+    decltype(&CGameStatsDialog_Destroy) stats = &CGameStatsDialog_Destroy;
+    decltype(&CLoadGameDialog_Destroy) loadGame = &CLoadGameDialog_Destroy;
 };
 
 void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
@@ -424,7 +346,10 @@ void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
         .This<0x00615ea0, 2>()       // Win32::CCDAudio::Play
         .This<kCDAudioStop, 0>()
         .This<kTextPieceDestroy, 0>()
-        .This<kContainerHook, 0>();
+        .This<kContainerHook, 0>()
+        .This<0x00423ab0, 4>()       // CListView::AddColumn
+        .This<0x00423d30, 5>()       // CListView::AddColumnWithTextId
+        .This<0x0047a7b0, 0>();      // CLoadGameDialog::FillList
     kit::CompareDialogDestructors<CMessageBox>(
         ctx, "~CMessageBox", cases, Original_CMessageBox_Destroy, ours.messageBox,
         [](test::Rng& r, CMessageBox* dialog) {
@@ -468,6 +393,31 @@ void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
             madeUp.Members(dialog->ok_button);
             madeUp.Members(dialog->back_button);
         });
+    PlayerInfo saved[20];  // (no players: an empty list)
+    std::memcpy(saved, &g_playerInfo.get(), sizeof(saved));
+    std::memset(&g_playerInfo.get(), 0, sizeof(saved));
+    kit::CompareDialogDestructors<CGameStatsDialog>(
+        ctx, "~CGameStatsDialog", cases, Original_CGameStatsDialog_Destroy, ours.stats,
+        [](test::Rng&, CGameStatsDialog* dialog) { dialog->Construct(nullptr, 1); },
+        [](kit::MadeUp& madeUp, test::Rng&, CGameStatsDialog* dialog) {
+            madeUp.Members(dialog->title);
+            madeUp.Members(dialog->list);
+            madeUp.Members(dialog->close_button);
+        });
+    std::memcpy(&g_playerInfo.get(), saved, sizeof(saved));
+    kit::CompareDialogDestructors<CLoadGameDialog>(
+        ctx, "~CLoadGameDialog", cases, Original_CLoadGameDialog_Destroy, ours.loadGame,
+        [](test::Rng&, CLoadGameDialog* dialog) { dialog->Construct(nullptr, nullptr, 1); },
+        [](kit::MadeUp& madeUp, test::Rng& r, CLoadGameDialog* dialog) {
+            madeUp.Elements(dialog->names);
+            dialog->chunks.filled = r.Range(-1, 4);
+            dialog->indices.filled = r.Range(-1, 4);
+            madeUp.Members(dialog->list);
+            madeUp.Members(dialog->load_button);
+            madeUp.Members(dialog->title);
+            madeUp.Members(dialog->saved_games_button);
+            madeUp.Members(dialog->campaigns_button);
+        });
 }
 
 // Deliberately wrong versions for the self-check.
@@ -488,19 +438,13 @@ void __fastcall WrongBriefing(ui::ElementThis<CBriefingDialog>* self, void* edx)
     msvc6::detail::Clear(&ObjectFromElement(self)->back_button.text);  // leaked
     CBriefingDialog_Destroy(self, edx);
 }
-std::uint32_t __fastcall WrongStats(ui::ElementThis<CGameStatsDialog>* self, void*) {
-    auto* const dialog = ObjectFromElement<CGameStatsDialog>(self);
-    StoreOwnVtables(dialog, vtables::kCGameStatsDialog, vtables::kCGameStatsDialog_group, vtables::kCGameStatsDialog_element);
-    DestroyButton(dialog->close_button);
-    DestroyControl(dialog->list);
-    EraseText(dialog->title);  // the called erase instead of the inlined one
-    DestroyGroupAndControl(dialog);
-    return 0;
+void __fastcall WrongStats(ui::ElementThis<CGameStatsDialog>* self, void* edx) {
+    msvc6::detail::Clear(&ObjectFromElement(self)->title.text);  // leaked
+    CGameStatsDialog_Destroy(self, edx);
 }
-std::uint32_t __fastcall WrongLoadGame(ui::ElementThis<CLoadGameDialog>* self, void* edx) {
+void __fastcall WrongLoadGame(ui::ElementThis<CLoadGameDialog>* self, void* edx) {
+    ObjectFromElement(self)->indices.data = nullptr;  // leaked
     CLoadGameDialog_Destroy(self, edx);
-    // A wrong vtable left behind.
-    return ObjectFromElement<CLoadGameDialog>(self)->indices->Plain()->vtable = 0;
 }
 CConnectionDialog* __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* element, void* edx, std::uint32_t flags) {
     return CConnectionDialog_ScalarDeletingDestructor(element, edx, flags != 0 ? 1 : 0);  // the whole flags
@@ -518,16 +462,16 @@ S3RE_TEST(MenuDialogDestructors_ComparisonDetectsWrongImplementation) {
         Functions wrong;
         BuiltDialogs wrongBuilt;
         switch (k) {
-        case 0: wrong.stats = test::AnyFunction(&WrongStats); break;
-        case 1: wrong.loadGame = test::AnyFunction(&WrongLoadGame); break;
-        case 2: wrong.connection = test::AnyFunction(&WrongConnection); break;
-        case 3: wrongBuilt.messageBox = &WrongMessageBox; break;
-        case 4: wrongBuilt.credits = &WrongCredits; break;
-        case 5: wrongBuilt.campaignEnd = &WrongCampaignEnd; break;
+        case 0: wrong.connection = test::AnyFunction(&WrongConnection); break;
+        case 1: wrongBuilt.messageBox = &WrongMessageBox; break;
+        case 2: wrongBuilt.credits = &WrongCredits; break;
+        case 3: wrongBuilt.campaignEnd = &WrongCampaignEnd; break;
+        case 4: wrongBuilt.stats = &WrongStats; break;
+        case 5: wrongBuilt.loadGame = &WrongLoadGame; break;
         default: wrongBuilt.briefing = &WrongBriefing; break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        if (k < 3) {
+        if (k < 1) {
             CompareAll(probe, wrong, 100);
         } else {
             CompareBuilt(probe, wrongBuilt, 100);

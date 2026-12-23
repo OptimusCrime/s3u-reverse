@@ -20,6 +20,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "watcom/value_vectors.h"
 
 #include <windows.h>
 
@@ -42,7 +43,9 @@ struct DialogRun {
     int throwAt = -1;               // the recorded call that throws, or none
     std::uint32_t failingSize = 0;  // operator new gives no memory for blocks of this size
     std::uint32_t salt = 0;         // makes the results differ from case to case
+    std::uint32_t extraLineHeight = 0;  // added to the lines' height
     std::uintptr_t heap = 0;        // operator new's next block; 0: g_blocks
+    std::uintptr_t lastLabel = 0;   // the last block in the buffer for a CStaticText
 };
 inline DialogRun g_dialogRun;
 inline int g_dialogsThrown = 0;     // cases whose run threw (and unwound)
@@ -80,6 +83,9 @@ inline std::uint32_t __cdecl DialogNew(std::uint32_t size) {
         return ArenaNew(size);
     }
     g_dialogRun.heap += bytes;
+    if (size == sizeof(CStaticText)) {
+        g_dialogRun.lastLabel = block;
+    }
     return static_cast<std::uint32_t>(block);
 }
 
@@ -96,7 +102,7 @@ inline std::uint32_t* __fastcall PictureStub(std::uint32_t self, void*, std::uin
 }
 inline std::uint32_t __fastcall LineHeightStub(std::uint32_t self, void*, std::uint32_t font) {
     Record(0x004168d0, self, &font, 1, false);
-    return 9 + font;
+    return 9 + font + g_dialogRun.extraLineHeight;
 }
 
 // A call with a string by contents (its allocator byte is never read).
@@ -208,16 +214,39 @@ public:
         Tooltip(button);
         Text(button.text);
     }
+    void Members(CEditControl& edit) {
+        Tooltip(edit);
+        MakeWideString(rng_, buffer_, edit.text, strings_++);
+    }
     void Members(CTextView& view) {
         Tooltip(view);
         Text(view.text);
-        Tooltip(view.scroll_bar);
-        for (auto& part : view.scroll_bar.buttons) {
+        ScrollBar(view.scroll_bar);
+    }
+    void Members(CListView& view) {
+        Tooltip(view);
+        ScrollBar(view.scroll_bar);
+    }
+    // Up to three strings in a vector's block, now and then a negative count
+    // (no strings).
+    void Elements(watcom::WCVectorBase<msvc6::String>& strings) {
+        const std::int32_t count = rng_.Range(0, 3);
+        for (std::int32_t k = 0; k < count; ++k) {
+            strings.data[k].allocator = 0;
+            Text(strings.data[k]);
+        }
+        strings.filled = rng_.Chance(1, 8) ? -1 : count;
+        strings.length = static_cast<std::uint32_t>(count);
+    }
+
+private:
+    void ScrollBar(CVScrollBar& bar) {
+        Tooltip(bar);
+        for (auto& part : bar.buttons) {
             Tooltip(part.button);
         }
     }
 
-private:
     static constexpr std::size_t kFakes = 0x1400;  // the tooltips, behind 72 strings
     test::Rng& rng_;
     std::uint8_t* buffer_;
@@ -243,6 +272,7 @@ void CompareDialogDestructors(test::Context& ctx, const char* name, int cases,
         [&](test::Rng& r, std::uint8_t* b) {
             std::memset(&g_blocks, 0, sizeof(g_blocks));
             g_dialogRun = DialogRun{};
+            Current().base = reinterpret_cast<std::uintptr_t>(b);  // (the stubs record during the build too)
             auto* const dialog = reinterpret_cast<Dialog*>(b + kThis);
             build(r, dialog);
             MadeUp madeUp(r, b);

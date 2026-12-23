@@ -370,18 +370,21 @@ static_assert(sizeof(CConnectionDialog) == 0x244);
 
 // CLoadGameDialog: saved games and campaigns.
 struct CLoadGameDialog : ui::CDialog {
+    CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x47a320
+    virtual ~CLoadGameDialog() noexcept(false);  // 0x49b650
+
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<msvc6::String>> names;  // 0x00c8
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<fileformats::SaveHeaderChunk>> chunks;  // 0x00e4 (the original's GameChunkDescription)
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> indices;  // 0x0100 the campaign numbers
+    watcom::WCValOrderedVector<msvc6::String> names;  // 0x00c8
+    watcom::WCValOrderedVector<fileformats::SaveHeaderChunk> chunks;  // 0x00e4 (the original's GameChunkDescription)
+    watcom::WCValOrderedVector<int> indices;  // 0x0100 the campaign numbers
     std::uint8_t campaign_tab;  // 0x011c the campaigns are shown
     std::uint8_t unk011d[0x3];
-    ui::WithElement<ui::CListView> list;  // 0x0120
-    ui::WithElement<ui::CTextButton> load_button;  // 0x06dc
+    ui::CListView list;  // 0x0120
+    ui::CTextButton load_button;  // 0x06dc
     ui::CStaticText title;  // 0x0770
-    ui::WithElement<ui::CTextButton> saved_games_button;  // 0x07b4
-    ui::WithElement<ui::CTextButton> campaigns_button;  // 0x0848
+    ui::CTextButton saved_games_button;  // 0x07b4
+    ui::CTextButton campaigns_button;  // 0x0848
     std::uint8_t unk08dc[0x4];
     ui::CSelectFunctor<CLoadGameDialog> select_functor;  // 0x08e0
     ui::CDefaultFunctor<CLoadGameDialog> tab_functor;  // 0x08f8

@@ -5334,10 +5334,11 @@ SPECS += [
 # -- wip/dialog-r12: list destructors (ui_list_destructors.cpp), real C++
 # classes (presets cd_*, their bases and members destroyed as code). The list
 # view's Clear and its dictionary's, columns' and lines' destructors probed.
-def cd_list_view(rng, pool, args):
-    view = CD_THIS - 0x59c
-    out = cd_group(rng, 0x59c) + cd_scroll_bar_at(rng, view + 0x198, 1) + \
-        gm_vbptr(view + 0x4f8, 18, 0x7c) + gm_group_lists(rng, view + 0x4f4) + \
+# (The vectors' elements are not read: their destructors are probed.)
+def cd_list_view_at(rng, view, k=0):
+    """A list view (seven controls: k .. k + 6, the last its header, a group)."""
+    out = cd_group(rng, 0x59c, k, view if k else None) + cd_scroll_bar_at(rng, view + 0x198, k + 1) + \
+        gm_vbptr(view + 0x4f8, 2 * (k + 6), 0x7c) + gm_group_lists(rng, view + 0x4f4) + \
         [(view + 0x100 + 0x74, rng.choice([0, rng.getrandbits(32)]), 4), (view + 0x574 + 0x18, 0, 4)]
     for vector in (view + 0xc8, view + 0xe4):  # columns, lines
         out += [(vector + 8, rng.choice([0, WORLD_BASE + CD_ITEMS]), 4),
@@ -5345,6 +5346,11 @@ def cd_list_view(rng, pool, args):
     return out
 
 
+def cd_list_view(rng, pool, args):
+    return cd_list_view_at(rng, CD_THIS - 0x59c)
+
+
+CD_LIST_VIEW_PROBES = {address: (0, "thiscall", "probe") for address in (0x00423a20, 0x0060bd80, 0x004275e0, 0x004277d0)}
 SPECS += [
     # Dead in each: the base pointer's null check (an object at address
     # 0xb8): 0x4220de, 0x42b3f9, 0x4239d7.
@@ -5353,8 +5359,7 @@ SPECS += [
     Spec("CDropdown_Destroy", 0x0042b380, "fastcall", [CD_OBJ, anything], presets=cd_dropdown, virtuals={0: 1},
          callees=CD_BASES_RUN, exempt_blocks=(0x0042b3f9,), eax_mask=0),
     Spec("CListView_Destroy", 0x00423870, "fastcall", [CD_OBJ, anything], presets=cd_list_view, virtuals={0: 1},
-         callees={**CD_BASES_RUN, **{address: (0, "thiscall", "probe") for address in
-                                     (0x00423a20, 0x0060bd80, 0x004275e0, 0x004277d0)}}, exempt_blocks=(0x004239d7,), eax_mask=0),
+         callees={**CD_BASES_RUN, **CD_LIST_VIEW_PROBES}, exempt_blocks=(0x004239d7,), eax_mask=0),
 ]
 
 
@@ -5887,7 +5892,25 @@ def dg_nation_select(rng, dialog):
     return out
 
 
-DG_CALLEES = {**CD_BASES_RUN, 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe()}
+def dg_vector(rng, at, slot):
+    """A Watcom vector with a block (or none) and no elements: the elements' destructors are not reached."""
+    return [(at + 8, rng.choice([0, WORLD_BASE + 0xa000 + 0x40 * slot]), 4), (at + 0x10, 0, 4)]
+
+
+def dg_game_stats(rng, dialog):
+    return cd_label(rng, dialog + 0xc4, DG_TEXTS) + cd_list_view_at(rng, dialog + 0x108, 1) + \
+        dg_plain_button(rng, dialog + 0x6c4, 8)
+
+
+def dg_load_game(rng, dialog):
+    return [row for k, at in enumerate((0xc8, 0xe4, 0x100)) for row in dg_vector(rng, dialog + at, k)] + \
+        cd_list_view_at(rng, dialog + 0x120, 1) + cd_label(rng, dialog + 0x770, DG_TEXTS) + \
+        [row for k, at in enumerate((0x6dc, 0x7b4, 0x848))
+         for row in dg_text_button(rng, dialog + at, 8 + k, DG_TEXTS + 1 + k)]
+
+
+DG_CALLEES = {**CD_BASES_RUN, 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe(),
+              **CD_LIST_VIEW_PROBES}
 
 
 def dg_spec(name, address, element, members, **kwargs):
@@ -5909,25 +5932,20 @@ SPECS += [
     dg_spec("CCampaignDialog_Destroy", 0x004797e0, 0xaec, dg_campaign, exempt_blocks=(0x4799fd,)),
     dg_spec("CMainMenu_Destroy", 0x0049a7e0, 0x96c, dg_main_menu),
     dg_spec("CNationSelectDialog_Destroy", 0x0049ad10, 0xbe0, dg_nation_select),
+    # 0x492358: the _Eos of the title's erase(0, npos) (nothing is left, _Grow(0) is false).
+    dg_spec("CGameStatsDialog_Destroy", 0x00492270, 0x73c, dg_game_stats, exempt_blocks=(0x492358, 0x492394)),
+    dg_spec("CLoadGameDialog_Destroy", 0x0049b650, 0x914, dg_load_game),
 ]
 
 
 # -- wip/netdialogs-r15: menu dialog destructors (menu_dialog_destructors.cpp).
-# `this` at world 0x1000; the vbptr of the statistics dialog, which restores
-# its vtables (this - 0x73c + 4), leads to a vbtable at world 0x3110; the
-# credits view's members and the statistics text's string are set or 0. Every
-# callee is probed (operator delete is the emulator's). The group control's
-# null check (a part at address 0xb8) is never taken: its `xor eax, eax`
-# blocks are exempt.
+# `this` at world 0x1000; the credits view's members are set or 0. Every
+# callee is probed (operator delete is the emulator's).
 DD_THIS = 0x1000
 
 
 def dd_world(rng, pool, args):
-    def maybe(at, target):
-        return (at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
-    return dd_view(rng, DD_THIS) + [
-        (DD_THIS - 0x738, WORLD_BASE + 0x3110, 4), (0x3114, 0x900, 4), (0x2800, FAKE_VTABLE, 4),
-        maybe(DD_THIS - 0x650 + 4, 0x3201), (DD_THIS - 0x650 + 8, rng.choice([0, rng.randrange(40)]), 4)]
+    return dd_view(rng, DD_THIS)
 
 
 DD_CALLEES = {
@@ -5957,9 +5975,6 @@ def dd_spec(name, address, extra=(), presets=dd_world, **kwargs):
 
 SPECS += [
     dd_spec("CreditsView_Destroy", 0x00492590, eax_mask=0),
-    dd_spec("CGameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
-    dd_spec("CLoadGameDialog_Destroy", 0x0049b650,
-            presets=empty_vectors(dd_world, *(DD_THIS - 0x914 + at for at in (0xc8, 0xe4, 0x100)))),
     dd_spec("CConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
 # -- lobbydialogs-r15: the lobby manager's small members
