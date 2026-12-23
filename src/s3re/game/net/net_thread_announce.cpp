@@ -153,9 +153,9 @@ constexpr std::uint8_t kCommandMessage = 1;      // the command block's type byt
 constexpr std::uint8_t kAcknowledgeMessage = 0x13;
 constexpr std::uint32_t kSkipNodeToEntry = 0x1c;  // the skip list node -> its value (the step's list)
 constexpr std::uint32_t kFindSlot = 3;
-constexpr std::uint32_t kFindExact = 1;          // the sent requests: find by value
-constexpr std::uint32_t kFindRepeat = 0;         // the step's list: a repeat of the message
-constexpr std::uint32_t kFindInsertPosition = 3;  // the step's list: where it goes
+constexpr auto kFindExact = static_cast<watcom::FindMode>(1);          // the sent requests: find by value
+constexpr auto kFindRepeat = static_cast<watcom::FindMode>(0);         // the step's list: a repeat of the message
+constexpr auto kFindInsertPosition = watcom::FindMode::AfterLast;  // the step's list: where it goes
 constexpr std::uint32_t kLineRequest = 1226;     // Dirk\Net.cpp
 constexpr std::uint32_t kLineCommand = 1250;
 constexpr std::uint32_t kLineMessage = 1261;
@@ -168,10 +168,6 @@ constexpr std::size_t kPacketSize = 2;
 constexpr std::size_t kPacketSender = 4;
 constexpr std::size_t kPacketSequence = 5;
 constexpr std::size_t kPacketStep = 6;  // unaligned dword
-
-// The commands for one ExecuteStep (the skip list's value): a
-// WCPtrSortedVector<CExecuteType>.
-using StepCommands = watcom::PointerVector<net::CExecuteType>;
 
 [[noreturn]] void ThrowOutOfMemory(const GameText& what, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(what.c_str(), texts::kNetCppFile.c_str(), line);
@@ -199,9 +195,8 @@ T* NewObject(std::uint32_t bytes, Construct construct) {
 }
 
 // 0x46ccc9..0x46cd16: the entry at `index` taken out of the vector.
-template <class T>
-T* RemoveAt(watcom::PointerVector<T>* v, std::int32_t index) {
-    T* const entry = (*v)[index];
+net::CRequestType* RemoveAt(net::RequestVector* v, std::int32_t index) {
+    net::CRequestType* const entry = v->At(index);
     for (std::int32_t k = index; k < static_cast<std::int32_t>(v->length - 1); ++k) {
         (*v)[k] = (*v)[k + 1];
     }
@@ -213,15 +208,15 @@ T* RemoveAt(watcom::PointerVector<T>* v, std::int32_t index) {
 // The inlined WCValOrderedVector<T*>::insertAt after its index checks: when
 // full, the error hook and a growth by `grow` (none: nothing inserted); the
 // value stored at the end or the tail moved up one.
-template <class T>
-void InsertAt(watcom::PointerVector<T>* v, std::int32_t index, T* value) {
+template <class Vector>
+void InsertAt(Vector* v, std::int32_t index, void* value) {
     if (v->length == v->capacity) {
         watcom::ErrorHook(v);
         if (v->grow == 0) {
             return;
         }
         const std::uint32_t size = v->capacity + v->grow;
-        if (v->Resize(size) == 0) {
+        if (v->Plain()->Resize(size) == 0) {
             return;
         }
         if (v->length > size) {
@@ -230,12 +225,12 @@ void InsertAt(watcom::PointerVector<T>* v, std::int32_t index, T* value) {
     }
     const auto length = static_cast<std::int32_t>(v->length);
     if (index == length) {
-        T** const slot = v->Elements() + index;
+        void** const slot = v->Elements() + index;
         if (slot != nullptr) {
             *slot = value;
         }
     } else {
-        T** const end = v->Elements() + length;
+        void** const end = v->Elements() + length;
         if (end != nullptr) {
             *end = end[-1];
         }
@@ -250,9 +245,8 @@ void InsertAt(watcom::PointerVector<T>* v, std::int32_t index, T* value) {
 
 // The list of the commands for `step` (the skip list's entry, which lies
 // right before its node; found or inserted).
-StepCommands* StepList(net::NetThread* view, std::uint32_t step) {
-    view->execute_types.last.key = step;
-    return watcom::ValueOfNode<StepCommands>(view->execute_types.FindOrInsert(&view->execute_types.last.key));
+net::ExecuteTypes* StepList(net::NetThread* view, std::uint32_t step) {
+    return view->execute_types.ValueOf(step);
 }
 
 std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
@@ -274,7 +268,7 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
     net::CRequestType* entry = nullptr;
     std::int32_t index = 0;
     if (view->outgoing.length > 0) {
-        net::CRequestType* value = request;
+        void* value = request;
         if (view->outgoing.Find(&value, kFindExact, &index) != 0) {
             entry = RemoveAt(&view->outgoing, index);
         }
@@ -283,8 +277,7 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
     if (entry != nullptr) {
         const std::uint32_t sent = S3RE_CALL(kSendTime, GetMemberDword10)(entry, nullptr);
         self->OnPingTimeReceived(self->host_index, self->now - sent);
-        net::CRequestType* value = entry;
-        view->requests_sorted.InsertAt(view->requests_sorted.length, &value);
+        watcom::IntVectorOf(view->requests_sorted.Plain())->InsertAt(view->requests_sorted.length, &entry);
     } else {
         missed = true;
         ++view->misses;
@@ -341,9 +334,10 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
         ThrowOutOfMemory(texts::kNetTemp1, kLineMessage);
     }
 
-    StepCommands* list = StepList(view, ExecuteStepOf(packet));
+    net::ExecuteTypes* list = StepList(view, ExecuteStepOf(packet));
     std::int32_t index = 0;
-    if (list->length != 0 && list->Find(&message, kFindRepeat, &index) != 0) {
+    void* value = message;
+    if (list->length != 0 && list->Find(&value, kFindRepeat, &index) != 0) {
         if (message != nullptr) {
             S3RE_CALL(kDeleteMessage, CExecuteType_Destroy)(message, nullptr);
             msvc6::GameOperatorDelete(message);
@@ -366,7 +360,6 @@ std::uint32_t __fastcall CNetThread_OnNetAnnounce(net::NetThread* self, void*, c
     }
 
     list = StepList(view, ExecuteStepOf(packet));
-    net::CExecuteType* value = message;
     index = 0;
     if (list->length > 0) {
         list->Find(&value, kFindInsertPosition, &index);
@@ -476,8 +469,9 @@ std::uint32_t __fastcall FakeFind(std::uint32_t self, void*, std::uint32_t eleme
     MaybeThrow();
     test::Rng& rng = test::scene::Current().rng;
     const auto* const v = reinterpret_cast<const watcom::VectorBase*>(static_cast<std::uintptr_t>(self));
-    const std::int32_t index = mode == kFindExact ? static_cast<std::int32_t>(rng.Below(v->length))
-                                                  : static_cast<std::int32_t>(rng.Below(v->length + 3)) - 1;
+    const std::int32_t index = mode == static_cast<std::uint32_t>(kFindExact)
+                                   ? static_cast<std::int32_t>(rng.Below(v->length))
+                                   : static_cast<std::int32_t>(rng.Below(v->length + 3)) - 1;
     std::memcpy(reinterpret_cast<void*>(static_cast<std::uintptr_t>(out)), &index, 4);
     return rng.Chance(1, 2) ? 0 : rng.Next32() | 1;
 }
@@ -573,9 +567,9 @@ void CompareAnnounce(test::Context& ctx, OnNetAnnounceFn ours, int cases) {
         packet[kPacketSize] = static_cast<std::uint8_t>(12 + rng.Below(29));
         packet[kPacketSender] = static_cast<std::uint8_t>(rng.Below(4));
         auto* const view = reinterpret_cast<net::NetThread*>(initial.data());
-        PutVector(rng, &view->outgoing, kSentBlock);
-        PutVector(rng, &view->requests_sorted, kAnsweredBlock);
-        PutVector(rng, &view->acknowledge_vector, kOutgoingBlock);
+        PutVector(rng, view->outgoing.Plain(), kSentBlock);
+        PutVector(rng, view->requests_sorted.Plain(), kAnsweredBlock);
+        PutVector(rng, view->acknowledge_vector.Plain(), kOutgoingBlock);
         auto* const step = reinterpret_cast<watcom::VectorBase*>(initial.data() + kStepEntry);
         PutVector(rng, step, kStepBlock);
         test::scene::RunOptions options;
@@ -603,9 +597,9 @@ void CompareAnnounce(test::Context& ctx, OnNetAnnounceFn ours, int cases) {
                     auto* const requestTable = reinterpret_cast<std::uint32_t*>(scene + kRequestVtableAt);
                     requestTable[0] = Address(reinterpret_cast<const void*>(&FakeRequestDelete));
                     auto* const v = reinterpret_cast<net::NetThread*>(scene);
-                    v->outgoing.vtable = Address(table);
-                    v->requests_sorted.vtable = Address(table);
-                    v->acknowledge_vector.vtable = Address(table);
+                    msvc6::StoreVtableWord(&v->outgoing, Address(table));
+                    msvc6::StoreVtableWord(&v->requests_sorted, Address(table));
+                    msvc6::StoreVtableWord(&v->acknowledge_vector, Address(table));
                     reinterpret_cast<watcom::VectorBase*>(scene + kStepEntry)->vtable = Address(table);
                     for (std::uint32_t k = 0; k < 16; ++k) {
                         const bool null = ((nullEntries >> k) & 3) == 0;

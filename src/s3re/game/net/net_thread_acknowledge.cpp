@@ -52,7 +52,7 @@ constexpr std::uintptr_t kAcknowledge = 0x0049d890;     // CAnnounceType::Acknow
 constexpr std::uintptr_t kFreeData = 0x0049d870;        // CAnnounceType::FreeData
 constexpr std::uintptr_t kPingReceived = 0x0046ec90;    // CNetThread::OnPingTimeReceived(player, ping ms) (ours)
 constexpr std::uint32_t kFindSlot = 3;
-constexpr std::uint32_t kFindExact = 1;
+constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 #pragma pack(push, 1)
 // The members of CNetThread used here besides net_thread_layout.h's.
@@ -71,12 +71,12 @@ std::uint32_t* Words(std::uint32_t address) { return reinterpret_cast<std::uint3
 #endif  // S3RE_WITH_TESTS
 
 // 0x46d2ce..0x46d32b: the inlined removal of `packet` from the vector.
-void RemovePending(watcom::PointerVector<net::CAnnounceType>* pending, net::CAnnounceType* packet) {
+void RemovePending(net::AnnounceVector* pending, net::CAnnounceType* packet) {
     std::int32_t pos = 0;
     if (pending->length == 0) {
         return;
     }
-    net::CAnnounceType* value = packet;
+    void* value = packet;
     if (pending->Find(&value, kFindExact, &pos) == 0) {
         return;
     }
@@ -115,7 +115,7 @@ void __fastcall CNetThread_OnNetAcknowledge(NetThread* self, void*, const std::u
     ++view->acknowledges;
     net::CAnnounceType* packet = nullptr;
     for (std::uint32_t i = 0; i < view->pending.length && packet == nullptr; ++i) {
-        packet = view->pending[i];
+        packet = view->pending.At(i);
         const std::uint8_t* const data = packet->data;
         if (data[4] != message[4] || data[5] != message[5]) {
             packet = nullptr;
@@ -208,9 +208,9 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     b[kThis + offsetof(NetThread, ttp_refused)] = r.Chance(1, 5) ? 1 : 0;
     b[kThis + offsetof(NetThread, debug_log)] = r.Chance(1, 2) ? static_cast<std::uint8_t>(1 + r.Below(255)) : 0;
     const std::uint32_t count = r.Chance(1, 6) ? 0 : r.Below(7);
-    view->pending.vtable = static_cast<std::uint32_t>(base + kVectorVtable);
+    msvc6::StoreVtableWord(&view->pending, static_cast<std::uint32_t>(base + kVectorVtable));
     kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->pending.data = reinterpret_cast<void*>(base + kPendingBlock);
+    view->pending.data = reinterpret_cast<void**>(base + kPendingBlock);
     view->pending.length = count;
     view->pending.filled = static_cast<std::int32_t>(count + r.Below(3));
     for (std::uint32_t i = 0; i < 8; ++i) {
@@ -257,7 +257,7 @@ std::uint32_t __fastcall WrongAcknowledge(NetThread* self, void* edx, const std:
     std::uint8_t copy[8];
     std::memcpy(copy, message, sizeof(copy));
     for (std::uint32_t i = 0; i < view->pending.length; ++i) {
-        const std::uint8_t* const data = view->pending[i]->data;
+        const std::uint8_t* const data = view->pending.At(i)->data;
         if (data[4] == message[4]) {
             copy[5] = data[5];
             break;

@@ -58,20 +58,9 @@ s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::ga
 namespace s3re::watcom {
 struct IsvSList;
 struct SkipListIterBase;
-SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(
-    SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);                    // watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
 s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void*,
                                               s3re::watcom::VectorBase* result);  // watcom/skiplist_nodes2.cpp
-std::uint32_t __fastcall VectorDestructor_472bb0(::s3re::watcom::VectorBase* self,
-                                                 void*);                         // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_472660(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_472e00(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall VectorDestructor_4721c0(::s3re::watcom::VectorBase* self,
-                                                 void*);                        // watcom/vectors_net_thread.cpp
-std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
@@ -84,30 +73,19 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kIterConstruct = 0x004726e0;      // WCSkipListIterBase<..., CExecuteType>(dict) (ours)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;      // WCSkipListIterBase::operator++ (ours)
 constexpr std::uintptr_t kIterValue = 0x00472ef0;          // WCValSkipListDictIter<...>::value(result) (ours)
 constexpr std::uintptr_t kExecuteTypeDestroy = 0x0049d980; // ~CExecuteType (ours)
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
-constexpr std::uintptr_t kBareVectorDestroy = 0x00472bb0;  // ~WCBareVectorBase<void*> (ours)
 constexpr std::uintptr_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear (ours)
 constexpr std::uintptr_t kPacketFreeData = 0x0049d870;     // CAnnounceType::FreeData (ours)
 constexpr std::uintptr_t kAcknowledgeDelete = 0x0046db20;  // the acknowledge record's scalar deleting destructor (ours)
 constexpr std::uintptr_t kSListClear = 0x0060b560;         // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-constexpr std::uintptr_t kVectorDestroy660 = 0x00472660;   // ~WCBareVectorBase<void*> (ours)
-constexpr std::uintptr_t kVectorDestroyE00 = 0x00472e00;   // ~WCBareVectorBase<void*> (ours)
-constexpr std::uintptr_t kExecuteVectorDestroy = 0x004721c0;  // ~WCPtrSortedVector<CExecuteType> (ours)
-constexpr std::uintptr_t kDictBaseDestroy = 0x00472120;   // ~WCSkipListBase<..., CExecuteType> (ours)
 constexpr std::uintptr_t kBagDestroy = 0x00463020;        // ~CWin32WaitableBag<CWin32Waitable> (ours)
 
 constexpr std::uint32_t kHandlePart = 4;
 constexpr std::uint32_t kDeleteFlag = 1;
-const std::uint32_t kIteratorVtable = vtables::kWCValSkipListDictIter_ULongExecuteTypes;  // the local iterator's
-const std::uint32_t kIteratorEndVtable = vtables::kWCIterExcept;  // stored into it at the end (its base's)
-const std::uint32_t kExecuteCopyVtable = vtables::kWCPtrVectorBase_CExecuteType;  // the copy's before its destructor
-const std::uint32_t kAcknowledgesVtable = vtables::kWCPtrVectorBase_CAcknowledgeType;  // before the base destructors
-const std::uint32_t kAnnouncesVtable = vtables::kWCPtrVectorBase_CAnnounceType;
 constexpr std::uint32_t kStatCounters = 13;
 
 using net::NetThread;
@@ -126,33 +104,30 @@ const GameText* const kStatTexts[kStatCounters] = {
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 // resize(0), then the length 0 (after every element loop).
-void Empty(VectorBase* vector) {
-    vector->Resize(0);
+template <typename Vector>
+void Empty(Vector* vector) {
+    vector->Plain()->Resize(0);
     vector->length = 0;
 }
 
 // The dictionary's entries: each one's vector of execute types (a copy)
 // has its pointees destroyed and freed.
 void DeleteExecuteTypes(NetThread* thread) {
-    watcom::SkipListIterBase iterator{};  // WCValSkipListDictIter (0x14 bytes)
-    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(&iterator, nullptr, &thread->execute_types);
-    iterator.vtable = kIteratorVtable;
-    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iterator, nullptr) != 0) {
-        VectorBase copy{};
-        auto* const types = S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(&iterator, nullptr, &copy);
+    net::ExecuteTypesIterator iterator(thread->execute_types);
+    while (++iterator != 0) {
+        msvc6::ObjectBytes<net::ExecuteTypes> copy;
+        auto* const types = watcom::VectorOf<net::ExecuteTypes>(
+            S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(iterator.Plain(), nullptr, copy->Plain()));
         for (std::uint32_t i = 0; i < types->length; ++i) {
-            net::CExecuteType* const type = static_cast<net::CExecuteType* const*>(types->data)[i];
+            net::CExecuteType* const type = types->At(i);
             if (type != nullptr) {
                 S3RE_CALL(kExecuteTypeDestroy, CExecuteType_Destroy)(type, nullptr);
                 msvc6::GameOperatorDelete(type);
             }
         }
         Empty(types);
-        copy.vtable = kExecuteCopyVtable;
-        S3RE_CALL(kBareVectorDestroy, watcom::VectorDestructor_472bb0)(
-            &copy, nullptr);
+        watcom::DestroyInPlace(copy.get());
     }
-    iterator.vtable = kIteratorEndVtable;
 }
 
 }  // namespace
@@ -168,6 +143,10 @@ void __fastcall CNetThread_Destroy(s3re::game::framework::CWin32Handle* handle, 
     framework::ObjectOfHandle<NetThread>(handle)->NetThread::~NetThread();
 }
 
+net::ThreadWaits::~ThreadWaits() noexcept(false) {
+    S3RE_CALL(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor)(bag.get(), nullptr);
+}
+
 net::NetThread::~NetThread() noexcept(false) {
     framework::CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCNetThread);
@@ -175,18 +154,18 @@ net::NetThread::~NetThread() noexcept(false) {
     DeleteExecuteTypes(this);
     execute_types.Clear();
     for (std::uint32_t i = 0; i < outgoing.length; ++i) {
-        delete outgoing[i];  // slot 0, the deleting destructor, with flags 1
+        delete outgoing.At(i);  // slot 0, the deleting destructor, with flags 1
     }
     Empty(&outgoing);
     for (std::uint32_t i = 0; i < pending.length; ++i) {
-        if (net::CAnnounceType* const announce = pending[i]; announce != nullptr) {
+        if (net::CAnnounceType* const announce = pending.At(i); announce != nullptr) {
             announce->FreeData();
             msvc6::GameOperatorDelete(announce);
         }
     }
     Empty(&pending);
     for (std::uint32_t i = 0; i < acknowledge_vector.length; ++i) {
-        if (net::CAcknowledgeType* const acknowledge = acknowledge_vector[i]; acknowledge != nullptr) {
+        if (net::CAcknowledgeType* const acknowledge = acknowledge_vector.At(i); acknowledge != nullptr) {
             S3RE_CALL(kAcknowledgeDelete, msvc6::ScalarDeletingDestructor_46db20)(acknowledge, nullptr,
                                                                                   kDeleteFlag);
         }
@@ -202,25 +181,6 @@ net::NetThread::~NetThread() noexcept(false) {
     for (std::uint32_t i = 0; i < kStatCounters; ++i) {
         S3RE_CALL(kDebugLog, Hooked_DebugLog)(kStatTexts[i]->c_str(), (&packets_received)[i]);
     }
-    acknowledge_vector.vtable = kAcknowledgesVtable;
-    S3RE_CALL(kVectorDestroy660, watcom::VectorDestructor_472660)(
-        &acknowledge_vector, nullptr);
-    pending.vtable = kAnnouncesVtable;
-    S3RE_CALL(kBareVectorDestroy, watcom::VectorDestructor_472bb0)(
-        &pending, nullptr);
-    requests_sorted.vtable = vtables::kWCPtrOrderedVector_CRequestType;
-    S3RE_CALL(kVectorDestroyE00, watcom::VectorDestructor_472e00)(
-        &requests_sorted, nullptr);
-    outgoing.vtable = vtables::kWCPtrOrderedVector_CRequestType;
-    S3RE_CALL(kVectorDestroyE00, watcom::VectorDestructor_472e00)(
-        &outgoing, nullptr);
-    execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
-    S3RE_CALL(kExecuteVectorDestroy, watcom::VectorDestructor_4721c0)(
-        &execute_types.last.value,
-        nullptr);
-    S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(
-        &execute_types, nullptr);
-    S3RE_CALL(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor)(waits.get(), nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -306,21 +266,15 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 int Compare(test::Context& ctx, NetThreadDestroyFn ours, int cases) {
     const int before = ctx.failures();
     kit::Stubs stubs;
-    stubs.This<kIterConstruct, 1>()
-        .This<kIterIncrement, 0>()
+    stubs.This<kIterIncrement, 0>()
         .ThisOut<kIterValue, 1>()
         .This<kExecuteTypeDestroy, 0>()
         .Cdecl<kOperatorDelete, 1>()
         .This<kPtrVectorResize, 1>()
-        .This<kBareVectorDestroy, 0>()
         .This<kSkipListClear, 0>()
         .This<kPacketFreeData, 0>()
         .This<kAcknowledgeDelete, 1>()
         .This<kSListClear, 0>()
-        .This<kVectorDestroy660, 0>()
-        .This<kVectorDestroyE00, 0>()
-        .This<kExecuteVectorDestroy, 0>()
-        .This<kDictBaseDestroy, 0>()
         .This<kBagDestroy, 0>()
         .This<framework::thread_parts::kHandleClose, 0>();
     // DebugLog runs (its pass-through); its calls are captured per run and

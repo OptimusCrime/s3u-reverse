@@ -156,7 +156,7 @@ void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(
     lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(
-    void*, void*, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages);  // game/net/protocol_player_state.cpp
+    void*, void*, s3re::game::lobby_protocol::MessageVector* messages);  // game/net/protocol_player_state.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyMessageVector_IndexCheck(::s3re::watcom::VectorBase* self, void*,
@@ -187,13 +187,12 @@ namespace s3re::game {
 namespace {
 
 using watcom::VectorBase;
-using MessageVector = watcom::ValueVector<framework::CLMGeneric>;
+using lobby_protocol::IdVector;
+using lobby_protocol::MessageVector;
 
 #pragma pack(push, 1)
 using lobby_protocol::LobbyProtocol;
 #pragma pack(pop)
-
-constexpr std::uint32_t kGenericBytes = 20;  // sizeof (Lobby::CLMGeneric)
 
 constexpr std::uintptr_t kHasPlayer = 0x00608ee0;          // CLobbyProtocol::HasPlayer(key) -> AL
 constexpr std::uintptr_t kGetPlayer = 0x00609010;          // CLobbyProtocol::GetPlayer(key) -> CPlayerProtocol*
@@ -202,7 +201,6 @@ constexpr std::uintptr_t kMessagesAssign = 0x0060a2f0;     // WCValOrderedVector
 constexpr std::uintptr_t kMessagesBareDestroy = 0x0060a630;  // ~WCBareVectorBase<CLMGeneric>
 constexpr std::uintptr_t kMessagesUnwind = 0x00609940;     // ~WCValOrderedVector<CLMGeneric> (unwinding)
 constexpr std::uintptr_t kIndexCheck = 0x0060a390;         // WCValOrderedVector<CLMGeneric>::IndexCheck(i)
-constexpr std::uintptr_t kIdsConstruct = 0x00609f50;       // WCSortedVectorBase<unsigned int>(capacity, grow)
 constexpr std::uintptr_t kIdsAssign = 0x005de1a0;          // DwordVector_AssignFull
 constexpr std::uintptr_t kIdsBareDestroy = 0x005de2d0;     // ~WCBareVectorBase<unsigned int>
 constexpr std::uintptr_t kIdsSortedDestroy = 0x005de270;   // ~WCBareVectorBase<unsigned int> (sorted base)
@@ -245,7 +243,6 @@ constexpr std::int32_t kLineFirstIdIs1 = 1911;
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
-
 #if S3RE_WITH_TESTS
 void* Ptr(std::uint32_t p) {
     return reinterpret_cast<void*>(static_cast<std::uintptr_t>(p));
@@ -267,7 +264,7 @@ lobby_protocol::PlayerProtocol* GetPlayer(lobby_protocol::LobbyProtocol* self, l
 // &vMsgs[i]: the index check, then the element (the block re-read).
 framework::CLMGeneric* MessageAt(MessageVector* messages, std::uint32_t i) {
     const std::uint32_t index = S3RE_CALL(kIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-        messages, nullptr, i);
+        messages->Plain(), nullptr, i);
     return &(*messages)[index];
 }
 
@@ -277,53 +274,44 @@ std::uint8_t IdAt(MessageVector* messages, std::uint32_t i) {
 
 // vMsgs = msg->GetMessages(), through a temporary vector.
 void TakeMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
-    VectorBase temporary;
+    msvc6::ObjectBytes<MessageVector> temporary;
     const auto* result =
-        (msg)
-                                              ->GetMessages(&temporary);
+        msg->GetMessages(temporary->Plain());
     __try {
-        S3RE_CALL(kMessagesAssign, Lobby_MessageVector_Assign_60a2f0)(messages, nullptr, result);
+        S3RE_CALL(kMessagesAssign, Lobby_MessageVector_Assign_60a2f0)(messages->Plain(), nullptr, result);
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(
-                &temporary, nullptr);
+                temporary->Plain(), nullptr);
         }
     }
-    temporary.vtable = vtables::kWCValOrderedVector_CLMGeneric;
     S3RE_CALL(kMessagesBareDestroy, watcom::ElementVectorDestructor_60a630)(
-        &temporary, nullptr);
+        temporary->Plain(), nullptr);
 }
 
 // 0x608627..0x6086b3: an acknowledgement's id list, read and dropped.
 void ReadIdList(framework::CLMGeneric* message) {
-    VectorBase ids;
-    S3RE_CALL(kIdsConstruct, watcom::VectorConstructor_609f50)(&ids,
-                                                               nullptr, kIdListCapacity, kIdListGrow);
-    ids.vtable = vtables::kWCValSortedVector_uint;
+    msvc6::ObjectBytes<IdVector> ids;
+    ::new (ids.get()) IdVector(kIdListCapacity, kIdListGrow);
     __try {
-        VectorBase read;
-        const VectorBase* const result = message->ReadDwordList(&read);
+        msvc6::ObjectBytes<IdVector> read;
+        const VectorBase* const result = message->ReadDwordList(read->Plain());
         __try {
             S3RE_CALL(kIdsAssign, watcom::DwordVector_AssignFull_5de1a0)(
-                &ids, nullptr, result);
+                ids->Plain(), nullptr, result);
         } __finally {
             if (AbnormalTermination()) {
                 S3RE_CALL(kIdsUnwind, watcom::VectorDestructor_457a10)(
-                    &read, nullptr);
+                    read->Plain(), nullptr);
             }
         }
-        read.vtable = vtables::kWCValSortedVector_uint;
-        S3RE_CALL(kIdsBareDestroy, watcom::VectorDestructor_5de2d0)(&read,
-                                                                    nullptr);
+        S3RE_CALL(kIdsBareDestroy, watcom::VectorDestructor_5de2d0)(read->Plain(), nullptr);
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kIdsUnwind, watcom::VectorDestructor_457a10)(&ids,
-                                                                   nullptr);
+            S3RE_CALL(kIdsUnwind, watcom::VectorDestructor_457a10)(ids->Plain(), nullptr);
         }
     }
-    ids.vtable = vtables::kWCSortedVectorBase_uint;
-    S3RE_CALL(kIdsSortedDestroy, watcom::VectorDestructor_5de270)(&ids,
-                                                                  nullptr);
+    S3RE_CALL(kIdsSortedDestroy, watcom::VectorDestructor_5de270)(ids->Plain(), nullptr);
 }
 
 }  // namespace
@@ -337,7 +325,7 @@ using FilterReceivedBlockFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyPr
 // not send acknowledgements or a close; the block's messages are stored in
 // `messages`.
 void __fastcall Lobby_CLobbyProtocol_FilterReceivedBlock(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
-                                                                  framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages) {
+                                                                  framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages) {
     const auto* const p = self;
     if (HasPlayer(self, key) &&
         Low(GetPlayer(self, key)->IsClosedOrIdle())) {
@@ -377,31 +365,29 @@ namespace {
 
 // 0x607a07..0x607a51: vMsgs = msg->GetMessages().
 void CopyMessages(framework::CLMMessageBlock* msg, MessageVector* messages) {
-    VectorBase temporary;
+    msvc6::ObjectBytes<MessageVector> temporary;
     auto* const result =
-        (msg)
-                                              ->GetMessages(&temporary);
+        msg->GetMessages(temporary->Plain());
     __try {
-        if (messages != result) {
-            S3RE_CALL(kMessagesResize, Lobby_MessageVector_Resize_60b1c0)(messages, nullptr, 0);
-            S3RE_CALL(kMessagesCopy, Lobby_MessageVector_CopyContents_60a350)(messages, nullptr, result);
+        if (messages->Plain() != result) {
+            S3RE_CALL(kMessagesResize, Lobby_MessageVector_Resize_60b1c0)(messages->Plain(), nullptr, 0);
+            S3RE_CALL(kMessagesCopy, Lobby_MessageVector_CopyContents_60a350)(messages->Plain(), nullptr, result);
         }
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(
-                &temporary, nullptr);
+                temporary->Plain(), nullptr);
         }
     }
-    temporary.vtable = vtables::kWCOrderedVectorBase_CLMGeneric;
     S3RE_CALL(kOrderedBareDestroy, watcom::ElementVectorDestructor_60a590)(
-        &temporary, nullptr);
+        temporary->Plain(), nullptr);
 }
 
 // 0x607b88..0x607c03: the dispatch's own checked index of vMsgs[*i].
 framework::CLMGeneric* DispatchedMessage(MessageVector* messages, std::uint32_t i) {
-    const std::uint32_t index = watcom::CheckedIndex(messages, static_cast<std::int32_t>(i), [messages] {
+    const std::uint32_t index = watcom::CheckedIndex(messages->Plain(), static_cast<std::int32_t>(i), [messages] {
         return S3RE_CALL(kMessagesBareResize, watcom::LobbyMessageVector_BareResize)(
-            messages, nullptr, 1);
+            messages->Plain(), nullptr, 1);
     });
     return &(*messages)[index];
 }
@@ -418,7 +404,7 @@ using HandleBlockMessagesFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyPr
 // delivering, to the message handler; afterwards the player's protocol
 // learns the block's sequence number and acknowledgement.
 void __fastcall Lobby_CLobbyProtocol_HandleBlockMessages(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
-                                                                  s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages,
+                                                                  s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages,
                                                                   std::uint32_t haveMessages,
                                                                   std::uint32_t updatePlayer, std::uint32_t* index,
                                                                   std::uint32_t deliver) {
@@ -642,20 +628,11 @@ bool ReceivePass(ReceiveFrame* f) {
     return false;
 }
 
-// 0x60794d..0x6079b0: the two blocks and vMsgs destroyed (vMsgs as the
-// inlined ~WCBareVectorBase<CLMGeneric>).
+// 0x60794d..0x6079b0: the two blocks and vMsgs destroyed.
 void DestroyLocals(ReceiveFrame* f) {
     f->held->Destroy();
     f->block->Destroy();
-    MessageVector* const messages = f->messages;
-    messages->vtable = vtables::kWCBareVectorBase_CLMGeneric;
-    if (messages->Elements() == nullptr) {
-        return;
-    }
-    for (std::int32_t i = 0; i < messages->filled; ++i) {
-        (*messages)[static_cast<std::uint32_t>(i)].~CLMGeneric();
-    }
-    msvc6::GameOperatorDelete(messages->Elements());
+    watcom::DestroyInPlace(f->messages);
 }
 
 void RunReceive(ReceiveFrame* f) {
@@ -669,7 +646,7 @@ void RunReceive(ReceiveFrame* f) {
             // The original's unwinding: the blocks, then vMsgs (0x609940).
             f->held->Destroy();
             f->block->Destroy();
-            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(f->messages, nullptr);
+            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(f->messages->Plain(), nullptr);
         }
     }
     DestroyLocals(f);
@@ -686,12 +663,11 @@ using ReceiveDataFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* 
 // the block back or closes it, and a reparse request runs it again.
 void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                           const void* data, std::uint32_t size) {
-    MessageVector messages;
-    watcom::ConstructVector(&messages, kMessagesCapacity, kMessagesGrow, kGenericBytes,
-                            vtables::kWCBareVectorBase_CLMGeneric, vtables::kWCValOrderedVector_CLMGeneric);
+    msvc6::ObjectBytes<MessageVector> messages;
+    ::new (messages.get()) MessageVector(kMessagesCapacity, kMessagesGrow);
     msvc6::ObjectBytes<framework::CLMMessageBlock> block;
     msvc6::ObjectBytes<framework::CLMMessageBlock> held;
-    ReceiveFrame frame{self, key, &messages, block.get(), held.get(), 0, false};
+    ReceiveFrame frame{self, key, messages.get(), block.get(), held.get(), 0, false};
     __try {
         block->ConstructFromBytes(key, data, size);
         __try {
@@ -703,7 +679,7 @@ void __fastcall Lobby_CLobbyProtocol_ReceiveData(lobby_protocol::LobbyProtocol* 
         }
     } __finally {
         if (AbnormalTermination()) {
-            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(&messages, nullptr);
+            S3RE_CALL(kMessagesUnwind, watcom::ElementVectorDestructor_609940)(messages->Plain(), nullptr);
         }
     }
     RunReceive(&frame);
@@ -989,7 +965,7 @@ void CompareHandle(test::Context& ctx, HandleBlockMessagesFn ours, int cases) {
                     if (Low(haveMessages) || prefill) {
                         const std::size_t from = Low(haveMessages) ? kBlock : kSecondBlock;
                         (reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(from)))
-                            ->GetMessages(messages);
+                            ->GetMessages(messages->Plain());
                     }
                     return f(reinterpret_cast<lobby_protocol::LobbyProtocol*>(test::scene::ScenePtr(kProtocol)), nullptr, key, reinterpret_cast<framework::CLMMessageBlock*>(test::scene::ScenePtr(kBlock)),
                              messages, haveMessages, updatePlayer,

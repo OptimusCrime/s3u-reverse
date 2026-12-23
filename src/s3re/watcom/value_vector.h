@@ -142,6 +142,13 @@ struct WCValOrderedVector : WCOrderedVectorBase<T> {
     explicit WCValOrderedVector(const WCValOrderedVector& from) : WCOrderedVectorBase<T>(from) {
         StoreOriginalVtable(this);
     }
+    // An empty vector, then copyContents(this, &from): the copies the original
+    // makes with the library's assignment instead.
+    template <typename CopyContents>
+    WCValOrderedVector(const WCValOrderedVector& from, CopyContents copyContents) : WCValOrderedVector(0, 0) {
+        StoreOriginalVtable(this);  // (delegating constructors set the compiler's vtable again)
+        copyContents(this->Plain(), from.Plain());
+    }
     ~WCValOrderedVector() noexcept(false) override { StoreOriginalVtable(this); }
     // slot 2: 0x409bd0, 0x427fc0, 0x437530, 0x44c4a0, 0x44ca80, 0x44cb00, 0x44cbc0, 0x44cc80, 0x462850, 0x4682f0,
     // 0x499050, 0x5b7aa0, 0x5b7bf0, 0x5dd740, 0x5dd880, 0x5ddb60, 0x609920, 0x609ce0
@@ -156,6 +163,13 @@ struct WCValSortedVector : WCSortedVectorBase<T> {
     }
     explicit WCValSortedVector(const WCValSortedVector& from) : WCSortedVectorBase<T>(from) {
         StoreOriginalVtable(this);
+    }
+    // An empty vector, then copyContents(this, &from): the copies the original
+    // makes with the library's assignment instead.
+    template <typename CopyContents>
+    WCValSortedVector(const WCValSortedVector& from, CopyContents copyContents) : WCValSortedVector(0, 0) {
+        StoreOriginalVtable(this);  // (delegating constructors set the compiler's vtable again)
+        copyContents(this->Plain(), from.Plain());
     }
     ~WCValSortedVector() noexcept(false) override { StoreOriginalVtable(this); }
     // slot 2: 0x409bd0, 0x427fc0, 0x44c4a0, 0x44ca80, 0x462960, 0x541650, 0x5ddb60

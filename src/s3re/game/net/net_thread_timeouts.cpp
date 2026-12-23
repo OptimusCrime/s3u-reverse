@@ -162,13 +162,13 @@ void __fastcall CNetThread_ReportSilentPlayers(net::NetThread* self, void*) {
                     // 0x46dfc4: the oldest packet this player hasn't acknowledged.
                     for (std::uint32_t k = 0; k < self->pending.length; ++k) {
                         const std::uint32_t* const player = At(&players, i);
-                        net::CAnnounceType* const packet = self->pending[k];
+                        net::CAnnounceType* const packet = self->pending.At(k);
                         if ((packet->IsAcknowledged(*player) & 0xff) != 0) {
                             continue;
                         }
-                        if (static_cast<std::int32_t>(self->pending[k]->GetSentTime()) <
+                        if (static_cast<std::int32_t>(self->pending.At(k)->GetSentTime()) <
                             static_cast<std::int32_t>(oldest)) {
-                            oldest = self->pending[k]->GetSentTime();
+                            oldest = self->pending.At(k)->GetSentTime();
                         }
                     }
                     if (now - oldest <= self->silence_timeout + kPendingGraceMs && !late) {
@@ -283,7 +283,7 @@ void Setup(test::Rng& rng) {
         thread->player_misses[p] = rng.Chance(1, 3) ? 0 : rng.Chance(1, 2) ? now - (t + rng.Below(3) - 1) : rng.Next32();
     }
     const std::uint32_t packets = rng.Below(6);
-    thread->pending.data = reinterpret_cast<void*>(SceneAt(kPackets));
+    thread->pending.data = reinterpret_cast<void**>(SceneAt(kPackets));
     thread->pending.length = packets;
     for (std::uint32_t k = 0; k < 8; ++k) {
         Put32(kPackets + 4 * k, SceneAt(kPacketObjects + 0x20 * k));

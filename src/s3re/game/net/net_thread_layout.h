@@ -10,6 +10,8 @@
 #include "game/net/skip_list_pair.h"
 #include "watcom/skip_list.h"
 #include "watcom/skip_list_nodes.h"
+#include "watcom/value_skip_list.h"
+#include "watcom/value_vector.h"
 #include "watcom/value_vectors.h"
 #include <cstddef>
 #include <cstdint>
@@ -34,9 +36,27 @@ struct PingInfoMessage;
 
 // The commands of one ExecuteStep, and all of them by step:
 // WCValSkipListDict<unsigned long, WCPtrSortedVector<CExecuteType>>.
-using ExecuteTypes = watcom::PointerVector<CExecuteType>;
-using ExecuteTypesPair = watcom::KeyValue<ExecuteTypes>;
-struct ExecuteTypesDict : watcom::SkipListDict<ExecuteTypes> {};
+using ExecuteTypes = watcom::WCPtrSortedVector<CExecuteType>;
+using ExecuteTypesDict = watcom::WCValSkipListDict<unsigned long, ExecuteTypes>;
+using ExecuteTypesPair = ExecuteTypesDict::Pair;
+using ExecuteTypesIterator = watcom::WCValSkipListDictIter<unsigned long, ExecuteTypes>;
+using RequestVector = watcom::WCPtrOrderedVector<CRequestType>;
+using AnnounceVector = watcom::WCPtrSortedVector<CAnnounceType>;
+using AcknowledgeVector = watcom::WCPtrOrderedVector<CAcknowledgeType>;
+
+// What the thread's Step waits for: a CWin32WaitableBag, built and destroyed
+// by the framework's functions.
+struct ThreadWaits {
+    ThreadWaits();
+    ~ThreadWaits() noexcept(false);
+    ThreadWaits(const ThreadWaits&) = delete;
+    ThreadWaits& operator=(const ThreadWaits&) = delete;
+
+    framework::CWaitableBag* get() { return bag.get(); }
+    framework::CWaitableBag* operator->() { return bag.get(); }
+
+    msvc6::ObjectBytes<framework::CWaitableBag> bag;
+};
 
 // CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
 // the derived threads' constructors can declare its constructor).
@@ -93,13 +113,13 @@ struct NetThread : NetThreadBase {
                                     //       PostStatus sends 0 / 0 (was status_zero)
     std::uint8_t unk0a5[3];
     std::uint32_t host_index;       // +0xa8 the host's index (-1: none); PostStatus reports it (was status_player)
-    msvc6::ObjectBytes<framework::CWaitableBag> waits;  // +0xac what Step waits for
+    ThreadWaits waits;  // +0xac what Step waits for
     ExecuteTypesDict execute_types;  // +0xc8 the commands per ExecuteStep (last.key at +0x140: the key it is searched
                                      //       with)
-    watcom::PointerVector<CRequestType> outgoing;  // +0x160 CRequestType*: requests to send, our announces not seen back yet
-    watcom::PointerVector<CRequestType> requests_sorted;  // +0x17c WCPtrSortedVector<CRequestType>
-    watcom::PointerVector<CAnnounceType> pending;  // +0x198 sent, not yet acknowledged by everyone
-    watcom::PointerVector<CAcknowledgeType> acknowledge_vector;  // +0x1b4 WCPtrOrderedVector<CAcknowledgeType>
+    RequestVector outgoing;  // +0x160 CRequestType*: requests to send, our announces not seen back yet
+    RequestVector requests_sorted;  // +0x17c
+    AnnounceVector pending;  // +0x198 sent, not yet acknowledged by everyone
+    AcknowledgeVector acknowledge_vector;  // +0x1b4
     std::uint8_t sequence;          // +0x1d0 of the requests we send (OnLogicRequest counts it up)
     std::uint8_t unk1d1[3];
     std::uint32_t player_steps[kNetPlayers];  // +0x1d4 each player's current step (net)

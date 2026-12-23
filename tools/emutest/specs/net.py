@@ -2739,14 +2739,10 @@ SPECS += [
 # object at world 0 (CObject's constructor and destructor, the base class's,
 # run); member constructors, the CPlayerProtocol
 # constructor (returns this, or null in one case in four), Open / Answer and
-# ThrowOutOfMemory (returns as a probe) probed; timeGetTime is an API probe.
+# ThrowOutOfMemory (returns as a probe) probed (the vectors' and the
+# dictionaries' own constructors and destructors run); timeGetTime is an API probe.
 LIFETIME_CALLEES = {
-    0x0060a070: (2, "thiscall", "probe"),   # WCVectorBase<CLMGeneric>(capacity, grow)
-    0x00609ed0: (3, "thiscall", "probe"),   # the message block skip list
     0x00601370: (2, "thiscall", "probe"),   # CLMMessageBlock(a, b)
-    0x00609f20: (3, "thiscall", "probe"),   # the <uint, int> skip list
-    0x00609f50: (2, "thiscall", "probe"),   # WCSortedVectorBase<uint>(capacity, grow)
-    0x00609f00: (0, "thiscall", "probe"),   # the message block node
     0x00603ef0: (0, "thiscall", "probe"),   # Lobby_ResetRecord_603ef0
     0x00604420: (0, "thiscall", "probe"),   # CPlayerProtocol::Open
     0x006045c0: (2, "thiscall", "probe"),   # CPlayerProtocol::Answer
@@ -2756,10 +2752,18 @@ LIFETIME_CALLEES = {
     0x0060bd80: (0, "thiscall", "probe"),   # WCSkipNonTempBase::clear
     0x00429a00: (1, "thiscall", "probe"),   # watcom::PtrVector::resize
     0x00458590: (0, "thiscall", "probe"),   # ~WCBareVectorBase<unsigned int>
-    0x00423a10: (0, "thiscall", "probe"),   # ~WCSkipNonTempBase
     0x006014b0: (0, "thiscall", "probe"),   # ~CLMMessageBlock
-    0x0060a130: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CLMGeneric>
 }
+
+
+def _player_protocol_state(rng, pool, args):
+    """~CPlayerProtocol: the dictionaries' counts, the queue's 0..4 filled
+    messages (fake vtables) or no block, the id lists' blocks or none."""
+    out = [(off, rng.choice([0, rng.getrandbits(32)]), 4) for off in (0x94, 0x134, 0x218)]
+    data = rng.choice([0, WORLD_BASE + SCRATCH, WORLD_BASE + SCRATCH])
+    out += [(0xc, data, 4), (0x14, rng.randrange(5), 4)]
+    out += [(SCRATCH + 0x14 * k, FAKE_VTABLE, 4) for k in range(5)]
+    return out + [(off + 8, rng.choice([0, WORLD_BASE + SCRATCH + 0x100]), 4) for off in (0x140, 0x15c, 0x178)]
 
 
 def _index_entry_state(rng, pool, args):
@@ -2777,11 +2781,10 @@ def _lobby_dtor_state(rng, pool, args):
 SPECS += [
     Spec("Lobby_CPlayerProtocol_Construct", 0x00603f20, "thiscall", [anything] * 4,
          callees={k: v for k, v in LIFETIME_CALLEES.items() if k != 0x00603f20}),
-    # The skip lists' counts (+0x74 of +0x020, +0x0c0, +0x1a4) random: the
-    # empty error hook 0x59f200 runs as code (ours leaves it out).
-    Spec("Lobby_CPlayerProtocol_Destroy", 0x00604120, "thiscall", [], callees=LIFETIME_CALLEES,
-         presets=lambda rng, pool, args: [(off, rng.choice([0, rng.getrandbits(32)]), 4)
-                                          for off in (0x94, 0x134, 0x218)], eax_mask=0),
+    # The skip lists' counts random: the empty error hook 0x59f200 runs as code.
+    Spec("Lobby_CPlayerProtocol_Destroy", 0x00604120, "thiscall", [],
+         callees={k: v for k, v in LIFETIME_CALLEES.items() if k != 0x00458590},  # (the id lists' destructor runs)
+         presets=_player_protocol_state, virtuals={0x00: 1}, eax_mask=0),
     Spec("Lobby_CPlayerIndex_Open", 0x00606970, "thiscall", [anything] * 3, presets=_index_entry_state,
          new_fails=0.2, callees=LIFETIME_CALLEES, eax_mask=0),
     Spec("Lobby_CPlayerIndex_Answer", 0x00606a10, "thiscall", [anything] * 5, presets=_index_entry_state,
@@ -2956,10 +2959,10 @@ def ntc_globals(rng, pool, args):
 
 # netb-r17: CNetThread::CNetThread (net/net_thread_construct.cpp).
 SPECS += [
-    Spec("CNetThread_Construct", 0x0046a0d0, "thiscall", [], globals=ntc_globals, new_fails=0.2, new_fails_size=(0x14, 0x18, 0x80),
+    Spec("CNetThread_Construct", 0x0046a0d0, "thiscall", [], globals=ntc_globals, new_fails=0.2, new_fails_size=(0x14, 0x18, 0x28, 0x80),
          # (CObject's constructor 0x610320 runs: the original calls it for the bases too)
-         callees={0x0060b9f0: net_probe(3), 0x004728a0: net_probe(2), 0x00468330: net_probe(2),
-                  0x004727a0: net_probe(2), 0x00462c70: net_probe(2), 0x0049da20: (0, "thiscall", "this"),
+         # The vectors' own constructors run.
+         callees={0x0060b9f0: net_probe(3), 0x0049da20: (0, "thiscall", "this"),
                   0x00610960: (1, "thiscall", "throw"), 0x0046f100: net_probe()}),
 ]
 
@@ -2995,14 +2998,12 @@ def ntd_value(machine, ecx, args, h):
 # netb-r17: CNetThread::~CNetThread (net/net_thread_destroy.cpp).
 SPECS += [
     Spec("CNetThread_Destroy", 0x0046a3c0, "fastcall", [one_of(WORLD_BASE + 4), anything], presets=ntd_world, virtuals={0x00: 1},
-         callees={0x004726e0: net_probe(1),
-                  0x00499df0: (0, "thiscall", lambda h: 0 if h % 3 == 0 else 1),
+         callees={0x00499df0: (0, "thiscall", lambda h: 0 if h % 3 == 0 else 1),
                   0x00472ef0: (1, "thiscall", "probe", ntd_value,
                                lambda m, ecx, args: ("stack",)),
                   0x0049d980: net_probe(), 0x00429a00: net_probe(1),
-                  0x00472bb0: net_probe(), 0x0060bd80: net_probe(), 0x0049d870: net_probe(),
-                  0x0046db20: net_probe(1), 0x0060b560: net_probe(), 0x00472660: net_probe(),
-                  0x00472e00: net_probe(), 0x004721c0: net_probe(), 0x00472120: net_probe(),
+                  0x0060bd80: net_probe(), 0x0049d870: net_probe(),
+                  0x0046db20: net_probe(1), 0x0060b560: net_probe(),
                   0x00463020: net_probe(), 0x0060bf20: net_probe()}, eax_mask=0),
 ]
 
@@ -5518,23 +5519,22 @@ SPECS += [
 
 # -- b2-part3: CPlayerIndex's copy constructor and operator=
 # (net/protocol_player_index_copy.cpp): the other index at world 0x400
-# (+8 null or the protocol at 0x800, its members random), the member
-# constructors and copies of the inlined CPlayerProtocol copy probed
-# (their own specs), operator new failing now and then (the "lpProtocol"
+# (+8 null or the protocol at 0x800, its members random but for the list
+# of 0..8 ids at +0x178, copied for real), the library's assignments in
+# the inlined CPlayerProtocol copy probed (their own specs), operator new failing now and then (the "lpProtocol"
 # check: ThrowOutOfMemory runs as code and ends the run as a throw).
 # operator=: the old +8 null or at 0xa00 (fake vtable, slot 0 the
 # deleting destructor).
 B2PI_CALLEES = {
-    0x00609e50: (2, "thiscall", "this"), 0x0060a350: (1, "thiscall", "this"), 0x00609ed0: (3, "thiscall", "this"),
-    0x00609f00: (0, "thiscall", "this"), 0x0060ba60: (1, "thiscall", "this"), 0x00609f20: (3, "thiscall", "this"),
-    0x00609f50: (2, "thiscall", "this"), 0x00463ab0: (1, "thiscall", "this"), 0x005f3cc0: (1, "thiscall", "this"),
-    0x00609a20: (1, "thiscall", "this"),
+    0x0060a350: (1, "thiscall", "this"), 0x0060ba60: (1, "thiscall", "this"), 0x00463ab0: (1, "thiscall", "this"),
 }
 
 
 def b2pi_world(rng, pool, args):
+    count = rng.randrange(9)
     return [(0x404, rng.getrandbits(32), 4), (0x408, rng.choice([0, WORLD_BASE + 0x800, WORLD_BASE + 0x800]), 4),
-            (0x8, rng.choice([0, WORLD_BASE + 0xa00]), 4), (0xa00, FAKE_VTABLE, 4)]
+            (0x8, rng.choice([0, WORLD_BASE + 0xa00]), 4), (0xa00, FAKE_VTABLE, 4),
+            (0x980, WORLD_BASE + 0xb00, 4), (0x984, count, 4), (0x988, rng.randrange(count + 1), 4)]
 
 
 SPECS += [

@@ -273,7 +273,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_Send(lobby_protocol::PlayerProtoc
         return static_cast<std::uint32_t>(state);
     }
     return S3RE_CALL(kSendQueueSend, watcom::LobbyMessageVector_InsertAt)(
-        &self->sendQueue, nullptr, self->sendQueue.length, message);
+        self->sendQueue.Plain(), nullptr, self->sendQueue.length, message);
 }
 
 S3RE_HOOK(0x006062f0, Lobby_CPlayerProtocol_SetTimer_6062f0,decltype(&Lobby_CPlayerProtocol_SetTimer_6062f0), Original_Lobby_CPlayerProtocol_SetTimer_6062f0,
@@ -412,14 +412,14 @@ S3RE_HOOK(0x00609c10, Lobby_RemoveKey_609c10, decltype(&Lobby_RemoveKey_609c10),
 // kept in the list object for the call).
 void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void* /*edx*/, const std::uint32_t* key) {
     self->last.key = *key;
-    self->BaseRemove(&self->last.key);
+    self->Plain()->BaseRemove(&self->last.key);
 }
 
 // Purpose: The same for a dictionary of message blocks (the linker merged
 // the two).
-void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::BlockDict* self, void* /*edx*/, const std::uint32_t* key) {
+void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, void* /*edx*/, const std::uint32_t* key) {
     self->last.key = *key;
-    self->BaseRemove(&self->last.key);
+    self->Plain()->BaseRemove(&self->last.key);
 }
 S3RE_FOLDED(0x00609c10, Lobby_RemoveKey_609c10, Lobby_MessageBlockDict_RemoveKey);
 

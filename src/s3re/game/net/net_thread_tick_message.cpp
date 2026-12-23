@@ -35,6 +35,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <new>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
@@ -46,6 +47,23 @@ std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  //
 namespace s3re::replay {
 void __fastcall Hooked_MessageQueue_Push(s3re::game::MessageQueue* self, void* edx, const void* dwords, int count, int signal);  // 0x4309c0
 }  // namespace s3re::replay
+
+// The values of the dictionary of execute types (watcom/dictionary_values.h).
+namespace s3re::watcom {
+template <>
+void ClassValue<game::net::ExecuteTypes>::Construct(game::net::ExecuteTypes* value) {
+    ::new (static_cast<void*>(value)) game::net::ExecuteTypes(10, 5);
+}
+template <>
+void ClassValue<game::net::ExecuteTypes>::CopyIntoNode(game::net::ExecuteTypes* to,
+                                                       const game::net::ExecuteTypes& from, const void* /*node*/) {
+    ::new (static_cast<void*>(to)) game::net::ExecuteTypes(from);
+}
+template <>
+void ClassValue<game::net::ExecuteTypes>::Destroy(game::net::ExecuteTypes* value) {
+    DestroyInPlace(value);
+}
+}  // namespace s3re::watcom
 
 namespace s3re::game {
 
@@ -73,14 +91,13 @@ using net::ExecuteTypes;
 
 // The map entry of `key` (find, else insert); null when both fail.
 ExecuteTypes* Entry(net::NetThread* thread, std::uint32_t key) {
-    thread->execute_types.last.key = key;
-    return watcom::ValueOfNode<ExecuteTypes>(thread->execute_types.FindOrInsert(&thread->execute_types.last.key));
+    return thread->execute_types.ValueOf(key);
 }
 
 // vector[index] through the bounds check.
 net::CExecuteType* Element(ExecuteTypes* v, std::uint32_t index) {
-    const std::uint32_t at = v->Index(index);
-    return (*v)[at];
+    const std::uint32_t at = v->Plain()->Index(index);
+    return v->At(at);
 }
 
 }  // namespace
@@ -106,7 +123,7 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
     }
     if (tick < self->last_step) {
         self->execute_types.last.key = tick + 1;
-        if (self->execute_types.BaseFind(&self->execute_types.last.key) != nullptr) {
+        if (self->execute_types.Plain()->BaseFind(&self->execute_types.last.key) != nullptr) {
             // 0x46c21d: pass each stored message on.
             for (std::uint32_t j = 0;; ++j) {
                 ExecuteTypes* const v = Entry(self, tick + 1);
@@ -121,16 +138,16 @@ void __fastcall CNetThread_OnLogicCurrentStep(net::NetThread* self, void*, const
             // 0x46c2e7: delete them and forget the tick.
             ExecuteTypes* const v = Entry(self, tick + 1);
             for (std::uint32_t k = 0; k < v->length; ++k) {
-                net::CExecuteType* const object = (*v)[k];
+                net::CExecuteType* const object = v->At(k);
                 if (object != nullptr) {
                     S3RE_CALL(kDeletePointee, CExecuteType_Destroy)(object, nullptr);
                     msvc6::GameOperatorDelete(object);
                 }
             }
-            v->Resize(0);
+            v->Plain()->Resize(0);
             v->length = 0;
             self->execute_types.last.key = tick + 1;
-            self->execute_types.BaseRemove(&self->execute_types.last.key);
+            self->execute_types.Plain()->BaseRemove(&self->execute_types.last.key);
         }
     }
     if (tick >= self->last_step) {

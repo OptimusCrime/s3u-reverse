@@ -245,11 +245,9 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
 // Purpose: Copy constructor of the lobby protocol's message-block
 // dictionary (its parameters, an empty default block, then every entry).
 s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*, const s3re::game::lobby_protocol::BlockDict* from) {
-    self->Construct(from->probability, from->maxLevels, 0);
-    self->vtable = vt::kWCSkipListBase_UIntMessageBlock;
-    self->last.value->Construct(0, 0);
-    self->vtable = vt::kWCValSkipListDict_UIntMessageBlock;
-    self->BaseAssign(from);
+    using Dict = game::lobby_protocol::MessageBlockDict;
+    // raw-ok: the same bytes (static_assert in value_skip_list.h)
+    ::new (static_cast<void*>(self)) Dict(*reinterpret_cast<const Dict*>(from));
     return self;
 }
 
@@ -526,7 +524,13 @@ bool CompareDictCopy(test::Context& ctx, DictCopyFn ours, int cases) {
             std::memcpy(object, initial, kDict);
             test::CalleeStubs stubs;
             const auto self = [](game::CGameData*, std::uint32_t self, const std::uint32_t*) { return self; };
-            stubs.Install<3, kSkipBaseConstruct>(self);
+            // (As the real one, it clears +4: the template's inlined
+            // WCExcept part does so too.)
+            stubs.Install<3, kSkipBaseConstruct>(
+                [](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
+                    reinterpret_cast<SkipNonTempBase*>(world)->unk04 = 0;
+                    return self;
+                });
             stubs.Install<2, kMessageBlockConstruct>(self);
             stubs.Install<1, kSkipBaseAssign>(self);
             stubs.SetWorld(reinterpret_cast<game::CGameData*>(object));

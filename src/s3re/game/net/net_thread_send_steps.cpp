@@ -90,8 +90,8 @@ std::uint32_t At(const watcom::VectorBase& v, std::uint32_t index) {
 
 // The first pending entry's dword +6, through IndexCheck.
 std::uint32_t FirstPendingValue(net::NetThread* thread) {
-    const std::uint32_t index = thread->pending.Index(0);
-    const std::uint8_t* const record = thread->pending[index]->data;
+    const std::uint32_t index = thread->pending.Plain()->Index(0);
+    const std::uint8_t* const record = thread->pending.At(index)->data;
     std::uint32_t value;
     std::memcpy(&value, record + 6, 4);
     return value;
@@ -292,7 +292,7 @@ int CompareAll(test::Context& ctx, SendStepMessagesFn ours, int cases) {
 std::uint32_t __fastcall WrongClamp(net::NetThread* self, void* edx) {
     auto* const thread = self;
     if (thread->pending.length != 0) {
-        std::uint8_t* const record = thread->pending[0]->data;
+        std::uint8_t* const record = thread->pending.At(0)->data;
         std::uint32_t value = 0;
         std::memcpy(&value, record + 6, 4);
         ++value;

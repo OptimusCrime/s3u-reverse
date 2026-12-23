@@ -58,11 +58,11 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);    // game/net/protocol_lifetime.cpp
-std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void*,
+int* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void*,
                                                        const std::uint32_t* key);  // game/net/protocol_lists.cpp
 void __fastcall Lobby_RemoveKey_609c10(lobby_protocol::CountDict* self, void*,
                                        const std::uint32_t* key);  // game/net/protocol_players.cpp
-void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::BlockDict* self, void*,
+void __fastcall Lobby_MessageBlockDict_RemoveKey(lobby_protocol::MessageBlockDict* self, void*,
                                                  const std::uint32_t* key);  // game/net/protocol_players.cpp
 }  // namespace s3re::game
 
@@ -82,43 +82,29 @@ constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;    // WCSkipNonTempBase::base
 constexpr std::uintptr_t kFindOrInsert = 0x0060a7a0;  // Lobby_DictFindOrInsert_60a7a0(&key) -> value*
 constexpr std::uintptr_t kRemoveKey = 0x00609c10;     // Lobby_RemoveKey_609c10(&key)
 constexpr std::uintptr_t kBlockSize = 0x00601550;     // CLMMessageBlock::GetSize
-constexpr std::uint32_t kFindContains = 0;
-constexpr std::uint32_t kFindInsertPosition = 3;
 constexpr std::int32_t kStateAnswered = 2;  // an incoming open answered (protocol_player_state.cpp lists the states)
 constexpr std::int32_t kStateOpen = 3;
 constexpr std::uint32_t kOpeningMessageId = 1;
 constexpr std::int32_t kLineContains = 1291;
 
-watcom::SkipLinks* Find(lobby_protocol::BlockDict* dict, std::uint32_t key) {
+watcom::SkipLinks* Find(lobby_protocol::MessageBlockDict* dict, std::uint32_t key) {
     dict->last.key = key;
-    return dict->BaseFind(&dict->last.key);
-}
-
-// The dictionary's operator[]: the value of key (inserted when missing; null
-// when that fails).
-template <typename Value>
-Value* FindOrInsertValue(watcom::SkipListDict<Value>* dict, std::uint32_t key) {
-    dict->last.key = key;
-    return watcom::ValueOfNode<Value>(dict->FindOrInsert(&dict->last.key));
-}
-
-std::uint32_t FindInVector(VectorBase* v, std::uint32_t* value, std::uint32_t mode, std::uint32_t* index) {
-    return v->Find(value, mode, index);
+    return dict->Plain()->BaseFind(&dict->last.key);
 }
 
 // The ids acknowledged so far; false: msgid was acknowledged before.
 bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
-    VectorBase* const ids = &p->acknowledgedAhead;
+    lobby_protocol::IdVector* const ids = &p->acknowledgedAhead;
     if (*msgid == p->acknowledgedInOrder + 1) {
         p->acknowledgedInOrder = *msgid;
         while (ids->length != 0) {
-            const std::uint32_t first = ids->Index(0);
-            if (static_cast<const std::uint32_t*>(ids->data)[first] != p->acknowledgedInOrder + 1) {
+            const std::uint32_t first = ids->Plain()->Index(0);
+            if ((*ids)[first] != p->acknowledgedInOrder + 1) {
                 break;
             }
             S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(
-                ids, nullptr,
-                ids->Index(0));
+                ids->Plain(), nullptr,
+                ids->Plain()->Index(0));
             p->acknowledgedInOrder += 1;
         }
         return true;
@@ -126,15 +112,15 @@ bool RecordAcknowledged(PlayerProtocol* p, std::uint32_t* msgid) {
     if (*msgid <= p->acknowledgedInOrder + 1) {
         return false;
     }
-    std::uint32_t index = 0;
-    if (ids->length != 0 && FindInVector(ids, msgid, kFindContains, &index) != 0) {
+    std::int32_t index = 0;
+    if (ids->length != 0 && ids->Find(msgid, watcom::FindMode::First, &index) != 0) {
         return false;
     }
     index = 0;
     if (ids->length != 0) {
-        FindInVector(ids, msgid, kFindInsertPosition, &index);
+        ids->Find(msgid, watcom::FindMode::AfterLast, &index);
     }
-    watcom::IntVectorOf(ids)->InsertAt(index, msgid);
+    watcom::IntVectorOf(ids->Plain())->InsertAt(static_cast<std::uint32_t>(index), msgid);
     return true;
 }
 
@@ -156,15 +142,15 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedAcknowledge(lobby_protocol::Player
     if (Find(&p->sentBlocks, msgid) == nullptr) {
         protocol::CheckFailedFormatted(texts::kNonAckContainsMsgid, kLineContains, texts::kInvalidId, msgid);
     }
-    const std::uint32_t* const sends = FindOrInsertValue(&p->sends, msgid);
-    msvc6::ObjectBytes<framework::CLMMessageBlock>* const block = FindOrInsertValue(&p->sentBlocks, msgid);
-    p->ackedBytes += S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(block->get(), nullptr) * *sends;
-    p->ackedSends += *FindOrInsertValue(&p->sends, msgid);
+    const int* const sends = p->sends.ValueOf(msgid);
+    framework::CLMMessageBlock* const block = p->sentBlocks.ValueOf(msgid);
+    p->ackedBytes +=
+        S3RE_CALL(kBlockSize, Lobby_CLMMessageBlock_GetSize)(block, nullptr) * static_cast<std::uint32_t>(*sends);
+    p->ackedSends += static_cast<std::uint32_t>(*p->sends.ValueOf(msgid));
     p->ackedBlocks += 1;
-    const std::uint32_t* most = S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
-    if (p->maxSends < static_cast<std::int32_t>(*most)) {
-        p->maxSends = static_cast<std::int32_t>(
-            *S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid));
+    const int* const most = S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
+    if (p->maxSends < *most) {
+        p->maxSends = *S3RE_CALL(kFindOrInsert, Lobby_DictFindOrInsert_60a7a0)(&p->sends, nullptr, &msgid);
     }
     S3RE_CALL(kRemoveKey, Lobby_RemoveKey_609c10)(&p->sends, nullptr, &msgid);
     S3RE_CALL(kRemoveKey, Lobby_MessageBlockDict_RemoveKey)(&p->sentBlocks, nullptr, &msgid);
@@ -260,9 +246,9 @@ void Compare(test::Context& ctx, ReceivedAcknowledgeFn ours, int cases) {
                 initial.data(), options,
                 [&] {
                     auto* q = reinterpret_cast<PlayerProtocol*>(test::scene::ScenePtr(kPlayer));
-                    q->acknowledgedAhead.vtable = vtables::kWCValSortedVector_uint;
-                    q->acknowledgedAhead.unk04 = 0x6a;
-                    q->acknowledgedAhead.data = test::scene::ScenePtr(kIds);
+                    msvc6::StoreVtableWord(&q->acknowledgedAhead, vtables::kWCValSortedVector_uint);
+                    q->acknowledgedAhead.exceptions = 0x6a;
+                    q->acknowledgedAhead.data = reinterpret_cast<unsigned*>(test::scene::ScenePtr(kIds));
                     q->acknowledgedAhead.capacity = 16;
                     q->acknowledgedAhead.filled = static_cast<std::int32_t>(count);
                     q->acknowledgedAhead.length = count;

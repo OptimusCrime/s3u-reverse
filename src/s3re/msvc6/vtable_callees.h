@@ -177,7 +177,6 @@ struct CAnnounceType;
 struct CEventFile;
 struct CExecuteType;
 struct CRequestType;
-struct ExecuteTypesDict;
 struct NetSession;
 struct NetThread;
 struct NetThreadBase;
@@ -339,7 +338,7 @@ std::int32_t __fastcall CEventQueue_Wait(s3re::game::MessageQueue* self, void*, 
 std::uint32_t __stdcall Net_LessKey(const std::uint32_t* a, const std::uint32_t* b);  // 0x472420 game/net/net_small.cpp
 std::uint32_t __stdcall Net_EqualsKey20(s3re::watcom::SkipLinks* links, const std::uint32_t* key);  // 0x472020 game/net/net_small.cpp
 std::uint32_t __stdcall Net_LessKey20(s3re::watcom::SkipLinks* links, const std::uint32_t* key);  // 0x472040 game/net/net_small.cpp
-std::uint32_t __fastcall Net_InsertRecord20(s3re::game::net::ExecuteTypesDict* self, void*, s3re::watcom::SkipLinks* links);  // 0x472100 game/net/net_small.cpp
+std::uint32_t __fastcall Net_InsertRecord20(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* links);  // 0x472100 game/net/net_small.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_Create(s3re::game::CSiedlerMainWindowFields* self, void*, const s3re::msvc6::String* title);  // 0x45ade0 game/framework/main_window_members.cpp
 WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(s3re::game::CSiedlerMainWindowFields* self, void*, WNDCLASSA* result);  // 0x45aeb0 game/framework/main_window_members.cpp
 std::uint32_t __fastcall CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindowFields* self, void*, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x45c820 game/framework/main_window.cpp

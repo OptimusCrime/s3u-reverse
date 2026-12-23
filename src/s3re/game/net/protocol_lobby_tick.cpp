@@ -88,10 +88,6 @@ std::uint32_t IndexNoClamp(VectorBase* v, std::int32_t index) {
     return 0;
 }
 
-const PlayerIndex& Entry(const VectorBase* v, std::uint32_t index) {
-    return static_cast<const PlayerIndex*>(v->data)[index];
-}
-
 }  // namespace
 
 using UpdatePlayersFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol* self, void* edx);
@@ -100,39 +96,38 @@ using UpdatePlayersFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProtocol
 // each player's connection with the current time and drops the players
 // whose connection closed (telling the listener how it closed).
 void __fastcall Lobby_CLobbyProtocol_UpdatePlayers(lobby_protocol::LobbyProtocol* self, void* /*edx*/) {
-    VectorBase* const players = &self->players;
+    lobby_protocol::PlayerIndexVector& players = self->players;
     const TimeGetTimeImport timeGetTimeImport = g_importTimeGetTime;
     const std::uint32_t now = timeGetTimeImport();
     std::uint32_t i = 0;
-    while (i < players->length) {
+    while (i < players.length) {
         const std::uint32_t at = S3RE_CALL(kIndexCheck, watcom::LobbyPlayerIndexVector_IndexCheck)(
-            players, nullptr, i);
-        Entry(players, at).protocol->Update(now);
-        const std::uint32_t idle = IndexNoClamp(players, static_cast<std::int32_t>(i));
-        if ((Entry(players, idle).protocol
+            players.Plain(), nullptr, i);
+        players[at].protocol->Update(now);
+        const std::uint32_t idle = IndexNoClamp(players.Plain(), static_cast<std::int32_t>(i));
+        if ((players[idle].protocol
                  ->IsClosedOrIdle() &
              0xFF) == 0) {
             ++i;
             continue;
         }
-        const std::uint32_t p = IndexNoClamp(players, static_cast<std::int32_t>(i));
-        const std::uint32_t q = watcom::CheckedIndex(players, static_cast<std::int32_t>(i), [players] {
+        const std::uint32_t p = IndexNoClamp(players.Plain(), static_cast<std::int32_t>(i));
+        const std::uint32_t q = watcom::CheckedIndex(players.Plain(), static_cast<std::int32_t>(i), [&players] {
             return S3RE_CALL(kResizeOne, watcom::LobbyPlayerIndexVector_BareResize)(
-                players, nullptr, 1);
+                players.Plain(), nullptr, 1);
         });
-        const PlayerIndex* const closed =
-            static_cast<const PlayerIndex*>(players->data) + q;
+        const PlayerIndex* const closed = &players[q];
         auto* const listener =
             self->listener;
-        const std::uint32_t kind = Entry(players, p).protocol
+        const std::uint32_t kind = players[p].protocol
                                        ->CloseKind();
         listener->OnConnectionClosed(closed->key, 1, kind);
-        if (players->length != 0) {
-            const auto last = static_cast<std::int32_t>(players->length - 1);
+        if (players.length != 0) {
+            const auto last = static_cast<std::int32_t>(players.length - 1);
             const auto index = static_cast<std::int32_t>(i);
             const std::int32_t clamped = index < 0 ? 0 : (index > last ? last : index);
             S3RE_CALL(kRemoveAt, Lobby_PlayerIndexVector_RemoveAt_60b220)(
-                players, nullptr,
+                players.Plain(), nullptr,
                 static_cast<std::uint32_t>(clamped));
         }
     }

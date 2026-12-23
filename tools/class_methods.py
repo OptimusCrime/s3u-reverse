@@ -457,6 +457,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "StatusMessageNode": "s3re::game::lobby::StatusMessageNode",
          "LobbyProtocol": "s3re::game::lobby_protocol::LobbyProtocol",
          "PlayerProtocol": "s3re::game::lobby_protocol::PlayerProtocol",
+         "MessageVector": "s3re::game::lobby_protocol::MessageVector",
          "BounceThread": "s3re::game::net::BounceThread",
          "NetThread": "s3re::game::net::NetThread",
          "CSoundData": "s3re::game::sound::CSoundData", "GameConfig": "s3re::game::GameConfig",

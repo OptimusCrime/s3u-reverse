@@ -148,6 +148,11 @@ struct WCValSkipListDict : WCSkipListBase<K, V> {
         DictionaryValue<V>::Construct(last.Value());
         StoreOriginalVtable(this);
     }
+    // An empty dictionary with the source's parameters, then its entries.
+    explicit WCValSkipListDict(const WCValSkipListDict& from) : WCValSkipListDict(from.probability, from.maxLevels) {
+        StoreOriginalVtable(this);  // (delegating constructors set the compiler's vtable again)
+        this->Plain()->BaseAssign(from.Plain());
+    }
     // (The original stores the dictionary's vtable only where the value has
     // a destructor.)
     ~WCValSkipListDict() noexcept(false) override {

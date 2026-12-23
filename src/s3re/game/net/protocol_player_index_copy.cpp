@@ -34,6 +34,7 @@
 // this.
 
 #include "game/framework/virtuals.h"
+#include "game/net/lobby_handlers_test.h"
 #include "game/net/protocol_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -57,43 +58,9 @@
 #include <vector>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-namespace s3re::watcom {
-struct SkipNonTempBase;
-std::uint32_t __fastcall ElementVectorDestructor_60a630(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall ElementVectorDestructor_609940(::s3re::watcom::VectorBase* self,
-                                                        void*);                 // watcom/vectors_protocol.cpp
-std::uint32_t __fastcall SkipListDestructor_609bb0(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_609aa0(s3re::game::lobby_protocol::BlockDict* self, void*);  // watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6c40(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_4a6a40(s3re::watcom::SkipNonTempBase* self, void*);  // watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall VectorDestructor_5de2d0(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall VectorDestructor_457a10(::s3re::watcom::VectorBase* self,
-                                                 void*);  // watcom/vectors_values.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_609e50(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_protocol.cpp
-SkipNonTempBase* __fastcall SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
-                                                       std::uint32_t b,
-                                                       std::uint32_t c);  // watcom/skiplist_base.cpp
-SkipNonTempBase* __fastcall SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
-                                                       std::uint32_t b,
-                                                       std::uint32_t c);  // watcom/skiplist_base.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_609f50(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
-std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
-                                            const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
-::s3re::watcom::VectorBase* __fastcall VectorCopy_5f3cc0(
-    ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
-s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*,
-                                             const s3re::game::lobby_protocol::BlockDict* from);  // watcom/skiplist_nodes2.cpp
-}  // namespace s3re::watcom
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);                                   // game/net/protocol_lists.cpp
-lobby_protocol::MessageBlockPair* __fastcall Lobby_MessageBlockNode_Construct(lobby_protocol::MessageBlockPair* self, void*);  // game/net/protocol_players.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 void __cdecl Lobby_DestroyMessageBlockAt4();  // game/framework/forwarding_thunks.cpp (naked)
@@ -112,30 +79,10 @@ constexpr std::uint32_t kProtocolSize = sizeof(PlayerProtocol);
 constexpr std::int32_t kLineProtocol = 1573;
 constexpr std::int32_t kLineAssignProtocol = 1620;
 
-// Member offsets of CPlayerProtocol.
-constexpr std::uintptr_t kMessagesConstruct = 0x00609e50;
 constexpr std::uintptr_t kMessagesCopy = 0x0060a350;
-constexpr std::uintptr_t kBlocksConstruct = 0x00609ed0;
-constexpr std::uintptr_t kBlocksInnerConstruct = 0x00609f00;
 constexpr std::uintptr_t kDictCopy = 0x0060ba60;
-constexpr std::uintptr_t kRefsConstruct = 0x00609f20;
-constexpr std::uintptr_t kSortedConstruct = 0x00609f50;
 constexpr std::uintptr_t kSortedAssign = 0x00463ab0;
-constexpr std::uintptr_t kDwordsCopy = 0x005f3cc0;
-constexpr std::uintptr_t kAcksCopy = 0x00609a20;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-
-// The unwinding's destructors (FuncInfo 0x68d2b8).
-constexpr std::uintptr_t kUnwindMessagesBase = 0x0060a630;  // state 1
-constexpr std::uintptr_t kUnwindMessages = 0x00609940;      // 2
-constexpr std::uintptr_t kUnwindBlocksBase = 0x00609bb0;    // 3
-constexpr std::uintptr_t kUnwindBlocksInner = 0x0060b2d0;   // 4
-constexpr std::uintptr_t kUnwindBlocks = 0x00609aa0;        // 5
-constexpr std::uintptr_t kUnwindRefsBase = 0x004a6c40;      // 6
-constexpr std::uintptr_t kUnwindRefsInner = 0x00428720;     // 7
-constexpr std::uintptr_t kUnwindRefs = 0x004a6a40;          // 8
-constexpr std::uintptr_t kUnwindSortedBase = 0x005de2d0;    // 9, 11
-constexpr std::uintptr_t kUnwindSorted = 0x00457a10;        // 10, 12, 13
 
 }  // namespace
 
@@ -149,73 +96,12 @@ S3RE_FOLDED(0x0060b2d0, Lobby_DestroyMessageBlockAt4, Lobby_MessageBlockPair_Des
 
 namespace {
 
-void Unwind(int state, PlayerProtocol* block) {
-    while (state >= 0) {
-        switch (state) {
-            case 0: state = -1; break;  // (the block: CloneProtocol)
-            case 1:
-                S3RE_CALL(kUnwindMessagesBase, watcom::ElementVectorDestructor_60a630)(
-                    &block->sendQueue,
-                    nullptr);
-                state = 0;
-                break;
-            case 2:
-                S3RE_CALL(kUnwindMessages, watcom::ElementVectorDestructor_609940)(
-                    &block->sendQueue,
-                    nullptr);
-                state = 0;
-                break;
-            case 3:
-                S3RE_CALL(kUnwindBlocksBase, watcom::SkipListDestructor_609bb0)(&block->sentBlocks, nullptr);
-                state = 2;
-                break;
-            case 4:
-                S3RE_CALL(kUnwindBlocksInner, Lobby_MessageBlockPair_Destroy)(&block->sentBlocks.last, nullptr);
-                state = 3;
-                break;
-            case 5:
-                S3RE_CALL(kUnwindBlocks, watcom::SkipListDestructor_609aa0)(&block->sentBlocks, nullptr);
-                state = 2;
-                break;
-            case 6:
-                S3RE_CALL(kUnwindRefsBase, watcom::SkipListDestructor_4a6c40)(&block->sends, nullptr);
-                state = 5;
-                break;
-            case 7:
-                S3RE_CALL(0x00428720, EmptyDestructor)(&block->sends.last, nullptr);
-                state = 6;
-                break;
-            case 8:
-                S3RE_CALL(kUnwindRefs, watcom::SkipListDestructor_4a6a40)(&block->sends, nullptr);
-                state = 5;
-                break;
-            case 9:
-                S3RE_CALL(kUnwindSortedBase, watcom::VectorDestructor_5de2d0)(
-                    &block->acknowledgedAhead, nullptr);
-                state = 8;
-                break;
-            case 10:
-                S3RE_CALL(kUnwindSorted, watcom::VectorDestructor_457a10)(
-                    &block->acknowledgedAhead, nullptr);
-                state = 8;
-                break;
-            case 11:
-                S3RE_CALL(kUnwindSortedBase, watcom::VectorDestructor_5de2d0)(
-                    &block->receivedAhead, nullptr);
-                state = 10;
-                break;
-            case 12:
-                S3RE_CALL(kUnwindSorted, watcom::VectorDestructor_457a10)(
-                    &block->receivedAhead, nullptr);
-                state = 10;
-                break;
-            default:
-                S3RE_CALL(kUnwindSorted, watcom::VectorDestructor_457a10)(
-                    &block->pending, nullptr);
-                state = 12;
-                break;  // 13
-        }
-    }
+// The library's assignments the copy constructors go through.
+void CopyMessages(watcom::VectorBase* to, const watcom::VectorBase* from) {
+    S3RE_CALL(kMessagesCopy, Lobby_MessageVector_CopyContents_60a350)(to, nullptr, from);
+}
+void AssignIds(watcom::VectorBase* to, const watcom::VectorBase* from) {
+    watcom::IntVectorOf(to)->Assign(from);
 }
 
 // A copy of a player's protocol state in a new block (null: no memory).
@@ -236,73 +122,29 @@ PlayerProtocol* CloneProtocol(const PlayerProtocol* from) {
 
 }  // namespace
 
-// The copy constructor (the original's inlined ones): every container is
-// built and copied in turn; when one throws, those before it are destroyed.
-lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other) {
+// The copy constructor (the original's is inlined in both functions below).
+lobby_protocol::PlayerProtocol::PlayerProtocol(const PlayerProtocol& other)
+    : sendQueue(other.sendQueue, &CopyMessages),
+      sentBlocks(other.sentBlocks),
+      sends(other.sends),
+      acknowledgedAhead(other.acknowledgedAhead, &AssignIds),
+      receivedAhead(other.receivedAhead, &AssignIds),
+      pending(other.pending),
+      nextReceived(other.nextReceived),
+      acknowledgedInOrder(other.acknowledgedInOrder),
+      acknowledged(other.acknowledged),
+      closeRequested(other.closeRequested),
+      blocks(other.blocks),
+      record258(other.record258) {
     S3RE_ORIGINAL_VTABLE(this, kCPlayerProtocol);  // the original stores it last
-    int built = 0;  // the states of the original's unwinding (Unwind)
-    bool done = false;
-    __try {
-        S3RE_CALL(kMessagesConstruct, watcom::VectorConstructor_609e50)(
-            &sendQueue, nullptr, 0, 0);
-        built = 1;
-        sendQueue.vtable = vtables::kWCValOrderedVector_CLMGeneric;
-        S3RE_CALL(kMessagesCopy, Lobby_MessageVector_CopyContents_60a350)(
-            &sendQueue, nullptr, &other.sendQueue);
-        built = 2;
-        S3RE_CALL(kBlocksConstruct, watcom::SkipListConstructor_609ed0)(
-            &sentBlocks, nullptr,
-            other.sentBlocks.probability, other.sentBlocks.maxLevels, 0);
-        built = 3;
-        S3RE_CALL(kBlocksInnerConstruct, Lobby_MessageBlockNode_Construct)(
-            &sentBlocks.last, nullptr);
-        built = 4;
-        sentBlocks.vtable = vtables::kWCValSkipListDict_UIntMessageBlock;
-        watcom::SkipListOf(&sentBlocks)->BaseAssign(&other.sentBlocks);
-        built = 5;
-        S3RE_CALL(kRefsConstruct, watcom::SkipListConstructor_609f20)(
-            &sends, nullptr,
-            other.sends.probability, other.sends.maxLevels, 0);
-        built = 7;
-        sends.vtable = vtables::kWCValSkipListDict_UIntInt;
-        watcom::SkipListOf(&sends)->BaseAssign(&other.sends);
-        built = 8;
-        S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_609f50)(
-            &acknowledgedAhead, nullptr, 0, 0);
-        built = 9;
-        acknowledgedAhead.vtable = vtables::kWCValSortedVector_uint;
-        acknowledgedAhead.Assign(&other.acknowledgedAhead);
-        built = 10;
-        S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_609f50)(
-            &receivedAhead, nullptr, 0, 0);
-        built = 11;
-        receivedAhead.vtable = vtables::kWCValSortedVector_uint;
-        receivedAhead.Assign(&other.receivedAhead);
-        built = 12;
-        S3RE_CALL(kDwordsCopy, watcom::VectorCopy_5f3cc0)(
-            &pending, nullptr,
-            &other.pending);
-        built = 13;
-        nextReceived = other.nextReceived;
-        acknowledgedInOrder = other.acknowledgedInOrder;
-        acknowledged = other.acknowledged;
-        closeRequested = other.closeRequested;
-        S3RE_CALL(kAcksCopy, watcom::SkipDictCopy_609a20)(&blocks, nullptr, &other.blocks);
-        // The plain fields from pendingBlocks to sentBytes.
-        constexpr std::size_t kPlainBytes = offsetof(PlayerProtocol, unk29c) - offsetof(PlayerProtocol, pendingBlocks);
-        std::memcpy(&pendingBlocks, &other.pendingBlocks, kPlainBytes);
-        unk29c = other.unk29c;
-        randomId = other.randomId;
-        unk2a4 = other.unk2a4;
-        timeout = other.timeout;
-        done = true;
-    } __finally {
-        if (!done) {
-            Unwind(built, this);
-        }
-    }
+    // The plain fields from pendingBlocks to sentBytes.
+    constexpr std::size_t kPlainBytes = offsetof(PlayerProtocol, unk29c) - offsetof(PlayerProtocol, pendingBlocks);
+    std::memcpy(&pendingBlocks, &other.pendingBlocks, kPlainBytes);
+    unk29c = other.unk29c;
+    randomId = other.randomId;
+    unk2a4 = other.unk2a4;
+    timeout = other.timeout;
 }
-
 
 // Purpose: Copies an entry of the lobby protocol's player index, cloning
 // the player's whole protocol state (used when the index vector grows or is
@@ -356,8 +198,8 @@ S3RE_HOOK(0x00606630, Lobby_CPlayerIndex_Copy, PlayerIndexCopyFn, Original_Lobby
 // Tests (test/scene.h), for both: the index entry at scene 0x10 (its old
 // protocol a fake object at 0x80 whose slot 0 records, or null), the other at 0x20
 // (its protocol at 0x100, 0x2ac random bytes, or null). Every member
-// constructor, copy and unwinding destructor is a recording stub; one of the
-// first group may throw a SEH exception (the unwinding); operator new may
+// assignment is a recording stub, one call of which may throw a game
+// exception (the unwinding, whose destructors run); operator new may
 // fail (the check). Compared: EAX, the scene, the heap (the new block), the
 // heap log, the stub calls (ECX and arguments) and the exception.
 // ---------------------------------------------------------------------------
@@ -368,13 +210,15 @@ constexpr std::size_t kSelf = 0x10;
 constexpr std::size_t kOther = 0x20;
 constexpr std::size_t kProtocol = 0x100;
 constexpr std::size_t kOldProtocol = 0x80;
+constexpr std::size_t kPendingIds = 0x3c0;
 constexpr std::uint32_t kThrowCode = 0xE0004444;
 
-std::uintptr_t g_throwAt = 0;  // the stub that raises (0: none)
+std::uintptr_t g_throwAt = 0;  // the stub that throws (0: none)
+int g_throwAfter = 0;          // after this many calls of it
 
 std::uint32_t MaybeThrow(std::uintptr_t callee) {
-    if (callee == g_throwAt) {
-        RaiseException(kThrowCode, 0, 0, nullptr);
+    if (callee == g_throwAt && g_throwAfter-- == 0) {
+        lobby_handlers::testing::ThrowGameException();
     }
     return 0;
 }
@@ -385,43 +229,25 @@ void InstallThrowing(test::CalleeStubs& stubs) {
 }
 
 void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn ours, int cases) {
-    static const std::uintptr_t kThrowers[] = {kMessagesConstruct, kMessagesCopy,  kBlocksConstruct,
-                                               kBlocksInnerConstruct, kDictCopy,   kRefsConstruct,
-                                               kSortedConstruct,   kSortedAssign,  kDwordsCopy,
-                                               kAcksCopy};
+    static const std::uintptr_t kThrowers[] = {kMessagesCopy, kDictCopy, kSortedAssign};
     test::Rng& rng = ctx.rng();
     std::vector<std::uint8_t> initial(test::scene::kSceneBytes);
     for (int n = 0; n < cases; ++n) {
         rng.Fill(initial.data(), 0x400);
         const bool hasProtocol = !rng.Chance(1, 6);
         const bool hadProtocol = rng.Chance(1, 2);
-        const std::uint32_t throwPick = rng.Chance(1, 2) ? 99 : rng.Below(10);
-        // A SEH exception from the n-th call of a callee is enough: the
-        // first call of the chosen one raises.
+        const std::uintptr_t thrower = rng.Chance(1, 2) ? 0 : kThrowers[rng.Below(3)];
+        const int throwAfter = static_cast<int>(rng.Below(3));  // the dictionaries: 3 calls, the id lists 2
         const bool failNew = rng.Chance(1, 10);
+        const std::uint32_t idCapacity = rng.Below(9);
+        const std::uint32_t idCount = rng.Below(idCapacity + 1);
         const auto run = [&](PlayerIndexCopyFn f) {
-            g_throwAt = throwPick < 10 ? kThrowers[throwPick] : 0;
+            g_throwAt = thrower;
+            g_throwAfter = throwAfter;
             test::CalleeStubs stubs;
-            InstallThrowing<2, kMessagesConstruct>(stubs);
             InstallThrowing<1, kMessagesCopy>(stubs);
-            InstallThrowing<3, kBlocksConstruct>(stubs);
-            InstallThrowing<0, kBlocksInnerConstruct>(stubs);
             InstallThrowing<1, kDictCopy>(stubs);
-            InstallThrowing<3, kRefsConstruct>(stubs);
-            InstallThrowing<2, kSortedConstruct>(stubs);
             InstallThrowing<1, kSortedAssign>(stubs);
-            InstallThrowing<1, kDwordsCopy>(stubs);
-            InstallThrowing<1, kAcksCopy>(stubs);
-            stubs.Install<0, kUnwindMessagesBase>();
-            stubs.Install<0, kUnwindMessages>();
-            stubs.Install<0, kUnwindBlocksBase>();
-            stubs.Install<0, kUnwindBlocksInner>();
-            stubs.Install<0, kUnwindBlocks>();
-            stubs.Install<0, kUnwindRefsBase>();
-            stubs.Install<0, kUnwindRefsInner>();
-            stubs.Install<0, kUnwindRefs>();
-            stubs.Install<0, kUnwindSortedBase>();
-            stubs.Install<0, kUnwindSorted>();
             stubs.Install<1, kThrowOutOfMemory>([](CGameData*, std::uint32_t, const std::uint32_t*) -> std::uint32_t {
                 RaiseException(kThrowCode + 1, 0, 0, nullptr);
                 return 0;
@@ -431,6 +257,12 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn o
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
+                    // The ids waiting for an acknowledgement (copied for real).
+                    auto* const from = reinterpret_cast<PlayerProtocol*>(test::scene::ScenePtr(kProtocol));
+                    from->pending.data = reinterpret_cast<unsigned*>(test::scene::ScenePtr(kPendingIds));
+                    from->pending.capacity = idCapacity;
+                    from->pending.filled = static_cast<std::int32_t>(idCount);
+                    from->pending.length = idCount;
                     test::scene::Put32(kOther + 8, hasProtocol ? test::scene::SceneAt(kProtocol) : 0);
                     // The old protocol (operator=): a fake object whose slot 0 records, or null.
                     test::scene::Put32(kSelf + 8, hadProtocol ? test::scene::SceneAt(kOldProtocol) : 0);
@@ -441,9 +273,15 @@ void Compare(test::Context& ctx, PlayerIndexCopyFn original, PlayerIndexCopyFn o
                 },
                 &stubs);
         };
-        const test::scene::Result a = run(original);
+        test::scene::Result a = run(original);
         const test::scene::Result b = run(ours);
         g_throwAt = 0;
+        // A throw while `sends` is copied: the original's unwinding (state 7
+        // of FuncInfo 0x68d2b8) calls the empty destructor of its pair,
+        // which the linker folded with DebugLog 0x428720.
+        if (a.caught.threw && thrower == kDictCopy && throwAfter == 1 && a.debugLog.size() == 1) {
+            a.debugLog.clear();
+        }
         if (!test::scene::Same(ctx, a, b, a.caught.threw ? 0 : 0xffffffffu, "CPlayerIndex copy", n)) {
             return;
         }

@@ -850,13 +850,20 @@ def iter_value_presets(rng, pool, args):
     return copy_source(rng) + [(0x0c, rng.choice([0, WORLD_BASE + COPY_PAIR + 0x20, WORLD_BASE + COPY_PAIR + 0x20]), 4)]
 
 
+def skip_base_construct(machine, ecx, args, h):
+    machine.guest_write(ecx + 4, bytes(4))
+    return ecx
+
+
 SPECS += [
     Spec("VectorBaseCopy_4732f0", 0x004732f0, "thiscall", [one_of(WORLD_BASE + COPY_PAIR + 4)], presets=copy_presets,
          eax_mask=0, new_fails=0.2),
     Spec("SkipIterValue_472ef0", 0x00472ef0, "thiscall", [one_of(WORLD_BASE + SCRATCH + 3 * SCRATCH_SLOT_BYTES)],
          presets=iter_value_presets, new_fails=0.2),
     Spec("SkipDictCopy_609a20", 0x00609a20, "thiscall", [one_of(WORLD_BASE + COPY_PAIR)],
-         callees={0x0060b9f0: (3, "thiscall", "this"), 0x00601370: (2, "thiscall", "this"),
+         # The base's constructor clears +4 as the real one does (ours has
+         # its base class's part inlined).
+         callees={0x0060b9f0: (3, "thiscall", "probe", skip_base_construct), 0x00601370: (2, "thiscall", "this"),
                   0x0060ba60: (1, "thiscall", "probe")}),
 ]
 

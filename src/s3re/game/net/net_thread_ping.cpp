@@ -57,9 +57,6 @@ watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, voi
 std::uint32_t __fastcall WCIntVector_Destroy(void* self, void*);           // game/framework/framework_small.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_472920(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // watcom/vector_insert.cpp
 std::uint32_t __fastcall DwordVector_Assign(::s3re::watcom::VectorBase* self, void*,
@@ -73,7 +70,6 @@ namespace {
 using net::NetThread;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kSortedConstruct = 0x00472920;     // WCVectorBase<unsigned long>(capacity, grow)
 constexpr std::uintptr_t kSortedPlayerIds = 0x00434cd0;     // GameSettings::SortedPlayerIdsOfType1(result)
 constexpr std::uintptr_t kIntVectorResize = 0x00429a00;
 constexpr std::uintptr_t kIntVectorAssign = 0x00463ab0;
@@ -83,7 +79,6 @@ constexpr std::uint32_t kCapacity = 10;
 constexpr std::uint32_t kGrow = 5;
 constexpr std::uint32_t kRingSize = 30;
 constexpr std::uint32_t kEmptySlot = 0xFFFFFFFFu;
-constexpr std::uint32_t kModeInsert = 3;
 constexpr std::uint32_t kFewPings = 10;   // below: the plain average
 constexpr std::uint32_t kTrimHigh = 2;    // the two largest left out
 constexpr std::uint32_t kTrimShift = 3;   // the eight middle ones / 8
@@ -97,11 +92,6 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
     const std::uint32_t at =
         vector->Index(i);
     return vector->Words()[at];
-}
-void FreeBlock(VectorBase* vector) {
-    if (vector->data != 0) {
-        msvc6::GameOperatorDelete(vector->data);
-    }
 }
 
 }  // namespace
@@ -119,14 +109,10 @@ S3RE_HOOK(0x0046ec90, CNetThread_OnPingTimeReceived, decltype(&CNetThread_OnPing
 void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint32_t player,
                                                        std::uint32_t ping) {
     net::NetThread* const view = self;
-    watcom::IntVector ids;
-    ids.Construct(kCapacity, kGrow);
-    ids.vtable = vtables::kWCValSortedVector_int;
+    watcom::WCValSortedVector<int> ids(kCapacity, kGrow);
     bool allMeasured = true;
-    watcom::IntVector sorted;
-    S3RE_CALL(kSortedConstruct, watcom::VectorConstructor_472920)(&sorted,
-                                                                  nullptr, kCapacity, kGrow);
-    sorted.vtable = vtables::kWCValSortedVector_ulong;
+    watcom::WCValSortedVector<unsigned long> sorted(kCapacity, kGrow);
+    watcom::WCSortedVectorBase<unsigned long>* const pings = &sorted;
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetPingTimeReceived, player, ping);
     }
@@ -141,24 +127,25 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     view->ping_ring[player][view->ping_next[player]] = ping;
     view->ping_next[player] = (view->ping_next[player] + 1) % kRingSize;
     // 0x46ed89..0x46ede0: sorted; `slot` is the ping argument's stack slot.
-    std::uint32_t slot = ping;
+    auto slot = static_cast<std::int32_t>(ping);
     for (std::uint32_t k = 0; k < view->ping_count[player]; ++k) {
         slot = 0;
         if (sorted.length != 0) {
-            sorted.Find(&view->ping_ring[player][k], kModeInsert, &slot);
+            const unsigned long measured = view->ping_ring[player][k];
+            pings->Find(&measured, watcom::FindMode::AfterLast, &slot);
         }
-        sorted.InsertAt(slot, &view->ping_ring[player][k]);
+        watcom::IntVectorOf(sorted.Plain())->InsertAt(static_cast<std::uint32_t>(slot), &view->ping_ring[player][k]);
     }
     // 0x46ede2..0x46ee7d: the average.
     view->average_ping[player] = 0;
     if (sorted.length < kFewPings) {
         for (std::uint32_t k = 0; k < sorted.length; ++k) {
-            view->average_ping[player] += At(&sorted, k);
+            view->average_ping[player] += At(sorted.Plain(), k);
         }
         view->average_ping[player] = view->average_ping[player] / sorted.length;  // no pings: divides by zero as the original
     } else {
         for (std::uint32_t k = sorted.length - kFewPings; k < sorted.length - kTrimHigh; ++k) {
-            view->average_ping[player] += At(&sorted, k);
+            view->average_ping[player] += At(sorted.Plain(), k);
         }
         view->average_ping[player] = view->average_ping[player] >> kTrimShift;
     }
@@ -167,21 +154,21 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
     watcom::IntVector fetched;  // filled by the callee
     const watcom::VectorBase* const from =
         g_gameSettings->SortedPlayerIdsOfType1(&fetched);
-    if (&ids != from) {
-        if (ids.Resize(0) != 0 && ids.length != 0) {
+    if (ids.Plain() != from) {
+        if (ids.Plain()->Resize(0) != 0 && ids.length != 0) {
             ids.length = 0;
         }
-        ids.Assign(from);
+        watcom::IntVectorOf(ids.Plain())->Assign(from);
     }
     fetched.vtable = vtables::kWCVectorBase_int;
     fetched.Destroy();
-    std::uint32_t worst = slot;
+    auto worst = static_cast<std::uint32_t>(slot);
     for (std::uint32_t i = 0; i < ids.length; ++i) {
-        if (view->average_ping[At(&ids, i)] > self->ping) {
-            self->ping = view->average_ping[At(&ids, i)];
-            worst = ids.Words()[i];
+        if (view->average_ping[At(ids.Plain(), i)] > self->ping) {
+            self->ping = view->average_ping[At(ids.Plain(), i)];
+            worst = static_cast<std::uint32_t>(ids[i]);
         }
-        if (view->ping_count[ids.Words()[i]] < kMinMeasured) {
+        if (view->ping_count[ids[i]] < kMinMeasured) {
             allMeasured = false;
         }
     }
@@ -193,14 +180,6 @@ void __fastcall CNetThread_OnPingTimeReceived(NetThread* self, void*, std::uint3
                          static_cast<std::uint32_t>(self->transfer_interval));
         }
     }
-    sorted.vtable = vtables::kWCBareVectorBase_ulong;
-    FreeBlock(&sorted);
-    sorted.vtable = vtables::kWCExcept;
-    ids.vtable = vtables::kWCBareVectorBase_int;
-    if (ids.data == 0) {
-        return;
-    }
-    msvc6::GameOperatorDelete(ids.data);
 }
 
 #if S3RE_WITH_TESTS

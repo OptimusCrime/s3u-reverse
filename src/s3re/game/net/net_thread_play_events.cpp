@@ -76,7 +76,7 @@ constexpr std::uint32_t kPendingPacketBytes = 0x30;
 constexpr std::uint32_t kLookAheadSteps = 300;
 constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unaligned)
 constexpr std::uint32_t kFindSlot = 3;
-constexpr std::uint32_t kFindMode = 3;
+constexpr auto kFindMode = watcom::FindMode::AfterLast;
 
 #pragma pack(push, 1)
 #pragma pack(pop)
@@ -91,7 +91,7 @@ std::uint32_t ExecuteStepOf(const std::uint8_t* packet) {
     return step;
 }
 
-using PendingVector = watcom::PointerVector<net::CAnnounceType>;
+using PendingVector = net::AnnounceVector;
 
 // operator new + CAnnounceType(packet, now, flags); the block deleted
 // when the constructor throws.
@@ -113,11 +113,11 @@ net::CAnnounceType* NewPendingPacket(net::NetThread* thread, std::uint8_t* packe
 
 // The inlined insert of the sorted pointer vector.
 void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
-    std::uint32_t found = 0;
+    std::int32_t index = 0;
+    void* const value = element;
     if (v.length > 0) {
-        v.Find(&element, kFindMode, &found);
+        v.Find(&value, kFindMode, &index);
     }
-    auto index = static_cast<std::int32_t>(found);
     if (index > static_cast<std::int32_t>(v.length)) {
         watcom::ErrorHook(&v);
         index = static_cast<std::int32_t>(v.length);
@@ -131,7 +131,7 @@ void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
             return;
         }
         const std::uint32_t size = v.capacity + v.grow;
-        if (v.Resize(size) == 0) {
+        if (v.Plain()->Resize(size) == 0) {
             return;
         }
         if (v.length > size) {
@@ -140,12 +140,12 @@ void InsertSorted(PendingVector& v, net::CAnnounceType* element) {
     }
     const auto length = static_cast<std::int32_t>(v.length);
     if (index == length) {
-        net::CAnnounceType** const slot = v.Elements() + index;
+        void** const slot = v.Elements() + index;
         if (slot != nullptr) {
             *slot = element;
         }
     } else {
-        net::CAnnounceType** const end = v.Elements() + length;
+        void** const end = v.Elements() + length;
         if (end != nullptr) {
             *end = end[-1];
         }
@@ -309,7 +309,7 @@ void ComparePlay(test::Context& ctx, PlayEventsFn ours, int cases) {
             const std::uint32_t step = current + rng.Below(700) - 100;
             std::memcpy(initial.data() + kPacketsAt + p * kPacketBytes + kExecuteStepAt, &step, 4);
         }
-        watcom::VectorBase& v = thread->pending;
+        watcom::VectorBase& v = *thread->pending.Plain();
         v.capacity = 2 + rng.Below(7);
         v.length = rng.Below(v.capacity + 1);
         v.filled = static_cast<std::int32_t>(v.length);
@@ -333,7 +333,7 @@ void ComparePlay(test::Context& ctx, PlayEventsFn ours, int cases) {
                         table[s] = 0;
                     }
                     table[kFindSlot] = Address(reinterpret_cast<const void*>(&FakeFind));
-                    t->pending.vtable = Address(table);
+                    msvc6::StoreVtableWord(&t->pending, Address(table));
                     fn(t, nullptr);
                     return 0u;
                 },

@@ -89,7 +89,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAcknowledgeMessages_Const
                                                                 void*);  // game/net/protocol_messages.cpp
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMinMissingAcknowledge_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t value);  // game/net/protocol_messages.cpp
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void*,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void*,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
 void __fastcall Lobby_CLMMessageBlock_Destroy(s3re::game::framework::CLMMessageBlock* self, void*);        // game/net/protocol_messages.cpp
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Assign(framework::CLMMessageBlock* self, void*,
@@ -118,7 +118,6 @@ namespace s3re::game {
 namespace {
 
 using namespace lobby_frames;
-using lobby_protocol::BlockIterator;
 using lobby_protocol::PlayerProtocol;
 using watcom::VectorBase;
 
@@ -166,9 +165,7 @@ constexpr std::int32_t kIdleAcknowledgeDelay = 5000;
 // The counting skip list's entry for the block's first message id (found
 // or inserted), counted up.
 void CountResend(PlayerProtocol* p, framework::CLMMessageBlock* block) {
-    std::uint32_t* const key = &p->sends.last.key;
-    *key = block->FirstMessageId();
-    std::uint32_t* const count = watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(&p->sends)->FindOrInsert(key));
+    int* const count = p->sends.ValueOf(block->FirstMessageId());
     *count = *count + 1;
 }
 
@@ -190,7 +187,7 @@ S3RE_HOOK(0x006049c0, Lobby_CPlayerProtocol_Update, decltype(&Lobby_CPlayerProto
 // blocks the other side has not acknowledged, sends acknowledgements, and
 // marks the connection timed out when nothing has come back for too long.
 void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_t now) {
-    BlockIterator it{};
+    watcom::SkipListIterBase it{};
     VectorBase resend{};
     msvc6::ObjectBytes<framework::CLMMessageBlock> block{};
     msvc6::ObjectBytes<framework::CLMGeneric> acknowledge{};
@@ -199,7 +196,7 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
     Guarded(c, [&] {
         S3RE_CALL(kIteratorConstruct, watcom::SkipListIterConstructor_609fd0)(
             &it, nullptr,
-            &p->sentBlocks);
+            p->sentBlocks.Plain());
         it.vtable = vtables::kWCValSkipListDictIter_UIntMessageBlock;
         c.Push(S3RE_CALL(kIteratorUnwind, watcom::WCIterExcept_Destroy), &it.vtable);
         S3RE_CALL(kResendConstruct, watcom::VectorConstructor_609ff0)(&resend, nullptr, kResendCapacity, kResendGrow);
@@ -244,7 +241,8 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                             watcom::ErrorHook(&it);
                             continue;
                         }
-                        if (it.Current().key != kFirstBlockKey) {
+                        if (watcom::SkipNode<lobby_protocol::MessageBlockPair>::Of(it.current)->pair.key !=
+                            kFirstBlockKey) {
                             continue;
                         }
                     }
@@ -276,8 +274,8 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
                 if (p->pending.length != 0) {
                     for (std::uint32_t i = 0; i < p->pending.length; ++i) {
                         const std::uint32_t at =
-                            p->pending.Index(i);
-                        acknowledge->WriteDword(p->pending.Words()[at]);
+                            p->pending.Plain()->Index(i);
+                        acknowledge->WriteDword(p->pending[at]);
                     }
                     block->AppendMessage(acknowledge.get());
                 }
@@ -384,7 +382,7 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<0, kIteratorNext>([](CGameData* w, std::uint32_t s, A) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;
-        auto* const it = static_cast<BlockIterator*>(Pointer(Address(w) + s));
+        auto* const it = static_cast<watcom::SkipListIterBase*>(Pointer(Address(w) + s));
         if (g_iterations == 0) {
             it->current = nullptr;
             return 0u;
@@ -491,7 +489,7 @@ void Compare(test::Context& ctx, UpdateFn original, UpdateFn ours, int cases) {
         p->sendQueue.length = rng.Chance(1, 2) ? 0 : 1 + rng.Below(3);
         p->sentBlocks.count = rng.Chance(1, 2) ? 0 : rng.Next32();
         p->pending.length = rng.Chance(1, 2) ? 0 : rng.Below(4);
-        p->pending.data = test::scene::ScenePtr(kIdsAt);
+        p->pending.data = reinterpret_cast<unsigned*>(test::scene::ScenePtr(kIdsAt));
         p->nextReceived = rng.Next32();
         p->acknowledged = rng.Chance(2, 3) ? p->nextReceived + 1 : rng.Next32();
         p->unk24c = rng.Below(7);
