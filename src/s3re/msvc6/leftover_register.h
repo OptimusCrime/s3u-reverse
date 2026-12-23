@@ -28,4 +28,10 @@ __forceinline std::uint32_t ByteOverLeftover(const void* leftover, std::uint8_t 
     return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(leftover)) & 0xffffff00u) | low;
 }
 
+// Purpose: the same for a 16-bit result (`mov ax, [x]`): printf's wide
+// character argument, read through the pointer that EAX still holds.
+__forceinline std::uint32_t WordOverLeftover(const void* leftover, std::uint16_t low) noexcept {
+    return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(leftover)) & 0xffff0000u) | low;
+}
+
 }  // namespace s3re::msvc6

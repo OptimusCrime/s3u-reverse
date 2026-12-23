@@ -73,7 +73,7 @@ char* NullString() {
 }
 
 std::uint8_t& RefCount(char* ptr) {
-    return reinterpret_cast<std::uint8_t*>(ptr)[-1];
+    return StringBlockOf(ptr).references;
 }
 
 // c_str()

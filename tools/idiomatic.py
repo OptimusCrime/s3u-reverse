@@ -109,6 +109,12 @@ EXCEPTION_HELPERS = {
     "WindowLongObject": "src/s3re/game/framework/win32_api_idioms.h",  # the object pointer read back from a window long
     "UntypedOutArgument": "src/s3re/game/framework/win32_api_idioms.h",  # a typed pointer given to an API's void** out parameter
     "MessagePointer": "src/s3re/game/framework/win32_api_idioms.h",  # a pointer carried in a message's WPARAM/LPARAM
+    "WordOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a 16-bit result in AX over a leftover pointer
+    "CrtHandleNumber": "src/s3re/msvc6/crt_api_idioms.h",  # a Win32 handle as the C runtime's number
+    "HandleOfCrtNumber": "src/s3re/msvc6/crt_api_idioms.h",  # the Win32 handle behind the C runtime's number
+    "StreamAt": "src/s3re/msvc6/host_crt_iostream.h",  # the stream around the place of its virtual base
+    "IosPlace": "src/s3re/msvc6/host_crt_iostream.h",  # the place of a stream's virtual base, a destructor's `this`
+    "IosOfWhole": "src/s3re/msvc6/host_crt_iostream.h",  # the virtual base of a stream known to be complete
     "ExceptionPointer": "src/s3re/msvc6/exception_record.h",  # a pointer read back from ExceptionInformation
     "ExceptionParameterOf": "src/s3re/msvc6/exception_record.h",  # a pointer as an ExceptionInformation number
     "CompleteObjectLocatorOf": "src/s3re/msvc6/rtti.h",  # the RTTI record before an object's vtable

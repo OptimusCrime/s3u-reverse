@@ -29,6 +29,16 @@
 
 namespace s3re::msvc6 {
 
+// The heap block of a string's characters (String::ptr points at `text`).
+struct StringBlock {
+    std::uint8_t references;  // the other strings that share it (0xff: frozen, never shared)
+    char text[1];
+};
+inline StringBlock& StringBlockOf(char* text) {
+    void* const block = text - 1;
+    return *static_cast<StringBlock*>(block);
+}
+
 struct String {
     std::uint8_t allocator;  // empty allocator object, padded to 4 bytes
     char* ptr;               // _Ptr: characters, or null when empty
@@ -37,7 +47,7 @@ struct String {
 
     // The byte before the characters counts the other strings that share the
     // buffer (0xff: frozen); the heap block starts there. Only with a buffer.
-    std::uint8_t& ReferenceCount() const { return reinterpret_cast<std::uint8_t*>(ptr)[-1]; }
+    std::uint8_t& ReferenceCount() const { return StringBlockOf(ptr).references; }
     void* Block() const { return ptr - 1; }
 
     // <generated methods: python tools/class_methods.py gen>

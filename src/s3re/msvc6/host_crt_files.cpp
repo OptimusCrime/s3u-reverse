@@ -34,6 +34,7 @@
 
 #include "host/host_mode.h"
 #include "log.h"
+#include "msvc6/crt_api_idioms.h"
 #include "msvc6/host_crt.h"
 #include "test/difftest.h"
 
@@ -192,13 +193,13 @@ std::intptr_t __cdecl HostCrt_FindFirst(const char* pattern, Msvc6FindData* data
         return kFailed;
     }
     FillFindData(data, found);
-    return reinterpret_cast<std::intptr_t>(handle);
+    return CrtHandleNumber(handle);
 }
 
 // Purpose: _findnext: the next matching file.
 std::int32_t __cdecl HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data) {
     WIN32_FIND_DATAA found;
-    if (!FindNextFileA(reinterpret_cast<HANDLE>(handle), &found)) {
+    if (!FindNextFileA(HandleOfCrtNumber(handle), &found)) {
         FailFind();
         return kFailed;
     }
@@ -208,7 +209,7 @@ std::int32_t __cdecl HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data)
 
 // Purpose: _findclose: ends a search.
 std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle) {
-    if (!FindClose(reinterpret_cast<HANDLE>(handle))) {
+    if (!FindClose(HandleOfCrtNumber(handle))) {
         host_crt::SetErrno(host_crt::kErrnoInvalid);
         return kFailed;
     }
@@ -237,7 +238,7 @@ std::intptr_t Spawn(std::int32_t mode, const char* path, const char* const* argu
         return kFailed;
     }
     if (mode == kOverlay) {
-        CloseHandle(reinterpret_cast<HANDLE>(result));
+        CloseHandle(HandleOfCrtNumber(result));
         host_crt::QuickExit(0);
     }
     return result;

@@ -392,7 +392,7 @@ void GetBuffer(Msvc6File* file) {
     } else {
         constexpr std::int32_t kNoBuffer = 0x0004;  // _IONBF
         file->flag |= kNoBuffer;
-        file->base = reinterpret_cast<char*>(&file->charbuf);
+        file->base = file->charbuf;
         file->bufsiz = 2;
     }
     file->ptr = file->base;
