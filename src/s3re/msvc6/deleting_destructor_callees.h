@@ -133,6 +133,13 @@ namespace s3re::msvc6 {
 struct String;
 }  // namespace s3re::msvc6
 
+namespace s3re::msvc6::old_ios {
+struct Ios;
+template <typename Stream>
+struct IosPlaceOf;
+struct Ofstream;
+}  // namespace s3re::msvc6::old_ios
+
 namespace s3re::watcom {
 struct IsvSList;
 struct SListObject;
@@ -144,6 +151,7 @@ struct VectorBase;
 
 namespace s3re::game {
 void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);  // 0x4156b0 game/ui/screen_element.cpp
+void __fastcall CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*);  // 0x41a900 game/ui/button.cpp
 void __fastcall DestroyStringMember08_441740(s3re::game::lobby::ImageDescription* self, void*);  // 0x441740 game/framework/string_members.cpp
 void __fastcall DestroyStringMember50_45f060(s3re::game::framework::CRunningSession* self, void*);  // 0x45f060 game/framework/string_members.cpp
 std::uint32_t __fastcall CExecuteType_Destroy(s3re::game::net::OwnedBlock* self, void*);  // 0x49d980 game/net/net_help_types.cpp
@@ -189,7 +197,6 @@ void __fastcall CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDia
 void __fastcall CTextView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void*);  // 0x42a380 game/ui/ui_control_destructors.cpp
 void __fastcall CScreenGroup_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CScreenGroup>* self, void*);  // 0x416da0 game/ui/ui_group_members.cpp
 void __fastcall CControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CControl>* self, void*);  // 0x4180a0 game/ui/control.cpp
-void __fastcall CButton_Destroy(s3re::game::ui::ElementThis<s3re::game::CButton>* self, void*);  // 0x41a900 game/ui/button.cpp
 void __fastcall CTextButton_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CTextButton>* self, void*);  // 0x42ab70 game/ui/text_button.cpp
 void __fastcall CEditControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CEditControl>* self, void*);  // 0x421f50 game/ui/ui_control_members.cpp
 void __fastcall CGroupControl_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CGroupControl>* self, void*);  // 0x41e210 game/ui/ui_control_destructors.cpp
@@ -260,6 +267,11 @@ void __cdecl JmpThunk_5befd0();  // 0x5befd0 msvc6/thunks_adjustor.cpp
 void __cdecl JmpThunk_619600();  // 0x619600 msvc6/thunks_adjustor.cpp
 void __cdecl JmpThunk_60c790();  // 0x60c790 msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
+
+namespace s3re::msvc6::old_ios {
+void __fastcall Host_Ofstream_Dtor(s3re::msvc6::old_ios::IosPlaceOf<s3re::msvc6::old_ios::Ofstream>* self, void*);  // 0x61cd79 msvc6/host_crt_iostream.cpp
+void __fastcall Host_Ios_Dtor(s3re::msvc6::old_ios::Ios* self, void*);  // 0x61cb9e msvc6/host_crt_iostream.cpp
+}  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {
 void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);  // 0x499620 watcom/list_iterators.cpp
