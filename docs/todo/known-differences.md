@@ -132,11 +132,9 @@ needs a decision.
   `ConstructThrownObject` in game/framework/exception_strings.h,
   `protocol::CheckFailed`, the scene kit's heap log to compare frees):
   - constructors: CLobbyManager 0x4506c0 (EH map
-    0x637814), CCreatePlayerDialog 0x43bf90, CLogonStatusDialog 0x43a5a0
-    (the shared data's lock would stay held), CLogonDialog 0x438d70,
-    CCreateGroupDialog 0x43d9a0, CMapSelectDialog 0x47fea0 (86 states, none
+    0x637814), CMapSelectDialog 0x47fea0 (86 states, none
     mirrored), CLobbyDialog 0x43e800, CDownloadDialog
-    0x43cad0 (mirrored except state 4's DebugLog), the CFTPThread
+    0x43cad0 (only state 4's DebugLog missing), the CFTPThread
     constructors 0x464a10 / 0x464df0, framework-r12's operator new blocks
     (CGameThread, CMessagedThread::Start, ...), CLobbyClient 0x5dc870;
     CReparseError's block in CPlayerProtocol::ReceivedOpenConnection
@@ -340,8 +338,11 @@ needs a decision.
     frame in ours; the emulator spec ignores those bytes),
     Menus::CNetThread::Step's copy of the chosen session (0x45ffd0),
     CNationSelectDialog 0x476f10 (mode 1, the third text),
-    CLogonStatusDialog 0x43a5a0 (the by-value string), CCreateGroupDialog
-    0x43d9a0 (the captions), CMapSelectDialog 0x47fea0 (all its strings,
+    CLogonStatusDialog 0x43a5a0 (the by-value string), the labels made
+    with a text id or a copied text in CLogonDialog 0x438d70,
+    CLogonStatusDialog, CCreatePlayerDialog 0x43bf90, CCreateGroupDialog
+    0x43d9a0 and CDownloadDialog 0x43cad0 (the low byte of the address of
+    their rectangle, ui_static_text.cpp), CMapSelectDialog 0x47fea0 (all its strings,
     the members +0x261c / +0x262c / +0x2640 included).
   - Message and packet bytes the original never writes (the receivers read
     other bytes): CLogicThread::Step's network messages 0xf1 / 0xfb / 0xfc

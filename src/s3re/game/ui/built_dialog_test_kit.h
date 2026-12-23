@@ -43,6 +43,7 @@ struct DialogRun {
     std::uint32_t failingSize = 0;  // operator new gives no memory for blocks of this size
     std::uint32_t salt = 0;         // makes the results differ from case to case
     std::uintptr_t heap = 0;        // operator new's next block; 0: g_blocks
+    std::uintptr_t lastLabel = 0;   // the last block in the buffer for a CStaticText
 };
 inline DialogRun g_dialogRun;
 inline int g_dialogsThrown = 0;     // cases whose run threw (and unwound)
@@ -80,6 +81,9 @@ inline std::uint32_t __cdecl DialogNew(std::uint32_t size) {
         return ArenaNew(size);
     }
     g_dialogRun.heap += bytes;
+    if (size == sizeof(CStaticText)) {
+        g_dialogRun.lastLabel = block;
+    }
     return static_cast<std::uint32_t>(block);
 }
 
@@ -208,6 +212,10 @@ public:
         Tooltip(button);
         Text(button.text);
     }
+    void Members(CEditControl& edit) {
+        Tooltip(edit);
+        MakeWideString(rng_, buffer_, edit.text, strings_++);
+    }
     void Members(CTextView& view) {
         Tooltip(view);
         Text(view.text);
@@ -243,6 +251,7 @@ void CompareDialogDestructors(test::Context& ctx, const char* name, int cases,
         [&](test::Rng& r, std::uint8_t* b) {
             std::memset(&g_blocks, 0, sizeof(g_blocks));
             g_dialogRun = DialogRun{};
+            Current().base = reinterpret_cast<std::uintptr_t>(b);  // (the stubs record during the build too)
             auto* const dialog = reinterpret_cast<Dialog*>(b + kThis);
             build(r, dialog);
             MadeUp madeUp(r, b);
