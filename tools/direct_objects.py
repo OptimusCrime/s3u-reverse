@@ -35,9 +35,9 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUILD = os.path.join(ROOT, "build", "x86-direct", "bin", "Release")
 STACK, GDT, TIB, ARENA, STOP = 0x00200000, 0x00310000, 0x00320000, 0x00400000, 0x00500000
 IMPORTS = 0x00600000
-STACK_BYTES, ARENA_BYTES = 0x100000, 0x10000
-COPY = ARENA + 0x6000
-OBJECT, BUFFER, TABLES, TEXT, HEAP = ARENA + 0x1000, ARENA + 0x3000, ARENA + 0x4000, ARENA + 0x5000, ARENA + 0x8000
+STACK_BYTES, ARENA_BYTES = 0x100000, 0x40000
+COPY = ARENA + 0xB000
+OBJECT, BUFFER, TABLES, TEXT, HEAP = ARENA + 0x1000, ARENA + 0x8000, ARENA + 0x9000, ARENA + 0xA000, ARENA + 0xD000
 FILL = 0xA5
 FAR = 0x40  # how much further away the derived object has the virtual base
 IOS_BYTES, IOS_LOCK = 0x50, 0x38
@@ -53,6 +53,10 @@ STREAMS = {
 UI_SPACE, GAME_SPACE = "@ui@game@s3re@@", "@game@s3re@@"
 NONE = 0xFFFFFFFF
 EMPTY_STRING = BUFFER + 0x20
+SHARED_DATA = BUFFER + 0x200  # a MenuSharedData: zeros, but one patch server, an empty string
+PATCH_SERVERS, PATCH_SERVER = SHARED_DATA + 0x284, BUFFER + 0x40
+# A stand-in for the download thread: its Wait and its deleting destructor.
+THREAD_WAIT, THREAD_DELETE, THREAD_TABLES = IMPORTS + 0xA00, IMPORTS + 0xA10, BUFFER + 0x600
 # Stand-ins for the drawing surface and GDI, which a list box measures its font with.
 SURFACE, GDI = IMPORTS + 0x900, IMPORTS + 0x880
 CHARACTER_TYPES = TIB + 0x400  # isleadbyte's table: zeros
@@ -67,6 +71,29 @@ def scroll_bar_at(place):
 def text_view_at(place):
     """The elements of a text view that is a member at `place`: its own, then its scroll bar's."""
     return (place + 0x434, *scroll_bar_at(place + 0xC0))
+
+
+def list_view_at(place):
+    """The elements of a list view that is a member at `place`: its own, its scroll bar's, its header's."""
+    return (place + 0x59C, *scroll_bar_at(place + 0x198), place + 0x574)
+
+
+def lobby_dialog():
+    """The elements of CLobbyDialog's members (game/ui/lobby_dialog_layout.h)."""
+    def text_buttons(*places):
+        return [place + 0x74 for place in places]
+
+    def image_buttons(place, count):
+        return [place + 0x80 * k + 0x60 for k in range(count)]
+    return (*(0xCC + 0xA0 * k + 0x80 for k in range(7)), 0x52C, 0x550, *text_view_at(0x578), *list_view_at(0x9D0), 0xF8C,
+            *text_buttons(0xFB0, 0x1044, 0x10D8, 0x116C, 0x1200), 0x1294, *list_view_at(0x12B8), *list_view_at(0x1878),
+            *text_buttons(0x1E34), 0x1EC8, 0x1F0C, 0x1F50, 0x1F94, *list_view_at(0x1FB8), *text_buttons(0x2574),
+            *text_view_at(0x2608), 0x2A5C + 0x70, *image_buttons(0x2AEC, 1), *list_view_at(0x2B70),
+            *image_buttons(0x312C, 2), 0x322C + 0x68, 0x32B4, 0x32F8, 0x331C, *text_buttons(0x3340, 0x33D4, 0x3468),
+            *text_view_at(0x3500), *text_view_at(0x3958), *text_view_at(0x3DB0), *(0x4204 + 0x90 * k + 0x70 for k in range(3)),
+            *image_buttons(0x43B4, 6), 0x46B4, *list_view_at(0x46D8), *text_buttons(0x4C94), *image_buttons(0x4D28, 11),
+            0x52A8, 0x52D0 + 0x444, *scroll_bar_at(0x52D0 + 0xC0), *text_view_at(0x5738),
+            *text_buttons(0x5B8C, 0x5C20, 0x5CB4), 0x5D48)
 
 
 # UI class over a virtual CScreenElement: (the element's place in a complete
@@ -104,16 +131,46 @@ ELEMENTS = {
                              0xAA0, 0xAE4, 0xB28, 0xB6C + 0x50)),
     "CCampaignDialog": (0xAEC, (4, 0x3C), (0, 0, 800, 600), (0, 0, 30), GAME_SPACE,
                         (*text_view_at(0xD0), *text_view_at(0x528), 0x97C, 0x9A4 + 0x74, 0xA38 + 0x74)),
+    "CLogonDialog": (0x594, (4, 0x3C), (0, 0, 800, 600), (0, 0, 0, 0, 1, EMPTY_STRING, EMPTY_STRING, 0), GAME_SPACE,
+                     (0xF0, 0x134, 0x178, 0x1BC + 0x70, 0x24C + 0x70, *(0x2DC + 0x94 * k + 0x74 for k in range(4)))),
+    "CLogonStatusDialog": (0x224, (4, 0x3C), (200, 160, 600, 360), (0, 0, SHARED_DATA, EMPTY_STRING, EMPTY_STRING, 0, 0),
+                           GAME_SPACE, (0x114, 0x158 + 0x74)),
+    "CDownloadDialog": (0x10C, (4, 0x3C), (200, 160, 600, 360), (0, 0, SHARED_DATA), GAME_SPACE),
+    "CCreatePlayerDialog": (0x48C, (4, 0x3C), (200, 160, 600, 360), (0, 0), GAME_SPACE,
+                            (*(0xC8 + 0x90 * k + 0x70 for k in range(3)), 0x278, 0x2BC, 0x300, 0x344 + 0x74, 0x3D8 + 0x74)),
+    "CCreateGroupDialog": (0x534, (4, 0x3C), (200, 160, 600, 360), (0, 0), GAME_SPACE,
+                           (*(0xC8 + 0x90 * k + 0x70 for k in range(3)), 0x278, 0x2BC, 0x300,
+                            *(0x344 + 0x94 * k + 0x74 for k in range(3)))),
+    "CLobbyDialog": (0x60BC, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA), GAME_SPACE, lobby_dialog()),
 }
-# What the dialogs call outside the UI classes: (bytes popped, EAX or None for
-# the first argument, which gets an empty value).
+
+
+def fake_thread(p, thread):
+    """A CFTPThread's constructor: the vbptr, the CThread part at +0x20 with its two vtables."""
+    p.uc.mem_write(THREAD_TABLES, struct.pack("<4I", 0, 0x20, THREAD_WAIT, THREAD_DELETE))
+    p.uc.mem_write(thread, struct.pack("<I", THREAD_TABLES))
+    p.uc.mem_write(thread + 0x20, struct.pack("<2I", THREAD_TABLES + 8, THREAD_TABLES + 12))
+    return thread
+
+
+# What the dialogs call outside the UI classes: (bytes popped, EAX, None for
+# the first argument, which gets an empty value, or a function of ECX).
 DIALOG_CALLEES = {
     "CGraphicsData_GuiImagePointer": (8, None), "CGraphicsData_TextAddress": (8, EMPTY_STRING),
     "Dialog_GraphicsData": (0, 0), "Dialog_Surface": (0, SURFACE), "GameConfig_GfxGroup61": (0, 0),
     "Credits_CreditsView_Init": (4, 0), "Credits_CreditsView_ClearSurface": (0, 0),
     "GameConfig_Dword28": (0, 0), "GameConfig_HasMissionCD": (0, 0), "GameConfig_HasAmazons": (0, 0),
     "GameConfig_Byte15A": (0, 0), "GetMemberByte189": (0, 0), "GameConfig_SetCampaignId": (8, 0),
+    "GameConfig_String14": (0, EMPTY_STRING), "GameConfig_Byte24": (0, 0), "Lobby_AskSerial": (4, None),
+    "Lobby_ForgetLogin": (4, 0), "CMenuSharedData_GetLock": (0, 0), "CMenuSharedData_ConnectToLobby": (0, 0),
+    "Win32_CLock_Construct": (4, lambda p, this: this), "Win32_CLock_Destroy": (0, 0), "Hooked_DebugLog": (0, 0),
+    "CFTPThread_ConstructFiles": (20, fake_thread), "Win32_CMessagedThread_Start": (4, 0),
     "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
+    "DirectX_COffscreenSurface_Create": (8, 0), "DirectX_CSimpleSurface_SetDirectDraw": (4, 0),
+    "DirectX_CSimpleSurface_DDBlt": (20, 0), "Lobby_MemoryBlock_Size": (0, 0),
+    "DirectX_CGameDrawer_AddSurface": (4, 0), "DirectX_CGameDrawer_RemoveSurface": (4, 0),
+    "GameConfig_LobbyValue68": (0, 0), "GameConfig_GetLobbyPair148": (8, 0), "CLobbyManager_SetOptionMask": (4, 0),
+    "Crt_rand": (0, 0x1234), "CLobbyDialog_LoadBanner": (0, 0), "CGraphicsData_SequenceFrameCount": (4, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
 # object, vbptr offsets, where its flip part starts or None)
@@ -303,8 +360,8 @@ class Program:
         self.uc.reg_write(UC_X86_REG_ECX, this)
         self.uc.reg_write(UC_X86_REG_EDX, 0)
         try:
-            self.uc.emu_start(address, STOP, count=200000)
-            stopped = "after 200000 instructions"
+            self.uc.emu_start(address, STOP, count=2000000)
+            stopped = "after 2000000 instructions"
         except UcError as error:
             stopped = str(error)
         eip = self.uc.reg_read(UC_X86_REG_EIP)
@@ -651,9 +708,17 @@ class ElementProgram(Program):
             if result is None:
                 uc.mem_write(first, bytes(4))
                 result = first
+            elif callable(result):
+                result = result(self, uc.reg_read(UC_X86_REG_ECX))
             uc.reg_write(UC_X86_REG_EAX, result)
             uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
             uc.reg_write(UC_X86_REG_EIP, back)
+            return None
+        if address in (THREAD_WAIT, THREAD_DELETE):
+            if address == THREAD_DELETE:
+                self.events.append(("delete", uc.reg_read(UC_X86_REG_ECX) - 0x24))
+            uc.reg_write(UC_X86_REG_ESP, esp + (12 if address == THREAD_WAIT else 8))
+            uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
             return None
         if address != CLOCK:
             return super().on_code(uc, address, size, data)
@@ -686,9 +751,13 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
     print(name)
     place = (10, 20, 110, 220)
     given = {"pointer": (BUFFER,), "value": place}.get(kind, ()) + arguments
-    ctor = p.one(f"?{name}_Construct@game@s3re@@")
-    if any(n.startswith(f"?{name}_Destroy@game@s3re@@") for n in p.address):
-        dtor = p.one(f"?{name}_Destroy@game@s3re@@")
+    # (the lobby's dialogs have their replacements in namespace ui)
+    ctor, *_ = (p.one(f"?{name}_Construct{at}") for at in (GAME_SPACE, UI_SPACE)
+                if any(n.startswith(f"?{name}_Construct{at}") for n in p.address))
+    hooks = [f"?{name}_Destroy{at}" for at in (GAME_SPACE, UI_SPACE)
+             if any(n.startswith(f"?{name}_Destroy{at}") for n in p.address)]
+    if hooks:
+        dtor = p.one(hooks[0])
     else:
         # (the original's is folded into the base class's; ours may be inlined)
         dtor = p.one(f"??1{name}{space}") if any(n.startswith(f"??1{name}{space}") for n in p.address) else None
@@ -720,6 +789,9 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
         p.reset()
         p.uc.mem_write(BUFFER, struct.pack("<4i", *place))
         p.uc.mem_write(EMPTY_STRING, bytes(16))
+        p.uc.mem_write(SHARED_DATA, bytes(0x2DC))
+        p.uc.mem_write(PATCH_SERVER, bytes(16))
+        p.uc.mem_write(PATCH_SERVERS, struct.pack("<7I", 0, 0, PATCH_SERVER, 1, 1, 1, 0))
 
     prepare()
     start = p.heap

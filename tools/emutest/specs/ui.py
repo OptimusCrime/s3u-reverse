@@ -2014,9 +2014,15 @@ def cd_screen(rng, pool, args):
         [(CD_THIS - 0x1c + 8, rng.choice([0, rng.getrandbits(32)]), 4)]
 
 
+def cd_buffer(slot):
+    """Where the buffer number `slot` lies: a scratch slot; from 100 on, for
+    objects with many members, 0x200 bytes at a low world offset."""
+    return SCRATCH + slot * SCRATCH_SLOT_BYTES if slot < 100 else 0x40000 + 0x200 * slot
+
+
 def cd_string(rng, at, slot):
-    """A string member at world `at`, its buffer in scratch slot `slot`."""
-    return string_fields(rng, at, SCRATCH + slot * SCRATCH_SLOT_BYTES)[0]
+    """A string member at world `at`, its buffer number `slot` (cd_buffer)."""
+    return string_fields(rng, at, cd_buffer(slot))[0]
 
 
 # A complete control to destroy whose members are real C++ classes of ours,
@@ -3748,11 +3754,11 @@ LVC_BUILT_CALLEES = {0x4156e0: UICTL_RECT_PROBE, 0x416f10: (1, "thiscall", "prob
                      0x417be0: (1, "thiscall", "probe"), 0x422c20: (0, "thiscall", "probe")}
 
 
-def lvc_built_spec(name, address, args, vbtable, group_vbtable, callees=None, surface=None, **kwargs):
+def lvc_built_spec(name, address, args, vbtable, group_vbtable, callees=None, surface=None, this=DLG_THIS, **kwargs):
     def world(rng):
-        return [(DLG_THIS + 4, vbtable, 4), (DLG_THIS + 0x3c, group_vbtable, 4)] + \
+        return [(this + 4, vbtable, 4), (this + 0x3c, group_vbtable, 4)] + \
             [(DLG_OTHER + 4 * k, lvc_coordinate(rng, None), 4) for k in range(4)] + (surface(rng) if surface else [])
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, *args],
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + this), anything, *args],
                 presets=dlg_presets(world), callees=callees or LVC_BUILT_CALLEES, **kwargs)
 
 
@@ -5334,10 +5340,19 @@ SPECS += [
 # -- wip/dialog-r12: list destructors (ui_list_destructors.cpp), real C++
 # classes (presets cd_*, their bases and members destroyed as code). The list
 # view's Clear and its dictionary's, columns' and lines' destructors probed.
+def cd_list_view_at(rng, view, k):
+    """(seven controls: k .. k + 6)"""
+    return cd_list_view_members(rng, view, k) + [(view + 0x59c + 0x18, 0, 4)]
+
+
 def cd_list_view(rng, pool, args):
-    view = CD_THIS - 0x59c
-    out = cd_group(rng, 0x59c) + cd_scroll_bar_at(rng, view + 0x198, 1) + \
-        gm_vbptr(view + 0x4f8, 18, 0x7c) + gm_group_lists(rng, view + 0x4f4) + \
+    return cd_list_view_members(rng, CD_THIS - 0x59c, 0)
+
+
+def cd_list_view_members(rng, view, k):
+    out = cd_control(rng, view, 0x59c, k) + gm_vbptr(view + 0x3c, 2 * k + 1, 0x59c - 0x3c) + \
+        gm_group_lists(rng, view + 0x38) + cd_scroll_bar_at(rng, view + 0x198, k + 1) + \
+        gm_vbptr(view + 0x4f8, 2 * (k + 6), 0x7c) + gm_group_lists(rng, view + 0x4f4) + \
         [(view + 0x100 + 0x74, rng.choice([0, rng.getrandbits(32)]), 4), (view + 0x574 + 0x18, 0, 4)]
     for vector in (view + 0xc8, view + 0xe4):  # columns, lines
         out += [(vector + 8, rng.choice([0, WORLD_BASE + CD_ITEMS]), 4),
@@ -5829,10 +5844,10 @@ def dg_plain_button(rng, button, k):
          (button + 0x50 + 0x18, 0, 4)]
 
 
-def dg_dialog(element, members):
+def dg_dialog(element, members, this=DG_THIS):
     """Presets for a dialog with its element at `element`: its own parts, then members(rng, dialog)."""
     def presets(rng, pool, args):
-        return cd_group(rng, element, 0, DG_THIS - element) + members(rng, DG_THIS - element)
+        return cd_group(rng, element, 0, this - element) + members(rng, this - element)
     return presets
 
 
@@ -5887,12 +5902,13 @@ def dg_nation_select(rng, dialog):
     return out
 
 
-DG_CALLEES = {**CD_BASES_RUN, 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe()}
+DG_CALLEES = {**CD_BASES_RUN, 0x00414770: net_probe(), 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe()}
 
 
-def dg_spec(name, address, element, members, **kwargs):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DG_THIS), anything], presets=dg_dialog(element, members),
-                virtuals={0: 1}, callees=DG_CALLEES, eax_mask=0, **kwargs)
+def dg_spec(name, address, element, members, this=DG_THIS, callees=(), **kwargs):
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + this), anything],
+                presets=dg_dialog(element, members, this), virtuals={0: 1, **dict(kwargs.pop("virtuals", ()))},
+                callees={**DG_CALLEES, **dict(callees)}, eax_mask=0, **kwargs)
 
 
 SPECS += [
@@ -6014,12 +6030,387 @@ SPECS += [
 
 
 # -- lobbydialogs-r15: the lobby screens' destructors
-# (lobby_dialog_destructors.cpp): "this" at world +0x1000 (the members lie
-# below it), every member destructor and string function probed. The lobby
-# manager (this = world 0): its name string's buffer (+0x14) is 0 or lies at
-# +0x2000 (the inlined _Tidy reads its count byte).
+# (lobby_dialog_destructors.cpp). The dialogs are real C++ classes: their
+# members and bases run as code on both sides (dg_spec). The lobby manager
+# (this = world 0): its name string's buffer (+0x14) is 0 or lies at +0x2000
+# (the inlined _Tidy reads its count byte), what it calls probed.
+def dg_edit(rng, edit, k, slot):
+    """A CEditControl; no parent."""
+    text = cd_buffer(slot)  # its wide text, a count byte before it
+    return cd_control(rng, edit, 0x70, k) + \
+        [(text + 1, rng.choice([0, 0xff, 1, 2, 0xfe]), 1),
+         (edit + 0x50, rng.choice([0, WORLD_BASE + text + 2]), 4), (edit + 0x70 + 0x18, 0, 4)]
+
+
+def ld_members(edits, labels, buttons, strings=()):
+    def members(rng, dialog):
+        slot, out = DG_TEXTS, []
+        for k, (at, build) in enumerate([(at, dg_edit) for at in edits] + [(at, dg_text_button) for at in buttons]):
+            out += build(rng, dialog + at, 1 + k, slot)
+            slot += 1
+        for at, build in [(at, cd_label) for at in labels] + [(at, cd_string) for at in strings]:
+            out += build(rng, dialog + at, slot)
+            slot += 1
+        return out
+    return members
+
+
+# The download thread's waitable and CThread part, the heap button and text:
+# objects with fake vtables (the last two set or 0); the waitable's slot 0,
+# Wait, has two arguments: a table of its own.
+def ld_download(rng, dialog):
+    thread, button, text = 0x5000, 0x5100, 0x5200
+    return [(dialog + 0xcc, WORLD_BASE + thread, 4), *gm_vbptr(thread, 2, 0x20), (thread + 0x20, FAKE_VTABLE + 0x40, 4),
+            (thread + 0x24, FAKE_VTABLE, 4), (dialog + 0xd4, rng.choice([0, WORLD_BASE + button]), 4),
+            *gm_vbptr(button + 4, 3, 0x70), (button + 0x74, FAKE_VTABLE, 4),
+            (dialog + 0xd0, rng.choice([0, WORLD_BASE + text]), 4), (text, FAKE_VTABLE, 4)]
+
+
+SPECS += [
+    dg_spec("CCreatePlayerDialog_Destroy", 0x0044ec50, 0x48c,
+            ld_members((0xc8, 0x158, 0x1e8), (0x278, 0x2bc, 0x300), (0x344, 0x3d8))),
+    dg_spec("CCreateGroupDialog_Destroy", 0x0044efc0, 0x534,
+            ld_members((0xc8, 0x158, 0x1e8), (0x278, 0x2bc, 0x300), (0x344, 0x3d8, 0x46c))),
+    dg_spec("CLogonDialog_Destroy", 0x0044f340, 0x594,
+            ld_members((0x1bc, 0x24c), (0xf0, 0x134, 0x178), (0x2dc, 0x370, 0x404, 0x498), (0xd0, 0xe0)),
+            exempt_blocks=(0x44f54e,)),
+    dg_spec("CLogonStatusDialog_Destroy", 0x0044f780, 0x224, ld_members((), (0x114,), (0x158,), (0xf4, 0x104)),
+            exempt_blocks=(0x44f86f, 0x44f8b5)),  # grown, split (see the constructors below)
+    dg_spec("CDownloadDialog_Destroy", 0x0043d090, 0x10c, ld_download, virtuals={0x40: 2}, exempt_blocks=(0x43d165,)),
+]
+# The dialogs' constructors, their bases' and members' run as code on both
+# sides (lvc_built_spec): the pictures and texts of the graphics data, the
+# settings and the text layouts probed. ignore_bytes: the labels' allocator
+# bytes, the low byte of a stack address (their rectangle's; ui_static_text.cpp).
+# The unwinding is compared in-process only (built_dialog_test_kit.h).
+# exempt_blocks, dead code of the inlined string and vector functions:
+# "null": a member's address, tested for null; "grown": after erase(0, npos),
+# whose _Grow(0, false) never succeeds; "split": the count of a shared buffer
+# taken down after an erase, which gave the string its own copy; "shared":
+# the free of a temporary's buffer, which the label's text shares; "empty":
+# the text is the empty literal, without a buffer. Others: at the spec.
+DC_STRINGS = 0x1000  # the callers' strings at world +0x1000, 0x10 bytes each
+
+
+def dc_picture(machine, ecx, args, h):
+    machine.guest_write(args[0], struct.pack("<I", h & 0xFFFFFFFF))
+    return args[0]
+
+
+def dc_string_bytes(machine, address):
+    allocator_, pointer, length, _ = struct.unpack("<4I", machine.guest_read(address, 16))
+    return (length, bytes(machine.guest_read(pointer, length)) if pointer and length < 0x1000 else pointer)
+
+
+# NarrowToWideString: the edit control's text as a wide string by value: no
+# buffer, or one with its count byte before it (shared or not).
+def dc_wide_text(machine, ecx, args, h):
+    buffer = WORLD_BASE + SCRATCH + 76 * SCRATCH_SLOT_BYTES
+    length = 0 if h % 4 == 0 else h % 9
+    machine.guest_write(buffer, bytes([0, h >> 8 & 1]) + b"a\0" * length + bytes(2))
+    machine.guest_write(ecx, struct.pack("<4I", 0, buffer + 2 if h % 4 else 0, length, length))
+    return ecx
+
+
+DC_CALLEES = {
+    **TCC_BUILT_CALLEES,
+    0x60b840: (0, "thiscall", "probe", dc_wide_text, lambda m, ecx, a: ()),
+    0x4168c0: (0, "stdcall", "probe"), 0x5faaa0: (2, "thiscall", uictl_text),
+    0x5fac70: (2, "thiscall", "probe", dc_picture, lambda m, ecx, a: (a[1],)),
+    0x420890: (1, "thiscall", "probe", None, lambda m, ecx, a: (dc_string_bytes(m, a[0]),)),  # CTextView::SetText
+    0x420d60: (1, "thiscall", "probe"),                                                    # CTextView::ScrollTo
+    0x417090: (2, "thiscall", "probe"),                                                    # CScreenGroup::ShowChild
+}
+
+
+def dc_string(k):
+    return one_of(WORLD_BASE + DC_STRINGS + 0x10 * k)
+
+
+def dc_spec(name, address, args, vbtable, group_vbtable, strings=0, labels=(), callees=(), world=None, this=DLG_THIS,
+            **kwargs):
+    def surface(rng):
+        length = rng.choice([0, 1, rng.randrange(40)])
+        out = [(UICTL_TEXT + i, rng.randint(1, 255), 1) for i in range(length)] + [(UICTL_TEXT + length, 0, 1)]
+        for k in range(strings):
+            out += cd_string(rng, DC_STRINGS + 0x10 * k, DG_TEXTS + k)
+        return out + (world(rng) if world else [])
+    return lvc_built_spec(name, address, [*args, lvc_most], vbtable, group_vbtable,
+                          callees={**DC_CALLEES, **dict(callees)}, surface=surface, this=this,
+                          ignore_bytes=tuple(this + at + 0x28 for at in labels), **kwargs)
+
+
+# A label the constructor makes with operator new (the pointer at `offset`):
+# its allocator byte (see above) is cleared when it is added to the dialog.
+def dc_heap_label(offset):
+    def added(machine, ecx, args, h):
+        label = WORLD_BASE + DLG_THIS + offset
+        if args[0] and args[0] == struct.unpack("<I", machine.guest_read(label, 4))[0]:
+            machine.guest_write(args[0] + 0x28, bytes(1))
+    return {0x416f10: (1, "thiscall", "probe", added)}
+
+
+def dc_flag(rng, pool):
+    return rng.choice([0, 1, 0x100, rng.getrandbits(32)])
+
+
+# Win32::CLock on the constructor's stack (ECX not recorded), the shared data's lock.
+DC_LOCK = {0x4672d0: (0, "thiscall", "probe"), 0x60da00: (1, "stdcall", "probe"), 0x60da20: (0, "stdcall", "probe")}
+DC_SHARED = 0x2000
+LD_APP = 0x7e9168  # g_app
+
+
+# Lobby_AskSerial: no text, or one in a block of its own, sometimes shared.
+def dc_serial(machine, ecx, args, h):
+    text = SCRATCH + 75 * SCRATCH_SLOT_BYTES
+    length = 0 if h % 4 == 0 else h % 11
+    machine.guest_write(WORLD_BASE + text, bytes([h >> 8 & 1 if h & 0x200 else 0]) + b"1" * length + bytes(16))
+    machine.guest_write(args[0], struct.pack("<4I", 0, WORLD_BASE + text + 1 if length else 0, length, length))
+    return args[0]
+
+
+# The patch servers and files: up to three strings, sometimes a length, a
+# capacity or a block that doesn't go with them.
+def dc_patches(rng):
+    out = []
+    for at, strings, slot in ((0x284, 0x3000, DG_TEXTS), (0x2a0, 0x3040, DG_TEXTS + 4)):
+        n = rng.randrange(4)
+        out += [(DC_SHARED + at, FAKE_VTABLE, 4), (DC_SHARED + at + 8, WORLD_BASE + strings, 4),
+                (DC_SHARED + at + 0xc, rng.choice([0, n + rng.randrange(2)]), 4), (DC_SHARED + at + 0x10, n, 4),
+                (DC_SHARED + at + 0x14, rng.choice([0, n, n, n]), 4)]
+        for k in range(4):
+            out += cd_string(rng, strings + 0x10 * k, slot + k)
+    return out + gm_vbptr(0x3100 + 4, 20, 0x10)
+
+
+SPECS += [
+    dc_spec("CCreatePlayerDialog_Construct", 0x0043bf90, [anything, anything], 0x656dfc, 0x656df4,
+            labels=(0x278, 0x2bc, 0x300),
+            exempt_blocks=(0x43c33a, 0x43c35d, 0x43c3cf, 0x43c3f5)),  # null
+    dc_spec("CCreateGroupDialog_Construct", 0x0043d9a0, [anything, anything], 0x656f5c, 0x656f54,
+            labels=(0x278, 0x2bc, 0x300),
+            exempt_blocks=(
+                0x43e1cb, 0x43e1eb, 0x43e22d, 0x43e253,  # null
+                0x43dcfd, 0x43de7f, 0x43dffc,  # grown
+                0x43dc6b, 0x43dded, 0x43df6d,  # shared
+            )),
+    dc_spec("CLogonDialog_Construct", 0x00438d70,
+            [anything, anything, anything, anything, dc_flag, dc_string(0), dc_string(1), dc_flag], 0x656c58, 0x656c50,
+            strings=3, labels=(0xf0, 0x134, 0x178),
+            callees={0x412120: (0, "thiscall", lambda h: WORLD_BASE + DC_STRINGS + 0x20),   # GameConfig::String14
+                     0x412270: (0, "thiscall", "probe"),                                    # GameConfig::Byte24
+                     0x418b40: (1, "thiscall", "probe"),                                    # CEditControl::SetText
+                     0x439540: (1, "thiscall", "probe", dc_serial, lambda m, ecx, a: ()),   # Lobby_AskSerial
+                     0x4399d0: (1, "thiscall", "probe")},
+            exempt_blocks=(
+                0x439306, 0x43934e,  # null
+                0x439469, 0x4394b2, 0x4394b8, 0x4394c6,  # the serial's erase(0, npos): a new length other than 0
+                0x43947f, 0x439484, 0x439488, 0x4394e3, 0x4394e8,  # split
+            )),                                  # Lobby_ForgetLogin
+    dc_spec("CLogonStatusDialog_Construct", 0x0043a5a0,
+            [anything, anything, one_of(WORLD_BASE + DC_SHARED, WORLD_BASE + DLG_THIS + 0xf4 - 0x13c), dc_string(0),
+             lambda rng, pool: WORLD_BASE + DC_STRINGS + rng.choice([0, 0x10, 0x10, 0x10]), dc_flag, dc_flag],
+            0x656d20, 0x656d18, strings=2, labels=(0x114,), callees={**DC_LOCK, 0x4676e0: (0, "thiscall", "probe")},
+            world=lambda rng: cd_string(rng, DC_SHARED + 0x13c, DG_TEXTS + 2),
+            exempt_blocks=(
+                0x43a861,  # a name longer than npos
+                0x43a893, 0x43a8ae, 0x43a8e1,  # no buffer: the name is a copy, which has one when it has a length
+            )),
+    dc_spec("CDownloadDialog_Construct", 0x0043cad0, [anything, anything, one_of(WORLD_BASE + DC_SHARED)],
+            0x656eac, 0x656ea4, world=dc_patches, virtuals={4: 1},
+            callees={**DC_LOCK, **dc_heap_label(0xd0), 0x464a10: (5, "thiscall", "this"), 0x60f390: (1, "thiscall", "probe"),
+                     0x428720: (2, "cdecl", "probe"), 0x59f200: net_probe()},
+            globals=lambda rng, pool, args: [(LD_APP, rng.choice([0, WORLD_BASE + 0x3100]), 4)], new_fails=0.3, new_fails_size=(0x10, 0xd8),
+            exempt_blocks=(
+                0x43cc65, 0x43cc69, 0x43cc7e, 0x43cc8b, 0x43cc9f, 0x43cca3, 0x43cca7, 0x43cca9,  # the loops' indexes, below the length just read, out of range
+                0x43cd13, 0x43cd17, 0x43cd31, 0x43cd3d, 0x43cd42, 0x43cd45, 0x43cd55, 0x43cd59, 0x43cd5d,  # the same
+                0x43cd61, 0x43cd63,  # the same
+                0x43cecb, 0x43cef3,  # servers[0] of an empty vector: a length above 1, or below 0
+                0x43cfc7, 0x43d015,  # no memory for the button or the text: both write to address 0
+            )),
+]
+
+# CLobbyDialog: seven pages and about 60 controls. The lists' columns, lines
+# and cells, the Watcom lists' destructors and what lies outside the UI probed.
+LD_SHARED = 0x3000
+LD_LABELS = (0x1ec8, 0x1f0c, 0x1f50, 0x32b4, 0x5d48)
+LD_TEXT_BUTTONS = (*(0xfb0 + 0x94 * k for k in range(5)), 0x1e34, 0x2574, 0x3340, 0x33d4, 0x3468, 0x4c94, 0x5b8c, 0x5c20, 0x5cb4)
+LD_BUTTONS = (0x2aec, 0x312c, 0x31ac, *(0x43b4 + 0x80 * k for k in range(6)), *(0x4d28 + 0x80 * k for k in range(11)))
+LD_TEXT_VIEWS = (0x578, 0x2608, 0x3500, 0x3958, 0x3db0, 0x5738)
+LD_LIST_VIEWS = (0x9d0, 0x12b8, 0x1878, 0x1fb8, 0x2b70, 0x46d8)
+LD_IMAGES = (0x52c, 0xf8c, 0x1294, 0x1f94, 0x32f8, 0x331c, 0x46b4, 0x52a8)
+LD_PAGES = tuple(0xcc + 0xa0 * k for k in range(7))
+LD_LIST_SIZES = (0xb18, 0x348, 0xed8, 0x78)  # room for ten groups, players, private chats and messages
+
+
+def ld_lobby(rng, dialog):
+    out, k, slot = [], 1, 200
+    for at in LD_TEXT_VIEWS:
+        out += dg_text_view(rng, dialog + at, k, slot)
+        k, slot = k + 6, slot + 1
+    for at in LD_LIST_VIEWS:
+        out += cd_list_view_at(rng, dialog + at, k)
+        k += 7
+    out += cd_list_box_at(rng, dialog + 0x52d0, k)
+    k += 6
+    for at in LD_TEXT_BUTTONS:
+        out += dg_text_button(rng, dialog + at, k, slot)
+        k, slot = k + 1, slot + 1
+    for at in LD_BUTTONS:
+        out += dg_image_button(rng, dialog + at, k)
+        k += 1
+    animated = dialog + 0x322c
+    out += cd_control(rng, animated, 0x68, k) + [
+        (animated + 0x49, rng.choice([0, 1, 0x80]), 1), (animated + 0x40, rng.choice([0, uictl_fake(2 * k + 1)]), 4),
+        (animated + 0x68 + 0x18, 0, 4)]
+    k += 1
+    for at in (0x2a5c, 0x4204, 0x4294, 0x4324):
+        out += dg_edit(rng, dialog + at, k, slot)
+        k, slot = k + 1, slot + 1
+    for at in LD_LABELS:
+        out += cd_label(rng, dialog + at, slot)
+        slot += 1
+    for at in (0x5e38, 0x5e5c):
+        out += cd_string(rng, dialog + at, slot)
+        slot += 1
+    for page in LD_PAGES:
+        out += gm_vbptr(dialog + page + 4, 2 * k, 0x7c) + gm_group_lists(rng, dialog + page) + \
+            [(dialog + page + 0x80 + 0x18, 0, 4)]
+        k += 1
+    out += [(dialog + at + 0x18, 0, 4) for at in (*LD_IMAGES, 0x550)]
+    thread = 0x5000
+    return out + [
+        (0x5100, FAKE_VTABLE, 4), (dialog + 0x570, rng.choice([0, WORLD_BASE + 0x5100]), 4),  # the banner's surface
+        (dialog + 0xc8, WORLD_BASE + LD_SHARED, 4), (dialog + 0x5ea4, rng.choice([0, 1, 0x80]), 1),
+        (dialog + 0x5e6c, rng.choice([0, WORLD_BASE + thread, WORLD_BASE + thread]), 4), *gm_vbptr(thread, 2 * k, 0x20),
+        (thread + 0x20, FAKE_VTABLE + 0x40, 4), (thread + 0x24, FAKE_VTABLE, 4)]
+
+
+def dc_text_record(count):
+    """A probed callee's arguments with the last one, a string, by its text."""
+    return lambda m, ecx, a: (*a[:count], dc_string_bytes(m, a[count]))
+
+
+# (The list box's calls of GDI succeed: the emulator would stop at the
+# throw, where the group's own vtable words still differ, ours the compiler's
+# for the class, set before the members; LobbyDialogConstruct_MatchOriginal
+# throws for real, from every callee, and compares what the unwinding leaves.)
+LD_VIRTUALS = {**DLGT_VIRTUALS, **{slot: (*DLGT_VIRTUALS[slot][:2], {"com": True, "returns": lambda h: 0}) for slot in (0x44, 0x68)}}
+# SelectObject and GetTextMetricsA: the import entries lead to the starts of
+# two functions the constructor doesn't call, probed.
+LD_SELECT_OBJECT, LD_TEXT_METRICS = 0x415cd0, 0x41ca70
+
+
+def ld_globals(rng, pool, args):
+    return dlgt_globals(rng, pool, args) + [(0x655030, LD_SELECT_OBJECT, 4), (0x655034, LD_TEXT_METRICS, 4)]
+
+
+def ld_text_metrics(machine, ecx, args, h):
+    """A TEXTMETRICA: a height, ascent, descent and leadings of a font, the rest any."""
+    words = [1 + (h >> 5 * k) % 31 if k < 5 else (h * (k + 1)) & 0xFFFFFFFF for k in range(14)]
+    machine.guest_write(args[1], struct.pack("<14I", *words))
+    return 1
+
+
+LD_GDI = {LD_SELECT_OBJECT: (2, "stdcall", lambda h: h | 1),
+          LD_TEXT_METRICS: (2, "stdcall", "probe", ld_text_metrics, lambda m, ecx, a: a[:1])}
+LD_SURFACE = {address: TCC_CALLEES[address] for address in
+              (0x5bfab0, 0x5bfaf0, 0x5bf2b0, 0x601270, 0x61f9f0, 0x5b7000, 0x5b70c0, 0x5bf0c0, 0x610960)}
+
+SPECS += [
+    dc_spec("CLobbyDialog_Construct", 0x0043e800, [anything, anything, one_of(WORLD_BASE + LD_SHARED)], 0x6570a4, 0x65709c,
+            labels=LD_LABELS, this=0x10000, world=dlgt_surface_fields, globals=ld_globals, virtuals=LD_VIRTUALS,
+            virtual_effects=DLGT_VIRTUAL_EFFECTS,
+            callees={**DLGT_CALLEES, **LD_SURFACE, **LD_GDI, **DC_LOCK, 0x423ab0: (4, "thiscall", "probe"), 0x423d30: (5, "thiscall", "probe"),
+                     0x423fe0: (2, "thiscall", "probe"), 0x4240f0: (2, "thiscall", "probe"),
+                     0x4245c0: (3, "thiscall", "probe", None, dc_text_record(2)), 0x424f10: (2, "thiscall", "probe"),
+                     0x41ca50: (1, "thiscall", "probe"), 0x4181f0: (1, "thiscall", "probe", None, dc_text_record(0)),
+                     0x5ebfb0: net_probe(), 0x413b60: net_probe(), 0x413b80: (2, "thiscall", "probe"),
+                     0x457030: (1, "thiscall", "probe"), 0x4489d0: net_probe(), 0x5fad20: (1, "thiscall", "probe")},
+            new_fails=0.3, new_fails_size=LD_LIST_SIZES, max_cases=600, quick_cases=240,
+            exempt_blocks=(
+                0x43f19f,  # null: a constant's address
+                0x4409b4, 0x440ad2, 0x440af7, 0x440cc6, 0x44109b, 0x441541,  # null: members' addresses
+                0x43f188, 0x43f319, 0x43f4a6, 0x4405ca, 0x4405fb, 0x4407c7,  # freed: a copy still shares the buffer
+                0x43f191,  # empty: a constant text, and the free above
+                0x43f236, 0x43f3c3, 0x43f550, 0x4406a6,  # characters left after erasing them all
+                0x43fdd0, 0x43fdda, 0x43fdde, 0x43fde4, 0x43fe4f, 0x43fe7f,  # a buffer: these strings are made from ""
+                0x43fe97, 0x43fea1, 0x43fea5, 0x43feab,  # the same
+                0x44063f, 0x440644, 0x4406c7, 0x4406cc,  # shared: a buffer just made
+            )),
+    dg_spec("CLobbyDialog_Destroy", 0x00441850, 0x60bc, ld_lobby, this=0x10000, virtuals={0x40: 2}, max_cases=600, quick_cases=240,
+            exempt_blocks=(0x44194c, 0x441974, 0x44199c, 0x4419c4, 0x4419ec, 0x441a14, 0x44246a),  # null: members' addresses
+            callees={**DC_LOCK, **{address: net_probe() for address in (
+                         0x423a20, 0x60bd80, 0x4275e0, 0x4277d0, 0x44e240, 0x44db90, 0x44d290, 0x44d690, 0x467890,
+                         0x4653d0, 0x601270)},
+                     **{address: (1, "thiscall", "probe") for address in (0x44d4e0, 0x44d0d0, 0x44d9e0, 0x5b70c0)},
+                     0x417090: (2, "thiscall", "probe"), 0x416870: (0, "cdecl", "probe"), 0x61f9f0: (5, "cdecl", "probe"),
+                     0x412380: (4, "thiscall", "probe", None, lambda m, ecx, a: (
+                         a[0] & 0xff, dc_string_bytes(m, a[1]), dc_string_bytes(m, a[2]), a[3] & 0xff))}),
+]
+
+# The menus' dialogs (vb12a).
+DC_CONFIG = {address: (count, "thiscall", "probe") for address, count in (
+    (0x4120a0, 0), (0x413bc0, 0), (0x413bd0, 0), (0x413be0, 0), (0x413bf0, 1), (0x413f20, 2), (0x414020, 0),
+    (0x414030, 0), (0x414050, 1))}
+
+
+def dc_path(machine, ecx, args, h):
+    """A path returned by value: empty, or with a buffer of its own, sometimes shared."""
+    text = WORLD_BASE + SCRATCH + (77 + len(machine.probe_calls) % 3) * SCRATCH_SLOT_BYTES
+    length = 0 if h % 4 == 0 else 1 + h % 30
+    machine.guest_write(text, bytes([h >> 8 & 1]) + b"p" * length + bytes(1))
+    machine.guest_write(args[0], struct.pack("<4I", 0, text + 1 if length else 0, length, length))
+    return args[0]
+
+
+SPECS += [
+    dc_spec("CMessageBox_Construct", 0x004927e0,
+            [anything, dc_string(0), dc_string(1), lambda rng, pool: rng.choice([rng.randrange(64), rng.getrandbits(32)])],
+            0x6583cc, 0x6583c4, strings=2, new_fails=0.05, callees=dc_heap_label(0xc4),
+            exempt_blocks=(
+                0x49296d, 0x492a02, 0x492ad5,  # null: written to or thrown for before
+            )),
+    dc_spec("CCreditsDialog_Construct", 0x004923d0, [anything], 0x65831c, 0x658314,
+            callees={**DC_CONFIG, 0x416870: (0, "stdcall", "probe"), 0x5a3fc0: (1, "thiscall", "probe"),
+                     0x615ea0: (2, "thiscall", "probe"), 0x5a19a0: net_probe()},
+            exempt_blocks=(0x49253a,)),
+    dc_spec("CCampaignEndDialog_Construct", 0x00476d60,
+            [anything, anything, lambda rng, pool: rng.randint(-7, 63) & 0xFFFFFFFF], 0x657bb8, 0x657bb0,
+            exempt_blocks=(0x476eb1,)),
+    dc_spec("CBriefingDialog_Construct", 0x00479de0, [anything, anything, dc_string(0), dc_string(1)],
+            0x657db8, 0x657db0, strings=2,
+            exempt_blocks=(0x47a011, 0x47a031, 0x47a057, 0x47a07d)),
+    dc_spec("CMainMenu_Construct", 0x00474010, [anything, anything], 0x657b10, 0x657b08, labels=(0x84c,), callees=DC_CONFIG,
+            exempt_blocks=(
+                0x475038, 0x47507d,  # null
+                0x47431e, 0x47466d, 0x4749ed, 0x474c11,  # grown
+                0x474282, 0x47490b, 0x47493c, 0x474af4, 0x474b27, 0x47534d, 0x47537e,  # shared
+                0x4745bb, 0x4745c5, 0x4745c9, 0x4745cf, 0x474643,  # empty
+                0x474a1b, 0x474a23, 0x474c37, 0x474c3b, 0x474bd9,  # the version: a buffer of its own, not shared; never an empty text
+            )),
+    dc_spec("CNationSelectDialog_Construct", 0x00476f10, [anything, anything, below(4)], 0x657c60, 0x657c58,
+            labels=(0x650, 0x694, 0x6d8, 0x71c, 0x760, 0x7a4, 0x938, 0x97c, 0xaa0, 0xae4, 0xb28), callees=DC_CONFIG,
+            exempt_blocks=(
+                0x478292, 0x4787b6,  # null
+                0x4773c8, 0x4773f1, 0x477533, 0x47755c, 0x4776a4, 0x4776cd, 0x477821, 0x47784a, 0x47799d,  # empty
+                0x4779c6, 0x477b19, 0x477b42, 0x477d4d, 0x477d77, 0x477ed2, 0x477efc,  # empty
+                0x47843b, 0x47856d, 0x478695, 0x478a78,  # shared
+            )),
+    dc_spec("CCampaignDialog_Construct", 0x00478b90, [anything, anything, below(72)], 0x657d10, 0x657d08,
+            callees={**DC_CONFIG, 0x497040: (3, "thiscall", "probe", dc_path, lambda m, ecx, a: a[1:]),
+                     0x412b00: (2, "thiscall", "probe", dc_path, lambda m, ecx, a: a[1:]),
+                     0x4977c0: (1, "stdcall", "probe", None, lambda m, ecx, a: (dc_string_bytes(m, a[0]),))},
+            exempt_blocks=(
+                0x479326, 0x479379, 0x47939f,  # null
+                0x478ef4, 0x4796ff,  # grown
+                0x479012, 0x479016, 0x479177, 0x47917f, 0x47928b, 0x47928f, 0x47950b, 0x47950f, 0x479556,  # split
+                0x47955a, 0x479617, 0x47961b,  # split
+                0x479437, 0x4795c7,  # the address of the empty literal
+                0x479730, 0x479767,  # missions below 0
+            )),
+]
 LD_DESTRUCTOR_CALLEES = {address: (count, "thiscall", "probe") for address, count in (
-    (0x00416da0, 0), (0x004180a0, 0), (0x0041a900, 0), (0x004156b0, 0), (0x004286d0, 1), (0x00401b60, 0),
     (0x00407b10, 2), (0x00402170, 1), (0x00414770, 0), (0x0040a280, 0), (0x00457cb0, 0), (0x00457bb0, 0),
     (0x00458590, 0), (0x0044dd10, 0), (0x00458770, 0), (0x005dac50, 0))}
 
@@ -6028,14 +6419,6 @@ def ld_manager_presets(rng, pool, args):
     return [(0x14, rng.choice([0, WORLD_BASE + 0x2001]), 4), (0x2000, rng.choice([0, 1, 2, 0xFF]), 1)]
 
 
-# CLogonDialog's 0x44f54e: the CGroupControl part at address 0xb8 (the
-# compiler's null check of the base pointer), not reachable with this at
-# world +0x1000 (the controls' destructors cover it in-process).
-SPECS += [Spec(_name, _address, "fastcall", [one_of(WORLD_BASE + 0x1000), anything], callees=LD_DESTRUCTOR_CALLEES,
-               exempt_blocks=_exempt)
-          for _name, _address, _exempt in (("CCreatePlayerDialog_Destroy", 0x0044ec50, ()),
-                                           ("CCreateGroupDialog_Destroy", 0x0044efc0, ()),
-                                           ("CLogonDialog_Destroy", 0x0044f340, (0x0044f54e,)))]
 SPECS += [Spec("CLobbyManager_Destroy", 0x00450c10, "thiscall", [], presets=ld_manager_presets, eax_mask=0,
                callees=LD_DESTRUCTOR_CALLEES)]
 SPECS += [Spec("Folded_GetMember8", 0x00451100, "thiscall", [])]

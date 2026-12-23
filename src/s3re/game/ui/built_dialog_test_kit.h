@@ -43,6 +43,7 @@ struct DialogRun {
     std::uint32_t failingSize = 0;  // operator new gives no memory for blocks of this size
     std::uint32_t salt = 0;         // makes the results differ from case to case
     std::uintptr_t heap = 0;        // operator new's next block; 0: g_blocks
+    std::uintptr_t lastLabel = 0;   // the last block in the buffer for a CStaticText
 };
 inline DialogRun g_dialogRun;
 inline int g_dialogsThrown = 0;     // cases whose run threw (and unwound)
@@ -80,6 +81,9 @@ inline std::uint32_t __cdecl DialogNew(std::uint32_t size) {
         return ArenaNew(size);
     }
     g_dialogRun.heap += bytes;
+    if (size == sizeof(CStaticText)) {
+        g_dialogRun.lastLabel = block;
+    }
     return static_cast<std::uint32_t>(block);
 }
 
@@ -88,7 +92,7 @@ inline const char* __fastcall TextStub(gfx::CGraphicsData*, void*, std::uint32_t
     const std::uint32_t values[2] = {id, player};
     Record(0x005faaa0, 0, values, 2, false);  // (ECX: Dialog::GraphicsData's result)
     static const char* const kTexts[] = {"OK", "", "A label that is longer than the others", nullptr, "Text 5"};
-    return kTexts[id % 5];
+    return kTexts[(id + g_dialogRun.salt % 5) % 5];
 }
 inline std::uint32_t* __fastcall PictureStub(std::uint32_t self, void*, std::uint32_t* out, std::uint32_t id) {
     *out = Record(0x005fac70, self, &id, 1, false);
@@ -191,12 +195,14 @@ void CompareDialogConstructors(test::Context& ctx, const char* name, int cases, 
 // Texts and tooltips for the members of a dialog about to be destroyed.
 class MadeUp {
 public:
-    MadeUp(test::Rng& rng, std::uint8_t* buffer) : rng_(rng), buffer_(buffer) {}
+    // (firstString: the first of kit::MakeString's slots, fakesAt: where the tooltips go)
+    MadeUp(test::Rng& rng, std::uint8_t* buffer, std::size_t firstString = 0, std::size_t fakesAt = 0x1400)
+        : rng_(rng), buffer_(buffer), strings_(firstString), fakesAt_(fakesAt) {}
 
     void Text(msvc6::String& text) { MakeString(rng_, buffer_, text, strings_++); }  // (0x40 bytes each)
     void Tooltip(CControl& control) {
         Text(control.tooltip_text);
-        const std::size_t at = kFakes + 0x10 * fakes_++;
+        const std::size_t at = fakesAt_ + 0x10 * fakes_++;
         if (rng_.Chance(1, 2)) {
             FakeObject(buffer_, at);
             control.tooltip = reinterpret_cast<CStaticText*>(buffer_ + at);
@@ -208,20 +214,35 @@ public:
         Tooltip(button);
         Text(button.text);
     }
+    void Members(CEditControl& edit) {
+        Tooltip(edit);
+        MakeWideString(rng_, buffer_, edit.text, strings_++);
+    }
     void Members(CTextView& view) {
         Tooltip(view);
         Text(view.text);
-        Tooltip(view.scroll_bar);
-        for (auto& part : view.scroll_bar.buttons) {
+        Members(view.scroll_bar);
+    }
+    void Members(CListView& list) {
+        Tooltip(list);
+        Members(list.scroll_bar);
+    }
+    void Members(CListBox& list) {
+        Tooltip(list);
+        Members(list.scroll_bar);
+    }
+    void Members(CVScrollBar& bar) {
+        Tooltip(bar);
+        for (auto& part : bar.buttons) {
             Tooltip(part.button);
         }
     }
 
 private:
-    static constexpr std::size_t kFakes = 0x1400;  // the tooltips, behind 72 strings
     test::Rng& rng_;
     std::uint8_t* buffer_;
-    std::size_t strings_ = 0;
+    std::size_t strings_;
+    std::size_t fakesAt_;  // by default behind 72 strings
     std::size_t fakes_ = 0;
 };
 
@@ -243,6 +264,7 @@ void CompareDialogDestructors(test::Context& ctx, const char* name, int cases,
         [&](test::Rng& r, std::uint8_t* b) {
             std::memset(&g_blocks, 0, sizeof(g_blocks));
             g_dialogRun = DialogRun{};
+            Current().base = reinterpret_cast<std::uintptr_t>(b);  // (the stubs record during the build too)
             auto* const dialog = reinterpret_cast<Dialog*>(b + kThis);
             build(r, dialog);
             MadeUp madeUp(r, b);
