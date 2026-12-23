@@ -1464,7 +1464,7 @@ lobby::Group* __fastcall WrongGroupConstruct(lobby::Group* self, void* edx) {
 // +0x3c..+0x43).
 std::uint32_t __fastcall WrongGroupClear(lobby::Group* self, void* edx) {
     const std::uint32_t eax = LobbyClient_CGroup_Clear(self, edx);
-    reinterpret_cast<std::uint8_t*>(self)[0x38] ^= 1;
+    self->entry.address->address ^= 1;
     return eax;
 }
 

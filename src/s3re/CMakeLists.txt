@@ -711,6 +711,7 @@ set(S3RE_SOURCES
     game/net/lobby_session_chats.cpp
     game/net/lobby_session_lifetime.cpp
     game/net/lobby_session_send.cpp
+    game/net/lobby_session_slots.cpp
     game/net/lobby_socket_address.cpp
     game/net/lobby_winsock.cpp
     game/net/menu_shared_construct.cpp

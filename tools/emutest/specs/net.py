@@ -1682,6 +1682,8 @@ SPECS += [
 # and the one 4 bytes after it = FAKE_VTABLE + 0x10 (slot 0x10: the
 # deleting destructor). The destructor's lists are destroyed for real
 # (inlined in ours) but empty (filled 0; a random block or none), the
+# UDP socket base's destructor runs as code (WSACleanup probed), and so does
+# the string code on `text` (+0x1a8) and the base's host name (+0x18), the
 # connection (+0x54) has vtable FAKE_VTABLE + 0x10 too, the lock (+0x4c) is
 # a random pointer (the free is the emulator's operator delete). Not
 # reachable here: StopHelperThread's catch block 0x5c4f86 (a thrown
@@ -1699,6 +1701,10 @@ def stop_helper_world(rng, pool, args):
     if rng.random() < 0.3:
         fields.append((0x4c, 0, 4))
     fields.append((0x18c + 8, 0, 4))  # no status messages
+    # the UDP base (~CUDPSession has its own spec): no socket, no senders
+    fields += [(0x28, 0xFFFFFFFF, 4), (0x2c, FAKE_VTABLE, 4)]
+    fields += [(at, 0, 4) for at in (0x34, 0x38, 0x3c, 0x40)]
+    fields += member_strings((0x18, 0x1a8))(rng, pool, args)  # the base's host name, `text`
     for vector in SESSION_VECTORS:
         fields.append((vector + 0x10, 0, 4))
         if rng.random() < 0.3:
@@ -1707,12 +1713,11 @@ def stop_helper_world(rng, pool, args):
 
 
 SESSION_DESTROY_CALLEES = {address: (0, "thiscall", "probe") for address in (
-    0x0060d660, 0x005ee520, 0x005ee0e0, 0x0061cd79, 0x0061cb9e)}
+    0x0060d660, 0x005ee520, 0x0061cd79, 0x0061cb9e)}
 SESSION_DESTROY_CALLEES.update({
+    0x005ec900: (0, "stdcall", lambda h: 0),  # WSACleanup, in ~CUDPSession, which runs as code
     0x0060f480: (3, "thiscall", "probe"),   # Win32::CMessagedThread::PostThreadMessage
     0x0044d4e0: (1, "thiscall", "probe"),   # the group vector's clear
-    0x00407b10: (2, "thiscall", "probe"),   # std::string::erase
-    0x00402170: (1, "thiscall", "probe"),   # std::string::_Tidy
 })
 
 SPECS += [
@@ -1720,7 +1725,8 @@ SPECS += [
          virtuals={0: 2, 0x10: 1}, callees=SESSION_DESTROY_CALLEES, cover_until=0x005c4fd1,
          exempt_blocks=(0x005c4f86, 0x005c4f8d, 0x005c4f93, 0x005c4f99), eax_mask=0),
     Spec("LobbyClient_CLobbySession_Destroy", 0x005c4d30, "thiscall", [], presets=stop_helper_world,
-         virtuals={0: 2, 0x10: 1}, callees=SESSION_DESTROY_CALLEES, eax_mask=0),
+         virtuals={0: 2, 0x10: 1}, callees=SESSION_DESTROY_CALLEES,
+         globals=null_string_count, eax_mask=0),
 ]
 
 

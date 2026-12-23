@@ -78,13 +78,6 @@ struct StdExceptionVirtuals : DestructorVirtuals {
     virtual const char* what() const = 0;  // +0x04
 };
 
-// Lobby::CUDPSession and LobbyClient::CLobbySession (slot 0 waits, so the
-// destructor is in slot 1).
-struct UdpSessionVirtuals {
-    virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // +0x00
-    virtual std::uint32_t DeletingDestructor(std::uint32_t flags) = 0;                    // +0x04
-};
-
 // Win32::CInternetHandle.
 struct InternetHandleVirtuals : DestructorVirtuals {
     virtual std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length) = 0;  // +0x04

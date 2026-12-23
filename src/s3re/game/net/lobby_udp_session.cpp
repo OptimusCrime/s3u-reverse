@@ -306,24 +306,28 @@ S3RE_HOOK(0x005eeb60, Lobby_CUDPSession_Wait, WaitFn, Original_Lobby_CUDPSession
 // Purpose: Constructor of the lobby's UDP socket object: no socket yet, an
 // empty sender list, and WinSock started.
 void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
-    CUDPSession* const session = self;
-    session->vtable = vtables::kCWaitable;
-    S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(&session->local, nullptr);
-    session->local->Construct(0, 0);
-    session->socket = kInvalidSocket;
-    ::new (watcom::VectorOf<SenderVector>(&session->senders)) SenderVector();
-    session->vtable = vtables::kCUDPSession;
-    StartWinsock(session);
-    return self;
+    return ::new (self) CUDPSession();
+}
+
+lobby::CUDPSession::CUDPSession() {
+    S3RE_ORIGINAL_VTABLE(this, kCWaitable);
+    S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(&local, nullptr);
+    local->Construct(0, 0);
+    socket = kInvalidSocket;
+    ::new (watcom::VectorOf<SenderVector>(&senders)) SenderVector();
+    S3RE_ORIGINAL_VTABLE(this, kCUDPSession);
+    StartWinsock(this);
 }
 
 // Purpose: Destructor of the lobby's UDP socket object: closes the socket,
 // stops WinSock and frees the sender list.
 void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void* /*edx*/) {
-    CUDPSession* const session = self;
-    session->vtable = vtables::kCUDPSession;
-    CloseAndCleanUp(session);
-    auto& senders = session->senders;
+    self->CUDPSession::~CUDPSession();
+}
+
+lobby::CUDPSession::~CUDPSession() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCUDPSession);
+    CloseAndCleanUp(this);
     for (std::uint32_t i = 0; i < senders.length; ++i) {
         SocketAddress* const sender = senders[i];
         if (sender != nullptr) {
@@ -334,7 +338,7 @@ void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, 
     senders.Resize(0);
     senders.length = 0;
     watcom::DestroyInPlace(watcom::VectorOf<SenderVector>(&senders));
-    framework::EraseAndFree(&session->local->host);
+    framework::EraseAndFree(&local->host);
 }
 
 // Purpose: The deleting destructor of the lobby's UDP socket object.
@@ -714,7 +718,7 @@ bool SameAddress(test::Context& ctx, const SocketAddress& a, const SocketAddress
 }
 
 bool SameSession(test::Context& ctx, const CUDPSession& a, const CUDPSession& b) {
-    bool same = S3RE_EXPECT_EQ(a.vtable, b.vtable);
+    bool same = S3RE_EXPECT_EQ(msvc6::VtableWord(&a), msvc6::VtableWord(&b));
     same &= SameAddress(ctx, *a.local, *b.local, 8);
     same &= S3RE_EXPECT_EQ(a.socket, b.socket);
     const watcom::VectorBase& va = a.senders;

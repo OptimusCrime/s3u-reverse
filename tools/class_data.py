@@ -113,6 +113,8 @@ CPP_CLASSES = {
     "CGraphicsData": ("::s3re::game::gfx::CGraphicsData", "game/graphics/gfx_layout.h"),
     "Dirk::CTextSurface": ("::s3re::game::CTextSurface", "game/graphics/text_surface.h"),
     "Lobby::CLMMessageHandler": ("::s3re::game::lobby::CLMMessageHandler", "game/net/message_handler.h"),
+    "Lobby::CUDPSession": ("::s3re::game::lobby::CUDPSession", "game/net/lobby_udp_session_layout.h"),
+    "LobbyClient::priv::CLobbySession": ("::s3re::game::lobby::LobbySession", "game/net/lobby_client_layout.h"),
     "Lobby::CAddress": ("::s3re::game::lobby::CAddress", "game/net/socket_address.h"),
     "Lobby::CSocketAddress": ("::s3re::game::lobby::SocketAddress", "game/net/socket_address.h"),
     "Lobby::CLobbyProtocol": ("::s3re::game::lobby_protocol::LobbyProtocol", "game/net/protocol_layout.h"),
