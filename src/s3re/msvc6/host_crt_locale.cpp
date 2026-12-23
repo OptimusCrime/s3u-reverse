@@ -1161,8 +1161,16 @@ std::uint32_t __cdecl HostCrt_MbsCharacterBytes(const unsigned char* text, std::
 // text (the program name in the command line).
 const unsigned char* __cdecl HostCrt_Mbsrchr(const unsigned char* text, std::uint32_t character) {
     if (g_crtIsMbCodePage == 0) {
-        return reinterpret_cast<const unsigned char*>(
-            std::strrchr(reinterpret_cast<const char*>(text), static_cast<int>(character)));
+        // strrchr: the low byte of the character; 0 finds the end.
+        const unsigned char* last = nullptr;
+        for (const unsigned char* p = text;; ++p) {
+            if (*p == static_cast<unsigned char>(character)) {
+                last = p;
+            }
+            if (*p == 0) {
+                return last;
+            }
+        }
     }
     const unsigned char* found = nullptr;
     const unsigned char* p = text;
@@ -1193,15 +1201,16 @@ unsigned char* __cdecl HostCrt_Mbsupr(unsigned char* text) {
     for (unsigned char* p = text; *p != 0; ++p) {
         const std::uint8_t type = g_crtMbCtype[*p + 1u];
         if ((type & kMbLead) != 0) {
-            unsigned char upper[2];
-            const int size = CrtLCMapStringA(g_crtMbLocaleId, LCMAP_UPPERCASE, reinterpret_cast<const char*>(p), 2,
-                                             reinterpret_cast<char*>(upper), 2, g_crtMbCodePage, true);
+            const char bytes[2] = {static_cast<char>(p[0]), static_cast<char>(p[1])};
+            char upper[2];
+            const int size =
+                CrtLCMapStringA(g_crtMbLocaleId, LCMAP_UPPERCASE, bytes, 2, upper, 2, g_crtMbCodePage, true);
             if (size == 0) {
                 return nullptr;
             }
-            *p = upper[0];
+            *p = static_cast<unsigned char>(upper[0]);
             if (size > 1) {
-                *++p = upper[1];
+                *++p = static_cast<unsigned char>(upper[1]);
             }
         } else if ((type & kMbSingleLower) != 0) {
             *p = g_crtMbCaseMap[*p];
