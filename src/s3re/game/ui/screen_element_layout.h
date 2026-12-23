@@ -22,6 +22,7 @@
 #include "msvc6/virtual_class.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_slist.h"
+#include "watcom/value_vector.h"
 #include "watcom/value_vectors.h"
 
 #include <windows.h>
@@ -165,6 +166,11 @@ static_assert(offsetof(CStaticText, format) == 0x3c);
 static_assert(offsetof(CStaticText, font_type) == 0x40);
 static_assert(sizeof(CStaticText) == 0x44);
 
+using ChildVector = watcom::WCValOrderedVector<CScreenElement*>;
+// The mode some of the UI's searches for a child pass (an ordered vector
+// ignores it and finds the first equal one from the index on).
+inline constexpr watcom::FindMode kFindChildMode{1};
+
 // CScreenGroup (the container of child elements; RTTI: virtual base
 // CScreenElement at +0x80 in a plain CScreenGroup): vtable 0x655b70 (2
 // slots), the element's 0x655aec, vbptr at +0x04, vtordisp at +0x7c.
@@ -187,8 +193,7 @@ struct CScreenGroup : virtual CScreenElement {
     std::uint8_t only_inside;      // 0x08 (this-0x78) 1 after construction; probably "only messages
                                    //      inside"; also picks Draw's clip
     std::uint8_t unk09[3];
-    watcom::PointerVector<CScreenElement> children;  // 0x0c (this-0x74) length at this-0x60, its growth step (5) at
-                                   //      0x24 (this-0x5c)
+    msvc6::ObjectBytes<ChildVector> children;  // 0x0c (this-0x74)
     CScreenElement* focus;           // 0x28 (this-0x58) focused child
     std::uint32_t unk2c;           // 0x2c (this-0x54)
     CScreenElement* captured;      // 0x30 (this-0x50) child that captured the input
@@ -212,7 +217,7 @@ struct CScreenGroup : virtual CScreenElement {
 };
 static_assert(offsetof(CScreenGroup, only_inside) == 0x80 - 0x78);
 static_assert(offsetof(CScreenGroup, children) == 0x80 - 0x74);
-static_assert(offsetof(CScreenGroup, children) + offsetof(watcom::PtrVector, length) == 0x80 - 0x60);
+static_assert(offsetof(CScreenGroup, children) + offsetof(ChildVector, length) == 0x80 - 0x60);
 static_assert(offsetof(CScreenGroup, focus) == 0x80 - 0x58);
 static_assert(offsetof(CScreenGroup, captured) == 0x80 - 0x50);
 static_assert(sizeof(CScreenGroup) == 0xa0);

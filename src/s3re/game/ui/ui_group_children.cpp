@@ -90,9 +90,9 @@ std::uint32_t AddressOf(const void* p) {
 }
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-std::uint32_t FindChild(const ui::CScreenGroup* group, ui::CScreenElement* const* child, std::uint32_t occurrence,
+std::uint32_t FindChild(ui::CScreenGroup* group, ui::CScreenElement* const* child, watcom::FindMode mode,
                         std::int32_t* index) {
-    return watcom::VectorAt(group->children).Find(child, occurrence, index);
+    return group->children->Find(child, mode, index);
 }
 
 // A new link for `value` pushed on the list (none: nothing).
@@ -113,7 +113,7 @@ using PostCommandFn = std::uint32_t(__fastcall*)(ui::CScreenElement* self, void*
 // Purpose: Adds a child element (control, dialog) to a UI group at the end
 // of its children and redraws the group.
 std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui::CScreenElement* child) {
-    watcom::PointerVector<ui::CScreenElement>& children = self->children;
+    ui::ChildVector& children = *self->children;
     auto index = static_cast<std::int32_t>(children.length);
     if (index < 0) {
         index = 0;
@@ -123,7 +123,7 @@ std::uint32_t __fastcall CScreenGroup_AddChild(ui::CScreenGroup* self, void*, ui
         room = false;
         if (children.grow != 0) {
             const std::uint32_t capacity = children.capacity + children.grow;
-            if (children.Resize(capacity) != 0) {
+            if (children.Plain()->Resize(capacity) != 0) {
                 if (children.length > capacity) {
                     children.length = capacity;
                 }
@@ -162,12 +162,12 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
         child->KillFocus();
         self->Element()->SetFocus(nullptr);
     }
-    watcom::PtrVector& children = self->children;
+    ui::ChildVector& children = *self->children;
     std::int32_t index = 0;
-    if (children.length != 0 && FindChild(self, &child, 1, &index) != 0) {
+    if (children.length != 0 && FindChild(self, &child, ui::kFindChildMode, &index) != 0) {
         // The inlined removeAt(index).
         for (std::int32_t i = index; i < static_cast<std::int32_t>(children.length - 1); ++i) {
-            children.Words()[i] = children.Words()[i + 1];
+            children[static_cast<std::uint32_t>(i)] = children[static_cast<std::uint32_t>(i + 1)];
         }
         --children.length;
         --children.filled;
@@ -181,10 +181,10 @@ std::uint32_t __fastcall CScreenGroup_RemoveChild(ui::CScreenGroup* self, void*,
 void __fastcall CScreenGroup_PushModal(ui::CScreenGroup* self, void*, ui::CScreenElement* element) {
     Push(*self->saved_focus.get(), kPtrListNewLink, &self->focus);
     Push(*self->saved_captured.get(), kPtrListNewLink, &self->captured);
-    const watcom::PtrVector& children = self->children;
+    const ui::ChildVector& children = *self->children;
     std::int32_t index = 0;
     std::uint8_t added;
-    if (children.length != 0 && FindChild(self, &element, 0, &index) != 0) {
+    if (children.length != 0 && FindChild(self, &element, watcom::FindMode::First, &index) != 0) {
         added = 0;
     } else {
         self->AddChild(element);

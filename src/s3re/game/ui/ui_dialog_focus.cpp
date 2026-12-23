@@ -70,12 +70,12 @@ constexpr std::uint8_t kKeyEscape = 0x1b;
 
 // The child at `index`, the index checked in the "called resize" and the
 // "inlined resize" variant (see the header).
-ui::CScreenElement* ChildCalled(watcom::PointerVector<ui::CScreenElement>& children, std::uint32_t index) {
-    const std::uint32_t at = InlineIndex(children, static_cast<std::int32_t>(index),
+ui::CScreenElement* ChildCalled(ui::ChildVector& children, std::uint32_t index) {
+    const std::uint32_t at = InlineIndex(*children.Plain(), static_cast<std::int32_t>(index),
                                          S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize), Resize::kBare);
     return children[at];
 }
-ui::CScreenElement* ChildInlined(watcom::PointerVector<ui::CScreenElement>& children, std::uint32_t index) {
+ui::CScreenElement* ChildInlined(ui::ChildVector& children, std::uint32_t index) {
     const std::uint32_t at = InlineIndexNewBlock(children, static_cast<std::int32_t>(index));
     return children[at];
 }
@@ -90,9 +90,9 @@ ui::CControl* AsControl(ui::CScreenElement* element) {
 // with every control in it.
 void __fastcall CGroupControl_SetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
     self->CControl::SetEnabled(enabled);
-    for (std::uint32_t i = 0; i < self->children.length; ++i) {
-        if (AsControl(ChildCalled(self->children, i)) != nullptr) {
-            AsControl(ChildInlined(self->children, i))->SetEnabled(enabled);
+    for (std::uint32_t i = 0; i < self->children->length; ++i) {
+        if (AsControl(ChildCalled(*self->children, i)) != nullptr) {
+            AsControl(ChildInlined(*self->children, i))->SetEnabled(enabled);
         }
     }
 }
@@ -104,15 +104,15 @@ namespace {
 // Tab: the focus to the next (or previous) child that takes it
 // (0x427989..0x427b74).
 void MoveFocus(ui::CDialog* self, bool backwards) {
-    watcom::PointerVector<ui::CScreenElement>& children = self->children;
+    ui::ChildVector& children = *self->children;
     if (children.length == 0) {
         return;
     }
     std::uint32_t start = 0xffffffffu;
     if (self->focus != 0 && children.length > 0) {
-        std::uint32_t found = 0;
-        if (watcom::VectorAt(children).Find(&self->focus, 1, &found) != 0) {
-            start = found;
+        std::int32_t found = 0;
+        if (children.Find(&self->focus, ui::kFindChildMode, &found) != 0) {
+            start = static_cast<std::uint32_t>(found);
         }
     }
     std::uint32_t index = start;
@@ -336,9 +336,9 @@ void CompareFocus(test::Context& ctx, const FocusFns& ours, int cases) {
 
 // Wrong: the controls are enabled before the group itself.
 void __fastcall WrongGroupSetEnabled(ui::CGroupControl* self, void*, std::uint32_t enabled) {
-    for (std::uint32_t i = 0; i < self->children.length; ++i) {
-        if (AsControl(ChildCalled(self->children, i)) != nullptr) {
-            AsControl(ChildInlined(self->children, i))->SetEnabled(enabled);
+    for (std::uint32_t i = 0; i < self->children->length; ++i) {
+        if (AsControl(ChildCalled(*self->children, i)) != nullptr) {
+            AsControl(ChildInlined(*self->children, i))->SetEnabled(enabled);
         }
     }
     self->CControl::SetEnabled(enabled);

@@ -58,7 +58,7 @@ constexpr std::uint32_t kMemmove = 0x0061e860;
 // Whether `element` is among the dialog's children.
 bool Contains(CLobbyDialog* self, ui::CScreenElement* element) {
     std::uint32_t found = 0;
-    watcom::PtrVector& children = self->children;
+    watcom::PtrVector& children = *self->children->Plain();
     return children.length != 0 &&
            watcom::VectorAt(children).Find(&element, 0u, &found) != 0;
 }

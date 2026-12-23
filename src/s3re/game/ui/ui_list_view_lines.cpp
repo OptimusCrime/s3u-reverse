@@ -60,7 +60,7 @@
 namespace s3re::game {
 struct ListLine;
 s3re::game::ListLine* __fastcall CListView_CLine_CLine(s3re::game::ListLine* self, void*, std::uint32_t index, std::uint32_t height, std::uint32_t hidden);  // 0x4276d0
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x429b50
+std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);  // 0x429b50
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
@@ -119,7 +119,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
 
     RECT r{0, 0, 0, 0};
     const auto topLine = [&] { return static_cast<std::uint32_t>(self->top_line); };
-    for (std::uint32_t line = 0; line < (topLine() < self->lines.length ? topLine() : self->lines.length); ++line) {
+    for (std::uint32_t line = 0; line < (topLine() < self->lines->length ? topLine() : self->lines->length); ++line) {
         LineChecked(self, line).y = r.top;
         LineChecked(self, line).cells->Element()->SetRect(&r);
         ShowLine(self, 0, LineOrdered(self, line));
@@ -130,7 +130,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
     auto& visible = self->visible_lines;
     visible = 0;
     if (client.top <= client.bottom) {
-        while (line < self->lines.length) {
+        while (line < self->lines->length) {
             r.top = r.bottom;
             r.bottom = LineOrdered(self, line).height + r.top;
             LineOrdered(self, line).y = r.top;
@@ -144,7 +144,7 @@ std::uint32_t __fastcall CListView_LayoutLines(ui::CListView* self, void*) {
             }
         }
     }
-    for (; line < self->lines.length; ++line) {
+    for (; line < self->lines->length; ++line) {
         ShowLine(self, 0, LineBare(self, line));
     }
 
@@ -168,19 +168,19 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
     if (height == kDefaultHeight) {
         height = self->default_line_height;
     }
-    const std::uint32_t newLine = self->lines.length;
+    const std::uint32_t newLine = self->lines->length;
     ListLine temporary;  // built by CLine's constructor
     ListLine* const added = &temporary;
     S3RE_CALL(kLineConstruct, CListView_CLine_CLine)(added, nullptr, newLine, height, flag);
 
-    watcom::ValueVector<ListLine>& lines = self->lines;
+    LineVector& lines = *self->lines;
     auto index = static_cast<std::int32_t>(lines.length);
     if (index < 0) {
         index = 0;
     }
     bool room = true;
     if (lines.length == lines.capacity) {
-        const std::uint32_t step = self->lines.grow;
+        const std::uint32_t step = self->lines->grow;
         const std::uint32_t capacity = step + lines.capacity;
         room = step != 0 && S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize)(&lines, nullptr, capacity) != 0;
         if (room && lines.length > capacity) {
@@ -210,7 +210,7 @@ void __fastcall CListView_AddLine(ui::CListView* self, void*, std::uint32_t heig
         ++lines.filled;
     }
     added->Destroy();
-    for (std::uint32_t column = 0; column < self->columns.length; ++column) {
+    for (std::uint32_t column = 0; column < self->columns->length; ++column) {
         self->CreateCell(newLine, column);
     }
     self->LayoutLines();

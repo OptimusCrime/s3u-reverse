@@ -31,16 +31,17 @@
 #include <windows.h>
 
 #include <cstdint>
+#include <type_traits>
 
 namespace s3re::game {
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
-std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
-std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(watcom::VectorBase* self, void*, std::uint32_t n);
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index);
+std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index);
+std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
+std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);
 // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(watcom::VectorBase* self, void*, std::uint32_t size);
-std::uint32_t __fastcall WCValOrderedVector_CLine_resize(watcom::VectorBase* self, void*, std::uint32_t size);
+std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size);
+std::uint32_t __fastcall WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size);
 }  // namespace s3re::game
 
 namespace s3re::game::ui::list_view {
@@ -93,7 +94,11 @@ enum class Resize { kBare, kOrdered };
 // The vector's slot 1 with the old length 0.
 template <typename Vector>
 void LengthChanged(Vector& vector) {
-    watcom::VectorAt(vector).LengthChanged(0);
+    if constexpr (std::is_base_of_v<watcom::WCExcept, Vector>) {
+        vector.InitUpTo(0);
+    } else {
+        watcom::VectorAt(vector).LengthChanged(0);
+    }
 }
 
 // The inlined operator[] check (see the header); `resize` is the vector's
@@ -144,11 +149,15 @@ std::uint32_t InlineIndexNewBlock(Vector& vector, std::int32_t index) {
         if (kept >= 1) {
             kept = 1;
         }
-        auto* block = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(4));
+        // (a plain vector struct has untyped data)
+        using Data = decltype(vector.data);
+        using Element = std::conditional_t<std::is_same_v<Data, void*>, std::uint32_t, std::remove_pointer_t<Data>>;
+        static_assert(sizeof(Element) == 4);
+        auto* block = static_cast<Element*>(msvc6::GameOperatorNew(sizeof(Element)));
         if (block == nullptr) {
             return 0;
         }
-        auto* const old = static_cast<std::uint32_t*>(vector.data);
+        auto* const old = static_cast<Element*>(vector.data);
         for (std::int32_t k = 0; k < kept; ++k) {
             block[k] = old[k];
         }
@@ -166,23 +175,23 @@ std::uint32_t InlineIndexNewBlock(Vector& vector, std::int32_t index) {
 }
 
 inline ListColumn& ColumnEntry(CListView* view, std::uint32_t index) {
-    return view->columns[index];
+    return (*view->columns)[index];
 }
 inline ListLine& LineEntry(CListView* view, std::uint32_t index) {
-    return view->lines[index];
+    return (*view->lines)[index];
 }
 
 // The column through the called IndexCheck / the bare / the ordered variant.
 inline ListColumn& ColumnChecked(CListView* view, std::uint32_t index) {
     return ColumnEntry(view, S3RE_CALL(kColumnIndexCheck, WCValOrderedVector_CColumn_IndexCheck)(
-                                 &view->columns, nullptr, static_cast<std::int32_t>(index)));
+                                 view->columns.get(), nullptr, static_cast<std::int32_t>(index)));
 }
 inline std::uint32_t ColumnIndexBare(CListView* view, std::uint32_t index) {
-    return InlineIndex(view->columns, static_cast<std::int32_t>(index),
+    return InlineIndex(*view->columns, static_cast<std::int32_t>(index),
                        S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize), Resize::kBare);
 }
 inline std::uint32_t ColumnIndexOrdered(CListView* view, std::uint32_t index) {
-    return InlineIndex(view->columns, static_cast<std::int32_t>(index),
+    return InlineIndex(*view->columns, static_cast<std::int32_t>(index),
                        S3RE_CALL(kColumnOrderedResize, WCValOrderedVector_CColumn_resize), Resize::kOrdered);
 }
 inline ListColumn& ColumnBare(CListView* view, std::uint32_t index) {
@@ -193,14 +202,14 @@ inline ListColumn& ColumnOrdered(CListView* view, std::uint32_t index) {
 }
 inline ListLine& LineChecked(CListView* view, std::uint32_t index) {
     return LineEntry(view, S3RE_CALL(kLineIndexCheck, WCValOrderedVector_CLine_IndexCheck)(
-                               &view->lines, nullptr, static_cast<std::int32_t>(index)));
+                               view->lines.get(), nullptr, static_cast<std::int32_t>(index)));
 }
 inline ListLine& LineBare(CListView* view, std::uint32_t index) {
-    return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index),
+    return LineEntry(view, InlineIndex(*view->lines, static_cast<std::int32_t>(index),
                                        S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize), Resize::kBare));
 }
 inline ListLine& LineOrdered(CListView* view, std::uint32_t index) {
-    return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index),
+    return LineEntry(view, InlineIndex(*view->lines, static_cast<std::int32_t>(index),
                                        S3RE_CALL(kLineOrderedResize, WCValOrderedVector_CLine_resize), Resize::kOrdered));
 }
 
@@ -210,8 +219,7 @@ inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return 
 // else insert; both failing gives 0, whose slot read faults as the
 // original's).
 inline CScreenElement** CellSlot(CListView* view, std::uint32_t key) {
-    view->cell_key = key;
-    return watcom::ValueOfNode<CScreenElement*>(view->cells.FindOrInsert(&view->cell_key));
+    return view->cells->ValueOf(static_cast<int>(key));
 }
 
 inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {

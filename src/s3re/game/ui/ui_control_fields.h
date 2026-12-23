@@ -10,6 +10,7 @@
 
 #include "game/ui/screen_element_layout.h"
 #include "game/class_types.h"
+#include "watcom/value_vector.h"
 #include <windows.h>
 
 #include <cstddef>
@@ -92,6 +93,9 @@ struct ListLine {  // CListView::CLine
 static_assert(sizeof(ListLine) == 0x14);
 
 #pragma pack(pop)
+
+using ColumnVector = watcom::WCValOrderedVector<ListColumn>;
+using LineVector = watcom::WCValOrderedVector<ListLine>;
 
 // ui/ui_button_scroll.cpp
 std::uint32_t __fastcall CButton_IsPressed(const CButton* self, void*);

@@ -222,7 +222,7 @@ std::uint32_t __fastcall CListView_GetFullyVisibleLineCount(ui::CListView* self,
 
 // Purpose: The number of lines of a list view.
 std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*) {
-    return self->lines.length;
+    return self->lines->length;
 }
 
 // Purpose: The line height a list view uses when a line is added without one.
@@ -404,7 +404,7 @@ std::uint32_t __fastcall CListView_OnResized(ui::ElementThis<ui::CListView>* sel
 }
 
 void RemoveLines(ui::CListView* self) {
-    for (auto line = static_cast<std::int32_t>(self->lines.length - 1); line >= 0; --line) {
+    for (auto line = static_cast<std::int32_t>(self->lines->length - 1); line >= 0; --line) {
         self->RemoveLine(static_cast<std::uint32_t>(line));
     }
     self->top_line = 0;
@@ -413,7 +413,7 @@ void RemoveLines(ui::CListView* self) {
 
 // Purpose: Removes every column and line of a list view.
 std::uint32_t __fastcall CListView_Clear(ui::CListView* self, void*) {
-    for (auto column = static_cast<std::int32_t>(self->columns.length - 1); column >= 0; --column) {
+    for (auto column = static_cast<std::int32_t>(self->columns->length - 1); column >= 0; --column) {
         self->RemoveColumn(static_cast<std::uint32_t>(column));
     }
     RemoveLines(self);
@@ -440,8 +440,8 @@ std::uint32_t __fastcall WCSkipListBase_insert(watcom::SkipNonTempBase* self, vo
     return self->BaseInsert(item - 2) != nullptr ? 1 : 0;
 }
 
-template <typename BareResize>
-std::uint32_t ResizeAndClamp(watcom::VectorBase* vector, BareResize bareResize, std::uint32_t size) {
+template <typename Vector, typename BareResize>
+std::uint32_t ResizeAndClamp(Vector* vector, BareResize bareResize, std::uint32_t size) {
     const std::uint32_t result = bareResize(vector, nullptr, size);
     if (result != 0 && vector->length > size) {
         vector->length = size;
@@ -458,12 +458,12 @@ std::uint32_t __fastcall CListBox_ScrollTo(ui::CListBox* self, void*, std::uint3
 S3RE_FOLDED(0x00420d60, CTextView_ScrollTo, CListBox_ScrollTo);
 
 // Purpose: Resizes a list view's column vector.
-std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(watcom::VectorBase* self, void*, std::uint32_t size) {
+std::uint32_t __fastcall WCValOrderedVector_CColumn_resize(ColumnVector* self, void*, std::uint32_t size) {
     return ResizeAndClamp(self, S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize), size);
 }
 
 // Purpose: Resizes a list view's line vector.
-std::uint32_t __fastcall WCValOrderedVector_CLine_resize(watcom::VectorBase* self, void*, std::uint32_t size) {
+std::uint32_t __fastcall WCValOrderedVector_CLine_resize(LineVector* self, void*, std::uint32_t size) {
     return ResizeAndClamp(self, S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize), size);
 }
 
