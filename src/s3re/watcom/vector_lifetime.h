@@ -17,13 +17,15 @@
 // WCBareVectorBase<T>, capacity, filled = 0, data = operator
 // new(capacity * size) (none for 0; capacity = 0 if it returns null),
 // length = 0, +0x18 = grow, then the class's own vtable.
-// (capacity) constructors, ret 4, EAX = this: the bare part only.
+// (capacity) constructors, ret 4, EAX = this: the bare part only
+// (ConstructBareVectorOf, watcom/bare_vector.h).
 //
 // Copy constructors (from) ret 4, EAX = this: CopyVector in vector_base.h.
 
 #include "game/framework/virtuals.h"
 #include "game/vtables.h"
 #include "msvc6/string.h"
+#include "watcom/bare_vector.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 

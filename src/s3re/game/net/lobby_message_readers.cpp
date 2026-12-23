@@ -35,10 +35,12 @@
 // byte afterwards (FixAllocators).
 // When a reader throws (a malformed message), the original's unwinding
 // destroys the temporary, the image and the local vector, and a result
-// whose construction had begun; ours does the same in __finally blocks.
+// whose construction had begun; ours does the same (UndoOnUnwind, the local
+// vector as a C++ object).
 
 #include "game/call.h"
 #include "msvc6/allocator_byte.h"
+#include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
@@ -63,20 +65,13 @@ std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // game/framewor
                                                              ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_5ddf10(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall LobbyImageVector_InsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
                                                    const ::s3re::game::lobby::ImageDescription* value);  // watcom/lobby_image_vectors.cpp
-std::uint32_t __fastcall ElementVectorDestructor_5de5e0(::s3re::watcom::VectorBase* self,
-                                                        void*);  // watcom/vectors_lobby.cpp
-::s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(::s3re::watcom::VectorBase* self, void*,
-                                                                std::uint32_t capacity,
-                                                                std::uint32_t grow);  // watcom/vectors_values.cpp
+std::uint32_t __fastcall LobbyImageVector_CopyPart(VectorBase* self, void* edx,
+                                                   const VectorBase* from);  // watcom/lobby_image_vectors.cpp
+void __fastcall StringVector_BaseCopy(VectorBase* self, void* edx, const VectorBase* from);  // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVector_InsertAt(::s3re::watcom::PtrVector* self, void*, std::int32_t index,
                                                const ::s3re::msvc6::String* value);  // watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_414770(::s3re::watcom::VectorBase* self,
-                                                       void*);  // watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -87,24 +82,18 @@ using msvc6::String;
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kGetText = 0x005e9fc0;            // Lobby::CLMMessage21::GetText(result)
-S3RE_CODE_CONSTANT std::uintptr_t kImageVectorConstruct = S3RE_CODE(0x005ddf10, VectorConstructor_5ddf10);  // WCVectorBase<CImageDescription>(capacity, grow)
-constexpr std::uintptr_t kImageVectorDestroy = 0x005de5e0;    // ~WCBareVectorBase<CImageDescription>
-S3RE_CODE_CONSTANT std::uintptr_t kImageVectorCopy = S3RE_CODE(0x005e07b0, LobbyImageVector_CopyPart);       // its base copy
+constexpr std::uintptr_t kImageVectorCopy = 0x005e07b0;       // its base copy
 constexpr std::uintptr_t kImageVectorInsertAt = 0x005f4390;   // its insertAt
 constexpr std::uintptr_t kImageInit = 0x005ebfb0;             // Lobby::Init_5ebfb0 (CImageDescription())
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);  // WCVectorBase<String>(capacity, grow)
-constexpr std::uintptr_t kStringVectorDestroy = 0x00414770;    // ~WCBareVectorBase<String>
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorCopy = S3RE_CODE(0x0040a380, StringVector_BaseCopy);       // its base copy
+constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;       // its base copy
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt
 
 constexpr std::uint32_t kFirstField = 4;  // the cursor's start (after the message header's id)
-constexpr std::uint32_t kListCapacity = 10;
-constexpr std::uint32_t kListGrow = 5;
 
-using lobby::ImageDescription;  // Lobby::CImageDescription (0x18 bytes)
+using lobby::ImageDescription;
+using lobby::ImageVector;
+using TextVector = watcom::WCValOrderedVector<String>;
 
-using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
-using Fn2 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -131,25 +120,26 @@ void DestroyInline(String* s) {
     msvc6::String_Tidy(s, nullptr, 1);
 }
 
-// The result: constructed empty, the vtable, a copy of `list`'s elements,
-// its grow and (with a block) its length.
-void CopyResult(VectorBase* result, const VectorBase* list, std::uintptr_t construct, std::uint32_t vtable,
-                std::uintptr_t copy) {
-    reinterpret_cast<Fn2>(construct)(result, nullptr, 0, 0);
-    result->vtable = vtable;
-    reinterpret_cast<Fn1>(copy)(result, nullptr, Word(list));
-    result->grow = list->grow;
-    result->length = result->data != 0 ? list->length : 0;
+// The result: constructed empty, a copy of `list`'s elements (`copy`: the
+// vectors' base copy), its grow and (with a block) its length.
+template <typename Vector, typename Copy>
+void CopyResult(Vector* result, const Vector& list, Copy copy) {
+    ::new (result) Vector(0, 0);
+    copy(result->Plain(), nullptr, list.Plain());
+    result->grow = list.grow;
+    result->length = result->data != nullptr ? list.length : 0;
 }
 
 constexpr std::uintptr_t kListBelowReturnSlot = 0x28;  // the original's local vector: return slot - 0x28
 
 // The copied strings' allocator byte as the original's base copy leaves it.
-void FixAllocators(VectorBase* result, std::uint32_t size, std::uint32_t textAt, const char* returnSlot) {
+String& TextOf(String& element) { return element; }
+String& TextOf(ImageDescription& element) { return element.name; }
+template <typename Vector>
+void FixAllocators(Vector* result, const char* returnSlot) {
     const auto allocator = msvc6::AllocatorByteFrom(returnSlot - kListBelowReturnSlot);
-    for (std::int32_t i = 0; result->data != 0 && i < result->filled; ++i) {
-        reinterpret_cast<String*>(result->Bytes() + static_cast<std::uint32_t>(i) * size + textAt)->allocator =
-            allocator;
+    for (std::int32_t i = 0; result->data != nullptr && i < result->filled; ++i) {
+        TextOf((*result)[i]).allocator = allocator;
     }
 }
 
@@ -166,19 +156,17 @@ S3RE_HOOK(0x005ea0f0, Lobby_CLMTextList_GetTextList, decltype(&Lobby_CLMTextList
 // Purpose: Reads the lobby server's image list (per image two values and
 // a name, probably the images the lobby can show) out of its reply message.
 VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
-    VectorBase list;
+    ImageVector* const images = watcom::VectorOf<ImageVector>(result);
+    const char* const returnSlot = static_cast<const char*>(_AddressOfReturnAddress());
+    ImageVector list;
     ImageDescription image;
     String temp;
     bool tempLive = false;
     bool resultBegun = false;
-    bool done = false;
-    S3RE_CALL(kImageVectorConstruct, watcom::VectorConstructor_5ddf10)(
-        &list, nullptr, kListCapacity, kListGrow);
-    list.vtable = vtables::kWCValOrderedVector_CImageDescription;
-    __try {
-        std::uint32_t cursor = kFirstField;
-        S3RE_CALL(kImageInit, Lobby_Init_5ebfb0)(&image, nullptr);
-        __try {
+    std::uint32_t cursor = kFirstField;
+    S3RE_CALL(kImageInit, Lobby_Init_5ebfb0)(&image, nullptr);
+    framework::UndoOnUnwind(
+        [&] {
             const auto count = static_cast<std::int32_t>(ReadDword(self, &cursor));
             for (std::int32_t i = count; i > 0; --i) {
                 image.id = ReadDword(self, &cursor);
@@ -189,80 +177,63 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
                 tempLive = false;
                 DestroyWithCall(&temp);
                 S3RE_CALL(kImageVectorInsertAt, watcom::LobbyImageVector_InsertAt)(
-                    &list, nullptr, list.length, &image);
+                    list.Plain(), nullptr, static_cast<std::int32_t>(list.length), &image);
             }
             resultBegun = true;
-            CopyResult(result, &list, kImageVectorConstruct, vtables::kWCValOrderedVector_CImageDescription,
-                       kImageVectorCopy);
-            FixAllocators(result, sizeof(ImageDescription), 8,
-                          static_cast<const char*>(_AddressOfReturnAddress()));
-            done = true;
-        } __finally {
-            if (!done) {
-                if (tempLive) {
-                    msvc6::String_Destroy(&temp, nullptr);
-                }
-                if (resultBegun) {
-                    S3RE_CALL(kImageVectorDestroy, watcom::ElementVectorDestructor_5de5e0)(
-                        result, nullptr);
-                }
+            CopyResult(images, list, S3RE_CALL(kImageVectorCopy, watcom::LobbyImageVector_CopyPart));
+            FixAllocators(images, returnSlot);
+        },
+        [&] {
+            if (tempLive) {
+                msvc6::String_Destroy(&temp, nullptr);
+            }
+            if (resultBegun) {
+                watcom::DestroyInPlace(images);
             }
             DestroyWithCall(&image.name);
-        }
-    } __finally {
-        list.vtable = vtables::kWCVectorBase_CImageDescription;
-        S3RE_CALL(kImageVectorDestroy, watcom::ElementVectorDestructor_5de5e0)(
-            &list, nullptr);
-    }
+        });
+    DestroyWithCall(&image.name);
     return result;
 }
 
 // Purpose: Reads a list of texts out of a lobby server message (after its
 // first text, which is skipped).
 VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMGeneric* self, void* /*edx*/, VectorBase* result) {
-    VectorBase list;
+    TextVector* const texts = watcom::VectorOf<TextVector>(result);
+    const char* const returnSlot = static_cast<const char*>(_AddressOfReturnAddress());
+    TextVector list;
     String temp;
     bool tempLive = false;
     bool resultBegun = false;
-    bool done = false;
-    S3RE_CALL(kStringVectorConstruct, watcom::VectorConstructor_414510)(
-        &list, nullptr, kListCapacity, kListGrow);
-    list.vtable = vtables::kWCValOrderedVector_String;
-    __try {
-        std::uint32_t cursor = kFirstField;
-        tempLive = true;
-        const String* first = S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(self, nullptr, &temp);
-        cursor += first->len + 1;
-        tempLive = false;
-        DestroyWithCall(&temp);
-        const auto count = static_cast<std::int32_t>(ReadDword(self, &cursor));
-        for (std::int32_t i = count; i > 0; --i) {
+    framework::UndoOnUnwind(
+        [&] {
+            std::uint32_t cursor = kFirstField;
             tempLive = true;
-            const String* read = ReadString(self, &temp, &cursor);
-            S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
-                &list, nullptr, list.length,
-                read);
+            const String* first = S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(self, nullptr, &temp);
+            cursor += first->len + 1;
             tempLive = false;
-            DestroyInline(&temp);
-        }
-        resultBegun = true;
-        CopyResult(result, &list, kStringVectorConstruct, vtables::kWCValOrderedVector_String, kStringVectorCopy);
-        FixAllocators(result, sizeof(String), 0, static_cast<const char*>(_AddressOfReturnAddress()));
-        done = true;
-    } __finally {
-        if (!done) {
+            DestroyWithCall(&temp);
+            const auto count = static_cast<std::int32_t>(ReadDword(self, &cursor));
+            for (std::int32_t i = count; i > 0; --i) {
+                tempLive = true;
+                const String* read = ReadString(self, &temp, &cursor);
+                S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
+                    list.Plain(), nullptr, static_cast<std::int32_t>(list.length), read);
+                tempLive = false;
+                DestroyInline(&temp);
+            }
+            resultBegun = true;
+            CopyResult(texts, list, S3RE_CALL(kStringVectorCopy, watcom::StringVector_BaseCopy));
+            FixAllocators(texts, returnSlot);
+        },
+        [&] {
             if (tempLive) {
                 msvc6::String_Destroy(&temp, nullptr);
             }
             if (resultBegun) {
-                S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
-                    result, nullptr);
+                watcom::DestroyInPlace(texts);
             }
-        }
-        list.vtable = vtables::kWCVectorBase_String;
-        S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(
-            &list, nullptr);
-    }
+        });
     return result;
 }
 

@@ -208,7 +208,7 @@ S3RE_HOOK(0x005dbf00, LobbyClient_CGroup_SetVector100, decltype(&LobbyClient_CGr
 
 // Purpose: replaces the group's vector at +0x100.
 void __fastcall LobbyClient_CGroup_SetVector100(game::lobby::Group* self, void* /*edx*/, const s3re::watcom::VectorBase* other) {
-    VectorBase* const vector = &self->images;
+    VectorBase* const vector = self->images->Plain();
     AssignFull(S3RE_CALL_AS(0x005de720, LobbyImageVector_BareResize, ResizeFn),
                S3RE_CALL_AS(0x005e07b0, LobbyImageVector_CopyPart, CopyPartFn), vector, other);
 }

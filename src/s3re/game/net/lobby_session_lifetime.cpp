@@ -123,42 +123,13 @@ void QuitAndWait(framework::CMessagedThread* thread) {
     reinterpret_cast<framework::CThread*>(ThreadBase(thread))->Wait(kStopWaitMilliseconds, 1);
 }
 
-// The members the destructor destroys after 0x5ee520, in its order: the
-// unwind state set before each, the member, its base vtable (0: none) and
-// base destructor. The string (+0x1a8) and the stream (+0x1e0) are done by
-// hand (kStateText, kStateStream).
-struct Member {
-    std::int32_t state;
-    std::uint32_t offset;
-    std::uint32_t vtable;
-    std::uintptr_t destroy;
-};
-
+// The unwind states of the destructor's last part, where the members are
+// destroyed (each state: the members before it in kUnwind are still alive).
 constexpr std::int32_t kStateStart = 15;
 constexpr std::int32_t kStateStream = 13;
 constexpr std::int32_t kStateTextErase = 16;
 constexpr std::int32_t kStateTextTidy = 11;
 constexpr std::int32_t kStateDone = -1;
-
-const Member kMembersBeforeStream[] = {
-    {14, offsetof(LobbySession, chatBacklog), vtables::kWCOrderedVectorBase_CChatMessage, S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40)},
-};
-const Member kMembersBeforeText[] = {
-    {12, offsetof(LobbySession, textArguments), vtables::kWCOrderedVectorBase_String, S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50)},
-};
-const Member kMembersAfterText[] = {
-    {10, offsetof(LobbySession, statusList), vtables::kWCValSList_CStatusMessage, S3RE_CODE(0x005dfe80, SListDestructor_5dfe80)},
-    {9, offsetof(LobbySession, ignoredPlayers), vtables::kWCSortedVectorBase_uint, S3RE_CODE(0x005de270, VectorDestructor_5de270)},
-    {8, offsetof(LobbySession, chatMessages), vtables::kWCOrderedVectorBase_CChatMessage, S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40)},
-    {7, offsetof(LobbySession, privateChats), vtables::kWCOrderedVectorBase_CPrivateChat, S3RE_CODE(0x0044db90, ElementVectorDestructor_44db90)},
-    {6, offsetof(LobbySession, groups), vtables::kWCValSortedVector_CGroup, S3RE_CODE(0x00458980, ElementVectorDestructor_458980)},
-    {5, offsetof(LobbySession, serverAddresses), vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
-    {4, offsetof(LobbySession, serverData), vtables::kWCValOrderedVector_CServerData, S3RE_CODE(0x005df7a0, ElementVectorDestructor_5df7a0)},
-    {3, offsetof(LobbySession, patchIds), vtables::kWCValOrderedVector_uint, S3RE_CODE(0x00466190, VectorDestructor_466190)},
-    {2, offsetof(LobbySession, patchVersions), vtables::kWCValOrderedVector_String, S3RE_CODE(0x0040a280, StringVectorDestructor_40a280)},
-    {1, offsetof(LobbySession, patchFiles), vtables::kWCValSortedVector_String, S3RE_CODE(0x005df310, StringVectorDestructor_5df310)},
-    {0, offsetof(LobbySession, indexServerAddresses), vtables::kWCValOrderedVector_CSocketAddress, S3RE_CODE(0x005df1a0, ElementVectorDestructor_5df1a0)},
-};
 
 // The unwind table: per state, the member's out-of-line destructor and the
 // previous state.
@@ -196,12 +167,11 @@ void Unwind(std::uint8_t* object, std::int32_t state) {
     }
 }
 
-void DestroyMember(std::uint8_t* object, const Member& member, volatile std::int32_t* state) {
-    *state = member.state;
-    if (member.vtable != 0) {
-        At(object, member.offset) = member.vtable;
-    }
-    Call0(member.destroy, object + member.offset);
+// A member's own destructor; `left`: the state while it runs.
+template <typename Object>
+void DestroyMember(volatile std::int32_t* state, std::int32_t left, Object* member) {
+    *state = left;
+    watcom::DestroyInPlace(member);
 }
 
 // The destructor's body up to ~CUDPSession, run with the unwind state in
@@ -223,23 +193,28 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     }
     session->lock = nullptr;
     reinterpret_cast<s3re::game::lobby::CUDPSession*>(object)->Close();
-    for (const Member& member : kMembersBeforeStream) {
-        DestroyMember(object, member, state);
-    }
+    using ChatVector = watcom::WCValOrderedVector<lobby::ChatMessage>;
+    DestroyMember(state, 14, watcom::VectorOf<ChatVector>(&session->chatBacklog));
     *state = kStateStream;
     msvc6::old_ios::Ofstream* const log = session->chatLog.get();
     S3RE_CALL(kStreamDestroy, msvc6::old_ios::Host_Ofstream_Dtor)(msvc6::old_ios::IosPlace(log), nullptr);
     S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(msvc6::old_ios::IosOfWhole(log), nullptr);
-    for (const Member& member : kMembersBeforeText) {
-        DestroyMember(object, member, state);
-    }
+    DestroyMember(state, 12, session->textArguments.get());
     *state = kStateTextErase;
     session->text.Erase(0, msvc6::detail::Npos());
     *state = kStateTextTidy;
     session->text.Tidy(1);
-    for (const Member& member : kMembersAfterText) {
-        DestroyMember(object, member, state);
-    }
+    DestroyMember(state, 10, reinterpret_cast<watcom::WCQueue<lobby::StatusMessage>*>(&session->statusList));
+    DestroyMember(state, 9, watcom::VectorOf<watcom::WCValSortedVector<std::uint32_t>>(&session->ignoredPlayers));
+    DestroyMember(state, 8, watcom::VectorOf<ChatVector>(&session->chatMessages));
+    DestroyMember(state, 7, watcom::VectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>(&session->privateChats));
+    DestroyMember(state, 6, watcom::VectorOf<watcom::WCValSortedVector<lobby::Group>>(&session->groups));
+    DestroyMember(state, 5, session->serverAddresses.get());
+    DestroyMember(state, 4, session->serverData.get());
+    DestroyMember(state, 3, session->patchIds.get());
+    DestroyMember(state, 2, session->patchVersions.get());
+    DestroyMember(state, 1, session->patchFiles.get());
+    DestroyMember(state, 0, session->indexServerAddresses.get());
     *state = kStateDone;
 }
 
@@ -295,7 +270,8 @@ void __fastcall LobbyClient_CLobbySession_Destroy(LobbySession* session, void* /
 // ---------------------------------------------------------------------------
 //
 // LobbySessionLifetime: both functions on a session at world + 0x40 (random
-// bytes, 0x300 of them) with recording callee stubs for every callee; the
+// bytes, 0x300 of them; its lists see kLists) with recording callee stubs
+// for every callee but the lists' destructors; the
 // helper thread at world + 0x400 with a vbtable of random offsets and
 // vtables of ours (recorded), the connection's vtable likewise. The lock
 // pointer: a block of the game's heap or 0 (the free compared by the
@@ -386,10 +362,54 @@ bool RunGuarded(void* fn, lobby::LobbySession* self, std::uint32_t* eax) {
     }
 }
 
+// The session's lists, destroyed for real (~WCBareVectorBase 0x44de40 and so
+// on, inlined in ours): empty ones, with a block of the game's heap or none;
+// the dwords' lists may hold some (their destructor doesn't look at them).
+// Destroying elements is the job of the tests of those destructors
+// (WatcomVectorsLobby).
+struct List {
+    std::uint32_t offset;
+    bool ofDwords;
+};
+constexpr List kLists[] = {
+    {offsetof(LobbySession, indexServerAddresses), false}, {offsetof(LobbySession, patchFiles), false},
+    {offsetof(LobbySession, patchVersions), false},        {offsetof(LobbySession, patchIds), true},
+    {offsetof(LobbySession, serverData), false},           {offsetof(LobbySession, serverAddresses), false},
+    {offsetof(LobbySession, groups), false},               {offsetof(LobbySession, privateChats), false},
+    {offsetof(LobbySession, chatMessages), false},         {offsetof(LobbySession, ignoredPlayers), true},
+    {offsetof(LobbySession, textArguments), false},        {offsetof(LobbySession, chatBacklog), false},
+};
+constexpr std::uint32_t kListBlockBytes = 16;
+
+watcom::VectorBase& ListAt(std::uint8_t* object, const List& list) {
+    return *reinterpret_cast<watcom::VectorBase*>(object + list.offset);
+}
+
+// The starting world has a non-null `data` where a list gets a block.
+void AllocateLists(std::uint8_t* object) {
+    for (const List& list : kLists) {
+        watcom::VectorBase& vector = ListAt(object, list);
+        vector.data = vector.data != nullptr ? msvc6::GameOperatorNew(kListBlockBytes) : nullptr;
+    }
+}
+
+// After the run: the blocks of the lists not destroyed (a throw before)
+// freed; the pointers, different in both runs, made comparable.
+void ReleaseLists(std::uint8_t* object) {
+    for (const List& list : kLists) {
+        watcom::VectorBase& vector = ListAt(object, list);
+        if (vector.data != nullptr) {
+            if (vector.vtable != vtables::kWCExcept) {
+                msvc6::GameOperatorDelete(vector.data);
+            }
+            vector.data = object;
+        }
+    }
+}
+
 constexpr std::uintptr_t kStubbed0[] = {
     kSectionDestroy, kSession5ee520, kUdpSessionDestroy, kStreamDestroy, kIosDestroy, kStringTidyFree,
-    0x0044de40, 0x0044cf50, 0x005dfe80, 0x005de270, 0x0044db90, 0x00458980, 0x005df1a0, 0x005df7a0,
-    0x00466190, 0x0040a280, 0x005df310, 0x005dd8a0, 0x0044c980, 0x00409d50, 0x0044caa0, 0x005dd9c0,
+    0x005dd8a0, 0x0044c980, 0x00409d50, 0x0044caa0, 0x005dd9c0,
     0x0044c580, 0x0044cb20, 0x0044cbe0, 0x00457a10, 0x005ddaf0, 0x00401b60, 0x00411520};
 
 template <std::size_t... I>
@@ -424,6 +444,7 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
     }
     g_block = withLock ? static_cast<std::uint8_t*>(msvc6::GameOperatorNew(0x18)) : nullptr;
     session->lock = reinterpret_cast<framework::CCriticalSection*>(g_block);
+    AllocateLists(object);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(base));
@@ -442,6 +463,7 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
         run.threw = RunGuarded(fn, reinterpret_cast<game::lobby::LobbySession*>(object), &run.eax);
         run.calls = stubs.Take();
     }
+    ReleaseLists(object);
     for (auto& call : run.calls) {
         call.self = Relative(call.self + Word(base));
     }
@@ -480,10 +502,19 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
         if (rng.Chance(1, 4)) {
             session->connection = nullptr;
         }
+        for (const List& list : kLists) {
+            watcom::VectorBase& vector = ListAt(start.data() + kObjectAt, list);
+            vector.vtable = 0;
+            vector.filled = list.ofDwords ? static_cast<std::int32_t>(rng.Below(4)) : 0;
+            if (rng.Chance(1, 3)) {
+                vector.data = nullptr;
+            }
+        }
+        session->statusList.last = nullptr;  // no status messages
         const bool withLock = rng.Chance(3, 4);
         g_case.results[0] = rng.Next32();
         g_case.results[1] = rng.Next32();
-        g_case.throwAt = rng.Chance(1, 2) ? 1 + rng.Below(op.destroy ? 36 : 4) : 0;
+        g_case.throwAt = rng.Chance(1, 2) ? 1 + rng.Below(op.destroy ? 24 : 4) : 0;
         g_case.throwInfo = rng.Chance(1, 2) ? throw_info::kCHResultPointer : throw_info::kCTimeoutPointer;
         const bool stopStubbed = op.destroy && rng.Chance(1, 2);
         const Run a = RunOne(op.original, op.destroy, start, withLock, stopStubbed);
