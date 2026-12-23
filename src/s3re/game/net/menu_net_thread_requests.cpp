@@ -118,13 +118,13 @@ void FreeVectorBlock(watcom::VectorBase& v) {
 // The session list: each entry destroyed by `destroy`, then the block.
 template <typename Destroy>
 void ClearSessions(MenuSharedData* shared, Destroy destroy) {
-    watcom::ValueVector<framework::CRunningSession>& sessions = shared->sessions;
+    watcom::WCValSortedVector<framework::CRunningSession>& sessions = *shared->sessions;
     const std::int32_t filled = sessions.filled >= 0 ? 0 : sessions.filled;
     for (std::int32_t i = 0; i < sessions.filled; ++i) {
         destroy(sessions.Elements() + i);
     }
     msvc6::GameOperatorDelete(sessions.data);
-    sessions.data = 0;
+    sessions.data = nullptr;
     sessions.filled = filled;
     sessions.capacity = 0;
     sessions.length = 0;
@@ -132,12 +132,12 @@ void ClearSessions(MenuSharedData* shared, Destroy destroy) {
 
 // The pointer vector +0x50: each non-null pointer deleted (slot 0 with 1).
 void ClearPointers(MenuSharedData* shared) {
-    watcom::ValueVector<framework::CPlayer*>& pointers = shared->players;
+    watcom::WCPtrSortedVector<framework::CPlayer>& pointers = *shared->players;
     for (std::uint32_t i = 0; i < pointers.length; ++i) {
-        framework::CPlayer* const object = pointers[i];
+        framework::CPlayer* const object = pointers.At(i);
         delete object;
     }
-    FreeVectorBlock(pointers);
+    FreeVectorBlock(*pointers.Plain());
 }
 
 }  // namespace
@@ -310,11 +310,11 @@ int CompareAll(test::Context& ctx, const Functions& f, int cases) {
 // Wrong: a negative filled count of the session list is cleared too.
 std::uint32_t __fastcall WrongSelect(menus::CNetThread* self, void* edx, framework::CRunningSession session) {
     auto* const thread = self;
-    const bool negative = thread->shared->sessions.filled < 0;
+    const bool negative = thread->shared->sessions->filled < 0;
     MenuCNetThread_SelectSession(self, edx, session);
     const std::uint32_t result = 0;
     if (negative) {
-        thread->shared->sessions.filled = 0;
+        thread->shared->sessions->filled = 0;
     }
     return result;
 }

@@ -57,6 +57,10 @@ struct SndSample {
 };
 static_assert(offsetof(SndSample, data) == 0x16);
 
+// CSoundData's dictionaries.
+using EffectDict = watcom::WCValSkipListDict<unsigned, framework::CSoundEffect*>;
+using LastUseDict = watcom::WCValSkipListDict<unsigned, unsigned>;
+
 // CSoundData (operator new 0x14c bytes; vtable 0x65d3ec: 0 scalar deleting
 // destructor, 1 CDirectSound's restore-if-active 0x5c1dc0, 2 ReleaseBuffers
 // 0x5fde20, 3 Restore 0x5fdef0).
@@ -69,8 +73,8 @@ struct CSoundData : framework::CDirectSound {
     framework::CFileMapping* mappings[kFiles];  // +0x028 Win32::CFileMapping*
     std::uint8_t* views[kFiles];           // +0x030 the mapped files (null: not open)
     const SndTable* tables[kFiles];        // +0x038 at the view + header.table
-    watcom::SkipListDict<framework::CSoundEffect*> effects;  // +0x040 by key: id << 24 | variant
-    watcom::SkipListDict<std::uint32_t> lastUse;             // +0x0c0 key -> timeGetTime of its last GetEffect
+    msvc6::ObjectBytes<EffectDict> effects;    // +0x040 by key: id << 24 | variant
+    msvc6::ObjectBytes<LastUseDict> lastUse;   // +0x0c0 key -> timeGetTime of its last GetEffect
     framework::CDirectSoundBuffer* primary;  // +0x140 a DirectX::CPrimaryBuffer
     std::uint32_t createdTime;             // +0x144 timeGetTime at construction
     std::int32_t unk148;                   // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)

@@ -31,7 +31,6 @@
 #include "game/file_view.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
-#include "game/framework/skip_list_values.h"
 #include "game/sound/sound_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -243,7 +242,7 @@ void Normalize(CSoundData* s, const CSoundData* original) {
     // global state that the two objects' inserts consume differently):
     // only level 0 is compared.
     for (watcom::SkipNonTempBase* dict :
-         {static_cast<watcom::SkipNonTempBase*>(&s->effects), static_cast<watcom::SkipNonTempBase*>(&s->lastUse)}) {
+         {s->effects->Plain(), s->lastUse->Plain()}) {
         dict->header = test::AnyPointer(reinterpret_cast<std::uint32_t>(dict->header) - base);
         dict->headerNode.next[0] = test::AnyPointer(static_cast<std::uintptr_t>(dict->headerNode.next[0] != nullptr ? 1 : 0));
         for (watcom::SkipLinks*& next : dict->headerNodeMore) {
@@ -318,10 +317,10 @@ void ApplyState(CSoundData* s, const State& st) {
     for (std::size_t i = 0; i < st.effects; ++i) {
         auto* const effect = static_cast<std::uint32_t*>(msvc6::GameOperatorNew(0x10));
         effect[0] = static_cast<std::uint32_t>(i + 1);
-        *framework::ValueOf(&s->effects, st.effectKeys[i]) = test::AnyPointer(effect);
+        *s->effects->ValueOf(st.effectKeys[i]) = test::AnyPointer(effect);
     }
     if (st.effects > 0 && st.effectKeys[0] != 0) {
-        *framework::ValueOf(&s->lastUse, st.effectKeys[0]) = 1234;
+        *s->lastUse->ValueOf(st.effectKeys[0]) = 1234;
     }
     s->enabled = st.enabled ? 1 : 0;
 }

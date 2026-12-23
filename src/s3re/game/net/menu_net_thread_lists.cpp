@@ -86,11 +86,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-struct UShortVectorBase;
 std::uint32_t __fastcall ConnectionShortcutVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                              std::uint32_t n);  // watcom/vector_copies.cpp
-UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void*,
-                                                               std::uint32_t n);  // watcom/ushort_vector.cpp
 std::uint32_t __fastcall UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
                                                 std::uint32_t n);  // watcom/vector_insert.cpp
 std::uint32_t __fastcall UShortVector_Assign(::s3re::watcom::VectorBase* self, void*,
@@ -117,7 +114,6 @@ constexpr std::uintptr_t kSharedUnlock = 0x004672b0;     // CMenuSharedData::Unl
 constexpr std::uintptr_t kGetConnections = 0x0046fca0;   // Net_sub_46fca0 (result vector*)
 constexpr std::uintptr_t kShortcutResize = 0x00463c10;   // WCBareVectorBase<CConnectionShortcut>::resize
 constexpr std::uintptr_t kShortcutCopy = 0x005ba5f0;     // CConnectionShortcut(const CConnectionShortcut&)
-constexpr std::uintptr_t kKeysConstruct = 0x00462df0;    // WCBareVectorBase<unsigned short>(capacity)
 constexpr std::uintptr_t kKeysResize = 0x00463d30;       // WCBareVectorBase<unsigned short>::resize
 constexpr std::uintptr_t kKeysAssign = 0x00463a10;       // WCValOrderedVector<unsigned short>::Assign
 constexpr std::uintptr_t kLocalPlayerId = 0x00434cb0;    // GameSettings::LocalPlayerId
@@ -127,13 +123,9 @@ constexpr std::uintptr_t kSendKeys = 0x00471ed0;         // CNetSession::SendTyp
 constexpr std::uintptr_t kSessionsResize = 0x00463510;   // WCBareVectorBase<CRunningSession>::resize
 constexpr std::uintptr_t kStringAssign = 0x00401d60;     // std::string::assign(x, pos, n)
 
-const std::uint32_t kShortcutListVtable = vtables::kWCBareVectorBase_CConnectionShortcut;  // its destructor's
-const std::uint32_t kKeysVtable = vtables::kWCValOrderedVector_ushort;
-const std::uint32_t kKeysDestroyVtable = vtables::kWCBareVectorBase_ushort;  // its destructor's vtable
-const std::uint32_t kWCExceptVtable = vtables::kWCExcept;                     // the root class
+using ShortcutVector = watcom::WCValOrderedVector<framework::CConnectionShortcut>;
+using KeyVector = watcom::WCValOrderedVector<unsigned short>;
 constexpr std::uint32_t kShortcutBytes = 0x40;
-constexpr std::uint32_t kKeysCapacity = 10;
-constexpr std::uint32_t kKeysGrow = 5;
 constexpr std::int32_t kNoPlayer = -1;
 constexpr std::uint32_t kStatusConnectionsRefreshed = 0x90010;  // raw-ok: text id
 constexpr std::uint32_t kFtpTextOffset = 0x94;                  // the FTP transfer object's string
@@ -159,23 +151,22 @@ std::uint32_t Call1(std::uintptr_t fn, std::uint32_t self, std::uint32_t a) {
 #endif  // S3RE_WITH_TESTS
 // The inlined WCValOrderedVector<CConnectionShortcut>::operator= into the
 // shared list (0x460180..0x46023d).
-void AssignShortcuts(VectorBase* to, const VectorBase* from) {
-    if (S3RE_CALL(kShortcutResize, watcom::ConnectionShortcutVector_BareResize)(
-            to, nullptr, 0) != 0 &&
+void AssignShortcuts(ShortcutVector* to, const ShortcutVector* from) {
+    if (S3RE_CALL(kShortcutResize, watcom::ConnectionShortcutVector_BareResize)(to->Plain(), nullptr, 0) != 0 &&
         to->length != 0) {
         to->length = 0;
     }
-    to->unk04 = from->unk04;
+    to->exceptions = from->exceptions;
     to->filled = from->filled;
     to->capacity = from->capacity;
     if (static_cast<std::int32_t>(to->capacity) > 0) {
-        to->data = msvc6::GameOperatorNew(to->capacity * kShortcutBytes);
-        if (to->data != 0) {
+        to->data = static_cast<framework::CConnectionShortcut*>(
+            msvc6::GameOperatorNew(to->capacity * sizeof(framework::CConnectionShortcut)));
+        if (to->data != nullptr) {
             for (std::int32_t i = 0; i < to->filled; ++i) {
-                framework::CConnectionShortcut* const element =
-                    static_cast<framework::CConnectionShortcut*>(to->data) + i;
+                framework::CConnectionShortcut* const element = to->data + i;
                 if (element != nullptr) {
-                    element->CopyConstruct(static_cast<const framework::CConnectionShortcut*>(from->data) + i);
+                    element->CopyConstruct(from->data + i);
                 }
             }
         } else {
@@ -183,48 +174,25 @@ void AssignShortcuts(VectorBase* to, const VectorBase* from) {
             to->capacity = 0;  // (then the library's empty error hook 0x59f200)
         }
     } else {
-        to->data = 0;
+        to->data = nullptr;
     }
     to->grow = from->grow;
-    to->length = to->data != 0 ? from->length : 0;
-}
-
-// The local list's destructor (0x46023d..0x46029b): each filled element's
-// slot 0 with 0, then the block.
-void DestroyShortcutList(VectorBase* list) {
-    list->vtable = kShortcutListVtable;
-    if (list->data != 0) {
-        for (std::int32_t i = 0; i < list->filled; ++i) {
-            framework::DestructorOf(static_cast<framework::CConnectionShortcut*>(list->data) + i).DeletingDestructor(0);
-        }
-        msvc6::GameOperatorDelete(list->data);
-    }
-    list->vtable = kWCExceptVtable;
+    to->length = to->data != nullptr ? from->length : 0;
 }
 
 // The pointer vector +0x50 emptied (0x461a77..0x461abd): each non-null
 // pointer deleted (slot 0 with 1), then the block.
-void ClearPointers(watcom::ValueVector<framework::CPlayer*>* pointers) {
+void ClearPointers(watcom::WCPtrSortedVector<framework::CPlayer>* pointers) {
     for (std::uint32_t i = 0; i < pointers->length; ++i) {
-        framework::CPlayer* const object = (*pointers)[i];
+        framework::CPlayer* const object = pointers->At(i);
         delete object;
     }
     const std::int32_t filled = pointers->filled >= 0 ? 0 : pointers->filled;
     msvc6::GameOperatorDelete(pointers->data);
     pointers->filled = filled;
-    pointers->data = 0;
+    pointers->data = nullptr;
     pointers->capacity = 0;
     pointers->length = 0;
-}
-
-// ~WCValOrderedVector<unsigned short> as inlined: the block freed. EAX:
-// operator delete's, or 0 without a block.
-std::uint32_t DestroyKeys(VectorBase* keys) {
-    keys->vtable = kKeysDestroyVtable;
-    if (keys->data == 0) {
-        return 0;
-    }
-    return msvc6::GameOperatorDelete(keys->data);
 }
 
 }  // namespace
@@ -254,13 +222,14 @@ void __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* sel
     lock.Lock(thread->shared->GetLock());
     __try {
         thread->shared->net_state = static_cast<std::int32_t>(MenuNetState::kIdle);
-        VectorBase list;  // filled by the callee
-        const auto* const from = (thread->session)->GetUsableConnections(&list);
-        VectorBase* const to = &thread->shared->shortcuts;
+        msvc6::ObjectBytes<ShortcutVector> list;  // built by the callee
+        const auto* const from =
+            watcom::VectorOf<ShortcutVector>(thread->session->GetUsableConnections(list->Plain()));
+        ShortcutVector* const to = thread->shared->shortcuts.get();
         if (to != from) {
             AssignShortcuts(to, from);
         }
-        DestroyShortcutList(&list);
+        watcom::DestroyInPlace(list.get());  // 0x46023d..0x46029b
         thread->shared->last_error = 0;
         thread->shared->status_text = kStatusConnectionsRefreshed;
     } __finally {
@@ -275,39 +244,33 @@ void __fastcall MenuCNetThread_RefreshConnectionShortcuts(menus::CNetThread* sel
 // local player typed (in the game setup's chat) through the net session.
 void __fastcall MenuCNetThread_SendTypedKeys(menus::CNetThread* self, void*) {
     const menus::CNetThread* const thread = self;
-    VectorBase keys;
-    S3RE_CALL(kKeysConstruct, watcom::WCBareVectorBase_UShort_Construct)(
-        reinterpret_cast<watcom::UShortVectorBase*>(&keys), nullptr, kKeysCapacity);
-    keys.grow = kKeysGrow;
-    keys.length = 0;
-    keys.vtable = kKeysVtable;
+    KeyVector keys;
     thread->shared->Lock();
     const auto state = static_cast<MenuNetState>(thread->shared->net_state);
     const auto player = static_cast<std::int32_t>(g_gameSettings->LocalPlayerId());
     thread->shared->Unlock();
     if ((state == MenuNetState::kJoin || state == MenuNetState::kCreate) && player != kNoPlayer) {
         thread->shared->Lock();
-        VectorBase typed;  // filled by TakeTypedKeys
+        msvc6::ObjectBytes<KeyVector> typed;  // built by TakeTypedKeys
         auto* setup =
             g_gameSettings->PlayerSetupById(static_cast<std::uint32_t>(player));
-        const VectorBase* const from = setup->TakeTypedKeys(&typed);
-        if (&keys != from) {
+        const VectorBase* const from = setup->TakeTypedKeys(typed->Plain());
+        if (keys.Plain() != from) {
             if (S3RE_CALL(kKeysResize, watcom::UShortVectorBareResize)(
-                    &keys, nullptr, 0) != 0 &&
+                    keys.Plain(), nullptr, 0) != 0 &&
                 keys.length != 0) {
                 keys.length = 0;
             }
             S3RE_CALL(kKeysAssign, watcom::UShortVector_Assign)(
-                &keys, nullptr, from);
+                keys.Plain(), nullptr, from);
         }
-        DestroyKeys(&typed);
+        watcom::DestroyInPlace(typed.get());
         thread->shared->Unlock();
         if (keys.length != 0) {
             (thread->session)
-                ->SendTypedKeys(&keys);
+                ->SendTypedKeys(keys.Plain());
         }
     }
-    DestroyKeys(&keys);
 }
 
 // Purpose: Moves the multiplayer menu's net state to `state` and forgets
@@ -320,9 +283,9 @@ void __fastcall MenuCNetThread_ResetSessions(menus::CNetThread* self, void*, std
     __try {
         thread->shared->net_state = static_cast<std::int32_t>(state);
         S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(
-            &thread->shared->sessions, nullptr, 0);
-        thread->shared->sessions.length = 0;
-        ClearPointers(&thread->shared->players);
+            thread->shared->sessions->Plain(), nullptr, 0);
+        thread->shared->sessions->length = 0;
+        ClearPointers(thread->shared->players.get());
         thread->shared->unk074 = 0;
         thread->shared->last_error = 0;
         thread->shared->status_text = kStatusSessionsReset;
@@ -603,13 +566,12 @@ std::uint32_t __fastcall WrongRefresh(menus::CNetThread* self, void*) {
     VectorBase list;
     const auto* const from =
         reinterpret_cast<const VectorBase*>(static_cast<std::uintptr_t>(Call1(kGetConnections, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(thread->session)), Word(&list))));
-    VectorBase* const to = &thread->shared->shortcuts;
     VectorBase copy = *from;
     if (static_cast<std::int32_t>(copy.capacity) < 0) {
         copy.capacity = 1;
     }
-    AssignShortcuts(to, &copy);
-    DestroyShortcutList(&list);
+    AssignShortcuts(thread->shared->shortcuts.get(), watcom::VectorOf<ShortcutVector>(&copy));
+    watcom::DestroyInPlace(watcom::VectorOf<ShortcutVector>(&list));
     thread->shared->last_error = 0;
     thread->shared->status_text = kStatusConnectionsRefreshed;
     lock.Unlock();

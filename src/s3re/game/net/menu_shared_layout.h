@@ -11,6 +11,7 @@
 #include "game/framework/running_session.h"
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/string.h"
+#include "watcom/value_vector.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
@@ -49,9 +50,9 @@ struct MenuSharedData {
     std::int32_t processing_request;   // +0x010 the request the net thread works on (-1: none)
     std::uint8_t busy;                 // +0x014 inside a blocking DirectPlay call
     std::uint8_t unk015[3];
-    watcom::ValueVector<framework::CConnectionShortcut> shortcuts;      // +0x018 WCValOrderedVector<CConnectionShortcut> (0x40 each)
-    watcom::ValueVector<framework::CRunningSession> sessions;       // +0x034 WCValSortedVector<CRunningSession>
-    watcom::ValueVector<framework::CPlayer*> players;       // +0x050 WCPtrSortedVector<DirectX::CPlayer> (vtable 0x6573bc; was vector50)
+    msvc6::ObjectBytes<watcom::WCValOrderedVector<framework::CConnectionShortcut>> shortcuts;  // +0x018
+    msvc6::ObjectBytes<watcom::WCValSortedVector<framework::CRunningSession>> sessions;        // +0x034
+    msvc6::ObjectBytes<watcom::WCPtrSortedVector<framework::CPlayer>> players;                 // +0x050
     std::int32_t last_error;           // +0x06c
     std::uint8_t error_flag;           // +0x070
     std::uint8_t unk071[3];
@@ -96,6 +97,8 @@ struct MenuSharedData {
 };
 #pragma pack(pop)
 static_assert(offsetof(MenuSharedData, shortcuts) == 0x18);
+static_assert(offsetof(MenuSharedData, sessions) == 0x34);
+static_assert(offsetof(MenuSharedData, players) == 0x50);
 static_assert(offsetof(MenuSharedData, last_error) == 0x6c);
 static_assert(offsetof(MenuSharedData, status_text) == 0x78);
 static_assert(offsetof(MenuSharedData, shortcut) == 0x7c);

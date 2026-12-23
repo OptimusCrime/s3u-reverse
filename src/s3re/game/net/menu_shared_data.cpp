@@ -441,17 +441,20 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "IndexCheck", cases, SharedSetup,
         [&](std::uintptr_t base, test::Rng& r) {
-            return original.indexCheck(&Shared(base)->shortcuts, nullptr, SmallSigned(r));
+            return original.indexCheck(Shared(base)->shortcuts->Plain(), nullptr, SmallSigned(r));
         },
-        [&](std::uintptr_t base, test::Rng& r) { return ours.indexCheck(&Shared(base)->shortcuts, nullptr, SmallSigned(r)); },
+        [&](std::uintptr_t base, test::Rng& r) {
+            return ours.indexCheck(Shared(base)->shortcuts->Plain(), nullptr, SmallSigned(r));
+        },
         0xffffffffu, &Effect);
     kit::Compare(
         ctx, "resize", cases, SharedSetup,
         [&](std::uintptr_t base, test::Rng& r) {
-            return original.resize(&Shared(base)->shortcuts, nullptr, r.Chance(1, 8) ? r.Next32() : r.Below(10));
+            return original.resize(Shared(base)->shortcuts->Plain(), nullptr,
+                                   r.Chance(1, 8) ? r.Next32() : r.Below(10));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return ours.resize(&Shared(base)->shortcuts, nullptr, r.Chance(1, 8) ? r.Next32() : r.Below(10));
+            return ours.resize(Shared(base)->shortcuts->Plain(), nullptr, r.Chance(1, 8) ? r.Next32() : r.Below(10));
         },
         0xffffffffu, &Effect);
 }

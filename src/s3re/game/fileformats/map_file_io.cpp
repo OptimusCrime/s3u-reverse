@@ -101,7 +101,6 @@ void __fastcall CMapFile_Close(fileformats::CMapFile* self, void*);  // below
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
 using fileformats::CMapFileStream;
-using fileformats::SkipListDict;
 
 namespace fileformats {
 
@@ -121,10 +120,6 @@ void EncodeChunkData(std::uint8_t* data, std::uint32_t begin, std::uint32_t end,
 
 namespace {
 
-// The members called at their S3.EXE addresses.
-using DictConstructFn = SkipListDict*(__fastcall*)(SkipListDict* self, void* edx, std::uint32_t maxLevels,
-                                                   std::uint32_t probability, std::uint32_t allowDuplicates);
-
 constexpr std::uintptr_t kStreamConstruct = 0x004a55e0;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
 
@@ -136,8 +131,8 @@ constexpr std::uint32_t kInvalidArgument = 0x80070057;  // E_INVALIDARG
 constexpr std::uint32_t kStreamModeReadWrite = 3;
 constexpr std::uint32_t kChecksumStart = 8;  // after the checksum and the file type
 constexpr std::uint32_t kChecksumBlock = 256 * 1024;  // 0x40000 bytes per read
-constexpr std::uint32_t kDictMaxLevels = 3;
-constexpr std::uint32_t kDictProbability = 8;
+constexpr std::uint32_t kDictProbability = 3;
+constexpr std::uint32_t kDictMaxLevels = 8;
 constexpr std::uint32_t kEncodeCounter = 0x628;      // as GetChunk's decoding
 constexpr std::uint32_t kDataEncodeCounter = 0x18a;  // WriteChunkData: counted from the payload
 
@@ -200,19 +195,6 @@ std::uint8_t* NewTempBuffer(std::uint32_t size, std::int32_t line) {
 
 }  // namespace
 
-namespace {
-
-// The destruction of one dictionary (0x4a5b8d..0x4a5bb7, 0x4a5bbd..0x4a5be4).
-void DestroyDict(SkipListDict* dict, std::uint32_t baseVtable) {
-    dict->vtable = baseVtable;
-    // With entries left the original calls 0x59f200, a bare `ret` (an
-    // inlined member that compiled to nothing); there is nothing to do.
-    watcom::SkipListOf(dict)->Clear();
-    dict->vtable = vtables::kWCExcept;
-}
-
-}  // namespace
-
 namespace fileformats {
 
 // The constructor (0x4a5a70).
@@ -225,10 +207,8 @@ CMapFile::CMapFile(std::uint32_t rethrow) {
     path.ptr = nullptr;
     path.len = 0;
     path.res = 0;
-    watcom::SkipListOf(&chunks)->Construct(kDictMaxLevels, kDictProbability, 0);
-    chunks.vtable = vtables::kWCValSkipListDict_UIntVoidp;
-    watcom::SkipListOf(&references)->Construct(kDictMaxLevels, kDictProbability, 0);
-    references.vtable = vtables::kWCValSkipListDict_UIntInt;
+    ::new (chunks.get()) ChunkDict(kDictProbability, kDictMaxLevels);
+    ::new (references.get()) ReferenceDict(kDictProbability, kDictMaxLevels);
     checksum = 0;
 }
 
@@ -239,8 +219,8 @@ CMapFile::~CMapFile() noexcept(false) {
         // Through its S3.EXE address (our Close, hooked there).
         Close();
     }
-    DestroyDict(&references, vtables::kWCSkipListBase_UIntInt);
-    DestroyDict(&chunks, vtables::kWCSkipListBase_UIntVoidp);
+    watcom::DestroyInPlace(references.get());  // 0x4a5b8d..0x4a5bb7
+    watcom::DestroyInPlace(chunks.get());      // 0x4a5bbd..0x4a5be4
     msvc6::String_Destroy(&path, nullptr);
     stream.file->Destroy();
 }
@@ -299,14 +279,11 @@ void __fastcall CMapFile_Open(CMapFile* self, void* /*edx*/, const msvc6::String
 // a savegame being written, stores its checksum.
 void __fastcall CMapFile_Close(CMapFile* self, void* /*edx*/) {
     // 0x4a5f94..0x4a5fc9: free every cached chunk buffer (node value).
-    const auto* node = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(self->chunks.header_ptr));
-    for (std::uint32_t next = node[0]; next != 0;) {
-        const auto* fields = reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(next));
-        msvc6::GameOperatorDelete(reinterpret_cast<void*>(static_cast<std::uintptr_t>(fields[-1])));
-        next = fields[0];
+    for (const watcom::SkipLinks* node = self->chunks->header->next[0]; node != nullptr; node = node->next[0]) {
+        msvc6::GameOperatorDelete(fileformats::ChunkDict::Node::Of(node)->pair.value);
     }
-    watcom::SkipListOf(&self->chunks)->Clear();
-    watcom::SkipListOf(&self->references)->Clear();
+    self->chunks->Clear();
+    self->references->Clear();
     if (self->mode == fileformats::kOpenWrite) {
         std::uint32_t buffer[kChecksumBlock / 4] = {};
         const std::uint32_t checksum = ChecksumFile(&self->stream, buffer);

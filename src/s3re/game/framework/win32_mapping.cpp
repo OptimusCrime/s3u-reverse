@@ -1,7 +1,7 @@
 // Win32::CFile and Win32::CFileMapping (Win32\Mapping.cpp): the file and
 // file-mapping wrappers the graphics and sound loaders map their data files
 // with (re/win32_framework.md, re/graphics_formats.md). Layouts in
-// framework_layout.h (CWin32Handle, CFileMapping, WCPtrOrderedVector).
+// framework_layout.h (CWin32Handle, CFileMapping, ViewVector).
 //
 // Error checks: every Windows call is wrapped in the framework's VERIFY
 // macro, which calls Win32::ThrowWin32Error (0x610de0; fastcall: ECX = the
@@ -105,7 +105,7 @@ namespace {
 
 using framework::CFileMapping;
 using framework::CWin32Handle;
-using framework::WCPtrOrderedVector;
+using framework::ViewVector;
 
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kCFileNotFoundConstruct = 0x00611db0;
@@ -114,9 +114,9 @@ constexpr std::uint32_t kInvalidHandle = 0xffffffff;  // INVALID_HANDLE_VALUE as
 constexpr std::uint32_t kInvalidSize = 0xffffffff;    // INVALID_FILE_SIZE / INVALID_SET_FILE_POINTER
 constexpr std::uint32_t kErrorFileNotFound = 2;
 constexpr std::uint32_t kErrorPathNotFound = 3;
-constexpr std::uint32_t kInitialViewCapacity = 10;
-constexpr std::uint32_t kViewGrowth = 5;
-constexpr std::uint32_t kViewVectorFlags = 0x7f;
+constexpr std::int32_t kAllExceptions = 0x7f;  // of the view list
+// How UnmapView looks for a view (an ordered vector ignores it).
+constexpr auto kFindView = static_cast<watcom::FindMode>(1);
 
 // Source lines of the VERIFY checks (Win32\Mapping.cpp).
 constexpr std::uint32_t kLineOpen = 46;
@@ -170,35 +170,36 @@ void CheckSizeResult(std::uint32_t result, bool withHigh, std::uint32_t line, st
 // growing, clamped to 0 when negative (the error hook 0x59f200 is an empty
 // function); with a negative length the entries are shifted up from the
 // end, as the generic insert does. Addresses wrap like the original's.
-void AppendView(WCPtrOrderedVector* views, std::uint8_t* view) {
-    std::int32_t index = views->length;
+void AppendView(ViewVector* views, void* view) {
+    auto index = static_cast<std::int32_t>(views->length);
     if (index < 0) {
         index = 0;
     }
-    if (static_cast<std::uint32_t>(views->length) == views->capacity) {
+    if (views->length == views->capacity) {
         if (views->grow == 0) {
             return;
         }
         const std::uint32_t capacity = views->capacity + views->grow;
-        if (views->Resize(capacity) == 0) {
+        if (views->Plain()->Resize(capacity) == 0) {
             return;
         }
-        if (static_cast<std::uint32_t>(views->length) > capacity) {
-            views->length = static_cast<std::int32_t>(capacity);
+        if (views->length > capacity) {
+            views->length = capacity;
         }
     }
+    const auto length = static_cast<std::int32_t>(views->length);
     const auto entry = [views](std::int32_t i) { return views->Elements() + i; };
-    if (index == views->length) {
-        std::uint8_t** const slot = entry(index);
+    if (index == length) {
+        void** const slot = entry(index);
         if (slot != nullptr) {
             *slot = view;
         }
     } else {
-        std::uint8_t** const last = entry(views->length);
+        void** const last = entry(length);
         if (last != nullptr) {
-            *last = *entry(views->length - 1);
+            *last = *entry(length - 1);
         }
-        for (std::int32_t i = views->length - 2; i >= index; --i) {
+        for (std::int32_t i = length - 2; i >= index; --i) {
             *entry(i + 1) = *entry(i);
         }
         *entry(index) = view;
@@ -317,20 +318,9 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(CFi
 }
 
 framework::CFileMapping::CFileMapping() : CWin32Handle(nullptr, 0), file(nullptr) {
-    WCPtrOrderedVector* const list = &views;
-    list->unk04 = 0;
-    list->vtable = vtables::kWCBareVectorBase_voidp;
-    list->capacity = kInitialViewCapacity;
-    list->filled = 0;
-    list->data = msvc6::GameOperatorNew(kInitialViewCapacity * 4);
-    if (list->data == 0) {
-        list->capacity = 0;
-    }
-    list->length = 0;
-    list->grow = kViewGrowth;
-    list->vtable = vtables::kWCValOrderedVector_voidp;
+    ::new (views.get()) ViewVector();
     S3RE_ORIGINAL_VTABLE(this, kCFileMapping);
-    list->unk04 = kViewVectorFlags;
+    views->exceptions = kAllExceptions;
 }
 
 S3RE_HOOK(0x0061a460, Win32_CFileMapping_Destroy, decltype(&Win32_CFileMapping_Destroy), Original_Win32_CFileMapping_Destroy,
@@ -345,15 +335,14 @@ void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* 
 framework::CFileMapping::~CFileMapping() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCFileMapping);
     CFileMapping::Close();
-    WCPtrOrderedVector* const list = &views;
-    const std::int32_t filled = list->filled >= 0 ? 0 : list->filled;
-    msvc6::GameOperatorDelete(list->data);
-    list->filled = filled;
-    list->data = 0;
-    list->capacity = 0;
-    list->length = 0;
-    list->vtable = vtables::kWCBareVectorBase_voidp;
-    list->vtable = vtables::kWCExcept;
+    // The list cleared, then destroyed.
+    const std::int32_t filled = views->filled >= 0 ? 0 : views->filled;
+    msvc6::GameOperatorDelete(views->data);
+    views->filled = filled;
+    views->data = nullptr;
+    views->capacity = 0;
+    views->length = 0;
+    watcom::DestroyInPlace(views.get());
 }
 
 S3RE_HOOK(0x0061a440, Win32_CFileMapping_DeletingDestroy, MappingDeletingFn,
@@ -422,7 +411,7 @@ std::uint8_t* __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* sel
         ThrowWin32Error(texts::kBaseAddressNotNull, kLineMapView, 0);
     }
     auto* const view = static_cast<std::uint8_t*>(address);
-    AppendView(&mapping->views, view);
+    AppendView(mapping->views.get(), view);
     return view;
 }
 
@@ -433,17 +422,19 @@ S3RE_HOOK(0x0061aa40, Win32_CFileMapping_UnmapView, MappingUnmapViewFn, Original
 std::uint32_t __fastcall Win32_CFileMapping_UnmapView(framework::CFileMapping* self, void* /*edx*/, std::uint8_t* view) {
     CFileMapping* const mapping = self;
     g_importUnmapViewOfFile.get()(view);
-    WCPtrOrderedVector* const views = &mapping->views;
+    ViewVector* const views = mapping->views.get();
+    void* const address = view;
     std::int32_t index = 0;
     if (views->length == 0) {
         return 0;
     }
-    const std::uint32_t found = views->Find(&view, 1, &index);
+    const std::uint32_t found = views->Find(&address, kFindView, &index);
     if (found == 0) {
         return 0;
     }
     const auto entry = [views](std::int32_t i) { return views->Elements() + i; };
-    for (std::int32_t i = index; i < views->length - 1; ++i) {
+    const auto last = static_cast<std::int32_t>(views->length - 1);
+    for (std::int32_t i = index; i < last; ++i) {
         *entry(i) = *entry(i + 1);
     }
     --views->length;

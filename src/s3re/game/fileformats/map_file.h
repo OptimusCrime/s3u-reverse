@@ -15,6 +15,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -23,34 +24,9 @@ namespace s3re::game::fileformats {
 
 #pragma pack(push, 1)
 
-// A WCValSkipListDict<unsigned int, V> (Watcom container library, the code
-// of WCSkipNonTempBase at 0x60b9f0..0x60be60). Nodes are allocated as
-// [key][value][forward pointers...] and pointed at their forward array, so
-// a node's key is at node - 8 and its value at node - 4. The dictionary
-// object ends with a key/value pair that the inlined find/insert code of
-// the callers uses as the lookup argument.
-struct SkipListDict {
-    std::uint32_t vtable;            // +0x00
-    std::uint32_t unk04;             // +0x04
-    std::uint32_t header[20];        // +0x08 forward pointers of the header
-    std::uint32_t allow_duplicates;  // +0x58
-    std::uint32_t allocate;          // +0x5c allocator function or 0 (operator new)
-    std::uint32_t deallocate;        // +0x60
-    std::uint32_t max_levels;        // +0x64 1..20
-    std::uint32_t probability_mask;  // +0x68 1 or 3
-    std::int32_t top_level;          // +0x6c
-    std::uint32_t header_ptr;        // +0x70 points at header
-    std::uint32_t count;             // +0x74
-    std::uint32_t key_slot;          // +0x78 the key/value pair passed to find and insert
-    std::uint32_t value_slot;        // +0x7c
-};
-static_assert(offsetof(SkipListDict, header) == 0x08);
-static_assert(offsetof(SkipListDict, allow_duplicates) == 0x58);
-static_assert(offsetof(SkipListDict, top_level) == 0x6c);
-static_assert(offsetof(SkipListDict, header_ptr) == 0x70);
-static_assert(offsetof(SkipListDict, key_slot) == 0x78);
-static_assert(offsetof(SkipListDict, value_slot) == 0x7c);
-static_assert(sizeof(SkipListDict) == 0x80);
+// CMapFile's dictionaries (Watcom container library).
+using ChunkDict = watcom::WCValSkipListDict<unsigned, void*>;    // vtable 0x658794
+using ReferenceDict = watcom::WCValSkipListDict<unsigned, int>;  // vtable 0x658778
 
 // The file stream of CMapFile (CMapFile + 8; code 0x4a55e0..0x4a5a70).
 struct CMapFileStream {
@@ -77,9 +53,7 @@ struct ChunkHeader;  // below
 
 // Dirk::CMapFile (operator new 0x134 bytes; vtable 0x658770): a real C++
 // virtual class (docs/virtual_classes_plan.md). Its vtable has one slot,
-// the deleting destructor 0x4a5b20 (re/classes.json). The two Watcom
-// dictionaries keep their own vtable words (SkipListDict, plain data until
-// the Watcom templates convert).
+// the deleting destructor 0x4a5b20 (re/classes.json).
 struct CMapFile {
     S3RE_GAME_HEAP_OPERATORS
     explicit CMapFile(std::uint32_t rethrow);  // 0x4a5a70
@@ -92,8 +66,8 @@ struct CMapFile {
     CMapFileStream stream;       // +0x008
     msvc6::String path;          // +0x01c
     std::uint32_t mode;          // +0x02c kOpenRead / kOpenWrite / kOpenNoChecksum bits
-    SkipListDict chunks;         // +0x030 key -> chunk buffer (header included)
-    SkipListDict references;     // +0x0b0 key -> reference count
+    msvc6::ObjectBytes<ChunkDict> chunks;          // +0x030 key -> chunk buffer (header included)
+    msvc6::ObjectBytes<ReferenceDict> references;  // +0x0b0 key -> reference count
     std::uint32_t checksum;      // +0x130 stored checksum (read mode) or the one written
 
     // <generated methods: python tools/class_methods.py gen>

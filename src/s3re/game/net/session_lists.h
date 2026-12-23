@@ -8,6 +8,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/running_session.h"
 #include "watcom/ptr_vector.h"
+#include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
 
 #include <cstdint>
@@ -31,11 +32,12 @@ T* Elements(const watcom::VectorBase& list) {
     return static_cast<T*>(list.data);
 }
 
-inline framework::CConnectionShortcut& ShortcutAt(watcom::VectorBase& list, std::uint32_t index) {
+inline framework::CConnectionShortcut& ShortcutAt(watcom::WCValOrderedVector<framework::CConnectionShortcut>& list,
+                                                  std::uint32_t index) {
     const std::uint32_t at =
         S3RE_CALL(0x004684c0, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
-            &list, nullptr, static_cast<std::int32_t>(index));
-    return Elements<framework::CConnectionShortcut>(list)[at];
+            list.Plain(), nullptr, static_cast<std::int32_t>(index));
+    return list[at];
 }
 
 inline framework::CRunningSession& SessionAt(watcom::VectorBase& list, std::uint32_t index) {
@@ -43,9 +45,8 @@ inline framework::CRunningSession& SessionAt(watcom::VectorBase& list, std::uint
     return Elements<framework::CRunningSession>(list)[at];
 }
 
-inline framework::CPlayer* PlayerAt(watcom::VectorBase& list, std::uint32_t index) {
-    const std::uint32_t at = list.Index(static_cast<std::int32_t>(index));
-    return Elements<framework::CPlayer*>(list)[at];
+inline framework::CPlayer* PlayerAt(watcom::WCPtrSortedVector<framework::CPlayer>& list, std::uint32_t index) {
+    return list.At(list.Plain()->Index(static_cast<std::int32_t>(index)));
 }
 
 // The session list's operator=.

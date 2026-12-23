@@ -73,8 +73,6 @@ constexpr std::uintptr_t kNewSession = 0x005dcbd0;       // LobbyClient::CLobbyC
 constexpr std::uintptr_t kManagerLogon = 0x00450e60;     // Lobby_sub_450e60 (the lobby manager)
 constexpr std::uintptr_t kGroupClear = 0x005dadf0;       // LobbyClient::CGroup::Clear
 
-constexpr std::uint32_t kLocalCapacity = 10;
-constexpr std::uint32_t kLocalGrow = 5;
 constexpr std::uint32_t kStringBytes = 16;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
@@ -86,34 +84,20 @@ std::uint32_t Call0(std::uintptr_t fn, std::uint32_t self) {
     return reinterpret_cast<Member0>(fn)(self, nullptr);
 }
 #endif  // S3RE_WITH_TESTS
-// 0x467703..0x467740: WCValOrderedVector<String>(10, 5) inlined.
-void ConstructLocal(watcom::VectorBase& v) {
-    v.unk04 = 0;
-    v.vtable = vtables::kWCBareVectorBase_String;
-    v.capacity = kLocalCapacity;
-    v.filled = 0;
-    v.data = msvc6::GameOperatorNew(kLocalCapacity * kStringBytes);
-    if (v.data == 0) {
-        v.capacity = 0;
-    }
-    v.length = 0;
-    v.grow = kLocalGrow;
-    v.vtable = vtables::kWCValOrderedVector_String;
-}
+using ServerVector = watcom::WCValOrderedVector<msvc6::String>;
 
 // 0x467761..0x4677b4: the inlined operator=.
-void AssignLocal(watcom::VectorBase& v, const watcom::VectorBase* from) {
-    if (&v == from) {
+void AssignLocal(ServerVector& v, const watcom::VectorBase* from) {
+    if (v.Plain() == from) {
         return;
     }
-    if (S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(&v, nullptr,
-                                                              0) != 0 &&
+    if (S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(v.Plain(), nullptr, 0) != 0 &&
         v.length > 0) {
         v.length = 0;
     }
-    S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(&v, nullptr, from);
+    S3RE_CALL(kVectorBaseCopy, watcom::StringVector_BaseCopy)(v.Plain(), nullptr, from);
     v.grow = from->grow;
-    v.length = v.data != 0 ? from->length : 0;
+    v.length = v.data != nullptr ? from->length : 0;
 }
 
 // The configuration's list of lobby servers.
@@ -121,19 +105,23 @@ const watcom::VectorBase* ConfigServers() {
     return g_config.get().Object3C();
 }
 
-// 0x467802..0x467872: the inlined destructor.
-std::uint32_t DestroyLocal(watcom::VectorBase& v) {
-    v.vtable = vtables::kWCBareVectorBase_String;
-    if (v.data == 0) {
-        return 0;
+// The part under the shared data's lock.
+void LogOnToLobby(MenuSharedData* self, ServerVector& servers) {
+    framework::CLock lock{};  // Win32::CLock (one dword)
+    lock.Lock(self->GetLock());
+    __try {
+        AssignLocal(servers, ConfigServers());
+        self->lobby_client->NewSession();
+        const std::uint32_t value = g_config.get().Dword28();
+        self->lobby_manager->Start(&self->player_name, value, 1);
+        self->online = 1;
+        self->lobby_group->Clear();
+    } __finally {
+        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 2
+            lock.Unlock();
+        }
     }
-    watcom::ErrorHook(&v);
-    for (std::int32_t i = 0; i < v.filled; ++i) {
-        msvc6::String* const element = static_cast<msvc6::String*>(v.data) + i;
-        element->Erase(0, g_stringNpos.get());
-        element->Tidy(1);
-    }
-    return msvc6::GameOperatorDelete(v.data);
+    lock.Unlock();
 }
 
 }  // namespace
@@ -148,25 +136,8 @@ S3RE_HOOK(0x004676e0, CMenuSharedData_ConnectToLobby,decltype(&CMenuSharedData_C
 // Purpose: Logs on to the online lobby: opens a new lobby session, hands
 // the player's lobby name to the lobby manager and marks the menus online.
 void __fastcall CMenuSharedData_ConnectToLobby(MenuSharedData* self, void*) {
-    watcom::VectorBase servers{};
-    ConstructLocal(servers);
-    framework::CLock lock{};  // Win32::CLock (one dword)
-    lock.Lock(self->GetLock());
-    __try {
-        AssignLocal(servers, ConfigServers());
-        self->lobby_client->NewSession();
-        const std::uint32_t value = g_config.get().Dword28();
-        self->lobby_manager
-            ->Start(&self->player_name, value, 1);
-        self->online = 1;
-        self->lobby_group->Clear();
-    } __finally {
-        if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 2
-            lock.Unlock();
-        }
-    }
-    lock.Unlock();
-    DestroyLocal(servers);
+    ServerVector servers;
+    LogOnToLobby(self, servers);
 }
 
 #if S3RE_WITH_TESTS
@@ -247,8 +218,7 @@ int CompareAll(test::Context& ctx, ConnectToLobbyFn ours, int cases) {
 // Wrong: no new lobby session.
 std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self));
-    watcom::VectorBase servers{};
-    ConstructLocal(servers);
+    ServerVector servers;
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
     AssignLocal(servers, ConfigServers());
@@ -258,14 +228,13 @@ std::uint32_t __fastcall WrongSkipsSession(std::uint32_t self, void*) {
     shared->online = 1;
     Call0(kGroupClear, Word(shared->lobby_group.get()));
     lock.Unlock();
-    return DestroyLocal(servers);
+    return 0;
 }
 
 // Wrong: the strings are not destroyed (shared counts stay raised).
 std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     auto* const shared = reinterpret_cast<MenuSharedData*>(static_cast<std::uintptr_t>(self));
-    watcom::VectorBase servers{};
-    ConstructLocal(servers);
+    ServerVector servers;
     framework::CLock lock{};
     lock.Lock(reinterpret_cast<framework::CCriticalSection*>(static_cast<std::uintptr_t>(Call0(kGetLock, self))));
     AssignLocal(servers, ConfigServers());
@@ -278,7 +247,7 @@ std::uint32_t __fastcall WrongLeaks(std::uint32_t self, void* edx) {
     lock.Unlock();
     (void)edx;
     servers.filled = 0;
-    return DestroyLocal(servers);
+    return 0;
 }
 
 }  // namespace

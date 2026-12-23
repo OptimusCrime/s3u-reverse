@@ -6,13 +6,14 @@
 // afterwards (e.g. DirkPlayer's vector at +0x38: length +0x14 = 0,
 // +0x18 = 5, vtable 0x657410). Layout as in ptr_vector.h.
 
-#include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
+#include "watcom/bare_vector.h"
 
 #include <cstdint>
 #include <cstring>
+#include <new>
 
 namespace s3re::watcom {
 
@@ -25,7 +26,7 @@ struct UShortVectorBase {
     std::int32_t filled;
 };
 #pragma pack(pop)
-static_assert(sizeof(UShortVectorBase) == 0x14);
+static_assert(sizeof(UShortVectorBase) == sizeof(BareVectorPart<unsigned short>));
 
 UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* edx, std::uint32_t n);
 
@@ -37,18 +38,7 @@ S3RE_HOOK(0x00462df0, WCBareVectorBase_UShort_Construct, UShortVectorConstructFn
 // of them (a member of the player setups and of menu objects).
 UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* /*edx*/,
                                                                std::uint32_t n) {
-    self->unk04 = 0;
-    self->vtable = game::vtables::kWCBareVectorBase_ushort;
-    self->capacity = n;
-    self->filled = 0;
-    if (n == 0) {
-        self->data = nullptr;
-        return self;
-    }
-    self->data = static_cast<std::uint16_t*>(msvc6::GameOperatorNew(n * 2));
-    if (self->data == nullptr) {
-        self->capacity = 0;
-    }
+    ::new (static_cast<void*>(self)) BareVectorPart<unsigned short>(n);
     return self;
 }
 
