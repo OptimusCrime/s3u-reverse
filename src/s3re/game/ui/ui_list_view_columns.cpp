@@ -108,11 +108,11 @@ void DestroyCaption(String* caption) {
 // From the temporary column to the column's listener.
 std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t type, std::uint32_t width,
                            std::uint32_t a) {
-    const std::uint32_t index = self->columns->length;
+    const std::uint32_t index = self->columns.length;
     ListColumn temporary;  // built by CColumn's constructor
     ListColumn* const column = S3RE_CALL(kColumnConstruct, CListView_CColumn_CColumn)(&temporary, nullptr, index, caption,
                                                                                       type, width, a);
-    S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(self->columns.get(), nullptr, self->columns->length,
+    S3RE_CALL(kColumnInsertAt, WCValOrderedVector_CColumn_insertAt)(&self->columns, nullptr, self->columns.length,
                                                                     column);
     temporary.Destroy();
     return index;
@@ -121,7 +121,7 @@ std::uint32_t InsertColumn(ui::CListView* self, String* caption, std::uint32_t t
 // From the listener on (the common tail).
 void FinishColumn(ui::CListView* self, std::uint32_t index, ui::CellCallback* listener) {
     ColumnChecked(self, index).click_listener = listener;
-    for (std::uint32_t line = 0; line < self->lines->length; ++line) {
+    for (std::uint32_t line = 0; line < self->lines.length; ++line) {
         self->CreateCell(line, index);
     }
     if (self->headers_shown != 0) {

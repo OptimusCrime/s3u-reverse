@@ -3,8 +3,10 @@
 // What the hooked constructors of CScreenGroup and the classes with a
 // CScreenGroup part need.
 
+#include "game/framework/exception_strings.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
+#include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -16,6 +18,39 @@ S3RE_INSTANCE_VTABLE(kCScreenGroup, ::s3re::game::ui::CScreenGroup);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
+
+// The rectangle of a member, passed to its constructor by address.
+struct Place {
+    RECT rect;
+    operator const RECT*() const { return &rect; }
+};
+
+// The original builds string("") on its stack for a text without a caption.
+inline constexpr msvc6::String kNoCaption{};
+
+// The allocator byte of an empty text that a constructor makes (an empty
+// class, never read) is the low byte of the "most derived" argument, whose
+// stack slot the original's compiler let it share: 1 in a complete object.
+inline constexpr std::uint8_t kCompleteObjectAllocator = 1;
+
+// Runs a hooked constructor whose class has such a text: the byte is stored
+// here, also when an exception leaves the constructor after the text was
+// built (and destroyed again: no buffer).
+template <typename Object, typename Construct>
+Object* WithAllocatorByte(Object* object, [[maybe_unused]] std::uint32_t mostDerived, Construct construct) {
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    construct();
+#else
+    const auto storeAllocator = [&] { object->text.allocator = static_cast<std::uint8_t>(mostDerived); };
+    framework::UndoOnUnwind(construct, [&] {
+        if (object->text.ptr == nullptr) {
+            storeAllocator();
+        }
+    });
+    storeAllocator();
+#endif
+    return object;
+}
 
 // CScreenGroup's constructor stores its vtables only after it allocated the
 // children vector; a C++ constructor does first. When the allocation throws,

@@ -24,6 +24,7 @@
 // inside the text assignment, is not mirrored: that assignment throws only
 // when an allocation fails).
 
+#include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
@@ -46,23 +47,6 @@ constexpr std::uint32_t kTextButtonStyle = 4;
 constexpr std::uint32_t kTextButtonPressedFrame = 1;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
-// Runs a constructor of a text button. The empty text's allocator byte (an
-// empty class, never read) is the low byte of the "most derived" argument,
-// whose stack slot the original's compiler let it share: stored here, also
-// when an exception leaves the constructor after the text was built (and
-// destroyed again: no buffer).
-template <typename Construct>
-ui::CTextButton* WithAllocatorByte(ui::CTextButton* button, std::uint32_t mostDerived, Construct construct) {
-    const auto storeAllocator = [&] { button->text.allocator = static_cast<std::uint8_t>(mostDerived); };
-    framework::UndoOnUnwind(construct, [&] {
-        if (button->text.ptr == nullptr) {
-            storeAllocator();
-        }
-    });
-    storeAllocator();
-    return button;
-}
-
 }  // namespace
 
 ui::CTextButton::CTextButton(const RECT* place, const msvc6::String* label, std::uint32_t isToggle,
@@ -72,7 +56,7 @@ ui::CTextButton::CTextButton(const RECT* place, const msvc6::String* label, std:
     S3RE_PART_FUNCTION("@CTextButton_ConstructPart@28");
     S3RE_ORIGINAL_VTABLE(this, kCTextButton);
     S3RE_ORIGINAL_VTABLE(Element(), kCTextButton_element);
-    EmptyString(text, 0);  // (its allocator byte: WithAllocatorByte)
+    EmptyString(text, kCompleteObjectAllocator);
     msvc6::String_AssignSubstr(&text, nullptr, label, 0, msvc6::detail::Npos());
     style = kTextButtonStyle;
 }
@@ -83,7 +67,7 @@ ui::CTextButton::CTextButton(const RECT* place, std::uint32_t textId, std::uint3
     S3RE_PART_FUNCTION("@CTextButton_ConstructTextIdPart@28");
     S3RE_ORIGINAL_VTABLE(this, kCTextButton);
     S3RE_ORIGINAL_VTABLE(Element(), kCTextButton_element);
-    EmptyString(text, 0);  // (its allocator byte: WithAllocatorByte)
+    EmptyString(text, kCompleteObjectAllocator);
     style = kTextButtonStyle;
     framework::UndoOnUnwind([&] { msvc6::String_AssignTextOrEmpty(&text, nullptr, TextById(Element(), textId)); },
                             [&] { msvc6::String_Destroy(&text, nullptr); });  // state 2

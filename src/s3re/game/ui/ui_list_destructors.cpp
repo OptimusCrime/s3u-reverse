@@ -45,6 +45,8 @@
 #include "game/ui/dialog_destruction.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
+#include "game/ui/built_control_test_kit.h"
+#include "game/ui/control_building.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -81,109 +83,50 @@ void NoOp();
 
 using namespace ui;
 
-namespace {
-
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-
-constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;    // CScreenGroup::~CScreenGroup (ours)
-constexpr std::uintptr_t kControlDestroy = 0x004180a0;        // CControl::~CControl (ours)
-constexpr std::uintptr_t kButtonDestroy = 0x0041a900;         // CButton::~CButton (ours)
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;        // CScreenElement::~CScreenElement (ours)
-constexpr std::uintptr_t kGroupControlDestroy = 0x0041e210;   // CGroupControl::~CGroupControl (ours)
-constexpr std::uintptr_t kScrollBarDestroy = 0x0041f010;      // CVScrollBar::~CVScrollBar (ours)
-constexpr std::uintptr_t kImageButtonVbaseDestroy = 0x0041e270;  // CImageButton's vbase destructor (ours)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;         // std::string::~string (ours)
-constexpr std::uintptr_t kStringVectorDestroy = 0x0040a280;   // WCBareVectorBase<String>'s destructor (ours)
-constexpr std::uintptr_t kListViewClear = 0x00423a20;         // CListView::Clear (ours)
-constexpr std::uintptr_t kSkipListClear = 0x0060bd80;         // WCSkipNonTempBase::clear
-constexpr std::uintptr_t kLineDestroy = 0x004277d0;           // CListView::CLine::~CLine (ours)
-constexpr std::uintptr_t kColumnDestroy = 0x004275e0;         // CListView::CColumn::~CColumn (ours)
-constexpr std::uintptr_t kNoOp = 0x0059f200;                  // the containers' exception hook (`ret`)
-
-constexpr std::uint8_t kUnshared = 0;
-constexpr std::uint8_t kFrozen = 0xff;
-
-watcom::VectorBase* At(const watcom::PtrVector& vector) { return const_cast<watcom::VectorBase*>(static_cast<const watcom::VectorBase *>(&vector)); }
-
-// A scroll bar's button destroyed by one call: ~CImageButton and its element.
-void DestroyComplete(WithElement<CImageButton>& button) {
-    S3RE_CALL(kImageButtonVbaseDestroy, msvc6::CompleteDestructor_41e270)(&button, nullptr);
+// Its items; then the scroll bar and the control, by their destructors.
+ui::CListBox::~CListBox() noexcept(false) {
+    S3RE_PART_FUNCTION("@CListBox_DestroyPart@4");
+    watcom::DestroyInPlace(Items());
 }
 
-}  // namespace
+// The list box, the arrow button, the edit field, then the control, by their
+// destructors.
+CDropdown::~CDropdown() noexcept(false) {
+    S3RE_PART_FUNCTION("@CDropdown_DestroyPart@4");
+}
 
-using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+extern "C" void __fastcall CListBox_DestroyPart(ui::ElementThis<ui::CListBox>* self) noexcept(false);
+extern "C" void __fastcall CDropdown_DestroyPart(ui::ElementThis<CDropdown>* self) noexcept(false);
 
 // Purpose: Destructor of a list box: its items, its scroll bar, then the
 // control.
 void __fastcall CListBox_Destroy(ui::ElementThis<ui::CListBox>* self, void*) {
-    auto* const box = ObjectFromElement<CListBox>(self);
-    watcom::StringVector& items = box->items;
-    items.vtable = vtables::kWCBareVectorBase_String;
-    if (items.data != 0) {
-        watcom::ErrorHook(&items);
-        for (std::int32_t i = 0; i < items.filled; ++i) {
-            items.Strings()[i].Destroy();
-        }
-        msvc6::GameOperatorDelete(items.Words());
-    }
-    items.vtable = vtables::kWCExcept;
-    auto& bar = box->scroll_bar;  // ~CVScrollBar inlined
-    for (std::size_t k = std::size(bar.buttons); k-- > 0;) {
-        DestroyButton(bar.buttons[k].button);
-    }
-    DestroyGroupControl<CVScrollBar>(&bar);
-    CompleteElement(bar).Destroy();
-    DestroyGroupAndControl(box);
+    CListBox_DestroyPart(self);
 }
 
 // Purpose: Destructor of a dropdown: its list box, its arrow button, its
 // edit field, then the control.
 void __fastcall CDropdown_Destroy(ui::ElementThis<CDropdown>* self, void*) {
-    auto* const dropdown = ObjectFromElement<CDropdown>(self);
-    auto& list = dropdown->list;  // ~CListBox inlined
-    list.items.vtable = vtables::kWCValOrderedVector_String;
-    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_40a280)(At(list.items), nullptr);
-    DestroyControl(list.scroll_bar);
-    DestroyGroupAndControl(&list);
-    CompleteElement(list).Destroy();
-    DestroyButton(dropdown->arrow);
-    auto& edit = dropdown->edit;  // ~CEditControl inlined
-    if (edit.text.ptr != nullptr) {
-        auto* const count = &edit.text.ReferenceCount();
-        if (*count == kUnshared || *count == kFrozen) {
-            msvc6::GameOperatorDelete(edit.text.ptr - 1);
-        } else {
-            --*count;
-        }
-    }
-    edit.text.ptr = nullptr;
-    edit.text.len = 0;
-    edit.text.res = 0;
-    edit.CControl::Destroy();
-    CompleteElement(edit).Destroy();
-    DestroyGroupAndControl(dropdown);
+    CDropdown_DestroyPart(self);
 }
+
+// Its cells; then the header group, the scroll bar, the cell dictionary, the
+// line and column vectors and the control, by their destructors.
+ui::CListView::~CListView() noexcept(false) {
+    S3RE_PART_FUNCTION("@CListView_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCListView);
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCListView_group);
+    S3RE_ORIGINAL_VTABLE(Element(), kCListView_element);
+    Clear();
+}
+
+extern "C" void __fastcall CListView_DestroyPart(ui::ElementThis<ui::CListView>* self) noexcept(false);
 
 // Purpose: Destructor of a list view (the multi-column lists of the menus):
 // its cells, rows, scroll bar, cell dictionary and column/line vectors, then
 // the control.
 void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
-    auto* const view = ObjectFromElement<CListView>(self);
-    StoreOwnVtables(view, vtables::kCListView, vtables::kCListView_group, vtables::kCListView_element);
-    view->Clear();
-    DestroyControl(view->header_group);
-    auto& bar = view->scroll_bar;  // ~CVScrollBar inlined
-    DestroyButton(bar.buttons[3].button);
-    DestroyComplete(bar.buttons[2].button);
-    DestroyComplete(bar.buttons[1].button);
-    DestroyComplete(bar.buttons[0].button);
-    DestroyGroupControl<CVScrollBar>(&bar);
-    CompleteElement(bar).Destroy();
-    watcom::DestroyInPlace(view->cells.get());
-    watcom::DestroyInPlace(view->lines.get());
-    watcom::DestroyInPlace(view->columns.get());
-    DestroyGroupAndControl(view);
+    CListView_DestroyPart(self);
 }
 
 S3RE_HOOK(0x00421fc0, CListBox_Destroy, decltype(&CListBox_Destroy), Original_CListBox_Destroy, CListBox_Destroy);
@@ -192,12 +135,11 @@ S3RE_HOOK(0x00423870, CListView_Destroy, decltype(&CListView_Destroy), Original_
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): `this` at kThis, every destructor
-// called a recording stub (operator delete too), the list box's vector
-// with data or none and a small (sometimes negative) filled count, the
-// edit field's wide text with every kind of count byte, the list view's
-// vbptr leading to a displacement near the real one. Compared: EAX, the
-// calls, the buffer.
+// Tests (game/ui/built_control_test_kit.h): `this` at kThis; the list box's
+// and the list view's vectors with a small (sometimes negative) filled count,
+// the edit field's wide text with every kind of count byte. Compared: the
+// buffer and the calls (operator delete, the tooltips' destructors, the list
+// view's Clear and its dictionary's, cells' and columns' destructors).
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -205,122 +147,115 @@ namespace {
 namespace kit = ui::kit;
 using kit::kThis;
 
-constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
-
-void SetUp(test::Rng& r, std::uint8_t* b) {
-    const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
-    const auto* const box = ObjectFromElement(reinterpret_cast<ui::ElementThis<CListBox>*>(kThis));
-    const auto* const dropdown = ObjectFromElement(reinterpret_cast<ui::ElementThis<CDropdown>*>(kThis));
-    const auto* const view = ObjectFromElement(reinterpret_cast<ui::ElementThis<CListView>*>(kThis));
-    if (r.Chance(1, 4)) {
-        kit::Put(b, at(box->items.data), 0);
-    } else {
-        kit::Link(b, at(box->items.data), 0x2000);
-    }
-    kit::Put(b, at(box->items.filled), r.Chance(1, 8) ? r.Next32() | 0x80000000u : r.Below(5));
-    const std::size_t wide = at(dropdown->edit.text.ptr);
-    static const std::uint8_t kCounts[] = {0, 0xff, 1, 2, 0xfe};
-    if (r.Chance(1, 5)) {
-        kit::Put(b, wide, 0);
-    } else {
-        b[0x2101] = kCounts[r.Below(5)];
-        kit::Link(b, wide, 0x2102);
-    }
-    kit::Link(b, at(*view) + ui::kVbptrOffset, kit::kVbTables);
-    kit::Put(b, kit::kVbTables + 4, static_cast<std::uint32_t>(sizeof(CListView) - sizeof(ui::CScreenElement) - 4 + 4 * r.Range(-4, 4)));
-    kit::Put(b, at(view->cells->count), r.Chance(1, 2) ? 0 : r.Next32());
-    // The list view's vectors: their destructors (0x429480, 0x4290f0) run.
-    const auto vector = [&](std::size_t data, std::size_t filled) {
-        if (r.Chance(1, 4)) {
-            kit::Put(b, data, 0);
-        } else {
-            kit::Link(b, data, 0x2000);
-        }
-        kit::Put(b, filled, r.Chance(1, 8) ? r.Next32() | 0x80000000u : r.Below(5));
-    };
-    vector(at(view->lines->data), at(view->lines->filled));
-    vector(at(view->columns->data), at(view->columns->filled));
-}
-
-struct Members {
-    DestroyFn listBox = test::AnyFunction(&CListBox_Destroy);
-    DestroyFn dropdown = test::AnyFunction(&CDropdown_Destroy);
-    DestroyFn listView = test::AnyFunction(&CListView_Destroy);
+// The destructors of real C++ classes: the control built for real
+// (built_control_test_kit.h), its bases and members destroyed for real.
+struct BuiltMembers {
+    decltype(&CListBox_Destroy) listBox = &CListBox_Destroy;
+    decltype(&CDropdown_Destroy) dropdown = &CDropdown_Destroy;
+    decltype(&CListView_Destroy) listView = &CListView_Destroy;
 };
 
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kScreenGroupDestroy, 0>()
-        .This<kControlDestroy, 0>()
-        .This<kButtonDestroy, 0>()
-        .This<kElementDestroy, 0>()
-        .This<kGroupControlDestroy, 0>()
-        .This<kScrollBarDestroy, 0>()
-        .This<kImageButtonVbaseDestroy, 0>()
-        .This<kStringDestroy, 0>()
-        .This<kStringVectorDestroy, 0>()
-        .This<kListViewClear, 0>()
-        .This<kSkipListClear, 0>()
-        .This<kLineDestroy, 0>()
-        .This<kColumnDestroy, 0>()
-        .This<kNoOp, 0>()
-        .Cdecl<kOperatorDelete, 1>();
-    const struct {
-        const char* name;
-        DestroyFn original;
-        DestroyFn ours;
-    } all[] = {
-        {"~CListBox", test::AnyFunction(Original_CListBox_Destroy), ours.listBox},
-        {"~CDropdown", test::AnyFunction(Original_CDropdown_Destroy), ours.dropdown},
-        {"~CListView", test::AnyFunction(Original_CListView_Destroy), ours.listView},
-    };
-    for (const auto& c : all) {
-        kit::Compare(
-            ctx, c.name, cases, SetUp, [&](std::uintptr_t base, test::Rng&) { return c.original(base + kThis, nullptr); },
-            [&](std::uintptr_t base, test::Rng&) { return c.ours(base + kThis, nullptr); });
+// A list box and up to four items (the string slots from `slot` on).
+void MakeListBox(test::Rng& r, std::uint8_t* b, CListBox& box, const RECT* place, std::size_t slot) {
+    kit::BuildBases(&box, place, vbtables::kCListBox, vbtables::kCListBox_group);
+    kit::MakeTooltip(r, b, box, slot);
+    kit::MakeScrollBar(r, b, box.scroll_bar, place, slot + 1);
+    auto* const items = ::new (box.Items()) CListBox::ItemVector();
+    const std::int32_t count = r.Range(0, 4);
+    for (std::int32_t k = 0; k < count; ++k) {
+        items->data[k].allocator = 0;
+        kit::MakeString(r, b, items->data[k], slot + 6 + static_cast<std::size_t>(k));
     }
+    items->filled = r.Chance(1, 8) ? -1 : count;  // a negative count: no items
+    items->length = static_cast<std::uint32_t>(count);
 }
 
-// Wrong: the list box's items left (no ~string calls); the dropdown's wide
-// text not released; the list view's vtordisp left out.
-std::uint32_t __fastcall WrongListBox(ui::ElementThis<CListBox>* self, void* edx) {
-    watcom::PtrVector& items = ObjectFromElement<CListBox>(self)->items;
-    items.filled += 1;
-    CListBox_Destroy(self, edx);
-    const std::uint32_t eax = 0;
-    items.filled -= 1;
-    return eax;
+template <typename Control, typename Build>
+void CompareBuilt(test::Context& ctx, const char* name, void(__fastcall* original)(ui::ElementThis<Control>*, void*),
+                  void(__fastcall* ours)(ui::ElementThis<Control>*, void*), int cases, Build build) {
+    auto destroy = [](void(__fastcall* fn)(ui::ElementThis<Control>*, void*)) {
+        return [fn](std::uintptr_t base, test::Rng&) {
+            fn(ui::ElementPlace(reinterpret_cast<Control*>(base + kThis)), nullptr);
+        };
+    };
+    kit::Compare(
+        ctx, name, cases,
+        [&](test::Rng& r, std::uint8_t* b) {
+            const RECT* const place = kit::StartBuilding(r, b);
+            build(r, b, reinterpret_cast<Control*>(b + kThis), place);
+        },
+        destroy(original), destroy(ours));
 }
-std::uint32_t __fastcall WrongDropdown(ui::ElementThis<CDropdown>* self, void* edx) {
+
+void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
+    const kit::BuiltControls built;
+    CompareBuilt<CListBox>(ctx, "~CListBox", Original_CListBox_Destroy, ours.listBox, cases,
+                           [](test::Rng& r, std::uint8_t* b, CListBox* box, const RECT* place) {
+                               MakeListBox(r, b, *box, place, 0);
+                           });
+    CompareBuilt<CDropdown>(ctx, "~CDropdown", Original_CDropdown_Destroy, ours.dropdown, cases,
+                            [](test::Rng& r, std::uint8_t* b, CDropdown* dropdown, const RECT* place) {
+                                kit::BuildBases(dropdown, place, vbtables::kCDropdown, vbtables::kCDropdown_group);
+                                kit::MakeTooltip(r, b, *dropdown, 10);
+                                dropdown->arrow.Construct(place, 0, 1, 2, 3, 4, 1);
+                                kit::MakeTooltip(r, b, dropdown->arrow, 11);
+                                ::new (&dropdown->edit) CEditControl(*place, &kNoCaption);
+                                kit::MakeTooltip(r, b, dropdown->edit, 12);
+                                kit::MakeWideString(r, b, dropdown->edit.text, 13);
+                                MakeListBox(r, b, dropdown->list, place, 0);
+                            });
+    kit::Stubs stubs;
+    stubs.This<0x00423a20, 0>()  // CListView::Clear
+        .This<0x0060bd80, 0>()   // WCSkipNonTempBase::clear
+        .This<0x004277d0, 0>()   // ~CLine
+        .This<0x004275e0, 0>();  // ~CColumn
+    CompareBuilt<CListView>(ctx, "~CListView", Original_CListView_Destroy, ours.listView, cases,
+                            [](test::Rng& r, std::uint8_t* b, CListView* view, const RECT* place) {
+                                kit::BuildBases(view, place, vbtables::kCListView, vbtables::kCListView_group);
+                                kit::MakeTooltip(r, b, *view, 0);
+                                const auto filled = [&] { return r.Chance(1, 8) ? -1 : r.Range(0, 4); };
+                                (::new (&view->columns) ColumnVector())->filled = filled();
+                                (::new (&view->lines) LineVector())->filled = filled();
+                                (::new (&view->cells) CellDict(3, 8))->count = r.Chance(1, 2) ? 0 : r.Next32();
+                                kit::MakeScrollBar(r, b, view->scroll_bar, place, 1);
+                                view->header_group.Construct(place, 1);
+                            });
+}
+
+// Wrong: a list box's last item left; a dropdown's wide text not released;
+// a list view's lines left.
+void __fastcall WrongListBox(ui::ElementThis<CListBox>* self, void* edx) {
+    ObjectFromElement<CListBox>(self)->items.filled -= 1;
+    CListBox_Destroy(self, edx);
+    ObjectFromElement<CListBox>(self)->items.filled += 1;
+}
+void __fastcall WrongDropdown(ui::ElementThis<CDropdown>* self, void* edx) {
     ObjectFromElement<CDropdown>(self)->edit.text.ptr = nullptr;
     CDropdown_Destroy(self, edx);
-    return 0;
 }
-std::uint32_t __fastcall WrongListView(ui::ElementThis<CListView>* self, void* edx) {
-    auto* const vtordisp = reinterpret_cast<std::int32_t*>(ObjectFromElement<CListView>(self)->Element()) - 1;
-    const std::int32_t before = *vtordisp;
+void __fastcall WrongListView(ui::ElementThis<CListView>* self, void* edx) {
+    ObjectFromElement<CListView>(self)->lines.filled = 0;
     CListView_Destroy(self, edx);
-    const std::uint32_t eax = 0;
-    *vtordisp = before;
-    return eax;
 }
 
 }  // namespace
 
-S3RE_TEST(UiListDestructors_MatchOriginal) { CompareAll(ctx, Members{}, 1500); }
+S3RE_TEST(UiListDestructors_MatchOriginal) {
+    CompareAllBuilt(ctx, BuiltMembers{}, 700);
+}
 
 S3RE_TEST(UiListDestructors_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 3; ++k) {
-        Members wrong;
+        BuiltMembers wrongBuilt;
         if (k == 0) {
-            wrong.listBox = test::AnyFunction(&WrongListBox);
+            wrongBuilt.listBox = &WrongListBox;
         } else if (k == 1) {
-            wrong.dropdown = test::AnyFunction(&WrongDropdown);
+            wrongBuilt.dropdown = &WrongDropdown;
         } else {
-            wrong.listView = test::AnyFunction(&WrongListView);
+            wrongBuilt.listView = &WrongListView;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 300);
+        CompareAllBuilt(probe, wrongBuilt, 300);
         if (probe.failures() == 0) {
             ctx.Fail(__FILE__, __LINE__, "  wrong destructor %d not caught", k);
         }

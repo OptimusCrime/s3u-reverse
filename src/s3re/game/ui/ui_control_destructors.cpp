@@ -36,7 +36,6 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/ui/built_control_test_kit.h"
-#include "game/ui/dialog_destruction.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
@@ -67,30 +66,6 @@ std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, voi
 
 using namespace ui;
 
-namespace {
-
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-
-constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;    // CScreenGroup::~CScreenGroup (ours)
-constexpr std::uintptr_t kControlDestroy = 0x004180a0;        // CControl::~CControl (ours)
-constexpr std::uintptr_t kButtonDestroy = 0x0041a900;         // CButton::~CButton (ours)
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;        // CScreenElement::~CScreenElement (ours)
-constexpr std::uintptr_t kNoOp = 0x0059f200;                  // the containers' exception hook (`ret`)
-constexpr std::uintptr_t kClearAndDestroy = 0x0060b560;       // WCIsvSListBase::clearAndDestroy (ours)
-constexpr std::uintptr_t kIsvListDestroy = 0x0060b5a0;        // WCIsvListBase::~WCIsvListBase (ours)
-
-// ~CVScrollBar's body (0x41f02e..0x41f0cc).
-void DestroyScrollBar(CVScrollBar* bar) {
-    for (std::size_t k = std::size(bar->buttons); k-- > 0;) {
-        DestroyButton(bar->buttons[k].button);
-    }
-    DestroyGroupAndControl(bar);
-}
-
-}  // namespace
-
-using DestroyFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-
 void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, void* edx);
 void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* edx);
 void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* edx);
@@ -120,9 +95,16 @@ void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, 
     CGroupControl_DestroyPart(self);
 }
 
+// The control, by its destructor.
+ui::CDialog::~CDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CDialog_DestroyPart@4");
+}
+
+extern "C" void __fastcall CDialog_DestroyPart(ui::ElementThis<ui::CDialog>* self) noexcept(false);
+
 // Purpose: Destructor of a dialog window of the menus.
 void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* /*edx*/) {
-    DestroyGroupAndControl(ObjectFromElement<CDialog>(self));
+    CDialog_DestroyPart(self);
 }
 
 // The queued messages; then the container, by its destructor.
@@ -151,6 +133,12 @@ CUpDown::~CUpDown() noexcept(false) {
     S3RE_PART_FUNCTION("@CUpDown_DestroyPart@4");
 }
 
+ui::CTextView::~CTextView() noexcept(false) {
+    S3RE_PART_FUNCTION("@CTextView_DestroyPart@4");
+    text.Destroy();
+}
+
+extern "C" void __fastcall CTextView_DestroyPart(ui::ElementThis<ui::CTextView>* self) noexcept(false);
 extern "C" void __fastcall CVScrollBar_DestroyPart(ui::ElementThis<CVScrollBar>* self) noexcept(false);
 extern "C" void __fastcall CProgressBar_DestroyPart(ui::ElementThis<ui::CProgressBar>* self) noexcept(false);
 extern "C" void __fastcall CUpDown_DestroyPart(ui::ElementThis<CUpDown>* self) noexcept(false);
@@ -174,11 +162,7 @@ void __fastcall CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void* /*edx*/) {
 // Purpose: Destructor of a multi-line text view: its text, its scroll bar,
 // then the control.
 void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* /*edx*/) {
-    auto* const view = ObjectFromElement<CTextView>(self);
-    view->text.Destroy();
-    DestroyScrollBar(&view->scroll_bar);
-    CompleteElement(view->scroll_bar).Destroy();
-    DestroyGroupAndControl(view);
+    CTextView_DestroyPart(self);
 }
 
 #if S3RE_WITH_TESTS
@@ -186,127 +170,10 @@ void __fastcall CTextView_Destroy(ui::ElementThis<ui::CTextView>* self, void* /*
 // Tests
 // ---------------------------------------------------------------------------
 //
-// One random 0x800-byte buffer, `this` 0x600 bytes in, set up alike for
-// both versions; the strings the destructors release (none, own, shared
-// with an outside string, frozen) are rebuilt before each run. The
-// destructors they call are CalleeStubs (recorded with ECX relative to the
-// buffer, EAX fixed by the call). Compared: EAX, the calls, the buffer and
-// the outside strings' count bytes and texts. (~CGroupControl and ~CScreen,
-// C++ destructors that run their bases', are tested with ~CScreenGroup:
+// (~CGroupControl and ~CScreen are tested with ~CScreenGroup:
 // ui_group_members.cpp.)
 
 namespace {
-
-constexpr std::size_t kBytes = 0x800;
-constexpr std::size_t kThis = 0x600;
-
-// A string member relative to the "this" of its class's destructor.
-template <typename Control>
-std::ptrdiff_t StringAt(std::size_t offset) {
-    return static_cast<std::ptrdiff_t>(offset) - static_cast<std::ptrdiff_t>(sizeof(Control) - sizeof(CScreenElement));
-}
-
-struct Case {
-    const char* name;
-    DestroyFn original;
-    DestroyFn ours;
-    std::ptrdiff_t strings[2];  // string members relative to this (0 = none)
-};
-
-std::uint8_t g_buffer[kBytes];
-
-std::uint32_t Fixed(CGameData*, std::uint32_t self, const std::uint32_t*) {
-    return (self * 5) ^ 0xd0000000u;
-}
-
-bool CompareDestructor(test::Context& ctx, const Case& c, int cases) {
-    static std::uint8_t afterOriginal[kBytes];
-    for (int i = 0; i < cases; ++i) {
-        const std::uint64_t seed = ctx.rng().Next64();
-        std::uint32_t eax[2] = {};
-        std::vector<test::StubCall> calls[2];
-        msvc6::String outside[2][2] = {};
-        {
-            test::CalleeStubs stubs;
-            stubs.Install<0, kScreenGroupDestroy>(&Fixed);
-            stubs.Install<0, kControlDestroy>(&Fixed);
-            stubs.Install<0, kElementDestroy>(&Fixed);
-            stubs.Install<0, kButtonDestroy>(&Fixed);
-            stubs.Install<0, kClearAndDestroy>(&Fixed);
-            stubs.Install<0, kIsvListDestroy>([](CGameData* world, std::uint32_t self, const std::uint32_t* args) {
-                watcom::LeaveDestroyedListBase(world, self);
-                return Fixed(world, self, args);
-            });
-            stubs.Install<0, kNoOp>(&Fixed);
-            stubs.SetWorld(reinterpret_cast<CGameData*>(g_buffer));
-            for (int side = 0; side < 2; ++side) {
-                test::Rng rng(seed);
-                rng.Fill(g_buffer, kBytes);
-                for (int s = 0; s < 2; ++s) {
-                    if (c.strings[s] == 0) {
-                        continue;
-                    }
-                    auto* member = reinterpret_cast<msvc6::String*>(g_buffer + kThis + c.strings[s]);
-                    msvc6::detail::Clear(member);
-                    const int kind = static_cast<int>(rng.Below(4));  // 0 none, 1 own, 2 shared, 3 frozen
-                    char text[24];
-                    const std::uint32_t length = rng.Below(sizeof(text));
-                    for (std::uint32_t k = 0; k < length; ++k) {
-                        text[k] = static_cast<char>(1 + rng.Below(255));
-                    }
-                    if (kind != 0) {
-                        msvc6::String_AssignChars(member, nullptr, text, length);
-                    }
-                    if (kind == 2 && member->ptr != nullptr) {
-                        msvc6::String_AssignSubstr(&outside[side][s], nullptr, member, 0, 0xFFFFFFFFu);
-                    }
-                    if (kind == 3) {
-                        msvc6::String_Freeze(member, nullptr);
-                    }
-                }
-                const auto self = reinterpret_cast<std::uintptr_t>(g_buffer + kThis);
-                eax[side] = side == 0 ? c.original(self, nullptr) : c.ours(self, nullptr);
-                calls[side] = stubs.Take();
-                if (side == 0) {
-                    std::memcpy(afterOriginal, g_buffer, kBytes);
-                }
-            }
-        }
-        bool same = S3RE_EXPECT_EQ(eax[0], eax[1]) && S3RE_EXPECT(calls[0] == calls[1]) &&
-                    S3RE_EXPECT_MEM_EQ(afterOriginal, g_buffer, kBytes);
-        for (int s = 0; s < 2; ++s) {
-            const msvc6::String& a = outside[0][s];
-            const msvc6::String& b = outside[1][s];
-            same = same && S3RE_EXPECT_EQ(a.ptr == nullptr, b.ptr == nullptr);
-            if (same && a.ptr != nullptr) {
-                same = S3RE_EXPECT_EQ(static_cast<std::uint8_t>(a.ptr[-1]), static_cast<std::uint8_t>(b.ptr[-1])) &&
-                       S3RE_EXPECT_MEM_EQ(a.ptr, b.ptr, a.len + 1);
-            }
-            msvc6::String_Destroy(&outside[0][s], nullptr);
-            msvc6::String_Destroy(&outside[1][s], nullptr);
-        }
-        if (!same) {
-            ctx.Fail(__FILE__, __LINE__, "  %s case %d", c.name, i);
-            return false;
-        }
-    }
-    return true;
-}
-
-struct Members {
-    DestroyFn dialog = test::AnyFunction(&CDialog_Destroy);
-    DestroyFn textView = test::AnyFunction(&CTextView_Destroy);
-};
-
-void CompareAll(test::Context& ctx, const Members& ours, int cases) {
-    const Case all[] = {
-        {"~CDialog", test::AnyFunction(Original_CDialog_Destroy), ours.dialog, {0, 0}},
-        {"~CTextView", test::AnyFunction(Original_CTextView_Destroy), ours.textView, {StringAt<CTextView>(offsetof(CTextView, text)), 0}},
-    };
-    for (const Case& c : all) {
-        CompareDestructor(ctx, c, cases);
-    }
-}
 
 // The destructors of real C++ classes: the control built for real
 // (built_control_test_kit.h), its bases and members destroyed for real.
@@ -314,6 +181,8 @@ struct BuiltMembers {
     decltype(&CVScrollBar_Destroy) scrollBar = &CVScrollBar_Destroy;
     decltype(&CProgressBar_Destroy) progressBar = &CProgressBar_Destroy;
     decltype(&CUpDown_Destroy) upDown = &CUpDown_Destroy;
+    decltype(&CTextView_Destroy) textView = &CTextView_Destroy;
+    decltype(&CDialog_Destroy) dialog = &CDialog_Destroy;
 };
 
 template <typename Control, typename Build>
@@ -337,11 +206,7 @@ void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
     const kit::BuiltControls built;
     CompareBuilt<CVScrollBar>(ctx, "~CVScrollBar", Original_CVScrollBar_Destroy, ours.scrollBar, cases,
                               [](test::Rng& r, std::uint8_t* b, CVScrollBar* bar, const RECT* place) {
-                                  bar->Construct(place, 0, 1);
-                                  kit::MakeTooltip(r, b, *bar, 0);
-                                  for (std::size_t k = 0; k < std::size(bar->buttons); ++k) {
-                                      kit::MakeTooltip(r, b, bar->buttons[k].button, 1 + k);
-                                  }
+                                  kit::MakeScrollBar(r, b, *bar, place, 0);
                               });
     CompareBuilt<CProgressBar>(ctx, "~CProgressBar", Original_CProgressBar_Destroy, ours.progressBar, cases,
                                [](test::Rng& r, std::uint8_t* b, CProgressBar* bar, const RECT* place) {
@@ -358,6 +223,18 @@ void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
                               kit::MakeTooltip(r, b, spinner->up, 1);
                               kit::MakeTooltip(r, b, spinner->down, 2);
                               kit::MakeString(r, b, spinner->text.text, 3);
+                          });
+    CompareBuilt<CTextView>(ctx, "~CTextView", Original_CTextView_Destroy, ours.textView, cases,
+                            [](test::Rng& r, std::uint8_t* b, CTextView* view, const RECT* place) {
+                                kit::BuildBases(view, place, vbtables::kCTextView, vbtables::kCTextView_group);
+                                kit::MakeTooltip(r, b, *view, 0);
+                                kit::MakeScrollBar(r, b, view->scroll_bar, place, 1);
+                                kit::MakeString(r, b, view->text, 6);
+                            });
+    CompareBuilt<CDialog>(ctx, "~CDialog", Original_CDialog_Destroy, ours.dialog, cases,
+                          [](test::Rng& r, std::uint8_t* b, CDialog* dialog, const RECT* place) {
+                              dialog->Construct(*place, r.Next32(), 1);
+                              kit::MakeTooltip(r, b, *dialog, 0);
                           });
 }
 
@@ -380,33 +257,36 @@ void __fastcall WrongUpDownDestroy(ui::ElementThis<CUpDown>* self, void* edx) {
 }
 
 // Wrong: the text view's text forgotten.
-std::uint32_t __fastcall WrongTextViewDestroy(ui::ElementThis<CTextView>* self, void* edx) {
+void __fastcall WrongTextViewDestroy(ui::ElementThis<CTextView>* self, void* edx) {
     msvc6::detail::Clear(&ObjectFromElement<CTextView>(self)->text);
     CTextView_Destroy(self, edx);
-    return 0;
+}
+
+// Wrong: a dialog's control part forgotten.
+void __fastcall WrongDialogDestroy(ui::ElementThis<CDialog>* self, void*) {
+    auto* const group = static_cast<CScreenGroup*>(ObjectFromElement<CDialog>(self));
+    S3RE_CALL(0x00416da0, CScreenGroup_Destroy)(ui::ElementPlace(group), nullptr);
 }
 
 }  // namespace
 
 S3RE_TEST(UiControlDestructors_MatchOriginal) {
-    CompareAll(ctx, Members{}, 1000);
     CompareAllBuilt(ctx, BuiltMembers{}, 500);
 }
 
 S3RE_TEST(UiControlDestructors_ComparisonDetectsWrongImplementation) {
-    Members wrong;
-    wrong.textView = test::AnyFunction(&WrongTextViewDestroy);
-    test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, wrong, 200);
-    S3RE_EXPECT(probe.failures() > 0);
-    for (int k = 0; k < 3; ++k) {
+    for (int k = 0; k < 5; ++k) {
         BuiltMembers wrongBuilt;
         if (k == 0) {
             wrongBuilt.scrollBar = &WrongScrollBarDestroy;
         } else if (k == 1) {
             wrongBuilt.progressBar = &WrongProgressBarDestroy;
-        } else {
+        } else if (k == 2) {
             wrongBuilt.upDown = &WrongUpDownDestroy;
+        } else if (k == 3) {
+            wrongBuilt.textView = &WrongTextViewDestroy;
+        } else {
+            wrongBuilt.dialog = &WrongDialogDestroy;
         }
         test::Context builtProbe(ctx.name(), 2, /*quiet=*/true);
         CompareAllBuilt(builtProbe, wrongBuilt, 200);

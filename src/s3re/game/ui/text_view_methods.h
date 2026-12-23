@@ -17,7 +17,7 @@ void __fastcall CTextView_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CT
 std::int32_t __fastcall CTextView_Draw(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 std::uint32_t __fastcall CTextView_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* rect);
 s3re::msvc6::String* __fastcall CTextView_GetText(s3re::game::ui::CTextView* self, void* edx, s3re::msvc6::String* result);
-std::uint32_t __fastcall CTextView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void* edx, const RECT* rect, std::uint32_t delta);
+std::uint32_t __fastcall CTextView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CTextView>* self, void* edx, const RECT* rect, const std::int32_t* delta);
 std::uint32_t __fastcall CTextView_OnScrollBarMoved(s3re::game::ui::CTextView* self, void* edx, std::uint32_t arg2, std::uint32_t line);
 std::int32_t __fastcall CTextView_Reflow(s3re::game::ui::CTextView* self, void* edx);
 std::uint32_t __fastcall CTextView_ScrollTo(s3re::game::ui::CTextView* self, void* edx, std::uint32_t line);
@@ -50,7 +50,7 @@ __forceinline std::uint32_t CTextView::FillBackground(s3re::game::framework::CSu
 __forceinline s3re::msvc6::String* CTextView::GetText(s3re::msvc6::String* result) {
     return S3RE_CALL(0x00420760, s3re::game::CTextView_GetText)(this, nullptr, result);
 }
-__forceinline std::uint32_t CTextView::OnResized(const RECT* rect, std::uint32_t delta) {
+__forceinline std::uint32_t CTextView::OnResized(const RECT* rect, const std::int32_t* delta) {
     return S3RE_CALL(0x00421bb0, s3re::game::CTextView_OnResized)(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
 }
 __forceinline std::uint32_t CTextView::OnScrollBarMoved(std::uint32_t arg2, std::uint32_t line) {

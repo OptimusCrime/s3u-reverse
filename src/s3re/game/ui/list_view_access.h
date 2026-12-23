@@ -175,23 +175,23 @@ std::uint32_t InlineIndexNewBlock(Vector& vector, std::int32_t index) {
 }
 
 inline ListColumn& ColumnEntry(CListView* view, std::uint32_t index) {
-    return (*view->columns)[index];
+    return (view->columns)[index];
 }
 inline ListLine& LineEntry(CListView* view, std::uint32_t index) {
-    return (*view->lines)[index];
+    return (view->lines)[index];
 }
 
 // The column through the called IndexCheck / the bare / the ordered variant.
 inline ListColumn& ColumnChecked(CListView* view, std::uint32_t index) {
     return ColumnEntry(view, S3RE_CALL(kColumnIndexCheck, WCValOrderedVector_CColumn_IndexCheck)(
-                                 view->columns.get(), nullptr, static_cast<std::int32_t>(index)));
+                                 &view->columns, nullptr, static_cast<std::int32_t>(index)));
 }
 inline std::uint32_t ColumnIndexBare(CListView* view, std::uint32_t index) {
-    return InlineIndex(*view->columns, static_cast<std::int32_t>(index),
+    return InlineIndex(view->columns, static_cast<std::int32_t>(index),
                        S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize), Resize::kBare);
 }
 inline std::uint32_t ColumnIndexOrdered(CListView* view, std::uint32_t index) {
-    return InlineIndex(*view->columns, static_cast<std::int32_t>(index),
+    return InlineIndex(view->columns, static_cast<std::int32_t>(index),
                        S3RE_CALL(kColumnOrderedResize, WCValOrderedVector_CColumn_resize), Resize::kOrdered);
 }
 inline ListColumn& ColumnBare(CListView* view, std::uint32_t index) {
@@ -202,14 +202,14 @@ inline ListColumn& ColumnOrdered(CListView* view, std::uint32_t index) {
 }
 inline ListLine& LineChecked(CListView* view, std::uint32_t index) {
     return LineEntry(view, S3RE_CALL(kLineIndexCheck, WCValOrderedVector_CLine_IndexCheck)(
-                               view->lines.get(), nullptr, static_cast<std::int32_t>(index)));
+                               &view->lines, nullptr, static_cast<std::int32_t>(index)));
 }
 inline ListLine& LineBare(CListView* view, std::uint32_t index) {
-    return LineEntry(view, InlineIndex(*view->lines, static_cast<std::int32_t>(index),
+    return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index),
                                        S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize), Resize::kBare));
 }
 inline ListLine& LineOrdered(CListView* view, std::uint32_t index) {
-    return LineEntry(view, InlineIndex(*view->lines, static_cast<std::int32_t>(index),
+    return LineEntry(view, InlineIndex(view->lines, static_cast<std::int32_t>(index),
                                        S3RE_CALL(kLineOrderedResize, WCValOrderedVector_CLine_resize), Resize::kOrdered));
 }
 
@@ -219,7 +219,7 @@ inline std::uint32_t CellKey(std::uint32_t line, std::uint32_t column) { return 
 // else insert; both failing gives 0, whose slot read faults as the
 // original's).
 inline CScreenElement** CellSlot(CListView* view, std::uint32_t key) {
-    return view->cells->ValueOf(static_cast<int>(key));
+    return view->cells.ValueOf(static_cast<int>(key));
 }
 
 inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {

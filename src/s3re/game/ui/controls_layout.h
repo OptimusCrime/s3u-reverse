@@ -36,6 +36,12 @@ struct CEditControl;
 
 // CDialog: the base of the menu dialogs.
 struct CDialog : CGroupControl {
+    CDialog(RECT place, std::uint32_t image);           // 0x427850
+    virtual ~CDialog() noexcept(false);                 // 0x42a0a0
+    std::uint32_t SetParent(CScreenGroup* newParent) override;                            // slot 1: 0x427d20
+    std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) override;  // slot 11: 0x427b80
+    std::uint32_t OnKeyDown(Message message) override;                                    // slot 17: 0x427940
+
     std::uint32_t background;      // 0xb4 a GUI image, or a colour fill
     s3re::game::CButton* default_button;  // 0xb8 clicked by Enter
     s3re::game::CButton* cancel_button;   // 0xbc clicked by Escape
@@ -43,11 +49,8 @@ struct CDialog : CGroupControl {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CDialog* Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* clip);
-    std::uint32_t OnKeyDown(s3re::game::ui::Message message);
     void SetCancelButton(s3re::game::CButton* button);
     s3re::game::CButton* SetDefaultButton(s3re::game::CButton* button);
-    std::uint32_t SetParent(s3re::game::ui::CScreenGroup* parent);
     // </generated methods>
 };
 static_assert(offsetof(CDialog, default_button) == 0xb8);
@@ -216,6 +219,17 @@ static_assert(sizeof(CProgressBar) == 0x12c);
 
 // CListBox: a list of texts with a scroll bar.
 struct CListBox : CGroupControl {
+    CListBox(RECT place, std::uint32_t flags);          // 0x41ea20
+    virtual ~CListBox() noexcept(false);                // 0x421fc0
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41f700
+    std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) override;       // slot 11: 0x420340
+    std::uint32_t OnLButtonDown(Message message) override;                          // slot 12: 0x4203f0
+    std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta) override;  // slot 29: 0x4204d0
+
+    // The items as the vector class they are.
+    using ItemVector = watcom::WCValOrderedVector<msvc6::String>;
+    ItemVector* Items() { return reinterpret_cast<ItemVector*>(&items); }  // raw-ok: the same bytes (static_assert below)
+
     ui::IndexCallback* listener;          // 0x0b4 told about a selection
     ui::IndexCallback* scroll_listener;   // 0x0b8 told (list box, first visible item)
     std::uint32_t background_colour; // 0x0bc
@@ -241,12 +255,8 @@ struct CListBox : CGroupControl {
     std::uint32_t Clear();
     s3re::game::ui::CListBox* Construct(RECT rect, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
-    std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     s3re::watcom::StringVector* GetItems();
     std::uint32_t GetSelection();
-    std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
-    std::uint32_t OnResized(const RECT* rect, std::uint32_t delta);
     std::uint32_t OnScrollBarMoved(std::uint32_t arg2, std::uint32_t position);
     void SelectString(const s3re::msvc6::String* text, std::uint32_t ensureVisible);
     void SetItems(const s3re::watcom::VectorBase* items);
@@ -256,10 +266,17 @@ struct CListBox : CGroupControl {
 };
 static_assert(offsetof(CListBox, fixed_range) == 0x3f0);
 static_assert(offsetof(CListBox, selection) == 0x418);
+static_assert(sizeof(CListBox::ItemVector) == sizeof(watcom::StringVector));
 static_assert(offsetof(CListBox, items) + offsetof(watcom::PtrVector, length) == 0x434);
 
 // CTextView: several lines of text with a scroll bar.
 struct CTextView : CGroupControl {
+    CTextView(const RECT* place, std::uint32_t flags);  // 0x420510
+    virtual ~CTextView() noexcept(false);               // 0x42a380
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x4212b0
+    std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) override;       // slot 11: 0x421a20
+    std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta) override;  // slot 29: 0x421bb0
+
     ui::IndexCallback* scroll_listener;       // 0x0b4 told (view, first line)
     std::uint32_t background_colour; // 0x0b8
     std::uint32_t unk0bc;
@@ -283,10 +300,7 @@ struct CTextView : CGroupControl {
     std::uint32_t Clear();
     s3re::game::ui::CTextView* Construct(const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
-    std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
-    std::uint32_t OnResized(const RECT* rect, std::uint32_t delta);
     std::uint32_t OnScrollBarMoved(std::uint32_t arg2, std::uint32_t line);
     std::int32_t Reflow();
     std::uint32_t ScrollTo(std::uint32_t line);
@@ -304,14 +318,22 @@ static_assert(offsetof(CTextView, format) == 0x428);
 // CListView: a table with typed cells.
 using CellDict = watcom::WCValSkipListDict<int, CScreenElement*>;
 struct CListView : CGroupControl {
+    CListView(const RECT* place, std::uint32_t flags, std::uint32_t lineHeight);  // 0x423540
+    virtual ~CListView() noexcept(false);                                         // 0x423870
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x4267c0
+    std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) override;       // slot 11: 0x4273f0
+    std::uint32_t OnLButtonDown(Message message) override;                          // slot 12: 0x4268d0
+    std::uint32_t OnMessage13(Message message) override;                            // slot 14: 0x426bb0
+    std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta) override;  // slot 29: 0x4268c0
+
     ui::IndexCallback* selection_listener;  // 0x0b4
     ui::IndexCallback* activate_listener;   // 0x0b8
     ui::IndexCallback* scroll_listener;     // 0x0bc
     ui::CellCallback* cell_listener;       // 0x0c0 told (view, line, column)
     std::uint32_t background_colour;   // 0x0c4
-    msvc6::ObjectBytes<ColumnVector> columns;  // 0x0c8
-    msvc6::ObjectBytes<LineVector> lines;      // 0x0e4
-    msvc6::ObjectBytes<CellDict> cells;        // 0x100 key: line << 16 | column
+    ColumnVector columns;              // 0x0c8
+    LineVector lines;                  // 0x0e4
+    CellDict cells;                    // 0x100 key: line << 16 | column
     std::int32_t header_height;        // 0x180
     std::uint32_t default_line_height; // 0x184
     std::int32_t visible_lines;        // 0x188
@@ -338,8 +360,6 @@ struct CListView : CGroupControl {
     s3re::game::ui::CListView* Construct(const RECT* rect, std::uint32_t flags, std::uint32_t lineHeight, std::uint32_t mostDerived);
     void CreateCell(std::uint32_t line, std::uint32_t column);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
-    std::uint32_t FillBackground(s3re::game::framework::CSurface* surface, const RECT* rect);
     s3re::game::ui::CScreenElement* GetCell(std::uint32_t line, std::uint32_t column);
     s3re::game::ui::CEditControl* GetCellEdit(std::uint32_t line, std::uint32_t column);
     s3re::game::ui::CImageButton* GetCellImageButton(std::uint32_t line, std::uint32_t column);
@@ -354,9 +374,6 @@ struct CListView : CGroupControl {
     void LayoutColumns();
     std::uint32_t LayoutLines();
     void OnCellClicked(s3re::game::ui::CScreenElement* cell);
-    std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
-    std::uint32_t OnMessage13(s3re::game::ui::Message message);
-    std::uint32_t OnResized(std::uint32_t rect, std::uint32_t delta);
     std::uint32_t OnScrollBarMoved(std::uint32_t arg2, std::uint32_t top);
     void RemoveAllLines();
     void RemoveColumn(std::uint32_t column);
@@ -484,6 +501,14 @@ static_assert(sizeof(CUpDown) == 0x244);
 // CDropdown: a combo box, a field that opens a list. (In s3re::game like the
 // controls of ui_control_fields.h.)
 struct CDropdown : ui::CGroupControl {
+    explicit CDropdown(const RECT* place);              // 0x421c90
+    virtual ~CDropdown() noexcept(false);               // 0x42b380
+    std::uint32_t SetEnabled(std::uint32_t enabled) override;    // own slot 0: 0x422460
+    std::uint32_t SetFlag1F(std::uint32_t flag) override;        // slot 6: 0x422490
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x4227d0
+    std::uint32_t OnFocusChanged(std::uint32_t focused) override;                   // slot 25: 0x422770
+    std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta) override;  // slot 29: 0x4224c0
+
     ui::IndexCallback* listener;             // 0x0b4 told (dropdown, index) about a selection
     ui::WithElement<ui::CEditControl> edit;              // 0x0b8 the field
     ui::WithElement<ui::CImageButton> arrow;             // 0x148 image 0x20009
@@ -498,13 +523,8 @@ struct CDropdown : ui::CGroupControl {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CDropdown* Construct(const RECT* rect, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
     void OnArrowClicked(s3re::game::ui::CScreenElement* arg2);
-    std::uint32_t OnFocusChanged(std::uint32_t focused);
     std::uint32_t OnListSelect(std::uint32_t list, std::uint32_t index);
-    std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta);
-    std::uint32_t SetEnabled(std::uint32_t enabled);
-    std::uint32_t SetFlag1F(std::uint32_t flag);
     void SetItems(s3re::watcom::VectorBase* items);
     void SetSelection(std::uint32_t index);
     // </generated methods>

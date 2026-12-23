@@ -1997,30 +1997,13 @@ SPECS += [
 
 
 # -- wip/menus-r5: ui_control_destructors.cpp ---------------------------------
-# `this` at world 0x800; the destructors they call probed (their own
-# specs); the strings they release from common.string_fields (buffers in
-# scratch). Dead in each: the base pointer's null check (an object at
-# address 0xb8) and, in the inlined ~string, the _Eos after erase(0, npos)
-# where it is a call (_Grow(0) is false).
+# `this` at world 0x800: real C++ classes, the destructors of their bases and
+# members run as code on both sides, what those call is probed; the strings
+# they release from common.string_fields (buffers in scratch). The element's
+# displacement is the whole object's. Dead in each: the base pointer's null
+# check (an object at address 0xb8) and, in the inlined ~string, the _Eos
+# after erase(0, npos) where it is a call (_Grow(0) is false).
 CD_THIS = 0x800
-CD_CALLEES = {address: (0, "thiscall", "probe") for address in
-              (0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x0060b560)}
-CD_CALLEES[0x0060b5a0] = LIST_BASE_DESTROY
-
-
-def cd_strings(*offsets):
-    def presets(rng, pool, args):
-        out = []
-        for k, offset in enumerate(offsets):
-            fields, _ = string_fields(rng, CD_THIS + offset, SCRATCH + k * SCRATCH_SLOT_BYTES)
-            out += fields
-        return out
-    return presets
-
-
-# ~CScreen and ~CGroupControl: their real C++ base classes ~CScreenGroup
-# 0x416da0 and ~CControl 0x4180a0 run as code on both sides, what those call
-# is probed. The element's displacement is the whole object's.
 CD_BASES_RUN = {0x00416fe0: (1, "thiscall", "probe", gm_remove_last_child),
                 0x0060b560: (0, "thiscall", "probe"), 0x0060b5a0: LIST_BASE_DESTROY}
 
@@ -2058,10 +2041,14 @@ def cd_label(rng, at, slot):
     return cd_string(rng, at + 0x28, slot) + [(at + 0x18, 0, 4)]
 
 
-def cd_group(rng, element, k=0):
-    """The CGroupControl part of the control under test (element at CD_THIS)."""
-    control = CD_THIS - element
-    return cd_control(rng, control, element, k) + gm_vbptr(control + 0x3c, 2 * k + 1, element - 0x3c) + \
+def cd_group(rng, element, k=0, control=None):
+    """The CGroupControl part of the control at `control` (default: the one
+    under test, its element at CD_THIS; a member's element, destroyed with
+    it, has no parent)."""
+    parent = [] if control is None else [(control + element + 0x18, 0, 4)]
+    if control is None:
+        control = CD_THIS - element
+    return parent + cd_control(rng, control, element, k) + gm_vbptr(control + 0x3c, 2 * k + 1, element - 0x3c) + \
         gm_group_lists(rng, control + 0x38)
 
 
@@ -2069,9 +2056,48 @@ def cd_group_control(rng, pool, args):
     return cd_group(rng, 0xb8)
 
 
+def cd_dialog(rng, pool, args):
+    return cd_group(rng, 0xc4)
+
+
+def cd_scroll_bar_at(rng, bar, k=0):
+    return cd_group(rng, 0x2f4, k, bar) + \
+        [field for i in range(4) for field in cd_button(rng, bar + 0xb8 + 0x80 * i, k + 1 + i)]
+
+
 def cd_scroll_bar(rng, pool, args):
-    bar = CD_THIS - 0x2f4
-    return cd_group(rng, 0x2f4) + [field for k in range(4) for field in cd_button(rng, bar + 0xb8 + 0x80 * k, 1 + k)]
+    return cd_scroll_bar_at(rng, CD_THIS - 0x2f4)
+
+
+def cd_text_view(rng, pool, args):
+    view = CD_THIS - 0x434
+    return cd_group(rng, 0x434) + cd_scroll_bar_at(rng, view + 0xc0, 1) + cd_string(rng, view + 0x410, 1)
+
+
+CD_ITEMS = SCRATCH + 5 * SCRATCH_SLOT_BYTES  # a list box's item strings
+
+
+def cd_list_box_at(rng, box, k=0):
+    """A list box: no items or up to four (scratch slots 1..4), sometimes a
+    negative count."""
+    data, filled = (0, 0) if rng.random() < 0.2 else \
+        (WORLD_BASE + CD_ITEMS, rng.choice([0, 1, 2, 4, 0x80000000 | rng.getrandbits(31)]))
+    return cd_group(rng, 0x444, k, box) + cd_scroll_bar_at(rng, box + 0xc0, k + 1) + \
+        [(box + 0x420 + 8, data, 4), (box + 0x420 + 0x10, filled, 4)] + \
+        [field for i in range(4) for field in cd_string(rng, CD_ITEMS + 0x10 * i, 1 + i)]
+
+
+def cd_list_box(rng, pool, args):
+    return cd_list_box_at(rng, CD_THIS - 0x444)
+
+
+def cd_dropdown(rng, pool, args):
+    dropdown = CD_THIS - 0x66c
+    text = SCRATCH + 18 * SCRATCH_SLOT_BYTES + 0x200  # the field's wide text: count byte 1 before it
+    return cd_group(rng, 0x66c) + cd_control(rng, dropdown + 0xb8, 0x70, 1) + \
+        [(text + 1, rng.choice([0, 0xff, 1, 2, 0xfe]), 1),
+         (dropdown + 0xb8 + 0x50, rng.choice([0, WORLD_BASE + text + 2]), 4), (dropdown + 0xb8 + 0x70 + 0x18, 0, 4)] + \
+        cd_button(rng, dropdown + 0x148, 2) + cd_list_box_at(rng, dropdown + 0x1c8, 3)
 
 
 def cd_progress_bar(rng, pool, args):
@@ -2089,7 +2115,8 @@ CD_OBJ = one_of(WORLD_BASE + CD_THIS)
 SPECS += [
     Spec("CGroupControl_Destroy", 0x0041e210, "fastcall", [CD_OBJ, anything], presets=cd_group_control, virtuals={0: 1},
          callees=CD_BASES_RUN, eax_mask=0),
-    Spec("CDialog_Destroy", 0x0042a0a0, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES, eax_mask=0),
+    Spec("CDialog_Destroy", 0x0042a0a0, "fastcall", [CD_OBJ, anything], presets=cd_dialog, virtuals={0: 1},
+         callees=CD_BASES_RUN, eax_mask=0),
     Spec("CScreen_Destroy", 0x0042a750, "fastcall", [CD_OBJ, anything], presets=cd_screen, callees=CD_BASES_RUN,
          eax_mask=0),
     Spec("CVScrollBar_Destroy", 0x0041f010, "fastcall", [CD_OBJ, anything], presets=cd_scroll_bar, virtuals={0: 1},
@@ -2099,8 +2126,8 @@ SPECS += [
          virtuals={0: 1}, callees=CD_BASES_RUN, exempt_blocks=(0x00429ced, 0x00429d2a), eax_mask=0),
     Spec("CUpDown_Destroy", 0x0042b100, "fastcall", [CD_OBJ, anything], presets=cd_up_down,
          virtuals={0: 1}, callees=CD_BASES_RUN, exempt_blocks=(0x0042b1ac, 0x0042b1e5), eax_mask=0),
-    Spec("CTextView_Destroy", 0x0042a380, "fastcall", [CD_OBJ, anything], presets=cd_strings(-0x24),
-         callees=CD_CALLEES, exempt_blocks=(0x0042a3f6, 0x0042a491, 0x0042a4d4), eax_mask=0),
+    Spec("CTextView_Destroy", 0x0042a380, "fastcall", [CD_OBJ, anything], presets=cd_text_view,
+         virtuals={0: 1}, callees=CD_BASES_RUN, exempt_blocks=(0x0042a3f6, 0x0042a491, 0x0042a4d4), eax_mask=0),
 ]
 
 
@@ -3688,16 +3715,11 @@ SPECS += [
 
 
 # -- wip/listview-r10 batch 5: the CDialog, CProgressBar, CUpDown and
-# CListView constructors (ui_control_constructors.cpp). The object at
-# DLG_THIS; every base and member constructor probed (returning this; the
-# rects and captions they get are stack objects, recorded by contents, the
-# captions without their padding); the vbptr at +4 S3.EXE's vbtable of the
-# class (when "most derived" is 0 it is not written), the members' vbptrs
-# (+0x19c, +0x4f8, +0x100, +0x180) to MEMBER_VBTABLE, CProgressBar's text
-# a fake object. The unwinding (a throwing callee) is compared in-process
-# only: here a throw ends the run. The list view's vectors and its cell
-# dictionary are C++ members: their base constructors (0x429080, 0x429410,
-# 0x60b9f0) run for real on both sides.
+# CListView constructors (ui_control_constructors.cpp), all real C++ classes
+# (lvc_built_spec). The object at DLG_THIS; the vbptrs S3.EXE's vbtables of
+# the class (when "most derived" is 0 they are not written). The unwinding (a
+# throwing callee) is compared in-process only: here a throw ends the run.
+# LVC_CALLEES: for the static controls' constructors (TCC_CALLEES).
 LVC_CALLEES = dict(DLG_CELL_CALLEES)
 LVC_CALLEES.update({
     0x415610: (0, "thiscall", "this"), 0x4156b0: (0, "thiscall", "probe"),
@@ -3711,17 +3733,6 @@ LVC_CALLEES.update({
 LVC_CALLEES.pop(0x401d60, None)  # the captions' assigns run
 
 
-def lvc_world(vbtable):
-    def part(rng):
-        out = [(DLG_THIS + 4, vbtable, 4), (MEMBER_VBTABLE + 4, 0x100, 4)]
-        out += [(DLG_THIS + at, WORLD_BASE + MEMBER_VBTABLE, 4) for at in (0x19c, 0x4f8)]
-        out += [(DLG_THIS + at + 0x100, FAKE_VTABLE, 4) for at in (0x19c, 0x4f8)]
-        out += [(DLG_OTHER + 4 * k, (rng.randint(-50, 700) if rng.random() < 0.9 else rng.getrandbits(32)) & 0xFFFFFFFF,
-                 4) for k in range(4)]
-        return out
-    return part
-
-
 def lvc_most(rng, pool):
     return rng.choice([0, 1, 1, 0x100, rng.getrandbits(32)])
 
@@ -3730,30 +3741,24 @@ def lvc_coordinate(rng, pool):
     return (rng.randint(-50, 700) if rng.random() < 0.9 else rng.getrandbits(32)) & 0xFFFFFFFF
 
 
-def lvc_spec(name, address, args, vbtable, exempt=()):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, *args],
-                presets=dlg_presets(lvc_world(vbtable)), callees=LVC_CALLEES, virtuals={0x18: 1},
-                exempt_blocks=exempt)
-
-
 # A control that is a real C++ class: the constructors of its bases and
 # members run as code on both sides, what they call is probed.
 LVC_BUILT_CALLEES = {0x4156e0: UICTL_RECT_PROBE, 0x416f10: (1, "thiscall", "probe"),
                      0x417be0: (1, "thiscall", "probe"), 0x422c20: (0, "thiscall", "probe")}
 
 
-def lvc_built_spec(name, address, args, vbtable, group_vbtable, **kwargs):
+def lvc_built_spec(name, address, args, vbtable, group_vbtable, callees=None, surface=None, **kwargs):
     def world(rng):
         return [(DLG_THIS + 4, vbtable, 4), (DLG_THIS + 0x3c, group_vbtable, 4)] + \
-            [(DLG_OTHER + 4 * k, lvc_coordinate(rng, None), 4) for k in range(4)]
+            [(DLG_OTHER + 4 * k, lvc_coordinate(rng, None), 4) for k in range(4)] + (surface(rng) if surface else [])
     return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, *args],
-                presets=dlg_presets(world), callees=LVC_BUILT_CALLEES, **kwargs)
+                presets=dlg_presets(world), callees=callees or LVC_BUILT_CALLEES, **kwargs)
 
 
 LVC_RECT = one_of(WORLD_BASE + DLG_OTHER)
 
 SPECS += [
-    lvc_spec("CDialog_Construct", 0x00427850, [lvc_coordinate] * 4 + [anything, lvc_most], 0x006569f4),
+    lvc_built_spec("CDialog_Construct", 0x00427850, [lvc_coordinate] * 4 + [anything, lvc_most], 0x006569f4, 0x006569ec),
     # Dead: the empty caption's erase (0x42308a, 0x4230b4; 0x4229c4,
     # 0x4229ee) and the null tests of the buttons' addresses (this + 0xfc,
     # + 0x17c: 0x422b25, 0x422b45). ignore_bytes: the label's allocator byte
@@ -3763,9 +3768,10 @@ SPECS += [
     lvc_built_spec("CUpDown_Construct", 0x00422830, [LVC_RECT, anything, anything, lvc_most], 0x0065675c, 0x00656754,
                    exempt_blocks=(0x004229c4, 0x004229ee, 0x00422b25, 0x00422b45),
                    ignore_bytes=(DLG_THIS + 0xb8 + 0x28,)),
-    lvc_spec("CListView_Construct", 0x00423540,
-             [LVC_RECT, anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(30)]), lvc_most],
-             0x00656900),
+    lvc_built_spec("CListView_Construct", 0x00423540,
+                   [LVC_RECT, anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(30)]), lvc_most],
+                   0x00656900, 0x006568f8, callees={**LVC_BUILT_CALLEES, 0x4168d0: (1, "thiscall", "probe"),
+                                                    0x4252c0: (0, "thiscall", "probe")}),
 ]
 
 
@@ -4199,6 +4205,15 @@ TCC_EDIT_CALLEES = {address: entry for address, entry in TCC_CALLEES.items()
 TCC_EDIT_CALLEES[0x4156e0] = UICTL_RECT_PROBE
 
 
+# The controls with a CScreenGroup part, real C++ classes too (lvc_built_spec).
+TCC_BUILT_CALLEES = {**LVC_BUILT_CALLEES, **{address: TCC_CALLEES[address] for address in
+                                             (0x41e380, 0x420d90, 0x41f550, 0x4168d0, 0x60b840)}}
+# With a list box, which measures its font itself (the GDI text specs' callees).
+TCC_LISTBOX_CALLEES = {**{k: v for k, v in TCC_BUILT_CALLEES.items() if k != 0x4168d0}, **DLGT_CALLEES}
+TCC_LISTBOX = {"globals": dlgt_globals, "callees": TCC_LISTBOX_CALLEES, "surface": dlgt_surface_fields,
+               "virtuals": DLGT_VIRTUALS, "virtual_effects": DLGT_VIRTUAL_EFFECTS}
+TCC_DROPDOWN_VTABLES = tuple(DLG_THIS + at + i for at in (0, 0x38, 0x668, 0x66c) for i in range(4))
+
 def tcc_world(vbtable):
     def part(rng):
         out = [(DLG_THIS + 4, vbtable, 4), (MEMBER_VBTABLE + 4, 0x100, 4), (DLG_THIS + 0xb8, FAKE_VTABLE, 4)]
@@ -4207,12 +4222,6 @@ def tcc_world(vbtable):
         out += [(DLG_OTHER + 4 * k, lvc_coordinate(rng, None), 4) for k in range(4)]
         return out
     return part
-
-
-def tcc_spec(name, address, args, vbtable, exempt=()):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, *args],
-                presets=dlg_presets(tcc_world(vbtable)), callees=TCC_CALLEES, virtuals={0x00: 1, 0x18: 1},
-                exempt_blocks=exempt)
 
 
 TCC_TEXT = DLG_LINKS + 0x40  # a text argument's buffer (count byte first)
@@ -4253,26 +4262,26 @@ SPECS += [
          # the split before it leaves no shared buffer to count down
          # (0x4189de).
          exempt_blocks=(0x004189bf, 0x004189de)),
-    tcc_spec("CTextView_Construct", 0x00420510, [LVC_RECT, anything, lvc_most], 0x006565f4),
+    lvc_built_spec("CTextView_Construct", 0x00420510, [LVC_RECT, anything, lvc_most], 0x006565f4, 0x006565ec,
+                   callees=TCC_BUILT_CALLEES),
     # Dead: the field's address (this + 0xb8) tested for null (0x421ed1).
-    tcc_spec("CDropdown_Construct", 0x00421c90, [LVC_RECT, lvc_most], 0x006566ac, exempt=(0x00421ed1,)),
+    # ignore_bytes: its own vtable words and the displacement correction
+    # before the element (+0x668). When the list box's constructor
+    # throws (the emulator stops there, without unwinding), a C++ object has
+    # them already, the original's still has its base's. Compared in-process,
+    # built and unwound (UiTextControlConstructors).
+    lvc_built_spec("CDropdown_Construct", 0x00421c90, [LVC_RECT, lvc_most], 0x006566ac, 0x006566a4,
+                   exempt_blocks=(0x00421ed1,), ignore_bytes=TCC_DROPDOWN_VTABLES, **TCC_LISTBOX),
 ]
 
 
-# CListBox's constructor: the objects of the specs above, and the dialog
-# surface of the GDI text specs (dlgt_*: the line height computed through
-# its DC, GetTextMetricsA probed).
-TCC_LISTBOX_CALLEES = {k: v for k, v in TCC_CALLEES.items() if k not in (0x416870, 0x41ea20)}
-TCC_LISTBOX_CALLEES.update(DLGT_CALLEES)
-
+# CListBox's constructor: the dialog surface of the GDI text specs (dlgt_*:
+# the line height computed through its DC, GetTextMetricsA probed).
 SPECS += [
-    Spec("CListBox_Construct", 0x0041ea20, "fastcall",
-         [one_of(WORLD_BASE + DLG_THIS), anything] + [lvc_coordinate] * 4 + [anything, lvc_most],
-         presets=lambda rng, pool, args: tcc_world(0x00656544)(rng) + dlgt_surface_fields(rng),
-         globals=dlgt_globals, callees=TCC_LISTBOX_CALLEES,
-         # After-throw blocks (the VERIFY messages destroyed after the throw).
-         exempt_blocks=(0x0041ed5c, 0x0041ed80, 0x0041ed82, 0x0041ed86, 0x0041edb0, 0x0041edba, 0x0041eede),
-         virtuals={**DLGT_VIRTUALS, 0x18: 1}, virtual_effects=DLGT_VIRTUAL_EFFECTS),
+    lvc_built_spec("CListBox_Construct", 0x0041ea20, [lvc_coordinate] * 4 + [anything, lvc_most], 0x00656544, 0x0065653c,
+                   # After-throw blocks (the VERIFY messages destroyed after the throw).
+                   exempt_blocks=(0x0041ed5c, 0x0041ed80, 0x0041ed82, 0x0041ed86, 0x0041edb0, 0x0041edba, 0x0041eede),
+                   **TCC_LISTBOX),
 ]
 
 
@@ -5321,30 +5330,16 @@ SPECS += [
 ]
 
 
-# -- wip/dialog-r12: list destructors (ui_list_destructors.cpp): `this` at
-# CD_THIS, every destructor probed; the list box's item vector with data or
-# none and a small (sometimes negative) filled count; the dropdown edit
-# field's wide text (count byte of every kind) in scratch slot 16; the list
-# view's vbptr leading to a displacement near the real one (vbtable in
-# slot 16 too).
-LDS_SCRATCH = SCRATCH + 16 * SCRATCH_SLOT_BYTES
-LDS_CALLEES = {address: (0, "thiscall", "probe") for address in
-               (0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x0041e210, 0x0041f010, 0x0041e270, 0x00401b60,
-                0x0040a280, 0x00423a20, 0x0060bd80, 0x004275e0, 0x004277d0)}
-
-
-def lds_presets(rng, pool, args):
-    items = CD_THIS - 0x24
-    filled = rng.choice([0, 1, 2, 4, 0x80000000 | rng.getrandbits(31)])
-    out = [(items + 8, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x100]), 4), (items + 0x10, filled, 4),
-           (LDS_SCRATCH + 0x201, rng.choice([0, 0xff, 1, 2, 0xfe]), 1),
-           (CD_THIS - 0x5b4 + 0x50, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x202]), 4),
-           (CD_THIS - 0x598, WORLD_BASE + LDS_SCRATCH, 4), (LDS_SCRATCH + 4, 0x598 + 4 * rng.randint(-4, 4), 4),
-           (CD_THIS - 0x49c + 0x74, rng.choice([0, rng.getrandbits(32)]), 4)]
-    # The list view's line and column vectors (their destructors 0x429480,
-    # 0x4290f0 run, the elements' are probed).
-    for vector in (CD_THIS - 0x4b8, CD_THIS - 0x4d4):
-        out += [(vector + 8, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x100]), 4),
+# -- wip/dialog-r12: list destructors (ui_list_destructors.cpp), real C++
+# classes (presets cd_*, their bases and members destroyed as code). The list
+# view's Clear and its dictionary's, columns' and lines' destructors probed.
+def cd_list_view(rng, pool, args):
+    view = CD_THIS - 0x59c
+    out = cd_group(rng, 0x59c) + cd_scroll_bar_at(rng, view + 0x198, 1) + \
+        gm_vbptr(view + 0x4f8, 18, 0x7c) + gm_group_lists(rng, view + 0x4f4) + \
+        [(view + 0x100 + 0x74, rng.choice([0, rng.getrandbits(32)]), 4), (view + 0x574 + 0x18, 0, 4)]
+    for vector in (view + 0xc8, view + 0xe4):  # columns, lines
+        out += [(vector + 8, rng.choice([0, WORLD_BASE + CD_ITEMS]), 4),
                 (vector + 0x10, rng.choice([0, 1, 2, 4, 0x80000000 | rng.getrandbits(31)]), 4)]
     return out
 
@@ -5352,12 +5347,13 @@ def lds_presets(rng, pool, args):
 SPECS += [
     # Dead in each: the base pointer's null check (an object at address
     # 0xb8): 0x4220de, 0x42b3f9, 0x4239d7.
-    Spec("CListBox_Destroy", 0x00421fc0, "fastcall", [CD_OBJ, anything], presets=lds_presets,
-         callees=LDS_CALLEES, exempt_blocks=(0x004220de,), eax_mask=0),
-    Spec("CDropdown_Destroy", 0x0042b380, "fastcall", [CD_OBJ, anything], presets=lds_presets,
-         callees=LDS_CALLEES, exempt_blocks=(0x0042b3f9,), eax_mask=0),
-    Spec("CListView_Destroy", 0x00423870, "fastcall", [CD_OBJ, anything], presets=lds_presets,
-         callees=LDS_CALLEES, exempt_blocks=(0x004239d7,), eax_mask=0),
+    Spec("CListBox_Destroy", 0x00421fc0, "fastcall", [CD_OBJ, anything], presets=cd_list_box, virtuals={0: 1},
+         callees=CD_BASES_RUN, exempt_blocks=(0x004220de,), eax_mask=0),
+    Spec("CDropdown_Destroy", 0x0042b380, "fastcall", [CD_OBJ, anything], presets=cd_dropdown, virtuals={0: 1},
+         callees=CD_BASES_RUN, exempt_blocks=(0x0042b3f9,), eax_mask=0),
+    Spec("CListView_Destroy", 0x00423870, "fastcall", [CD_OBJ, anything], presets=cd_list_view, virtuals={0: 1},
+         callees={**CD_BASES_RUN, **{address: (0, "thiscall", "probe") for address in
+                                     (0x00423a20, 0x0060bd80, 0x004275e0, 0x004277d0)}}, exempt_blocks=(0x004239d7,), eax_mask=0),
 ]
 
 

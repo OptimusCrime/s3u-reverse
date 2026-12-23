@@ -78,6 +78,11 @@ ELEMENTS = {
     "CVScrollBar": (0x2F4, (4, 0x3C), "pointer", (0,), GAME_SPACE, SCROLL_BAR),
     "CUpDown": (0x224, (4, 0x3C), "pointer", (0, 10), GAME_SPACE, (0xB8, 0x15C, 0x1DC)),
     "CProgressBar": (0x10C, (4, 0x3C), "pointer", (), UI_SPACE, (0xB4,)),
+    "CTextView": (0x434, (4, 0x3C), "pointer", (0,), UI_SPACE, scroll_bar_at(0xC0)),
+    "CListBox": (0x444, (4, 0x3C), "value", (0,), UI_SPACE, scroll_bar_at(0xC0)),
+    "CDropdown": (0x66C, (4, 0x3C), "pointer", (), GAME_SPACE, (0x128, 0x1A8, 0x1C8 + 0x444, *scroll_bar_at(0x1C8 + 0xC0))),
+    "CListView": (0x59C, (4, 0x3C), "pointer", (0, 20), UI_SPACE, (*scroll_bar_at(0x198), 0x574)),
+    "CDialog": (0xC4, (4, 0x3C), "value", (0,), UI_SPACE),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
 # object, vbptr offsets, where its flip part starts or None)
@@ -558,6 +563,7 @@ class ElementProgram(Program):
         self.uc.mem_write(self.one("?g_dialogSurface@"), struct.pack("<I", SURFACE))
         self.uc.mem_write(SURFACE, struct.pack("<4I", 0, 0, SURFACE + 0x10, SURFACE + 0x10))
         self.uc.mem_write(SURFACE + 0x10, struct.pack("<I", SURFACE + 0x20))
+        self.uc.mem_write(self.one("?g_importDrawTextA@"), struct.pack("<I", GDI + 0x40))
         for slot, i in ((0x44, 2), (0x68, 3)):  # IDirectDrawSurface's GetDC and ReleaseDC
             self.uc.mem_write(SURFACE + 0x20 + slot, struct.pack("<I", GDI + 0x10 * i))
         self.uc.mem_write(self.one("?g_pctype@"), struct.pack("<I", CHARACTER_TYPES))
@@ -569,13 +575,13 @@ class ElementProgram(Program):
 
     def on_code(self, uc, address, size, data):
         esp = uc.reg_read(UC_X86_REG_ESP)
-        if GDI <= address < SURFACE:  # stdcall, two arguments
+        if GDI <= address < SURFACE:  # stdcall, two arguments (DrawTextA five)
             back, _, result = struct.unpack("<3I", uc.mem_read(esp, 12))
             what = (address - GDI) // 0x10
             if what in (1, 2):  # GetTextMetricsA (every size 10), GetDC
                 uc.mem_write(result, struct.pack("<I", 10) * (14 if what == 1 else 1))
-            uc.reg_write(UC_X86_REG_EAX, 1 if what < 2 else 0)
-            uc.reg_write(UC_X86_REG_ESP, esp + 12)
+            uc.reg_write(UC_X86_REG_EAX, 1 if what < 2 else 10 if what == 4 else 0)
+            uc.reg_write(UC_X86_REG_ESP, esp + (24 if what == 4 else 12))
             uc.reg_write(UC_X86_REG_EIP, back)
             return None
         if address != CLOCK:
@@ -665,7 +671,7 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
 
     # A part of a larger object, whose element (built by it) lies FAR further away.
     prepare()
-    p.uc.mem_write(TABLES, b"".join(struct.pack("<4I", 0, far - OBJECT - v, 0, 0) for v in vbptrs))
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<4i", -4, far - OBJECT - v, 0, 0) for v in vbptrs))
     for i, v in enumerate(vbptrs):
         p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
     p.uc.mem_write(far, struct.pack("<I", p.element_vtable) + bytes(ELEMENT_BYTES - 4))

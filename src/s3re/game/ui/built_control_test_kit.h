@@ -7,11 +7,13 @@
 // operator new gives blocks of a fixed arena, the same for both runs, and
 // operator delete is recorded.
 
+#include "game/ui/group_control_construction.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/wstring.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -19,6 +21,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 
 #if S3RE_WITH_TESTS
 namespace s3re::game::ui::kit {
@@ -64,6 +67,14 @@ inline const RECT* StartBuilding(test::Rng& r, std::uint8_t* buffer) {
     return reinterpret_cast<const RECT*>(buffer + kBuiltRect);
 }
 
+// The bases of a control, as its own constructor builds them (for a control
+// whose constructor needs a drawing surface).
+template <typename Control>
+void BuildBases(Control* control, const RECT* place, std::uint32_t vbtable, std::uint32_t groupVbtable) {
+    BuildVirtualBase(control, vbtable, groupVbtable);
+    control->CGroupControl::Construct(*place, 0);
+}
+
 // A string member: none, its own buffer, a shared or a frozen one (number
 // `slot` in the test's buffer).
 inline void MakeString(test::Rng& r, std::uint8_t* buffer, msvc6::String& text, std::size_t slot) {
@@ -86,12 +97,32 @@ inline void MakeString(test::Rng& r, std::uint8_t* buffer, msvc6::String& text, 
     text.res = length + r.Below(8);
 }
 
+// An edit field's wide text: none, its own buffer, a shared or a frozen one.
+inline void MakeWideString(test::Rng& r, std::uint8_t* buffer, msvc6::WString& text, std::size_t slot) {
+    static constexpr std::uint8_t kCounts[] = {0, 0xff, 1, 2, 0xfe};
+    std::uint8_t* const block = buffer + kStringBuffers + 0x40 * slot;
+    text.ptr = nullptr;
+    if (r.Chance(4, 5)) {
+        text.ptr = reinterpret_cast<decltype(text.ptr)>(block + 2);
+        text.ReferenceCount() = kCounts[r.Below(5)];
+    }
+}
+
 // A control's tooltip (deleted through its slot 0) and tooltip text.
 inline void MakeTooltip(test::Rng& r, std::uint8_t* buffer, CControl& control, std::size_t slot) {
     MakeString(r, buffer, control.tooltip_text, slot);
     if (r.Chance(1, 2)) {
         FakeObject(buffer, kTooltips + 0x10 * slot);
         control.tooltip = reinterpret_cast<CStaticText*>(buffer + kTooltips + 0x10 * slot);
+    }
+}
+
+// A scroll bar as a member, with its tooltips (the slots from `slot` on).
+inline void MakeScrollBar(test::Rng& r, std::uint8_t* buffer, CVScrollBar& bar, const RECT* place, std::size_t slot) {
+    bar.Construct(place, 0, 1);
+    MakeTooltip(r, buffer, bar, slot);
+    for (std::size_t k = 0; k < std::size(bar.buttons); ++k) {
+        MakeTooltip(r, buffer, bar.buttons[k].button, slot + 1 + k);
     }
 }
 
