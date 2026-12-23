@@ -56,6 +56,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -193,7 +194,6 @@ constexpr std::uintptr_t kGetText = 0x005e9fc0;              // Lobby::CLMMessag
 constexpr std::uintptr_t kGetTextList = 0x005ea0f0;          // Lobby::CLMTextList::GetTextList (hidden result)
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;   // WCValVector<String>::resize
 constexpr std::uintptr_t kStringVectorBaseCopy = 0x0040a380;  // WCBareVectorBase<String>::base_copy
-constexpr std::uintptr_t kStringBareDestroy = 0x00414770;    // ~WCBareVectorBase<String>
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);  // ~WCValOrderedVector<String> (the EH map's)
 
 constexpr std::int32_t kAssertLine = 2050;  // ASSERT(lpFrom == lpServer)'s line in lobbyclient.cpp
@@ -412,9 +412,7 @@ void TakeArguments(LobbySession* session, s3re::game::framework::CLMGeneric* mes
                 &local, nullptr);
         }
     }
-    local.vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(kStringBareDestroy, watcom::StringVectorDestructor_414770)(
-        &local, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local);
 }
 
 }  // namespace
@@ -1566,7 +1564,6 @@ namespace {
 
 constexpr std::int32_t kChatResponseLine = 1760;
 constexpr std::uintptr_t kChatGetTexts = 0x005e2cf0;      // Lobby::CLMMessage35::GetTexts (hidden result)
-constexpr std::uintptr_t kOrderedBaseDestroy = 0x0044cf50;  // ~WCBareVectorBase<String> (the 44cf50 one)
 constexpr std::uintptr_t kStringIndexCheck = 0x00428c80;  // WCValOrderedVector<String>::IndexCheck
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;     // LobbyClient::CChatMessage::CChatMessage
 constexpr std::uintptr_t kChatDestroy = 0x005dc350;       // ~CChatMessage
@@ -1576,9 +1573,7 @@ std::uint32_t TextsLength(s3re::game::framework::CLMGeneric* message) {
     watcom::StringVector local;
     const auto* const texts = S3RE_CALL(kChatGetTexts, Lobby_CLMMessage35_GetTexts)(message, nullptr, &local);
     const std::uint32_t length = texts->length;
-    local.vtable = vtables::kWCOrderedVectorBase_String;
-    S3RE_CALL(kOrderedBaseDestroy, watcom::StringVectorDestructor_44cf50)(
-        &local, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&local);
     return length;
 }
 
@@ -1608,9 +1603,7 @@ void HandOutChat(LobbySession* session, s3re::game::framework::CLMGeneric* messa
             }
         }
     }
-    texts.vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(kStringBareDestroy, watcom::StringVectorDestructor_414770)(
-        &texts, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&texts);
 }
 
 void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
@@ -1626,17 +1619,9 @@ void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
         using DebugLogFn = void(__cdecl*)(const char* format, ...);
         GameDebugLog(texts::kLogChatResponse, text);
         // The local's destruction, inlined.
-        texts.vtable = vtables::kWCBareVectorBase_String;
         stage = 13;
-        if (texts.data != 0) {
-            watcom::ErrorHook(&texts);
-            for (std::int32_t k = 0; k < texts.filled; ++k) {
-                texts.Strings()[k].Destroy();
-            }
-            msvc6::GameOperatorDelete(texts.Strings());
-        }
+        watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&texts);
         stage = -1;
-        texts.vtable = vtables::kWCExcept;
     } __finally {
         if (AbnormalTermination() && stage >= 12) {
             if (stage == 13) {
@@ -1692,13 +1677,11 @@ S3RE_CODE_CONSTANT std::uintptr_t k33GetCount = S3RE_CODE(0x005eb9c0, Lobby_CLMM
 S3RE_CODE_CONSTANT std::uintptr_t k33GetField = S3RE_CODE(0x005ebbb0, Lobby_CLMMessage33_GetUserDescriptionData);
 S3RE_CODE_CONSTANT std::uintptr_t kReadSortedTexts = S3RE_CODE(0x005e8640, Lobby_CLMMessage18_GetSortedTexts);
 S3RE_CODE_CONSTANT std::uintptr_t kReadEntryTexts = S3RE_CODE(0x005e8a40, Lobby_CLMMessage18_GetEntryTexts);
-S3RE_CODE_CONSTANT std::uintptr_t kEntryTextsDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);
 S3RE_CODE_CONSTANT std::uintptr_t kReadEntryIds = S3RE_CODE(0x005e9220, Lobby_CLMMessage18_GetEntryIds);
 S3RE_CODE_CONSTANT std::uintptr_t kEntryIdsAssign = S3RE_CODE(0x005de1a0, DwordVector_AssignFull_5de1a0);
 S3RE_CODE_CONSTANT std::uintptr_t kEntryIdsDestroy = S3RE_CODE(0x0044caa0, VectorDestructor_44caa0);
 S3RE_CODE_CONSTANT std::uintptr_t kTextsAssign = S3RE_CODE(0x005df2b0, VectorAssignFull_5df2b0);
 S3RE_CODE_CONSTANT std::uintptr_t kTextsDestroy = S3RE_CODE(0x0044c980, StringVectorDestructor_44c980);
-S3RE_CODE_CONSTANT std::uintptr_t kTextsInlineDestroy = S3RE_CODE(0x00423a10, watcom::WCSkipNonTempBase_Destroy);
 S3RE_CODE_CONSTANT std::uintptr_t kReadImageList = S3RE_CODE(0x005ec000, Lobby_CLMImageList_GetImageList);
 S3RE_CODE_CONSTANT std::uintptr_t kGroupSetImages = S3RE_CODE(0x005dbf00, LobbyClient_CGroup_SetVector100);
 S3RE_CODE_CONSTANT std::uintptr_t kImageListDestroy = S3RE_CODE(0x005dd760, ElementVectorDestructor_5dd760);
@@ -1800,8 +1783,11 @@ void InstallStubs(test::CalleeStubs& stubs) {
         auto* const v = static_cast<watcom::VectorBase*>(AsPointer(a[0]));
         v->vtable = rng.Next32();
         v->unk04 = rng.Next32();
-        v->data = reinterpret_cast<void*>(rng.Chance(1, 3) ? 0 : rng.Next32());
-        v->capacity = rng.Next32();
+        v->data = rng.Chance(1, 3) ? nullptr : test::scene::FakeNew(4 * sizeof(msvc6::String));
+        if (v->data != nullptr) {
+            std::memset(v->data, 0, 4 * sizeof(msvc6::String));  // empty strings
+        }
+        v->capacity = 4;
         v->filled = static_cast<std::int32_t>(rng.Below(5));
         v->length = rng.Below(5);
         v->grow = rng.Next32();
@@ -1821,8 +1807,6 @@ void InstallStubs(test::CalleeStubs& stubs) {
         }
         return rng.Next32();
     });
-    stubs.Install<0, kStringBareDestroy>(plain);
-    stubs.Install<0, kStringVectorDestroy>(plain);
 }
 
 void Compare(test::Context& ctx, void* fn, int cases) {
@@ -2199,8 +2183,11 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             stubs.Install<1, kReadSortedTexts>(plain);
             stubs.Install<1, kTextsAssign>(plain);
             stubs.Install<0, kTextsDestroy>(plain);
-            stubs.Install<1, kReadEntryTexts>(plain);
-            stubs.Install<0, kEntryTextsDestroy>(plain);
+            stubs.Install<1, kReadEntryTexts>([](CGameData*, std::uint32_t, A a) {  // no texts
+                MaybeThrow();
+                std::memset(AsPointer(a[0]), 0, sizeof(watcom::VectorBase));
+                return test::scene::Current().rng.Next32();
+            });
             stubs.Install<1, kReadEntryIds>(plain);
             stubs.Install<1, kEntryIdsAssign>(plain);
             stubs.Install<0, kEntryIdsDestroy>(plain);
@@ -2221,7 +2208,6 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
                 }
                 return a[0];
             });
-            stubs.Install<0, kOrderedBaseDestroy>(plain);
             // The index check throws on a vector without a block (as the
             // real one does for an index past the length): reading the
             // element of a null block would fault in both runs.
@@ -2237,9 +2223,6 @@ void CompareGroupIds(test::Context& ctx, void* original, void* fn, int cases) {
             stubs.Install<4, kChatConstruct>(plain);
             stubs.Install<0, kChatDestroy>(plain);
             stubs.Install<1, kSessionTakeChat>(plain);
-            stubs.Install<0, kTextsInlineDestroy>(plain);
-            stubs.Install<0, kStringBareDestroy>(plain);
-            stubs.Install<0, kStringVectorDestroy>(plain);
             stubs.Install<0, kErrorHook>(plain);
             stubs.Install<1, kGroupSetImages>(plain);
             stubs.Install<0, kImageListDestroy>(plain);

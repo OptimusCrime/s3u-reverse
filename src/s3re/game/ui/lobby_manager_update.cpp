@@ -57,6 +57,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/skip_list.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstring>
 #include <vector>
@@ -115,13 +116,10 @@ const Dword kGroupVectorBareVtable = vtables::kWCVectorBase_CGroup;
 const Dword kMessageVectorVtable = vtables::kWCValOrderedVector_CChatMessage;
 const Dword kMessageVectorBaseVtable = vtables::kWCOrderedVectorBase_CChatMessage;
 const Dword kMessageVectorBareVtable = vtables::kWCVectorBase_CChatMessage;
-const Dword kStringVectorVtable = vtables::kWCValOrderedVector_String;
-const Dword kStringVectorBareVtable = vtables::kWCVectorBase_String;
 
 // Callees.
 S3RE_CODE_CONSTANT std::uint32_t kGroupVectorBase = S3RE_CODE(0x00457f20, VectorConstructor_457f20);
 S3RE_CODE_CONSTANT std::uint32_t kMessageVectorBase = S3RE_CODE(0x00457fb0, VectorConstructor_457fb0);
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorBase = S3RE_CODE(0x00457ea0, VectorConstructor_457ea0);
 S3RE_CODE_CONSTANT std::uint32_t kZeroThreeDwords = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);
 S3RE_CODE_CONSTANT std::uint32_t kGetGroups = S3RE_CODE(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
 S3RE_CODE_CONSTANT std::uint32_t kTakeChatMessages = S3RE_CODE(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages);
@@ -133,7 +131,6 @@ S3RE_CODE_CONSTANT std::uint32_t kGroupsBareDestroy = S3RE_CODE(0x0044d690, Elem
 S3RE_CODE_CONSTANT std::uint32_t kGroupsBareDestroy2 = S3RE_CODE(0x00458770, ElementVectorDestructor_458770);
 S3RE_CODE_CONSTANT std::uint32_t kMessagesBareDestroy = S3RE_CODE(0x0044de40, ElementVectorDestructor_44de40);
 S3RE_CODE_CONSTANT std::uint32_t kMessagesBareDestroy2 = S3RE_CODE(0x0044dd10, ElementVectorDestructor_44dd10);
-S3RE_CODE_CONSTANT std::uint32_t kStringsBareDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);
 S3RE_CODE_CONSTANT std::uint32_t kRefresh = S3RE_CODE(0x004524c0, Lobby_RefreshGroupFromVector);   // Lobby_RefreshGroupFromVector(groups, group)
 S3RE_CODE_CONSTANT std::uint32_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
 S3RE_CODE_CONSTANT std::uint32_t kGetVectorD4 = S3RE_CODE(0x005db550, LobbyClient_CGroup_GetTextIds);
@@ -146,7 +143,6 @@ S3RE_CODE_CONSTANT std::uint32_t kDictInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTe
 S3RE_CODE_CONSTANT std::uint32_t kGetTextMessage = S3RE_CODE(0x005dd6e0, LobbyClient_CLobbyClient_GetTextMessage);
 S3RE_CODE_CONSTANT std::uint32_t kKeyedText = S3RE_CODE(0x00458060, LobbyKeyedText_Construct);
 S3RE_CODE_CONSTANT std::uint32_t kKeyedLines = S3RE_CODE(0x004582b0, KeyedStringVector_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kStringsBareDestroyTemp = S3RE_CODE(0x0040a280, StringVectorDestructor_40a280);
 S3RE_CODE_CONSTANT std::uint32_t kGroupSlot = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);
 S3RE_CODE_CONSTANT std::uint32_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
 S3RE_CODE_CONSTANT std::uint32_t kCompareChars = S3RE_CODE(0x0040a0e0, String_CompareText);
@@ -255,8 +251,7 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
     KeyedLines keyedLines;
     S3RE_CALL(up::kKeyedLines, watcom::KeyedStringVector_Construct)(reinterpret_cast<s3re::watcom::KeyedStringVector*>(&keyedLines), nullptr, &key, &lines);
     watcom::SkipListOf(&self->text_lists)->BaseInsert(&keyedLines);
-    keyedLines.lines.vtable = up::kStringVectorVtable;
-    S3RE_CALL(up::kStringsBareDestroyTemp, watcom::StringVectorDestructor_40a280)(&keyedLines.lines, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&keyedLines.lines);
     self->selection_changed = 1;
 }
 
@@ -393,8 +388,7 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
     text.allocator = 0;  // an uninitialized frame byte in the original
     msvc6::String_Tidy(&text, nullptr, 0);
     StringVector lines;
-    S3RE_CALL(up::kStringVectorBase, watcom::VectorConstructor_457ea0)(&lines, nullptr, static_cast<std::uint32_t>(up::kInitialCapacity), static_cast<std::uint32_t>(up::kGrowBy));
-    lines.vtable = up::kStringVectorVtable;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines, up::kInitialCapacity, up::kGrowBy);
     StatusMessage unused;
     S3RE_CALL(up::kZeroThreeDwords, Lobby_ZeroThreeDwords_5dc810)(&unused, nullptr);
     msvc6::ObjectBytes<Group> english{};  // CGroup() leaves bytes unset: frame leftovers in the original
@@ -448,8 +442,7 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
     CollectChatMessages(self, messages);
 
     english->Destroy();
-    lines.vtable = up::kStringVectorBareVtable;
-    S3RE_CALL(up::kStringsBareDestroy, watcom::StringVectorDestructor_414770)(&lines, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines);
     EraseAndTidy(&text);
     themeGroups.vtable = up::kGroupVectorBareVtable;
     S3RE_CALL(up::kGroupsBareDestroy2, watcom::ElementVectorDestructor_458770)(&themeGroups, nullptr);
@@ -540,7 +533,9 @@ std::uint32_t ZeroThis(game::CGameData*, std::uint32_t self, const std::uint32_t
 template <std::size_t DataAt>
 std::uint32_t FillVector(game::CGameData*, std::uint32_t self, const std::uint32_t*) {
     Field<Dword>(Ecx(self), up::kVecData) = scene::SceneAt(DataAt);
-    Field<Dword>(Ecx(self), up::kVecCount) = Next() % 3;
+    const Dword count = Next() % 3;
+    Field<Dword>(Ecx(self), up::kVecCount) = count;
+    Field<Dword>(Ecx(self), offsetof(watcom::VectorBase, filled)) = count;
     return Next();
 }
 
@@ -565,7 +560,6 @@ void InstallUpdateStubs(test::CalleeStubs& stubs) {
     using A = const std::uint32_t*;
     stubs.Install<2, up::kGroupVectorBase>(&ZeroThis<up::kVecBytes>);
     stubs.Install<2, up::kMessageVectorBase>(&ZeroThis<up::kVecBytes>);
-    stubs.Install<2, up::kStringVectorBase>(&ZeroThis<up::kVecBytes>);
     stubs.Install<0, up::kZeroThreeDwords>(&ZeroThis<12>);
     stubs.Install<0, fn::kGroupDefault>(&ZeroThis<kGroupBytes>);
     stubs.Install<1, up::kGetGroups>([](game::CGameData*, std::uint32_t, A args) {
@@ -582,8 +576,6 @@ void InstallUpdateStubs(test::CalleeStubs& stubs) {
     stubs.Install<0, up::kMessagesBareDestroy>(&Random);
     stubs.Install<0, up::kGroupsBareDestroy2>(&Random);
     stubs.Install<0, up::kMessagesBareDestroy2>(&Random);
-    stubs.Install<0, up::kStringsBareDestroy>(&Random);
-    stubs.Install<0, up::kStringsBareDestroyTemp>(&Random);
     stubs.Install<0, up::kLinesDestroy>(&Random);
     stubs.Install<2, up::kRefresh>(&Random);
     stubs.Install<0, up::kIsSavegame>(&Bool);

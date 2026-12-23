@@ -29,6 +29,7 @@
 #include "test/scene.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -60,8 +61,6 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kUIntVectorConstruct = 0x0044ce10;  // WCVectorBase<unsigned int>(capacity, grow)
-constexpr std::uintptr_t kUIntVectorDestroy = 0x00458590;    // ~WCBareVectorBase<unsigned int>
 constexpr std::uintptr_t kResultUnwind = 0x005de2d0;         // the result's destructor (unwinding)
 constexpr std::uintptr_t kListUnwind = 0x00457a10;           // the local's destructor (unwinding)
 
@@ -71,7 +70,6 @@ constexpr std::uint32_t kSortedTag = 0x6a;  // the local's +4
 constexpr std::uint32_t kHeaderBytes = 4;   // sizeof (MsgHeader)
 constexpr std::int32_t kLineSizeIsDwords = 693;
 constexpr std::uint32_t kFindMode = 3;
-
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
@@ -93,9 +91,7 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
     watcom::IntVector list;
     bool resultBegun = false;
     bool done = false;
-    S3RE_CALL(kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(&list,
-                                                                      nullptr, kListCapacity, kListGrow);
-    list.vtable = vtables::kWCValSortedVector_uint;
+    watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(&list, kListCapacity, kListGrow);
     list.unk04 = kSortedTag;
     __try {
         if ((GetSize(self) & 3) != 0) {
@@ -114,15 +110,12 @@ VectorBase* __fastcall Lobby_CLMGeneric_ReadDwordList(framework::CLMGeneric* sel
             list.InsertAt(index, &value);
         }
         resultBegun = true;
-        S3RE_CALL(kUIntVectorConstruct, watcom::VectorConstructor_44ce10)(
-            result, nullptr, 0, 0);
-        result->vtable = vtables::kWCValSortedVector_uint;
+        watcom::ConstructVectorOf<watcom::WCValSortedVector<unsigned>>(result, 0, 0);
         watcom::IntVectorOf(result)->Assign(&list);
         done = true;
     } __finally {
         if (done) {
-            list.vtable = vtables::kWCVectorBase_uint;
-            S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&list, nullptr);
+            watcom::DestroyVectorOf<watcom::WCValSortedVector<unsigned>>(&list);
         } else {
             if (resultBegun) {
                 S3RE_CALL(kResultUnwind, watcom::VectorDestructor_5de2d0)(
