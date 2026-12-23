@@ -201,6 +201,15 @@ classes, 0 failed; `ctor_refs` read through, nothing unexpected; **all 14
 whole-game checks passed** (05:44-06:38). `CNetThread_OnPingTimeReceived` hits
 the 60 s spec budget (229 cases, all blocks, no mismatch).
 
+**The full emulator suite (`--full`) of this round is still to do.** A run
+was stopped at the user's 08:00 limit after 64 min without a printed result,
+so it is no evidence either way. By the recorded times it needs at least 54
+min on 16 workers (14.5 h of work, 16,620 specs); allow two hours. Results
+are printed in list order while the slowest specs run first, and passes are
+recorded only at the end: a stopped run leaves nothing. Worth changing first:
+record and print each spec as it finishes. Do the `OnParentChanged` rename
+(round 2, below) before that run.
+
 **Next (round 4):** vb6 and vb7 (application classes, CConsoleThread); vb9
 (buttons, edit control), then vb10-vb12 (dialogs; first read "Tooling that
 knows an object by its vtable word" in `docs/virtual_classes_plan.md`); the
