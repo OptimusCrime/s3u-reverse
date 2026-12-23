@@ -97,18 +97,18 @@ constexpr Campaign kCampaigns[] = {
 };
 
 void ClearMissionVector(CLoadGameDialog* self) {
-    const std::int32_t field110 = self->indices->filled;
+    const std::int32_t field110 = self->indices.filled;
     const std::int32_t kept = field110 >= 0 ? 0 : field110;
-    msvc6::GameOperatorDelete(self->indices->data);
-    self->indices->filled = kept;
-    self->indices->data = nullptr;
-    self->indices->capacity = 0;
-    self->indices->length = 0;
+    msvc6::GameOperatorDelete(self->indices.data);
+    self->indices.filled = kept;
+    self->indices.data = nullptr;
+    self->indices.capacity = 0;
+    self->indices.length = 0;
 }
 
 void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) {
     self->list.AddLine(kAppendRow, 0u);
-    watcom::IntVectorOf(self->indices.get())->AppendFrom(mission);
+    watcom::IntVectorOf(&self->indices)->AppendFrom(mission);
     char label[1024];  // the original's frame buffer (unwritten past the last campaign: unreachable)
     for (const Campaign& c : kCampaigns) {
         if (*mission < c.end) {

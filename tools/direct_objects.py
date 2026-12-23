@@ -73,6 +73,11 @@ def text_view_at(place):
     return (place + 0x434, *scroll_bar_at(place + 0xC0))
 
 
+def list_view_at(place):
+    """The elements of a list view that is a member at `place`: its own, then its scroll bar's and its header's."""
+    return (place + 0x59C, *scroll_bar_at(place + 0x198), place + 0x574)
+
+
 # UI class over a virtual CScreenElement: (the element's place in a complete
 # object, vbptr offsets, how the constructor gets its rectangle (or the
 # place it chooses itself), its other arguments, its namespace; the places of its members' elements in the order
@@ -118,6 +123,14 @@ ELEMENTS = {
     "CCreateGroupDialog": (0x534, (4, 0x3C), (200, 160, 600, 360), (0, 0), GAME_SPACE,
                            (*(0xC8 + 0x90 * k + 0x70 for k in range(3)), 0x278, 0x2BC, 0x300,
                             *(0x344 + 0x94 * k + 0x74 for k in range(3)))),
+    "CGameStatsDialog": (0x73C, (4, 0x3C), (0, 0, 800, 600), (0,), GAME_SPACE,
+                         (0xC4, *list_view_at(0x108), 0x6C4 + 0x50)),
+    "CGameLaunchDialog": (0xCFC, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA, 0), GAME_SPACE,
+                          (*list_view_at(0xD0), *(0x68C + 0x80 * k + 0x60 for k in range(5)),
+                           *(0x90C + 0x94 * k + 0x74 for k in range(3)), 0xAC8, 0xB0C, 0xB50, 0xB94)),
+    "CConnectionDialog": (0x224, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA), GAME_SPACE, (0xCC, 0xF0)),
+    "CLoadGameDialog": (0x914, (4, 0x3C), (0, 0, 800, 600), (0, 0), GAME_SPACE,
+                        (*list_view_at(0x120), 0x6DC + 0x74, 0x770, 0x7B4 + 0x74, 0x848 + 0x74)),
 }
 
 
@@ -141,6 +154,8 @@ DIALOG_CALLEES = {
     "Lobby_ForgetLogin": (4, 0), "CMenuSharedData_GetLock": (0, 0), "CMenuSharedData_ConnectToLobby": (0, 0),
     "Win32_CLock_Construct": (4, lambda p, this: this), "Win32_CLock_Destroy": (0, 0), "Hooked_DebugLog": (0, 0),
     "CFTPThread_ConstructFiles": (20, fake_thread), "Win32_CMessagedThread_Start": (4, 0),
+    "CLoadGameDialog_FillSaveGameList": (0, 0), "CLoadGameDialog_FillCampaignList": (0, 0),  # (they read the disk)
+    "Win32_CEvent_Pulse": (0, 0),
     "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete

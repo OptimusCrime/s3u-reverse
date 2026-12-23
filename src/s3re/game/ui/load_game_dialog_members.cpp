@@ -16,6 +16,7 @@
 //   SetChecked argument with `sete dl`, the rest of EDX left over from
 //   IsChecked; SetChecked reads only the low byte (a bool).
 
+#include "game/ui/load_game_dialog_methods.h"
 #include "game/call.h"
 #include "msvc6/dynamic_cast.h"
 #include "game/ui/member_test_kit.h"
@@ -66,9 +67,11 @@ using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 // Purpose: Fills the load game dialog's list with the campaigns or the
 // savegames, whichever tab is active.
 std::uint32_t __fastcall CLoadGameDialog_FillList(CLoadGameDialog* self, void*) {
-    const auto* dialog = self;
-    const std::uintptr_t fill = dialog->campaign_tab != 0 ? kFillCampaignList : kFillSaveGameList;
-    return reinterpret_cast<Member0>(fill)(reinterpret_cast<std::uintptr_t>(self), nullptr);
+    if (self->campaign_tab != 0) {
+        return self->FillCampaignList();
+    }
+    // (EAX: whatever the other one leaves)
+    return S3RE_CALL_AS(0x0047b1d0, CLoadGameDialog_FillSaveGameList, decltype(&CLoadGameDialog_FillCampaignList))(self, nullptr);
 }
 
 S3RE_HOOK(0x0047a7b0, CLoadGameDialog_FillList, decltype(&CLoadGameDialog_FillList), Original_CLoadGameDialog_FillList, CLoadGameDialog_FillList);

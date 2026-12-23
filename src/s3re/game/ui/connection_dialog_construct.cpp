@@ -42,783 +42,299 @@
 //     reported by ThrowWin32Error 0x610de0 ("PulseEvent (hHandle)",
 //     "Win32\synchronize.ipp", 289, GetLastError, an empty string; flags
 //     0x800 / 0x1000).
-// Unwinding: funcinfo 0x677950 (89 states, below), conditional on the
-// flags for the element (bit 0) and the texts.
+// The local strings' allocator bytes are never read; ours are 0.
+// Unwinding (funcinfo 0x677950, 89 states): the lock, the local strings, the
+// memory of a control whose constructor threw, the members in reverse order,
+// the CDialog part and (most derived) the element, as the C++ compiler does
+// for ours. The controls already on the heap stay there.
 
 #include "game/ui/connection_dialog_methods.h"
-#include "game/ui/menu_dialogs_layout.h"
+#include "game/call.h"
+#include "game/framework/critical_section.h"
+#include "game/framework/thread_layout.h"
+#include "game/globals.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/texts.h"
+#include "game/ui/built_dialog_test_kit.h"
+#include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/dialog_builder.h"
-#include "game/framework/thread_layout.h"
-#include "game/call.h"
-#include "game/framework/framework_layout.h"
-#include "game/net/menu_shared_layout.h"
-#include "watcom/vector_base.h"
-#include "game/globals.h"
-#include "game/graphics/gfx_layout.h"
-#include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
-#include "game/ui/screen_element_layout.h"
+#include "game/ui/menu_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_base.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
-#include "msvc6/game_heap.h"
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
-#include <type_traits>
-
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/vectors_*.cpp
-VectorBase* __fastcall BareVectorConstructor_499690(VectorBase* self, void*, std::uint32_t capacity);
-}  // namespace s3re::watcom
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-void* __cdecl Crt_OperatorNew(std::uint32_t size);
-// msvc6/string.cpp
-String* __fastcall String_Default(String* self, void*, const std::uint8_t* allocator);
-String* __fastcall String_FromSubstr(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n,
-                                     const std::uint8_t* allocator);
-String* __fastcall String_FromSubstrDefault(String* self, void*, const String* x, std::uint32_t pos, std::uint32_t n);
-String* __fastcall String_FromText(String* self, void*, const char* s, const std::uint8_t* allocator);
-void __fastcall String_Destroy(String* self, void*);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                              std::uint32_t d);
-// framework/game_config_fields.cpp
-// framework/win32_locks.cpp
-// framework/win32_throwers.cpp
-void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
-                                      const msvc6::String* location);
-// graphics/graphics_helpers.cpp
-// net/menu_shared_data.cpp
-// ui/ui_static_text.cpp
-ui::CStaticText* __fastcall CStaticText_ConstructTextId(s3re::game::ui::CStaticText* self, void*, const RECT* rect,
-                                                      std::uint32_t textId, std::uint32_t font);
-// ui/text_button.cpp
-s3re::game::ui::CTextButton* __fastcall CTextButton_Construct(s3re::game::ui::CTextButton* self, void*, const RECT* rect, const msvc6::String* text,
-                                                std::uint32_t toggle, std::uint32_t file, std::uint32_t mostDerived);
-// ui/screen_element.cpp
-// ui/ui_control_constructors.cpp
-// ui/ui_dropdown_text.cpp
-// ui/ui_edit_setters.cpp
-// ui/ui_group_children.cpp
-// ui/ui_static_text.cpp
-ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* self, void*, const RECT* rect, const msvc6::String* text,
-                                       std::uint32_t font);
-// ui/ui_text_control_constructors.cpp
-s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(s3re::game::ui::CEditControl* self, void*, RECT rect, msvc6::String text,
-                                                 std::uint32_t mostDerived);
-
 namespace {
 
-using msvc6::String;
-using namespace ui::dialog;
 namespace build = ui::build;
-using ui::CEditControl;
-using ui::CListBox;
-using ui::CStaticText;
-using ui::CTextButton;
-using ui::StoreOwnVtables;
-
-constexpr std::uintptr_t kElementConstruct = 0x00415610;   // CScreenElement::CScreenElement()
-S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);     // CScreenElement::~CScreenElement
-constexpr std::uintptr_t kDialogConstruct = 0x00427850;    // CDialog::CDialog
-S3RE_CODE_CONSTANT std::uintptr_t kDialogDestroy = S3RE_CODE(0x0042a0a0, CDialog_Destroy);      // CDialog::~CDialog
-constexpr std::uintptr_t kGuiImage = 0x005fac70;           // CGraphicsData::GuiImagePointer
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
-constexpr std::uintptr_t kScaleBy4 = 0x0044c450;           // Lobby_ScaleBy4
-S3RE_CODE_CONSTANT std::uintptr_t kStaticImage = S3RE_CODE(0x0041d7a0, CStaticImage_Construct);        // CStaticImage::CStaticImage
-S3RE_CODE_CONSTANT std::uintptr_t kStaticImageDestroy = S3RE_CODE(0x0041d9b0, JmpThunk_41d9b0);  // ~CStaticImage
-constexpr std::uintptr_t kStaticTextId = 0x0041c680;       // CStaticText::CStaticText (text id)
-constexpr std::uintptr_t kStaticText = 0x0041c3e0;         // CStaticText::CStaticText (string)
-S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);  // CStaticText::~CStaticText
-constexpr std::uintptr_t kSetFontType = 0x0041ca60;        // CStaticText::SetFontType
-S3RE_CODE_CONSTANT std::uintptr_t kSessionVectorDestroy = S3RE_CODE(0x004629a0, ElementVectorDestructor_4629a0);  // its destructor (EH)
-constexpr std::uintptr_t kListBox = 0x0041ea20;            // CListBox::CListBox
-constexpr std::uintptr_t kTextButton = 0x0041b470;         // CTextButton::CTextButton (string)
-constexpr std::uintptr_t kEditControl = 0x00418820;        // CEditControl::CEditControl
-constexpr std::uintptr_t kSetMaxLength = 0x00418e50;       // CEditControl::SetMaxLength
-constexpr std::uintptr_t kEditSetText = 0x00418b40;        // CEditControl::SetText
-constexpr std::uintptr_t kGroupAddChild = 0x00416f10;      // CScreenGroup::AddChild
-constexpr std::uintptr_t kString14 = 0x00412120;           // GameConfig::String14
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
-constexpr std::uintptr_t kGetLock = 0x004672d0;            // CMenuSharedData::GetLock
-constexpr std::uintptr_t kLockConstruct = 0x0060da00;      // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);        // Win32::CLock::~CLock
-constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;    // Win32::ThrowWin32Error
-
-// The functors' members.
-
-constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kDialogEnd = offsetof(CConnectionDialog, draw_thread);
-constexpr std::size_t kBackground = offsetof(CConnectionDialog, background);
-constexpr std::size_t kCaption = offsetof(CConnectionDialog, title);
-constexpr std::size_t kSessions = offsetof(CConnectionDialog, sessions);
-constexpr std::size_t kElement = sizeof(CConnectionDialog) - sizeof(ui::CScreenElement);
-// Fields of the children and the shared data.
-constexpr std::size_t kSharedEventA = 0x0;  // -> +8 the event handle
-constexpr std::size_t kSharedEventB = 0x4;
-constexpr std::size_t kSharedBusy = 0x8;
 
 constexpr std::uint32_t kBackgroundImage = 0x20009;
 constexpr std::uint32_t kPicture = 0x2000a;
-constexpr std::uint32_t kCaptionText = 0x900e4;  // raw-ok: text id
-constexpr std::uint32_t kCaptionFont = 0x25;
-constexpr std::uint32_t kFont = 0x24;
 constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kAll = 0xffffffffu;
-constexpr std::uint32_t kListBoxBytes = sizeof(ui::WithElement<ui::CListBox>);
-constexpr std::uint32_t kTextButtonBytes = sizeof(ui::WithElement<ui::CTextButton>);
-constexpr std::uint32_t kEditBytes = sizeof(ui::WithElement<ui::CEditControl>);
-constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);
-static_assert(kListBoxBytes == 0x464 && kTextButtonBytes == 0x94 && kEditBytes == 0x90 && kStaticTextBytes == 0x44);
+constexpr std::uint32_t kTitleText = 0x900e4;  // raw-ok: a text id
+constexpr std::uint32_t kTitleFont = 0x25;
+constexpr std::uint32_t kFont = 0x24;
+constexpr std::uint32_t kAnyVariant = 0xffffffffu;
+constexpr std::uint32_t kPlayerListFlags = 4;
+constexpr std::uint32_t kCancelResult = 1;
 constexpr std::uint32_t kNameLength = 32;
-constexpr std::uint32_t kPulseEventLine = 289;
-constexpr LONG kScreenWidth = 800;
-constexpr LONG kScreenHeight = 600;
+constexpr RECT kScreen{0, 0, 800, 600};
 
-// The flags (esp+0x10).
-constexpr std::uint32_t kBuiltBase = 0x1;
-constexpr std::uint32_t kErrorStringA = 0x800;
-constexpr std::uint32_t kErrorStringB = 0x1000;
-
-// The original's frame: the three strings, the lock, and the argument slots
-// it reuses for the new objects and texts (esp+0x6c, esp+0x78).
-struct Frame {
-    String s1c, s2c, s3c;
-    framework::CLock lock;
-    std::uint32_t slot6c;
-    std::uint32_t slot78;
-    String argument;  // the CEditControls' by-value string (slot78 points to it)
-};
-
-enum Kind : std::uint8_t { kMember, kDelete6c, kDelete78, kArgString, kS1c, kS2c, kS3c, kLock };
-struct FrameUnwind {
-    int toState;
-    Kind kind;
-    std::uintptr_t destroy;
-    std::size_t offset;    // kMember
-    std::uint32_t flag;    // destroyed only with this flag (0: always)
-};
-S3RE_CODE_CONSTANT std::uintptr_t D = kStringDestroy;
-S3RE_CODE_CONSTANT std::uintptr_t T = kStringTidyFree;
-// A text block's states from `s` (the new object): s1c, the first and
-// second temporaries, the flagged text (twice), the text.
-#define S3RE_BLOCK(s, del, first, second, bit)                                                         \
-    {4, del, 0, 0, 0}, {s, kS1c, T, 0, 0}, {s + 1, first, T, 0, 0}, {s + 2, second, T, 0, 0},           \
-        {s, kS1c, D, 0, bit}, {4, kS1c, D, 0, bit}, { 4, kS1c, T, 0, 0 }
-S3RE_CODE_CONSTANT FrameUnwind kUnwind[] = {
-    {-1, kMember, kElementDestroy, kElement, kBuiltBase},   // 0
-    {0, kMember, kDialogDestroy, kDialogEnd, 0},            // 1
-    {1, kMember, kStaticImageDestroy, kBackground, 0},      // 2
-    {2, kMember, kStaticTextDestroy, kCaption, 0},          // 3
-    {3, kMember, kSessionVectorDestroy, kSessions, 0},      // 4
-    {4, kDelete6c, 0, 0, 0},                                // 5
-    S3RE_BLOCK(6, kDelete78, kS3c, kS2c, 0x2),              // 6..12
-    {4, kDelete6c, 0, 0, 0}, {4, kDelete6c, 0, 0, 0},       // 13, 14
-    S3RE_BLOCK(15, kDelete78, kS2c, kS3c, 0x4),             // 15..21
-    S3RE_BLOCK(22, kDelete6c, kS2c, kS3c, 0x8),             // 22..28
-    S3RE_BLOCK(29, kDelete6c, kS2c, kS3c, 0x10),            // 29..35
-    {4, kDelete6c, 0, 0, 0}, {36, kArgString, D, 0, 0},     // 36, 37
-    {4, kDelete6c, 0, 0, 0}, {38, kArgString, D, 0, 0},     // 38, 39
-    S3RE_BLOCK(40, kDelete78, kS2c, kS3c, 0x20),            // 40..46
-    S3RE_BLOCK(47, kDelete78, kS2c, kS3c, 0x40),            // 47..53
-    S3RE_BLOCK(54, kDelete6c, kS2c, kS3c, 0x80),            // 54..60
-    S3RE_BLOCK(61, kDelete6c, kS2c, kS3c, 0x100),           // 61..67
-    S3RE_BLOCK(68, kDelete6c, kS2c, kS3c, 0x200),           // 68..74
-    S3RE_BLOCK(75, kDelete78, kS3c, kS2c, 0x400),           // 75..81
-    {4, kLock, kLockDestroy, 0, 0},                         // 82
-    {82, kS3c, T, 0, 0}, {83, kS1c, T, 0, 0}, {84, kS2c, T, 0, 0},  // 83..85
-    {82, kS3c, D, 0, kErrorStringA}, {82, kS3c, D, 0, kErrorStringB}, {82, kS3c, T, 0, 0},  // 86..88
-};
-#undef S3RE_BLOCK
-static_assert(sizeof(kUnwind) / sizeof(kUnwind[0]) == 89);
-
-void UnwindFrame(CConnectionDialog* dialog, Frame& f, int state, std::uint32_t flags) {
-    while (state >= 0) {
-        const FrameUnwind& e = kUnwind[state];
-        if (e.flag == 0 || (flags & e.flag) != 0) {
-            switch (e.kind) {
-                case kMember: CallThis(e.destroy, build::Address(dialog) + e.offset); break;
-                case kDelete6c:
-                    msvc6::GameOperatorDelete(f.slot6c);
-                    break;
-                case kDelete78:
-                    msvc6::GameOperatorDelete(f.slot78);
-                    break;
-                case kArgString: CallThis(e.destroy, f.slot78); break;
-                case kS1c: CallThis(e.destroy, &f.s1c); break;
-                case kS2c: CallThis(e.destroy, &f.s2c); break;
-                case kS3c: CallThis(e.destroy, &f.s3c); break;
-                case kLock: CallThis(e.destroy, &f.lock); break;
-            }
-        }
-        state = e.toState;
-    }
+// A button or label with one of the game's texts; null without memory.
+ui::CTextButton* NewButton(gfx::CGraphicsData* graphics, std::uint32_t textId, RECT place) {
+    return new ui::CTextButton(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(), 0,
+                               kButtonStyle);
+}
+ui::CStaticText* NewLabel(gfx::CGraphicsData* graphics, std::uint32_t textId, RECT place) {
+    return new ui::CStaticText(Place{place}, TextCopy(graphics->TextAddress(textId, kAnyVariant)).get(), kFont);
 }
 
-struct Context {
-    CConnectionDialog* dialog;
-    Frame& f;
-    volatile int& state;
-    volatile std::uint32_t& flags;
-    build::Layout layout;
-};
-
-// A heap object (operator new; state `s`), kept in the slot esp+0x6c or
-// esp+0x78.
-template <typename Control>
-Control* NewObject(Context& c, std::uint32_t bytes, bool slot78, int s) {
-    void* const object = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(bytes);
-    (slot78 ? c.f.slot78 : c.f.slot6c) = build::Address(object);
-    c.state = s;
-    return static_cast<Control*>(object);
-}
-
-// 0x47c218 and the like: s1c = string(string(TextAddress(id))) (states
-// s + 1 .. s + 3; the allocator bytes the low byte of the slot esp+0x6c,
-// which holds the text when the object is in esp+0x78); `substr` the
-// variant of 0x90010 (a substr constructor instead of _Tidy + assign).
-void BuildText(Context& c, std::uint32_t id, bool textInSlot6c, int s, String* first, String* second,
-               bool substr) {
-    Frame& f = c.f;
-    const char* const text = c.dialog->graphics->TextAddress(id, kAll);
-    if (textInSlot6c) {
-        f.slot6c = build::Address(text);
-    }
-    f.s1c.allocator = static_cast<std::uint8_t>(f.slot6c);
-    msvc6::String_Tidy(&f.s1c, nullptr, 0);
-    c.state = s + 1;
-    if (text == nullptr) {
-        return;
-    }
-    first->allocator = static_cast<std::uint8_t>(f.slot6c);
-    msvc6::String_Tidy(first, nullptr, 0);
-    first->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
-    if (substr) {
-        c.state = s + 2;
-        second->FromSubstr(first, 0, kAll, reinterpret_cast<const std::uint8_t*>(&f.slot6c));
-    } else {
-        second->allocator = static_cast<std::uint8_t>(f.slot6c);
-        c.state = s + 2;
-        msvc6::String_Tidy(second, nullptr, 0);
-        msvc6::String_AssignSubstr(second, nullptr, first, 0, kAll);
-    }
-    c.state = s + 3;
-    msvc6::String_AssignSubstr(&f.s1c, nullptr, second, 0, msvc6::detail::Npos());
-    msvc6::String_Tidy(second, nullptr, 1);
-    msvc6::String_Tidy(first, nullptr, 1);
-}
-
-// After the constructor: the text destroyed (inlined erase(0, npos) and
-// _Tidy(true); state s + 6), if its flag is set.
-void DestroyText(Context& c, std::uint32_t bit, int s) {
-    c.state = 4;
-    if ((c.flags & bit) == 0) {
-        return;
-    }
-    c.flags = c.flags & ~bit;
-    c.state = s + 6;
-    msvc6::detail::Erase(&c.f.s1c, 0, msvc6::detail::Npos());
-    c.state = 4;
-    msvc6::String_Tidy(&c.f.s1c, nullptr, 1);
-}
-
-struct TextControl {
-    std::uint32_t text;
-    std::uint32_t x, y, right, bottom;
-    std::uint32_t bit;
-    int state;
-    bool slot78;
-};
-
-// A CTextButton or CStaticText with a text (0x47c1ed and the like); null
-// when there is no memory.
-template <typename Control>
-Control* NewTextControl(Context& c, const TextControl& t) {
-    constexpr bool kIsButton = std::is_same_v<Control, CTextButton>;
-    auto* control = NewObject<Control>(c, kIsButton ? kTextButtonBytes : kStaticTextBytes, t.slot78, t.state);
-    if (control != nullptr) {
-        String* first = t.state == 6 ? &c.f.s3c : &c.f.s2c;
-        String* second = t.state == 6 ? &c.f.s2c : &c.f.s3c;
-        BuildText(c, t.text, t.slot78, t.state, first, second, false);
-        c.flags = c.flags | t.bit;
-        c.state = t.state + 4;
-        const RECT* rect = c.layout.At(t.x, t.y, t.right, t.bottom);
-        if constexpr (kIsButton) {
-            control = control->Construct(rect, &c.f.s1c, 0, kButtonStyle, 1);
-        } else {
-            control = control->Construct(rect, &c.f.s1c, kFont);
-        }
-    }
-    return control;
-}
-
-CListBox* NewListBox(Context& c, std::uint32_t x, std::uint32_t y, std::uint32_t right, std::uint32_t bottom,
-                     std::uint32_t style, int s) {
-    auto* list = NewObject<CListBox>(c, kListBoxBytes, false, s);
-    if (list != nullptr) {
-        list = list->Construct(*c.layout.At(x, y, right, bottom), style, 1);
-    }
-    c.state = 4;
-    return list;
-}
-
-// 0x47c938 / 0x47c9bc: a CEditControl with a string by value (built in
-// place; the callee owns it).
-CEditControl* NewEdit(Context& c, bool fromConfig, std::uint32_t x, std::uint32_t y, std::uint32_t right,
-                      std::uint32_t bottom, int s) {
-    auto* edit = NewObject<CEditControl>(c, kEditBytes, false, s);
-    if (edit != nullptr) {
-        String* argument = &c.f.argument;
-        c.f.slot78 = build::Address(argument);
-        if (fromConfig) {
-            argument->FromSubstrDefault(build::As<const String>(g_config.get().String14()), 0, kAll);
-        } else {
-            argument->FromChars(texts::kEmpty.c_str(), kAll);
-        }
-        const RECT rect = *c.layout.At(x, y, right, bottom);
-        edit = S3RE_CALL(kEditControl, CEditControl_Construct)(
-            edit, nullptr, rect, *argument, 1);
-    }
-    c.state = 4;
-    return edit;
-}
-
-void ReportPulseFailure(Context& c, std::uint32_t flag, int s) {
-    c.flags = c.flags | flag;
-    c.state = s;
-    const std::uint32_t lastError = g_importGetLastError.get()();
-    S3RE_CALL(kThrowWin32Error, Win32_ThrowWin32Error)(texts::kVerifyPulseEvent.c_str(), texts::kSynchronizeIpp.c_str(),
-                                                       kPulseEventLine, lastError, &c.f.s3c);
-}
-
-// 0x47d5d4: under the shared data's lock: the address text and the two
-// events pulsed.
-void PulseEvents(Context& c, MenuSharedData* sharedArg) {
-    Frame& f = c.f;
-    MenuSharedData* const shared = c.dialog->shared;
-    f.lock.Lock(shared->GetLock());
-    c.state = 82;
+// 0x47d5d4: under the shared data's lock: a net thread that does nothing yet
+// is asked to become idle, the address text is taken over, and both of the
+// net thread's events are pulsed.
+void WakeNetThread(CConnectionDialog* dialog) {
+    MenuSharedData* const shared = dialog->shared;
+    const GameLock lock(shared->GetLock());
     if (shared->net_state == static_cast<std::int32_t>(MenuNetState::kNone)) {
         shared->requested_state = static_cast<std::int32_t>(MenuNetState::kIdle);
     }
-    c.dialog->address_edit->SetText(&shared->text_bc);
-
-    auto pulse = [&](const framework::CEvent* event) {
-        return g_importPulseEvent.get()(event->handle);
-    };
-    if (pulse(shared->net_to_event) == 0) {
-        // 0x47d636: the location string "" (string(string(""))).
-        f.s3c.Default(reinterpret_cast<const std::uint8_t*>(&f.slot6c));
-        c.state = 83;
-        f.s1c.FromText(texts::kEmpty.c_str(), reinterpret_cast<const std::uint8_t*>(&f.slot78));
-        c.state = 84;
-        f.s2c.FromSubstr(&f.s1c, 0, kAll, reinterpret_cast<const std::uint8_t*>(&sharedArg));
-        c.state = 85;
-        msvc6::String_AssignSubstr(&f.s3c, nullptr, &f.s2c, 0, msvc6::detail::Npos());
-        msvc6::String_Tidy(&f.s2c, nullptr, 1);
-        msvc6::String_Tidy(&f.s1c, nullptr, 1);
-        ReportPulseFailure(c, kErrorStringA, 86);
-        c.state = 82;
-        if ((c.flags & kErrorStringA) != 0) {
-            c.flags = c.flags & ~kErrorStringA;
-            f.s3c.Destroy();
-        }
-    }
-    if (pulse(shared->net_from_event) == 0) {
-        f.s3c.FromChars(texts::kEmpty.c_str(), kAll);
-        ReportPulseFailure(c, kErrorStringB, 87);
-        c.state = 82;
-        if ((c.flags & kErrorStringB) != 0) {
-            c.flags = c.flags & ~kErrorStringB;
-            c.state = 88;
-            f.s3c.Erase(0u, msvc6::detail::Npos());
-            msvc6::String_Tidy(&f.s3c, nullptr, 1);
-        }
-    }
-    c.state = 4;
-    f.lock.Unlock();
+    dialog->address_edit->SetText(&shared->text_bc);
+    shared->net_to_event->Pulse();
+    shared->net_from_event->Pulse();
 }
 
 }  // namespace
 
-s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                                      menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                      std::uint32_t mostDerived);
-using ConnectionConstructFn = decltype(&CConnectionDialog_Construct);
+CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+                                     MenuSharedData* sharedData)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCConnectionDialog_group),
+                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCConnectionDialog))),
+      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+      shared(sharedData),
+      draw_thread(drawThread),
+      graphics(graphicsData),
+      background(Place{Scaled(0, 0, 200, 150)}, kPicture),
+      title(Place{Scaled(78, 7, 129, 13)}, kTitleText, kTitleFont),
+      search_button(nullptr),
+      new_game_button(nullptr),
+      join_button(nullptr),
+      cancel_button(nullptr),
+      provider_list(nullptr),
+      game_list(nullptr),
+      player_list(nullptr),
+      status_text(nullptr),
+      provider_functor(this, S3RE_CALL(0x0047db90, CConnectionDialog_OnProviderSelected)),
+      game_functor(this, S3RE_CALL(0x0047ecc0, CConnectionDialog_OnGameSelected)),
+      idle_functor(this, S3RE_CALL(0x0047e270, CConnectionDialog_OnIdle)),
+      search_functor(this, S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames)),
+      new_game_functor(this, S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame)),
+      join_functor(this, S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame)) {
+    S3RE_PART_FUNCTION("@CConnectionDialog_ConstructPart@24");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCConnectionDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCConnectionDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCConnectionDialog_element);
+    title.SetFontType(7);
 
-S3RE_HOOK(0x0047bf20, CConnectionDialog_Construct, decltype(&CConnectionDialog_Construct), Original_CConnectionDialog_Construct,
-          CConnectionDialog_Construct);
+    // 0x47c194: the children on the heap.
+    provider_list = new ui::CListBox(Scaled(32, 30, 98, 55), 0);
+    search_button = NewButton(graphics, 0x90005, Scaled(32, 57, 57, 63));
+    game_list = new ui::CListBox(Scaled(32, 79, 98, 110), 0);
+    player_list = new ui::CListBox(Scaled(114, 79, 180, 110), kPlayerListFlags);
+    new_game_button = NewButton(graphics, 0x90006, Scaled(170, 139, 195, 145));
+    join_button = NewButton(graphics, 0x90007, Scaled(140, 139, 165, 145));
+    cancel_button = NewButton(graphics, 0x90008, Scaled(110, 139, 135, 145));
+    name_edit = new ui::CEditControl(Scaled(114, 30, 180, 36),
+                                     StringCopy(build::As<const msvc6::String>(g_config.get().String14())).get());
+    address_edit = new ui::CEditControl(Scaled(114, 49, 180, 55), &kNoCaption);
+    captions[0] = NewLabel(graphics, 0x90009, Scaled(32, 22, 98, 28));
+    captions[1] = NewLabel(graphics, 0x9000a, Scaled(32, 71, 98, 77));
+    captions[2] = NewLabel(graphics, 0x9000b, Scaled(114, 71, 180, 77));
+    captions[3] = NewLabel(graphics, 0x9000c, Scaled(114, 22, 180, 28));
+    address_label = NewLabel(graphics, 0x9000d, Scaled(114, 41, 180, 47));
+    status_text = NewLabel(graphics, 0x90010, Scaled(32, 123, 98, 129));
+
+    // 0x47d37c: the children's settings.
+    cancel_button->command_id = kCancelResult;
+    address_edit->Element()->SetFlag1F(1);
+    name_edit->Element()->SetFlag1F(1);
+    name_edit->SetMaxLength(kNameLength);
+    provider_list->Element()->SetFlag1F(1);
+    game_list->Element()->SetFlag1F(1);
+    player_list->Element()->SetFlag1F(1);
+    provider_list->listener = &provider_functor;
+    game_list->listener = &game_functor;
+    game_list->timer_functor = &idle_functor;
+    search_button->click_functor = &search_functor;
+    new_game_button->click_functor = &new_game_functor;
+    join_button->click_functor = &join_functor;
+
+    // 0x47d474: the group's children.
+    CScreenGroup::AddChild(&background);
+    CScreenGroup::AddChild(&title);
+    CScreenGroup::AddChild(provider_list->Element());
+    CScreenGroup::AddChild(search_button->Element());
+    CScreenGroup::AddChild(game_list->Element());
+    CScreenGroup::AddChild(player_list->Element());
+    CScreenGroup::AddChild(new_game_button->Element());
+    CScreenGroup::AddChild(join_button->Element());
+    CScreenGroup::AddChild(cancel_button->Element());
+    for (ui::CStaticText* const caption : captions) {
+        CScreenGroup::AddChild(caption);
+    }
+    CScreenGroup::AddChild(status_text);
+    CScreenGroup::AddChild(name_edit->Element());
+    WakeNetThread(this);
+}
+
+extern "C" CConnectionDialog* __fastcall CConnectionDialog_ConstructPart(CConnectionDialog* self, void* edx,
+                                                                         gfx::CGraphicsData* graphicsData,
+                                                                         menus::CDrawThread* drawThread,
+                                                                         MenuSharedData* sharedData,
+                                                                         std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds the multiplayer connection screen: the provider, game and
 // player lists, the join / create / back buttons, the name and address
 // fields and their captions; then signals the network side through the
 // shared data's events.
-s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectionDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
-                                                      menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                      std::uint32_t mostDerived) {
-    Frame f;
-    std::memset(static_cast<void*>(&f), 0, sizeof(f));
-    f.slot6c = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(graphicsData));
-    f.slot78 = mostDerived;
-    volatile int state = -1;
-    volatile std::uint32_t flags = 0;
-    Context c{dialog, f, state, flags, {}};
-    __try {
-        if (mostDerived != 0) {
-            build::StartMostDerived(dialog, vbtables::kCConnectionDialog, vbtables::kCConnectionDialog_group);
-            flags = kBuiltBase;
-            state = 0;
-        }
-        auto* const graphics = graphicsData;
-        const std::uint32_t background =
-            graphics->GuiImagePointer(reinterpret_cast<gfx::GfxDword*>(&f.slot78), kBackgroundImage)->image;
-        const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        dialog->CDialog::Construct(screen, background, 0);
-        dialog->shared = sharedData;
-        dialog->draw_thread = drawThread;
-        dialog->graphics = graphics;
-        state = 1;
-        dialog->background.Construct(c.layout.At(0, 0, 200, 150), kPicture);
-        state = 2;
-        dialog->title.ConstructTextId(c.layout.At(78, 7, 129, 13), kCaptionText, kCaptionFont);
-        state = 3;
-
-        // 0x47c034: the child pointers, the functors, the sessions' vector.
-        dialog->search_button = nullptr;
-        dialog->new_game_button = nullptr;
-        dialog->join_button = nullptr;
-        dialog->cancel_button = nullptr;
-        dialog->provider_list = nullptr;
-        dialog->game_list = nullptr;
-        dialog->player_list = nullptr;
-        dialog->status_text = nullptr;
-        ::new (&dialog->provider_functor) ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog>(
-            dialog, S3RE_CALL(0x0047db90, CConnectionDialog_OnProviderSelected));
-        ::new (&dialog->game_functor) ui::CFunctor2<ui::CScreenElement*, std::int32_t, CConnectionDialog>(
-            dialog, S3RE_CALL(0x0047ecc0, CConnectionDialog_OnGameSelected));
-        ::new (&dialog->idle_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
-            dialog, S3RE_CALL(0x0047e270, CConnectionDialog_OnIdle));
-        ::new (&dialog->search_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
-            dialog, S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames));
-        ::new (&dialog->new_game_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
-            dialog, S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame));
-        ::new (&dialog->join_functor) ui::CFunctor1<ui::CScreenElement*, CConnectionDialog>(
-            dialog, S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame));
-        ::new (dialog->sessions.get()) watcom::WCValSortedVector<framework::CRunningSession>();
-        StoreOwnVtables(dialog, vtables::kCConnectionDialog, vtables::kCConnectionDialog_group,
-                        vtables::kCConnectionDialog_element);
-        state = 4;
-        dialog->title.SetFontType(7u);
-
-        // 0x47c194: the children on the heap.
-        dialog->provider_list = NewListBox(c, 32, 30, 98, 55, 0, 5);
-        dialog->search_button = NewTextControl<CTextButton>(c, {0x90005, 32, 57, 57, 63, 0x2, 6, true});
-        DestroyText(c, 0x2, 6);
-        dialog->game_list = NewListBox(c, 32, 79, 98, 110, 0, 13);
-        dialog->player_list = NewListBox(c, 114, 79, 180, 110, 4, 14);
-        dialog->new_game_button = NewTextControl<CTextButton>(c, {0x90006, 170, 139, 195, 145, 0x4, 15, true});
-        DestroyText(c, 0x4, 15);
-        dialog->join_button = NewTextControl<CTextButton>(c, {0x90007, 140, 139, 165, 145, 0x8, 22, false});
-        DestroyText(c, 0x8, 22);
-        dialog->cancel_button = NewTextControl<CTextButton>(c, {0x90008, 110, 139, 135, 145, 0x10, 29, false});
-        DestroyText(c, 0x10, 29);
-        dialog->name_edit = NewEdit(c, true, 114, 30, 180, 36, 36);
-        dialog->address_edit = NewEdit(c, false, 114, 49, 180, 55, 38);
-        dialog->captions[0] = NewTextControl<CStaticText>(c, {0x90009, 32, 22, 98, 28, 0x20, 40, true});
-        DestroyText(c, 0x20, 40);
-        dialog->captions[1] = NewTextControl<CStaticText>(c, {0x9000a, 32, 71, 98, 77, 0x40, 47, true});
-        DestroyText(c, 0x40, 47);
-        dialog->captions[2] = NewTextControl<CStaticText>(c, {0x9000b, 114, 71, 180, 77, 0x80, 54, false});
-        DestroyText(c, 0x80, 54);
-        dialog->captions[3] = NewTextControl<CStaticText>(c, {0x9000c, 114, 22, 180, 28, 0x100, 61, false});
-        DestroyText(c, 0x100, 61);
-        dialog->address_label = NewTextControl<CStaticText>(c, {0x9000d, 114, 41, 180, 47, 0x200, 68, false});
-        DestroyText(c, 0x200, 68);
-
-        // 0x47d221: the last static text (substr variant; destroyed by
-        // erase 0x407b10 and an inlined release).
-        {
-            constexpr std::uint32_t kBit = 0x400;
-            auto* text = NewObject<CStaticText>(c, kStaticTextBytes, true, 75);
-            if (text != nullptr) {
-                BuildText(c, 0x90010, false, 75, &f.s3c, &f.s2c, true);
-                flags = flags | kBit;
-                state = 79;
-                text = text->Construct(c.layout.At(32, 123, 98, 129), &f.s1c, kFont);
-            }
-            dialog->status_text = text;
-            state = 4;
-            if ((flags & kBit) != 0) {
-                flags = flags & ~kBit;
-                state = 81;
-                f.s1c.Erase(0u, msvc6::detail::Npos());
-                state = 4;
-                if (f.s1c.ptr != nullptr) {
-                    msvc6::detail::Release(f.s1c.ptr);
-                }
-            }
-        }
-
-        // 0x47d37c: the children's settings.
-        dialog->cancel_button->command_id = 1;
-        dialog->address_edit->Element()->SetFlag1F(1u);
-        dialog->name_edit->Element()->SetFlag1F(1u);
-        dialog->name_edit->SetMaxLength(kNameLength);
-        dialog->provider_list->Element()->SetFlag1F(1u);
-        dialog->game_list->Element()->SetFlag1F(1u);
-        dialog->player_list->Element()->SetFlag1F(1u);
-        dialog->provider_list->listener = &dialog->provider_functor;
-        dialog->game_list->listener = &dialog->game_functor;
-        dialog->game_list->timer_functor = &dialog->idle_functor;
-        dialog->search_button->click_functor = &dialog->search_functor;
-        dialog->new_game_button->click_functor = &dialog->new_game_functor;
-        dialog->join_button->click_functor = &dialog->join_functor;
-
-        // 0x47d474: the group's children.
-        dialog->CScreenGroup::AddChild(&dialog->background);
-        dialog->CScreenGroup::AddChild(&dialog->title);
-        dialog->CScreenGroup::AddChild(ElementOf(dialog->provider_list));
-        dialog->CScreenGroup::AddChild(ElementOf(dialog->search_button));
-        dialog->CScreenGroup::AddChild(ElementOf(dialog->game_list));
-        dialog->CScreenGroup::AddChild(ElementOf(dialog->player_list));
-        dialog->CScreenGroup::AddChild(ElementOf(dialog->new_game_button));
-        dialog->CScreenGroup::AddChild(ElementOf(dialog->join_button));
-        dialog->CScreenGroup::AddChild(ElementOf(dialog->cancel_button));
-        for (CStaticText* const caption : dialog->captions) {
-            dialog->CScreenGroup::AddChild(caption);
-        }
-        dialog->CScreenGroup::AddChild(dialog->status_text);
-        dialog->CScreenGroup::AddChild(ElementOf(dialog->name_edit));
-
-        PulseEvents(c, sharedData);
-    } __finally {
-        if (AbnormalTermination()) {
-            UnwindFrame(dialog, f, state, flags);
-        }
-    }
-    return dialog;
+CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectionDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
+                                                          menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                                                          std::uint32_t mostDerived) {
+    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CConnectionDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, sharedData, mostDerived);
+    });
 }
+
+S3RE_HOOK(0x0047bf20, CConnectionDialog_Construct, decltype(&CConnectionDialog_Construct),
+          Original_CConnectionDialog_Construct, CConnectionDialog_Construct);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog and the
-// shared data in the scene, the children on the fake heap; every callee a
-// recording stub (the constructors return their object and give it a vbptr
-// to a scene element whose slot 6 records; the texts by contents) except the
-// string functions; PulseEvent and GetLastError patched (PulseEvent fails at
-// random); one case in four makes the n-th stub throw, some operator new
-// calls fail.
+// Tests (game/ui/built_dialog_test_kit.h): the bases, the members and the
+// controls on the heap are built for real, now and then without memory for
+// the labels (the other controls are used without a check). The lock is
+// recorded, PulseEvent (failing at random) and GetLastError are patched;
+// ThrowWin32Error returns.
 // ---------------------------------------------------------------------------
 
 namespace {
 
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
+namespace kit = ui::kit;
 
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kShared = 0x1000;
-constexpr std::size_t kEvents = 0x1200;
-constexpr std::size_t kTexts = 0x1400;  // 8 texts of 0x40
-constexpr std::size_t kConfigString = 0x1700;
-constexpr std::size_t kChildElement = 0x3c00;
-constexpr std::size_t kVbTables = 0x3e00;
+constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
+constexpr std::size_t kConfigName = 0x0120;
+constexpr std::size_t kEvents = 0x0140;
+constexpr std::size_t kSharedData = 0x0600;
 
-std::uint32_t Addr(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
-// The constructed object's vbptr (+4) to a vbtable inside it (+0x10) whose
-// displacement reaches the scene's child element.
-void GiveElement(std::uint32_t object) {
-    if (object == 0) {
-        return;
-    }
-    const std::uint32_t element = scene::SceneAt(kChildElement);
-    *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(object + 4)) = object + 0x10;
-    *reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(object + 0x14)) = element - (object + 4);
-}
-
-std::uint32_t __fastcall DialogStub(std::uint32_t self, void*, RECT rect, std::uint32_t background,
-                                    std::uint32_t mostDerived) {
-    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
-                                     background, mostDerived};
-    return dt::LogCall(kDialogConstruct, self, values, 6);
-}
-
-std::uint32_t __fastcall ListBoxStub(std::uint32_t self, void*, RECT rect, std::uint32_t style, std::uint32_t a) {
-    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
-                                     style, a};
-    dt::LogCall(kListBox, self, values, 6);
-    GiveElement(self);
-    return self;
-}
-
-std::uint32_t __fastcall EditStub(std::uint32_t self, void*, RECT rect, String text, std::uint32_t a) {
-    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
-                                     dt::StringContents(Addr(&text)), a};
-    const std::uint32_t values2[1] = {text.allocator};
-    msvc6::String_Destroy(&text, nullptr);
-    dt::LogCall(kEditControl, self, values, 6);
-    scene::Current().log.push_back(values2[0]);
-    GiveElement(self);
-    return self;
+msvc6::String* ConfigName() { return reinterpret_cast<msvc6::String*>(kit::Current().base + kConfigName); }
+msvc6::String* __fastcall ConfigNameStub(std::uint32_t self, void*) {
+    kit::Record(0x00412120, self, nullptr, 0);
+    return ConfigName();
 }
 
 int __stdcall PulseEventStub(void* handle) {
-    const std::uint32_t values[1] = {Addr(handle)};
-    const std::uint32_t eax = dt::LogCall(0x6550d4, 0, values, 1);  // raw-ok: the import slot as the id
-    return scene::Current().rng.Chance(1, 4) ? 0 : static_cast<int>(eax | 1);
+    const auto value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(handle));
+    return static_cast<int>(kit::Record(0x6550d4, 0, &value, 1));  // raw-ok: the import slot as the id
 }
-
 std::uint32_t __stdcall GetLastErrorStub() {
-    return dt::LogCall(0x6550e8, 0, nullptr, 0);  // raw-ok: the import slot as the id
+    return kit::Record(0x6550e8, 0, nullptr, 0);  // raw-ok: the import slot as the id
+}
+std::uint32_t __fastcall ThrowStub(const char* expression, const char* file, std::uint32_t line, std::uint32_t code,
+                                   const msvc6::String* location) {
+    const std::uint32_t values[4] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(expression)),
+                                     static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(file)), line, code};
+    kit::Record(0x00610de0, 0, values, 4, false);
+    return kit::RecordText(0x00610de0, 0, *location);
+}
+// (~CLock never throws: the planned exception comes at another call)
+std::uint32_t __fastcall UnlockStub(std::uint32_t self, void*) {
+    const int throwAt = kit::g_dialogRun.throwAt;
+    kit::g_dialogRun.throwAt = -1;
+    const std::uint32_t result = kit::Record(0x0060da20, self, nullptr, 0);
+    kit::g_dialogRun.throwAt = throwAt;
+    return result;
 }
 
-void __fastcall ThrowStub(const char* expression, const char* file, std::uint32_t line, std::uint32_t code,
-                          const String* location) {
-    const std::uint32_t values[6] = {Addr(expression), Addr(file), line, code, dt::StringContents(Addr(location)),
-                                     location->allocator};
-    dt::LogCall(static_cast<std::uint32_t>(kThrowWin32Error), 0, values, 6);
-}
-
-void Compare(test::Context& ctx, ConnectionConstructFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kElementConstruct, 0>()
-        .This<kElementDestroy, 0>()
-        .This<kDialogDestroy, 0>()
-        .This<kGuiImage, 2>()
-        .This<kTextAddress, 2>()
-        .This<kScaleBy4, 5>()
-        .This<kStaticImage, 2>()
-        .This<kStaticImageDestroy, 0>()
-        .This<kStaticTextId, 3>()
-        .This<kStaticText, 3>()
-        .This<kStaticTextDestroy, 0>()
-        .This<kSetFontType, 1>()
-        .This<kSessionVectorDestroy, 0>()
-        .This<kTextButton, 5>()
-        .This<kSetMaxLength, 1>()
-        .This<kEditSetText, 1>()
-        .This<kGroupAddChild, 1>()
-        .This<kString14, 0>()
-        .This<kGetLock, 0>()
-        .This<kLockConstruct, 1>()
-        .This<kLockDestroy, 0>()
-        .Custom(kDialogConstruct, reinterpret_cast<const void*>(&DialogStub))
-        .Custom(kListBox, reinterpret_cast<const void*>(&ListBoxStub))
-        .Custom(kEditControl, reinterpret_cast<const void*>(&EditStub))
-        .Custom(kThrowWin32Error, reinterpret_cast<const void*>(&ThrowStub));
-    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kStaticText), 2u}, {static_cast<std::uint32_t>(kTextButton), 2u}};
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kTextAddress) {
-            *eax = rng.Chance(1, 8) ? 0 : scene::SceneAt(kTexts + (args[0] & 7) * 0x40);
-        } else if (id == kTextButton || id == kStaticText) {
-            GiveElement(self);
-            *eax = self;
-        } else if (id == kString14) {
-            *eax = scene::SceneAt(kConfigString);
-        }
-        return true;
+void Compare(test::Context& ctx, decltype(&CConnectionDialog_Construct) ours, int cases) {
+    const kit::ListBoxFontStubs font;
+    kit::Stubs stubs;
+    stubs.This<0x004672d0, 0>()   // CMenuSharedData::GetLock
+        .This<0x0060da00, 1>();   // Win32::CLock::CLock
+    const test::ScopedJump name(0x00412120, reinterpret_cast<const void*>(&ConfigNameStub));
+    const test::ScopedJump unlock(0x0060da20, reinterpret_cast<const void*>(&UnlockStub));
+    const test::ScopedJump thrower(0x00610de0, reinterpret_cast<const void*>(&ThrowStub));
+    const void* const pulse = reinterpret_cast<const void*>(&PulseEventStub);
+    const void* const lastError = reinterpret_cast<const void*>(&GetLastErrorStub);
+    test::PatchBytes(g_importPulseEvent.address(), &pulse, sizeof(pulse));
+    test::PatchBytes(g_importGetLastError.address(), &lastError, sizeof(lastError));
+    const auto with = [](decltype(&CConnectionDialog_Construct) fn) {
+        return [fn](CConnectionDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
+            const std::uintptr_t base = kit::Current().base;
+            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
+            kit::MakeString(r, buffer, *ConfigName(), 0);
+            auto* const shared = reinterpret_cast<MenuSharedData*>(base + kSharedData);
+            kit::MakeString(r, buffer, shared->text_bc, 1);
+            shared->net_to_event = reinterpret_cast<framework::CEvent*>(base + kEvents);
+            shared->net_from_event = reinterpret_cast<framework::CEvent*>(base + kEvents + 0x10);
+            if (r.Chance(1, 2)) {
+                shared->net_state = 0;
+            }
+            if (r.Chance(1, 8)) {
+                kit::g_dialogRun.failingSize = sizeof(ui::CStaticText);
+            }
+            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
+                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), shared, mostDerived);
+        };
     };
-    scene::ThisSlot(0x18, 1);
-    const std::uint32_t pulse = Addr(reinterpret_cast<const void*>(&PulseEventStub));
-    const std::uint32_t lastError = Addr(reinterpret_cast<const void*>(&GetLastErrorStub));
-    test::PatchBytes(g_importPulseEvent.address(), &pulse, 4);
-    test::PatchBytes(g_importGetLastError.address(), &lastError, 4);
-
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        if (fill.Chance(1, 2)) {
-            scene::Put32(kThis + kElementVbPtr, vbtables::kCConnectionDialog);
-        } else {
-            dt::SceneVbPtr(kThis + kElementVbPtr, kVbTables, static_cast<std::int32_t>(kElement - kElementVbPtr));
-        }
-        scene::Put32(kChildElement, scene::ThisVtableAddress());
-        for (std::size_t t = 0; t < 8; ++t) {
-            scene::PutText(fill, kTexts + t * 0x40);
-        }
-        scene::PutRandomString(fill, kConfigString, kConfigString + 0x10);
-        scene::Put32(kShared + kSharedEventA, scene::SceneAt(kEvents));
-        scene::Put32(kShared + kSharedEventB, scene::SceneAt(kEvents + 0x10));
-        scene::Put32(kShared + kSharedBusy, fill.Chance(1, 2) ? 0 : fill.Next32());
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        gfx::CGraphicsData* const graphics = reinterpret_cast<game::gfx::CGraphicsData*>(fill.Next32());
-        menus::CDrawThread* const arg2 = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
-        MenuSharedData* const shared = reinterpret_cast<game::MenuSharedData*>(scene::SceneAt(kShared));
-        const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
-        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(100)) : -1;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const std::uint32_t failSizes[] = {kListBoxBytes, kTextButtonBytes, kEditBytes, kStaticTextBytes};
-        options.failSize = fill.Chance(1, 8) ? failSizes[fill.Below(4)] : 0;
-        // A failed allocation makes both versions fault on the null child
-        // (an SEH unwind); a stub throwing inside that unwind would end in
-        // terminate(), so the two are not combined.
-        const int throwCall = options.failSize != 0 ? -1 : throwAt;
-        const scene::Result a = dt::RunCase(initial, options, throwCall, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CConnectionDialog_Construct(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, graphics, arg2,
-                                                                                   shared, most)));
+    kit::CompareDialogConstructors<CConnectionDialog>(
+        ctx, "CConnectionDialog", cases, 110, vbtables::kCConnectionDialog, vbtables::kCConnectionDialog_group,
+        with(Original_CConnectionDialog_Construct), with(ours),
+        [](CConnectionDialog* dialog) {
+            // The labels' allocator bytes: the low byte of a stack address.
+            dialog->title.text.allocator = 0;
+            for (ui::CStaticText* const label :
+                 {dialog->captions[0], dialog->captions[1], dialog->captions[2], dialog->captions[3],
+                  dialog->address_label, dialog->status_text,
+                  reinterpret_cast<ui::CStaticText*>(kit::g_dialogRun.lastLabel)}) {
+                if (kit::InBuffer(label)) {
+                    label->text.allocator = 0;
+                }
+            }
         });
-        const scene::Result b = dt::RunCase(initial, options, throwCall, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CConnectionDialog*>(self), nullptr, graphics, arg2, shared, most)));
-        });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CConnectionDialog", i)) {
-            dt::ReportLogDifference(ctx, a, b);
-            break;
-        }
-    }
     test::UnpatchBytes(g_importGetLastError.address());
     test::UnpatchBytes(g_importPulseEvent.address());
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
 }
 
-// Wrong: the join button's flag +0x44 not set.
+// Wrong: the cancel button's result not set.
 CConnectionDialog* __fastcall WrongConstruct(CConnectionDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                         menus::CDrawThread* arg2, MenuSharedData* sharedData, std::uint32_t mostDerived) {
-    CConnectionDialog* const result = CConnectionDialog_Construct(self, edx, graphicsData, arg2, sharedData, mostDerived);
-    auto* const cancel = self->cancel_button;
-    if (cancel != nullptr) {
-        cancel->command_id = 0;
-    }
+                                             menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                                             std::uint32_t mostDerived) {
+    CConnectionDialog* const result =
+        CConnectionDialog_Construct(self, edx, graphicsData, drawThread, sharedData, mostDerived);
+    self->cancel_button->command_id = 0;
     return result;
 }
 
 }  // namespace
 
 S3RE_TEST(ConnectionDialogConstruct_MatchOriginal) {
+    kit::g_dialogsThrown = 0;
     Compare(ctx, &CConnectionDialog_Construct, 1500);
+    S3RE_EXPECT(kit::g_dialogsThrown > 100);
 }
 
 S3RE_TEST(ConnectionDialogConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(&WrongConstruct), 200);
+    Compare(probe, &WrongConstruct, 200);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

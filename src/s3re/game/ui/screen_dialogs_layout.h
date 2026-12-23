@@ -205,6 +205,9 @@ static_assert(sizeof(CBriefingDialog) == 0xac4);
 
 // CGameStatsDialog: the statistics after a game.
 struct CGameStatsDialog : ui::CDialog {
+    explicit CGameStatsDialog(gfx::CGraphicsData* graphicsData);  // 0x491820
+    virtual ~CGameStatsDialog() noexcept(false);  // 0x492270
+
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c0
     ui::CStaticText title;  // 0x00c4
     ui::CListView list;  // 0x0108

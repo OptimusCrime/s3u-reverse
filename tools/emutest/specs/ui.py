@@ -5334,10 +5334,11 @@ SPECS += [
 # -- wip/dialog-r12: list destructors (ui_list_destructors.cpp), real C++
 # classes (presets cd_*, their bases and members destroyed as code). The list
 # view's Clear and its dictionary's, columns' and lines' destructors probed.
-def cd_list_view(rng, pool, args):
-    view = CD_THIS - 0x59c
-    out = cd_group(rng, 0x59c) + cd_scroll_bar_at(rng, view + 0x198, 1) + \
-        gm_vbptr(view + 0x4f8, 18, 0x7c) + gm_group_lists(rng, view + 0x4f4) + \
+# (The vectors' elements are not read: their destructors are probed.)
+def cd_list_view_at(rng, view, k=0):
+    """A list view (seven controls: k .. k + 6, the last its header, a group)."""
+    out = cd_group(rng, 0x59c, k, view if k else None) + cd_scroll_bar_at(rng, view + 0x198, k + 1) + \
+        gm_vbptr(view + 0x4f8, 2 * (k + 6), 0x7c) + gm_group_lists(rng, view + 0x4f4) + \
         [(view + 0x100 + 0x74, rng.choice([0, rng.getrandbits(32)]), 4), (view + 0x574 + 0x18, 0, 4)]
     for vector in (view + 0xc8, view + 0xe4):  # columns, lines
         out += [(vector + 8, rng.choice([0, WORLD_BASE + CD_ITEMS]), 4),
@@ -5345,6 +5346,11 @@ def cd_list_view(rng, pool, args):
     return out
 
 
+def cd_list_view(rng, pool, args):
+    return cd_list_view_at(rng, CD_THIS - 0x59c)
+
+
+CD_LIST_VIEW_PROBES = {address: (0, "thiscall", "probe") for address in (0x00423a20, 0x0060bd80, 0x004275e0, 0x004277d0)}
 SPECS += [
     # Dead in each: the base pointer's null check (an object at address
     # 0xb8): 0x4220de, 0x42b3f9, 0x4239d7.
@@ -5353,8 +5359,7 @@ SPECS += [
     Spec("CDropdown_Destroy", 0x0042b380, "fastcall", [CD_OBJ, anything], presets=cd_dropdown, virtuals={0: 1},
          callees=CD_BASES_RUN, exempt_blocks=(0x0042b3f9,), eax_mask=0),
     Spec("CListView_Destroy", 0x00423870, "fastcall", [CD_OBJ, anything], presets=cd_list_view, virtuals={0: 1},
-         callees={**CD_BASES_RUN, **{address: (0, "thiscall", "probe") for address in
-                                     (0x00423a20, 0x0060bd80, 0x004275e0, 0x004277d0)}}, exempt_blocks=(0x004239d7,), eax_mask=0),
+         callees={**CD_BASES_RUN, **CD_LIST_VIEW_PROBES}, exempt_blocks=(0x004239d7,), eax_mask=0),
 ]
 
 
@@ -5887,7 +5892,61 @@ def dg_nation_select(rng, dialog):
     return out
 
 
-DG_CALLEES = {**CD_BASES_RUN, 0x00414770: net_probe(), 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe()}
+def dg_vector(rng, at, slot):
+    """A Watcom vector with a block (or none) and no elements: the elements' destructors are not reached."""
+    return [(at + 8, rng.choice([0, WORLD_BASE + 0xa000 + 0x40 * slot]), 4), (at + 0x10, 0, 4)]
+
+
+def dg_game_stats(rng, dialog):
+    return cd_label(rng, dialog + 0xc4, DG_TEXTS) + cd_list_view_at(rng, dialog + 0x108, 1) + \
+        dg_plain_button(rng, dialog + 0x6c4, 8)
+
+
+def dg_game_launch(rng, dialog):
+    out = cd_list_view_at(rng, dialog + 0xd0, 1)
+    for k in range(5):
+        out += dg_image_button(rng, dialog + 0x68c + 0x80 * k, 8 + k)
+    for k in range(3):
+        out += dg_text_button(rng, dialog + 0x90c + 0x94 * k, 13 + k, DG_TEXTS + k)
+    for k, at in enumerate((0xac8, 0xb0c, 0xb50, 0xb94)):
+        out += cd_label(rng, dialog + at, DG_TEXTS + 3 + k)
+    return out
+
+
+# The connection dialog: its nine controls at 0x9400 + 0x40 k (vbptr +4 ->
+# vbtable 0x9300, displacement 0x20, element FAKE_VTABLE) and six texts at
+# 0x9800 + 0x10 k (FAKE_VTABLE), each set or 0; the shared data at 0x9a00
+# (net state / request 0..6, the event at 0x9a40); the session list's block at
+# 0x9c00 or none with -1..4 sessions, their names in scratch slots.
+def dg_connection(rng, dialog):
+    def maybe(at, target):
+        return (dialog + at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
+    out = [(0x9300, 0, 4), (0x9304, 0x20, 4), (dialog + 0xc0, WORLD_BASE + 0x9a00, 4), (0x9a00, WORLD_BASE + 0x9a40, 4),
+           (0x9a08, rng.randrange(7), 4), (0x9a0c, rng.randrange(7), 4), (dialog + 0xcc + 0x18, 0, 4),
+           maybe(0x200 + 8, 0x9c00), (dialog + 0x200 + 0x10, rng.randrange(-1, 5) & 0xFFFFFFFF, 4)]
+    for k in range(9):  # search, new game, join, cancel; the lists; name, address
+        control = 0x9400 + 0x40 * k
+        out += [(control + 4, WORLD_BASE + 0x9300, 4), (control + 0x24, FAKE_VTABLE, 4), maybe(0x134 + 4 * k, control)]
+    for k in range(6):  # the captions, the address label, the status
+        out += [(0x9800 + 0x10 * k, FAKE_VTABLE, 4), maybe(0x158 + 4 * k, 0x9800 + 0x10 * k)]
+    for k in range(4):
+        out += cd_string(rng, 0x9c00 + 0x60 * k + 0x50, DG_TEXTS + 1 + k)
+    return out + cd_label(rng, dialog + 0xf0, DG_TEXTS)
+
+
+def dg_load_game(rng, dialog):
+    return [row for k, at in enumerate((0xc8, 0xe4, 0x100)) for row in dg_vector(rng, dialog + at, k)] + \
+        cd_list_view_at(rng, dialog + 0x120, 1) + cd_label(rng, dialog + 0x770, DG_TEXTS) + \
+        [row for k, at in enumerate((0x6dc, 0x7b4, 0x848))
+         for row in dg_text_button(rng, dialog + at, 8 + k, DG_TEXTS + 1 + k)]
+
+
+DG_CALLEES = {**CD_BASES_RUN, 0x00414770: net_probe(), 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe(),
+              **CD_LIST_VIEW_PROBES}
+
+
+DG_CALLEES.update({0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
+                   0x00610de0: WIN32_THROWERS[0x00610de0]})  # the connection dialog's
 
 
 def dg_spec(name, address, element, members, **kwargs):
@@ -5909,25 +5968,23 @@ SPECS += [
     dg_spec("CCampaignDialog_Destroy", 0x004797e0, 0xaec, dg_campaign, exempt_blocks=(0x4799fd,)),
     dg_spec("CMainMenu_Destroy", 0x0049a7e0, 0x96c, dg_main_menu),
     dg_spec("CNationSelectDialog_Destroy", 0x0049ad10, 0xbe0, dg_nation_select),
+    # 0x492358: the _Eos of the title's erase(0, npos) (nothing is left, _Grow(0) is false).
+    dg_spec("CGameStatsDialog_Destroy", 0x00492270, 0x73c, dg_game_stats, exempt_blocks=(0x492358, 0x492394)),
+    dg_spec("CLoadGameDialog_Destroy", 0x0049b650, 0x914, dg_load_game),
+    dg_spec("CGameLaunchDialog_Destroy", 0x0049bcf0, 0xcfc, dg_game_launch),
+    dg_spec("CConnectionDialog_Destroy", 0x0047d7a0, 0x224, dg_connection, globals=empty_text,
+            exempt_blocks=(0x47da62, 0x47db55)),
 ]
 
 
 # -- wip/netdialogs-r15: menu dialog destructors (menu_dialog_destructors.cpp).
-# `this` at world 0x1000; the vbptr of the statistics dialog, which restores
-# its vtables (this - 0x73c + 4), leads to a vbtable at world 0x3110; the
-# credits view's members and the statistics text's string are set or 0. Every
-# callee is probed (operator delete is the emulator's). The group control's
-# null check (a part at address 0xb8) is never taken: its `xor eax, eax`
-# blocks are exempt.
+# `this` at world 0x1000; the credits view's members are set or 0. Every
+# callee is probed (operator delete is the emulator's).
 DD_THIS = 0x1000
 
 
 def dd_world(rng, pool, args):
-    def maybe(at, target):
-        return (at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
-    return dd_view(rng, DD_THIS) + [
-        (DD_THIS - 0x738, WORLD_BASE + 0x3110, 4), (0x3114, 0x900, 4), (0x2800, FAKE_VTABLE, 4),
-        maybe(DD_THIS - 0x650 + 4, 0x3201), (DD_THIS - 0x650 + 8, rng.choice([0, rng.randrange(40)]), 4)]
+    return dd_view(rng, DD_THIS)
 
 
 DD_CALLEES = {
@@ -5957,9 +6014,6 @@ def dd_spec(name, address, extra=(), presets=dd_world, **kwargs):
 
 SPECS += [
     dd_spec("CreditsView_Destroy", 0x00492590, eax_mask=0),
-    dd_spec("CGameStatsDialog_Destroy", 0x00492270, exempt_blocks=(0x492394,)),
-    dd_spec("CLoadGameDialog_Destroy", 0x0049b650,
-            presets=empty_vectors(dd_world, *(DD_THIS - 0x914 + at for at in (0xc8, 0xe4, 0x100)))),
     dd_spec("CConnectionDialog_ScalarDeletingDestructor", 0x0049b980, extra=[string_bool]),
 ]
 # -- lobbydialogs-r15: the lobby manager's small members
@@ -6525,7 +6579,6 @@ SPECS += [
             presets=empty_vectors(dl_world, *(DL_THIS - 0x269c + at for at in (0x257c, 0x2598)))),
     dl_spec("CGameSetupDialog_Destroy", 0x00486950,
             presets=empty_vectors(dl_world, *(DL_THIS - 0x32e4 + at for at in (0x31e8, 0x3204)))),
-    dl_spec("CGameLaunchDialog_Destroy", 0x0049bcf0),
 ]
 
 
@@ -6548,43 +6601,6 @@ SPECS += [
          presets=lambda rng, pool, args: [(0x11c, rng.choice([0, 1, rng.randrange(256)]), 1)],
          callees={0x0047ad90: (0, "thiscall", "probe"), 0x0047b1d0: (0, "thiscall", "probe")}),
 ]
-
-
-# ~CConnectionDialog (menu_dialog_destructors_large.cpp): `this` at
-# DL_THIS, its vbptr (this - 0x220) -> vbtable 0x9118; the nine owned
-# dialogs at 0x9400 + 0x40 k (vbptr +4 -> vbtable 0x9300, displacement
-# 0x20, element FAKE_VTABLE), the six owned objects at 0x9800 + 0x10 k,
-# each set or 0; the shared data at 0x9a00 (net state / request 0..6, the
-# event at 0x9a40); the session list's block at 0x9c00 or none with -1..4
-# sessions. The VERIFY's string code runs for real ("" pinned);
-# ThrowWin32Error ends the run (its message recorded). Dead: the message's
-# cleanup after the throw (0x47da62) and the group control's null check.
-CONN_DIALOGS = (0xd0, 0xd4, 0xe0, 0xf0, 0xdc, 0xd8, 0xec, 0xe8, 0xe4)
-CONN_OBJECTS = (0xc0, 0xc4, 0xc8, 0xcc, 0xbc, 0xb8)
-
-
-def conn_world(rng, pool, args):
-    def maybe(at, target):
-        return (DL_THIS - at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
-    out = [(DL_THIS - 0x220, WORLD_BASE + 0x9118, 4), (0x911c, 0x264, 4), (0x9300, 0, 4), (0x9304, 0x20, 4),
-           (DL_THIS - 0x164, WORLD_BASE + 0x9a00, 4), (0x9a00, WORLD_BASE + 0x9a40, 4),
-           (0x9a08, rng.randrange(7), 4), (0x9a0c, rng.randrange(7), 4),
-           maybe(0x24 - 8, 0x9c00), (DL_THIS - 0x24 + 0x10, rng.randrange(-1, 5) & 0xFFFFFFFF, 4)]
-    for k, at in enumerate(CONN_DIALOGS):
-        dialog = 0x9400 + 0x40 * k
-        out += [(dialog + 4, WORLD_BASE + 0x9300, 4), (dialog + 0x24, FAKE_VTABLE, 4), maybe(at, dialog)]
-    for k, at in enumerate(CONN_OBJECTS):
-        obj = 0x9800 + 0x10 * k
-        out += [(obj, FAKE_VTABLE, 4), maybe(at, obj)]
-    return out
-
-
-CONN_CALLEES = dict(DL_CALLEES)
-CONN_CALLEES.update({0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20: net_probe(),
-                     0x0059f200: net_probe(), 0x00610de0: WIN32_THROWERS[0x00610de0]})
-SPECS += [Spec("CConnectionDialog_Destroy", 0x0047d7a0, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything],
-               presets=conn_world, globals=empty_text, callees=CONN_CALLEES, virtuals={0: 1},
-               exempt_blocks=(0x47da62, 0x47db55), eax_mask=0)]
 
 
 # -- wip/netdialogs-r16: Menus::CDrawThread's constructor and destructor
