@@ -84,6 +84,10 @@ SELF_TEST += [
     # ignore_bytes on CSoundData's folder allocator byte (+0x10): the wrong
     # constructor sets the folder's length (+0x18) to 1 (session 56).
     Spec("WrongSoundConstruct", 0x005fdb60, "thiscall", [], ignore_bytes=(0x10,)),
+    # ignore_when_thrown: the same wrong constructor, its only wrong bytes
+    # (+0x18) left out in cases that throw. It doesn't throw, so they count.
+    Spec("WrongSoundConstruct", 0x005fdb60, "thiscall", [], ignore_bytes=(0x10,),
+         ignore_when_thrown=(0x18, 0x19, 0x1a, 0x1b)),
     # The same for CSoundData::FindDirectoryContainingFile's result.
     Spec("WrongSoundFindDirectory", 0x005fdfc0, "thiscall",
          [one_of(WORLD_BASE + GFX_RESULT), one_of(WORLD_BASE + GFX_FOLDERS), one_of(WORLD_BASE + GFX_FILE)],
