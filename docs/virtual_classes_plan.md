@@ -915,6 +915,23 @@ don't share a `.cpp` file, except as noted:
 - Setup builds read the sources too: no edits before "saved the build". Stopping
   a build can leave its compilers; check by worktree and start time.
 
+### Round 6, the last classes (2026-12-23)
+
+- `StringMember` is for a string that the original destroys between other
+  members; otherwise a string is an ordinary member.
+- A test stub for a function that returns a vector by value must leave a valid
+  zeroed vector: the destructor runs on it.
+- Dialogs larger than about 0x1800 bytes need a `this` of their own in
+  `dc_spec` / `dg_spec`, and a larger arena in `direct_objects.py`.
+- `S3RE_CODE_CONSTANT` is 0 in `direct_objects.py` (direct build).
+- A stand-in in `direct_objects.py` named after a hook stops working when the
+  class becomes a real member: its constructor runs. Stand in for the lowest
+  call that can't run, and let the constructors run.
+- Read the last line of the `direct_objects.py` output ("N classes, 0 failed
+  check(s)"): a crash prints no summary.
+- A specification's shared callee table is for all its specs: a callee that one
+  destructor needs goes into that spec.
+
 ## Open questions for the user
 
 1. Counting: decided 2026-12-21, a separate "virtual classes" figure (see section 7).
