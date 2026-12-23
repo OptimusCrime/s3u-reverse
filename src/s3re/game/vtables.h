@@ -437,12 +437,8 @@ S3RE_VTABLE(kTypeInfo, 0x65db8c);       // type_info (host: msvc6/host_crt_eh.cp
 // a virtual CSurface base have a vbtable per part and their own vtable in
 // the CSurface part.
 S3RE_VTABLE(kCDirectDraw, 0x65cd80);             // DirectX::CDirectDraw
-S3RE_DATA_CONSTANT(std::uint32_t, kCFlipSurface_vbtable, 0x65cdc4);     // DirectX::CFlipSurface
 S3RE_VTABLE(kCFlipSurface_base, 0x65cdb8);        // its CSurface part
-S3RE_DATA_CONSTANT(std::uint32_t, kCPrimarySurface_vbtable, 0x65cddc);  // DirectX::CPrimarySurface
 S3RE_VTABLE(kCPrimarySurface_base, 0x65cdd0);     // its CSurface part
-S3RE_DATA_CONSTANT(std::uint32_t, kCPrimaryFlipSurface_vbtable, 0x65cdfc);       // DirectX::CPrimaryFlipSurface
-S3RE_DATA_CONSTANT(std::uint32_t, kCPrimaryFlipSurface_flipVbtable, 0x65cdf4);   // its CFlipSurface part
 S3RE_VTABLE(kCPrimaryFlipSurface_base, 0x65cde8);          // its CSurface part
 S3RE_VTABLE(kCOffscreenSurface, 0x65ce08);       // DirectX::COffscreenSurface
 S3RE_VTABLE(kCOverlaySurface, 0x65ce18);         // DirectX::COverlaySurface
@@ -727,6 +723,12 @@ S3RE_VTABLE(kOldIstream, 0x65db44);            // istream
 // Virtual-base tables (vbptr targets) of the exception classes with a
 // virtual base.
 namespace vbtables {
+// The surfaces with a virtual CSurface base (framework/directx_draw.cpp).
+S3RE_DATA_CONSTANT(std::uint32_t, kCFlipSurface, 0x65cdc4);     // DirectX::CFlipSurface
+S3RE_DATA_CONSTANT(std::uint32_t, kCPrimarySurface, 0x65cddc);  // DirectX::CPrimarySurface
+S3RE_DATA_CONSTANT(std::uint32_t, kCPrimaryFlipSurface, 0x65cdfc);       // DirectX::CPrimaryFlipSurface
+S3RE_DATA_CONSTANT(std::uint32_t, kCPrimaryFlipSurface_flip, 0x65cdf4);   // its CFlipSurface part
+
 S3RE_DATA_CONSTANT(std::uint32_t, kCException, 0x65d898);         // Win32::CException
 S3RE_DATA_CONSTANT(std::uint32_t, kCRunTimeError, 0x65d884);      // Win32::CRunTimeError
 S3RE_DATA_CONSTANT(std::uint32_t, kCProgrammingError, 0x65d924);  // Win32::CProgrammingError

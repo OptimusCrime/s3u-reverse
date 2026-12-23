@@ -130,8 +130,6 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;      // Win32::CObject::CObject (ours)
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject (ours)
 constexpr std::uintptr_t kRunningSessionInit = 0x005bb040;   // NetSession::Init_5bb040 (ours)
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::CTimer (ours)
 constexpr std::uintptr_t kTimerCreate = 0x0060d040;          // Win32::CTimer::Create (ours)
@@ -147,7 +145,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kMessagedThreadDestroy = S3RE_CODE(0x0060f340,
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
 constexpr std::uint32_t kTimerPeriodMs = 500;
-constexpr std::uint32_t kAllExceptions = 0x7f;        // the list's +4 after the constructor
 constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
@@ -207,11 +204,7 @@ menus::CNetThread::CNetThread(net::NetSession* session_, MenuSharedData* shared_
     session = session_;
     shared = shared_;
     local_player = nullptr;
-    waits->Construct();
-    auto* const list = ::new (waits->waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
-    msvc6::StoreVtableWord(waits.get(), vtables::kCWin32WaitableBag);
-    msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);  // the bag's second vtable
-    list->exceptions = kAllExceptions;
+    ::new (waits.get()) framework::CWaitableBag;
     this->timer = nullptr;
     static_cast<framework::CRunningSession*>(&chosen)->ConstructEmpty();
     game_name.ptr = nullptr;
@@ -252,19 +245,14 @@ menus::CNetThread::~CNetThread() noexcept(false) {
     framework::EraseAndFree(&password);
     framework::EraseAndFree(&game_name);
     framework::EraseAndFree(&chosen.name);
+    // (this copy of the bag's destructor takes the waitables out through the
+    // out-of-line 0x462ff0; the rest of it finds the list empty)
     framework::CWaitableBag* const bag = waits.get();
-    watcom::WCPtrSList<framework::CWaitable>* const list = waits->waitables.get();
-    msvc6::StoreVtableWord(waits.get(), vtables::kCWin32WaitableBag);
-    msvc6::StoreVtableWord(list, vtables::kWaitablePtrSList);
-    while (list->last != nullptr) {
-        framework::CWaitable* const waitable = S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(list, nullptr, 0);
-        if (waitable != nullptr) {
-            delete waitable;
-        }
+    watcom::StoreOriginalVtable(bag);
+    while (bag->last != nullptr) {
+        delete S3RE_CALL(kRemoveWaitable, Menu_RemoveWaitable)(bag, nullptr, 0);
     }
-    list->ClearAndDestroy();
-    watcom::DestroyInPlace(list);
-    bag->Destroy();
+    watcom::DestroyInPlace(bag);
 }
 
 // Purpose: Starts the menu's network thread: a 500 ms timer and the objects
@@ -280,8 +268,8 @@ void menus::CNetThread::OnStart() {
     framework::CLock lock{};  // a Win32::CLock on the stack
     lock.Lock(shared->GetLock());
     __try {
-        framework::AppendWaitable(waits->waitables.get(), shared->net_to_event);
-        framework::AppendWaitable(waits->waitables.get(), timer);
+        framework::AppendWaitable(waits.get(), shared->net_to_event);
+        framework::AppendWaitable(waits.get(), timer);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -531,7 +519,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         stubs.This<framework::thread_parts::kEventConstruct, 0>()
             .This<framework::thread_parts::kEventCreate, 4>()
             .This<framework::thread_parts::kSectionConstruct, 0>()
-            .This<kObjectConstruct, 0>()
             .This<kRunningSessionInit, 0>()
             .This<kTimerConstruct, 1>()
             .Fast<kThrowOutOfMemory, 1>()
@@ -545,7 +532,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Stubs stubs;
         stubs.This<kRemoveWaitable, 1>()
             .This<kListClearAndDestroy, 0>()
-            .This<kObjectDestroy, 0>()
             .This<framework::thread_parts::kHandleClose, 0>();
         Pair(ctx, "Menus::CNetThread::~CNetThread", cases, DestroySetup, static_cast<Member0>(test::AnyFunction(Original_MenuCNetThread_Destroy)), f.destroy,
              [](Member0 fn, std::uintptr_t base, test::Rng&) { return fn(base + kThis + 4, nullptr); }, Effects,

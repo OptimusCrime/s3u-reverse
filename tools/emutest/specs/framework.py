@@ -4121,10 +4121,12 @@ def ad_flags(rng, pool):
     return rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
 
 
+# debug_log_bare: the list's slot 1 (0x5b7ff0) calls 0x428720 as the
+# element's empty destructor; its "format" would be the caller's EDI.
 SPECS += [
-    ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44, eax_mask=0),
-    ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20, eax_mask=0),
-    ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20, eax_mask=0),
+    ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44, eax_mask=0, debug_log_bare=True),
+    ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20, eax_mask=0, debug_log_bare=True),
+    ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20, eax_mask=0, debug_log_bare=True),
     ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c, eax_mask=0),
     ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0, eax_mask=0),
     ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24, eax_mask=0),
@@ -4238,13 +4240,13 @@ SPECS += [
 # -- framework-r11: the application classes' constructors
 # (win32_app_constructors.cpp). The object at AD_OBJECT, the vbptr the
 # stores read (+4; +0 for CMessagedThread) at AD_VBTABLE (entries near the
-# real ones). The virtual bases' constructors, CObject(), CWin32Handle::Set
-# and the base constructors other than the one under test are probed;
+# real ones). The virtual bases' constructors, CWin32Handle::Set and the
+# base constructors other than the one under test are probed (CObject() runs);
 # ThrowAssertmentFailed ends the run as a throw. g_app 0x7e9168 is null or
 # not (the "only one application" assertion). GetCurrentThread /
 # GetCurrentThreadId are API probes.
 AC_CALLEES = {0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
-              0x00610320: (0, "thiscall", "probe"), 0x0060bf00: (2, "thiscall", "probe"),
+              0x0060bf00: (2, "thiscall", "probe"),
               0x006119b0: (1, "thiscall", "throw"), 0x0060ec50: (2, "thiscall", "probe"),
               0x0060f290: (3, "thiscall", "probe"), 0x0060f6b0: (4, "thiscall", "probe"),
               0x005b8c50: (4, "thiscall", "probe"), 0x005b52a0: (4, "thiscall", "probe")}

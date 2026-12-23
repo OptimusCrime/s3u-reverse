@@ -99,7 +99,6 @@ constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;      // CRT `eh vect
 S3RE_CODE_CONSTANT std::uintptr_t kStringConstruct = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);          // std::string::string()
 S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);            // std::string::~string
 S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);       // the message line's destructor
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;          // Win32::CObject::CObject (verified)
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;           // Win32::CTimer::CTimer(int)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
 
@@ -186,11 +185,8 @@ void ConstructRest(CLogicThread* self) {
 // rest; each part destroyed again when a later one throws.
 void ConstructMembers(CLogicThread* self) {
     framework::CWaitableBag* const bag = self->wait_set.get();
-    bool bagBuilt = false;
-    bag->Construct();
+    ::new (bag) framework::CWaitableBag;
     __try {
-        framework::ConstructWaitableList(bag);
-        bagBuilt = true;
         ConstructChat(self);
         __try {
             ConstructArray(self->messages, sizeof(MessageLine), kMessageLines, kStringConstruct, kMessageLineDestroy);
@@ -207,8 +203,8 @@ void ConstructMembers(CLogicThread* self) {
             }
         }
     } __finally {
-        if (AbnormalTermination()) {  // state 3 (the bag) or 2 (its CObject part)
-            reinterpret_cast<MemberFn>(bagBuilt ? kWaitableBagDestroy : kObjectDestroy)(bag, nullptr);
+        if (AbnormalTermination()) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
+            reinterpret_cast<MemberFn>(kWaitableBagDestroy)(bag, nullptr);
         }
     }
 }
@@ -376,13 +372,6 @@ void __stdcall StubVector(void* first, std::uint32_t size, std::uint32_t count, 
     std::memset(first, 0x22, size * count);
     MaybeThrow();
 }
-std::uint32_t __fastcall StubObject(void* self, void*) {
-    g_recorder->calls.push_back({kObjectConstruct, {g_recorder->Relative(static_cast<std::uint32_t>(
-                                                             reinterpret_cast<std::uintptr_t>(self)))}});
-    *static_cast<std::uint32_t*>(self) = 0x33333333u;
-    MaybeThrow();
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self));
-}
 std::uint32_t __fastcall StubTimer(void* self, void*, std::uint32_t arg) {
     g_recorder->calls.push_back({kTimerConstruct, {0x7f000000u, arg}});
     std::memset(self, 0x55, kTimerBytes);
@@ -422,7 +411,6 @@ Run RunConstructor(LogicThreadConstructFn fn, const std::vector<std::uint8_t>& s
     test::ScopedJump eventCreate{kEventCreate, reinterpret_cast<const void*>(&StubEventCreate)};
     test::ScopedJump section{kSectionConstruct, reinterpret_cast<const void*>(&StubSection)};
     test::ScopedJump vector{kEhVectorConstructor, reinterpret_cast<const void*>(&StubVector)};
-    test::ScopedJump object{kObjectConstruct, reinterpret_cast<const void*>(&StubObject)};
     test::ScopedJump timerConstruct{kTimerConstruct, reinterpret_cast<const void*>(&StubTimer)};
     auto* self = reinterpret_cast<CLogicThread*>(buffer.data());
     g_constructorCalls = 0;
@@ -481,15 +469,15 @@ void CompareConstructor(test::Context& ctx, LogicThreadConstructFn candidate, in
         for (auto& byte : start) {
             byte = static_cast<std::uint8_t>(ctx.rng().Next32());
         }
-        // Every second case throws: from one of the five stubbed
+        // Every second case throws: from one of the four stubbed
         // constructors, or (timer constructor returning null) the
         // out-of-memory check.
         g_throwAt = -1;
         g_timerFails = false;
         if (c % 2 == 1) {
-            const std::uint32_t pick = ctx.rng().Below(6);
-            g_throwAt = pick < 5 ? static_cast<int>(pick) : -1;
-            g_timerFails = pick == 5;
+            const std::uint32_t pick = ctx.rng().Below(5);
+            g_throwAt = pick < 4 ? static_cast<int>(pick) : -1;
+            g_timerFails = pick == 4;
         }
         const Run expected = RunConstructor(Original_CLogicThread_Construct, start);
         const Run actual = RunConstructor(candidate, start);
@@ -533,7 +521,8 @@ CLogicThread* __fastcall WrongMusicTrack(CLogicThread* self, void* edx) {
 // Wrong: the list vtables in the other order.
 CLogicThread* __fastcall WrongListVtable(CLogicThread* self, void* edx) {
     CLogicThread_Construct(self, edx);
-    msvc6::StoreVtableWord(&self->wait_set->waitables, vtables::kWCPtrSList_CWin32Waitable);
+    msvc6::StoreVtableWord(static_cast<watcom::WCPtrSList<framework::CWaitable>*>(self->wait_set.get()),
+                           vtables::kWCPtrSList_CWin32Waitable);
     return self;
 }
 

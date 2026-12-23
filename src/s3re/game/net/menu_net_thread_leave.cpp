@@ -113,7 +113,7 @@ S3RE_HOOK(0x00461c00, MenuCNetThread_LeaveSession,decltype(&MenuCNetThread_Leave
 void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std::uint32_t state,
                                                      std::uint32_t setRequest) {
     self->shared->BeginNetOperation(setRequest);
-    watcom::WCPtrSList<framework::CWaitable>* const list = self->waits->waitables.get();
+    watcom::WCPtrSList<framework::CWaitable>* const list = self->waits.get();
     if (FindPlayer(list, PlayerLink(self)) != 0xffffffffu) {
         const std::uint32_t index = FindPlayer(list, PlayerLink(self));
         watcom::SLink* const link = list->Get(static_cast<std::int32_t>(index));

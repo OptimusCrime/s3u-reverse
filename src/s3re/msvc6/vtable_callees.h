@@ -86,7 +86,6 @@ struct CGameDrawThread;
 struct CGameDrawer;
 struct CGameNetSession;
 struct CGameThread;
-struct CGameThreadBag;
 struct CHResult;
 struct CInternetHandle;
 struct CLMGeneric;
@@ -116,8 +115,9 @@ struct CThread;
 struct CTimeout;
 struct CTimer;
 struct CWaitable;
-struct CWaitableBag;
 struct CWin32Handle;
+template <typename T>
+struct CWin32WaitableBag;
 struct CWindowBase;
 struct CreatePlayerMessage;
 struct DirectPlayName;
@@ -1053,7 +1053,7 @@ s3re::game::CSiedlerMainWindowFields* __fastcall ScalarDeletingDestructor_45ad40
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_45d4e0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x45d4e0 msvc6/deleting_destructors.cpp
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_45d560(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x45d560 msvc6/deleting_destructors.cpp
 void __cdecl Win32_CWin32WaitableBag_Win32_CWin32Waitable_vf00_sub4_thunk();  // 0x463ff0 msvc6/thunks_adjustor.cpp
-s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags);  // 0x4639a0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void*, std::uint32_t flags);  // 0x4639a0 msvc6/deleting_destructors.cpp
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_462b80(s3re::watcom::IsvSList* self, void*, std::uint32_t flags);  // 0x462b80 msvc6/deleting_destructors.cpp
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_462ba0(s3re::watcom::IsvSList* self, void*, std::uint32_t flags);  // 0x462ba0 msvc6/deleting_destructors.cpp
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_462c30(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x462c30 msvc6/deleting_destructors.cpp
@@ -1349,7 +1349,7 @@ void __cdecl DirectX_CGameApp_vf06_sub40_thunk();  // 0x5b8720 msvc6/thunks_vtor
 void __cdecl DirectX_CGameApp_vf07_sub40_thunk();  // 0x5b8730 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CGameApp_vf08_sub40_thunk();  // 0x5b8740 msvc6/thunks_vtordisp.cpp
 void __cdecl Win32_CWin32WaitableBag_DirectX_CGameThread_vf00_sub4_thunk();  // 0x5b86d0 msvc6/thunks_adjustor.cpp
-s3re::game::framework::CGameThreadBag* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CGameThreadBag* self, void*, std::uint32_t flags);  // 0x5b8440 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void*, std::uint32_t flags);  // 0x5b8440 msvc6/deleting_destructors.cpp
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5b7c70(s3re::watcom::IsvSList* self, void*, std::uint32_t flags);  // 0x5b7c70 msvc6/deleting_destructors.cpp
 void __cdecl DirectX_CGameAppDraw_vf00_sub74_thunk();  // 0x5b8870 msvc6/thunks_vtordisp.cpp
 void __cdecl DirectX_CGameAppDraw_vf02_sub74_thunk();  // 0x5b8880 msvc6/thunks_vtordisp.cpp

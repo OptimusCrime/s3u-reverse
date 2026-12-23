@@ -77,7 +77,6 @@ namespace {
 
 constexpr std::uintptr_t kThreadConstruct = 0x0060df70;   // Win32::CThread::CThread(a, b)
 constexpr std::uintptr_t kQueueConstruct = 0x0060d690;    // Win32::CMessageQueue::CMessageQueue(window)
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;   // Win32::CObject::CObject
 constexpr std::uintptr_t kApplicationConstruct = 0x0060ec50;
 constexpr std::uintptr_t kMessagedThreadConstruct = 0x0060f290;
 constexpr std::uintptr_t kWindowedAppConstruct = 0x0060f6b0;
@@ -87,7 +86,6 @@ constexpr std::uintptr_t kHandleSet = 0x0060bf00;          // Win32::CWin32Handl
 constexpr std::uintptr_t kGetCurrentThreadId = 0x00622a41;  // jmp [GetCurrentThreadId]
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::int32_t kLineSecondApplication = 245;
-constexpr std::uint32_t kAllExceptions = 0x7f;  // the bag list's +4 as the constructor leaves it
 
 
 using framework::CApplication;
@@ -258,12 +256,7 @@ s3re::game::framework::CGameApp* __fastcall DirectX_CGameApp_Construct(s3re::gam
     }
     S3RE_CALL(kDirectXApplicationConstruct, DirectX_CApplication_Construct)(self, nullptr, instance, commandLine,
                                                                             showCommand, 0);
-    framework::CGameThreadBag* const bag = &self->threads;
-    bag->Construct();
-    auto* const list = ::new (bag->waitables.get()) watcom::WCPtrSList<framework::CGameThread>();
-    msvc6::StoreVtableWord(bag, vtables::kGameThreadBag);
-    msvc6::StoreVtableWord(list, vtables::kGameThreadPtrSList);  // the bag's second vtable
-    list->exceptions = kAllExceptions;
+    ::new (self->threads.get()) framework::CGameThreadBag;
     StoreVtables(self, kGameApp);
     return self;
 }
@@ -365,7 +358,6 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
             stubs.SetWorld(reinterpret_cast<CGameData*>(g_arena));
             stubs.Install<2, kThreadConstruct>();
             stubs.Install<1, kQueueConstruct>();
-            stubs.Install<0, kObjectConstruct>();
             stubs.Install<2, kHandleSet>();
             stubs.Install<1, kThrowAssertmentFailed>();
             if (op != 1) {
@@ -422,7 +414,7 @@ void* __fastcall WrongGameApp(void* self, void* edx, std::uint32_t instance, std
                               std::uint32_t mostDerived) {
     auto* const app = static_cast<CGameApp*>(self);
     CGameApp* const r = DirectX_CGameApp_Construct(app, edx, instance, reinterpret_cast<const char*>(b), c, mostDerived);
-    app->threads.waitables->exceptions = 0;  // wrong: the list's +4 not 0x7f
+    app->threads->exceptions = 0;  // wrong: the list's +4 not 0x7f
     return r;
 }
 

@@ -487,8 +487,8 @@ std::uint32_t __fastcall MenuDrawThread_Update(CDrawThread* self, void* /*edx*/,
     if (self->menuState != kStateMenusDone && self->menuState != kStateStartGame &&
         self->menuState != kStateLobbyGame) {
         const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kWaitKindMenu);
-        signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(&self->waits, nullptr,
-                                                                                              timeout, 0);
+        signalled = S3RE_CALL_TOOLED(0x00463100, Hooked_CWin32WaitableBag_WaitFor, WaitForFn)(self->waits.get(),
+                                                                                              nullptr, timeout, 0);
     }
 
     Event event{};

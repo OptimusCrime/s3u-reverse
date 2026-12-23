@@ -231,7 +231,7 @@ s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(CSurface*
     return ::new (object) CSurface();
 }
 
-framework::CSurface::CSurface() {
+framework::CSurface::CSurface(msvc6::FromMostDerived) {
     S3RE_ORIGINAL_VTABLE(this, kCSurface);
     caps = 0;
     unk48 = 0;

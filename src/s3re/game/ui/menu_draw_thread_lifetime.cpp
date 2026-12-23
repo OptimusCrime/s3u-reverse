@@ -96,7 +96,6 @@ using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 
 constexpr std::uintptr_t kScreenConstruct = 0x00417d10;      // CScreen::CScreen (ours)
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;      // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;       // Win32::CTimer::CTimer (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (ours)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;          // operator new
@@ -142,9 +141,7 @@ s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread
     self->timer = nullptr;
     self->current_screen = nullptr;
     self->menuState = menuState;
-    framework::CWaitableBag& waits = self->waits;
-    waits.Construct();
-    framework::ConstructWaitableList(&waits);
+    ::new (self->waits.get()) framework::CWaitableBag;
     self->message_box = nullptr;
     self->unk134 = 0;
     self->modal_depth = 0;
@@ -176,7 +173,7 @@ void __fastcall MenusDrawThread_Destroy(s3re::game::framework::CWin32Handle* han
     if (framework::CTimer* const timer = self->timer; timer != nullptr) {
         delete timer;
     }
-    framework::DestroyWaitableBag(&self->waits);
+    watcom::DestroyInPlace(self->waits.get());
     watcom::DestroyInPlace(self->screen->messages.get());
     self->screen->CScreenGroup::Destroy();
     S3RE_CALL(kGameDrawThreadDestroy, DirectX_CGameDrawThread_Destroy)(self, nullptr);
@@ -207,7 +204,6 @@ std::uint32_t Call0(F function, std::uintptr_t self) {
     return reinterpret_cast<Member0>(function)(self, nullptr);
 }
 
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;        // Win32::CObject::~CObject (ours)
 
 constexpr std::uintptr_t kIsvListBaseDestroy = 0x0060b5a0;   // WCIsvListBase::~WCIsvListBase (ours)
 
@@ -298,14 +294,12 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
     stubs.This<kElementConstruct, 0>()
         .This<kGameDrawThreadConstruct, 0>()
         .This<kScreenConstruct, 1>()
-        .This<kObjectConstruct, 0>()
         .This<kTimerConstruct, 1>()
         .Fast<kThrowOutOfMemory, 1>()
         .Cdecl<kOperatorNew, 1>()
         .This<kListGet, 1>()
         .This<kListClearAndDestroy, 0>()
         .This<kContainerHook, 0>()
-        .This<kObjectDestroy, 0>()
         .This<kScreenGroupDestroy, 0>()
         .This<kGameDrawThreadDestroy, 0>()
         .This<kDestroyLink, 1>();
@@ -354,7 +348,7 @@ std::uint32_t __fastcall WrongDestroy(std::uintptr_t handlePart, void*) {
         delete owned;
     }
     Dword(object + kBagList + 8) = 0;
-    framework::DestroyWaitableBag(&self->waits);
+    watcom::DestroyInPlace(self->waits.get());
     const std::uintptr_t screen = object + kScreenPart;
     watcom::DestroyInPlace(self->screen->messages.get());
     Call0(kScreenGroupDestroy, screen + kScreenGroup);

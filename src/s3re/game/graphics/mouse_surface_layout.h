@@ -17,7 +17,7 @@ struct CMouseSurface : framework::COverlaySurface {
     virtual ~CMouseSurface() noexcept(false);   // 0x469070; slot 0: 0x469050
 
     framework::CCriticalSection lock;  // +0x4c the section guarding the cursor
-    void* target;                      // +0x64 the surface the overlay is shown on (a virtual CSurface base)
+    framework::CPrimarySurface* target;  // +0x64 the surface the overlay is shown on
     std::int32_t hotspot_x;            // +0x68
     std::int32_t hotspot_y;            // +0x6c
     std::int32_t x;                    // +0x70 the mouse position (400, 300 at first)
@@ -29,7 +29,7 @@ struct CMouseSurface : framework::COverlaySurface {
     // <generated methods: python tools/class_methods.py gen>
     void Clear();
     s3re::game::gfx::CMouseSurface* Construct();
-    void Create(void* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
+    void Create(s3re::game::framework::CPrimarySurface* target, std::uint32_t width, std::uint32_t height, std::int32_t hotX, std::int32_t hotY);
     void Destroy();
     std::uint32_t Hide();
     std::uint8_t IsOverlaySupported();

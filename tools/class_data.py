@@ -136,6 +136,9 @@ CPP_CLASSES = {
     "Win32::CWin32Waitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
     "CLandscapeSurface": ("::s3re::game::framework::CLandscapeSurface", "game/framework/framework_layout.h"),
     "Dirk::CMouseSurface": ("::s3re::game::gfx::CMouseSurface", "game/graphics/mouse_surface_layout.h"),
+    "DirectX::CFlipSurface": ("::s3re::game::framework::CFlipSurface", "game/framework/framework_layout.h"),
+    "DirectX::CPrimaryFlipSurface": ("::s3re::game::framework::CPrimaryFlipSurface", "game/framework/framework_layout.h"),
+    "DirectX::CPrimarySurface": ("::s3re::game::framework::CPrimarySurface", "game/framework/framework_layout.h"),
     "DirectX::COffscreenSurface": ("::s3re::game::framework::COffscreenSurface", "game/framework/framework_layout.h"),
     "DirectX::COverlaySurface": ("::s3re::game::framework::COverlaySurface", "game/framework/framework_layout.h"),
     "CDrawer": ("::s3re::game::CDrawer", "game/graphics/drawer_layout.h"),
@@ -329,6 +332,10 @@ CPP_CLASSES = {
         ("::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
     "WCPtrListBase<class Win32::CWin32Waitable,class WCValSList<class Win32::CWin32Waitable *> >":
         ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+    "Win32::CWin32WaitableBag<class Win32::CWin32Waitable>":
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+    "Win32::CWin32WaitableBag<class DirectX::CGameThread>":
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CGameThread>", "game/framework/thread_layout.h"),
     "WCPtrSList<class Win32::CWin32Waitable>":
         ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >":
