@@ -25,6 +25,7 @@
 
 #include "game/call.h"
 #include "msvc6/virtual_base.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -69,8 +70,39 @@ inline constexpr std::int32_t kSeekEnd = 2;
 inline constexpr std::size_t kCriticalSectionSize = 0x18;  // a 32-bit CRITICAL_SECTION
 
 #pragma pack(push, 1)
+
+// streambuf (abstract). Real C++ virtual classes: the hooked functions
+// (Host_Streambuf_Sync, ...) call the members. Calls between the members are
+// the original's direct calls (Filebuf::Overflow calls Filebuf::Sync), or
+// virtual where the original's are.
 struct Streambuf {
-    std::uint32_t vtable;                          // 0x00
+    S3RE_GAME_HEAP_OPERATORS
+    Streambuf();                                   // 0x61deb0
+    virtual ~Streambuf() noexcept(false);          // 0x61df0b; slot 0: 0x61deef
+    Streambuf(const Streambuf&) = delete;
+    Streambuf& operator=(const Streambuf&) = delete;
+    virtual std::int32_t Sync();                   // slot 1: 0x61e05c
+    virtual Streambuf* Setbuf(char* buffer, std::int32_t length);                              // slot 2: 0x61df3b
+    virtual std::int32_t Seekoff(std::int32_t offset, std::int32_t direction, std::int32_t mode);  // slot 3: 0x61e0ee
+    virtual std::int32_t Seekpos(std::int32_t position, std::int32_t mode);                    // slot 4: 0x61e0f4
+    virtual std::int32_t Xsputn(const char* text, std::int32_t count);                         // slot 5: 0x61df6f
+    virtual std::int32_t Xsgetn(char* out, std::int32_t count);                                // slot 6: 0x61dfc5
+    virtual std::int32_t Overflow(std::int32_t c) = 0;                                         // slot 7
+    virtual std::int32_t Underflow() = 0;                                                      // slot 8
+    virtual std::int32_t Pbackfail(std::int32_t c);                                            // slot 9: 0x61e106
+    virtual std::int32_t Doallocate();                                                         // slot 10: 0x61e091
+
+    std::int32_t Allocate();                                              // 0x61e073
+    void Setb(char* begin, char* end, std::int32_t ownsBuffer);           // 0x61e0be
+    std::int32_t Sputbackc(std::int32_t c);                               // 0x61e162
+    std::int32_t Snextc();                                                // 0x61e274
+    std::int32_t Sgetc();                                                 // 0x61e2c0
+    std::int32_t Sputc(std::int32_t c);                                   // 0x61c56c
+    std::int32_t InAvail() const;                                         // 0x61d00c
+    std::int32_t BufferLength() const;                                    // blen(), inlined in the original
+    void Lock();                                                          // inlined: _mtlock if the buffer locks
+    void Unlock();                                                        // inlined
+
     std::int32_t allocated;                        // 0x04 _fAlloc: base was allocated by us
     std::int32_t unbuffered;                       // 0x08 _fUnbuf
     std::int32_t lastChar;                         // 0x0c x_lastc
@@ -86,11 +118,24 @@ struct Streambuf {
     std::uint8_t lock[kCriticalSectionSize];       // 0x34
 };
 static_assert(sizeof(Streambuf) == 0x4c);
+static_assert(offsetof(Streambuf, allocated) == 4);
 static_assert(offsetof(Streambuf, base) == 0x10);
 static_assert(offsetof(Streambuf, egptr) == 0x2c);
 static_assert(offsetof(Streambuf, lock) == 0x34);
 
 struct Filebuf : Streambuf {
+    Filebuf();                                     // 0x61cdfc
+    explicit Filebuf(std::int32_t descriptor);     // 0x61ce32
+    virtual ~Filebuf() noexcept(false);            // 0x61ce51; slot 0: 0x61ce16
+    std::int32_t Sync() override;                  // slot 1: 0x61d060
+    Streambuf* Setbuf(char* buffer, std::int32_t length) override;                               // slot 2: 0x61d13b
+    std::int32_t Seekoff(std::int32_t offset, std::int32_t direction, std::int32_t mode) override;  // slot 3: 0x61d01c
+    std::int32_t Overflow(std::int32_t c) override;                                            // slot 7: 0x61cf0b
+    std::int32_t Underflow() override;                                                         // slot 8: 0x61cf7c
+
+    Filebuf* Open(const char* name, std::int32_t mode, std::int32_t prot);                     // 0x61dd3a
+    Filebuf* Close();                                                                          // 0x61cea8
+
     std::int32_t fd;      // 0x4c x_fd (-1: closed)
     std::int32_t opened;  // 0x50 x_fOpened: opened by open(), closed by the destructor
 };
@@ -101,6 +146,18 @@ using StrstreamAlloc = void*(__cdecl*)(std::int32_t size);
 using StrstreamFree = void(__cdecl*)(void* block);
 
 struct Strstreambuf : Streambuf {
+    Strstreambuf(char* text, std::int32_t size, char* putStart);  // 0x61d6ec
+    virtual ~Strstreambuf() noexcept(false);                      // 0x61d78b; slot 0: 0x61d6d0
+    std::int32_t Sync() override;                                 // slot 1: 0x61d9b2
+    Streambuf* Setbuf(char* buffer, std::int32_t length) override;                          // slot 2: 0x61d8ee
+    std::int32_t Seekoff(std::int32_t offset, std::int32_t direction, std::int32_t mode) override;  // slot 3: 0x61d9b5
+    std::int32_t Overflow(std::int32_t c) override;                                            // slot 7: 0x61d8fe
+    std::int32_t Underflow() override;                                                         // slot 8: 0x61d975
+    std::int32_t Doallocate() override;                                                        // slot 10: 0x61d7e5
+
+    char* Str();                          // 0x61d7dd
+    void FreeBuffer(char* block);         // inlined: by x_free, else operator delete
+
     std::int32_t dynamic;       // 0x4c x_dynamic: grows (and frees its buffer)
     std::int32_t bufferMin;     // 0x50 x_bufmin
     std::int32_t constant;      // 0x54 _fConst (not used here)
@@ -109,6 +166,7 @@ struct Strstreambuf : Streambuf {
     StrstreamFree free;         // 0x60 x_free (null: operator delete)
 };
 static_assert(sizeof(Strstreambuf) == 0x64);
+static_assert(offsetof(Strstreambuf, dynamic) == 0x4c);
 static_assert(offsetof(Strstreambuf, alloc) == 0x5c);
 
 struct Ostream;
@@ -211,41 +269,6 @@ IosPlaceOf<Stream>* IosPlace(Stream* stream) {
 template <typename Stream>
 Ios* IosOfWhole(Stream* stream) {
     return reinterpret_cast<Ios*>(IosPlace(stream));
-}
-
-// streambuf's virtual functions (vtable slots).
-enum class Slot : int {
-    DeletingDestructor = 0,
-    Sync = 1,
-    Setbuf = 2,
-    Seekoff = 3,
-    Seekpos = 4,
-    Xsputn = 5,
-    Xsgetn = 6,
-    Overflow = 7,
-    Underflow = 8,
-    Pbackfail = 9,
-    Doallocate = 10,
-};
-
-// A thiscall through the object's vtable.
-template <typename R, typename... A>
-R Virtual(void* object, Slot slot, A... args) {
-    const auto* vtable = *static_cast<const std::uintptr_t* const*>(object);
-    return reinterpret_cast<R(__fastcall*)(void*, void*, A...)>(vtable[static_cast<int>(slot)])(object, nullptr,
-                                                                                             args...);
-}
-
-// A thiscall / cdecl of an S3.EXE function through its address (the
-// family's own functions too, so that a test can see the calls and the
-// host's jumps lead to our versions).
-template <typename R, typename... A>
-R CallThis(std::uintptr_t address, void* self, A... args) {
-    return reinterpret_cast<R(__fastcall*)(void*, void*, A...)>(address)(self, nullptr, args...);
-}
-template <typename R, typename... A>
-R CallCdecl(std::uintptr_t address, A... args) {
-    return reinterpret_cast<R(__cdecl*)(A...)>(address)(args...);
 }
 
 // The family's functions (S3.EXE addresses). Names follow MSVCIRT.

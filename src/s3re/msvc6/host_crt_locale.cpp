@@ -273,7 +273,7 @@ std::int32_t __cdecl HostCrt_InitCtype() {
             value = static_cast<std::uint8_t>(value * 10 + (digit - L'0'));
         }
         // The original stores the value into the code page's low byte.
-        reinterpret_cast<std::uint8_t&>(g_crtCodePage.get()) = value;
+        g_crtCodePage = (g_crtCodePage & ~0xFFu) | value;
     }
     auto* ctype = static_cast<std::uint16_t*>(host_crt::Allocate((kByteValues + 1) * 2));
     auto* wideCtype = static_cast<std::uint16_t*>(host_crt::Allocate((kByteValues + 1) * 2));

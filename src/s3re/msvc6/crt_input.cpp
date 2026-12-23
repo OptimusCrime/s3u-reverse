@@ -37,6 +37,7 @@
 #include "msvc6/crt_file.h"
 #include "test/difftest.h"
 
+#include <cstdarg>
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -126,7 +127,7 @@ std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c) {
 // Purpose: Reads the next character of scanf's input (getc).
 std::int32_t __cdecl Crt_InputInc(Msvc6File* stream) {
     if (--stream->cnt >= 0) {
-        return *reinterpret_cast<std::uint8_t*>(stream->ptr++);
+        return static_cast<std::uint8_t>(*stream->ptr++);
     }
     return CrtFilbuf(stream);
 }
@@ -248,8 +249,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
             }
             if (suppress == 0) {
                 savedArgs = arglist;
-                pointer = *reinterpret_cast<std::uint8_t**>(arglist);
-                arglist += 4;
+                pointer = va_arg(arglist, std::uint8_t*);
             }
             doneFlag = 0;
             if (wideChar == 0) {

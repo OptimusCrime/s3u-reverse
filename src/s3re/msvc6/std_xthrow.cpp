@@ -19,6 +19,7 @@
 #include "hooks.h"
 #include "msvc6/exception.h"
 #include "msvc6/string.h"
+#include "msvc6/throw.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -30,7 +31,6 @@ namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::size_t __cdecl Crt_strlen(const char* s);                                         // msvc6/crt_strings.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);             // msvc6/crt_support.cpp
 
 namespace {
 
@@ -38,7 +38,6 @@ const auto CrtStrlen = S3RE_CALL(0x00622c50, Crt_strlen);
 const auto StringTidy = S3RE_CALL(0x00402170, String_Tidy);
 const auto StringTidyFree = S3RE_CALL(0x00401d20, String_TidyFree);
 const auto StringAssignChars = S3RE_CALL(0x004021c0, String_AssignChars);
-const auto CxxThrowException = S3RE_CALL(0x0061f027, Crt_CxxThrowException);
 
 // The message string; the unwinding of the throw destroys it.
 struct MessageString {
@@ -55,7 +54,7 @@ template <typename Error>
     StringAssignChars(&message.s, nullptr, text, static_cast<std::uint32_t>(CrtStrlen(text)));
     ObjectBytes<Error> error;  // destroyed through the throw info, not by this frame
     ::new (error.get()) Error(message.s);
-    CxxThrowException(error.get(), reinterpret_cast<const void*>(info));
+    ThrowObject(error.get(), info);
     __assume(0);
 }
 

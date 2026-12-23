@@ -1017,8 +1017,6 @@ extern const std::uintptr_t s3re_code_0x00621da0;
 extern const std::uintptr_t s3re_code_0x00622199;
 extern const std::uintptr_t s3re_code_0x00622ac7;
 extern const std::uintptr_t s3re_code_0x00622c50;
-extern const std::uintptr_t s3re_code_0x006245dc;
-extern const std::uintptr_t s3re_code_0x0062469c;
 extern const std::uintptr_t s3re_code_0x0062498c;
 extern const std::uintptr_t s3re_code_0x0062a9c1;
 }  // extern "C"

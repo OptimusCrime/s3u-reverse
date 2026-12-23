@@ -2654,9 +2654,6 @@ extern std::uintptr_t g_class_0x7a4e08[];
 extern std::uintptr_t g_class_0x7a4e30[];
 extern std::uintptr_t g_class_0x7a4ea8[];
 extern std::uintptr_t g_class_0x7a4f00[];
-extern std::uintptr_t g_class_0x7a5680[];
-extern std::uintptr_t g_class_0x7a5698[];
-extern std::uintptr_t g_class_0x7a56f8[];
 }  // namespace s3re::game
 
 #else

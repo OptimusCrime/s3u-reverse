@@ -19,6 +19,7 @@
 namespace s3re::game::framework { struct CThread; }
 
 namespace s3re::msvc6 {
+struct EmptyVector;
 struct String;
 namespace old_ios {
 struct Ios;
@@ -52,9 +53,9 @@ String* __fastcall String_FromChars(String* self, void*, const char* s, std::uin
 void __fastcall String_Destroy(String* self, void*);                                       // msvc6/string.cpp 0x401b60
 std::int32_t __cdecl AtexitReg_61e6ca();                                    // msvc6/crt_support.cpp
 std::int32_t __cdecl AtexitReg_61e6d6();                                    // msvc6/crt_support.cpp
-void* __fastcall PlayerScore_ConstructVector(void* self, void*);            // msvc6/eh_vector_elements.cpp 0x5469a0
-std::uint32_t __fastcall AiPairVector_Construct(void* self, void*);         // 0x58f910
-std::uint32_t __fastcall AiPairVector_Destroy(void* self, void*);           // 0x596540
+game::PlayerInfo* __fastcall PlayerInfo_Construct(game::PlayerInfo* self, void*);  // msvc6/eh_vector_elements.cpp 0x5469a0
+std::uint32_t __fastcall AiPairVector_Construct(EmptyVector* self, void*);         // 0x58f910
+std::uint32_t __fastcall AiPairVector_Destroy(EmptyVector* self, void*);           // 0x596540
 void __fastcall PlayerInfo_Destroy(game::PlayerInfo* self, void*);          // msvc6/static_stub_others.cpp 0x5469c0
 }  // namespace s3re::msvc6
 

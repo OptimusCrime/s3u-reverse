@@ -3,9 +3,9 @@
 // StaticInit_7e7a20 in static_stub_others.cpp). Ghidra's analysis didn't
 // create them (re/extra_functions.tsv, rows `manual`).
 //
-// PlayerScore_ConstructVector (0x005469a0): thiscall, no arguments, returns
-//   this: an empty std::vector at +8 of the 0x44-byte per-player score
-//   record (allocator byte, then begin / end / capacity = 0).
+// PlayerInfo_Construct (0x005469a0): thiscall, no arguments, returns this:
+//   the player info record's (g_playerInfo, 0x44 bytes) name at +8 starts
+//   empty (allocator byte, then pointer / length / room = 0).
 // AiPairVector_Construct (0x0058f910): thiscall, no arguments, EAX = 0: an
 //   empty std::vector (allocator byte at +0, begin / end / capacity = 0).
 //
@@ -19,6 +19,7 @@
 // object the compiler never initializes) and read its byte 3 back, so the
 // byte written is the top byte of `this` (kept).
 
+#include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
@@ -29,8 +30,8 @@
 
 namespace s3re::msvc6 {
 
-namespace {
-
+// One of the computer players' per-player vectors (ai::AiHunterVector,
+// ai::AiCatapultVector: the original merged their functions).
 struct EmptyVector {
     std::uint8_t allocator;
     std::uint8_t padding[3];
@@ -40,64 +41,54 @@ struct EmptyVector {
 };
 static_assert(sizeof(EmptyVector) == 16, "the MSVC 6.0 vector layout");
 
-void ConstructEmpty(EmptyVector* vector, std::uint8_t allocator) {
-    vector->allocator = allocator;
-    vector->begin = nullptr;
-    vector->end = nullptr;
-    vector->capacity = nullptr;
-}
+using AiPairVectorConstructFn = std::uint32_t(__fastcall*)(EmptyVector* self, void* edx);
 
-// A per-player score record's start (0x7acfa8, 0x44 bytes each).
-struct PlayerScoreStart {
-    std::uint8_t unk00[8];
-    EmptyVector vector;  // +0x08
-};
+game::PlayerInfo* __fastcall PlayerInfo_Construct(game::PlayerInfo* self, void* edx);
+std::uint32_t __fastcall AiPairVector_Construct(EmptyVector* self, void* edx);
+std::uint32_t __fastcall AiPairVector_Destroy(EmptyVector* self, void* edx);
 
-}  // namespace
-
-using AiPairVectorConstructFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-
-void* __fastcall PlayerScore_ConstructVector(void* self, void* edx);
-std::uint32_t __fastcall AiPairVector_Construct(void* self, void* edx);
-std::uint32_t __fastcall AiPairVector_Destroy(void* self, void* edx);
-
-using PlayerScoreConstructFn = decltype(&PlayerScore_ConstructVector);
-S3RE_HOOK(0x005469a0, PlayerScore_ConstructVector, PlayerScoreConstructFn, Original_PlayerScore_ConstructVector,
-          PlayerScore_ConstructVector);
+using PlayerInfoConstructFn = decltype(&PlayerInfo_Construct);
+S3RE_HOOK(0x005469a0, PlayerInfo_Construct, PlayerInfoConstructFn, Original_PlayerInfo_Construct,
+          PlayerInfo_Construct);
 S3RE_HOOK(0x0058f910, AiPairVector_Construct, decltype(&AiPairVector_Construct), Original_AiPairVector_Construct,
           AiPairVector_Construct);
 S3RE_HOOK(0x00596540, AiPairVector_Destroy, decltype(&AiPairVector_Destroy), Original_AiPairVector_Destroy,
           AiPairVector_Destroy);
 
-// Purpose: Constructor of one per-player score record of the table at
-// 0x7acfa8 (FinishGame, the savegame): its vector at +8 starts empty.
-void* __fastcall PlayerScore_ConstructVector(void* self, void* /*edx*/) {
-    ConstructEmpty(&static_cast<PlayerScoreStart*>(self)->vector, AllocatorByteFrom(self, LeftoverByte::High));
+// Purpose: Constructor of one player info record (g_playerInfo; FinishGame,
+// the savegame): its name starts empty.
+game::PlayerInfo* __fastcall PlayerInfo_Construct(game::PlayerInfo* self, void* /*edx*/) {
+    self->name.allocator = AllocatorByteFrom(self, LeftoverByte::High);
+    self->name.ptr = nullptr;
+    self->name.len = 0;
+    self->name.res = 0;
     return self;
 }
 
 // Purpose: Constructor of one of the computer players' per-player vectors
 // (0x7e3688 {hunter, target} pairs, 0x7e7a20 catapult ids): empty.
-std::uint32_t __fastcall AiPairVector_Construct(void* self, void* /*edx*/) {
-    ConstructEmpty(static_cast<EmptyVector*>(self), AllocatorByteFrom(self, LeftoverByte::High));
+std::uint32_t __fastcall AiPairVector_Construct(EmptyVector* self, void* /*edx*/) {
+    self->allocator = AllocatorByteFrom(self, LeftoverByte::High);
+    self->begin = nullptr;
+    self->end = nullptr;
+    self->capacity = nullptr;
     return 0;
 }
 
 // Purpose: Destructor of one of the computer players' per-player vectors
 // (at program exit): frees its block and leaves it empty.
-std::uint32_t __fastcall AiPairVector_Destroy(void* self, void* /*edx*/) {
-    auto* const vector = static_cast<EmptyVector*>(self);
-    GameOperatorDelete(vector->begin);
-    vector->begin = nullptr;
-    vector->end = nullptr;
-    vector->capacity = nullptr;
+std::uint32_t __fastcall AiPairVector_Destroy(EmptyVector* self, void* /*edx*/) {
+    GameOperatorDelete(self->begin);
+    self->begin = nullptr;
+    self->end = nullptr;
+    self->capacity = nullptr;
     return 0;
 }
 
 #if S3RE_WITH_TESTS
 namespace {
 
-void CompareElementConstructors(test::Context& ctx, PlayerScoreConstructFn score, AiPairVectorConstructFn pair,
+void CompareElementConstructors(test::Context& ctx, PlayerInfoConstructFn score, AiPairVectorConstructFn pair,
                                 int cases) {
     for (int i = 0; i < cases; ++i) {
         // Static buffers: a stack address's top byte is 0, the DLL's isn't.
@@ -110,15 +101,15 @@ void CompareElementConstructors(test::Context& ctx, PlayerScoreConstructFn score
         std::uint8_t expected[0x60];
         std::uint32_t eaxA, eaxB;
         if (ctx.rng().Chance(1, 2)) {
-            eaxA = reinterpret_cast<std::uint32_t>(Original_PlayerScore_ConstructVector(a + offset, nullptr));
+            eaxA = reinterpret_cast<std::uint32_t>(Original_PlayerInfo_Construct(reinterpret_cast<game::PlayerInfo*>(a + offset), nullptr));
             std::memcpy(expected, a, sizeof(a));
             std::memcpy(a, b, sizeof(a));
-            eaxB = reinterpret_cast<std::uint32_t>(score(a + offset, nullptr));
+            eaxB = reinterpret_cast<std::uint32_t>(score(reinterpret_cast<game::PlayerInfo*>(a + offset), nullptr));
         } else {
-            eaxA = Original_AiPairVector_Construct(a + offset, nullptr);
+            eaxA = Original_AiPairVector_Construct(reinterpret_cast<EmptyVector*>(a + offset), nullptr);
             std::memcpy(expected, a, sizeof(a));
             std::memcpy(a, b, sizeof(a));
-            eaxB = pair(a + offset, nullptr);
+            eaxB = pair(reinterpret_cast<EmptyVector*>(a + offset), nullptr);
         }
         if (!S3RE_EXPECT_EQ(eaxA, eaxB) || !S3RE_EXPECT_MEM_EQ(expected, a, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
@@ -127,9 +118,9 @@ void CompareElementConstructors(test::Context& ctx, PlayerScoreConstructFn score
     }
 }
 
-std::uint32_t __fastcall WrongPair(void* self, void* edx) {
+std::uint32_t __fastcall WrongPair(EmptyVector* self, void* edx) {
     AiPairVector_Construct(self, edx);
-    static_cast<EmptyVector*>(self)->allocator = 0;  // wrong: the original copies a stack byte
+    self->allocator = 0;  // wrong: the original copies a stack byte
     return 0;
 }
 
@@ -156,9 +147,9 @@ bool CompareElementDestructor(test::Context& ctx, AiPairVectorConstructFn destro
     return true;
 }
 
-std::uint32_t __fastcall WrongDestroy(void* self, void* edx) {
+std::uint32_t __fastcall WrongDestroy(EmptyVector* self, void* edx) {
     AiPairVector_Destroy(self, edx);
-    static_cast<EmptyVector*>(self)->allocator = 0;  // wrong: the allocator byte stays
+    self->allocator = 0;  // wrong: the allocator byte stays
     return 0;
 }
 
@@ -166,12 +157,12 @@ std::uint32_t __fastcall WrongDestroy(void* self, void* edx) {
 
 S3RE_TEST(EhVectorElements_MatchOriginal) {
     CompareElementDestructor(ctx, &AiPairVector_Destroy, 500);
-    CompareElementConstructors(ctx, &PlayerScore_ConstructVector, &AiPairVector_Construct, 2000);
+    CompareElementConstructors(ctx, &PlayerInfo_Construct, &AiPairVector_Construct, 2000);
 }
 
 S3RE_TEST(EhVectorElements_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareElementConstructors(probe, &PlayerScore_ConstructVector, &WrongPair, 200);
+    CompareElementConstructors(probe, &PlayerInfo_Construct, &WrongPair, 200);
     S3RE_EXPECT(probe.failures() > 0);
     test::Context probe2(ctx.name(), 1, /*quiet=*/true);
     CompareElementDestructor(probe2, &WrongDestroy, 200);

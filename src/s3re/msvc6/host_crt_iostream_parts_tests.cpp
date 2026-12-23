@@ -21,6 +21,7 @@
 #include "game/globals.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/host_crt_iostream.h"
+#include "msvc6/host_crt_iostream_test_support.h"
 #include "test/callee_stub.h"
 
 #include <cstring>
