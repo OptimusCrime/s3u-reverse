@@ -26,7 +26,7 @@ void __fastcall CLobbyDialog_OnRoomListCell(s3re::game::CLobbyDialog* self, void
 namespace s3re::game::ui {
 
 void __fastcall CLobbyDialog_CloseDownloadDialog(s3re::game::CLobbyDialog* self, void* edx);
-s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(s3re::game::CLobbyDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsArgument, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
+s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(s3re::game::CLobbyDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
 void __fastcall CLobbyDialog_CreateGroup(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t unused);
 void __fastcall CLobbyDialog_FillGameList(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CListView* list);
 void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t self, void* edx, s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
@@ -58,8 +58,8 @@ namespace s3re::game {
 __forceinline void CLobbyDialog::CloseDownloadDialog() {
     return S3RE_CALL(0x00448960, s3re::game::ui::CLobbyDialog_CloseDownloadDialog)(this, nullptr);
 }
-__forceinline s3re::game::CLobbyDialog* CLobbyDialog::Construct(s3re::game::gfx::CGraphicsData* graphicsArgument, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived) {
-    return S3RE_CALL(0x0043e800, s3re::game::ui::CLobbyDialog_Construct)(this, nullptr, graphicsArgument, owner, shared, mostDerived);
+__forceinline s3re::game::CLobbyDialog* CLobbyDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived) {
+    return S3RE_CALL(0x0043e800, s3re::game::ui::CLobbyDialog_Construct)(this, nullptr, graphics, owner, shared, mostDerived);
 }
 __forceinline void CLobbyDialog::CreateGroup(std::uint32_t unused) {
     return S3RE_CALL(0x00442fb0, s3re::game::ui::CLobbyDialog_CreateGroup)(this, nullptr, unused);

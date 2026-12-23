@@ -362,7 +362,7 @@ void TakeChatState(CLobbyDialog* self, Locals& l) {  // 0x446a31
         DestroyTemp(temp, vtables::kWCOrderedVectorBase_CChatMessage, oi::kMessagesDestroy);
     }
     WithStateGroup(self, oi::kGroupMain,
-                   [&](Group* group) { AssignVector(self->players, group->GetPlayers()); });
+                   [&](Group* group) { AssignVector<PlayerVector>(self->players, group->GetPlayers()); });
     CopyGroupVector(self, oi::kGroupMain, self->games);
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         String name;
@@ -372,15 +372,14 @@ void TakeChatState(CLobbyDialog* self, Locals& l) {  // 0x446a31
     });
     {
         PrivateChatVector temp;
-        AssignVector(self->private_chats,
-                     self->shared->lobby_client->GetPrivateChats(&temp));
+        AssignVector<PrivateChatVector>(self->private_chats, self->shared->lobby_client->GetPrivateChats(&temp));
         DestroyTemp(temp, vtables::kWCOrderedVectorBase_CPrivateChat, oi::kChatsDestroy);
     }
 }
 
 void TakeGameListState(CLobbyDialog* self) {  // 0x446c39
     GroupVector temp;
-    AssignVector(self->games, static_cast<const GroupVector*>(Manager(self)->MergeGroupLists(&temp)));
+    AssignVector<GroupVector>(self->games, static_cast<const GroupVector*>(Manager(self)->MergeGroupLists(&temp)));
     DestroyTemp(temp, vtables::kWCSortedVectorBase_CGroup, oi::kGroupsDestroy);
 }
 

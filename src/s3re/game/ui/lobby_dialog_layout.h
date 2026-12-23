@@ -4,6 +4,7 @@
 // screen, up to its CScreenElement virtual base. The pages and controls are
 // described in lobby_dialog_construct.cpp.
 
+#include "game/framework/string_member.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/string.h"
@@ -27,8 +28,44 @@ namespace s3re::game {
 
 #pragma pack(push, 1)
 
-// CLobbyDialog (constructor 0x43e800).
+// The dialog's lists (Watcom vectors) and its picture: built and destroyed
+// inline by the dialog's constructor and destructor.
+struct LobbyGroups : lobby::GroupVector {
+    LobbyGroups();
+    ~LobbyGroups() noexcept(false);
+    LobbyGroups(const LobbyGroups&) = delete;
+    LobbyGroups& operator=(const LobbyGroups&) = delete;
+};
+struct LobbyPlayers : lobby::PlayerVector {
+    LobbyPlayers();
+    ~LobbyPlayers() noexcept(false);
+    LobbyPlayers(const LobbyPlayers&) = delete;
+    LobbyPlayers& operator=(const LobbyPlayers&) = delete;
+};
+struct LobbyPrivateChats : lobby::PrivateChatVector {
+    LobbyPrivateChats();
+    ~LobbyPrivateChats() noexcept(false);
+    LobbyPrivateChats(const LobbyPrivateChats&) = delete;
+    LobbyPrivateChats& operator=(const LobbyPrivateChats&) = delete;
+};
+struct LobbyMessages : watcom::VectorBase {  // of 12 bytes: probably the pending private chat invitations
+    LobbyMessages();
+    ~LobbyMessages() noexcept(false);
+    LobbyMessages(const LobbyMessages&) = delete;
+    LobbyMessages& operator=(const LobbyMessages&) = delete;
+};
+struct BannerImage : lobby::ImageDescription {
+    BannerImage();
+    ~BannerImage() noexcept(false);
+    BannerImage(const BannerImage&) = delete;
+    BannerImage& operator=(const BannerImage&) = delete;
+};
+
+// CLobbyDialog: the online lobby's main screen.
 struct CLobbyDialog : ui::CDialog {
+    CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData);  // 0x43e800
+    virtual ~CLobbyDialog() noexcept(false);  // 0x441850
+
     s3re::game::menus::CDrawThread* menu_thread;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     s3re::game::MenuSharedData* shared;  // 0x00c8
@@ -97,24 +134,24 @@ struct CLobbyDialog : ui::CDialog {
     ui::WithElement<ui::CTextButton> previous_button;  // 0x5c20 MoveSelection(1)
     ui::WithElement<ui::CTextButton> last_button;  // 0x5cb4 MoveSelection(4)
     ui::CStaticText info_caption;  // 0x5d48
-    lobby::GroupVector zones;  // 0x5d8c
-    lobby::GroupVector channels;  // 0x5da8
-    lobby::GroupVector games;  // 0x5dc4
-    lobby::GroupVector groups;  // 0x5de0
-    lobby::PlayerVector players;  // 0x5dfc
-    lobby::PrivateChatVector private_chats;  // 0x5e18
+    LobbyGroups zones;  // 0x5d8c
+    LobbyGroups channels;  // 0x5da8
+    LobbyGroups games;  // 0x5dc4
+    LobbyGroups groups;  // 0x5de0
+    LobbyPlayers players;  // 0x5dfc
+    LobbyPrivateChats private_chats;  // 0x5e18
     std::uint32_t selection_position;  // 0x5e34 CLobbyManager::GetSelectionPosition (the constructor
                                        //        leaves it unwritten, like slot_flags: heap contents)
-    msvc6::String group_name;  // 0x5e38
+    framework::StringMember group_name;  // 0x5e38
     std::uint32_t selected;  // 0x5e48
     std::uint32_t first_shown;  // 0x5e4c
     std::uint32_t shown_offset;  // 0x5e50
-    s3re::game::lobby::ImageDescription banner_image;  // 0x5e54 the banner shown or being downloaded
+    BannerImage banner_image;  // 0x5e54 the banner shown or being downloaded
     s3re::game::menus::CFTPThread* download;  // 0x5e6c the banner download
     std::uint32_t slot_ids[3];  // 0x5e70 of the private chats shown
     std::uint8_t slot_flags[4];  // 0x5e7c never written by the constructor (nor by the original's): what
                                  //        the heap block held, 0 in a fresh heap (host_crt_heap.cpp)
-    watcom::VectorBase messages;  // 0x5e80 of 12 bytes: probably the pending private chat invitations
+    LobbyMessages messages;  // 0x5e80
     std::uint32_t option_mask;  // 0x5e9c of the game list
     s3re::game::CButton* default_send_button;  // 0x5ea0 the send button of the active edit line
     std::uint8_t leaving;  // 0x5ea4 the lobby is being left (the exit button, or the connection is lost)
@@ -145,7 +182,7 @@ struct CLobbyDialog : ui::CDialog {
 
     // <generated methods: python tools/class_methods.py gen>
     void CloseDownloadDialog();
-    s3re::game::CLobbyDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsArgument, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
+    s3re::game::CLobbyDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
     void CreateGroup(std::uint32_t unused);
     void Destroy();
     void FillGameList(s3re::game::ui::CListView* list);
@@ -208,6 +245,11 @@ static_assert(offsetof(CLobbyDialog, groups) == 0x5de0);
 static_assert(offsetof(CLobbyDialog, players) == 0x5dfc);
 static_assert(offsetof(CLobbyDialog, private_chats) == 0x5e18);
 static_assert(offsetof(CLobbyDialog, selection_position) == 0x5e34);
+static_assert(offsetof(CLobbyDialog, group_name) == 0x5e38);
+static_assert(offsetof(CLobbyDialog, banner_image) == 0x5e54);
+static_assert(offsetof(CLobbyDialog, messages) == 0x5e80);
+static_assert(offsetof(CLobbyDialog, idle_functor) == 0x5ea8);
+static_assert(offsetof(CLobbyDialog, chat_command_functor) == 0x60a0);
 static_assert(offsetof(CLobbyDialog, option_mask) == 0x5e9c);
 static_assert(offsetof(CLobbyDialog, leaving) == 0x5ea4);
 static_assert(sizeof(CLobbyDialog) == 0x60dc);

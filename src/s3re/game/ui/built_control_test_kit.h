@@ -31,7 +31,7 @@ inline constexpr std::size_t kTooltips = 0x0600;       // 0x10 bytes each
 inline constexpr std::size_t kBuiltRect = 0x0100;
 
 struct BlockArena {
-    alignas(8) std::uint8_t bytes[0x4000];
+    alignas(8) std::uint8_t bytes[0x10000];
     std::uint32_t used;
 };
 inline BlockArena g_blocks;

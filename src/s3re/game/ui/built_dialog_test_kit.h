@@ -92,7 +92,7 @@ inline const char* __fastcall TextStub(gfx::CGraphicsData*, void*, std::uint32_t
     const std::uint32_t values[2] = {id, player};
     Record(0x005faaa0, 0, values, 2, false);  // (ECX: Dialog::GraphicsData's result)
     static const char* const kTexts[] = {"OK", "", "A label that is longer than the others", nullptr, "Text 5"};
-    return kTexts[id % 5];
+    return kTexts[(id + g_dialogRun.salt % 5) % 5];
 }
 inline std::uint32_t* __fastcall PictureStub(std::uint32_t self, void*, std::uint32_t* out, std::uint32_t id) {
     *out = Record(0x005fac70, self, &id, 1, false);
@@ -195,12 +195,14 @@ void CompareDialogConstructors(test::Context& ctx, const char* name, int cases, 
 // Texts and tooltips for the members of a dialog about to be destroyed.
 class MadeUp {
 public:
-    MadeUp(test::Rng& rng, std::uint8_t* buffer) : rng_(rng), buffer_(buffer) {}
+    // (firstString: the first of kit::MakeString's slots, fakesAt: where the tooltips go)
+    MadeUp(test::Rng& rng, std::uint8_t* buffer, std::size_t firstString = 0, std::size_t fakesAt = 0x1400)
+        : rng_(rng), buffer_(buffer), strings_(firstString), fakesAt_(fakesAt) {}
 
     void Text(msvc6::String& text) { MakeString(rng_, buffer_, text, strings_++); }  // (0x40 bytes each)
     void Tooltip(CControl& control) {
         Text(control.tooltip_text);
-        const std::size_t at = kFakes + 0x10 * fakes_++;
+        const std::size_t at = fakesAt_ + 0x10 * fakes_++;
         if (rng_.Chance(1, 2)) {
             FakeObject(buffer_, at);
             control.tooltip = reinterpret_cast<CStaticText*>(buffer_ + at);
@@ -219,17 +221,28 @@ public:
     void Members(CTextView& view) {
         Tooltip(view);
         Text(view.text);
-        Tooltip(view.scroll_bar);
-        for (auto& part : view.scroll_bar.buttons) {
+        Members(view.scroll_bar);
+    }
+    void Members(CListView& list) {
+        Tooltip(list);
+        Members(list.scroll_bar);
+    }
+    void Members(CListBox& list) {
+        Tooltip(list);
+        Members(list.scroll_bar);
+    }
+    void Members(CVScrollBar& bar) {
+        Tooltip(bar);
+        for (auto& part : bar.buttons) {
             Tooltip(part.button);
         }
     }
 
 private:
-    static constexpr std::size_t kFakes = 0x1400;  // the tooltips, behind 72 strings
     test::Rng& rng_;
     std::uint8_t* buffer_;
-    std::size_t strings_ = 0;
+    std::size_t strings_;
+    std::size_t fakesAt_;  // by default behind 72 strings
     std::size_t fakes_ = 0;
 };
 
