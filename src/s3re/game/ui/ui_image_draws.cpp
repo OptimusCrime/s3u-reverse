@@ -297,9 +297,9 @@ using DrawFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, framew
                                           const RECT* b);
 
 // Purpose: Draws a static GUI image (a picture in a menu or dialog).
-std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
-    ControlDrawState<CStaticImage> state{{surface, clip}, static_cast<CStaticImage*>(self)};
+    ControlDrawState<CStaticImage> state{{surface, clip}, self};
     BeginDraw(state, self);
     LockSurface(state);
     GuardedBody(state, &StaticImageBody);
@@ -307,9 +307,9 @@ std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self,
 }
 
 // Purpose: Draws one frame of a GFX animation as a static picture.
-std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void*, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
-    ControlDrawState<CStaticFrame> state{{surface, clip}, static_cast<CStaticFrame*>(self)};
+    ControlDrawState<CStaticFrame> state{{surface, clip}, self};
     BeginDraw(state, self);
     LockSurface(state);
     GuardedBody(state, &StaticFrameBody);
@@ -318,9 +318,9 @@ std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self,
 
 // Purpose: The colour-indexed (player-coloured) frame picture; in this
 // build it draws nothing but its fallback.
-std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenElement* self, void*, framework::CSurface* surface,
+std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, void*, framework::CSurface* surface,
                                                        const RECT* clip, const RECT* b) {
-    ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, static_cast<CStaticColorIndexedFrame*>(self)};
+    ControlDrawState<CStaticColorIndexedFrame> state{{surface, clip}, self};
     BeginDraw(state, self);
     state.nothingDrawn = false;
     gfx::GfxDword unused[2];  // two locals of the original, never drawn
@@ -574,19 +574,19 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongStaticFrame(s3re::game::ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall WrongStaticFrame(s3re::game::ui::CStaticFrame* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                           const RECT* b) {
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x24) += 1;  // the next frame
     const std::uint32_t result = CStaticFrame_Draw(self, edx, surface, clip, b);
     Field<std::int32_t>(reinterpret_cast<std::uintptr_t>(self), 0x24) -= 1;
     return result;
 }
-std::uint32_t __fastcall WrongStaticImage(s3re::game::ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall WrongStaticImage(s3re::game::ui::CStaticImage* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                           const RECT* b) {
     return CStaticImage_Draw(self, edx, surface, clip,
                              reinterpret_cast<const RECT*>(reinterpret_cast<std::uintptr_t>(b) ^ 1));  // b passed on wrongly
 }
-std::uint32_t __fastcall WrongColorIndexed(s3re::game::ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip,
+std::uint32_t __fastcall WrongColorIndexed(s3re::game::ui::CStaticColorIndexedFrame* self, void* edx, framework::CSurface* surface, const RECT* clip,
                                            const RECT* b) {
     CStaticColorIndexedFrame_Draw(self, edx, surface, clip, b);
     return 0;

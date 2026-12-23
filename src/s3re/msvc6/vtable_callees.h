@@ -195,6 +195,9 @@ template <typename Owner>
 struct CListViewFunctor;
 struct CScreenElement;
 struct CScreenGroup;
+struct CStaticColorIndexedFrame;
+struct CStaticFrame;
+struct CStaticImage;
 struct CStaticSurface;
 struct CStaticText;
 struct Message;
@@ -293,9 +296,9 @@ void __stdcall WCIsvSListBase_ListDelete(s3re::watcom::SLink* link);  // 0x42830
 std::uint32_t __fastcall CControl_SetEnabled(s3re::game::ui::CControl* self, void*, std::uint32_t enabled);  // 0x418810 game/ui/ui_control_members.cpp
 void __fastcall CGroupControl_SetEnabled(s3re::game::ui::CGroupControl* self, void*, std::uint32_t enabled);  // 0x41a680 game/ui/ui_dialog_focus.cpp
 std::int32_t __fastcall CStaticText_Draw(s3re::game::ui::CStaticText* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT*);  // 0x41ca70 game/ui/ui_text_draws.cpp
-std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d7d0 game/ui/ui_image_draws.cpp
-std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
-std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CScreenElement* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
+std::uint32_t __fastcall CStaticImage_Draw(s3re::game::ui::CStaticImage* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d7d0 game/ui/ui_image_draws.cpp
+std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41d9e0 game/ui/ui_image_draws.cpp
+std::uint32_t __fastcall CStaticColorIndexedFrame_Draw(s3re::game::ui::CStaticColorIndexedFrame* self, void*, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);  // 0x41dbe0 game/ui/ui_image_draws.cpp
 std::uint32_t __fastcall CStaticSurface_Draw(s3re::game::ui::CStaticSurface* self, void*, s3re::game::framework::CSurface* surface, const RECT*, const RECT*);  // 0x41df40 game/ui/ui_gdi_members.cpp
 std::uint32_t __fastcall CFunctor2_Invoke(s3re::game::ui::CFunctor2<s3re::game::ui::CScreenElement*, std::int32_t, s3re::game::ui::CListView>* self, void*, s3re::game::ui::CScreenElement* sender, std::int32_t value);  // 0x4281a0 game/ui/ui_dialog_setters.cpp
 std::uint32_t __fastcall CDropdown_SetEnabled(s3re::game::CDropdown* self, void*, std::uint32_t enabled);  // 0x422460 game/ui/ui_dialog_setters.cpp

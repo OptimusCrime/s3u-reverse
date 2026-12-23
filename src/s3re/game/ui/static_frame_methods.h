@@ -11,6 +11,7 @@
 namespace s3re::game {
 
 s3re::game::ui::CStaticFrame* __fastcall CStaticFrame_Construct(s3re::game::ui::CStaticFrame* self, void* edx, const RECT* rect, std::uint32_t file, std::uint32_t frame);
+std::uint32_t __fastcall CStaticFrame_Draw(s3re::game::ui::CStaticFrame* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
 void __fastcall CStaticFrame_SetFrame(s3re::game::ui::CStaticFrame* self, void* edx, std::uint32_t file, std::uint32_t frame);
 
 }  // namespace s3re::game
@@ -19,6 +20,9 @@ namespace s3re::game::ui {
 
 __forceinline s3re::game::ui::CStaticFrame* CStaticFrame::Construct(const RECT* rect, std::uint32_t file, std::uint32_t frame) {
     return S3RE_CALL(0x0041d960, s3re::game::CStaticFrame_Construct)(this, nullptr, rect, file, frame);
+}
+__forceinline std::uint32_t CStaticFrame::Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b) {
+    return S3RE_CALL(0x0041d9e0, s3re::game::CStaticFrame_Draw)(this, nullptr, surface, clip, b);
 }
 __forceinline void CStaticFrame::SetFrame(std::uint32_t file, std::uint32_t frame) {
     return S3RE_CALL(0x0041d9c0, s3re::game::CStaticFrame_SetFrame)(this, nullptr, file, frame);
