@@ -222,7 +222,7 @@ std::uint32_t __fastcall CListView_GetFullyVisibleLineCount(ui::CListView* self,
 
 // Purpose: The number of lines of a list view.
 std::uint32_t __fastcall CListView_GetLineCount(ui::CListView* self, void*) {
-    return self->lines->length;
+    return self->lines.length;
 }
 
 // Purpose: The line height a list view uses when a line is added without one.
@@ -398,13 +398,13 @@ std::uint32_t __fastcall CFunctor2_Invoke(ui::CFunctor2<ui::CScreenElement*, std
 }
 
 // Purpose: Recomputes a list view's scroll bar after it was resized.
-std::uint32_t __fastcall CListView_OnResized(ui::ElementThis<ui::CListView>* self, void*, std::uint32_t /*rect*/,
-                                             std::uint32_t /*delta*/) {
+std::uint32_t __fastcall CListView_OnResized(ui::ElementThis<ui::CListView>* self, void*, const RECT* /*rect*/,
+                                             const std::int32_t* /*delta*/) {
     return ui::ObjectFromElement<ui::CListView>(self)->UpdateScrollBar();
 }
 
 void RemoveLines(ui::CListView* self) {
-    for (auto line = static_cast<std::int32_t>(self->lines->length - 1); line >= 0; --line) {
+    for (auto line = static_cast<std::int32_t>(self->lines.length - 1); line >= 0; --line) {
         self->RemoveLine(static_cast<std::uint32_t>(line));
     }
     self->top_line = 0;
@@ -413,7 +413,7 @@ void RemoveLines(ui::CListView* self) {
 
 // Purpose: Removes every column and line of a list view.
 std::uint32_t __fastcall CListView_Clear(ui::CListView* self, void*) {
-    for (auto column = static_cast<std::int32_t>(self->columns->length - 1); column >= 0; --column) {
+    for (auto column = static_cast<std::int32_t>(self->columns.length - 1); column >= 0; --column) {
         self->RemoveColumn(static_cast<std::uint32_t>(column));
     }
     RemoveLines(self);

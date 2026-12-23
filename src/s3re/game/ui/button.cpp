@@ -1,7 +1,7 @@
 // CButton's construction and destruction (Dirk\dialog.cpp; layouts in
 // re/ui_classes.md and ui_control_fields.h). Its members: ui_button_scroll.cpp.
-// All thiscall; the class derives virtually from CScreenElement: how its
-// constructor and destructor get at it is in control_building.h.
+// All thiscall; a real C++ class with the virtual base CScreenElement
+// (msvc6/virtual_base.h).
 //
 // CButton::CButton (0x0041a830): (RECT by value, toggle, most derived) ret
 //   0x18: most derived: vbptr = 0x655f04 and CScreenElement() 0x415610 on
@@ -18,11 +18,8 @@
 // 0x4156b0) only when this constructor built it (most derived). Here: only
 // the base.
 
-#include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-#include "game/call.h"
-#include "game/framework/exception_strings.h"
 #include "game/vtables.h"
 #include "hooks.h"
 
@@ -33,44 +30,45 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/control.cpp
-void __fastcall CControl_Destroy(ui::ElementThis<ui::CControl>* self, void*);
+// Builds a button: not pressed, no listeners.
+CButton::CButton(RECT place, std::uint32_t isToggle)
+    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCButton)), CControl(place) {
+    S3RE_PART_FUNCTION("@CButton_ConstructPart@32");
+    S3RE_ORIGINAL_VTABLE(this, kCButton);
+    S3RE_ORIGINAL_VTABLE(Element(), kCButton_element);
+    click_functor = nullptr;
+    press_functor = nullptr;
+    state_functor = nullptr;
+    command_id = 0;
+    toggle = static_cast<std::uint8_t>(isToggle & 1);
+    pressed = 0;
+    checked = 0;
+}
 
-namespace {
+// Tells the state listener when the button is destroyed while pressed.
+CButton::~CButton() noexcept(false) {
+    S3RE_PART_FUNCTION("@CButton_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(this, kCButton);
+    S3RE_ORIGINAL_VTABLE(Element(), kCButton_element);
+    if (pressed != 0 && state_functor != nullptr) {
+        state_functor->Invoke(Element());
+    }
+}
 
-constexpr std::uintptr_t kControlDestroy = 0x004180a0;        // CControl::~CControl (ours)
-
-}  // namespace
+extern "C" CButton* __fastcall CButton_ConstructPart(CButton* self, void* edx, RECT place, std::uint32_t isToggle,
+                                                     std::uint32_t mostDerived) noexcept(false);
+extern "C" void __fastcall CButton_DestroyPart(ui::ElementThis<CButton>* self) noexcept(false);
 
 // Purpose: Builds a push or toggle button (not pressed, no listeners).
 s3re::game::CButton* __fastcall CButton_Construct(CButton* button, void*, RECT rect, std::uint32_t toggle,
                                             std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        PlaceElement(button, vbtables::kCButton)->Construct();
-    }
-    framework::UndoOnUnwind([&] { button->CControl::Construct(rect, 0); },
-                            [&] { DestroyBuiltElement(button, mostDerived); });
-    button->click_functor = 0;
-    button->press_functor = 0;
-    button->state_functor = 0;
-    button->command_id = 0;
-    button->toggle = static_cast<std::uint8_t>(toggle & 1);
-    button->pressed = 0;
-    button->checked = 0;
-    StoreVtables(button, vtables::kCButton, vtables::kCButton_element);
-    return button;
+    return CButton_ConstructPart(button, nullptr, rect, toggle, mostDerived);
 }
 
 // Purpose: Destroys a button; a button destroyed while pressed tells its
 // state listener first.
 void __fastcall CButton_Destroy(ui::ElementThis<CButton>* self, void*) {
-    auto* const button = ui::ObjectFromElement<CButton>(self);
-    StoreVtables(button, vtables::kCButton, vtables::kCButton_element);
-    if (button->pressed != 0 && button->state_functor != 0) {
-        button->state_functor->Invoke(button->Element());
-    }
-    S3RE_CALL(kControlDestroy, CControl_Destroy)(ui::ElementPlace<ui::CControl>(button), nullptr);
+    CButton_DestroyPart(self);
 }
 
 using ButtonConstructFn = decltype(&CButton_Construct);

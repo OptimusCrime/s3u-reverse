@@ -1,7 +1,7 @@
 // CAnimatedButton's construction (Dirk\dialog.cpp; layouts in
 // re/ui_classes.md and controls_layout.h).
-// All thiscall; the class derives virtually from CScreenElement: how its
-// constructor and destructor get at it is in control_building.h.
+// All thiscall; a real C++ class with the virtual base CScreenElement
+// (msvc6/virtual_base.h).
 //
 // CAnimatedButton::CAnimatedButton (0x0041b0a0): (const RECT*, toggle, a,
 //   b, c, d, most derived) ret 0x1c: most derived: vbptr = 0x656038 and
@@ -17,11 +17,9 @@
 // 0x4156b0) only when this constructor built it (most derived). Here: the
 // CButton part (~CButton) around GraphicsData / SequenceFrameCount.
 
-#include "game/ui/control_building.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/call.h"
-#include "game/framework/exception_strings.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "game/graphics/gfx_layout.h"
@@ -44,43 +42,38 @@ constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::Graphic
 
 }  // namespace
 
+// Shows the first sequence's last frame.
+ui::CAnimatedButton::CAnimatedButton(const RECT* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
+                                     std::uint32_t c, std::uint32_t d)
+    : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCAnimatedButton)), CButton(*place, isToggle) {
+    S3RE_PART_FUNCTION("@CAnimatedButton_ConstructPart@36");
+    S3RE_ORIGINAL_VTABLE(this, kCAnimatedButton);
+    S3RE_ORIGINAL_VTABLE(Element(), kCAnimatedButton_element);
+    state = 0;
+    frame = 0;
+    sequences[0] = a;
+    sequences[1] = b;
+    sequences[2] = d;  // (swapped in the original)
+    sequences[3] = c;
+    const std::uint32_t sequence = sequences[state];
+    if (sequence == kNoFrame) {
+        frame = kNoFrame;
+        return;
+    }
+    auto* const graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
+    frame = (graphics->SequenceFrameCount(sequence) & 0xffff) - 1;
+}
+
+extern "C" ui::CAnimatedButton* __fastcall CAnimatedButton_ConstructPart(
+    ui::CAnimatedButton* self, void* edx, const RECT* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
+    std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) noexcept(false);
+
 // Purpose: Builds an animated button (GFX sequences for its states),
 // showing the first sequence's last frame.
 s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const RECT* rect,
                                                     std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        PlaceElement(button, vbtables::kCAnimatedButton)->Construct();
-    }
-    framework::UndoOnUnwind([&] { button->CButton::Construct(*rect, toggle, 0); },
-                            [&] { DestroyBuiltElement(button, mostDerived); });  // state 0
-    button->state = 0;
-    button->frame = 0;
-    StoreVtables(button, vtables::kCAnimatedButton, vtables::kCAnimatedButton_element);
-    button->sequences[0] = a;
-    button->sequences[1] = b;
-    button->sequences[2] = d;  // (swapped in the original)
-    button->sequences[3] = c;
-    const std::uint32_t sequence = button->sequences[button->state];
-    if (sequence == kNoFrame) {
-        button->frame = kNoFrame;
-        return button;
-    }
-    std::uint32_t frames = 0;
-    framework::UndoOnUnwind(
-        [&] {
-            framework::UndoOnUnwind(
-                [&] {
-                    auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
-                    frames = (graphics)->SequenceFrameCount(sequence);
-                },
-                [&] {
-                    button->CButton::Destroy();
-                });  // state 1
-        },
-        [&] { DestroyBuiltElement(button, mostDerived); });  // state 0
-    button->frame = (frames & 0xffff) - 1;
-    return button;
+    return CAnimatedButton_ConstructPart(button, nullptr, rect, toggle, a, b, c, d, mostDerived);
 }
 
 using AnimatedButtonConstructFn = decltype(&CAnimatedButton_Construct);

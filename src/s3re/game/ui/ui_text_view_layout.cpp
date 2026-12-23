@@ -107,7 +107,7 @@ std::uint32_t __fastcall CTextView_UpdateLayout(ui::CTextView* self, void*) {
 
 // Purpose: Lays a text view out for its new size; a view that showed the
 // end of its text (a chat) keeps showing it.
-std::uint32_t __fastcall CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, void*, const RECT* rect, std::uint32_t /*delta*/) {
+std::uint32_t __fastcall CTextView_OnResized(ui::ElementThis<ui::CTextView>* self, void*, const RECT* rect, const std::int32_t* /*delta*/) {
     auto* const view = ui::ObjectFromElement<ui::CTextView>(self);
     const bool showedEnd = view->line_count - view->first_line < view->visible_lines;
     RECT& client = view->client;
@@ -230,7 +230,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     // OnResized: `this` = kResizedView + 0x434; the rect in the buffer.
     auto resized = [](OnResizedFn fn) {
         return [fn](std::uintptr_t base, test::Rng&) {
-            return fn(reinterpret_cast<ui::ElementThis<ui::CTextView>*>(base + kResizedView + 0x434), nullptr, reinterpret_cast<const RECT*>(base + 0x80), 0);
+            return fn(reinterpret_cast<ui::ElementThis<ui::CTextView>*>(base + kResizedView + 0x434), nullptr, reinterpret_cast<const RECT*>(base + 0x80), nullptr);
         };
     };
     kit::Compare(
@@ -285,7 +285,7 @@ std::uint32_t __fastcall WrongUpdate(ui::CTextView* self, void* edx) {
     self->client.bottom += 1;
     return result;
 }
-std::uint32_t __fastcall WrongResized(ui::ElementThis<ui::CTextView>* self, void* edx, const RECT* rect, std::uint32_t delta) {
+std::uint32_t __fastcall WrongResized(ui::ElementThis<ui::CTextView>* self, void* edx, const RECT* rect, const std::int32_t* delta) {
     RECT shifted = *rect;
     shifted.bottom += 1;  // one more pixel: the fitting count differs now and then
     return CTextView_OnResized(self, edx, &shifted, delta);

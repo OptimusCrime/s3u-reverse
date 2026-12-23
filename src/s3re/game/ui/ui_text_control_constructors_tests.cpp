@@ -2,17 +2,16 @@
 // object at kThis (random bytes); every callee a recording stub, the GDI
 // imports test::FakeGdi, the dialog surface a CSurface in the buffer whose
 // GetDC / ReleaseDC are scripted (as ui_text_draws_tests.cpp does). The
-// base and member constructors make their part look built where later code
-// reads it (the vbptrs lead to S3.EXE's vbtables or to vbtables in the
-// buffer). One case in three makes the n-th recorded call throw a game
+// constructors and destructors of bases and members, which the compiler
+// calls, run for real. One case in three makes the n-th recorded call throw a game
 // exception (Win32::ThrowOutOfMemory 0x610960, real): the unwind actions
 // are compared through the destructor stubs' calls. A zero line height
-// divides by zero in both: that structured exception is caught as well
-// (both frames unwind on it).
+// divides by zero in both: that structured exception is caught as well.
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/built_control_test_kit.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/ui_dialog_gdi.h"
@@ -80,7 +79,6 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 constexpr std::uint32_t kDialogSurface = 0x00416870;
 constexpr std::uint32_t kCheckResult = 0x005bf2e0;
 constexpr std::uint32_t kLineHeight = 0x004168d0;
-constexpr std::uint32_t kEditConstruct = 0x00418820;
 constexpr std::uint32_t kBlt = 0x005bf0c0;
 constexpr std::uint32_t kThrowWin32Error = 0x00610de0;
 
@@ -90,10 +88,12 @@ struct ThrowPlan {
 };
 ThrowPlan g_plan;
 int g_caught = 0;           // cases whose run threw (and unwound)
+bool g_divided = false;     // the run divided by zero
+bool g_deleteThrows = true;  // operator delete may be the call that throws
 test::Rng* g_script = nullptr;  // results of the scripted DC calls (CListBox)
 
 std::uint32_t Effect(const Call& call, const std::uint32_t* raw) {
-    if (g_plan.calls++ == g_plan.throwAt) {
+    if (g_plan.calls++ == g_plan.throwAt && (g_deleteThrows || call.callee != kOperatorDelete)) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface.c_str(), texts::kDialogFile.c_str(), 1);
     }
     std::uint32_t hash = call.callee * 2654435761u;
@@ -122,6 +122,7 @@ std::uint32_t Effect(const Call& call, const std::uint32_t* raw) {
 int Filter(const EXCEPTION_POINTERS* info, test::CaughtException* caught) {
     const DWORD code = info->ExceptionRecord->ExceptionCode;
     if (code == EXCEPTION_INT_DIVIDE_BY_ZERO || code == EXCEPTION_INT_OVERFLOW) {
+        g_divided = true;
         return EXCEPTION_EXECUTE_HANDLER;
     }
     return test::CatchGameException(info, caught);
@@ -146,6 +147,22 @@ std::uint32_t Planned(test::Rng& r, int calls, Run run) {
     g_plan = ThrowPlan{};
     g_plan.throwAt = r.Chance(1, 3) ? static_cast<int>(r.Below(static_cast<std::uint32_t>(calls))) : -1;
     return Catching(run);
+}
+
+// The same for real C++ classes. Their destructors don't run on a division by
+// zero (a line height of 0, which no font has), the original's do: such a
+// case compares nothing.
+template <typename Run>
+std::uint32_t PlannedBuilt(test::Rng& r, int calls, Run run) {
+    g_divided = false;
+    g_deleteThrows = false;
+    const std::uint32_t eax = Planned(r, calls, run);
+    g_deleteThrows = true;
+    if (g_divided) {
+        std::memset(reinterpret_cast<void*>(kit::Current().base), 0, kit::kBytes);
+        kit::Current().log->clear();
+    }
+    return eax;
 }
 
 std::int32_t __stdcall GetDCStub(std::uint32_t self, HDC* dc) {
@@ -194,15 +211,6 @@ std::uint32_t WithFakes(test::Rng& args, Body body) {
     return eax;
 }
 
-// CEditControl's constructor (9 stack dwords): the rect, the text by its
-// fields (the buffer by presence), most derived.
-std::uint32_t __fastcall EditStub(std::uint32_t self, void*, RECT rect, String text, std::uint32_t mostDerived) {
-    const std::uint32_t values[8] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
-                                     text.allocator, text.ptr != nullptr ? 1u : 0u, text.len, mostDerived};
-    return kit::Record(kEditConstruct, self, values, 8, false);
-}
-
 // DDBlt: its arguments and the two DDBLTFX fields that are written.
 std::uint32_t __fastcall BltStub(std::uint32_t self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                  std::uint32_t flags, const std::uint8_t* fx) {
@@ -213,34 +221,8 @@ std::uint32_t __fastcall BltStub(std::uint32_t self, void*, std::uint32_t a, std
     return kit::Record(kBlt, self, values, 6, false);
 }
 
-// CScreenElement's own functions run for real in the static controls' tests
-// (their constructors and destructors call them in C++).
-void StubElement(kit::Stubs& stubs) {
-    stubs.This<0x00415610, 0>()   // CScreenElement()
-        .This<0x00415660, 1>()    // CScreenElement(rect)
-        .This<0x004156b0, 0>();   // ~CScreenElement
-}
-
 void Stub(kit::Stubs& stubs) {
-    stubs.This<0x00417fe0, 5>()    // CControl(rect, most derived)
-        .This<0x004180a0, 0>()    // ~CControl
-        .This<0x0041a5a0, 5>()    // CGroupControl(rect, most derived)
-        .This<0x0041e210, 0>()    // ~CGroupControl
-        .This<0x0041abe0, 7>()    // CImageButton
-        .This<0x0041e270, 0>()
-        .This<0x0041df70, 3>()    // CVScrollBar
-        .This<0x0041eff0, 0>()
-        .This<0x0041e380, 3>()    // SetRange
-        .This<0x00421f30, 0>()    // ~CEditControl
-        .This<0x0041ea20, 6>()    // CListBox (for CDropdown)
-        .This<0x00421fa0, 0>()    // ~CListBox
-        .This<0x0041f550, 0>()    // CListBox::UpdateLayout
-        .This<0x00428c10, 1>()    // the item vector
-        .This<0x00409d50, 0>()
-        .This<0x00420d90, 0>()    // CTextView::UpdateLayout
-        .This<0x00416f10, 1>()    // AddChild
-        .This<kLineHeight, 1>()
-        .Fast<0x0060b840, 0>()    // NarrowToWideString
+    stubs.Fast<0x0060b840, 0>()    // NarrowToWideString
         .This<0x005bfab0, 0>()    // COffscreenSurface()
         .This<0x005bfaf0, 2>()    // Create
         .This<0x005bf2b0, 1>()    // SetDirectDraw
@@ -267,21 +249,23 @@ RECT ReadRect(std::uintptr_t base) {
     return rect;
 }
 
-// The vbptr at +4 (the class's real vbtable), the element's and the
-// members' vbptrs into the buffer, the dialog surface.
+// The vbptr at +4 (the class's real vbtable), the element's, the dialog
+// surface.
 void Setup(test::Rng& r, std::uint8_t* b, std::uint32_t vbtable, std::int32_t element) {
     RandomRect(r, b, kRect);
     kit::Put(b, kThis + 4, vbtable);
     kit::FakeObject(b, kThis + static_cast<std::size_t>(element));
-    std::size_t slot = 3;
-    for (const std::size_t vbptr : {0xbc, 0xc4, 0x14c, 0x1cc}) {
-        kit::VbPtr(b, kThis + vbptr, 0x40, slot++);
-    }
-    kit::FakeObject(b, kThis + 0xb8);  // the dropdown's field (its slot 0)
     kit::Link(b, kSurface + 8, kIface);
     kit::Link(b, kIface, kIfaceTable);
     kit::Put(b, kIfaceTable + 0x44, reinterpret_cast<std::uint32_t>(&GetDCStub));
     kit::Put(b, kIfaceTable + 0x68, reinterpret_cast<std::uint32_t>(&ReleaseDCStub));
+}
+
+// The same for a control with a CScreenGroup part (its vbptr at +0x3c).
+void SetupBuilt(test::Rng& r, std::uint8_t* b, std::uint32_t vbtable, std::uint32_t groupVbtable) {
+    Setup(r, b, vbtable, 0);
+    kit::Put(b, kThis + 0x3c, groupVbtable);
+    std::memset(&kit::g_blocks, 0, sizeof(kit::g_blocks));
 }
 
 std::uint32_t Most(test::Rng& r) { return r.Chance(1, 4) ? 0 : 1 + r.Below(0x300); }
@@ -353,7 +337,6 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
             }
         },
         surfaceDestroy(original.surfaceDestroy), surfaceDestroy(ours.surfaceDestroy), 0xffffffffu, &Effect);
-    StubElement(stubs);
     auto edit = [](EditConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const RECT rect = ReadRect(base);
@@ -362,44 +345,71 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
             return Planned(r, 6, [&] { fn(reinterpret_cast<s3re::game::ui::CEditControl*>(base + kThis), nullptr, rect, text, most); });
         };
     };
-    kit::Compare(
-        ctx, "CEditControl", cases,
-        [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCEditControl, 0x70); }, edit(original.edit),
-        edit(ours.edit), 0xffffffffu, &Effect);
+    {
+        const kit::FakeClock clock;
+        kit::Stubs setRect;
+        setRect.This<0x004156e0, 1>();
+        kit::Compare(
+            ctx, "CEditControl", cases,
+            [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCEditControl, 0x70); }, edit(original.edit),
+            edit(ours.edit), 0xffffffffu, &Effect);
+    }
+}
+
+// The controls with a CScreenGroup part: the constructors and destructors of
+// their bases and members run on both sides, with the game's heap an arena.
+void CompareBuilt(test::Context& ctx, const Members& ours, const Members& original, int cases) {
+    const kit::BuiltControls built;
+    kit::Stubs stubs;
+    stubs.This<0x004156e0, 1>()  // CScreenElement::SetRect, the rect by contents
+        .This<0x00416f10, 1>()   // CScreenGroup::AddChild
+        .This<0x0041e380, 3>()   // CVScrollBar::SetRange
+        .This<0x0041f550, 0>()   // CListBox::UpdateLayout
+        .This<0x00420d90, 0>()   // CTextView::UpdateLayout
+        .This<kLineHeight, 1>()
+        .Cdecl<kDialogSurface, 0>()
+        .Std<0x004168a0, 1>()    // Dialog::Font
+        .This<kCheckResult, 2>();
+    test::ScopedJump throwStub(kThrowWin32Error, reinterpret_cast<const void*>(&ThrowWin32ErrorStub));
     auto textView = [](TextViewConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t flags = r.Next32(), most = Most(r);
-            return Planned(r, 9, [&] { fn(reinterpret_cast<s3re::game::ui::CTextView*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), flags,
-                                          most); });
+            return PlannedBuilt(r, 14, [&] {
+                fn(reinterpret_cast<ui::CTextView*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), flags, most);
+            });
         };
     };
     kit::Compare(
         ctx, "CTextView", cases,
-        [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCTextView, 0x434); }, textView(original.textView),
-        textView(ours.textView), 0xffffffffu, &Effect);
+        [](test::Rng& r, std::uint8_t* b) { SetupBuilt(r, b, vbtables::kCTextView, vbtables::kCTextView_group); },
+        textView(original.textView), textView(ours.textView), 0xffffffffu, &Effect);
     auto listBox = [](ListBoxConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const RECT rect = ReadRect(base);
             const std::uint32_t flags = r.Next32(), most = Most(r);
-            const int calls = 16;
-            return WithFakes(r, [&] { return Planned(r, calls, [&] { fn(reinterpret_cast<s3re::game::ui::CListBox*>(base + kThis), nullptr, rect, flags, most); }); });
+            return WithFakes(r, [&] {
+                return PlannedBuilt(r, 22, [&] { fn(reinterpret_cast<ui::CListBox*>(base + kThis), nullptr, rect, flags, most); });
+            });
         };
     };
     kit::Compare(
         ctx, "CListBox", cases,
-        [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCListBox, 0x444); }, listBox(original.listBox),
-        listBox(ours.listBox), 0xffffffffu, &Effect);
+        [](test::Rng& r, std::uint8_t* b) { SetupBuilt(r, b, vbtables::kCListBox, vbtables::kCListBox_group); },
+        listBox(original.listBox), listBox(ours.listBox), 0xffffffffu, &Effect);
     auto dropdown = [](DropdownConstructFn fn) {
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t most = Most(r);
-            return Planned(r, 12, [&] { fn(reinterpret_cast<s3re::game::CDropdown*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), most); });
+            return WithFakes(r, [&] {
+                return PlannedBuilt(r, 30, [&] {
+                    fn(reinterpret_cast<CDropdown*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), most);
+                });
+            });
         };
     };
-    test::ScopedJump editStub(kEditConstruct, reinterpret_cast<const void*>(&EditStub));
     kit::Compare(
         ctx, "CDropdown", cases,
-        [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCDropdown, 0x66c); }, dropdown(original.dropdown),
-        dropdown(ours.dropdown), 0xffffffffu, &Effect);
+        [](test::Rng& r, std::uint8_t* b) { SetupBuilt(r, b, vbtables::kCDropdown, vbtables::kCDropdown_group); },
+        dropdown(original.dropdown), dropdown(ours.dropdown), 0xffffffffu, &Effect);
 }
 
 Members OriginalMembers() {
@@ -448,6 +458,7 @@ std::uintptr_t __fastcall WrongDropdown(CDropdown* self, void* edx, const RECT* 
 S3RE_TEST(UiTextControlConstructors_MatchOriginal) {
     g_caught = 0;
     CompareAll(ctx, Members{}, OriginalMembers(), 400);
+    CompareBuilt(ctx, Members{}, OriginalMembers(), 400);
     // About a third of the cases throw somewhere: the unwinding is compared.
     S3RE_EXPECT(g_caught > 400);
 }
@@ -465,6 +476,7 @@ S3RE_TEST(UiTextControlConstructors_ComparisonDetectsWrongImplementation) {
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, OriginalMembers(), 200);
+        CompareBuilt(probe, wrong, OriginalMembers(), 200);
         if (probe.failures() == 0) {
             ctx.Fail(__FILE__, __LINE__, "  wrong constructor %d not caught", k);
         }

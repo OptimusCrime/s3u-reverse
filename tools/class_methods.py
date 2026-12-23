@@ -595,7 +595,7 @@ for _control, _names in {
     "CScreen": "DispatchMessage PostMessage Destroy OnMessage",
     "CControl": "Destroy Draw OnTimer OnLButtonDown OnMouseMove OnMouseEnter OnMouseLeave OnShow",
     "CButton": "Destroy KillFocus OnLButtonDown OnLButtonUp OnMouseLeave OnMouseEnter",
-    "CVScrollBar": "Destroy OnLButtonDown OnMoved OnResized",
+    "CVScrollBar": "Destroy Draw OnLButtonDown OnMoved OnResized",
     "CProgressBar": "Destroy Draw",
     "CUpDown": "Destroy OnResized",
     "CAnimatedButton": "OnTimer Draw",

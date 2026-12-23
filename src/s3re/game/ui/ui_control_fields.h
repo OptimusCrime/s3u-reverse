@@ -24,8 +24,21 @@ namespace s3re::game {
 
 #pragma pack(push, 1)
 
-// CButton: a control that can be clicked.
+// CButton (vtables 0x655f00, the element's 0x655e7c): a control that can be
+// clicked.
 struct CButton : ui::CControl {
+    CButton(RECT place, std::uint32_t isToggle);     // 0x41a830
+    virtual ~CButton() noexcept(false);              // 0x41a900
+    std::uint32_t KillFocus() override;                              // slot 4: 0x41aa40
+    // A plain button draws nothing (a shared empty function), not even
+    // CControl's background.
+    std::uint32_t Draw(framework::CSurface* /*surface*/, const RECT* /*a*/, const RECT* /*b*/) override {
+        return 0;
+    }                                                                // slot 10: 0x41abd0
+    std::uint32_t OnLButtonDown(ui::Message message) override;       // slot 12: 0x41aaa0
+    std::uint32_t OnLButtonUp(ui::Message message) override;         // slot 13: 0x41ab10
+    std::uint32_t OnMouseLeave(ui::Message message) override;        // slot 24: 0x41ab70
+
     ui::SenderCallback* click_functor;    // 0x38 the listener notified on a click
     ui::SenderCallback* press_functor;    // 0x3c called when the button is pressed
     ui::SenderCallback* state_functor;    // 0x40 called when the pressed state ends
@@ -41,10 +54,6 @@ struct CButton : ui::CControl {
     void Destroy();
     std::uint8_t IsChecked();
     std::uint32_t IsPressed() const;
-    std::uint32_t KillFocus();
-    std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
-    std::uint32_t OnLButtonUp(s3re::game::ui::Message arg2);
-    std::uint32_t OnMouseLeave(s3re::game::ui::Message message);
     void SetChecked(std::uint32_t checked);
     // </generated methods>
 };

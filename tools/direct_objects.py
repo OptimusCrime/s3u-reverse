@@ -49,11 +49,40 @@ STREAMS = {
     "Ostrstream": (0x8, (0,), "text"), "Istream": (0xC, (0,), "buffer"), "Iostream": (0x14, (0, 0xC), "buffer"),
     "Fstream": (0x14, (0, 0xC), ""),
 }
+UI_SPACE, GAME_SPACE = "@ui@game@s3re@@", "@game@s3re@@"
+NONE = 0xFFFFFFFF
+EMPTY_STRING = BUFFER + 0x20
+# Stand-ins for the drawing surface and GDI, which a list box measures its font with.
+SURFACE, GDI = IMPORTS + 0x900, IMPORTS + 0x880
+CHARACTER_TYPES = TIB + 0x400  # isleadbyte's table: zeros
+SCROLL_BAR = (0x118, 0x198, 0x218, 0x298)  # the elements of a CVScrollBar's buttons
+
+
+def scroll_bar_at(place):
+    """The elements of a scroll bar that is a member at `place`."""
+    return (place + 0x2F4, *(place + button for button in SCROLL_BAR))
+
+
 # UI class over a virtual CScreenElement: (the element's place in a complete
-# object, vbptr offsets, how the constructor gets its rectangle)
+# object, vbptr offsets, how the constructor gets its rectangle, its other
+# arguments, its namespace; the places of its members' elements in the order
+# they are built)
 ELEMENTS = {
-    "CScreenGroup": (0x80, (4,), "pointer"), "CScreen": (0x98, (4,), ""),
-    "CControl": (0x3C, (4,), "value"), "CGroupControl": (0xB8, (4, 0x3C), "value"),
+    "CScreenGroup": (0x80, (4,), "pointer", (), UI_SPACE), "CScreen": (0x98, (4,), "", (), UI_SPACE),
+    "CControl": (0x3C, (4,), "value", (), UI_SPACE), "CGroupControl": (0xB8, (4, 0x3C), "value", (), UI_SPACE),
+    "CButton": (0x50, (4,), "value", (1,), GAME_SPACE),
+    "CImageButton": (0x60, (4,), "pointer", (1, 2, 3, 4, 5), UI_SPACE),
+    "CAnimatedButton": (0x68, (4,), "pointer", (1, NONE, 2, 3, 4), UI_SPACE),
+    "CTextButton": (0x74, (4,), "pointer", (EMPTY_STRING, 1, 2), UI_SPACE),
+    "CEditControl": (0x70, (4,), "value", (0, 0, 0, 0), UI_SPACE),  # (an empty std::string by value)
+    "CVScrollBar": (0x2F4, (4, 0x3C), "pointer", (0,), GAME_SPACE, SCROLL_BAR),
+    "CUpDown": (0x224, (4, 0x3C), "pointer", (0, 10), GAME_SPACE, (0xB8, 0x15C, 0x1DC)),
+    "CProgressBar": (0x10C, (4, 0x3C), "pointer", (), UI_SPACE, (0xB4,)),
+    "CTextView": (0x434, (4, 0x3C), "pointer", (0,), UI_SPACE, scroll_bar_at(0xC0)),
+    "CListBox": (0x444, (4, 0x3C), "value", (0,), UI_SPACE, scroll_bar_at(0xC0)),
+    "CDropdown": (0x66C, (4, 0x3C), "pointer", (), GAME_SPACE, (0x128, 0x1A8, 0x1C8 + 0x444, *scroll_bar_at(0x1C8 + 0xC0))),
+    "CListView": (0x59C, (4, 0x3C), "pointer", (0, 20), UI_SPACE, (*scroll_bar_at(0x198), 0x574)),
+    "CDialog": (0xC4, (4, 0x3C), "value", (0,), UI_SPACE),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
 # object, vbptr offsets, where its flip part starts or None)
@@ -62,7 +91,6 @@ SURFACES = {
 }
 SURFACE_BYTES = 0x4C
 FRAMEWORK = "@framework@game@s3re@@"
-UI_SPACE = "@ui@game@s3re@@"
 CLOCK = IMPORTS + 0x800  # timeGetTime
 ELEMENT_BYTES, ELEMENT_BACKGROUND = 0x20, 0x1111
 SLOT_ACCEPTS_FOCUS, SLOT_GET_SCREEN = 4 * 5, 4 * 30
@@ -530,6 +558,15 @@ class ElementProgram(Program):
             if re.match(r"\?\?__Ek(Element|Bool)StackDestroy@", name):
                 self.call(address, 0)
         self.uc.mem_write(self.one("?g_importTimeGetTime@"), struct.pack("<I", CLOCK))
+        for i, name in enumerate(("?g_importSelectObject@", "?g_importGetTextMetricsA@")):
+            self.uc.mem_write(self.one(name), struct.pack("<I", GDI + 0x10 * i))
+        self.uc.mem_write(self.one("?g_dialogSurface@"), struct.pack("<I", SURFACE))
+        self.uc.mem_write(SURFACE, struct.pack("<4I", 0, 0, SURFACE + 0x10, SURFACE + 0x10))
+        self.uc.mem_write(SURFACE + 0x10, struct.pack("<I", SURFACE + 0x20))
+        self.uc.mem_write(self.one("?g_importDrawTextA@"), struct.pack("<I", GDI + 0x40))
+        for slot, i in ((0x44, 2), (0x68, 3)):  # IDirectDrawSurface's GetDC and ReleaseDC
+            self.uc.mem_write(SURFACE + 0x20 + slot, struct.pack("<I", GDI + 0x10 * i))
+        self.uc.mem_write(self.one("?g_pctype@"), struct.pack("<I", CHARACTER_TYPES))
         self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
         self.element_vtable = self.one("??_7CScreenElement" + UI_SPACE)
         self.named = {}
@@ -537,9 +574,18 @@ class ElementProgram(Program):
             self.named.setdefault(address, set()).add(name)
 
     def on_code(self, uc, address, size, data):
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        if GDI <= address < SURFACE:  # stdcall, two arguments (DrawTextA five)
+            back, _, result = struct.unpack("<3I", uc.mem_read(esp, 12))
+            what = (address - GDI) // 0x10
+            if what in (1, 2):  # GetTextMetricsA (every size 10), GetDC
+                uc.mem_write(result, struct.pack("<I", 10) * (14 if what == 1 else 1))
+            uc.reg_write(UC_X86_REG_EAX, 1 if what < 2 else 10 if what == 4 else 0)
+            uc.reg_write(UC_X86_REG_ESP, esp + (24 if what == 4 else 12))
+            uc.reg_write(UC_X86_REG_EIP, back)
+            return None
         if address != CLOCK:
             return super().on_code(uc, address, size, data)
-        esp = uc.reg_read(UC_X86_REG_ESP)
         uc.reg_write(UC_X86_REG_EAX, 1000)
         uc.reg_write(UC_X86_REG_ESP, esp + 4)
         uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
@@ -556,66 +602,81 @@ class ElementProgram(Program):
         return any(n.startswith(start) for n in self.named.get(address, ()))
 
     def built(self):
-        return [a - 4 for a, value in self.writes if value == ELEMENT_BACKGROUND]
+        """The elements constructed, in order (a scroll bar has a member that
+        starts with the same value, but no vtable before it)."""
+        return [a - 4 for a, value in self.writes if value == ELEMENT_BACKGROUND
+                and any(n.startswith("??_7") for n in self.named.get(self.dword(a - 4), ()))]
 
     def element_tables(self):
         return [a for a, value in self.writes if value == self.element_vtable]
 
 
-def check_element(p, c, name, alone, vbptrs, kind):
+def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=()):
     print(name)
     place = (10, 20, 110, 220)
-    given = {"pointer": (BUFFER,), "value": place, "": ()}[kind]
-    ctor, dtor = p.one(f"?{name}_Construct@game@s3re@@"), p.one(f"?{name}_Destroy@game@s3re@@")
+    given = {"pointer": (BUFFER,), "value": place, "": ()}[kind] + arguments
+    ctor = p.one(f"?{name}_Construct@game@s3re@@")
+    if any(n.startswith(f"?{name}_Destroy@game@s3re@@") for n in p.address):
+        dtor = p.one(f"?{name}_Destroy@game@s3re@@")
+    else:
+        # (the original's is folded into the base class's; ours may be inlined)
+        dtor = p.one(f"??1{name}{space}") if any(n.startswith(f"??1{name}{space}") for n in p.address) else None
     expected = place if kind else (0, 0, 800, 600)
     element, far = OBJECT + alone, OBJECT + alone + FAR
+    members = [OBJECT + member for member in members]
+
+    def destroyed():
+        """The elements destroyed, in order (a destructor may store the vtable twice)."""
+        tables = p.element_tables()
+        return [a for i, a in enumerate(tables) if a not in tables[i + 1:]]
 
     def freed():
         return [block for what, block in p.events if what == "delete" and block != 0]
 
     def virtual_calls(at):
         vtable = p.dword(at)
-        c.expect(f"the element has the class's vtable ({p.names.get(vtable)})", p.is_named(vtable, f"??_7{name}{UI_SPACE}"))
+        c.expect(f"the element has the class's vtable ({p.names.get(vtable)})", p.is_named(vtable, f"??_7{name}{space}"))
         focus = p.call(p.dword(vtable + SLOT_ACCEPTS_FOCUS), at) & 0xFF
-        c.expect("AcceptsFocus answers for the class", focus == ("Control" in name))
+        c.expect("AcceptsFocus answers for the class", focus == (name not in ("CScreenGroup", "CScreen")))
         screen = p.call(p.dword(vtable + SLOT_GET_SCREEN), at)
         c.expect("GetScreen finds the object from the element", screen == (OBJECT if name == "CScreen" else 0))
 
     def prepare():
         p.reset()
         p.uc.mem_write(BUFFER, struct.pack("<4i", *place))
+        p.uc.mem_write(EMPTY_STRING, bytes(16))
 
     prepare()
     start = p.heap
     result = p.call(ctor, OBJECT, *given, 1)
     allocated = [size for what, size in p.events if what == "new"]
-    first_block, owned = start, len(allocated)
+    first_block, owned = start, len(allocated) - len(freed())  # (a constructor may use a block for a while)
     c.expect("returns this", result == OBJECT)
-    c.expect(f"one element constructed ({[hex(a - OBJECT) for a in p.built()]}, {[hex(a - OBJECT) for a in p.element_tables()]}), at the class's own place", p.built() == [element])
+    c.expect(f"its element constructed, then its members' ({[hex(a - OBJECT) for a in p.built()]})", p.built() == [element, *members])
     for v in vbptrs:
         table = p.dword(OBJECT + v)
-        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{UI_SPACE}"))
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.is_named(table, f"??_8{name}{space}"))
         c.expect("whose entry 1 leads to the element", OBJECT + v + p.dword(table + 4) == element)
     c.expect("the displacement correction is 0", p.dword(element - 4) == 0)
     c.expect("the element has the place given", struct.unpack("<4i", p.uc.mem_read(element + 8, 16)) == expected)
     own = p.dword(OBJECT)
-    c.expect(f"the class's own vtable ({p.names.get(own)})", p.is_named(own, f"??_7{name}{UI_SPACE}") and own != p.dword(element))
+    c.expect(f"the class's own vtable ({p.names.get(own)})", p.is_named(own, f"??_7{name}{space}") and own != p.dword(element))
     around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(element + ELEMENT_BYTES, 0x100))
     c.expect("nothing written around the object", all(b == FILL for b in around))
     virtual_calls(element)
     p.call(p.dword(p.dword(element)), element, 1)
-    c.expect("one element destroyed", p.element_tables() == [element] and not p.built())
+    c.expect("the members' elements destroyed, then its own", destroyed() == [*reversed(members), element] and not p.built())
     c.expect("every block freed once, the object last", len(freed()) == owned + 1 == len(set(freed())) and freed()[-1] == OBJECT
              and all(b >= first_block for b in freed()[:-1]))
 
     # A part of a larger object, whose element (built by it) lies FAR further away.
     prepare()
-    p.uc.mem_write(TABLES, b"".join(struct.pack("<4I", 0, far - OBJECT - v, 0, 0) for v in vbptrs))
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<4i", -4, far - OBJECT - v, 0, 0) for v in vbptrs))
     for i, v in enumerate(vbptrs):
         p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
     p.uc.mem_write(far, struct.pack("<I", p.element_vtable) + bytes(ELEMENT_BYTES - 4))
     p.call(ctor, OBJECT, *given, 0)
-    c.expect("flag 0: no element constructed", not p.built() and not p.element_tables())
+    c.expect("flag 0: only the members' elements constructed", p.built() == members and not set(p.element_tables()) - set(members))
     c.expect("flag 0: the vbptrs are still the larger object's",
              all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
     c.expect("flag 0: the displacement correction is the distance", p.dword(far - 4) == FAR)
@@ -623,8 +684,11 @@ def check_element(p, c, name, alone, vbptrs, kind):
     c.expect("flag 0: nothing written where the element would lie alone",
              all(b == FILL for b in p.uc.mem_read(element, FAR - 4)))
     virtual_calls(far)  # through the thunks that use the correction
+    if dtor is None:
+        print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built as a part")
+        return
     p.call(dtor, element)  # `this`: where the element of a complete object of the class would be
-    c.expect("destructor of the part: no element destroyed", not p.element_tables() and not p.built())
+    c.expect("destructor of the part: only the members' elements destroyed", destroyed() == members[::-1] and not p.built())
     c.expect("destructor of the part: its own blocks freed, nothing else", len(freed()) == owned == len(set(freed()))
              and OBJECT not in freed())
     print(f"  built, {owned} block(s) owned, called through its vtables, deleted, built and destroyed as a part")
