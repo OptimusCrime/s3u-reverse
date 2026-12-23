@@ -3,6 +3,67 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-22 (87): parallel rounds, six agents in worktrees
+
+User decision (2026-12-22): progress was too slow, work in parallel; the main
+session merges, tests and pushes, then goes on with the next tasks.
+Procedure: `docs/tools/stage4_batches.md` "Parallel batches"; worktrees
+`wt-c1`..`wt-c6`, set up by `tools/stage4_worktree.sh`; helpers in
+`build/setup/` (not in git): `brief.md` (common brief), `round.sh NAME BASE`
+(builds, changed in-process tests and specs of the main checkout).
+
+**Round 1, merged and pushed** (measure 83.85% -> 91.3% ordinary C++,
+virtual classes 10 -> 128 of 470):
+
+| Branch | Content | Tests |
+|---|---|---|
+| s4/ai (c96ed726) | BLACK_BOARD_AGENT/NOTE hierarchies real; ai 88.6 -> 96.4%, other simulation folders | per batch; fast-forward |
+| s4/watcom (6e0732c1) | typed skip-list nodes, vector callbacks, msvc6 RTTI/exception structs, libpng/zlib; test fix (use after free in TextException_ThrowWithCompilerDescriptor) | with net |
+| s4/net (5b054b5c) | net outside the lobby: 74.7 -> 94.4% of its files | merged tree: 529/529 in-process (wanted 518), 2 specs, 0 mismatches; CDrawer_DrawPanel, PrepareDrawData, SaveGame `--full` 0 mismatches |
+| s4/lobby (ae7c4d33) | CGroup, CPrivateChat, CMemoryBlock, CLMGeneric and 24 message classes, CPlayerProtocol, CLobbyManager real; fixes the double construction of CPlayer in AssignOrDefault from f83ee971 | merged tree: 771/771 in-process, 6 specs, 0 mismatches |
+| s4/framework (58a283d7) | framework, sound and graphics typed | merged tree: 1855/1855, 5 specs, 0 mismatches |
+| s4/wclists, s4/vbase (70de1d5a) | Watcom lists and iterators real; design and pilot for virtual bases | merged tree: 1027/1027, 11 specs, 0 mismatches |
+| s4/ui, s4/roots (6fa3f2eb) | UI 79.5 -> 90.8%, logic 91.9 -> 96.0%; 31 UI callbacks real class templates | 1607/1607, 5 specs, 0 mismatches; CGraphicsData_Open and PrepareDrawData `--full` 0 mismatches |
+| s4/cobject2 | Win32::CObject real, by `tools/typing/cobject_root.py`; CompleteApp's layout trap (plan, "Findings") | 813/813, changed specs 0 mismatches, audit 0 unexpected; `save` passed on the merged main |
+
+**Whole-game checks: all 14 passed on 6fa3f2eb** (17:16-18:29; the direct
+build). `lobby` and `lobbypatch` failed on the first run: the game lost the
+window focus just after the logon click (a remote-desktop session opened at
+the second one; what took it at the first is not known). Repeated with the
+same build and a recorder of the foreground window: no focus loss, both
+identical to the original. The fullscreen lobby checks need the PC left
+alone (`WM_ACTIVATEAPP 0` in `build/all-<name>.log` = disturbed). Other work
+(builds with 4 workers, changed tests) ran beside some checks. Functions
+without a spec whose only evidence besides in-process tests are these checks:
+CNetThread_OnNetAnnounce, Lobby_CPlayerProtocol_Update, CFTPThread::Main,
+MenuCNetThread::Step, CLobbyManager_Construct, OnGroupMessage, 14 dialog
+constructors, CCampaignEndDialog_Construct, MenuDrawThread_OnGameEnded,
+CMainMenu_OnCampaignButton, CFunctor1::Invoke, Lobby_ShowMessage90159 (which
+of them a check really calls: not looked up).
+
+**Round 1 is complete: every branch merged and pushed.**
+
+**Round 2 (2026-12-22, evening) is complete: all six branches merged and
+pushed** (91.3% -> 92.09% ordinary C++, virtual classes 128 -> 226 of 472).
+
+| Branch | Content | Tests of the merged tree |
+|---|---|---|
+| s5/containers (3bc7b500) | Watcom vectors and skip lists as class templates (first step) | 1051/1051 |
+| s5/streams (0c2653be) | iostreams (vb2), the 22 exceptions (vb3, vb4) with virtual bases; `tools/direct_objects.py` | 1568/1568, 1 spec |
+| s5/surfaces, s5/threads (60fd0dac) | surfaces, CDirectDraw, drawers; handles, waitables, files, timers, threads | 1060/1060, 24 specs, CDrawer_Construct `--full` |
+| s5/controls, s5/roots (e5398bb8) | CScreenElement, screens, controls, statics (vb8); CGameData, CComputerPlayer, CGraphicsData, CTextSurface, lobby client and protocol, CEventFile, the DirectPlay family | 1485/1485, 14 specs |
+
+All specs 0 mismatches, `vtable_order --strict` 226 classes 0 FAIL,
+`direct_objects.py` 33 classes 0 failed. `cobject_root.py --audit`: its 18
+"unexpected" errors are the converted classes' own constructors (add those
+files to AUDIT_EXPECTED); no hidden object.
+
+**Pitfalls:** Git Bash rewrites `/MPn` in environment variables to a path (use
+`-p:CL_MPCount`); stopping a build can leave its Tracker/cl tree running, which
+locks headers (check by worktree path and start time, stop by id); a real class
+as a template value, local or by-value argument runs hidden constructors
+(`tools/ctor_refs.py`).
+
 ### 2026-12-21 (86): real virtual classes, design and first conversions
 
 The user chose real C++ virtual classes (option (a)) and asked for the
