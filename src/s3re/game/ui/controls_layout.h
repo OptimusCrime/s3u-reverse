@@ -151,6 +151,13 @@ namespace s3re::game {
 
 // CVScrollBar: a vertical scroll bar.
 struct CVScrollBar : ui::CGroupControl {
+    CVScrollBar(const RECT* place, std::uint32_t unused);       // 0x41df70
+    virtual ~CVScrollBar() noexcept(false);                     // 0x41f010
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41e580
+    std::uint32_t OnLButtonDown(ui::Message message) override;  // slot 12: 0x41e470
+    std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta) override;    // slot 28: 0x41e9e0
+    std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta) override;  // slot 29: 0x41e940
+
     // A CImageButton with the displacement correction and element of its own
     // most derived object.
     struct Button {
@@ -171,9 +178,6 @@ struct CVScrollBar : ui::CGroupControl {
     void Destroy();
     std::uint32_t GetPosition() const;
     std::uint32_t OnButtonClicked(std::uint32_t sender);
-    std::uint32_t OnLButtonDown(s3re::game::ui::Message message);
-    std::uint32_t OnMoved(const RECT* rect, const std::int32_t* delta);
-    std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
     std::uint32_t ScrollBy(std::int32_t delta);
     void SetPosition(std::int32_t position);
     void SetRange(std::int32_t position, std::int32_t range, std::int32_t page);
@@ -191,6 +195,10 @@ namespace s3re::game::ui {
 
 // CProgressBar: a bar with a text.
 struct CProgressBar : CGroupControl {
+    explicit CProgressBar(const RECT* place);           // 0x422ef0
+    virtual ~CProgressBar() noexcept(false);            // 0x429c70
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x4232f0
+
     CStaticText text;             // 0x0b4
     std::uint32_t bar_colour;     // 0x0f8
     std::uint32_t back_colour;    // 0x0fc
@@ -200,7 +208,6 @@ struct CProgressBar : CGroupControl {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::ui::CProgressBar* Construct(const RECT* rect, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t Draw(s3re::game::framework::CSurface* surface, const RECT* clip, const RECT* b);
     void SetProgress(std::uint32_t maximum, std::uint32_t value);
     // </generated methods>
 };
@@ -445,6 +452,10 @@ namespace s3re::game {
 
 // CUpDown: a number with two buttons.
 struct CUpDown : ui::CGroupControl {
+    CUpDown(const RECT* place, std::uint32_t minimum, std::uint32_t maximum);  // 0x422830
+    virtual ~CUpDown() noexcept(false);                 // 0x42b100
+    std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta) override;  // slot 29: 0x422d90
+
     ui::SenderCallback* listener;             // 0x0b4 told about a new value
     ui::CStaticText text;               // 0x0b8 the value
     ui::WithElement<ui::CImageButton> up;                // 0x0fc image 0x2000a
@@ -459,7 +470,6 @@ struct CUpDown : ui::CGroupControl {
     void Destroy();
     std::int32_t GetValue();
     void OnButtonClicked(s3re::game::ui::CScreenElement* button);
-    std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
     void SetRange(std::int32_t min, std::int32_t max);
     void SetValue(std::int32_t value);
     void UpdateText();
@@ -492,7 +502,7 @@ struct CDropdown : ui::CGroupControl {
     void OnArrowClicked(s3re::game::ui::CScreenElement* arg2);
     std::uint32_t OnFocusChanged(std::uint32_t focused);
     std::uint32_t OnListSelect(std::uint32_t list, std::uint32_t index);
-    std::uint32_t OnResized(const RECT* rect, std::uint32_t arg3);
+    std::uint32_t OnResized(const RECT* rect, const std::int32_t* delta);
     std::uint32_t SetEnabled(std::uint32_t enabled);
     std::uint32_t SetFlag1F(std::uint32_t flag);
     void SetItems(s3re::watcom::VectorBase* items);

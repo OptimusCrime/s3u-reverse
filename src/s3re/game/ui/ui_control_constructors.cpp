@@ -7,6 +7,8 @@
 // vtordisp before the virtual base (vbtable[1] - (class size - 4)).
 // Layouts in re/ui_classes.md.
 //
+// CProgressBar, CUpDown and CVScrollBar are real C++ classes: the compiler
+// builds and unwinds their bases and members. The other two by hand:
 // Unwinding: the original's frames record what is built so far (a state
 // number and a "virtual base built" flag); when a callee throws, the
 // compiler's unwind actions destroy those parts in reverse. Ours keep the
@@ -91,10 +93,10 @@
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
+#include "game/ui/control_building.h"
 #include "game/ui/group_control_construction.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
-#include "game/ui/ui_captions.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -113,7 +115,6 @@
 // The functions called here.
 namespace s3re::msvc6 {
 // msvc6/deleting_destructors.cpp
-std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*);
 std::uint32_t __fastcall CompleteDestructor_41eff0(s3re::game::CVScrollBar* self, void*);
 std::uint32_t __fastcall CompleteDestructor_423850(s3re::game::ui::CScreenGroup* self, void*);
 }  // namespace s3re::msvc6
@@ -146,13 +147,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScree
 S3RE_CODE_CONSTANT std::uintptr_t kElementSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);         // CScreenElement::SetRect (ours)
 constexpr std::uintptr_t kGroupControlConstruct = 0x0041a5a0;  // CGroupControl::CGroupControl (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupControlDestroy = S3RE_CODE(0x0041e210, CGroupControl_Destroy);    // CGroupControl::~CGroupControl (ours)
-constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;    // CStaticText::CStaticText (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);      // CStaticText::~CStaticText (ours)
-constexpr std::uintptr_t kImageButtonConstruct = 0x0041abe0;   // CImageButton::CImageButton (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kImageButtonDestroy = S3RE_CODE(0x0041e270, CompleteDestructor_41e270);     // CImageButton::vbase_destructor (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kGroupAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kGroupSetFlag1F = S3RE_CODE(0x00417be0, CScreenGroup_SetFlag1F);         // CScreenGroup::SetFlag1F (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kUpDownUpdateText = S3RE_CODE(0x00422c20, CUpDown_UpdateText);       // CUpDown::UpdateText (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, CScreenElement_GetLineHeight);             // CScreenElement::GetLineHeight
 constexpr std::uintptr_t kScrollBarConstruct = 0x0041df70;     // CVScrollBar::CVScrollBar
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, CompleteDestructor_41eff0);       // CVScrollBar::vbase_destructor (ours)
@@ -170,7 +165,17 @@ using GroupControlConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t self, 
 LONG Plus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) + static_cast<std::uint32_t>(b)); }
 LONG Minus(LONG a, LONG b) { return static_cast<LONG>(static_cast<std::uint32_t>(a) - static_cast<std::uint32_t>(b)); }
 
-void SetFlag1F(ui::CScreenElement* element) { element->SetFlag1F(1); }
+// The rectangle of a member, passed to its constructor by address.
+struct Place {
+    RECT rect;
+    operator const RECT*() const { return &rect; }
+};
+
+// The middle between top and bottom, rounded toward 0 (cdq; sub; sar).
+LONG Middle(const RECT& rect) { return Plus(rect.top, rect.bottom) / 2; }
+
+// The original builds string("") on its stack for a text without a caption.
+constexpr String kNoCaption{};
 
 // CProgressBar's.
 constexpr std::int32_t kProgressBarColour = 0xf8;
@@ -194,15 +199,15 @@ constexpr std::uint32_t kNoHighlightFlag = 1;   // flags bit 0
 constexpr std::uint32_t kHeadersFlag = 4;       // flags bit 2
 
 // CVScrollBar's.
-constexpr std::uint32_t kScrollImages[4] = {0x20006, 0x20005, 0x20007, 0x20008};
+constexpr std::uint32_t kScrollUpImage = 0x20006;
+constexpr std::uint32_t kScrollDownImage = 0x20005;
+constexpr std::uint32_t kScrollImage3 = 0x20007;  // probably the thumb's parts
+constexpr std::uint32_t kScrollImage4 = 0x20008;
 constexpr std::int32_t kScrollPage = 0x2e8;
 constexpr std::uint32_t kScrollUnk2ecValue = 0x1111;  // as CScreenElement's background fill
 constexpr std::uint32_t kNoBackground = 0xffffffffu;
 
 // The unwind states (as the original numbers them).
-enum ProgressState { kProgressBase = 1, kProgressCaptionAlive = 5, kProgressTextBuilt = 7 };
-enum UpDownState { kUpDownBase = 1, kUpDownCaptionAlive = 5, kUpDownTextBuilt = 7, kUpDownUpBuilt = 9,
-                   kUpDownDownBuilt = 10 };
 enum ListViewState { kListBase = 1, kListColumns = 2, kListLines = 3, kListCells = 4, kListScrollBar = 5,
                      kListHeaderGroup = 6 };
 
@@ -233,122 +238,77 @@ s3re::game::ui::CDialog* __fastcall CDialog_Construct(ui::CDialog* control, void
     return control;
 }
 
+// A member that throws is not there yet: the compiler destroys the members
+// built before it, then the bases, as the original's unwinding does.
+ui::CProgressBar::CProgressBar(const RECT* place)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCProgressBar_group),
+                      S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCProgressBar))),
+      CGroupControl(*place),
+      text(Place{{Plus(place->left, kProgressInset), Plus(place->top, kProgressInset),
+                  Minus(place->right, kProgressInset), Minus(place->bottom, kProgressInset)}},
+           &kNoCaption, kProgressFont),
+      bar_colour(kBarColour),
+      back_colour(kBackColour),
+      value(0),
+      maximum(0) {
+    S3RE_PART_FUNCTION("@CProgressBar_ConstructPart@16");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCProgressBar_group);
+    S3RE_ORIGINAL_VTABLE(this, kCProgressBar);
+    S3RE_ORIGINAL_VTABLE(Element(), kCProgressBar_element);
+    CScreenGroup::SetFlag1F(1);
+    text.SetFlag1F(1);
+    CScreenGroup::AddChild(&text);
+}
+
+extern "C" ui::CProgressBar* __fastcall CProgressBar_ConstructPart(ui::CProgressBar* self, void* edx,
+                                                                   const RECT* place,
+                                                                   std::uint32_t mostDerived) noexcept(false);
+
 // Purpose: Builds a progress bar (a bar with its number as text).
 s3re::game::ui::CProgressBar* __fastcall CProgressBar_Construct(ui::CProgressBar* control, void*, const RECT* rect,
                                                  std::uint32_t mostDerived) {
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    String caption{};
-    __try {
-        if (mostDerived != 0) {
-            ui::BuildVirtualBase(control, vbtables::kCProgressBar, vbtables::kCProgressBar_group);
-            builtBase = true;
-            state = 0;
-        }
-        control->CGroupControl::Construct(*rect, 0);
-        state = kProgressBase;
-        ui::MakeCaption(&caption, mostDerived);
-        const RECT inner{Plus(rect->left, kProgressInset), Plus(rect->top, kProgressInset),
-                         Minus(rect->right, kProgressInset), Minus(rect->bottom, kProgressInset)};
-        state = kProgressCaptionAlive;
-        control->text
-            .Construct(&inner, &caption,
-                        kProgressFont);
-        ui::DestroyCaption(&caption);
-        state = kProgressTextBuilt;
-    } __finally {
-        if (AbnormalTermination()) {
-            if (state == kProgressTextBuilt) {
-                control->text.Destroy();
-            } else if (state == kProgressCaptionAlive) {
-                ui::DestroyCaption(&caption);
-            }
-            ui::UnwindGroupControl(control, state, builtBase);
-        }
-    }
-    control->bar_colour = kBarColour;
-    control->back_colour = kBackColour;
-    control->value = 0;
-    control->maximum = 0;
-    ui::StoreVtables(control, vtables::kCProgressBar, vtables::kCProgressBar_group, vtables::kCProgressBar_element);
-    __try {
-        control->CScreenGroup::SetFlag1F(1);
-        control->text.SetFlag1F(1);
-        control->CScreenGroup::AddChild(&control->text);
-    } __finally {
-        if (AbnormalTermination()) {
-            control->text.Destroy();
-            ui::UnwindGroupControl(control, kProgressBase, builtBase);
-        }
-    }
-    return control;
+    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CProgressBar_ConstructPart(control, nullptr, rect, mostDerived);
+    });
 }
+
+CUpDown::CUpDown(const RECT* place, std::uint32_t minimum, std::uint32_t maximum)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCUpDown_group),
+                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCUpDown))),
+      CGroupControl(*place),
+      listener(nullptr),
+      text(Place{{place->left, place->top, Minus(place->right, kSideButtonWidth), place->bottom}}, &kNoCaption,
+           kUpDownFont),
+      up(Place{{Minus(place->right, kSideButtonWidth), place->top, place->right, Middle(*place)}}, 0, kUpImage, 0, 1,
+         kNoFrame),
+      down(Place{{Minus(place->right, kSideButtonWidth), Middle(*place), place->right, place->bottom}}, 0, kDownImage,
+           0, 1, kNoFrame),
+      min(static_cast<std::int32_t>(minimum)),
+      max(static_cast<std::int32_t>(maximum)),
+      value(static_cast<std::int32_t>(minimum)),
+      button_callback(this, S3RE_CALL(0x00422e50, CUpDown_OnButtonClicked)) {
+    S3RE_PART_FUNCTION("@CUpDown_ConstructPart@24");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCUpDown_group);
+    S3RE_ORIGINAL_VTABLE(this, kCUpDown);
+    S3RE_ORIGINAL_VTABLE(Element(), kCUpDown_element);
+    up.click_functor = &button_callback;
+    down.click_functor = &button_callback;
+    CScreenGroup::AddChild(&text);
+    CScreenGroup::AddChild(up.Element());
+    CScreenGroup::AddChild(down.Element());
+    UpdateText();
+}
+
+extern "C" CUpDown* __fastcall CUpDown_ConstructPart(CUpDown* self, void* edx, const RECT* place, std::uint32_t minimum,
+                                                     std::uint32_t maximum, std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a number spinner (a text and up / down buttons) with its
 // range; the value starts at the minimum.
 s3re::game::CUpDown* __fastcall CUpDown_Construct(CUpDown* control, void*, const RECT* rect, std::uint32_t minimum,
                                             std::uint32_t maximum, std::uint32_t mostDerived) {
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    String caption{};
-    __try {
-        if (mostDerived != 0) {
-            ui::BuildVirtualBase(control, vbtables::kCUpDown, vbtables::kCUpDown_group);
-            builtBase = true;
-            state = 0;
-        }
-        control->CGroupControl::Construct(*rect, 0);
-        state = kUpDownBase;
-        control->listener = nullptr;
-        ui::MakeCaption(&caption, mostDerived);
-        const RECT text{rect->left, rect->top, Minus(rect->right, kSideButtonWidth), rect->bottom};
-        state = kUpDownCaptionAlive;
-        control->text
-                .Construct(&text, &caption,
-                        kUpDownFont);
-        ui::DestroyCaption(&caption);
-        state = kUpDownTextBuilt;
-        using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t control, void* edx, const RECT* rect,
-                                                             std::uint32_t toggle, std::uint32_t file,
-                                                             std::uint32_t normal, std::uint32_t pressed,
-                                                             std::uint32_t hover, std::uint32_t mostDerived);
-        const LONG middle = Plus(rect->top, rect->bottom) / 2;  // cdq; sub; sar: rounded toward 0
-        const RECT up{Minus(rect->right, kSideButtonWidth), rect->top, rect->right, middle};
-        control->up.Construct(&up, 0, kUpImage, 0, 1, kNoFrame, 1);
-        state = kUpDownUpBuilt;
-        const LONG downTop = Plus(rect->bottom, rect->top) / 2;
-        const RECT down{Minus(rect->right, kSideButtonWidth), downTop, rect->right, rect->bottom};
-        control->down.Construct(&down, 0, kDownImage, 0, 1, kNoFrame, 1);
-        control->min = minimum;
-        control->value = minimum;
-        control->max = maximum;
-        ::new (&control->button_callback)
-            ui::CDefaultFunctor<CUpDown>(control, S3RE_CALL(0x00422e50, CUpDown_OnButtonClicked));
-        state = kUpDownDownBuilt;
-        ui::StoreVtables(control, vtables::kCUpDown, vtables::kCUpDown_group, vtables::kCUpDown_element);
-        control->up.click_functor = &control->button_callback;
-        control->down.click_functor = &control->button_callback;
-        control->CScreenGroup::AddChild(&control->text);
-        control->CScreenGroup::AddChild(control->up.Element());
-        control->CScreenGroup::AddChild(control->down.Element());
-        control->UpdateText();
-    } __finally {
-        if (AbnormalTermination()) {
-            if (state >= kUpDownDownBuilt) {
-                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->down, nullptr);
-            }
-            if (state >= kUpDownUpBuilt) {
-                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->up, nullptr);
-            }
-            if (state >= kUpDownTextBuilt) {
-                control->text.Destroy();
-            } else if (state == kUpDownCaptionAlive) {
-                ui::DestroyCaption(&caption);
-            }
-            ui::UnwindGroupControl(control, state > kUpDownBase ? kUpDownBase : state, builtBase);
-        }
-    }
-    return control;
+    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CUpDown_ConstructPart(control, nullptr, rect, minimum, maximum, mostDerived);
+    });
 }
 
 // Purpose: Builds a list view (a table of typed cells with a header row and
@@ -435,68 +395,48 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
     return control;
 }
 
+CVScrollBar::CVScrollBar(const RECT* place, std::uint32_t /*unused*/)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCVScrollBar_group),
+                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCVScrollBar))),
+      CGroupControl(*place),
+      scroll_functor(nullptr),
+      buttons{
+          {ui::CImageButton(Place{{place->left, place->top, place->right, Plus(place->top, kSideButtonWidth)}}, 0,
+                            kScrollUpImage, 0, 1, kNoFrame)},
+          {ui::CImageButton(Place{{place->left, Minus(place->bottom, kSideButtonWidth), place->right, place->bottom}},
+                            0, kScrollDownImage, 0, 1, kNoFrame)},
+          {ui::CImageButton(Place{{place->left, place->bottom, place->right, place->bottom}}, 0, kScrollImage3, 0, 1,
+                            kNoFrame)},
+          {ui::CImageButton(Place{{place->left, place->bottom, place->right, place->bottom}}, 0, kScrollImage4, 0, 1,
+                            kNoFrame)}},
+      button_callback(this, S3RE_CALL(0x0041e410, CVScrollBar_OnButtonClicked)),
+      track{place->left, Plus(place->top, kSideButtonWidth), place->right, Minus(place->bottom, kSideButtonWidth)},
+      range(0),
+      position(0),
+      page(1),
+      unk2ec(kScrollUnk2ecValue) {
+    S3RE_PART_FUNCTION("@CVScrollBar_ConstructPart@20");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCVScrollBar_group);
+    S3RE_ORIGINAL_VTABLE(this, kCVScrollBar);
+    S3RE_ORIGINAL_VTABLE(Element(), kCVScrollBar_element);
+    background = kNoBackground;
+    buttons[0].button.click_functor = &button_callback;
+    buttons[1].button.click_functor = &button_callback;
+    CScreenGroup::AddChild(buttons[0].button.Element());
+    CScreenGroup::AddChild(buttons[1].button.Element());
+}
+
+extern "C" CVScrollBar* __fastcall CVScrollBar_ConstructPart(CVScrollBar* self, void* edx, const RECT* place,
+                                                             std::uint32_t unused,
+                                                             std::uint32_t mostDerived) noexcept(false);
+
 // Purpose: Builds a vertical scroll bar (up and down buttons, a thumb, the
 // track between them); no range yet.
-s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, void*, const RECT* rect, std::uint32_t /*unused*/,
+s3re::game::CVScrollBar* __fastcall CVScrollBar_Construct(CVScrollBar* control, void*, const RECT* rect, std::uint32_t unused,
                                                 std::uint32_t mostDerived) {
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    __try {
-        if (mostDerived != 0) {
-            ui::BuildVirtualBase(control, vbtables::kCVScrollBar, vbtables::kCVScrollBar_group);
-            builtBase = true;
-            state = 0;
-        }
-        control->CGroupControl::Construct(*rect, 0);
-        control->scroll_functor = nullptr;
-        using ButtonConstructFn = std::uint32_t(__fastcall*)(std::uintptr_t control, void* edx, const RECT* rect,
-                                                             std::uint32_t toggle, std::uint32_t file,
-                                                             std::uint32_t normal, std::uint32_t pressed,
-                                                             std::uint32_t hover, std::uint32_t mostDerived);
-        const RECT places[4] = {
-            {rect->left, rect->top, rect->right, Plus(rect->top, kSideButtonWidth)},
-            {rect->left, Minus(rect->bottom, kSideButtonWidth), rect->right, rect->bottom},
-            {rect->left, rect->bottom, rect->right, rect->bottom},
-            {rect->left, rect->bottom, rect->right, rect->bottom},
-        };
-        for (int k = 0; k < 4; ++k) {
-            state = 1 + k;  // the buttons built so far + 1
-            control->buttons[k].button
-                .Construct(&places[k], 0, kScrollImages[k], 0, 1, kNoFrame, 1);
-        }
-        state = 5;
-    } __finally {
-        if (AbnormalTermination()) {
-            for (int k = state - 2; k >= 0; --k) {
-                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->buttons[k].button, nullptr);
-            }
-            ui::UnwindGroupControl(control, state > 1 ? 1 : state, builtBase);
-        }
-    }
-    ::new (&control->button_callback)
-        ui::CDefaultFunctor<CVScrollBar>(control, S3RE_CALL(0x0041e410, CVScrollBar_OnButtonClicked));
-    control->page = 1;
-    control->track = RECT{rect->left, Plus(rect->top, kSideButtonWidth), rect->right,
-                                          Minus(rect->bottom, kSideButtonWidth)};
-    control->unk2ec = kScrollUnk2ecValue;
-    control->range = 0;
-    control->position = 0;
-    ui::StoreVtables(control, vtables::kCVScrollBar, vtables::kCVScrollBar_group, vtables::kCVScrollBar_element);
-    control->Element()->background = kNoBackground;
-    control->buttons[0].button.click_functor = &control->button_callback;
-    control->buttons[1].button.click_functor = &control->button_callback;
-    __try {
-        control->CScreenGroup::AddChild(control->buttons[0].button.Element());
-        control->CScreenGroup::AddChild(control->buttons[1].button.Element());
-    } __finally {
-        if (AbnormalTermination()) {
-            for (int k = 3; k >= 0; --k) {
-                S3RE_CALL(kImageButtonDestroy, msvc6::CompleteDestructor_41e270)(&control->buttons[k].button, nullptr);
-            }
-            ui::UnwindGroupControl(control, 1, builtBase);
-        }
-    }
-    return control;
+    return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CVScrollBar_ConstructPart(control, nullptr, rect, unused, mostDerived);
+    });
 }
 
 using DialogConstructFn = decltype(&CDialog_Construct);
@@ -526,11 +466,9 @@ S3RE_HOOK(0x00423540, CListView_Construct, ListViewConstructFn, Original_CListVi
 namespace {
 
 // Where the element of a complete object lies.
+constexpr std::size_t kGroupPart = 0x38;  // the CScreenGroup part of each control
 constexpr std::int32_t kDialogElement = 0xc4;
-constexpr std::int32_t kProgressElement = 0x10c;
-constexpr std::int32_t kUpDownElement = 0x224;
 constexpr std::int32_t kListViewElement = 0x59c;
-constexpr std::int32_t kScrollElement = 0x2f4;
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -588,19 +526,14 @@ std::uint32_t Catching(Fn fn) {
     return 0;
 }
 
-// The callees of all four (the element's and the parts' pointers set up
+// The callees of the dialog and the list view (the element's and the parts' pointers set up
 // in the buffer, see Setup).
 void Stub(kit::Stubs& stubs) {
     stubs.This<kElementConstruct, 0>()
         .This<kElementDestroy, 0>()
         .This<kElementSetRect, 1>()
         .This<kGroupControlDestroy, 0>()
-        .This<kStaticTextDestroy, 0>()
-        .This<kImageButtonConstruct, 7>()
-        .This<kImageButtonDestroy, 0>()
         .This<kGroupAddChild, 1>()
-        .This<kGroupSetFlag1F, 1>()
-        .This<kUpDownUpdateText, 0>()
         .This<kLineHeight, 1>()
         .Cdecl<msvc6::kOperatorNew, 1>()  // the list view's vectors (their constructors run)
         .Cdecl<msvc6::kOperatorDelete, 1>()
@@ -620,29 +553,17 @@ std::uint32_t __fastcall GroupControlStub(std::uint32_t self, void*, RECT rect, 
 
 // The parts later code reads through: the vbptr at +4 (the class's real
 // vbtable, or none when not most derived: then a vbtable in the buffer),
-// the virtual base's vtable, the members' vbptrs (+0x19c, +0x4f8,
-// +0x100, +0x180) and their elements.
+// the virtual base's vtable, the list view's members' vbptrs (+0x19c,
+// +0x4f8) and their elements.
 void Setup(test::Rng& r, std::uint8_t* b, std::uint32_t vbtable, std::int32_t element) {
     for (int k = 0; k < 4; ++k) {
         kit::Put(b, kRect + 4 * k, static_cast<std::uint32_t>(r.Range(-50, 700)));
     }
     kit::Put(b, kThis + off::kElementVbPtr, vbtable);
     kit::FakeObject(b, kThis + static_cast<std::size_t>(element));
-    for (const std::size_t vbptr : {0x19c, 0x4f8, 0x100, 0x180}) {
+    for (const std::size_t vbptr : {0x19c, 0x4f8}) {
         kit::VbPtr(b, kThis + vbptr, 0x40, 3);
     }
-    kit::FakeObject(b, kThis + 0xb4);  // CProgressBar's text
-}
-
-// CStaticText's constructor: the caption recorded by its allocator byte,
-// length and buffer presence (its three padding bytes are stack leftovers
-// in the original), the rect by contents.
-std::uint32_t __fastcall StaticTextStub(std::uint32_t self, void*, const RECT* rect, const String* caption,
-                                        std::uint32_t font) {
-    const std::uint32_t values[8] = {static_cast<std::uint32_t>(rect->left), static_cast<std::uint32_t>(rect->top),
-                                     static_cast<std::uint32_t>(rect->right), static_cast<std::uint32_t>(rect->bottom),
-                                     caption->allocator, caption->len, caption->ptr != nullptr ? 1u : 0u, font};
-    return kit::Record(kStaticTextConstruct, self, values, 8, false);
 }
 
 struct Members {
@@ -667,7 +588,6 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Stubs stubs;
     Stub(stubs);
     test::ScopedJump groupControl(kGroupControlConstruct, reinterpret_cast<const void*>(&GroupControlStub));
-    test::ScopedJump staticText(kStaticTextConstruct, reinterpret_cast<const void*>(&StaticTextStub));
     // The vbtables' entry [1] (S3.EXE's) puts each element where the class has it.
     kit::Compare(
         ctx, "CDialog", cases,
@@ -681,40 +601,6 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             const RECT rect{r.Range(-9, 9), r.Range(-9, 9), r.Range(0, 99), r.Range(0, 99)};
             const std::uint32_t background = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
             return Planned(r, 4, [&] { ours.control(reinterpret_cast<s3re::game::ui::CDialog*>(base + kThis), nullptr, rect, background, most); });
-        },
-        0xffffffffu, &Effect);
-    kit::Compare(
-        ctx, "CProgressBar", cases,
-        [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCProgressBar, kProgressElement); },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 8, [&] {
-                Original_CProgressBar_Construct(reinterpret_cast<s3re::game::ui::CProgressBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect),
-                                                most);
-            });
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 8, [&] {
-                ours.progress(reinterpret_cast<s3re::game::ui::CProgressBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), most);
-            });
-        },
-        0xffffffffu, &Effect);
-    kit::Compare(
-        ctx, "CUpDown", cases,
-        [](test::Rng& r, std::uint8_t* b) { Setup(r, b, vbtables::kCUpDown, kUpDownElement); },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t lo = r.Next32(), hi = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 10, [&] {
-                Original_CUpDown_Construct(reinterpret_cast<s3re::game::CUpDown*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), lo, hi,
-                                           most);
-            });
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t lo = r.Next32(), hi = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 10, [&] {
-                ours.upDown(reinterpret_cast<s3re::game::CUpDown*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), lo, hi, most);
-            });
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -736,27 +622,73 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             });
         },
         0xffffffffu, &Effect);
+}
+
+// The controls that are real C++ classes: their base and member constructors
+// and destructors run on both sides, what those call is stubbed.
+void SetupBuilt(test::Rng& r, std::uint8_t* b, std::uint32_t vbtable, std::uint32_t groupVbtable) {
+    for (int k = 0; k < 4; ++k) {
+        kit::Put(b, kRect + 4 * k, static_cast<std::uint32_t>(r.Range(-50, 700)));
+    }
+    kit::Put(b, kThis + ui::kVbptrOffset, vbtable);  // (when not most derived: the caller's)
+    kit::Put(b, kThis + kGroupPart + ui::kVbptrOffset, groupVbtable);
+}
+
+// The label's allocator byte is the low byte of a stack address.
+template <typename Control>
+std::uint32_t WithoutAllocatorByte(std::uintptr_t base, std::uint32_t result) {
+    reinterpret_cast<Control*>(base + kThis)->text.text.allocator = 0;
+    return result;
+}
+
+void CompareBuilt(test::Context& ctx, const Members& ours, int cases) {
+    const Members original{Original_CDialog_Construct, Original_CProgressBar_Construct, Original_CUpDown_Construct,
+                           Original_CListView_Construct, Original_CVScrollBar_Construct};
+    constexpr int kCalls = 12;
+    const kit::FakeClock clock;
+    kit::Stubs stubs;
+    stubs.This<0x004156e0, 1>()  // CScreenElement::SetRect, the rect by contents
+        .This<0x00416f10, 1>()   // CScreenGroup::AddChild
+        .This<0x00417be0, 1>()   // CScreenGroup::SetFlag1F
+        .This<0x00422c20, 0>()   // CUpDown::UpdateText
+        .Cdecl<msvc6::kOperatorNew, 1>()
+        .Cdecl<msvc6::kOperatorDelete, 1>();
+    auto progress = [](ProgressConstructFn fn) {
+        return [fn](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
+            return WithoutAllocatorByte<ui::CProgressBar>(base, Planned(r, kCalls, [&] {
+                fn(reinterpret_cast<ui::CProgressBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), most);
+            }));
+        };
+    };
+    kit::Compare(
+        ctx, "CProgressBar", cases,
+        [](test::Rng& r, std::uint8_t* b) { SetupBuilt(r, b, vbtables::kCProgressBar, vbtables::kCProgressBar_group); },
+        progress(original.progress), progress(ours.progress), 0xffffffffu, &Effect);
+    auto upDown = [](UpDownConstructFn fn) {
+        return [fn](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t lo = r.Next32(), hi = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
+            return WithoutAllocatorByte<CUpDown>(base, Planned(r, kCalls, [&] {
+                fn(reinterpret_cast<CUpDown*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), lo, hi, most);
+            }));
+        };
+    };
+    kit::Compare(
+        ctx, "CUpDown", cases,
+        [](test::Rng& r, std::uint8_t* b) { SetupBuilt(r, b, vbtables::kCUpDown, vbtables::kCUpDown_group); },
+        upDown(original.upDown), upDown(ours.upDown), 0xffffffffu, &Effect);
+    auto scrollBar = [](ScrollBarConstructFn fn) {
+        return [fn](std::uintptr_t base, test::Rng& r) {
+            const std::uint32_t unused = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
+            return Planned(r, kCalls, [&] {
+                fn(reinterpret_cast<CVScrollBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), unused, most);
+            });
+        };
+    };
     kit::Compare(
         ctx, "CVScrollBar", cases,
-        [](test::Rng& r, std::uint8_t* b) {
-            Setup(r, b, vbtables::kCVScrollBar, kScrollElement);
-            kit::VbPtr(b, kThis + 0xbc, 0x40, 4);
-            kit::VbPtr(b, kThis + 0x13c, 0x40, 5);
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t unused = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 9, [&] {
-                Original_CVScrollBar_Construct(reinterpret_cast<s3re::game::CVScrollBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect),
-                                               unused, most);
-            });
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const std::uint32_t unused = r.Next32(), most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-            return Planned(r, 9, [&] {
-                ours.scrollBar(reinterpret_cast<s3re::game::CVScrollBar*>(base + kThis), nullptr, reinterpret_cast<const RECT*>(base + kRect), unused, most);
-            });
-        },
-        0xffffffffu, &Effect);
+        [](test::Rng& r, std::uint8_t* b) { SetupBuilt(r, b, vbtables::kCVScrollBar, vbtables::kCVScrollBar_group); },
+        scrollBar(original.scrollBar), scrollBar(ours.scrollBar), 0xffffffffu, &Effect);
 }
 
 // Without the unwinding: a throwing CGroupControl leaves the virtual base.
@@ -800,6 +732,7 @@ CVScrollBar* __fastcall WrongScrollBar(CVScrollBar* self, void* edx, const RECT*
 S3RE_TEST(UiControlConstructors_MatchOriginal) {
     g_caught = 0;
     CompareAll(ctx, Members{}, 500);
+    CompareBuilt(ctx, Members{}, 500);
     // About a third of the cases throw somewhere: the unwinding is compared.
     S3RE_EXPECT(g_caught > 500);
 }
@@ -820,6 +753,7 @@ S3RE_TEST(UiControlConstructors_ComparisonDetectsWrongImplementation) {
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
         CompareAll(probe, wrong, 200);
+        CompareBuilt(probe, wrong, 200);
         if (probe.failures() == 0) {
             ctx.Fail(__FILE__, __LINE__, "  wrong constructor %d not caught", k);
         }

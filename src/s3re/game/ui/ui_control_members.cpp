@@ -349,7 +349,7 @@ ui::CStaticColorIndexedFrame* __fastcall CStaticColorIndexedFrame_Construct(ui::
 
 // Purpose: A vertical scroll bar was resized: places its arrow buttons at
 // the ends and the track between them.
-std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, void*, const RECT* rect, std::uint32_t) {
+std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* self, void*, const RECT* rect, const std::int32_t* /*delta*/) {
     auto* const bar = ObjectFromElement<CVScrollBar>(self);
     const LONG arrow = static_cast<LONG>(kScrollArrowHeight);
     PlaceMember(bar->buttons[0].button.Element(), rect->left, rect->top, rect->right, rect->top + arrow);
@@ -365,7 +365,7 @@ std::uint32_t __fastcall CVScrollBar_OnResized(ui::ElementThis<CVScrollBar>* sel
 
 // Purpose: A dropdown was resized: places its edit field, its button and
 // its (closed) drop list.
-std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, void*, const RECT* rect, std::uint32_t) {
+std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, void*, const RECT* rect, const std::int32_t* /*delta*/) {
     auto* const dropdown = ObjectFromElement<CDropdown>(self);
     PlaceMember(dropdown->edit.Element(), rect->left, rect->top, rect->right - kDropFieldGap, rect->bottom);
     PlaceMember(dropdown->arrow.Element(), rect->right - kDropButtonWidth, rect->top, rect->right, rect->bottom);
@@ -375,7 +375,7 @@ std::uint32_t __fastcall CDropdown_OnResized(ui::ElementThis<CDropdown>* self, v
 
 // Purpose: An up-down control was resized: its number field on the left,
 // the up and down buttons stacked on the right.
-std::uint32_t __fastcall CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*, const RECT* rect, std::uint32_t) {
+std::uint32_t __fastcall CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*, const RECT* rect, const std::int32_t* /*delta*/) {
     auto* const spinner = ObjectFromElement<CUpDown>(self);
     PlaceMember(&spinner->text, rect->left, rect->top, rect->right - kDropButtonWidth, rect->bottom);
     const LONG upMiddle = (rect->top + rect->bottom) / 2;
@@ -1118,7 +1118,7 @@ std::uint32_t __fastcall WrongListDraw(ui::ElementThis<ui::CListView>* self, voi
                                        const RECT* b) {
     return CListView_Draw(self, edx, surface, b, a);  // the rects swapped
 }
-std::uint32_t __fastcall WrongUpDownResized(ui::ElementThis<CUpDown>* self, void* edx, const RECT* rect, std::uint32_t delta) {
+std::uint32_t __fastcall WrongUpDownResized(ui::ElementThis<CUpDown>* self, void* edx, const RECT* rect, const std::int32_t* delta) {
     RECT shifted = *rect;  // a negative odd sum's half rounded down instead of toward zero
     if (((shifted.top + shifted.bottom) & 1) != 0 && shifted.top + shifted.bottom < 0) {
         ++shifted.bottom;

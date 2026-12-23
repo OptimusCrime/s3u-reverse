@@ -35,6 +35,8 @@ extern const std::type_info* const g_class_0x698230;  // .?AVCStaticFrame@@: typ
 extern const std::type_info* const g_class_0x698250;  // .?AVCStaticColorIndexedFrame@@: typeid(::s3re::game::ui::CStaticColorIndexedFrame)
 extern const std::type_info* const g_class_0x698298;  // .?AVCDirectDraw@DirectX@@: typeid(::s3re::game::framework::CDirectDraw)
 extern const std::type_info* const g_class_0x6982c0;  // .?AVCGameDrawer@DirectX@@: typeid(::s3re::game::framework::CGameDrawer)
+extern const std::type_info* const g_class_0x698750;  // .?AVCUpDown@@: typeid(::s3re::game::CUpDown)
+extern const std::type_info* const g_class_0x6987f0;  // .?AVCProgressBar@@: typeid(::s3re::game::ui::CProgressBar)
 extern const std::type_info* const g_class_0x698dd0;  // .PAVCAppNotActiveException@DirectX@@: typeid(::s3re::game::framework::CAppNotActiveException*)
 extern const std::type_info* const g_class_0x698e98;  // .PAVCTimeout@Win32@@: typeid(::s3re::game::framework::CTimeout*)
 extern const std::type_info* const g_class_0x699168;  // .?AVCSimpleSurface@DirectX@@: typeid(::s3re::game::framework::CSimpleSurface)
@@ -2448,7 +2450,6 @@ extern std::uintptr_t g_class_0x697b18[];
 extern std::uintptr_t g_class_0x697c40[];
 extern std::uintptr_t g_class_0x6982f0[];
 extern std::uintptr_t g_class_0x698328[];
-extern std::uintptr_t g_class_0x6983a8[];
 extern std::uintptr_t g_class_0x6983c8[];
 extern std::uintptr_t g_class_0x698400[];
 extern std::uintptr_t g_class_0x698480[];
@@ -2457,9 +2458,7 @@ extern std::uintptr_t g_class_0x6985c0[];
 extern std::uintptr_t g_class_0x6985d8[];
 extern std::uintptr_t g_class_0x698658[];
 extern std::uintptr_t g_class_0x6986d0[];
-extern std::uintptr_t g_class_0x698750[];
 extern std::uintptr_t g_class_0x698768[];
-extern std::uintptr_t g_class_0x6987f0[];
 extern std::uintptr_t g_class_0x698810[];
 extern std::uintptr_t g_class_0x698828[];
 extern std::uintptr_t g_class_0x698948[];

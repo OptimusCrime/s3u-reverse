@@ -35,6 +35,7 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
+#include "game/ui/built_control_test_kit.h"
 #include "game/ui/dialog_destruction.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -138,26 +139,36 @@ void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* /*edx*
     CScreen_DestroyPart(self);
 }
 
+// The members (the buttons from the last to the first), then the control, by
+// their destructors.
+CVScrollBar::~CVScrollBar() noexcept(false) {
+    S3RE_PART_FUNCTION("@CVScrollBar_DestroyPart@4");
+}
+ui::CProgressBar::~CProgressBar() noexcept(false) {
+    S3RE_PART_FUNCTION("@CProgressBar_DestroyPart@4");
+}
+CUpDown::~CUpDown() noexcept(false) {
+    S3RE_PART_FUNCTION("@CUpDown_DestroyPart@4");
+}
+
+extern "C" void __fastcall CVScrollBar_DestroyPart(ui::ElementThis<CVScrollBar>* self) noexcept(false);
+extern "C" void __fastcall CProgressBar_DestroyPart(ui::ElementThis<ui::CProgressBar>* self) noexcept(false);
+extern "C" void __fastcall CUpDown_DestroyPart(ui::ElementThis<CUpDown>* self) noexcept(false);
+
 // Purpose: Destructor of a scroll bar: its four buttons, then the control.
 void __fastcall CVScrollBar_Destroy(ui::ElementThis<CVScrollBar>* self, void* /*edx*/) {
-    DestroyScrollBar(ObjectFromElement<CVScrollBar>(self));
+    CVScrollBar_DestroyPart(self);
 }
 
 // Purpose: Destructor of a progress bar: its number label, then the control.
 void __fastcall CProgressBar_Destroy(ui::ElementThis<ui::CProgressBar>* self, void* /*edx*/) {
-    auto* const bar = ObjectFromElement<CProgressBar>(self);
-    DestroyText(bar->text);
-    DestroyGroupAndControl(bar);
+    CProgressBar_DestroyPart(self);
 }
 
 // Purpose: Destructor of a number spinner: its two buttons and its label,
 // then the control.
 void __fastcall CUpDown_Destroy(ui::ElementThis<CUpDown>* self, void* /*edx*/) {
-    auto* const spinner = ObjectFromElement<CUpDown>(self);
-    DestroyButton(spinner->down);
-    DestroyButton(spinner->up);
-    DestroyText(spinner->text);
-    DestroyGroupAndControl(spinner);
+    CUpDown_DestroyPart(self);
 }
 
 // Purpose: Destructor of a multi-line text view: its text, its scroll bar,
@@ -284,18 +295,12 @@ bool CompareDestructor(test::Context& ctx, const Case& c, int cases) {
 
 struct Members {
     DestroyFn dialog = test::AnyFunction(&CDialog_Destroy);
-    DestroyFn scrollBar = test::AnyFunction(&CVScrollBar_Destroy);
-    DestroyFn progressBar = test::AnyFunction(&CProgressBar_Destroy);
-    DestroyFn upDown = test::AnyFunction(&CUpDown_Destroy);
     DestroyFn textView = test::AnyFunction(&CTextView_Destroy);
 };
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     const Case all[] = {
         {"~CDialog", test::AnyFunction(Original_CDialog_Destroy), ours.dialog, {0, 0}},
-        {"~CVScrollBar", test::AnyFunction(Original_CVScrollBar_Destroy), ours.scrollBar, {0, 0}},
-        {"~CProgressBar", test::AnyFunction(Original_CProgressBar_Destroy), ours.progressBar, {StringAt<CProgressBar>(offsetof(CProgressBar, text) + offsetof(CStaticText, text)), 0}},
-        {"~CUpDown", test::AnyFunction(Original_CUpDown_Destroy), ours.upDown, {StringAt<CUpDown>(offsetof(CUpDown, text) + offsetof(CStaticText, text)), 0}},
         {"~CTextView", test::AnyFunction(Original_CTextView_Destroy), ours.textView, {StringAt<CTextView>(offsetof(CTextView, text)), 0}},
     };
     for (const Case& c : all) {
@@ -303,22 +308,81 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     }
 }
 
-// Wrong: the scroll bar's buttons destroyed in the opposite order.
-std::uint32_t __fastcall WrongScrollBarDestroy(ui::ElementThis<CVScrollBar>* self, void*) {
-    auto* const bar = ObjectFromElement<CVScrollBar>(self);
-    for (CVScrollBar::Button& entry : bar->buttons) {
-        DestroyButton(entry.button);
-    }
-    DestroyGroupAndControl(bar);
-    return 0;
+// The destructors of real C++ classes: the control built for real
+// (built_control_test_kit.h), its bases and members destroyed for real.
+struct BuiltMembers {
+    decltype(&CVScrollBar_Destroy) scrollBar = &CVScrollBar_Destroy;
+    decltype(&CProgressBar_Destroy) progressBar = &CProgressBar_Destroy;
+    decltype(&CUpDown_Destroy) upDown = &CUpDown_Destroy;
+};
+
+template <typename Control, typename Build>
+void CompareBuilt(test::Context& ctx, const char* name, void(__fastcall* original)(ui::ElementThis<Control>*, void*),
+                  void(__fastcall* ours)(ui::ElementThis<Control>*, void*), int cases, Build build) {
+    auto destroy = [](void(__fastcall* fn)(ui::ElementThis<Control>*, void*)) {
+        return [fn](std::uintptr_t base, test::Rng&) {
+            fn(ui::ElementPlace(reinterpret_cast<Control*>(base + kit::kThis)), nullptr);
+        };
+    };
+    kit::Compare(
+        ctx, name, cases,
+        [&](test::Rng& r, std::uint8_t* b) {
+            const RECT* const place = kit::StartBuilding(r, b);
+            build(r, b, reinterpret_cast<Control*>(b + kit::kThis), place);
+        },
+        destroy(original), destroy(ours));
 }
 
-// Wrong: the label's text released without the split (forgotten).
-std::uint32_t __fastcall WrongProgressBarDestroy(ui::ElementThis<CProgressBar>* self, void*) {
-    auto* const bar = ObjectFromElement<CProgressBar>(self);
-    msvc6::detail::Clear(&bar->text.text);
-    bar->text.CScreenElement::Destroy();
-    DestroyGroupAndControl(bar);
+void CompareAllBuilt(test::Context& ctx, const BuiltMembers& ours, int cases) {
+    const kit::BuiltControls built;
+    CompareBuilt<CVScrollBar>(ctx, "~CVScrollBar", Original_CVScrollBar_Destroy, ours.scrollBar, cases,
+                              [](test::Rng& r, std::uint8_t* b, CVScrollBar* bar, const RECT* place) {
+                                  bar->Construct(place, 0, 1);
+                                  kit::MakeTooltip(r, b, *bar, 0);
+                                  for (std::size_t k = 0; k < std::size(bar->buttons); ++k) {
+                                      kit::MakeTooltip(r, b, bar->buttons[k].button, 1 + k);
+                                  }
+                              });
+    CompareBuilt<CProgressBar>(ctx, "~CProgressBar", Original_CProgressBar_Destroy, ours.progressBar, cases,
+                               [](test::Rng& r, std::uint8_t* b, CProgressBar* bar, const RECT* place) {
+                                   bar->Construct(place, 1);
+                                   bar->text.text.allocator = 0;  // the low byte of a stack address
+                                   kit::MakeTooltip(r, b, *bar, 0);
+                                   kit::MakeString(r, b, bar->text.text, 1);
+                               });
+    CompareBuilt<CUpDown>(ctx, "~CUpDown", Original_CUpDown_Destroy, ours.upDown, cases,
+                          [](test::Rng& r, std::uint8_t* b, CUpDown* spinner, const RECT* place) {
+                              spinner->Construct(place, 0, r.Below(100), 1);
+                              spinner->text.text.allocator = 0;
+                              kit::MakeTooltip(r, b, *spinner, 0);
+                              kit::MakeTooltip(r, b, spinner->up, 1);
+                              kit::MakeTooltip(r, b, spinner->down, 2);
+                              kit::MakeString(r, b, spinner->text.text, 3);
+                          });
+}
+
+// Wrong: the first button's tooltip forgotten.
+void __fastcall WrongScrollBarDestroy(ui::ElementThis<CVScrollBar>* self, void* edx) {
+    ObjectFromElement<CVScrollBar>(self)->buttons[0].button.tooltip = nullptr;
+    CVScrollBar_Destroy(self, edx);
+}
+
+// Wrong: the label's text not released.
+void __fastcall WrongProgressBarDestroy(ui::ElementThis<CProgressBar>* self, void* edx) {
+    msvc6::detail::Clear(&ObjectFromElement<CProgressBar>(self)->text.text);
+    CProgressBar_Destroy(self, edx);
+}
+
+// Wrong: the label's text released too early.
+void __fastcall WrongUpDownDestroy(ui::ElementThis<CUpDown>* self, void* edx) {
+    ObjectFromElement<CUpDown>(self)->text.text.Destroy();
+    CUpDown_Destroy(self, edx);
+}
+
+// Wrong: the text view's text forgotten.
+std::uint32_t __fastcall WrongTextViewDestroy(ui::ElementThis<CTextView>* self, void* edx) {
+    msvc6::detail::Clear(&ObjectFromElement<CTextView>(self)->text);
+    CTextView_Destroy(self, edx);
     return 0;
 }
 
@@ -326,15 +390,28 @@ std::uint32_t __fastcall WrongProgressBarDestroy(ui::ElementThis<CProgressBar>* 
 
 S3RE_TEST(UiControlDestructors_MatchOriginal) {
     CompareAll(ctx, Members{}, 1000);
+    CompareAllBuilt(ctx, BuiltMembers{}, 500);
 }
 
 S3RE_TEST(UiControlDestructors_ComparisonDetectsWrongImplementation) {
     Members wrong;
-    wrong.scrollBar = test::AnyFunction(&WrongScrollBarDestroy);
-    wrong.progressBar = test::AnyFunction(&WrongProgressBarDestroy);
+    wrong.textView = test::AnyFunction(&WrongTextViewDestroy);
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
     CompareAll(probe, wrong, 200);
-    S3RE_EXPECT(probe.failures() >= 2);
+    S3RE_EXPECT(probe.failures() > 0);
+    for (int k = 0; k < 3; ++k) {
+        BuiltMembers wrongBuilt;
+        if (k == 0) {
+            wrongBuilt.scrollBar = &WrongScrollBarDestroy;
+        } else if (k == 1) {
+            wrongBuilt.progressBar = &WrongProgressBarDestroy;
+        } else {
+            wrongBuilt.upDown = &WrongUpDownDestroy;
+        }
+        test::Context builtProbe(ctx.name(), 2, /*quiet=*/true);
+        CompareAllBuilt(builtProbe, wrongBuilt, 200);
+        S3RE_EXPECT(builtProbe.failures() > 0);
+    }
 }
 #endif  // S3RE_WITH_TESTS
 

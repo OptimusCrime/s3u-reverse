@@ -2031,11 +2031,57 @@ def cd_screen(rng, pool, args):
         [(CD_THIS - 0x1c + 8, rng.choice([0, rng.getrandbits(32)]), 4)]
 
 
+def cd_string(rng, at, slot):
+    """A string member at world `at`, its buffer in scratch slot `slot`."""
+    return string_fields(rng, at, SCRATCH + slot * SCRATCH_SLOT_BYTES)[0]
+
+
+# A complete control to destroy whose members are real C++ classes of ours,
+# destroyed as code on both sides: number k takes vbtables 2 k and 2 k + 1,
+# the fake objects 2 k (tooltip) and 2 k + 1 (state functor) and scratch slot
+# 8 + k (the tooltip text).
+def cd_control(rng, at, element, k):
+    return gm_vbptr(at + 4, 2 * k, element - 4) + cd_string(rng, at + 0x10, 8 + k) + \
+        [(at + 0x20, rng.choice([0, uictl_fake(2 * k)]), 4), (UICTL_FAKES + 0x20 * k, FAKE_VTABLE, 4),
+         (UICTL_FAKES + 0x20 * k + 0x10, FAKE_VTABLE, 4)]
+
+
+def cd_button(rng, at, k):
+    """A CImageButton; no parent."""
+    return cd_control(rng, at, 0x60, k) + \
+        [(at + 0x49, rng.choice([0, 1, 0x80]), 1), (at + 0x40, rng.choice([0, uictl_fake(2 * k + 1)]), 4),
+         (at + 0x60 + 0x18, 0, 4)]
+
+
+def cd_label(rng, at, slot):
+    """A CStaticText; no parent."""
+    return cd_string(rng, at + 0x28, slot) + [(at + 0x18, 0, 4)]
+
+
+def cd_group(rng, element, k=0):
+    """The CGroupControl part of the control under test (element at CD_THIS)."""
+    control = CD_THIS - element
+    return cd_control(rng, control, element, k) + gm_vbptr(control + 0x3c, 2 * k + 1, element - 0x3c) + \
+        gm_group_lists(rng, control + 0x38)
+
+
 def cd_group_control(rng, pool, args):
-    control, group = CD_THIS - 0xb8, CD_THIS - 0x80
-    return gm_vbptr(control + 4, 0, 0xb4) + gm_vbptr(group + 4, 1, 0x7c) + gm_group_lists(rng, group) + \
-        cd_strings(-0xb8 + 0x10)(rng, pool, args) + \
-        [(control + 0x20, rng.choice([0, uictl_fake(0)]), 4), (UICTL_FAKES, FAKE_VTABLE, 4)]
+    return cd_group(rng, 0xb8)
+
+
+def cd_scroll_bar(rng, pool, args):
+    bar = CD_THIS - 0x2f4
+    return cd_group(rng, 0x2f4) + [field for k in range(4) for field in cd_button(rng, bar + 0xb8 + 0x80 * k, 1 + k)]
+
+
+def cd_progress_bar(rng, pool, args):
+    return cd_group(rng, 0x10c) + cd_label(rng, CD_THIS - 0x10c + 0xb4, 1)
+
+
+def cd_up_down(rng, pool, args):
+    spinner = CD_THIS - 0x224
+    return cd_group(rng, 0x224) + cd_label(rng, spinner + 0xb8, 1) + cd_button(rng, spinner + 0xfc, 1) + \
+        cd_button(rng, spinner + 0x17c, 2)
 
 
 CD_OBJ = one_of(WORLD_BASE + CD_THIS)
@@ -2046,12 +2092,13 @@ SPECS += [
     Spec("CDialog_Destroy", 0x0042a0a0, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES, eax_mask=0),
     Spec("CScreen_Destroy", 0x0042a750, "fastcall", [CD_OBJ, anything], presets=cd_screen, callees=CD_BASES_RUN,
          eax_mask=0),
-    Spec("CVScrollBar_Destroy", 0x0041f010, "fastcall", [CD_OBJ, anything], callees=CD_CALLEES,
+    Spec("CVScrollBar_Destroy", 0x0041f010, "fastcall", [CD_OBJ, anything], presets=cd_scroll_bar, virtuals={0: 1},
+         callees=CD_BASES_RUN,
          exempt_blocks=(0x0041f0b4,), eax_mask=0),
-    Spec("CProgressBar_Destroy", 0x00429c70, "fastcall", [CD_OBJ, anything], presets=cd_strings(-0x58 + 0x28),
-         callees=CD_CALLEES, exempt_blocks=(0x00429ced, 0x00429d2a), eax_mask=0),
-    Spec("CUpDown_Destroy", 0x0042b100, "fastcall", [CD_OBJ, anything], presets=cd_strings(-0x16c + 0x28),
-         callees=CD_CALLEES, exempt_blocks=(0x0042b1ac, 0x0042b1e5), eax_mask=0),
+    Spec("CProgressBar_Destroy", 0x00429c70, "fastcall", [CD_OBJ, anything], presets=cd_progress_bar,
+         virtuals={0: 1}, callees=CD_BASES_RUN, exempt_blocks=(0x00429ced, 0x00429d2a), eax_mask=0),
+    Spec("CUpDown_Destroy", 0x0042b100, "fastcall", [CD_OBJ, anything], presets=cd_up_down,
+         virtuals={0: 1}, callees=CD_BASES_RUN, exempt_blocks=(0x0042b1ac, 0x0042b1e5), eax_mask=0),
     Spec("CTextView_Destroy", 0x0042a380, "fastcall", [CD_OBJ, anything], presets=cd_strings(-0x24),
          callees=CD_CALLEES, exempt_blocks=(0x0042a3f6, 0x0042a491, 0x0042a4d4), eax_mask=0),
 ]
@@ -3666,8 +3713,8 @@ LVC_CALLEES.pop(0x401d60, None)  # the captions' assigns run
 
 def lvc_world(vbtable):
     def part(rng):
-        out = [(DLG_THIS + 4, vbtable, 4), (MEMBER_VBTABLE + 4, 0x100, 4), (DLG_THIS + 0xb4, FAKE_VTABLE, 4)]
-        out += [(DLG_THIS + at, WORLD_BASE + MEMBER_VBTABLE, 4) for at in (0x19c, 0x4f8, 0x100, 0x180)]
+        out = [(DLG_THIS + 4, vbtable, 4), (MEMBER_VBTABLE + 4, 0x100, 4)]
+        out += [(DLG_THIS + at, WORLD_BASE + MEMBER_VBTABLE, 4) for at in (0x19c, 0x4f8)]
         out += [(DLG_THIS + at + 0x100, FAKE_VTABLE, 4) for at in (0x19c, 0x4f8)]
         out += [(DLG_OTHER + 4 * k, (rng.randint(-50, 700) if rng.random() < 0.9 else rng.getrandbits(32)) & 0xFFFFFFFF,
                  4) for k in range(4)]
@@ -3689,38 +3736,43 @@ def lvc_spec(name, address, args, vbtable, exempt=()):
                 exempt_blocks=exempt)
 
 
+# A control that is a real C++ class: the constructors of its bases and
+# members run as code on both sides, what they call is probed.
+LVC_BUILT_CALLEES = {0x4156e0: UICTL_RECT_PROBE, 0x416f10: (1, "thiscall", "probe"),
+                     0x417be0: (1, "thiscall", "probe"), 0x422c20: (0, "thiscall", "probe")}
+
+
+def lvc_built_spec(name, address, args, vbtable, group_vbtable, **kwargs):
+    def world(rng):
+        return [(DLG_THIS + 4, vbtable, 4), (DLG_THIS + 0x3c, group_vbtable, 4)] + \
+            [(DLG_OTHER + 4 * k, lvc_coordinate(rng, None), 4) for k in range(4)]
+    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, *args],
+                presets=dlg_presets(world), callees=LVC_BUILT_CALLEES, **kwargs)
+
+
 LVC_RECT = one_of(WORLD_BASE + DLG_OTHER)
 
 SPECS += [
     lvc_spec("CDialog_Construct", 0x00427850, [lvc_coordinate] * 4 + [anything, lvc_most], 0x006569f4),
     # Dead: the empty caption's erase (0x42308a, 0x4230b4; 0x4229c4,
     # 0x4229ee) and the null tests of the buttons' addresses (this + 0xfc,
-    # + 0x17c: 0x422b25, 0x422b45).
-    lvc_spec("CProgressBar_Construct", 0x00422ef0, [LVC_RECT, lvc_most], 0x00656804, exempt=(0x0042308a, 0x004230b4)),
-    lvc_spec("CUpDown_Construct", 0x00422830, [LVC_RECT, anything, anything, lvc_most], 0x0065675c,
-             exempt=(0x004229c4, 0x004229ee, 0x00422b25, 0x00422b45)),
+    # + 0x17c: 0x422b25, 0x422b45). ignore_bytes: the label's allocator byte
+    # (the low byte of a stack address).
+    lvc_built_spec("CProgressBar_Construct", 0x00422ef0, [LVC_RECT, lvc_most], 0x00656804, 0x006567fc,
+                   exempt_blocks=(0x0042308a, 0x004230b4), ignore_bytes=(DLG_THIS + 0xb4 + 0x28,)),
+    lvc_built_spec("CUpDown_Construct", 0x00422830, [LVC_RECT, anything, anything, lvc_most], 0x0065675c, 0x00656754,
+                   exempt_blocks=(0x004229c4, 0x004229ee, 0x00422b25, 0x00422b45),
+                   ignore_bytes=(DLG_THIS + 0xb8 + 0x28,)),
     lvc_spec("CListView_Construct", 0x00423540,
              [LVC_RECT, anything, lambda rng, pool: rng.choice([0xFFFFFFFF, rng.randrange(30)]), lvc_most],
              0x00656900),
 ]
 
 
-# -- wip/listview-r10 batch 6: the CVScrollBar constructor
-# (ui_control_constructors.cpp), with the objects of batch 5 and the up and
-# down buttons' vbptrs (+0xbc, +0x13c) to MEMBER_VBTABLE.
-LVC_SCROLL_CALLEES = dict(LVC_CALLEES)
-del LVC_SCROLL_CALLEES[0x41df70]
-
-
-def lvc_scroll_world(rng):
-    return lvc_world(0x00656494)(rng) + [(DLG_THIS + at, WORLD_BASE + MEMBER_VBTABLE, 4) for at in (0xbc, 0x13c)]
-
-
+# -- wip/listview-r10 batch 6: the CVScrollBar constructor.
 SPECS += [
-    Spec("CVScrollBar_Construct", 0x0041df70, "fastcall",
-         [one_of(WORLD_BASE + DLG_THIS), anything, LVC_RECT, anything, lvc_most],
-         presets=dlg_presets(lvc_scroll_world), callees=LVC_SCROLL_CALLEES, virtuals={0x18: 1},
-         exempt_blocks=(0x0041e1b0,)),  # the up button's address (this + 0xb8) tested for null: dead
+    lvc_built_spec("CVScrollBar_Construct", 0x0041df70, [LVC_RECT, anything, lvc_most], 0x00656494, 0x0065648c,
+                   exempt_blocks=(0x0041e1b0,)),  # the up button's address (this + 0xb8) tested for null: dead
 ]
 
 

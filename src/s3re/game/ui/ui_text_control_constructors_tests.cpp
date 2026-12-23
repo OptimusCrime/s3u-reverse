@@ -12,7 +12,6 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
-#include "game/globals.h"
 #include "game/texts.h"
 #include "game/ui/list_view_access.h"
 #include "game/ui/member_test_kit.h"
@@ -255,18 +254,6 @@ void Stub(kit::Stubs& stubs) {
         .This<kCheckResult, 2>();
 }
 
-// timeGetTime (CControl's constructor) standing still.
-DWORD WINAPI FakeTimeGetTime() { return 0x00c10c00u; }
-struct FakeClock {
-    FakeClock() {
-        const void* const clock = reinterpret_cast<const void*>(&FakeTimeGetTime);
-        test::PatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime), &clock, sizeof(clock));
-    }
-    ~FakeClock() { test::UnpatchBytes(reinterpret_cast<std::uintptr_t>(&g_importTimeGetTime)); }
-    FakeClock(const FakeClock&) = delete;
-    FakeClock& operator=(const FakeClock&) = delete;
-};
-
 void RandomRect(test::Rng& r, std::uint8_t* b, std::size_t at) {
     for (int k = 0; k < 4; ++k) {
         kit::Put(b, at + 4 * k, r.Chance(1, 10) ? r.Next32() : static_cast<std::uint32_t>(r.Range(-50, 700)));
@@ -374,7 +361,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
         };
     };
     {
-        const FakeClock clock;
+        const kit::FakeClock clock;
         kit::Stubs setRect;
         setRect.ThisOut<0x004156e0, 1>();
         kit::Compare(
