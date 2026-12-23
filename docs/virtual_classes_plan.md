@@ -854,6 +854,16 @@ don't share a `.cpp` file, except as noted:
   reads the vbtable), and no `return` inside `__try` where the `__finally`
   asks AbnormalTermination().
 
+- **Tooling that knows an object by its vtable word** (2026-12-23): once a
+  class is real, the direct build's objects carry the compiler's vtable, which
+  `vtables::kX` and `OriginalVtableOf` don't match. The determinism trace
+  hashed the world's first word this way, so every trace check failed after
+  CGameData was converted while the game itself was identical; in-process tests
+  and specs (injected build) can't show it. Before converting X, search
+  `src/s3re/tooling` for `kX`: still to change when their classes convert are
+  the dialog checks in lan_start.cpp, lobby_script.cpp, lobby_start.cpp and
+  menu_script.cpp (`typeid(*p) == typeid(X)` in the direct build).
+
 ## Open questions for the user
 
 1. Counting: decided 2026-12-21, a separate "virtual classes" figure (see section 7).
