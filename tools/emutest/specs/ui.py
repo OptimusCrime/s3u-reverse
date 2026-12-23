@@ -5941,7 +5941,7 @@ def dg_load_game(rng, dialog):
          for row in dg_text_button(rng, dialog + at, 8 + k, DG_TEXTS + 1 + k)]
 
 
-DG_CALLEES = {**CD_BASES_RUN, 0x00414770: net_probe(), 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe(),
+DG_CALLEES = {**CD_BASES_RUN, 0x004979e0: net_probe(), 0x00615f70: net_probe(), 0x005a19a0: net_probe(), 0x0059f200: net_probe(),
               **CD_LIST_VIEW_PROBES}
 
 
@@ -5951,7 +5951,8 @@ DG_CALLEES.update({0x004672d0: net_probe(), 0x0060da00: net_probe(1), 0x0060da20
 
 def dg_spec(name, address, element, members, **kwargs):
     return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DG_THIS), anything], presets=dg_dialog(element, members),
-                virtuals={0: 1, **dict(kwargs.pop("virtuals", ()))}, callees=DG_CALLEES, eax_mask=0, **kwargs)
+                virtuals={0: 1, **dict(kwargs.pop("virtuals", ()))},
+                callees={**DG_CALLEES, **kwargs.pop("callees", {})}, eax_mask=0, **kwargs)
 
 
 SPECS += [
@@ -6113,7 +6114,8 @@ SPECS += [
             ld_members((0x1bc, 0x24c), (0xf0, 0x134, 0x178), (0x2dc, 0x370, 0x404, 0x498), (0xd0, 0xe0)),
             exempt_blocks=(0x44f54e,)),
     dg_spec("CLogonStatusDialog_Destroy", 0x0044f780, 0x224, ld_members((), (0x114,), (0x158,), (0xf4, 0x104)),
-            exempt_blocks=(0x44f86f, 0x44f8b5)),  # grown, split (see the constructors below)
+            exempt_blocks=(0x44f86f, 0x44f8b5),  # grown, split (see the constructors below)
+            callees={0x00414770: net_probe()}),  # its text list's destructor, called through the hook
     dg_spec("CDownloadDialog_Destroy", 0x0043d090, 0x10c, ld_download, virtuals={0x40: 2}, exempt_blocks=(0x43d165,)),
 ]
 # The dialogs' constructors, their bases' and members' run as code on both
