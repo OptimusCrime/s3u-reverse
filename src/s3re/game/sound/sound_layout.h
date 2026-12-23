@@ -64,7 +64,14 @@ using LastUseDict = watcom::WCValSkipListDict<unsigned, unsigned>;
 // CSoundData (operator new 0x14c bytes; vtable 0x65d3ec: 0 scalar deleting
 // destructor, 1 CDirectSound's restore-if-active 0x5c1dc0, 2 ReleaseBuffers
 // 0x5fde20, 3 Restore 0x5fdef0).
+// (Its dictionaries are built and destroyed by the constructor's and
+// destructor's bodies.)
 struct CSoundData : framework::CDirectSound {
+    CSoundData();                             // 0x5fdb60
+    ~CSoundData() noexcept(false) override;   // slot 0 (0x5fdc70); 0x5fdc90
+    void ReleaseBuffers() override;           // slot 2 (0x5fde20)
+    std::uint32_t Restore() override;         // slot 3 (0x5fdef0)
+
     std::uint32_t format;                  // +0x008 Open's 4th argument: primary format 1, 2 or 4
     std::uint8_t enabled;                  // +0x00c set when the primary buffer plays (IsEnabled 0x5ff4d0)
     std::uint8_t pad0d[3];                 // +0x00d
@@ -75,7 +82,7 @@ struct CSoundData : framework::CDirectSound {
     const SndTable* tables[kFiles];        // +0x038 at the view + header.table
     msvc6::ObjectBytes<EffectDict> effects;    // +0x040 by key: id << 24 | variant
     msvc6::ObjectBytes<LastUseDict> lastUse;   // +0x0c0 key -> timeGetTime of its last GetEffect
-    framework::CDirectSoundBuffer* primary;  // +0x140 a DirectX::CPrimaryBuffer
+    framework::CPrimaryBuffer* primary;    // +0x140
     std::uint32_t createdTime;             // +0x144 timeGetTime at construction
     std::int32_t unk148;                   // +0x148 header +0x14 of the first file where it isn't -1 (getter 0x5ff4e0)
 
@@ -92,8 +99,6 @@ struct CSoundData : framework::CDirectSound {
     std::uint8_t IsEnabled();
     void Open(std::uint32_t window, const s3re::msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);
     void PurgeEffects(std::uint32_t id, std::uint32_t variant, std::uint32_t keep);
-    void ReleaseBuffers();
-    void Restore();
     void SetVolume(std::int32_t volume);
     // </generated methods>
 };

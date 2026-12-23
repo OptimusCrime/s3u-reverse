@@ -1,6 +1,11 @@
 #pragma once
 
-// The WinINet wrappers: an internet handle and the FTP session.
+// The WinINet wrappers: an internet handle, the opened internet and the FTP
+// session, real C++ virtual classes (docs/virtual_classes_plan.md). RTTI
+// base: Win32::priv::CWininetLoader (empty, no vtable, at +4; its
+// constructor is called by CInternetHandle's).
+
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -10,7 +15,14 @@ namespace s3re::game::framework {
 #pragma pack(push, 1)
 
 struct CInternetHandle {
-    std::uint32_t vtable;      // +0x00
+    CInternetHandle(void* internet, std::uint32_t ownsIt);  // 0x618510
+    CInternetHandle(const CInternetHandle&) = delete;
+    CInternetHandle& operator=(const CInternetHandle&) = delete;  // (Assign)
+    virtual ~CInternetHandle() noexcept(false);             // slot 0 (0x618540); 0x618560
+    virtual std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length);  // slot 1 (0x618a20)
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)              // +0x00
     void* handle;              // +0x04 HINTERNET (the empty CWininetLoader base shares the address)
     std::uint8_t owns;         // +0x08 closed by Close
     std::uint8_t pad09[3];     // +0x09
@@ -22,21 +34,31 @@ struct CInternetHandle {
     std::uint32_t Close();
     s3re::game::framework::CInternetHandle* Construct(void* handle, std::uint32_t owns);
     void Destroy();
-    std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t arg3, std::uint32_t arg4);
     s3re::game::framework::CInternetHandle* ScalarDeletingDestructor(std::uint32_t flags);
     void* GetHandle() const;
     // </generated methods>
 };
+static_assert(offsetof(CInternetHandle, handle) == 0x04);
+static_assert(offsetof(CInternetHandle, lastStatus) == 0x0c);
 static_assert(sizeof(CInternetHandle) == 0x10);
+
+// Win32::CInternetConnection: the opened internet. It and CFTPSession have
+// no destructor of their own (slot 0 is 0x618a70 for both).
+struct CInternetConnection : CInternetHandle {
+    CInternetConnection();  // 0x618a50
+};
+static_assert(sizeof(CInternetConnection) == 0x10);
 
 // Win32::CFTPSession (0x14 bytes).
 struct CFTPSession : CInternetHandle {
+    explicit CFTPSession(void* internet);  // 0x619110
+    std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length) override;  // slot 1 (0x619560)
+
     std::uint32_t bytesReceived;  // +0x10 download progress: cleared by the constructor and GetFile, summed by OnStatusCallback
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CFTPSession* Construct(void* handle);
     std::uint32_t GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags);
-    std::uint32_t OnStatusCallback(std::uint32_t status, std::uint32_t info, std::uint32_t length);
     // </generated methods>
 };
 static_assert(offsetof(CFTPSession, bytesReceived) == 0x10);

@@ -1084,7 +1084,8 @@ SPECS += [
          callees={0x0060b9f0: (3, "thiscall", "this")}),    # WCSkipNonTempBase (Watcom library)
     Spec("DirectX_CSoundEffect_Destroy", 0x005c2b00, "thiscall", [], eax_mask=0, presets=sfx_effect_world,
          callees={**SFX_CALLEES, 0x005c2ce0: (0, "thiscall", "probe")}, virtuals=sfx_com()),
-    Spec("DirectX_CSoundEffect_Unload", 0x005c2ce0, "thiscall", [], presets=sfx_effect_world,
+    Spec("DirectX_CSoundEffect_Unload", 0x005c2ce0, "thiscall", [], eax_mask=0,  # its only caller (0x5c2b2b) ignores EAX
+         presets=sfx_effect_world,
          callees=SFX_CALLEES, virtuals=sfx_com()),
     Spec("DirectX_CSoundEffect_Load", 0x005c2ba0, "thiscall", [one_of(WORLD_BASE + SFX_FILE), anything],
          eax_mask=0, presets=sfx_effect_world, globals=sfx_globals, callees=SFX_CALLEES, new_fails=0.05,

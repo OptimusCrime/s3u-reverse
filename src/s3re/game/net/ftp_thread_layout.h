@@ -25,8 +25,9 @@ static_assert(sizeof(InternetHandle) == 0x14);
 // A Win32::CMessagedThread (its vbtable leads to the Win32::CThread virtual
 // base; the started event at +4).
 struct CFTPThread : framework::CMessagedThread {
-    framework::CInternetHandle connection;  // +0x08 Win32::CInternetConnection
-    framework::CFTPSession session;  // +0x18 Win32::CFTPSession
+    // (Built and destroyed by hand in the constructor's and destructor's functions.)
+    msvc6::ObjectBytes<framework::CInternetConnection> connection;  // +0x08
+    msvc6::ObjectBytes<framework::CFTPSession> session;  // +0x18
     std::uint32_t owner;             // +0x2c (0: patches; otherwise the lobby banner)
     msvc6::String host;              // +0x30
     msvc6::String path;              // +0x40

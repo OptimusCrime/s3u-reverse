@@ -325,8 +325,8 @@ void __fastcall CFTPThread_Destroy(framework::ThreadThis<menus::CFTPThread>* par
     S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(&ftp->files, nullptr);
     EraseAndTidyInline(&ftp->path);
     EraseAndTidy(&ftp->host);
-    ftp->session.Destroy();
-    ftp->connection.Destroy();
+    ftp->session->Destroy();
+    ftp->connection->Destroy();
     // (the original's ECX here: the object + 0x10, inside the connection: the
     // place ~CMessagedThread gets for the CMessagedThread base at +0)
     S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(framework::ThreadPlace<framework::CMessagedThread>(ftp),

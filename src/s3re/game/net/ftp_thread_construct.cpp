@@ -140,8 +140,8 @@ void ConstructBases(CFTPThread* ftp, std::uint32_t owner, std::uint32_t mostDeri
     }
     ftp->Construct(0, 0, 0);
     S3RE_CALL(kInternetCtor, Win32_CInternetConnection_Construct)(
-        &ftp->connection, nullptr);
-    ftp->session.Construct(0);
+        ftp->connection.get(), nullptr);
+    ftp->session->Construct(0);
     ftp->owner = owner;
     ftp->host.allocator = allocator;
     msvc6::String_Tidy(&ftp->host, nullptr, 0);

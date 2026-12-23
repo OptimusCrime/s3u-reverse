@@ -517,12 +517,21 @@ static_assert(sizeof(CLandscapeSurface) == 0xa8);
 
 // DirectX::CDirectSound (vtable 0x65ceb8): the
 // DirectSound object. Its constructor registers it in g_directSound
-// (0x7e8c0c), which the buffers use to create themselves.
+// (0x7e8c0c), which the buffers use to create themselves. A real C++
+// virtual class (docs/virtual_classes_plan.md), as the buffers below. RTTI
+// base: DirectX::CDirectSoundErrorHandler (empty, no vtable: left out).
 struct CDirectSound {
-    std::uint32_t vtable;  // +0x00
-    DirectSound* sound;    // +0x04 (null until Connect)
+    CDirectSound();                                // 0x5c1cc0
+    CDirectSound(const CDirectSound&) = delete;
+    CDirectSound& operator=(const CDirectSound&) = delete;
+    virtual ~CDirectSound() noexcept(false);       // slot 0 (0x5c1ce0); 0x5c1d00
+    virtual std::uint32_t RestoreIfActive();       // slot 1 (0x5c1dc0)
+    virtual void ReleaseBuffers();                 // slot 2 (0x59f200: empty)
+    virtual std::uint32_t Restore();               // slot 3 (0x59f200: empty)
+    S3RE_GAME_HEAP_OPERATORS
 
-    DirectSoundVirtuals& Virtual() { return *reinterpret_cast<DirectSoundVirtuals*>(this); }
+    // (the vptr)          // +0x00
+    DirectSound* sound;    // +0x04 (null until Connect)
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t Connect(const void* device);
@@ -531,20 +540,28 @@ struct CDirectSound {
     s3re::game::framework::CDirectSound* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     void Disconnect();
-    std::uint32_t RestoreIfActive();
     // </generated methods>
 };
+static_assert(offsetof(CDirectSound, sound) == 0x04);
 static_assert(sizeof(CDirectSound) == 8);
 
 // DirectX::CDirectSoundBuffer (vtable 0x65cecc) and its subclasses
 // CPrimaryBuffer (0x65cee0), CSecondaryBuffer (0x65cef4) and
 // CSoundEffectBuffer (0x65cf38, + the owning effect at +0x0c).
 struct CDirectSoundBuffer {
-    std::uint32_t vtable;       // +0x00
+    CDirectSoundBuffer();                                             // 0x5c1f70
+    // Both share the DirectSound buffer, which gets one more reference.
+    CDirectSoundBuffer(const CDirectSoundBuffer& other);              // 0x5c1fb0
+    CDirectSoundBuffer& operator=(const CDirectSoundBuffer& other);   // 0x5c2120
+    virtual ~CDirectSoundBuffer() noexcept(false);                    // slot 0 (0x5c1f90); 0x5c1fe0
+    virtual std::uint32_t Release();                                  // slot 1 (0x5c2030)
+    virtual std::uint32_t DSRestore();                                // slot 2 (0x5c2100)
+    virtual std::uint32_t RestoreAll();                               // slot 3 (0x5c20f0)
+    S3RE_GAME_HEAP_OPERATORS
+
+    // (the vptr)               // +0x00
     DirectSoundBuffer* buffer;  // +0x04 (null until created)
     std::uint32_t createFlags;  // +0x08 DSBCAPS flags or'ed into the buffer description
-
-    SoundBufferVirtuals& Virtual() { return *reinterpret_cast<SoundBufferVirtuals*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CDirectSoundBuffer* Assign(const s3re::game::framework::CDirectSoundBuffer* other);
@@ -553,19 +570,56 @@ struct CDirectSoundBuffer {
     s3re::game::framework::CDirectSoundBuffer* CopyConstruct(const s3re::game::framework::CDirectSoundBuffer* other);
     std::uint32_t DSGetStatus();
     std::int32_t DSGetVolume(std::int32_t* volume);
-    std::uint32_t DSRestore();
     s3re::game::framework::CDirectSoundBuffer* DeletingDestroy(std::uint32_t flags);
     void Destroy();
-    std::uint32_t Release();
-    std::uint32_t RestoreAll();
     void SetCreateFlags(std::uint32_t flags);
     // </generated methods>
 };
+static_assert(offsetof(CDirectSoundBuffer, buffer) == 0x04);
 static_assert(sizeof(CDirectSoundBuffer) == 12);
 
-struct CSoundEffectBuffer : CDirectSoundBuffer {
-    CSoundEffect* effect;             // +0x0c the DirectX::CSoundEffect this buffer plays
+// The sound card's mixing buffer (its format and the master volume). It and
+// CSecondaryBuffer have no destructor of their own (slot 0 is 0x5c21a0 for
+// both and for CSoundEffectBuffer: ~CDirectSoundBuffer through a jump).
+struct CPrimaryBuffer : CDirectSoundBuffer {
+    CPrimaryBuffer();  // 0x5c2180
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CPrimaryBuffer* Construct();
+    s3re::game::framework::DirectSoundBuffer* Create();
+    s3re::game::framework::CPrimaryBuffer* DeletingDestroy(std::uint32_t flags);
+    // </generated methods>
 };
+static_assert(sizeof(CPrimaryBuffer) == 12);
+
+// One sound's samples.
+struct CSecondaryBuffer : CDirectSoundBuffer {
+    CSecondaryBuffer();  // 0x5c2200
+    CSecondaryBuffer(const CSecondaryBuffer& other);
+    CSecondaryBuffer& operator=(const CSecondaryBuffer& other) = default;
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CSecondaryBuffer* Construct();
+    s3re::game::framework::DirectSoundBuffer* Create(s3re::game::framework::WaveFormat* format, std::uint32_t bytes);
+    // </generated methods>
+};
+static_assert(sizeof(CSecondaryBuffer) == 12);
+
+struct CSoundEffectBuffer : CSecondaryBuffer {
+    explicit CSoundEffectBuffer(CSoundEffect* effect);  // 0x5c28b0
+    CSoundEffectBuffer(const CSoundEffectBuffer& other);
+    CSoundEffectBuffer& operator=(const CSoundEffectBuffer& other) = default;
+    std::uint32_t RestoreAll() override;  // slot 3 (0x5c28e0)
+
+    CSoundEffect* effect;             // +0x0c the DirectX::CSoundEffect this buffer plays
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CSoundEffectBuffer* Construct(s3re::game::framework::CSoundEffect* effect);
+    s3re::game::framework::CSoundEffect* DuplicateInto(s3re::game::framework::CSoundEffectBuffer* dest);
+    std::uint32_t Restore();
+    // </generated methods>
+};
+static_assert(offsetof(CSoundEffectBuffer, effect) == 0x0c);
 static_assert(sizeof(CSoundEffectBuffer) == 0x10);
 
 }  // namespace s3re::game::framework
@@ -869,6 +923,9 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/game_drawer_methods.h"
 #include "game/framework/directplay_player_methods.h"
 #include "game/framework/sound_buffer_methods.h"
+#include "game/framework/primary_buffer_methods.h"
+#include "game/framework/secondary_buffer_methods.h"
+#include "game/framework/sound_effect_buffer_methods.h"
 #include "game/framework/directdraw_methods.h"
 #include "game/framework/directplay_methods.h"
 #include "game/framework/memory_block_methods.h"

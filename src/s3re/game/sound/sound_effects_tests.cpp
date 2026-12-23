@@ -228,7 +228,7 @@ CSoundData* OpenSound(std::uint64_t seed) {
     Original_CSoundData_Construct(reinterpret_cast<s3re::game::sound::CSoundData*>(sound), nullptr);
     FakeDSound fake(seed, {0});
     FakeDSound::ResetObjects();
-    sound->vtable = FakeDSound::Game(1)->vtable;
+    msvc6::StoreVtableWord(sound, msvc6::VtableWord(FakeDSound::Game(1)));
     msvc6::String basePath{};
     fake.Install();
     Original_CSoundData_Open(reinterpret_cast<sound::CSoundData*>(sound), nullptr, 0x1234, &basePath, 0, 2);
@@ -239,7 +239,7 @@ CSoundData* OpenSound(std::uint64_t seed) {
 void CloseSound(CSoundData* sound) {
     FakeDSound quiet(1, {0});
     quiet.Install();
-    sound->vtable = vtables::kCSoundData;
+    msvc6::StoreVtableWord(sound, vtables::kCSoundData);
     g_directSound = sound;
     Original_CSoundData_DeletingDestroy(sound, nullptr, 1);
     quiet.Uninstall();

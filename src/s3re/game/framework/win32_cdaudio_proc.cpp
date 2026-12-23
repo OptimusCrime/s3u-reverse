@@ -135,7 +135,8 @@ std::vector<std::string>* g_cdLog = nullptr;
 std::uint32_t g_cdSeed = 0;
 std::uint32_t g_cdCalls = 0;
 std::uintptr_t g_cdNodes[2][2] = {};
-framework::CCDAudio g_cdAudio[2] = {};
+using AudioBytes = msvc6::ObjectBytes<framework::CCDAudio>;
+AudioBytes g_cdAudio[2] = {};
 
 std::uint32_t CdHash() {
     std::uint32_t h = g_cdSeed ^ (++g_cdCalls * 0x9E3779B9u);
@@ -176,7 +177,7 @@ LRESULT WINAPI FakeDefWindowProc(HWND window, UINT message, WPARAM wParam, LPARA
 struct CdRun {
     std::vector<std::string> log;
     std::uint32_t eax = 0;
-    framework::CCDAudio audio[2] = {};
+    AudioBytes audio[2] = {};
     std::uint32_t key = 0;
 };
 
@@ -189,7 +190,7 @@ std::string AudioName(std::uint32_t self) {
     return CdHex(self);
 }
 
-CdRun RunWindowProc(WindowProcFn fn, std::uint32_t seed, const framework::CCDAudio* audio, std::uint32_t hwnd,
+CdRun RunWindowProc(WindowProcFn fn, std::uint32_t seed, const AudioBytes* audio, std::uint32_t hwnd,
                     std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
     CdRun run;
     g_cdLog = &run.log;
@@ -252,11 +253,11 @@ int CompareWindowProc(test::Context& ctx, WindowProcFn candidate, int cases) {
                                                   kTrackCountMessage, 0, 3, 0x5ff, 0x603, 0x3b8, 0x3ba};
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
-        framework::CCDAudio audio[2] = {};
+        AudioBytes audio[2] = {};
         for (auto& a : audio) {
             ctx.rng().Fill(&a, sizeof(a));
             if (ctx.rng().Chance(1, 3)) {
-                a.notifyWindow = nullptr;
+                a->notifyWindow = nullptr;
             }
         }
         const std::uint32_t seed = ctx.rng().Next32();

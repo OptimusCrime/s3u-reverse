@@ -150,13 +150,11 @@ S3RE_HOOK(0x006154c0, Win32_CCDAudio_Construct, decltype(&Win32_CCDAudio_Constru
 
 // Purpose: constructor of the CD music player (not opened yet).
 void* __fastcall Win32_CCDAudio_Construct(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
-    CCDAudio* const cd = self;
-    cd->instance = nullptr;
-    cd->device = 0;
-    cd->window = nullptr;
-    cd->notified = 0;
-    cd->vtable = vtables::kCCDAudio;
-    return self;
+    return ::new (self) CCDAudio();
+}
+
+framework::CCDAudio::CCDAudio() : instance(nullptr), device(0), window(nullptr), notified(0) {  // (+0x10 is left)
+    S3RE_ORIGINAL_VTABLE(this, kCCDAudio);
 }
 
 S3RE_HOOK(0x00615e60, Win32_CCDAudio_SetTimeFormatTMSF, decltype(&Win32_CCDAudio_SetTimeFormatTMSF), Original_Win32_CCDAudio_SetTimeFormatTMSF,
@@ -287,12 +285,14 @@ S3RE_HOOK(0x00615500, Win32_CCDAudio_Destroy,decltype(&Win32_CCDAudio_Destroy), 
 
 // Purpose: destructor of the CD music player (closes the device).
 void __fastcall Win32_CCDAudio_Destroy(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
-    CCDAudio* const cd = self;
-    cd->vtable = vtables::kCCDAudio;
-    if (cd->device == 0) {
-        return;
+    self->CCDAudio::~CCDAudio();
+}
+
+framework::CCDAudio::~CCDAudio() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCCDAudio);
+    if (device != 0) {
+        Close();
     }
-    static_cast<framework::CCDAudio*>(self)->Close();
 }
 
 #if S3RE_WITH_TESTS

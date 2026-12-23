@@ -216,10 +216,11 @@ S3RE_HOOK(0x005c1f70, DirectX_CDirectSoundBuffer_Construct, decltype(&DirectX_CD
 
 // Purpose: Constructor of a DirectSound buffer wrapper (no buffer yet).
 s3re::game::framework::CDirectSoundBuffer* __fastcall DirectX_CDirectSoundBuffer_Construct(CDirectSoundBuffer* object, void* /*edx*/) {
-    object->buffer = nullptr;
-    object->createFlags = 0;
-    object->vtable = vtables::kCDirectSoundBuffer;
-    return object;
+    return ::new (object) CDirectSoundBuffer();
+}
+
+framework::CDirectSoundBuffer::CDirectSoundBuffer() : buffer(nullptr), createFlags(0) {
+    S3RE_ORIGINAL_VTABLE(this, kCDirectSoundBuffer);
 }
 
 S3RE_HOOK(0x005bf200, DirectX_CSurface_Construct, decltype(&DirectX_CSurface_Construct), Original_DirectX_CSurface_Construct,
