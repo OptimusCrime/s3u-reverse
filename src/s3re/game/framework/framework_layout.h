@@ -17,6 +17,7 @@
 #include "game/framework/surface_copy.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_base.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
@@ -40,13 +41,12 @@ static_assert(sizeof(void*) == 4, "the layouts below assume a 32-bit build");
 // CWin32Handle whose handle is a file (CreateFileA). Members:
 // win32_mapping.cpp.
 
-// WCValOrderedVector<void*> as Win32::CFileMapping embeds it (0x1c bytes;
-// vtable 0x65d9d0, slot 3 = WCOrderedVectorBase::base_find_from 0x499da0):
-// the watcom::PtrVector layout plus the growth step. The constructor
-// leaves unk04 = 0x7f (probably the Watcom container's exception-state
-// flags; never read by the mapping code).
-using WCPtrOrderedVector = watcom::ValueVector<std::uint8_t*>;
-static_assert(sizeof(WCPtrOrderedVector) == 0x1c);
+// The views of a Win32::CFileMapping (vtable 0x65d9d0, slot 3 =
+// WCOrderedVectorBase::base_find_from 0x499da0). The mapping's constructor
+// turns all of the container's exceptions on (0x7f; never read by the
+// mapping code).
+using ViewVector = watcom::WCValOrderedVector<void*>;
+static_assert(sizeof(ViewVector) == 0x1c);
 
 // Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
 // operator new): a CWin32Handle holding the mapping object, the CFile it
@@ -57,7 +57,7 @@ struct CFileMapping : CWin32Handle {
     std::uint32_t Close() override;            // slot 1: 0x61a7a0 (deletes the file too; EAX: not used)
 
     CFile* file;                // +0x0c the file or null (a mapping of the paging file)
-    WCPtrOrderedVector views;   // +0x10 addresses returned by MapView
+    msvc6::ObjectBytes<ViewVector> views;  // +0x10 addresses returned by MapView
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CFileMapping* Construct();
@@ -72,12 +72,13 @@ static_assert(offsetof(CFileMapping, file) == 0x0c);
 static_assert(offsetof(CFileMapping, views) == 0x10);
 static_assert(sizeof(CFileMapping) == 0x2c);
 
-// Win32::CWindowBase. RTTI base: Win32::CObject (re/classes.json).
+// Win32::CWindowBase and the main windows derived from it (win32_windows.cpp,
+// win32_app_members.cpp, directx_gamebase.cpp; vtables: re/classes.json).
 struct CWindowBase : CObject {
-    // vtable +0x00 (CObject's)
-    HWND window;           // +0x04 the window handle
+    CWindowBase();                            // 0x60f960
+    ~CWindowBase() noexcept(false) override;  // 0x60f9a0; slot 0: 0x60f980
 
-    WindowVirtuals& Virtual() { return *reinterpret_cast<WindowVirtuals*>(this); }
+    HWND window;           // +0x04 the window handle
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWindowBase* Construct();
@@ -88,24 +89,88 @@ struct CWindowBase : CObject {
     HWND GetHandle() const;
     // </generated methods>
 };
+static_assert(offsetof(CWindowBase, window) == 0x04);
+static_assert(sizeof(CWindowBase) == 0x08);
+
+// Win32::CWindow: an ordinary window.
+struct CWindow : CWindowBase {
+    CWindow();                            // 0x60fe50
+    ~CWindow() noexcept(false) override;  // 0x60fe90; slot 0: 0x60fe70
+    virtual std::uint32_t Create(const msvc6::String* title);    // slot 1: 0x60fea0
+    virtual WNDCLASSA* GetWindowClass(WNDCLASSA* result);        // slot 2: 0x60ffa0
+    virtual std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // slot 3: 0x610020
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CWindow* Construct();
+    std::uint32_t CreateEx(const void* createStruct);
+    void Destructor();
+    // </generated methods>
+};
+
+// Win32::CMainWindow: closing it ends the program.
+struct CMainWindow : CWindow {
+    CMainWindow();                                      // 0x6100a0
+    ~CMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (calls ~CWindow through the jump 0x6100c0)
+    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x6100e0
+    virtual std::uint32_t OnDestroy(HWND__* hwnd);      // slot 4: 0x6100d0
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CMainWindow* Construct();
+    // </generated methods>
+};
+
+// DirectX::CDirectXMainWindow: tells the application when it is activated.
+struct CDirectXMainWindow : CMainWindow {
+    CDirectXMainWindow();                                      // 0x5b8fc0
+    ~CDirectXMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (CMainWindow's)
+    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x5b9020
+    virtual std::uint32_t OnActivateApp(HWND__* hwnd, std::uint32_t activate, std::uint32_t threadId);  // slot 5: 0x5b9000
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CDirectXMainWindow* Construct();
+    // </generated methods>
+};
+
+// DirectX::CGameMainWindow: a topmost window over the whole screen.
+struct CGameMainWindow : CDirectXMainWindow {
+    CGameMainWindow();                            // 0x5b5cf0
+    ~CGameMainWindow() noexcept(false) override;  // 0x5b5d30; slot 0: 0x5b5d10
+    std::uint32_t Create(const msvc6::String* title) override;  // slot 1: 0x5b5d50
+    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x5b5ea0
+    virtual std::uint32_t OnClose(HWND__* hwnd);  // slot 6: 0x5b5dc0
+    // WM_ERASEBKGND: 1, the background is never erased.
+    virtual std::uint32_t OnEraseBackground(HWND__* /*hwnd*/, std::uint32_t /*dc*/) { return 1; }  // slot 7: 0x5b5de0
+    virtual std::uint32_t OnPaint(HWND__* hwnd);  // slot 8: 0x5b5df0
+    virtual std::uint32_t OnSetCursor(HWND__* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);  // slot 9: 0x5b5e20
+    virtual std::uint32_t OnSysCommand(HWND__* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);  // slot 10: 0x5b5e50
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CGameMainWindow* Construct();
+    void Destructor();
+    // </generated methods>
+};
+static_assert(sizeof(CGameMainWindow) == sizeof(CWindowBase));
 
 // Win32::CMessageQueue (a thread's Windows message queue wrapper; not the
 // logic/net MessageQueue of logic_thread_layout.h). RTTI base: Win32::CObject.
 struct CMessageQueue : CObject {
-    // vtable +0x00 (CObject's)
-    std::uint32_t window;  // +0x04 the HWND filter passed to GetMessageA (0 = all windows)
+    explicit CMessageQueue(std::uint32_t ownerWindow);  // 0x60d690
+    ~CMessageQueue() noexcept(false) override = default;  // slot 0: 0x5b9e20 (~CObject)
+    virtual void OnIdle();  // slot 1: 0x60d720 (asserts: a class with idle work overrides it)
+    // A message posted to the thread, not to a window: ignored.
+    virtual std::uint32_t OnThreadMessage(std::uint32_t /*message*/, std::uint32_t /*wParam*/, std::uint32_t /*lParam*/) { return 0; }  // slot 2: 0x41abd0
 
-    MessageQueueVirtuals& Virtual() { return *reinterpret_cast<MessageQueueVirtuals*>(this); }
+    std::uint32_t window;  // +0x04 the HWND filter passed to GetMessageA (0 = all windows)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CMessageQueue* Construct(std::uint32_t window);
     std::uint32_t HasPendingMessage() const;
-    void OnIdle();
     std::uint32_t ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();
     std::uint32_t RunWithIdle();
     // </generated methods>
 };
+static_assert(offsetof(CMessageQueue, window) == 0x04);
 static_assert(sizeof(CMessageQueue) == 8);
 
 // A complete object of exactly Object, an application class or
@@ -239,7 +304,8 @@ static_assert(offsetof(CSimpleSurface, version) == 0x10);
 
 // DirectX::CSurface, derived from CSimpleSurface (vtable 0x65cda8).
 struct CSurface : CSimpleSurface {
-    CSurface();                              // 0x5bf200
+    // 0x5bf200. The argument has a value only as a virtual base (msvc6/virtual_base.h).
+    explicit CSurface(msvc6::FromMostDerived = {});
     virtual ~CSurface() noexcept(false);     // 0x5bf240; slot 0: 0x5bf220
     virtual std::uint32_t Release();         // slot 1: 0x5bf2c0
     virtual std::uint32_t RestoreIfLost();   // slot 2: 0x5bf390
@@ -298,34 +364,31 @@ struct COverlaySurface : CSurface {
 static_assert(sizeof(COverlaySurface) == 0x4c);
 
 // The surface classes with a virtual CSurface base (Ddraw.cpp): each part
-// starts with its vbptr; vbtable[1] is the offset of the CSurface.
-// DirectX::CFlipSurface: the flip-chain part.
-struct CFlipSurface {
-    std::uint32_t vbtable;           // +0x00
+// starts with its vbptr; the CSurface follows the parts. Their functions in
+// S3.EXE take the hidden "most derived" argument (msvc6/virtual_base.h).
+// DirectX::CPrimarySurface: the screen (vbptr, CSurface at +4).
+struct CPrimarySurface : virtual CSurface {
+    CPrimarySurface();  // 0x5bf790
+    // No destructor of its own (slot 0: 0x5bf7d0).
+};
+static_assert(sizeof(CPrimarySurface) == 0x50);
+// DirectX::CFlipSurface: a flip chain (CSurface at +0x10).
+struct CFlipSurface : virtual CSurface {
+    explicit CFlipSurface(std::uint32_t backBuffers);  // 0x5bf5c0
+    virtual ~CFlipSurface() noexcept(false);           // 0x5bf640; slot 0: 0x5bf610
+
     std::uint32_t backBufferCount;   // +0x04 1 or 2 (CPrimaryFlipSurface::Create)
     void* unk08;                     // +0x08 an object deleted (slot 0) by the destructor; never set here
     CSimpleSurface* backBuffer;      // +0x0c made by GetBackBuffer 0x5bf670
 };
-static_assert(sizeof(CFlipSurface) == 0x10);
-// DirectX::CFlipSurface as a whole object: the CSurface follows at +0x10.
-struct CFlipSurfaceObject {
-    CFlipSurface flip;  // +0x00
-    CSurface base;      // +0x10
+static_assert(sizeof(CFlipSurface) == 0x5c);
+// DirectX::CPrimaryFlipSurface: the screen as a flip chain (the flip part at
+// +4, CSurface at +0x14).
+struct CPrimaryFlipSurface : CPrimarySurface, CFlipSurface {
+    explicit CPrimaryFlipSurface(std::uint32_t backBuffers);  // 0x5bf890
+    // The destructor (0x5bf960, slot 0: 0x5bf930) only runs CFlipSurface's.
 };
-// DirectX::CPrimarySurface: vbptr, CSurface at +4 (0x50 bytes).
-struct CPrimarySurfaceObject {
-    std::uint32_t vbtable;  // +0x00
-    CSurface base;          // +0x04
-};
-static_assert(sizeof(CPrimarySurfaceObject) == 0x50);
-// DirectX::CPrimaryFlipSurface : CPrimarySurface, CFlipSurface (0x60).
-struct CPrimaryFlipSurfaceObject {
-    std::uint32_t vbtable;  // +0x00 the CPrimarySurface part
-    CFlipSurface flip;      // +0x04
-    CSurface base;          // +0x14
-};
-static_assert(offsetof(CPrimaryFlipSurfaceObject, base) == 0x14);
-static_assert(sizeof(CPrimaryFlipSurfaceObject) == 0x60);
+static_assert(sizeof(CPrimaryFlipSurface) == 0x60);
 
 // DirectX::CDirectDraw (vtable 0x65cd80): the IDirectDraw2 wrapper; the
 // base of DirectX::CGameDrawer and so of CDrawer.
@@ -387,7 +450,7 @@ struct CGameDrawer : CDirectDraw {
     watcom::WCPtrSList<CPalette> palettes;  // +0x28
     msvc6::ObjectBytes<DeviceVector> devices;  // +0x40 (0x30-byte records)
     msvc6::ObjectBytes<ModeVector> modes;      // +0x5c CDisplayMode (DDSURFACEDESC records)
-    void* primary;               // +0x78 the primary surface (a CPrimarySurface; its CSurface via the vbptr)
+    CPrimarySurface* primary;    // +0x78 the primary surface (or a CPrimaryFlipSurface)
     std::uint8_t surfacesMade;   // +0x7c 1 while the surfaces exist (cleared by ReleaseSurfaces)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -395,7 +458,7 @@ struct CGameDrawer : CDirectDraw {
     void* Construct(const s3re::game::framework::CDirectDraw* directDraw);
     void Destroy();
     std::uint32_t RemoveSurface(void* surface);
-    void SetPrimarySurface(void* primary);
+    void SetPrimarySurface(s3re::game::framework::CPrimarySurface* primary);
     // </generated methods>
 };
 static_assert(offsetof(CGameDrawer, surfaces) == 0x10);
@@ -816,4 +879,8 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/overlay_surface_methods.h"
 #include "game/framework/message_queue_methods.h"
 #include "game/framework/window_base_methods.h"
+#include "game/framework/window_methods.h"
+#include "game/framework/win32_main_window_methods.h"
+#include "game/framework/directx_main_window_methods.h"
+#include "game/framework/game_main_window_methods.h"
 #include "game/framework/lobby_id_object_methods.h"

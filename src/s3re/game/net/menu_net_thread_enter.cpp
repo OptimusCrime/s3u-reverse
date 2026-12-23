@@ -126,8 +126,8 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
 
     // 0x4610a6: the local player into the list.
     void* link = framework::CLocalPlayer::WaitableOf(self->local_player);
-    framework::AppendLink(self->waits->waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
-                                                            self->waits->waitables.get(), nullptr, &link));
+    framework::AppendLink(self->waits.get(),
+                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(self->waits.get(), nullptr, &link));
     self->poll_countdown = kEnterCountdown;
 
     // 0x4610e3: the shared state.
@@ -138,17 +138,17 @@ void __fastcall MenuCNetThread_EnterSession(menus::CNetThread* self, void*) {
         shared->net_state = static_cast<std::int32_t>(
             (g_gameSettings.get().IsHost() & 0xff) != 0 ? MenuNetState::kCreate : MenuNetState::kJoin);
         shared->requested_state = shared->net_state;
-        S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(&shared->sessions, nullptr, 0);
-        shared->sessions.length = 0;
-        watcom::ValueVector<framework::CPlayer*>& pointers = shared->players;
+        S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(shared->sessions->Plain(), nullptr, 0);
+        shared->sessions->length = 0;
+        watcom::WCPtrSortedVector<framework::CPlayer>& pointers = *shared->players;
         for (std::uint32_t i = 0; i < pointers.length; ++i) {
-            framework::CPlayer* const object = pointers[i];
+            framework::CPlayer* const object = pointers.At(i);
             delete object;
         }
         const std::int32_t filled = pointers.filled >= 0 ? 0 : pointers.filled;
         msvc6::GameOperatorDelete(pointers.data);
         pointers.filled = filled;
-        pointers.data = 0;
+        pointers.data = nullptr;
         pointers.capacity = 0;
         pointers.length = 0;
         shared->unk074 = self->local_player;

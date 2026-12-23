@@ -205,7 +205,7 @@ void GuardedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events, bool fe
 
 // 0x40489c..0x4048ac: until the mouse has new data or the thread a message.
 void WaitForMouse(ConsoleThreadFields* thread) {
-    thread->mouse->waitable.MsgWaitFor(kWaitForever, kWaitArgument);
+    thread->mouse->MsgWaitFor(kWaitForever, kWaitArgument);
 }
 
 }  // namespace

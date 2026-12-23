@@ -68,8 +68,6 @@ std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton*
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/vectors_*.cpp
-std::uint32_t __fastcall ElementVectorDestructor_4290f0(VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_429480(VectorBase* self, void*);
 // watcom/skiplist_ops.cpp
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);
@@ -98,8 +96,8 @@ constexpr std::uintptr_t kStringDestroy = 0x00401b60;         // std::string::~s
 constexpr std::uintptr_t kStringVectorDestroy = 0x0040a280;   // WCBareVectorBase<String>'s destructor (ours)
 constexpr std::uintptr_t kListViewClear = 0x00423a20;         // CListView::Clear (ours)
 constexpr std::uintptr_t kSkipListClear = 0x0060bd80;         // WCSkipNonTempBase::clear
-constexpr std::uintptr_t kLineVectorDestroy = 0x00429480;     // WCBareVectorBase<CLine>'s destructor (ours)
-constexpr std::uintptr_t kColumnVectorDestroy = 0x004290f0;   // WCBareVectorBase<CColumn>'s destructor (ours)
+constexpr std::uintptr_t kLineDestroy = 0x004277d0;           // CListView::CLine::~CLine (ours)
+constexpr std::uintptr_t kColumnDestroy = 0x004275e0;         // CListView::CColumn::~CColumn (ours)
 constexpr std::uintptr_t kNoOp = 0x0059f200;                  // the containers' exception hook (`ret`)
 
 constexpr std::uint8_t kUnshared = 0;
@@ -182,18 +180,9 @@ void __fastcall CListView_Destroy(ui::ElementThis<ui::CListView>* self, void*) {
     DestroyComplete(bar.buttons[0].button);
     DestroyGroupControl<CVScrollBar>(&bar);
     CompleteElement(bar).Destroy();
-    view->cells.vtable = vtables::kWCSkipListBase_IntScreenElement;
-    if (view->cells.count != 0) {
-        watcom::ErrorHook(&view->cells);
-    }
-    view->cells.Clear();
-    view->cells.vtable = vtables::kWCExcept;
-    view->lines.vtable = vtables::kWCVectorBase_CLine;
-    S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_429480)(
-        At(view->lines), nullptr);
-    view->columns.vtable = vtables::kWCVectorBase_CColumn;
-    S3RE_CALL(kColumnVectorDestroy, watcom::ElementVectorDestructor_4290f0)(
-        At(view->columns), nullptr);
+    watcom::DestroyInPlace(view->cells.get());
+    watcom::DestroyInPlace(view->lines.get());
+    watcom::DestroyInPlace(view->columns.get());
     DestroyGroupAndControl(view);
 }
 
@@ -239,7 +228,18 @@ void SetUp(test::Rng& r, std::uint8_t* b) {
     }
     kit::Link(b, at(*view) + ui::kVbptrOffset, kit::kVbTables);
     kit::Put(b, kit::kVbTables + 4, static_cast<std::uint32_t>(sizeof(CListView) - sizeof(ui::CScreenElement) - 4 + 4 * r.Range(-4, 4)));
-    kit::Put(b, at(view->cells.count), r.Chance(1, 2) ? 0 : r.Next32());
+    kit::Put(b, at(view->cells->count), r.Chance(1, 2) ? 0 : r.Next32());
+    // The list view's vectors: their destructors (0x429480, 0x4290f0) run.
+    const auto vector = [&](std::size_t data, std::size_t filled) {
+        if (r.Chance(1, 4)) {
+            kit::Put(b, data, 0);
+        } else {
+            kit::Link(b, data, 0x2000);
+        }
+        kit::Put(b, filled, r.Chance(1, 8) ? r.Next32() | 0x80000000u : r.Below(5));
+    };
+    vector(at(view->lines->data), at(view->lines->filled));
+    vector(at(view->columns->data), at(view->columns->filled));
 }
 
 struct Members {
@@ -261,8 +261,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         .This<kStringVectorDestroy, 0>()
         .This<kListViewClear, 0>()
         .This<kSkipListClear, 0>()
-        .This<kLineVectorDestroy, 0>()
-        .This<kColumnVectorDestroy, 0>()
+        .This<kLineDestroy, 0>()
+        .This<kColumnDestroy, 0>()
         .This<kNoOp, 0>()
         .Cdecl<kOperatorDelete, 1>();
     const struct {

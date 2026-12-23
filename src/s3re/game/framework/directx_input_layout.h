@@ -44,12 +44,23 @@ struct CDirectDrawException : CRunTimeError {
 };
 static_assert(sizeof(CDirectDrawException) == 0x20);
 
-// DirectX::CDirectInputDevice (0x20 bytes): a CObject with a CWaitable at
-// +4 (whose handle part at +8 is the device's event handle), the
+// DirectX::CDirectInputErrorHandler: a base without fields; its CheckResult
+// (0x5b9bb0) turns a failed DirectInput call into a CDirectInputException.
+struct CDirectInputErrorHandler : CObject {
+    CDirectInputErrorHandler();  // (inlined in the original)
+    ~CDirectInputErrorHandler() noexcept(false) override = default;  // slot 0: 0x5b9e20 (~CObject)
+};
+static_assert(sizeof(CDirectInputErrorHandler) == 4);
+
+// DirectX::CDirectInputDevice (0x20 bytes): an error handler and, at +4, a
+// CWaitable (whose handle part at +8 is the device's event handle), the
 // IDirectInput while Create runs and the IDirectInputDevice (DirectInput 3,
 // direct_input.h).
-struct CDirectInputDevice : CObject {
-    CWaitable waitable;                // +0x04 (its CWin32Handle at +0x08)
+struct CDirectInputDevice : CDirectInputErrorHandler, CWaitable {
+    S3RE_GAME_HEAP_OPERATORS
+    CDirectInputDevice();                            // 0x5b9d80
+    ~CDirectInputDevice() noexcept(false) override;  // 0x5b9e40; slot 0: 0x5b9e00 (the handle part's: 0x5ba2e0)
+
     IDirectInputA* directInput;        // +0x18 (only during Create)
     IDirectInputDeviceA* device;       // +0x1c
 
@@ -67,13 +78,16 @@ struct CDirectInputDevice : CObject {
     std::int32_t DISetDataFormat(const DIDATAFORMAT* format);
     // </generated methods>
 };
-static_assert(offsetof(CDirectInputDevice, waitable) == 0x04);
+static_assert(offsetof(CDirectInputDevice, handle) == 0x0c);  // (the CWaitable part is at +0x04)
 static_assert(offsetof(CDirectInputDevice, directInput) == 0x18);
 static_assert(sizeof(CDirectInputDevice) == 0x20);
 
 // DirectX::CDIMouse (0x24 bytes): the mouse device and the event DirectInput
 // signals when buffered data arrives.
 struct CDIMouse : CDirectInputDevice {
+    CDIMouse();                            // 0x5ba0d0
+    ~CDIMouse() noexcept(false) override;  // 0x5ba1c0; slot 0: 0x5ba1a0 (the handle part's: 0x5ba2f0)
+
     CEvent* event;            // +0x20 Win32::CEvent (0x14 bytes; its CWin32Handle at +4)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -85,6 +99,7 @@ struct CDIMouse : CDirectInputDevice {
     // </generated methods>
 };
 static_assert(offsetof(CDIMouse, event) == 0x20);
+static_assert(sizeof(CDIMouse) == 0x24);
 
 #pragma pack(pop)
 

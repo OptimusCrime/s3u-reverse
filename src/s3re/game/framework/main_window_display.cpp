@@ -112,7 +112,7 @@ void AssignThroughAssignAndCopy(String* target, const char* text, std::uint8_t a
 
 }  // namespace
 
-std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void* edx, HWND__* hwnd,
+std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd,
                                                             std::uint32_t bits, std::uint32_t width,
                                                             std::uint32_t height);
 using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
@@ -120,7 +120,7 @@ using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
 S3RE_HOOK(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange, OnDisplayChangeFn,
           Original_CSiedlerMainWindow_OnDisplayChange, CSiedlerMainWindow_OnDisplayChange);
 
-gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void* edx, HWND__* hwnd,
+gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd,
                                                           std::uint32_t id);
 using SetGameCursorFn = decltype(&CSiedlerMainWindow_SetGameCursor);
 
@@ -129,7 +129,7 @@ S3RE_HOOK(0x0045c3a0, CSiedlerMainWindow_SetGameCursor, SetGameCursorFn, Origina
 
 // Purpose: the screen mode changed (e.g. the game switched to full screen):
 // loads the Windows cursor again and sets it, unless the game draws its own.
-std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, HWND__*, std::uint32_t bits,
+std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* self, void*, HWND__*, std::uint32_t bits,
                                                             std::uint32_t width, std::uint32_t height) {
     GameDebugLog(texts::kDisplayChangeLog, width, height, bits);
     const auto allocator = static_cast<std::uint8_t>(bits);
@@ -162,7 +162,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnDisplayChange(Self* self, void*, H
 // Purpose: switches the mouse pointer to one of the game's cursor shapes
 // (loaded once and cached), or hides it; with the game's own drawn cursor it
 // only remembers the shape.
-gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(Self* self, void*, HWND__*, std::uint32_t id) {
+gfx::CMouseSurface* __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self, void*, HWND__*, std::uint32_t id) {
     if (self->mouse_surface != nullptr) {
         self->unk28 = id;
         return self->mouse_surface;

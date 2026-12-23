@@ -65,7 +65,7 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint32_t lobby_origin;  // +0x10c 2: the dialogs were opened from the connection dialog, 7: the lobby
     std::uint8_t unk110;         // +0x110 constructor argument 4 (set: start in state 3)
     std::uint8_t unk111[3];
-    framework::CWaitableBag waits;  // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
+    msvc6::ObjectBytes<framework::CWaitableBag> waits;  // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
     s3re::game::CMessageBox* message_box;  // +0x130 the one being shown (ShowMessageBox)
     std::uint8_t unk134;         // +0x134 1 while a message box is shown; 0 when vf13 is about to start the
                                  //        startup map (checked by our hook)
@@ -142,7 +142,7 @@ struct CDrawer : framework::CGameDrawer {
     std::int32_t width;          // +0x80 the menu resolution (the config's, or 640 x 480)
     std::int32_t height;         // +0x84
     std::uint32_t depth;         // +0x88 the config's colour depth (GameConfig::Dword94)
-    framework::CPrimarySurfaceObject* primary;  // +0x8c the primary surface (its CSurface through its vbptr)
+    framework::CPrimarySurface* primary;  // +0x8c the primary surface (its CSurface through its vbptr)
     framework::CSurface* back;          // +0x90 the surface the menus are drawn into
     gfx::CMouseSurface* mouse_surface;  // +0x94 the Dirk::CMouseSurface of the software cursor (0: Windows draws it)
     gfx::CGraphicsData* graphics;  // +0x98 (constructor argument 2; closed by ReleaseSurfaces)

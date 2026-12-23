@@ -385,7 +385,7 @@ void DumpGroup(const char* indent, const game::lobby::Group& g, bool deep) {
         S3RE_LOG("lobby-dump: %s  ids=%s", indent,
                  Dwords(static_cast<const std::uint32_t*>(ids.data), ids.length).c_str());
     }
-    const VectorBase& images = g.images;
+    const VectorBase& images = *g.images->Plain();
     for (std::uint32_t i = 0; i < images.length; ++i) {
         const std::uintptr_t image = reinterpret_cast<std::uintptr_t>(images.data) + i * kImageBytes;
         S3RE_LOG("lobby-dump: %s  image %u %u %s", indent, At(image), At(image + 4),

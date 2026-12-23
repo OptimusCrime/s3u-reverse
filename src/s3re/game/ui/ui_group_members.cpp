@@ -125,9 +125,9 @@ constexpr std::int32_t kScrollBarSpace = 16;      // right inset with the scroll
 constexpr std::int32_t kResizedMargin = 2;        // OnResized's vertical margin
 
 // The children vector's find (slot 0xc) of `child`; nonzero when found.
-std::uint32_t FindChild(watcom::PointerVector<CScreenElement>& children, const CScreenElement* child) {
-    std::uint32_t index = 0;
-    return children.Find(&child, 0, &index);
+std::uint32_t FindChild(ui::ChildVector& children, CScreenElement* child) {
+    std::int32_t index = 0;
+    return children.Find(&child, watcom::FindMode::First, &index);
 }
 
 }  // namespace
@@ -175,8 +175,8 @@ ui::CScreenGroup::~CScreenGroup() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCScreenGroup);
     S3RE_ORIGINAL_VTABLE(Element(), kCScreenGroup_element);
 
-    while (children.length != 0) {
-        ui::CScreenElement* const child = children[children.Index(0)];
+    while (children->length != 0) {
+        ui::CScreenElement* const child = (*children)[children->Plain()->Index(0)];
         RemoveChild(child);
     }
 
@@ -184,13 +184,7 @@ ui::CScreenGroup::~CScreenGroup() noexcept(false) {
     watcom::DestroyInPlace(saved_focus.get());
     watcom::DestroyInPlace(saved_captured.get());
 
-    // The children vector (0x416ec3..0x416ef6).
-    children.vtable = vtables::kWCBareVectorBase_CScreenElementP;
-    if (children.data != 0) {
-        watcom::ErrorHook(&children);
-        msvc6::GameOperatorDelete(children.Words());
-    }
-    children.vtable = vtables::kWCExcept;
+    watcom::DestroyInPlace(children.get());
 }
 
 extern "C" void __fastcall CScreenGroup_DestroyPart(ui::ElementThis<ui::CScreenGroup>* self) noexcept(false);
@@ -206,14 +200,14 @@ void __fastcall CScreenGroup_Destroy(ui::ElementThis<ui::CScreenGroup>* self, vo
 std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*edx*/, std::uint32_t show,
                                                ui::CScreenElement* child) {
     if (show != 0) {
-        if (self->children.length != 0) {
-            if (const std::uint32_t found = FindChild(self->children, child); found != 0) {
+        if (self->children->length != 0) {
+            if (const std::uint32_t found = FindChild(*self->children, child); found != 0) {
                 return found;
             }
         }
         return self->AddChild(child);
     }
-    if (self->children.length == 0 || FindChild(self->children, child) == 0) {
+    if (self->children->length == 0 || FindChild(*self->children, child) == 0) {
         return 0;
     }
     return self->RemoveChild(child);
@@ -223,7 +217,7 @@ std::uint32_t __fastcall CScreenGroup_ShowChild(ui::CScreenGroup* self, void* /*
 // scroll bar shown only when the items don't fit.
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void* /*edx*/) {
     CScreenElement* const scrollBar = self->scroll_bar.Element();
-    if (self->children.length != 0 && FindChild(self->children, scrollBar) != 0) {
+    if (self->children->length != 0 && FindChild(*self->children, scrollBar) != 0) {
         self->RemoveChild(scrollBar);
     }
     const bool scrollBarShown =

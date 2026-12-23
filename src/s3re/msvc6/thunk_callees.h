@@ -48,7 +48,7 @@ struct CDirectXApplication;
 struct CGameApp;
 struct CGameAppDraw;
 struct CGameDrawer;
-struct CGameThreadBag;
+struct CGameThread;
 struct CInternetHandle;
 struct CLMGeneric;
 struct CMemoryBlock;
@@ -58,9 +58,11 @@ struct CPlayer;
 struct CSoundFile;
 struct CSurface;
 struct CThread;
-struct CWaitableBag;
+struct CWaitable;
 struct CWin32Handle;
-struct CWindowBase;
+template <typename T>
+struct CWin32WaitableBag;
+struct CWindow;
 struct CWindowedApp;
 template <typename Object>
 struct QueueOverrideThis;
@@ -234,7 +236,7 @@ std::uint32_t __fastcall Lobby_MemoryBlock_Size(s3re::game::framework::CMemoryBl
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // 0x618250 game/framework/folded_getters.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60bfe0 game/framework/win32_thread_destructors.cpp
 void __fastcall Win32_CThread_OnStart(s3re::game::framework::CThread* self, void*);  // 0x610370 game/framework/win32_app_start.cpp
-void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindowBase* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp
+void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp
 s3re::game::framework::CMessagedThread* __fastcall Win32_CMessagedThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void*, std::uint32_t flags);  // 0x610210 game/framework/win32_app_destructors.cpp
 void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60beb0 game/framework/win32_thread_destructors.cpp
 }  // namespace s3re::game
@@ -282,8 +284,8 @@ void __cdecl AdjustorThunk_5b8710();  // 0x5b8710 msvc6/thunks_adjustor.cpp
 void __cdecl ImportThunk_5b8fb0();  // 0x5b8fb0 msvc6/import_thunks.cpp
 void __cdecl JmpThunk_60e5d0();  // 0x60e5d0 msvc6/thunks_adjustor.cpp
 std::uint32_t __fastcall CThread_ExecuteVbase(std::uint8_t* self, void*);  // 0x60f000 msvc6/static_stub_others.cpp
-s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags);  // 0x4639a0 msvc6/deleting_destructors.cpp
-s3re::game::framework::CGameThreadBag* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CGameThreadBag* self, void*, std::uint32_t flags);  // 0x5b8440 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void*, std::uint32_t flags);  // 0x4639a0 msvc6/deleting_destructors.cpp
+s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void*, std::uint32_t flags);  // 0x5b8440 msvc6/deleting_destructors.cpp
 s3re::game::framework::CDirectInputDevice* __fastcall ScalarDeletingDestructor_5b9e00(s3re::game::framework::CDirectInputDevice* self, void*, std::uint32_t flags);  // 0x5b9e00 msvc6/deleting_destructors.cpp
 s3re::game::framework::CDIMouse* __fastcall ScalarDeletingDestructor_5ba1a0(s3re::game::framework::CDIMouse* self, void*, std::uint32_t flags);  // 0x5ba1a0 msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6

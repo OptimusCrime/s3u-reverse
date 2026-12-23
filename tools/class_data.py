@@ -96,6 +96,16 @@ CPP_CLASSES = {
     "Lobby::CSocketError": ("::s3re::game::lobby::CSocketError", "game/net/lobby_errors_layout.h"),
     "LobbyClient::CLobbyClientError": ("::s3re::game::lobby::CLobbyClientError", "game/net/lobby_errors_layout.h"),
     "CEventQueueOverflow": ("::s3re::game::CEventQueueOverflow", "game/logic/event_queue_overflow.h"),
+    "Win32::CMessageQueue": ("::s3re::game::framework::CMessageQueue", "game/framework/framework_layout.h"),
+    "Win32::CWindowBase": ("::s3re::game::framework::CWindowBase", "game/framework/framework_layout.h"),
+    "Win32::CWindow": ("::s3re::game::framework::CWindow", "game/framework/framework_layout.h"),
+    "Win32::CMainWindow": ("::s3re::game::framework::CMainWindow", "game/framework/framework_layout.h"),
+    "DirectX::CDirectXMainWindow": ("::s3re::game::framework::CDirectXMainWindow", "game/framework/framework_layout.h"),
+    "DirectX::CGameMainWindow": ("::s3re::game::framework::CGameMainWindow", "game/framework/framework_layout.h"),
+    "CSiedlerMainWindow": ("::s3re::game::CSiedlerMainWindowFields", "game/framework/main_window_layout.h"),
+    "DirectX::CDirectInputErrorHandler": ("::s3re::game::framework::CDirectInputErrorHandler", "game/framework/directx_input_layout.h"),
+    "DirectX::CDirectInputDevice": ("::s3re::game::framework::CDirectInputDevice", "game/framework/directx_input_layout.h"),
+    "DirectX::CDIMouse": ("::s3re::game::framework::CDIMouse", "game/framework/directx_input_layout.h"),
     "Win32::CObject": ("::s3re::game::framework::CObject", "game/framework/object.h"),
     "CGameData": ("::s3re::game::CGameData", "game/layout.h"),
     "CComputerPlayer": ("::s3re::game::ai::ComputerPlayer", "game/ai/ai_layout.h"),
@@ -112,6 +122,8 @@ CPP_CLASSES = {
     "DirectX::CGameNetSession": ("::s3re::game::framework::CGameNetSession", "game/framework/netsession_layout.h"),
     "DirectX::CGameRemotePlayer": ("::s3re::game::framework::CGameRemotePlayer", "game/framework/local_player.h"),
     "DirectX::CPlayer": ("::s3re::game::framework::CPlayer", "game/framework/framework_layout.h"),
+    "DirectX::CLocalPlayer": ("::s3re::game::framework::CLocalPlayer", "game/framework/local_player.h"),
+    "DirectX::CGameLocalPlayer": ("::s3re::game::framework::CGameLocalPlayer", "game/framework/local_player.h"),
     "DirectX::CRemotePlayer": ("::s3re::game::framework::CRemotePlayer", "game/framework/local_player.h"),
     "DirectX::CTCPConnectionShortcut":
         ("::s3re::game::framework::CTCPConnectionShortcut", "game/framework/running_session.h"),
@@ -136,6 +148,9 @@ CPP_CLASSES = {
     "Win32::CWin32Waitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
     "CLandscapeSurface": ("::s3re::game::framework::CLandscapeSurface", "game/framework/framework_layout.h"),
     "Dirk::CMouseSurface": ("::s3re::game::gfx::CMouseSurface", "game/graphics/mouse_surface_layout.h"),
+    "DirectX::CFlipSurface": ("::s3re::game::framework::CFlipSurface", "game/framework/framework_layout.h"),
+    "DirectX::CPrimaryFlipSurface": ("::s3re::game::framework::CPrimaryFlipSurface", "game/framework/framework_layout.h"),
+    "DirectX::CPrimarySurface": ("::s3re::game::framework::CPrimarySurface", "game/framework/framework_layout.h"),
     "DirectX::COffscreenSurface": ("::s3re::game::framework::COffscreenSurface", "game/framework/framework_layout.h"),
     "DirectX::COverlaySurface": ("::s3re::game::framework::COverlaySurface", "game/framework/framework_layout.h"),
     "CDrawer": ("::s3re::game::CDrawer", "game/graphics/drawer_layout.h"),
@@ -329,6 +344,10 @@ CPP_CLASSES = {
         ("::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
     "WCPtrListBase<class Win32::CWin32Waitable,class WCValSList<class Win32::CWin32Waitable *> >":
         ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+    "Win32::CWin32WaitableBag<class Win32::CWin32Waitable>":
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+    "Win32::CWin32WaitableBag<class DirectX::CGameThread>":
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CGameThread>", "game/framework/thread_layout.h"),
     "WCPtrSList<class Win32::CWin32Waitable>":
         ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >":

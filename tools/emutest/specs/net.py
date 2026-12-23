@@ -1676,31 +1676,38 @@ SPECS += [
 
 
 # -- lobbyclient-r15: CLobbySession::StopHelperThread and ~CLobbySession
-# (lobby_session_lifetime.cpp). The helper thread (+0x50) at world + 0x200
+# (lobby_session_lifetime.cpp). The helper thread (+0x50) at world + 0x500
 # or none, its vbtable at world + 0x300 (CThread base at a random offset),
 # the vtable at that base = emu.FAKE_VTABLE (slot 0: the wait, 2 arguments)
 # and the one 4 bytes after it = FAKE_VTABLE + 0x10 (slot 0x10: the
-# deleting destructor). The destructor's member destructors are probed
-# (verified elsewhere; on random vectors they would free garbage), the
+# deleting destructor). The destructor's lists are destroyed for real
+# (inlined in ours) but empty (filled 0; a random block or none), the
 # connection (+0x54) has vtable FAKE_VTABLE + 0x10 too, the lock (+0x4c) is
 # a random pointer (the free is the emulator's operator delete). Not
 # reachable here: StopHelperThread's catch block 0x5c4f86 (a thrown
 # Win32::CHResult*; the in-process test LobbySessionLifetime throws at
 # every call).
+SESSION_VECTORS = (0x60, 0x84, 0xa0, 0xbc, 0xdc, 0xf8, 0x11c, 0x138, 0x154, 0x170, 0x1b8, 0x230)
+
+
 def stop_helper_world(rng, pool, args):
     offset = 8 + rng.randrange(0x30) * 4
-    fields = [(0x200, WORLD_BASE + 0x300, 4), (0x304, offset, 4), (0x200 + offset, FAKE_VTABLE, 4),
-              (0x204 + offset, FAKE_VTABLE + 0x10, 4), (0x400, FAKE_VTABLE + 0x10, 4)]
-    fields.append((0x50, WORLD_BASE + 0x200 if rng.random() < 0.8 else 0, 4))
+    fields = [(0x500, WORLD_BASE + 0x300, 4), (0x304, offset, 4), (0x500 + offset, FAKE_VTABLE, 4),
+              (0x504 + offset, FAKE_VTABLE + 0x10, 4), (0x400, FAKE_VTABLE + 0x10, 4)]
+    fields.append((0x50, WORLD_BASE + 0x500 if rng.random() < 0.8 else 0, 4))
     fields.append((0x54, WORLD_BASE + 0x400 if rng.random() < 0.8 else 0, 4))
     if rng.random() < 0.3:
         fields.append((0x4c, 0, 4))
+    fields.append((0x18c + 8, 0, 4))  # no status messages
+    for vector in SESSION_VECTORS:
+        fields.append((vector + 0x10, 0, 4))
+        if rng.random() < 0.3:
+            fields.append((vector + 8, 0, 4))
     return fields
 
 
 SESSION_DESTROY_CALLEES = {address: (0, "thiscall", "probe") for address in (
-    0x0060d660, 0x005ee520, 0x005ee0e0, 0x0061cd79, 0x0061cb9e, 0x0044de40, 0x0044cf50, 0x005dfe80,
-    0x005de270, 0x0044db90, 0x00458980, 0x005df1a0, 0x005df7a0, 0x00466190, 0x0040a280, 0x005df310)}
+    0x0060d660, 0x005ee520, 0x005ee0e0, 0x0061cd79, 0x0061cb9e)}
 SESSION_DESTROY_CALLEES.update({
     0x0060f480: (3, "thiscall", "probe"),   # Win32::CMessagedThread::PostThreadMessage
     0x0044d4e0: (1, "thiscall", "probe"),   # the group vector's clear
@@ -1895,8 +1902,8 @@ SPECS += [
 ]
 
 # lobbyclient-r16: CGroup and CLobbyClient::GetGroups (lobby_group.cpp): the
-# group (or the client) at world 0. The member constructors / destructors
-# are probes. ~CGroup's strings (+0x8, +0x18, the entry's host name +0x44)
+# group (or the client) at world 0. The members that are no vectors are
+# built and destroyed by probes. ~CGroup's strings (+0x8, +0x18, the entry's host name +0x44)
 # are real. RemovePlayer: the +0x9c vector with FAKE_VTABLE (slot 3 find
 # probed, the index written by the effect), 0..4 elements in scratch slot
 # 1, each with FAKE_VTABLE (slot 0, the destructor, probed).
@@ -1911,23 +1918,35 @@ GROUP_SOURCE_IDS = SCRATCH + 3 * SCRATCH_SLOT_BYTES
 GROUP_CALLEES = {
     0x005e3aa0: (0, "thiscall", "this"),    # Lobby::CGroupEntry::CGroupEntry
     0x005ec1e0: (0, "thiscall", "this"),    # the +0x84 record's constructor
-    0x005de330: (1, "thiscall", "this"),    # WCBareVectorBase<CPlayer>(capacity)
-    0x004586f0: (1, "thiscall", "this"),    # WCBareVectorBase<CGroup>(capacity)
-    0x005de130: (1, "thiscall", "this"),    # WCBareVectorBase<unsigned int>(capacity)
     0x00600e00: (0, "thiscall", "this"),    # Lobby::CMemoryBlock::CMemoryBlock
-    0x005de570: (1, "thiscall", "this"),    # WCBareVectorBase<CImageDescription>(capacity)
     0x005dadf0: (0, "thiscall", "probe"),   # Lobby_sub_5dadf0
     0x0044d4e0: (1, "thiscall", "probe"),   # WCValVector<CGroup>::bare_resize
-    0x005de5e0: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CImageDescription>
     0x00600e70: (0, "thiscall", "probe"),   # ~CMemoryBlock
-    0x00458590: (0, "thiscall", "probe"),   # ~WCBareVectorBase<unsigned int>
-    0x00458770: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CGroup>
-    0x005de3b0: (0, "thiscall", "probe"),   # ~WCBareVectorBase<CPlayer>
     0x005da500: (1, "thiscall", "this"),    # CPlayer::operator=
     0x0044e5b0: (1, "thiscall", "this"),    # WCValVector<CGroup>::base_construct
     0x005c6150: (0, "thiscall", lambda h: WORLD_BASE + 0x300),  # CLobbySession::GetMember11c
 }
 GROUP_STRINGS = member_strings((0x08, 0x18, 0x44))
+
+
+# ~CGroup's lists (+0x9c, +0xb8, +0xd4, +0x100): empty, with a (random) block
+# or none; built and destroyed for real, inlined in ours.
+def group_destroy_world(rng, pool, args):
+    fields = GROUP_STRINGS(rng, pool, args)
+    for vector in (0x9c, 0xb8, 0xd4, 0x100):
+        fields.append((vector + 0x10, 0, 4))
+        if rng.random() < 0.3:
+            fields.append((vector + 8, 0, 4))
+    return fields
+
+
+# GetGroups: the copy (base_construct) leaves the result a block or none.
+def _groups_copied(machine, ecx, args, h):
+    machine.guest_write(ecx + 8, ((WORLD_BASE + GROUP_ELEMENTS) if h & 1 else 0).to_bytes(4, "little"))
+    return ecx
+
+
+GET_GROUPS_CALLEES = {**GROUP_CALLEES, 0x0044e5b0: (1, "thiscall", "probe", _groups_copied)}
 
 
 def group_players_world(rng, pool, args):
@@ -1960,7 +1979,7 @@ SPECS += [
     # of the original's frame (docs/reimplementation_notes.md (b)).
     Spec("LobbyClient_CGroup_Construct", 0x005da750, "thiscall", [], callees=GROUP_CALLEES,
          ignore_bytes=(0x08, 0x18)),
-    Spec("LobbyClient_CGroup_Destroy", 0x005dac50, "thiscall", [], presets=GROUP_STRINGS, callees=GROUP_CALLEES,
+    Spec("LobbyClient_CGroup_Destroy", 0x005dac50, "thiscall", [], presets=group_destroy_world, callees=GROUP_CALLEES,
          exempt_blocks=(0x005dad6b, 0x005dadb6), eax_mask=0),
     Spec("LobbyClient_CGroup_RemovePlayer", 0x005db7e0, "thiscall", [anything], eax_mask=0,
          presets=group_players_world, virtuals={0x0c: (3, {2: 4}), 0x00: (1, {})},
@@ -1970,7 +1989,7 @@ SPECS += [
          presets=group_ids_world, new_fails=0.15),
     Spec("LobbyClient_CLobbyClient_GetGroups", 0x005dd3d0, "thiscall", [one_of(WORLD_BASE + 0x200)],
          presets=lambda rng, pool, args: [(0x04, rng.choice([0, WORLD_BASE + 0x100]), 4)],
-         callees=GROUP_CALLEES, new_fails=0.15),
+         callees=GET_GROUPS_CALLEES, new_fails=0.15),
 ]
 
 # lobbyclient-r16: CGroup::GetName / GetText (lobby_group.cpp): the group at
@@ -1994,15 +2013,11 @@ SPECS += [
 GROUP_COPY_CALLEES = dict(GROUP_CALLEES)
 GROUP_COPY_CALLEES.update({
     0x005ecd50: (1, "thiscall", "this"),    # Lobby::CSocketAddress(const CSocketAddress&)
-    0x005dde80: (2, "thiscall", "this"),    # WCVectorBase<CPlayer>(capacity, grow)
     0x0044e360: (1, "thiscall", "probe"),   # WCValVector<CPlayer>::assign
-    0x00458500: (2, "thiscall", "this"),    # WCVectorBase<CGroup>(capacity, grow)
     0x0044e3c0: (1, "thiscall", "probe"),   # WCValVector<CGroup>::assign
-    0x0044ce10: (2, "thiscall", "this"),    # WCVectorBase<unsigned int>(capacity, grow)
     0x00463ab0: (1, "thiscall", "probe"),   # the dword vector's assign
     0x00600e40: (1, "thiscall", "this"),    # CMemoryBlock(const CMemoryBlock&)
     0x006011c0: (2, "thiscall", "probe"),   # CMemoryBlock::AppendBytes
-    0x005ddf10: (2, "thiscall", "this"),    # WCVectorBase<CImageDescription>(capacity, grow)
     0x005de930: (1, "thiscall", "probe"),   # WCValVector<CImageDescription>::operator=
 })
 GROUP_SOURCE_STRINGS = member_strings((0x08,), (0x08, 0x18))
@@ -3593,20 +3608,16 @@ SPECS += [
 # data at 0x400, +0xe0 the password string, its text at 0x300), the shared
 # session list's vtable FAKE_VTABLE-like at 0x200 (slot 3 the find), the
 # player pointers at 0x800. The
-# vector constructors, operations and destructors, the DirectPlay calls and
-# the lock are probes (the stack vectors filled by their effects); the
-# strings and Init_5bb040 run as code. The calls do not throw, so the catch
+# vector operations, the DirectPlay calls (their stack vectors filled by the
+# effects) and the lock are probes; the vectors' constructors and
+# destructors, the strings and Init_5bb040 run as code. The calls do not throw, so the catch
 # blocks are exempt (the in-process tests throw CDirectPlayExceptions).
-# The local session list has no block here (its destruction lies in the
+# The local session list stays empty here (its destruction lies in the
 # row 0x46241f; the in-process tests give it elements).
 # ignore_bytes: the reset copies a fresh description whose words 1..19 are
 # the original's stack leftovers into the selected session (+0xcc).
 def _r20p3_vector(machine, address, capacity, grow, data=0, filled=0):
     machine.guest_write(address, struct.pack("<7I", 0, 0, data, capacity, filled, filled, grow))
-
-
-def _r20p3_list_ctor(machine, ecx, args, h):
-    _r20p3_vector(machine, ecx, args[0], args[1])
 
 
 def _r20p3_result(machine, ecx, args, h):
@@ -3639,8 +3650,6 @@ def r20p3_sessions_world(rng, pool, args):
 
 _R20P3_STACK1 = lambda m, ecx, a: (_stack_or(a[0]),)
 R20P3_SESSIONS_CALLEES = {
-    0x00462cf0: (2, "thiscall", "this", _r20p3_list_ctor),                 # WCVectorBase<CRunningSession>
-    0x00462c70: (2, "thiscall", "this", lambda m, ecx, a, h: _r20p3_vector(m, ecx, a[0], a[1])),
     0x004672d0: (0, "thiscall", "probe"),                                  # CMenuSharedData::GetLock
     0x0060da00: (1, "thiscall", "probe"),                                  # Win32::CLock::CLock
     0x0060da20: (0, "thiscall", "probe"),
@@ -3650,11 +3659,9 @@ R20P3_SESSIONS_CALLEES = {
                  lambda m, ecx, a: (_stack_or(a[0]), _stack_or(a[1]),
                                     m.guest_read(a[1], 4) + m.guest_read(a[1] + 16, 8) if a[1] else b"")),
     0x00463bc0: (1, "thiscall", "probe"), 0x00463b80: (1, "thiscall", "probe", None, _R20P3_STACK1),
-    0x00463730: (0, "thiscall", "probe"), 0x00461c00: (2, "thiscall", "probe"),
+    0x00461c00: (2, "thiscall", "probe"),
     0x00468200: (1, "thiscall", "probe"), 0x00437fe0: (1, "thiscall", "probe"),
-    0x00463ab0: (1, "thiscall", "probe", None, _R20P3_STACK1), 0x00462f10: (0, "thiscall", "probe"),
-    0x00429a00: (1, "thiscall", "probe"), 0x00462eb0: (0, "thiscall", "probe"),
-    0x004639c0: (1, "thiscall", "probe"), 0x0061e4ef: (1, "cdecl", "probe"),
+    0x00463ab0: (1, "thiscall", "probe", None, _R20P3_STACK1), 0x00429a00: (1, "thiscall", "probe"),
 }
 # The first catch block (0x4620a2..0x462123; 0x462127.. and 0x46241f.. are
 # rows of their own, re/false_starts.tsv).
@@ -5722,8 +5729,9 @@ SPECS += [
 
 # -- b2-part3: CLobbyClient::GetLobbyServerNames (net/lobby_server_names.cpp;
 # result at STRING_RESULT): the servers +0x24 (length +0x38 0..5); the
-# session's GetLobbyServer probed (its temporary result kept as it is),
-# the member's resize / assignment and the temporary's destructor probed;
+# session's GetLobbyServer probed (it leaves an empty vector in its
+# temporary result, with a block or without; the temporary is destroyed for
+# real, inlined in ours), the member's resize / assignment probed;
 # the checked index 0x5e00e0 answers i (the block +0x2c at world 0x1000,
 # 32-byte entries); CLobbyServer::GetSecond probed, answering a name by
 # the entry's name index (world byte entry + 4: one of three strings at
@@ -5743,6 +5751,13 @@ def b2sn_world(rng, pool, args):
     return fields
 
 
+def b2sn_servers(machine, ecx, args, h):
+    block = WORLD_BASE + 0x3000 if h & 1 else 0
+    fields = (0, 0, block, 10 if block else 0, 0, 0, 5)  # vtable, exceptions, data, capacity, filled, length, grow
+    machine.guest_write(args[0], b"".join(field.to_bytes(4, "little") for field in fields))
+    return args[0]
+
+
 def b2sn_name(machine, ecx, args, h):
     return WORLD_BASE + 0x2000 + 0x20 * machine.guest_read(ecx + 4, 1)[0]
 
@@ -5750,10 +5765,9 @@ def b2sn_name(machine, ecx, args, h):
 SPECS += [
     Spec("LobbyClient_GetLobbyServerNames", 0x005dccb0, "thiscall", [one_of(STRING_RESULT_PTR), anything],
          presets=b2sn_world, globals=null_string_count,
-         callees={0x005c5730: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0], lambda m, ecx, a: (_stack_or(a[0]),)),
+         callees={0x005c5730: (1, "thiscall", "probe", b2sn_servers, lambda m, ecx, a: (_stack_or(a[0]),)),
                   0x005e1140: (1, "thiscall", lambda h: h & 1), 0x005e00a0: (1, "thiscall", "probe", None,
                                                                             lambda m, ecx, a: (_stack_or(a[0]),)),
-                  0x005dff70: net_probe(),
                   0x005e00e0: (1, "thiscall", "probe", lambda m, ecx, a, h: a[0]),
                   0x005c4820: (0, "thiscall", "probe", b2sn_name)}),
 ]
@@ -6264,23 +6278,35 @@ SPECS += [
 # -- b3-part4: CMenuSharedData::~CMenuSharedData 0x467070
 # (menu_shared_destroy.cpp): the shared data at world 0, online / unlinked
 # random, the two events null or objects at world +0x1000 / +0x1100 whose
-# base at +4 has FAKE_VTABLE (slot 0 probed). Every callee is probed (the
-# members' destructors have their own specs; CLock as a probe keeps the
-# settings lock out of it).
+# base at +4 has FAKE_VTABLE (slot 0 probed). The six vectors have no block
+# or one of 0..3 elements (shortcuts with FAKE_VTABLE, players, versions; the
+# sessions and strings none, because the string's _Tidy 0x402170 is probed
+# here and inlined in our elements' destructors: with elements they are in
+# the in-process test and in the vector destructors' own specs); their
+# destructors run as code. The other callees are probed (the members'
+# destructors have their own specs; CLock as a probe keeps the settings lock
+# out of it).
+# (offset, whether it has elements)
+MSD_VECTORS = ((0x18, True), (0x34, False), (0x50, True), (0x284, False), (0x2a0, False), (0x2bc, True))
+
+
 def msd_destroy_world(rng, pool, args):
     out = [(0x15c, rng.choice([0, 1, rng.randrange(256)]), 1), (0x15d, rng.choice([0, 1, rng.randrange(256)]), 1),
            (0x1004, FAKE_VTABLE, 4), (0x1104, FAKE_VTABLE, 4)]
     out.append((0, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1000, 4))
     out.append((4, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1100, 4))
+    for k, (at, elements) in enumerate(MSD_VECTORS):
+        out += [(at + 8, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1400 + 0x100 * k, 4),
+                (at + 0x10, rng.randrange(4) if elements else 0, 4)]
+    out += [(0x1400 + 0x40 * i, FAKE_VTABLE, 4) for i in range(3)]
     return out
 
 
 MSD_DESTROY_CALLEES = {
     0x005b6c20: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", "probe"),
-    0x00467890: (0, "thiscall", "probe"), 0x00458590: (0, "thiscall", "probe"), 0x0044cf50: (0, "thiscall", "probe"),
+    0x00467890: (0, "thiscall", "probe"),
     0x005dac50: (0, "thiscall", "probe"), 0x00407b10: (2, "thiscall", "probe"), 0x00402170: (1, "thiscall", "probe"),
-    0x005ba7b0: (0, "thiscall", "probe"), 0x00462eb0: (0, "thiscall", "probe"), 0x004633d0: (0, "thiscall", "probe"),
-    0x00468420: (0, "thiscall", "probe"),
+    0x005ba7b0: (0, "thiscall", "probe"),
 }
 
 SPECS += [
@@ -6291,17 +6317,17 @@ SPECS += [
 
 # -- b3-part4: CMenuSharedData::CMenuSharedData 0x466dd0
 # (menu_shared_construct.cpp): the object at world 0, (lobbyClient,
-# lobbyManager) random (the client null a third of the time). The member
-# constructors, CEvent (returns this), Create, IsConnected and the lobby
-# calls are probes; operator new runs (fails now and then). ThrowOutOfMemory
+# lobbyManager) random (the client null a third of the time). The vectors'
+# constructors run as code; the other members' constructors, CEvent
+# (returns this), Create, IsConnected and the lobby calls are probes;
+# operator new runs (fails now and then). ThrowOutOfMemory
 # is a probe that returns (t6; as in the in-process test): with every
 # allocation failing, the run goes on to the second event's failed
 # allocation and its check (0x466fe2, 0x466ff0), which a throwing probe
 # never reached.
 MSD_CONSTRUCT_CALLEES = {
-    0x004683b0: (1, "thiscall", "probe"), 0x00462cf0: (2, "thiscall", "probe"), 0x00468330: (2, "thiscall", "probe"),
     0x005ba300: (0, "thiscall", "probe"), 0x00402170: (1, "thiscall", "probe"), 0x005bb040: (0, "thiscall", "probe"),
-    0x005da750: (0, "thiscall", "probe"), 0x00428c10: (1, "thiscall", "probe"), 0x0044ce10: (2, "thiscall", "probe"),
+    0x005da750: (0, "thiscall", "probe"),
     0x0060c510: (0, "thiscall", "this"), 0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "fastcall", "probe"),
     0x005dd3a0: (0, "thiscall", "probe"), 0x004120a0: (0, "thiscall", "probe"), 0x00450e60: (3, "thiscall", "probe"),
     0x005dadf0: (0, "thiscall", "probe"),

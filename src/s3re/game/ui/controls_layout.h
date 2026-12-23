@@ -15,6 +15,7 @@
 #include "msvc6/wstring.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
+#include "watcom/value_skip_list.h"
 #include "watcom/value_vectors.h"
 
 #include <windows.h>
@@ -87,6 +88,8 @@ static_assert(sizeof(CAnimatedButton) == 0x88);
 // The static controls without a text: an element and what it draws.
 struct CStaticImage : CStaticControl {
     CStaticImage(const RECT* place, std::uint32_t picture);  // 0x41d7a0
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41d7d0
+
     std::uint32_t image;  // 0x20
 
     // <generated methods: python tools/class_methods.py gen>
@@ -109,6 +112,8 @@ struct CStaticSurface : CStaticControl {
 };
 struct CStaticFrame : CStaticControl {
     CStaticFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame);  // 0x41d960
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41d9e0
+
     std::uint32_t file;   // 0x20 the GFX file
     std::uint32_t frame;  // 0x24
 
@@ -120,6 +125,8 @@ struct CStaticFrame : CStaticControl {
 struct CStaticColorIndexedFrame : CStaticControl {
     CStaticColorIndexedFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
                              std::uint32_t palette);  // 0x41db90
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41dbe0
+
     std::uint32_t file;    // 0x20
     std::uint32_t frame;   // 0x24
     std::uint32_t colour;  // 0x28 probably which palette
@@ -280,17 +287,16 @@ static_assert(offsetof(CTextView, text) == 0x410);
 static_assert(offsetof(CTextView, format) == 0x428);
 
 // CListView: a table with typed cells.
+using CellDict = watcom::WCValSkipListDict<int, CScreenElement*>;
 struct CListView : CGroupControl {
     ui::IndexCallback* selection_listener;  // 0x0b4
     ui::IndexCallback* activate_listener;   // 0x0b8
     ui::IndexCallback* scroll_listener;     // 0x0bc
     ui::CellCallback* cell_listener;       // 0x0c0 told (view, line, column)
     std::uint32_t background_colour;   // 0x0c4
-    watcom::ValueVector<ListColumn> columns;  // 0x0c8 (its grow at 0x0e0)
-    watcom::ValueVector<ListLine> lines;      // 0x0e4 of CListView::CLine (its grow at 0x0fc)
-    watcom::SkipNonTempBase cells;     // 0x100 WCValSkipListDict<int, CScreenElement*>, key line << 16 | column
-    std::uint32_t cell_key;            // 0x178 the key of the last lookup
-    std::uint32_t unk17c;
+    msvc6::ObjectBytes<ColumnVector> columns;  // 0x0c8
+    msvc6::ObjectBytes<LineVector> lines;      // 0x0e4
+    msvc6::ObjectBytes<CellDict> cells;        // 0x100 key: line << 16 | column
     std::int32_t header_height;        // 0x180
     std::uint32_t default_line_height; // 0x184
     std::int32_t visible_lines;        // 0x188
@@ -353,9 +359,9 @@ struct CListView : CGroupControl {
     std::uint32_t UpdateScrollBar();
     // </generated methods>
 };
-static_assert(offsetof(CListView, columns) + offsetof(watcom::PtrVector, length) == 0xdc);
-static_assert(offsetof(CListView, lines) + offsetof(watcom::PtrVector, length) == 0xf8);
-static_assert(offsetof(CListView, cell_key) == 0x178);
+static_assert(offsetof(CListView, columns) + offsetof(ColumnVector, length) == 0xdc);
+static_assert(offsetof(CListView, lines) + offsetof(LineVector, length) == 0xf8);
+static_assert(offsetof(CListView, cells) + offsetof(CellDict, last) == 0x178);
 static_assert(sizeof(CListView) == 0x5bc);
 static_assert(offsetof(CListView, selection) == 0x194);
 static_assert(offsetof(CListView, client) == 0x4e0);

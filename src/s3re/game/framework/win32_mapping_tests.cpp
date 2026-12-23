@@ -243,9 +243,9 @@ struct MappingState {
 MappingState StateOf(const CFileMapping* mapping, std::uint32_t entryCount) {
     MappingState state{};
     std::memcpy(state.bytes, mapping, sizeof(*mapping));
-    std::memset(state.bytes + offsetof(CFileMapping, views) + offsetof(framework::WCPtrOrderedVector, data), 0, 4);
-    if (mapping->views.data != 0) {
-        const auto* data = reinterpret_cast<const std::uint32_t*>(mapping->views.data);
+    std::memset(state.bytes + offsetof(CFileMapping, views) + offsetof(watcom::VectorBase, data), 0, 4);
+    if (mapping->views->data != 0) {
+        const auto* data = reinterpret_cast<const std::uint32_t*>(mapping->views->data);
         state.entries.assign(data, data + entryCount);
     }
     return state;
@@ -253,13 +253,13 @@ MappingState StateOf(const CFileMapping* mapping, std::uint32_t entryCount) {
 
 bool SameMapping(test::Context& ctx, const CFileMapping* a, const CFileMapping* b) {
     // The entries in use (the rest of the block is uninitialized).
-    std::uint32_t count = a->views.length > 0 ? static_cast<std::uint32_t>(a->views.length) : 0;
-    count = count < a->views.capacity ? count : a->views.capacity;
+    std::uint32_t count = static_cast<std::int32_t>(a->views->length) > 0 ? a->views->length : 0;
+    count = count < a->views->capacity ? count : a->views->capacity;
     count = count < 64 ? count : 64;
     const MappingState sa = StateOf(a, count);
     const MappingState sb = StateOf(b, count);
     bool same = S3RE_EXPECT_MEM_EQ(sa.bytes, sb.bytes, sizeof(sa.bytes));
-    same &= S3RE_EXPECT((a->views.data == 0) == (b->views.data == 0));
+    same &= S3RE_EXPECT((a->views->data == 0) == (b->views->data == 0));
     same &= S3RE_EXPECT(sa.entries == sb.entries);
     return same;
 }
@@ -356,7 +356,7 @@ bool CompareMappingSequence(test::Context& ctx, const Functions& ours) {
     ours.construct(b, nullptr);
     bool same = SameMapping(ctx, a, b);
     if (rng.Chance(1, 4)) {
-        a->views.grow = b->views.grow = rng.Below(3);
+        a->views->grow = b->views->grow = rng.Below(3);
     }
     FakeFile fileA{kFakeFileVtable, rng.Next32(), rng.Below(2)};
     FakeFile fileB = fileA;
@@ -442,8 +442,8 @@ bool CompareMappingSequence(test::Context& ctx, const Functions& ours) {
         a->file = test::AnyPointer(&fileA);
         b->file = test::AnyPointer(&fileB);
     }
-    const std::uint32_t dataA = reinterpret_cast<std::uintptr_t>(a->views.data);
-    const std::uint32_t dataB = reinterpret_cast<std::uintptr_t>(b->views.data);
+    const std::uint32_t dataA = reinterpret_cast<std::uintptr_t>(a->views->data);
+    const std::uint32_t dataB = reinterpret_cast<std::uintptr_t>(b->views->data);
     fa.Install();
     g_fileLog = &fileLogA;
     const std::uint32_t ra = deleting ? reinterpret_cast<std::uintptr_t>(Original_Win32_CFileMapping_DeletingDestroy(
@@ -604,7 +604,7 @@ RealRun RunReal(const Functions& f, const std::string& path, std::uint32_t prote
     f.create(mapping, nullptr, test::AnyPointer(file), nullptr, protect, 0, 0, nullptr);
     std::uint8_t* const view = f.mapView(mapping, nullptr, access, 0, 0, 0);
     run.viewBytes.assign(view, view + length);
-    run.listLength = static_cast<std::uint32_t>(mapping->views.length);
+    run.listLength = static_cast<std::uint32_t>(mapping->views->length);
     run.unmap = f.unmapView(mapping, nullptr, view);
     run.view = view != nullptr;
     f.deleting(mapping, nullptr, 1);  // closes the mapping, deletes the file

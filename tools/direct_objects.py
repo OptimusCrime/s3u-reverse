@@ -55,6 +55,13 @@ ELEMENTS = {
     "CScreenGroup": (0x80, (4,), "pointer"), "CScreen": (0x98, (4,), ""),
     "CControl": (0x3C, (4,), "value"), "CGroupControl": (0xB8, (4, 0x3C), "value"),
 }
+# surface class over a virtual CSurface: (the CSurface's place in a complete
+# object, vbptr offsets, where its flip part starts or None)
+SURFACES = {
+    "CPrimarySurface": (0x4, (0,), None), "CFlipSurface": (0x10, (0,), 0), "CPrimaryFlipSurface": (0x14, (0, 4), 4),
+}
+SURFACE_BYTES = 0x4C
+FRAMEWORK = "@framework@game@s3re@@"
 UI_SPACE = "@ui@game@s3re@@"
 CLOCK = IMPORTS + 0x800  # timeGetTime
 ELEMENT_BYTES, ELEMENT_BACKGROUND = 0x20, 0x1111
@@ -400,6 +407,100 @@ def check_exception(p, c, name, constructor, size, kinds, thrown):
     print(f"  built, {f'caught as {caught} types, ' if thrown else ''}{'copied, ' if copied else ''}deleted, built as a part")
 
 
+def check_surface(p, c, name, alone, vbptrs, flip):
+    print(name)
+    ctor = p.one(f"?DirectX_{name}_Construct@game@s3re@@")
+    given = () if flip is None else (2,)
+    surface, far = OBJECT + alone, OBJECT + alone + FAR
+
+    def runs():
+        return p.count("??0CSurface" + FRAMEWORK), p.count("??1CSurface" + FRAMEWORK)
+
+    def flip_fields():
+        return flip is None or struct.unpack("<3I", p.uc.mem_read(OBJECT + flip + 4, 12)) == (2, 0, 0)
+
+    # Whole: flag 1.
+    p.reset()
+    result = p.call(ctor, OBJECT, *given, 1)
+    c.expect("returns this", result == OBJECT)
+    c.expect(f"one CSurface constructed {runs()}", runs() == (1, 0))
+    for v in vbptrs:
+        table = p.dword(OBJECT + v)
+        c.expect(f"the vbptr at {v:#x} is a compiler's table ({p.names.get(table)})", p.names.get(table, "").startswith(f"??_8{name}@"))
+        c.expect("whose entry 1 leads to the CSurface", OBJECT + v + p.dword(table + 4) == surface)
+    vtable = p.dword(surface)
+    c.expect(f"the CSurface has the class's own vtable ({p.names.get(vtable)})", p.names.get(vtable, "").startswith(f"??_7{name}@"))
+    c.expect("no interfaces, no owner", bytes(p.uc.mem_read(surface + 4, 12)) == bytes(12))
+    c.expect("the flip part's fields", flip_fields())
+    around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(surface + SURFACE_BYTES, 0x100))
+    c.expect("nothing written around the object", all(b == FILL for b in around))
+    # Deleted through its vtable, with a back buffer (another surface of the
+    # program, on the heap) where the class has one.
+    freed = [OBJECT]
+    if flip is not None:
+        p.call(p.one("?DirectX_CSimpleSurface_Construct@game@s3re@@"), HEAP)
+        p.uc.mem_write(OBJECT + flip + 12, struct.pack("<I", HEAP))
+        freed = [HEAP, OBJECT]
+    p.call(p.dword(vtable), surface, 1)
+    c.expect(f"one CSurface destroyed {runs()}", runs() == (0, 1))
+    c.expect("the back buffer and the object freed once, the object last",
+             [b for what, b in p.events if what == "delete"] == freed)
+
+    # A part of a larger object, whose CSurface lies FAR further away.
+    p.reset()
+    p.uc.mem_write(TABLES, b"".join(struct.pack("<4I", 0, far - OBJECT - v, 0, 0) for v in vbptrs))
+    for i, v in enumerate(vbptrs):
+        p.uc.mem_write(OBJECT + v, struct.pack("<I", TABLES + 16 * i))
+    p.call(ctor, OBJECT, *given, 0)
+    c.expect("flag 0: no CSurface constructed", runs() == (0, 0))
+    c.expect("flag 0: the vbptrs are still the larger object's",
+             all(p.dword(OBJECT + v) == TABLES + 16 * i for i, v in enumerate(vbptrs)))
+    c.expect("flag 0: the class's vtable stored in the far CSurface", p.dword(far) == vtable)
+    c.expect("flag 0: the flip part's fields", flip_fields())
+    c.expect("flag 0: nothing written where the CSurface would lie alone", all(b == FILL for b in p.uc.mem_read(surface, FAR)))
+    if flip is not None:
+        p.uc.mem_write(far, bytes(4))
+        before = bytes(p.uc.mem_read(OBJECT, 0x100))
+        p.call(p.one(f"?DirectX_{name}_Destroy@game@s3re@@"), surface)
+        c.expect("destructor of the part: no CSurface destroyed, nothing freed", runs() == (0, 0) and not p.events)
+        changed = [i for i, (x, y) in enumerate(zip(before, p.uc.mem_read(OBJECT, 0x100))) if x != y]
+        c.expect("destructor of the part: only the vtable word written", all(0 <= OBJECT + i - far < 4 for i in changed))
+    print("  built, deleted, built as a part" + ("" if flip is None else ", the part destroyed"))
+
+
+# Win32::CWin32WaitableBag<T>: T, and the function that builds an object to
+# put into the bag (None: only an empty bag).
+BAGS = {"CWaitable": "?Win32_CEvent_Construct@game@s3re@@", "CGameThread": None}
+BAG_BYTES = 0x1C
+
+
+def check_bag(p, c, element, constructor):
+    """The bag's constructor is inlined everywhere, so the object is laid out
+    here with the compiler's two tables; its destructors are the program's."""
+    print(f"CWin32WaitableBag<{element}>")
+    tables = [n for n in p.address if n.startswith(f"??_7?$CWin32WaitableBag@U{element}" + FRAMEWORK)]
+    own = [p.address[n] for n in tables if "@6BCObject@" in n]
+    part = [p.address[n] for n in tables if "@6B?$WCPtrSList@" in n]
+    c.expect(f"the bag's own table and the list part's {tables}", len(own) == 1 and len(part) == 1 and len(tables) == 2)
+    if c.failed:
+        return
+    for through, table in (("the bag", own[0]), ("its list part", part[0])):
+        for filled in (False, True) if constructor else (False,):
+            p.reset()
+            event, link = HEAP + 0x400, HEAP + 0x500
+            last, count = (link, 1) if filled else (0, 0)
+            if filled:
+                p.call(p.one(constructor), event)
+                p.uc.mem_write(link, struct.pack("<2I", link, event))
+            p.uc.mem_write(OBJECT, struct.pack("<7I", own[0], part[0], 0x7F, last, count, 0, 0))
+            p.call(p.dword(table), OBJECT if table == own[0] else OBJECT + 4, 1)
+            c.expect(f"deleted through {through}, {count} in it: what was freed {p.events}",
+                     [b for what, b in p.events if what == "delete"] == ([link, event] if filled else []) + [OBJECT])
+            around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(OBJECT + BAG_BYTES, 0x100))
+            c.expect("nothing written around the bag", all(b == FILL for b in around))
+    print("  deleted through both tables, empty" + (" and with an object in it" if constructor else ""))
+
+
 def disassemble(p, name):
     disassembler = Cs(CS_ARCH_X86, CS_MODE_32)
     starts = sorted(p.names)
@@ -533,18 +634,22 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--calls", action="store_true")
     parser.add_argument("--asm", metavar="CLASS")
-    parser.add_argument("--group", choices=("streams", "exceptions", "elements"), help="only these classes")
+    parser.add_argument("--group", choices=("streams", "exceptions", "surfaces", "bags", "elements"), help="only these classes")
     options = parser.parse_args()
     p = Program()
     if options.asm:
         return disassemble(p, options.asm)
     c = Checks(p, options.calls)
-    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "elements": ELEMENTS}
+    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "surfaces": SURFACES, "bags": BAGS, "elements": ELEMENTS}
     chosen = {group: classes if options.group in (None, group) else {} for group, classes in groups.items()}
     for name, (alone, vbptrs, kind) in chosen["streams"].items():
         check(p, c, name, alone, vbptrs, kind)
     for name, row in chosen["exceptions"].items():
         check_exception(p, c, name, *row)
+    for name, row in chosen["surfaces"].items():
+        check_surface(p, c, name, *row)
+    for element, constructor in chosen["bags"].items():
+        check_bag(p, c, element, constructor)
     c.p = p = ElementProgram()
     for name, row in chosen["elements"].items():
         check_element(p, c, name, *row)

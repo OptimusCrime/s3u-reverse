@@ -380,10 +380,11 @@ void DispatchPacket(net::NetThread* self, const std::uint8_t* packet, std::uint3
 // hands their messages to the handlers.
 void __fastcall CNetThread_ReceivePackets(net::NetThread* self, void*) {
     std::uint8_t packet[kPacketBufferBytes];
-    while (self->local_player->Virtual().GetMessageCount() != 0) {
+    while (self->local_player->GetMessageCount() != 0) {
         std::uint32_t size = kPacketBufferBytes;
         framework::CPlayer* sender = nullptr;  // (uninitialized in the original; the call sets it)
-        const auto received = static_cast<std::uint8_t>(self->local_player->Virtual().Receive(packet, &size, &sender));
+        const auto received =
+            static_cast<framework::CGameLocalPlayer*>(self->local_player)->ReceiveFrom(packet, &size, &sender);
         if (received != 1) {
             self->UpdatePlayerPresence();
             continue;

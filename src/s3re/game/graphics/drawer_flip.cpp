@@ -81,24 +81,15 @@ void WaitForVerticalBlank(CDrawer* self) {
     }
 }
 
-// The CSurface base of a surface object with a virtual base (vbtable[1]).
-framework::CSimpleSurface* SurfaceBase(void* object) {
-    if (object == nullptr) {
-        return nullptr;
-    }
-    const auto* vbtable = *static_cast<const std::int32_t* const*>(object);
-    return reinterpret_cast<framework::CSimpleSurface*>(static_cast<std::uint8_t*>(object) + vbtable[1]);
-}
-
 std::uint32_t Flip(CDrawer* self) {
     if (g_config->bytes58[kUseFlipCallback] == 0) {
-        return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(&self->primary_surface->flip, nullptr, 0);
+        return S3RE_CALL(kFlip, DirectX_CFlipSurface_Flip)(self->primary_surface, nullptr, 0);
     }
     const RECT rect{0, 0, g_displayWidth, g_displayHeight};
     if (g_config->bytes58[kVsyncEnabled] != 0) {
         WaitForVerticalBlank(self);
     }
-    return self->flip_callback(self->draw_surface, SurfaceBase(self->back_surface), 1, &rect, &rect);
+    return self->flip_callback(self->draw_surface, self->back_surface, 1, &rect, &rect);
 }
 
 void LogFlipCrash() {
@@ -154,7 +145,7 @@ std::uint32_t __fastcall RecordFlip(framework::CSimpleSurface* destination, fram
 // The drawer and its surfaces in one block (filled with random bytes).
 struct FlipMemory {
     msvc6::ObjectBytes<CDrawer> drawer;
-    msvc6::ObjectBytes<framework::CPrimaryFlipSurfaceObject> primary;
+    msvc6::ObjectBytes<framework::CPrimaryFlipSurface> primary;
     msvc6::ObjectBytes<framework::CSimpleSurface> draw;
     std::int32_t back[16];  // a surface object with a virtual base: [0] its vbtable
 };
@@ -193,7 +184,7 @@ FlipResult RunFlip(DoFlipFn fn, test::Rng& rng, std::uint64_t seed, std::uint8_t
     drawer->flip_callback = &RecordFlip;
     drawer->primary_surface = memory.primary.get();
     drawer->draw_surface = memory.draw.get();
-    drawer->back_surface = backSurface ? memory.back : nullptr;
+    drawer->back_surface = backSurface ? reinterpret_cast<framework::CPrimarySurface*>(memory.back) : nullptr;
     const std::int32_t* vbtable = w.vbtable;
     std::memcpy(memory.back, &vbtable, 4);
     g_config->bytes58[kVsyncEnabled] = vsync;

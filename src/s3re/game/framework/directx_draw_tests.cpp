@@ -86,10 +86,18 @@ constexpr std::size_t kOutSlot = 0x740;
 constexpr std::size_t kObjectBytes = 0x100;
 
 // The real vbtables (vbtable[1] = the CSurface's offset: 0x10, 4, 0x14).
-const std::uint32_t kFlipVbtable = vtables::kCFlipSurface_vbtable;
-const std::uint32_t kPrimaryVbtable = vtables::kCPrimarySurface_vbtable;
-const std::uint32_t kPrimaryFlipVbtable = vtables::kCPrimaryFlipSurface_vbtable;
-const std::uint32_t kPrimaryFlipFlipVbtable = vtables::kCPrimaryFlipSurface_flipVbtable;
+const std::uint32_t kFlipVbtable = vbtables::kCFlipSurface;
+const std::uint32_t kPrimaryVbtable = vbtables::kCPrimarySurface;
+const std::uint32_t kPrimaryFlipVbtable = vbtables::kCPrimaryFlipSurface;
+const std::uint32_t kPrimaryFlipFlipVbtable = vbtables::kCPrimaryFlipSurface_flip;
+
+// The same as parts of a larger object, whose CSurface lies kFar further
+// away: what a constructor with the "most derived" argument 0 finds, and the
+// parts' other functions. (The deleting destructors get whole objects only.)
+constexpr std::int32_t kFar = 0x20;
+const std::int32_t kFlipFarVbtable[] = {0, 0x10 + kFar};
+const std::int32_t kPrimaryFarVbtable[] = {0, 4 + kFar};
+const std::int32_t kPrimaryFlipFarVbtable[] = {0, 0x14 + kFar};
 
 template <typename T>
 const void* Fn(T f) {
@@ -262,6 +270,7 @@ std::uint32_t SetUp(test::Rng& rng, const Op& op, std::uint8_t* arena) {
     Put(arena + kOther + 4, Address(RandomFakeSurface(rng)));
     // A desc with flags (DDCreateSurface logs the fields they name).
     Put(arena + kDesc + 4, rng.Chance(1, 2) ? rng.Next32() : 0x1027);
+    const std::int32_t away = !op.deleting && rng.Chance(1, 3) ? kFar : 0;
     switch (op.setup) {
         case Setup::None: return 0;
         case Setup::DirectDraw: {
@@ -278,30 +287,30 @@ std::uint32_t SetUp(test::Rng& rng, const Op& op, std::uint8_t* arena) {
             return 0;
         case Setup::Flip:
         case Setup::FlipBase: {
-            auto* const flip = reinterpret_cast<framework::CFlipSurfaceObject*>(object);
-            flip->flip.vbtable = kFlipVbtable;
-            flip->flip.unk08 = rng.Chance(1, 2) ? nullptr : FakeDDraw::Game(2);
-            flip->flip.backBuffer =
+            auto* const flip = reinterpret_cast<framework::CFlipSurface*>(object);
+            Put(object, away != 0 ? Address(kFlipFarVbtable) : kFlipVbtable);
+            flip->unk08 = rng.Chance(1, 2) ? nullptr : FakeDDraw::Game(2);
+            flip->backBuffer =
                 rng.Chance(1, 2) ? nullptr : reinterpret_cast<framework::CSimpleSurface*>(FakeDDraw::Game(3));
-            SetUpSurface(rng, object + 0x10, op.setup == Setup::FlipBase && rng.Chance(1, 4));
+            SetUpSurface(rng, object + 0x10 + away, op.setup == Setup::FlipBase && rng.Chance(1, 4));
             return op.setup == Setup::FlipBase ? 0x10 : 0;
         }
         case Setup::Primary:
         case Setup::PrimaryBase:
-            Put(object, kPrimaryVbtable);
-            SetUpSurface(rng, object + 4, op.setup == Setup::PrimaryBase && rng.Chance(1, 4));
+            Put(object, away != 0 ? Address(kPrimaryFarVbtable) : kPrimaryVbtable);
+            SetUpSurface(rng, object + 4 + away, op.setup == Setup::PrimaryBase && rng.Chance(1, 4));
             return op.setup == Setup::PrimaryBase ? 4 : 0;
         case Setup::PrimaryFlip:
         case Setup::PrimaryFlipBase: {
-            auto* const both = reinterpret_cast<framework::CPrimaryFlipSurfaceObject*>(object);
-            both->vbtable = kPrimaryFlipVbtable;
-            both->flip.vbtable = kPrimaryFlipFlipVbtable;
+            Put(object, away != 0 ? Address(kPrimaryFlipFarVbtable) : kPrimaryFlipVbtable);
+            Put(object + 4, away != 0 ? Address(kFlipFarVbtable) : kPrimaryFlipFlipVbtable);
+            framework::CFlipSurface* const both = reinterpret_cast<framework::CFlipSurface*>(object + 4);
             static const std::uint32_t kCounts[] = {1, 1, 2, 2, 0, 3};
-            both->flip.backBufferCount = rng.Chance(1, 8) ? rng.Next32() : kCounts[rng.Below(6)];
-            both->flip.unk08 = rng.Chance(1, 2) ? nullptr : FakeDDraw::Game(2);
-            both->flip.backBuffer =
+            both->backBufferCount = rng.Chance(1, 8) ? rng.Next32() : kCounts[rng.Below(6)];
+            both->unk08 = rng.Chance(1, 2) ? nullptr : FakeDDraw::Game(2);
+            both->backBuffer =
                 rng.Chance(1, 2) ? nullptr : reinterpret_cast<framework::CSimpleSurface*>(FakeDDraw::Game(3));
-            SetUpSurface(rng, object + 0x14, op.setup == Setup::PrimaryFlipBase && rng.Chance(1, 4));
+            SetUpSurface(rng, object + 0x14 + away, op.setup == Setup::PrimaryFlipBase && rng.Chance(1, 4));
             return op.setup == Setup::PrimaryFlipBase ? 0x14 : 0;
         }
         case Setup::Palette:
@@ -451,6 +460,13 @@ std::uint32_t __fastcall WrongCreateSurface(framework::CDirectDraw* self, void* 
     return 3;
 }
 
+// Wrong: the CSurface built and the vbptr stored also as a part of a larger
+// object.
+framework::CFlipSurface* __fastcall WrongFlipConstruct(framework::CFlipSurface* self, void* edx, std::uint32_t backBuffers,
+                                                       std::uint32_t /*mostDerived*/) {
+    return DirectX_CFlipSurface_Construct(self, edx, backBuffers, 1);
+}
+
 void Replace(std::vector<Op>& ops, const void* original, const void* wrong) {
     for (Op& op : ops) {
         if (op.original == original) {
@@ -476,6 +492,11 @@ S3RE_TEST(DirectXDraw_ComparisonDetectsWrongImplementation) {
     test::Context probe2(ctx.name(), 2, /*quiet=*/true);
     Compare(probe2, wrong, 3000);
     S3RE_EXPECT(probe2.failures() > 0);
+    wrong = Ops();
+    Replace(wrong, Fn(Original_DirectX_CFlipSurface_Construct), Fn(&WrongFlipConstruct));
+    test::Context probe3(ctx.name(), 3, /*quiet=*/true);
+    Compare(probe3, wrong, 3000);
+    S3RE_EXPECT(probe3.failures() > 0);
 }
 
 }  // namespace s3re::game

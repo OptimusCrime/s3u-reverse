@@ -21,6 +21,7 @@
 //   0x00429080 32  CListView::CColumn
 //   0x00429410 20  CListView::CLine
 
+#include "game/fileformats/savegame_chunks.h"
 #include "game/ui/ui_control_fields.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -37,36 +38,38 @@ namespace vt = game::vtables;
 // Purpose: Destructors of the vectors of screen elements, map chunk
 // descriptions and numbers: free the element block.
 std::uint32_t __fastcall VectorDestructor_427e40(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_CScreenElementP);
+    return DestroyVectorOf<WCValOrderedVector<game::ui::CScreenElement*>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_4990c0(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_GameChunkDescription);
+    return DestroyVectorOf<WCValOrderedVector<game::fileformats::SaveHeaderChunk>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_4992f0(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_long);
+    return DestroyVectorOf<WCValOrderedVector<long>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_49b7f0(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_GameChunkDescription);
+    return DestroyVectorOf<WCValOrderedVector<game::fileformats::SaveHeaderChunk>>(self);
 }
 
 // Purpose: Destructors of the list views' vectors of columns and lines.
 std::uint32_t __fastcall ElementVectorDestructor_427fe0(VectorBase* self, void*) {
-    return DestroyDirectElementVector<game::ListColumn>(self, vt::kWCBareVectorBase_CColumn);
+    return DestroyVectorOf<game::ColumnVector>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_4290f0(VectorBase* self, void*) {
-    return DestroyDirectElementVector<game::ListColumn>(self, vt::kWCBareVectorBase_CColumn);
+    return DestroyVectorOf<game::ColumnVector>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_428070(VectorBase* self, void*) {
-    return DestroyDirectElementVector<game::ListLine>(self, vt::kWCBareVectorBase_CLine);
+    return DestroyVectorOf<game::LineVector>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_429480(VectorBase* self, void*) {
-    return DestroyDirectElementVector<game::ListLine>(self, vt::kWCBareVectorBase_CLine);
+    return DestroyVectorOf<game::LineVector>(self);
 }
 
 // Purpose: Constructor of a vector of numbers with room for `capacity`
-// elements and a growth step.
+// elements and a growth step (of the abstract base, whose vtable it leaves).
 VectorBase* __fastcall VectorConstructor_499580(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 4, vt::kWCBareVectorBase_long, vt::kWCOrderedVectorBase_long);
+    ConstructVectorOf<WCValOrderedVector<long>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_long);
+    return self;
 }
 
 // Purpose: Constructors of the bare part of the list views' and screen

@@ -2872,6 +2872,12 @@ def di_exception(rng, pool, args):
     return fields
 
 
+def di_destroy_world(rng, pool, args):
+    """As di_world, for the destructors, which run ~CWin32Waitable and
+    ~CWin32Handle too: no bag (Win32_CWin32Waitable_Destroy covers it)."""
+    return di_world(rng, pool, args) + [(0x14, 0, 4)]
+
+
 def di_globals(rng, pool, args):
     return [(0x007E9168, WORLD_BASE + DI_APP, 4)]
 
@@ -2927,8 +2933,8 @@ SPECS += [
          presets=string_world, callees=DI_THROWERS, new_fails=0.1, new_fails_size=0x20,
          exempt_blocks=(0x005b9cdd, 0x005b9d1f, 0x005b9d23)),
     di_spec("DirectX_CDirectInputDevice_Construct", 0x005b9d80, [], presets=di_world),
-    di_spec("DirectX_CDirectInputDevice_Destroy", 0x005b9e40, [], presets=di_world,
-            callees={0x0060bfe0: (0, "thiscall", "probe"), 0x00610330: (0, "thiscall", "probe")}, eax_mask=0),
+    di_spec("DirectX_CDirectInputDevice_Destroy", 0x005b9e40, [], presets=di_destroy_world,
+            callees={0x0060bf20: (0, "thiscall", "probe")}, eax_mask=0),
     di_spec("DirectX_CDirectInputDevice_Create", 0x005b9ec0, [one_of(WORLD_BASE + DI_BUF)], presets=di_world,
             virtuals={**di_com((0x0C, 4, {1: 16, 2: ()})),
                       DS_PROC_SLOT: (4, {2: ()}, {"com": True, "returns": di_hresult})},
@@ -2951,8 +2957,8 @@ SPECS += [
     # are probed.
     di_spec("DirectX_CDIMouse_Construct", 0x005ba0d0, [], presets=di_world, new_fails_size=0x14,
             callees={0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "thiscall", "throw")}),
-    di_spec("DirectX_CDIMouse_Destroy", 0x005ba1c0, [], presets=di_world,
-            callees={0x005b9e40: (0, "thiscall", "probe")}, eax_mask=0),
+    di_spec("DirectX_CDIMouse_Destroy", 0x005ba1c0, [], presets=di_destroy_world,
+            callees={0x0060bf20: (0, "thiscall", "probe")}, eax_mask=0),
     di_spec("DirectX_CDIMouse_Initialize", 0x005ba230, [],
             callees={0x005b9ec0: (1, "thiscall", "probe"), 0x005ba040: (1, "thiscall", "probe"),
                      0x005ba070: (1, "thiscall", "probe")}),
@@ -4121,10 +4127,12 @@ def ad_flags(rng, pool):
     return rng.choice([0, 1, 2, 3, rng.getrandbits(32)])
 
 
+# debug_log_bare: the list's slot 1 (0x5b7ff0) calls 0x428720 as the
+# element's empty destructor; its "format" would be the caller's EDI.
 SPECS += [
-    ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44, eax_mask=0),
-    ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20, eax_mask=0),
-    ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20, eax_mask=0),
+    ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44, eax_mask=0, debug_log_bare=True),
+    ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20, eax_mask=0, debug_log_bare=True),
+    ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20, eax_mask=0, debug_log_bare=True),
     ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c, eax_mask=0),
     ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0, eax_mask=0),
     ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24, eax_mask=0),
@@ -4238,13 +4246,13 @@ SPECS += [
 # -- framework-r11: the application classes' constructors
 # (win32_app_constructors.cpp). The object at AD_OBJECT, the vbptr the
 # stores read (+4; +0 for CMessagedThread) at AD_VBTABLE (entries near the
-# real ones). The virtual bases' constructors, CObject(), CWin32Handle::Set
-# and the base constructors other than the one under test are probed;
+# real ones). The virtual bases' constructors, CWin32Handle::Set and the
+# base constructors other than the one under test are probed (CObject() runs);
 # ThrowAssertmentFailed ends the run as a throw. g_app 0x7e9168 is null or
 # not (the "only one application" assertion). GetCurrentThread /
 # GetCurrentThreadId are API probes.
 AC_CALLEES = {0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
-              0x00610320: (0, "thiscall", "probe"), 0x0060bf00: (2, "thiscall", "probe"),
+              0x0060bf00: (2, "thiscall", "probe"),
               0x006119b0: (1, "thiscall", "throw"), 0x0060ec50: (2, "thiscall", "probe"),
               0x0060f290: (3, "thiscall", "probe"), 0x0060f6b0: (4, "thiscall", "probe"),
               0x005b8c50: (4, "thiscall", "probe"), 0x005b52a0: (4, "thiscall", "probe")}
@@ -5345,7 +5353,7 @@ DPP_ID_OUT = dpw_write(1, 0x1234, 1)  # CreatePlayer's id (sometimes not written
 SPECS += [
     dpp_spec("DirectX_CLocalPlayer_Construct", 0x005c1140, [], new_fails=0.2, new_fails_size=0x14),
     dpp_spec("DirectX_CLocalPlayer_ScalarDeletingDestructor", 0x005c1200, [anything]),
-    dpp_spec("DirectX_CLocalPlayer_Destroy", 0x005c1220, []),
+    dpp_spec("DirectX_CLocalPlayer_Destroy", 0x005c1220, [], eax_mask=0),
     dpp_spec("DirectX_CLocalPlayer_CreateWithDefaultFlags", 0x005c12b0, [anything] * 3, presets=dpp_fake_self,
              virtuals={0x18: 4}),
     dpp_spec("DirectX_CLocalPlayer_Create", 0x005c12d0, [one_of(DPP_NAME_PTR), anything, anything, anything],
@@ -5372,10 +5380,10 @@ SPECS += [
 
 
 # CSiedlerMainWindow's constructor and destructor (lobbydialogs-r15,
-# main_window_members.cpp; Create and GetWindowClass call imports and
+# main_window_members.cpp; the base classes' run, not probed; Create and GetWindowClass call imports and
 # rely on the in-process tests).
 SMW_CALLEES = {address: (count, "thiscall", "probe") for address, count in (
-    (0x005b5cf0, 0), (0x005b5d30, 0), (0x0060b9f0, 3), (0x0060bd80, 0))}
+    (0x0060b9f0, 3), (0x0060bd80, 0))}
 SPECS += [
     Spec("CSiedlerMainWindow_Construct", 0x0045aca0, "thiscall", [anything, anything], callees=SMW_CALLEES),
     Spec("CSiedlerMainWindow_Destroy", 0x0045ad60, "thiscall", [], callees=SMW_CALLEES, eax_mask=0),
@@ -5801,12 +5809,13 @@ SPECS += [
     Spec("DirectX_CPlayerIndex_Less", 0x005bd260, "thiscall", [one_of(WORLD_BASE + 0x400)],
          presets=lambda rng, pool, args: [(0, rng.choice([0, 1, 2, 0x80000000, 0xFFFFFFFF]), 4),
                                           (0x400, rng.choice([0, 1, 2, 0x80000000, 0xFFFFFFFF]), 4)]),
-    Spec("DirectX_CGameLocalPlayer_Construct", 0x005bd270, "thiscall", [],
-         callees={0x005c1140: (0, "thiscall", "this")}),
+    # (the base class's constructor and destructor run, as in their own specs)
+    dpp_spec("DirectX_CGameLocalPlayer_Construct", 0x005bd270, [], new_fails=0.2, new_fails_size=0x14),
     Spec("DirectX_CGameLocalPlayer_ScalarDeletingDestructor", 0x005bd2a0, "thiscall", [anything],
          callees={0x005bd2c0: (0, "thiscall", "probe")}),
-    Spec("DirectX_CGameLocalPlayer_Destroy", 0x005bd2c0, "thiscall", [], presets=nsg_player_world,
-         callees={0x005bd330: (0, "thiscall", "probe"), 0x005c1220: (0, "thiscall", "probe")}, eax_mask=0),
+    Spec("DirectX_CGameLocalPlayer_Destroy", 0x005bd2c0, "thiscall", [], presets=dpp_local, globals=ddw_globals,
+         virtuals=dpw_com((0x24, 2, {})),
+         callees={**DPW_CALLEES, 0x005bd330: (0, "thiscall", "probe")}, eax_mask=0),
     Spec("DirectX_CGameRemotePlayer_ScalarDeletingDestructor", 0x005bd940, "thiscall", [anything],
          callees={0x005bd980: (0, "thiscall", "probe")}),
     # (the base class's constructor and destructor run: a DPNAME, real strings)

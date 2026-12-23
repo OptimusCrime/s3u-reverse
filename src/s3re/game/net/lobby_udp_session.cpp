@@ -71,6 +71,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/value_vector.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -148,8 +149,7 @@ constexpr std::uint32_t kAfInet = 2;
 constexpr std::uint32_t kSockDgram = 2;
 constexpr std::uint32_t kShutdownBoth = 2;  // SD_BOTH
 constexpr std::uint32_t kSockAddrBytes = 16;
-constexpr std::uint32_t kSendersCapacity = 10;
-constexpr std::uint32_t kSendersGrow = 5;
+using SenderVector = watcom::WCPtrSortedVector<lobby::SocketAddress>;
 constexpr std::uint32_t kFindExact = 1;  // the vector find's mode argument
 constexpr std::uint32_t kMillisecondsPerSecond = 1000;
 constexpr std::uint32_t kMicrosecondsPerMillisecond = 1000;
@@ -311,8 +311,7 @@ void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* sel
     S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(&session->local, nullptr);
     static_cast<lobby::SocketAddress*>(&session->local)->Construct(0, 0);
     session->socket = kInvalidSocket;
-    watcom::ConstructVector(&session->senders, kSendersCapacity, kSendersGrow, sizeof(std::uint32_t),
-                            vtables::kWCBareVectorBase_voidp, vtables::kWCPtrSortedVector_CSocketAddress);
+    ::new (watcom::VectorOf<SenderVector>(&session->senders)) SenderVector();
     session->vtable = vtables::kCUDPSession;
     StartWinsock(session);
     return self;
@@ -334,11 +333,7 @@ void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, 
     }
     senders.Resize(0);
     senders.length = 0;
-    senders.vtable = vtables::kWCBareVectorBase_voidp;
-    if (senders.data != 0) {
-        msvc6::GameOperatorDelete(senders.data);
-    }
-    senders.vtable = vtables::kWCExcept;
+    watcom::DestroyInPlace(watcom::VectorOf<SenderVector>(&senders));
     framework::EraseAndFree(&session->local.host);
 }
 
@@ -731,7 +726,7 @@ bool SameSession(test::Context& ctx, const CUDPSession& a, const CUDPSession& b)
     same &= S3RE_EXPECT_EQ(va.filled, vb.filled);
     same &= S3RE_EXPECT_EQ(va.length, vb.length);
     same &= S3RE_EXPECT_EQ(va.grow, vb.grow);
-    if (same && va.data != 0 && va.vtable == vtables::kWCPtrSortedVector_CSocketAddress) {
+    if (same && va.data != 0 && va.vtable != vtables::kWCExcept) {
         const auto* ea = static_cast<SocketAddress* const*>(va.data);
         const auto* eb = static_cast<SocketAddress* const*>(vb.data);
         for (std::uint32_t i = 0; i < va.length && same; ++i) {

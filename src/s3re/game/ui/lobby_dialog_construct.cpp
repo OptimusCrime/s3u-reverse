@@ -807,7 +807,7 @@ R CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
 msvc6::String* Ptr(std::uint32_t value) { return reinterpret_cast<msvc6::String*>(value); }
 
 constexpr std::size_t kBytes = 0x8000;
-constexpr std::size_t kThis = offsetof(CLobbyDialog, private_page.children.data);
+constexpr std::size_t kThis = offsetof(CLobbyDialog, private_page.children) + offsetof(ui::ChildVector, data);
 constexpr std::size_t kVtables = 0x6600;   // 64 recording slots
 constexpr std::size_t kVbTables = 0x6800;  // 8 bytes each
 constexpr std::size_t kSharedAt = 0x7400;

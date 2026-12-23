@@ -94,7 +94,7 @@ struct CWaitable : CWaitableRoot, CWin32Handle {
                                                      std::uint32_t wakeMask);          // slot 1: 0x60c2c0
     virtual std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);   // slot 2: 0x60c3e0
 
-    CWaitableBag* bag;     // +0x10 the objects waited for together with it, or null (owned;
+    CWin32WaitableBag<CWaitable>* bag;     // +0x10 the objects waited for together with it, or null (owned;
                            //       ~CWin32Waitable 0x60bfe0 clears and deletes it)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -129,26 +129,43 @@ struct PtrSList {
 };
 static_assert(sizeof(PtrSList) == sizeof(watcom::IsvSList));
 
-// Win32::CWin32WaitableBag: the objects a thread's loop waits for.
-// A Win32::CObject (its constructor and destructor run on it).
-struct CWaitableBag : CObject {
-    msvc6::ObjectBytes<watcom::WCPtrSList<CWaitable>> waitables;  // +0x04
-
-    DestructorVirtuals& Virtual() { return *reinterpret_cast<DestructorVirtuals*>(this); }
-
-    // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);
-    std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout, std::uint32_t wakeMask);
-    void Waitable_Destructor();
-    // </generated methods>
+// Win32::CWin32WaitableBag<T>: a list of objects derived from CWin32Waitable
+// that a thread waits for (T = CWaitable) or that belong to the application
+// (T = CGameThread). The bag owns them: its destructor deletes those still
+// in it. A CObject and, at +4 with a vtable of its own, the list. The
+// original has the constructor inlined everywhere; the two instances' own
+// vtables: StoreOriginalVtable at the end of this file.
+template <typename T>
+struct CWin32WaitableBag : CObject, watcom::WCPtrSList<T> {
+    S3RE_GAME_HEAP_OPERATORS
+    CWin32WaitableBag();
+    ~CWin32WaitableBag() noexcept(false) override;  // 0x463020, 0x5b8460; slot 0: 0x4639a0, 0x5b8440
 };
-static_assert(sizeof(CWaitableBag) == 0x1c);
+using CWaitableBag = CWin32WaitableBag<CWaitable>;
+using CGameThreadBag = CWin32WaitableBag<CGameThread>;
 
-// Win32::CWin32WaitableBag<DirectX::CGameThread>: the application's threads.
-struct CGameThreadBag : CObject {
-    msvc6::ObjectBytes<watcom::WCPtrSList<CGameThread>> waitables;  // +0x04
-};
-static_assert(sizeof(CGameThreadBag) == sizeof(CWaitableBag));
+template <typename T>
+CWin32WaitableBag<T>::CWin32WaitableBag() {
+    constexpr std::int32_t kExceptions = 0x7f;  // (every error throws; the error hook is empty here)
+    watcom::StoreOriginalVtable(this);
+    this->exceptions = kExceptions;
+}
+
+template <typename T>
+CWin32WaitableBag<T>::~CWin32WaitableBag() noexcept(false) {
+    watcom::StoreOriginalVtable(this);
+    watcom::IsvSList* const list = this;
+    while (list->last != nullptr) {
+        watcom::SLink* const link = list->Get(0);
+        if (link == nullptr) {
+            continue;
+        }
+        T* const waitable = static_cast<T*>(link->element);
+        list->DestroyLink(link);
+        delete waitable;
+    }
+    list->ClearAndDestroy();
+}
 
 // Win32::CEvent: a CWaitable whose handle is a Windows event.
 struct CEvent : CWaitable {
@@ -325,13 +342,13 @@ static_assert(sizeof(CDirectXApplication) == 0x20);
 
 // DirectX::CGameApp: the application with its game threads.
 struct CGameApp : CDirectXApplication {
-    CGameThreadBag threads;        // +0x20
+    msvc6::ObjectBytes<CGameThreadBag> threads;  // +0x20 (built and destroyed by hand: CGameApp isn't a real class yet)
 };
 static_assert(sizeof(CGameApp) == 0x3c);
 
 // DirectX::CGameAppDraw: a game application with a main window.
 struct CGameAppDraw : CGameApp {
-    CWindowBase* mainWindow;       // +0x3c
+    CWindow* mainWindow;           // +0x3c
     std::uint8_t ownsWindow;       // +0x40 the application made the window (1 after construction;
                                    //       Shutdown destroys it)
     std::uint8_t unk41[3];
@@ -426,12 +443,28 @@ inline std::int32_t& Vtordisp(const std::int32_t* const* vbptr, int entry) {
 #include "game/framework/game_thread_methods.h"
 #include "game/framework/game_draw_thread_methods.h"
 #include "game/framework/messaged_thread_methods.h"
-#include "game/framework/waitable_bag_methods.h"
 
 namespace s3re::watcom {
+// The bags' vtables (the bag's own, and its list part's).
+template <>
+inline void StoreOriginalVtable(game::framework::CWaitableBag* self) {
+    WCPtrSList<game::framework::CWaitable>* const list = self;
+    S3RE_ORIGINAL_VTABLE(self, kCWin32WaitableBag);
+    S3RE_ORIGINAL_VTABLE(list, kWaitablePtrSList);
+}
+template <>
+inline void StoreOriginalVtable(game::framework::CGameThreadBag* self) {
+    WCPtrSList<game::framework::CGameThread>* const list = self;
+    S3RE_ORIGINAL_VTABLE(self, kGameThreadBag);
+    S3RE_ORIGINAL_VTABLE(list, kGameThreadPtrSList);
+}
 template <>
 inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread& a,
                                                              game::framework::CGameThread& b) {
     return a.Equal(&b) != 0;  // Win32::CThread::operator== 0x60ec00
 }
 }  // namespace s3re::watcom
+
+static_assert(sizeof(s3re::game::framework::CWaitableBag) == 0x1c);
+static_assert(sizeof(s3re::game::framework::CGameThreadBag) == 0x1c);
+static_assert(offsetof(s3re::game::framework::CWaitableBag, last) == 0x0c);  // (the list part is at +0x04)

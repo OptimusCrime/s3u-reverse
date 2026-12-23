@@ -246,7 +246,7 @@ ui::CDialog* FirstScreen(CDrawThread* thread) {
 // 0x493622..0x49370d: the timer, the event queue and the net event go into the
 // list of objects the thread waits on.
 void AddWaitables(CDrawThread* thread) {
-    watcom::IsvSList* const list = thread->waits.waitables.get();
+    watcom::IsvSList* const list = thread->waits.get();
     void* const timer = thread->timer;
     watcom::SLink* link = framework::AllocateLink(list);
     if (link != nullptr) {

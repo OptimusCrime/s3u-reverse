@@ -83,8 +83,6 @@ namespace s3re::watcom {
 struct IsvSList;
 struct SLink;
 struct VectorBase;
-s3re::watcom::VectorBase* __fastcall VectorConstructor_462cf0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x462cf0
-std::uint32_t __fastcall ElementVectorDestructor_4633d0(s3re::watcom::VectorBase* self, void*);  // 0x4633d0
 std::uint32_t __fastcall RunningSessionVector_BareResize(s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // 0x463510
 s3re::watcom::SLink* __fastcall WCPtrListBase_NewLink(s3re::watcom::IsvSList* self, void*, void* const* value);  // 0x463b50
 }  // namespace s3re::watcom
@@ -106,8 +104,6 @@ namespace {
 using msvc6::String;
 using watcom::VectorBase;
 
-S3RE_CODE_CONSTANT std::uintptr_t kSessionListCtor = S3RE_CODE(0x00462cf0, VectorConstructor_462cf0);    // WCVectorBase<CRunningSession>(n, grow)
-S3RE_CODE_CONSTANT std::uintptr_t kSessionListDestroy = S3RE_CODE(0x004633d0, ElementVectorDestructor_4633d0);  // its destructor
 S3RE_CODE_CONSTANT std::uintptr_t kFindSession = S3RE_CODE(0x005bbed0, DirectX_CGameNetSession_FindSession);        // DirectX::CGameNetSession::FindSession(desc*, flags)
 constexpr std::uintptr_t kOpenGame = 0x0046ff80;           // CNetSession::OpenGame(session*, name*, password*, flag)
 S3RE_CODE_CONSTANT std::uintptr_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);       // LobbyClient::CLobbyClient::GetOwnPlayer(result*)
@@ -119,8 +115,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x0060b430, WCIsvList_
 S3RE_CODE_CONSTANT std::uintptr_t kSessionsResize = S3RE_CODE(0x00463510, RunningSessionVector_BareResize);     // WCBareVectorBase<CRunningSession>::resize
 constexpr std::uintptr_t kErrorCodeToString = 0x005c0430;  // CDirectPlayException::ErrorCodeToString (fastcall)
 
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kFindFlags = 2;
 constexpr std::uint32_t kPrivateFlag = 0x20;                                   // DPSESSION_PRIVATE
 constexpr std::int32_t kSessionNotFound = static_cast<std::int32_t>(0x887700f0u);
@@ -271,8 +265,8 @@ void AddLocalPlayerBody(menus::CNetThread* thread, const msvc6::String* playerNa
     }
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(thread->waits->waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
-                                                              thread->waits->waitables.get(), nullptr, &value));
+    framework::AppendLink(thread->waits.get(),
+                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(thread->waits.get(), nullptr, &value));
     thread->poll_countdown = kCountdown;
 }
 std::int32_t AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, std::uint32_t lobby,
@@ -291,14 +285,14 @@ void PublishJoined(menus::CNetThread* thread, std::int32_t hr, std::uint8_t allo
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kJoin);
-    S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(&shared->sessions, nullptr, 0);
-    shared->sessions.length = 0;
-    watcom::ValueVector<framework::CPlayer*>* const players = &thread->shared->players;
+    S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(shared->sessions->Plain(), nullptr, 0);
+    shared->sessions->length = 0;
+    watcom::WCPtrSortedVector<framework::CPlayer>* const players = thread->shared->players.get();
     for (std::uint32_t i = 0; i < players->length; ++i) {
-        framework::CPlayer* const entry = (*players)[i];
+        framework::CPlayer* const entry = players->At(i);
         delete entry;
     }
-    players->Resize(0);
+    players->Plain()->Resize(0);
     players->length = 0;
     thread->shared->unk074 = thread->local_player;
     thread->shared->last_error = hr;
@@ -333,19 +327,17 @@ void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void* edx, R
 S3RE_HOOK(0x004605f0, MenuCNetThread_OpenSession,decltype(&MenuCNetThread_OpenSession), Original_MenuCNetThread_OpenSession,
           MenuCNetThread_OpenSession);
 
-// Purpose: In the network game menu, joins the chosen multiplayer session
-// (checking it first when it comes from the lobby), adds the local player
-// and tells the dialogs and the lobby the outcome.
-void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, RunningSession session,
-                                                    const msvc6::String* playerName, const String* password,
-                                                    std::uint32_t lobby) {
+namespace {
+
+// OpenSession but for its by-value argument's destructor: the original's
+// local session list is destroyed before the argument is.
+void JoinSession(menus::CNetThread* self, RunningSession* session, const msvc6::String* playerName,
+                 const String* password, std::uint32_t lobby) {
     const auto allocator = static_cast<std::uint8_t>(lobby >> 24);
     const std::uint8_t passwordTopByte = msvc6::AllocatorByteFrom(password, msvc6::LeftoverByte::High);
     const bool viaLobby = (lobby & 0xff) != 0;
 
-    VectorBase list{};
-    S3RE_CALL(kSessionListCtor, watcom::VectorConstructor_462cf0)(&list, nullptr, kVectorCapacity, kVectorGrow);
-    list.vtable = vtables::kWCValSortedVector_CRunningSession;
+    watcom::WCValSortedVector<framework::CRunningSession> list;  // (never filled)
     String lobbyName;
     MakeString(&lobbyName, allocator);
     std::int32_t hr = 0;
@@ -363,11 +355,11 @@ void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, Runni
     }
     GameDebugLog(texts::kNetOpenSessionStep3);
     if (viaLobby) {
-        hr = CheckLobbySession(self, &session);
+        hr = CheckLobbySession(self, session);
     }
     GameDebugLog(texts::kNetOpenSessionStep4);
     if (hr >= 0 && !Superseded(self)) {
-        hr = OpenTheSession(self, &session, allocator, &passwordTopByte);
+        hr = OpenTheSession(self, session, allocator, &passwordTopByte);
     }
     GameDebugLog(texts::kNetOpenSessionStep5);
     if (hr >= 0 && !Superseded(self)) {
@@ -388,8 +380,17 @@ void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, Runni
     GameDebugLog(texts::kNetLeaveOpenSession, hr, TextOrEmpty(text));
     DestroyString(&result);
     DestroyString(&lobbyName);
-    list.vtable = vtables::kWCVectorBase_CRunningSession;
-    S3RE_CALL(kSessionListDestroy, watcom::ElementVectorDestructor_4633d0)(&list, nullptr);
+}
+
+}  // namespace
+
+// Purpose: In the network game menu, joins the chosen multiplayer session
+// (checking it first when it comes from the lobby), adds the local player
+// and tells the dialogs and the lobby the outcome.
+void __fastcall MenuCNetThread_OpenSession(menus::CNetThread* self, void*, RunningSession session,
+                                                    const msvc6::String* playerName, const String* password,
+                                                    std::uint32_t lobby) {
+    JoinSession(self, &session, playerName, password, lobby);
     DestroyString(&session.name);
 }
 
@@ -587,9 +588,7 @@ void Normalize(std::uintptr_t base) {
 int CompareAll(test::Context& ctx, OpenSessionFn ours, int cases) {
     const int before = ctx.failures();
     kit::Stubs stubs;
-    stubs.ThisOut<kSessionListCtor, 2>()
-        .This<kSessionListDestroy, 0>()
-        .This<kBeginNetOperation, 1>()
+    stubs.This<kBeginNetOperation, 1>()
         .This<kEndNetOperation, 1>()
         .This<kIsSuperseded, 0>()
         .This<kPlayerDestroy, 0>()

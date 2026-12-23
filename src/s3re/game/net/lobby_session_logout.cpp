@@ -362,17 +362,17 @@ void LogoutUnderSection(LobbySession* session) {
     session->textId = kNoValue;
     ClearName(&session->text, 0);
     S3RE_CALL(kStringVectorResize, watcom::StringVector_Resize)(
-        &session->textArguments, nullptr, 0);
-    session->textArguments.length = 0;
+        session->textArguments->Plain(), nullptr, 0);
+    session->textArguments->length = 0;
     session->connectionLost = 0;
     delete session->ownPlayer;
     session->ownPlayer = 0;
     S3RE_CALL(kVectorDcResize, watcom::LobbyPairVector_BareResize)(
-        &session->serverData, nullptr, 0);
-    session->serverData.length = 0;
+        session->serverData->Plain(), nullptr, 0);
+    session->serverData->length = 0;
     S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(
-        &session->serverAddresses, nullptr, 0);
-    session->serverAddresses.length = 0;
+        session->serverAddresses->Plain(), nullptr, 0);
+    session->serverAddresses->length = 0;
     ClearInline(&session->groups, kGroupBytes);
     ClearInline(&session->chatMessages, kChatMessageBytes);
 }
@@ -450,7 +450,7 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, msvc6:
     const std::uint8_t allocator = static_cast<std::uint8_t>(id >> 24);
     if (session->textId != id) {
         ClearName(&session->text, allocator);
-        ResetStrings(&session->textArguments);
+        ResetStrings(session->textArguments->Plain());
         session->textId = id;
         RequestText(session, id);
     }
@@ -462,9 +462,9 @@ std::uint8_t GetTextUnderSection(LobbySession* session, std::uint32_t id, msvc6:
     }
     (text)
         ->AssignSubstr(&session->text, 0, msvc6::detail::Npos());
-    AssignStrings(arguments, &session->textArguments);
+    AssignStrings(arguments, session->textArguments->Plain());
     ClearName(&session->text, allocator);
-    ResetStrings(&session->textArguments);
+    ResetStrings(session->textArguments->Plain());
     session->textId = kNoValue;
     return 1;
 }
@@ -880,21 +880,20 @@ void LogonUnderSection(LobbySession* session, const watcom::VectorBase* addresse
         return;
     }
     session->protocolPending = 1;
-    watcom::ValueVector<SocketAddress>* const list = &session->serverAddresses;
-    if (list != addresses) {  // operator= inlined
-        if (S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(
-                list, nullptr, 0) != 0 &&
+    lobby::SocketAddressVector* const list = session->serverAddresses.get();
+    if (list->Plain() != addresses) {  // operator= inlined
+        if (S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(list->Plain(), nullptr, 0) != 0 &&
             list->length > 0) {
             list->length = 0;
         }
-        S3RE_CALL(kAddressesAssign, watcom::VectorAssign_5e09d0)(list, nullptr, addresses);
+        S3RE_CALL(kAddressesAssign, watcom::VectorAssign_5e09d0)(list->Plain(), nullptr, addresses);
     }
     for (std::uint32_t i = 0; i < list->length; ++i) {
         const std::uint32_t checked = S3RE_CALL(kAddressesCheckIndex, watcom::SocketAddressVector_CheckIndex)(
-            list, nullptr, i);
+            list->Plain(), nullptr, i);
         SocketAddress* const sender = session->AddSender(&(*list)[checked]);
         session->connection->OpenPlayer(sender);
-        const std::int32_t at = AddressIndexInline(list, static_cast<std::int32_t>(i));
+        const std::int32_t at = AddressIndexInline(list->Plain(), static_cast<std::int32_t>(i));
         LogLogonTarget(&(*list)[static_cast<std::uint32_t>(at)]);
         SendLogon(session, sender, a);
     }
@@ -1183,10 +1182,10 @@ void Compare(test::Context& ctx, Op op, void* ours, int cases) {
         if (op == Op::Logon) {
             session->logonRetval = rng.Chance(2, 3) ? kStateLoggedOut : rng.Below(5);
             session->protocolPending = rng.Chance(2, 3) ? 0 : static_cast<std::uint8_t>(rng.Next32());
-            session->serverAddresses.vtable = vtable;
-            session->serverAddresses.data = test::scene::ScenePtr(kAddressesAt);
-            session->serverAddresses.length = rng.Below(5);
-            session->serverAddresses.capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
+            session->serverAddresses->Plain()->vtable = vtable;
+            session->serverAddresses->Plain()->data = test::scene::ScenePtr(kAddressesAt);
+            session->serverAddresses->length = rng.Below(5);
+            session->serverAddresses->capacity = rng.Chance(1, 2) ? 0 : rng.Next32();
         }
         auto run = [&](void* fn) {
             g_calls = 0;
@@ -1217,9 +1216,9 @@ std::uint32_t __fastcall WrongLogout(lobby::LobbySession* self, void* edx) {
 std::uint32_t __fastcall WrongGetText(lobby::LobbySession* self, void* edx, std::uint32_t id, msvc6::String* text,
                                       watcom::VectorBase* arguments) {
     lobby::LobbySession* const session = self;
-    const std::uint32_t length = session->textArguments.length;
+    const std::uint32_t length = session->textArguments->length;
     const std::uint32_t eax = LobbyClient_CLobbySession_GetTextMessage(self, edx, id, text, arguments);
-    if ((eax & 0xFF) != 0 && arguments != &session->textArguments) {
+    if ((eax & 0xFF) != 0 && arguments != session->textArguments->Plain()) {
         arguments->length = length;
     }
     return eax;

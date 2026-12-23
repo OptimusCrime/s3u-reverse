@@ -242,13 +242,6 @@ void OutOfMemory(const GameText& name, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(name.c_str(), texts::kDrawInitSurfacesFile.c_str(), line);
 }
 
-// The surface's virtual CSurface base (vbtable entry 1).
-framework::CSurface* VirtualBase(void* surface) {
-    const auto* const vbtable = *static_cast<const std::int32_t* const*>(surface);
-    return reinterpret_cast<framework::CSurface*>(static_cast<std::uint8_t*>(surface) + vbtable[1]);
-}
-framework::CSurface* VirtualBaseOrNull(void* surface) { return surface == nullptr ? nullptr : VirtualBase(surface); }
-
 // dynamic_cast<COffscreenSurface*>(CSimpleSurface*) through the CRT.
 framework::COffscreenSurface* AsOffscreen(framework::CSimpleSurface* surface) {
     return msvc6::DynamicCast<framework::COffscreenSurface>(surface, type_descriptor::kCSimpleSurface, type_descriptor::kCOffscreenSurface);
@@ -290,13 +283,13 @@ void CreateMainSurfaces(Setup& s) {
         void* const primaryMemory = New(kPrimaryBytes);
         self->back_surface = primaryMemory != nullptr
                                  ? S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct)(
-                                       static_cast<framework::CPrimarySurfaceObject*>(primaryMemory), nullptr, 1)
+                                       static_cast<framework::CPrimarySurface*>(primaryMemory), nullptr, 1)
                                  : nullptr;
         if (self->back_surface == nullptr) {
             OutOfMemory(texts::kLpPrimary, withCaps ? kLinePrimary : kLinePrimaryNoCaps);
         }
         S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(
-            VirtualBase(self->back_surface), nullptr, self);
+            self->back_surface, nullptr, self);
         S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)(self->back_surface, nullptr);
         void* const backMemory = New(kOffscreenBytes);
         self->draw_surface = backMemory != nullptr ? static_cast<framework::COffscreenSurface*>(backMemory)->Construct() : nullptr;
@@ -316,17 +309,16 @@ void CreateMainSurfaces(Setup& s) {
     void* const flipMemory = New(kFlipBytes);
     self->primary_surface = flipMemory != nullptr
                                 ? S3RE_CALL(kFlipConstruct, DirectX_CPrimaryFlipSurface_Construct)(
-                                      static_cast<framework::CPrimaryFlipSurfaceObject*>(flipMemory), nullptr, 1, 1)
+                                      static_cast<framework::CPrimaryFlipSurface*>(flipMemory), nullptr, 1, 1)
                                 : nullptr;
     if (self->primary_surface == nullptr) {
         OutOfMemory(texts::kLpFlipPrimary, kLineFlipPrimary);
     }
     S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(
-        VirtualBase(self->primary_surface), nullptr, self);
+        self->primary_surface, nullptr, self);
     S3RE_CALL(kFlipCreate, DirectX_CPrimaryFlipSurface_Create)(self->primary_surface, nullptr);
     self->back_surface = self->primary_surface;
-    self->draw_surface =
-        S3RE_CALL(kGetBackBuffer, DirectX_CFlipSurface_GetBackBuffer)(&self->primary_surface->flip, nullptr);
+    self->draw_surface = S3RE_CALL(kGetBackBuffer, DirectX_CFlipSurface_GetBackBuffer)(self->primary_surface, nullptr);
     s.maySetCaps = 0;
     self->flipping = 1;
 }
@@ -393,7 +385,7 @@ void ShowLoadingScreen(Setup& s) {
         DrawLoadingImage(s, s.loadingImage);
         self->draw_thread->SetPriority(kPriorityHigh);
         self->flip_callback = S3RE_CALL(kSelectFastest, SurfaceCopy_SelectFastest)(
-            self->draw_surface, VirtualBaseOrNull(self->back_surface));
+            self->draw_surface, self->back_surface);
         self->draw_thread->SetPriority(kPriorityNormal);
     } else {
         DrawLoadingImage(s, s.loadingImage);
@@ -566,7 +558,7 @@ void ReleaseGraphicsLock(const void* textAllocation) {
 void BuildSurfaces(Setup& s) {
     CDrawer* const self = s.self;
     CreateMainSurfaces(s);
-    ReadDescription(VirtualBase(self->back_surface), &s.desc);
+    ReadDescription(self->back_surface, &s.desc);
     if (s.maySetCaps == 0) {
         s.maySetCaps = static_cast<std::uint8_t>(s.desc.caps & 1);
     }
@@ -640,11 +632,11 @@ void CleanUpOnException(CDrawer* self) {
     self->graphics->Close();
     if (self->flipping != 0) {
         if (self->primary_surface != nullptr) {
-            delete VirtualBase(self->primary_surface);
+            delete self->primary_surface;
         }
     } else {
         if (self->back_surface != nullptr) {
-            delete VirtualBase(self->back_surface);
+            delete self->back_surface;
         }
         delete self->draw_surface;
     }

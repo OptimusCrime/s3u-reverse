@@ -305,7 +305,8 @@ std::uint32_t __fastcall CNetSession_ReceiveSetupMessage(net::NetSession* self, 
     std::uint32_t size = kBufferBytes;
     std::uint32_t result = 0;
     std::uint8_t message[kBufferBytes];
-    const std::uint32_t received = self->local_player->Virtual().Receive(message, &size, &sender);
+    const std::uint8_t received =
+        static_cast<framework::CGameLocalPlayer*>(self->local_player)->ReceiveFrom(message, &size, &sender);
     framework::CPlayer* const from = sender;
     bool openUpdate = true;
     if (Flag(received)) {

@@ -574,7 +574,7 @@ void __fastcall MenuCNetThread_OnExit(menus::CNetThread* self, void*) {
 }
 
 void menus::CNetThread::OnExit() {
-    waits->waitables->ClearAndDestroy();
+    waits->ClearAndDestroy();
     S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(timer, nullptr);
     S3RE_CALL(0x005b6470, DirectX_CGameThread_OnExit)(this, nullptr);
 }

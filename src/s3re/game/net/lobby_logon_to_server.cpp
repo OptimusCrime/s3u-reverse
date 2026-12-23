@@ -113,7 +113,7 @@ bool SameText(const String& a, const String& b) {
 }
 
 // The inlined non-const operator[] (see above).
-framework::CLobbyServer* ServerAt(watcom::ValueVector<framework::CLobbyServer>* servers, std::uint32_t i) {
+framework::CLobbyServer* ServerAt(lobby::LobbyServerVector* servers, std::uint32_t i) {
     const auto index = static_cast<std::int32_t>(i);
     const auto length = static_cast<std::int32_t>(servers->length);
     std::uint32_t at = i;
@@ -122,14 +122,14 @@ framework::CLobbyServer* ServerAt(watcom::ValueVector<framework::CLobbyServer>* 
             watcom::ErrorHook(servers);
             watcom::ErrorHook(servers);
             if (servers->capacity == 0) {
-                if (S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers, nullptr, 1) == 0) {
+                if (S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers->Plain(), nullptr, 1) == 0) {
                     return servers->Elements();
                 }
                 if (servers->length > 1) {
                     servers->length = 1;
                 }
             }
-            servers->LengthChanged();
+            servers->InitUpTo(0);
             servers->length = 1;
             at = 0;
         } else {
@@ -140,14 +140,14 @@ framework::CLobbyServer* ServerAt(watcom::ValueVector<framework::CLobbyServer>* 
     return &(*servers)[at];
 }
 
-void AppendAddress(VectorBase* addresses, framework::CLobbyServer* server, SocketAddress* local) {
+void AppendAddress(lobby::SocketAddressVector* addresses, framework::CLobbyServer* server, SocketAddress* local) {
     Cleanups c;
     Guarded(c, [&] {
         lobby::SocketAddress* const made = local->ConstructFromText(
             static_cast<const s3re::msvc6::String*>(S3RE_CALL(kReturnThis, ReturnThis)(server, nullptr)));
         c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), local);
-        S3RE_CALL(kAddressesInsertAt, watcom::SocketAddressVector_InsertAt)(addresses, nullptr, addresses->length,
-                                                                            made);
+        S3RE_CALL(kAddressesInsertAt, watcom::SocketAddressVector_InsertAt)(addresses->Plain(), nullptr,
+                                                                            addresses->length, made);
         c.Pop();
         c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), &local->host);
         local->host.Erase(0, Npos());
@@ -193,16 +193,16 @@ std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, std::uint8_t* fram
     if (client->loginArg == kLoginArgFlagged) {
         flags |= kFlagLoginArg;
     }
-    VectorBase* const addresses = &client->addresses;
+    lobby::SocketAddressVector* const addresses = &client->addresses;
     if (client->unkB1 == 0) {
         client->unkB1 = 1;
         client->serverName.AssignSubstr(server, 0, Npos());
-        S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(addresses, nullptr, 0);
+        S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(addresses->Plain(), nullptr, 0);
         addresses->length = 0;
-        watcom::ValueVector<framework::CLobbyServer>* const servers = &client->servers;
+        lobby::LobbyServerVector* const servers = &client->servers;
         for (std::uint32_t i = 0; i < servers->length; ++i) {
             const std::uint32_t at =
-                S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0)(servers, nullptr, i);
+                S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0)(servers->Plain(), nullptr, i);
             const auto* const name = static_cast<const String*>(
                 Pointer((*servers)[at].GetSecond()));
             if (SameText(*name, *server)) {
@@ -210,8 +210,8 @@ std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, std::uint8_t* fram
             }
         }
     }
-    const std::uint32_t result = client->session
-                                     ->Logon(addresses, &client->logon80, &client->logon90, flags, &client->logon6c);
+    const std::uint32_t result =
+        client->session->Logon(addresses->Plain(), &client->logon80, &client->logon90, flags, &client->logon6c);
     if (result == kLogonDone) {
         client->loggedIn = 1;
     }
@@ -301,7 +301,7 @@ void Compare(test::Context& ctx, LogonToServerFn original, LogonToServerFn ours,
                 PutRandomString(&client->serverName, 0x3500);
                 auto* const name = reinterpret_cast<String*>(test::scene::ScenePtr(kNameAt));
                 PutRandomString(name, kNameBufferAt);
-                VectorBase* const list = &client->servers;
+                VectorBase* const list = client->servers.Plain();
                 list->vtable = test::scene::ThisVtableAddress();
                 list->data = test::scene::ScenePtr(kServersAt);
                 list->length = servers;

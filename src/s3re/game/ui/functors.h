@@ -134,6 +134,7 @@ struct CFunctor3 : CFunctor3Base<Sender, Line, Column> {
 
     CFunctor3(const CFunctor3&) = delete;
     CFunctor3& operator=(const CFunctor3&) = delete;
+    // slot 0: 0x499120 (one function for all CListViewFunctors)
     std::uint32_t Invoke(Sender sender, Line line, Column column) override {
         return member.Call(object, sender, line, column);
     }

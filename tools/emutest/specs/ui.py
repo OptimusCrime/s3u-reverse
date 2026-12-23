@@ -888,8 +888,7 @@ UICTL_CALLEES = {0x415610: (0, "thiscall", "probe"), 0x415660: UICTL_RECT_PROBE,
                  0x4183c0: (0, "thiscall", "probe"), 0x41a830: (6, "thiscall", "probe"),
                  0x4168c0: (0, "stdcall", "probe"), 0x5faaa0: (2, "thiscall", lambda h: uictl_text(h)),
                  0x5fad20: (1, "thiscall", "probe"), 0x41c3c0: (1, "thiscall", "probe"),
-                 0x41abe0: (7, "thiscall", "probe"), 0x41a900: (0, "thiscall", "probe"),
-                 0x428e70: (1, "thiscall", "probe")}
+                 0x41abe0: (7, "thiscall", "probe"), 0x41a900: (0, "thiscall", "probe")}
 UICTL_TEXT = SCRATCH + 0x300  # TextAddress's text (random letters)
 
 
@@ -3646,7 +3645,9 @@ SPECS += [
 # class (when "most derived" is 0 it is not written), the members' vbptrs
 # (+0x19c, +0x4f8, +0x100, +0x180) to MEMBER_VBTABLE, CProgressBar's text
 # a fake object. The unwinding (a throwing callee) is compared in-process
-# only: here a throw ends the run.
+# only: here a throw ends the run. The list view's vectors and its cell
+# dictionary are C++ members: their base constructors (0x429080, 0x429410,
+# 0x60b9f0) run for real on both sides.
 LVC_CALLEES = dict(DLG_CELL_CALLEES)
 LVC_CALLEES.update({
     0x415610: (0, "thiscall", "this"), 0x4156b0: (0, "thiscall", "probe"),
@@ -3654,8 +3655,7 @@ LVC_CALLEES.update({
     0x41c3e0: (3, "thiscall", "this", None, lv_caption_cell_record), 0x41c580: (0, "thiscall", "probe"),
     0x41abe0: (7, "thiscall", "this", None, lv_stack_bytes), 0x41e270: (0, "thiscall", "probe"),
     0x416f10: (1, "thiscall", "probe"), 0x417be0: (1, "thiscall", "probe"), 0x422c20: (0, "thiscall", "probe"),
-    0x4168d0: (1, "thiscall", "probe"), 0x429080: (1, "thiscall", "this"), 0x429410: (1, "thiscall", "this"),
-    0x60b9f0: (3, "thiscall", "this"), 0x41df70: (3, "thiscall", "this", None, lv_stack_bytes),
+    0x4168d0: (1, "thiscall", "probe"), 0x41df70: (3, "thiscall", "this", None, lv_stack_bytes),
     0x416c70: (2, "thiscall", "this", None, lv_stack_bytes), 0x4252c0: (0, "thiscall", "probe"),
 })
 LVC_CALLEES.pop(0x401d60, None)  # the captions' assigns run
@@ -5269,7 +5269,7 @@ SPECS += [
 LDS_SCRATCH = SCRATCH + 16 * SCRATCH_SLOT_BYTES
 LDS_CALLEES = {address: (0, "thiscall", "probe") for address in
                (0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x0041e210, 0x0041f010, 0x0041e270, 0x00401b60,
-                0x0040a280, 0x00423a20, 0x0060bd80, 0x00429480, 0x004290f0)}
+                0x0040a280, 0x00423a20, 0x0060bd80, 0x004275e0, 0x004277d0)}
 
 
 def lds_presets(rng, pool, args):
@@ -5280,6 +5280,11 @@ def lds_presets(rng, pool, args):
            (CD_THIS - 0x5b4 + 0x50, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x202]), 4),
            (CD_THIS - 0x598, WORLD_BASE + LDS_SCRATCH, 4), (LDS_SCRATCH + 4, 0x598 + 4 * rng.randint(-4, 4), 4),
            (CD_THIS - 0x49c + 0x74, rng.choice([0, rng.getrandbits(32)]), 4)]
+    # The list view's line and column vectors (their destructors 0x429480,
+    # 0x4290f0 run, the elements' are probed).
+    for vector in (CD_THIS - 0x4b8, CD_THIS - 0x4d4):
+        out += [(vector + 8, rng.choice([0, WORLD_BASE + LDS_SCRATCH + 0x100]), 4),
+                (vector + 0x10, rng.choice([0, 1, 2, 4, 0x80000000 | rng.getrandbits(31)]), 4)]
     return out
 
 
@@ -6204,13 +6209,13 @@ SPECS += [
           lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32)]), anything, one_of(0, 1)],
          presets=mdt_parts, globals=mdt_mission, new_fails=0.2,
          callees={0x00415610: (0, "thiscall", "probe"), 0x005b6530: (0, "thiscall", "probe"),
-                  0x00417d10: (1, "thiscall", "probe"), 0x00610320: (0, "thiscall", "probe"),
+                  0x00417d10: (1, "thiscall", "probe"),  # (CObject() and ~CObject run)
                   0x0060cc70: (1, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw")}),
     Spec("MenusDrawThread_Destroy", 0x00493140, "fastcall", [one_of(WORLD_BASE + MDT_OBJECT + 4), anything],
          presets=mdt_parts,
          callees={0x0060b500: (1, "thiscall", "probe", lt_get_link), 0x005b7ff0: (1, "thiscall", "probe"),
                   0x0060b560: (0, "thiscall", "probe"), 0x0059f200: (0, "thiscall", "probe"),
-                  0x0060b5a0: LIST_BASE_DESTROY, 0x00610330: (0, "thiscall", "probe"),
+                  0x0060b5a0: LIST_BASE_DESTROY,
                   0x00416da0: (0, "thiscall", "probe"), 0x005b65a0: (0, "thiscall", "probe")},
          virtuals={0: 1}, exempt_blocks=(0x0049322a,), eax_mask=0),
 ]

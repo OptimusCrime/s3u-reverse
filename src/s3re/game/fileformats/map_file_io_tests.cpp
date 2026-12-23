@@ -349,8 +349,9 @@ void CompareConstruct(test::Context& ctx, const IoFunctions& io, int count) {
         // Every byte outside the dictionaries' self-pointers.
         msvc6::ObjectBytes<CMapFile> copy;  // plain bytes: no destructor runs on it
         std::memcpy(copy.get(), b, sizeof(CMapFile));
-        copy->chunks.header_ptr = copy->chunks.header_ptr - AddressOf(b) + AddressOf(a);
-        copy->references.header_ptr = copy->references.header_ptr - AddressOf(b) + AddressOf(a);
+        S3RE_EXPECT(b->chunks->header == &b->chunks->headerNode && b->references->header == &b->references->headerNode);
+        copy->chunks->header = &a->chunks->headerNode;
+        copy->references->header = &a->references->headerNode;
         S3RE_EXPECT_MEM_EQ(a, copy.get(), sizeof(CMapFile));
         a->stream.rethrow = 0;  // the close of the never-opened stream must not rethrow
         b->stream.rethrow = 0;

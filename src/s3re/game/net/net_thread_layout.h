@@ -64,7 +64,7 @@ struct ThreadWaits {
 struct NetThreadBase : framework::CGameThread {
     NetThreadBase();                             // 0x46a000
     ~NetThreadBase() noexcept(false) override;   // 0x46a050; the handle part's slot 0: 0x46a020
-    void OnStart() override;                     // slot 4: 0x46a090
+    void OnStart() override;                     // slot 4: 0x46a090; CNetBounceThread's own, 0x46f6a0, only calls it
 
     NetSession* session;         // +0x44 the net session (CConsoleThread +0x9c)
     s3re::game::MessageQueue* to_net_queue;    // +0x48 logic -> net messages

@@ -854,6 +854,28 @@ don't share a `.cpp` file, except as noted:
   reads the vbtable), and no `return` inside `__try` where the `__finally`
   asks AbnormalTermination().
 
+- **Tooling that knows an object by its vtable word** (2026-12-23): once a
+  class is real, the direct build's objects carry the compiler's vtable, which
+  `vtables::kX` and `OriginalVtableOf` don't match. The determinism trace
+  hashed the world's first word this way, so every trace check failed after
+  CGameData was converted while the game itself was identical; in-process tests
+  and specs (injected build) can't show it. Before converting X, search
+  `src/s3re/tooling` for `kX`: still to change when their classes convert are
+  the dialog checks in lan_start.cpp, lobby_script.cpp, lobby_start.cpp and
+  menu_script.cpp (`typeid(*p) == typeid(X)` in the direct build).
+
+- **An override left out** (2026-12-23): CStaticImage, CStaticFrame and
+  CStaticColorIndexedFrame became real without declaring `Draw`, so in the
+  direct build they drew only the background: no mission map in the campaign
+  dialog, no icons in the statistics, setup and launch dialogs. Only the menu
+  check's screen hashes showed it: the injected build stores the original's
+  vtables, so in-process tests and specs run the right function, and
+  `vtable_order.py` compared only the method's name. It now also asks whose
+  function is in the slot (FAIL "no override?") and its self-test leaves
+  overrides out. A function that only forwards to the base (CNetBounceThread::
+  OnStart) is named in the comment of the base's declaration instead. **Run the
+  menu check after every batch that converts UI classes.**
+
 ## Open questions for the user
 
 1. Counting: decided 2026-12-21, a separate "virtual classes" figure (see section 7).

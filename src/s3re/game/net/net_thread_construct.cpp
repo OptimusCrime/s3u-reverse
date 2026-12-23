@@ -72,13 +72,11 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;         // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;    // WCSkipNonTempBase(probability, levels, dups)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (ours)
 
-constexpr std::uint32_t kAllExceptions = 0x7f;
 constexpr std::uint32_t kVectorGrow = 0x6f;  // the vectors' +4 after construction
 constexpr std::uint32_t kVectorLength = 10;
 constexpr std::uint32_t kVectorStep = 5;
@@ -109,11 +107,7 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
 }
 
 net::ThreadWaits::ThreadWaits() {
-    bag->Construct();
-    auto* const waitables = ::new (bag->waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
-    msvc6::StoreVtableWord(bag.get(), vtables::kCWin32WaitableBag);
-    msvc6::StoreVtableWord(waitables, vtables::kWaitablePtrSList);  // the bag's second vtable
-    waitables->exceptions = kAllExceptions;
+    ::new (bag.get()) framework::CWaitableBag;
 }
 
 net::NetThread::NetThread()
@@ -223,7 +217,6 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
         stubs.This<framework::thread_parts::kEventConstruct, 0>()
             .This<framework::thread_parts::kEventCreate, 4>()
             .This<framework::thread_parts::kSectionConstruct, 0>()
-            .This<kObjectConstruct, 0>()
             .This<kSkipNonTempConstruct, 3>()
             .Cdecl<kOperatorNew, 1>()
             .This<kEventFileConstruct, 0>()

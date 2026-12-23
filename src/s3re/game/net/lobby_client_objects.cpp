@@ -312,7 +312,7 @@ void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, vo
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpSession.c_str(), texts::kLobbyClientSourceFile.c_str(), kNewSessionLine);
     }
-    client->session->SetVector60(&client->vector08);
+    client->session->SetVector60(client->indexServerAddresses.Plain());
 }
 
 #if S3RE_WITH_TESTS

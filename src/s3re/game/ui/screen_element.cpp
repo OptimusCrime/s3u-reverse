@@ -700,8 +700,9 @@ ui::CStaticControl* __fastcall CStaticControl_Construct(ui::CStaticControl* self
 namespace {
 
 CScreenElement* Child(CScreenGroup* group, std::uint32_t index) {
-    const std::uint32_t at = watcom::PtrVector_Index(&group->children, nullptr, static_cast<std::int32_t>(index));
-    return group->children[at];
+    const std::uint32_t at =
+        watcom::PtrVector_Index(group->children->Plain(), nullptr, static_cast<std::int32_t>(index));
+    return (*group->children)[at];
 }
 
 }  // namespace
@@ -714,7 +715,7 @@ std::uint32_t __fastcall CScreenGroup_SetFlag1F(ui::ElementThis<ui::CScreenGroup
     CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
     group->Element()->CScreenElement::SetFlag1F(argument);
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+    for (std::uint32_t i = 0; i < group->children->length; ++i) {
         result = Child(group, i)->SetFlag1F(argument);
     }
     return result;
@@ -729,7 +730,7 @@ std::uint32_t __fastcall CScreenGroup_OnMoved(ui::ElementThis<ui::CScreenGroup>*
                                               const std::int32_t* delta) {
     CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+    for (std::uint32_t i = 0; i < group->children->length; ++i) {
         result = Child(group, i)->MoveBy(delta[0], delta[1]);
     }
     return result;
@@ -744,14 +745,14 @@ std::uint32_t __fastcall CScreenGroup_Draw(ui::ElementThis<ui::CScreenGroup>* se
                                            const RECT* rectB) {
     CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
     group->Element()->CScreenElement::Draw(surface, rectA, rectB);
-    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+    for (std::uint32_t i = 0; i < group->children->length; ++i) {
         RECT visible;
         const RECT* area = group->only_inside != 0 ? rectA : rectB;
         IntersectRect(&visible, area, Child(group, i)->Rect());
         Child(group, i)->Draw(surface, &visible, rectB);
     }
     group->Element()->needs_redraw = 0;
-    return group->children.length;
+    return group->children->length;
 }
 
 S3RE_HOOK(0x00417130, CScreenGroup_DispatchMessage, decltype(&CScreenGroup_DispatchMessage), Original_CScreenGroup_DispatchMessage,
@@ -792,12 +793,12 @@ std::uint32_t __fastcall CScreenGroup_DispatchMessage(ui::ElementThis<ui::CScree
             return handled;
         case type::kTimer:
         case type::kMouseMove:  // to every child
-            for (std::uint32_t i = 0; i < group->children.length; ++i) {
+            for (std::uint32_t i = 0; i < group->children->length; ++i) {
                 Child(group, i)->DispatchMessage(message);
             }
             return handled;
         default:
-            for (std::uint32_t i = 0; i < group->children.length && handled == 0; ++i) {
+            for (std::uint32_t i = 0; i < group->children->length && handled == 0; ++i) {
                 const std::uint32_t accepts =
                     Child(group, i)->WantsMessage(&message);
                 if (static_cast<std::uint8_t>(accepts) != 0) {
@@ -819,7 +820,7 @@ std::uint32_t __fastcall CScreenGroup_OnMouseMove(ui::ElementThis<ui::CScreenGro
     CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
     group->Element()->TrackMouse(message);
     std::uint32_t result = 0;
-    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+    for (std::uint32_t i = 0; i < group->children->length; ++i) {
         result = Child(group, i)->TrackMouse(message);
     }
     return result & ~0xffu;
@@ -1028,7 +1029,7 @@ S3RE_HOOK(0x004177f0, CScreenGroup_OnShow, decltype(&CScreenGroup_OnShow), Origi
 // EAX: the vbtable pointer at this-0x7c (left over from that base call).
 std::uint32_t __fastcall CScreenGroup_OnShow(ui::ElementThis<ui::CScreenGroup>* self, void* /*edx*/, std::uint32_t shown) {
     CScreenGroup* const group = ObjectFromElement<CScreenGroup>(self);
-    for (std::uint32_t i = 0; i < group->children.length; ++i) {
+    for (std::uint32_t i = 0; i < group->children->length; ++i) {
         Child(group, i)->OnShow(shown);
     }
     return reinterpret_cast<std::uint32_t>(ui::Vbtable(group));
@@ -1546,17 +1547,17 @@ void SetUpBuffer(test::Context& ctx, std::uint8_t* buffer) {
     // The group's children (capacity never 0 here, so the bounds handling
     // never allocates; the emulator spec covers that).
     const std::uint32_t count = std::array<std::uint32_t, 7>{0, 1, 2, 3, 4, 4, 0x80000001u}[ctx.rng().Below(7)];
-    group->children.vtable = vtableWord;
-    group->children.data = buffer + kChildData;
-    group->children.capacity = 1 + ctx.rng().Below(8);
-    group->children.filled = ctx.rng().Range(-1, 4);
-    group->children.length = count;
+    msvc6::StoreVtableWord(group->children.get(), vtableWord);
+    group->children->data = reinterpret_cast<CScreenElement**>(buffer + kChildData);
+    group->children->capacity = 1 + ctx.rng().Below(8);
+    group->children->filled = ctx.rng().Range(-1, 4);
+    group->children->length = count;
     group->captured =
         ctx.rng().Chance(3, 5) ? nullptr : reinterpret_cast<ui::CScreenElement*>(buffer + kChildren + 0x40 * ctx.rng().Below(4));
     group->only_inside = static_cast<std::uint8_t>(ctx.rng().Below(2));
     for (std::size_t k = 0; k < 4; ++k) {
         std::uint8_t* childBytes = buffer + kChildren + 0x40 * k;
-        group->children.Words()[k] = reinterpret_cast<std::uint32_t>(childBytes);
+        (*group->children)[k] = reinterpret_cast<CScreenElement*>(childBytes);
         CScreenElement* child = AsElement(childBytes);
         msvc6::StoreVtableWord(child, vtableWord);
         child->parent = reinterpret_cast<ui::CScreenGroup*>(ctx.rng().Chance(1, 2) ? 0 : reinterpret_cast<std::uint32_t>(buffer + kParent));
@@ -1638,7 +1639,7 @@ void CompareScreenElement(test::Context& ctx, const Functions& candidate, int ca
         logA.seed = logB.seed = ctx.rng().Next32();
         logA.groupLength = logB.groupLength =
             &ui::ObjectFromElement(reinterpret_cast<ui::ElementThis<CScreenGroup>*>(buffer.data() + kGroup))
-                 ->children.length;
+                 ->children->length;
         g_fakeTime = ctx.rng().Next32();
         g_probeLog = &logA;
         const std::uint32_t ra = RunOperation(original, op, buffer.data(), in);

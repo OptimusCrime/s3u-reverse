@@ -86,7 +86,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
                 return result;
             }
         } else {
-            self->Virtual().OnIdle();
+            self->OnIdle();
         }
     }
 }

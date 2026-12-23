@@ -24,7 +24,6 @@ namespace s3re::game::mapfile_test {
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
 using fileformats::CMapFileStream;
-using fileformats::SkipListDict;
 
 // ---------------------------------------------------------------------------
 // Original CMapFile members the tests use to build and drop objects.
@@ -103,10 +102,9 @@ struct Entry {
     std::uint32_t node;
 };
 
-inline std::vector<Entry> Entries(const SkipListDict& dict) {
+inline std::vector<Entry> Entries(const watcom::SkipNonTempBase& dict) {
     std::vector<Entry> entries;
-    std::uint32_t node = PointerOf(dict.header_ptr) ? *reinterpret_cast<const std::uint32_t *>(dict.header_ptr)
-                                                    : 0;
+    std::uint32_t node = dict.header != nullptr ? AddressOf(dict.header->next[0]) : 0;
     while (node != 0 && entries.size() < 100000) {
         const auto* fields = reinterpret_cast<const std::uint32_t *>(node);
         entries.push_back({fields[-2], fields[-1], node - 4, node});
@@ -116,9 +114,9 @@ inline std::vector<Entry> Entries(const SkipListDict& dict) {
 }
 
 // The keys linked on `level` (node levels come from the random state).
-inline std::vector<std::uint32_t> KeysOnLevel(const SkipListDict& dict, std::int32_t level) {
+inline std::vector<std::uint32_t> KeysOnLevel(const watcom::SkipNonTempBase& dict, std::int32_t level) {
     std::vector<std::uint32_t> keys;
-    std::uint32_t node = reinterpret_cast<const std::uint32_t *>(dict.header_ptr)[level];
+    std::uint32_t node = reinterpret_cast<const std::uint32_t *>(dict.header)[level];
     while (node != 0 && keys.size() < 100000) {
         const auto* fields = reinterpret_cast<const std::uint32_t *>(node);
         keys.push_back(fields[-2]);
@@ -143,12 +141,12 @@ inline std::uint64_t DescribeResult(const CMapFile* file, std::uint32_t eax) {
     if (eax <= 1) {
         return eax;
     }
-    for (const Entry& entry : Entries(file->references)) {
+    for (const Entry& entry : Entries(*file->references->Plain())) {
         if (entry.valueAddress == eax) {
             return 0x100000000ull | entry.key;
         }
     }
-    for (const Entry& entry : Entries(file->chunks)) {
+    for (const Entry& entry : Entries(*file->chunks->Plain())) {
         if (entry.valueAddress == eax) {
             return 0x200000000ull | entry.key;
         }
@@ -161,22 +159,25 @@ inline std::uint32_t FilePosition(const CMapFile* file) {
                           nullptr, FILE_CURRENT);
 }
 
-inline void CompareDict(test::Context& ctx, const SkipListDict& a, const SkipListDict& b, bool chunkValues) {
+template <typename Dict>
+void CompareDict(test::Context& ctx, const Dict& dictA, const Dict& dictB, bool chunkValues) {
+    const watcom::SkipNonTempBase& a = *dictA.Plain();
+    const watcom::SkipNonTempBase& b = *dictB.Plain();
     S3RE_EXPECT_EQ(a.vtable, b.vtable);
-    S3RE_EXPECT_EQ(a.allow_duplicates, b.allow_duplicates);
+    S3RE_EXPECT_EQ(a.allowDuplicates, b.allowDuplicates);
     S3RE_EXPECT_EQ(a.allocate, b.allocate);
     S3RE_EXPECT_EQ(a.deallocate, b.deallocate);
-    S3RE_EXPECT_EQ(a.max_levels, b.max_levels);
-    S3RE_EXPECT_EQ(a.probability_mask, b.probability_mask);
-    S3RE_EXPECT_EQ(a.top_level, b.top_level);
-    S3RE_EXPECT_EQ(a.header_ptr - AddressOf(&a), b.header_ptr - AddressOf(&b));
+    S3RE_EXPECT_EQ(a.maxLevels, b.maxLevels);
+    S3RE_EXPECT_EQ(a.probability, b.probability);
+    S3RE_EXPECT_EQ(a.level, b.level);
+    S3RE_EXPECT_EQ(AddressOf(a.header) - AddressOf(&a), AddressOf(b.header) - AddressOf(&b));
     S3RE_EXPECT_EQ(a.count, b.count);
-    S3RE_EXPECT_EQ(a.key_slot, b.key_slot);
-    S3RE_EXPECT_EQ(a.value_slot, b.value_slot);
-    if (a.top_level != b.top_level || a.top_level < 0 || a.top_level >= 20) {
+    S3RE_EXPECT_EQ(dictA.last.key, dictB.last.key);
+    S3RE_EXPECT(dictA.last.value == dictB.last.value);
+    if (a.level != b.level || a.level < 0 || a.level >= 20) {
         return;
     }
-    for (std::int32_t level = 0; level <= a.top_level; ++level) {
+    for (std::int32_t level = 0; level <= a.level; ++level) {
         S3RE_EXPECT(KeysOnLevel(a, level) == KeysOnLevel(b, level));
     }
     const std::vector<Entry> ea = Entries(a);
@@ -209,8 +210,8 @@ inline void CompareFiles(test::Context& ctx, const CMapFile* a, const CMapFile* 
     }
     S3RE_EXPECT_EQ(a->mode, b->mode);
     S3RE_EXPECT_EQ(a->checksum, b->checksum);
-    CompareDict(ctx, a->references, b->references, false);
-    CompareDict(ctx, a->chunks, b->chunks, true);
+    CompareDict(ctx, *a->references, *b->references, false);
+    CompareDict(ctx, *a->chunks, *b->chunks, true);
 }
 
 

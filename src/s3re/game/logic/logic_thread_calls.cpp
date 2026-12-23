@@ -135,7 +135,7 @@ void __fastcall CLogicThread_OnExit(CLogicThread* self, void* /*edx*/) {
 }
 
 void CLogicThread::OnExit() {
-    S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(wait_set->waitables.get(), nullptr);
+    S3RE_CALL(kClearAndDestroy, watcom::WCIsvSListBase_ClearAndDestroy)(wait_set.get(), nullptr);
     S3RE_CALL(kStopMusic, CLogicThread_StopMusic)(this, nullptr);
     S3RE_CALL(kTimerStop, Win32_CTimer_Stop)(timer, nullptr);
     S3RE_CALL(kSemaphoreRelease, Win32_CSemaphore_Release)(g_graphicsDataLock.get(), nullptr, kReleaseOne);

@@ -131,11 +131,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CWindowBase* self, void* /*edx*/, HWND__* window,
-                                                            std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam);  // framework/win32_windows.cpp
-std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(void* /*self*/, void* /*edx*/,
-                                                         HWND__* window);  // framework/directx_gamebase.cpp
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* self,
                                                      void*);  // framework/main_window_input.cpp
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
@@ -217,7 +212,7 @@ void MoveSoftwareCursor(CSiedlerMainWindowFields* self, HWND__* hwnd, std::uint3
         self->mouse_surface->SetPosition(x, y);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
-        self->Virtual().SetSoftwareCursor(hwnd, nullptr);
+        self->SetSoftwareCursor(hwnd, nullptr);
     }
 }
 
@@ -231,7 +226,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_WindowProc(CSiedlerMainWindowFields*
     const std::uint32_t depth = g_windowProcDepth.get() + 1;
     g_windowProcMessage.get() = message;
     g_windowProcDepth.get() = depth;
-    const std::uint32_t result = self->Virtual().OnMessage(hwnd, message, wParam, lParam);
+    const std::uint32_t result = self->OnMessage(hwnd, message, wParam, lParam);
     --g_windowProcDepth.get();
     return result;
 }
@@ -282,43 +277,44 @@ std::uint32_t SignedWord(std::uint32_t value) {
 std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* self, void*, HWND__* hwnd,
                                                       std::uint32_t message, std::uint32_t wParam,
                                                       std::uint32_t lParam) {
-    framework::SiedlerWindowVirtuals& window = self->Virtual();
     const std::uint32_t lo = lParam & 0xffff;
     const std::uint32_t hi = lParam >> 16;
     const std::uint32_t x = SignedWord(lParam);
     const std::uint32_t y = SignedWord(hi);
     switch (message) {
-    case wm::kActivateApp: window.OnActivateApp(hwnd, wParam, lParam); return 0;
-    case wm::kSetCursor: return window.OnSetCursor(hwnd, wParam, lo, hi);
-    case wm::kDisplayChange: window.OnDisplayChange(hwnd, wParam, lo, hi); return 0;
-    case wm::kNcPaint: window.OnNcPaint(hwnd, wParam); return 0;
-    case wm::kNcActivate: return window.OnNcActivate(hwnd, wParam, 0, 0);
-    case wm::kNcMouseMove: window.OnNcMouseMove(hwnd, x, y, wParam); return 0;
-    case wm::kNcLButtonDown: window.OnNcLButtonDown(hwnd, 0, x, y, wParam); return 0;
-    case wm::kNcLButtonDblClk: window.OnNcLButtonDown(hwnd, 1, x, y, wParam); return 0;
-    case wm::kNcLButtonUp: window.OnNcLButtonUp(hwnd, x, y, wParam); return 0;
-    case wm::kNcRButtonDown: window.OnNcRButtonDown(hwnd, 0, x, y, wParam); return 0;
-    case wm::kNcRButtonDblClk: window.OnNcRButtonDown(hwnd, 1, x, y, wParam); return 0;
-    case wm::kNcRButtonUp: window.OnNcRButtonUp(hwnd, x, y, wParam); return 0;
-    case wm::kKeyDown: window.OnKey(hwnd, wParam, 1, x, hi); return 0;
-    case wm::kKeyUp: window.OnKey(hwnd, wParam, 0, x, hi); return 0;
-    case wm::kChar: window.OnChar(hwnd, wParam, x); return 0;
-    case wm::kSysKeyDown: window.OnSysKey(hwnd, wParam, 1, x, hi); return 0;
-    case wm::kSysKeyUp: window.OnSysKey(hwnd, wParam, 0, x, hi); return 0;
-    case wm::kMouseMove: window.OnMouseMove(hwnd, x, y, wParam); return 0;
-    case wm::kLButtonDown: window.OnLButtonDown(hwnd, 0, x, y, wParam); return 0;
-    case wm::kLButtonDblClk: window.OnLButtonDown(hwnd, 1, x, y, wParam); return 0;
-    case wm::kLButtonUp: window.OnLButtonUp(hwnd, x, y, wParam); return 0;
-    case wm::kRButtonDown: window.OnRButtonDown(hwnd, 0, x, y, wParam); return 0;
-    case wm::kRButtonDblClk: window.OnRButtonDown(hwnd, 1, x, y, wParam); return 0;
-    case wm::kRButtonUp: window.OnRButtonUp(hwnd, x, y, wParam); return 0;
-    case wm::kMciNotify: window.OnMciNotify(hwnd, wParam, lParam); return 0;
-    case wm::kGameCursor: window.SetGameCursor(hwnd, wParam); return 0;
-    case wm::kMessage803: window.SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam)); return 0;
+    case wm::kActivateApp: self->OnActivateApp(hwnd, wParam, lParam); return 0;
+    case wm::kSetCursor: return self->OnSetCursor(hwnd, wParam, lo, hi);
+    case wm::kDisplayChange: self->OnDisplayChange(hwnd, wParam, lo, hi); return 0;
+    case wm::kNcPaint: self->OnNcPaint(hwnd, wParam); return 0;
+    case wm::kNcActivate: return self->OnNcActivate(hwnd, wParam, 0, 0);
+    case wm::kNcMouseMove: self->OnNcMouseMove(hwnd, x, y, wParam); return 0;
+    case wm::kNcLButtonDown: self->OnNcLButtonDown(hwnd, 0, x, y, wParam); return 0;
+    case wm::kNcLButtonDblClk: self->OnNcLButtonDown(hwnd, 1, x, y, wParam); return 0;
+    case wm::kNcLButtonUp: self->OnNcLButtonUp(hwnd, x, y, wParam); return 0;
+    case wm::kNcRButtonDown: self->OnNcRButtonDown(hwnd, 0, x, y, wParam); return 0;
+    case wm::kNcRButtonDblClk: self->OnNcRButtonDown(hwnd, 1, x, y, wParam); return 0;
+    case wm::kNcRButtonUp: self->OnNcRButtonUp(hwnd, x, y, wParam); return 0;
+    case wm::kKeyDown: self->OnKey(hwnd, wParam, 1, x, hi); return 0;
+    case wm::kKeyUp: self->OnKey(hwnd, wParam, 0, x, hi); return 0;
+    case wm::kChar: self->OnChar(hwnd, wParam, x); return 0;
+    case wm::kSysKeyDown: self->OnSysKey(hwnd, wParam, 1, x, hi); return 0;
+    case wm::kSysKeyUp: self->OnSysKey(hwnd, wParam, 0, x, hi); return 0;
+    case wm::kMouseMove: self->OnMouseMove(hwnd, x, y, wParam); return 0;
+    case wm::kLButtonDown: self->OnLButtonDown(hwnd, 0, x, y, wParam); return 0;
+    case wm::kLButtonDblClk: self->OnLButtonDown(hwnd, 1, x, y, wParam); return 0;
+    case wm::kLButtonUp: self->OnLButtonUp(hwnd, x, y, wParam); return 0;
+    case wm::kRButtonDown: self->OnRButtonDown(hwnd, 0, x, y, wParam); return 0;
+    case wm::kRButtonDblClk: self->OnRButtonDown(hwnd, 1, x, y, wParam); return 0;
+    case wm::kRButtonUp: self->OnRButtonUp(hwnd, x, y, wParam); return 0;
+    case wm::kMciNotify: self->OnMciNotify(hwnd, wParam, lParam); return 0;
+    case wm::kGameCursor: self->SetGameCursor(hwnd, wParam); return 0;
+    case wm::kMessage803:
+        self->SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam));
+        return 0;
     case wm::kDisplayMode:
         return self->console_thread->SetDisplayMode(wParam) & 0xff;
     default:
-        return S3RE_CALL(kGameMainWindowProc, DirectX_CGameMainWindow_WindowProc)(self, nullptr, hwnd, message, wParam, lParam);
+        return self->CGameMainWindow::WindowProc(hwnd, message, wParam, lParam);
     }
 }
 
@@ -332,7 +328,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindowFields* se
     }
     self->console_thread->Virtual().StopThreads();
     self->console_thread->ReleaseDirectDraw();
-    return S3RE_CALL(kGameMainWindowOnClose, DirectX_CGameMainWindow_OnClose)(self, nullptr, hwnd);
+    return self->CGameMainWindow::OnClose(hwnd);
 }
 
 // Purpose: The mouse moved over the window's frame: moves the software

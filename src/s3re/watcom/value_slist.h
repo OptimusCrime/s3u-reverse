@@ -73,7 +73,7 @@ struct WCValSList : WCValListBase<T> {
         StoreOriginalVtable(this);
     }
     ~WCValSList() noexcept(false) override { StoreOriginalVtable(this); }
-    std::uint32_t Equivalent(const T* a, const T* b) override;  // slot 2: 0x427f80, 0x427fa0
+    std::uint32_t Equivalent(const T* a, const T* b) override;  // slot 2: 0x427f80, 0x427fa0, 0x44ca80 (4-byte values)
 };
 
 // A list of pointers to T.

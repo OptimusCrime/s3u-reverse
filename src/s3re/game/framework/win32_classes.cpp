@@ -160,11 +160,10 @@ S3RE_HOOK(0x0060f960, Win32_CWindowBase_Construct, decltype(&Win32_CWindowBase_C
 // Purpose: Constructor of the base class of the game's windows (no window
 // handle yet).
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(CWindowBase* self, void* /*edx*/) {
-    Win32_CObject_Construct(self, nullptr);
-    self->window = 0;
-    msvc6::StoreVtableWord(self, vtables::kCWindowBase);
-    return self;
+    return ::new (self) CWindowBase();
 }
+
+framework::CWindowBase::CWindowBase() : window(nullptr) { S3RE_ORIGINAL_VTABLE(this, kCWindowBase); }
 
 using Ctor1Fn = decltype(&Win32_CMessageQueue_Construct);
 S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMessageQueue_Construct,
@@ -172,10 +171,11 @@ S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMe
 
 // Purpose: Constructor of a thread's Windows message queue wrapper.
 s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, std::uint32_t window) {
-    Win32_CObject_Construct(self, nullptr);
-    msvc6::StoreVtableWord(self, vtables::kCMessageQueue);
-    self->window = window;
-    return self;
+    return ::new (self) CMessageQueue(window);
+}
+
+framework::CMessageQueue::CMessageQueue(std::uint32_t ownerWindow) : window(ownerWindow) {
+    S3RE_ORIGINAL_VTABLE(this, kCMessageQueue);
 }
 
 S3RE_HOOK(0x005befb0, DirectX_CSimpleSurface_Construct, decltype(&DirectX_CSimpleSurface_Construct), Original_DirectX_CSimpleSurface_Construct,
@@ -231,7 +231,7 @@ s3re::game::framework::CSurface* __fastcall DirectX_CSurface_Construct(CSurface*
     return ::new (object) CSurface();
 }
 
-framework::CSurface::CSurface() {
+framework::CSurface::CSurface(msvc6::FromMostDerived) {
     S3RE_ORIGINAL_VTABLE(this, kCSurface);
     caps = 0;
     unk48 = 0;
