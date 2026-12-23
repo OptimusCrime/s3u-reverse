@@ -39,14 +39,14 @@ using Member4Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
 void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void* edx, std::uint32_t count);
+std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
-void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
+void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner, const char* name);
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
+std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
@@ -411,7 +411,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 // Wrong: a timeout without throwOnTimeout returns 0 in all of EAX.
-std::uint32_t __fastcall WrongWait(framework::CWaitable* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout) {
+std::uint32_t __fastcall WrongWait(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     const std::uint32_t eax = Win32_CWin32Waitable_Wait(self, edx, timeout, throwOnTimeout);
     return eax == 0x100 ? 0 : eax;  // noqa-style: AH set
 }

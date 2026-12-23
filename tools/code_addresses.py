@@ -11,6 +11,7 @@ Usage:
 """
 
 from __future__ import annotations
+import generated_file  # noqa: E402
 
 import os
 import re
@@ -55,8 +56,7 @@ def main():
     action = sys.argv[1] if len(sys.argv) > 1 else ""
     if action == "gen":
         text = generate()
-        with open(HEADER, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+        generated_file.write(HEADER, text)
         print(f"{text.count('extern const')} function addresses")
         return 0
     if action == "check":

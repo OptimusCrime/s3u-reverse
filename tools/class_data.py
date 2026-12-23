@@ -37,6 +37,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generated_file  # noqa: E402
 import call_lint  # noqa: E402
 import declare_callees  # noqa: E402
 import idiomatic  # noqa: E402
@@ -109,7 +110,7 @@ CPP_CLASSES = {
     "Lobby::CSocketError": ("::s3re::game::lobby::CSocketError", "game/net/lobby_errors_layout.h"),
     "LobbyClient::CLobbyClientError": ("::s3re::game::lobby::CLobbyClientError", "game/net/lobby_errors_layout.h"),
     "CEventQueueOverflow": ("::s3re::game::CEventQueueOverflow", "game/logic/event_queue_overflow.h"),
-    "Win32::CMessageQueue": ("::s3re::game::framework::CMessageQueue", "game/framework/framework_layout.h"),
+    "Win32::CMessageQueue": ("::s3re::game::framework::CMessageQueue", "game/framework/thread_layout.h"),
     "Win32::CWindowBase": ("::s3re::game::framework::CWindowBase", "game/framework/framework_layout.h"),
     "Win32::CWindow": ("::s3re::game::framework::CWindow", "game/framework/framework_layout.h"),
     "Win32::CMainWindow": ("::s3re::game::framework::CMainWindow", "game/framework/framework_layout.h"),
@@ -147,6 +148,7 @@ CPP_CLASSES = {
     "Win32::CMutex": ("::s3re::game::framework::CMutex", "game/framework/thread_layout.h"),
     "Win32::CSemaphore": ("::s3re::game::framework::CSemaphore", "game/framework/thread_layout.h"),
     "Win32::CTimer": ("::s3re::game::framework::CTimer", "game/framework/framework_layout.h"),
+    "Menus::CDrawThread": ("::s3re::game::menus::CDrawThread", "game/ui/menus_layout.h"),
     "DirectX::CGameThread": ("::s3re::game::framework::CGameThread", "game/framework/thread_layout.h"),
     "DirectX::CGameDrawThread": ("::s3re::game::framework::CGameDrawThread", "game/framework/thread_layout.h"),
     "CLogicThread": ("::s3re::game::CLogicThread", "game/logic/logic_thread_layout.h"),
@@ -155,10 +157,19 @@ CPP_CLASSES = {
     "CNetBounceThread": ("::s3re::game::net::BounceThread", "game/net/net_bounce_thread_layout.h"),
     "Menus::CNetThread": ("::s3re::game::menus::CNetThread", "game/net/menu_net_thread_layout.h"),
     "CDrawThread": ("::s3re::game::gfx::CDrawThread", "game/graphics/draw_thread_layout.h"),
+    "Win32::CMessagedThread": ("::s3re::game::framework::CMessagedThread", "game/framework/thread_layout.h"),
+    "Win32::CApplication": ("::s3re::game::framework::CApplication", "game/framework/thread_layout.h"),
+    "Win32::CWindowedApp": ("::s3re::game::framework::CWindowedApp", "game/framework/thread_layout.h"),
+    "DirectX::CApplication": ("::s3re::game::framework::CDirectXApplication", "game/framework/thread_layout.h"),
+    "DirectX::CGameApp": ("::s3re::game::framework::CGameApp", "game/framework/thread_layout.h"),
+    "DirectX::CGameAppDraw": ("::s3re::game::framework::CGameAppDraw", "game/framework/thread_layout.h"),
+    "CConsoleThread": ("::s3re::game::ConsoleThreadFields", "game/framework/console_thread_layout.h"),
+    "LobbyClient::priv::CHelperThread": ("::s3re::game::lobby::HelperThread", "game/net/lobby_client_layout.h"),
+    "Menus::priv::CFTPThread": ("::s3re::game::menus::CFTPThread", "game/net/ftp_thread_layout.h"),
     "Win32::CThread": ("::s3re::game::framework::CThread", "game/framework/thread_layout.h"),
-    "Win32::CWaitable": ("::s3re::game::framework::CWaitableRoot", "game/framework/thread_layout.h"),
+    "Win32::CWaitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
     "Win32::CWin32Handle": ("::s3re::game::framework::CWin32Handle", "game/framework/thread_layout.h"),
-    "Win32::CWin32Waitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
+    "Win32::CWin32Waitable": ("::s3re::game::framework::CWin32Waitable", "game/framework/thread_layout.h"),
     "CLandscapeSurface": ("::s3re::game::framework::CLandscapeSurface", "game/framework/framework_layout.h"),
     "Dirk::CMouseSurface": ("::s3re::game::gfx::CMouseSurface", "game/graphics/mouse_surface_layout.h"),
     "DirectX::CFlipSurface": ("::s3re::game::framework::CFlipSurface", "game/framework/framework_layout.h"),
@@ -301,9 +312,9 @@ CPP_CLASSES = {
     "WCListIterBase":
         ("::s3re::watcom::IsvSListIter", "watcom/isv_slist.h"),
     "WCPtrSListIter<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWin32Waitable>", "watcom/value_slist_iter.h"),
     "WCPtrConstSListIter<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWin32Waitable>", "watcom/value_slist_iter.h"),
     "WCValListIterBase<class DirectX::CGameThread *,class WCPtrSList<class DirectX::CGameThread>,class WCNIsvSLink<class DirectX::CGameThread *> >":
         ("::s3re::watcom::WCValListIterBase<::s3re::game::framework::CGameThread*>", "watcom/value_slist_iter.h"),
     "WCPtrSListIter<class DirectX::CGameThread>":
@@ -350,19 +361,19 @@ CPP_CLASSES = {
     "WCQueue<class LobbyClient::CStatusMessage,class WCValSList<class LobbyClient::CStatusMessage> >":
         ("::s3re::watcom::WCQueue<::s3re::game::lobby::StatusMessage>", "game/net/lobby_client_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCValListBase<class Win32::CWin32Waitable *,class WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >,class WCNIsvSLink<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCValSList<class Win32::CWin32Waitable *>":
-        ("::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCValSList<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCPtrListBase<class Win32::CWin32Waitable,class WCValSList<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "Win32::CWin32WaitableBag<class Win32::CWin32Waitable>":
-        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "Win32::CWin32WaitableBag<class DirectX::CGameThread>":
         ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CGameThread>", "game/framework/thread_layout.h"),
     "WCPtrSList<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >":
         ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CGameThread*>", "game/framework/thread_layout.h"),
     "WCValListBase<class DirectX::CGameThread *,class WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >,class WCNIsvSLink<class DirectX::CGameThread *> >":
@@ -941,8 +952,7 @@ def main(argv):
         return 0 if ok else 1
     source, header, build = generate()
     for path, text in ((OUT_CPP, source), (OUT_H, header)):
-        with open(os.path.join(ROOT, path), "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+        generated_file.write(os.path.join(ROOT, path), text)
     print(f"{OUT_CPP}: {len(build.structures)} structures; functions we don't provide: "
           f"{', '.join(hex(a) for a in build.not_ours) or 'none'}")
     return declare_callees.main(["--out", os.path.join(ROOT, OUT_CALLEES), "--scan", OUT_CPP,

@@ -9,6 +9,7 @@ Usage:
 """
 
 from __future__ import annotations
+import generated_file  # noqa: E402
 
 import os
 import re
@@ -262,12 +263,9 @@ def main():
     action = sys.argv[1] if len(sys.argv) > 1 else ""
     if action == "gen":
         text = generate()
-        with open(OUT, "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
-        with open(CONSTANTS_OUT, "w", encoding="utf-8", newline="\n") as f:
-            f.write(generate_constants())
-        with open(IMPORTS_OUT, "w", encoding="utf-8", newline="\n") as f:
-            f.write(generate_imports())
+        generated_file.write(OUT, text)
+        generated_file.write(CONSTANTS_OUT, generate_constants())
+        generated_file.write(IMPORTS_OUT, generate_imports())
         print(f"{len(variables())} variables")
         return 0
     if action == "check":

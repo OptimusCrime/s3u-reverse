@@ -162,7 +162,7 @@ struct CStructuredException;
 struct CSurface;
 struct CThread;
 struct CTimer;
-struct CWaitable;
+struct CWin32Waitable;
 template <typename T>
 struct CWin32WaitableBag;
 struct CWin32Handle;

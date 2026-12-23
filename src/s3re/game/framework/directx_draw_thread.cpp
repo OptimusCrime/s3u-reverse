@@ -210,7 +210,7 @@ std::uint32_t __fastcall DirectX_CGameThread_Start(framework::CGameThread* self,
     framework::CThread* parent = 0;
     if (app != nullptr) {
         // The application's virtual base: its vbtable (at +4) holds the offset.
-        parent = framework::VirtualBase<framework::CThread>(&app->vbtable, 1);
+        parent = app;
     }
 
     return self->CThread::Start(parent);

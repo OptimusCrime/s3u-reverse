@@ -53,10 +53,10 @@ struct CDirectInputErrorHandler : CObject {
 static_assert(sizeof(CDirectInputErrorHandler) == 4);
 
 // DirectX::CDirectInputDevice (0x20 bytes): an error handler and, at +4, a
-// CWaitable (whose handle part at +8 is the device's event handle), the
+// CWin32Waitable (whose handle part at +8 is the device's event handle), the
 // IDirectInput while Create runs and the IDirectInputDevice (DirectInput 3,
 // direct_input.h).
-struct CDirectInputDevice : CDirectInputErrorHandler, CWaitable {
+struct CDirectInputDevice : CDirectInputErrorHandler, CWin32Waitable {
     S3RE_GAME_HEAP_OPERATORS
     CDirectInputDevice();                            // 0x5b9d80
     ~CDirectInputDevice() noexcept(false) override;  // 0x5b9e40; slot 0: 0x5b9e00 (the handle part's: 0x5ba2e0)
@@ -78,7 +78,7 @@ struct CDirectInputDevice : CDirectInputErrorHandler, CWaitable {
     std::int32_t DISetDataFormat(const DIDATAFORMAT* format);
     // </generated methods>
 };
-static_assert(offsetof(CDirectInputDevice, handle) == 0x0c);  // (the CWaitable part is at +0x04)
+static_assert(offsetof(CDirectInputDevice, handle) == 0x0c);  // (the CWin32Waitable part is at +0x04)
 static_assert(offsetof(CDirectInputDevice, directInput) == 0x18);
 static_assert(sizeof(CDirectInputDevice) == 0x20);
 

@@ -227,6 +227,11 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     self->net_session = 0;
 }
 
+std::uint32_t ConsoleThreadFields::Shutdown() {
+    LeaveState();
+    return 0;  // (nobody uses the original's EAX)
+}
+
 // Purpose: Gives the screen back to Windows (the desktop's display mode
 // and normal cooperation) and destroys the DirectDraw object.
 void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void*) {

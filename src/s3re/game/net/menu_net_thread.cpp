@@ -105,7 +105,7 @@ std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase*
 
 namespace s3re::game {
 
-void __fastcall Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* edx);  // framework/win32_app_destructors.cpp
+
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
@@ -114,7 +114,7 @@ s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::f
     ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-s3re::game::framework::CWaitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
+s3re::game::framework::CWin32Waitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
                                              std::uint32_t key);  // game/net/net_small.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
@@ -140,7 +140,6 @@ constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaita
 S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);    // ~WCBareVectorBase<unsigned int> (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);  // ~WCBareVectorBase<String> (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleDestroy = S3RE_CODE(0x00618560, Win32_CInternetHandle_Destroy);  // Win32::CInternetHandle::~CInternetHandle (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kMessagedThreadDestroy = S3RE_CODE(0x0060f340, Win32_CMessagedThread_Destructor);  // Win32::CMessagedThread::~CMessagedThread (ours)
 
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
@@ -149,7 +148,7 @@ constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (reque
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-static_assert(sizeof(menus::CFTPThread) + sizeof(std::int32_t) + sizeof(framework::CWaitableRoot) == 0xac,
+static_assert(framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
 #pragma pack(push, 1)
@@ -314,23 +313,28 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyC
     return self;
 }
 
+// The FTP thread's destructor (the messaged thread's follows).
+menus::CFTPThread::~CFTPThread() noexcept(false) {
+    S3RE_PART_FUNCTION("@FTPThread_DestroyPart@4");
+    EraseAndTidy(&status);
+    versions.vtable = vtables::kWCVectorBase_uint;
+    S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&versions, nullptr);
+    files.vtable = vtables::kWCVectorBase_String;
+    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(&files, nullptr);
+    EraseAndTidyInline(&path);
+    EraseAndTidy(&host);
+    session.Destroy();
+    connection.Destroy();
+}
+
+// The destructor under its second name (S3RE_PART_FUNCTION): it gets the
+// CThread, the hooked function its CWin32Handle part.
+extern "C" void __fastcall FTPThread_DestroyPart(framework::CThread* self) noexcept(false);
+
 // Purpose: Destroys the FTP download thread's own parts (its texts, lists
 // and internet handles), then the messaged thread.
 void __fastcall CFTPThread_Destroy(framework::ThreadThis<menus::CFTPThread>* part, void*) {
-    menus::CFTPThread* const ftp = framework::ObjectFromThread(part);
-    EraseAndTidy(&ftp->status);
-    ftp->versions.vtable = vtables::kWCVectorBase_uint;
-    S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&ftp->versions, nullptr);
-    ftp->files.vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(&ftp->files, nullptr);
-    EraseAndTidyInline(&ftp->path);
-    EraseAndTidy(&ftp->host);
-    ftp->session.Destroy();
-    ftp->connection.Destroy();
-    // (the original's ECX here: the object + 0x10, inside the connection: the
-    // place ~CMessagedThread gets for the CMessagedThread base at +0)
-    S3RE_CALL(0x0060f340, Win32_CMessagedThread_Destructor)(framework::ThreadPlace<framework::CMessagedThread>(ftp),
-                                                           nullptr);
+    FTPThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(part));
 }
 
 S3RE_HOOK(0x0045eee0, MenuCNetThread_Construct, decltype(&MenuCNetThread_Construct), Original_MenuCNetThread_Construct, MenuCNetThread_Construct);
@@ -369,7 +373,6 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CL
 constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock (ours)
 
 constexpr std::uintptr_t kGameThreadOnStart = 0x005b6160;    // DirectX::CGameThread::OnStart (ours)
-
 
 namespace kit = ui::kit;
 using kit::kThis;
@@ -491,6 +494,9 @@ void FtpSetup(test::Rng& r, std::uint8_t* b) {
     for (const std::size_t at : {0x18u, 0x6cu, 0x7cu}) {
         PutString(r, b, kThis - at);
     }
+    constexpr std::size_t kFtp = kThis - 0xac;
+    kit::Put(b, kFtp, vbtables::kCFTPThread);
+    kit::Put(b, kFtp + 4, 0);  // no started event
 }
 
 struct Functions {
@@ -570,8 +576,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         kit::Stubs stubs;
         stubs.This<kUIntVectorDestroy, 0>()
             .This<kStringVectorDestroy, 0>()
-            .This<kInternetHandleDestroy, 0>()
-            .This<kMessagedThreadDestroy, 0>();
+            .This<kInternetHandleDestroy, 0>();
         Pair(ctx, "CFTPThread::~CFTPThread", cases, FtpSetup, static_cast<Member0>(test::AnyFunction(Original_CFTPThread_Destroy)), f.ftp, m0);
     }
     test::UnpatchBytes(g_importTimeGetTime.address());

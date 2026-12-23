@@ -78,7 +78,6 @@ S3RE_VTABLE(kMenusCDrawThread, 0x658474);          // Menus::CDrawThread
 S3RE_VTABLE(kMenusCDrawThread_handle, 0x658468);   // its CWin32Handle part (+4)
 S3RE_VTABLE(kMenusCDrawThread_screen, 0x65845c);   // its CScreen part (+0x54)
 S3RE_VTABLE(kMenusCDrawThread_element, 0x6583d8);  // its CScreenElement virtual base
-S3RE_DATA_CONSTANT(std::uint32_t, kMenusCDrawThread_vbtable, 0x6584ec);  // the CScreen part's vbtable (+0x58)
 // Menus::priv dialogs whose destructors restore their vtables (ui/menu_dialog_destructors.cpp).
 S3RE_VTABLE(kCMessageBox, 0x6583b8);               // Menus::priv::CMessageBox
 S3RE_VTABLE(kCMessageBox_group, 0x6583ac);         // its CScreenGroup part (+0x38)
@@ -475,11 +474,11 @@ S3RE_VTABLE(kCLocalPlayer_waitable, 0x65ce60);   // its Win32::CWaitable part (+
 S3RE_VTABLE(kCLocalPlayer_handle, 0x65ce54);     // its CWin32Handle part (+0x30)
 S3RE_VTABLE(kCRemotePlayer, 0x65ce90);           // DirectX::CRemotePlayer
 S3RE_VTABLE(kCDirectInputDevice_construct, 0x65cc84);  // during the constructor
-S3RE_VTABLE(kCDirectInputDevice_waitable, 0x65cc74);   // its CWaitable part (+4)
+S3RE_VTABLE(kCDirectInputDevice_waitable, 0x65cc74);   // its CWin32Waitable part (+4)
 S3RE_VTABLE(kCDirectInputDevice, 0x65cc6c);      // DirectX::CDirectInputDevice
 S3RE_VTABLE(kCDirectInputDevice_handle, 0x65cc60);  // its CWin32Handle part (+8)
 S3RE_VTABLE(kCDIMouse, 0x65cca8);                // DirectX::CDIMouse
-S3RE_VTABLE(kCDIMouse_waitable, 0x65cc98);       // its CWaitable part (+4)
+S3RE_VTABLE(kCDIMouse_waitable, 0x65cc98);       // its CWin32Waitable part (+4)
 S3RE_VTABLE(kCDIMouse_handle, 0x65cc8c);         // its CWin32Handle part (+8)
 S3RE_VTABLE(kCMouseSurface, 0x6574f8);           // Dirk::CMouseSurface (graphics/mouse_surface.cpp)
 S3RE_VTABLE(kCTextSurface, 0x6587f0);            // Dirk::CTextSurface (graphics/text_surface.cpp)
@@ -856,6 +855,7 @@ S3RE_DATA_CONSTANT(std::uint32_t, kOldOstrstream, 0x65dae4);         // ostrstre
 S3RE_DATA_CONSTANT(std::uint32_t, kOldIostream_ostream, 0x65db30);   // iostream's ostream part (+0xc) {0, 8}
 S3RE_DATA_CONSTANT(std::uint32_t, kOldIostream, 0x65db38);           // iostream {0, 0x14}
 S3RE_DATA_CONSTANT(std::uint32_t, kOldIstream, 0x65db48);            // istream {0, 0xc}
+S3RE_DATA_CONSTANT(std::uint32_t, kMenusCDrawThread, 0x6584ec);  // Menus::CDrawThread: the CScreen part's vbtable (+0x58)
 }  // namespace vbtables
 
 // _ThrowInfo records passed to _CxxThrowException.

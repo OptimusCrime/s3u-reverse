@@ -33,6 +33,7 @@ import struct
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import generated_file  # noqa: E402
 import call_lint  # noqa: E402
 import declare_callees  # noqa: E402
 from trivial import load_image  # noqa: E402
@@ -149,8 +150,7 @@ def main(argv):
             return 1
         print(f"vtable_tables: {count} vtables, {slots} slots, up to date")
         return 0
-    with open(path, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    generated_file.write(path, text)
     print(f"{OUT_CPP}: {count} vtables, {slots} slots")
     return declare_callees.main(["--out", os.path.join(ROOT, OUT_H), "--scan", OUT_CPP,
                                  "--title", "The functions in our vtables (msvc6/vtable_tables.cpp), named through",

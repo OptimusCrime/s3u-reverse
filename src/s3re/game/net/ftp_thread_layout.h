@@ -21,10 +21,15 @@ struct InternetHandle {
 };
 static_assert(sizeof(InternetHandle) == 0x14);
 
-#pragma pack(push, 1)
-// A Win32::CMessagedThread (its vbtable leads to the Win32::CThread virtual
-// base; the started event at +4).
 struct CFTPThread : framework::CMessagedThread {
+    // For a list of files on one server (url: its folder), and for one file
+    // given by its full address.
+    CFTPThread(const msvc6::String* url, const watcom::VectorBase* filesToLoad, const watcom::VectorBase* sizes,
+               std::uint32_t threadOwner);                                                    // 0x464a10
+    CFTPThread(const msvc6::String* url, std::uint32_t value, std::uint32_t threadOwner);     // 0x464df0
+    virtual ~CFTPThread() noexcept(false);  // 0x466280; slot 0: 0x466240
+    std::uint32_t Main() override;          // slot 5: 0x465520
+
     framework::CInternetHandle connection;  // +0x08 Win32::CInternetConnection
     framework::CFTPSession session;  // +0x18 Win32::CFTPSession
     std::uint32_t owner;             // +0x2c (0: patches; otherwise the lobby banner)
@@ -38,12 +43,9 @@ struct CFTPThread : framework::CMessagedThread {
     std::uint32_t error;             // +0x90 the caught error's code
     msvc6::String status;            // +0x94
 
-    // The Win32::CThread part and the message queue (the virtual bases).
-    framework::CThread* ThreadPart() { return framework::VirtualBase<framework::CThread>(&vbtable, 1); }
-    framework::CMessageQueue* QueuePart() { return framework::VirtualBase<framework::CMessageQueue>(&vbtable, 2); }
-    // Waits up to `timeout` ms for the thread's end (CWaitable's Wait).
-    void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { ThreadPart()->Wait(timeout, throwOnTimeout); }
-    void Delete() { delete ThreadPart(); }
+    // Waits up to `timeout` ms for the thread's end (CWin32Waitable's Wait).
+    void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { Wait(timeout, throwOnTimeout); }
+    void Delete() { delete static_cast<framework::CThread*>(this); }
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::menus::CFTPThread* ConstructFile(const s3re::msvc6::String* url, std::uint32_t value, std::uint32_t owner, std::uint32_t mostDerived);
@@ -62,19 +64,8 @@ static_assert(offsetof(CFTPThread, versions) == 0x6c);
 static_assert(offsetof(CFTPThread, progress) == 0x88);
 static_assert(offsetof(CFTPThread, done) == 0x8c);
 static_assert(offsetof(CFTPThread, status) == 0x94);
-static_assert(sizeof(CFTPThread) == 0xa4);
-#pragma pack(pop)
-
-// The whole object when it is the most derived one: the virtual bases.
-#pragma pack(push, 1)
-struct CFTPThreadObject : CFTPThread {
-    std::uint32_t vtordisp;           // +0xa4
-    framework::CThread thread;        // +0xa8
-    framework::CMessageQueue message_queue;  // +0xd0
-};
-#pragma pack(pop)
-static_assert(offsetof(CFTPThreadObject, thread) == 0xa8);
-static_assert(offsetof(CFTPThreadObject, message_queue) == 0xd0);
+static_assert(sizeof(CFTPThread) == 0xd8);
+static_assert(framework::kThreadPlace<CFTPThread> == 0xa8 && framework::kQueuePlace<CFTPThread> == 0xd0);
 
 }  // namespace s3re::game::menus
 

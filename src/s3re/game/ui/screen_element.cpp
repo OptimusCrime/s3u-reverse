@@ -185,13 +185,13 @@ std::uint32_t __fastcall DirectX_CSimpleSurface_DDBlt(framework::CSimpleSurface*
 // Construction and destruction
 // ---------------------------------------------------------------------------
 
-ui::CScreenElement::CScreenElement()
+ui::CScreenElement::CScreenElement(msvc6::FromMostDerived)
     : background(kDefaultBackground), rect{}, parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1), flag1f(0) {
     S3RE_ORIGINAL_VTABLE(this, kCScreenElement);
 }
 
 // Byte +0x1f is left as it was (the original doesn't set it here).
-ui::CScreenElement::CScreenElement(const RECT* place)
+ui::CScreenElement::CScreenElement(msvc6::FromMostDerived, const RECT* place)
     : background(kDefaultBackground), rect(*place), parent(nullptr), has_focus(0), mouse_inside(0), needs_redraw(1) {
     S3RE_ORIGINAL_VTABLE(this, kCScreenElement);
 }
@@ -216,7 +216,7 @@ S3RE_HOOK(0x00415660, CScreenElement_ConstructRect, decltype(&CScreenElement_Con
 
 // Purpose: Constructor of a UI element at a given screen rectangle.
 ui::CScreenElement* __fastcall CScreenElement_ConstructRect(s3re::game::ui::CScreenElement* self, void* /*edx*/, const RECT* rect) {
-    return ::new (self) CScreenElement(rect);
+    return ::new (self) CScreenElement({}, rect);
 }
 
 S3RE_HOOK(0x004156b0, CScreenElement_Destroy, decltype(&CScreenElement_Destroy), Original_CScreenElement_Destroy, CScreenElement_Destroy);
@@ -671,7 +671,7 @@ std::uint32_t __fastcall CGroupControl_OnParentChanged(ui::ElementThis<ui::CGrou
 
 ui::CStaticControl* __fastcall CStaticControl_Construct(ui::CStaticControl* self, void* edx, const RECT* rect);
 
-ui::CStaticControl::CStaticControl(const RECT* place) : CScreenElement(place) {
+ui::CStaticControl::CStaticControl(const RECT* place) : CScreenElement({}, place) {
     S3RE_ORIGINAL_VTABLE(this, kCStaticControl);
 }
 

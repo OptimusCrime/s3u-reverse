@@ -14,9 +14,9 @@
 //   (probably "close on destruction").
 //   CWin32Handle(a, b)     0x0060be60  CObject(); +4 = a, +8 = b; EAX = this.
 //                                      ret 8.
-// Win32::CWaitable (vtable 0x65d3c8 during construction, then 0x65d660)
+// Win32::CWin32Waitable (vtable 0x65d3c8 during construction, then 0x65d660)
 //   with a CWin32Handle at +4 (its vtable then set to 0x65d670) and +0x10:
-//   CWaitable(a, b)        0x0060bf50  +0 = 0x65d3c8, CWin32Handle(+4; a, b),
+//   CWin32Waitable(a, b)   0x0060bf50  +0 = 0x65d3c8, CWin32Handle(+4; a, b),
 //                                      +4 = 0x65d670, +0x10 = 0, +0 =
 //                                      0x65d660; EAX = this. ret 8.
 // Win32::CWindowBase (vtable 0x65d854): +4 the window handle.
@@ -56,7 +56,7 @@ using framework::CMessageQueue;
 using framework::CObject;
 using framework::CSimpleSurface;
 using framework::CSurface;
-using framework::CWaitable;
+using framework::CWin32Waitable;
 using framework::CWin32Handle;
 using framework::CWindowBase;
 
@@ -70,7 +70,7 @@ s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::f
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void* edx);
 framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framework::CObject* self, void* edx, std::uint32_t flags);
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
 s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t window);
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(s3re::game::framework::CSimpleSurface* self, void* edx);
@@ -126,11 +126,11 @@ framework::CWin32Handle::CWin32Handle(Win32Handle handle_, std::uint32_t owned_)
     S3RE_ORIGINAL_VTABLE(this, kCWin32Handle);
 }
 
-framework::CWaitableRoot::CWaitableRoot() {
+framework::CWaitable::CWaitable() {
     S3RE_ORIGINAL_VTABLE(this, kCWaitable);
 }
 
-framework::CWaitable::CWaitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_), bag(nullptr) {
+framework::CWin32Waitable::CWin32Waitable(Win32Handle handle_, std::uint32_t owned_) : CWin32Handle(handle_, owned_), bag(nullptr) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(handlePart, kCWin32Waitable_sub4);
     S3RE_ORIGINAL_VTABLE(this, kCWin32Waitable);
@@ -145,13 +145,13 @@ s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(CWi
     return ::new (object) CWin32Handle(handle, b);
 }
 
-S3RE_HOOK(0x0060bf50, Win32_CWaitable_Construct, decltype(&Win32_CWaitable_Construct), Original_Win32_CWaitable_Construct,
-          Win32_CWaitable_Construct);
+S3RE_HOOK(0x0060bf50, Win32_CWin32Waitable_Construct, decltype(&Win32_CWin32Waitable_Construct), Original_Win32_CWin32Waitable_Construct,
+          Win32_CWin32Waitable_Construct);
 
 // Purpose: Constructor of a waitable object (something a thread can wait
 // on, built around a Windows handle).
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(CWaitable* object, void* /*edx*/, void* handle, std::uint32_t b) {
-    return ::new (object) CWaitable(handle, b);
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(CWin32Waitable* object, void* /*edx*/, void* handle, std::uint32_t b) {
+    return ::new (object) CWin32Waitable(handle, b);
 }
 
 S3RE_HOOK(0x0060f960, Win32_CWindowBase_Construct, decltype(&Win32_CWindowBase_Construct), Original_Win32_CWindowBase_Construct,
@@ -262,7 +262,7 @@ struct Win32Functions {
 Win32Functions OriginalWin32() {
     return {test::AnyFunction(Original_Win32_CObject_Construct),      test::AnyFunction(Original_Win32_CObject_Destroy),
             Original_Win32_CObject_DeletingDestroy, test::AnyFunction(Original_Win32_CWin32Handle_Construct),
-            test::AnyFunction(Original_Win32_CWaitable_Construct),     test::AnyFunction(Original_Win32_CWindowBase_Construct),
+            test::AnyFunction(Original_Win32_CWin32Waitable_Construct),     test::AnyFunction(Original_Win32_CWindowBase_Construct),
             test::AnyFunction(Original_Win32_CMessageQueue_Construct), test::AnyFunction(Original_DirectX_CSimpleSurface_Construct),
             test::AnyFunction(Original_DirectX_CSimpleSurface_Construct4), test::AnyFunction(Original_DirectX_CDirectSoundBuffer_Construct),
             test::AnyFunction(Original_DirectX_CSurface_Construct)};
@@ -271,7 +271,7 @@ Win32Functions OriginalWin32() {
 Win32Functions OurWin32() {
     return {test::AnyFunction(&Win32_CObject_Construct),      test::AnyFunction(&Win32_CObject_Destroy),
             &Win32_CObject_DeletingDestroy, test::AnyFunction(&Win32_CWin32Handle_Construct),
-            test::AnyFunction(&Win32_CWaitable_Construct),     test::AnyFunction(&Win32_CWindowBase_Construct),
+            test::AnyFunction(&Win32_CWin32Waitable_Construct),     test::AnyFunction(&Win32_CWindowBase_Construct),
             test::AnyFunction(&Win32_CMessageQueue_Construct), test::AnyFunction(&DirectX_CSimpleSurface_Construct),
             test::AnyFunction(&DirectX_CSimpleSurface_Construct4), test::AnyFunction(&DirectX_CDirectSoundBuffer_Construct),
             test::AnyFunction(&DirectX_CSurface_Construct)};
@@ -331,8 +331,8 @@ void CompareWin32(test::Context& ctx, const Win32Functions& candidate, int cases
     }
 }
 
-framework::CWaitable* __fastcall WrongWaitable(CWaitable* self, void* /*edx*/, void* handle, std::uint32_t b) {
-    Win32_CWaitable_Construct(self, nullptr, handle, b);
+framework::CWin32Waitable* __fastcall WrongWaitable(CWin32Waitable* self, void* /*edx*/, void* handle, std::uint32_t b) {
+    Win32_CWin32Waitable_Construct(self, nullptr, handle, b);
     self->owned = reinterpret_cast<std::uint32_t>(handle);  // wrong: the handle object's second field gets the handle
     return self;
 }

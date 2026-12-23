@@ -43,7 +43,6 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -58,25 +57,12 @@
 
 namespace s3re::game {
 
-// Our replacements called here (S3RE_CALL, game/call.h).
-s3re::game::framework::CGameAppDraw* __fastcall DirectX_CGameAppDraw_Construct(s3re::game::framework::CGameAppDraw* self, void* /*edx*/, std::uint32_t instance, const char* b,
-                                                std::uint32_t c,
-                                                std::uint32_t mostDerived);  // framework/win32_app_constructors.cpp
-s3re::game::framework::CMutex* __fastcall Win32_CMutex_Construct(s3re::game::framework::CMutex* self, void* /*edx*/);          // framework/win32_app_members.cpp
-
 namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kThreadConstruct = 0x0060df70;       // Win32::CThread::CThread(a, b)
-constexpr std::uintptr_t kQueueConstruct = 0x0060d690;        // Win32::CMessageQueue::CMessageQueue(window)
-constexpr std::uintptr_t kGameAppDrawConstruct = 0x005b58d0;  // DirectX::CGameAppDraw::CGameAppDraw
-constexpr std::uintptr_t kEventConstruct = 0x0060c510;        // Win32::CEvent::CEvent
-constexpr std::uintptr_t kMutexConstruct = 0x0060c9e0;        // Win32::CMutex::CMutex
 constexpr std::uintptr_t kStringAssign = 0x00401d60;          // std::string::assign(x, pos, n)
 
-constexpr std::int32_t kThreadDistance = 0xd4;
-constexpr std::int32_t kQueueDistance = 0x100;
 constexpr std::uint32_t kWholeString = 0xffffffffu;  // the literal -1 some calls push instead of npos
 constexpr std::uint32_t kFolderChars = 150;
 constexpr std::uint32_t kStateB4 = 1;
@@ -128,7 +114,7 @@ void AssignThroughCopies(String* target, const char* text) {
 char g_consoleLeftover[kLeftoverBytes + 1];
 static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's literals");
 
-void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* self, void* edx, std::uint32_t instance, const char* cmdLine,
+void* __fastcall CConsoleThread_ConstructBody(ConsoleThreadFields* self, void* edx, void* instance, const char* cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived);
 void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
                                           std::uint32_t showCmd, std::uint32_t mostDerived);
@@ -157,54 +143,9 @@ __declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*
     }
 }
 
-// Purpose: constructor of the application object (CConsoleThread): the
-// framework bases, its events, mutex and state, and the game folder.
-void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* self, void*, std::uint32_t instance, const char* cmdLine,
-                                              std::uint32_t showCmd, std::uint32_t mostDerived) {
-    ConsoleThreadFields* const fields = self;
-    if (mostDerived != 0) {
-        self->CApplication::vbtable = framework::VbtableAt(vbtables::kCConsoleThread);
-        self->CMessagedThread::vbtable = framework::VbtableAt(vbtables::kCConsoleThread_messaged);
-        framework::ThreadPartOf(self)->Construct(0u, 0u);
-        framework::QueuePartOf(self)->Construct(0u);
-    }
-    S3RE_CALL(kGameAppDrawConstruct, DirectX_CGameAppDraw_Construct)(self, nullptr, instance, cmdLine, showCmd, 0u);
-    fields->game_state = 0;
-    fields->console_queue = 0;
-    fields->object4c = 0;
-    fields->object50 = 0;
-    fields->main_window = 0;
-    fields->direct_draw = 0;
-    fields->mouse = nullptr;
-    fields->object60 = 0;
-    fields->event64.Construct();
-    fields->event78.Construct();
-    fields->draw_thread = nullptr;
-    fields->logic_90 = nullptr;
-    fields->menu_draw_thread = nullptr;
-    fields->net_session = 0;
-    fields->net_thread = nullptr;
-    fields->lobby = nullptr;
-    fields->lobby_manager = 0;
-    fields->ready_b0 = 0;
-    fields->exiting_b1 = 0;
-    fields->network_b2 = 0;
-    fields->winsock_b3 = 0;
-    fields->steps_b4 = kStateB4;
-    fields->step_key_b8 = 0;
-    S3RE_CALL(kMutexConstruct, Win32_CMutex_Construct)(&fields->mutex_c0, nullptr);
-
-    // The vtables and vtordisps (0x40450e).
-    const std::int32_t* const* const vbptr = &self->CApplication::vbtable;
-    self->vtable = vtables::kCConsoleThread;
-    msvc6::StoreVtableWord(framework::VirtualBase<framework::CThread>(vbptr, 1), vtables::kCConsoleThread_thread);
-    msvc6::StoreVtableWord(static_cast<framework::CWin32Handle*>(framework::VirtualBase<framework::CThread>(vbptr, 1)), vtables::kCConsoleThread_handle);
-    msvc6::StoreVtableWord(framework::VirtualBase<framework::CMessageQueue>(vbptr, 2), vtables::kCConsoleThread_queue);
-    framework::Vtordisp(vbptr, 1) = (*vbptr)[1] - kThreadDistance;
-    framework::Vtordisp(vbptr, 2) = (*vbptr)[2] - kQueueDistance;
-    fields->value_bc = kValueBc;
-
-    // The game folder (0x404569).
+// The game folder's text (0x404569): set, then cut to what the leftover
+// stack text gives.
+static void SetGameFolder() {
     String* const folder = &g_gameFolder;
     String first;
     NewString(&first);
@@ -226,19 +167,67 @@ void* __fastcall CConsoleThread_ConstructBody(s3re::game::ConsoleThreadFields* s
     msvc6::detail::Release(folderCopy.ptr);  // the inline _Tidy(true) (0x4047dd)
     msvc6::detail::Clear(&folderCopy);
     DestroyString(&first);
-    return self;
+}
+
+ConsoleThreadFields::ConsoleThreadFields(void* programInstance, const char* programCommandLine, std::uint32_t show)
+    : CThread(0, 0,
+              (S3RE_ORIGINAL_VBTABLE(this, 4, kCConsoleThread),
+               S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCConsoleThread_messaged))),
+      CMessageQueue(0u),
+      CGameAppDraw(programInstance, programCommandLine, show),
+      game_state(0),
+      console_queue(nullptr),
+      object4c(nullptr),
+      object50(nullptr),
+      main_window(nullptr),
+      direct_draw(nullptr),
+      mouse(nullptr),
+      object60(nullptr),
+      draw_thread(nullptr),
+      logic_90(nullptr),
+      menu_draw_thread(nullptr),
+      net_session(nullptr),
+      net_thread(nullptr),
+      lobby(nullptr),
+      lobby_manager(nullptr),
+      ready_b0(0),
+      exiting_b1(0),
+      network_b2(0),
+      winsock_b3(0),
+      steps_b4(kStateB4),
+      step_key_b8(0) {
+    S3RE_PART_FUNCTION("@ConsoleThread_ConstructPart@24");
+    S3RE_ORIGINAL_VTABLE(this, kCConsoleThread);
+    S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCConsoleThread_thread);
+    S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kCConsoleThread_handle);
+    S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCConsoleThread_queue);
+    value_bc = kValueBc;
+    SetGameFolder();
+}
+
+// The constructor under its second name (S3RE_PART_FUNCTION), with the hidden
+// last argument.
+extern "C" ConsoleThreadFields* __fastcall ConsoleThread_ConstructPart(ConsoleThreadFields* self, void* edx,
+                                                                       void* instance, const char* cmdLine,
+                                                                       std::uint32_t showCmd,
+                                                                       std::uint32_t mostDerived) noexcept(false);
+
+// Purpose: constructor of the application object (CConsoleThread): the
+// framework bases, its events, mutex and state, and the game folder.
+void* __fastcall CConsoleThread_ConstructBody(ConsoleThreadFields* self, void*, void* instance, const char* cmdLine,
+                                              std::uint32_t showCmd, std::uint32_t mostDerived) {
+    return ConsoleThread_ConstructPart(self, nullptr, instance, cmdLine, showCmd, mostDerived);
 }
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (b3-part4; run and passed 2026-12-09, t6). A static arena holds the object
-// (the real vbtables give the part offsets); the CThread, CMessageQueue,
-// CGameAppDraw, CEvent and CMutex constructors are recording stubs
-// (test/callee_stub.h); the string functions run for real on the game
-// heap. g_gameFolder is saved, set empty per run and restored. Each run is
+// (the real vbtables give the part offsets); the base classes', the events'
+// and the mutex's constructors and the string functions run, these on the game
+// heap; g_app is null before and restored. g_gameFolder is saved, set empty per run and restored. Each run is
 // called from the same helper after the stack below it was filled with a
 // per-case leftover text (sometimes empty, sometimes over 150 characters).
-// Compared: EAX, the calls, the arena and the folder's text.
+// Compared: EAX, the arena, whether g_app is the object, the folder's text.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -248,7 +237,7 @@ alignas(16) std::uint8_t g_arena[kArenaBytes];
 
 struct Outcome {
     std::uint32_t eax = 0;
-    std::vector<test::StubCall> calls;
+    bool appIsObject = false;
     std::uint8_t arena[kArenaBytes];
     std::string folder;
 };
@@ -275,17 +264,11 @@ Outcome RunOnce(ConsoleThreadConstructFn fn, const std::uint8_t* arena, std::uin
     std::memcpy(g_arena, arena, kArenaBytes);
     String* const folder = &g_gameFolder;
     std::memset(folder, 0, sizeof(String));
-    {
-        test::CalleeStubs stubs;
-        stubs.SetWorld(reinterpret_cast<CGameData*>(g_arena));
-        stubs.Install<2, kThreadConstruct>();
-        stubs.Install<1, kQueueConstruct>();
-        stubs.Install<4, kGameAppDrawConstruct>();
-        stubs.Install<0, kEventConstruct>();
-        stubs.Install<0, kMutexConstruct>();
-        out.eax = RunPrimed(fn, mostDerived) - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_arena));
-        out.calls = stubs.Take();
-    }
+    framework::CApplication* const savedApp = g_app.get();
+    g_app = nullptr;  // (a second application is an assertion)
+    out.eax = RunPrimed(fn, mostDerived) - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_arena));
+    out.appIsObject = g_app.get() == reinterpret_cast<framework::CApplication*>(g_arena + 0x40);
+    g_app = savedApp;
     std::memcpy(out.arena, g_arena, kArenaBytes);
     out.folder.assign(folder->ptr != nullptr ? folder->ptr : "", folder->len);
     return out;
@@ -300,7 +283,7 @@ void Compare(test::Context& ctx, ConsoleThreadConstructFn ours, int cases) {
         for (auto& b : arena) {
             b = static_cast<std::uint8_t>(ctx.rng().Next32());
         }
-        // The vbptr the base constructor would leave (the stub doesn't).
+        // The vbptrs (a constructor without mostDerived leaves them).
         const auto Store = [](std::uint8_t* at, std::uint32_t value) { std::memcpy(at, &value, sizeof(value)); };
         Store(arena + 0x40 + 4, vbtables::kCConsoleThread);
         Store(arena + 0x40 + 0xc, vbtables::kCConsoleThread_messaged);
@@ -314,7 +297,7 @@ void Compare(test::Context& ctx, ConsoleThreadConstructFn ours, int cases) {
         const std::uint32_t mostDerived = ctx.rng().Chance(1, 4) ? 0 : 1;
         const Outcome a = RunOnce(Original_CConsoleThread_Construct, arena, mostDerived);
         const Outcome b = RunOnce(ours, arena, mostDerived);
-        if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls) ||
+        if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.appIsObject && b.appIsObject) ||
             !S3RE_EXPECT_MEM_EQ(a.arena, b.arena, kArenaBytes) || !S3RE_EXPECT(a.folder == b.folder)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             break;

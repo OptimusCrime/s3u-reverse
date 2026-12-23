@@ -174,7 +174,7 @@ S3RE_HOOK(0x005b5dc0, DirectX_CGameMainWindow_OnClose, decltype(&DirectX_CGameMa
 // Purpose: WM_CLOSE of the game window: tells the application, then
 // Windows' default handling.
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* /*self*/, void* /*edx*/, HWND__* hwnd) {
-    static_cast<framework::CGameAppDraw*>(g_app.get())->Virtual().StopThreads();
+    static_cast<framework::CGameAppDraw*>(g_app.get())->StopThreads();
 
     return g_importDefWindowProcA.get()(hwnd, kWmClose, 0, 0);
 }

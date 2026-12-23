@@ -4,14 +4,14 @@
 // VERIFY (see win32_synchronize.cpp): ThrowWin32Error with GetLastError()
 // and an empty location; ThrowMMError for the multimedia timer calls.
 //
-// CTimer (0x30 bytes, framework::CTimer): a CWaitable (+0, vtable 0x65d6e4;
+// CTimer (0x30 bytes, framework::CTimer): a CWin32Waitable (+0, vtable 0x65d6e4;
 // its CWin32Handle part at +4 with vtable 0x65d6d8, the handle at +8) that
 // is either a waitable timer (Windows 98 / NT: CreateWaitableTimerA exists
 // in Kernel32) or, without one, a multimedia timer (timeSetEvent) that sets
 // an event (+0x1c) from its callback 0x60d640.
 //
 // Win32::CTimer::CTimer (0x0060cc70): (resolution) ret 4 -> this:
-//   CWaitable(0, 0) 0x60bf50; +0x14 = resolution, +0x18..+0x2c = 0, the
+//   CWin32Waitable(0, 0) 0x60bf50; +0x14 = resolution, +0x18..+0x2c = 0, the
 //   vtables. hKernel = GetModuleHandleA("Kernel32") (VERIFY "hKernel !=
 //   NULL", line 261). +0x20 = GetProcAddress(hKernel,
 //   "CreateWaitableTimerA"); if found, +0x24 / +0x28 / +0x2c = the
@@ -80,7 +80,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowMMError(const char* text, const char* file, std::int32_t line,
                                    std::uint32_t code);  // framework/win32_throwers.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* /*edx*/, void* handle,
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* /*edx*/, void* handle,
                                            std::uint32_t b);                 // framework/win32_classes.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);    // framework/win32_thread_destructors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
@@ -214,10 +214,10 @@ framework::CEvent* NewEvent() {
 
 }  // namespace
 
-// (When a check throws, the CWaitable built so far is destroyed, as in the
+// (When a check throws, the CWin32Waitable built so far is destroyed, as in the
 // original's unwind map.)
 framework::CTimer::CTimer(std::uint32_t resolution_)
-    : CWaitable(nullptr, 0),
+    : CWin32Waitable(nullptr, 0),
       resolution(resolution_),
       timer_id(0),
       event(nullptr),
@@ -363,7 +363,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framewor
 // On a buffer: the imports are scripted fakes (patched import slots) that
 // log their arguments and draw results from a seeded Rng (failures make the
 // original and ours throw, caught with CatchGameException); the timer's
-// function pointers (+0x20..+0x2c) are fakes too; the CWaitable / CEvent
+// function pointers (+0x20..+0x2c) are fakes too; the CWin32Waitable / CEvent
 // constructors, ~CWin32Waitable and the virtual calls are recording stubs.
 // Compared: EAX, the buffer, the log, the stub calls and the exception.
 
@@ -492,7 +492,7 @@ std::uint32_t RunCase(const Case& c, const Functions& f, std::uint8_t* image) {
     case 0:
         return AddressOf(f.construct(timer, nullptr, c.a)) - AddressOf(image);
     case 1:
-        return f.destroy(image + sizeof(framework::CWaitableRoot), nullptr);
+        return f.destroy(image + sizeof(framework::CWaitable), nullptr);
     case 2:
         return f.start(timer, nullptr, &c.due, c.period, c.a);
     case 3:

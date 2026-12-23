@@ -416,7 +416,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     auto* const savedLock = g_graphicsDataLock.get();
     gfx::CGraphicsData* const savedGfx = g_gfxData;
     const std::int32_t savedDisplay[3] = {g_displayWidth, g_displayHeight, g_displayBitsPerPixel};
-    g_graphicsDataLock = reinterpret_cast<framework::CWaitable*>(&fx.lock);
+    g_graphicsDataLock = reinterpret_cast<framework::CWin32Waitable*>(&fx.lock);
     g_gfxData = reinterpret_cast<gfx::CGraphicsData*>(0x5a5a5a5a);
     g_displayWidth = c.display[0];
     g_displayHeight = c.display[1];

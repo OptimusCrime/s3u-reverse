@@ -30,7 +30,7 @@
 //   if the handle +4 is not 0 and +8 == 1 (the object owns it), CloseHandle
 //   (import 0x655180); then +4 = +8 = 0. EAX = CloseHandle's result if it
 //   was called, else the handle that was read.
-// Win32::CThread::CThread (0x0060df70): (a, b) CWaitable(0, 0), +0x14 = 0,
+// Win32::CThread::CThread (0x0060df70): (a, b) CWin32Waitable(0, 0), +0x14 = 0,
 //   +0x1c = a, +0x18 = 1, +0x20 = b, +0x24 = 0, vtables +0 = 0x65d710 and
 //   +4 = 0x65d704; EAX = this. ret 8.
 
@@ -63,7 +63,7 @@ void NoOp();  // ai/ai_constant_slots.cpp
 
 // win32_classes.cpp
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 
 namespace {
 
@@ -320,8 +320,8 @@ s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(CThread* thre
     return ::new (thread) CThread(a, b);
 }
 
-framework::CThread::CThread(std::uint32_t a, std::uint32_t b)
-    : CWaitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
+framework::CThread::CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDerived)
+    : CWin32Waitable(nullptr, 0), threadId(0), state(1), unk1c(a), unk20(b), unk24(0) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(handlePart, kCThread_sub4);
     S3RE_ORIGINAL_VTABLE(this, kCThread);

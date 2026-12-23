@@ -38,6 +38,7 @@ Usage: python tools/class_methods.py gen|check|skipped   (check: part of
 import os
 import re
 import sys
+import generated_file  # noqa: E402
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCES = os.path.join(ROOT, "src", "s3re")
@@ -184,7 +185,7 @@ CLASSES = [
           "game/framework/lock_methods.h"),
     Class("CWin32Handle", "Win32_CWin32Handle", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/win32_handle_methods.h"),
-    Class("CWaitable", "Win32_CWin32Waitable", "s3re::game::framework", "game/framework/thread_layout.h",
+    Class("CWin32Waitable", "Win32_CWin32Waitable", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/waitable_methods.h"),
     Class("CEvent", "Win32_CEvent", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/event_methods.h"),
@@ -294,7 +295,7 @@ CLASSES = [
           "game/framework/directdraw_device_methods.h"),
     Class("CException", "Win32_CException", "s3re::game::framework", "game/framework/exceptions.h",
           "game/framework/exception_methods.h"),
-    Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/framework_layout.h",
+    Class("CMessageQueue", "Win32_CMessageQueue", "s3re::game::framework", "game/framework/thread_layout.h",
           "game/framework/message_queue_methods.h"),
     Class("CWindowBase", "Win32_CWindowBase", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/window_base_methods.h"),
@@ -441,7 +442,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CSimpleSurface": "s3re::game::framework::CSimpleSurface",
          "CSoundFile": "s3re::game::framework::CSoundFile",
          "CThread": "s3re::game::framework::CThread",
-         "CWaitable": "s3re::game::framework::CWaitable",
+         "CWin32Waitable": "s3re::game::framework::CWin32Waitable",
          "CWin32Handle": "s3re::game::framework::CWin32Handle",
          "CFile": "s3re::game::framework::CFile",
          "CWindowBase": "s3re::game::framework::CWindowBase",
@@ -909,8 +910,7 @@ def errors():
 def main():
     if sys.argv[1:] == ["gen"]:
         for path, text in generated().items():
-            with open(path, "w", encoding="utf-8", newline="\n") as f:
-                f.write(text)
+            generated_file.write(path, text)
         sources = registrations()
         print(", ".join(f"{c.name} {len(methods(c, sources)[0])}" for c in CLASSES))
         return 0

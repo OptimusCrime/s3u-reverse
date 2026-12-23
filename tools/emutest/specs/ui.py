@@ -6239,8 +6239,9 @@ SPECS += [Spec("CConnectionDialog_Destroy", 0x0047d7a0, "fastcall", [one_of(WORL
 # its vbptr (+0x58) -> a vbtable with displacement 0xf8 (the most derived
 # constructor stores the game's own). Constructor: random arguments, the
 # allocator failing sometimes (ThrowOutOfMemory ends the run),
-# g_campaignMission random; the base constructors probed. Destructor (ECX
-# = object + 4): the timer (+0xfc) 0 or a FAKE_VTABLE object at its +4; the bag's list
+# g_campaignMission random; the base classes' constructors and destructors
+# run (ours are the compiler's calls). Destructor (ECX = object + 4; a thread
+# that never ran, a screen with children: cd_screen): the timer (+0xfc) 0 or a FAKE_VTABLE object at its +4; the bag's list
 # handed out by the probed get(0) as for CLogicThread (lt_get_link); the
 # CScreen part's message list with entries or none. Dead: the bag list
 # base's "entries left" branch (0x49322a, the loop empties it).
@@ -6264,16 +6265,17 @@ SPECS += [
     Spec("MenusDrawThread_Construct", 0x00492f50, "fastcall",
          [one_of(WORLD_BASE + MDT_OBJECT), anything, anything, anything, anything,
           lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32)]), anything, one_of(0, 1)],
-         presets=mdt_parts, globals=mdt_mission, new_fails=0.2,
-         callees={0x00415610: (0, "thiscall", "probe"), 0x005b6530: (0, "thiscall", "probe"),
-                  0x00417d10: (1, "thiscall", "probe"),  # (CObject() and ~CObject run)
-                  0x0060cc70: (1, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw")}),
+         presets=mdt_parts, globals=mdt_mission, new_fails=0.3,
+         new_fails_size=(0x30, None),  # only the timer's memory, or all: then the thread's constructor throws
+         callees={0x0060cc70: (1, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw"),
+                  0x0060c530: (4, "thiscall", "probe")}),  # CEvent::Create
     Spec("MenusDrawThread_Destroy", 0x00493140, "fastcall", [one_of(WORLD_BASE + MDT_OBJECT + 4), anything],
-         presets=mdt_parts,
+         presets=lambda rng, pool, args: (mdt_parts(rng, pool, args) + no_thread_parts(rng, pool, args, MDT_OBJECT)
+                                          + gm_group_lists(rng, MDT_OBJECT + 0x54)),
          callees={0x0060b500: (1, "thiscall", "probe", lt_get_link), 0x005b7ff0: (1, "thiscall", "probe"),
                   0x0060b560: (0, "thiscall", "probe"), 0x0059f200: (0, "thiscall", "probe"),
                   0x0060b5a0: LIST_BASE_DESTROY,
-                  0x00416da0: (0, "thiscall", "probe"), 0x005b65a0: (0, "thiscall", "probe")},
+                  0x00416fe0: (1, "thiscall", "probe", gm_remove_last_child), 0x0060bf20: net_probe()},
          virtuals={0: 1}, exempt_blocks=(0x0049322a,), eax_mask=0),
 ]
 

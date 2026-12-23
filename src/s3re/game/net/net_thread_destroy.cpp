@@ -65,7 +65,7 @@ s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::Sk
 namespace s3re::game {
 std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
-    s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void*);  // game/framework/win32_app_destructors.cpp
+    s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void*);  // game/framework/win32_app_destructors.cpp
 void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 

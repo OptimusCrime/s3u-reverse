@@ -6,6 +6,7 @@
 // threads derive from these. Free of <windows.h>, so the simulation's
 // headers can include it. Every struct is packed and checked.
 
+#include "msvc6/virtual_base.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/value_slist.h"
 #include "game/framework/object.h"
@@ -14,6 +15,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <type_traits>
 
 namespace s3re::game::framework {
 
@@ -75,37 +77,38 @@ struct CLock {
 };
 static_assert(sizeof(CLock) == 4);
 
-// Win32::CWaitable (RTTI name): the root of everything a thread can wait for.
-// (Our CWaitable is RTTI's Win32::CWin32Waitable, below.)
-struct CWaitableRoot {
-    CWaitableRoot();
+// Win32::CWaitable: the root of everything a thread can wait for.
+struct CWaitable {
+    CWaitable();
     virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // slot 0
 };
-static_assert(sizeof(CWaitableRoot) == 4);
+static_assert(sizeof(CWaitable) == 4);
 
-// Win32::CWin32Waitable (an object a thread can wait for): a CWaitableRoot
+// Win32::CWin32Waitable (an object a thread can wait for): a CWaitable
 // and, at +4 with a vtable of its own, the CWin32Handle waited for.
-struct CWaitable : CWaitableRoot, CWin32Handle {
+struct CWin32Waitable : CWaitable, CWin32Handle {
     S3RE_GAME_HEAP_OPERATORS
-    CWaitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
-    ~CWaitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
+    CWin32Waitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
+    ~CWin32Waitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
     std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // slot 0: 0x60c060
     virtual std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout,
                                                      std::uint32_t wakeMask);          // slot 1: 0x60c2c0
     virtual std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);   // slot 2: 0x60c3e0
 
-    CWin32WaitableBag<CWaitable>* bag;     // +0x10 the objects waited for together with it, or null (owned;
-                           //       ~CWin32Waitable 0x60bfe0 clears and deletes it)
+    // +0x10 the objects waited for together with it, or null (owned;
+    // ~CWin32Waitable 0x60bfe0 clears and deletes it)
+    CWin32WaitableBag<CWin32Waitable>* bag;
 
     // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CWin32Waitable* Construct(void* handle, std::uint32_t b);
     std::uint32_t IsSame(void* other);
     // </generated methods>
 };
-static_assert(offsetof(CWaitable, handle) == 0x08);  // (the CWin32Handle part is at +0x04)
-static_assert(offsetof(CWaitable, bag) == 0x10);
-static_assert(sizeof(CWaitable) == 0x14);
+static_assert(offsetof(CWin32Waitable, handle) == 0x08);  // (the CWin32Handle part is at +0x04)
+static_assert(offsetof(CWin32Waitable, bag) == 0x10);
+static_assert(sizeof(CWin32Waitable) == 0x14);
 
-// The waitable object (a CWaitable or a class derived from it) whose
+// The waitable object (a CWin32Waitable or a class derived from it) whose
 // CWin32Handle part is `handle`: the destructors of these classes get that
 // part (+4) as their `this`.
 template <typename Object>
@@ -130,7 +133,7 @@ struct PtrSList {
 static_assert(sizeof(PtrSList) == sizeof(watcom::IsvSList));
 
 // Win32::CWin32WaitableBag<T>: a list of objects derived from CWin32Waitable
-// that a thread waits for (T = CWaitable) or that belong to the application
+// that a thread waits for (T = CWin32Waitable) or that belong to the application
 // (T = CGameThread). The bag owns them: its destructor deletes those still
 // in it. A CObject and, at +4 with a vtable of its own, the list. The
 // original has the constructor inlined everywhere; the two instances' own
@@ -141,7 +144,7 @@ struct CWin32WaitableBag : CObject, watcom::WCPtrSList<T> {
     CWin32WaitableBag();
     ~CWin32WaitableBag() noexcept(false) override;  // 0x463020, 0x5b8460; slot 0: 0x4639a0, 0x5b8440
 };
-using CWaitableBag = CWin32WaitableBag<CWaitable>;
+using CWaitableBag = CWin32WaitableBag<CWin32Waitable>;
 using CGameThreadBag = CWin32WaitableBag<CGameThread>;
 
 template <typename T>
@@ -167,8 +170,8 @@ CWin32WaitableBag<T>::~CWin32WaitableBag() noexcept(false) {
     list->ClearAndDestroy();
 }
 
-// Win32::CEvent: a CWaitable whose handle is a Windows event.
-struct CEvent : CWaitable {
+// Win32::CEvent: a CWin32Waitable whose handle is a Windows event.
+struct CEvent : CWin32Waitable {
     CEvent();  // 0x60c510; the handle part's slot 0: 0x60ca00 (CMutex's and CSemaphore's too)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -181,21 +184,23 @@ struct CEvent : CWaitable {
 };
 static_assert(sizeof(CEvent) == 0x14);
 
-// Win32::CSemaphore: a CWaitable whose handle is a Windows semaphore.
-struct CSemaphore : CWaitable {
+// Win32::CSemaphore: a CWin32Waitable whose handle is a Windows semaphore.
+struct CSemaphore : CWin32Waitable {
     CSemaphore();  // 0x60c770
 };
 static_assert(sizeof(CSemaphore) == 0x14);
 
-// Win32::CMutex: a CWaitable whose handle is a Windows mutex.
-struct CMutex : CWaitable {
+// Win32::CMutex: a CWin32Waitable whose handle is a Windows mutex.
+struct CMutex : CWin32Waitable {
     CMutex();  // 0x60c9e0
 };
 static_assert(sizeof(CMutex) == 0x14);
 
-// Win32::CThread: a CWaitable plus the thread's start parameters.
-struct CThread : CWaitable {
-    CThread(std::uint32_t a, std::uint32_t b);  // 0x60df70
+// Win32::CThread: a CWin32Waitable plus the thread's start parameters.
+struct CThread : CWin32Waitable {
+    // 0x60df70; as a virtual base with S3RE_ORIGINAL_VBTABLE. (One constructor: an inline one that
+    // delegates to it needs the compiler's vtable, which the injected Release build doesn't have.)
+    CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDerived = {});
     ~CThread() noexcept(false) override;        // 0x60dff0; the handle part's slot 0: 0x60dfc0
     virtual std::uint32_t IsMessagedThread();   // slot 3: 0x610310
     virtual void OnStart();                     // slot 4: 0x60e5d0 (a jump to 0x610370)
@@ -223,10 +228,39 @@ static_assert(offsetof(CThread, unk1c) == 0x1c);
 static_assert(offsetof(CThread, unk24) == 0x24);
 static_assert(sizeof(CThread) == 0x28);
 
-// Win32::CMessagedThread: the part of a thread object that has its own
-// message queue. Its CThread is a virtual base, found through the vbtable.
-struct CMessagedThread {
-    const std::int32_t* vbtable;  // +0x00
+// Win32::CMessageQueue (a thread's Windows message queue wrapper; not the
+// logic/net MessageQueue of logic_thread_layout.h). RTTI base: Win32::CObject.
+struct CMessageQueue : CObject {
+    explicit CMessageQueue(std::uint32_t ownerWindow);  // 0x60d690
+    ~CMessageQueue() noexcept(false) override = default;  // slot 0: 0x5b9e20 (~CObject)
+    virtual void OnIdle();  // slot 1: 0x60d720 (asserts: a class with idle work overrides it)
+    // A message posted to the thread, not to a window: ignored.
+    virtual std::uint32_t OnThreadMessage(std::uint32_t /*message*/, std::uint32_t /*wParam*/, std::uint32_t /*lParam*/) { return 0; }  // slot 2: 0x41abd0
+
+    std::uint32_t window;  // +0x04 the HWND filter passed to GetMessageA (0 = all windows)
+
+    // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CMessageQueue* Construct(std::uint32_t window);
+    std::uint32_t HasPendingMessage() const;
+    std::uint32_t ProcessMessage(std::uint32_t* quitCode);
+    std::uint32_t Run();
+    std::uint32_t RunWithIdle();
+    // </generated methods>
+};
+static_assert(offsetof(CMessageQueue, window) == 0x04);
+static_assert(sizeof(CMessageQueue) == 8);
+
+// Win32::CMessagedThread: a thread with a Windows message queue of its own.
+// The CThread and the CMessageQueue are virtual bases (msvc6/virtual_base.h):
+// a class that is both this and a CApplication has one of each.
+struct CMessagedThread : virtual CThread, virtual CMessageQueue {
+    S3RE_GAME_HEAP_OPERATORS  // (both bases have them)
+    CMessagedThread(std::uint32_t a, std::uint32_t b);  // 0x60f290 (a, b: the CThread's, when the object is just this)
+    virtual ~CMessagedThread() noexcept(false);         // 0x60f340; slot 0: 0x610210
+    std::uint32_t IsMessagedThread() override;          // slot 3: 0x466200
+    void OnStart() override;                            // slot 4: 0x60f430
+    std::uint32_t Main() override;                      // slot 5: 0x60f470
+
     CEvent* startedEvent;         // +0x04
 
     // <generated methods: python tools/class_methods.py gen>
@@ -235,7 +269,8 @@ struct CMessagedThread {
     std::uint32_t Start(void* parent);
     // </generated methods>
 };
-static_assert(sizeof(CMessagedThread) == 8);
+static_assert(offsetof(CMessagedThread, startedEvent) == 0x04);
+static_assert(sizeof(CMessagedThread) == 0x3c);
 
 // DirectX::CGameThread (0x44 bytes): a thread whose Main calls Step until it
 // is told to quit; stepping stops while the game's window is inactive.
@@ -304,79 +339,129 @@ static_assert(sizeof(CGameDrawThread) == 0x54);
 
 // The application classes (Win32\Classes.cpp, DirectX\Gamebase.cpp; RTTI
 // names). Each has Win32::CThread as a virtual base (the application object
-// is the main thread), the windowed ones also Win32::CMessageQueue. These
-// structs are a class's own part only: in a complete object of exactly that
-// class the virtual bases follow it, each after its vtordisp dword (CThread
-// first, then CMessageQueue); in a derived class's object they lie wherever
-// its virtual-base table says (entry 1: the CThread part, entry 2: the
-// CMessageQueue part, relative to the vbptr). Constructors:
-// win32_app_constructors.cpp, destructors: win32_app_destructors.cpp.
+// is the main thread), the windowed ones also Win32::CMessageQueue: in a
+// complete object of exactly that class they follow its own part, the CThread
+// first; in a derived class's object they lie after that class's part.
+// Constructors: win32_app_constructors.cpp, destructors:
+// win32_app_destructors.cpp.
 
-// Win32::CApplication (own part 0xc bytes; virtual base CThread).
-struct CApplication {
-    std::uint32_t vtable;          // +0x00
-    const std::int32_t* vbtable;   // +0x04
-    void* instance;                // +0x08 the constructor's first argument (the program's HINSTANCE;
+// Win32::CApplication: the program (own part 0xc bytes).
+struct CApplication : virtual CThread {
+    explicit CApplication(void* programInstance);  // 0x60ec50
+    virtual ~CApplication() noexcept(false);       // 0x60ed50; slot 0: 0x6101a0
+    virtual void Start();                          // own slot 0: 0x60ed90 (asserts: an application isn't started but run)
+    void OnStart() override { CThread::OnStart(); }                      // slot 4: 0x60e5d0
+    void OnExit() override { CThread::OnExit(); }                        // slot 6: 0x428720
+    std::uint32_t Execute() override { return CThread::Execute(); }      // slot 7: 0x60f000
+    void HandleUnhandledException(std::uint32_t kind, void* exception) override;  // slot 8: 0x60f010
 
-                                   //       CConsoleThread's EnterState passes it to CCDAudio::Init)
+    void* instance;                // +0x08 the program's HINSTANCE (CConsoleThread's EnterState passes it to CCDAudio::Init)
 };
-static_assert(sizeof(CApplication) == 0xc);
+static_assert(offsetof(CApplication, instance) == 0x08);
+static_assert(sizeof(CApplication) == 0x38);
 
 // Win32::CWindowedApp: a CApplication that is also a CMessagedThread (both
-// share the one CThread; adds the CMessageQueue).
+// share the one CThread). It overrides what both parts override; the rest
+// comes from the part that has it.
+#pragma warning(push)
+#pragma warning(disable : 4250)  // (a part's functions inherited "by dominance", as meant)
 struct CWindowedApp : CApplication, CMessagedThread {
-    const char* commandLine;       // +0x14 the constructor's second argument: the program's command line
-                                   //       (CConsoleThread's ParseCommandLine reads it)
-    std::uint32_t showCommand;     // +0x18 the constructor's third argument (WinMain's nCmdShow)
+    CWindowedApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x60f6b0
+    virtual ~CWindowedApp() noexcept(false);  // 0x60f7c0; slot 0: 0x6102b0
+    void Start() override;                    // own slot 0: 0x60f860
+    virtual std::uint32_t OnException(std::uint32_t kind, std::uint32_t exception);  // own slot 1: 0x60f8b0
+    void OnStart() override;                                                    // slot 4: 0x60f880
+    std::uint32_t Main() override { return CMessagedThread::Main(); }           // slot 5: 0x5b8710
+    std::uint32_t Execute() override { return CApplication::Execute(); }        // slot 7: 0x40a7d0
+    void HandleUnhandledException(std::uint32_t kind, void* exception) override;  // slot 8: 0x40a7f0
+    std::uint32_t OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 2: 0x60f940
 
-    AppVirtuals& Virtual() { return *reinterpret_cast<AppVirtuals*>(this); }
+    const char* commandLine;       // +0x14 the program's command line (CConsoleThread's ParseCommandLine reads it)
+    std::uint32_t showCommand;     // +0x18 WinMain's nCmdShow
 };
-static_assert(sizeof(CWindowedApp) == 0x1c);
+static_assert(offsetof(CWindowedApp, commandLine) == 0x14);
+static_assert(offsetof(CWindowedApp, showCommand) == 0x18);
+static_assert(sizeof(CWindowedApp) == 0x54);
 
-// DirectX::CApplication: a CWindowedApp with an active flag.
+// DirectX::CApplication: a CWindowedApp with an active flag. (Its
+// destructor, 0x5b53c0, is CWindowedApp's.)
 struct CDirectXApplication : CWindowedApp {
+    CDirectXApplication(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b8c50
+    virtual std::uint32_t SetActive(std::uint32_t nowActive);  // own slot 2: 0x5b8c30
+    void OnStart() override;                                   // slot 4: 0x5b8d40
+    void OnExit() override;                                    // slot 6: 0x5b8fb0
+
     std::uint8_t active;           // +0x1c the application is active (0 after construction)
     std::uint8_t unk1d[3];
 };
-static_assert(sizeof(CDirectXApplication) == 0x20);
+static_assert(offsetof(CDirectXApplication, active) == 0x1c);
+static_assert(sizeof(CDirectXApplication) == 0x58);
 
 // DirectX::CGameApp: the application with its game threads.
 struct CGameApp : CDirectXApplication {
-    msvc6::ObjectBytes<CGameThreadBag> threads;  // +0x20 (built and destroyed by hand: CGameApp isn't a real class yet)
+    CGameApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b52a0
+    virtual ~CGameApp() noexcept(false);                       // 0x5b53d0; slot 0: 0x5b8760
+    std::uint32_t SetActive(std::uint32_t nowActive) override;  // own slot 2: 0x5b5620
+    virtual std::uint32_t StopThreads();                       // own slot 3: 0x5b5730
+    virtual std::uint32_t Initialize();                        // own slot 4: 0x5b5550
+    virtual std::uint32_t Shutdown();                          // own slot 5: 0x5b5610
+    void OnStart() override;                                   // slot 4: 0x5b5510
+    void OnExit() override;                                    // slot 6: 0x5b5530
+
+    CGameThreadBag threads;        // +0x20
 };
-static_assert(sizeof(CGameApp) == 0x3c);
+static_assert(offsetof(CGameApp, threads) == 0x20);
+static_assert(sizeof(CGameApp) == 0x74);
 
 // DirectX::CGameAppDraw: a game application with a main window.
 struct CGameAppDraw : CGameApp {
+    CGameAppDraw(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x5b58d0
+    virtual ~CGameAppDraw() noexcept(false);                   // 0x5b59d0; slot 0: 0x5b8830
+    std::uint32_t Initialize() override;                       // own slot 4: 0x5b5a40
+    std::uint32_t Shutdown() override;                         // own slot 5: 0x5b5cb0
+    virtual CWindow* CreateMainWindow(std::uint8_t* owns) = 0;  // own slot 6; `owns`: Shutdown destroys the window
+    virtual CGameDrawThread* GetDrawThread() = 0;              // own slot 7
+    void OnStart() override;                                   // slot 4: 0x5b5a30
+
     CWindow* mainWindow;           // +0x3c
     std::uint8_t ownsWindow;       // +0x40 the application made the window (1 after construction;
                                    //       Shutdown destroys it)
     std::uint8_t unk41[3];
-
-    GameAppDrawVirtuals& Virtual() { return *reinterpret_cast<GameAppDrawVirtuals*>(this); }
 };
-static_assert(sizeof(CGameAppDraw) == 0x44);
+#pragma warning(pop)
+static_assert(offsetof(CGameAppDraw, mainWindow) == 0x3c);
+static_assert(offsetof(CGameAppDraw, ownsWindow) == 0x40);
+static_assert(sizeof(CGameAppDraw) == 0x7c);
 
-// A complete object of exactly Object, one of the classes above: its part,
-// then the virtual base CThread after a vtordisp dword (MSVC's layout; the
-// CMessageQueue after it: CompleteApp, framework_layout.h). The
-// constructors, destructors and virtual functions of Object find its
-// virtual bases by this layout, not through the virtual-base table.
-struct ThreadVtordisp {
-    std::int32_t threadVtordisp;  // what the vtordisp thunks subtract from `this`
-};
-// (The CThread as bytes: a base class with a vtable of its own is moved in
-// front of the bases without one.)
+// Where a complete object of exactly Object, one of the classes above or
+// below, has its CThread and its CMessageQueue: at its end, the CThread first.
+// Between them lies a vtordisp dword if the class overrides one of the
+// CMessageQueue's virtual functions.
 template <typename Object>
-struct CompleteThreadObject : Object, ThreadVtordisp, msvc6::ObjectBytes<CThread> {};
-static_assert(sizeof(CompleteThreadObject<CMessagedThread>) == 0x34);
-static_assert(sizeof(CompleteThreadObject<CGameAppDraw>) == 0x70);
-static_assert(offsetof(CompleteThreadObject<CMessagedThread>, bytes) == 0x0c);
-static_assert(offsetof(CompleteThreadObject<CGameAppDraw>, bytes) == 0x48);
+constexpr std::size_t BytesAfterThread() {
+    if constexpr (std::is_base_of_v<CMessageQueue, Object>) {
+        constexpr bool kOverrides =
+            !std::is_same_v<decltype(&Object::OnIdle), decltype(&CMessageQueue::OnIdle)> ||
+            !std::is_same_v<decltype(&Object::OnThreadMessage), decltype(&CMessageQueue::OnThreadMessage)>;
+        return sizeof(CMessageQueue) + (kOverrides ? sizeof(std::int32_t) : 0);
+    } else {
+        return 0;
+    }
+}
+template <typename Object>
+constexpr std::size_t kThreadPlace = sizeof(Object) - BytesAfterThread<Object>() - sizeof(CThread);
+template <typename Object>
+constexpr std::size_t kQueuePlace = sizeof(Object) - sizeof(CMessageQueue);
+static_assert(kThreadPlace<CMessagedThread> == 0x0c && kQueuePlace<CMessagedThread> == 0x34);
+static_assert(kThreadPlace<CApplication> == 0x10);
+static_assert(kThreadPlace<CWindowedApp> == 0x20 && kQueuePlace<CWindowedApp> == 0x4c);
+static_assert(kThreadPlace<CDirectXApplication> == 0x24 && kQueuePlace<CDirectXApplication> == 0x50);
+static_assert(kThreadPlace<CGameApp> == 0x40 && kQueuePlace<CGameApp> == 0x6c);
+static_assert(kThreadPlace<CGameAppDraw> == 0x48 && kQueuePlace<CGameAppDraw> == 0x74);
 
-// MSVC passes these classes' own functions not the object but a place in
-// it, which lies in a complete object of exactly that class at one of its
-// virtual bases. In an object of a derived class something else may be
+// MSVC passes these classes' destructors and overrides not the object but a
+// place in it, which lies in a complete object of exactly that class at one
+// of its virtual bases. In an object of a derived class something else may be
 // there (~CApplication gets CWindowedApp's +0x14), so each place has its
 // own pointer type; the functions below are the only conversions.
 //
@@ -388,46 +473,36 @@ struct ThreadThis : CWin32Handle {};
 // Main, OnExit, HandleUnhandledException): the CThread part.
 template <typename Object>
 struct ThreadOverrideThis : CThread {};
-
-// The CThread part of a complete object of exactly Object.
+// The "this" of the overrides of CMessageQueue's virtual functions (OnIdle,
+// OnThreadMessage): the CMessageQueue part.
 template <typename Object>
-CThread* ThreadPartOf(Object* object) {
-    return static_cast<msvc6::ObjectBytes<CThread>&>(static_cast<CompleteThreadObject<Object>&>(*object)).get();
+struct QueueOverrideThis : CMessageQueue {};
+
+template <typename Object>
+ThreadOverrideThis<Object>* ThreadOverridePlace(Object* object) {
+    return reinterpret_cast<ThreadOverrideThis<Object>*>(reinterpret_cast<std::uint8_t*>(object) +
+                                                         kThreadPlace<Object>);
+}
+template <typename Object>
+QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
+    return reinterpret_cast<QueueOverrideThis<Object>*>(reinterpret_cast<std::uint8_t*>(object) +
+                                                        kQueuePlace<Object>);
 }
 template <typename Object>
 ThreadThis<Object>* ThreadPlace(Object* object) {
-    return &static_cast<ThreadThis<Object>&>(static_cast<CWin32Handle&>(*ThreadPartOf(object)));
-}
-template <typename Object>
-ThreadOverrideThis<Object>* ThreadOverridePlace(Object* object) {
-    return &static_cast<ThreadOverrideThis<Object>&>(*ThreadPartOf(object));
+    return &static_cast<ThreadThis<Object>&>(static_cast<CWin32Handle&>(*ThreadOverridePlace(object)));
 }
 template <typename Object>
 Object* ObjectFromThread(ThreadOverrideThis<Object>* self) {
-    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(msvc6::ObjectBytes<CThread>::Of(*self)));
+    return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - kThreadPlace<Object>);
 }
 template <typename Object>
 Object* ObjectFromThread(ThreadThis<Object>* self) {
-    return &static_cast<Object&>(static_cast<CompleteThreadObject<Object>&>(
-        msvc6::ObjectBytes<CThread>::Of(*ObjectOfHandle<CThread>(self))));
+    return ObjectFromThread(&static_cast<ThreadOverrideThis<Object>&>(*ObjectOfHandle<CThread>(self)));
 }
-
-// The virtual-base table at `address` in S3.EXE (vbtables:: holds the
-// addresses as numbers).
-inline const std::int32_t* VbtableAt(std::uint32_t address) {
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(address));
-}
-
-// The virtual base `entry` of the vbtable that the vbptr at `vbptr` points
-// to (1: the CThread part, 2: the CMessageQueue part; the table is read at
-// every call, as the original does), and the vtordisp dword just before it.
-template <typename Part>
-Part* VirtualBase(const std::int32_t* const* vbptr, int entry) {
-    return reinterpret_cast<Part*>(reinterpret_cast<std::uintptr_t>(vbptr) + (*vbptr)[entry]);
-}
-inline std::int32_t& Vtordisp(const std::int32_t* const* vbptr, int entry) {
-    return *reinterpret_cast<std::int32_t*>(reinterpret_cast<std::uintptr_t>(vbptr) + (*vbptr)[entry] -
-                                            sizeof(std::int32_t));
+template <typename Object>
+Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
+    return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - kQueuePlace<Object>);
 }
 
 #pragma pack(pop)
@@ -443,12 +518,13 @@ inline std::int32_t& Vtordisp(const std::int32_t* const* vbptr, int entry) {
 #include "game/framework/game_thread_methods.h"
 #include "game/framework/game_draw_thread_methods.h"
 #include "game/framework/messaged_thread_methods.h"
+#include "game/framework/message_queue_methods.h"
 
 namespace s3re::watcom {
 // The bags' vtables (the bag's own, and its list part's).
 template <>
 inline void StoreOriginalVtable(game::framework::CWaitableBag* self) {
-    WCPtrSList<game::framework::CWaitable>* const list = self;
+    WCPtrSList<game::framework::CWin32Waitable>* const list = self;
     S3RE_ORIGINAL_VTABLE(self, kCWin32WaitableBag);
     S3RE_ORIGINAL_VTABLE(list, kWaitablePtrSList);
 }

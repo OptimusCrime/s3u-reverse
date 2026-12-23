@@ -151,66 +151,6 @@ struct CGameMainWindow : CDirectXMainWindow {
 };
 static_assert(sizeof(CGameMainWindow) == sizeof(CWindowBase));
 
-// Win32::CMessageQueue (a thread's Windows message queue wrapper; not the
-// logic/net MessageQueue of logic_thread_layout.h). RTTI base: Win32::CObject.
-struct CMessageQueue : CObject {
-    explicit CMessageQueue(std::uint32_t ownerWindow);  // 0x60d690
-    ~CMessageQueue() noexcept(false) override = default;  // slot 0: 0x5b9e20 (~CObject)
-    virtual void OnIdle();  // slot 1: 0x60d720 (asserts: a class with idle work overrides it)
-    // A message posted to the thread, not to a window: ignored.
-    virtual std::uint32_t OnThreadMessage(std::uint32_t /*message*/, std::uint32_t /*wParam*/, std::uint32_t /*lParam*/) { return 0; }  // slot 2: 0x41abd0
-
-    std::uint32_t window;  // +0x04 the HWND filter passed to GetMessageA (0 = all windows)
-
-    // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CMessageQueue* Construct(std::uint32_t window);
-    std::uint32_t HasPendingMessage() const;
-    std::uint32_t ProcessMessage(std::uint32_t* quitCode);
-    std::uint32_t Run();
-    std::uint32_t RunWithIdle();
-    // </generated methods>
-};
-static_assert(offsetof(CMessageQueue, window) == 0x04);
-static_assert(sizeof(CMessageQueue) == 8);
-
-// A complete object of exactly Object, an application class or
-// CMessagedThread, with both its virtual bases (CompleteThreadObject,
-// thread_layout.h): the CMessageQueue follows the CThread, after a vtordisp
-// dword of its own except in a CMessagedThread. The CMessageQueue is held as
-// bytes: a base class with a vtable of its own is moved in front of the bases
-// without one, to offset 0, whatever the declaration order (and the size
-// stays the same).
-struct QueueVtordisp {
-    std::int32_t queueVtordisp;
-};
-template <typename Object>
-struct CompleteApp : CompleteThreadObject<Object>, QueueVtordisp, msvc6::ObjectBytes<CMessageQueue> {};
-template <>
-struct CompleteApp<CMessagedThread> : CompleteThreadObject<CMessagedThread>, msvc6::ObjectBytes<CMessageQueue> {};
-static_assert(sizeof(CompleteApp<CMessagedThread>) == 0x3c);
-static_assert(sizeof(CompleteApp<CGameAppDraw>) == 0x7c);
-static_assert(offsetof(CompleteApp<CMessagedThread>, msvc6::ObjectBytes<CMessageQueue>::bytes) == 0x34);  // the CMessageQueue
-static_assert(offsetof(CompleteApp<CGameAppDraw>, msvc6::ObjectBytes<CMessageQueue>::bytes) == 0x74);
-
-// The "this" of the overrides of CMessageQueue's virtual functions
-// (OnThreadMessage) in Object: its CMessageQueue part in a complete object
-// of exactly Object (as ThreadOverrideThis for CThread's).
-template <typename Object>
-struct QueueOverrideThis : CMessageQueue {};
-
-template <typename Object>
-CMessageQueue* QueuePartOf(Object* object) {
-    return static_cast<msvc6::ObjectBytes<CMessageQueue>&>(static_cast<CompleteApp<Object>&>(*object)).get();
-}
-template <typename Object>
-QueueOverrideThis<Object>* QueueOverridePlace(Object* object) {
-    return &static_cast<QueueOverrideThis<Object>&>(*QueuePartOf(object));
-}
-template <typename Object>
-Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
-    return &static_cast<Object&>(static_cast<CompleteApp<Object>&>(msvc6::ObjectBytes<CMessageQueue>::Of(*self)));
-}
-
 // Win32::CRegistryKey.
 struct CRegistryKey {
     std::uint32_t vtable;  // +0x00
@@ -830,12 +770,12 @@ static_assert(offsetof(WideString, ptr) == 0x04);
 #pragma pack(pop)
 
 // Win32::CTimer (0x30 bytes, Win32\Synchronize.cpp; console-r10,
-// win32_timer.cpp): a CWaitable whose handle is a waitable timer, or, where
+// win32_timer.cpp): a CWin32Waitable whose handle is a waitable timer, or, where
 // Windows has none, a multimedia timer that sets an event. The function
 // pointers are Kernel32's, looked up by the constructor.
-// CWaitable: +0x00 vtable 0x65d6e4, +0x04 the handle part (vtable 0x65d6d8,
+// CWin32Waitable: +0x00 vtable 0x65d6e4, +0x04 the handle part (vtable 0x65d6d8,
 // the timer handle at +8), +0x10 a list ~CWin32Waitable deletes (0: none).
-struct CTimer : CWaitable {
+struct CTimer : CWin32Waitable {
     explicit CTimer(std::uint32_t resolution);  // 0x60cc70
     ~CTimer() noexcept(false) override;         // 0x60cfa0; the handle part's slot 0: 0x60cf70
 
@@ -877,7 +817,6 @@ static_assert(offsetof(CTimer, cancel_waitable_timer) == 0x2c);
 #include "game/framework/directsound_methods.h"
 #include "game/framework/offscreen_surface_methods.h"
 #include "game/framework/overlay_surface_methods.h"
-#include "game/framework/message_queue_methods.h"
 #include "game/framework/window_base_methods.h"
 #include "game/framework/window_methods.h"
 #include "game/framework/win32_main_window_methods.h"

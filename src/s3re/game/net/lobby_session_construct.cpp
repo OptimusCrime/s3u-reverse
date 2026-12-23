@@ -341,8 +341,7 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         if (session->helperThread == nullptr) {
             ThrowOutOfMemory(texts::kLpHelperThread.c_str(), kHelperLine);
         }
-        reinterpret_cast<framework::CMessagedThread*>(session->helperThread)
-            ->Start(framework::AppThread());
+        session->helperThread->CMessagedThread::Start(framework::AppThread());
     });
     return self;
 }

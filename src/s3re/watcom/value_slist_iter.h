@@ -48,15 +48,15 @@ struct WCPtrConstSListIter : WCPtrSListIter<T> {
 // The original's vtables; an instance without one there stores nothing
 // (watcom/value_slist_vtables.h).
 
-// game::framework::CWaitable
+// game::framework::CWin32Waitable
 template <>
-inline void StoreOriginalVtable(WCValListIterBase<game::framework::CWaitable*>*) {}
+inline void StoreOriginalVtable(WCValListIterBase<game::framework::CWin32Waitable*>*) {}
 template <>
-inline void StoreOriginalVtable(WCPtrSListIter<game::framework::CWaitable>* self) {
+inline void StoreOriginalVtable(WCPtrSListIter<game::framework::CWin32Waitable>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCPtrSListIter_CWin32Waitable);
 }
 template <>
-inline void StoreOriginalVtable(WCPtrConstSListIter<game::framework::CWaitable>* self) {
+inline void StoreOriginalVtable(WCPtrConstSListIter<game::framework::CWin32Waitable>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCPtrConstSListIter_CWin32Waitable);
 }
 
@@ -94,6 +94,6 @@ inline void StoreOriginalVtable(WCPtrConstSListIter<game::framework::CPalette>* 
     S3RE_ORIGINAL_VTABLE(self, kWCPtrConstSListIter_CPalette);
 }
 
-static_assert(sizeof(WCPtrConstSListIter<game::framework::CWaitable>) == 0x14);
+static_assert(sizeof(WCPtrConstSListIter<game::framework::CWin32Waitable>) == 0x14);
 
 }  // namespace s3re::watcom

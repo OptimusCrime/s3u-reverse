@@ -101,12 +101,6 @@ std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Session0Fn>(fn)(reinterpret_cast<s3re::game::lobby::LobbySession*>(self), nullptr); }
 
-// The helper thread's CThread base (vbtable entry 1).
-std::uint8_t* ThreadBase(void* thread) {
-    const auto* const vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(At(thread, 0)));
-    return Bytes(thread) + vbtable[kThreadBaseEntry];
-}
-
 int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
@@ -120,7 +114,7 @@ int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
 // The quit message and the wait for the thread's end.
 void QuitAndWait(framework::CMessagedThread* thread) {
     thread->Post(kWmQuit, 0, 0);
-    reinterpret_cast<framework::CThread*>(ThreadBase(thread))->Wait(kStopWaitMilliseconds, 1);
+    thread->Wait(kStopWaitMilliseconds, 1);
 }
 
 // The unwind states of the destructor's last part, where the members are
@@ -230,15 +224,14 @@ void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* 
     if (session->helperThread != nullptr) {
         void* error = nullptr;
         __try {
-            QuitAndWait(reinterpret_cast<game::framework::CMessagedThread*>(session->helperThread));
+            QuitAndWait(session->helperThread);
         } __except (CatchCHResult(GetExceptionInformation(), &error)) {
             if (error != nullptr) {
                 msvc6::DeleteCaughtException(error);
             }
         }
         if (session->helperThread != nullptr) {
-            std::uint8_t* const second = ThreadBase(session->helperThread) + 4;  // the vtable after it
-            framework::DestructorOf(second).DeletingDestructor(kDeleteFlag);
+            delete static_cast<framework::CThread*>(session->helperThread);
         }
     }
     session->helperThread = nullptr;
@@ -432,7 +425,7 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
     if (session->helperThread != nullptr) {
         session->helperThread = reinterpret_cast<lobby::HelperThread*>(base + kThreadAt);
         At(base + kThreadAt, 0) = Word(base + kThreadVbtableAt);
-        std::uint8_t* const threadBase = ThreadBase(base + kThreadAt);
+        framework::CThread* const threadBase = session->helperThread;
         At(threadBase, 0) = Word(base + kVtableAt);
         At(threadBase, 4) = Word(base + kVtableAt + 8);
     }

@@ -99,7 +99,7 @@ SPECS += [
     Spec("Win32_CObject_Destroy", 0x00610330, "thiscall", [], eax_mask=0, cover_until=0x00610340),
     Spec("Win32_CObject_DeletingDestroy", 0x0060bfc0, "thiscall", [string_bool]),
     Spec("Win32_CWin32Handle_Construct", 0x0060be60, "thiscall", [anything, anything]),
-    Spec("Win32_CWaitable_Construct", 0x0060bf50, "thiscall", [anything, anything]),
+    Spec("Win32_CWin32Waitable_Construct", 0x0060bf50, "thiscall", [anything, anything]),
     Spec("Win32_CWindowBase_Construct", 0x0060f960, "thiscall", []),
     Spec("Win32_CMessageQueue_Construct", 0x0060d690, "thiscall", [anything]),
     Spec("DirectX_CSimpleSurface_Construct", 0x005befb0, "thiscall", []),
@@ -2560,8 +2560,6 @@ SPECS += [
          eax_mask=0, presets=cst_exit_thread, globals=cst_mouse_event, callees=CST_EXIT_CALLEES, virtuals={0: 1}),
     Spec("Win32_CWindowedApp_HandleUnhandledException", 0x0040a7f0, "fastcall",
          [lambda rng, pool: WORLD_BASE + 0xe8, anything, anything, anything], callees=CST_EXIT_CALLEES, eax_mask=0),
-    Spec("CConsoleThread_DestroyMembers", 0x0040a860, "fastcall", [lambda rng, pool: WORLD_BASE + 0xdc, anything],
-         eax_mask=0, callees=CST_EXIT_CALLEES),
     Spec("CConsoleThread_ScalarDeletingDestructor", 0x0040a820, "fastcall",
          [lambda rng, pool: WORLD_BASE + 0xdc, anything, string_bool],
          callees={**CST_EXIT_CALLEES, 0x0040a860: (0, "thiscall", "probe")}),
@@ -3371,7 +3369,7 @@ SPECS += [
 # pointers at +0x28 / +0x2c are probe code addresses (stdcall, recorded);
 # the event at +0x1c is a world object whose +4 part's vtable is
 # FAKE_VTABLE (slot 0: the deleting destructor); the queue's vtable is
-# FAKE_VTABLE (slot 2: the thread message). CWaitable / CEvent's
+# FAKE_VTABLE (slot 2: the thread message). CWin32Waitable / CEvent's
 # constructors, ~CWin32Waitable and Stop run (originals on both sides). A
 # failed check runs the real thrower and ends in _CxxThrowException.
 CT_SET_SLOT = 0x3D4
@@ -4073,12 +4071,13 @@ SPECS += [
 
 # -- framework-r11: the application classes' destructors
 # (win32_app_destructors.cpp). The object is at world AD_OBJECT, its
-# vbptr (+4; +0 for CMessagedThread) points at AD_VBTABLE (entries near
-# the real 0x3c / 0x68), its thread list (+0x24) has 0..4 links in
+# vbptrs (ad_vbases) lead to tables that put its virtual bases somewhere
+# behind its own part, its thread list (+0x24) has 0..4 links in
 # AD_LINKS whose threads' CWin32Handle part (+4) has the fake vtable, the
-# started event (CMessagedThread +4) likewise. The destructors these call
-# are probes (except the one under test); get (0x60b500) and the list's
-# real slot 1 (base_destroy_link) run.
+# started event (the CMessagedThread part's +4) likewise. The base classes'
+# destructors run (ours are the compiler's calls), up to ~CApplication's
+# store to g_app; the deleting destructors' callees are probes. get
+# (0x60b500) and the list's real slot 1 (base_destroy_link) run.
 AD_OBJECT = SCRATCH + 100 * SCRATCH_SLOT_BYTES
 AD_VBTABLE = SCRATCH + 101 * SCRATCH_SLOT_BYTES
 AD_LINKS = SCRATCH + 102 * SCRATCH_SLOT_BYTES
@@ -4087,7 +4086,7 @@ AD_EVENT = SCRATCH + 104 * SCRATCH_SLOT_BYTES
 AD_DEALLOC_SLOT = 0x3B4  # the thread list's deallocator probe (VIRTUAL_CODE + slot)
 # (~CObject 0x610330 and its thunk run: ~CObject keeps EAX, which the bag
 # destructor returns.)
-AD_DESTRUCTORS = (0x0060dff0, 0x0060b5a0, 0x0059f200, 0x005b53d0, 0x0060f7c0, 0x0060f340, 0x005b59d0, 0x0060ed50)
+AD_DESTRUCTORS = (0x0060dff0, 0x005b53d0, 0x0060f7c0, 0x0060f340, 0x005b59d0, 0x0060ed50)
 
 
 def ad_clear_effect(machine, ecx, args, h):
@@ -4097,30 +4096,47 @@ def ad_clear_effect(machine, ecx, args, h):
         machine.guest_write(ecx + 8, struct.pack("<I", WORLD_BASE + AD_LINKS))
 
 
-def ad_world(vbptr_at):
-    def preset(rng, pool, args):
-        count = rng.randrange(5)
-        fields = [(AD_OBJECT + vbptr_at, WORLD_BASE + AD_VBTABLE, 4), (AD_VBTABLE, 0xFFFFFFFC, 4),
-                  (AD_VBTABLE + 4, 0x3C + 4 * rng.randrange(8), 4), (AD_VBTABLE + 8, 0x68 + 4 * rng.randrange(8), 4),
-                  (AD_OBJECT + 0x24 + 0x08, WORLD_BASE + AD_LINKS + 8 * (count - 1) if count else 0, 4),
-                  (AD_OBJECT + 0x24 + 0x0C, count, 4), (AD_OBJECT + 0x24 + 0x10, 0, 4),
-                  (AD_OBJECT + 0x24 + 0x14, 0, 4), (AD_EVENT + 4, FAKE_VTABLE, 4)]
-        if vbptr_at == 0:
-            fields.append((AD_OBJECT + 4, 0 if rng.random() < 0.3 else WORLD_BASE + AD_EVENT, 4))
-        for i in range(count):
-            fields += [(AD_LINKS + 8 * i, WORLD_BASE + AD_LINKS + 8 * ((i + 1) % count), 4),
-                       (AD_LINKS + 8 * i + 4, 0 if rng.random() < 0.1 else WORLD_BASE + AD_THREADS + 0x10 * i, 4),
-                       (AD_THREADS + 0x10 * i + 4, FAKE_VTABLE, 4)]
-        return fields
-    return preset
+def ad_vbases(rng, obj, vbptrs):
+    """The object's vbptrs with tables that all lead to the same virtual
+    bases, somewhere behind the largest own part (0x44 bytes and a vtordisp)."""
+    thread = 0x4C + 4 * rng.randrange(8)
+    queue = thread + 0x2C + 4 * rng.randrange(8)
+    fields = []
+    for k, at in enumerate(vbptrs):
+        table = AD_VBTABLE + 0x10 * k
+        fields += [(obj + at, WORLD_BASE + table, 4), (table, -at & 0xFFFFFFFF, 4),
+                   (table + 4, thread - at, 4), (table + 8, queue - at, 4)]
+    return fields
 
 
-def ad_spec(name, address, self_offset, args=(), vbptr_at=4, **kwargs):
-    callees = {a: (0, "thiscall", "probe") for a in AD_DESTRUCTORS if a != address}
+# A CMessagedThread's vbptr; the other classes' (their CApplication's and
+# their CMessagedThread part's).
+AD_MESSAGED = (0,)
+AD_APPLICATION = (4, 0xC)
+
+
+def ad_members(rng, obj, vbptrs):
+    """The thread list, its links and threads, and the started event."""
+    count = rng.randrange(5)
+    fields = [(obj + 0x24 + 0x08, WORLD_BASE + AD_LINKS + 8 * (count - 1) if count else 0, 4),
+              (obj + 0x24 + 0x0C, count, 4), (obj + 0x24 + 0x10, 0, 4),
+              (obj + 0x24 + 0x14, 0, 4), (AD_EVENT + 4, FAKE_VTABLE, 4),
+              (obj + vbptrs[-1] + 4, 0 if rng.random() < 0.3 else WORLD_BASE + AD_EVENT, 4)]
+    for i in range(count):
+        fields += [(AD_LINKS + 8 * i, WORLD_BASE + AD_LINKS + 8 * ((i + 1) % count), 4),
+                   (AD_LINKS + 8 * i + 4, 0 if rng.random() < 0.1 else WORLD_BASE + AD_THREADS + 0x10 * i, 4),
+                   (AD_THREADS + 0x10 * i + 4, FAKE_VTABLE, 4)]
+    return fields
+
+
+def ad_spec(name, address, self_offset, args=(), vbptrs=AD_APPLICATION, **kwargs):
+    callees = {a: (0, "thiscall", "probe") for a in AD_DESTRUCTORS} if args else {}
     callees[0x0060b560] = (0, "thiscall", "probe", ad_clear_effect)
     callees[0x0060b5a0] = LIST_BASE_DESTROY
+    callees[0x0059f200] = (0, "thiscall", "probe")
     return Spec(name, address, "fastcall", [one_of(WORLD_BASE + AD_OBJECT + self_offset), anything, *args],
-                presets=ad_world(vbptr_at), callees=callees, virtuals={0x00: 1}, **kwargs)
+                presets=lambda rng, pool, a: ad_vbases(rng, AD_OBJECT, vbptrs) + ad_members(rng, AD_OBJECT, vbptrs),
+                callees=callees, virtuals={0x00: 1}, **kwargs)
 
 
 def ad_flags(rng, pool):
@@ -4133,8 +4149,8 @@ SPECS += [
     ad_spec("DirectX_CGameApp_Destructor", 0x005b53d0, 0x44, eax_mask=0, debug_log_bare=True),
     ad_spec("Win32_CWin32WaitableBag_CGameThread_Destructor", 0x005b8460, 0x20, eax_mask=0, debug_log_bare=True),
     ad_spec("Win32_CWin32WaitableBag_Waitable_Destructor", 0x00463020, 0x20, eax_mask=0, debug_log_bare=True),
-    ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c, eax_mask=0),
-    ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptr_at=0, eax_mask=0),
+    ad_spec("DirectX_CGameAppDraw_Destructor", 0x005b59d0, 0x4c, eax_mask=0, debug_log_bare=True),
+    ad_spec("Win32_CMessagedThread_Destructor", 0x0060f340, 0x10, vbptrs=AD_MESSAGED, eax_mask=0),
     ad_spec("Win32_CWindowedApp_Destructor", 0x0060f7c0, 0x24, eax_mask=0),
     ad_spec("DirectX_CGameApp_DeletingDestructor", 0x005b8760, 0x44, [ad_flags]),
     ad_spec("DirectX_CGameAppDraw_DeletingDestructor", 0x005b8830, 0x4c, [ad_flags]),
@@ -4151,6 +4167,29 @@ SPECS += [
          [lambda rng, pool: 0 if rng.random() < 0.2 else WORLD_BASE + AD_LINKS],
          presets=lambda rng, pool, args: [(0x14, rng.choice([0, FAKE_VTABLE + 0x1000 + AD_DEALLOC_SLOT]), 4)],
          virtuals={AD_DEALLOC_SLOT: 0}, eax_mask=0),
+]
+
+
+# -- ~CConsoleThread (console_thread_small.cpp), the application the game has.
+def cst_destroy_world(rng, pool, args):
+    """~CConsoleThread's object at world 0: the class's own vbtables, the
+    application's members (ad_members) and its events and mutex (+0x64, +0x78,
+    +0xc0) with or without an owned handle and a waitable bag."""
+    fields = [(4, 0x00655428, 4), (0xC, 0x0065541C, 4)] + ad_members(rng, 0, AD_APPLICATION)
+    for k, at in enumerate((0x64, 0x78, 0xC0)):
+        bag = AD_EVENT + 0x100 + 0x20 * k
+        fields += [(at + 0x0C, rng.choice([0, 1, 2]), 4), (bag, FAKE_VTABLE, 4),
+                   (at + 0x10, WORLD_BASE + bag if rng.random() < 0.3 else 0, 4)]
+    return fields
+
+
+SPECS += [
+    # The members' and base classes' destructors run (ours are the
+    # compiler's calls); the object is a whole CConsoleThread (cst_destroy_world).
+    Spec("CConsoleThread_DestroyMembers", 0x0040a860, "fastcall", [lambda rng, pool: WORLD_BASE + 0xdc, anything],
+         eax_mask=0, presets=cst_destroy_world, virtuals={0x00: 1}, debug_log_bare=True,
+         callees={0x0060b560: (0, "thiscall", "probe", ad_clear_effect), 0x0060b5a0: LIST_BASE_DESTROY,
+                  0x0059f200: (0, "thiscall", "probe")}),
 ]
 
 
@@ -4244,35 +4283,27 @@ SPECS += [
 
 
 # -- framework-r11: the application classes' constructors
-# (win32_app_constructors.cpp). The object at AD_OBJECT, the vbptr the
-# stores read (+4; +0 for CMessagedThread) at AD_VBTABLE (entries near the
-# real ones). The virtual bases' constructors, CWin32Handle::Set and the
-# base constructors other than the one under test are probed (CObject() runs);
+# (win32_app_constructors.cpp). The object at world 0; its vbptrs are
+# those of a larger object (ad_vbases) until a constructor with mostDerived
+# stores its own. The base classes' constructors run (ours are the
+# compiler's calls); CWin32Handle::Set is probed;
 # ThrowAssertmentFailed ends the run as a throw. g_app 0x7e9168 is null or
 # not (the "only one application" assertion). GetCurrentThread /
 # GetCurrentThreadId are API probes.
-AC_CALLEES = {0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
-              0x0060bf00: (2, "thiscall", "probe"),
-              0x006119b0: (1, "thiscall", "throw"), 0x0060ec50: (2, "thiscall", "probe"),
-              0x0060f290: (3, "thiscall", "probe"), 0x0060f6b0: (4, "thiscall", "probe"),
-              0x005b8c50: (4, "thiscall", "probe"), 0x005b52a0: (4, "thiscall", "probe")}
+AC_CALLEES = {0x0060bf00: (2, "thiscall", "probe"), 0x006119b0: (1, "thiscall", "throw")}
 
 
-def ac_world(vbptr_at):
-    def preset(rng, pool, args):
-        return [(AD_OBJECT + vbptr_at, WORLD_BASE + AD_VBTABLE, 4), (AD_VBTABLE, 0xFFFFFFFC, 4),
-                (AD_VBTABLE + 4, 0x3C + 4 * rng.randrange(8), 4), (AD_VBTABLE + 8, 0x68 + 4 * rng.randrange(8), 4)]
-    return preset
+def ac_globals(rng, pool, args):
+    return [(0x007E9168, 0 if rng.random() < 0.7 else rng.getrandbits(32) | 1, 4)]
 
 
-def ac_spec(name, address, args, vbptr_at=4):
-    callees = {a: v for a, v in AC_CALLEES.items() if a != address}
-    return Spec(name, address, "thiscall", args, presets=ac_world(vbptr_at), callees=callees,
-                globals=lambda rng, pool, a: [(0x007E9168, 0 if rng.random() < 0.7 else rng.getrandbits(32) | 1, 4)])
+def ac_spec(name, address, args, vbptrs=AD_APPLICATION):
+    return Spec(name, address, "thiscall", args, callees=AC_CALLEES, globals=ac_globals,
+                presets=lambda rng, pool, a: ad_vbases(rng, 0, vbptrs))
 
 
 SPECS += [
-    ac_spec("Win32_CMessagedThread_Construct", 0x0060f290, [anything, anything, mostly_derived], vbptr_at=0),
+    ac_spec("Win32_CMessagedThread_Construct", 0x0060f290, [anything, anything, mostly_derived], vbptrs=AD_MESSAGED),
     ac_spec("Win32_CApplication_Construct", 0x0060ec50, [anything, mostly_derived]),
     ac_spec("Win32_CWindowedApp_Construct", 0x0060f6b0, [anything, anything, anything, mostly_derived]),
     ac_spec("DirectX_CApplication_Construct", 0x005b8c50, [anything, anything, anything, mostly_derived]),
@@ -6342,8 +6373,8 @@ SPECS += [
 
 # -- b3-part4: CConsoleThread::CConsoleThread 0x4043d0
 # (console_thread_construct.cpp): the object at world 0 with the real
-# vbptrs preset (the stubbed bases don't write them when mostDerived is 0);
-# the base, CEvent and CMutex constructors probed; the string functions run
+# vbptrs preset (for mostDerived 0); the base classes' and members'
+# constructors run (ours are the compiler's calls); the string functions run
 # and g_gameFolder (0x7a7c80) starts empty. The 200-byte leftover the
 # original reads below its frame is the emulator's stack (the same for both
 # runs; our naked entry thunk copies it).
@@ -6355,9 +6386,7 @@ SPECS += [
     Spec("CConsoleThread_Construct", 0x004043d0, "thiscall", [anything, anything, anything, one_of(0, 1, 1)],
          exempt_blocks=(0x004047f0, 0x004047f4),
          presets=lambda rng, pool, args: [(4, 0x00655428, 4), (0xc, 0x0065541c, 4)],
-         callees={0x0060df70: (2, "thiscall", "probe"), 0x0060d690: (1, "thiscall", "probe"),
-                  0x005b58d0: (4, "thiscall", "probe"), 0x0060c510: (0, "thiscall", "probe"),
-                  0x0060c9e0: (0, "thiscall", "probe")}),
+         callees=AC_CALLEES),
 ]
 
 

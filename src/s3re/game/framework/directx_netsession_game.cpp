@@ -950,7 +950,7 @@ framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::fr
 }
 
 framework::CGameLocalPlayer::CGameLocalPlayer() : sessionLost(0) {
-    CWaitable* const waitablePart = this;
+    CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCGameLocalPlayer);
     S3RE_ORIGINAL_VTABLE(waitablePart, kCGameLocalPlayer_waitable);
@@ -972,7 +972,7 @@ void __fastcall DirectX_CGameLocalPlayer_Destroy(s3re::game::framework::CPlayer*
 }
 
 framework::CGameLocalPlayer::~CGameLocalPlayer() noexcept(false) {
-    CWaitable* const waitablePart = this;
+    CWin32Waitable* const waitablePart = this;
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCGameLocalPlayer);
     S3RE_ORIGINAL_VTABLE(waitablePart, kCGameLocalPlayer_waitable);

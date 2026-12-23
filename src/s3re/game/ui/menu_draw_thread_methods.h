@@ -45,7 +45,7 @@ std::uint32_t __fastcall MenuDrawThread_ShowMessageBox3(s3re::game::menus::CDraw
 
 namespace s3re::game::menus {
 
-__forceinline s3re::game::framework::CGameDrawer* CDrawThread::CreateDrawer() {
+__forceinline framework::CGameDrawer* CDrawThread::CreateDrawer() {
     return S3RE_CALL(0x00493800, s3re::game::MenuDrawThread_CreateDrawer)(this, nullptr);
 }
 __forceinline void CDrawThread::ExitMenus(std::uint32_t code) {

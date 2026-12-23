@@ -15,7 +15,7 @@ namespace s3re::game::framework {
 #pragma pack(push, 1)
 // DirectX::CLocalPlayer: a player and, at +0x2c, the object a thread waits
 // for until a message came (its handle is the message event's).
-struct CLocalPlayer : CPlayer, CWaitable {
+struct CLocalPlayer : CPlayer, CWin32Waitable {
     S3RE_GAME_HEAP_OPERATORS
     CLocalPlayer();                            // 0x5c1140
     ~CLocalPlayer() noexcept(false) override;  // 0x5c1220; slot 0: 0x5c1200 (the handle part's: 0x5c15b0)
@@ -25,7 +25,7 @@ struct CLocalPlayer : CPlayer, CWaitable {
     virtual std::uint32_t Send(const CPlayer* to, std::uint32_t flags, const void* data, std::uint32_t size);  // slot 4: 0x5c13f0
     virtual std::uint32_t GetMessageCount();   // slot 5: 0x5c1450
     virtual std::uint32_t Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags);  // slot 6: 0x5c12d0
-    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // the CWaitable part's slot 0: 0x5c1480
+    std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // the CWin32Waitable part's slot 0: 0x5c1480
     // The handle part's slot 1 (0x5c15c0, CGameLocalPlayer's 0x5be170: jumps
     // to the class's Clear; probably one function in the original's source).
     std::uint32_t Close() override { return Clear(); }
@@ -33,7 +33,7 @@ struct CLocalPlayer : CPlayer, CWaitable {
     CEvent* messageEvent;  // +0x40 (lpMessageEvent)
 
     // The part the threads wait on (null without a player).
-    static CWaitable* WaitableOf(CLocalPlayer* player) { return player; }
+    static CWin32Waitable* WaitableOf(CLocalPlayer* player) { return player; }
 };
 
 // DirectX::CRemotePlayer (vtable 0x65ce90): another computer's player. Its
@@ -73,7 +73,7 @@ struct CGameLocalPlayer : CLocalPlayer {
 };
 #pragma pack(pop)
 static_assert(sizeof(CGameLocalPlayer) == 0x48);
-static_assert(offsetof(CLocalPlayer, handle) == 0x34);  // (the CWaitable part is at +0x2c)
+static_assert(offsetof(CLocalPlayer, handle) == 0x34);  // (the CWin32Waitable part is at +0x2c)
 static_assert(offsetof(CLocalPlayer, messageEvent) == 0x40);
 
 }  // namespace s3re::game::framework
