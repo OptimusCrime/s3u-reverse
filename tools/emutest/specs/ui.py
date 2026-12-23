@@ -6071,17 +6071,6 @@ DD_CALLEES = {
 }
 
 
-def empty_vectors(presets, *places):
-    """`presets` plus vectors at these world offsets with a block (or none)
-    and no elements: the destructors run, the elements' are not reached."""
-    def build(rng, pool, args):
-        out = presets(rng, pool, args)
-        for slot, place in enumerate(places):
-            out += [(place + 8, rng.choice([0, WORLD_BASE + 0xa000 + 0x40 * slot]), 4), (place + 0x10, 0, 4)]
-        return out
-    return build
-
-
 def dd_spec(name, address, extra=(), presets=dd_world, **kwargs):
     return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DD_THIS), anything, *extra], presets=presets,
                 callees=DD_CALLEES, virtuals={0: 1}, **kwargs)
