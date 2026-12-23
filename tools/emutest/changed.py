@@ -572,10 +572,11 @@ def record_full_pass(build: str, incomplete: list[str]) -> None:
 # Files whose contents decide what a spec's result is, besides the spec and
 # our code: a change selects every spec (and the self-test). Of run.py only
 # the functions that run cases and compare them count (RESULT_FUNCTIONS), so
-# command-line or report changes don't.
+# command-line or report changes don't. A spec's seed name (run.seed_name) is
+# part of its own fingerprint: a rename there selects that spec only.
 RESULT_FILES = ("tools/emutest/emu.py", "tools/requirements.txt", "re/ghidra_functions.tsv",
                 "re/extra_functions.tsv")
-RESULT_FUNCTIONS = ("first_difference", "case_count", "quick_case_count", "seed_name", "RENAMED_FUNCTIONS", "run_spec",
+RESULT_FUNCTIONS = ("first_difference", "case_count", "quick_case_count", "run_spec",
                     "QUICK_FRACTION")
 PASSES_KEPT = 8  # passing fingerprints kept per spec (worktrees on different code)
 
@@ -655,6 +656,9 @@ def record_passes(entries: dict[str, dict], self_test_harness: str | None = None
         # fingerprints are unchanged, --full still runs them).
         specs_part = data.setdefault(section, {})
         for spec_key, entry in entries.items():
+            same = [e for e in specs_part.get(spec_key, []) if e.get("key") == entry["key"]]
+            if entry.get("mode") == "quick" and any(e.get("mode") == "full" for e in same):
+                continue  # a quick pass doesn't replace a full one
             kept = [e for e in specs_part.get(spec_key, []) if e.get("key") != entry["key"]]
             specs_part[spec_key] = ([entry] + kept)[:PASSES_KEPT]
         if self_test_harness:
@@ -672,11 +676,21 @@ def pass_key(code: str, spec: str, harness: str) -> str:
     return hashlib.sha1(f"{code}\n{spec}\n{harness}".encode()).hexdigest()
 
 
+def full_passes(keys: dict[str, dict]) -> dict[str, dict]:
+    """{spec key: entry} of the specs that passed a full run (every case)
+    with these pass keys (select_by_code's)."""
+    passed = load_passes().get("specs", {})
+    return {spec: entry for spec, wanted in keys.items() for entry in passed.get(spec, [])
+            if entry.get("key") == wanted["key"] and entry.get("mode") == "full"}
+
+
 def select_by_code(specs_module, machine_symbols, bin_dir: str):
     """Returns (names, harness_changed, description, keys): the specs
     without a recorded pass for their current (compiled code, specs.py
     entry, harness) fingerprints, and keys = {spec key: {"key": pass key, "code", "spec",
     "harness": the fingerprints}} for recording the passes of this run."""
+    import run  # not at the top: run.py imports this module
+
     fingerprints = CodeFingerprints(os.path.join(bin_dir, "s3re.dll"), os.path.join(bin_dir, "s3re.map"))
     entries = spec_fingerprints(specs_module)
     harness = harness_fingerprint()
@@ -689,8 +703,9 @@ def select_by_code(specs_module, machine_symbols, bin_dir: str):
     for spec in specs_module.SPECS:
         spec_key = f"{spec.ours}@{spec.original:#x}"
         code = fingerprints.fingerprint(machine_symbols(spec.ours))
-        key = pass_key(code, entries.get(spec_key, "?"), harness)
-        keys[spec_key] = {"key": key, "code": code, "spec": entries.get(spec_key), "harness": harness}
+        own = f"{entries.get(spec_key, '?')}:{run.seed_name(spec.ours)}"
+        key = pass_key(code, own, harness)
+        keys[spec_key] = {"key": key, "code": code, "spec": own, "harness": harness}
         history = passed.get(spec_key, [])
         if any(e.get("key") == key for e in history):
             continue
@@ -704,7 +719,7 @@ def select_by_code(specs_module, machine_symbols, bin_dir: str):
             why["never passed"] += 1
         elif history[0].get("harness") != harness:
             why["harness"] += 1
-        elif history[0].get("spec") != entries.get(spec_key):
+        elif history[0].get("spec") != own:
             why["spec"] += 1
         else:
             why["code"] += 1

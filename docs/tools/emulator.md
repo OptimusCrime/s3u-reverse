@@ -256,7 +256,9 @@ recurses is a mismatch ("calls itself N time(s)").
   (no `--require-coverage` failure). `specs.COVERED_ELSEWHERE` lists
   blocks a `--full` run measurably doesn't reach, with their evidence
   (GenerateRandomMap's 77 big-map blocks); they are reported as covered
-  elsewhere. `--full` runs every case without budget.
+  elsewhere. `--full` runs every case without budget. Passes are
+  recorded every minute while a run goes on; `--full --resume` continues a
+  stopped full run (2026-12-23).
 - **Build (2026-11-23):** run.py tests the **Release** build by
   default (`cmake --build --preset release` first; its full suite
   matched Debug's, 0 mismatches, several times faster); `--build Debug`

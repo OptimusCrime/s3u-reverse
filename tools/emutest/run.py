@@ -3,7 +3,7 @@
 
 Usage: python tools/emutest/run.py [filter] [--cases N] [--seed N] [--build Release|Debug]
                                    [--bin-dir DIR] [--jobs N] [--changed] [--full]
-                                   [--quick] [--budget S]
+                                   [--quick] [--budget S] [--resume]
 
 Per batch: `run.py --changed --require-coverage` runs only the specs without
 a recorded pass for their current compiled code (tools/emutest/changed.py),
@@ -12,7 +12,10 @@ cases ran, no new case starts after --budget seconds (60; "budget" in the
 report; a warning, and no recorded pass, if coverage is incomplete then),
 and Spec.quick_cases caps the slowest specs (a capped spec's incomplete
 coverage is noted, not a --require-coverage failure, in quick runs). --full
-runs every case without a budget (round ends, milestones).
+runs every case without a budget (round ends, milestones). Passes are
+recorded while the run goes on, so a full run that was stopped continues
+with `run.py --full --resume`, which leaves out what already passed in full
+with the same code, spec and harness.
 
 For every spec in tools/emutest/specs/ (or those whose name contains
 `filter`), runs N cases. Each case calls the original function from S3.EXE
@@ -46,9 +49,9 @@ cores minus 2, fewer if 80 % of the free memory doesn't hold WORKER_MEMORY_MB
 per worker plus the Spec.memory_mb extras, or S3RE_EMU_JOBS; workers run at
 below-normal priority). Each worker has its own emulator
 and resets it before every spec (emu.Emulator.reset), so the results don't
-depend on the number of workers or on the order; the output is printed in
-the order of specs.SPECS either way. Each spec's run time is kept in
-build/emutest_times.json, and the slowest specs are started first.
+depend on the number of workers or on the order; each spec is printed when
+it is done. Each spec's run time is kept in build/emutest_times.json, and
+the slowest specs are started first.
 
 Needs a build (the DLL and its linker map s3re.map) and
 `python -m pip install -r tools/requirements.txt`. Doesn't start the game.
@@ -68,6 +71,7 @@ import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import changed  # noqa: E402
 import emu  # noqa: E402
 import specs  # noqa: E402
 
@@ -159,7 +163,7 @@ RENAMED_FUNCTIONS = (
     ("std_multimap_empty_580230", "AI_List_Empty"),
     # 2026-11-24 renames (naming-pass corrections; longer names first).
     ("CScreenElement_OnParentChanged", "CScreenElement_Enable"),
-    ("UiGroup_OnParentChanged_429fd0", "UiGroup_Enable_429fd0"),
+    ("CGroupControl_OnParentChanged", "UiGroup_Enable_429fd0"),
     ("AI_CEvaLand_GridCellWrapped", "AI_GridCellWrapped"),
     ("CDirectDrawDevice_Construct", "GuidNames_Construct_5b6790"),
     ("CGroupControl_OnLButtonDown", "CGroupControl_OnMessage10"),
@@ -580,8 +584,8 @@ def run_all(selected: list[tuple[int, specs.Spec]], self_test: bool, cases: int,
             bin_dir: str, jobs: int, report, quick: bool = False,
             budget: float | None = None) -> int:
     """Runs the specs (in `jobs` worker processes if more than 1) and calls
-    report(spec, result, seconds) for each, in the order of `selected`, as
-    soon as it and all before it are done. Returns a worker's peak memory.
+    report(spec, result, seconds) for each as soon as it is done. Returns a
+    worker's peak memory.
 
     Specs that took long in earlier runs are split into parts (ranges of
     cases, see run_spec) that run in parallel, so one slow spec doesn't set
@@ -606,9 +610,7 @@ def run_all(selected: list[tuple[int, specs.Spec]], self_test: bool, cases: int,
         tasks += [(self_test, index, cases, seed, k, bounds[k], bounds[k + 1], quick, budget)
                   for k in range(parts)]
     by_index = dict(selected)
-    pending = [index for index, _ in selected]
     pieces: dict[int, dict[int, tuple[dict, float]]] = {}
-    done: dict[int, tuple[dict, float]] = {}
     peak = 0
 
     def finish(outcome):
@@ -620,13 +622,11 @@ def run_all(selected: list[tuple[int, specs.Spec]], self_test: bool, cases: int,
             return
         ordered = [pieces[index][k] for k in range(parts_of[index])]
         seconds = sum(s for _, s in ordered)
-        done[index] = (ordered[0][0] if len(ordered) == 1 else merge_chunks([r for r, _ in ordered]),
-                       seconds)
-        if not self_test and done[index][0]["ran_all"]:
+        whole = ordered[0][0] if len(ordered) == 1 else merge_chunks([r for r, _ in ordered])
+        del pieces[index]
+        if not self_test and whole["ran_all"]:
             times[spec_key(by_index[index])] = round(seconds, 2)  # the time of all cases
-        while pending and pending[0] in done:
-            first = pending.pop(0)
-            report(by_index[first], *done.pop(first))
+        report(by_index[index], whole, seconds)
 
     try:
         if jobs <= 1:
@@ -648,6 +648,7 @@ def run_all(selected: list[tuple[int, specs.Spec]], self_test: bool, cases: int,
 # gave 0 mismatches over all 556 specs, like Debug, about 5x faster on the
 # heavy specs).
 DEFAULT_BUILD = "Release"
+SAVE_INTERVAL = 60.0  # seconds between writes of the recorded passes
 
 
 def main() -> int:
@@ -694,7 +695,12 @@ def main() -> int:
     parser.add_argument("--budget", type=float, default=DEFAULT_BUDGET,
                         help=f"quick mode: seconds per spec after which no further case starts "
                              f"(default {DEFAULT_BUDGET:.0f}; 0: none)")
+    parser.add_argument("--resume", action="store_true",
+                        help="with --full: leave out the specs that already passed a full run "
+                             "with the same code, spec and harness")
     args = parser.parse_args()
+    if args.resume and (not args.full or args.cases < 2000 or args.seed != 1):
+        parser.error("--resume needs --full and the standard cases and seed")
 
     bin_dir = args.bin_dir or os.path.join(ROOT, "build", "x86", "bin", args.build)
     started = time.time()
@@ -743,7 +749,6 @@ def main() -> int:
         separate = ram_offset_check(bin_dir)
         passed = caught == len(specs.SELF_TEST) and independent and separate
         if passed:
-            import changed
             changed.record_passes({}, changed.harness_fingerprint())
         return passed
 
@@ -758,13 +763,11 @@ def main() -> int:
     harness_changed = False
     keys: dict[str, dict] = {}
     if by_code:
-        import changed
         names, harness_changed, why, keys = changed.select_by_code(specs, machine_symbol, bin_dir)
         total = len(selected)
         selected = [(i, s) for i, s in selected if s.ours in names]
         print(f"{len(selected)} of {total} specs: {why}", flush=True)
     elif args.changed or args.since:
-        import changed  # only needed here
         names, harness_changed, why = changed.select(specs, machine_symbol, bin_dir, args.since)
         total = len(selected)
         if names is not None:
@@ -775,7 +778,6 @@ def main() -> int:
             print(f"  {spec.ours}")
         return 0
     if not keys and standard_inputs and selected:
-        import changed
         try:
             keys = changed.select_by_code(specs, machine_symbol, bin_dir)[3]
         except (KeyError, OSError) as error:
@@ -784,6 +786,15 @@ def main() -> int:
     # reference for the header-based selection when it passes cleanly.
     full_run = len(selected) == len(specs.SPECS) and standard_inputs and not quick \
         and args.build == DEFAULT_BUILD
+    incomplete_before: list[str] = []
+    if args.resume:
+        earlier = changed.full_passes(keys)
+        incomplete_before = [s.ours for _, s in selected if spec_key(s) in earlier
+                             and earlier[spec_key(s)].get("uncovered")]
+        total = len(selected)
+        selected = [(i, s) for i, s in selected if spec_key(s) not in earlier]
+        print(f"--resume: {total - len(selected)} of {total} specs already passed in full "
+              f"({len(incomplete_before)} of them with incomplete coverage)", flush=True)
     jobs = jobs_for([spec for _, spec in selected]) if selected else 1
     if quick:
         print(f"quick mode: a spec stops once fully covered after {QUICK_FRACTION:.0%} of its "
@@ -797,6 +808,16 @@ def main() -> int:
     passes: dict[str, dict] = {}
     budget_runs: dict[str, dict] = {}
     run_commit = None
+    unsaved: dict[str, dict] = {}
+    last_saved = time.time()
+
+    def save_unsaved():
+        """Records the passes since the last call: a stopped run keeps them."""
+        nonlocal last_saved
+        last_saved = time.time()
+        if unsaved:
+            changed.record_passes(unsaved)
+            unsaved.clear()
 
     def report(spec, r, seconds):
         nonlocal mismatches, incomplete, run_commit
@@ -841,22 +862,22 @@ def main() -> int:
         key = keys.get(spec_key(spec))
         if key and standard_inputs and not r["mismatch"] and (not r["uncovered"] or r["ran_all"]):
             if run_commit is None:
-                import changed
                 run_commit = changed.head_commit()
-            passes[spec_key(spec)] = {
+            passes[spec_key(spec)] = unsaved[spec_key(spec)] = {
                 **key, "mode": "quick" if quick else "full", "cases": r["cases"],
                 "covered": r["covered"], "blocks": r["blocks"], "commit": run_commit,
+                "uncovered": bool(r["uncovered"]) and not set(r["uncovered"]) <= set(elsewhere),
                 "time": time.strftime("%Y-%m-%dT%H:%M:%S")}
+        if time.time() - last_saved > SAVE_INTERVAL:
+            save_unsaved()
 
     try:
         peak = run_all(selected, False, args.cases, args.seed, bin_dir, jobs, report,
                        quick, budget) if selected else 0
     finally:
-        if passes:
-            import changed
+        if passes:  # all of them again: a parallel run may have overwritten some
             changed.record_passes(passes)
         if budget_runs:
-            import changed
             changed.record_passes(budget_runs, section="budget")
     print(f"{len(selected)} function(s): {mismatches} mismatch(es), "
           f"{incomplete} with incomplete coverage")
@@ -875,8 +896,7 @@ def main() -> int:
         # incomplete): a spec whose inputs didn't change has the same
         # coverage next time, so the header-based selection may skip it.
         # The incomplete ones are kept in the record.
-        import changed
-        changed.record_full_pass(args.bin_dir or args.build, incomplete_names)
+        changed.record_full_pass(args.bin_dir or args.build, incomplete_before + incomplete_names)
     if harness_changed:
         print("the harness or the build setup changed: running the self-test too", flush=True)
         failed |= not self_test()
