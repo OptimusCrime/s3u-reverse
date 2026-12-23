@@ -134,6 +134,7 @@ CPP_CLASSES = {
     "Win32::CMutex": ("::s3re::game::framework::CMutex", "game/framework/thread_layout.h"),
     "Win32::CSemaphore": ("::s3re::game::framework::CSemaphore", "game/framework/thread_layout.h"),
     "Win32::CTimer": ("::s3re::game::framework::CTimer", "game/framework/framework_layout.h"),
+    "Menus::CDrawThread": ("::s3re::game::menus::CDrawThread", "game/ui/menus_layout.h"),
     "DirectX::CGameThread": ("::s3re::game::framework::CGameThread", "game/framework/thread_layout.h"),
     "DirectX::CGameDrawThread": ("::s3re::game::framework::CGameDrawThread", "game/framework/thread_layout.h"),
     "CLogicThread": ("::s3re::game::CLogicThread", "game/logic/logic_thread_layout.h"),

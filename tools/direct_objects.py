@@ -771,6 +771,69 @@ def check_thread(p, c, name, space, constructor, destructor, alone, queue_alone,
     print("  built, called through its vtables, deleted, built and destroyed as a part")
 
 
+class MenuThreadProgram(ElementProgram):
+    """The program for Menus::CDrawThread. Stand-ins: the Windows functions
+    behind its event, critical section and timer (each gives 0x77)."""
+
+    WINDOWS = {"CreateEventA": 16, "InitializeCriticalSection": 4, "DeleteCriticalSection": 4, "CloseHandle": 4,
+               "GetProcAddress": 8, "GetModuleHandleA": 4}
+
+    def __init__(self):
+        super().__init__()
+        self.windows = {}
+        for k, (name, popped) in enumerate(self.WINDOWS.items()):
+            self.windows[IMPORTS + 0x820 + 0x10 * k] = (name, popped)
+            self.uc.mem_write(self.one(f"?g_import{name}@"), struct.pack("<I", IMPORTS + 0x820 + 0x10 * k))
+        self.uc.mem_write(self.one("?g_campaignMission@"), struct.pack("<I", 5))
+        self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
+
+    def on_code(self, uc, address, size, data):
+        if address not in getattr(self, "windows", ()):
+            return super().on_code(uc, address, size, data)
+        name, popped = self.windows[address]
+        esp = uc.reg_read(UC_X86_REG_ESP)
+        self.events.append((name, self.dword(esp + 4)))
+        uc.reg_write(UC_X86_REG_EAX, 0x77)
+        uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
+        uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
+
+
+def check_menu_thread(p, c):
+    """Menus::CDrawThread: a thread at +0, a screen at +0x54, the screen's
+    element at +0x150. Never a part of a larger object."""
+    print("Menus::CDrawThread")
+    space = "@menus" + GAME_SPACE
+    end, vbptr, element = OBJECT + 0x170, OBJECT + 0x58, OBJECT + 0x150
+    ctor = p.one("?MenusDrawThread_Construct@game@s3re@@")
+    for through, part in (("the handle part", 4), ("the element", 0x150)):
+        p.reset()
+        c.expect("returns this", p.call(ctor, OBJECT, 0x11110001, 0x11110002, 0x11110003, 1, 9, 1) == OBJECT)
+        fields = [p.dword(OBJECT + at) for at in (0xE8, 0xEC, 0xF0, 0x104, 0x144, 0x14C)]
+        c.expect(f"the arguments, the state, the mission and the displacement correction {[hex(v) for v in fields]}",
+                 fields == [0x11110001, 0x11110002, 0x11110003, 3, 4, 0])
+        c.expect("g_drawThread is the object", p.dword(p.one("?g_drawThread@")) == OBJECT)
+        c.expect("one element constructed, at its place", p.built() == [element])
+        table = p.dword(vbptr)
+        c.expect("the vbptr is the compiler's table and leads to the element",
+                 p.is_named(table, "??_8CDrawThread" + space) and vbptr + p.dword(table + 4) == element)
+        for at in (0, 4, 0x54, 0x150):
+            c.expect(f"the class's vtable at {at:#x}", p.is_named(p.dword(OBJECT + at), "??_7CDrawThread" + space))
+        c.expect("the bag's vtables", all("CWin32WaitableBag" in p.names.get(p.dword(OBJECT + at), "") for at in (0x114, 0x118)))
+        screen = p.call(p.dword(p.dword(element) + SLOT_GET_SCREEN), element)
+        c.expect("GetScreen finds the screen part from the element", screen == OBJECT + 0x54)
+        around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(end, 0x100))
+        c.expect("nothing written around the object", all(b == FILL for b in around))
+        blocks = p.heap
+        p.call(p.dword(p.dword(OBJECT + part)), OBJECT + part, 1)
+        freed = [block for what, block in p.events if what == "delete" and block != 0]
+        c.expect(f"deleted through {through}: the object freed once, last, with its four blocks {[hex(b) for b in freed]}",
+                 freed.count(OBJECT) == 1 and freed[-1] == OBJECT and len(freed) == len(set(freed)) == 5)
+        c.expect("the element destroyed once", p.element_tables() == [element])
+        c.expect("g_drawThread null again", p.dword(p.one("?g_drawThread@")) == 0)
+        c.expect("nothing allocated by the destructor", p.heap == blocks)
+    print("  built, deleted through both tables")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--calls", action="store_true")
@@ -798,7 +861,11 @@ def main():
         c.p = p = ThreadProgram()
     for name, row in chosen["threads"].items():
         check_thread(p, c, name, *row)
-    print(f"{sum(map(len, chosen.values()))} classes, {c.failed} failed check(s)")
+    menu_thread = options.group in (None, "threads")
+    if menu_thread:
+        c.p = p = MenuThreadProgram()
+        check_menu_thread(p, c)
+    print(f"{sum(map(len, chosen.values())) + menu_thread} classes, {c.failed} failed check(s)")
     return 1 if c.failed else 0
 
 

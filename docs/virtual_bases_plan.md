@@ -371,7 +371,7 @@ build).
 ## 7. Migration order and batches
 
 Done: vb2 (section 9), vb3 and vb4 (section 10; 2026-12-22), vb5 (section 11), vb6 and
-vb7 (section 12; 2026-12-23).
+vb7 (section 12; 2026-12-23), vb13 (section 13; 2026-12-23).
 
 Top-down in each family. The state in between works: a derived class that is
 not converted keeps calling the hooked constructor with flag 0.
@@ -555,3 +555,27 @@ below depend on each class being whole.
   (`CGameAppDrawAlone`) when the flag is set. The game never does that.
 - `tools/direct_objects.py --group threads` builds, calls, deletes and builds as
   a part each class in the direct build.
+
+## 13. Menus::CDrawThread (vb13, 2026-12-23)
+
+`struct CDrawThread : CGameDrawThread, CScreen` (`ui/menus_layout.h`), with the
+screen's element as the compiler's virtual base at +0x150.
+
+- `element` and `screen` were members; now `self->Element()` and the inherited
+  functions. Its functions that override the element's get their place from the
+  general `ElementPlace` / `ObjectFromElement`.
+- **Two functions named `Draw`**: slot 13 of the thread (one argument) and slot
+  10 of the element (three). The class overrides the first; the second is
+  CScreenGroup's. `vtable_order.py` reads only the nearest comment for that name.
+- **One original function in two slots** (0x4941c0 in the element's 12 and 20):
+  two overrides that call `OnMessage10`.
+- The bag `waits` is a real member, so its constructor and destructor run in
+  their order.
+- `tools/direct_objects.py --group threads` builds it and deletes it through the
+  handle part and through the element.
+- **Open:** `CScreenElement(msvc6::FromMostDerived)` delegates to
+  `CScreenElement()`, so the injected build stores the compiler's vtable after
+  the original's. It stays until the derived class stores its own: visible only
+  when a base's constructor throws in between (here: out of memory in
+  CGameThread's). To fix as in CThread (section 12): one constructor with
+  `FromMostDerived` defaulted.
