@@ -61,7 +61,7 @@ struct CFileMapping : CWin32Handle {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CFileMapping* Construct();
-    std::uint32_t Create(s3re::game::framework::CFile* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
+    void* Create(s3re::game::framework::CFile* file, void* security, std::uint32_t protect, std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
     s3re::game::framework::CFileMapping* DeletingDestroy(std::uint32_t flags);
     void Destroy();
     std::uint8_t* MapView(std::uint32_t access, std::uint32_t offsetHigh, std::uint32_t offsetLow, std::uint32_t size);
@@ -96,13 +96,13 @@ static_assert(sizeof(CWindowBase) == 0x08);
 struct CWindow : CWindowBase {
     CWindow();                            // 0x60fe50
     ~CWindow() noexcept(false) override;  // 0x60fe90; slot 0: 0x60fe70
-    virtual std::uint32_t Create(const msvc6::String* title);    // slot 1: 0x60fea0
+    virtual void Create(const msvc6::String* title);             // slot 1: 0x60fea0 (EAX, the window, is not used)
     virtual WNDCLASSA* GetWindowClass(WNDCLASSA* result);        // slot 2: 0x60ffa0
     virtual std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // slot 3: 0x610020
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWindow* Construct();
-    std::uint32_t CreateEx(const void* createStruct);
+    HWND__* CreateEx(const void* createStruct);
     void Destructor();
     // </generated methods>
 };
@@ -135,7 +135,7 @@ struct CDirectXMainWindow : CMainWindow {
 struct CGameMainWindow : CDirectXMainWindow {
     CGameMainWindow();                            // 0x5b5cf0
     ~CGameMainWindow() noexcept(false) override;  // 0x5b5d30; slot 0: 0x5b5d10
-    std::uint32_t Create(const msvc6::String* title) override;  // slot 1: 0x5b5d50
+    void Create(const msvc6::String* title) override;  // slot 1: 0x5b5d50
     std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x5b5ea0
     virtual std::uint32_t OnClose(HWND__* hwnd);  // slot 6: 0x5b5dc0
     // WM_ERASEBKGND: 1, the background is never erased.
@@ -167,12 +167,12 @@ struct CRegistryKey {
     std::uint32_t Close();
     s3re::game::framework::CRegistryKey* Construct();
     s3re::game::framework::CRegistryKey* Copy(const s3re::game::framework::CRegistryKey* other);
-    std::uint32_t Create(HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
+    std::uint32_t* Create(HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
     std::uint32_t DeleteSubKey(const char* subKey);
     void Destroy();
     std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);
     std::uint32_t EnumValue(std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t* type, void* data, std::uint32_t* dataSize);
-    std::uint32_t GetSubKey(s3re::game::framework::CRegistryKey* result, std::uint32_t index);
+    s3re::game::framework::CRegistryKey* GetSubKey(s3re::game::framework::CRegistryKey* result, std::uint32_t index);
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
     s3re::game::framework::CRegistryValueInfo* GetValueInfo(s3re::game::framework::CRegistryValueInfo* result, std::uint32_t index);
@@ -416,7 +416,7 @@ struct CGameDrawer : CDirectDraw {
     void AddSurface(void* surface);
     void* Construct(const s3re::game::framework::CDirectDraw* directDraw);
     void Destroy();
-    std::uint32_t RemoveSurface(void* surface);
+    s3re::game::framework::CSurface* RemoveSurface(void* surface);
     void SetPrimarySurface(s3re::game::framework::CPrimarySurface* primary);
     // </generated methods>
 };

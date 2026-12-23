@@ -60,7 +60,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall CColumn_SetTooltipTextId(ListColumn* self, void*, std::uint32_t textId);  // ui/ui_dialog_setters.cpp
-std::uint32_t __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
+HWND__* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/,
                                                 const void* createStruct);                // framework/win32_windows.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
@@ -135,7 +135,7 @@ CSiedlerMainWindowFields::~CSiedlerMainWindowFields() noexcept(false) {
 
 // Purpose: Creates the game's window: a topmost popup over the whole
 // screen with the given title.
-std::uint32_t __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindowFields* self, void*, const String* title) {
+void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindowFields* self, void*, const String* title) {
     CREATESTRUCTA create;  // hInstance, lpszClass: left to CreateEx (uninitialized in the original)
     create.dwExStyle = kExStyleTopmost;
     create.lpszName = msvc6::detail::CStr(title);  // "" (0x6553a0) without a buffer
@@ -147,14 +147,10 @@ std::uint32_t __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindowFields* sel
     create.hwndParent = nullptr;
     create.hMenu = nullptr;
     create.lpCreateParams = nullptr;
-    std::uint32_t eax =
-        S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, &create);
-    const std::uint8_t demo = g_optionDemo.get();
-    eax = (eax & 0xffffff00u) | demo;
-    if (demo != 0) {
-        eax = static_cast<std::uint32_t>(g_importShowCursor.get()(FALSE));
+    S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, &create);
+    if (g_optionDemo.get() != 0) {
+        g_importShowCursor.get()(FALSE);
     }
-    return eax;
 }
 
 // Purpose: Describes the game's window class (double clicks, no
@@ -345,12 +341,14 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     kit::Compare(
         ctx, "Create", cases, CreateSetup,
         [&](std::uintptr_t base, test::Rng&) {
-            return Original_CSiedlerMainWindow_Create(reinterpret_cast<Self*>(base + kThis), nullptr,
+            Original_CSiedlerMainWindow_Create(reinterpret_cast<Self*>(base + kThis), nullptr,
                                                       reinterpret_cast<const String*>(base + kTitle));
+            return 0u;
         },
         [&](std::uintptr_t base, test::Rng&) {
-            return ours.create(reinterpret_cast<Self*>(base + kThis), nullptr,
-                               reinterpret_cast<const String*>(base + kTitle));
+            ours.create(reinterpret_cast<Self*>(base + kThis), nullptr,
+                        reinterpret_cast<const String*>(base + kTitle));
+            return 0u;
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -378,9 +376,9 @@ Self* __fastcall WrongConstruct(Self* self, void* edx, ConsoleThreadFields* thre
     self->signal_queue = 0;
     return self;
 }
-std::uint32_t __fastcall WrongCreate(Self* self, void* edx, const String* title) {
+void __fastcall WrongCreate(Self* self, void* edx, const String* title) {
     g_optionDemo.get() = 0;  // the cursor never hidden
-    return CSiedlerMainWindow_Create(self, edx, title) & 0xffffff00u;
+    CSiedlerMainWindow_Create(self, edx, title);
 }
 WNDCLASSA* __fastcall WrongWindowClass(Self* self, void* edx, WNDCLASSA* result) {
     CSiedlerMainWindow_GetWindowClass(self, edx, result);

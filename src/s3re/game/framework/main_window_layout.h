@@ -26,7 +26,7 @@ namespace s3re::game {
 struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     CSiedlerMainWindowFields(ConsoleThreadFields* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
     ~CSiedlerMainWindowFields() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40
-    std::uint32_t Create(const msvc6::String* title) override;               // slot 1: 0x45ade0
+    void Create(const msvc6::String* title) override;                        // slot 1: 0x45ade0
     WNDCLASSA* GetWindowClass(WNDCLASSA* result) override;                   // slot 2: 0x45aeb0
     std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x45c820
     std::uint32_t OnDestroy(HWND__* hwnd) override;                          // slot 4: 0x45c300
@@ -48,9 +48,9 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     virtual void OnNcRButtonUp(HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest);           // slot 23: 0x45c1a0
     virtual void OnNcPaint(HWND__* /*hwnd*/, std::uint32_t /*region*/) {}                // slot 24: 0x45c380 (a shared empty function)
     virtual std::uint32_t OnNcActivate(HWND__* /*hwnd*/, std::uint32_t /*active*/, std::uint32_t /*a*/, std::uint32_t /*b*/) { return 1; }  // slot 25: 0x45c390
-    virtual std::uint32_t OnDisplayChange(HWND__* hwnd, std::uint32_t bits, std::uint32_t width, std::uint32_t height);  // slot 26: 0x45b0d0
+    virtual void* OnDisplayChange(HWND__* hwnd, std::uint32_t bits, std::uint32_t width, std::uint32_t height);  // slot 26: 0x45b0d0
     virtual void OnMciNotify(HWND__* hwnd, std::uint32_t flags, std::uint32_t device);               // slot 27: 0x45c350
-    virtual gfx::CMouseSurface* SetGameCursor(HWND__* hwnd, std::uint32_t id);           // slot 28: 0x45c3a0
+    virtual void SetGameCursor(HWND__* hwnd, std::uint32_t id);                          // slot 28: 0x45c3a0
     virtual std::uint32_t SetSoftwareCursor(HWND__* hwnd, gfx::CMouseSurface* surface);  // slot 29: 0x45c700
     virtual std::uint32_t OnMessage(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // slot 30: 0x45c860
 

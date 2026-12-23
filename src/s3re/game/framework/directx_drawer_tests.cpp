@@ -381,7 +381,7 @@ void Compare(test::Context& ctx, const std::vector<Op>& candidates, int cases) {
 }
 
 // Wrong: a surface that isn't listed removes nothing.
-std::uint32_t __fastcall WrongRemoveSurface(framework::CGameDrawer* drawer, void* edx, void* surface) {
+framework::CSurface* __fastcall WrongRemoveSurface(framework::CGameDrawer* drawer, void* edx, void* surface) {
     bool listed = false;
     if (drawer->surfaces.last != nullptr) {
         const Link* const last = static_cast<const Link*>(drawer->surfaces.last);

@@ -91,8 +91,8 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     CWin32Waitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
     ~CWin32Waitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
     std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // slot 0: 0x60c060
-    virtual std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout,
-                                                     std::uint32_t wakeMask);          // slot 1: 0x60c2c0
+    virtual CWin32Waitable* WaitForDispatchingMessages(CMessageQueue* queue, std::uint32_t timeout,
+                                                       std::uint32_t wakeMask);        // slot 1: 0x60c2c0
     virtual std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);   // slot 2: 0x60c3e0
 
     // +0x10 the objects waited for together with it, or null (owned;

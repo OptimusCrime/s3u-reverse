@@ -40,6 +40,7 @@
 
 #include "hooks.h"
 #include "log.h"
+#include "game/framework/thread_layout.h"
 
 #include <windows.h>
 
@@ -48,8 +49,8 @@
 #include <cstdint>
 
 namespace s3re::game {
-std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void* edx, std::uint32_t timeout,
-                                                         std::uint32_t throwOnTimeout);
+framework::CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, void* edx,
+                                                                      std::uint32_t timeout, std::uint32_t throwOnTimeout);
 }  // namespace s3re::game
 
 namespace s3re::tooling {
@@ -81,8 +82,8 @@ void* Wait(CWin32WaitableBag* self, void* edx, unsigned timeoutMs, int throwOnTi
     if (hooks::OriginalMode()) {
         return Original_CWin32WaitableBag_WaitFor(self, edx, timeoutMs, throwOnTimeout);
     }
-    return reinterpret_cast<void*>(static_cast<std::uintptr_t>(game::Win32_CWin32WaitableBag_WaitFor(
-        self, edx, timeoutMs, static_cast<std::uint32_t>(throwOnTimeout))));
+    return game::Win32_CWin32WaitableBag_WaitFor(reinterpret_cast<game::framework::CWaitableBag*>(self), edx, timeoutMs,
+                                                 static_cast<std::uint32_t>(throwOnTimeout));
 }
 
 bool FastMode() {

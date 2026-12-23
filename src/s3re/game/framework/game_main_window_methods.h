@@ -11,7 +11,7 @@
 namespace s3re::game {
 
 s3re::game::framework::CGameMainWindow* __fastcall DirectX_CGameMainWindow_Construct(s3re::game::framework::CGameMainWindow* self, void* edx);
-std::uint32_t __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* edx, const s3re::msvc6::String* title);
+void __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* edx, const s3re::msvc6::String* title);
 void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* edx);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd);
@@ -26,7 +26,7 @@ namespace s3re::game::framework {
 __forceinline s3re::game::framework::CGameMainWindow* CGameMainWindow::Construct() {
     return S3RE_CALL(0x005b5cf0, s3re::game::DirectX_CGameMainWindow_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t CGameMainWindow::Create(const s3re::msvc6::String* title) {
+__forceinline void CGameMainWindow::Create(const s3re::msvc6::String* title) {
     return S3RE_CALL(0x005b5d50, s3re::game::DirectX_CGameMainWindow_Create)(this, nullptr, title);
 }
 __forceinline void CGameMainWindow::Destructor() {

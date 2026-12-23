@@ -19,7 +19,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Connect(framework::CGameDrawer* sel
 void __fastcall DirectX_CGameDrawer_Disconnect(s3re::game::framework::CGameDrawer* self, void* edx);
 void __fastcall DirectX_CGameDrawer_AddSurface(framework::CGameDrawer* self, void* edx, void* surface);
 void __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void* edx, framework::CPrimarySurface* primary);
-std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* edx, void* surface);
+framework::CSurface* __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* edx, void* surface);
 std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, void* edx, std::uint32_t unused);
 std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDrawer* self, void* edx, std::uint32_t unused);
 s3re::watcom::IsvSListIter* __fastcall WCListIterBase_Construct(s3re::watcom::IsvSListIter* self, void* edx, s3re::watcom::IsvSList* list);

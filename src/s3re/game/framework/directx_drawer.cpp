@@ -123,10 +123,6 @@ using ThisArgFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using ThisPtrFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* a);
 using ThisPtrsFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* a, const void* b);
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) {
     return drawer->primary;
 }
@@ -313,7 +309,7 @@ S3RE_HOOK(0x005b70c0, DirectX_CGameDrawer_RemoveSurface, decltype(&DirectX_CGame
 
 // Purpose: Unregisters a surface (when it is deleted); forgets the primary
 // surface if it was that one.
-std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* /*edx*/, void* surface) {
+framework::CSurface* __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawer* self, void* /*edx*/, void* surface) {
     CGameDrawer* const drawer = self;
     watcom::WCPtrSList<CSurface>* const list = &drawer->surfaces;
     CSurface* const wanted = static_cast<CSurface*>(surface);
@@ -334,11 +330,11 @@ std::uint32_t __fastcall DirectX_CGameDrawer_RemoveSurface(framework::CGameDrawe
     }
     CSurface* const primary = PrimaryPartOrNull(drawer);
     if (surface != primary) {
-        return Address(primary);
+        return primary;
     }
     drawer->primary = nullptr;
     ClearPrimaryRect();
-    return 0;
+    return nullptr;
 }
 
 S3RE_HOOK(0x005b7160, SetMemberByte7CToOne, decltype(&SetMemberByte7CToOne), Original_SetMemberByte7CToOne,
