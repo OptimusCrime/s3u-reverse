@@ -38,40 +38,32 @@
 //     CStaticText::SetText 0x41c810 with a string by value, a copy of the
 //     text or empty when there is none).
 //
-// Differences from the original (docs/todo/known-differences.md): the
-// SetText argument is built through two temporaries sharing one buffer (one
-// allocation, the count back at 0, as ours, like CLogonStatusDialog::Close
-// in lobby_dialog_members.cpp); their allocator bytes and the argument's are
-// the low byte of the argument's stack address (never read; ours 0). The EH
-// unwinding (funcinfo 0x6342a1) of a throwing callee is mirrored only for
-// the shared data's lock (~CLock, EH state 7): the members built so far
-// stay undestroyed (the callees throw only on fatal errors).
+// Difference from the original (docs/todo/known-differences.md): the
+// label's allocator byte is the low byte of a stack address, as the SetText
+// argument's (never read; ours 0).
+//
+// Unwinding (funcinfo 0x6342a1, states 0..0xa): the members built so far, the CDialog
+// part and, most derived, the element, as the C++ compiler does for ours.
 
-#include "game/ui/logon_status_dialog_methods.h"
-#include "game/ui/dialog_construct_kit.h"
-#include "game/ui/lobby_small_dialogs_layout.h"
-#include "game/framework/framework_layout.h"
-#include "game/graphics/gfx_layout.h"
-#include "game/net/menu_shared_layout.h"
-#include "game/ui/dialog_builder.h"
-#include "game/net/menu_shared_lock.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "game/tables.h"
-#include "game/ui/screen_element_layout.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/net/menu_shared_lock.h"
+#include "game/ui/built_dialog_test_kit.h"
+#include "game/ui/control_building.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/dialog_builder.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
-#include "test/callee_stub.h"
+#include "msvc6/virtual_base.h"
 #include "test/difftest.h"
-#include "test/scene.h"
-#include "game/ui/controls_layout.h"
 
 #include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::watcom {
 // watcom/vectors_*.cpp
@@ -79,360 +71,171 @@ VectorBase* __fastcall BareVectorConstructor_428c10(VectorBase* self, void*, std
 }  // namespace s3re::watcom
 
 namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/ui_control_constructors.cpp
-s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void*, RECT rect, std::uint32_t background,
-                                            std::uint32_t mostDerived);
-// ui/ui_static_text.cpp
-void __fastcall CStaticText_SetText(ui::CStaticText* self, void*, msvc6::String text);
+
+namespace {
+
+constexpr std::uint32_t kBackground = 0x20010;
+constexpr std::uint32_t kServersCapacity = 10;
+constexpr std::uint32_t kServersGrow = 5;
+constexpr std::uint32_t kStatusText = 0x9005f;  // raw-ok: text id
+constexpr std::uint32_t kTextFlags = 0x24;
+constexpr std::uint32_t kCancelText = 0x90060;  // raw-ok: text id
+constexpr std::uint32_t kButtonGfx = 0x20001;
+constexpr std::uint32_t kTextFormat = 0x10;
+constexpr std::uint32_t kConnectingText = 0x90061;  // raw-ok: text id
+constexpr std::uint32_t kAnyVariant = 0xffffffffu;
+constexpr std::uint32_t kStateStart = 0;
+constexpr std::uint32_t kStateConnecting = 1;
+
+std::uint32_t Now() { return g_importTimeGetTime.get()(); }
+
+}  // namespace
+
+ServerNames::ServerNames() {
+    S3RE_CALL(0x00428c10, watcom::BareVectorConstructor_428c10)(static_cast<watcom::VectorBase*>(this), nullptr,
+                                                                kServersCapacity);
+    length = 0;
+    grow = kServersGrow;
+    vtable = vtables::kWCValSortedVector_String;
+}
+
+CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+                                       MenuSharedData* sharedData, const msvc6::String* nameText,
+                                       const msvc6::String* passwordText, std::uint8_t newPlayer,
+                                       std::uint8_t rememberLogin)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLogonStatusDialog_group),
+                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCLogonStatusDialog))),
+      CDialog(Scaled(50, 40, 150, 90), ui::build::GuiImage(graphicsData, kBackground)),
+      shared(sharedData),
+      graphics(graphicsData),
+      draw_thread(drawThread),
+      state(kStateStart),
+      state_time(Now()),
+      new_player(newPlayer),
+      remember(rememberLogin),
+      name(nameText, newPlayer),
+      password(passwordText, newPlayer),
+      status_text(Place{Scaled(55, 45, 145, 75)}, kStatusText, kTextFlags),
+      cancel_button(Place{Scaled(120, 79, 145, 85)}, kCancelText, 0, kButtonGfx),
+      poll_functor(this, S3RE_CALL(0x0043adb0, ui::CLogonStatusDialog_OnPoll)),
+      cancel_functor(this, S3RE_CALL(0x0043ada0, CLogonStatusDialog_OnCancel)) {
+    S3RE_PART_FUNCTION("@CLogonStatusDialog_ConstructPart@40");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLogonStatusDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCLogonStatusDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCLogonStatusDialog_element);
+    cancel_button.click_functor = &cancel_functor;
+    cancel_button.timer_functor = &poll_functor;
+    status_text.SetFormat(kTextFormat);
+    CScreenGroup::AddChild(&status_text);
+    CScreenGroup::AddChild(cancel_button.Element());
+
+    // 0x43a828: the log-on name, the connection, state 1 with its time.
+    WithSharedLock(shared, [this] {
+        shared->player_name.AssignSubstr(&name, 0, msvc6::detail::Npos());
+        shared->ConnectToLobby();
+        state = kStateConnecting;
+        state_time = Now();
+    });
+    SetLabel(status_text, graphics->TextAddress(kConnectingText, kAnyVariant));
+}
+
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-namespace {
-
 using msvc6::String;
 
-namespace lsd {
-S3RE_CODE_CONSTANT std::uint32_t kBareVector = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);        // WCBareVectorBase<String>(capacity)
-constexpr std::uint32_t kStaticSetText = 0x0041c810;     // CStaticText::SetText(string by value)
-constexpr std::uint32_t kBackground = 0x20010;
-constexpr std::uint32_t kVectorCapacity = 10;
-constexpr std::uint32_t kVectorGrow = 5;
-constexpr std::uint32_t kStatusTextId = 0x9005f;  // raw-ok: text id
-constexpr std::uint32_t kTextFlags = 0x24;
-constexpr std::uint32_t kCancelTextId = 0x90060;  // raw-ok: text id
-constexpr std::uint32_t kButtonStyle = 0x20001;
-constexpr std::uint32_t kTextFormat = 0x10;
-constexpr std::uint32_t kConnectingTextId = 0x90061;  // raw-ok: text id
-constexpr std::uint32_t kAllChars = 0xffffffffu;
-constexpr std::int32_t kStateConnecting = 1;
-}  // namespace lsd
-
-std::uint32_t Now() { return g_importTimeGetTime.get()(); }
-
-// 0x43a939..0x43aa0f: the status text shows text 0x90061.
-void ShowConnectingText(CLogonStatusDialog* dialog) {
-    const char* const text =
-        dialog->graphics->TextAddress(lsd::kConnectingTextId, lsd::kAllChars);
-    String argument;
-    argument.allocator = 0;  // the low byte of its stack address in the original; never read
-    msvc6::detail::Clear(&argument);
-    if (text != nullptr) {
-        // (The original copies through two temporaries sharing one buffer.)
-        msvc6::String_AssignChars(&argument, nullptr, text, msvc6::detail::Length(text));
-    }
-    S3RE_CALL(lsd::kStaticSetText, CStaticText_SetText)(&dialog->status_text, nullptr, argument);
-}
-
-}  // namespace
+extern "C" CLogonStatusDialog* __fastcall CLogonStatusDialog_ConstructPart(
+    CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
+    const String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds the dialog shown while the game logs on to the internet
 // lobby (a status text and Cancel) and starts the connection with the
 // player's name.
-s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(CLogonStatusDialog* dialog, void*, gfx::CGraphicsData* graphics,
-                                                       menus::CDrawThread* drawThread, MenuSharedData* sharedData,
-                                                       const String* name, const String* password,
-                                                       std::uint32_t newPlayer, std::uint32_t remember,
-                                                       std::uint32_t mostDerived) {
-    if (mostDerived != 0) {
-        build::StartMostDerived(dialog, vbtables::kCLogonStatusDialog, vbtables::kCLogonStatusDialog_group);
-    }
-    // 0x43a5f5..0x43a642: the dialog base with its background.
-    RECT local{};
-    const std::uint32_t background = build::GuiImage(graphics, lsd::kBackground);
-    dialog->ui::CDialog::Construct(*build::ScaledRect(&local, 50, 40, 150, 90), background, 0);
-    dialog->shared = sharedData;
-    dialog->graphics = graphics;
-    dialog->draw_thread = drawThread;
-    dialog->state = 0;
-    dialog->state_time = Now();
-
-    // 0x43a675..0x43a694: the sorted string vector.
-    S3RE_CALL(lsd::kBareVector, watcom::BareVectorConstructor_428c10)(
-        static_cast<watcom::VectorBase *>(&dialog->servers), nullptr, lsd::kVectorCapacity);
-    dialog->servers.length = 0;
-    dialog->servers_grow = lsd::kVectorGrow;
-    dialog->servers.vtable = vtables::kWCValSortedVector_String;
-
-    // 0x43a69a..0x43a6f8: the flags and the copies of name and password
-    // (their allocator bytes: newPlayer's low byte, as the original reads it).
-    const auto newPlayerByte = static_cast<std::uint8_t>(newPlayer);
-    dialog->remember = static_cast<std::uint8_t>(remember);
-    dialog->new_player = newPlayerByte;
-    String& nameCopy = dialog->name;
-    nameCopy.allocator = newPlayerByte;
-    nameCopy.Tidy(0u);
-    nameCopy.AssignSubstr(name, 0u, lsd::kAllChars);
-    String& passwordCopy = dialog->password;
-    passwordCopy.allocator = newPlayerByte;
-    msvc6::detail::Clear(&passwordCopy);
-    passwordCopy.AssignSubstr(password, 0u, lsd::kAllChars);
-
-    // 0x43a6fd..0x43a760: the status text and the Cancel button.
-    dialog->status_text.ConstructTextId(build::ScaledRect(&local, 55, 45, 145, 75), lsd::kStatusTextId,
-                                        lsd::kTextFlags);
-    dialog->cancel_button.ConstructTextId(build::ScaledRect(&local, 120, 79, 145, 85), lsd::kCancelTextId, 0,
-                                          lsd::kButtonStyle, 1);
-
-    // 0x43a765..0x43a7f3: the two functors, the vtables, the actions.
-    ::new (&dialog->poll_functor)
-        ui::CDefaultFunctor<CLogonStatusDialog>(dialog, S3RE_CALL(0x0043adb0, CLogonStatusDialog_OnPoll));
-    ::new (&dialog->cancel_functor)
-        ui::CDefaultFunctor<CLogonStatusDialog>(dialog, S3RE_CALL(0x0043ada0, CLogonStatusDialog_OnCancel));
-    StoreOwnVtables(dialog, vtables::kCLogonStatusDialog, vtables::kCLogonStatusDialog_group, vtables::kCLogonStatusDialog_element);
-    dialog->cancel_button.click_functor = &dialog->cancel_functor;
-    dialog->cancel_button.timer_functor = &dialog->poll_functor;
-
-    // 0x43a7f9..0x43a823: the text's format; the children.
-    dialog->status_text.SetFormat(lsd::kTextFormat);
-    dialog->CScreenGroup::AddChild(&dialog->status_text);
-    dialog->CScreenGroup::AddChild(dialog->cancel_button.Element());
-
-    // 0x43a828..0x43a934: under the shared data's lock: the log-on name,
-    // the connection, state 1 with its time.
-    WithSharedLock(dialog->shared, [&] {
-        msvc6::String_AssignSubstr(&dialog->shared->player_name, nullptr, &nameCopy, 0, g_stringNpos.get());
-        dialog->shared->ConnectToLobby();
-        dialog->state = lsd::kStateConnecting;
-        dialog->state_time = Now();
+s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(
+    CLogonStatusDialog* dialog, void*, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
+    const String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
+    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CLogonStatusDialog_ConstructPart(dialog, nullptr, graphics, drawThread, sharedData, name, password,
+                                                newPlayer, remember, mostDerived);
     });
-
-    ShowConnectingText(dialog);
-    return dialog;
 }
 
-using LogonStatusConstructFn = decltype(&CLogonStatusDialog_Construct);
-S3RE_HOOK(0x0043a5a0, CLogonStatusDialog_Construct, LogonStatusConstructFn, Original_CLogonStatusDialog_Construct,
+S3RE_HOOK(0x0043a5a0, CLogonStatusDialog_Construct, decltype(&CLogonStatusDialog_Construct), Original_CLogonStatusDialog_Construct,
           CLogonStatusDialog_Construct);
 
 #if S3RE_WITH_TESTS
-// ---- tests: the scene kit (test/scene.h; heap, logs); every callee a
-// logging stub except the string members (ours, on the scene heap).
-
 namespace {
 
-namespace lsd {
-S3RE_CODE_CONSTANT std::uint32_t kElementConstruct = S3RE_CODE(0x00415610, CScreenElement_Construct);  // CScreenElement::CScreenElement()
-S3RE_CODE_CONSTANT std::uint32_t kGuiImage = S3RE_CODE(0x005fac70, CGraphicsData_GuiImagePointer);          // CGraphicsData::GuiImagePointer(out, id)
-S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);         // Lobby_ScaleBy4_44c450(out, l, t, r, b)
-constexpr std::uint32_t kDialogConstruct = 0x00427850;   // CDialog::CDialog(rect, background, mostDerived)
-S3RE_CODE_CONSTANT std::uint32_t kTextConstruct = S3RE_CODE(0x0041c680, CStaticText_ConstructTextId);     // CStaticText::CStaticText_textId(&rect, id, flags)
-S3RE_CODE_CONSTANT std::uint32_t kButtonConstruct = S3RE_CODE(0x0041b640, CTextButton_ConstructTextId);   // CTextButton::CTextButton_textId(&rect, id, a, b, c)
-S3RE_CODE_CONSTANT std::uint32_t kSetFormat = S3RE_CODE(0x0041ca50, CStaticText_SetFormat);         // CStaticText::SetFormat
-S3RE_CODE_CONSTANT std::uint32_t kAddChild = S3RE_CODE(0x00416f10, CScreenGroup_AddChild);          // CScreenGroup::AddChild
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);           // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);     // Win32::CLock::CLock(section)
-S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);      // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kConnectToLobby = S3RE_CODE(0x004676e0, CMenuSharedData_ConnectToLobby);    // CMenuSharedData::ConnectToLobby
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);       // CGraphicsData::TextAddress(id, n)
-constexpr std::int32_t kElementVbPtr = 0x4;
-constexpr std::int32_t kNewPlayer = 0xf0;
-constexpr std::int32_t kName = 0xf4;
-constexpr std::int32_t kCancel = 0x158;
-constexpr std::int32_t kVtorDispBase = 0x220;
-constexpr std::int32_t kSharedLogonName = 0x13c;  // CMenuSharedData: the name to log on with
-constexpr std::int32_t kVbPtr = 4;             // the button's vbptr
-}  // namespace lsd
+namespace kit = ui::kit;
 
-template <typename T>
-T& Field(std::uintptr_t self, std::int32_t offset) {  // raw-ok: dialog fields, see the header
-    return *reinterpret_cast<T*>(self + offset);
-}
+constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the thread (only passed on)
+constexpr std::size_t kName = 0x0140;      // the strings' texts are in kit::MakeString's slots
+constexpr std::size_t kPassword = 0x0150;
+constexpr std::size_t kShared = 0x0800;    // the shared data
 
-using build::Address;
+// The lock is a local variable of the constructor: its address is not recorded.
+std::uint32_t __fastcall LockStub(std::uint32_t self, void*, std::uint32_t section) {
+    kit::Record(0x0060da00, 0, &section, 1, false);
+    return self;
+}
+std::uint32_t __fastcall UnlockStub(std::uint32_t, void*) { return kit::Record(0x0060da20, 0, nullptr, 0); }
 
-struct Rect {
-    std::uint32_t left, top, right, bottom;
-};
-
-namespace scene = test::scene;
-
-constexpr std::size_t kThis = 0x400;       // the dialog (0x244 bytes)
-constexpr std::size_t kVbTable = 0x100;    // this+4's table
-constexpr std::size_t kButtonVbTable = 0x110;
-constexpr std::size_t kGraphicsAt = 0x200;
-constexpr std::size_t kShared = 0xa00;     // the CMenuSharedData (its +0x13c string)
-constexpr std::size_t kNameAt = 0x900;
-constexpr std::size_t kPasswordAt = 0x920;
-constexpr std::size_t kTextAt = 0xe00;     // the text TextAddress returns
-constexpr std::size_t kImageAt = 0xf00;    // GuiImagePointer's result
-
-enum StubId : std::uint32_t {
-    kIdElement = 0x30, kIdImage, kIdScale, kIdDialog, kIdVector, kIdText, kIdButton, kIdFormat, kIdAddChild,
-    kIdGetLock, kIdLock, kIdUnlock, kIdConnect, kIdTextAddress, kIdSetText, kIdClock
-};
-
-std::uint32_t Norm(std::uint32_t value) { return scene::Norm(value); }
-std::uint32_t NormP(const void* p) { return scene::Norm(scene::Address(p)); }
-
-std::uint32_t g_clock = 0;
-std::uint32_t __stdcall FakeTimeGetTime() {
-    scene::Log({kIdClock});
-    return g_clock += 1 + scene::Current().rng.Below(1000);
-}
-
-void LogText(const String* s) {
-    std::uint32_t h = 2166136261u;
-    for (std::uint32_t i = 0; s->ptr != nullptr && i < s->len; ++i) {
-        h = (h ^ static_cast<std::uint8_t>(s->ptr[i])) * 16777619u;
-    }
-    scene::Log({NormP(s->ptr), s->len, s->res, h});
-}
-
-std::uint32_t __fastcall ElementStub(void* self, void*) {
-    scene::Log({kIdElement, NormP(self)});
-    return 0;
-}
-std::uint32_t __fastcall ImageStub(void* self, void*, std::uint32_t* out, std::uint32_t id) {
-    scene::Log({kIdImage, NormP(self), NormP(out), id});
-    scene::Put32(kImageAt, scene::Current().rng.Next32());
-    return scene::SceneAt(kImageAt);
-}
-std::uint32_t __fastcall ScaleStub(void*, void*, Rect* out, std::uint32_t l, std::uint32_t t, std::uint32_t r,
-                                   std::uint32_t b) {
-    scene::Log({kIdScale, NormP(out), l, t, r, b});
-    *out = Rect{l * 4, t * 4, r * 4 + 1, b * 4 + 2};
-    return Address(out);
-}
-std::uint32_t __fastcall DialogStub(void* self, void*, Rect rect, std::uint32_t background, std::uint32_t most) {
-    scene::Log({kIdDialog, NormP(self), rect.left, rect.top, rect.right, rect.bottom, background, most});
-    return Address(self);
-}
-std::uint32_t __fastcall VectorStub(void* self, void*, std::uint32_t capacity) {
-    scene::Log({kIdVector, NormP(self), capacity});
-    std::memset(self, 0x5a, 0x14);
-    return Address(self);
-}
-std::uint32_t __fastcall TextStub(void* self, void*, const Rect* rect, std::uint32_t id, std::uint32_t flags) {
-    scene::Log({kIdText, NormP(self), rect->left, rect->top, rect->right, rect->bottom, id, flags});
-    return Address(self);
-}
-std::uint32_t __fastcall ButtonStub(void* self, void*, const Rect* rect, std::uint32_t id, std::uint32_t a,
-                                    std::uint32_t b, std::uint32_t c) {
-    scene::Log({kIdButton, NormP(self), rect->left, rect->top, rect->right, rect->bottom, id, a, b, c});
-    return Address(self);
-}
-std::uint32_t __fastcall FormatStub(void* self, void*, std::uint32_t format) {
-    scene::Log({kIdFormat, NormP(self), format});
-    return 0;
-}
-std::uint32_t __fastcall AddChildStub(void* self, void*, std::uint32_t child) {
-    scene::Log({kIdAddChild, NormP(self), Norm(child)});
-    return 0;
-}
-std::uint32_t __fastcall GetLockStub(void* self, void*) {
-    scene::Log({kIdGetLock, NormP(self)});
-    return scene::SceneAt(0x300);
-}
-std::uint32_t __fastcall LockStub(void* self, void*, std::uint32_t section) {
-    scene::Log({kIdLock, NormP(self), Norm(section)});
-    return Address(self);
-}
-std::uint32_t __fastcall UnlockStub(void* self, void*) {
-    scene::Log({kIdUnlock, NormP(self)});
-    return 0;
-}
-std::uint32_t __fastcall ConnectStub(void* self, void*) {
-    // The name copied into the shared data, as the connection sees it.
-    scene::Log({kIdConnect, NormP(self)});
-    LogText(reinterpret_cast<const String*>(static_cast<std::uint8_t*>(self) + lsd::kSharedLogonName));
-    return 0;
-}
-std::uint32_t __fastcall TextAddressStub(void* self, void*, std::uint32_t id, std::uint32_t n) {
-    scene::Log({kIdTextAddress, NormP(self), id, n});
-    return scene::Current().rng.Chance(1, 4) ? 0 : scene::SceneAt(kTextAt);
-}
-std::uint32_t __fastcall SetTextStub(void* self, void*, String text) {
-    scene::Log({kIdSetText, NormP(self)});  // the allocator byte: see the header
-    LogText(&text);
-    msvc6::String_Tidy(&text, nullptr, 1);
-    return 0;
-}
-
-void ConstructCompare(test::Context& ctx, LogonStatusConstructFn ours, int cases) {
-    test::ScopedJump j1(lsd::kElementConstruct, reinterpret_cast<const void*>(&ElementStub));
-    test::ScopedJump j2(lsd::kGuiImage, reinterpret_cast<const void*>(&ImageStub));
-    test::ScopedJump j3(lsd::kScaleRect, reinterpret_cast<const void*>(&ScaleStub));
-    test::ScopedJump j4(lsd::kDialogConstruct, reinterpret_cast<const void*>(&DialogStub));
-    test::ScopedJump j5(lsd::kBareVector, reinterpret_cast<const void*>(&VectorStub));
-    test::ScopedJump j6(lsd::kTextConstruct, reinterpret_cast<const void*>(&TextStub));
-    test::ScopedJump j7(lsd::kButtonConstruct, reinterpret_cast<const void*>(&ButtonStub));
-    test::ScopedJump j8(lsd::kSetFormat, reinterpret_cast<const void*>(&FormatStub));
-    test::ScopedJump j9(lsd::kAddChild, reinterpret_cast<const void*>(&AddChildStub));
-    test::ScopedJump j10(lsd::kGetLock, reinterpret_cast<const void*>(&GetLockStub));
-    test::ScopedJump j11(lsd::kLockConstruct, reinterpret_cast<const void*>(&LockStub));
-    test::ScopedJump j12(lsd::kLockDestruct, reinterpret_cast<const void*>(&UnlockStub));
-    test::ScopedJump j13(lsd::kConnectToLobby, reinterpret_cast<const void*>(&ConnectStub));
-    test::ScopedJump j14(lsd::kTextAddress, reinterpret_cast<const void*>(&TextAddressStub));
-    test::ScopedJump j15(lsd::kStaticSetText, reinterpret_cast<const void*>(&SetTextStub));
-    const std::uint32_t fake = Address(reinterpret_cast<const void*>(&FakeTimeGetTime));
-    test::PatchBytes(g_importTimeGetTime.address(), &fake, 4);
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        scene::Put32(kThis + lsd::kElementVbPtr, scene::SceneAt(kVbTable));
-        scene::Put32(kVbTable + 4, lsd::kVtorDispBase + 4 * fill.Below(16));
-        scene::Put32(kThis + lsd::kCancel + lsd::kVbPtr, scene::SceneAt(kButtonVbTable));
-        scene::Put32(kButtonVbTable + 4, 0x40 + 4 * fill.Below(16));
-        scene::PutRandomString(fill, kNameAt, 0x1000);
-        scene::PutRandomString(fill, kPasswordAt, 0x1100);
-        scene::PutRandomString(fill, kShared + lsd::kSharedLogonName, 0x1200);
-        scene::PutText(fill, kTextAt);
-        // The shared data placed so that its log-on name is the dialog's own
-        // name copy (the inlined assign's self-assignment branch) sometimes.
-        const std::size_t shared = fill.Chance(1, 8) ? kThis + lsd::kName - lsd::kSharedLogonName : kShared;
-        std::memcpy(initial, s, sizeof(initial));
-        menus::CDrawThread* const drawThread = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
-        // The password: the name's string itself sometimes.
-        const std::size_t password = fill.Chance(1, 8) ? kNameAt : kPasswordAt;
-        const std::uint32_t newPlayer = fill.Next32();
-        const std::uint32_t remember = fill.Next32();
-        const std::uint32_t mostDerived = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        auto run = [&](LogonStatusConstructFn fn) {
-            return scene::Run(initial, options, [&] {
-                g_clock = 1000;
-                const std::uintptr_t self = scene::SceneAt(kThis);
-                return Norm(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                    fn(reinterpret_cast<s3re::game::CLogonStatusDialog*>(self), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(scene::SceneAt(kGraphicsAt)), drawThread, reinterpret_cast<s3re::game::MenuSharedData*>(scene::SceneAt(shared)),
-                       reinterpret_cast<const String*>(scene::ScenePtr(kNameAt)),
-                       reinterpret_cast<const String*>(scene::ScenePtr(password)), newPlayer, remember,
-                       mostDerived))));
-            });
+void Compare(test::Context& ctx, decltype(&CLogonStatusDialog_Construct) ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<0x004672d0, 0>()  // CMenuSharedData::GetLock
+        .This<0x004676e0, 0>();  // CMenuSharedData::ConnectToLobby
+    const test::ScopedJump lock(0x0060da00, reinterpret_cast<const void*>(&LockStub));
+    const test::ScopedJump unlock(0x0060da20, reinterpret_cast<const void*>(&UnlockStub));
+    const auto with = [](decltype(&CLogonStatusDialog_Construct) fn) {
+        return [fn](CLogonStatusDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
+            const std::uintptr_t base = kit::Current().base;
+            auto* const buffer = reinterpret_cast<std::uint8_t*>(base);
+            kit::MakeString(r, buffer, *reinterpret_cast<String*>(base + kName), 0);
+            kit::MakeString(r, buffer, *reinterpret_cast<String*>(base + kPassword), 1);
+            auto* shared = reinterpret_cast<MenuSharedData*>(base + kShared);
+            kit::MakeString(r, buffer, shared->player_name, 2);
+            if (r.Chance(1, 8)) {  // its name is the dialog's own copy (the assignment to itself)
+                shared = reinterpret_cast<MenuSharedData*>(reinterpret_cast<std::uintptr_t>(&dialog->name) -
+                                                           offsetof(MenuSharedData, player_name));
+            }
+            // The password: sometimes the name's string itself.
+            const std::uintptr_t password = base + (r.Chance(1, 8) ? kName : kPassword);
+            const std::uint32_t newPlayer = r.Next32();
+            const std::uint32_t remember = r.Next32();
+            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(base + kGraphics),
+                      reinterpret_cast<menus::CDrawThread*>(base + kGraphics + 0x10), shared,
+                      reinterpret_cast<const String*>(base + kName), reinterpret_cast<const String*>(password),
+                      newPlayer, remember, mostDerived);
         };
-        const scene::Result a = run(Original_CLogonStatusDialog_Construct);
-        const scene::Result b = run(ours);
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CLogonStatusDialog_Construct", i)) {
-            break;
-        }
-    }
-    test::UnpatchBytes(g_importTimeGetTime.address());
+    };
+    kit::CompareDialogConstructors<CLogonStatusDialog>(
+        ctx, "CLogonStatusDialog", cases, 35, vbtables::kCLogonStatusDialog, vbtables::kCLogonStatusDialog_group,
+        with(Original_CLogonStatusDialog_Construct), with(ours),
+        [](CLogonStatusDialog* dialog) { dialog->status_text.text.allocator = 0; });  // a stack byte, see above
 }
 
 // Wrong: the remember flag lands in the newPlayer byte too.
-CLogonStatusDialog* __fastcall WrongConstruct(CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics,
-                                         menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
-                                         const String* password, std::uint32_t newPlayer, std::uint32_t remember,
-                                         std::uint32_t mostDerived) {
-    CLogonStatusDialog_Construct(self, edx, graphics, drawThread, sharedData, name, password, newPlayer, remember,
-                                 mostDerived);
-    Field<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self), lsd::kNewPlayer) = static_cast<std::uint8_t>(remember);
-    return self;
+CLogonStatusDialog* __fastcall WrongConstruct(
+    CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
+    const String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
+    CLogonStatusDialog* const result = CLogonStatusDialog_Construct(self, edx, graphics, drawThread, sharedData, name,
+                                                                    password, newPlayer, remember, mostDerived);
+    self->new_player = static_cast<std::uint8_t>(remember);
+    return result;
 }
 
 }  // namespace
 
 S3RE_TEST(LobbyLogonStatusDialog_MatchOriginal) {
-    ConstructCompare(ctx, &CLogonStatusDialog_Construct, 1500);
+    kit::g_dialogsThrown = 0;
+    Compare(ctx, &CLogonStatusDialog_Construct, 1000);
+    S3RE_EXPECT(kit::g_dialogsThrown > 100);
 }
 
 S3RE_TEST(LobbyLogonStatusDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    ConstructCompare(probe, test::AnyFunction(&WrongConstruct), 300);
+    Compare(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

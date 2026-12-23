@@ -52,6 +52,10 @@ STREAMS = {
 UI_SPACE, GAME_SPACE = "@ui@game@s3re@@", "@game@s3re@@"
 NONE = 0xFFFFFFFF
 EMPTY_STRING = BUFFER + 0x20
+SHARED_DATA = BUFFER + 0x200  # a MenuSharedData: zeros, but one patch server, an empty string
+PATCH_SERVERS, PATCH_SERVER = SHARED_DATA + 0x284, BUFFER + 0x40
+# A stand-in for the download thread: its Wait and its deleting destructor.
+THREAD_WAIT, THREAD_DELETE, THREAD_TABLES = IMPORTS + 0xA00, IMPORTS + 0xA10, BUFFER + 0x600
 # Stand-ins for the drawing surface and GDI, which a list box measures its font with.
 SURFACE, GDI = IMPORTS + 0x900, IMPORTS + 0x880
 CHARACTER_TYPES = TIB + 0x400  # isleadbyte's table: zeros
@@ -103,15 +107,39 @@ ELEMENTS = {
                              0xAA0, 0xAE4, 0xB28, 0xB6C + 0x50)),
     "CCampaignDialog": (0xAEC, (4, 0x3C), (0, 0, 800, 600), (0, 0, 30), GAME_SPACE,
                         (*text_view_at(0xD0), *text_view_at(0x528), 0x97C, 0x9A4 + 0x74, 0xA38 + 0x74)),
+    "CLogonDialog": (0x594, (4, 0x3C), (0, 0, 800, 600), (0, 0, 0, 0, 1, EMPTY_STRING, EMPTY_STRING, 0), GAME_SPACE,
+                     (0xF0, 0x134, 0x178, 0x1BC + 0x70, 0x24C + 0x70, *(0x2DC + 0x94 * k + 0x74 for k in range(4)))),
+    "CLogonStatusDialog": (0x224, (4, 0x3C), (200, 160, 600, 360), (0, 0, SHARED_DATA, EMPTY_STRING, EMPTY_STRING, 0, 0),
+                           GAME_SPACE, (0x114, 0x158 + 0x74)),
+    "CDownloadDialog": (0x10C, (4, 0x3C), (200, 160, 600, 360), (0, 0, SHARED_DATA), GAME_SPACE),
+    "CCreatePlayerDialog": (0x48C, (4, 0x3C), (200, 160, 600, 360), (0, 0), GAME_SPACE,
+                            (*(0xC8 + 0x90 * k + 0x70 for k in range(3)), 0x278, 0x2BC, 0x300, 0x344 + 0x74, 0x3D8 + 0x74)),
+    "CCreateGroupDialog": (0x534, (4, 0x3C), (200, 160, 600, 360), (0, 0), GAME_SPACE,
+                           (*(0xC8 + 0x90 * k + 0x70 for k in range(3)), 0x278, 0x2BC, 0x300,
+                            *(0x344 + 0x94 * k + 0x74 for k in range(3)))),
 }
-# What the dialogs call outside the UI classes: (bytes popped, EAX or None for
-# the first argument, which gets an empty value).
+
+
+def fake_thread(p, thread):
+    """A CFTPThread's constructor: the vbptr, the CThread part at +0x20 with its two vtables."""
+    p.uc.mem_write(THREAD_TABLES, struct.pack("<4I", 0, 0x20, THREAD_WAIT, THREAD_DELETE))
+    p.uc.mem_write(thread, struct.pack("<I", THREAD_TABLES))
+    p.uc.mem_write(thread + 0x20, struct.pack("<2I", THREAD_TABLES + 8, THREAD_TABLES + 12))
+    return thread
+
+
+# What the dialogs call outside the UI classes: (bytes popped, EAX, None for
+# the first argument, which gets an empty value, or a function of ECX).
 DIALOG_CALLEES = {
     "CGraphicsData_GuiImagePointer": (8, None), "CGraphicsData_TextAddress": (8, EMPTY_STRING),
     "Dialog_GraphicsData": (0, 0), "Dialog_Surface": (0, SURFACE), "GameConfig_GfxGroup61": (0, 0),
     "Credits_CreditsView_Init": (4, 0), "Credits_CreditsView_ClearSurface": (0, 0),
     "GameConfig_Dword28": (0, 0), "GameConfig_HasMissionCD": (0, 0), "GameConfig_HasAmazons": (0, 0),
     "GameConfig_Byte15A": (0, 0), "GetMemberByte189": (0, 0), "GameConfig_SetCampaignId": (8, 0),
+    "GameConfig_String14": (0, EMPTY_STRING), "GameConfig_Byte24": (0, 0), "Lobby_AskSerial": (4, None),
+    "Lobby_ForgetLogin": (4, 0), "CMenuSharedData_GetLock": (0, 0), "CMenuSharedData_ConnectToLobby": (0, 0),
+    "Win32_CLock_Construct": (4, lambda p, this: this), "Win32_CLock_Destroy": (0, 0), "Hooked_DebugLog": (0, 0),
+    "CFTPThread_ConstructFiles": (20, fake_thread), "Win32_CMessagedThread_Start": (4, 0),
     "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
@@ -621,9 +649,17 @@ class ElementProgram(Program):
             if result is None:
                 uc.mem_write(first, bytes(4))
                 result = first
+            elif callable(result):
+                result = result(self, uc.reg_read(UC_X86_REG_ECX))
             uc.reg_write(UC_X86_REG_EAX, result)
             uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
             uc.reg_write(UC_X86_REG_EIP, back)
+            return None
+        if address in (THREAD_WAIT, THREAD_DELETE):
+            if address == THREAD_DELETE:
+                self.events.append(("delete", uc.reg_read(UC_X86_REG_ECX) - 0x24))
+            uc.reg_write(UC_X86_REG_ESP, esp + (12 if address == THREAD_WAIT else 8))
+            uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
             return None
         if address != CLOCK:
             return super().on_code(uc, address, size, data)
@@ -656,9 +692,13 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
     print(name)
     place = (10, 20, 110, 220)
     given = {"pointer": (BUFFER,), "value": place}.get(kind, ()) + arguments
-    ctor = p.one(f"?{name}_Construct@game@s3re@@")
-    if any(n.startswith(f"?{name}_Destroy@game@s3re@@") for n in p.address):
-        dtor = p.one(f"?{name}_Destroy@game@s3re@@")
+    # (the lobby's dialogs have their replacements in namespace ui)
+    ctor, *_ = (p.one(f"?{name}_Construct{at}") for at in (GAME_SPACE, UI_SPACE)
+                if any(n.startswith(f"?{name}_Construct{at}") for n in p.address))
+    hooks = [f"?{name}_Destroy{at}" for at in (GAME_SPACE, UI_SPACE)
+             if any(n.startswith(f"?{name}_Destroy{at}") for n in p.address)]
+    if hooks:
+        dtor = p.one(hooks[0])
     else:
         # (the original's is folded into the base class's; ours may be inlined)
         dtor = p.one(f"??1{name}{space}") if any(n.startswith(f"??1{name}{space}") for n in p.address) else None
@@ -690,6 +730,9 @@ def check_element(p, c, name, alone, vbptrs, kind, arguments, space, members=())
         p.reset()
         p.uc.mem_write(BUFFER, struct.pack("<4i", *place))
         p.uc.mem_write(EMPTY_STRING, bytes(16))
+        p.uc.mem_write(SHARED_DATA, bytes(0x2DC))
+        p.uc.mem_write(PATCH_SERVER, bytes(16))
+        p.uc.mem_write(PATCH_SERVERS, struct.pack("<7I", 0, 0, PATCH_SERVER, 1, 1, 1, 0))
 
     prepare()
     start = p.heap

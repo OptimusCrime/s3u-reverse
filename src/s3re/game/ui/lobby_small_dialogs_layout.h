@@ -4,9 +4,10 @@
 // CScreenElement virtual base; the constructors are described in
 // lobby_*_dialog.cpp.
 
+#include "game/framework/string_member.h"
 #include "game/ui/controls_layout.h"
 #include "msvc6/string.h"
-#include "watcom/ptr_vector.h"
+#include "watcom/vector_base.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -32,14 +33,19 @@ namespace s3re::game {
 
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog : ui::CDialog {
+    CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                 std::uint8_t unknown, std::uint8_t fillIn, const msvc6::String* nameText,
+                 const msvc6::String* passwordText, std::uint32_t remember);  // 0x438d70
+    virtual ~CLogonDialog() noexcept(false);  // 0x44f340
+
     s3re::game::MenuSharedData* shared;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c8
     std::uint8_t unk_cc;  // 0x00cc
     std::uint8_t prefill;  // 0x00cd show the saved name
     std::uint8_t unk00ce[0x2];
-    msvc6::String name;  // 0x00d0
-    msvc6::String password;  // 0x00e0
+    framework::StringMember name;  // 0x00d0
+    framework::StringMember password;  // 0x00e0
     ui::CStaticText title;  // 0x00f0
     ui::CStaticText name_caption;  // 0x0134
     ui::CStaticText password_caption;  // 0x0178
@@ -64,6 +70,7 @@ struct CLogonDialog : ui::CDialog {
     // </generated methods>
 };
 static_assert(offsetof(CLogonDialog, name) == 0xd0);
+static_assert(offsetof(CLogonDialog, title) == 0xf0);
 static_assert(offsetof(CLogonDialog, password_edit) == 0x24c);
 static_assert(offsetof(CLogonDialog, log_on_button) == 0x2dc);
 static_assert(offsetof(CLogonDialog, button370) == 0x370);
@@ -72,20 +79,33 @@ static_assert(offsetof(CLogonDialog, remember_box) == 0x498);
 static_assert(offsetof(CLogonDialog, log_on_functor) == 0x530);
 static_assert(sizeof(CLogonDialog) == 0x5b4);
 
+// The lobby servers' names: a WCValSortedVector<String>.
+struct ServerNames : watcom::VectorBase {
+    ServerNames();                    // (0x43a675, inlined)
+    ~ServerNames() noexcept(false);   // (0x44f8c4, inlined)
+    ServerNames(const ServerNames&) = delete;
+    ServerNames& operator=(const ServerNames&) = delete;
+};
+static_assert(sizeof(ServerNames) == 0x1c);
+
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
+    CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                       const msvc6::String* nameText, const msvc6::String* passwordText, std::uint8_t newPlayer,
+                       std::uint8_t rememberLogin);  // 0x43a5a0
+    virtual ~CLogonStatusDialog() noexcept(false);  // 0x44f780
+
     s3re::game::MenuSharedData* shared;  // 0x00c0
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c8
     std::uint32_t state;  // 0x00cc OnPoll's step
     std::uint32_t state_time;  // 0x00d0 timeGetTime() when the step began
-    watcom::PtrVector servers;  // 0x00d4 of msvc6::String
-    std::uint32_t servers_grow;  // 0x00ec
+    ServerNames servers;  // 0x00d4
     std::uint8_t new_player;  // 0x00f0
     std::uint8_t remember;  // 0x00f1
     std::uint8_t unk00f2[0x2];
-    msvc6::String name;  // 0x00f4
-    msvc6::String password;  // 0x0104
+    framework::StringMember name;  // 0x00f4
+    framework::StringMember password;  // 0x0104
     ui::CStaticText status_text;  // 0x0114
     ui::WithElement<ui::CTextButton> cancel_button;  // 0x0158
     std::uint8_t unk01ec[0x4];
@@ -101,12 +121,18 @@ struct CLogonStatusDialog : ui::CDialog {
     void RunDownloadDialog();
     // </generated methods>
 };
+static_assert(offsetof(CLogonStatusDialog, servers) == 0xd4);
 static_assert(offsetof(CLogonStatusDialog, name) == 0xf4);
+static_assert(offsetof(CLogonStatusDialog, status_text) == 0x114);
+static_assert(offsetof(CLogonStatusDialog, cancel_button) == 0x158);
 static_assert(offsetof(CLogonStatusDialog, poll_functor) == 0x1f0);
 static_assert(sizeof(CLogonStatusDialog) == 0x244);
 
 // CDownloadDialog: downloads the patch files the lobby asks for.
 struct CDownloadDialog : ui::CDialog {
+    CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData);  // 0x43cad0
+    virtual ~CDownloadDialog() noexcept(false);  // 0x43d090
+
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::MenuSharedData* shared;  // 0x00c4
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
@@ -123,10 +149,14 @@ struct CDownloadDialog : ui::CDialog {
     std::uint32_t OnPoll(std::uint32_t arg2);
     // </generated methods>
 };
+static_assert(offsetof(CDownloadDialog, poll_functor) == 0xd8);
 static_assert(sizeof(CDownloadDialog) == 0x12c);
 
 // CCreatePlayerDialog: a new lobby player.
 struct CCreatePlayerDialog : ui::CDialog {
+    CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x43bf90
+    virtual ~CCreatePlayerDialog() noexcept(false);  // 0x44ec50
+
     s3re::game::menus::CDrawThread* owner;  // 0x00c0 the menu thread that runs it
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::WithElement<ui::CEditControl> name_edit;  // 0x00c8
@@ -157,6 +187,9 @@ static_assert(sizeof(CCreatePlayerDialog) == 0x4ac);
 
 // CCreateGroupDialog: a new room.
 struct CCreateGroupDialog : ui::CDialog {
+    CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x43d9a0
+    virtual ~CCreateGroupDialog() noexcept(false);  // 0x44efc0
+
     s3re::game::menus::CDrawThread* owner;  // 0x00c0 the menu thread that runs it
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c4
     ui::WithElement<ui::CEditControl> name_edit;  // 0x00c8
