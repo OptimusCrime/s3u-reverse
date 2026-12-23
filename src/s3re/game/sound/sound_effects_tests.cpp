@@ -207,12 +207,12 @@ std::vector<Step> MakeSteps(test::Rng& rng, const CSoundData* sound, int count) 
 // last-use values.
 std::vector<std::uint32_t> Contents(const CSoundData* sound) {
     std::vector<std::uint32_t> out;
-    for (const watcom::SkipNonTempBase* dict : {sound->effects->Plain(), sound->lastUse->Plain()}) {
+    for (const watcom::SkipNonTempBase* dict : {sound->effects.Plain(), sound->lastUse.Plain()}) {
         out.push_back(static_cast<std::uint32_t>(dict->count));
         for (const watcom::SkipLinks* node = dict->header->next[0]; node != nullptr; node = node->next[0]) {
             const auto& [key, value] = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>::Of(node)->pair;
             out.push_back(key);
-            if (dict == sound->effects->Plain()) {
+            if (dict == sound->effects.Plain()) {
                 out.push_back(EffectId(reinterpret_cast<void*>(value)));
             } else {
                 out.push_back(value);
@@ -252,7 +252,7 @@ void* CachedEffect(const CSoundData* sound, std::uint32_t id) {
     if (id == 0xffffffff) {
         return nullptr;
     }
-    for (const watcom::SkipLinks* node = sound->effects->header->next[0]; node != nullptr; node = node->next[0]) {
+    for (const watcom::SkipLinks* node = sound->effects.header->next[0]; node != nullptr; node = node->next[0]) {
         void* const effect = EffectNode::Of(node)->pair.value;
         if (effect != nullptr && EffectId(effect) == id) {
             return effect;
@@ -270,7 +270,7 @@ bool VariantsLoaded(const CSoundData* sound, const Step& step) {
         }
         const std::uint32_t key = step.id << 24 | v;
         bool found = false;
-        for (const watcom::SkipLinks* node = sound->effects->header->next[0]; node != nullptr; node = node->next[0]) {
+        for (const watcom::SkipLinks* node = sound->effects.header->next[0]; node != nullptr; node = node->next[0]) {
             const EffectNode* const entry = EffectNode::Of(node);
             if (entry->pair.key == key && entry->pair.value != nullptr) {
                 found = true;
@@ -410,7 +410,7 @@ void __fastcall WrongPurge(void* self, void* edx, std::uint32_t id, std::uint32_
     CSoundData* const sound = static_cast<CSoundData*>(self);
     if (id == 0xffffffff) {
         // Make every last use look recent: nothing qualifies under "> 300 s".
-        for (watcom::SkipLinks* node = sound->lastUse->header != nullptr ? sound->lastUse->header->next[0] : nullptr;
+        for (watcom::SkipLinks* node = sound->lastUse.header != nullptr ? sound->lastUse.header->next[0] : nullptr;
              node != nullptr; node = node->next[0]) {
             watcom::SkipNode<watcom::KeyValue<std::uint32_t>>::Of(node)->pair.value = 0xffffffff;
         }

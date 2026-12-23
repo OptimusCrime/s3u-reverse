@@ -22,9 +22,6 @@
 //
 // Copy constructors (from) ret 4, EAX = this: CopyVector in vector_base.h.
 
-#include "game/framework/virtuals.h"
-#include "game/vtables.h"
-#include "msvc6/string.h"
 #include "watcom/bare_vector.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
@@ -50,36 +47,6 @@ template <typename Vector>
 std::uint32_t DestroyVectorOf(VectorBase* self) {
     DestroyInPlace(VectorOf<Vector>(self));
     return 0;
-}
-
-// The same for the vectors not converted yet, by their vtable constants.
-// Elements without a destructor.
-inline std::uint32_t DestroyTrivialVector(VectorBase* self, std::uint32_t vtable) {
-    return DestroyVector(self, vtable, game::vtables::kWCExcept, 0, [](void*) {});
-}
-
-// Each element through its own vtable's slot 0 (the scalar deleting
-// destructor), flags 0: destroy, don't free.
-inline std::uint32_t DestroyVirtualElementVector(VectorBase* self, std::uint32_t vtable, std::uint32_t elementSize) {
-    return DestroyVector(self, vtable, game::vtables::kWCExcept, elementSize, [](void* element) {
-        game::framework::DestructorOf(element).DeletingDestructor(0);
-    });
-}
-
-// Each element destroyed by its own class's destructor: CListView's
-// columns (~CColumn 0x4275e0) and lines (~CLine 0x4277d0).
-template <typename Element>
-std::uint32_t DestroyDirectElementVector(VectorBase* self, std::uint32_t vtable) {
-    return DestroyVector(self, vtable, game::vtables::kWCExcept, sizeof(Element),
-                         [](void* element) { static_cast<Element*>(element)->Destroy(); });
-}
-
-// Each element's string members destroyed in the given order.
-template <typename Element, msvc6::String Element::*... Strings>
-std::uint32_t DestroyStringElementVector(VectorBase* self, std::uint32_t vtable) {
-    return DestroyVector(self, vtable, game::vtables::kWCExcept, sizeof(Element), [](void* element) {
-        (msvc6::String_Destroy(&(static_cast<Element*>(element)->*Strings), nullptr), ...);
-    });
 }
 
 }  // namespace s3re::watcom

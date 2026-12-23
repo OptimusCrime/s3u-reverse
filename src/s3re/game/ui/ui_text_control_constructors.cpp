@@ -386,34 +386,29 @@ ui::CListBox::CListBox(RECT place, std::uint32_t flags)
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCListBox_group);
     S3RE_ORIGINAL_VTABLE(this, kCListBox);
     S3RE_ORIGINAL_VTABLE(Element(), kCListBox_element);
-    ::new (Items()) ItemVector();
-    framework::UndoOnUnwind(
-        [&] {
-            disabled = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
-            scroll_bar.scroll_functor = &scroll_callback;
-            scroll_bar.Element()->SetFlag1F(1);
+    disabled = static_cast<std::uint8_t>((flags & kDisabledFlag) != 0);
+    scroll_bar.scroll_functor = &scroll_callback;
+    scroll_bar.Element()->SetFlag1F(1);
 
-            // CScreenElement::GetLineHeight's code, inlined.
-            HDC dc = nullptr;
-            SurfaceGetDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), &dc);
-            if (g_importSelectObject.get()(dc, Font(kListBoxFont)) == nullptr) {
-                ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
-            }
-            TEXTMETRICA metrics;
-            if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
-                ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
-            }
-            text_height = static_cast<std::uint32_t>(metrics.tmDescent + metrics.tmAscent);
-            line_height = static_cast<std::uint32_t>(metrics.tmExternalLeading) + text_height;
-            SurfaceReleaseDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
+    // CScreenElement::GetLineHeight's code, inlined.
+    HDC dc = nullptr;
+    SurfaceGetDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), &dc);
+    if (g_importSelectObject.get()(dc, Font(kListBoxFont)) == nullptr) {
+        ThrowVerify(texts::kSelectListBoxFont, kLineSelectFont, 0);
+    }
+    TEXTMETRICA metrics;
+    if (g_importGetTextMetricsA.get()(dc, &metrics) == 0) {
+        ThrowVerify(texts::kGetTextMetrics, kLineTextMetrics, 0);
+    }
+    text_height = static_cast<std::uint32_t>(metrics.tmDescent + metrics.tmAscent);
+    line_height = static_cast<std::uint32_t>(metrics.tmExternalLeading) + text_height;
+    SurfaceReleaseDC(S3RE_CALL(kDialogSurface, Dialog_Surface)(), dc);
 
-            text_rect.bottom = Minus(place.bottom, kTextInset);
-            text_rect.top = Plus(place.top, kTextInset);
-            visible = Minus(Minus(text_rect.bottom, text_rect.top), 1) / static_cast<std::int32_t>(line_height);
-            scroll_bar.SetRange(first_visible, range, visible);
-            UpdateLayout();
-        },
-        [&] { watcom::DestroyInPlace(Items()); });
+    text_rect.bottom = Minus(place.bottom, kTextInset);
+    text_rect.top = Plus(place.top, kTextInset);
+    visible = Minus(Minus(text_rect.bottom, text_rect.top), 1) / static_cast<std::int32_t>(line_height);
+    scroll_bar.SetRange(first_visible, range, visible);
+    UpdateLayout();
 }
 
 extern "C" ui::CListBox* __fastcall CListBox_ConstructPart(ui::CListBox* self, void* edx, RECT place,

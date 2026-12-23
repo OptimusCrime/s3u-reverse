@@ -230,7 +230,7 @@ void InstallRegistryStubs(test::CalleeStubs& stubs) {
         stubs.Install<2, kGetValueInfo>([](CGameData*, std::uint32_t, A a) -> std::uint32_t {
             const std::uint32_t h = LogCall("GetValueInfo " + Hex(a[1]));
             auto* info = reinterpret_cast<framework::CRegistryValueInfo*>(static_cast<std::uintptr_t>(a[0]));
-            info->vtable = vtables::kCRegistryValueInfo;
+            msvc6::StoreVtableWord(info, vtables::kCRegistryValueInfo);
             framework::MakeEmpty(&info->name, 0);
             const std::string text = "server" + Hex(h % 1000) + ":3344";
             msvc6::String_AssignChars(&info->name, nullptr, text.data(), static_cast<std::uint32_t>(text.size()));

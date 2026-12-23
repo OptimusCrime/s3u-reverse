@@ -129,9 +129,6 @@ namespace s3re::game {
 // fileformats/map_file_io.cpp
 void __fastcall CMapFile_Open(game::fileformats::CMapFile* self, void*, const msvc6::String* path, std::uint32_t mode);
 // fileformats/map_party_setup.cpp
-// framework/framework_small.cpp
-watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
-std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void*);
 // framework/game_config.cpp
 msvc6::String* __fastcall GameConfig_StartMap(const GameConfig* self, void*, msvc6::String* out);
 // framework/game_config_cd.cpp
@@ -193,8 +190,6 @@ enum MenuState : std::uint32_t {
 constexpr std::uint32_t kExitStart = 1;    // ExitMenus codes
 constexpr std::uint32_t kExitCancel = 2;
 
-constexpr std::uint32_t kVectorCapacity = 10;  // the two party vectors (capacity, grow)
-constexpr std::uint32_t kVectorGrow = 5;
 constexpr std::uint32_t kMapFileBytes = 0x134;
 constexpr std::uint32_t kLineMapFile = 5197;  // netdialogs.cpp
 constexpr std::uint32_t kSpecialChunk = 0x40;  // a map with this chunk starts as mission 0x61
@@ -249,13 +244,9 @@ bool PromptForCD(CDrawThread* self, std::uint32_t cd) {
     return chosen;
 }
 
-std::uint32_t& Element(watcom::VectorBase& vector, std::uint32_t index) {
-    return static_cast<std::uint32_t*>(vector.data)[index];
-}
+using IntVector = watcom::WCValOrderedVector<int>;
 
-std::uint32_t Index(watcom::VectorBase& vector, std::uint32_t index) {
-    return vector.Index(index);
-}
+int& At(IntVector& vector, std::uint32_t index) { return vector[vector.Plain()->Index(index)]; }
 
 fileformats::CMapFile* NewMapFile() {
     void* const block = msvc6::GameOperatorNew(kMapFileBytes);
@@ -274,7 +265,7 @@ fileformats::CMapFile* NewMapFile() {
 }
 
 // 0x4938ee..0x493bfb with the vectors built.
-void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom::VectorBase& computers) {
+void StartStartupMapWith(CDrawThread* self, IntVector& players, IntVector& computers) {
     fileformats::CMapFile* const mapFile = NewMapFile();
     if (mapFile == 0) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpMap.c_str(), texts::kNetdialogsFile.c_str(),
@@ -284,23 +275,23 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
     mapFile->Open(g_config.get().StartMap(&name), 1);
     EraseAndFree(&name);
     std::uint8_t hasComputer = 0;
-    mapFile->ReadPartySetup(0, &players, &computers, &hasComputer);
+    mapFile->ReadPartySetup(0, players.Plain(), computers.Plain(), &hasComputer);
 
     // Every player is a computer but the human in party 0.
-    const std::uint32_t* first = &Element(players, Index(players, 0));
-    const std::uint32_t at = Index(computers, 0);
-    Element(computers, at) = *first - 1;
+    const int& first = At(players, 0);
+    int& firstComputers = At(computers, 0);
+    firstComputers = first - 1;
     for (std::uint32_t party = 1; party < players.length; ++party) {
-        const std::uint32_t* from = &Element(players, Index(players, party));
-        const std::uint32_t to = Index(computers, party);
-        Element(computers, to) = *from;
+        const int& from = At(players, party);
+        int& to = At(computers, party);
+        to = from;
     }
 
     const msvc6::String* const mapName = g_config.get().StartMap(&name);
     const std::uint32_t amazons = g_config.get().HasAmazons();
     g_inStartupMapNewGame = true;  // tooling only (IsStartupMapNewGameCall)
     S3RE_CALL_TOOLED(0x00431ab0, Hooked_GameSettings_NewGame, decltype(&GameSettings_NewGame))(
-        &g_gameSettings.get(), nullptr, 0, 0, 0, &players, &computers, mapFile, mapName, 0, 0, 0, amazons, 0,
+        &g_gameSettings.get(), nullptr, 0, 0, 0, players.Plain(), computers.Plain(), mapFile, mapName, 0, 0, 0, amazons, 0,
         kGoodsObjectiveMinutes);
     g_inStartupMapNewGame = false;
     EraseAndFree(&name);  // (the _Tidy inlined)
@@ -330,25 +321,11 @@ void StartStartupMapWith(CDrawThread* self, watcom::VectorBase& players, watcom:
     ClearStartMap();
 }
 
-void DestroyIntVector(watcom::VectorBase& vector) {
-    vector.vtable = vtables::kWCVectorBase_int;
-    watcom::IntVectorOf(&vector)->Destroy();
-}
-
 // Step 1: the `-map` startup map.
 void StartStartupMap(CDrawThread* self) {
-    watcom::IntVector players{};
-    watcom::IntVector computers{};
-    players.Construct(kVectorCapacity, kVectorGrow);
-    players.vtable = vtables::kWCValOrderedVector_int;
-    computers.Construct(kVectorCapacity, kVectorGrow);
-    computers.vtable = vtables::kWCValOrderedVector_int;
-    __try {
-        StartStartupMapWith(self, players, computers);
-    } __finally {
-        DestroyIntVector(computers);
-        DestroyIntVector(players);
-    }
+    IntVector players;
+    IntVector computers;
+    StartStartupMapWith(self, players, computers);
 }
 
 // 0x493d46..0x493f99: the intro video; an error code in a message box.
@@ -637,13 +614,13 @@ bool Effect(std::uint32_t id, std::uint32_t self, const std::uint32_t* args, int
         return true;
     case kReadPartySetup: {
         const std::uint32_t parties = 1 + rng.Below(6);
-        auto* players = reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(args[1]));
-        auto* computers = reinterpret_cast<watcom::VectorBase*>(static_cast<std::uintptr_t>(args[2]));
+        auto* players = reinterpret_cast<IntVector*>(static_cast<std::uintptr_t>(args[1]));
+        auto* computers = reinterpret_cast<IntVector*>(static_cast<std::uintptr_t>(args[2]));
         players->length = parties;
         computers->length = parties;
-        if (players->data != 0 && players->capacity >= parties) {
+        if (players->data != nullptr && players->capacity >= parties) {
             for (std::uint32_t i = 0; i < parties; ++i) {
-                Element(*players, i) = rng.Below(5);
+                (*players)[i] = static_cast<int>(rng.Below(5));
             }
         }
         *eax = (rng.Next32() & 0xffffff00u) | 1;

@@ -67,10 +67,10 @@ std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectSound_RestoreIfActive(framework::CDirectSound* self, void* edx);
 framework::CSoundEffect* __fastcall DirectX_CSoundEffectBuffer_DuplicateInto(s3re::game::framework::CSoundEffectBuffer* self, void* edx, s3re::game::framework::CSoundEffectBuffer* dest);
-watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(framework::EffectBufferDict* self, void* edx, const void* pair, std::uint32_t level);
-std::uint32_t __fastcall EffectBufferDict_DestroyNode(framework::EffectBufferDict* self, void* edx, watcom::SkipLinks* node,
+watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(watcom::SkipNonTempBase* self, void* edx, const void* pair, std::uint32_t level);
+std::uint32_t __fastcall EffectBufferDict_DestroyNode(watcom::SkipNonTempBase* self, void* edx, watcom::SkipLinks* node,
                                                       std::uint32_t level);
-framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(s3re::game::framework::EffectBufferDict* self, void* edx, const std::int32_t* key);
+framework::CSoundEffectBuffer* __fastcall EffectBufferDict_Index(watcom::SkipNonTempBase* self, void* edx, const std::int32_t* key);
 s3re::game::framework::CSoundEffectBuffer* __fastcall EffectBufferDictIter_Value(watcom::SkipListIterBase* self, void* edx, s3re::game::framework::CSoundEffectBuffer* result);
 framework::CMemorySoundFile* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
@@ -304,7 +304,7 @@ void DumpFile(std::vector<std::uint32_t>& out, const void* object) {
 void DumpEffect(std::vector<std::uint32_t>& out, const CSoundEffect* effect) {
     out.push_back(0xeffec700u);
     out.push_back(msvc6::VtableWord(effect));
-    DumpBuffer(out, effect->master.get(), effect);
+    DumpBuffer(out, &effect->master, effect);
     out.push_back(effect->file != nullptr ? 1u : 0u);
     if (effect->file != nullptr) {
         DumpFile(out, effect->file);
@@ -314,22 +314,22 @@ void DumpEffect(std::vector<std::uint32_t>& out, const CSoundEffect* effect) {
     out.insert(out.end(), words, words + 5);
     out.push_back(effect->bytes);
     out.push_back(effect->lastPurge);
-    const EffectBufferDict* dict = effect->duplicates.get();
-    out.push_back(dict->vtable);
+    const EffectBufferDict* dict = &effect->duplicates;
+    out.push_back(msvc6::VtableWord(dict));
     out.push_back(static_cast<std::uint32_t>(dict->count));
     out.push_back(static_cast<std::uint32_t>(dict->level));
-    out.push_back(static_cast<std::uint32_t>(dict->keySlot));
-    DumpBuffer(out, &dict->valueSlot, effect);
+    out.push_back(static_cast<std::uint32_t>(dict->last.key));
+    DumpBuffer(out, dict->last.Value(), effect);
     for (const watcom::SkipLinks* node = dict->header->next[0]; node != nullptr; node = node->next[0]) {
         const auto& pair = EffectBufferDict::Node::Of(node)->pair;
         out.push_back(pair.key);
-        DumpBuffer(out, pair.value.get(), effect);
+        DumpBuffer(out, pair.Value(), effect);
     }
 }
 
 // The n-th node of the dictionary (0 if fewer).
 watcom::SkipLinks* NthNode(const CSoundEffect* effect, std::uint32_t n) {
-    watcom::SkipLinks* node = effect->duplicates->header->next[0];
+    watcom::SkipLinks* node = effect->duplicates.header->next[0];
     for (; node != nullptr && n > 0; --n) {
         node = node->next[0];
     }
@@ -361,7 +361,7 @@ std::uint32_t RunStep(const Guarded* g) {
         case Kind::Play: return static_cast<std::uint32_t>(f->play(effect, nullptr, step.volume, step.pan, step.flags));
         case Kind::Purge: return f->purge(effect, nullptr) & 0xFF;
         case Kind::Restore: f->restore(effect, nullptr); return 0;
-        case Kind::BufferRestore: f->bufferRestore(effect->master.get(), nullptr); return 0;
+        case Kind::BufferRestore: f->bufferRestore(&effect->master, nullptr); return 0;
         case Kind::SoundRestore: f->soundRestore(FakeDSound::Game(1), nullptr); return 0;
         case Kind::Reload:
             f->unload(effect, nullptr);
@@ -373,7 +373,7 @@ std::uint32_t RunStep(const Guarded* g) {
             dest->buffer = test::AnyPointer(FakeDSound::Buffer(step.pick % test::kFakeSoundBuffers));
             dest->createFlags = step.flags;
             dest->effect = reinterpret_cast<framework::CSoundEffect*>(step.pick);
-            const void* const r = f->duplicateInto(effect->master.get(), nullptr, dest.get());
+            const void* const r = f->duplicateInto(&effect->master, nullptr, dest.get());
             DumpBuffer(out, dest.get(), effect);
             return r == effect ? 1 : 0;
         }
@@ -386,7 +386,7 @@ std::uint32_t RunStep(const Guarded* g) {
                 return 2;
             }
             const std::int32_t key = static_cast<std::int32_t>(framework::EffectBufferDict::Node::Of(node)->pair.key);
-            auto* const value = static_cast<CSoundEffectBuffer*>(f->index(effect->duplicates.get(), nullptr, &key));
+            auto* const value = static_cast<CSoundEffectBuffer*>(f->index(effect->duplicates.Plain(), nullptr, &key));
             if (value != nullptr) {
                 DumpBuffer(out, value, effect);
             }
@@ -394,7 +394,7 @@ std::uint32_t RunStep(const Guarded* g) {
         }
         case Kind::IterValue: {
             SkipListIterBase iter;
-            watcom::ConstructIteratorOf<int, CSoundEffectBuffer>(&iter, effect->duplicates.get());
+            watcom::ConstructIteratorOf<int, CSoundEffectBuffer>(&iter, effect->duplicates.Plain());
             iter.current = NthNode(effect, step.pick % 4);
             if (step.pick % 5 == 0) {
                 iter.current = nullptr;
@@ -409,14 +409,14 @@ std::uint32_t RunStep(const Guarded* g) {
             struct {
                 std::int32_t key;
                 msvc6::ObjectBytes<CSoundEffectBuffer> value;
-            } pair{static_cast<std::int32_t>(step.pick), effect->master};
-            watcom::SkipLinks* const node = f->newNode(effect->duplicates.get(), nullptr, &pair, step.level);
+            } pair{static_cast<std::int32_t>(step.pick), msvc6::BytesOf(effect->master)};
+            watcom::SkipLinks* const node = f->newNode(effect->duplicates.Plain(), nullptr, &pair, step.level);
             if (node != nullptr) {
                 const auto& stored = framework::EffectBufferDict::Node::Of(node)->pair;
                 out.push_back(stored.key);
-                DumpBuffer(out, stored.value.get(), effect);
+                DumpBuffer(out, stored.Value(), effect);
             }
-            f->destroyNode(effect->duplicates.get(), nullptr, node, step.level);
+            f->destroyNode(effect->duplicates.Plain(), nullptr, node, step.level);
             return node != nullptr ? 1 : 0;
         }
     }
@@ -508,7 +508,7 @@ Run RunCase(const Functions& f, const Case& c, bool original) {
         }
         // The destructor, when the effect can take it (a master without
         // interface, left by a failed reload, would crash both in Release).
-        if (alive && effect->master->buffer != nullptr) {
+        if (alive && effect->master.buffer != nullptr) {
             if (GuardedDestroy(&f, effect, &run.caught)) {
                 run.dumps.push_back(0xde57u);
                 msvc6::GameOperatorDelete(effect);

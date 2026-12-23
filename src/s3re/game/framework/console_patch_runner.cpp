@@ -226,8 +226,8 @@ void ReadString(framework::CRegistryKey* key, const String& name, String* target
 struct Runner {
     void* self;
     String fileName;      // the patch's file (in the game folder)
-    framework::CRegistryKey patches;  // the patches' key
-    framework::CRegistryKey patch;    // one patch's sub key
+    msvc6::ObjectBytes<framework::CRegistryKey> patches;  // the patches' key
+    msvc6::ObjectBytes<framework::CRegistryKey> patch;    // one patch's sub key
     String keyName;       // its name
     String folder;        // a copy of g_gameFolder
     String convertValue;  // the "Convert" value
@@ -240,14 +240,13 @@ struct Runner {
 // 0x407d15..0x407e25: the first try block's body.
 void ReadPatchSettings(Runner* r) {
     r->inPatch = 0;
-    if (AlOf(r->patches.ValueExists(CStr(&g_patchInPatchValueName.get())))) {
-        r->inPatch = r->patches
-                         .QueryDword(ValueName(g_patchInPatchValueName));
+    if (AlOf(r->patches->ValueExists(CStr(&g_patchInPatchValueName.get())))) {
+        r->inPatch = r->patches->QueryDword(ValueName(g_patchInPatchValueName));
     }
-    if (!AlOf(r->patches.ValueExists(CStr(&g_patchConvertValueName.get())))) {
+    if (!AlOf(r->patches->ValueExists(CStr(&g_patchConvertValueName.get())))) {
         return;
     }
-    ReadString(&r->patches, g_patchConvertValueName, &r->convertValue);
+    ReadString(r->patches.get(), g_patchConvertValueName, &r->convertValue);
     if (static_cast<std::uint32_t>(r->convertValue.CompareText(texts::kZeroText.c_str())) != 0) {
         r->converting = true;
         r->convertNumber = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(CStr(&r->convertValue));
@@ -257,18 +256,18 @@ void ReadPatchSettings(Runner* r) {
 
 // 0x407e3a..0x407efb: the patch being installed.
 void OpenCurrentPatch(Runner* r) {
-    ReadString(&r->patches, g_patchKeyNameValueName, &r->keyName);
+    ReadString(r->patches.get(), g_patchKeyNameValueName, &r->keyName);
     const char* const name = CStr(&r->keyName);
-    r->patch.Open(r->patches.GetHandle(), name, kKeyAllAccess);
-    ReadString(&r->patch, g_patchFileValueName, &r->fileName);
+    r->patch->Open(r->patches->GetHandle(), name, kKeyAllAccess);
+    ReadString(r->patch.get(), g_patchFileValueName, &r->fileName);
 }
 
 // 0x407f3e..0x407fe3 and 0x40819f..0x4081fa.
 void CheckCurrentPatch(Runner* r) {
-    if (static_cast<std::int32_t>(r->patch.QueryDword(ValueName(g_patchValue7a7758Name))) == g_versionNumber.get()) {
-        r->patch.SetDword(ValueName(g_patchDoneValueName), 1);
-        r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
-        SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
+    if (static_cast<std::int32_t>(r->patch->QueryDword(ValueName(g_patchValue7a7758Name))) == g_versionNumber.get()) {
+        r->patch->SetDword(ValueName(g_patchDoneValueName), 1);
+        r->patches->SetDword(ValueName(g_patchInPatchValueName), 0);
+        SetText(r->patches.get(), g_patchKeyNameValueName, texts::kEmpty);
         String path{};
         msvc6::Join(&path, &g_gameFolder.get(), &r->fileName);
         g_importDeleteFileA.get()(CStr(&path));
@@ -287,9 +286,9 @@ void CheckCurrentPatch(Runner* r) {
         return;
     }
     r->inPatch = 0;
-    r->patches.SetDword(ValueName(g_patchInPatchValueName), 0);
-    SetText(&r->patches, g_patchKeyNameValueName, texts::kEmpty);
-    reinterpret_cast<ConsoleThreadFields*>(r->self)->DeleteDonePatchKeys(&r->patches);
+    r->patches->SetDword(ValueName(g_patchInPatchValueName), 0);
+    SetText(r->patches.get(), g_patchKeyNameValueName, texts::kEmpty);
+    reinterpret_cast<ConsoleThreadFields*>(r->self)->DeleteDonePatchKeys(r->patches.get());
 }
 
 // 0x408079..0x408192: sub key `name` (number n) as the pending patch.
@@ -297,13 +296,13 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
     if (number == 0 || number >= r->lastIndex) {
         return;
     }
-    if (r->patch.QueryDword(ValueName(g_patchDoneValueName)) != 0) {
+    if (r->patch->QueryDword(ValueName(g_patchDoneValueName)) != 0) {
         return;
     }
-    ReadString(&r->patch, g_patchFileValueName, nullptr);
-    r->patch.QueryDword(ValueName(g_patchValue7a7758Name));
+    ReadString(r->patch.get(), g_patchFileValueName, nullptr);
+    r->patch->QueryDword(ValueName(g_patchValue7a7758Name));
     r->lastIndex = number;
-    ReadString(&r->patch, g_patchFileValueName, &r->fileName);
+    ReadString(r->patch.get(), g_patchFileValueName, &r->fileName);
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
     String temp{};
     msvc6::String_FromText(&temp, nullptr, name, &allocator);
@@ -331,23 +330,23 @@ bool TryCHResult(Body body) {
 
 // 0x408042..0x408074: patch = patches.GetSubKey(index), through a temporary.
 void OpenSubKey(Runner* r, std::uint32_t index) {
-    framework::CRegistryKey temp{};
-    r->patches.GetSubKey(&temp, index);
+    msvc6::ObjectBytes<framework::CRegistryKey> temp{};
+    r->patches->GetSubKey(temp.get(), index);
     __try {
-        r->patch.Assign(&temp);
+        r->patch->Assign(temp.get());
     } __finally {
-        temp.Destroy();
+        temp->Destroy();
     }
 }
 
 // 0x407ff8..0x408264: the lowest-numbered patch not installed yet.
 void FindPendingPatch(Runner* r) {
     const std::int32_t count =
-        static_cast<std::int32_t>(r->patches.GetSubKeyCount());
+        static_cast<std::int32_t>(r->patches->GetSubKeyCount());
     for (std::int32_t i = 0; i < count; ++i) {
         char name[kKeyNameBytes];
         std::uint32_t size = kKeyNameBytes;
-        if (!AlOf(r->patches.EnumKey(i, name, &size, nullptr, nullptr, nullptr))) {
+        if (!AlOf(r->patches->EnumKey(i, name, &size, nullptr, nullptr, nullptr))) {
             continue;
         }
         const auto number = static_cast<std::uint32_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(name));
@@ -408,8 +407,8 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     char text[kNumberBytes];
     msvc6::Sprintf(text, texts::kIntFormat,
                                                                                        r->convertNumber);
-    SetText(&r->patches, g_patchConvertValueName, text);
-    r->patches.Close();
+    SetText(r->patches.get(), g_patchConvertValueName, text);
+    r->patches->Close();
     GameDebugLog(texts::kPatchStartConvert);
     Assign(&r->folder, &g_gameFolder.get());
     char number[kNumberBytes];
@@ -440,13 +439,12 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
 
 // 0x408743..0x408cb3: the patch through Update.exe; the game ends.
 [[noreturn]] void RunPatch(Runner* r) {
-    r->patches
-        .SetDword(ValueName(g_patchInPatchValueName), r->inPatch + 1);
+    r->patches->SetDword(ValueName(g_patchInPatchValueName), r->inPatch + 1);
     String keyName{};
     keyName.FromSubstrDefault(&r->keyName, 0, 0xFFFFFFFFu);
-    SetString(&r->patches, g_patchKeyNameValueName, keyName);
-    SetText(&r->patches, g_patchConvertValueName, texts::kOneText);
-    r->patches.Close();
+    SetString(r->patches.get(), g_patchKeyNameValueName, keyName);
+    SetText(r->patches.get(), g_patchConvertValueName, texts::kOneText);
+    r->patches->Close();
     Assign(&r->folder, &g_gameFolder.get());
     String target{};
     msvc6::Join(&target, &r->folder, &r->fileName);
@@ -491,8 +489,7 @@ void RunWithLocals(Runner* r) {
     if (g_optionNoPatch.get() != 0) {
         return;
     }
-    r->patches
-        .Create(HKEY_LOCAL_MACHINE, CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    r->patches->Create(HKEY_LOCAL_MACHINE, CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;
@@ -552,16 +549,16 @@ void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self,
     framework::MakeEmpty(&r.fileName, allocator);
     __try {
         r.lastIndex = kNoIndex;
-        r.patches.Construct();
+        r.patches->Construct();
         __try {
-            r.patch.Construct();
+            r.patch->Construct();
             __try {
                 RunWithStrings(&r);
             } __finally {
-                r.patch.Destroy();
+                r.patch->Destroy();
             }
         } __finally {
-            r.patches.Destroy();
+            r.patches->Destroy();
         }
     } __finally {
         Destroy(&r.fileName);
@@ -662,12 +659,12 @@ std::uint32_t PatchStep(std::initializer_list<std::uint32_t> words, bool mayThro
 
 std::uint32_t __fastcall FakeKeyConstruct(framework::CRegistryKey* self, void*) {
     PatchStep({1, N(self)});
-    self->vtable = 0x4b455931u;
+    msvc6::StoreVtableWord(self, 0x4b455931u);
     self->key = nullptr;
     return Word(self);
 }
 std::uint32_t __fastcall FakeKeyDestruct(framework::CRegistryKey* self, void*) {
-    return PatchStep({2, N(self), self->vtable, KeyBits(self->key)});
+    return PatchStep({2, N(self), msvc6::VtableWord(self), KeyBits(self->key)});
 }
 std::uint32_t __fastcall FakeKeyCreate(framework::CRegistryKey* self, void*, std::uint32_t parent, const char* path,
                                        std::uint32_t a, std::uint32_t b, std::uint32_t access, std::uint32_t c,
@@ -739,7 +736,7 @@ std::uint32_t __fastcall FakeEnumKey(framework::CRegistryKey* self, void*, std::
 }
 framework::CRegistryKey* __fastcall FakeGetSubKey(framework::CRegistryKey* self, void*, framework::CRegistryKey* result, std::uint32_t index) {
     const std::uint32_t h = PatchStep({14, N(self), index}, true);
-    result->vtable = 0x4b455932u;
+    msvc6::StoreVtableWord(result, 0x4b455932u);
     result->key = MakeFakeKey(h);
     return result;
 }

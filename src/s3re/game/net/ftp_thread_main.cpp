@@ -172,7 +172,6 @@ constexpr std::size_t kThreadPart = framework::kThreadPlace<menus::CFTPThread>; 
 
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
-// Win32::CRegistryKey: its vtable and the HKEY.
 // The test fakes see a CFTPSession by value as its five dwords.
 using menus::InternetHandle;
 
@@ -191,8 +190,8 @@ void Erase(String* s) { msvc6::String_Erase(s, nullptr, 0, Npos()); }
 // The locals of the frame (the original's EBP offsets in the comments).
 struct Frame {
     CFTPThread* thread;
-    framework::CRegistryKey patches;          // -0x48
-    framework::CRegistryKey patch;            // -0x60
+    msvc6::ObjectBytes<framework::CRegistryKey> patches;  // -0x48
+    msvc6::ObjectBytes<framework::CRegistryKey> patch;    // -0x60
     String folder;                // -0x58
     String file;                  // -0x78
     String location;              // -0x2c (also the last log temporary)
@@ -345,16 +344,16 @@ void BuildFolder(Frame& f, const GameText& name, int built) {
 void Connect(Frame& f, const char* user, const char* password, int assigning) {
     CFTPThread* const t = f.thread;
     S3RE_CALL(kFtpConnect, Win32_CInternetConnection_FTPConnect)(
-        t->connection.get(), nullptr, f.connected.get(), CStr(&t->host), kFtpPort, user, password, 0);
+        &t->connection, nullptr, f.connected.get(), CStr(&t->host), kFtpPort, user, password, 0);
     f.state = assigning;
-    t->session->Assign(f.connected.get());
+    t->session.Assign(f.connected.get());
     f.state = kTryState;
-    t->session->bytesReceived = f.connected->bytesReceived;
+    t->session.bytesReceived = f.connected->bytesReceived;
     f.connected->Destroy();
 }
 
 const String* FileName(CFTPThread* t, std::uint32_t index) {
-    return t->files.At(index);
+    return watcom::StringVectorOf(&t->files)->At(index);
 }
 
 // 0x465b06..0x465cbf: the log text, built and dropped (states 27..39).
@@ -396,7 +395,7 @@ void Download(Frame& f, std::uint32_t index) {
     const char* const local = CStr(&f.fromText);
     msvc6::Join(&f.remote, &t->path, FileName(t, index));
     f.state = 42;
-    t->session->GetFile(CStr(&f.remote), local, 0, kFileAttributesNormal, kGetFileFlags);
+    t->session.GetFile(CStr(&f.remote), local, 0, kFileAttributesNormal, kGetFileFlags);
     f.state = 43;
     Erase(&f.remote);
     f.state = 41;
@@ -428,7 +427,7 @@ std::int32_t ReadPatchId(Frame& f) {
     f.state = 46;
     __try {
         id = static_cast<std::int32_t>(
-            f.patches.QueryDword(&g_ftpPatchIdValueName.get()));
+            f.patches->QueryDword(&g_ftpPatchIdValueName.get()));
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::DeleteCaughtException(caught);
     }
@@ -438,37 +437,35 @@ std::int32_t ReadPatchId(Frame& f) {
 
 // 0x465dcf..0x465f09: a downloaded patch recorded in the registry.
 void RegisterPatch(Frame& f, std::uint32_t index) {
-    (&f.patches)
-        ->Create(HKEY_LOCAL_MACHINE, CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    f.patches->Create(HKEY_LOCAL_MACHINE, CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr,
+                      nullptr);
     std::int32_t id = ReadPatchId(f);
     const std::int32_t count =
-        static_cast<std::int32_t>(f.patches.GetSubKeyCount()) + 1;
+        static_cast<std::int32_t>(f.patches->GetSubKeyCount()) + 1;
     if (count > id) {
         id = count;
     }
-    (&f.patches)
-        ->SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
+    f.patches->SetDword(&g_ftpPatchIdValueName.get(), static_cast<std::uint32_t>(id + 1));
     char name[kPathBytes];
     msvc6::Sprintf(
         name, texts::kIntFormat.c_str(), id);
     GameDebugLog(texts::kPatchInstalledLog, id, name);
-    f.patch.Create(
-        f.patches.GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr,
-        nullptr);
+    f.patch->Create(f.patches->GetHandle(), name, nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     // SetString(name, string(file.c_str(), -1), 0): the argument built in
     // place (the callee destroys it).
     const auto text = S3RE_CALL(kCStr, msvc6::String_CStr)(&f.file, nullptr);
     String value;
     value.allocator = 0;  // the original's: stack garbage
     value.FromChars(text, kAll);
-    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(&f.patch, nullptr,
+    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(f.patch.get(), nullptr,
                                                         &g_ftpFileNameValueName.get(), value, 0);
-    f.patch.SetDword(&g_ftpInstalledValueName.get(), 0);
+    f.patch->SetDword(&g_ftpInstalledValueName.get(), 0);
     CFTPThread* const t = f.thread;
-    const std::uint32_t version = static_cast<std::uint32_t>(t->versions.At(static_cast<std::int32_t>(index)));
-    f.patch.SetDword(&g_ftpVersionValueName.get(), version);
-    f.patch.Close();
-    f.patches.Close();
+    const std::uint32_t version =
+        static_cast<std::uint32_t>(watcom::IntVectorOf(&t->versions)->At(static_cast<std::int32_t>(index)));
+    f.patch->SetDword(&g_ftpVersionValueName.get(), version);
+    f.patch->Close();
+    f.patches->Close();
 }
 
 // 0x4655a2..0x465f2d: the try block's body.
@@ -493,7 +490,7 @@ void Body(Frame& f) {
         VerifyFailed(f, texts::kVerifyBRetval, kLineRestoreDirectory, 4, 19);
     }
 
-    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(t->connection.get(), nullptr, texts::kSiedler3Agent.c_str(),
+    S3RE_CALL(kOpen, Win32_CInternetConnection_Open)(&t->connection, nullptr, texts::kSiedler3Agent.c_str(),
                                                      kOpenPreconfig, nullptr, nullptr, 0);
     GameDebugLog(texts::kFtpConnectionEstablished);
     GameDebugLog(texts::kFtpConnecting, CStr(&t->host));
@@ -506,7 +503,7 @@ void Body(Frame& f) {
     GameDebugLog(texts::kFtpSessionOpened);
 
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
-        t->progress += S3RE_CALL(kSessionDword10, GetMemberDword10)(t->session.get(), nullptr);
+        t->progress += S3RE_CALL(kSessionDword10, GetMemberDword10)(&t->session, nullptr);
         if (t->owner == 0) {
             Assign(&f.file, FileName(t, i));
         } else {
@@ -524,8 +521,8 @@ void Body(Frame& f) {
             RegisterPatch(f, i);
         }
     }
-    t->session->Close();
-    t->connection->Close();
+    t->session.Close();
+    t->connection.Close();
 }
 
 // 0x465fee..0x46610c: the catch block (states 48..54); the message
@@ -611,9 +608,9 @@ std::uint32_t __fastcall CFTPThread_Main(framework::ThreadOverrideThis<CFTPThrea
     Frame f{};
     f.thread = framework::ObjectFromThread(threadPart);
     f.state = -1;
-    f.patches.Construct();
+    f.patches->Construct();
     __try {
-        f.patch.Construct();
+        f.patch->Construct();
         __try {
             const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
             framework::MakeEmpty(&f.folder, allocator);
@@ -641,10 +638,10 @@ std::uint32_t __fastcall CFTPThread_Main(framework::ThreadOverrideThis<CFTPThrea
                 }
             }
         } __finally {
-            f.patch.Destroy();
+            f.patch->Destroy();
         }
     } __finally {
-        f.patches.Destroy();
+        f.patches->Destroy();
     }
     return 0;
 }
@@ -750,12 +747,12 @@ std::uint32_t Step(std::initializer_list<std::uint32_t> words, bool mayThrow = f
 
 std::uint32_t __fastcall FakeKeyConstruct(framework::CRegistryKey* self, void*) {
     Step({1, N(self)});
-    self->vtable = 0x4b455931u;
+    msvc6::StoreVtableWord(self, 0x4b455931u);
     self->key = nullptr;
     return Word(self);
 }
 std::uint32_t __fastcall FakeKeyDestruct(framework::CRegistryKey* self, void*) {
-    return Step({2, N(self), self->vtable, KeyBits(self->key)});
+    return Step({2, N(self), msvc6::VtableWord(self), KeyBits(self->key)});
 }
 std::uint32_t __fastcall FakeKeyCreate(framework::CRegistryKey* self, void*, std::uint32_t parent, const char* path,
                                        std::uint32_t a, std::uint32_t b, std::uint32_t access, std::uint32_t c,

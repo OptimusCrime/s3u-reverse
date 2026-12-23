@@ -96,11 +96,9 @@
 // The functions called here.
 namespace s3re::game {
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* edx);  // framework/directx_com_start.cpp
-std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void*);  // 0x458590
 }  // namespace s3re::game
 namespace s3re::watcom {
 struct VectorBase;
-std::uint32_t __fastcall StringVectorDestructor_414770(s3re::watcom::VectorBase* self, void*);  // 0x414770
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -137,9 +135,6 @@ constexpr std::uintptr_t kTimerStartPeriodic = 0x0060d3a0;   // Win32::CTimer::S
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (ours)
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);    // ~WCBareVectorBase<unsigned int> (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00414770, StringVectorDestructor_414770);  // ~WCBareVectorBase<String> (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kInternetHandleDestroy = S3RE_CODE(0x00618560, Win32_CInternetHandle_Destroy);  // Win32::CInternetHandle::~CInternetHandle (ours)
 
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
@@ -170,23 +165,6 @@ std::uint32_t Address(const void* p) {
 #endif  // S3RE_WITH_TESTS
 std::uint32_t Now() {
     return g_importTimeGetTime.get()();
-}
-
-// erase() and the inlined _Tidy(true) (CFTPThread's string at - 0x6c).
-void EraseAndTidyInline(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    if (s->ptr != nullptr) {
-        msvc6::detail::Release(s->ptr);
-    }
-    s->ptr = nullptr;
-    s->len = 0;
-    s->res = 0;
-}
-
-// erase() and _Tidy(true) through their out-of-line members.
-void EraseAndTidy(String* s) {
-    s->Erase(0, msvc6::detail::Npos());
-    s->Tidy(1);
 }
 
 }  // namespace
@@ -313,18 +291,9 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyC
     return self;
 }
 
-// The FTP thread's destructor (the messaged thread's follows).
+// The FTP thread's destructor (its members' and the messaged thread's).
 menus::CFTPThread::~CFTPThread() noexcept(false) {
     S3RE_PART_FUNCTION("@FTPThread_DestroyPart@4");
-    EraseAndTidy(&status);
-    versions.vtable = vtables::kWCVectorBase_uint;
-    S3RE_CALL(kUIntVectorDestroy, WCUIntVector_Destroy)(&versions, nullptr);
-    files.vtable = vtables::kWCVectorBase_String;
-    S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_414770)(&files, nullptr);
-    EraseAndTidyInline(&path);
-    EraseAndTidy(&host);
-    session->Destroy();
-    connection->Destroy();
 }
 
 // The destructor under its second name (S3RE_PART_FUNCTION): it gets the
@@ -359,6 +328,8 @@ namespace {
 constexpr std::uintptr_t kSessionPoll = 0x004715b0;          // CNetSession::SendAliveToPlayers (ours)
 
 constexpr std::uintptr_t kMenu460e80 = 0x00460e80;           // Menus::CNetThread::EnterSession (ours)
+
+constexpr std::uintptr_t kInternetHandleClose = 0x00618580;  // Win32::CInternetHandle::Close (ours)
 
 constexpr std::uintptr_t kListInsert = 0x0060b430;           // WCIsvList::insert (ours)
 
@@ -497,6 +468,12 @@ void FtpSetup(test::Rng& r, std::uint8_t* b) {
     constexpr std::size_t kFtp = kThis - 0xac;
     kit::Put(b, kFtp, vbtables::kCFTPThread);
     kit::Put(b, kFtp + 4, 0);  // no started event
+    // Its vectors without a block (the spec has them with one).
+    kit::Put(b, kFtp + offsetof(menus::CFTPThread, files) + offsetof(watcom::VectorBase, data), 0);
+    kit::Put(b, kFtp + offsetof(menus::CFTPThread, versions) + offsetof(watcom::VectorBase, data), 0);
+    for (const std::size_t handle : {offsetof(menus::CFTPThread, connection), offsetof(menus::CFTPThread, session)}) {
+        kit::Put(b, kFtp + handle + offsetof(framework::CInternetHandle, handle), r.Chance(1, 3) ? 0 : r.Next32());
+    }
 }
 
 struct Functions {
@@ -574,9 +551,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
          });
     {
         kit::Stubs stubs;
-        stubs.This<kUIntVectorDestroy, 0>()
-            .This<kStringVectorDestroy, 0>()
-            .This<kInternetHandleDestroy, 0>();
+        stubs.This<kInternetHandleClose, 0>();
         Pair(ctx, "CFTPThread::~CFTPThread", cases, FtpSetup, static_cast<Member0>(test::AnyFunction(Original_CFTPThread_Destroy)), f.ftp, m0);
     }
     test::UnpatchBytes(g_importTimeGetTime.address());

@@ -355,20 +355,20 @@ void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* ser
     const auto count =
         static_cast<std::int32_t>(key->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {
-        framework::CRegistryValueInfo info;
+        msvc6::ObjectBytes<framework::CRegistryValueInfo> info;
         bool infoLive = false;
         __try {
             const auto* got =
-                key->GetValueInfo(&info, static_cast<std::uint32_t>(i));
+                key->GetValueInfo(info.get(), static_cast<std::uint32_t>(i));
             infoLive = true;
             S3RE_CALL(kVectorInsertAt, watcom::StringVector_InsertAt)(
                 servers, nullptr, static_cast<std::int32_t>(servers->length), &got->name);
         } __finally {
             if (AbnormalTermination() && infoLive) {
-                S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(&info, nullptr);
+                S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(info.get(), nullptr);
             }
         }
-        S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(&info, nullptr);
+        S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(info.get(), nullptr);
     }
 }
 
@@ -425,16 +425,16 @@ void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
 // index servers), correcting values out of range; an invalid serial is
 // cleared and marked to be stored again.
 void __fastcall GameConfig_ReadSettings(GameConfig* self, void*) {
-    framework::CRegistryKey key;
-    key.Construct();
+    msvc6::ObjectBytes<framework::CRegistryKey> key;
+    key->Construct();
     __try {
-        ReadAll(self, &key);
+        ReadAll(self, key.get());
     } __finally {
         if (AbnormalTermination()) {
-            key.Destroy();
+            key->Destroy();
         }
     }
-    key.Destroy();
+    key->Destroy();
 }
 
 // The hook (S3RE_HOOK_ALWAYS, for --lobby-server) is registered in

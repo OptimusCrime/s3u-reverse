@@ -129,7 +129,6 @@ struct CWindowBase;
 struct CWindowedApp;
 struct CreatePlayerMessage;
 struct DirectPlayName;
-struct EffectBufferDict;
 struct LobbyIdObject;
 struct SessionPlayerIndex;
 struct WaveFormat;
@@ -261,6 +260,8 @@ struct SkipListDict;
 struct SkipNonTempBase;
 struct StringKeyVal;
 struct VectorBase;
+struct WCExcept;
+struct WCIterExcept;
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -552,8 +553,8 @@ std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(s3re::game::framewor
 void* __fastcall DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, void*, std::uint32_t count, void* dest);  // 0x5c2800 game/framework/directx_sound_files.cpp
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void*);  // 0x5c28e0 game/framework/directx_sound_effect.cpp
 void __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void*);  // 0x5c2ce0 game/framework/directx_sound_effect.cpp
-s3re::watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(s3re::game::framework::EffectBufferDict* dict, void*, const void* pair, std::uint32_t level);  // 0x5c3510 game/framework/directx_sound_effect.cpp
-std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::game::framework::EffectBufferDict* dict, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x5c35c0 game/framework/directx_sound_effect.cpp
+s3re::watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(s3re::watcom::SkipNonTempBase* self, void*, const void* pair, std::uint32_t level);  // 0x5c3510 game/framework/directx_sound_effect.cpp
+std::uint32_t __fastcall EffectBufferDict_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x5c35c0 game/framework/directx_sound_effect.cpp
 void __cdecl CHelperThread_DeletingDestructorThunk();  // 0x5e1680 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby::CLMMessageHandler* self, void*, s3re::game::framework::CLMMessageBlock* message);  // 0x5cbad0 game/net/lobby_session_logout.cpp
 void __cdecl CLMMessageHandler_vf01();  // 0x5eec30 game/net/lobby_handler_constant_slots.cpp
@@ -680,7 +681,7 @@ void __cdecl CConsoleThread_vf05_subd8_thunk();  // 0x40a7a0 msvc6/thunks_vtordi
 void __cdecl CConsoleThread_vf06_subd8_thunk();  // 0x40a7b0 msvc6/thunks_vtordisp.cpp
 void __cdecl CConsoleThread_vf07_subd8_thunk();  // 0x40a7c0 msvc6/thunks_vtordisp.cpp
 void __cdecl CConsoleThread_vf08_subd8_thunk();  // 0x40a7e0 msvc6/thunks_vtordisp.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_405360(std::uintptr_t self, void*, std::uint32_t flags);  // 0x405360 msvc6/deleting_destructors.cpp
+s3re::watcom::WCExcept* __fastcall ScalarDeletingDestructor_405360(s3re::watcom::WCExcept* self, void*, std::uint32_t flags);  // 0x405360 msvc6/deleting_destructors.cpp
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_40a1b0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x40a1b0 msvc6/deleting_destructors.cpp
 void __cdecl HostCrt_Purecall();  // 0x61f061 msvc6/host_crt_misc.cpp
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_414390(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x414390 msvc6/deleting_destructors.cpp
@@ -950,7 +951,7 @@ void __cdecl CDialog_vf26_subc4_thunk();  // 0x42a210 msvc6/thunks_vtordisp.cpp
 void __cdecl CDialog_vf27_subc4_thunk();  // 0x42a220 msvc6/thunks_vtordisp.cpp
 void __cdecl CDialog_vf28_subc4_thunk();  // 0x42a230 msvc6/thunks_vtordisp.cpp
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_4281f0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x4281f0 msvc6/deleting_destructors.cpp
-std::uintptr_t __fastcall ScalarDeletingDestructor_4281d0(std::uintptr_t self, void*, std::uint32_t flags);  // 0x4281d0 msvc6/deleting_destructors.cpp
+s3re::watcom::WCIterExcept* __fastcall ScalarDeletingDestructor_4281d0(s3re::watcom::WCIterExcept* self, void*, std::uint32_t flags);  // 0x4281d0 msvc6/deleting_destructors.cpp
 s3re::game::gfx::CDrawThread* __fastcall ScalarDeletingDestructor_42c310(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags);  // 0x42c310 msvc6/deleting_destructors.cpp
 s3re::game::CDrawer* __fastcall ScalarDeletingDestructor_42c9b0(s3re::game::CDrawer* self, void*, std::uint32_t flags);  // 0x42c9b0 msvc6/deleting_destructors.cpp
 s3re::game::CEventQueueOverflow* __fastcall ScalarDeletingDestructor_430440(s3re::game::CEventQueueOverflow* self, void*, std::uint32_t flags);  // 0x430440 msvc6/deleting_destructors.cpp
@@ -1406,7 +1407,7 @@ void __cdecl DirectX_CLocalPlayer_vf01_sub30_thunk();  // 0x5c15c0 msvc6/thunks_
 s3re::game::framework::CDirectSoundException* __fastcall ScalarDeletingDestructor_5c1810(s3re::game::framework::CDirectSoundException* self, void*, std::uint32_t flags);  // 0x5c1810 msvc6/deleting_destructors.cpp
 s3re::game::framework::CSoundFile* __fastcall ScalarDeletingDestructor_5c23b0(s3re::game::framework::CSoundFile* self, void*, std::uint32_t flags);  // 0x5c23b0 msvc6/deleting_destructors.cpp
 s3re::game::framework::CMemorySoundFile* __fastcall ScalarDeletingDestructor_5c2780(s3re::game::framework::CMemorySoundFile* self, void*, std::uint32_t flags);  // 0x5c2780 msvc6/deleting_destructors.cpp
-s3re::game::framework::EffectBufferDict* __fastcall ScalarDeletingDestructor_5c34b0(s3re::game::framework::EffectBufferDict* self, void*, std::uint32_t flags);  // 0x5c34b0 msvc6/deleting_destructors.cpp
+s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5c34b0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x5c34b0 msvc6/deleting_destructors.cpp
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_5c34d0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags);  // 0x5c34d0 msvc6/deleting_destructors.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf00_sub44_thunk();  // 0x5e16d0 msvc6/thunks_vtordisp.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf01_sub44_thunk();  // 0x5e16e0 msvc6/thunks_vtordisp.cpp

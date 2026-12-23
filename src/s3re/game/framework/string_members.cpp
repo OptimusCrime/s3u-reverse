@@ -349,12 +349,7 @@ S3RE_HOOK(0x006161e0, CRegistryValueInfo_Construct, RegistryValueInfoConstructFn
 // registry values.
 s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Construct(CRegistryValueInfo* info, void* /*edx*/, String name,
                                               std::uint32_t value) {
-    String* member = &info->name;
-    member->allocator = static_cast<std::uint8_t>(value);
-    sd::Clear(member);
-    msvc6::String_AssignSubstr(member, nullptr, &name, 0, 0xFFFFFFFFu);
-    info->vtable = vtables::kCRegistryValueInfo;
-    info->value = value;
+    ::new (info) CRegistryValueInfo(name, value, static_cast<std::uint8_t>(value));
     // ~string of the by-value parameter (its fields are not cleared: the
     // parameter goes away with the stack frame).
     sd::Erase(&name, 0, sd::Npos());
@@ -362,6 +357,15 @@ s3re::game::framework::CRegistryValueInfo* __fastcall CRegistryValueInfo_Constru
         sd::Release(name.ptr);
     }
     return info;
+}
+
+framework::CRegistryValueInfo::CRegistryValueInfo(const String& valueName, std::uint32_t valueType,
+                                                  std::uint8_t allocator) {
+    S3RE_ORIGINAL_VTABLE(this, kCRegistryValueInfo);
+    name.allocator = allocator;
+    sd::Clear(&name);
+    msvc6::String_AssignSubstr(&name, nullptr, &valueName, 0, 0xFFFFFFFFu);
+    value = valueType;
 }
 
 #if S3RE_WITH_TESTS

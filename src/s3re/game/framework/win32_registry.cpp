@@ -224,9 +224,9 @@ void AssignThroughTemporary(String* target, const char* text, std::uint8_t alloc
 // GetSubKey's local key: destroyed (0x616490) when the function returns or
 // a call throws, as the original's exception frame does.
 struct LocalKey {
-    CRegistryKey key;
-    LocalKey() { key.Construct(); }
-    ~LocalKey() { key.Destroy(); }
+    msvc6::ObjectBytes<CRegistryKey> key;
+    LocalKey() { key->Construct(); }
+    ~LocalKey() { key->Destroy(); }
     LocalKey(const LocalKey&) = delete;
     LocalKey& operator=(const LocalKey&) = delete;
 };
@@ -451,8 +451,12 @@ S3RE_HOOK(0x00616490, Win32_CRegistryKey_Destroy, decltype(&Win32_CRegistryKey_D
 
 // Purpose: destroys a key object (closes the key).
 void __fastcall Win32_CRegistryKey_Destroy(s3re::game::framework::CRegistryKey* self, void* /*edx*/) {
-    KeyOf(self)->vtable = vtables::kCRegistryKey;
-    self->Close();
+    self->CRegistryKey::~CRegistryKey();
+}
+
+framework::CRegistryKey::~CRegistryKey() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCRegistryKey);
+    Close();
 }
 
 S3RE_HOOK(0x00616460, Win32_CRegistryKey_Copy, decltype(&Win32_CRegistryKey_Copy), Original_Win32_CRegistryKey_Copy,
@@ -460,11 +464,12 @@ S3RE_HOOK(0x00616460, Win32_CRegistryKey_Copy, decltype(&Win32_CRegistryKey_Copy
 
 // Purpose: copies a key object (opens its own handle to the same key).
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Copy(framework::CRegistryKey* self, void* /*edx*/, const framework::CRegistryKey* other) {
-    CRegistryKey* const key = self;
-    key->key = nullptr;
-    key->vtable = vtables::kCRegistryKey;
-    Reopen(self, other);
-    return self;
+    return ::new (self) CRegistryKey(*other);
+}
+
+framework::CRegistryKey::CRegistryKey(const CRegistryKey& other) : key(nullptr) {
+    S3RE_ORIGINAL_VTABLE(this, kCRegistryKey);
+    Reopen(this, &other);
 }
 
 S3RE_HOOK(0x00618260, Win32_CRegistryKey_Assign, decltype(&Win32_CRegistryKey_Assign), Original_Win32_CRegistryKey_Assign,
@@ -531,9 +536,9 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* s
     length += 1;
     char* const name = NewBuffer(length, texts::kRegistryName, kLineSubKeyName);
     self->EnumKey(index, name, &length, nullptr, nullptr, nullptr);
-    local.key.Open(self->key, name, kKeyAllAccess);
+    local.key->Open(self->key, name, kKeyAllAccess);
     msvc6::GameOperatorDelete(name);
-    result->Copy(&local.key);
+    result->Copy(local.key.get());
     return Word(result);  // ~LocalKey destroys the local key
 }
 
@@ -559,21 +564,17 @@ s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValu
     // A local CRegistryValueInfo from a copy of the name (passed by value).
     String copy;
     msvc6::String_FromSubstrDefault(&copy, nullptr, &text, 0, 0xFFFFFFFFu);
-    framework::CRegistryValueInfo local;
-    S3RE_CALL(kValueInfoConstruct, CRegistryValueInfo_Construct)(&local, nullptr, copy, type);
-    auto* out = result;
+    msvc6::ObjectBytes<framework::CRegistryValueInfo> local;
+    S3RE_CALL(kValueInfoConstruct, CRegistryValueInfo_Construct)(local.get(), nullptr, copy, type);
     // The result name's allocator byte is read from the stack slot of
     // `index`, which the original has overwritten by then with the address
     // of the by-value temporary (its entry ESP - 0x64; the same for our
     // frame, since the caller's ESP is the same).
     constexpr std::ptrdiff_t kTemporaryBelowEntry = 0x64;
-    out->name.allocator =
-        msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kTemporaryBelowEntry);
-    msvc6::String_Tidy(&out->name, nullptr, 0);
-    msvc6::String_AssignSubstr(&out->name, nullptr, &local.name, 0, 0xFFFFFFFFu);
-    out->vtable = vtables::kCRegistryValueInfo;
-    out->value = local.value;
-    S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(&local, nullptr);
+    ::new (result) framework::CRegistryValueInfo(
+        local->name, local->value,
+        msvc6::AllocatorByteFrom(static_cast<const char*>(_AddressOfReturnAddress()) - kTemporaryBelowEntry));
+    S3RE_CALL(kValueInfoDestroy, Win32_CRegistryValueInfo_Destroy)(local.get(), nullptr);
     framework::EraseAndFree(&text);
     return result;
 }
@@ -583,8 +584,12 @@ S3RE_HOOK(0x00616320, Win32_CRegistryValueInfo_Destroy,decltype(&Win32_CRegistry
 
 // Purpose: destroys a value description (frees its name).
 void __fastcall Win32_CRegistryValueInfo_Destroy(framework::CRegistryValueInfo* info, void* /*edx*/) {
-    info->vtable = vtables::kCRegistryValueInfo;
-    framework::EraseAndFree(&info->name);
+    info->CRegistryValueInfo::~CRegistryValueInfo();
+}
+
+framework::CRegistryValueInfo::~CRegistryValueInfo() noexcept(false) {
+    S3RE_ORIGINAL_VTABLE(this, kCRegistryValueInfo);
+    framework::EraseAndFree(&name);
 }
 
 }  // namespace s3re::game

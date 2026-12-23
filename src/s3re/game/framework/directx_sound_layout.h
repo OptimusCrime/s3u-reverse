@@ -10,8 +10,7 @@
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
-#include "watcom/skip_list.h"
-#include "watcom/skip_list_nodes.h"
+#include "watcom/value_skip_list.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -81,26 +80,13 @@ static_assert(offsetof(CMemorySoundFile, data) == 0x28);
 static_assert(offsetof(CMemorySoundFile, mode) == 0x34);
 static_assert(sizeof(CMemorySoundFile) == 0x38);
 
-// WCValSkipListDict<int, DirectX::CSoundEffectBuffer> (vtable 0x65cf54):
-// the skip-list base (SkipListDict without its last two fields) and a
-// key/value pair (key, CSoundEffectBuffer) that the find/insert callers use
-// as the lookup argument.
-struct EffectBufferDict : watcom::SkipNonTempBase {
-    using Pair = watcom::KeyValue<msvc6::ObjectBytes<CSoundEffectBuffer>>;
-    using Node = watcom::SkipNode<Pair>;
-
-    std::int32_t keySlot;          // +0x78
-    CSoundEffectBuffer valueSlot;  // +0x7c
-};
+// A sound effect's duplicate buffers by key (vtable 0x65cf54).
+using EffectBufferDict = watcom::WCValSkipListDict<int, CSoundEffectBuffer>;
 static_assert(sizeof(EffectBufferDict) == 0x8c);
 
 // DirectX::CSoundEffect (0xc0 bytes, vtable 0x65cf4c: 0 Unload 0x5c2ce0):
 // one sample in a secondary buffer, plus duplicates of it for playing it
 // several times at once.
-//
-// The dictionary and the master buffer are built and destroyed by the
-// constructor's and destructor's bodies (in this order) until the dictionary
-// is a class template as CSoundData's.
 struct CSoundEffect {
     CSoundEffect();                                // 0x5c2aa0
     CSoundEffect(const CSoundEffect&) = delete;
@@ -110,8 +96,8 @@ struct CSoundEffect {
     S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)                 // +0x00
-    msvc6::ObjectBytes<EffectBufferDict> duplicates;  // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
-    msvc6::ObjectBytes<CSoundEffectBuffer> master;    // +0x90 the buffer the sample is loaded into
+    EffectBufferDict duplicates;  // +0x04 key -> duplicate buffer (keys from g_soundDuplicateCounter)
+    CSoundEffectBuffer master;    // +0x90 the buffer the sample is loaded into
     CSoundFile* file;             // +0xa0 (owned; not set by the constructor)
     WaveFormat format;            // +0xa4 from the file
     std::uint8_t padb6[2];        // +0xb6

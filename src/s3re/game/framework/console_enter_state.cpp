@@ -105,7 +105,6 @@ void __fastcall StringVector_BaseCopy(VectorBase* self, void* /*edx*/,
                                       const s3re::watcom::VectorBase* from);  // ../watcom/string_vector.cpp
 VectorBase* __fastcall StringVector_CopyConstruct(VectorBase* self, void* /*edx*/,
                                                   const VectorBase* from);        // ../watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);  // ../watcom/string_vector.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -175,7 +174,6 @@ constexpr std::uintptr_t kServerList = 0x00412110;         // GameConfig::Object
 constexpr std::uintptr_t kVectorResize = 0x0040a580;       // WCValVector_String::resize
 constexpr std::uintptr_t kVectorBaseCopy = 0x0040a380;     // WCBareVectorBase_String::base_copy
 constexpr std::uintptr_t kVectorCopy = 0x00409c40;         // WCValOrderedVector_String copy constructor
-constexpr std::uintptr_t kVectorDestroy = 0x00409d50;      // ~WCValOrderedVector<String>
 S3RE_CODE_CONSTANT std::uintptr_t kLobbyClient = S3RE_CODE(0x005dc870, LobbyClient_CLobbyClient_Construct);        // LobbyClient::CLobbyClient::CLobbyClient
 constexpr std::uintptr_t kLobbyManager = 0x004506c0;       // Menus::priv::CLobbyManager::CLobbyManager
 constexpr std::uintptr_t kNetSession = 0x0046f9c0;         // CNetSession::CNetSession
@@ -186,8 +184,6 @@ constexpr std::uintptr_t kEnterMenus = 0x00405450;         // CConsoleThread::En
 constexpr std::uintptr_t kEnterGame = 0x00405630;          // CConsoleThread::EnterGame
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAssertmentFailed (fastcall)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall)
-constexpr std::uintptr_t kStringRefcnt = 0x00409e50;       // std::string::_Refcnt (text - 1)
-constexpr std::uintptr_t kMemmove = 0x0061e860;
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT)
 
 constexpr std::uint32_t kConsoleQueueBytes = 0x34;
@@ -210,12 +206,9 @@ constexpr std::uint32_t kComSetCooperativeLevel = 20;  // IDirectDraw (offset 0x
 constexpr std::uint32_t kComSetDisplayMode = 21;       // IDirectDraw (offset 0x54)
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
 constexpr DWORD kMouseBufferEvents = 128;  // DIPROP_BUFFERSIZE
-constexpr std::uint32_t kServerListCapacity = 10;
-constexpr std::uint32_t kServerListGrow = 5;
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
-constexpr std::uint8_t kSharedFrozen = 0xff;
 
 constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
 
@@ -390,12 +383,6 @@ void CreateMouse(ConsoleThreadFields* self) {
     S3RE_CALL(kWindowSetMouse, CSiedlerMainWindow_SetMouse)(self->main_window, nullptr, self->mouse);
 }
 
-// 0x404fe5..0x405021: WCValOrderedVector<String>(10, 5).
-void ConstructServerList(VectorBase* list) {
-    watcom::ConstructVector(list, kServerListCapacity, kServerListGrow, sizeof(String), vtables::kWCBareVectorBase_String,
-                            vtables::kWCValOrderedVector_String);
-}
-
 // 0x405034..0x40508b: list = *source (the inlined operator=).
 void AssignServerList(VectorBase* list, const VectorBase* source) {
     if (list == source) {
@@ -409,44 +396,6 @@ void AssignServerList(VectorBase* list, const VectorBase* source) {
     list->length = list->data != 0 ? source->length : 0;
 }
 
-// 0x405176..0x405221: one element destroyed as ~string inlined (the
-// buffer split when shared, erase, release).
-void DestroyListString(String* s) {
-    const std::uint32_t npos = msvc6::detail::Npos();
-    // The count byte (just before the buffer) is fetched twice through
-    // 0x409e50, as the original does.
-    const auto countByte = [s] {
-        return static_cast<std::uint8_t>(*S3RE_CALL(kStringRefcnt, String_Refcnt)(s, nullptr, s->ptr));
-    };
-    if (s->ptr != nullptr && countByte() != 0 && countByte() != kSharedFrozen) {
-        char* const old = s->ptr;  // a shared buffer: the string gets its own copy
-        s->Tidy(1);
-        s->AssignText(old);
-    }
-    const std::uint32_t erased = s->len < npos ? s->len : npos;
-    if (erased > 0) {
-        S3RE_CALL(kMemmove, msvc6::Crt_memmove)(s->ptr, s->ptr + erased, s->len - erased);
-        const std::uint32_t length = s->len - erased;
-        if (s->Grow(length, 0)) {
-            s->Eos(length);
-        }
-    }
-    s->Tidy(1);
-}
-
-// 0x405144..0x40523f: ~WCValOrderedVector<String> inlined.
-void DestroyServerList(VectorBase* list) {
-    list->vtable = vtables::kWCBareVectorBase_String;
-    if (list->data != 0) {
-        watcom::ErrorHook(list);
-        for (std::int32_t i = 0; i < list->filled; ++i) {
-            DestroyListString(static_cast<String*>(list->data) + i);
-        }
-        msvc6::GameOperatorDelete(list->data);
-    }
-    list->vtable = vtables::kWCExcept;
-}
-
 lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* list) {
     VectorBase copy;
     S3RE_CALL(kVectorCopy, watcom::StringVector_CopyConstruct)(&copy, nullptr, list);
@@ -457,32 +406,23 @@ lobby::LobbyClient* ConstructLobby(lobby::LobbyClient* block, const VectorBase* 
 
 // 0x404fe5..0x405246: the lobby objects, with a copy of the server list.
 void CreateLobby(ConsoleThreadFields* self) {
-    VectorBase list;
-    ConstructServerList(&list);
-    __try {
-        AssignServerList(&list, ConfigAddress()->Object3C());
+    watcom::WCValOrderedVector<String> servers;
+    VectorBase* const list = servers.Plain();
+    AssignServerList(list, ConfigAddress()->Object3C());
+    if (self->lobby == nullptr) {
+        self->lobby = NewObject<lobby::LobbyClient>(
+            kLobbyBytes, [list](lobby::LobbyClient* block) { return ConstructLobby(block, list); });
         if (self->lobby == nullptr) {
-            self->lobby = NewObject<lobby::LobbyClient>(
-                kLobbyBytes, [&list](lobby::LobbyClient* block) { return ConstructLobby(block, &list); });
-            if (self->lobby == nullptr) {
-                ThrowOutOfMemory(texts::kLpLobby, kLineLobby);
-            }
-        }
-        if (self->lobby_manager == 0) {
-            self->lobby_manager =
-                NewObject<CLobbyManager>(kLobbyManagerBytes, [self](CLobbyManager* block) {
-                    return block->Construct(self->lobby);
-                });
-            if (self->lobby_manager == 0) {
-                ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);
-            }
-        }
-    } __finally {
-        if (AbnormalTermination()) {
-            S3RE_CALL(kVectorDestroy, watcom::StringVectorDestructor_409d50)(&list, nullptr);  // the unwind action
+            ThrowOutOfMemory(texts::kLpLobby, kLineLobby);
         }
     }
-    DestroyServerList(&list);
+    if (self->lobby_manager == 0) {
+        self->lobby_manager = NewObject<CLobbyManager>(
+            kLobbyManagerBytes, [self](CLobbyManager* block) { return block->Construct(self->lobby); });
+        if (self->lobby_manager == 0) {
+            ThrowOutOfMemory(texts::kLpLobbyManager, kLineLobbyManager);
+        }
+    }
 }
 
 // 0x405250..0x4052c8: the network session; AL = connected through a lobby.
