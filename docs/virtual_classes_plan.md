@@ -891,6 +891,30 @@ don't share a `.cpp` file, except as noted:
   areas need goes into a shared header before the round starts.
 - Agents share the scratchpad: each uses a folder of its own.
 
+### Rounds 4 and 5 (2026-12-23)
+
+- **No delegating constructors** in classes with `S3RE_ORIGINAL_VTABLE`: the
+  constructor delegated to leaves the compiler's vtable, stored again after the
+  original's. One constructor with a defaulted argument instead.
+- `ctor_refs.py` needs the full C++ name (`::s3re::game::framework::CX`) and a
+  finished build; "no object" is no pass.
+- `type_info` works as a real class: catch matching uses the descriptor's address
+  and its name, never its vtable. Descriptors stay plain data.
+- `S3RE_GAME_HEAP_OPERATORS`' operator new is noexcept. Where an exception from
+  the game's operator new must unwind the caller: `GameOperatorNew` and
+  `::new (memory)`.
+- A dictionary value that is a real class is `ObjectBytes<X>` in its KeyValue.
+- C++ unwinding skips Windows exceptions: a constructor that destroyed its base
+  on any fault needs `DestroyingBaseOnFault`. A `static_cast` from a second base
+  checks a pointer for null; cast a reference where the original doesn't.
+- When a real base destructor starts running in a spec, probes on string
+  functions may have to become running code.
+- `new_fails` fails every allocation of a case; `new_fails_size=(size, None)`
+  also reaches the branches where only one fails.
+- An abstract class's constructor ignores the "most derived" flag (C4589).
+- Setup builds read the sources too: no edits before "saved the build". Stopping
+  a build can leave its compilers; check by worktree and start time.
+
 ## Open questions for the user
 
 1. Counting: decided 2026-12-21, a separate "virtual classes" figure (see section 7).
