@@ -51,6 +51,7 @@
 #include "game/ui/credits_text.h"
 #include "game/ui/functors.h"
 #include "game/ui/game_settings_layout.h"
+#include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_manager_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -2229,13 +2230,15 @@ extern const std::uintptr_t g_class_0x661548[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x699dc8), S3RE_CLASS_DATA(0x661538),
 };
 extern const std::uintptr_t g_class_0x661560[] = {  // complete object locator
-    0, 0x60bc, 0x0, S3RE_CLASS_DATA(0x699e10), S3RE_CLASS_DATA(0x6615c8),
+    0, 0x60bc, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CLobbyDialog)),
+    S3RE_CLASS_DATA(0x6615c8),
 };
 extern const std::uintptr_t g_class_0x661578[] = {  // complete object locator
-    0, 0x38, 0x0, S3RE_CLASS_DATA(0x699e10), S3RE_CLASS_DATA(0x6615c8),
+    0, 0x38, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CLobbyDialog)),
+    S3RE_CLASS_DATA(0x6615c8),
 };
 extern const std::uintptr_t g_class_0x661590[] = {  // base class
-    S3RE_CLASS_DATA(0x699e10), 0x6, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CLobbyDialog)), 0x6, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6615a8[] = {  // base classes
     S3RE_CLASS_DATA(0x661590), S3RE_CLASS_DATA(0x660650), S3RE_CLASS_DATA(0x65f7a8),
@@ -2246,7 +2249,8 @@ extern const std::uintptr_t g_class_0x6615c8[] = {  // class hierarchy
     0, 3, 7, S3RE_CLASS_DATA(0x6615a8),
 };
 extern const std::uintptr_t g_class_0x6615d8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x699e10), S3RE_CLASS_DATA(0x6615c8),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CLobbyDialog)),
+    S3RE_CLASS_DATA(0x6615c8),
 };
 extern const std::uintptr_t g_class_0x6615f0[] = {  // base class
     S3RE_CLASS_DATA(0x699e38), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
@@ -8906,10 +8910,6 @@ std::uintptr_t g_class_0x699dc8[] = {  // type descriptor .?AV?$WCValOrderedVect
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x4f6c6156,
     0x72656472, 0x65566465, 0x726f7463, 0x53435640, 0x75746174, 0x73654d73, 0x65676173, 0x626f4c40,
     0x6c437962, 0x746e6569, 0x40404040, 0x00000000,
-};
-std::uintptr_t g_class_0x699e10[] = {  // type descriptor .?AVCLobbyDialog@priv@Menus@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x626f4c43, 0x69447962,
-    0x676f6c61, 0x69727040, 0x654d4076, 0x4073756e, 0x00000040,
 };
 std::uintptr_t g_class_0x699e38[] = {  // type descriptor .?AV?$WCBareVectorBase@VCPrivateChat@LobbyClient@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x65726142,

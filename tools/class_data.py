@@ -83,6 +83,7 @@ CPP_CLASSES = {
     "Menus::priv::CCampaignDialog": ("::s3re::game::CCampaignDialog", "game/ui/screen_dialogs_layout.h"),
     "Menus::priv::CLogonDialog": ("::s3re::game::CLogonDialog", "game/ui/lobby_small_dialogs_layout.h"),
     "Menus::priv::CLogonStatusDialog": ("::s3re::game::CLogonStatusDialog", "game/ui/lobby_small_dialogs_layout.h"),
+    "Menus::priv::CLobbyDialog": ("::s3re::game::CLobbyDialog", "game/ui/lobby_dialog_layout.h"),
     "Menus::priv::CDownloadDialog": ("::s3re::game::CDownloadDialog", "game/ui/lobby_small_dialogs_layout.h"),
     "Menus::priv::CCreatePlayerDialog": ("::s3re::game::CCreatePlayerDialog", "game/ui/lobby_small_dialogs_layout.h"),
     "Menus::priv::CCreateGroupDialog": ("::s3re::game::CCreateGroupDialog", "game/ui/lobby_small_dialogs_layout.h"),

@@ -88,6 +88,24 @@ def dropdown_at(place):
     return (place + 0x66C, place + 0x128, place + 0x1A8, *list_box_at(place + 0x1C8))
 
 
+def lobby_dialog():
+    """The elements of CLobbyDialog's members (game/ui/lobby_dialog_layout.h)."""
+    def text_buttons(*places):
+        return [place + 0x74 for place in places]
+
+    def image_buttons(place, count):
+        return [place + 0x80 * k + 0x60 for k in range(count)]
+    return (*(0xCC + 0xA0 * k + 0x80 for k in range(7)), 0x52C, 0x550, *text_view_at(0x578), *list_view_at(0x9D0), 0xF8C,
+            *text_buttons(0xFB0, 0x1044, 0x10D8, 0x116C, 0x1200), 0x1294, *list_view_at(0x12B8), *list_view_at(0x1878),
+            *text_buttons(0x1E34), 0x1EC8, 0x1F0C, 0x1F50, 0x1F94, *list_view_at(0x1FB8), *text_buttons(0x2574),
+            *text_view_at(0x2608), 0x2A5C + 0x70, *image_buttons(0x2AEC, 1), *list_view_at(0x2B70),
+            *image_buttons(0x312C, 2), 0x322C + 0x68, 0x32B4, 0x32F8, 0x331C, *text_buttons(0x3340, 0x33D4, 0x3468),
+            *text_view_at(0x3500), *text_view_at(0x3958), *text_view_at(0x3DB0), *(0x4204 + 0x90 * k + 0x70 for k in range(3)),
+            *image_buttons(0x43B4, 6), 0x46B4, *list_view_at(0x46D8), *text_buttons(0x4C94), *image_buttons(0x4D28, 11),
+            0x52A8, 0x52D0 + 0x444, *scroll_bar_at(0x52D0 + 0xC0), *text_view_at(0x5738),
+            *text_buttons(0x5B8C, 0x5C20, 0x5CB4), 0x5D48)
+
+
 # UI class over a virtual CScreenElement: (the element's place in a complete
 # object, vbptr offsets, how the constructor gets its rectangle (or the
 # place it chooses itself), its other arguments, its namespace; the places of its members' elements in the order
@@ -146,6 +164,7 @@ ELEMENTS = {
     "CConnectionDialog": (0x224, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA), GAME_SPACE, (0xCC, 0xF0)),
     "CLoadGameDialog": (0x914, (4, 0x3C), (0, 0, 800, 600), (0, 0), GAME_SPACE,
                         (*list_view_at(0x120), 0x6DC + 0x74, 0x770, 0x7B4 + 0x74, 0x848 + 0x74)),
+    "CLobbyDialog": (0x60BC, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA), GAME_SPACE, lobby_dialog()),
 }
 
 
@@ -170,8 +189,13 @@ DIALOG_CALLEES = {
     "Win32_CLock_Construct": (4, lambda p, this: this), "Win32_CLock_Destroy": (0, 0), "Hooked_DebugLog": (0, 0),
     "CFTPThread_ConstructFiles": (20, fake_thread), "Win32_CMessagedThread_Start": (4, 0),
     "CLoadGameDialog_FillSaveGameList": (0, 0), "CLoadGameDialog_FillCampaignList": (0, 0), "CMapSelectDialog_FillMapList": (0, 0),  # (they read the disk)
-    "Win32_CEvent_Pulse": (0, 0), "CMapSelectDialog_UpdateMapTypeTabs": (0, 0), "Crt_rand": (0, 7),
+    "Win32_CEvent_Pulse": (0, 0), "CMapSelectDialog_UpdateMapTypeTabs": (0, 0),
     "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
+    "DirectX_COffscreenSurface_Create": (8, 0), "DirectX_CSimpleSurface_SetDirectDraw": (4, 0),
+    "DirectX_CSimpleSurface_DDBlt": (20, 0), "Lobby_MemoryBlock_Size": (0, 0),
+    "DirectX_CGameDrawer_AddSurface": (4, 0), "DirectX_CGameDrawer_RemoveSurface": (4, 0),
+    "GameConfig_LobbyValue68": (0, 0), "GameConfig_GetLobbyPair148": (8, 0), "CLobbyManager_SetOptionMask": (4, 0),
+    "Crt_rand": (0, 0x1234), "CLobbyDialog_LoadBanner": (0, 0), "CGraphicsData_SequenceFrameCount": (4, 0),
 }
 # surface class over a virtual CSurface: (the CSurface's place in a complete
 # object, vbptr offsets, where its flip part starts or None)
@@ -361,8 +385,8 @@ class Program:
         self.uc.reg_write(UC_X86_REG_ECX, this)
         self.uc.reg_write(UC_X86_REG_EDX, 0)
         try:
-            self.uc.emu_start(address, STOP, count=200000)
-            stopped = "after 200000 instructions"
+            self.uc.emu_start(address, STOP, count=2000000)
+            stopped = "after 2000000 instructions"
         except UcError as error:
             stopped = str(error)
         eip = self.uc.reg_read(UC_X86_REG_EIP)

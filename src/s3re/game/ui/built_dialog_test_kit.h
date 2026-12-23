@@ -109,7 +109,7 @@ inline const char* __fastcall TextStub(gfx::CGraphicsData*, void*, std::uint32_t
     const std::uint32_t values[2] = {id, player};
     Record(0x005faaa0, 0, values, 2, false);  // (ECX: Dialog::GraphicsData's result)
     static const char* const kTexts[] = {"OK", "", "A label that is longer than the others", nullptr, "Text 5"};
-    return kTexts[id % 5];
+    return kTexts[(id + g_dialogRun.salt % 5) % 5];
 }
 inline std::uint32_t* __fastcall PictureStub(std::uint32_t self, void*, std::uint32_t* out, std::uint32_t id) {
     *out = Record(0x005fac70, self, &id, 1, false);
@@ -270,10 +270,9 @@ void CompareDialogConstructors(test::Context& ctx, const char* name, int cases, 
 // Texts and tooltips for the members of a dialog about to be destroyed.
 class MadeUp {
 public:
-    MadeUp(test::Rng& rng, std::uint8_t* buffer) : rng_(rng), buffer_(buffer) {}
-    // The strings and tooltips from `room` on instead (a big dialog's).
-    MadeUp(test::Rng& rng, std::uint8_t* buffer, std::size_t room)
-        : rng_(rng), buffer_(buffer), strings_((room - kStringBuffers + 0x3f) / 0x40), fakesAt_(room + 0x2400) {}
+    // (firstString: the first of kit::MakeString's slots, fakesAt: where the tooltips go)
+    MadeUp(test::Rng& rng, std::uint8_t* buffer, std::size_t firstString = 0, std::size_t fakesAt = 0x1400)
+        : rng_(rng), buffer_(buffer), strings_(firstString), fakesAt_(fakesAt) {}
 
     void Text(msvc6::String& text) { MakeString(rng_, buffer_, text, strings_++); }  // (0x40 bytes each)
     void Tooltip(CControl& control) {
@@ -297,15 +296,15 @@ public:
     void Members(CTextView& view) {
         Tooltip(view);
         Text(view.text);
-        ScrollBar(view.scroll_bar);
+        Members(view.scroll_bar);
     }
     void Members(CListView& view) {
         Tooltip(view);
-        ScrollBar(view.scroll_bar);
+        Members(view.scroll_bar);
     }
     void Members(CListBox& list) {
         Tooltip(list);
-        ScrollBar(list.scroll_bar);
+        Members(list.scroll_bar);
     }
     void Members(CDropdown& dropdown) {
         Tooltip(dropdown);
@@ -318,6 +317,12 @@ public:
         Text(upDown.text.text);
         Members(upDown.up);
         Members(upDown.down);
+    }
+    void Members(CVScrollBar& bar) {
+        Tooltip(bar);
+        for (auto& part : bar.buttons) {
+            Tooltip(part.button);
+        }
     }
     // Up to three strings in a vector's block, now and then a negative count
     // (no strings).
@@ -332,18 +337,10 @@ public:
     }
 
 private:
-    void ScrollBar(CVScrollBar& bar) {
-        Tooltip(bar);
-        for (auto& part : bar.buttons) {
-            Tooltip(part.button);
-        }
-    }
-
-    static constexpr std::size_t kFakes = 0x1400;  // the tooltips, behind 72 strings
     test::Rng& rng_;
     std::uint8_t* buffer_;
-    std::size_t strings_ = 0;
-    std::size_t fakesAt_ = kFakes;
+    std::size_t strings_;
+    std::size_t fakesAt_;  // by default behind 72 strings
     std::size_t fakes_ = 0;
 };
 
@@ -368,7 +365,9 @@ void CompareDialogDestructors(test::Context& ctx, const char* name, int cases,
             Current().base = reinterpret_cast<std::uintptr_t>(b);  // (the stubs record during the build too)
             auto* const dialog = reinterpret_cast<Dialog*>(b + kAt);
             build(r, dialog);
-            MadeUp madeUp = kBigDialog<Dialog> ? MadeUp(r, b, kAt + sizeof(Dialog)) : MadeUp(r, b);
+            const std::size_t room = kAt + sizeof(Dialog);  // (a big dialog's strings and tooltips go there)
+            MadeUp madeUp = kBigDialog<Dialog> ? MadeUp(r, b, (room - kStringBuffers + 0x3f) / 0x40, room + 0x2400)
+                                               : MadeUp(r, b);
             madeUp.Tooltip(*dialog);
             fill(madeUp, r, dialog);
         },
