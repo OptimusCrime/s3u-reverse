@@ -59,7 +59,6 @@
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 #include "game/framework/game_new.h"
-#include "game/framework/skip_list_values.h"
 #include "watcom/skip_list_nodes.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
@@ -71,11 +70,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-struct SkipListIterBase;
-s3re::watcom::KeyValue<std::uint32_t>* __fastcall SoundEffectDictIter_KeyValue(const s3re::watcom::SkipListIterBase* self, void*);  // ../watcom/skiplist_dicts.cpp
-SkipListIterBase* __fastcall SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*,
-                                                            s3re::watcom::SkipNonTempBase* dictionary);  // ../watcom/list_iterators.cpp
-std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);         // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // ../watcom/vector_insert.cpp
 VectorBase* __fastcall VectorConstructor_466110(VectorBase* self, void*, std::uint32_t capacity,
@@ -98,7 +92,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
 namespace {
 
 using framework::CSoundEffect;
-using framework::ValueOf;
 using sound::CSoundData;
 using sound::SndSample;
 using sound::SndSound;
@@ -106,9 +99,6 @@ using sound::SndTable;
 
 constexpr std::uintptr_t kCrtRand = 0x0061f802;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kIterConstruct = 0x005ffc60;   // WCSkipListIterBase<...>(dict)
-constexpr std::uintptr_t kIterIncrement = 0x00499df0;   // WCSkipListIterBase::operator++
-constexpr std::uintptr_t kIterKeyValue = 0x005ffc80;    // the current node's key/value pair
 constexpr std::uintptr_t kKeyVectorConstruct = 0x00466110;  // WCBareVectorBase<uint>(capacity, grow)
 constexpr std::uintptr_t kKeyVectorDestroy = 0x00458590;
 
@@ -129,30 +119,15 @@ bool PurgeStoppedDuplicates(CSoundEffect* effect) {
     return static_cast<std::uint8_t>(effect->PurgeStoppedDuplicates()) != 0;
 }
 
-// The current node's key/value pair (null and the error hook past the end).
-const watcom::KeyValue<std::uint32_t>* CurrentPair(watcom::SkipListIterBase* iter) {
-    if (iter->current == nullptr) {
-        watcom::ErrorHook(iter);
-        return nullptr;
-    }
-    return S3RE_CALL(kIterKeyValue, watcom::SoundEffectDictIter_KeyValue)(iter, nullptr);
-}
-
 // The collection pass over every effect (id -1).
 void CollectStoppedEffects(CSoundData* sound, watcom::IntVector* keys, std::uint32_t now) {
-    watcom::SkipListIterBase iter;
-    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5ffc60)(
-        &iter, nullptr, &sound->effects);
-    iter.vtable = vtables::kWCValSkipListDictIter_UIntSoundEffect;
-    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(&iter, nullptr) != 0) {
-        const watcom::KeyValue<std::uint32_t>* pair = CurrentPair(&iter);
-        CSoundEffect* const effect = pair != nullptr ? reinterpret_cast<CSoundEffect*>(pair->value) : nullptr;
-        if (!PurgeStoppedDuplicates(effect)) {
+    watcom::WCValSkipListDictIter<unsigned, CSoundEffect*> iter(*sound->effects);
+    while (++iter != 0) {
+        if (!PurgeStoppedDuplicates(iter.Entry().value)) {
             continue;
         }
-        pair = CurrentPair(&iter);
-        const std::uint32_t key = pair != nullptr ? pair->key : 0;
-        const std::uint32_t* const lastUse = ValueOf(&sound->lastUse, key);
+        const std::uint32_t key = iter.Entry().key;
+        const std::uint32_t* const lastUse = sound->lastUse->ValueOf(key);
         if (now - *lastUse != kKeepPlayedAgo) {
             std::uint32_t value = key;  // the original passes its own stack slot
             keys->AppendFrom(&value);
@@ -169,7 +144,7 @@ void CollectStoppedVariants(CSoundData* sound, watcom::IntVector* keys, std::uin
             continue;
         }
         const std::uint32_t key = (id << 24) | v;
-        CSoundEffect* const effect = *ValueOf(&sound->effects, key);
+        CSoundEffect* const effect = *sound->effects->ValueOf(key);
         if (PurgeStoppedDuplicates(effect)) {
             std::uint32_t value = key;
             keys->AppendFrom(&value);
@@ -217,15 +192,15 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
             continue;
         }
         framework::CSoundEffect* const effect =
-            *ValueOf(&sound->effects, KeyAt(&keys, i));
+            *sound->effects->ValueOf(KeyAt(&keys, i));
         if (effect != nullptr) {
             effect->Destroy();
             msvc6::GameOperatorDelete(effect);
         }
-        sound->effects.last.key = KeyAt(&keys, i);
-        sound->effects.BaseRemove(&sound->effects.last);
-        sound->lastUse.last.key = KeyAt(&keys, i);
-        sound->lastUse.BaseRemove(&sound->lastUse.last);
+        sound->effects->last.key = KeyAt(&keys, i);
+        sound->effects->Plain()->BaseRemove(&sound->effects->last);
+        sound->lastUse->last.key = KeyAt(&keys, i);
+        sound->lastUse->Plain()->BaseRemove(&sound->lastUse->last);
     }
     keys.vtable = vtables::kWCVectorBase_uint;
     S3RE_CALL(kKeyVectorDestroy, WCUIntVector_Destroy)(&keys, nullptr);
@@ -247,8 +222,8 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
     }
     const std::uint32_t key = (id << 24) | variant;
     *logged = key;
-    sound->effects.last.key = key;
-    if (sound->effects.BaseFind(&sound->effects.last) == nullptr) {
+    sound->effects->last.key = key;
+    if (sound->effects->Plain()->BaseFind(&sound->effects->last) == nullptr) {
         const auto* const sample =
             AtFileOffset<SndSample>(sound->views[file], entry->variants[variant]);
         CSoundEffect* effect = framework::AllocateObject<CSoundEffect>(kEffectSize);
@@ -264,10 +239,10 @@ CSoundEffect* GetEffectBody(CSoundData* sound, std::uint32_t id, std::uint32_t v
             soundFile = soundFile->Construct(sample->format, sample->data, sample->size - 0x16, sound->format);
         }
         effect->Load(soundFile, 1);
-        *ValueOf(&sound->effects, key) = effect;
+        *sound->effects->ValueOf(key) = effect;
     }
-    CSoundEffect* const effect = *ValueOf(&sound->effects, key);
-    std::uint32_t* const lastUse = ValueOf(&sound->lastUse, key);
+    CSoundEffect* const effect = *sound->effects->ValueOf(key);
+    std::uint32_t* const lastUse = sound->lastUse->ValueOf(key);
     *lastUse = g_importTimeGetTime.get()();
     sound->PurgeEffects(kAnyVariant, kAnyVariant, key);
     return effect;

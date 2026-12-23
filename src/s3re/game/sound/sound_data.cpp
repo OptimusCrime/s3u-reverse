@@ -178,7 +178,6 @@ std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self,
 
 namespace {
 
-using fileformats::SkipListDict;
 using msvc6::String;
 using sound::CSoundData;
 using sound::SndFileHeader;
@@ -257,32 +256,14 @@ framework::DirectSoundBuffer* PrimaryInterface(const CSoundData* sound) {
 // The skip-list dictionaries
 // ---------------------------------------------------------------------------
 
-void ConstructDict(watcom::SkipNonTempBase* dict, std::uint32_t vtable) {
-    dict->Construct(kDictProbability, kDictMaxLevels, 0);
-    dict->vtable = vtable;
-}
-
-// The inlined destructor: the base vtable, the (empty) "not empty" hook,
-// clear, WCExcept's vtable.
-void DestroyDict(watcom::SkipNonTempBase* dict, std::uint32_t baseVtable) {
-    dict->vtable = baseVtable;
-    if (dict->count != 0) {
-        watcom::ErrorHook(dict);
-    }
-    dict->Clear();
-    dict->vtable = vtables::kWCExcept;
-}
-
-using EffectNode = watcom::SkipNode<watcom::KeyValue<framework::CSoundEffect*>>;
-
 // The value of the node with these links.
 framework::CSoundEffect* NodeValue(const watcom::SkipLinks* node) {
-    return EffectNode::Of(node)->pair.value;
+    return sound::EffectDict::Node::Of(node)->pair.value;
 }
 
 // The next node on level 0 (null at the end); a null `node` starts at the header.
-const watcom::SkipLinks* NextNode(const watcom::SkipNonTempBase* dict, const watcom::SkipLinks* node) {
-    return node != nullptr ? node->next[0] : dict->header->next[0];
+const watcom::SkipLinks* NextNode(const sound::EffectDict& effects, const watcom::SkipLinks* node) {
+    return node != nullptr ? node->next[0] : effects.header->next[0];
 }
 
 // ---------------------------------------------------------------------------
@@ -516,8 +497,8 @@ s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound
     self->enabled = 0;
     self->folder.allocator = 0;  // the original's is an uninitialized local (known difference)
     msvc6::detail::Clear(&self->folder);
-    ConstructDict(&self->effects, vtables::kWCValSkipListDict_UIntSoundEffect);
-    ConstructDict(&self->lastUse, vtables::kWCValSkipListDict_UIntUInt);
+    ::new (self->effects.get()) sound::EffectDict(kDictProbability, kDictMaxLevels);
+    ::new (self->lastUse.get()) sound::LastUseDict(kDictProbability, kDictMaxLevels);
     self->primary = nullptr;
     self->createdTime = g_importTimeGetTime.get()();
     self->unk148 = kNoValue;
@@ -555,8 +536,8 @@ void __fastcall CSoundData_Destroy(s3re::game::sound::CSoundData* self, void* /*
             delete mapping;
         }
     }
-    DestroyDict(&sound->lastUse, vtables::kWCSkipListBase_UIntUInt);
-    DestroyDict(&sound->effects, vtables::kWCSkipListBase_UIntSoundEffect);
+    watcom::DestroyInPlace(sound->lastUse.get());
+    watcom::DestroyInPlace(sound->effects.get());
     msvc6::String_Destroy(&sound->folder, nullptr);
     self->CDirectSound::Destroy();
 }
@@ -607,14 +588,15 @@ S3RE_HOOK(0x005fde20, CSoundData_ReleaseBuffers, decltype(&CSoundData_ReleaseBuf
 // (before the DirectSound object goes away).
 void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/) {
     CSoundData* const sound = self;
-    for (const watcom::SkipLinks* node = NextNode(&sound->effects, nullptr); node != nullptr; node = NextNode(&sound->effects, node)) {
+    for (const watcom::SkipLinks* node = NextNode(*sound->effects, nullptr); node != nullptr;
+         node = NextNode(*sound->effects, node)) {
         framework::CSoundEffect* const effect = NodeValue(node);
         if (effect != nullptr) {
             effect->Destroy();
             msvc6::GameOperatorDelete(effect);
         }
     }
-    sound->effects.Clear();
+    sound->effects->Clear();
     if (sound->primary != nullptr) {
         sound->primary->Virtual().Release();
     }
@@ -623,7 +605,8 @@ void __fastcall CSoundData_ReleaseBuffers(sound::CSoundData* self, void* /*edx*/
 namespace {
 
 void RestoreEffects(CSoundData* sound) {
-    for (const watcom::SkipLinks* node = NextNode(&sound->effects, nullptr); node != nullptr; node = NextNode(&sound->effects, node)) {
+    for (const watcom::SkipLinks* node = NextNode(*sound->effects, nullptr); node != nullptr;
+         node = NextNode(*sound->effects, node)) {
         NodeValue(node)->Restore();
     }
 }

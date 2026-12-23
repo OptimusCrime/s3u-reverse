@@ -12,6 +12,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <cstring>
+#include <typeinfo>
 
 namespace s3re::trace {
 namespace {
@@ -187,10 +188,16 @@ bool DumpHeadersEnabled() {
 }
 
 // The world's first word, its vtable pointer, as the original's address: in
-// the direct build (S3RE_DIRECT_CALLS) the world gets our copy of the vtable
-// (msvc6/vtable_tables.cpp), which a trace of the original can't contain.
-// Unchanged otherwise (original mode included).
+// the direct build (S3RE_DIRECT_CALLS) the world is a real C++ object with
+// the compiler's vtable, which a trace of the original can't contain. Only a
+// vtable of CGameData itself is translated (by its type, so a world with a
+// wrong one still shows). Unchanged otherwise (original mode included).
 std::uint32_t WorldVtable(const std::uint8_t* world) {
+#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+    if (typeid(*reinterpret_cast<const CGameData*>(world)) == typeid(CGameData)) {
+        return game::vtables::OriginalVtableOf(game::vtables::kCGameData);
+    }
+#endif
     std::uint32_t vtable;
     std::memcpy(&vtable, world, sizeof(vtable));
     return game::vtables::OriginalVtableOf(vtable);

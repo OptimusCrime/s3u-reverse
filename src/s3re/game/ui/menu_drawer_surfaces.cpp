@@ -89,9 +89,9 @@ std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* whe
 void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos,
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
-void __fastcall DirectX_CPrimarySurface_Create(void* self, void*);
+void __fastcall DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self, void*);
 std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, void* owner);
-s3re::game::framework::CPrimarySurfaceObject* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void*, std::uint32_t mostDerived);
+s3re::game::framework::CPrimarySurface* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
 std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);
 // framework/framework_small.cpp
@@ -206,32 +206,26 @@ void* NewObject(std::uint32_t size, Construct construct) {
     return object;
 }
 
-// The object at the surface's virtual base (vbtable entry 1, vbptr at +0).
-framework::CSurface* VirtualBase(void* surface) {
-    const auto* const vbtable = *static_cast<const std::int32_t* const*>(surface);
-    return reinterpret_cast<framework::CSurface*>(static_cast<std::uint8_t*>(surface) + vbtable[1]);
-}
-
 // 0x497f36..0x4980c7: the primary surface (cleared, its description read)
 // and the back surface of the same size.
 void CreateMainSurfaces(CDrawer* self, ddraw::SurfaceDesc* desc) {
-    auto* const primary = static_cast<framework::CPrimarySurfaceObject*>(NewObject(kPrimaryBytes, [](void* block) {
-        return S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct)(static_cast<framework::CPrimarySurfaceObject*>(block), nullptr, 1);
+    auto* const primary = static_cast<framework::CPrimarySurface*>(NewObject(kPrimaryBytes, [](void* block) {
+        return S3RE_CALL(kPrimaryConstruct, DirectX_CPrimarySurface_Construct)(static_cast<framework::CPrimarySurface*>(block), nullptr, 1);
     }));
     self->primary = primary;
     if (primary == nullptr) {
         OutOfMemory(texts::kLpPrimary, kLinePrimary);
     }
-    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(VirtualBase(primary), nullptr, self);
+    S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(primary, nullptr, self);
     S3RE_CALL(kPrimaryCreate, DirectX_CPrimarySurface_Create)(primary, nullptr);
     self->CGameDrawer::SetPrimarySurface(primary);
     ddraw::BltFx fx;  // only these two fields are set, as in the original (0x497fc5, 0x497fd1)
     fx.size = sizeof(fx);
     fx.fill_colour = 0;
-    VirtualBase(primary)->DDBlt(0, 0, 0, kColorFill, &fx);
-    framework::CSurface* const primaryBase = VirtualBase(primary);
+    primary->DDBlt(0, 0, 0, kColorFill, &fx);
+    framework::CSurface* const primaryBase = primary;
     primaryBase->Lock(0, desc, 0);
-    ddraw::UnlockChecked(VirtualBase(primary), desc->surface);
+    ddraw::UnlockChecked(primary, desc->surface);
 
     auto* const back = static_cast<framework::COffscreenSurface*>(NewObject(kOffscreenBytes, [](void* block) {
         return static_cast<framework::COffscreenSurface*>(block)->Construct();

@@ -87,6 +87,8 @@ static_assert(sizeof(CAnimatedButton) == 0x88);
 // The static controls without a text: an element and what it draws.
 struct CStaticImage : CStaticControl {
     CStaticImage(const RECT* place, std::uint32_t picture);  // 0x41d7a0
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41d7d0
+
     std::uint32_t image;  // 0x20
 
     // <generated methods: python tools/class_methods.py gen>
@@ -109,6 +111,8 @@ struct CStaticSurface : CStaticControl {
 };
 struct CStaticFrame : CStaticControl {
     CStaticFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame);  // 0x41d960
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41d9e0
+
     std::uint32_t file;   // 0x20 the GFX file
     std::uint32_t frame;  // 0x24
 
@@ -120,6 +124,8 @@ struct CStaticFrame : CStaticControl {
 struct CStaticColorIndexedFrame : CStaticControl {
     CStaticColorIndexedFrame(const RECT* place, std::uint32_t gfxFile, std::uint32_t gfxFrame,
                              std::uint32_t palette);  // 0x41db90
+    std::uint32_t Draw(framework::CSurface* surface, const RECT* clip, const RECT* b) override;  // slot 10: 0x41dbe0
+
     std::uint32_t file;    // 0x20
     std::uint32_t frame;   // 0x24
     std::uint32_t colour;  // 0x28 probably which palette

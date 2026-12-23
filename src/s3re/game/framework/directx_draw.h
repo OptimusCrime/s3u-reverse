@@ -52,14 +52,14 @@ std::int32_t __fastcall DirectX_CFlipSurface_Flip(s3re::game::framework::CFlipSu
 std::int32_t __fastcall DirectX_CFlipSurface_DDFlip(s3re::game::framework::CFlipSurface* self, void* edx, s3re::game::ddraw::Surface* target, std::uint32_t flags);
 
 // ---- DirectX::CPrimarySurface / CPrimaryFlipSurface
-s3re::game::framework::CPrimarySurfaceObject* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurfaceObject* self, void* edx, std::uint32_t mostDerived);
+s3re::game::framework::CPrimarySurface* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, void* edx, std::uint32_t mostDerived);
 void* __fastcall DirectX_CPrimarySurface_DeletingDestroy(framework::CSurface* base, void* edx, std::uint32_t flags);
-void __fastcall DirectX_CPrimarySurface_Create(void* self, void* edx);
-s3re::game::framework::CPrimaryFlipSurfaceObject* __fastcall DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurfaceObject* self, void* edx, std::uint32_t backBuffers,
+void __fastcall DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self, void* edx);
+s3re::game::framework::CPrimaryFlipSurface* __fastcall DirectX_CPrimaryFlipSurface_Construct(s3re::game::framework::CPrimaryFlipSurface* self, void* edx, std::uint32_t backBuffers,
                                                        std::uint32_t mostDerived);
 void* __fastcall DirectX_CPrimaryFlipSurface_DeletingDestroy(framework::CSurface* base, void* edx, std::uint32_t flags);
 void __fastcall DirectX_CPrimaryFlipSurface_Destroy(void* base, void* edx);
-std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(s3re::game::framework::CPrimaryFlipSurfaceObject* self, void* edx);
+std::uint32_t __fastcall DirectX_CPrimaryFlipSurface_Create(s3re::game::framework::CPrimaryFlipSurface* self, void* edx);
 
 // ---- DirectX::COffscreenSurface / COverlaySurface / CPalette
 s3re::game::framework::COffscreenSurface* __fastcall DirectX_COffscreenSurface_Construct(s3re::game::framework::COffscreenSurface* self, void* edx);

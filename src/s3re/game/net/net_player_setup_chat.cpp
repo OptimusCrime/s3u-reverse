@@ -72,9 +72,6 @@ void __cdecl Std_Xlen();                                                        
 std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);                                     // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 namespace s3re::watcom {
-struct UShortVectorBase;
-UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void*,
-                                                               std::uint32_t n);  // watcom/ushort_vector.cpp
 std::uint32_t __fastcall UShortVector_CopyPart(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vector_copies.cpp
 std::uint32_t __fastcall UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
@@ -101,7 +98,6 @@ constexpr std::uintptr_t kWcslen = 0x0061fe1b;
 constexpr std::uintptr_t kXlen = 0x0061e4fa;                 // std::_Xlen
 constexpr std::uintptr_t kPlusChar = 0x004a1240;             // WString_PlusChar (below)
 constexpr std::uintptr_t kIsAttached = 0x005ff4d0;           // CSoundData::IsEnabled (folded: the byte +0xc)
-constexpr std::uintptr_t kKeysConstruct = 0x00462df0;        // WCBareVectorBase<ushort>(n)
 constexpr std::uintptr_t kKeysCopyPart = 0x004a1350;         // the ushort vector's copy part
 constexpr std::uintptr_t kKeysBareResize = 0x00463d30;       // WCBareVectorBase<ushort>::resize
 constexpr std::uintptr_t kKeysInsertAt = 0x004a1000;         // WCValOrderedVector<ushort>::insertAt
@@ -147,15 +143,8 @@ VectorBase* Keys(DirkPlayer* setup) {
     return &setup->keys;
 }
 
-// A key vector constructed empty (WCValOrderedVector<ushort>() inlined):
-// the bare base with no room, length and grow step 0, the vtable.
-void ConstructKeys(VectorBase* v) {
-    S3RE_CALL(kKeysConstruct, watcom::WCBareVectorBase_UShort_Construct)(
-        reinterpret_cast<watcom::UShortVectorBase*>(v), nullptr, 0);
-    v->length = 0;
-    v->grow = 0;
-    v->vtable = vtables::kWCValOrderedVector_ushort;
-}
+using KeyVector = watcom::WCValOrderedVector<unsigned short>;
+
 // The inlined copy: the copy part, then grow step and length (0 without a
 // block).
 void CopyKeys(VectorBase* to, const VectorBase* from) {
@@ -288,18 +277,13 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
 // the other players) and empties the setup's list.
 VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorBase* result) {
     VectorBase* const keys = Keys(self);
-    VectorBase local;
-    ConstructKeys(&local);
-    CopyKeys(&local, keys);
+    KeyVector local(0, 0);
+    CopyKeys(local.Plain(), keys);
     S3RE_CALL(kKeysBareResize, watcom::UShortVectorBareResize)(keys,
                                                                nullptr, 0);
     keys->length = 0;
-    ConstructKeys(result);
-    CopyKeys(result, &local);
-    local.vtable = vtables::kWCBareVectorBase_ushort;  // (the destructor; its error hook left out)
-    if (local.data != 0) {
-        msvc6::GameOperatorDelete(local.data);
-    }
+    ::new (static_cast<void*>(result)) KeyVector(0, 0);
+    CopyKeys(result, local.Plain());
     return result;
 }
 

@@ -15,7 +15,9 @@ A slot passes for one of these reasons, which are counted apart:
              deleting destructor on both sides (`??_G`/`??_E`: any
              `*scalar_deleting_destructor*` name in re/functions.csv, because
              the original shares one between classes)
-  name       re/functions.csv's method name is the member's name
+  name       re/functions.csv's method name is the member's name, and the
+             member is the same class's (or our class's own): a base's function
+             of that name is an override left out, which is a failure
   comment    the names differ or say nothing (`NoOp`, `Folded_*`, a function
              in several slots), but the declaration of the member (or the one
              it overrides) names this original address in its comment
@@ -315,7 +317,15 @@ def slot_verdict(original, declarations, class_name, key, k, address, symbols):
         if numbers and k not in numbers:
             return "FAIL", f"{method} is in slot {k}, its comment says {sorted(numbers)}"
     if theirs.lower() == method.lower():
-        return "name", ""
+        # The same name isn't enough: a class that doesn't declare its own
+        # version inherits the base's function of that name.
+        # (Our class's own function can't be such an inherited one: there the
+        # original's name comes from another class, folded by the linker.)
+        owners = {re.split(r"[@<]", c)[0] if "@@" in c else c.partition("<")[0].split("::")[-1] for _, c in members if c}
+        listed = {a for text in comments[:1] for a in re.findall(r"0x[0-9a-f]+", text)}
+        if owner.split("::")[-1].partition("<")[0] in owners or f"0x{address:x}" in listed or (method, key) in members:
+            return "name", ""
+        return "FAIL", f"0x{address:x} {owner}::{theirs}, ours is {'/'.join(sorted(owners))}'s (no override?)"
     if any(f"0x{address:x}" in re.findall(r"0x[0-9a-f]+", text) for text in comments):
         return "comment", f"0x{address:x} {theirs} = {method}"
     if original.identifies(address, class_name):
@@ -411,6 +421,19 @@ def self_test(options):
             other = classes[next(n for n in after if n != name and classes[n][1].get(0))]
             if [member_of(s)[0] for s in slots[0]][0] == DELETING:
                 expect("another class's deleting destructor", name, key, changed([other[1][0][0]] + slots[1:]))
+            # An override left out: the base's function in the slot (2026-12-23,
+            # CStaticFrame::Draw; the menus lost their pictures).
+            for base in original.classes[name]["bases"]:
+                inherited = classes.get(base, (None, {}))[1].get(offset, [])
+                addresses = [next((v["slots"] for v in original.classes[c]["vtables"] if v["object_offset"] == offset), [])
+                             for c in (name, base)]
+                for k, (own, other) in enumerate(zip(*addresses)):
+                    if k < len(inherited) and own != other and slots[k] != inherited[k] and member_of(slots[k][0])[0] != PURE:
+                        verdict = slot_verdict(original, declarations, name, key, k, int(own, 16), inherited[k])[0]
+                        tried[f"an override left out: {verdict}"] += 1
+                        # "comment": the base's declaration names this address itself.
+                        if verdict in ("same", "name"):
+                            bad.append(f"an override left out: {name} slot {k} passed")
             for k in range(len(slots) - 1):
                 if slots[k] == slots[k + 1]:
                     continue

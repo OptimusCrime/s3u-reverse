@@ -233,8 +233,8 @@ void AddLocalPlayer(menus::CNetThread* thread, const msvc6::String* playerName, 
                     framework::Guid* guid) {
     thread->local_player = thread->session->CreateLocalPlayer(playerName, id, lobbyName);
     void* value = framework::CLocalPlayer::WaitableOf(thread->local_player);
-    framework::AppendLink(thread->waits->waitables.get(), S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(
-                                                              thread->waits->waitables.get(), nullptr, &value));
+    framework::AppendLink(thread->waits.get(),
+                          S3RE_CALL(kNewLink, watcom::WCPtrListBase_NewLink)(thread->waits.get(), nullptr, &value));
     thread->poll_countdown = kCountdown;
     framework::CRunningSession desc{};
     framework::CRunningSession* const out = thread->session->GetSessionDesc(&desc);
@@ -299,14 +299,14 @@ void PublishCreated(menus::CNetThread* thread, std::int32_t hr, String* map, con
     SharedLock lock(thread);
     MenuSharedData* const shared = thread->shared;
     shared->net_state = static_cast<std::int32_t>(MenuNetState::kCreate);
-    S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(&shared->sessions, nullptr, 0);
-    shared->sessions.length = 0;
-    watcom::ValueVector<framework::CPlayer*>* const players = &thread->shared->players;
+    S3RE_CALL(kSessionsResize, watcom::RunningSessionVector_BareResize)(shared->sessions->Plain(), nullptr, 0);
+    shared->sessions->length = 0;
+    watcom::WCPtrSortedVector<framework::CPlayer>* const players = thread->shared->players.get();
     for (std::uint32_t i = 0; i < players->length; ++i) {
-        framework::CPlayer* const entry = (*players)[i];
+        framework::CPlayer* const entry = players->At(i);
         delete entry;
     }
-    players->Resize(0);
+    players->Plain()->Resize(0);
     players->length = 0;
     thread->shared->unk074 = thread->local_player;
     thread->shared->last_error = hr;

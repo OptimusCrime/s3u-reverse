@@ -191,8 +191,8 @@ bool SameMappings(test::Context& ctx, const CGraphicsData* a, const CGraphicsDat
         }
         msvc6::ObjectBytes<CFileMapping> ma = msvc6::BytesOf(*a->mappings[g]);
         msvc6::ObjectBytes<CFileMapping> mb = msvc6::BytesOf(*b->mappings[g]);
-        same &= S3RE_EXPECT_EQ(ma->views.data != 0, mb->views.data != 0);
-        ma->views.data = mb->views.data = 0;
+        same &= S3RE_EXPECT_EQ(ma->views->data != nullptr, mb->views->data != nullptr);
+        ma->views->data = mb->views->data = nullptr;
         same &= S3RE_EXPECT_MEM_EQ(ma.get(), mb.get(), sizeof(ma));
     }
     return same;

@@ -127,16 +127,8 @@ std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-// The CSurface part of an object with a virtual CSurface base (the primary
-// surface): vbtable[1] from its vbptr.
-CSurface* SurfacePart(void* object) {
-    const auto* const vbtable = reinterpret_cast<const std::int32_t*>(
-        static_cast<std::uintptr_t>(*static_cast<const std::uint32_t*>(object)));
-    return reinterpret_cast<CSurface*>(static_cast<std::uint8_t*>(object) + vbtable[1]);
-}
-
 CSurface* PrimaryPartOrNull(const CGameDrawer* drawer) {
-    return drawer->primary != nullptr ? SurfacePart(drawer->primary) : nullptr;
+    return drawer->primary;
 }
 
 // AddSurface's and SetPrimarySurface's append: a new link for `element`,
@@ -304,11 +296,11 @@ S3RE_HOOK(0x005b7040, DirectX_CGameDrawer_SetPrimarySurface,decltype(&DirectX_CG
 
 // Purpose: Registers the primary (screen) surface and keeps its size as the
 // screen rectangle.
-void __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void* /*edx*/, void* primary) {
+void __fastcall DirectX_CGameDrawer_SetPrimarySurface(framework::CGameDrawer* self, void* /*edx*/, framework::CPrimarySurface* primary) {
     CGameDrawer* const drawer = self;
-    Append(&drawer->surfaces, primary != nullptr ? SurfacePart(primary) : nullptr);
+    Append(&drawer->surfaces, static_cast<CSurface*>(primary));
     drawer->primary = primary;
-    const std::int32_t* const rect = SurfacePart(primary)->rect;
+    const std::int32_t* const rect = primary->rect;
     std::int32_t* const screen = g_primarySurfaceRect.get();
     screen[0] = rect[0];
     screen[3] = rect[3];
@@ -376,7 +368,7 @@ std::uint32_t framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphi
         }
     }
     if (primary != nullptr) {
-        SurfacePart(primary)->Release();
+        primary->Release();
     }
     primary = nullptr;
     ClearPrimaryRect();

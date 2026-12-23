@@ -77,8 +77,6 @@ Object* ObjectOf(framework::CWin32Handle* self) {
     return framework::ObjectOfHandle<Object>(self);
 }
 
-constexpr std::uint32_t kDeleteFlag = 1;  // the deleting destructors' "free the memory too"
-
 }  // namespace
 
 using CriticalSectionDestroyFn = std::uint32_t(__fastcall*)(s3re::game::framework::CCriticalSection* self, void* edx);
@@ -105,10 +103,8 @@ framework::CWaitable::~CWaitable() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCWin32Waitable);
     S3RE_ORIGINAL_VTABLE(handlePart, kCWin32Waitable_sub4);
     if (bag != nullptr) {
-        bag->waitables->ClearAndDestroy();
-        if (bag != nullptr) {
-            bag->Virtual().DeletingDestructor(kDeleteFlag);
-        }
+        bag->ClearAndDestroy();
+        delete bag;
         bag = nullptr;
     }
 }

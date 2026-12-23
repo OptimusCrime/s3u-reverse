@@ -58,7 +58,7 @@ struct CDirectSoundException;
 struct CException;
 struct CFileNotFound;
 struct CGameDrawer;
-struct CGameThreadBag;
+struct CGameThread;
 struct CHResult;
 struct CMCIException;
 struct CMMException;
@@ -72,8 +72,10 @@ struct CRunningSession;
 struct CSoundFile;
 struct CStructuredException;
 struct CTimeout;
-struct CWaitableBag;
+struct CWaitable;
 struct CWin32Handle;
+template <typename T>
+struct CWin32WaitableBag;
 struct CWindowBase;
 struct DirectDrawDevice;
 struct EffectBufferDict;
@@ -197,7 +199,7 @@ void __fastcall CDrawer_Destroy(s3re::game::CDrawer* self, void*);  // 0x42ca00 
 void __fastcall CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void*);  // 0x430460 game/logic/event_queue_overflow.cpp
 void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // 0x4308e0 game/logic/message_queue_lifetime.cpp
 void __fastcall CSiedlerMainWindow_Destroy(s3re::game::CSiedlerMainWindowFields* self, void*);  // 0x45ad60 game/framework/main_window_members.cpp
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWaitableBag* self, void*);  // 0x463020 game/framework/win32_app_destructors.cpp
+void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void*);  // 0x463020 game/framework/win32_app_destructors.cpp
 void __fastcall CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void*);  // 0x469070 game/graphics/mouse_surface.cpp
 void __fastcall CCampaignEndDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignEndDialog>* self, void*);  // 0x49a1d0 game/ui/menu_dialog_destructors.cpp
 void __fastcall CCreditsDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCreditsDialog>* self, void*);  // 0x492620 game/ui/menu_dialog_destructors.cpp
@@ -214,7 +216,7 @@ void __fastcall CEventFile_Destroy(s3re::game::net::CEventFile* self, void*);  /
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void*);  // 0x4a7860 game/graphics/text_surface.cpp
 void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CWindowBase* self, void*);  // 0x5b5d30 game/framework/win32_windows.cpp
 void __fastcall DirectX_CGameDrawer_Destroy(s3re::game::framework::CGameDrawer* self, void*);  // 0x5b6d70 game/framework/directx_drawer_destroy.cpp
-void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CGameThreadBag* self, void*);  // 0x5b8460 game/framework/win32_app_destructors.cpp
+void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void*);  // 0x5b8460 game/framework/win32_app_destructors.cpp
 void __fastcall DirectX_CDirectDrawDevice_Destroy(s3re::game::framework::DirectDrawDevice* self, void*);  // 0x5b7670 game/framework/directx_devices.cpp
 void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void*);  // 0x5b9e40 game/framework/directx_input.cpp
 void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void*);  // 0x5ba1c0 game/framework/directx_input.cpp

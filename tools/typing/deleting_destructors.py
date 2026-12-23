@@ -35,9 +35,8 @@ OBJECTS = {
     "ScalarDeletingDestructor_5be3c0": FRAMEWORK + "CException",  # DirectX::CDirectDrawException
     "ScalarDeletingDestructor_5bfff0": FRAMEWORK + "CException",  # DirectX::CDirectPlayException
     "ScalarDeletingDestructor_613bb0": FRAMEWORK + "CException",  # Win32::CMMException
-    # Win32::CWin32WaitableBag<...>: CWaitableBag's generated methods are these destructors
-    "ScalarDeletingDestructor_4639a0": FRAMEWORK + "CWaitableBag",
-    "ScalarDeletingDestructor_5b8440": FRAMEWORK + "CWaitableBag",
+    "ScalarDeletingDestructor_4639a0": FRAMEWORK + "CWin32WaitableBag<" + FRAMEWORK + "CWaitable>",
+    "ScalarDeletingDestructor_5b8440": FRAMEWORK + "CWin32WaitableBag<" + FRAMEWORK + "CGameThread>",
     # through jump thunks
     "ScalarDeletingDestructor_49cb50": FRAMEWORK + "CLMGeneric",  # jmp ~CLMGeneric
     "ScalarDeletingDestructor_5c2780": FRAMEWORK + "CMemorySoundFile",  # jmp ~CSoundFile
