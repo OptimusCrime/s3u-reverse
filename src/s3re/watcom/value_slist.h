@@ -73,7 +73,9 @@ struct WCValSList : WCValListBase<T> {
         StoreOriginalVtable(this);
     }
     ~WCValSList() noexcept(false) override { StoreOriginalVtable(this); }
-    std::uint32_t Equivalent(const T* a, const T* b) override;  // slot 2: 0x427f80, 0x427fa0, 0x44ca80 (4-byte values)
+    // slot 2: 0x427f80, 0x427fa0, 0x44ca80 (4-byte values), 0x44cc80 (CStatusMessage:
+    // 0x5dc840 compares its three dwords)
+    std::uint32_t Equivalent(const T* a, const T* b) override;
 };
 
 // A list of pointers to T.
@@ -93,7 +95,7 @@ struct WCPtrSList : WCPtrListBase<T> {
         StoreOriginalVtable(this);
     }
     ~WCPtrSList() noexcept(false) override { StoreOriginalVtable(this); }
-    // slot 2: 0x4628d0
+    // slot 2: 0x4628d0, 0x5b7930 (CGameThread: CThread::operator== 0x60ec00)
     std::uint32_t Equivalent(T* const* a, T* const* b) override {
         return ListedObject<T>::Same(**a, **b) ? 1 : 0;
     }

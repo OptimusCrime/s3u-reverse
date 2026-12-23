@@ -237,3 +237,36 @@ lobby 80, framework 46, UI 40, settings 36, net thread 31, sessions 24,
 protocol 17; the lobby row can be halved at `net/` and `ui/`. A class with a vector used by two rows (`MenuSharedData`, the lobby
 session's layout) belongs to the row its layout header is in; the other row
 leaves its uses of that member and reports them.
+
+### State after parallel round 3 (2026-12-23)
+
+Every row above is converted for its class elements. Still plain:
+
+- **Plain element types:** the `int` and `String` vectors, among them
+  `net_ids`, `player_ids` and the locals in `ui/game_settings_*`,
+  `game_launch_*`, `game_setup_*`, `map_select_*`, `CListBox::items`, and the
+  `int` id lists in `net/net_thread_*` (on_start, min_step,
+  broadcast_execute, overdue, send_steps, send_mask, timeouts);
+  CNetHelpRecord's `unsigned short` vector.
+- **Dictionaries:** CSoundEffect, CD audio, HICON.
+- **Lobby:** `watcom/lobby_session_vectors.cpp`, `net/lobby_text_reply.cpp`,
+  constants in `ui/lobby_*` and `logic_lobby`.
+- **Protocol and net thread:** `protocol_player_update.cpp` (iterator, resend
+  vector), `net_thread_correct_execute.cpp` (iterator, steps, copied types;
+  the function returns EAX).
+- **Bare `(capacity)` constructors** in `vectors_ui.cpp` and
+  `vectors_settings.cpp`: move them to `watcom/bare_vector.h`.
+
+Rules found on the way:
+
+- A delegating template constructor (the copying ones) must call
+  `StoreOriginalVtable(this)` again in its body: the constructor it delegates
+  to leaves the compiler's vtable.
+- A stub of 0x60b9f0 (WCSkipNonTempBase) in a test or spec clears +4: ours has
+  the WCExcept part inlined.
+- An element type that is complete only in its own layout header needs that
+  header in `tools/class_data.py`. Only the direct build shows the error.
+- A test that saves a vector with memcpy uses `ObjectBytes<Vector>`; otherwise
+  the copy's destructor frees the live elements.
+- Constructors and destructors that are now inlined disappear as callees: drop
+  their stubs from the specs, then check that later stubs still return a block.

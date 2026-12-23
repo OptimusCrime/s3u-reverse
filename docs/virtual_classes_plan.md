@@ -876,6 +876,21 @@ don't share a `.cpp` file, except as noted:
   OnStart) is named in the comment of the base's declaration instead. **Run the
   menu check after every batch that converts UI classes.**
 
+### Round 3 (2026-12-23)
+
+- A spec must not probe operator delete 0x61e4ef: it returns twice, and the
+  run can then print "ok" with 0 cases. Look at the case count.
+- Overloaded virtuals spread over a base and a derived class need names of
+  their own, or `vtable_order.py` can't tell them apart.
+- Removing `S3RE_CODE` constants from shared headers rebuilds everything: do
+  them together.
+- `code_diff.py --show` keeps `s3re.exe` open; a build at that moment fails
+  with LNK1104.
+- Run `class_data.py gen` before the first build of a batch.
+- Two agents wrote the same helper (`BareVectorPart`): a helper that several
+  areas need goes into a shared header before the round starts.
+- Agents share the scratchpad: each uses a folder of its own.
+
 ## Open questions for the user
 
 1. Counting: decided 2026-12-21, a separate "virtual classes" figure (see section 7).

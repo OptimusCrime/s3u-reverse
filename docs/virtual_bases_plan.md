@@ -508,3 +508,12 @@ Shown for throwing and catching:
   (thrown by pointer) the program's own `MatchPointerCatch` finds every base class
   at the right place, and doesn't find CStructuredException. `Describe` is a stand-in
   there.
+
+## 11. The surfaces (vb5) and the waitable bags (2026-12-23)
+
+CPrimarySurface, CFlipSurface and CPrimaryFlipSurface are real, and so are
+both waitable bags (`CWin32WaitableBag<T>`). A bag that is a member of a class
+still written as plain data is an `ObjectBytes` member, built with placement
+new and destroyed in place, until its owner converts; the net thread wraps
+its bag in `ThreadWaits`, so the bag is built and destroyed in the original's
+order. Next: vb6, vb7.
