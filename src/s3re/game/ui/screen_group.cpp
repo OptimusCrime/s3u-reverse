@@ -35,24 +35,13 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/bare_vectors.cpp
-VectorBase* __fastcall BareVectorConstructor_428e70(VectorBase* self, void*, std::uint32_t capacity);
-std::uint32_t __fastcall VectorDestructor_427e40(VectorBase* self, void*);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 namespace {
 
-constexpr std::uint32_t kGroupChildCapacity = 10;
-constexpr std::uint32_t kChildrenGrow = 5;
-constexpr std::uint32_t kGroupVectorUnk04 = 110;  // set last (meaning unknown)
-constexpr std::uintptr_t kChildVectorDestroy = 0x00427e40;    // ~WCValOrderedVector<CScreenElement*> (ours)
+constexpr std::int32_t kGroupExceptions = 110;  // which errors of the children vector would throw; set last
 S3RE_CODE_CONSTANT std::uintptr_t kElementStackDestroy = S3RE_CODE(0x00427ea0, SListDestructor_427ea0);   // ~WCStack<CScreenElement*> (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kBoolStackDestroy = S3RE_CODE(0x00427f10, SListDestructor_427f10);      // ~WCStack<bool> (ours)
-constexpr std::uintptr_t kChildVectorBase = 0x00428e70;       // WCBareVectorBase<CScreenElement*>(capacity) (ours)
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
@@ -74,11 +63,7 @@ ui::CScreenGroup::CScreenGroup(const RECT* place)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreenGroup), place) {
     S3RE_PART_FUNCTION("@CScreenGroup_ConstructPart@16");
     only_inside = 1;
-    S3RE_CALL(kChildVectorBase, watcom::BareVectorConstructor_428e70)(
-        static_cast<watcom::VectorBase*>(&children), nullptr, kGroupChildCapacity);
-    children.length = 0;
-    children.grow = kChildrenGrow;
-    children.vtable = vtables::kWCValOrderedVector_CScreenElementP;
+    ::new (children.get()) ui::ChildVector();
     focus = nullptr;
     unk2c = 0;
     captured = nullptr;
@@ -96,10 +81,9 @@ ui::CScreenGroup::CScreenGroup(const RECT* place)
             });
         },
         [&] {
-            S3RE_CALL(kChildVectorDestroy, watcom::VectorDestructor_427e40)(
-                static_cast<watcom::VectorBase*>(&children), nullptr);
+            watcom::DestroyInPlace(children.get());
         });
-    children.unk04 = kGroupVectorUnk04;
+    children->exceptions = kGroupExceptions;
 }
 
 extern "C" ui::CScreenGroup* __fastcall CScreenGroup_ConstructPart(ui::CScreenGroup* self, void* edx, const RECT* place,

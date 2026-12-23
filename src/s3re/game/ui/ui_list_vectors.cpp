@@ -59,8 +59,8 @@ s3re::game::ListColumn* __fastcall ScalarDeletingDestructor_429730(s3re::game::L
 namespace s3re::game {
 
 // ui/ui_list_vectors.cpp
-std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(watcom::VectorBase* self, void*, std::uint32_t n);
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n);
+std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -82,17 +82,11 @@ constexpr std::uint32_t kLineBytes = 0x14;
 static_assert(sizeof(ListColumn) == kColumnBytes);
 static_assert(sizeof(ListLine) == kLineBytes);
 
-// The element at index of a vector's block.
-template <typename T>
-T* ElementAt(const VectorBase* self, std::uint32_t index) {
-    return static_cast<T*>(self->data) + index;
-}
-
 // A new block of `count` elements holding copies of the first `keep` old
 // ones; false when operator new fails (the shared part of the bare resize
 // and the inlined growth of insertAt).
 template <typename T>
-bool CopyIntoNewBlock(const VectorBase* self, std::uint32_t count, std::int32_t keep, T** block) {
+bool CopyIntoNewBlock(const watcom::WCBareVectorBase<T>* self, std::uint32_t count, std::int32_t keep, T** block) {
     *block = nullptr;
     if (count == 0) {
         return true;
@@ -104,25 +98,26 @@ bool CopyIntoNewBlock(const VectorBase* self, std::uint32_t count, std::int32_t 
     for (std::int32_t i = 0; i < keep; ++i) {
         T* const to = *block + i;
         if (to != nullptr) {
-            to->CopyConstruct(ElementAt<T>(self, static_cast<std::uint32_t>(i)));
+            to->CopyConstruct(self->data + i);
         }
     }
     return true;
 }
 
-std::int32_t Keep(const VectorBase* self, std::uint32_t count) {
+template <typename T>
+std::int32_t Keep(const watcom::WCBareVectorBase<T>* self, std::uint32_t count) {
     return self->filled < static_cast<std::int32_t>(count) ? self->filled : static_cast<std::int32_t>(count);
 }
 
 template <typename T>
-std::uint32_t BareResize(VectorBase* self, std::uint32_t n) {
+std::uint32_t BareResize(watcom::WCBareVectorBase<T>* self, std::uint32_t n) {
     const std::int32_t keep = Keep(self, n);
     T* block = nullptr;
     if (!CopyIntoNewBlock(self, n, keep, &block)) {
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        ElementAt<T>(self, static_cast<std::uint32_t>(i))->Destroy();
+        (self->data + i)->Destroy();
     }
     msvc6::GameOperatorDelete(self->data);
     self->filled = keep;
@@ -144,30 +139,32 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(VectorBase* self, 
 }
 
 // Purpose: The checked index of the list view's column vector.
-std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(VectorBase* self, void*, std::int32_t index) {
-    return watcom::CheckedIndex(
-        self, index, [&] { return S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize)(self, nullptr, 1); });
+std::uint32_t __fastcall WCValOrderedVector_CColumn_IndexCheck(ColumnVector* self, void*, std::int32_t index) {
+    return watcom::CheckedIndex(self->Plain(), index, [&] {
+        return S3RE_CALL(kColumnBareResize, WCBareVectorBase_CColumn_resize)(self, nullptr, 1);
+    });
 }
 
 // Purpose: The checked index of the list view's line vector.
-std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(VectorBase* self, void*, std::int32_t index) {
-    return watcom::CheckedIndex(
-        self, index, [&] { return S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize)(self, nullptr, 1); });
+std::uint32_t __fastcall WCValOrderedVector_CLine_IndexCheck(LineVector* self, void*, std::int32_t index) {
+    return watcom::CheckedIndex(self->Plain(), index, [&] {
+        return S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize)(self, nullptr, 1);
+    });
 }
 
 // Purpose: Reallocates the list view's column storage to n entries.
-std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t __fastcall WCBareVectorBase_CColumn_resize(ColumnVector* self, void*, std::uint32_t n) {
     return BareResize<ListColumn>(self, n);
 }
 
 // Purpose: Reallocates the list view's line storage to n entries.
-std::uint32_t __fastcall WCBareVectorBase_CLine_resize(VectorBase* self, void*, std::uint32_t n) {
+std::uint32_t __fastcall WCBareVectorBase_CLine_resize(LineVector* self, void*, std::uint32_t n) {
     return BareResize<ListLine>(self, n);
 }
 
 // Purpose: Inserts a column into the list view's column vector at a
 // position (growing it by its step when full).
-std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, void*, std::int32_t index,
+std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(ColumnVector* self, void*, std::int32_t index,
                                                              ListColumn* value) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
@@ -186,7 +183,7 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
         }
         for (std::int32_t i = 0; i < self->filled; ++i) {
             S3RE_CALL(kColumnDeletingDestroy, msvc6::ScalarDeletingDestructor_429730)(
-                ElementAt<ListColumn>(self, static_cast<std::uint32_t>(i)), nullptr, 0);
+                self->data + i, nullptr, 0);
         }
         msvc6::GameOperatorDelete(self->data);
         self->data = block;
@@ -198,20 +195,20 @@ std::uint32_t __fastcall WCValOrderedVector_CColumn_insertAt(VectorBase* self, v
     }
     const auto at = static_cast<std::uint32_t>(index);
     if (at == self->length) {
-        ListColumn* const slot = ElementAt<ListColumn>(self, at);
+        ListColumn* const slot = self->data + at;
         if (slot != nullptr) {
             slot->CopyConstruct(value);
         }
     } else {
-        ListColumn* const end = ElementAt<ListColumn>(self, self->length);
+        ListColumn* const end = self->data + self->length;
         if (end != nullptr) {
             end->CopyConstruct(end - 1);
         }
         for (std::int32_t k = static_cast<std::int32_t>(self->length) - 2; k >= index; --k) {
-            ListColumn* const from = ElementAt<ListColumn>(self, static_cast<std::uint32_t>(k));
+            ListColumn* const from = self->data + k;
             (from + 1)->Assign(from);
         }
-        ElementAt<ListColumn>(self, at)->Assign(value);
+        (self->data + at)->Assign(value);
     }
     ++self->length;
     ++self->filled;
@@ -307,9 +304,11 @@ void VectorSetup(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Members {
-    IndexCheckFn indexChecks[3] = {&WCValOrderedVector_String_IndexCheck, &WCValOrderedVector_CColumn_IndexCheck,
-                                   &WCValOrderedVector_CLine_IndexCheck};
-    ResizeFn resizes[2] = {&WCBareVectorBase_CColumn_resize, &WCBareVectorBase_CLine_resize};
+    IndexCheckFn indexChecks[3] = {&WCValOrderedVector_String_IndexCheck,
+                                   test::AnyFunction(&WCValOrderedVector_CColumn_IndexCheck),
+                                   test::AnyFunction(&WCValOrderedVector_CLine_IndexCheck)};
+    ResizeFn resizes[2] = {test::AnyFunction(&WCBareVectorBase_CColumn_resize),
+                           test::AnyFunction(&WCBareVectorBase_CLine_resize)};
     InsertAtFn insertAt = &WCValOrderedVector_CColumn_insertAt;
     BaseFindFn baseFind = &WCOrderedVectorBase_base_find;
 };
@@ -320,8 +319,8 @@ VectorBase* Self(std::uintptr_t base) {
 
 void CompareAll(test::Context& ctx, const Members& ours, int cases) {
     const IndexCheckFn originalChecks[3] = {Original_WCValOrderedVector_String_IndexCheck,
-                                            Original_WCValOrderedVector_CColumn_IndexCheck,
-                                            Original_WCValOrderedVector_CLine_IndexCheck};
+                                            test::AnyFunction(Original_WCValOrderedVector_CColumn_IndexCheck),
+                                            test::AnyFunction(Original_WCValOrderedVector_CLine_IndexCheck)};
     {
         kit::Stubs stubs;
         stubs.This<kStringVectorResize, 1>().This<kColumnBareResize, 1>().This<kLineBareResize, 1>();
@@ -344,8 +343,8 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         .This<kColumnDeletingDestroy, 1>()
         .This<kLineCopy, 1>()
         .This<kLineDestroy, 0>();
-    const ResizeFn originalResizes[2] = {Original_WCBareVectorBase_CColumn_resize,
-                                         Original_WCBareVectorBase_CLine_resize};
+    const ResizeFn originalResizes[2] = {test::AnyFunction(Original_WCBareVectorBase_CColumn_resize),
+                                         test::AnyFunction(Original_WCBareVectorBase_CLine_resize)};
     for (int k = 0; k < 2; ++k) {
         kit::Compare(
             ctx, "BareResize", cases, VectorSetup,
@@ -369,11 +368,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::int32_t index = SmallSigned(r);
-            return Original_WCValOrderedVector_CColumn_insertAt(Self(base), nullptr, index, test::AnyPointer(kit::At(base, kValue)));
+            return Original_WCValOrderedVector_CColumn_insertAt(test::AnyPointer(base + kThis), nullptr, index, test::AnyPointer(kit::At(base, kValue)));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::int32_t index = SmallSigned(r);
-            return ours.insertAt(Self(base), nullptr, index, test::AnyPointer(kit::At(base, kValue)));
+            return ours.insertAt(test::AnyPointer(base + kThis), nullptr, index, test::AnyPointer(kit::At(base, kValue)));
         },
         0xffffffffu, &Effect);
     // base_find: the start index in the buffer, the length small; the
@@ -401,18 +400,18 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 std::uint32_t __fastcall WrongIndexCheck(VectorBase* self, void* edx, std::int32_t index) {
-    const std::uint32_t result = WCValOrderedVector_CLine_IndexCheck(self, edx, index);
+    const std::uint32_t result = WCValOrderedVector_CLine_IndexCheck(watcom::VectorOf<LineVector>(self), edx, index);
     return index > static_cast<std::int32_t>(self->length) ? result + 1 : result;  // past the end not clamped
 }
 std::uint32_t __fastcall WrongResize(VectorBase* self, void* edx, std::uint32_t n) {
     const std::int32_t filled = self->filled;
-    const std::uint32_t result = WCBareVectorBase_CColumn_resize(self, edx, n);
+    const std::uint32_t result = WCBareVectorBase_CColumn_resize(watcom::VectorOf<ColumnVector>(self), edx, n);
     if (result != 0 && filled > static_cast<std::int32_t>(n)) {
         self->filled = filled;  // filled not clamped
     }
     return result;
 }
-std::uint32_t __fastcall WrongInsertAt(VectorBase* self, void* edx, std::int32_t index, ListColumn* value) {
+std::uint32_t __fastcall WrongInsertAt(ColumnVector* self, void* edx, std::int32_t index, ListColumn* value) {
     return WCValOrderedVector_CColumn_insertAt(self, edx, index < 0 ? 1 : index, value);
 }
 std::uint32_t __fastcall WrongBaseFind(VectorBase* self, void* edx, const void* value, std::uint32_t unused,

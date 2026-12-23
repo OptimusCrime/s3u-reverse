@@ -119,16 +119,6 @@ std::uint32_t __fastcall CompleteDestructor_423850(s3re::game::ui::CScreenGroup*
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
-struct VectorBase;
-// watcom/vectors_*.cpp, watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall ElementVectorDestructor_427fe0(VectorBase* self, void*);
-std::uint32_t __fastcall ElementVectorDestructor_428070(VectorBase* self, void*);
-std::uint32_t __fastcall SkipListDestructor_428120(SkipNonTempBase* self, void*);
-s3re::watcom::VectorBase* __fastcall BareVectorConstructor_429080(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x429080
-s3re::watcom::VectorBase* __fastcall BareVectorConstructor_429410(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity);  // 0x429410
-}  // namespace s3re::watcom
-
-namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 struct SkipNonTempBase;
 // watcom/skiplist_base.cpp
@@ -164,12 +154,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kGroupAddChild = S3RE_CODE(0x00416f10, CScreen
 S3RE_CODE_CONSTANT std::uintptr_t kGroupSetFlag1F = S3RE_CODE(0x00417be0, CScreenGroup_SetFlag1F);         // CScreenGroup::SetFlag1F (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kUpDownUpdateText = S3RE_CODE(0x00422c20, CUpDown_UpdateText);       // CUpDown::UpdateText (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004168d0, CScreenElement_GetLineHeight);             // CScreenElement::GetLineHeight
-S3RE_CODE_CONSTANT std::uintptr_t kColumnVectorConstruct = S3RE_CODE(0x00429080, BareVectorConstructor_429080);  // WCBareVectorBase<CColumn>(capacity) (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineVectorConstruct = S3RE_CODE(0x00429410, BareVectorConstructor_429410);    // WCBareVectorBase<CLine>(capacity) (ours)
-constexpr std::uintptr_t kSkipListConstruct = 0x0060b9f0;      // WCSkipNonTempBase::WCSkipNonTempBase (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kColumnVectorDestroy = S3RE_CODE(0x00427fe0, ElementVectorDestructor_427fe0);    // ~WCValOrderedVector<CColumn> (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kLineVectorDestroy = S3RE_CODE(0x00428070, ElementVectorDestructor_428070);      // ~WCValOrderedVector<CLine> (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kCellsDestroy = S3RE_CODE(0x00428120, SkipListDestructor_428120);           // ~WCValSkipListDict<int, CScreenElement*> (ours)
 constexpr std::uintptr_t kScrollBarConstruct = 0x0041df70;     // CVScrollBar::CVScrollBar
 S3RE_CODE_CONSTANT std::uintptr_t kScrollBarDestroy = S3RE_CODE(0x0041eff0, CompleteDestructor_41eff0);       // CVScrollBar::vbase_destructor (ours)
 constexpr std::uintptr_t kScreenGroupConstruct = 0x00416c70;   // CScreenGroup::CScreenGroup (ours)
@@ -201,10 +185,8 @@ constexpr std::uint32_t kDownImage = 0x2000b;
 constexpr std::uint32_t kNoFrame = 0xffffffffu;
 
 // CListView's.
-constexpr std::uint32_t kInitialCapacity = 10;
-constexpr std::uint32_t kGrowStep = 5;
-constexpr std::uint32_t kSkipListLevels = 3;  // WCSkipNonTempBase(3, 8, 0): probably levels, a size, a flag
-constexpr std::uint32_t kSkipListSize = 8;
+constexpr std::uint32_t kCellProbabilityMask = 3;  // the cell dictionary: a node has one more level
+constexpr std::uint32_t kCellLevels = 8;           // in 1 of 4 cases, 8 at most
 constexpr std::uint32_t kNoLineHeight = 0xffffffffu;
 constexpr std::uint32_t kTextLineHeight = 1;    // GetLineHeight's font for the lines
 constexpr std::uint32_t kHeaderLineHeight = 5;  // and for the headers
@@ -388,20 +370,11 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
         control->scroll_listener = nullptr;
         control->cell_listener = nullptr;
         control->background_colour = 0;
-        S3RE_CALL(kColumnVectorConstruct, watcom::BareVectorConstructor_429080)(&control->columns, nullptr,
-                                                                                kInitialCapacity);
-        control->columns.length = 0;
-        control->columns.grow = kGrowStep;
-        control->columns.vtable = vtables::kWCValOrderedVector_CColumn;
+        ::new (control->columns.get()) ColumnVector();
         state = kListColumns;
-        S3RE_CALL(kLineVectorConstruct, watcom::BareVectorConstructor_429410)(&control->lines, nullptr,
-                                                                              kInitialCapacity);
-        control->lines.length = 0;
-        control->lines.grow = kGrowStep;
-        control->lines.vtable = vtables::kWCValOrderedVector_CLine;
+        ::new (control->lines.get()) LineVector();
         state = kListLines;
-        control->cells.Construct(kSkipListLevels, kSkipListSize, 0);
-        control->cells.vtable = vtables::kWCValSkipListDict_IntScreenElement;
+        ::new (control->cells.get()) ui::CellDict(kCellProbabilityMask, kCellLevels);
         control->header_height = 0;
         control->default_line_height = lineHeight;
         control->top_line = 0;
@@ -448,13 +421,13 @@ s3re::game::ui::CListView* __fastcall CListView_Construct(ui::CListView* control
                 S3RE_CALL(kScrollBarDestroy, msvc6::CompleteDestructor_41eff0)(&control->scroll_bar, nullptr);
             }
             if (reached >= kListCells) {
-                S3RE_CALL(kCellsDestroy, watcom::SkipListDestructor_428120)(&control->cells, nullptr);
+                watcom::DestroyInPlace(control->cells.get());
             }
             if (reached >= kListLines) {
-                S3RE_CALL(kLineVectorDestroy, watcom::ElementVectorDestructor_428070)(&control->lines, nullptr);
+                watcom::DestroyInPlace(control->lines.get());
             }
             if (reached >= kListColumns) {
-                S3RE_CALL(kColumnVectorDestroy, watcom::ElementVectorDestructor_427fe0)(&control->columns, nullptr);
+                watcom::DestroyInPlace(control->columns.get());
             }
             ui::UnwindGroupControl(control, reached > kListBase ? kListBase : reached, builtBase);
         }
@@ -570,15 +543,34 @@ struct ThrowPlan {
     int throwAt = -1;
 };
 ThrowPlan g_plan;
+bool g_noVectorBlocks = false;
 int g_caught = 0;  // cases whose run threw (and unwound)
 
+// The memory operator new gives, from its start again for each run, so that
+// both sides get the same blocks (the thrown exception's texts are in some);
+// none for some of the list view's vectors.
+alignas(8) std::uint8_t g_heap[0x4000];
+std::uint32_t g_heapUsed = 0;
+
+std::uint32_t HeapBlock(std::uint32_t size) {
+    const std::uint32_t at = g_heapUsed;
+    g_heapUsed += (size + 7) & ~7u;
+    return g_heapUsed <= sizeof(g_heap) ? static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(g_heap + at)) : 0;
+}
+
 std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    if (g_plan.calls++ == g_plan.throwAt) {
+    // (operator new and delete never throw)
+    const bool mayThrow = call.callee != msvc6::kOperatorNew && call.callee != msvc6::kOperatorDelete;
+    if (g_plan.calls++ == g_plan.throwAt && mayThrow) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpCell.c_str(), texts::kDialogFile.c_str(), 1);
     }
     std::uint32_t hash = call.callee * 2654435761u;
     for (std::uint32_t i = 0; i < call.count; ++i) {
         hash = (hash ^ call.args[i]) * 16777619u;
+    }
+    if (call.callee == msvc6::kOperatorNew) {
+        const bool vector = call.args[0] == 10 * sizeof(ListColumn) || call.args[0] == 10 * sizeof(ListLine);
+        return vector && g_noVectorBlocks ? 0 : HeapBlock(call.args[0]);
     }
     return (hash ^ (hash >> 9)) & 0xffff;
 }
@@ -610,12 +602,8 @@ void Stub(kit::Stubs& stubs) {
         .This<kGroupSetFlag1F, 1>()
         .This<kUpDownUpdateText, 0>()
         .This<kLineHeight, 1>()
-        .This<kColumnVectorConstruct, 1>()
-        .This<kLineVectorConstruct, 1>()
-        .This<kSkipListConstruct, 3>()
-        .This<kColumnVectorDestroy, 0>()
-        .This<kLineVectorDestroy, 0>()
-        .This<kCellsDestroy, 0>()
+        .Cdecl<msvc6::kOperatorNew, 1>()  // the list view's vectors (their constructors run)
+        .Cdecl<msvc6::kOperatorDelete, 1>()
         .This<kScrollBarConstruct, 3>()
         .This<kScrollBarDestroy, 0>()
         .This<kScreenGroupConstruct, 2>()
@@ -668,6 +656,9 @@ struct Members {
 template <typename Run>
 std::uint32_t Planned(test::Rng& r, int calls, Run run) {
     g_plan = ThrowPlan{};
+    g_noVectorBlocks = r.Chance(1, 4);
+    std::memset(g_heap, 0, sizeof(g_heap));
+    g_heapUsed = 0;
     g_plan.throwAt = r.Chance(1, 3) ? static_cast<int>(r.Below(static_cast<std::uint32_t>(calls))) : -1;
     return Catching(run);
 }
