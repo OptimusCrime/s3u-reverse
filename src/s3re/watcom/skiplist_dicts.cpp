@@ -67,6 +67,7 @@
 #include "watcom/skip_list.h"
 #include "watcom/value_skip_list.h"
 #include "watcom/error_hook.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstdint>
 #include <cstring>
@@ -212,16 +213,12 @@ std::uint32_t __fastcall SkipListDestructor_499150(s3re::watcom::SkipListDict<s3
 }
 std::uint32_t __fastcall SkipListDestructor_457d90(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_UIntStringVector);
-    DestroyVector(&self->last.value, vt::kWCBareVectorBase_String, vt::kWCExcept,
-                  sizeof(msvc6::String), [](void* string) {
-                      msvc6::String_Destroy(static_cast<msvc6::String*>(string), nullptr);
-                  });
+    DestroyVectorOf<WCValOrderedVector<msvc6::String>>(&self->last.value);
     return DestroySkipList<unsigned, WCValOrderedVector<msvc6::String>>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_472060(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSkipListDict_ULongExecuteTypes);
-    DestroyVector(&self->last.value, vt::kWCBareVectorBase_voidp, vt::kWCExcept, 0,
-                  [](void*) {});
+    DestroyVectorOf<WCPtrSortedVector<game::net::CExecuteType>>(&self->last.value);
     return DestroySkipList<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>(self);
 }
 std::uint32_t __fastcall SkipListDestructor_45d580(s3re::watcom::SkipNonTempBase* self, void*) {

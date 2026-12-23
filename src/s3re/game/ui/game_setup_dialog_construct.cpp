@@ -83,6 +83,7 @@
 #include "test/stack_fill.h"
 #include "watcom/error_hook.h"
 #include "msvc6/game_heap.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <windows.h>
 
@@ -212,7 +213,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, S
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorBareDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);  // the bare base's destructor (state 112)
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;     // WCValVector<String>::resize
-constexpr std::uintptr_t kSkipListConstruct = 0x0060b9f0;      // WCSkipNonTempBase::WCSkipNonTempBase
 S3RE_CODE_CONSTANT std::uintptr_t kSkipListDestroy = S3RE_CODE(0x00499150, SkipListDestructor_499150);        // ~WCValSkipListDict<int, String>
 constexpr std::uintptr_t kHasAmazons = 0x00413bd0;             // GameConfig::HasAmazons
 constexpr std::uintptr_t kConfigString14 = 0x00412120;         // GameConfig::String14 (the player name)
@@ -718,11 +718,8 @@ s3re::game::CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDi
         msvc6::String_AssignSubstr(gameName, nullptr, build::As<const String>(playerName), 0, kAll);
         state = 52;
         dialog->updating = 0;
-        watcom::SkipListOf(&dialog->team_setups)->Construct(3, 8, 0);
-        dialog->team_setups.vtable = vtables::kWCSkipListBase_IntString;
-        std::uint8_t defaultAllocator = allocator;
-        dialog->team_setups_value.Default(&defaultAllocator);
-        dialog->team_setups.vtable = vtables::kWCValSkipListDict_IntString;
+        watcom::ConstructDictionaryOf<int, String>(&dialog->team_setups, 3, 8);
+        dialog->team_setups_value.allocator = allocator;
         StoreOwnVtables(dialog, vtables::kCGameSetupDialog, vtables::kCGameSetupDialog_group,
                         vtables::kCGameSetupDialog_element);
         state = 53;
@@ -964,7 +961,6 @@ void Compare(test::Context& ctx, GameSetupConstructFn ours, int cases) {
         .This<kListViewConstruct, 4>()
         .This<kListViewDestroy, 0>()
         .This<kIntVectorDestroy, 0>()
-        .This<kSkipListConstruct, 3>()
         .This<kSkipListDestroy, 0>()
         .This<kHasAmazons, 0>()
         .This<kConfigString14, 0>()

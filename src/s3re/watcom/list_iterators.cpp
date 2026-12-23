@@ -35,12 +35,15 @@
 // iterator (current 0) starts at the dictionary's header node (+0x70);
 // current = current->next (+0); none: past the end = 1, false; else true.
 
+#include "game/framework/framework_layout.h"
+#include "game/net/net_session_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
 #include "watcom/value_slist.h"
 #include "watcom/value_slist_iter.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <bit>
 #include <cstdint>
@@ -60,15 +63,6 @@ IsvListBase* ConstructIsvList(IsvListBase* self) {
     self->exceptions = 0;
     self->last = nullptr;
     self->count = 0;
-    return self;
-}
-
-SkipListIterBase* ConstructSkipListIter(SkipListIterBase* self, SkipNonTempBase* dictionary, std::uint32_t vtable) {
-    self->unk04 = 0;
-    self->dictionary = dictionary;
-    self->current = nullptr;
-    self->at_end = 0;
-    self->vtable = vtable;
     return self;
 }
 
@@ -124,22 +118,22 @@ IsvSList* __fastcall SListConstructor_5b7e00(IsvSList* self, void*, IsvSList::Al
 // Purpose: Constructors of iterators over the skip-list dictionaries (the
 // network's request tables, the string dictionaries of the menus).
 SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_ULongExecuteTypes);
+    return ConstructIteratorBaseOf<unsigned long, WCPtrSortedVector<game::net::CExecuteType>>(self, dictionary);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_472780(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_ULongSyncInfo);
+    return ConstructIteratorBaseOf<unsigned long, game::net::SyncInfo>(self, dictionary);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_IntString);
+    return ConstructIteratorBaseOf<int, msvc6::String>(self, dictionary);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_IntSoundEffectBuffer);
+    return ConstructIteratorBaseOf<int, game::framework::CSoundEffectBuffer>(self, dictionary);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_5ffc60(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_UIntSoundEffect);
+    return ConstructIteratorBaseOf<unsigned, game::framework::CSoundEffect*>(self, dictionary);
 }
 SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary, vt::kWCSkipListIterBase_UIntMessageBlock);
+    return ConstructIteratorBaseOf<unsigned, game::framework::CLMMessageBlock>(self, dictionary);
 }
 
 // Purpose: Constructors of iterators over the network thread's waitables
@@ -160,10 +154,10 @@ using BaseDestructorFn = void(__fastcall*)(std::uint32_t* self, void* edx);
 // Purpose: Destructors of the iterators' and the skip lists' library base
 // classes (they only restore the base's vtable).
 void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*) {
-    *self = vt::kWCIterExcept;
+    S3RE_ORIGINAL_VTABLE(self, kWCIterExcept);
 }
 void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*) {
-    *self = vt::kWCExcept;
+    S3RE_ORIGINAL_VTABLE(self, kWCExcept);
 }
 
 
@@ -378,7 +372,7 @@ IsvListBase* __fastcall WrongIsv(IsvListBase* self, void* edx) {
     return IsvListConstructor_428bf0(self, edx);
 }
 SkipListIterBase* __fastcall WrongIter(SkipListIterBase* self, void*, SkipNonTempBase* dictionary) {
-    return ConstructSkipListIter(self, dictionary + 1, vt::kWCSkipListIterBase_IntString);
+    return ConstructIteratorBaseOf<int, msvc6::String>(self, dictionary + 1);
 }
 
 }  // namespace

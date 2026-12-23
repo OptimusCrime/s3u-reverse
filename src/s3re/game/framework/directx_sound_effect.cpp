@@ -103,6 +103,8 @@
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "watcom/dictionary_lifetime.h"
+#include "watcom/value_vector.h"
 
 #include <cstdint>
 #include <cstring>
@@ -123,6 +125,26 @@ std::uint32_t __fastcall SkipListDestructor_5c33e0(s3re::game::framework::Effect
 void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);                     // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
                                             std::uint32_t value);  // ../watcom/vector_insert.cpp
+}  // namespace s3re::watcom
+
+// The values of the dictionary of duplicates (watcom/dictionary_values.h).
+namespace s3re::watcom {
+using game::framework::CSoundEffectBuffer;
+template <>
+void ClassValue<CSoundEffectBuffer>::Construct(CSoundEffectBuffer* value) {
+    S3RE_CALL(0x005c28b0, game::DirectX_CSoundEffectBuffer_Construct)(value, nullptr, nullptr);
+}
+template <>
+void ClassValue<CSoundEffectBuffer>::CopyIntoNode(CSoundEffectBuffer* to, const CSoundEffectBuffer& from,
+                                                  const void* /*node*/) {
+    to->CopyConstruct(&from);
+    to->effect = from.effect;
+    to->vtable = game::vtables::kCSoundEffectBuffer;
+}
+template <>
+void ClassValue<CSoundEffectBuffer>::Destroy(CSoundEffectBuffer* value) {
+    value->Destroy();
+}
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -160,10 +182,8 @@ using Node = EffectBufferDict::Node;
 
 // Callees, called through their S3.EXE addresses.
 constexpr std::uintptr_t kDictDestroy = 0x005c33e0;     // ~WCValSkipListDict<int, CSoundEffectBuffer>
-constexpr std::uintptr_t kIterConstruct = 0x005c34f0;   // WCSkipListIterBase(dict)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;   // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterValue = 0x005c3640;
-constexpr std::uintptr_t kIterDestroy = 0x00499620;     // ~WCIterExcept
 constexpr std::uintptr_t kDictIndex = 0x005c3600;       // operator[]
 constexpr std::uintptr_t kEffectBufferConstruct = 0x005c28b0;
 constexpr std::uintptr_t kBufferValueDestroy = 0x005c3730;  // the thunk to ~CDirectSoundBuffer(pair + 4)
@@ -234,10 +254,7 @@ std::uint8_t* ReadSample(CSoundEffect* effect, std::uint32_t line) {
 
 // The iterator over the duplicates as the original builds it on its stack.
 void StartIterator(SkipListIterBase* iter, CSoundEffect* effect) {
-    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_5c34f0)(
-        iter, nullptr,
-        &effect->duplicates);
-    iter->vtable = vtables::kWCValSkipListDictIter_IntSoundEffectBuffer;
+    watcom::ConstructIteratorOf<int, CSoundEffectBuffer>(iter, &effect->duplicates);
 }
 
 bool Next(SkipListIterBase* iter) {
@@ -297,25 +314,6 @@ void SetVolume(framework::CSoundEffectBuffer* buffer, std::int32_t volume) {
 void PlayBuffer(framework::CSoundEffectBuffer* buffer, std::uint32_t flags) {
     CheckResult(buffer, buffer->buffer->Play(0, 0, flags), texts::kDSPlay);
 }
-
-// The vector's destructor, inlined in the original (also run while an
-// exception unwinds PurgeStoppedDuplicates).
-class KeyVectorScope {
-public:
-    explicit KeyVectorScope(watcom::IntVector* keys) : keys_(keys) {}
-    ~KeyVectorScope() {
-        keys_->vtable = vtables::kWCBareVectorBase_int;
-        if (keys_->data != nullptr) {
-            watcom::ErrorHook(keys_);
-            msvc6::GameOperatorDelete(keys_->data);
-        }
-    }
-    KeyVectorScope(const KeyVectorScope&) = delete;
-    KeyVectorScope& operator=(const KeyVectorScope&) = delete;
-
-private:
-    watcom::IntVector* keys_;
-};
 
 }  // namespace
 
@@ -393,11 +391,7 @@ S3RE_HOOK(0x005c2aa0, DirectX_CSoundEffect_Construct, EffectThisFn, Original_Dir
 framework::CSoundEffect* __fastcall DirectX_CSoundEffect_Construct(s3re::game::framework::CSoundEffect* self, void* /*edx*/) {
     CSoundEffect* const effect = self;
     EffectBufferDict* const dict = &effect->duplicates;
-    dict->Construct(kDictProbability, kDictLevels, 0);
-    dict->vtable = vtables::kWCSkipListBase_IntSoundEffectBuffer;
-    S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&dict->valueSlot, nullptr,
-                                                                                          nullptr);
-    dict->vtable = vtables::kWCValSkipListDict_IntSoundEffectBuffer;
+    watcom::ConstructDictionaryOf<int, CSoundEffectBuffer>(dict, kDictProbability, kDictLevels);
     S3RE_CALL(kEffectBufferConstruct, DirectX_CSoundEffectBuffer_Construct)(&effect->master, nullptr,
                                                                                           effect);
     effect->bytes = 0;
@@ -526,8 +520,6 @@ std::int32_t __fastcall DirectX_CSoundEffect_Play(framework::CSoundEffect* self,
         PlayBuffer(S3RE_CALL(kDictIndex, EffectBufferDict_Index)(dict, nullptr, &key), flags);
     }
     effect->PurgeStoppedDuplicates();
-    iter.vtable = vtables::kWCValSkipListDictIter_IntSoundEffectBuffer;
-    S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(&iter.vtable, nullptr);
     return key;
 }
 
@@ -542,10 +534,8 @@ std::uint32_t __fastcall DirectX_CSoundEffect_PurgeStoppedDuplicates(framework::
     EffectBufferDict* const dict = &effect->duplicates;
     SkipListIterBase iter;
     StartIterator(&iter, effect);
-    watcom::IntVector keys;
-    keys.Construct(kKeyVectorCapacity, kKeyVectorGrowth);
-    keys.vtable = vtables::kWCValOrderedVector_int;
-    const KeyVectorScope keysScope(&keys);
+    watcom::WCValOrderedVector<int> stopped(kKeyVectorCapacity, kKeyVectorGrowth);
+    watcom::IntVector& keys = *watcom::IntVectorOf(&stopped);
     std::uint8_t idle = 0;
     const std::uint32_t now = g_importTimeGetTime.get()();
     if (now - effect->lastPurge >= kPurgeInterval) {
@@ -632,10 +622,7 @@ watcom::SkipLinks* __fastcall EffectBufferDict_NewNode(EffectBufferDict* dict, v
     Node* const node = static_cast<Node*>(block);
     const auto* const source = static_cast<const watcom::KeyValue<CSoundEffectBuffer>*>(pair);
     node->pair.key = source->key;
-    CSoundEffectBuffer* const value = &node->pair.value;
-    value->CopyConstruct(&source->value);
-    value->effect = source->value.effect;
-    value->vtable = vtables::kCSoundEffectBuffer;
+    watcom::ClassValue<CSoundEffectBuffer>::CopyIntoNode(&node->pair.value, source->value, node);
     return &node->links;
 }
 

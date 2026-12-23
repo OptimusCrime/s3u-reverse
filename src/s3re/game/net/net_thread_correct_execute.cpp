@@ -52,6 +52,8 @@
 #include "watcom/skip_list.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
+#include "watcom/value_skip_list.h"
+#include "watcom/vector_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -101,25 +103,15 @@ namespace {
 
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIterConstruct = 0x004726e0;    // WCSkipListIterBase<..., CExecuteType>(dict)
-constexpr std::uintptr_t kStepsConstruct = 0x00472700;   // WCSortedVectorBase<unsigned long>(capacity, grow)
 constexpr std::uintptr_t kOnNetExecuteTo = 0x0046d370;   // CNetThread::OnNetExecuteTo(message)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;    // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterKey = 0x00473100;          // Net_IsvListFirst20: the current node's key (pointer)
 constexpr std::uintptr_t kIterValue = 0x00472ef0;        // WCValSkipListDictIter<...>::value(result)
 constexpr std::uintptr_t kExecuteTypeDelete = 0x0046db20;  // CExecuteType's scalar deleting destructor (folded)
-constexpr std::uintptr_t kTypesDestroy = 0x00472c10;     // ~WCBareVectorBase<void*> (the copied value)
 constexpr std::uintptr_t kDictRemove = 0x0060be20;       // WCSkipNonTempBase::base_remove(&key slot)
 constexpr std::uintptr_t kOnNetRequest = 0x0046c8d0;     // CNetThread::OnNetRequest(request, player)
-constexpr std::uintptr_t kStepsDestroy = 0x00473000;     // ~WCBareVectorBase<unsigned long>
-constexpr std::uintptr_t kStepsSortedDestroy = 0x00472440;  // ~WCValSortedVector<unsigned long> (unwinding)
 constexpr std::uintptr_t kTypesSortedDestroy = 0x004721c0;  // ~WCPtrSortedVector<CExecuteType> (unwinding)
-constexpr std::uintptr_t kIterDestroy = 0x00499620;         // ~WCIterExcept (unwinding)
 
-const std::uint32_t kIterVtable = vtables::kWCValSkipListDictIter_ULongExecuteTypes;
-const std::uint32_t kStepsVtable = vtables::kWCValSortedVector_ulong;
-const std::uint32_t kStepsDestroyVtable = vtables::kWCVectorBase_ulong;
-const std::uint32_t kTypesDestroyVtable = vtables::kWCPtrSortedVector_CExecuteType;
 constexpr std::uint32_t kStepsCapacity = 10;
 constexpr std::uint32_t kStepsGrow = 5;
 constexpr std::uint32_t kFindInsert = 3;  // the mode: the insertion index
@@ -177,9 +169,7 @@ void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
             S3RE_CALL(kTypesSortedDestroy, watcom::VectorDestructor_4721c0)(
                 &types, nullptr);
         });
-    types.vtable = kTypesDestroyVtable;
-    S3RE_CALL(kTypesDestroy, watcom::VectorDestructor_472c10)(&types,
-                                                              nullptr);
+    watcom::DestroyVectorOf<net::ExecuteTypes>(&types);
 }
 
 }  // namespace
@@ -196,81 +186,60 @@ S3RE_HOOK(0x0046d820, CNetThread_CorrectExecuteTo, decltype(&CNetThread_CorrectE
 // and sends the queued requests again.
 std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*, const ExecuteToMessage* message) {
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
-    watcom::SkipListIterBase iterator;
-    S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(
-        &iterator, nullptr, self->execute_types.Plain());
-    iterator.vtable = kIterVtable;
-    std::uint32_t eax = 0;
-    framework::UndoOnUnwind(  // state 0
-        [&] {
-            watcom::IntVector steps;
-            S3RE_CALL(kStepsConstruct, watcom::VectorConstructor_472700)(
-                &steps, nullptr, kStepsCapacity, kStepsGrow);
-            steps.vtable = kStepsVtable;
-            framework::UndoOnUnwind(  // state 1
-                [&] {
-                    if (self->debug_log != 0) {
-                        GameDebugLog(texts::kNetCorrectExecuteTo, message->step);
-                    }
-                    self->last_step = message->step;
-                    self->ttp_refused = 0;
-                    GameDebugLog(texts::kNetTtpDeactivated);
-                    executeTo.step = message->step;
-                    self->OnNetExecuteTo(&executeTo);
-                    self->pending.Plain()->Resize(0);
-                    self->pending.length = 0;
-                    self->acknowledge_vector.Plain()->Resize(0);
-                    self->acknowledge_vector.length = 0;
-                    // 0x46d903: the entries after the step.
-                    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
-                               &iterator, nullptr) != 0) {
-                        if (CurrentKey(&iterator) <= message->step) {
-                            continue;
-                        }
-                        DeleteExecuteTypes(&iterator);
-                        std::uint32_t key = CurrentKey(&iterator);
-                        std::uint32_t index = 0;
-                        if (steps.length != 0) {
-                            steps.Find(&key, kFindInsert, &index);
-                        }
-                        steps.InsertAt(index, &key);
-                    }
-                    // 0x46d9f8: their dictionary entries removed.
-                    for (std::uint32_t i = 0; i < steps.length; ++i) {
-                        self->execute_types.last.key = At(&steps, i);
-                        self->execute_types.Plain()->BaseRemove(&self->execute_types.last.key);
-                    }
-                    GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
-                    // 0x46da44: the queued requests handled here or sent again.
-                    if (self->is_host != 0) {
-                        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-                            const net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
-                            S3RE_CALL(kOnNetRequest, tooling::OnNetRequestWithTooling)(
-                                self, nullptr,
-                                request->packet,
-                                self->local_index);
-                        }
-                    } else {
-                        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-                            net::CRequestType* request = RequestAt(&self->requests_sorted, i);
-                            watcom::IntVectorOf(self->outgoing.Plain())->InsertAt(self->outgoing.length, &request);
-                        }
-                    }
-                    self->requests_sorted.Plain()->Resize(0);
-                    self->requests_sorted.length = 0;
-                },
-                [&] {
-                    S3RE_CALL(kStepsSortedDestroy, watcom::VectorDestructor_472440)(
-                        &steps, nullptr);
-                });
-            steps.vtable = kStepsDestroyVtable;
-            eax = S3RE_CALL(kStepsDestroy, watcom::VectorDestructor_473000)(
-                &steps, nullptr);
-        },
-        [&] {
-            S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(&iterator.vtable, nullptr);
-        });
-    return eax;
+    watcom::WCValSkipListDictIter<unsigned long, net::ExecuteTypes> walk(self->execute_types);
+    watcom::SkipListIterBase& iterator = *walk.Plain();
+    watcom::WCValSortedVector<unsigned long> later_steps(kStepsCapacity, kStepsGrow);
+    watcom::IntVector& steps = *watcom::IntVectorOf(&later_steps);
+    if (self->debug_log != 0) {
+        GameDebugLog(texts::kNetCorrectExecuteTo, message->step);
+    }
+    self->last_step = message->step;
+    self->ttp_refused = 0;
+    GameDebugLog(texts::kNetTtpDeactivated);
+    executeTo.step = message->step;
+    self->OnNetExecuteTo(&executeTo);
+    self->pending.Plain()->Resize(0);
+    self->pending.length = 0;
+    self->acknowledge_vector.Plain()->Resize(0);
+    self->acknowledge_vector.length = 0;
+    // 0x46d903: the entries after the step.
+    while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
+               &iterator, nullptr) != 0) {
+        if (CurrentKey(&iterator) <= message->step) {
+            continue;
+        }
+        DeleteExecuteTypes(&iterator);
+        std::uint32_t key = CurrentKey(&iterator);
+        std::uint32_t index = 0;
+        if (steps.length != 0) {
+            steps.Find(&key, kFindInsert, &index);
+        }
+        steps.InsertAt(index, &key);
+    }
+    // 0x46d9f8: their dictionary entries removed.
+    for (std::uint32_t i = 0; i < steps.length; ++i) {
+        self->execute_types.last.key = At(&steps, i);
+        self->execute_types.Plain()->BaseRemove(&self->execute_types.last.key);
+    }
+    GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
+    // 0x46da44: the queued requests handled here or sent again.
+    if (self->is_host != 0) {
+        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
+            const net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
+            S3RE_CALL(kOnNetRequest, tooling::OnNetRequestWithTooling)(
+                self, nullptr,
+                request->packet,
+                self->local_index);
+        }
+    } else {
+        for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
+            net::CRequestType* request = RequestAt(&self->requests_sorted, i);
+            watcom::IntVectorOf(self->outgoing.Plain())->InsertAt(self->outgoing.length, &request);
+        }
+    }
+    self->requests_sorted.Plain()->Resize(0);
+    self->requests_sorted.length = 0;
+    return 0;  // (the original: what the destructor of the steps left; no caller reads it)
 }
 
 #if S3RE_WITH_TESTS
@@ -313,12 +282,6 @@ std::uint32_t Raw(game::CGameData* world, std::uint32_t self) {
 }
 
 void InstallStubs(test::CalleeStubs& stubs) {
-    stubs.Install<1, kIterConstruct>([](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
-        auto* const it = reinterpret_cast<watcom::SkipListIterBase*>(static_cast<std::uintptr_t>(Raw(world, self)));
-        std::memset(it, 0, sizeof(*it));
-        g_plan.position = 0;
-        return Raw(world, self);
-    });
     stubs.Install<0, kIterIncrement>([](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
         auto* const it = reinterpret_cast<watcom::SkipListIterBase*>(static_cast<std::uintptr_t>(Raw(world, self)));
         if (g_plan.position >= g_plan.count) {
@@ -411,6 +374,7 @@ int Compare(test::Context& ctx, CorrectExecuteToFn ours, int cases) {
             test::CalleeStubs stubs;
             InstallStubs(stubs);
             g_plan = plan;
+            g_plan.position = 0;
             return test::scene::Run(
                 initial.data(), options,
                 [&] {
@@ -421,7 +385,7 @@ int Compare(test::Context& ctx, CorrectExecuteToFn ours, int cases) {
         };
         const test::scene::Result a = run(Original_CNetThread_CorrectExecuteTo);
         const test::scene::Result b = run(ours);
-        if (!test::scene::Same(ctx, a, b, 0xffffffffu, "CorrectExecuteTo", i)) {
+        if (!test::scene::Same(ctx, a, b, 0, "CorrectExecuteTo", i)) {
             ++failures;
         }
     }

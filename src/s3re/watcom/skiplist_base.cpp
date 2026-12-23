@@ -28,9 +28,11 @@
 #include "watcom/skip_list_pairs.h"
 #include "game/call.h"
 #include "game/vtables.h"
+#include "game/raw.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <cstdint>
 #include <cstring>
@@ -55,13 +57,6 @@ constexpr std::uintptr_t kBaseInit = 0x0060bb80;    // WCSkipNonTempBase::base_i
 constexpr std::uintptr_t kBaseInsert = 0x0060bbe0;  // WCSkipNonTempBase::base_insert
 constexpr std::uintptr_t kBaseConstruct = 0x0060b9f0;
 
-
-SkipNonTempBase* ConstructDerived(SkipNonTempBase* self, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                  std::uint32_t vtable) {
-    self->Construct(a, b, c);
-    self->vtable = vtable;
-    return self;
-}
 
 // Inserts a copy of another list's node (base_assign).
 template <typename Pair>
@@ -97,20 +92,27 @@ SkipNonTempBase* __fastcall WCSkipNonTempBase_Construct(SkipNonTempBase* self, v
 // message-block and the menus' string dictionaries.
 SkipNonTempBase* __fastcall SkipListConstructor_609f20(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b, std::uint32_t c) {
-    return ConstructDerived(self, a, b, c, vt::kWCSkipListBase_UIntInt);
+    self->Construct(a, b, c);
+    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntInt);  // (abstract)
+    return self;
 }
 SkipNonTempBase* __fastcall SkipListConstructor_609ed0(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b, std::uint32_t c) {
-    return ConstructDerived(self, a, b, c, vt::kWCSkipListBase_UIntMessageBlock);
+    self->Construct(a, b, c);
+    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntMessageBlock);  // (abstract)
+    return self;
 }
 SkipNonTempBase* __fastcall SkipListConstructor_458030(SkipNonTempBase* self, void*, std::uint32_t a,
                                                        std::uint32_t b, std::uint32_t c) {
-    return ConstructDerived(self, a, b, c, vt::kWCSkipListBase_UIntString);
+    self->Construct(a, b, c);
+    S3RE_ORIGINAL_VTABLE(self, kWCSkipListBase_UIntString);  // (abstract)
+    return self;
 }
 
 // Purpose: Constructor of the CD audio's dictionary of windows.
 SkipNonTempBase* __fastcall SkipDictConstructor_616020(SkipNonTempBase* self, void*, std::uint32_t a, std::uint32_t b) {
-    return ConstructDerived(self, a, b, 0, vt::kWCValSkipListDict_HWNDCDAudio);
+    ConstructDictionaryOf<HWND__*, game::framework::CCDAudio*>(self, a, b);
+    return self;
 }
 
 // Purpose: Inserts a value into the lobby's message-block and the
@@ -191,7 +193,12 @@ Run RunCase(const std::uint8_t* initial, bool stubBase, Call call) {
         stubs.Install<2, kBaseInit>(effect);
         stubs.Install<1, kBaseInsert>([](game::CGameData*, std::uint32_t, const std::uint32_t*) { return g_stubResult; });
         if (stubBase) {
-            stubs.Install<3, kBaseConstruct>(effect);
+            // As the real one, it clears +4 (the class's WCExcept part does
+            // too) and overwrites the vtable: that isn't compared before it.
+            stubs.Install<3, kBaseConstruct>([](game::CGameData* world, std::uint32_t self, const std::uint32_t*) {
+                game::RawAt<SkipNonTempBase>(world, self).unk04 = 0;
+                return g_stubResult;
+            });
         }
         stubs.SetWorld(reinterpret_cast<game::CGameData*>(run.bytes));
         run.eax = call(reinterpret_cast<SkipNonTempBase*>(run.bytes)) - reinterpret_cast<std::uint32_t>(run.bytes);

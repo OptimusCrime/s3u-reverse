@@ -62,6 +62,7 @@
 #include "watcom/skip_list_nodes.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
+#include "watcom/vector_lifetime.h"
 
 #include <windows.h>
 
@@ -99,8 +100,6 @@ using sound::SndTable;
 
 constexpr std::uintptr_t kCrtRand = 0x0061f802;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-constexpr std::uintptr_t kKeyVectorConstruct = 0x00466110;  // WCBareVectorBase<uint>(capacity, grow)
-constexpr std::uintptr_t kKeyVectorDestroy = 0x00458590;
 
 constexpr std::uint32_t kEffectSize = 0xc0;      // sizeof(DirectX::CSoundEffect)
 constexpr std::uint32_t kSoundFileSize = 0x38;   // sizeof(DirectX::CMemorySoundFile)
@@ -179,8 +178,7 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
         return;
     }
     watcom::IntVector keys;
-    S3RE_CALL(kKeyVectorConstruct, watcom::VectorConstructor_466110)(&keys, nullptr, kKeyVectorCapacity, kKeyVectorGrowth);
-    keys.vtable = vtables::kWCValOrderedVector_uint;
+    watcom::ConstructVectorOf<watcom::WCValOrderedVector<unsigned>>(&keys, kKeyVectorCapacity, kKeyVectorGrowth);
     sound->createdTime = now;
     if (id == kAnyVariant) {
         CollectStoppedEffects(sound, &keys, now);
@@ -202,8 +200,7 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* /*edx*/, 
         sound->lastUse->last.key = KeyAt(&keys, i);
         sound->lastUse->Plain()->BaseRemove(&sound->lastUse->last);
     }
-    keys.vtable = vtables::kWCVectorBase_uint;
-    S3RE_CALL(kKeyVectorDestroy, WCUIntVector_Destroy)(&keys, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned>>(&keys);
 }
 
 namespace {

@@ -53,6 +53,7 @@
 #include "watcom/ptr_vector.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -107,7 +108,6 @@ using watcom::PtrVector;
 
 S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);    // ~WCValOrderedVector<String> (EH)
 S3RE_CODE_CONSTANT std::uintptr_t kBareVectorDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // ~WCBareVectorBase (EH)
-constexpr std::uintptr_t kIterConstruct = 0x00499600;  // WCSkipListIterBase<...>(dict)
 S3RE_CODE_CONSTANT std::uintptr_t kIterDestroy = S3RE_CODE(0x00499620, WCIterExcept_Destroy);    // ~WCIterExcept (EH)
 constexpr std::uintptr_t kIterIncrement = 0x00499df0;  // WCSkipListIterBase::operator++
 constexpr std::uintptr_t kIterValue = 0x00499e40;      // WCValSkipListDictIter<int, String>::value
@@ -357,10 +357,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
     __try {
         ::new (f.items.get()) watcom::WCValOrderedVector<String>();
         state = 0;
-        S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_499600)(
-            &f.iter, nullptr,
-            &self->team_setups);
-        f.iter.vtable = vtables::kWCValSkipListDictIter_IntString;
+        watcom::ConstructIteratorOf<int, String>(&f.iter, &self->team_setups);
         state = 1;
         self->updating = 1;
         self->goods_dropdown.SetSelection(self->goods_choice);
@@ -416,7 +413,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
         self->updating = 0;
 
         // 0x48a0d0: the iterator and the list destroyed (inline).
-        f.iter.vtable = vtables::kWCIterExcept;
+        watcom::DestroyIteratorOf<int, String>(&f.iter);
         state = 60;
         watcom::DestroyInPlace(f.items.get());
     } __finally {

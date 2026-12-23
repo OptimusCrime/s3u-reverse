@@ -3153,7 +3153,6 @@ R20P3_CONNECTIONS_CALLEES = {
     0x005bb810: (1, "thiscall", "probe"),                                           # Connect
     0x005c0a20: (2, "thiscall", "probe", _r20p3_caps,
                  lambda m, ecx, a: (_stack_or(a[0]), a[1])),                         # DPGetCaps
-    0x00468420: (0, "thiscall", "probe"),                                           # ~WCBareVectorBase
 }
 
 SPECS += [
@@ -3264,12 +3263,6 @@ def _r20p3_u32(machine, address):
     return struct.unpack("<I", machine.guest_read(address, 4))[0]
 
 
-def _r20p3_iter_construct(machine, ecx, args, h):
-    machine.guest_write(ecx + 4, struct.pack("<I", 0))
-    machine.guest_write(ecx + 0xc, struct.pack("<I", 0))
-    return ecx
-
-
 def _r20p3_iter_increment(machine, ecx, args, h):
     position = _r20p3_u32(machine, ecx + 4)
     if position >= _r20p3_u32(machine, WORLD_BASE + 0x300):
@@ -3293,7 +3286,6 @@ def _r20p3_iter_value(machine, ecx, args, h):
 
 
 R20P3_CORRECT_CALLEES = {
-    0x004726e0: (1, "thiscall", "probe", _r20p3_iter_construct),
     0x00499df0: (0, "thiscall", "probe", _r20p3_iter_increment),
     0x00473100: (0, "thiscall", "probe", _r20p3_iter_key),
     0x00472ef0: (1, "thiscall", "probe", _r20p3_iter_value, lambda m, ecx, a: (_stack_or(a[0]),)),
@@ -3305,7 +3297,7 @@ R20P3_CORRECT_CALLEES = {
 
 SPECS += [
     Spec("CNetThread_CorrectExecuteTo", 0x0046d820, "thiscall", [one_of(WORLD_BASE + 0x80)],
-         presets=r20p3_correct_world, callees=R20P3_CORRECT_CALLEES,
+         presets=r20p3_correct_world, eax_mask=0, callees=R20P3_CORRECT_CALLEES,
          # Dead: the second key read without a node (the first read of the
          # same entry had one; value() doesn't move the iterator).
          exempt_blocks=(0x0046d999,)),

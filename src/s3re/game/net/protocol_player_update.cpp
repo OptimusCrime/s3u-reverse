@@ -61,6 +61,8 @@
 #include "watcom/skip_list.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "watcom/value_skip_list.h"
+#include "watcom/value_vector.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -121,14 +123,9 @@ using namespace lobby_frames;
 using lobby_protocol::PlayerProtocol;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIteratorConstruct = 0x00609fd0;   // WCSkipListIterBase(dict)
-S3RE_CODE_CONSTANT std::uintptr_t kIteratorUnwind = S3RE_CODE(0x00499620, WCIterExcept_Destroy);      // its destructor (the EH map's)
 constexpr std::uintptr_t kIteratorNext = 0x00499df0;        // WCSkipListIterBase::operator++
 S3RE_CODE_CONSTANT std::uintptr_t kIteratorNoNode = S3RE_CODE(0x0059f200, NoOp);      // NoOp
 constexpr std::uintptr_t kIteratorValue = 0x0060acf0;       // Lobby_MessageBlockIterator_Value (out)
-constexpr std::uintptr_t kResendConstruct = 0x00609ff0;     // WCOrderedVectorBase<CLMMessageBlock>(capacity, grow)
-S3RE_CODE_CONSTANT std::uintptr_t kResendUnwind = S3RE_CODE(0x00609d10, ElementVectorDestructor_609d10);        // its destructor (the EH map's)
-S3RE_CODE_CONSTANT std::uintptr_t kResendBaseUnwind = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);    // the bare base's destructor (the EH map's)
 constexpr std::uintptr_t kResendIndexCheck = 0x0060ae10;    // WCValOrderedVector<CLMMessageBlock>::IndexCheck
 constexpr std::uintptr_t kResendInsertAt = 0x0060aea0;      // WCValOrderedVector<CLMMessageBlock>::insertAt
 constexpr std::uintptr_t kBlockConstruct = 0x00601370;      // CLMMessageBlock(a, b)
@@ -187,21 +184,15 @@ S3RE_HOOK(0x006049c0, Lobby_CPlayerProtocol_Update, decltype(&Lobby_CPlayerProto
 // blocks the other side has not acknowledged, sends acknowledgements, and
 // marks the connection timed out when nothing has come back for too long.
 void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, std::uint32_t now) {
-    watcom::SkipListIterBase it{};
-    VectorBase resend{};
+    watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock> walk(p->sentBlocks);
+    watcom::SkipListIterBase& it = *walk.Plain();
+    watcom::WCValOrderedVector<framework::CLMMessageBlock> due_blocks(kResendCapacity, kResendGrow);
+    VectorBase& resend = *due_blocks.Plain();
     msvc6::ObjectBytes<framework::CLMMessageBlock> block{};
     msvc6::ObjectBytes<framework::CLMGeneric> acknowledge{};
     msvc6::ObjectBytes<framework::CLMGeneric> minMissing{};
     Cleanups c;
     Guarded(c, [&] {
-        S3RE_CALL(kIteratorConstruct, watcom::SkipListIterConstructor_609fd0)(
-            &it, nullptr,
-            p->sentBlocks.Plain());
-        it.vtable = vtables::kWCValSkipListDictIter_UIntMessageBlock;
-        c.Push(S3RE_CALL(kIteratorUnwind, watcom::WCIterExcept_Destroy), &it.vtable);
-        S3RE_CALL(kResendConstruct, watcom::VectorConstructor_609ff0)(&resend, nullptr, kResendCapacity, kResendGrow);
-        resend.vtable = vtables::kWCValOrderedVector_CLMMessageBlock;
-        c.Push(S3RE_CALL(kResendUnwind, watcom::ElementVectorDestructor_609d10), &resend);
         block->Construct(0, 0);
         c.Push(S3RE_CALL(kBlockDestroy, Lobby_CLMMessageBlock_Destroy), block.get());
         S3RE_CALL(kAcknowledgeConstruct, Lobby_CLMAcknowledgeMessages_Construct)(acknowledge.get(), nullptr);
@@ -320,18 +311,6 @@ void __fastcall Lobby_CPlayerProtocol_Update(PlayerProtocol* p, void* /*edx*/, s
         acknowledge->Destroy();
         c.Pop();
         block->Destroy();
-        c.Pop();
-        // The resend vector's inlined destructor.
-        resend.vtable = vtables::kWCBareVectorBase_CLMMessageBlock;
-        c.Push(S3RE_CALL(kResendBaseUnwind, watcom::WCSkipNonTempBase_Destroy), &resend.vtable);
-        if (resend.data != 0) {
-            watcom::ErrorHook(&resend);
-            for (std::int32_t i = 0; i < resend.filled; ++i) {
-                static_cast<framework::CLMMessageBlock*>(resend.data)[i].~CLMMessageBlock();
-            }
-            msvc6::GameOperatorDelete(resend.data);
-        }
-        c.PopTo(0);
     });
 }
 
@@ -377,8 +356,6 @@ void InstallStubs(test::CalleeStubs& stubs) {
         MaybeThrow();
         return Address(w) + s;
     };
-    stubs.Install<1, kIteratorConstruct>(plain);
-    stubs.Install<0, kIteratorUnwind>(plain);
     stubs.Install<0, kIteratorNext>([](CGameData* w, std::uint32_t s, A) {
         MaybeThrow();
         test::Rng& rng = test::scene::Current().rng;
@@ -395,27 +372,6 @@ void InstallStubs(test::CalleeStubs& stubs) {
     });
     stubs.Install<0, kIteratorNoNode>(plain);
     stubs.Install<1, kIteratorValue>(plain);
-    stubs.Install<2, kResendConstruct>([](CGameData* w, std::uint32_t s, A) {
-        MaybeThrow();
-        test::Rng& rng = test::scene::Current().rng;
-        auto* const v = static_cast<VectorBase*>(Pointer(Address(w) + s));
-        v->unk04 = 0;
-        v->data = 0;
-        if (g_elements != 0) {
-            v->data = test::scene::FakeNew(g_elements * kBlockBytes);
-            for (std::uint32_t k = 0; k < g_elements; ++k) {
-                *static_cast<std::uint32_t*>(Pointer(reinterpret_cast<std::uintptr_t>(v->data) + k * kBlockBytes)) =
-                    test::scene::ThisVtableAddress();
-            }
-        }
-        v->capacity = g_elements;
-        v->filled = static_cast<std::int32_t>(rng.Below(g_elements + 1));
-        v->length = rng.Chance(1, 2) ? 0 : rng.Below(g_elements + 1);
-        v->grow = 5;
-        return rng.Next32();
-    });
-    stubs.Install<0, kResendUnwind>(plain);
-    stubs.Install<0, kResendBaseUnwind>(plain);
     stubs.Install<1, kResendIndexCheck>([](CGameData*, std::uint32_t, A a) {
         MaybeThrow();
         return g_elements == 0 ? 0u : a[0] % g_elements;
@@ -423,6 +379,11 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<2, kResendInsertAt>([](CGameData* w, std::uint32_t s, A) {
         MaybeThrow();
         auto* const v = static_cast<VectorBase*>(Pointer(Address(w) + s));
+        if (v->data != nullptr && v->length < v->capacity) {  // an element with the logging vtable
+            *static_cast<std::uint32_t*>(Pointer(reinterpret_cast<std::uintptr_t>(v->data) + v->length * kBlockBytes)) =
+                test::scene::ThisVtableAddress();
+            v->filled = static_cast<std::int32_t>(v->length + 1);
+        }
         v->length = v->length + 1;
         return test::scene::Current().rng.Next32();
     });

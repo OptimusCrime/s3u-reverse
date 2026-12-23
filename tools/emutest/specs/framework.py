@@ -1080,8 +1080,8 @@ def sfx_sound_world(rng, pool, args):
 
 
 SPECS += [
-    Spec("DirectX_CSoundEffect_Construct", 0x005c2aa0, "thiscall", [],
-         callees={0x0060b9f0: (3, "thiscall", "this")}),    # WCSkipNonTempBase (Watcom library)
+    # (The dictionary's constructors run.)
+    Spec("DirectX_CSoundEffect_Construct", 0x005c2aa0, "thiscall", []),
     Spec("DirectX_CSoundEffect_Destroy", 0x005c2b00, "thiscall", [], eax_mask=0, presets=sfx_effect_world,
          callees={**SFX_CALLEES, 0x005c2ce0: (0, "thiscall", "probe")}, virtuals=sfx_com()),
     Spec("DirectX_CSoundEffect_Unload", 0x005c2ce0, "thiscall", [], presets=sfx_effect_world,
@@ -2314,6 +2314,11 @@ def config_all_strings(rng, pool, args):
     for n, offset in enumerate(CONFIG_STRING_OFFSETS):
         more, _ = string_fields(rng, offset, SCRATCH + (10 + n) * SCRATCH_SLOT_BYTES)
         fields += more
+    # The two vectors: 0..2 empty strings, ids (or no block).
+    names = SCRATCH + 9 * SCRATCH_SLOT_BYTES
+    fields += [(0x3c + 8, rng.choice([0, WORLD_BASE + names, WORLD_BASE + names]), 4), (0x3c + 0x10, rng.randrange(3), 4),
+               (names + 4, 0, 4), (names + 0x14, 0, 4),
+               (0x16c + 8, rng.choice([0, WORLD_BASE + CONFIG_IDS]), 4), (0x16c + 0x10, rng.randrange(3), 4)]
     return fields
 
 
@@ -2340,8 +2345,6 @@ def config_campaign_id(rng, pool):
 SPECS += [
     Spec("GameConfig_Construct", 0x0040d170, "thiscall", [], ignore_bytes=CONFIG_STRING_OFFSETS),
     Spec("GameConfig_Destruct", 0x0040d470, "thiscall", [], eax_mask=0, presets=config_all_strings,
-         callees={0x004145f0: (0, "thiscall", "probe"),    # ~WCBareVectorBase<int>
-                  0x00414770: (0, "thiscall", "probe")},  # ~WCBareVectorBase<String>
          exempt_blocks=(0x0040d6ce,)),
     Spec("GameConfig_FontName", 0x00413070, "thiscall",
          [lambda rng, pool: WORLD_BASE + (0x134 if rng.random() < 0.1 else CONFIG_OUT + 4 * rng.randrange(8))],
@@ -5383,7 +5386,7 @@ SPECS += [
 # main_window_members.cpp; the base classes' run, not probed; Create and GetWindowClass call imports and
 # rely on the in-process tests).
 SMW_CALLEES = {address: (count, "thiscall", "probe") for address, count in (
-    (0x0060b9f0, 3), (0x0060bd80, 0))}
+    (0x0060bb80, 2), (0x0060bd80, 0))}
 SPECS += [
     Spec("CSiedlerMainWindow_Construct", 0x0045aca0, "thiscall", [anything, anything], callees=SMW_CALLEES),
     Spec("CSiedlerMainWindow_Destroy", 0x0045ad60, "thiscall", [], callees=SMW_CALLEES, eax_mask=0),

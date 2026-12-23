@@ -93,6 +93,7 @@
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
+#include "watcom/dictionary_lifetime.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -159,7 +160,7 @@ constexpr std::uintptr_t kStopBriefingAudio = 0x004979e0;    // Menus::StopBrief
 constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy (ours)
 constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase (ours)
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // std::string::~string (ours)
-constexpr std::uintptr_t kSkipListDestroy = 0x00499290;      // WCSkipListBase<..<int, String>>::~ (ours)
+constexpr std::uintptr_t kSkipListClear = 0x0060bd80;  // WCSkipNonTempBase::clear
 constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock (ours)
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock (ours)
@@ -350,9 +351,7 @@ void __fastcall CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self
     DeleteOwned(dialog->map_file);
     dialog->map_file = nullptr;
     // The dictionary of the map's own team setups and its value member.
-    dialog->team_setups.vtable = vtables::kWCValSkipListDict_IntString;
-    dialog->team_setups_value.Destroy();
-    S3RE_CALL(kSkipListDestroy, watcom::SkipListDestructor_499290)(&dialog->team_setups, nullptr);
+    watcom::DestroyDictionaryOf<int, msvc6::String>(&dialog->team_setups);
     EraseString(dialog->game_name);
     EraseString(dialog->map_name);
     EraseString(dialog->map_folder);
@@ -646,7 +645,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kStringTidy, 1>()
         .This<kStringErase, 2>()
         .This<kStringDestroy, 0>()
-        .This<kSkipListDestroy, 0>()
+        .This<kSkipListClear, 0>()
         .This<kGetLock, 0>()
         .This<kLockConstruct, 1>()
         .This<kLockDestroy, 0>()
