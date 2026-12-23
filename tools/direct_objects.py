@@ -468,6 +468,39 @@ def check_surface(p, c, name, alone, vbptrs, flip):
     print("  built, deleted, built as a part" + ("" if flip is None else ", the part destroyed"))
 
 
+# Win32::CWin32WaitableBag<T>: T, and the function that builds an object to
+# put into the bag (None: only an empty bag).
+BAGS = {"CWaitable": "?Win32_CEvent_Construct@game@s3re@@", "CGameThread": None}
+BAG_BYTES = 0x1C
+
+
+def check_bag(p, c, element, constructor):
+    """The bag's constructor is inlined everywhere, so the object is laid out
+    here with the compiler's two tables; its destructors are the program's."""
+    print(f"CWin32WaitableBag<{element}>")
+    tables = [n for n in p.address if n.startswith(f"??_7?$CWin32WaitableBag@U{element}" + FRAMEWORK)]
+    own = [p.address[n] for n in tables if "@6BCObject@" in n]
+    part = [p.address[n] for n in tables if "@6B?$WCPtrSList@" in n]
+    c.expect(f"the bag's own table and the list part's {tables}", len(own) == 1 and len(part) == 1 and len(tables) == 2)
+    if c.failed:
+        return
+    for through, table in (("the bag", own[0]), ("its list part", part[0])):
+        for filled in (False, True) if constructor else (False,):
+            p.reset()
+            event, link = HEAP + 0x400, HEAP + 0x500
+            last, count = (link, 1) if filled else (0, 0)
+            if filled:
+                p.call(p.one(constructor), event)
+                p.uc.mem_write(link, struct.pack("<2I", link, event))
+            p.uc.mem_write(OBJECT, struct.pack("<7I", own[0], part[0], 0x7F, last, count, 0, 0))
+            p.call(p.dword(table), OBJECT if table == own[0] else OBJECT + 4, 1)
+            c.expect(f"deleted through {through}, {count} in it: what was freed {p.events}",
+                     [b for what, b in p.events if what == "delete"] == ([link, event] if filled else []) + [OBJECT])
+            around = bytes(p.uc.mem_read(OBJECT - 0x100, 0x100)) + bytes(p.uc.mem_read(OBJECT + BAG_BYTES, 0x100))
+            c.expect("nothing written around the bag", all(b == FILL for b in around))
+    print("  deleted through both tables, empty" + (" and with an object in it" if constructor else ""))
+
+
 def disassemble(p, name):
     disassembler = Cs(CS_ARCH_X86, CS_MODE_32)
     starts = sorted(p.names)
@@ -601,13 +634,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--calls", action="store_true")
     parser.add_argument("--asm", metavar="CLASS")
-    parser.add_argument("--group", choices=("streams", "exceptions", "surfaces", "elements"), help="only these classes")
+    parser.add_argument("--group", choices=("streams", "exceptions", "surfaces", "bags", "elements"), help="only these classes")
     options = parser.parse_args()
     p = Program()
     if options.asm:
         return disassemble(p, options.asm)
     c = Checks(p, options.calls)
-    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "surfaces": SURFACES, "elements": ELEMENTS}
+    groups = {"streams": STREAMS, "exceptions": EXCEPTIONS, "surfaces": SURFACES, "bags": BAGS, "elements": ELEMENTS}
     chosen = {group: classes if options.group in (None, group) else {} for group, classes in groups.items()}
     for name, (alone, vbptrs, kind) in chosen["streams"].items():
         check(p, c, name, alone, vbptrs, kind)
@@ -615,6 +648,8 @@ def main():
         check_exception(p, c, name, *row)
     for name, row in chosen["surfaces"].items():
         check_surface(p, c, name, *row)
+    for element, constructor in chosen["bags"].items():
+        check_bag(p, c, element, constructor)
     c.p = p = ElementProgram()
     for name, row in chosen["elements"].items():
         check_element(p, c, name, *row)

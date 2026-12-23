@@ -332,6 +332,10 @@ CPP_CLASSES = {
         ("::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
     "WCPtrListBase<class Win32::CWin32Waitable,class WCValSList<class Win32::CWin32Waitable *> >":
         ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+    "Win32::CWin32WaitableBag<class Win32::CWin32Waitable>":
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+    "Win32::CWin32WaitableBag<class DirectX::CGameThread>":
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CGameThread>", "game/framework/thread_layout.h"),
     "WCPtrSList<class Win32::CWin32Waitable>":
         ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >":

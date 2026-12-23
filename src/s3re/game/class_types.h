@@ -163,8 +163,8 @@ struct CSurface;
 struct CThread;
 struct CTimer;
 struct CWaitable;
-struct CWaitableBag;
-struct CGameThreadBag;
+template <typename T>
+struct CWin32WaitableBag;
 struct CWin32Handle;
 struct CWindowBase;
 struct CreatePlayerMessage;

@@ -326,8 +326,6 @@ CLASSES = [
           "game/net/ftp_thread_methods.h"),
     Class("LobbyIdObject", "LobbyIdObject", "s3re::game::framework", "game/framework/framework_layout.h",
           "game/framework/lobby_id_object_methods.h"),
-    Class("CWaitableBag", "Win32_CWin32WaitableBag", "s3re::game::framework", "game/framework/thread_layout.h",
-          "game/framework/waitable_bag_methods.h"),
     Class("IsvSListIter", "WCIsvSListIter", "s3re::watcom", "watcom/isv_slist.h",
           "watcom/isv_slist_iter_methods.h"),
     Class("PtrVector", "PtrVector", "s3re::watcom", "watcom/ptr_vector.h", "watcom/ptr_vector_methods.h"),
@@ -516,7 +514,6 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "IsvSListIter": "s3re::watcom::IsvSListIter",
          "SLink": "s3re::watcom::SLink",
          "CStaticControl": "s3re::game::ui::CStaticControl",
-         "CWaitableBag": "s3re::game::framework::CWaitableBag",
          "CFTPThread": "s3re::game::menus::CFTPThread",
          "AiGridCell": "s3re::game::ai::AiGridCell",
          "Building": "s3re::game::layout::Building"}

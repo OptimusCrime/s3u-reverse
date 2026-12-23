@@ -65,7 +65,7 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint32_t lobby_origin;  // +0x10c 2: the dialogs were opened from the connection dialog, 7: the lobby
     std::uint8_t unk110;         // +0x110 constructor argument 4 (set: start in state 3)
     std::uint8_t unk111[3];
-    framework::CWaitableBag waits;  // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
+    msvc6::ObjectBytes<framework::CWaitableBag> waits;  // +0x114 what the thread's loop waits for: the timer, the event queue, shared->event
     s3re::game::CMessageBox* message_box;  // +0x130 the one being shown (ShowMessageBox)
     std::uint8_t unk134;         // +0x134 1 while a message box is shown; 0 when vf13 is about to start the
                                  //        startup map (checked by our hook)

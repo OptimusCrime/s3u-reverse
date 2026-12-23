@@ -660,7 +660,7 @@ s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_462b80(s3re::watcom:
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_462ba0(s3re::watcom::IsvSList* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00462bc0, watcom::SListDestructor_462bc0), self, flags);  // WCValSList_Win32_CWin32Waitable
 }
-s3re::game::framework::CWaitableBag* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWaitableBag* self, void*, std::uint32_t flags) {
+s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00463020, game::Win32_CWin32WaitableBag_Waitable_Destructor), self, flags);  // Win32::CWin32WaitableBag_Win32_CWin32Waitable
 }
 s3re::game::gfx::CMouseSurface* __fastcall ScalarDeletingDestructor_469050(s3re::game::gfx::CMouseSurface* self, void*, std::uint32_t flags) {
@@ -762,7 +762,7 @@ s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5b7d70(s3re::watcom:
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5b7e30(s3re::watcom::IsvSList* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b7e50, watcom::SListDestructor_5b7e50), self, flags);  // WCValSList_DirectX_CPalette
 }
-s3re::game::framework::CGameThreadBag* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CGameThreadBag* self, void*, std::uint32_t flags) {
+s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* __fastcall ScalarDeletingDestructor_5b8440(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005b8460, game::Win32_CWin32WaitableBag_CGameThread_Destructor), self, flags);  // Win32::CWin32WaitableBag_DirectX_CGameThread
 }
 s3re::game::framework::DirectDrawDevice* __fastcall ScalarDeletingDestructor_5b8540(s3re::game::framework::DirectDrawDevice* self, void*, std::uint32_t flags) {

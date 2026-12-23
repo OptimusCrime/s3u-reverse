@@ -6204,13 +6204,13 @@ SPECS += [
           lambda rng, pool: rng.choice([0, 1, rng.getrandbits(32)]), anything, one_of(0, 1)],
          presets=mdt_parts, globals=mdt_mission, new_fails=0.2,
          callees={0x00415610: (0, "thiscall", "probe"), 0x005b6530: (0, "thiscall", "probe"),
-                  0x00417d10: (1, "thiscall", "probe"), 0x00610320: (0, "thiscall", "probe"),
+                  0x00417d10: (1, "thiscall", "probe"),  # (CObject() and ~CObject run)
                   0x0060cc70: (1, "thiscall", "this"), 0x00610960: (1, "thiscall", "throw")}),
     Spec("MenusDrawThread_Destroy", 0x00493140, "fastcall", [one_of(WORLD_BASE + MDT_OBJECT + 4), anything],
          presets=mdt_parts,
          callees={0x0060b500: (1, "thiscall", "probe", lt_get_link), 0x005b7ff0: (1, "thiscall", "probe"),
                   0x0060b560: (0, "thiscall", "probe"), 0x0059f200: (0, "thiscall", "probe"),
-                  0x0060b5a0: LIST_BASE_DESTROY, 0x00610330: (0, "thiscall", "probe"),
+                  0x0060b5a0: LIST_BASE_DESTROY,
                   0x00416da0: (0, "thiscall", "probe"), 0x005b65a0: (0, "thiscall", "probe")},
          virtuals={0: 1}, exempt_blocks=(0x0049322a,), eax_mask=0),
 ]

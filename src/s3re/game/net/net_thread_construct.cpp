@@ -72,7 +72,6 @@ namespace s3re::game {
 
 namespace {
 
-constexpr std::uintptr_t kObjectConstruct = 0x00610320;         // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;    // WCSkipNonTempBase(probability, levels, dups)
 constexpr std::uintptr_t kExecuteVectorConstruct = 0x004728a0;  // WCPtrSortedVector<CExecuteType> base (ours)
 constexpr std::uintptr_t kVectorConstruct = 0x00468330;         // WCVectorBase<void*> (ours)
@@ -82,7 +81,6 @@ constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (ours)
 
-constexpr std::uint32_t kAllExceptions = 0x7f;
 constexpr std::uint32_t kVectorGrow = 0x6f;  // the vectors' +4 after construction
 constexpr std::uint32_t kVectorLength = 10;
 constexpr std::uint32_t kVectorStep = 5;
@@ -125,11 +123,7 @@ net::NetThread::NetThread() {
     is_host = 0;
     host_index = kNone;
     // The waitable bag.
-    waits->Construct();
-    auto* const waitables = ::new (waits->waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
-    msvc6::StoreVtableWord(waits.get(), vtables::kCWin32WaitableBag);
-    msvc6::StoreVtableWord(waitables, vtables::kWaitablePtrSList);  // the bag's second vtable
-    waitables->exceptions = kAllExceptions;
+    ::new (waits.get()) framework::CWaitableBag;
     // The execute-type dictionary and the vectors.
     execute_types.Construct(kSkipListProbability, kSkipListLevels, 0);
     execute_types.vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
@@ -243,7 +237,6 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
         stubs.This<framework::thread_parts::kEventConstruct, 0>()
             .This<framework::thread_parts::kEventCreate, 4>()
             .This<framework::thread_parts::kSectionConstruct, 0>()
-            .This<kObjectConstruct, 0>()
             .This<kSkipNonTempConstruct, 3>()
             .This<kExecuteVectorConstruct, 2>()
             .This<kVectorConstruct, 2>()

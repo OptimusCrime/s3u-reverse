@@ -86,18 +86,15 @@ void EnsureBag(CWaitable* self, std::uint32_t line) {
     if (self->bag != nullptr) {
         return;
     }
-    auto* bag = static_cast<CWaitableBag*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(CWaitableBag)));
-    if (bag != nullptr) {
-        bag->Construct();
-        framework::ConstructWaitableList(bag);
-    }
+    void* const memory = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(sizeof(CWaitableBag));
+    CWaitableBag* const bag = memory != nullptr ? ::new (memory) CWaitableBag : nullptr;
     self->bag = bag;
     if (bag == nullptr) {
         using ThrowFn = void(__fastcall*)(const char* what, const char* file, std::uint32_t line);
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpBag.c_str(),
                                                                          texts::kSynchronizeFile.c_str(), line);
     }
-    framework::AppendWaitable(self->bag->waitables.get(), self);
+    framework::AppendWaitable(self->bag, self);
 }
 
 }  // namespace
@@ -113,7 +110,8 @@ std::uint32_t __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(framewo
 std::uint32_t framework::CWaitable::WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout,
                                                                std::uint32_t wakeMask) {
     EnsureBag(this, kLineDispatchingBag);
-    return bag->WaitForDispatchingMessages(queue, timeout, wakeMask);
+    return S3RE_CALL(kBagWaitDispatching, Win32_CWin32WaitableBag_WaitForDispatchingMessages)(bag, nullptr, queue, timeout,
+                                                                                          wakeMask);
 }
 
 // Purpose: Waits until either the waitable is signalled or a window message
@@ -125,7 +123,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(framework::CWaitable* s
 
 std::uint32_t framework::CWaitable::MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask) {
     EnsureBag(this, kLineMsgWaitBag);
-    return bag->MsgWaitFor(timeout, wakeMask) == 0 ? 1u : 0u;
+    return S3RE_CALL(kBagMsgWaitFor, Win32_CWin32WaitableBag_MsgWaitFor)(bag, nullptr, timeout, wakeMask) == 0 ? 1u : 0u;
 }
 
 using WaitDispatchingFn = decltype(&Win32_CWin32Waitable_WaitForDispatchingMessages);
@@ -205,7 +203,7 @@ WaitRun RunWait(WaitDispatchingFn dispatching, MsgWaitForFn msgWait, bool hasBag
     if (!hasBag && waitable->bag != nullptr) {
         const auto w = reinterpret_cast<std::uintptr_t>(waitable);
         const auto b = reinterpret_cast<std::uintptr_t>(waitable->bag);
-        const auto n = reinterpret_cast<std::uintptr_t>(waitable->bag->waitables->last);
+        const auto n = reinterpret_cast<std::uintptr_t>(waitable->bag->last);
         const auto* bagWords = reinterpret_cast<const std::uint32_t*>(waitable->bag);
         for (std::size_t i = 0; i < sizeof(CWaitableBag) / 4; ++i) {
             run.bag.push_back(Describe(bagWords[i], w, b, n));

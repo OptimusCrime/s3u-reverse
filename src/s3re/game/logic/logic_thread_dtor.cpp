@@ -129,7 +129,7 @@ CLogicThread::~CLogicThread() noexcept(false) {
     }
     DestroyArray(messages, sizeof(MessageLine), kMessageLines, kMessageLineDestroy);
     DestroyChatText(chat_text);
-    framework::DestroyWaitableBag(wait_set.get());
+    watcom::DestroyInPlace(wait_set.get());
     DestroyArray(save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, kStringDestroy);
 }
 
@@ -171,8 +171,6 @@ constexpr std::uint32_t kWaitableBag = 0x3d8;
 constexpr std::uint32_t kTimer = 0x3b8;
 
 constexpr std::uint32_t kWorld = 0x39c;
-
-constexpr std::uintptr_t kObjectDestroy = 0x00610330;
 
 constexpr std::uintptr_t kIsvListBaseDestroy = 0x0060b5a0;
 
@@ -285,7 +283,7 @@ Outcome Run(const Case& c, bool deleting, DestroyFn destroy, TestDeletingFn dele
             watcom::LeaveDestroyedListBase(world, self);
             return 0u;
         });
-        stubs.Install<0, kObjectDestroy>();
+        // (~CObject 0x610330 runs: the original calls it for the bag and the bases, ours is C++)
         stubs.Install<0, framework::thread_parts::kHandleClose>();
         stubs.Install<1, 0x005b7ff0>();  // WCValListBase::base_destroy_link (the list's slot 1)
         void* const self = g_image + 4;

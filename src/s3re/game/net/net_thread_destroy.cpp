@@ -76,7 +76,7 @@ std::uint32_t __fastcall SkipListDestructor_472120(s3re::watcom::SkipNonTempBase
 namespace s3re::game {
 std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // game/net/net_help_types.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(
-    s3re::game::framework::CWaitableBag* self, void*);  // game/framework/win32_app_destructors.cpp
+    s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void*);  // game/framework/win32_app_destructors.cpp
 void __fastcall CNetThreadBase_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // game/net/net_thread_base.cpp
 }  // namespace s3re::game
 
@@ -192,7 +192,7 @@ net::NetThread::~NetThread() noexcept(false) {
         }
     }
     Empty(&acknowledge_vector);
-    waits->waitables->ClearAndDestroy();
+    waits->ClearAndDestroy();
     if (event_file != 0) {
         framework::DestructorOf(event_file).DeletingDestructor(kDeleteFlag);
     }
@@ -220,7 +220,7 @@ net::NetThread::~NetThread() noexcept(false) {
         nullptr);
     S3RE_CALL(kDictBaseDestroy, watcom::SkipListDestructor_472120)(
         &execute_types, nullptr);
-    waits->Waitable_Destructor();
+    S3RE_CALL(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor)(waits.get(), nullptr);
 }
 
 #if S3RE_WITH_TESTS
