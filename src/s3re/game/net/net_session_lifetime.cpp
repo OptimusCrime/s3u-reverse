@@ -97,7 +97,6 @@ constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
 constexpr std::uint32_t kSkipListProbability = 3;
 constexpr std::uint32_t kSkipListLevels = 8;
-constexpr std::uint32_t kSkipListDuplicates = 0;
 constexpr std::uint8_t kFrameAllocatorByte = 0;  // the original's uninitialized frame byte (see above)
 
 #pragma pack(push, 1)
@@ -141,10 +140,8 @@ net::NetSession::NetSession() : CGameNetSession(&g_applicationGuid.get()) {
     ResetPlayerFields(this);
     MakeEmpty(&long_name);
     MakeEmpty(&short_name);
-    sync_list.Construct(kSkipListProbability, kSkipListLevels, kSkipListDuplicates);
-    sync_list.info.flags = 0;
-    sync_list.info.unk04 = 0;
-    sync_list.vtable = vtables::kWCValSkipListDict_ULongSyncInfo;
+    ::new (sync_list.get()) SyncInfoDictionary(kSkipListProbability, kSkipListLevels);
+    *sync_list->last.Value() = SyncInfo{};
 }
 
 // Purpose: builds the game's network session object (the DirectPlay
@@ -164,12 +161,7 @@ void EraseAll(msvc6::String* s) {
 
 net::NetSession::~NetSession() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCNetSession);
-    sync_list.vtable = vtables::kWCSkipListBase_ULongSyncInfo;
-    if (sync_list.count != 0) {
-        watcom::ErrorHook(&sync_list);
-    }
-    sync_list.Clear();
-    sync_list.vtable = vtables::kWCExcept;
+    watcom::DestroyInPlace(sync_list.get());
     EraseAll(&short_name);
     msvc6::String_Tidy(&short_name, nullptr, 1);
     EraseAll(&long_name);
@@ -217,7 +209,7 @@ void CloseUnderLock(net::NetSession* self) {
     GameDebugLog(texts::kNetCloseSession);
     g_gameSettings.get().Reset();
     ResetPlayerFields(self);
-    static_cast<watcom::SkipNonTempBase*>(&self->sync_list)->Clear();
+    self->sync_list->Clear();
     CloseDirectPlay(self);
 }
 
@@ -262,6 +254,12 @@ std::uint32_t DestroyEffects(const kit::Call& call, const std::uint32_t*) {
     if (call.callee == kOperatorNew) {
         auto* const count = reinterpret_cast<std::uint32_t*>(kit::Current().base + kNewCount);
         return static_cast<std::uint32_t>(kit::Current().base + kNewBlocks + 0x80 * ((*count)++ % 8));
+    }
+    if (call.callee == kSkipNonTempConstruct) {
+        // As the real one, it clears the dictionary's +4 (the template's
+        // inlined WCExcept part does so too).
+        *reinterpret_cast<std::uint32_t*>(kit::Current().base + kThis + offsetof(net::NetSession, sync_list) +
+                                          offsetof(watcom::SkipNonTempBase, unk04)) = 0;
     }
     return call.callee * 2654435761u ^ call.args[0] ^ call.self * 40503u;
 }
@@ -400,9 +398,9 @@ std::uint32_t __fastcall WrongDestroy(net::NetSession* self, void* edx) {
 
 // Wrong: leaves the dictionary's +0x80 alone.
 net::NetSession* __fastcall WrongConstruct(net::NetSession* self, void* edx) {
-    const std::uint32_t keep = self->sync_list.info.unk04;
+    const std::uint32_t keep = self->sync_list->last.Value()->unk04;
     net::NetSession* const eax = CNetSession_Construct(self, edx);
-    self->sync_list.info.unk04 = keep;
+    self->sync_list->last.Value()->unk04 = keep;
     return eax;
 }
 

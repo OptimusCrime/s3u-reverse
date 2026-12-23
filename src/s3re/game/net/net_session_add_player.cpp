@@ -269,11 +269,11 @@ std::uint32_t __fastcall CNetSession_OnCreatePlayer(net::NetSession* self, void*
     } else {
         GameDebugLog(texts::kNetOnAddPlayer, id);
         S3RE_CALL(0x005bc950, DirectX_CGameNetSession_OnCreatePlayer)(self, nullptr, message);
-        net::SyncInfoDictionary* const sync = &self->sync_list;
-        sync->key = id;
-        if (watcom::SkipListOf(sync)->BaseFind(&sync->key) != nullptr) {
-            sync->key = id;
-            watcom::SkipListOf(sync)->BaseRemove(&sync->key);
+        net::SyncInfoDictionary* const sync = self->sync_list.get();
+        sync->last.key = id;
+        if (sync->Plain()->BaseFind(&sync->last.key) != nullptr) {
+            sync->last.key = id;
+            sync->Plain()->BaseRemove(&sync->last.key);
             GameDebugLog(texts::kNetDeletingAddSync, id);
         }
         if (static_cast<std::uint8_t>(S3RE_CALL(kIsHost, GameSettings_IsHost)(&g_gameSettings, nullptr)) == 0) {
@@ -471,7 +471,7 @@ std::uint32_t __fastcall WrongOnCreatePlayer(net::NetSession* self, void* edx, c
     const std::uint32_t eax = CNetSession_OnCreatePlayer(self, edx, player);
     auto* const session = self;
     if (session->closed == 0) {
-        session->sync_list.key = 0;
+        session->sync_list->last.key = 0;
     }
     return eax;
 }
