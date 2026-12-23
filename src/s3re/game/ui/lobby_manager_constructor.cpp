@@ -181,7 +181,7 @@ CLobbyManager::CLobbyManager(lobby::LobbyClient* client_) {
     const lobby::GroupRecord* const builtEntry = entry.ConstructEntry();
     lobby_group->ConstructFull(ctor::kLobbyGroupId, 0, &second, &first, 0, builtEntry, 0, 0);
     // 0x45085e..0x4508e4: the entry's host string and the locals destroyed.
-    DestroyString(&entry.address.host);
+    DestroyString(&entry.address->host);
     DestroyString(&second);
     DestroyString(&first);
 

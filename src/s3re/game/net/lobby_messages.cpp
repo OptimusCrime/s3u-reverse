@@ -143,7 +143,7 @@ void AppendSockAddr(framework::CLMGeneric* self, const lobby::SocketAddress* add
 }
 
 void AppendGroup(framework::CLMGeneric* self, const GroupRecord* group, bool entry) {
-    AppendSockAddr(self, &group->address);
+    AppendSockAddr(self, group->address.get());
     AppendField(self, group->guid, sizeof(group->guid));
     AppendDword(self, group->version);
     AppendDword(self, group->build[0]);
@@ -569,7 +569,7 @@ void* RunAddGroup2(bool o, s3re::game::framework::CLMGeneric* self, const Inputs
 }
 void* RunAddPlayer(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
     return Pick(o, Original_Lobby_CLMAddPlayerToGroup_Construct, &Lobby_CLMAddPlayerToGroup_Construct)(
-        self, nullptr, in.d[0], in.d[1], &in.s[0], &in.group.address, &in.s[1]);
+        self, nullptr, in.d[0], in.d[1], &in.s[0], in.group.address.get(), &in.s[1]);
 }
 void* RunUpdateGroup(bool o, s3re::game::framework::CLMGeneric* self, const Inputs& in) {
     return Pick(o, Original_Lobby_CLMUpdateGroup_Construct, &Lobby_CLMUpdateGroup_Construct)(
@@ -603,7 +603,7 @@ int CompareMessages(test::Context& ctx, const Runner* runners, int count, int ca
             in.d[2] ^= kGroupHasAddress;  // the group record with or without its address
         }
         ctx.rng().Fill(&in.group, sizeof(in.group));
-        std::memset(&in.group.address.host, 0, sizeof(String));  // the host name: no buffer, empty
+        std::memset(&in.group.address->host, 0, sizeof(String));  // the host name: no buffer, empty
         ctx.rng().Fill(in.data, sizeof(in.data));
         ctx.rng().Fill(in.statuses, sizeof(in.statuses));
         ctx.rng().Fill(&in.players, sizeof(in.players));

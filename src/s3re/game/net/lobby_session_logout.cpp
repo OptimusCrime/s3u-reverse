@@ -704,7 +704,7 @@ void UnwindGroupLocals(GroupStage stage, lobby::GroupRecord* entry, SocketAddres
         copy->host.TidyFree();
         break;
     case GroupStage::EntryDestroying:
-        entry->address.host.TidyFree();
+        entry->address->host.TidyFree();
         return;
     }
     S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(entry, nullptr);
@@ -712,16 +712,15 @@ void UnwindGroupLocals(GroupStage stage, lobby::GroupRecord* entry, SocketAddres
 
 void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
     lobby::GroupRecord entry;
-    SocketAddress copy;
+    msvc6::ObjectBytes<SocketAddress> copy;
     volatile GroupStage stage = GroupStage::None;
     __try {
         S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(&entry, nullptr);
         stage = GroupStage::Entry;
-        (&copy)
-            ->Copy(&session->local);  // its own address
+        copy->Copy(session->local.get());  // its own address
         stage = GroupStage::Copy;
-        copy.SetPort(0);
-        entry.address.Assign(session->ownPlayer->GetAddress());
+        copy->SetPort(0);
+        entry.address->Assign(session->ownPlayer->GetAddress());
         std::memcpy(entry.guid, g.guid, sizeof(entry.guid));
         entry.version = g.version;
         entry.build[0] = g.build[0];
@@ -730,12 +729,12 @@ void CreateUnderSection(LobbySession* session, const GameGroupArgs& g) {
         entry.league = g.league;
         SendAddGroup(session, g, &entry, &stage);
         stage = GroupStage::CopyDestroying;
-        DestroyStringInline(&copy.host, SplitBy::Assign, EraseEnd::Eos);
+        DestroyStringInline(&copy->host, SplitBy::Assign, EraseEnd::Eos);
         stage = GroupStage::EntryDestroying;
-        DestroyStringInline(&entry.address.host, SplitBy::Assign, EraseEnd::Direct);
+        DestroyStringInline(&entry.address->host, SplitBy::Assign, EraseEnd::Direct);
     } __finally {
         if (AbnormalTermination()) {
-            UnwindGroupLocals(stage, &entry, &copy);
+            UnwindGroupLocals(stage, &entry, copy.get());
         }
     }
 }
@@ -1049,7 +1048,7 @@ void InstallStubs(test::CalleeStubs& stubs, std::uint32_t lost) {
     });
     stubs.Install<0, kEntryConstruct>([](CGameData* w, std::uint32_t self, A) {
         MaybeThrow();
-        PutRandomString(&static_cast<lobby::GroupRecord*>(AsPointer(Address(w) + self))->address.host, kHostAAt);
+        PutRandomString(&static_cast<lobby::GroupRecord*>(AsPointer(Address(w) + self))->address->host, kHostAAt);
         return Address(w) + self;
     });
     stubs.Install<1, kAddressCopy>([](CGameData* w, std::uint32_t self, A) {

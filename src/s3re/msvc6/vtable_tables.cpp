@@ -5392,7 +5392,7 @@ extern const std::uintptr_t g_vtable_0x65d378[] = {
 // Lobby::CSocketAddress: kCSocketAddress
 extern const std::uintptr_t g_vtable_0x65d380[] = {
     S3RE_CLASS_DATA(0x6680c0),  // raw-ok: RTTI complete object locator
-    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005ed210, s3re::game::Lobby_CSocketAddress_vf00)),
+    reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x005ed210, s3re::game::Lobby_CSocketAddress_IsEqual)),
 };
 
 // Lobby::CAddress: kCAddress

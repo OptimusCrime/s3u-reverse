@@ -41,6 +41,8 @@ extern const std::type_info* const g_class_0x69d030;  // .?AVCRemotePlayer@Direc
 extern const std::type_info* const g_class_0x69d608;  // .?AVCGameRemotePlayer@DirectX@@: typeid(::s3re::game::framework::CGameRemotePlayer)
 extern const std::type_info* const g_class_0x69f640;  // .?AVCDrawer@priv@Menus@@: typeid(::s3re::game::menus::CDrawer)
 extern const std::type_info* const g_class_0x69f908;  // .PAVCFileNotFound@Win32@@: typeid(::s3re::game::framework::CFileNotFound*)
+extern const std::type_info* const g_class_0x7a1ce0;  // .?AVCAddress@Lobby@@: typeid(::s3re::game::lobby::CAddress)
+extern const std::type_info* const g_class_0x7a1d00;  // .?AVCSocketAddress@Lobby@@: typeid(::s3re::game::lobby::SocketAddress)
 extern const std::type_info* const g_class_0x7a3380;  // .PAVCDataError@priv@Lobby@@: typeid(::s3re::game::lobby::CDataError*)
 extern const std::type_info* const g_class_0x7a33a8;  // .PAVCSyncError@priv@Lobby@@: typeid(::s3re::game::lobby::CSyncError*)
 extern const std::type_info* const g_class_0x7a3cc8;  // .PAVCReparseError@priv@Lobby@@: typeid(::s3re::game::lobby::CReparseError*)
@@ -2631,8 +2633,6 @@ extern std::uintptr_t g_class_0x7a14c8[];
 extern std::uintptr_t g_class_0x7a14f0[];
 extern std::uintptr_t g_class_0x7a1518[];
 extern std::uintptr_t g_class_0x7a1538[];
-extern std::uintptr_t g_class_0x7a1ce0[];
-extern std::uintptr_t g_class_0x7a1d00[];
 extern std::uintptr_t g_class_0x7a21f8[];
 extern std::uintptr_t g_class_0x7a2a48[];
 extern std::uintptr_t g_class_0x7a3000[];

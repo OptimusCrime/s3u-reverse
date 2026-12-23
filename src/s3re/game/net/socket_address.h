@@ -4,16 +4,43 @@
 // port, or a host name until it is resolved.
 
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game::lobby {
 
+struct SocketAddress;
+
 #pragma pack(push, 1)
-// Lobby::CSocketAddress (0x24 bytes). +0x04..+0x13 is a sockaddr_in.
-struct SocketAddress {
-    std::uint32_t vtable;   // +0x00
+// Lobby::CAddress (vtable 0x65d388): a network address of the lobby's
+// protocol. Its only slot is pure; CSocketAddress is the only class below it,
+// so the slot takes that class.
+struct CAddress {
+    CAddress();
+    virtual std::uint32_t IsEqual(const SocketAddress* other) = 0;  // slot 0
+};
+static_assert(sizeof(CAddress) == 4);
+
+// Lobby::CSocketAddress (0x24 bytes; vtable 0x65d380): a real C++ virtual
+// class (docs/virtual_classes_plan.md); its constructors are in
+// lobby_socket_address.cpp and lobby_address_parse.cpp. +0x04..+0x13 is a
+// sockaddr_in. The original's second base Lobby::CWinsockLoader (+0x04) is
+// empty: its constructor is called in ours. The original's destructor (not
+// virtual) only destroys `host`, which the code that owns an address does
+// itself. Code that builds one explicitly through the hooked functions holds
+// msvc6::ObjectBytes<SocketAddress>.
+struct SocketAddress : CAddress {
+    S3RE_GAME_HEAP_OPERATORS
+    SocketAddress(std::uint32_t address, std::uint32_t port);  // 0x5ec9f0 (host order)
+    explicit SocketAddress(const void* sockaddr);              // 0x5ecd00
+    explicit SocketAddress(const msvc6::String* text);         // 0x5eca70 "host:port"
+    SocketAddress(const SocketAddress& other);                 // 0x5ecd50
+    SocketAddress& operator=(const SocketAddress&) = delete;   // the original's is Assign (0x5ed590), a hooked function
+    std::uint32_t IsEqual(const SocketAddress* other) override;  // slot 0: 0x5ed210
+
+    // vptr                 // +0x00
     std::uint16_t family;   // +0x04 AF_INET
     std::uint16_t port;     // +0x06 network order
     std::uint32_t address;  // +0x08 network order
@@ -33,7 +60,6 @@ struct SocketAddress {
     std::uint32_t Less(const s3re::game::lobby::SocketAddress* other);
     void Resolve();
     void SetPort(std::uint32_t port);
-    std::uint32_t vf00(const s3re::game::lobby::SocketAddress* a);
     // </generated methods>
 };
 #pragma pack(pop)

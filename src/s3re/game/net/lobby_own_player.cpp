@@ -80,7 +80,7 @@ std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneri
 namespace s3re::game {
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(
     s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
-    const msvc6::String* text, lobby::SocketAddress address,
+    const msvc6::String* text, msvc6::ObjectBytes<lobby::SocketAddress> address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -166,7 +166,7 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
         c.Push(&FreeBlock, block);
         lobby::Player* made = nullptr;
         if (block != nullptr) {
-            const lobby::SocketAddress* const sessionAddress = &session->local;
+            const lobby::SocketAddress* const sessionAddress = session->local.get();
             if (h.kind == Kind::Message14) {
                 BuildString(c, &second, texts::kEmpty.c_str(), kDefaultTemps);
                 c.Pop();
@@ -175,8 +175,7 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString | kSecondString;
                 c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first, &flags, kSecondString);
-                address.Copy(
-                    sessionAddress);
+                address->Copy(sessionAddress);
                 const std::uint32_t id = S3RE_CALL(kMessage14Id, Lobby_CLMMessage14_GetDword4)(message, nullptr);
                 made = S3RE_CALL(kPlayerFull, LobbyClient_CPlayer_ConstructFull)(
                     static_cast<lobby::Player*>(block), nullptr, id, 0, &first, &second, address, 0);
@@ -184,9 +183,8 @@ void HandleOwnPlayer(s3re::game::lobby::MessageHandler* self, s3re::game::lobby:
                 first.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
                 flags = kFirstString;
                 c.PushIf(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &first, &flags, kFirstString);
-                address.Copy(
-                    sessionAddress);
-                c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
+                address->Copy(sessionAddress);
+                c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), address.get());
                 const msvc6::String* const text = S3RE_CALL(kMessage36Text, Lobby_CLMMessage36_GetText)(message, nullptr, &second);
                 c.Pop();
                 flags = kFirstString | kSecondString;

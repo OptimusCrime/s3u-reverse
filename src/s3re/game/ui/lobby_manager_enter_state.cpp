@@ -78,7 +78,7 @@ void SetNewGroup(CLobbyManager* self, const NewGroupCase& c) {
     BuildGroup(group.get(), &entry, c.type, &first, &second);
     self->SetGroup((self->*c.slot).get(), group.get(), &name);
     group->Destroy();
-    EndString(&entry.address.host, c.entryHost);
+    EndString(&entry.address->host, c.entryHost);
     EndString(&first, c.first_);
     EndString(&second, c.second_);
     EndString(&name, c.name_);

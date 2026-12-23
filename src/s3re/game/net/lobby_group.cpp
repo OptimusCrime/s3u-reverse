@@ -263,7 +263,7 @@ void Unwind(Group* group, std::int32_t state) {
         group->name.Destroy();
         return;
     case 8:
-        group->entry.address.host.TidyFree();
+        group->entry.address->host.TidyFree();
         group->description.Destroy();
         group->name.Destroy();
         return;
@@ -376,7 +376,7 @@ void DestroyGroup(Group* group, volatile std::int32_t* state) {
     *state = 2;
     watcom::DestroyInPlace(PlayersOf(group));
     // The entry record's host name.
-    String* const host = &group->entry.address.host;
+    String* const host = &group->entry.address->host;
     *state = 8;
     host->Erase(0, msvc6::detail::Npos());
     *state = 1;
@@ -587,7 +587,7 @@ void CopyEntryFields(GroupRecord* to, const GroupRecord* from) {
 }
 
 void CopyEntry(Group* group, const GroupRecord* entry) {
-    group->entry.address.Copy(&entry->address);
+    group->entry.address->Copy(entry->address.get());
     CopyEntryFields(&group->entry, entry);
 }
 
@@ -759,7 +759,7 @@ void AssignGroup(Group* group, const Group* other) {
                 S3RE_CALL(0x004732f0, watcom::VectorBaseCopy_4732f0)(to, nullptr, from);
             });
     }
-    group->entry.address.Assign(&other->entry.address);
+    group->entry.address->Assign(other->entry.address.get());
     CopyEntryFields(&group->entry, &other->entry);
     group->player_count = other->player_count;
     group->max_players = other->max_players;
@@ -814,14 +814,14 @@ void AssignDefaultEntry(Group* group, const GroupRecord* info) {
     GroupRecord entry;
     S3RE_CALL(kEntryCopy, Lobby_CGroupEntry_Copy)(&entry, nullptr, info);
     __try {
-        group->entry.address.Assign(&entry.address);
+        group->entry.address->Assign(entry.address.get());
     } __finally {
         if (AbnormalTermination()) {
             S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0)(&entry, nullptr);
         }
     }
     CopyEntryFields(&group->entry, &entry);
-    DestroyHost(&entry.address.host);
+    DestroyHost(&entry.address->host);
 }
 
 // The local CGroupInfo's +0x38..+0x47 are never written by its constructor
@@ -838,7 +838,7 @@ void ResetEntry(Group* group) {
             S3RE_CALL(kGroupInfoDestroy, DestroyStringMember14_455170)(&info, nullptr);
         }
     }
-    DestroyHost(&info.address.host);
+    DestroyHost(&info.address->host);
 }
 
 // The +0x100 vector emptied inline; EAX of operator delete.

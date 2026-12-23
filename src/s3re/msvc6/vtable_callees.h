@@ -615,7 +615,7 @@ void __fastcall Lobby_CLMMessageHandler_OnMessage25(void*, void*, std::uint32_t,
 void __fastcall Lobby_CLMMessageHandler_OnMessage33(void*, void*, std::uint32_t, const void*);  // 0x5f2ed0 game/net/lobby_message_handler.cpp
 void __fastcall Lobby_CLMMessageHandler_OnMessage28(void*, void*, std::uint32_t, const void*);  // 0x5f3790 game/net/lobby_message_handler.cpp
 s3re::msvc6::String* __fastcall LobbyClient_CLobbyClientError_Describe(s3re::game::lobby::CLobbyClientError* self, void*, s3re::msvc6::String* result);  // 0x5d9cc0 game/net/lobby_player_records.cpp
-std::uint32_t __fastcall Lobby_CSocketAddress_vf00(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a);  // 0x5ed210 game/net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CSocketAddress_IsEqual(s3re::game::lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a);  // 0x5ed210 game/net/lobby_socket_address.cpp
 s3re::game::lobby::CSocketError* __fastcall Lobby_CSocketError_ScalarDeletingDestructor(s3re::game::lobby::CSocketError* self, void*, std::uint32_t flags);  // 0x5ed970 game/net/lobby_socket_error.cpp
 s3re::msvc6::String* __fastcall Lobby_CSocketError_Describe(s3re::game::lobby::CSocketError* self, void*, s3re::msvc6::String* result);  // 0x5eda90 game/net/lobby_socket_error.cpp
 s3re::game::lobby::CUDPSession* __fastcall Lobby_CUDPSession_ScalarDeletingDestructor(s3re::game::lobby::CUDPSession* self, void*, std::uint32_t flags);  // 0x5ee0c0 game/net/lobby_udp_session.cpp

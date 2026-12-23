@@ -142,7 +142,7 @@ S3RE_HOOK(0x00450ae0, DestroyStringMember14_450ae0, decltype(&DestroyStringMembe
 // Purpose: Destructor of a lobby group entry (Lobby::CGroupEntry: the host
 // name of its address at +0x14; also run by exception cleanup).
 void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void* /*edx*/) {
-    msvc6::String_Destroy(&self->address.host, nullptr);
+    msvc6::String_Destroy(&self->address->host, nullptr);
 }
 
 S3RE_HOOK(0x00455170, DestroyStringMember14_455170, decltype(&DestroyStringMember14_455170), Original_DestroyStringMember14_455170, DestroyStringMember14_455170);
@@ -150,7 +150,7 @@ S3RE_HOOK(0x00455170, DestroyStringMember14_455170, decltype(&DestroyStringMembe
 // Purpose: Destructor of a lobby group info (Lobby::CGroupInfo: the host
 // name of its address at +0x14; also run by exception cleanup).
 void __fastcall DestroyStringMember14_455170(s3re::game::lobby::GroupRecord* self, void* /*edx*/) {
-    msvc6::String_Destroy(&self->address.host, nullptr);
+    msvc6::String_Destroy(&self->address->host, nullptr);
 }
 
 S3RE_HOOK(0x004581a0, DestroyStringMember04_4581a0, decltype(&DestroyStringMember04_4581a0), Original_DestroyStringMember04_4581a0, DestroyStringMember04_4581a0);

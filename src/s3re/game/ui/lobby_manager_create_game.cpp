@@ -111,7 +111,7 @@ void PreparePasswordGame(CLobbyManager* self, const msvc6::String* description, 
     group->ConstructFull(kNewGroupKind, 0, &c, &b, 0, builtEntry, 0, 0);
     self->SwitchGroup(group.get(), self->group258.get(), &a);
     group->Destroy();
-    msvc6::String_Destroy(&entry.address.host, nullptr);
+    msvc6::String_Destroy(&entry.address->host, nullptr);
     EraseAndTidy(&c);
     EraseAndTidy(&b);
     EraseAndTidy(&a);

@@ -64,7 +64,7 @@ namespace s3re::game {
 namespace s3re::game {
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(
     s3re::game::lobby::Player* self, void* edx, std::uint32_t id, std::uint32_t unk08, const msvc6::String* name,
-    const msvc6::String* text, lobby::SocketAddress address,
+    const msvc6::String* text, msvc6::ObjectBytes<lobby::SocketAddress> address,
     std::uint32_t unk50);  // game/net/lobby_player_records.cpp
 }  // namespace s3re::game
 
@@ -126,8 +126,8 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
     if (h.shape == Shape::AddPlayer) {
         empty.FromChars(texts::kEmpty.c_str(), 0xFFFFFFFFu);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &empty);
-        h.readAddress(message, nullptr, &address);
-        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
+        h.readAddress(message, nullptr, address.get());
+        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), address.get());
         textARead = h.readTextA(message, nullptr, &textA);
         c.Pop();  // the address now belongs to the call
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textA);
@@ -136,8 +136,8 @@ std::uint32_t AddPlayer(Cleanups& c, LobbySession* session, s3re::game::framewor
         if (h.shape == Shape::Message38) {
             last = h.readLast(message, nullptr);
         }
-        h.readAddress(message, nullptr, &address);
-        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), &address);
+        h.readAddress(message, nullptr, address.get());
+        c.Push(S3RE_CALL(kAddressDestroy, DestroyStringMember14_411980), address.get());
         textBRead = h.readTextB(message, nullptr, &textB);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &textB);
         textARead = h.readTextA(message, nullptr, &textA);

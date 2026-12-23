@@ -229,10 +229,10 @@ void MakeGroup(Cleanups& c, s3re::game::framework::CLMGeneric* message, const Ad
     text2.Tidy(1);
     if (h.copiesEntry) {
         c.Pop();
-        entry.address.host.Destroy();
+        entry.address->host.Destroy();
     }
     c.Pop();
-    received.address.host.Destroy();
+    received.address->host.Destroy();
 }
 
 // A group inside a group we know.

@@ -328,7 +328,7 @@ LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* 
         // as a number, CLobbyProtocol +0x40).
         auto* const handler = reinterpret_cast<framework::MessageHandlerVirtuals*>(
             session != nullptr ? &session->handler : nullptr);
-        const auto local = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&session->local));
+        const auto local = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->local.get()));
         session->connection =
             NewObject(c, kProtocolBytes, S3RE_CALL(kProtocolConstruct, Lobby_CLobbyProtocol_Construct), handler, local,
                       kProtocolArg);

@@ -21,7 +21,7 @@
 // GetSockAddr (0x005ed200): Resolve (0x5ed710), EAX = this + 4.
 // CopySockAddr (0x005ed1d0) (hidden result) ret 4: Resolve, the 16 bytes
 //   copied to the result; EAX = result.
-// vf00 (0x005ed210) (a) ret 4: forwards to 0x5ed220(a) (thiscall).
+// IsEqual (0x005ed210, was vf00; slot 0) (a) ret 4: forwards to 0x5ed220(a) (thiscall).
 //
 // The group records (names ours; the lobby's group descriptions, probably):
 // CGroupInfo (0x40 bytes): a CSocketAddress, +0x24 a GUID, +0x34, +0x38,
@@ -60,6 +60,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -84,12 +85,10 @@ namespace {
 
 using msvc6::String;
 
-#pragma pack(push, 1)
 using lobby::SocketAddress;
 
-#pragma pack(pop)
-
 constexpr std::uint16_t kAfInet = 2;
+constexpr std::uint32_t kSockAddrBytes = 16;
 constexpr std::uintptr_t kResolve = 0x005ed710;        // CSocketAddress: resolve the host name
 constexpr std::uintptr_t kSocketAddressVf00 = 0x005ed220;
 constexpr std::uintptr_t kReadDword = 0x00602e20;      // protocol: the dword at a cursor
@@ -99,19 +98,12 @@ constexpr std::uintptr_t kAppendDword = 0x006038e0;
 constexpr std::uintptr_t kZeroSixDwords = 0x005ec1e0;  // CGamePlayerStatus's constructor
 constexpr std::uint32_t kGamePlayerStatusBytes = 0x18;
 
-SocketAddress* Address(lobby::SocketAddress* self) {
-    return self;
-}
-
-// The parts all three constructors share: the CAddress vtable, the loader,
-// an empty host name with `allocator`.
-void BeginAddress(SocketAddress* self, std::uint8_t allocator) {
-    self->vtable = vtables::kCAddress;
-    Lobby_CWinsockLoader_Construct(&self->family, nullptr);
-    self->host.allocator = allocator;
-    self->host.ptr = nullptr;
-    self->host.len = 0;
-    self->host.res = 0;
+// An empty host name with `allocator`.
+void EmptyHost(String* host, std::uint8_t allocator) {
+    host->allocator = allocator;
+    host->ptr = nullptr;
+    host->len = 0;
+    host->res = 0;
 }
 
 std::uint8_t LowByte(std::uint32_t value) {
@@ -124,44 +116,49 @@ std::uint8_t LowByte(const void* pointer) {
 
 }  // namespace
 
+lobby::CAddress::CAddress() {
+    S3RE_ORIGINAL_VTABLE(this, kCAddress);
+}
+
+lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_) {
+    S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
+    Lobby_CWinsockLoader_Construct(&family, nullptr);
+    EmptyHost(&host, LowByte(port_));
+    family = kAfInet;
+    port = static_cast<std::uint16_t>(Lobby_Winsock_htons(port_));
+    address = Lobby_Winsock_htonl(address_);
+}
+
+lobby::SocketAddress::SocketAddress(const void* sockaddr) {
+    S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
+    Lobby_CWinsockLoader_Construct(&family, nullptr);
+    std::memcpy(&family, sockaddr, kSockAddrBytes);
+    EmptyHost(&host, LowByte(sockaddr));
+}
+
+lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
+    S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
+    Lobby_CWinsockLoader_Construct(&family, nullptr);
+    std::memcpy(&family, &other.family, kSockAddrBytes);
+    const std::uint8_t allocator = LowByte(&other);
+    msvc6::String_FromSubstr(&host, nullptr, &other.host, 0, g_stringNpos.get(), &allocator);
+}
+
 // Purpose: Makes a lobby socket address from an IPv4 address and a port
 // (host order).
 void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t address, std::uint32_t port) {
-    SocketAddress* a = Address(self);
-    BeginAddress(a, LowByte(port));
-    a->vtable = vtables::kCSocketAddress;
-    a->family = kAfInet;
-    a->port = static_cast<std::uint16_t>(Lobby_Winsock_htons(port));
-    a->address = Lobby_Winsock_htonl(address);
-    return self;
+    return ::new (self) SocketAddress(address, port);
 }
 
 // Purpose: Makes a lobby socket address from a WinSock sockaddr (e.g. the
 // sender of a received packet).
 lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void*, const void* sockaddr) {
-    SocketAddress* a = Address(self);
-    a->vtable = vtables::kCAddress;
-    Lobby_CWinsockLoader_Construct(&a->family, nullptr);
-    std::memcpy(&a->family, sockaddr, 16);
-    a->host.allocator = LowByte(sockaddr);
-    a->host.ptr = nullptr;
-    a->host.len = 0;
-    a->host.res = 0;
-    a->vtable = vtables::kCSocketAddress;
-    return self;
+    return ::new (self) SocketAddress(sockaddr);
 }
 
 // Purpose: Copies a lobby socket address (the sockaddr and the host name).
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* other) {
-    SocketAddress* a = self;
-    const auto* o = other;
-    a->vtable = vtables::kCAddress;
-    Lobby_CWinsockLoader_Construct(&a->family, nullptr);
-    std::memcpy(&a->family, &o->family, 16);
-    const std::uint8_t allocator = LowByte(other);
-    msvc6::String_FromSubstr(&a->host, nullptr, &o->host, 0, g_stringNpos.get(), &allocator);
-    a->vtable = vtables::kCSocketAddress;
-    return self;
+    return ::new (self) SocketAddress(*other);
 }
 
 // Purpose: Sets the port of a lobby socket address (host order in).
@@ -185,15 +182,16 @@ void* __fastcall Lobby_CSocketAddress_CopySockAddr(lobby::SocketAddress* self, v
     return result;
 }
 
-// Purpose: The socket address's virtual slot 0 (forwards to 0x5ed220).
-std::uint32_t __fastcall Lobby_CSocketAddress_vf00(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a) {
+// Purpose: The socket address's virtual slot 0: tells whether two
+// addresses are the same (Equal, 0x5ed220).
+std::uint32_t __fastcall Lobby_CSocketAddress_IsEqual(lobby::SocketAddress* self, void*, const s3re::game::lobby::SocketAddress* a) {
     return self->Equal(a);
 }
 
 // Purpose: Constructor of a lobby group description (an empty address,
 // a null GUID).
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*) {
-    Lobby_CSocketAddress_Construct(&self->address, nullptr, 0, 0);
+    Lobby_CSocketAddress_Construct(self->address.get(), nullptr, 0, 0);
     std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
     self->version = 0;
     return self;
@@ -202,7 +200,7 @@ s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game
 // Purpose: Constructor of a lobby group entry (a group description with
 // two more values, cleared).
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*) {
-    Lobby_CSocketAddress_Construct(&self->address, nullptr, 0, 0);
+    Lobby_CSocketAddress_Construct(self->address.get(), nullptr, 0, 0);
     std::memcpy(self->guid, &g_guidNull.get(), sizeof(self->guid));
     self->version = 0;
     self->flags = 0;
@@ -213,7 +211,7 @@ s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::gam
 // Purpose: Copy constructor of a lobby group entry (the two extra values
 // are cleared, not copied).
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Copy(s3re::game::lobby::GroupRecord* self, void*, const s3re::game::lobby::GroupRecord* other) {
-    Lobby_CSocketAddress_Copy(&self->address, nullptr, &other->address);
+    Lobby_CSocketAddress_Copy(self->address.get(), nullptr, other->address.get());
     std::memcpy(self->guid, other->guid, sizeof(self->guid));
     self->version = other->version;
     self->build[0] = other->build[0];
@@ -319,8 +317,8 @@ S3RE_HOOK(0x005ed200, Lobby_CSocketAddress_GetSockAddr, decltype(&Lobby_CSocketA
           Lobby_CSocketAddress_GetSockAddr);
 S3RE_HOOK(0x005ed1d0, Lobby_CSocketAddress_CopySockAddr, decltype(&Lobby_CSocketAddress_CopySockAddr), Original_Lobby_CSocketAddress_CopySockAddr,
           Lobby_CSocketAddress_CopySockAddr);
-S3RE_HOOK(0x005ed210, Lobby_CSocketAddress_vf00, decltype(&Lobby_CSocketAddress_vf00), Original_Lobby_CSocketAddress_vf00,
-          Lobby_CSocketAddress_vf00);
+S3RE_HOOK(0x005ed210, Lobby_CSocketAddress_IsEqual, decltype(&Lobby_CSocketAddress_IsEqual), Original_Lobby_CSocketAddress_IsEqual,
+          Lobby_CSocketAddress_IsEqual);
 S3RE_HOOK(0x005e2d20, Lobby_CGroupInfo_Construct, decltype(&Lobby_CGroupInfo_Construct), Original_Lobby_CGroupInfo_Construct,
           Lobby_CGroupInfo_Construct);
 S3RE_HOOK(0x005e3aa0, Lobby_CGroupEntry_Construct, decltype(&Lobby_CGroupEntry_Construct), Original_Lobby_CGroupEntry_Construct,
@@ -540,7 +538,7 @@ std::uint32_t CallGetSockAddr(bool o, void* obj, const void*, std::uint32_t, std
                                                                                                            nullptr));
 }
 std::uint32_t CallVf00(bool o, void* obj, const void*, std::uint32_t a, std::uint32_t) {
-    return Pick<decltype(&Lobby_CSocketAddress_vf00)>(o, Original_Lobby_CSocketAddress_vf00, &Lobby_CSocketAddress_vf00)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, reinterpret_cast<const s3re::game::lobby::SocketAddress*>(a));
+    return Pick<decltype(&Lobby_CSocketAddress_IsEqual)>(o, Original_Lobby_CSocketAddress_IsEqual, &Lobby_CSocketAddress_IsEqual)(reinterpret_cast<lobby::SocketAddress*>(obj), nullptr, reinterpret_cast<const s3re::game::lobby::SocketAddress*>(a));
 }
 std::uint32_t CallGroupInfo(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {
     return U(Pick<decltype(&Lobby_CGroupInfo_Construct)>(o, Original_Lobby_CGroupInfo_Construct, &Lobby_CGroupInfo_Construct)(static_cast<lobby::GroupRecord*>(obj), nullptr));

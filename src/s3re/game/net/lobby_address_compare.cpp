@@ -184,15 +184,15 @@ int Compare(test::Context& ctx, CompareFn serverEqual, CompareFn addressEqual, C
         SetText(ctx, &sa.second);
         SetText(ctx, &sb.first);
         SetText(ctx, &sb.second);
-        SocketAddress aa{}, ab{};
-        MakeAddress(ctx, &aa);
-        MakeAddress(ctx, &ab);
+        msvc6::ObjectBytes<SocketAddress> aa{}, ab{};
+        MakeAddress(ctx, aa.get());
+        MakeAddress(ctx, ab.get());
         bool same = true;
         for (int order = 0; order < 2; ++order) {
             CServerData* s1 = order == 0 ? &sa : &sb;
             CServerData* s2 = order == 0 ? &sb : &sa;
-            SocketAddress* a1 = order == 0 ? &aa : &ab;
-            SocketAddress* a2 = order == 0 ? &ab : &aa;
+            SocketAddress* a1 = order == 0 ? aa.get() : ab.get();
+            SocketAddress* a2 = order == 0 ? ab.get() : aa.get();
             same &= S3RE_EXPECT_EQ(Original_Lobby_CServerData_Equal(s1, nullptr, s2), serverEqual(s1, nullptr, s2));
             same &= S3RE_EXPECT_EQ(Original_Lobby_CServerData_Equal(s1, nullptr, s1), serverEqual(s1, nullptr, s1));
             same &= S3RE_EXPECT_EQ(Original_Lobby_CSocketAddress_Equal(reinterpret_cast<lobby::SocketAddress*>(a1), nullptr, a2), addressEqual(a1, nullptr, a2));
@@ -203,8 +203,8 @@ int Compare(test::Context& ctx, CompareFn serverEqual, CompareFn addressEqual, C
         Free(&sa.second);
         Free(&sb.first);
         Free(&sb.second);
-        Free(&aa.host);
-        Free(&ab.host);
+        Free(&aa->host);
+        Free(&ab->host);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             ++failures;

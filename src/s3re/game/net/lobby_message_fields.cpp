@@ -496,11 +496,11 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
     if (addressFlag == AddressFlag::kAlways || (Flags(self) & kHasAddress) != 0) {
         std::uint8_t sockaddr[16];
         ReadBytes(self, sockaddr, sizeof(sockaddr), &cursor);
-        SocketAddress address;
-        address.ConstructFromSockAddr(sockaddr);
-        local.address.Assign(&address);
-        msvc6::String_Erase(&address.host, nullptr, 0, g_stringNpos.get());
-        msvc6::String_Tidy(&address.host, nullptr, 1);
+        msvc6::ObjectBytes<SocketAddress> address;
+        address->ConstructFromSockAddr(sockaddr);
+        local.address->Assign(address.get());
+        msvc6::String_Erase(&address->host, nullptr, 0, g_stringNpos.get());
+        msvc6::String_Tidy(&address->host, nullptr, 1);
         ReadBytes(self, local.guid, sizeof(local.guid), &cursor);
         local.version = ReadDword(self, &cursor);
         local.build[0] = ReadDword(self, &cursor);
@@ -510,8 +510,8 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
             local.league = ReadDword(self, &cursor);
         }
     }
-    result->address.Copy(&local.address);
-    result->address.host.allocator =
+    result->address->Copy(local.address.get());
+    result->address->host.allocator =
         msvc6::AllocatorByteFrom(returnAddressSlot - (record == Record::kInfo ? kInfoBelowReturn : kEntryBelowReturn));
     std::memcpy(result->guid, local.guid, sizeof(result->guid));
     result->version = local.version;
@@ -521,7 +521,7 @@ GroupRecord* GroupRecordField(framework::CLMGeneric* self, GroupRecord* result, 
         result->flags = local.flags;
         result->league = local.league;
     }
-    msvc6::String_Destroy(&local.address.host, nullptr);
+    msvc6::String_Destroy(&local.address->host, nullptr);
     return result;
 }
 
@@ -860,7 +860,7 @@ int CompareGetters(test::Context& ctx, const std::vector<Getter>& getters, int r
                     same &= S3RE_EXPECT_MEM_EQ(&results[0], &results[1], read ? 0x14 : 0xc);
                     // The host name's allocator byte: below the caller's
                     // return address in both (Run's frame is the same).
-                    same &= SameText(ctx, results[0].address.host, results[1].address.host);
+                    same &= SameText(ctx, results[0].address->host, results[1].address->host);
                     if (kind != Kind::kAddress) {
                         same &= S3RE_EXPECT_MEM_EQ(results[0].guid, results[1].guid, 0x14);  // GUID, +0x34
                         if (read) {
@@ -878,9 +878,9 @@ int CompareGetters(test::Context& ctx, const std::vector<Getter>& getters, int r
             }
             if (!oa.threw && getters[g].kind != Kind::kDword) {
                 String* ra = getters[g].kind == Kind::kText ? reinterpret_cast<String*>(&results[0])
-                                                            : &results[0].address.host;
+                                                            : &results[0].address->host;
                 String* rb = getters[g].kind == Kind::kText ? reinterpret_cast<String*>(&results[1])
-                                                            : &results[1].address.host;
+                                                            : &results[1].address->host;
                 msvc6::String_Tidy(ra, nullptr, 1);
                 msvc6::String_Tidy(rb, nullptr, 1);
             }

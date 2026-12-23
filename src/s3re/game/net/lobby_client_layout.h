@@ -104,7 +104,7 @@ struct Player {
     std::uint32_t clan;          // +0x08 probably the clan's id, 0 = none (the game setup shows the clan button)
     msvc6::String name;          // +0x0c
     msvc6::String text1c;        // +0x1c
-    SocketAddress address;       // +0x2c a lobby address record (constructor 0x5ec9f0)
+    msvc6::ObjectBytes<SocketAddress> address;  // +0x2c (built and destroyed in place, between the strings)
     std::uint32_t unk50;         // +0x50
 
     // With typed arguments (game/net/lobby_group_access.h).
@@ -167,7 +167,7 @@ struct PrivateChatVector : watcom::ValueVector<PrivateChat> {
 };
 
 struct GroupRecord {
-    SocketAddress address;
+    msvc6::ObjectBytes<SocketAddress> address;  // (built in place; its host name destroyed by the owner)
     std::uint8_t guid[16];       // +0x24
     std::uint32_t version;       // +0x34 100 * major + minor
     std::uint32_t build[2];      // +0x38 as g_buildInfo

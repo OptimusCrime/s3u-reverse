@@ -104,7 +104,7 @@ void __fastcall Lobby_SetSessionFields(s3re::game::lobby::Group* self, void* /*e
         self->max_players = e;
     }
     if ((flags & kFlagRecord) != 0) {
-        self->entry.address.Assign(&record->address);
+        self->entry.address->Assign(record->address.get());
         std::memcpy(self->entry.guid, record->guid, sizeof(self->entry.guid));
         self->entry.version = record->version;
         self->entry.build[0] = record->build[0];

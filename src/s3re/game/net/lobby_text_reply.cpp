@@ -722,7 +722,7 @@ void FindGroupSteps(FindFrame* frame, LobbySession* session, s3re::game::framewo
     *stage = kEntryBuilt;
     frame->group->Destroy();
     *stage = kSecondDone;
-    frame->entry.address.host.Destroy();
+    frame->entry.address->host.Destroy();
     *stage = kErasingSecond;
     frame->second.Erase(0, msvc6::detail::Npos());
     *stage = kFirstDone;
@@ -1050,10 +1050,10 @@ void UpdateVisibleGroupSteps(UpdateFrame* frame, lobby::GroupVector* groups, std
     frame->text3.Tidy(1);
     if (Message::kCopyGroup) {
         *stage = kGotBuilt;
-        frame->entry.address.host.Destroy();
+        frame->entry.address->host.Destroy();
     }
     *stage = kUpdateNone;
-    frame->got.address.host.Destroy();
+    frame->got.address->host.Destroy();
 }
 
 template <typename Message>
@@ -1245,7 +1245,7 @@ void RemoveFromParentSteps(RemoveFrame* frame, lobby::GroupVector* groups, std::
     *stage = kRemoveEntry;
     frame->group->Destroy();
     *stage = kRemoveSecond;
-    frame->entry.address.host.Destroy();
+    frame->entry.address->host.Destroy();
     *stage = kRemoveFirst;
     frame->second.Destroy();
     *stage = kRemoveNone;

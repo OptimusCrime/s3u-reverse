@@ -88,7 +88,7 @@ enum class EntryEnd { kErase, kDestructor };
 
 void DestroyGroup(GroupFrame& f, EntryEnd entryEnd, bool stringsByDestructor) {
     f.group->Destroy();
-    String* const host = &f.entry.address.host;
+    String* const host = &f.entry.address->host;
     if (entryEnd == EntryEnd::kErase) {
         EraseAndTidy(host);
     } else {
@@ -148,7 +148,7 @@ void OnGroupGone(CLobbyManager* self, const StatusMessage* message) {
     BuildFrame(f, message, EmptyStart::kDefault, SecondString::kFromChars);
     const bool same = self->chat_group->IsSame(f.group.get());
     f.group->Destroy();
-    Destroy(&f.entry.address.host);
+    Destroy(&f.entry.address->host);
     Destroy(&f.second);
     Destroy(&f.first);
     if (same) {

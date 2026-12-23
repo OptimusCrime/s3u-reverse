@@ -102,7 +102,7 @@ using Record1Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::CLobbyClientErro
 
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* edx, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
-                                                          const String* text, SocketAddress address,
+                                                          const String* text, msvc6::ObjectBytes<SocketAddress> address,
                                                           std::uint32_t unk50);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Copy(lobby::Player* self, void* edx, const s3re::game::lobby::Player* other);
 void __fastcall LobbyClient_CPlayer_Destroy(s3re::game::lobby::Player* self, void* edx);
@@ -166,7 +166,7 @@ void Unwind(Player* player, std::int32_t state) {
         switch (state) {
             case 0: player->name.Destroy(); state = -1; break;
             case 1: player->text1c.Destroy(); state = 0; break;
-            case 2: player->address.host.TidyFree(); state = 1; break;
+            case 2: player->address->host.TidyFree(); state = 1; break;
             case 3: player->text1c.TidyFree(); state = 0; break;
             default: player->name.TidyFree(); state = -1; break;
         }
@@ -182,10 +182,10 @@ String* StringAt(void* object, std::uint32_t offset) {
 // ~CPlayer's body;
 void DestroyPlayerStrings(Player* player, volatile std::int32_t* state) {
     *state = 2;
-    msvc6::String_Split(&player->address.host, nullptr);
-    EraseAll(&player->address.host);
+    msvc6::String_Split(&player->address->host, nullptr);
+    EraseAll(&player->address->host);
     *state = 1;
-    CallTidy(&player->address.host, 1);
+    CallTidy(&player->address->host, 1);
     *state = 3;
     msvc6::String_Split(&player->text1c, nullptr);
     EraseAll(&player->text1c);
@@ -203,7 +203,7 @@ void BuildPlayerText(Player* player, const String* text, std::uint8_t allocator,
     MakeEmpty(&player->text1c, allocator);
     CallAssignSubstr(&player->text1c, text);
     __try {
-        player->address.Copy(address);
+        player->address->Copy(address);
     } __finally {
         if (AbnormalTermination()) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();
@@ -251,7 +251,7 @@ void CopyPlayerRest(Player* player, const Player* other) {
     MakeEmpty(&player->text1c, player->name.allocator);
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &other->text1c, 0, msvc6::detail::Npos());
     __try {
-        player->address.Copy(&other->address);
+        player->address->Copy(other->address.get());
     } __finally {
         if (AbnormalTermination()) {
             static_cast<msvc6::String*>(&player->text1c)->Destroy();
@@ -341,7 +341,7 @@ S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_
 // a text, the address and a value).
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
-                                                          const String* text, SocketAddress /*address*/,
+                                                          const String* text, msvc6::ObjectBytes<SocketAddress> /*address*/,
                                                           std::uint32_t unk50) {
     // The by-value address is used in its argument slot (the original copies
     // from it and destroys its host name there; an optimized build may work
@@ -417,7 +417,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Assign(lobby::Player* 
     player->clan = source->clan;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
-    player->address.Assign(&source->address);
+    player->address->Assign(source->address.get());
     player->unk50 = source->unk50;
     return self;
 }
@@ -598,9 +598,9 @@ bool RunGuarded(void* fn, int op, std::uint8_t* base, std::uint32_t* eax) {
         case kFull: {
             // The by-value address: the other record's bytes with a host
             // name of its own (the callee destroys it).
-            SocketAddress address;
+            msvc6::ObjectBytes<SocketAddress> address;
             std::memcpy(&address, base + kOtherAt + 0x2c, sizeof(address));
-            Build(&address.host, g_case.specs[7]);
+            Build(&address->host, g_case.specs[7]);
             *eax = Word(reinterpret_cast<PlayerFullFn>(fn)(static_cast<s3re::game::lobby::Player*>(self), nullptr, g_case.args[0], g_case.args[1],
                                                       StringAt(base, kOtherAt + 0x0c),
                                                       StringAt(base, g_case.aliased ? kSelfAt + 0x0c : kOtherAt + 0x1c),
@@ -759,7 +759,7 @@ std::uint32_t __fastcall WrongAssign(void* self, void* /*edx*/, std::uint32_t ot
     player->clan = source->clan;
     msvc6::String_AssignSubstr(&player->name, nullptr, &source->name, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(&player->text1c, nullptr, &source->text1c, 0, msvc6::detail::Npos());
-    player->address.Assign(&source->address);
+    player->address->Assign(source->address.get());
     player->unk50 = source->unk50;
     return Word(self);
 }

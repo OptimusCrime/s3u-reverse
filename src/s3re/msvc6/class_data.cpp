@@ -38,6 +38,7 @@
 #include "game/net/net_session_layout.h"
 #include "game/net/net_thread_layout.h"
 #include "game/net/protocol_layout.h"
+#include "game/net/socket_address.h"
 #include "game/ui/controls_layout.h"
 #include "game/ui/credits_text.h"
 #include "game/ui/functors.h"
@@ -87,6 +88,8 @@ extern const std::type_info* const g_class_0x69d030 = &typeid(::s3re::game::fram
 extern const std::type_info* const g_class_0x69d608 = &typeid(::s3re::game::framework::CGameRemotePlayer);  // .?AVCGameRemotePlayer@DirectX@@
 extern const std::type_info* const g_class_0x69f640 = &typeid(::s3re::game::menus::CDrawer);  // .?AVCDrawer@priv@Menus@@
 extern const std::type_info* const g_class_0x69f908 = &typeid(::s3re::game::framework::CFileNotFound*);  // .PAVCFileNotFound@Win32@@
+extern const std::type_info* const g_class_0x7a1ce0 = &typeid(::s3re::game::lobby::CAddress);  // .?AVCAddress@Lobby@@
+extern const std::type_info* const g_class_0x7a1d00 = &typeid(::s3re::game::lobby::SocketAddress);  // .?AVCSocketAddress@Lobby@@
 extern const std::type_info* const g_class_0x7a3380 = &typeid(::s3re::game::lobby::CDataError*);  // .PAVCDataError@priv@Lobby@@
 extern const std::type_info* const g_class_0x7a33a8 = &typeid(::s3re::game::lobby::CSyncError*);  // .PAVCSyncError@priv@Lobby@@
 extern const std::type_info* const g_class_0x7a3cc8 = &typeid(::s3re::game::lobby::CReparseError*);  // .PAVCReparseError@priv@Lobby@@
@@ -6562,7 +6565,8 @@ extern const std::uintptr_t g_class_0x668070[] = {  // complete object locator
     S3RE_CLASS_DATA(0x668060),
 };
 extern const std::uintptr_t g_class_0x668088[] = {  // base class
-    S3RE_CLASS_DATA(0x7a1d00), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::SocketAddress)), 0x2, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x6680a0[] = {  // base classes
     S3RE_CLASS_DATA(0x668088), S3RE_CLASS_DATA(0x6680d8), S3RE_CLASS_DATA(0x667378),
@@ -6571,10 +6575,11 @@ extern const std::uintptr_t g_class_0x6680b0[] = {  // class hierarchy
     0, 1, 3, S3RE_CLASS_DATA(0x6680a0),
 };
 extern const std::uintptr_t g_class_0x6680c0[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a1d00), S3RE_CLASS_DATA(0x6680b0),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::SocketAddress)),
+    S3RE_CLASS_DATA(0x6680b0),
 };
 extern const std::uintptr_t g_class_0x6680d8[] = {  // base class
-    S3RE_CLASS_DATA(0x7a1ce0), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CAddress)), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6680f0[] = {  // base classes
     S3RE_CLASS_DATA(0x6680d8),
@@ -6583,7 +6588,8 @@ extern const std::uintptr_t g_class_0x6680f8[] = {  // class hierarchy
     0, 0, 1, S3RE_CLASS_DATA(0x6680f0),
 };
 extern const std::uintptr_t g_class_0x668108[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a1ce0), S3RE_CLASS_DATA(0x6680f8),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CAddress)),
+    S3RE_CLASS_DATA(0x6680f8),
 };
 extern const std::uintptr_t g_class_0x668120[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CSocketError)), 0x4, 0x0, 0xffffffff, 0x0,
@@ -9297,14 +9303,6 @@ std::uintptr_t g_class_0x7a1518[] = {  // type descriptor .?AVCUDPSession@Lobby@
 std::uintptr_t g_class_0x7a1538[] = {  // type descriptor .?AVCLobbySession@priv@LobbyClient@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x626f4c43, 0x65537962,
     0x6f697373, 0x7270406e, 0x4c407669, 0x7962626f, 0x65696c43, 0x4040746e, 0x00000000,
-};
-std::uintptr_t g_class_0x7a1ce0[] = {  // type descriptor .?AVCAddress@Lobby@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x64644143, 0x73736572,
-    0x626f4c40, 0x40407962, 0x00000000,
-};
-std::uintptr_t g_class_0x7a1d00[] = {  // type descriptor .?AVCSocketAddress@Lobby@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x636f5343, 0x4174656b,
-    0x65726464, 0x4c407373, 0x7962626f, 0x00004040,
 };
 std::uintptr_t g_class_0x7a21f8[] = {  // type descriptor .?AV?$WCOrderedVectorBase@VCImageDescription@Lobby@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x6564724f,

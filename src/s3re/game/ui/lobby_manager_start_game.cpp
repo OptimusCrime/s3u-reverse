@@ -90,7 +90,7 @@ void AssignOptionGroup(Group* option, std::uint32_t bit) {
     BuildGroup(group.get(), &entry, sg::kFirstOptionType + bit, &second, &first);
     option->Assign(group.get());
     group->Destroy();
-    Destroy(&entry.address.host);
+    Destroy(&entry.address->host);
     EndString(&second, how.secondEnd);
     EndString(&first, how.firstEnd);
 }
@@ -125,7 +125,7 @@ void __fastcall CLobbyManager_StartGame(CLobbyManager* self, void*, Dword mask) 
     const GroupRecord* const builtInfo = info.ConstructInfo();
     const Dword flags = game->GetFlags() & ~sg::kFlagToClear;
     client->UpdateGroup(game, sg::kUpdateKind, &c, &b, &a, flags, 0, builtInfo, 0, 0);
-    Destroy(&info.address.host);
+    Destroy(&info.address->host);
     Destroy(&c);
     Destroy(&b);
     Destroy(&a);

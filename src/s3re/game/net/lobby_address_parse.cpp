@@ -31,6 +31,8 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_class.h"
+#include "game/net/socket_address.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -56,18 +58,6 @@ S3RE_HOOK(0x005eca70, Lobby_CSocketAddress_ConstructFromText, AddressFromTextFn,
           Original_Lobby_CSocketAddress_ConstructFromText, Lobby_CSocketAddress_ConstructFromText);
 
 namespace {
-
-#pragma pack(push, 1)
-struct TextAddress {
-    std::uint32_t vtable;   // +0x00
-    std::uint16_t family;   // +0x04 AF_INET
-    std::uint16_t port;     // +0x06 network order
-    std::uint32_t address;  // +0x08 network order
-    std::uint8_t zero[8];   // +0x0c sockaddr_in's padding
-    String host;            // +0x14 the host name until resolved
-};
-#pragma pack(pop)
-static_assert(sizeof(TextAddress) == 0x24);
 
 constexpr std::uint16_t kAfInet = 2;
 constexpr std::uint32_t kInaddrNone = 0xFFFFFFFFu;
@@ -110,18 +100,14 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 
 }  // namespace
 
-// Purpose: makes a lobby socket address from "host:port" text (the host
-// either a dotted IPv4 address or a name resolved later).
-lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
-    auto* const a = reinterpret_cast<TextAddress*>(self);
+lobby::SocketAddress::SocketAddress(const String* text) {
+    S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
     const auto textByte = msvc6::AllocatorByteFrom(text);  // (the argument's stack slot)
-    a->vtable = vtables::kCAddress;
-    Lobby_CWinsockLoader_Construct(&a->family, nullptr);
-    MakeEmpty(&a->host, textByte);
+    Lobby_CWinsockLoader_Construct(&family, nullptr);
+    MakeEmpty(&host, textByte);
     String hostText;
-    WithStringLive(&a->host, [&] {  // state 0
+    WithStringLive(&host, [&] {  // state 0
         MakeEmpty(&hostText, textByte);
-        a->vtable = vtables::kCSocketAddress;
         WithStringLive(&hostText, [&] {  // state 1
             String portText;
             MakeEmpty(&portText, textByte);
@@ -138,14 +124,14 @@ lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::ga
                 AssignPart(&hostText, text, 0, pos, &textByte);
                 AssignPart(&portText, text, pos + 1, kLiteralNpos, &textByte);
 
-                a->family = kAfInet;
-                const std::int32_t port = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&portText));
-                a->port = static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(port)));
-                const std::uint32_t address = Lobby_Winsock_inet_addr(msvc6::detail::CStr(&hostText));
-                if (address == kInaddrNone) {
-                    msvc6::String_AssignSubstr(&a->host, nullptr, &hostText, 0, msvc6::detail::Npos());
+                family = kAfInet;
+                const std::int32_t number = S3RE_CALL(kAtoi, msvc6::Crt_atoi)(msvc6::detail::CStr(&portText));
+                port = static_cast<std::uint16_t>(Lobby_Winsock_htons(static_cast<std::uint32_t>(number)));
+                const std::uint32_t resolved = Lobby_Winsock_inet_addr(msvc6::detail::CStr(&hostText));
+                if (resolved == kInaddrNone) {
+                    msvc6::String_AssignSubstr(&host, nullptr, &hostText, 0, msvc6::detail::Npos());
                 }
-                a->address = address;
+                address = resolved;
             });
             EraseAndFree(&portText);  // state 9
         });
@@ -154,7 +140,12 @@ lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::ga
                                 [&] { msvc6::String_TidyFree(&hostText, nullptr); });
         msvc6::String_Tidy(&hostText, nullptr, 1);
     });
-    return self;
+}
+
+// Purpose: makes a lobby socket address from "host:port" text (the host
+// either a dotted IPv4 address or a name resolved later).
+lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromText(s3re::game::lobby::SocketAddress* self, void* /*edx*/, const String* text) {
+    return ::new (self) lobby::SocketAddress(text);
 }
 
 #if S3RE_WITH_TESTS
@@ -188,9 +179,9 @@ struct Run {
     std::vector<std::uint32_t> out;
 };
 
-Run RunOne(AddressFromTextFn fn, const std::uint8_t (&start)[sizeof(TextAddress)], const char* sample, bool none,
+Run RunOne(AddressFromTextFn fn, const std::uint8_t (&start)[sizeof(lobby::SocketAddress)], const char* sample, bool none,
            std::uint8_t count, std::uint32_t textAt) {
-    static std::uint8_t object[sizeof(TextAddress)];
+    static std::uint8_t object[sizeof(lobby::SocketAddress)];
     static std::uint8_t holder[0x40];
     std::memcpy(object, start, sizeof(object));
     std::memset(holder, 0, sizeof(holder));
@@ -207,7 +198,7 @@ Run RunOne(AddressFromTextFn fn, const std::uint8_t (&start)[sizeof(TextAddress)
     }
     Run run;
     run.eax = Word(fn(reinterpret_cast<s3re::game::lobby::SocketAddress*>(object), nullptr, text)) - Word(object);
-    auto* const a = reinterpret_cast<TextAddress*>(object);
+    auto* const a = reinterpret_cast<lobby::SocketAddress*>(object);
     String host = a->host;
     std::memset(&a->host, 0, sizeof(String));
     run.out.assign(object, object + sizeof(object));
@@ -219,7 +210,7 @@ Run RunOne(AddressFromTextFn fn, const std::uint8_t (&start)[sizeof(TextAddress)
 bool Compare(test::Context& ctx, AddressFromTextFn fn, int cases) {
     for (int n = 0; n < cases; ++n) {
         test::Rng& rng = ctx.rng();
-        std::uint8_t start[sizeof(TextAddress)];
+        std::uint8_t start[sizeof(lobby::SocketAddress)];
         rng.Fill(start, sizeof(start));
         const char* const sample = kTexts[rng.Below(sizeof(kTexts) / sizeof(kTexts[0]))];
         const bool none = rng.Chance(1, 10);
@@ -241,7 +232,7 @@ bool Compare(test::Context& ctx, AddressFromTextFn fn, int cases) {
 // Wrong: the port not converted to network order.
 lobby::SocketAddress* __fastcall WrongFromText(s3re::game::lobby::SocketAddress* self, void* edx, const String* text) {
     void* const eax = Lobby_CSocketAddress_ConstructFromText(self, edx, text);
-    auto* const a = reinterpret_cast<TextAddress*>(self);
+    auto* const a = self;
     a->port = static_cast<std::uint16_t>((a->port >> 8) | (a->port << 8));
     return reinterpret_cast<game::lobby::SocketAddress*>(eax);
 }

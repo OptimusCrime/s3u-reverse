@@ -348,7 +348,7 @@ SPECS += [
     Spec("Lobby_CSocketAddress_SetPort", 0x005ecec0, "thiscall", [anything], globals=lobby_address_globals,
          callees=LOBBY_FIELD_CALLEES, eax_mask=0),
     Spec("Lobby_CSocketAddress_GetSockAddr", 0x005ed200, "thiscall", [], callees=LOBBY_FIELD_CALLEES),
-    Spec("Lobby_CSocketAddress_vf00", 0x005ed210, "thiscall", [anything], callees=LOBBY_FIELD_CALLEES),
+    Spec("Lobby_CSocketAddress_IsEqual", 0x005ed210, "thiscall", [anything], callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_CGroupInfo_Construct", 0x005e2d20, "thiscall", [], globals=lobby_address_globals,
          callees=LOBBY_FIELD_CALLEES),
     Spec("Lobby_CGroupEntry_Construct", 0x005e3aa0, "thiscall", [], globals=lobby_address_globals,

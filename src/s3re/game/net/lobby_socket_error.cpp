@@ -475,44 +475,44 @@ int CompareResolve(test::Context& ctx, ResolveFn ours, int cases) {
     int failures = 0;
     char storage[64];
     for (int i = 0; i < cases && failures < 3; ++i) {
-        SocketAddress base{};
-        ctx.rng().Fill(&base, sizeof(base));
-        base.host = MakeText(ctx, storage, 20);
+        msvc6::ObjectBytes<SocketAddress> base{};
+        ctx.rng().Fill(base.get(), sizeof(base));
+        base->host = MakeText(ctx, storage, 20);
         if (ctx.rng().Chance(1, 4)) {
-            msvc6::String_Tidy(&base.host, nullptr, 1);  // empty
+            msvc6::String_Tidy(&base->host, nullptr, 1);  // empty
         }
         g_host.addresses = g_hostAddresses;
         g_hostFound = ctx.rng().Below(4) != 0;
         g_lastError = static_cast<std::int32_t>(11000 + ctx.rng().Below(10));
         g_host.length = static_cast<std::int16_t>(ctx.rng().Chance(1, 2) ? 4 : ctx.rng().Below(13));
         ctx.rng().Fill(g_hostAddress, sizeof(g_hostAddress));
-        SocketAddress a = base, b = base;
+        msvc6::ObjectBytes<SocketAddress> a = base, b = base;
         // Each its own copy of the host name.
-        a.host = String{};
-        b.host = String{};
-        msvc6::String_Tidy(&a.host, nullptr, 0);
-        msvc6::String_Tidy(&b.host, nullptr, 0);
-        if (base.host.ptr != nullptr) {
-            msvc6::String_AssignChars(&a.host, nullptr, base.host.ptr, base.host.len);
-            msvc6::String_AssignChars(&b.host, nullptr, base.host.ptr, base.host.len);
+        a->host = String{};
+        b->host = String{};
+        msvc6::String_Tidy(&a->host, nullptr, 0);
+        msvc6::String_Tidy(&b->host, nullptr, 0);
+        if (base->host.ptr != nullptr) {
+            msvc6::String_AssignChars(&a->host, nullptr, base->host.ptr, base->host.len);
+            msvc6::String_AssignChars(&b->host, nullptr, base->host.ptr, base->host.len);
         }
-        a.host.allocator = b.host.allocator = base.host.allocator;
+        a->host.allocator = b->host.allocator = base->host.allocator;
         g_log = ResolveLog{};
-        const Thrown ta = GuardedResolve(Original_Lobby_CSocketAddress_Resolve, &a);
+        const Thrown ta = GuardedResolve(Original_Lobby_CSocketAddress_Resolve, a.get());
         const ResolveLog logA = g_log;
         g_log = ResolveLog{};
-        const Thrown tb = GuardedResolve(ours, &b);
+        const Thrown tb = GuardedResolve(ours, b.get());
         const ResolveLog logB = g_log;
         stubs.Take();
         bool same = SameThrow(ctx, ta, tb);
         same &= S3RE_EXPECT_EQ(logA.lookups, logB.lookups);
         same &= S3RE_EXPECT_EQ(logA.errors, logB.errors);
         same &= S3RE_EXPECT_MEM_EQ(logA.name, logB.name, sizeof(logA.name));
-        same &= S3RE_EXPECT_MEM_EQ(&a, &b, 0x14);
-        same &= SameString(ctx, a.host, b.host, true);
-        msvc6::String_Tidy(&a.host, nullptr, 1);
-        msvc6::String_Tidy(&b.host, nullptr, 1);
-        msvc6::String_Tidy(&base.host, nullptr, 1);
+        same &= S3RE_EXPECT_MEM_EQ(a.get(), b.get(), 0x14);
+        same &= SameString(ctx, a->host, b->host, true);
+        msvc6::String_Tidy(&a->host, nullptr, 1);
+        msvc6::String_Tidy(&b->host, nullptr, 1);
+        msvc6::String_Tidy(&base->host, nullptr, 1);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             ++failures;
