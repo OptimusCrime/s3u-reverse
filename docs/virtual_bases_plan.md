@@ -517,3 +517,21 @@ still written as plain data is an `ObjectBytes` member, built with placement
 new and destroyed in place, until its owner converts; the net thread wraps
 its bag in `ThreadWaits`, so the bag is built and destroyed in the original's
 order. Next: vb6, vb7.
+
+## 12. The controls (vb9 to vb11, 2026-12-23)
+
+All controls and CDialog are real. Two findings about specs:
+
+- **A new spec can say "ok" with almost no valid case.** The presets gave the
+  member controls a random parent, both sides faulted, and the cases counted as
+  invalid (CDropdown_Destroy: 4 of 2,000 valid). Read the "invalid" column of
+  every new spec; give member controls no parent.
+- **A throwing member constructor:** our object already has its own vtable words
+  then, the original's still its base's. The emulator stops at the throw and
+  sees the difference; after unwinding both are equal (in-process tests compare
+  that). `CDropdown_Construct` ignores those 16 bytes in every case for now;
+  see docs/todo/evidence.md.
+
+The dialogs (vb12) still build by hand and are recognized by vtable word in
+`tooling/menu_script.cpp`, `lobby_script.cpp`, `lobby_start.cpp` and
+`lan_start.cpp`: that recognition changes first, in a commit of its own.
