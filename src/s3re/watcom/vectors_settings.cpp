@@ -12,8 +12,7 @@
 //   0x00437c90 64  CTeam
 //   0x004377a0 204  CPlayer
 
-#include "game/call.h"
-#include "game/class_types.h"
+#include "game/ui/game_settings_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -23,52 +22,23 @@
 
 #include <cstdint>
 
-namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h).
-struct CTeam;
-void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* edx);      // framework/framework_helpers.cpp
-void __fastcall CTeam_Destroy(CTeam* self, void* edx);  // ui/game_teams.cpp
-}  // namespace s3re::game
-
 namespace s3re::watcom {
 
 namespace vt = game::vtables;
 
-namespace {
-
-constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // Dirk::CPlayer::~CPlayer (ours)
-constexpr std::uint32_t kPlayerSize = 0xcc;
-
-std::uint32_t DestroyPlayerVector(VectorBase* self) {
-    return DestroyVector(self, vt::kWCBareVectorBase_CPlayer, vt::kWCExcept, kPlayerSize, [](void* player) {
-        static_cast<s3re::game::DirkPlayer*>(player)->Destruct();
-    });
-}
-
-constexpr std::uintptr_t kDestroyTeam = 0x004a04d0;  // Dirk::CTeam::~CTeam (ours)
-constexpr std::uint32_t kTeamSize = 0x40;
-
-std::uint32_t DestroyTeamVector(VectorBase* self) {
-    return DestroyVector(self, vt::kWCBareVectorBase_CTeam, vt::kWCExcept, kTeamSize, [](void* team) {
-        S3RE_CALL(kDestroyTeam, game::CTeam_Destroy)(static_cast<game::CTeam*>(team), nullptr);
-    });
-}
-
-}  // namespace
-
 // Purpose: Destructors of the vectors of player setups and the game settings'
 // sorted vector of teams: destroy each element, then free the block.
 std::uint32_t __fastcall VectorDestructor_4141a0(VectorBase* self, void*) {
-    return DestroyPlayerVector(self);
+    return DestroyVectorOf<game::PlayerSetupVector>(self);
 }
 std::uint32_t __fastcall VectorDestructor_4a11a0(VectorBase* self, void*) {
-    return DestroyPlayerVector(self);
+    return DestroyVectorOf<game::PlayerSetupVector>(self);
 }
 std::uint32_t __fastcall VectorDestructor_4146d0(VectorBase* self, void*) {
-    return DestroyPlayerVector(self);
+    return DestroyVectorOf<game::PlayerSetupVector>(self);
 }
 std::uint32_t __fastcall VectorDestructor_414240(VectorBase* self, void*) {
-    return DestroyTeamVector(self);
+    return DestroyVectorOf<game::TeamVector>(self);
 }
 
 // Purpose: Constructors of the bare part of the vectors of player setups and
@@ -100,7 +70,7 @@ namespace {
 
 std::uint32_t __fastcall WrongPlayerDestructor(VectorBase* self, void*) {
     --self->filled;  // one element fewer
-    const std::uint32_t result = DestroyPlayerVector(self);
+    const std::uint32_t result = VectorDestructor_4141a0(self, nullptr);
     ++self->filled;
     return result;
 }

@@ -53,8 +53,8 @@ std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
-std::uint32_t __fastcall PlayerVector_ResizeClampLength(watcom::VectorBase* self, void*, std::uint32_t n);
+std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
+std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -82,7 +82,7 @@ DirkPlayer* InlinedAt(PlayerSetupVector* vector, std::int32_t index) {
                                      vector, nullptr, 1) == 0) {
         return &(*vector)[0];
     }
-    vector->LengthChanged();
+    vector->InitUpTo(0);
     vector->length = 1;
     return &(*vector)[0];
 }
@@ -97,8 +97,8 @@ watcom::VectorBase* __fastcall GameSettings_SortedPlayerIdsOfType1(GameSettings*
     watcom::IntVector local;
     local.Construct(kLocalCapacity, kLocalGrow);
     local.vtable = vtables::kWCValSortedVector_int;
-    PlayerSetupVector* setups = &self->player_setups;
-    for (std::uint32_t i = 0; i < self->player_setups.length; ++i) {
+    PlayerSetupVector* setups = self->player_setups.get();
+    for (std::uint32_t i = 0; i < self->player_setups->length; ++i) {
         const std::int32_t checked = S3RE_CALL(kIndexCheck, PlayerVector_Index)(
             setups, nullptr, static_cast<std::int32_t>(i));
         if ((*setups)[checked].Type() !=
@@ -143,8 +143,8 @@ struct IdsSettings {
     explicit IdsSettings(const std::vector<DirkPlayer>& from) : setups(from) {
         std::memset(bytes, 0, sizeof(bytes));
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes));
-        PlayerSetupVector& v = get()->player_setups;
-        v.vtable = 0;  // not called: every index is in range
+        PlayerSetupVector& v = *get()->player_setups;
+        v.Plain()->vtable = 0;  // not called: every index is in range
         v.SetElements(setups.empty() ? nullptr : setups.data());
         v.capacity = static_cast<std::uint32_t>(setups.size());
         v.filled = static_cast<std::int32_t>(setups.size());

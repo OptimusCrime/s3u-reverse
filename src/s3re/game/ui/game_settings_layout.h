@@ -12,6 +12,7 @@
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "watcom/value_vectors.h"
+#include "watcom/value_vector.h"
 
 namespace s3re::game::framework {
 struct CPlayer;
@@ -143,6 +144,11 @@ static_assert(offsetof(DirkPlayer, saved_values) == 0xa8);
 static_assert(offsetof(DirkPlayer, colour) == 0xb4);
 static_assert(offsetof(DirkPlayer, textBC) == 0xbc);
 
+// The player setups of the game settings (their element access is inlined into
+// GameSettings::PlayerSetup 0x4351e0 and SaveSetup 0x433490,
+// game_settings_players.cpp) and a team's waiting players.
+using PlayerSetupVector = watcom::WCValOrderedVector<DirkPlayer>;
+
 // Dirk::CTeam (RTTI name; 0x40 bytes): one team of the game setup, in a
 // WCValSortedVector<Dirk::CTeam> of the game settings (members in
 // game_teams.cpp and game_settings_vectors.cpp).
@@ -151,8 +157,7 @@ struct CTeam {
     std::uint32_t unk04;           // +0x04 (not copied by the copy constructor or operator=)
     watcom::IntVector player_ids; // +0x08 WCValSortedVector<int> (vtable 0x655a0c), probably the ids of
                                    //       the team's players
-    watcom::ValueVector<DirkPlayer> players;    // +0x24 WCValOrderedVector<Dirk::CPlayer> (vtable 0x656b6c; DirkPlayer
-                                   //       elements)
+    msvc6::ObjectBytes<PlayerSetupVector> players;  // +0x24 the players waiting for a slot (AddWaitingPlayer)
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AddPlayerId(std::int32_t id);
@@ -168,11 +173,7 @@ static_assert(sizeof(CTeam) == 0x40);
 static_assert(offsetof(CTeam, player_ids) == 0x08);
 static_assert(offsetof(CTeam, players) == 0x24);
 
-// The player-setup vector (a Watcom value vector of DirkPlayer, the
-// layout of watcom/ptr_vector.h with 0xcc-byte elements). Its element
-// access is inlined into GameSettings::PlayerSetup 0x4351e0 and SaveSetup
-// 0x433490 (game_settings_players.cpp).
-using PlayerSetupVector = watcom::ValueVector<DirkPlayer>;
+using TeamVector = watcom::WCValSortedVector<CTeam>;  // sorted by id
 
 struct GameSettings {
     framework::CCriticalSection lock;  // +0x00: PlayerSetup holds it
@@ -188,8 +189,8 @@ struct GameSettings {
                                  //       clan (FindTeamForClan 0x433a90); 0 when a savegame is loaded
     msvc6::String map_name;      // +0x2c probably the map's name: GameSettings::MapName 0x436a60 returns a copy,
                                  //       CLogicThread::SaveGame writes it into the savegame header
-    watcom::ValueVector<CTeam> teams;    // +0x3c WCValSortedVector<Dirk::CTeam> (CTeam elements; length +0x50)
-    PlayerSetupVector player_setups;  // +0x58 one record per player; its length (+0x6c) is the player count
+    msvc6::ObjectBytes<TeamVector> teams;  // +0x3c the teams (length +0x50)
+    msvc6::ObjectBytes<PlayerSetupVector> player_setups;  // +0x58 one record per player; its length (+0x6c) is the player count
                                       //       GameSettings::SaveSetup 0x433490 saves
     std::uint32_t start_goods;   // +0x74 NewGame arg 9: 0 the map's own, 1 low, 2 medium, 3 high (re/game_setup.md;
                                  //       getter GameSettings::StartGoods 0x412300)

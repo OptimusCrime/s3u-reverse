@@ -122,7 +122,7 @@ std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*)
 void __fastcall DirkPlayer_SetType(DirkPlayer* self, void*, std::uint32_t type);
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall PlayerVector_ResizeClampLength(watcom::VectorBase* self, void*, std::uint32_t n);
+std::uint32_t __fastcall PlayerVector_ResizeClampLength(PlayerSetupVector* self, void*, std::uint32_t n);
 
 namespace {
 
@@ -149,7 +149,7 @@ DirkPlayer* SetupAt(PlayerSetupVector* players, std::int32_t index) {
     return players->Elements() + i;
 }
 
-CTeam* TeamAt(watcom::ValueVector<CTeam>* teams, std::int32_t index) {
+CTeam* TeamAt(TeamVector* teams, std::int32_t index) {
     const std::int32_t i = TeamVectorIndex(teams, index);
     return teams->Elements() + i;
 }
@@ -161,12 +161,12 @@ std::uint32_t IntAt(VectorBase* ints, std::int32_t index) {
 }
 
 // SetupLocalPlayer's last index check grows an empty vector inline.
-std::uint32_t GrowWithOwnCopy(VectorBase* players) {
+std::uint32_t GrowWithOwnCopy(PlayerSetupVector* players) {
     return GrowPlayerVectorInline(players);
 }
 
 // FindTeamForClan's first index check grows through 0x438070.
-std::uint32_t GrowWithResizeClamp(VectorBase* players) {
+std::uint32_t GrowWithResizeClamp(PlayerSetupVector* players) {
     return S3RE_CALL(kResizeClampLength, PlayerVector_ResizeClampLength)(players, nullptr, 1);
 }
 
@@ -250,9 +250,9 @@ S3RE_HOOK(0x004a01b0, DirkPlayer_Clan, SetupResultFn, Original_DirkPlayer_Clan, 
 void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, framework::CPlayer* netPlayer,
                                                        std::uint32_t clan) {
     GameLock lock(&self->lock);
-    PlayerSetupVector* const players = &self->player_setups;
+    PlayerSetupVector* const players = self->player_setups.get();
     std::int32_t slot = 0;
-    auto inRange = [self](std::int32_t i) { return static_cast<std::uint32_t>(i) < self->player_setups.length; };
+    auto inRange = [self](std::int32_t i) { return static_cast<std::uint32_t>(i) < self->player_setups->length; };
     if (self->is_savegame != 0) {
         GameDebugLog(texts::kSearchingForNetId, self->local_net_id);
         for (; inRange(slot); ++slot) {
@@ -274,7 +274,7 @@ void __fastcall GameSettings_SetupLocalPlayer(GameSettings* self, void*, framewo
             }
         }
         const std::uint32_t party = SetupAt(players, slot)->party;
-        TeamAt(&self->teams, static_cast<std::int32_t>(party))->CheckClans(clan);
+        TeamAt(self->teams.get(), static_cast<std::int32_t>(party))->CheckClans(clan);
     }
 
     const std::uint32_t id = self->LowestFreeNetId();
@@ -298,8 +298,8 @@ std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*)
     watcom::IntVector ids;
     ids.Construct(kIdCapacity, kIdGrow);
     ids.vtable = vtables::kWCValSortedVector_int;
-    PlayerSetupVector* const players = &self->player_setups;
-    for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < self->player_setups.length; ++i) {
+    PlayerSetupVector* const players = self->player_setups.get();
+    for (std::int32_t i = 0; static_cast<std::uint32_t>(i) < self->player_setups->length; ++i) {
         if (SetupAt(players, i)->value10 == kNoNetId) {
             continue;
         }
@@ -330,9 +330,9 @@ std::uint32_t __fastcall GameSettings_LowestFreeNetId(GameSettings* self, void*)
 // clan, else -1.
 std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*, std::uint32_t clan) {
     std::uint32_t team = static_cast<std::uint32_t>(kNoTeam);
-    PlayerSetupVector* const players = &self->player_setups;
+    PlayerSetupVector* const players = self->player_setups.get();
     std::int32_t i = 0;
-    while (static_cast<std::uint32_t>(i) < self->player_setups.length && team == static_cast<std::uint32_t>(kNoTeam)) {
+    while (static_cast<std::uint32_t>(i) < self->player_setups->length && team == static_cast<std::uint32_t>(kNoTeam)) {
         const std::int32_t index = CheckedVectorIndex(players, i, &GrowWithResizeClamp);
         if ((players->Elements() + index)->clan != clan) {
             ++i;
@@ -344,8 +344,8 @@ std::uint32_t __fastcall GameSettings_FindTeamForClan(GameSettings* self, void*,
     if (team != static_cast<std::uint32_t>(kNoTeam)) {
         return team;
     }
-    for (std::int32_t t = 0; static_cast<std::uint32_t>(t) < self->teams.length;) {
-        if (TeamAt(&self->teams, t)->FirstClan() == 0) {
+    for (std::int32_t t = 0; static_cast<std::uint32_t>(t) < self->teams->length;) {
+        if (TeamAt(self->teams.get(), t)->FirstClan() == 0) {
             return static_cast<std::uint32_t>(t);
         }
         ++t;

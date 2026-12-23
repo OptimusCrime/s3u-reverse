@@ -129,7 +129,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // framework/win32_locks.cpp
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
-std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
 
 namespace {
 
@@ -451,8 +451,8 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
                         framework::UndoOnUnwind(                                // state 20
                             [&] {
                                 S3RE_CALL(kPlayerInsertAt, PlayerVector_InsertAt)(
-                                    &self->player_setups, nullptr,
-                                    static_cast<std::int32_t>(self->player_setups.length), constructed);
+                                    self->player_setups.get(), nullptr,
+                                    static_cast<std::int32_t>(self->player_setups->length), constructed);
                             },
                             [&] { setup.Destruct(); });
                         setup.Destruct();

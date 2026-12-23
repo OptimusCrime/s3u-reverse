@@ -120,7 +120,7 @@ std::uint32_t __fastcall GameSettings_LocalPlayerId(GameSettings* self, void*) {
 // Purpose: How many teams the game being set up has.
 std::uint32_t __fastcall GameSettings_TeamCount(GameSettings* self, void*) {
     GameLock lock(&self->lock);
-    return self->teams.length;
+    return self->teams->length;
 }
 
 // Purpose: Stores a value the console thread hands over at startup
@@ -188,13 +188,13 @@ std::uint32_t __fastcall GameSettings_FirstSetupHasParty(GameSettings* self, voi
     using PartyFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
     constexpr std::uint32_t kNoParty = 0xffffffffu;
     GameLock lock(&self->lock);
-    const std::uint32_t length = self->player_setups.length;
+    const std::uint32_t length = self->player_setups->length;
     if (length == 0) {
         return 0;
     }
     const auto last = static_cast<std::int32_t>(length - 1);
     const std::int32_t index = last >= 0 ? 0 : last;
-    const DirkPlayer* setup = &self->player_setups[index];
+    const DirkPlayer* setup = &(*self->player_setups)[index];
     // DirkPlayer's party getter (0x0049f590).
     return setup->Party() != kNoParty ? 1 : 0;
 }
@@ -282,8 +282,8 @@ S3RE_TEST(GameSettingsAccess_GettersMatchOriginal) {
         if (ctx.rng().Chance(1, 2)) {
             setups[0].party = 0xffffffffu;
         }
-        settings.get()->player_setups.SetElements(setups);
-        settings.get()->player_setups.length = ctx.rng().Below(4);
+        settings.get()->player_setups->SetElements(setups);
+        settings.get()->player_setups->length = ctx.rng().Below(4);
         if (!S3RE_EXPECT_EQ(Original_GameSettings_FirstSetupHasParty(settings.get(), nullptr) & 0xff,
                             GameSettings_FirstSetupHasParty(settings.get(), nullptr) & 0xff)) {
             return;

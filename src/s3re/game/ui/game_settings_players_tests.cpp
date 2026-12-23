@@ -91,21 +91,21 @@ using VecCopyContentsFn = void(__fastcall*)(watcom::VectorBase* self, void* edx,
 using TeamCopyHookFn = CTeam*(__fastcall*)(CTeam* self, void* edx, const CTeam* from);
 using AddPlayerIdHookFn = std::uint32_t(__fastcall*)(CTeam* self, void* edx, std::int32_t id);
 using LogSlotHookFn = std::uint32_t(__fastcall*)(const DirkPlayer* self, void* edx);
-std::uint32_t __fastcall PlayerVector_Resize(watcom::VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall TeamVector_Resize(watcom::VectorBase* self, void* edx, std::uint32_t n);
-std::uint32_t __fastcall PlayerVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
-                                               const void* value);
-std::uint32_t __fastcall TeamVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index, const void* value);
-void __fastcall PlayerBareVector_CopyContents(watcom::VectorBase* self, void* edx, const watcom::VectorBase* from);
+std::uint32_t __fastcall PlayerVector_Resize(PlayerSetupVector* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall TeamVector_Resize(TeamVector* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void* edx, std::int32_t index,
+                                               const DirkPlayer* value);
+std::uint32_t __fastcall TeamVector_InsertAt(TeamVector* self, void* edx, std::int32_t index, const CTeam* value);
+void __fastcall PlayerBareVector_CopyContents(PlayerSetupVector* self, void* edx, const PlayerSetupVector* from);
 CTeam* __fastcall CTeam_CopyConstruct(CTeam* self, void* edx, const CTeam* from);
 CTeam* __fastcall CTeam_Assign(CTeam* self, void* edx, const CTeam* from);
 std::uint32_t __fastcall CTeam_AddPlayerId(CTeam* self, void* edx, std::int32_t id);
 std::uint32_t __fastcall DirkPlayer_LogSlot(const DirkPlayer* self, void* edx);
-extern VecResizeFn Original_PlayerVector_Resize;
-extern VecResizeFn Original_TeamVector_Resize;
-extern VecInsertAtFn Original_PlayerVector_InsertAt;
-extern VecInsertAtFn Original_TeamVector_InsertAt;
-extern VecCopyContentsFn Original_PlayerBareVector_CopyContents;
+extern decltype(&PlayerVector_Resize) Original_PlayerVector_Resize;
+extern decltype(&TeamVector_Resize) Original_TeamVector_Resize;
+extern decltype(&PlayerVector_InsertAt) Original_PlayerVector_InsertAt;
+extern decltype(&TeamVector_InsertAt) Original_TeamVector_InsertAt;
+extern decltype(&PlayerBareVector_CopyContents) Original_PlayerBareVector_CopyContents;
 extern TeamCopyHookFn Original_CTeam_CopyConstruct;
 extern TeamCopyHookFn Original_CTeam_Assign;
 extern AddPlayerIdHookFn Original_CTeam_AddPlayerId;
@@ -147,15 +147,15 @@ public:
     explicit FakeSettings(test::Rng& rng) {
         rng.Fill(bytes_, sizeof(bytes_));
         InitializeCriticalSection(reinterpret_cast<CRITICAL_SECTION*>(bytes_));
-        PlayerSetupVector& v = get()->player_setups;
-        v.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
+        PlayerSetupVector& v = *get()->player_setups;
+        v.Plain()->vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeVtable));
         v.data = 0;
         v.capacity = 0;
         v.filled = 0;
         v.length = 0;
     }
     ~FakeSettings() {
-        PlayerSetupVector& v = get()->player_setups;
+        PlayerSetupVector& v = *get()->player_setups;
         for (std::int32_t i = 0; i < v.filled; ++i) {
             DirkPlayer_Destruct(&v[i], nullptr);
         }
@@ -209,7 +209,7 @@ void FillSetup(test::Rng& rng, DirkPlayer* setup) {
 // both are 0 and `block` is false).
 void BuildVector(test::Rng& rng, GameSettings* settings, std::uint32_t length, std::uint32_t capacity,
                  std::int32_t filled, bool block) {
-    PlayerSetupVector& v = settings->player_setups;
+    PlayerSetupVector& v = *settings->player_setups;
     const std::uint32_t built = filled > 0 ? static_cast<std::uint32_t>(filled) : 0;
     std::uint32_t slots = capacity > built ? capacity : built;
     if (slots == 0 && block) {
@@ -297,15 +297,15 @@ AccessOutcome RunAccess(PlayerSetupFn fn, const AccessCase& c) {
     Recorder recorder;
     recorder.base = settings.base();
     g_recorder = &recorder;
-    PlayerSetupVector& v = settings.get()->player_setups;
+    PlayerSetupVector& v = *settings.get()->player_setups;
     const DirkPlayer* before = v.Elements();
     const DirkPlayer* result = fn(settings.get(), nullptr, c.index);
     g_recorder = nullptr;
     AccessOutcome out;
     out.element = (reinterpret_cast<std::intptr_t>(result) - reinterpret_cast<std::intptr_t>(v.Elements())) /
                   static_cast<std::intptr_t>(sizeof(DirkPlayer));
-    out.vtable = v.vtable;
-    out.unk04 = v.unk04;
+    out.vtable = v.Plain()->vtable;
+    out.unk04 = v.exceptions;
     out.capacity = v.capacity;
     out.length = v.length;
     out.filled = v.filled;
@@ -332,7 +332,7 @@ void CompareAccess(test::Context& ctx, PlayerSetupFn candidate, int cases) {
 
 // Wrong: an index past the end gives the first element.
 DirkPlayer* __fastcall WrongPlayerSetup(GameSettings* self, void* edx, std::int32_t index) {
-    if (index >= static_cast<std::int32_t>(self->player_setups.length) && self->player_setups.length != 0) {
+    if (index >= static_cast<std::int32_t>(self->player_setups->length) && self->player_setups->length != 0) {
         index = 0;
     }
     return GameSettings_PlayerSetup(self, edx, index);
@@ -366,7 +366,8 @@ HasPlayerIdFn g_hasIdCandidate = nullptr;
 std::uint32_t g_hasIdResult = 0;
 
 DirkPlayer* __fastcall RunById(GameSettings* self, void* edx, std::int32_t) {
-    self->player_setups.vtable = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeFindVtable));
+    self->player_setups->Plain()->vtable =
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(kFakeFindVtable));
     g_hasIdResult = g_hasIdCandidate(self, edx, g_byIdId) & 0xff;
     return g_byIdCandidate(self, edx, g_byIdId);
 }
@@ -477,7 +478,7 @@ SaveOutcome RunSave(SaveSetupFn fn, const SaveCase& c, const std::string& path) 
         out.keys.push_back(chunk.key);
         out.chunks.push_back(std::move(chunk.bytes));
     }
-    out.contents = Contents(settings.get()->player_setups);
+    out.contents = Contents(*settings.get()->player_setups);
     out.calls = std::move(recorder.calls);
     const auto* plain = settings.base() + 0x18;  // past the critical section
     out.settingsAfter.assign(plain, plain + 0x100 - 0x18);
@@ -508,7 +509,7 @@ void CompareSave(test::Context& ctx, SaveSetupFn candidate, int cases) {
 // Wrong: saves the type in place of the party.
 void __fastcall WrongSaveSetup(GameSettings* self, void* edx, CMapFile* file, std::uint32_t tick,
                                std::uint32_t seed) {
-    PlayerSetupVector& v = self->player_setups;
+    PlayerSetupVector& v = *self->player_setups;
     std::vector<std::uint32_t> parties;
     for (std::int32_t i = 0; i < v.filled; ++i) {
         parties.push_back(v[i].party);
@@ -820,9 +821,9 @@ void AppendTeam(std::vector<std::uint8_t>& out, const CTeam* team, bool inBlock 
         const auto* id = static_cast<const std::uint8_t*>(team->player_ids.data) + 4u * i;
         out.insert(out.end(), id, id + 4);
     }
-    AppendVectorFields(out, team->players);
-    for (std::int32_t i = 0; i < team->players.filled && team->players.data != 0; ++i) {
-        AppendPlayer(out, static_cast<const DirkPlayer*>(team->players.data) + i);
+    AppendVectorFields(out, *team->players->Plain());
+    for (std::int32_t i = 0; i < team->players->filled && team->players->data != 0; ++i) {
+        AppendPlayer(out, team->players->data + i);
     }
 }
 
@@ -867,10 +868,10 @@ void FillTeam(test::Rng& rng, CTeam* team) {
     team->player_ids.length = ids;
     const std::uint32_t players = rng.Below(4);
     for (std::uint32_t i = 0; i < players; ++i) {
-        FillSetupForCopy(rng, static_cast<DirkPlayer*>(team->players.data) + i);
+        FillSetupForCopy(rng, team->players->data + i);
     }
-    team->players.filled = static_cast<std::int32_t>(players);
-    team->players.length = rng.Below(players + 1);
+    team->players->filled = static_cast<std::int32_t>(players);
+    team->players->length = rng.Below(players + 1);
 }
 
 void DestroyPlayers(VectorBase& v) {
@@ -926,14 +927,17 @@ struct VectorFns {
 };
 
 VectorFns OriginalVectorFns() {
-    return {Original_PlayerVector_Resize,     Original_TeamVector_Resize,   Original_PlayerVector_InsertAt,
-            Original_TeamVector_InsertAt,     Original_PlayerBareVector_CopyContents, Original_CTeam_CopyConstruct,
+    using test::AnyFunction;
+    return {AnyFunction(Original_PlayerVector_Resize), AnyFunction(Original_TeamVector_Resize),
+            AnyFunction(Original_PlayerVector_InsertAt), AnyFunction(Original_TeamVector_InsertAt),
+            AnyFunction(Original_PlayerBareVector_CopyContents), Original_CTeam_CopyConstruct,
             Original_CTeam_Assign,            Original_CTeam_AddPlayerId,   Original_DirkPlayer_LogSlot};
 }
 
 VectorFns OurVectorFns() {
-    return {&PlayerVector_Resize,  &TeamVector_Resize, &PlayerVector_InsertAt, &TeamVector_InsertAt,
-            &PlayerBareVector_CopyContents, &CTeam_CopyConstruct, &CTeam_Assign, &CTeam_AddPlayerId,
+    using test::AnyFunction;
+    return {AnyFunction(&PlayerVector_Resize), AnyFunction(&TeamVector_Resize), AnyFunction(&PlayerVector_InsertAt),
+            AnyFunction(&TeamVector_InsertAt), AnyFunction(&PlayerBareVector_CopyContents), &CTeam_CopyConstruct, &CTeam_Assign, &CTeam_AddPlayerId,
             &DirkPlayer_LogSlot};
 }
 
@@ -1077,21 +1081,25 @@ void CompareVectors(test::Context& ctx, const VectorFns& candidate, int casesPer
 
 // Wrong implementations, one per function (each must be caught).
 std::uint32_t __fastcall WrongPlayerResize(VectorBase* self, void* edx, std::uint32_t n) {
-    const std::uint32_t result = PlayerVector_Resize(self, edx, n);
+    const std::uint32_t result = PlayerVector_Resize(watcom::VectorOf<PlayerSetupVector>(self), edx, n);
     self->length = self->capacity;  // the length is left alone in the original
     return result;
 }
 std::uint32_t __fastcall WrongTeamResize(VectorBase* self, void* edx, std::uint32_t n) {
-    return TeamVector_Resize(self, edx, n + (n == 2 ? 1 : 0));
+    return TeamVector_Resize(watcom::VectorOf<TeamVector>(self), edx, n + (n == 2 ? 1 : 0));
 }
 std::uint32_t __fastcall WrongPlayerInsert(VectorBase* self, void* edx, std::int32_t index, const void* value) {
-    return PlayerVector_InsertAt(self, edx, index < 0 ? static_cast<std::int32_t>(self->length) : index, value);
+    return PlayerVector_InsertAt(watcom::VectorOf<PlayerSetupVector>(self), edx,
+                                 index < 0 ? static_cast<std::int32_t>(self->length) : index,
+                                 static_cast<const DirkPlayer*>(value));
 }
 std::uint32_t __fastcall WrongTeamInsert(VectorBase* self, void* edx, std::int32_t index, const void* value) {
-    return TeamVector_InsertAt(self, edx, index > 0 ? index - 1 : index, value);
+    return TeamVector_InsertAt(watcom::VectorOf<TeamVector>(self), edx, index > 0 ? index - 1 : index,
+                               static_cast<const CTeam*>(value));
 }
 void __fastcall WrongCopyContents(VectorBase* self, void* edx, const VectorBase* from) {
-    PlayerBareVector_CopyContents(self, edx, from);
+    PlayerBareVector_CopyContents(watcom::VectorOf<PlayerSetupVector>(self), edx,
+                                  watcom::VectorOf<PlayerSetupVector>(const_cast<VectorBase*>(from)));
     self->unk04 = 0;
 }
 CTeam* __fastcall WrongTeamCopy(CTeam* self, void* edx, const CTeam* from) {
@@ -1101,7 +1109,7 @@ CTeam* __fastcall WrongTeamCopy(CTeam* self, void* edx, const CTeam* from) {
 }
 CTeam* __fastcall WrongTeamAssign(CTeam* self, void* edx, const CTeam* from) {
     CTeam_Assign(self, edx, from);
-    self->players.length = self->players.filled;
+    self->players->length = self->players->filled;
     return self;
 }
 std::uint32_t __fastcall WrongAddPlayerId(CTeam* self, void* edx, std::int32_t id) {

@@ -379,9 +379,9 @@ CPP_CLASSES = {
     "WCBareVectorBase<class DirectX::CRunningSession>":
         ("::s3re::watcom::WCBareVectorBase<::s3re::game::framework::CRunningSession>", "watcom/value_vector.h"),
     "WCBareVectorBase<class Dirk::CPlayer>":
-        ("::s3re::watcom::WCBareVectorBase<::s3re::game::DirkPlayer>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::DirkPlayer>", "game/ui/game_settings_layout.h"),
     "WCBareVectorBase<class Dirk::CTeam>":
-        ("::s3re::watcom::WCBareVectorBase<::s3re::game::CTeam>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCBareVectorBase<::s3re::game::CTeam>", "game/ui/game_settings_layout.h"),
     "WCBareVectorBase<class Lobby::CGamePlayerStatus>":
         ("::s3re::watcom::WCBareVectorBase<::s3re::game::lobby::GamePlayerStatus>", "watcom/value_vector.h"),
     "WCBareVectorBase<class Lobby::CImageDescription>":
@@ -539,7 +539,7 @@ CPP_CLASSES = {
     "WCValOrderedVector<class DirectX::CDisplayMode>":
         ("::s3re::watcom::WCValOrderedVector<::s3re::game::ddraw::SurfaceDesc>", "watcom/value_vector.h"),
     "WCValOrderedVector<class Dirk::CPlayer>":
-        ("::s3re::watcom::WCValOrderedVector<::s3re::game::DirkPlayer>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCValOrderedVector<::s3re::game::DirkPlayer>", "game/ui/game_settings_layout.h"),
     "WCValOrderedVector<class Lobby::CImageDescription>":
         ("::s3re::watcom::WCValOrderedVector<::s3re::game::lobby::ImageDescription>", "watcom/value_vector.h"),
     "WCValOrderedVector<class Lobby::CLMGeneric>":
@@ -627,7 +627,7 @@ CPP_CLASSES = {
     "WCValSortedVector<class DirectX::CRunningSession>":
         ("::s3re::watcom::WCValSortedVector<::s3re::game::framework::CRunningSession>", "watcom/value_vector.h"),
     "WCValSortedVector<class Dirk::CTeam>":
-        ("::s3re::watcom::WCValSortedVector<::s3re::game::CTeam>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCValSortedVector<::s3re::game::CTeam>", "game/ui/game_settings_layout.h"),
     "WCValSortedVector<class Lobby::CGamePlayerStatus>":
         ("::s3re::watcom::WCValSortedVector<::s3re::game::lobby::GamePlayerStatus>", "watcom/value_vector.h"),
     "WCValSortedVector<class LobbyClient::CGroup>":
@@ -657,7 +657,7 @@ CPP_CLASSES = {
     "WCVectorBase<class DirectX::CRunningSession>":
         ("::s3re::watcom::WCVectorBase<::s3re::game::framework::CRunningSession>", "watcom/value_vector.h"),
     "WCVectorBase<class Dirk::CPlayer>":
-        ("::s3re::watcom::WCVectorBase<::s3re::game::DirkPlayer>", "watcom/value_vector.h"),
+        ("::s3re::watcom::WCVectorBase<::s3re::game::DirkPlayer>", "game/ui/game_settings_layout.h"),
     "WCVectorBase<class Lobby::CImageDescription>":
         ("::s3re::watcom::WCVectorBase<::s3re::game::lobby::ImageDescription>", "watcom/value_vector.h"),
     "WCVectorBase<class Lobby::CLMGeneric>":

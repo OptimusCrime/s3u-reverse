@@ -108,8 +108,8 @@ void __fastcall DirkPlayer_TakePlayer(DirkPlayer* self, void*, DirkPlayer* other
 // ui/game_settings_access.cpp
 // ui/game_settings_players.cpp
 // ui/game_settings_vectors.cpp
-std::int32_t __fastcall PlayerVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
-std::int32_t __fastcall TeamVector_Index(watcom::VectorBase* self, void*, std::int32_t index);
+std::int32_t __fastcall PlayerVector_Index(PlayerSetupVector* self, void*, std::int32_t index);
+std::int32_t __fastcall TeamVector_Index(TeamVector* self, void*, std::int32_t index);
 // ui/game_team_slots.cpp
 // ui/game_teams.cpp
 watcom::VectorBase* __fastcall CTeam_PlayerIds(const CTeam* self, void*, watcom::VectorBase* result);
@@ -186,8 +186,8 @@ public:
     void Run();
 
 private:
-    watcom::ValueVector<CTeam>* Teams() { return &self_->teams; }
-    PlayerSetupVector* Setups() { return &self_->player_setups; }
+    TeamVector* Teams() { return self_->teams.get(); }
+    PlayerSetupVector* Setups() { return self_->player_setups.get(); }
 
     // The setup / team at a checked index (the block read after the check).
     DirkPlayer* Setup(std::uint32_t index) {
@@ -226,7 +226,7 @@ private:
 
 // Step 1 (0x43617b..0x4361f3): an empty loop over each team's ids.
 void Resolver::WalkTeamIds() {
-    for (std::uint32_t i = 0; i < self_->teams.length; ++i) {
+    for (std::uint32_t i = 0; i < self_->teams->length; ++i) {
         for (std::uint32_t j = 0; HasIdAt(Team(i), j, kDestroyIdsSorted); ++j) {
         }
     }
@@ -235,7 +235,7 @@ void Resolver::WalkTeamIds() {
 // Step 2 (0x4361f5..0x43635b): the players whose request differs from
 // their party, with their stamps.
 void Resolver::CollectRequests() {
-    for (std::uint32_t i = 0; i < self_->player_setups.length; ++i) {
+    for (std::uint32_t i = 0; i < self_->player_setups->length; ++i) {
         if (Setup(i)->RequestedParty() == kNoRequest) {
             continue;
         }
@@ -325,7 +325,7 @@ void Resolver::MovePlayers() {
     while (players_.Length() != 0) {
         counts_.v.Resize(0);
         counts_.v.length = 0;
-        for (std::uint32_t i = 0; i < self_->teams.length; ++i) {
+        for (std::uint32_t i = 0; i < self_->teams->length; ++i) {
             std::uint32_t missing = static_cast<std::uint32_t>(Team(i)->MissingFreeSlots());
             counts_.Append(&missing);
         }
@@ -369,7 +369,7 @@ void Resolver::MovePlayers() {
 
 // Step 5 (0x4367f1..0x436962).
 void Resolver::PlaceWaitingPlayers() {
-    for (std::uint32_t i = 0; i < self_->teams.length; ++i) {
+    for (std::uint32_t i = 0; i < self_->teams->length; ++i) {
         auto team = [this, i] {
             return InlinedVectorAtResize<false>(Teams(), static_cast<std::int32_t>(i), S3RE_CALL(kTeamResize, TeamVector_ResizeClampLength));
         };
@@ -596,7 +596,7 @@ int Compare(test::Context& ctx, ResolveFn ours, int cases) {
 
 // Wrong: the newest request first (the stamps' order reversed).
 std::uint32_t __fastcall WrongResolve(GameSettings* self, void* edx) {
-    DirkPlayer* setups = self->player_setups.Elements();
+    DirkPlayer* setups = self->player_setups->Elements();
     std::uint32_t saved[6];
     for (std::uint32_t i = 0; i < 6; ++i) {
         saved[i] = setups[i].request74;

@@ -2631,12 +2631,13 @@ SPECS += [
 # section's constructor, the lock, Reset, time and srand probed; the three
 # vector constructors (verified) run. ignore_bytes: the two strings'
 # allocator bytes are an uninitialized byte of the original's frame. The
-# destructor: the two out-of-line vector destructors, CTeam's deleting
-# destructor and the critical section's destructor probed; the team vector
-# has a block of 0..3 teams in scratch slot 9 or none.
+# destructor: the int vector's destructor, ~CTeam, ~DirkPlayer and the
+# critical section's destructor probed; the team and player vectors have a
+# block of 0..3 elements in scratch slots 9 and 10 or none.
 GSLT_STRING18_BUFFER = SCRATCH + 7 * SCRATCH_SLOT_BYTES
 GSLT_NAME_BUFFER = SCRATCH + 8 * SCRATCH_SLOT_BYTES
 GSLT_TEAMS = SCRATCH + 9 * SCRATCH_SLOT_BYTES
+GSLT_PLAYERS = SCRATCH + 10 * SCRATCH_SLOT_BYTES
 GSLT_RESET_CALLEES = {
     **GS_LOCK_CALLEES,
     0x00437d00: (1, "thiscall", "probe"),  # WCValSortedVector<CTeam>::resize
@@ -2661,6 +2662,8 @@ def gslt_destroy_world(rng, pool, args):
         fields.append((0x44, 0, 4))
     else:
         fields += [(0x44, WORLD_BASE + GSLT_TEAMS, 4), (0x4c, rng.choice([0, 1, 2, 3, 0xffffffff]), 4)]
+    fields += [(0x60, rng.choice([0, WORLD_BASE + GSLT_PLAYERS, WORLD_BASE + GSLT_PLAYERS]), 4),
+               (0x68, rng.choice([0, 1, 2, 3, 0xffffffff]), 4)]
     return fields
 
 
@@ -2676,8 +2679,8 @@ SPECS += [
          ignore_bytes=(0x18, 0x2c)),
     Spec("GameSettings_Destruct", 0x0040cf10, "thiscall", [], eax_mask=0, presets=gslt_destroy_world,
          callees={0x00414590: (0, "thiscall", "probe"),  # ~WCBareVectorBase<int>
-                  0x004146d0: (0, "thiscall", "probe"),  # ~WCBareVectorBase<CPlayer>
-                  0x00414b90: (1, "thiscall", "probe"),  # CTeam's scalar deleting destructor
+                  0x0049ec80: (0, "thiscall", "probe"),  # ~DirkPlayer
+                  0x004a04d0: (0, "thiscall", "probe"),  # ~CTeam
                   0x0060d660: (0, "thiscall", "probe")},  # ~CCriticalSection
          exempt_blocks=(0x0040cffe, 0x0040d060)),
 ]

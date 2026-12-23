@@ -15,15 +15,15 @@
 
 #include "game/framework/game_new.h"
 #include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
+#include "watcom/value_vector.h"
 
 #include <cstdint>
 
 namespace s3re::game {
 
 // `copyConstruct` and `destruct`: the element's members (S3RE_CALL).
-template <typename T>
-T* InlinedVectorAt(watcom::ValueVector<T>* vector, std::int32_t index,
+template <typename Vector, typename T = typename Vector::Element>
+T* InlinedVectorAt(Vector* vector, std::int32_t index,
                    T*(__fastcall* copyConstruct)(T* self, void* edx, const T* from),
                    void(__fastcall* destruct)(T* self, void* edx)) {
     const std::uint32_t length = vector->length;
@@ -57,7 +57,7 @@ T* InlinedVectorAt(watcom::ValueVector<T>* vector, std::int32_t index,
             vector->length = 1;
         }
     }
-    vector->LengthChanged();
+    vector->InitUpTo(0);
     vector->length = 1;
     return vector->Elements();
 }
@@ -66,9 +66,9 @@ T* InlinedVectorAt(watcom::ValueVector<T>* vector, std::int32_t index,
 // out-of-line resize(1) (0x437d00 / 0x437820 / 0x4382a0 / 0x438070, by the
 // element type): when that returns 0, element 0 of the old block; with
 // `ClampLength`, a length above 1 afterwards becomes 1 (never: it is 0).
-template <bool ClampLength, typename T>
-T* InlinedVectorAtResize(watcom::ValueVector<T>* vector, std::int32_t index,
-                         std::uint32_t(__fastcall* resize)(watcom::VectorBase* self, void* edx, std::uint32_t length)) {
+template <bool ClampLength, typename Vector>
+typename Vector::Element* InlinedVectorAtResize(
+    Vector* vector, std::int32_t index, std::uint32_t(__fastcall* resize)(Vector* self, void* edx, std::uint32_t length)) {
     const std::uint32_t length = vector->length;
     const auto last = static_cast<std::int32_t>(length - 1);
     if (index >= 0 && index <= last) {
@@ -85,7 +85,7 @@ T* InlinedVectorAtResize(watcom::ValueVector<T>* vector, std::int32_t index,
             vector->length = 1;
         }
     }
-    vector->LengthChanged();
+    vector->InitUpTo(0);
     vector->length = 1;
     return vector->Elements();
 }

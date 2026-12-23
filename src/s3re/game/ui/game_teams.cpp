@@ -61,8 +61,7 @@ constexpr std::uintptr_t kDestroyPlayer = 0x0049ec80;  // Dirk::CPlayer::~CPlaye
 void ConstructMembers(Team* team) {
     watcom::ConstructVector(&team->player_ids, kInitialCapacity, kGrowStep, sizeof(std::int32_t),
                             vtables::kWCBareVectorBase_int, vtables::kWCValSortedVector_int);
-    watcom::ConstructVector(&team->players, kInitialCapacity, kGrowStep, sizeof(DirkPlayer),
-                            vtables::kWCBareVectorBase_CPlayer, vtables::kWCValOrderedVector_CPlayer);
+    ::new (team->players.get()) PlayerSetupVector();  // (10, 5)
 }
 
 // EAX of the byte-returning comparisons: the low byte replaced in `upper`.
@@ -93,10 +92,7 @@ Team* __fastcall CTeam_ConstructId(Team* self, void*, std::int32_t id) {
 // Purpose: Destructor of a team: destroys its player setups and frees both
 // lists.
 void __fastcall CTeam_Destroy(Team* self, void*) {
-    watcom::DestroyVector(&self->players, vtables::kWCBareVectorBase_CPlayer, vtables::kWCExcept, sizeof(DirkPlayer),
-                          [](void* player) {
-                              static_cast<DirkPlayer*>(player)->Destruct();
-                          });
+    watcom::DestroyInPlace(self->players.get());
     watcom::DestroyVector(&self->player_ids, vtables::kWCBareVectorBase_int, vtables::kWCExcept, 0,
                           [](void*) {});
 }
@@ -156,7 +152,7 @@ bool SameConstructedTeams(test::Context& ctx, Team& a, Team& b) {
         x.data = y.data = 0;
     };
     compareAndFree(a.player_ids, b.player_ids);
-    compareAndFree(a.players, b.players);
+    compareAndFree(*a.players->Plain(), *b.players->Plain());
     return S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a)) && same;
 }
 
@@ -184,7 +180,7 @@ struct DestroyRun {
 DestroyRun RunDestroy(TeamDestructorFn destroy, Team& team) {
     test::CalleeStubs stubs;
     stubs.Install<0, kDestroyPlayer>();
-    stubs.SetWorld(reinterpret_cast<CGameData*>(team.players.data));
+    stubs.SetWorld(reinterpret_cast<CGameData*>(team.players->data));
     DestroyRun run{destroy(&team, nullptr), {}};
     run.calls = stubs.Take();
     return run;
@@ -194,19 +190,20 @@ void CompareDestructor(test::Context& ctx, TeamDestructorFn candidate, int cases
     for (int i = 0; i < cases; ++i) {
         Team a, b;
         ctx.rng().Fill(&a, sizeof(a));
-        a.players.filled = ctx.rng().Range(-2, 6);
+        a.players->filled = ctx.rng().Range(-2, 6);
         a.player_ids.filled = ctx.rng().Range(-2, 6);
         std::memcpy(&b, &a, sizeof(a));
         const bool intBlock = ctx.rng().Chance(3, 4);
         const bool playerBlock = ctx.rng().Chance(3, 4);
         for (Team* team : {&a, &b}) {
             team->player_ids.data = intBlock ? msvc6::GameOperatorNew(40) : 0;
-            team->players.data =
-                playerBlock ? msvc6::GameOperatorNew(6 * sizeof(DirkPlayer)) : 0;
+            team->players->data =
+                playerBlock ? static_cast<DirkPlayer*>(msvc6::GameOperatorNew(6 * sizeof(DirkPlayer))) : nullptr;
         }
         const DestroyRun ra = RunDestroy(test::AnyFunction(Original_CTeam_Destroy), a);
         const DestroyRun rb = RunDestroy(candidate, b);
-        a.player_ids.data = b.player_ids.data = a.players.data = b.players.data = 0;  // freed (or none)
+        a.player_ids.data = b.player_ids.data = nullptr;
+        a.players->data = b.players->data = nullptr;  // freed (or none)
         bool same = S3RE_EXPECT(ra.calls == rb.calls) && S3RE_EXPECT_MEM_EQ(&a, &b, sizeof(a));
         if (!intBlock) {
             same = S3RE_EXPECT_EQ(ra.eax, rb.eax) && same;
@@ -279,14 +276,14 @@ watcom::VectorBase* __fastcall WrongPlayerIds(const Team* self, void* edx, watco
 // Wrong implementations.
 Team* __fastcall WrongConstruct(Team* self, void* edx) {
     CTeam_Construct(self, edx);
-    self->players.grow = 10;
+    self->players->grow = 10;
     return self;
 }
 std::uint32_t __fastcall WrongDestroy(Team* self, void* edx) {
-    --self->players.filled;
+    --self->players->filled;
     CTeam_Destroy(self, edx);
     const std::uint32_t result = 0;
-    ++self->players.filled;
+    ++self->players->filled;
     return result;
 }
 std::uint32_t __fastcall WrongLess(const Team* self, void*, const Team* other) {
