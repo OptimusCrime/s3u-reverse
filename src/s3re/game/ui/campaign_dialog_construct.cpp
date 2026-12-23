@@ -37,44 +37,33 @@
 //     mission's group up to it: missions below 48 in groups of 8 ((n / 8) * 8
 //     + i for i = 0..n % 8), the others in groups of 12 (12 * ((n - 48) / 12
 //     + 4) + i for i = 0..n % 12), C division and remainder.
-// Allocator bytes: the strings of the texts take the mission's low byte (its
-// argument slot); the inner copies made by string(const string&, 0, -1,
-// allocator) 0x4078a0 take the low byte of graphicsData's argument slot,
-// which the code reuses: after the upper view's variant branch it holds
-// that text's address, then the length left by the inlined erase when it
-// ran. Ours replicates that (the copies are freed at once; the byte is
-// never read).
-// The original compares with the constant "" 0x7a7868 with a branch for a
-// null pointer that is never taken; ours leaves it out.
-// Unwinding (funcinfo 0x677338, 39 states): the members (states 0..6), the
-// local strings (text, its two temporaries, the path) by ~string 0x401b60
-// or _Tidy_free 0x401d20 as the map gives them. Ours the same in a
-// __finally.
+// The local strings' allocator bytes (the mission's low byte, or what an
+// argument slot holds at the time) are never read; ours are 0.
+// Unwinding (funcinfo 0x677338): the local strings, the members in reverse
+// order, the CDialog part and (most derived) the element, as the C++ compiler
+// does for ours.
 
 #include "game/ui/campaign_dialog_methods.h"
-#include "game/ui/screen_dialogs_layout.h"
-#include "game/ui/controls_layout.h"
-#include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/globals.h"
-#include "game/graphics/gfx_layout.h"
 #include "game/tables.h"
 #include "game/texts.h"
-#include "game/ui/dialog_construct_kit.h"
-#include "game/ui/dialog_test_kit.h"
+#include "game/ui/built_dialog_test_kit.h"
+#include "game/ui/control_building.h"
+#include "game/ui/controls_layout.h"
+#include "game/ui/dialog_builder.h"
 #include "game/ui/menus_layout.h"
-#include "game/ui/screen_element_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "msvc6/virtual_base.h"
+#include "test/callee_stub.h"
 #include "test/difftest.h"
 
 #include <windows.h>
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -85,259 +74,135 @@ String* __fastcall String_ConcatChars2(String* self, const String* left, const c
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-// framework/framework_small.cpp
-s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
-RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
-                                              std::uint32_t d);
-// framework/game_config.cpp
-// framework/game_config_fields.cpp
-// framework/game_config_members.cpp
-// graphics/graphics_helpers.cpp
 // ui/briefing_audio.cpp
 void __stdcall Menus_PlayBriefingAudio(const msvc6::String* file);
-// ui/text_button.cpp
-s3re::game::ui::CTextButton* __fastcall CTextButton_ConstructTextId(s3re::game::ui::CTextButton* self, void*, const RECT* rect,
-                                                      std::uint32_t textId, std::uint32_t toggle, std::uint32_t file,
-                                                      std::uint32_t mostDerived);
-// ui/prompt_for_cd.cpp
-// ui/screen_element.cpp
-// ui/ui_control_constructors.cpp
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_children.cpp
-// ui/ui_text_control_constructors.cpp
-s3re::game::ui::CTextView* __fastcall CTextView_Construct(s3re::game::ui::CTextView* self, void*, const RECT* rect, std::uint32_t flags,
-                                              std::uint32_t mostDerived);
-// ui/ui_text_view_text.cpp
 
 namespace {
 
-using msvc6::String;
-using namespace ui::dialog;
 namespace build = ui::build;
-using build::Address;
-using ui::CScreenElement;
-using ui::StoreOwnVtables;
-
-constexpr std::uintptr_t kElementConstruct = 0x00415610;   // CScreenElement::CScreenElement()
-S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);     // CScreenElement::~CScreenElement
-constexpr std::uintptr_t kDialogConstruct = 0x00427850;    // CDialog::CDialog
-S3RE_CODE_CONSTANT std::uintptr_t kDialogDestroy = S3RE_CODE(0x0042a0a0, CDialog_Destroy);      // CDialog::~CDialog
-constexpr std::uintptr_t kGuiImage = 0x005fac70;           // CGraphicsData::GuiImagePointer
-constexpr std::uintptr_t kScaleBy4 = 0x0044c450;           // Lobby_ScaleBy4
-constexpr std::uintptr_t kTextViewConstruct = 0x00420510;  // CTextView::CTextView
-S3RE_CODE_CONSTANT std::uintptr_t kTextViewDestroy = S3RE_CODE(0x004416e0, CompleteDestructor_4416e0);    // ~CTextView
-S3RE_CODE_CONSTANT std::uintptr_t kFrameConstruct = S3RE_CODE(0x0041d960, CStaticFrame_Construct);     // CStaticFrame::CStaticFrame
-S3RE_CODE_CONSTANT std::uintptr_t kFrameDestroy = S3RE_CODE(0x0041d9b0, JmpThunk_41d9b0);       // ~CStaticFrame (a jump to ~CScreenElement)
-constexpr std::uintptr_t kButtonConstruct = 0x0041b640;    // CTextButton::CTextButton (text id)
-S3RE_CODE_CONSTANT std::uintptr_t kButtonDestroy = S3RE_CODE(0x00439520, CompleteDestructor_439520);      // ~CTextButton
-constexpr std::uintptr_t kConfigDword28 = 0x004120a0;      // GameConfig::Dword28
-constexpr std::uintptr_t kTextAddress = 0x005faaa0;        // CGraphicsData::TextAddress
-constexpr std::uintptr_t kSetText = 0x00420890;            // CTextView::SetText
-constexpr std::uintptr_t kScrollTo = 0x00420d60;           // CTextView::ScrollTo
-constexpr std::uintptr_t kSetFrame = 0x0041d9c0;           // CStaticFrame::SetFrame
-constexpr std::uintptr_t kGroupAddChild = 0x00416f10;      // CScreenGroup::AddChild
-constexpr std::uintptr_t kSetDefaultButton = 0x00427920;   // CDialog::SetDefaultButton
-constexpr std::uintptr_t kSetCancelButton = 0x00427930;    // CDialog::SetCancelButton
-constexpr std::uintptr_t kMissionCD = 0x00413bf0;          // GameConfig::CampaignMissionCD
-constexpr std::uintptr_t kPromptForCD = 0x00497040;        // Menus::CDrawThread::PromptForCD
-constexpr std::uintptr_t kPathIndex = 0x00414050;          // GameConfig::PathIndexForFileKind
-constexpr std::uintptr_t kPathString = 0x00412b00;         // GameConfig::PathString
-constexpr std::uintptr_t kConcatChars2 = 0x00437480;       // string(left + chars) (__fastcall helper)
-constexpr std::uintptr_t kPlayBriefingAudio = 0x004977c0;  // Menus::PlayBriefingAudio (stdcall)
-constexpr std::uintptr_t kSetCampaignId = 0x00413f20;      // GameConfig::SetCampaignId
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);      // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);     // std::string::_Tidy(true)
-
-constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kDialogEnd = offsetof(CCampaignDialog, graphics);
-constexpr std::size_t kBriefingView = offsetof(CCampaignDialog, briefing_view);
-constexpr std::size_t kSecondView = offsetof(CCampaignDialog, goals_view);
-constexpr std::size_t kFrame = offsetof(CCampaignDialog, frame);
-constexpr std::size_t kStartButton = offsetof(CCampaignDialog, start_button);
-constexpr std::size_t kBackButton = offsetof(CCampaignDialog, back_button);
-constexpr std::size_t kElement = sizeof(CCampaignDialog) - sizeof(ui::CScreenElement);
 
 constexpr std::uint32_t kBackgroundImage = 0x20008;
 constexpr std::uint32_t kButtonStyle = 0x20001;
 constexpr std::uint32_t kStartText = 0x900d1;  // raw-ok: a text id
 constexpr std::uint32_t kBackText = 0x900d2;   // raw-ok: a text id
+constexpr std::uint32_t kBackResult = 1;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
-constexpr std::uint32_t kAll = 0xffffffffu;    // the literal -1 of the inlined copies
-constexpr std::int32_t kGroupSize = 24;        // missions per campaign group (0..23, 24..47, 48..71)
-constexpr std::uint32_t kFramePictureA = 0x3c0001;      // raw-ok: a picture id
-constexpr std::uint32_t kFramePictureB = 0x300003;      // raw-ok: a picture id
+constexpr std::uint32_t kNoPicture = 0xffffffffu;
+constexpr std::int32_t kGroupSize = 24;             // missions per campaign group (0..23, 24..47, 48..71)
+constexpr std::uint32_t kFramePictureA = 0x3c0001;  // raw-ok: a picture id
+constexpr std::uint32_t kFramePictureB = 0x300003;  // raw-ok: a picture id
 constexpr std::uint32_t kFramePictureOther = 0x2002d;
-constexpr LONG kScreenWidth = 800;
-constexpr LONG kScreenHeight = 600;
+constexpr RECT kScreen{0, 0, 800, 600};
 
-// The original's three local strings (ebp-0x4c, -0x3c, -0x2c).
-struct Frame {
-    String text;   // the text shown, later the audio path
-    String copy;   // string(string(chars))'s outer copy
-    String chars;  // string(chars); PromptForCD's result; the audio path
-};
-
-enum Slot : std::uint8_t { kText, kCopy, kChars, kObject };
-struct FrameUnwind {
-    int toState;
-    Slot slot;
-    std::uintptr_t destroy;
-    std::size_t offset;
-};
-
-S3RE_CODE_CONSTANT FrameUnwind kUnwindMap[] = {
-    {-1, kObject, kElementDestroy, kElement},       // 0 (with the base flag)
-    {0, kObject, kDialogDestroy, kDialogEnd},       // 1
-    {1, kObject, kTextViewDestroy, kBriefingView},  // 2
-    {2, kObject, kTextViewDestroy, kSecondView},    // 3
-    {3, kObject, kFrameDestroy, kFrame},            // 4
-    {4, kObject, kButtonDestroy, kStartButton},     // 5
-    {5, kObject, kButtonDestroy, kBackButton},      // 6
-    {6, kText, kStringTidyFree, 0},    // 7
-    {7, kChars, kStringTidyFree, 0},   // 8
-    {8, kCopy, kStringTidyFree, 0},    // 9
-    {6, kText, kStringDestroy, 0},     // 10
-    {6, kText, kStringTidyFree, 0},    // 11
-    {6, kText, kStringTidyFree, 0},    // 12
-    {12, kChars, kStringTidyFree, 0},  // 13
-    {13, kCopy, kStringTidyFree, 0},   // 14
-    {6, kText, kStringDestroy, 0},     // 15
-    {6, kText, kStringTidyFree, 0},    // 16
-    {6, kText, kStringTidyFree, 0},    // 17
-    {17, kChars, kStringTidyFree, 0},  // 18
-    {18, kCopy, kStringTidyFree, 0},   // 19
-    {6, kText, kStringDestroy, 0},     // 20
-    {6, kText, kStringTidyFree, 0},    // 21
-    {6, kText, kStringTidyFree, 0},    // 22
-    {22, kChars, kStringTidyFree, 0},  // 23
-    {23, kCopy, kStringTidyFree, 0},   // 24
-    {6, kText, kStringDestroy, 0},     // 25
-    {6, kText, kStringTidyFree, 0},    // 26
-    {6, kChars, kStringDestroy, 0},    // 27
-    {6, kChars, kStringTidyFree, 0},   // 28
-    {6, kChars, kStringDestroy, 0},    // 29
-    {29, kText, kStringDestroy, 0},    // 30
-    {29, kText, kStringTidyFree, 0},   // 31
-    {6, kChars, kStringTidyFree, 0},   // 32
-    {6, kChars, kStringDestroy, 0},    // 33
-    {6, kChars, kStringTidyFree, 0},   // 34
-    {6, kText, kStringDestroy, 0},     // 35
-    {35, kChars, kStringDestroy, 0},   // 36
-    {35, kChars, kStringTidyFree, 0},  // 37
-    {6, kText, kStringTidyFree, 0},    // 38
-};
-
-void UnwindFrame(ui::CDialog* dialog, Frame& frame, int state, bool builtBase) {
-    String* const slots[] = {&frame.text, &frame.copy, &frame.chars};
-    while (state >= 0) {
-        const FrameUnwind& entry = kUnwindMap[state];
-        if (entry.slot == kObject) {
-            if (state != 0 || builtBase) {
-                CallThis(entry.destroy, Address(dialog) + entry.offset);
-            }
-        } else {
-            CallThis(entry.destroy, slots[entry.slot]);
-        }
-        state = entry.toState;
-    }
+// Whether the mission belongs to the `group`-th 24 missions.
+bool InGroup(std::int32_t mission, std::int32_t group) {
+    return mission >= group * kGroupSize && mission < (group + 1) * kGroupSize;
 }
 
-void TidyInline(String* s) {
-    if (s->ptr != nullptr) {
-        msvc6::detail::Release(s->ptr);
-    }
-    msvc6::detail::Clear(s);
+// One text view's text, scrolled to the top, transparent. The missions
+// 24..47 have the text in the configured variant.
+void FillView(CCampaignDialog* dialog, ui::CTextView& view, std::uint32_t textId) {
+    const std::uint32_t variant = InGroup(dialog->mission, 1) ? g_config.get().Dword28() : kAnyVariant;
+    view.SetText(TextCopy(dialog->graphics->TextAddress(textId, variant)).get());
+    view.ScrollTo(0);
+    view.Element()->SetFlag1F(1);
 }
 
-bool IsMiddleGroup(std::int32_t mission) { return mission >= kGroupSize && mission < 2 * kGroupSize; }
-
-struct Builder {
-    CCampaignDialog* dialog;
-    Frame& frame;
-    volatile int& state;
-    std::uint8_t missionByte;
-    const void*& graphicsSlot;  // graphicsData's argument slot, reused by the original
-};
-
-// One text view's text: the text into frame.text, SetText, the string
-// destroyed. `firstState` is the state after the string's construction.
-// Variant "assign": string(chars) by _Tidy + assign (0x478e01, the upper
-// view's 24..47 branch); "copy": by string(const string&, 0, -1, allocator)
-// 0x4078a0 with the allocator in graphicsData's slot (all other branches).
-// `inlineErase`: the destructor's erase inlined (the upper view's 24..47
-// branch), else erase 0x407b10 and an inlined _Tidy(true).
-void FillView(Builder& b, ui::CTextView& view, const char* text, int firstState, bool assignVariant) {
-    Frame& frame = b.frame;
-    frame.text.allocator = b.missionByte;
-    msvc6::String_Tidy(&frame.text, nullptr, 0);
-    b.state = firstState;
-    if (text != nullptr) {
-        frame.chars.allocator = b.missionByte;
-        msvc6::String_Tidy(&frame.chars, nullptr, 0);
-        msvc6::String_AssignChars(&frame.chars, nullptr, text, msvc6::detail::Length(text));
-        if (assignVariant) {
-            frame.copy.allocator = b.missionByte;
-            b.state = firstState + 1;
-            msvc6::String_Tidy(&frame.copy, nullptr, 0);
-            msvc6::String_AssignSubstr(&frame.copy, nullptr, &frame.chars, 0, kAll);
-        } else {
-            b.state = firstState + 1;
-            const std::uint8_t slotByte = msvc6::AllocatorByteFrom(b.graphicsSlot);
-            msvc6::String_FromSubstr(&frame.copy, nullptr, &frame.chars, 0, kAll, &slotByte);
-        }
-        b.state = firstState + 2;
-        msvc6::String_AssignSubstr(&frame.text, nullptr, &frame.copy, 0, msvc6::detail::Npos());
-        b.state = firstState + 1;
-        msvc6::String_Tidy(&frame.copy, nullptr, 1);
-        b.state = firstState;
-        msvc6::String_Tidy(&frame.chars, nullptr, 1);
-    }
-    b.state = firstState + 3;
-    view.SetText(&frame.text);
-    b.state = firstState + 4;
-    if (assignVariant) {
-        // 0x478ea4: erase(0, npos) inlined (_Split 0x4020a0, memmove, _Grow,
-        // _Eos); the length left is stored in graphicsData's slot.
-        const std::uint32_t length = frame.text.len;
-        if (length != 0) {
-            b.graphicsSlot = nullptr;  // length - min(length, npos)
-        }
-        msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
-        b.state = 6;
-        msvc6::String_Tidy(&frame.text, nullptr, 1);
+// 0x4792c3: the campaign's picture.
+void SetPicture(ui::CStaticFrame& frame, std::int32_t mission) {
+    if (InGroup(mission, 1)) {
+        frame.SetFrame(kFramePictureA, static_cast<std::uint32_t>(mission - kGroupSize));
+    } else if (InGroup(mission, 2)) {
+        frame.SetFrame(kFramePictureB, static_cast<std::uint32_t>(mission - 2 * kGroupSize));
     } else {
-        msvc6::String_Erase(&frame.text, nullptr, 0, msvc6::detail::Npos());
-        b.state = 6;
-        TidyInline(&frame.text);
+        frame.SetFrame(kFramePictureOther, static_cast<std::uint32_t>(mission));
     }
 }
 
-// The mission's text id for a view: the 24..47 group with the configured
-// variant, the others with any variant.
-const char* MissionText(const CCampaignDialog* dialog, std::uint32_t textId, bool middle) {
-    const std::uint32_t variant =
-        middle ? g_config.get().Dword28() : kAnyVariant;
-    return dialog->graphics->TextAddress(textId, variant);
-}
-
-bool HasPath(const String* path) {
-    const char* empty = texts::kEmpty.c_str();
+// Asks for the CD with the mission's files; whether it is there.
+bool HaveCD(CCampaignDialog* dialog) {
+    const std::uint32_t cd = g_config.get().CampaignMissionCD(dialog->mission);
+    StringResult found;
+    const msvc6::String* const path = dialog->draw_thread->PromptForCD(found.out(), cd, 1);
+    const char* const empty = texts::kEmpty.c_str();
     return path->CompareChars(0, path->len, empty, msvc6::detail::Length(empty)) != 0;
 }
 
-const char* AudioFile(std::int32_t mission) {
-    return (&g_missionBriefingAudio.get()[0])[mission];
+// 0x4793cb / 0x479569: the CD, then the spoken briefing.
+void PlayBriefing(CCampaignDialog* dialog) {
+    if (!HaveCD(dialog)) {
+        return;
+    }
+    GameConfig& config = g_config.get();
+    const auto kind = static_cast<std::int32_t>(config.CampaignMissionCD(dialog->mission));
+    const auto index = static_cast<std::uint32_t>(config.PathIndexForFileKind(kind));
+    StringResult folder;
+    StringResult file;
+    S3RE_CALL(0x00437480, msvc6::String_ConcatChars2)
+    (file.out(), config.PathString(folder.out(), index), (&g_missionBriefingAudio.get()[0])[dialog->mission]);
+    S3RE_CALL(0x004977c0, Menus_PlayBriefingAudio)(file.get());
+}
+
+// 0x479719: the missions of the mission's group up to it: groups of 8 below
+// mission 48, of 12 from there on.
+void AddCampaignMissions(const CCampaignDialog* dialog) {
+    GameConfig& config = g_config.get();
+    if (dialog->mission < 2 * kGroupSize) {
+        for (std::int32_t i = 0; i <= dialog->mission % 8; ++i) {
+            config.SetCampaignId(dialog->mission / 8 * 8 + i, 1);
+        }
+    } else {
+        for (std::int32_t i = 0; i <= dialog->mission % 12; ++i) {
+            config.SetCampaignId(12 * ((dialog->mission - 48) / 12 + 4) + i, 1);
+        }
+    }
 }
 
 }  // namespace
 
-s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(s3re::game::CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                                    menus::CDrawThread* drawThread, std::int32_t mission,
-                                                    std::uint32_t mostDerived);
-using CampaignConstructFn = decltype(&CCampaignDialog_Construct);
+CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, std::int32_t number)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCampaignDialog_group),
+                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCampaignDialog))),
+      CDialog(kScreen, build::GuiImage(graphicsData, kBackgroundImage)),
+      draw_thread(drawThread),
+      graphics(graphicsData),
+      mission(number),
+      briefing_view(Place{Scaled(21, 15, 175, 72)}, 1),
+      goals_view(Place{Scaled(83, 83, 175, 135)}, 0),
+      frame(Place{Scaled(20, 87, 80, 127)}, kNoPicture, kNoPicture),
+      start_button(Place{Scaled(170, 139, 195, 145)}, kStartText, 0, kButtonStyle),
+      back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle),
+      start_functor(this, S3RE_CALL(0x00479a30, CCampaignDialog_OnStartMission)) {
+    S3RE_PART_FUNCTION("@CCampaignDialog_ConstructPart@24");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCCampaignDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCCampaignDialog_element);
+    FillView(this, briefing_view, (&g_missionBriefingTexts.get()[0])[mission]);
+    FillView(this, goals_view, (&g_missionSecondTexts.get()[0])[mission]);
+    SetPicture(frame, mission);
+    back_button.command_id = kBackResult;
+    start_button.click_functor = &start_functor;
+    CScreenGroup::AddChild(briefing_view.Element());
+    CScreenGroup::AddChild(goals_view.Element());
+    CScreenGroup::AddChild(&frame);
+    CScreenGroup::AddChild(back_button.Element());
+    CScreenGroup::AddChild(start_button.Element());
+    SetDefaultButton(&start_button);
+    SetCancelButton(&back_button);
+    if (InGroup(mission, 0)) {
+        PlayBriefing(this);
+    }
+    if (InGroup(mission, 2)) {
+        PlayBriefing(this);
+    }
+    AddCampaignMissions(this);
+}
 
-S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, decltype(&CCampaignDialog_Construct), Original_CCampaignDialog_Construct,
-          CCampaignDialog_Construct);
+extern "C" CCampaignDialog* __fastcall CCampaignDialog_ConstructPart(CCampaignDialog* self, void* edx,
+                                                                     gfx::CGraphicsData* graphicsData,
+                                                                     menus::CDrawThread* drawThread,
+                                                                     std::int32_t mission,
+                                                                     std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds the screen before a campaign mission: its briefing and a
 // second text, a picture of the campaign, start and back buttons; asks
@@ -346,317 +211,62 @@ S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, decltype(&CCampaignDialog_Const
 s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                     menus::CDrawThread* drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived) {
-    Frame frame;
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    const void* graphicsSlot = graphicsData;
-    __try {
-        if (mostDerived != 0) {
-            build::StartMostDerived(dialog, vbtables::kCCampaignDialog, vbtables::kCCampaignDialog_group);
-            builtBase = true;
-            state = 0;
-        }
-        auto* const graphics = graphicsData;
-        const std::uint32_t background = build::GuiImage(graphics, kBackgroundImage);
-        const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        dialog->CDialog::Construct(screen, background, 0);
-        dialog->draw_thread = drawThread;
-        dialog->graphics = graphics;
-        state = 1;
-        dialog->mission = mission;
-        build::Layout layout;
-        dialog->briefing_view.Construct(layout.At(21, 15, 175, 72), 1, 1);
-        state = 2;
-        dialog->goals_view.Construct(layout.At(83, 83, 175, 135), 0, 1);
-        state = 3;
-        dialog->frame.Construct(layout.At(20, 87, 80, 127), -1, -1);
-        state = 4;
-        dialog->start_button.ConstructTextId(layout.At(170, 139, 195, 145), kStartText, 0, kButtonStyle, 1);
-        state = 5;
-        dialog->back_button.ConstructTextId(layout.At(140, 139, 165, 145), kBackText, 0, kButtonStyle, 1);
-        state = 6;
-        ::new (&dialog->start_functor)
-            ui::CDefaultFunctor<CCampaignDialog>(dialog, S3RE_CALL(0x00479a30, CCampaignDialog_OnStartMission));
-        StoreOwnVtables(dialog, vtables::kCCampaignDialog, vtables::kCCampaignDialog_group,
-                        vtables::kCCampaignDialog_element);
-
-        Builder builder{dialog, frame, state, static_cast<std::uint8_t>(mission), graphicsSlot};
-        // 0x478da1: the upper text view.
-        {
-            const bool middle = IsMiddleGroup(dialog->mission);
-            const char* const text = MissionText(dialog, (&g_missionBriefingTexts.get()[0])[mission], middle);
-            if (middle) {
-                graphicsSlot = text;  // the original keeps the text in that slot
-            }
-            FillView(builder, dialog->briefing_view, text, middle ? 7 : 12, middle);
-        }
-        dialog->briefing_view.ScrollTo(0);
-        dialog->briefing_view.Element()->SetFlag1F(1);
-        // 0x47904a: the lower text view.
-        {
-            const bool middle = IsMiddleGroup(dialog->mission);
-            const char* const text = MissionText(dialog, (&g_missionSecondTexts.get()[0])[mission], middle);
-            FillView(builder, dialog->goals_view, text, middle ? 17 : 22, false);
-        }
-        dialog->goals_view.ScrollTo(0);
-        dialog->goals_view.Element()->SetFlag1F(1);
-
-        // 0x4792c3: the campaign's picture.
-        {
-            const std::int32_t current = dialog->mission;
-            if (current >= kGroupSize && current < 2 * kGroupSize) {
-                dialog->frame.SetFrame(kFramePictureA, static_cast<std::uint32_t>(mission - kGroupSize));
-            } else if (current >= 2 * kGroupSize && current < 3 * kGroupSize) {
-                dialog->frame.SetFrame(kFramePictureB, static_cast<std::uint32_t>(mission - 2 * kGroupSize));
-            } else {
-                dialog->frame.SetFrame(kFramePictureOther, static_cast<std::uint32_t>(mission));
-            }
-        }
-        dialog->back_button.command_id = 1;
-        dialog->start_button.click_functor = &dialog->start_functor;
-        dialog->CScreenGroup::AddChild(dialog->briefing_view.Element());
-        dialog->CScreenGroup::AddChild(dialog->goals_view.Element());
-        dialog->CScreenGroup::AddChild(&dialog->frame);
-        dialog->CScreenGroup::AddChild(dialog->back_button.Element());
-        dialog->CScreenGroup::AddChild(dialog->start_button.Element());
-        dialog->SetDefaultButton(&dialog->start_button);
-        dialog->SetCancelButton(&dialog->back_button);
-
-        // 0x4793cb: missions 0..23: the CD, then the spoken briefing.
-        {
-            const std::int32_t current = dialog->mission;
-            if (current >= 0 && current < kGroupSize) {
-                const std::uint32_t cd =
-                    g_config.get().CampaignMissionCD(current);
-                const auto* path = dialog->draw_thread->PromptForCD(&frame.chars, cd, 1);
-                state = 27;
-                const bool haveCD = HasPath(path);
-                state = 28;
-                msvc6::String_Erase(&frame.chars, nullptr, 0, msvc6::detail::Npos());
-                state = 6;
-                msvc6::String_Tidy(&frame.chars, nullptr, 1);
-                if (haveCD) {
-                    const std::uint32_t kind =
-                        g_config.get().CampaignMissionCD(dialog->mission);
-                    const std::uint32_t index = static_cast<std::uint32_t>(
-                        g_config.get().PathIndexForFileKind(kind));
-                    const auto* folder = g_config.get().PathString(&frame.chars, index);
-                    state = 29;
-                    const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
-                        &frame.text, folder, AudioFile(dialog->mission));
-                    state = 30;
-                    S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio)(file);
-                    state = 31;
-                    msvc6::String_Erase(&frame.text, nullptr, 0, msvc6::detail::Npos());
-                    TidyInline(&frame.text);
-                    state = 32;
-                    msvc6::String_Erase(&frame.chars, nullptr, 0, msvc6::detail::Npos());
-                    state = 6;
-                    TidyInline(&frame.chars);
-                }
-            }
-        }
-        // 0x479569: missions 48..71.
-        {
-            const std::int32_t current = dialog->mission;
-            if (current >= 2 * kGroupSize && current < 3 * kGroupSize) {
-                const std::uint32_t cd =
-                    g_config.get().CampaignMissionCD(current);
-                const auto* path = dialog->draw_thread->PromptForCD(&frame.chars, cd, 1);
-                state = 33;
-                const bool haveCD = HasPath(path);
-                state = 34;
-                msvc6::String_Erase(&frame.chars, nullptr, 0, msvc6::detail::Npos());
-                state = 6;
-                TidyInline(&frame.chars);
-                if (haveCD) {
-                    const std::uint32_t kind =
-                        g_config.get().CampaignMissionCD(dialog->mission);
-                    const std::uint32_t index = static_cast<std::uint32_t>(
-                        g_config.get().PathIndexForFileKind(kind));
-                    const auto* folder = g_config.get().PathString(&frame.text, index);
-                    state = 35;
-                    const String* file = S3RE_CALL(kConcatChars2, msvc6::String_ConcatChars2)(
-                        &frame.chars, folder, AudioFile(dialog->mission));
-                    state = 36;
-                    S3RE_CALL(kPlayBriefingAudio, Menus_PlayBriefingAudio)(file);
-                    state = 37;
-                    msvc6::String_Erase(&frame.chars, nullptr, 0, msvc6::detail::Npos());
-                    state = 35;
-                    msvc6::String_Tidy(&frame.chars, nullptr, 1);
-                    state = 38;
-                    msvc6::detail::Erase(&frame.text, 0, msvc6::detail::Npos());
-                    state = 6;
-                    msvc6::String_Tidy(&frame.text, nullptr, 1);
-                }
-            }
-        }
-        // 0x479719: the missions of the group up to this one.
-        {
-            const std::int32_t current = dialog->mission;
-            if (current < 2 * kGroupSize) {
-                for (std::int32_t i = 0; i <= dialog->mission % 8; ++i) {
-                    g_config.get().SetCampaignId(dialog->mission / 8 * 8 + i, 1);
-                }
-            } else {
-                for (std::int32_t i = 0; i <= dialog->mission % 12; ++i) {
-                    g_config.get().SetCampaignId(12 * ((dialog->mission - 48) / 12 + 4) + i, 1);
-                }
-            }
-        }
-    } __finally {
-        if (AbnormalTermination()) {
-            UnwindFrame(dialog, frame, state, builtBase);
-        }
-    }
-    return dialog;
+    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CCampaignDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, mission, mostDerived);
+    });
 }
+
+S3RE_HOOK(0x00478b90, CCampaignDialog_Construct, decltype(&CCampaignDialog_Construct), Original_CCampaignDialog_Construct,
+          CCampaignDialog_Construct);
 
 #if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/dialog_test_kit.h on test/scene.h): the dialog in the
-// scene, every callee a recording stub (the strings passed by contents;
-// TextAddress null or a scene text; PromptForCD and PathString build a
-// random or empty string in their result); the strings ours on the fake
-// heap. One case in four makes the n-th stub throw.
-// ---------------------------------------------------------------------------
-
 namespace {
 
-namespace scene = test::scene;
-namespace dt = ui::dialogtest;
+namespace kit = ui::kit;
 
-constexpr std::size_t kThis = 0x100;
-constexpr std::size_t kVbTables = 0x3f00;
-constexpr std::size_t kTextAt = 0x3c00;
+constexpr std::size_t kGraphics = 0x0100;  // the graphics data and the draw thread (only passed on)
 
-std::uint32_t __fastcall DialogStub(std::uint32_t self, void*, RECT rect, std::uint32_t background,
-                                    std::uint32_t mostDerived) {
-    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
-                                     background, mostDerived};
-    return dt::LogCall(kDialogConstruct, self, values, 6);
+// A path made by a callee: now and then empty.
+msvc6::String* MakePath(msvc6::String* out, std::uint32_t value) {
+    static const char* const kPaths[] = {"", "D:", "D:/A folder with a longer name/", ""};
+    *out = msvc6::String{};
+    out->AssignText(kPaths[value % 4]);
+    return out;
 }
-
-msvc6::String* __fastcall ConcatStub(String* self, const String* left, std::uint32_t right) {
-    const std::uint32_t values[2] = {static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(left)), right};
-    dt::LogCall(static_cast<std::uint32_t>(kConcatChars2), static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)),
-                values, 2);
-    std::memset(self, 0, sizeof(String));
-    msvc6::String_AssignSubstr(self, nullptr, left, 0, msvc6::detail::Npos());
-    return self;
+msvc6::String* __fastcall PromptStub(std::uint32_t self, void*, msvc6::String* out, std::uint32_t cd, std::uint32_t c) {
+    const std::uint32_t values[2] = {cd, c};
+    return MakePath(out, kit::Record(0x00497040, self, values, 2, false));
 }
-
-void MakeString(std::uint32_t at) {
-    auto* s = reinterpret_cast<String*>(static_cast<std::uintptr_t>(at));
-    std::memset(s, 0, sizeof(String));
-    test::Rng& rng = scene::Current().rng;
-    if (!rng.Chance(1, 4)) {
-        char text[24];
-        const std::uint32_t length = 1 + rng.Below(20);
-        for (std::uint32_t i = 0; i < length; ++i) {
-            text[i] = static_cast<char>('A' + rng.Below(26));
-        }
-        msvc6::String_AssignChars(s, nullptr, text, length);
-    }
+msvc6::String* __fastcall PathStub(std::uint32_t self, void*, msvc6::String* out, std::uint32_t index) {
+    return MakePath(out, kit::Record(0x00412b00, self, &index, 1, false));
 }
+void __stdcall PlayStub(const msvc6::String* file) { kit::RecordText(0x004977c0, 0, *file); }
 
-void Compare(test::Context& ctx, CampaignConstructFn ours, int cases) {
-    dt::Stubs stubs;
-    stubs.This<kElementConstruct, 0>()
-        .This<kElementDestroy, 0>()
-        .This<kDialogDestroy, 0>()
-        .This<kGuiImage, 2>()
-        .This<kScaleBy4, 5>()
-        .This<kTextViewConstruct, 3>()
-        .This<kTextViewDestroy, 0>()
-        .This<kFrameConstruct, 3>()
-        .This<kFrameDestroy, 0>()
-        .This<kButtonConstruct, 5>()
-        .This<kButtonDestroy, 0>()
-        .This<kConfigDword28, 0>()
-        .This<kTextAddress, 2>()
-        .This<kSetText, 1>()
-        .This<kScrollTo, 1>()
-        .This<kSetFrame, 2>()
-        .This<kGroupAddChild, 1>()
-        .This<kSetDefaultButton, 1>()
-        .This<kSetCancelButton, 1>()
-        .This<kMissionCD, 1>()
-        .This<kPromptForCD, 3>()
-        .This<kPathIndex, 1>()
-        .This<kPathString, 2>()
-        .Std<kPlayBriefingAudio, 1>()
-        .This<kSetCampaignId, 2>()
-        .Custom(kDialogConstruct, reinterpret_cast<const void*>(&DialogStub))
-        .Custom(kConcatChars2, reinterpret_cast<const void*>(&ConcatStub));
-    dt::Ctl().stringArgs = {{static_cast<std::uint32_t>(kSetText), 1u},
-                            {static_cast<std::uint32_t>(kPlayBriefingAudio), 1u},
-                            {static_cast<std::uint32_t>(kConcatChars2), 1u}};
-    dt::Ctl().outputArgs = {{static_cast<std::uint32_t>(kPromptForCD), 1u},
-                            {static_cast<std::uint32_t>(kPathString), 1u}};
-    dt::Ctl().effect = [](std::uint32_t id, std::uint32_t, const std::uint32_t* args, int, std::uint32_t* eax) {
-        test::Rng& rng = scene::Current().rng;
-        if (id == kTextAddress) {
-            *eax = rng.Chance(1, 5) ? 0 : scene::SceneAt(kTextAt);
-        } else if (id == kPromptForCD) {
-            MakeString(args[0]);
-            *eax = args[0];
-        } else if (id == kPathString) {
-            MakeString(args[0]);
-            *eax = args[0];
-        } else if (id == kConfigDword28 || id == kMissionCD || id == kPathIndex) {
-            *eax = rng.Below(8);
-        }
-        return true;
+void Compare(test::Context& ctx, decltype(&CCampaignDialog_Construct) ours, int cases) {
+    kit::Stubs stubs;
+    stubs.This<0x004120a0, 0>()   // GameConfig::Dword28
+        .This<0x00413bf0, 1>()    // GameConfig::CampaignMissionCD
+        .This<0x00414050, 1>()    // GameConfig::PathIndexForFileKind
+        .This<0x00413f20, 2>();   // GameConfig::SetCampaignId
+    const test::ScopedJump prompt(0x00497040, reinterpret_cast<const void*>(&PromptStub));
+    const test::ScopedJump path(0x00412b00, reinterpret_cast<const void*>(&PathStub));
+    const test::ScopedJump play(0x004977c0, reinterpret_cast<const void*>(&PlayStub));
+    const auto with = [](decltype(&CCampaignDialog_Construct) fn) {
+        return [fn](CCampaignDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
+            return fn(dialog, nullptr, reinterpret_cast<gfx::CGraphicsData*>(kit::Current().base + kGraphics),
+                      reinterpret_cast<menus::CDrawThread*>(kit::Current().base + kGraphics + 0x10), r.Range(0, 71),
+                      mostDerived);
+        };
     };
-    scene::ThisSlot(0x18, 1);
-
-    static std::uint8_t initial[scene::kSceneBytes];
-    for (int i = 0; i < cases; ++i) {
-        test::Rng fill(ctx.rng().Next64());
-        std::uint8_t* s = scene::Current().scene;
-        fill.Fill(s, scene::kSceneBytes);
-        if (fill.Chance(1, 2)) {
-            scene::Put32(kThis + kElementVbPtr, vbtables::kCCampaignDialog);
-        } else {
-            dt::SceneVbPtr(kThis + kElementVbPtr, kVbTables, static_cast<std::int32_t>(kElement - kElementVbPtr));
-        }
-        scene::Put32(kThis + kElement, scene::ThisVtableAddress());
-        dt::SceneVbPtr(kThis + kBriefingView + 4, kVbTables + 0x10, 0x40);
-        dt::SceneVbPtr(kThis + kSecondView + 4, kVbTables + 0x20, 0x44);
-        dt::SceneVbPtr(kThis + kStartButton + 4, kVbTables + 0x30, 0x30);
-        dt::SceneVbPtr(kThis + kBackButton + 4, kVbTables + 0x40, 0x38);
-        scene::PutText(fill, kTextAt);
-        std::memcpy(initial, s, sizeof(initial));
-        const std::uint32_t self = scene::SceneAt(kThis);
-        gfx::CGraphicsData* const graphics = reinterpret_cast<game::gfx::CGraphicsData*>(fill.Next32());
-        menus::CDrawThread* const draw = reinterpret_cast<game::menus::CDrawThread*>(fill.Next32());
-        const std::int32_t mission =
-            fill.Chance(1, 10) ? static_cast<std::int32_t>(fill.Below(8)) - 4 + (fill.Chance(1, 2) ? 0 : 76)
-                               : static_cast<std::int32_t>(fill.Below(72));
-        const std::uint32_t most = fill.Chance(1, 4) ? 0 : 1 + fill.Below(0x300);
-        const int throwAt = fill.Chance(1, 4) ? static_cast<int>(fill.Below(60)) : -1;
-        scene::RunOptions options;
-        options.seed = fill.Next64();
-        const scene::Result a = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CCampaignDialog_Construct(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, graphics, draw, mission, most)));
-        });
-        const scene::Result b = dt::RunCase(initial, options, throwAt, [&] {
-            return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CCampaignDialog*>(self), nullptr, graphics, draw, mission, most)));
-        });
-        if (!scene::Same(ctx, a, b, 0xffffffffu, "CCampaignDialog", i)) {
-            break;
-        }
-    }
-    dt::Ctl().effect = nullptr;
-    dt::Ctl().stringArgs.clear();
-    dt::Ctl().outputArgs.clear();
+    kit::CompareDialogConstructors<CCampaignDialog>(
+        ctx, "CCampaignDialog", cases, 50, vbtables::kCCampaignDialog, vbtables::kCCampaignDialog_group,
+        with(Original_CCampaignDialog_Construct), with(ours), [](CCampaignDialog*) {});
 }
 
-// Wrong: the back button's result 2.
+// Wrong: the back button's result not 1.
 CCampaignDialog* __fastcall WrongConstruct(CCampaignDialog* self, void* edx, gfx::CGraphicsData* graphicsData,
-                                         menus::CDrawThread* drawThread, std::int32_t mission, std::uint32_t mostDerived) {
+                                           menus::CDrawThread* drawThread, std::int32_t mission,
+                                           std::uint32_t mostDerived) {
     CCampaignDialog* const result = CCampaignDialog_Construct(self, edx, graphicsData, drawThread, mission, mostDerived);
     self->back_button.command_id = 2;
     return result;
@@ -665,12 +275,14 @@ CCampaignDialog* __fastcall WrongConstruct(CCampaignDialog* self, void* edx, gfx
 }  // namespace
 
 S3RE_TEST(CampaignDialogConstruct_MatchOriginal) {
-    Compare(ctx, &CCampaignDialog_Construct, 600);
+    kit::g_dialogsThrown = 0;
+    Compare(ctx, &CCampaignDialog_Construct, 1000);
+    S3RE_EXPECT(kit::g_dialogsThrown > 100);
 }
 
 S3RE_TEST(CampaignDialogConstruct_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, test::AnyFunction(&WrongConstruct), 100);
+    Compare(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

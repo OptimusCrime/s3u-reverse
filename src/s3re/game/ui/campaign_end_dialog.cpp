@@ -22,265 +22,86 @@
 // +0x158). Ours does the same in a __finally.
 
 #include "game/ui/screen_dialogs_layout.h"
-#include "game/ui/controls_layout.h"
-#include "game/ui/dialog_builder.h"
-#include "game/ui/dialog_destruction.h"
 #include "game/call.h"
 #include "game/tables.h"
-#include "game/ui/member_test_kit.h"
-#include "game/ui/screen_element_layout.h"
-#include "game/ui/ui_control_fields.h"
+#include "game/ui/built_dialog_test_kit.h"
+#include "game/ui/control_building.h"
+#include "game/ui/controls_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
-#include "test/callee_stub.h"
+#include "msvc6/virtual_base.h"
 #include "test/difftest.h"
-#include "test/fake_win32.h"
 
 #include <windows.h>
 
-#include <cstddef>
 #include <cstdint>
-#include <cstring>
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/deleting_destructors.cpp
-std::uint32_t __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*);
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h).
-void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-
-// Our replacements called here (S3RE_CALL, game/call.h).
-// ui/screen_element.cpp
-// ui/ui_control_constructors.cpp
-// ui/ui_control_destructors.cpp
-void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void*);
-}  // namespace s3re::game
-namespace s3re::msvc6 {
-void __cdecl JmpThunk_41d9b0();  // msvc6/thunks_adjustor.cpp, naked
-}  // namespace s3re::msvc6
-namespace s3re::game {
-// ui/ui_dialog_setters.cpp
-// ui/ui_group_children.cpp
 
 namespace {
 
-constexpr std::uintptr_t kElementConstruct = 0x00415610;  // CScreenElement::CScreenElement() (ours)
-constexpr std::uintptr_t kElementDestroy = 0x004156b0;    // CScreenElement::~CScreenElement (ours)
-constexpr std::uintptr_t kDialogConstruct = 0x00427850;   // CDialog::CDialog (ours)
-constexpr std::uintptr_t kDialogDestroy = 0x0042a0a0;     // CDialog::~CDialog (ours)
-constexpr std::uintptr_t kImageConstruct = 0x0041d7a0;    // CStaticImage::CStaticImage (ours)
-constexpr std::uintptr_t kImageDestroy = 0x0041d9b0;      // ~CStaticImage (a jump to ~CScreenElement)
-S3RE_FOLDED(0x0041d9b0, msvc6::JmpThunk_41d9b0, CScreenElement_Destroy);
-constexpr std::uintptr_t kButtonConstruct = 0x0041a830;   // CButton::CButton (ours)
-constexpr std::uintptr_t kButtonDestroy = 0x00476ef0;     // CButton::vbase_destructor (ours)
-constexpr std::uintptr_t kSetCancelButton = 0x00427930;   // CDialog::SetCancelButton (ours)
-constexpr std::uintptr_t kSetDefaultButton = 0x00427920;  // CDialog::SetDefaultButton (ours)
-constexpr std::uintptr_t kGroupAddChild = 0x00416f10;     // CScreenGroup::AddChild (ours)
-
-constexpr std::size_t kElementVbPtr = 0x04;
-constexpr std::size_t kButton = offsetof(CCampaignEndDialog, close_button);
-constexpr std::size_t kButtonVbPtr = kButton + 4;
-constexpr std::size_t kElement = sizeof(CCampaignEndDialog) - sizeof(ui::CScreenElement);
-constexpr std::uint32_t kModeValue = 2;  // probably CDialog's result mode
-constexpr LONG kScreenWidth = 800;
-constexpr LONG kScreenHeight = 600;
+constexpr std::uint32_t kCloseResult = 2;
 constexpr std::int32_t kPictureStep = 8;
-
-namespace build = ui::build;
-using build::Address;
-using ui::CScreenElement;
-using ui::StoreOwnVtables;
-
-void Unwind(CCampaignEndDialog* dialog, int state, bool builtBase) {
-    if (state >= 3) {
-        ui::DestroyComplete(dialog->close_button);
-    }
-    if (state >= 2) {
-        S3RE_CALL(0x0041d9b0, CScreenElement_Destroy)(&dialog->picture, nullptr);
-    }
-    if (state >= 1) {
-        dialog->ui::CDialog::Destroy();
-    }
-    if (state >= 0 && builtBase) {
-        dialog->Element()->Destroy();
-    }
-}
+constexpr RECT kScreen{0, 0, 800, 600};
 
 }  // namespace
 
-s3re::game::CCampaignEndDialog* __fastcall CCampaignEndDialog_Construct(s3re::game::CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* a,
-                                                       menus::CDrawThread* b, std::int32_t picture,
-                                                       std::uint32_t mostDerived);
-using CampaignEndConstructFn = decltype(&CCampaignEndDialog_Construct);
+CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, menus::CDrawThread* /*drawThread*/,
+                                       std::int32_t pictureNumber)
+    : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCampaignEndDialog_group),
+                      S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCampaignEndDialog))),
+      CDialog(kScreen, 0),
+      picture(&kScreen, static_cast<std::uint32_t>(g_campaignEndPictures.get()[pictureNumber / kPictureStep])),
+      close_button(kScreen, 0) {
+    S3RE_PART_FUNCTION("@CCampaignEndDialog_ConstructPart@24");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignEndDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCCampaignEndDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCCampaignEndDialog_element);
+    close_button.command_id = kCloseResult;
+    SetCancelButton(&close_button);
+    SetDefaultButton(&close_button);
+    CScreenGroup::AddChild(&picture);
+    CScreenGroup::AddChild(close_button.Element());
+}
 
-S3RE_HOOK(0x00476d60, CCampaignEndDialog_Construct, decltype(&CCampaignEndDialog_Construct), Original_CCampaignEndDialog_Construct,
-          CCampaignEndDialog_Construct);
+extern "C" CCampaignEndDialog* __fastcall CCampaignEndDialog_ConstructPart(
+    CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+    std::int32_t picture, std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds the screen shown when a campaign is finished: a full-screen
 // picture (chosen by `picture` / 8) covered by one invisible button that
 // closes the dialog.
-s3re::game::CCampaignEndDialog* __fastcall CCampaignEndDialog_Construct(CCampaignEndDialog* dialog, void*, gfx::CGraphicsData* /*graphicsData*/,
-                                                       menus::CDrawThread* /*drawThread*/,
-                                                       std::int32_t picture, std::uint32_t mostDerived) {
-    volatile int state = -1;
-    volatile bool builtBase = false;
-    __try {
-        if (mostDerived != 0) {
-            build::StartMostDerived(dialog, vbtables::kCCampaignEndDialog, vbtables::kCCampaignEndDialog_group);
-            builtBase = true;
-            state = 0;
-        }
-        const RECT screen{0, 0, kScreenWidth, kScreenHeight};
-        dialog->CDialog::Construct(screen, 0, 0);
-        state = 1;
-        dialog->picture.Construct(&screen,
-                                  static_cast<std::uint32_t>(g_campaignEndPictures.get()[picture / kPictureStep]));
-        state = 2;
-        dialog->close_button.Construct(screen, 0, 1);
-        state = 3;
-        StoreOwnVtables(dialog, vtables::kCCampaignEndDialog, vtables::kCCampaignEndDialog_group,
-                        vtables::kCCampaignEndDialog_element);
-        dialog->close_button.command_id = kModeValue;
-        dialog->SetCancelButton(&dialog->close_button);
-        dialog->SetDefaultButton(&dialog->close_button);
-        dialog->CScreenGroup::AddChild(&dialog->picture);
-        dialog->CScreenGroup::AddChild(dialog->close_button.Element());
-    } __finally {
-        if (AbnormalTermination()) {
-            Unwind(dialog, state, builtBase);
-        }
-    }
-    return dialog;
+s3re::game::CCampaignEndDialog* __fastcall CCampaignEndDialog_Construct(
+    CCampaignEndDialog* dialog, void*, gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread,
+    std::int32_t picture, std::uint32_t mostDerived) {
+    return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
+        return CCampaignEndDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, picture, mostDerived);
+    });
 }
 
-#if S3RE_WITH_TESTS
-// ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): every callee a recording stub; the
-// element's vbtable either the class's own (most derived) or one in the
-// buffer, the button's vbptr one in the buffer. One case in three makes the
-// n-th recorded call throw a game exception (Win32::ThrowOutOfMemory, real):
-// the unwind actions are compared through the destructor stubs' calls.
-// ---------------------------------------------------------------------------
+S3RE_HOOK(0x00476d60, CCampaignEndDialog_Construct, decltype(&CCampaignEndDialog_Construct),
+          Original_CCampaignEndDialog_Construct, CCampaignEndDialog_Construct);
 
+#if S3RE_WITH_TESTS
 namespace {
 
 namespace kit = ui::kit;
-using kit::kThis;
 
-constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
-
-int g_calls = 0;
-int g_throwAt = -1;
-
-std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
-    if (g_calls++ == g_throwAt) {
-        S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)("x", "y", 1);
-    }
-    return (call.callee * 2654435761u) ^ call.self;
+void Compare(test::Context& ctx, decltype(&CCampaignEndDialog_Construct) ours, int cases) {
+    const auto with = [](decltype(&CCampaignEndDialog_Construct) fn) {
+        return [fn](CCampaignEndDialog* dialog, test::Rng& r, std::uint32_t mostDerived) {
+            return fn(dialog, nullptr, nullptr, nullptr, r.Range(-7, 63), mostDerived);
+        };
+    };
+    kit::CompareDialogConstructors<CCampaignEndDialog>(
+        ctx, "CCampaignEndDialog", cases, 8, vbtables::kCCampaignEndDialog, vbtables::kCCampaignEndDialog_group,
+        with(Original_CCampaignEndDialog_Construct), with(ours), [](CCampaignEndDialog*) {});
 }
 
-std::uint32_t __fastcall DialogStub(std::uint32_t self, void*, RECT rect, std::uint32_t background,
-                                    std::uint32_t mostDerived) {
-    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
-                                     background, mostDerived};
-    return kit::Record(kDialogConstruct, self, values, 6, false);
-}
-std::uint32_t __fastcall ImageStub(std::uint32_t self, void*, const RECT* rect, std::uint32_t image) {
-    const std::uint32_t values[5] = {static_cast<std::uint32_t>(rect->left), static_cast<std::uint32_t>(rect->top),
-                                     static_cast<std::uint32_t>(rect->right),
-                                     static_cast<std::uint32_t>(rect->bottom), image};
-    return kit::Record(kImageConstruct, self, values, 5, false);
-}
-std::uint32_t __fastcall ButtonStub(std::uint32_t self, void*, RECT rect, std::uint32_t toggle,
-                                    std::uint32_t mostDerived) {
-    const std::uint32_t values[6] = {static_cast<std::uint32_t>(rect.left), static_cast<std::uint32_t>(rect.top),
-                                     static_cast<std::uint32_t>(rect.right), static_cast<std::uint32_t>(rect.bottom),
-                                     toggle, mostDerived};
-    return kit::Record(kButtonConstruct, self, values, 6, false);
-}
-
-template <typename Fn>
-std::uint32_t Catching(Fn fn) {
-    test::CaughtException caught;
-    __try {
-        fn();
-    } __except (test::CatchGameException(GetExceptionInformation(), &caught)) {
-        return 0xdead;
-    }
-    return 0;
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    if (r.Chance(1, 2)) {
-        kit::Put(b, kThis + kElementVbPtr, vbtables::kCCampaignEndDialog);
-    } else {
-        kit::VbPtr(b, kThis + kElementVbPtr, static_cast<std::int32_t>(kElement - kElementVbPtr), 2);
-    }
-    kit::FakeObject(b, kThis + kElement);
-    kit::VbPtr(b, kThis + kButtonVbPtr, 0x40, 3);
-}
-
-struct Args {
-    std::uint32_t a, b, most;
-    std::int32_t picture;
-    int throwAt;
-};
-Args Draw(test::Rng& r) {
-    Args args{};
-    args.a = r.Next32();
-    args.b = r.Next32();
-    args.picture = r.Range(-7, 63);
-    args.most = r.Chance(1, 4) ? 0 : 1 + r.Below(0x300);
-    args.throwAt = r.Chance(1, 3) ? static_cast<int>(r.Below(9)) : -1;
-    return args;
-}
-
-void CompareAll(test::Context& ctx, CampaignEndConstructFn ours, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kElementConstruct, 0>()
-        .This<kElementDestroy, 0>()
-        .This<kDialogDestroy, 0>()
-        .This<kImageDestroy, 0>()
-        .This<kButtonDestroy, 0>()
-        .This<kSetCancelButton, 1>()
-        .This<kSetDefaultButton, 1>()
-        .This<kGroupAddChild, 1>();
-    test::ScopedJump dialog(kDialogConstruct, reinterpret_cast<const void*>(&DialogStub));
-    test::ScopedJump image(kImageConstruct, reinterpret_cast<const void*>(&ImageStub));
-    test::ScopedJump button(kButtonConstruct, reinterpret_cast<const void*>(&ButtonStub));
-    kit::Compare(
-        ctx, "CCampaignEndDialog", cases, Setup,
-        [](std::uintptr_t base, test::Rng& r) {
-            const Args args = Draw(r);
-            g_calls = 0;
-            g_throwAt = args.throwAt;
-            std::uintptr_t eax = 0;
-            const std::uint32_t threw = Catching([&] {
-                eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(Original_CCampaignEndDialog_Construct(reinterpret_cast<s3re::game::CCampaignEndDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.a), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.b), args.picture,
-                                                            args.most)));
-            });
-            return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
-        },
-        [&](std::uintptr_t base, test::Rng& r) {
-            const Args args = Draw(r);
-            g_calls = 0;
-            g_throwAt = args.throwAt;
-            std::uintptr_t eax = 0;
-            const std::uint32_t threw =
-                Catching([&] { eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ours(reinterpret_cast<s3re::game::CCampaignEndDialog*>(base + kThis), nullptr, reinterpret_cast<s3re::game::gfx::CGraphicsData*>(args.a), reinterpret_cast<s3re::game::menus::CDrawThread*>(args.b), args.picture, args.most))); });
-            return threw != 0 ? threw : static_cast<std::uint32_t>(eax);
-        },
-        0xffffffffu, &Effect);
-}
-
-// Wrong: the mode (+0x128) not 2.
-std::uintptr_t __fastcall WrongConstruct(CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* a, menus::CDrawThread* b,
-                                         std::int32_t picture, std::uint32_t mostDerived) {
-    const std::uintptr_t result = reinterpret_cast<std::uintptr_t>(CCampaignEndDialog_Construct(self, edx, a, b, picture, mostDerived));
+// Wrong: the button's result not 2.
+CCampaignEndDialog* __fastcall WrongConstruct(CCampaignEndDialog* self, void* edx, gfx::CGraphicsData* a,
+                                              menus::CDrawThread* b, std::int32_t picture, std::uint32_t mostDerived) {
+    CCampaignEndDialog* const result = CCampaignEndDialog_Construct(self, edx, a, b, picture, mostDerived);
     self->close_button.command_id = 3;
     return result;
 }
@@ -288,12 +109,14 @@ std::uintptr_t __fastcall WrongConstruct(CCampaignEndDialog* self, void* edx, gf
 }  // namespace
 
 S3RE_TEST(CCampaignEndDialog_MatchOriginal) {
-    CompareAll(ctx, &CCampaignEndDialog_Construct, 400);
+    kit::g_dialogsThrown = 0;
+    Compare(ctx, &CCampaignEndDialog_Construct, 400);
+    S3RE_EXPECT(kit::g_dialogsThrown > 40);
 }
 
 S3RE_TEST(CCampaignEndDialog_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareAll(probe, test::AnyFunction(&WrongConstruct), 100);
+    Compare(probe, &WrongConstruct, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

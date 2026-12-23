@@ -172,6 +172,7 @@ set(S3RE_SOURCES
     tooling/lobby_script.cpp
     tooling/lobby_script.h
     tooling/menu_script.cpp
+    tooling/dialog_class.h
     tooling/menu_script.h
     tooling/net_schedule.cpp
     tooling/give_up.cpp

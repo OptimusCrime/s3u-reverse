@@ -145,10 +145,12 @@
 #include "game/call.h"
 #include "tooling/lobby_start.h"
 
+#include "tooling/dialog_class.h"
 #include "tooling/lobby_script.h"
 
 #include "game/framework/game_config_registry.h"
 #include "game/globals.h"
+#include "game/ui/lobby_small_dialogs_layout.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -223,9 +225,7 @@ constexpr int kSettleFrames = 20;
 // logon status dialog and the create-player dialog.
 constexpr std::uint32_t kLogonCreateButton = 0x2dc;  // LogOn with the create-player dialog first
 constexpr std::uint32_t kLogonCancelButton = 0x404;  // CLogonDialog::OnCancel
-constexpr std::uint32_t kScreenCaptured = 0x38 + 0x30;  // the screen's group: the captured (modal) child element
 constexpr std::uint32_t kStatusCancelButton = 0x158;  // CLogonStatusDialog's Cancel
-constexpr std::uint32_t kStatusElement = 0x224;       // its virtual base (CScreenElement)
 constexpr std::uint32_t kCreateNameEdit = 0xc8;       // CCreatePlayerDialog's edits
 constexpr std::uint32_t kCreatePasswordEdit = 0x158;
 constexpr std::uint32_t kCreateRepeatEdit = 0x1e8;
@@ -359,9 +359,9 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         return;
     }
     const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
-    if (At(dialog) != game::vtables::kCLobbyDialog) {
-        S3RE_LOG("lobby-chat: the screen in menu state %u is not the lobby dialog (vtable 0x%x); stopped",
-                 thread->menuState, At(dialog));
+    if (const std::string screen = ClassNameOf(thread->current_screen); screen != "CLobbyDialog") {
+        S3RE_LOG("lobby-chat: the screen in menu state %u is not the lobby dialog (%s); stopped",
+                 thread->menuState, screen.c_str());
         s.step = Step::Done;
         return;
     }
@@ -481,26 +481,6 @@ void DrivePatchDownload(LogonState& s, game::menus::CDrawThread* thread, bool me
     }
 }
 
-// The dialog shown modally over `screen` whose virtual base is `offset`
-// bytes into it and whose first vbptr (+4) is `vbtable` (0: none).
-std::uintptr_t ModalDialog(std::uintptr_t screen, std::uint32_t vbtable, std::uint32_t offset) {
-    const std::uintptr_t element = screen != 0 ? At(screen + kScreenCaptured) : 0;
-    if (element == 0) {
-        return 0;
-    }
-    const std::uintptr_t dialog = element - offset;
-    return At(dialog + 4) == vbtable ? dialog : 0;
-}
-
-std::uintptr_t CreatePlayerDialog(std::uintptr_t screen) {
-    return ModalDialog(screen, game::vbtables::kCCreatePlayerDialog,
-                       4 + At(game::vbtables::kCCreatePlayerDialog + 4));
-}
-
-std::uintptr_t LogonStatusDialog(std::uintptr_t screen) {
-    return ModalDialog(screen, game::vbtables::kCLogonStatusDialog, kStatusElement);
-}
-
 std::vector<std::string> SplitList(const std::string& text) {
     std::vector<std::string> items;
     std::size_t start = 0;
@@ -562,9 +542,9 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
         Click(second != 0 ? second : first);
         return;
     }
-    const std::uintptr_t screen = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     if (s.action == "status-cancel" && !s.statusCancelled) {
-        const std::uintptr_t status = LogonStatusDialog(screen);
+        const auto status = reinterpret_cast<std::uintptr_t>(
+            ModalDialog<game::CLogonStatusDialog>(thread->current_screen, "CLogonStatusDialog"));
         if (status != 0 && GetTickCount() - s.actionStart >= kStatusCancelMillis) {
             s.statusCancelled = true;
             S3RE_LOG("lobby-plan: status-cancel: clicking the logon status dialog's Cancel");
@@ -574,7 +554,8 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
         return;
     }
     if (s.action == "create" && s.createStage < 4) {
-        const std::uintptr_t created = CreatePlayerDialog(screen);
+        const auto created = reinterpret_cast<std::uintptr_t>(
+            ModalDialog<game::CCreatePlayerDialog>(thread->current_screen, "CCreatePlayerDialog"));
         if (created == 0 || thread->modal_depth == 0) {
             s.planFrames = 0;
             return;

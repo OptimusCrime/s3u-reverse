@@ -8,6 +8,9 @@
 // the compiler's null check), then ~CControl 0x4180a0 (part - 0x7c). EAX =
 // ~CControl's.
 //
+// CMessageBox, CCreditsDialog, CCampaignEndDialog and CBriefingDialog are
+// real C++ classes: the compiler destroys their members and bases.
+//
 // A dialog with its own virtual-base layout first restores its vtables (the
 // object at P = this - A: [P] the dialog's, [P + 0x38] its CScreenGroup
 // part's, the CScreenElement virtual base's (through the vbptr at P + 4,
@@ -70,6 +73,7 @@
 #include "game/ui/screen_dialogs_layout.h"
 #include "watcom/vector_base.h"
 #include "game/globals.h"
+#include "game/ui/built_dialog_test_kit.h"
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -81,6 +85,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <utility>
 
 namespace s3re::game::credits {
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -145,18 +150,6 @@ void GameDelete(void* block) {
     msvc6::GameOperatorDelete(block);
 }
 
-// The view's destructor (0x492590) as the dialogs inline it.
-void DestroyCreditsView(credits::CreditsView* view) {
-    if (credits::Scroller* const scroller = view->text.scroller; scroller != nullptr) {
-        watcom::ErrorHook(&scroller->timer);
-        GameDelete(scroller);
-    }
-    if (credits::TextPiece* const piece = view->text.layout.head; piece != nullptr) {
-        S3RE_CALL(kTextPieceDestroy, game::credits::Credits_TextStueck_Destroy)(piece, nullptr);
-        GameDelete(piece);
-    }
-}
-
 // A string's erase(0, npos) as ~CGameStatsDialog inlines it, then _Tidy(1).
 void DestroyStringInlined(msvc6::String* s) {
     std::uint32_t m = msvc6::detail::Npos();
@@ -176,32 +169,55 @@ void DestroyStringInlined(msvc6::String* s) {
 
 }  // namespace
 
+CMessageBox::~CMessageBox() noexcept(false) {
+    S3RE_PART_FUNCTION("@CMessageBox_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMessageBox_group);
+    S3RE_ORIGINAL_VTABLE(this, kCMessageBox);
+    S3RE_ORIGINAL_VTABLE(Element(), kCMessageBox_element);
+    delete text_control;  // (the input field stays)
+    delete cancel_button;
+    delete ok_button;
+}
+
+extern "C" void __fastcall CMessageBox_DestroyPart(ui::ElementThis<CMessageBox>* self) noexcept(false);
+
 // Purpose: Destroys a message box: its owned objects, then its controls.
 void __fastcall CMessageBox_Destroy(ui::ElementThis<CMessageBox>* self, void*) {
-    auto* const dialog = ObjectFromElement<CMessageBox>(self);
-    StoreOwnVtables(dialog, vtables::kCMessageBox, vtables::kCMessageBox_group, vtables::kCMessageBox_element);
-    DeleteOwned(dialog->text_control);
-    DeleteControl(dialog->cancel_button);
-    DeleteControl(dialog->ok_button);
-    DestroyGroupAndControl(dialog);
+    CMessageBox_DestroyPart(self);
 }
+
+CCreditsDialog::~CCreditsDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CCreditsDialog_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreditsDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCCreditsDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCCreditsDialog_element);
+    g_cdAudio.get().Stop();
+    S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface)(&view, nullptr);
+}
+
+extern "C" void __fastcall CCreditsDialog_DestroyPart(ui::ElementThis<CCreditsDialog>* self) noexcept(false);
 
 // Purpose: Destroys the credits screen: stops its music, frees the
 // scrolling text and its surface, then its controls.
 void __fastcall CCreditsDialog_Destroy(ui::ElementThis<CCreditsDialog>* self, void*) {
-    auto* const dialog = ObjectFromElement<CCreditsDialog>(self);
-    StoreOwnVtables(dialog, vtables::kCCreditsDialog, vtables::kCCreditsDialog_group, vtables::kCCreditsDialog_element);
-    g_cdAudio.get().Stop();
-    S3RE_CALL(kViewClearSurface, game::credits::Credits_CreditsView_ClearSurface)(&dialog->view, nullptr);
-    DestroyButton(dialog->close_button);
-    DestroyCreditsView(&dialog->view);
-    DestroyGroupAndControl(dialog);
+    CCreditsDialog_DestroyPart(self);
+}
+
+credits::CreditsView::~CreditsView() noexcept(false) {
+    if (text.scroller != nullptr) {
+        watcom::ErrorHook(&text.scroller->timer);
+        GameDelete(text.scroller);
+    }
+    if (TextPiece* const piece = text.layout.head; piece != nullptr) {
+        S3RE_CALL(kTextPieceDestroy, Credits_TextStueck_Destroy)(piece, nullptr);
+        GameDelete(piece);
+    }
 }
 
 // Purpose: Destroys the credits' scrolling text view (its text block and
 // text piece).
 void __fastcall CreditsView_Destroy(credits::CreditsView* self, void*) {
-    DestroyCreditsView(self);
+    self->~CreditsView();
 }
 
 // Purpose: Destroys the game statistics dialog's controls.
@@ -215,22 +231,26 @@ void __fastcall CGameStatsDialog_Destroy(ui::ElementThis<CGameStatsDialog>* self
     DestroyGroupAndControl(dialog);
 }
 
+CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CCampaignEndDialog_DestroyPart@4");
+}
+
+extern "C" void __fastcall CCampaignEndDialog_DestroyPart(ui::ElementThis<CCampaignEndDialog>* self) noexcept(false);
+
 // Purpose: Destroys the campaign end dialog's controls.
 void __fastcall CCampaignEndDialog_Destroy(ui::ElementThis<CCampaignEndDialog>* self, void*) {
-    auto* const dialog = ObjectFromElement<CCampaignEndDialog>(self);
-    DestroyButton(dialog->close_button);
-    dialog->picture.CScreenElement::Destroy();
-    DestroyGroupAndControl(dialog);
+    CCampaignEndDialog_DestroyPart(self);
 }
+
+CBriefingDialog::~CBriefingDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CBriefingDialog_DestroyPart@4");
+}
+
+extern "C" void __fastcall CBriefingDialog_DestroyPart(ui::ElementThis<CBriefingDialog>* self) noexcept(false);
 
 // Purpose: Destroys the mission briefing dialog's buttons and text views.
 void __fastcall CBriefingDialog_Destroy(ui::ElementThis<CBriefingDialog>* self, void*) {
-    auto* const dialog = ObjectFromElement<CBriefingDialog>(self);
-    EraseTextButton(dialog->back_button);
-    EraseTextButton(dialog->ok_button);
-    EraseTextView(dialog->title_view);
-    EraseTextView(dialog->text_view);
-    DestroyGroupAndControl(dialog);
+    CBriefingDialog_DestroyPart(self);
 }
 
 // Purpose: Destroys the load game dialog's controls and lists.
@@ -314,21 +334,10 @@ constexpr std::uintptr_t kScreenGroupDestroy = 0x00416da0;  // CScreenGroup::~CS
 namespace kit = ui::kit;
 using kit::kThis;
 
-constexpr std::size_t kOwned = 0x2800;    // an owned object (fake vtable)
-constexpr std::size_t kDialogA = 0x2900;  // owned dialogs (vbptr at +4)
-constexpr std::size_t kDialogB = 0x2a00;
-
 void Setup(test::Rng& r, std::uint8_t* b) {
-    const auto* const box = ObjectFromElement(reinterpret_cast<ui::ElementThis<CMessageBox>*>(kThis));
-    const auto* const credits = ObjectFromElement(reinterpret_cast<ui::ElementThis<CCreditsDialog>*>(kThis));
     const auto* const stats = ObjectFromElement(reinterpret_cast<ui::ElementThis<CGameStatsDialog>*>(kThis));
     const auto at = [](const auto& member) { return reinterpret_cast<std::size_t>(&member); };
-    for (const std::size_t part : {std::size_t{0xf4}, std::size_t{0x1a8}, std::size_t{0x73c}}) {
-        kit::VbPtr(b, kThis - part + 4, static_cast<std::int32_t>(part) + 0x40, part == 0xf4 ? 0 : part == 0x1a8 ? 1 : 2);  // noqa-style: offsets
-    }
-    kit::FakeObject(b, kOwned);
-    kit::VbPtr(b, kDialogA + 4, 0x40, 3);
-    kit::VbPtr(b, kDialogB + 4, 0x60, 4);
+    kit::VbPtr(b, kThis - 0x73c + 4, 0x73c + 0x40, 0);
     const auto maybe = [&](std::size_t at, std::size_t target) {
         if (r.Chance(1, 4)) {
             kit::Put(b, at, 0);
@@ -336,13 +345,8 @@ void Setup(test::Rng& r, std::uint8_t* b) {
             kit::Link(b, at, target);
         }
     };
-    maybe(at(box->text_control), kOwned);
-    maybe(at(box->cancel_button), kDialogA);
-    maybe(at(box->ok_button), kDialogB);
-    // The credits view's members (the view at this - 0xe8, or at this for
-    // ~CreditsView): pointers into the buffer or 0 (the stubs record them).
-    maybe(at(credits->view) + kViewTextBlock, 0x2b00);
-    maybe(at(credits->view) + kViewTextPiece, 0x2c00);
+    // The credits view's members: pointers into the buffer or 0 (the stubs
+    // record them).
     maybe(kThis + kViewTextBlock, 0x2b00);
     maybe(kThis + kViewTextPiece, 0x2c00);
     // The statistics text's string: an unshared buffer in the buffer, or none.
@@ -359,10 +363,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
 }
 
 struct Functions {
-    Member0 messageBox = test::AnyFunction(&CMessageBox_Destroy);
-    Member0 credits = test::AnyFunction(&CCreditsDialog_Destroy);
     Member0 stats = test::AnyFunction(&CGameStatsDialog_Destroy);
-    Member0 briefing = test::AnyFunction(&CBriefingDialog_Destroy);
     Member0 loadGame = test::AnyFunction(&CLoadGameDialog_Destroy);
     Member1 connection = test::AnyFunction(&CConnectionDialog_ScalarDeletingDestructor);
 };
@@ -376,8 +377,6 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         .This<kListViewDestroy, 0>()
         .This<kScrollBarDestroy, 0>()
         .This<kGroupControlDestroy, 0>()
-        .This<kCDAudioStop, 0>()
-        .This<kViewClearSurface, 0>()
         .This<kTextPieceDestroy, 0>()
         .This<kContainerHook, 0>()
         .Cdecl<kOperatorDelete, 1>()
@@ -398,14 +397,9 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
             ctx, name, cases, Setup, [&](std::uintptr_t base, test::Rng& r) { return m0(original, base, r); },
             [&](std::uintptr_t base, test::Rng& r) { return m0(ours, base, r); }, mask);
     };
-    pair("~CMessageBox", test::AnyFunction(Original_CMessageBox_Destroy), f.messageBox, 0xffffffffu);
-    pair("~CCreditsDialog", test::AnyFunction(Original_CCreditsDialog_Destroy), f.credits, 0xffffffffu);
     pair("~CreditsView", static_cast<Member0>(test::AnyFunction(Original_CreditsView_Destroy)),
          static_cast<Member0>(test::AnyFunction(&CreditsView_Destroy)), 0);
     pair("~CGameStatsDialog", test::AnyFunction(Original_CGameStatsDialog_Destroy), f.stats, 0xffffffffu);
-    pair("~CCampaignEndDialog", test::AnyFunction(Original_CCampaignEndDialog_Destroy), Member0{test::AnyFunction(&CCampaignEndDialog_Destroy)},
-         0xffffffffu);
-    pair("~CBriefingDialog", test::AnyFunction(Original_CBriefingDialog_Destroy), f.briefing, 0xffffffffu);
     pair("~CLoadGameDialog", test::AnyFunction(Original_CLoadGameDialog_Destroy), f.loadGame, 0xffffffffu);
     kit::Compare(
         ctx, "CConnectionDialog deleting", cases, Setup,
@@ -415,23 +409,87 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         [&](std::uintptr_t base, test::Rng& r) { return f.connection(base + kThis, nullptr, r.Below(4)); });
 }
 
-// Deliberately wrong versions for the self-check.
-std::uint32_t __fastcall WrongMessageBox(ui::ElementThis<CMessageBox>* self, void*) {
-    auto* const dialog = ObjectFromElement<CMessageBox>(self);
-    StoreOwnVtables(dialog, vtables::kCMessageBox, vtables::kCMessageBox_group, vtables::kCMessageBox_element);
-    DeleteControl(dialog->cancel_button);  // the other order
-    DeleteOwned(dialog->text_control);
-    DeleteControl(dialog->ok_button);
-    DestroyGroupAndControl(dialog);
-    return 0;
+// The destructors of the dialogs that are real C++ classes: each dialog
+// built for real, its members' texts and tooltips made up
+// (built_dialog_test_kit.h).
+struct BuiltDialogs {
+    decltype(&CMessageBox_Destroy) messageBox = &CMessageBox_Destroy;
+    decltype(&CCreditsDialog_Destroy) credits = &CCreditsDialog_Destroy;
+    decltype(&CCampaignEndDialog_Destroy) campaignEnd = &CCampaignEndDialog_Destroy;
+    decltype(&CBriefingDialog_Destroy) briefing = &CBriefingDialog_Destroy;
+};
+
+void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
+    kit::Stubs stubs;
+    stubs.Cdecl<0x00416870, 0>()     // Dialog::Surface
+        .This<0x005a3fc0, 1>()       // Credits::CreditsView::Init
+        .This<0x00413be0, 0>()       // GameConfig::GfxGroup61
+        .This<0x00615ea0, 2>()       // Win32::CCDAudio::Play
+        .This<kCDAudioStop, 0>()
+        .This<kTextPieceDestroy, 0>()
+        .This<kContainerHook, 0>();
+    kit::CompareDialogDestructors<CMessageBox>(
+        ctx, "~CMessageBox", cases, Original_CMessageBox_Destroy, ours.messageBox,
+        [](test::Rng& r, CMessageBox* dialog) {
+            static const msvc6::String title{};
+            static msvc6::String text{};
+            dialog->Construct(nullptr, &title, &text, r.Below(64), 1);
+        },
+        [](kit::MadeUp& madeUp, test::Rng&, CMessageBox* dialog) {
+            madeUp.Members(*dialog->text_control);
+            if (dialog->ok_button != nullptr) {
+                madeUp.Members(*dialog->ok_button);
+            }
+            if (dialog->cancel_button != nullptr) {
+                madeUp.Members(*dialog->cancel_button);
+            }
+        });
+    kit::CompareDialogDestructors<CCreditsDialog>(
+        ctx, "~CCreditsDialog", cases, Original_CCreditsDialog_Destroy, ours.credits,
+        [](test::Rng&, CCreditsDialog* dialog) { dialog->Construct(nullptr, 1); },
+        [](kit::MadeUp& madeUp, test::Rng& r, CCreditsDialog* dialog) {
+            // (the stubs only record these two)
+            auto* const block = reinterpret_cast<std::uint8_t*>(dialog + 1);
+            dialog->view.text.scroller = r.Chance(1, 4) ? nullptr : reinterpret_cast<credits::Scroller*>(block + 0x100);
+            dialog->view.text.layout.head =
+                r.Chance(1, 4) ? nullptr : reinterpret_cast<credits::TextPiece*>(block + 0x200);
+            madeUp.Members(dialog->close_button);
+        });
+    kit::CompareDialogDestructors<CCampaignEndDialog>(
+        ctx, "~CCampaignEndDialog", cases, Original_CCampaignEndDialog_Destroy, ours.campaignEnd,
+        [](test::Rng&, CCampaignEndDialog* dialog) { dialog->Construct(nullptr, nullptr, 0, 1); },
+        [](kit::MadeUp& madeUp, test::Rng&, CCampaignEndDialog* dialog) { madeUp.Members(dialog->close_button); });
+    kit::CompareDialogDestructors<CBriefingDialog>(
+        ctx, "~CBriefingDialog", cases, Original_CBriefingDialog_Destroy, ours.briefing,
+        [](test::Rng&, CBriefingDialog* dialog) {
+            static const msvc6::String text{};
+            dialog->Construct(nullptr, nullptr, &text, &text, 1);
+        },
+        [](kit::MadeUp& madeUp, test::Rng&, CBriefingDialog* dialog) {
+            madeUp.Members(dialog->text_view);
+            madeUp.Members(dialog->title_view);
+            madeUp.Members(dialog->ok_button);
+            madeUp.Members(dialog->back_button);
+        });
 }
-std::uint32_t __fastcall WrongCredits(ui::ElementThis<CCreditsDialog>* self, void* edx) {
-    auto* const dialog = ObjectFromElement<CCreditsDialog>(self);
-    const std::uint32_t group = msvc6::VtableWord(dialog);
+
+// Deliberately wrong versions for the self-check.
+void __fastcall WrongMessageBox(ui::ElementThis<CMessageBox>* self, void* edx) {
+    auto* const dialog = ObjectFromElement(self);
+    std::swap(dialog->cancel_button, dialog->ok_button);  // the other order
+    CMessageBox_Destroy(self, edx);
+}
+void __fastcall WrongCredits(ui::ElementThis<CCreditsDialog>* self, void* edx) {
+    ObjectFromElement(self)->view.text.scroller = nullptr;  // forgotten
     CCreditsDialog_Destroy(self, edx);
-    const std::uint32_t result = 0;
-    msvc6::StoreVtableWord(dialog, group);  // not restored
-    return result;
+}
+void __fastcall WrongCampaignEnd(ui::ElementThis<CCampaignEndDialog>* self, void* edx) {
+    ObjectFromElement(self)->close_button.tooltip = nullptr;  // forgotten
+    CCampaignEndDialog_Destroy(self, edx);
+}
+void __fastcall WrongBriefing(ui::ElementThis<CBriefingDialog>* self, void* edx) {
+    msvc6::detail::Clear(&ObjectFromElement(self)->back_button.text);  // leaked
+    CBriefingDialog_Destroy(self, edx);
 }
 std::uint32_t __fastcall WrongStats(ui::ElementThis<CGameStatsDialog>* self, void*) {
     auto* const dialog = ObjectFromElement<CGameStatsDialog>(self);
@@ -450,35 +508,33 @@ std::uint32_t __fastcall WrongLoadGame(ui::ElementThis<CLoadGameDialog>* self, v
 CConnectionDialog* __fastcall WrongConnection(ui::ElementThis<CConnectionDialog>* element, void* edx, std::uint32_t flags) {
     return CConnectionDialog_ScalarDeletingDestructor(element, edx, flags != 0 ? 1 : 0);  // the whole flags
 }
-std::uint32_t __fastcall WrongBriefing(ui::ElementThis<CBriefingDialog>* self, void*) {
-    auto* const dialog = ObjectFromElement<CBriefingDialog>(self);
-    DestroyButton(dialog->back_button);  // the buttons' texts leaked
-    DestroyButton(dialog->ok_button);
-    EraseTextView(dialog->title_view);
-    EraseTextView(dialog->text_view);
-    DestroyGroupAndControl(dialog);
-    return 0;
-}
 
 }  // namespace
 
 S3RE_TEST(MenuDialogDestructors_MatchOriginal) {
     CompareAll(ctx, Functions{}, 200);
+    CompareBuilt(ctx, BuiltDialogs{}, 400);
 }
 
 S3RE_TEST(MenuDialogDestructors_ComparisonDetectsWrongImplementation) {
-    for (int k = 0; k < 6; ++k) {
+    for (int k = 0; k < 7; ++k) {
         Functions wrong;
+        BuiltDialogs wrongBuilt;
         switch (k) {
-        case 0: wrong.messageBox = test::AnyFunction(&WrongMessageBox); break;
-        case 1: wrong.credits = test::AnyFunction(&WrongCredits); break;
-        case 2: wrong.stats = test::AnyFunction(&WrongStats); break;
-        case 3: wrong.loadGame = test::AnyFunction(&WrongLoadGame); break;
-        case 4: wrong.connection = test::AnyFunction(&WrongConnection); break;
-        default: wrong.briefing = test::AnyFunction(&WrongBriefing); break;
+        case 0: wrong.stats = test::AnyFunction(&WrongStats); break;
+        case 1: wrong.loadGame = test::AnyFunction(&WrongLoadGame); break;
+        case 2: wrong.connection = test::AnyFunction(&WrongConnection); break;
+        case 3: wrongBuilt.messageBox = &WrongMessageBox; break;
+        case 4: wrongBuilt.credits = &WrongCredits; break;
+        case 5: wrongBuilt.campaignEnd = &WrongCampaignEnd; break;
+        default: wrongBuilt.briefing = &WrongBriefing; break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        CompareAll(probe, wrong, 100);
+        if (k < 3) {
+            CompareAll(probe, wrong, 100);
+        } else {
+            CompareBuilt(probe, wrongBuilt, 100);
+        }
         if (probe.failures() == 0) {
             ctx.Fail(__FILE__, __LINE__, "  wrong version %d not detected", k);
         }
