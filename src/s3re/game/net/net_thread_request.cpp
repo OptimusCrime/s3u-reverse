@@ -71,7 +71,7 @@ constexpr std::uint32_t kAnnounceHeader = 12;   // bytes before the copied paylo
 constexpr std::uint32_t kRequestPayload = 8;    // the request's payload offset
 constexpr std::uint32_t kPendingBytes = 0x30;
 constexpr std::uint32_t kFindSlot = 3;
-constexpr std::uint32_t kModeInsert = 3;
+constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
 #pragma pack(push, 1)
 // The members of CNetThread used here besides net_thread_layout.h's.
@@ -121,11 +121,13 @@ void Announce(NetThread* self, net::NetThread* view, const std::uint8_t* message
     if (block != nullptr) {
         pending = block->Construct(bytes, self->now, self->player_active);
     }
-    std::uint32_t pos = 0;
-    if (view->pending.length != 0) {
-        view->pending.Find(&pending, kModeInsert, &pos);
+    std::int32_t pos = 0;
+    void* const value = pending;
+    net::AnnounceVector* const announces = &view->pending;
+    if (announces->length != 0) {
+        announces->Find(&value, kModeInsert, &pos);
     }
-    view->pending.InsertAt(pos, &pending);
+    watcom::IntVectorOf(announces->Plain())->InsertAt(static_cast<std::uint32_t>(pos), &value);
     S3RE_CALL_TOOLED(0x0046cbd0, Hooked_CNetThread_OnNetAnnounce, decltype(&CNetThread_OnNetAnnounce))(
         self, nullptr, bytes);
     self->step_changed = 1;
@@ -162,7 +164,7 @@ std::uint32_t __fastcall CNetThread_OnNetRequest(NetThread* self, void*, const s
     ++view->requests;
     std::uint32_t i = 0;
     for (; i < view->pending.length; ++i) {
-        const std::uint8_t* const data = view->pending[i]->data;
+        const std::uint8_t* const data = view->pending.At(i)->data;
         if (data[4] == message[4] && data[5] == message[5]) {
             break;
         }
@@ -242,9 +244,9 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     self->ping_steps22c = static_cast<std::int32_t>(r.Below(8));
     g_minStep = 95 + r.Below(15);
     const std::uint32_t count = r.Chance(1, 5) ? 0 : r.Below(7);
-    view->pending.vtable = static_cast<std::uint32_t>(base + kVectorVtable);
+    msvc6::StoreVtableWord(&view->pending, static_cast<std::uint32_t>(base + kVectorVtable));
     kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->pending.data = reinterpret_cast<void*>(base + kPendingBlock);
+    view->pending.data = reinterpret_cast<void**>(base + kPendingBlock);
     view->pending.length = count;
     for (std::uint32_t i = 0; i < 8; ++i) {
         kit::Link(b, kPendingBlock + 4 * i, kPackets + 0x10 * i);

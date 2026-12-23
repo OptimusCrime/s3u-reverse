@@ -7,6 +7,8 @@
 #include "watcom/skip_list.h"
 #include "game/net/skip_list_pair.h"
 #include "watcom/skip_list_nodes.h"
+#include "watcom/value_skip_list.h"
+#include "watcom/value_vector.h"
 #include "watcom/value_vectors.h"
 
 #include <cstddef>
@@ -15,18 +17,21 @@
 namespace s3re::game::lobby_protocol {
 
 #pragma pack(push, 1)
-// WCValSkipListDict<unsigned int, int>.
-struct CountDict : watcom::SkipListDict<std::uint32_t> {};
+using MessageVector = watcom::WCValOrderedVector<framework::CLMGeneric>;
+using IdVector = watcom::WCValSortedVector<unsigned>;
+using CountDict = watcom::WCValSkipListDict<unsigned, int>;
 static_assert(sizeof(CountDict) == 0x80);
+using MessageBlockDict = watcom::WCValSkipListDict<unsigned, framework::CLMMessageBlock>;
+static_assert(sizeof(MessageBlockDict) == 0xa0);
+using BlockIterator = watcom::WCValSkipListDictIter<unsigned, framework::CLMMessageBlock>;
 
-// WCValSkipListDict<unsigned int, CLMMessageBlock>.
-// (Its values are ObjectBytes, as in every pair and node: only the hooked
-// functions build and destroy them.)
+// A MessageBlockDict as the plain struct, for its hooked copy constructor and
+// destructor (watcom/skiplist_nodes2.cpp, skiplist_dicts.cpp).
 struct BlockDict : watcom::SkipListDict<msvc6::ObjectBytes<framework::CLMMessageBlock>> {};
 static_assert(sizeof(BlockDict) == 0xa0);
 
 // Its elements: a message block under its first message id.
-using MessageBlockPair = watcom::KeyValue<msvc6::ObjectBytes<framework::CLMMessageBlock>>;
+using MessageBlockPair = MessageBlockDict::Pair;
 static_assert(sizeof(MessageBlockPair) == 0x28);
 
 using net::PairOf;
@@ -41,6 +46,9 @@ struct TimeStamp {
 // (protocol_messages.cpp). What it is for is not known, except for the last
 // field of a CPlayerProtocol's.
 struct ProtocolRecord {
+    ProtocolRecord();                                 // 0x603ef0
+    ProtocolRecord(const ProtocolRecord&) = default;
+
     std::uint32_t unk00[6];          // +0x00 (the reset leaves +0x08..+0x10 alone)
     std::uint32_t maxReceivedAhead;  // +0x18 CPlayerProtocol: the most ids received ahead of sequence
 };
@@ -56,18 +64,18 @@ struct PlayerProtocol {
     virtual ~PlayerProtocol() noexcept(false);                 // slot 0 (0x603f00); 0x604120
     S3RE_GAME_HEAP_OPERATORS
     // (the vptr)                        // +0x000
-    watcom::ValueVector<framework::CLMGeneric> sendQueue;        // +0x004 WCValOrderedVector<CLMGeneric> (length at +0x18)
-    BlockDict sentBlocks;                // +0x020 sent, not acknowledged
+    MessageVector sendQueue;             // +0x004 (length at +0x18)
+    MessageBlockDict sentBlocks;         // +0x020 sent, not acknowledged
     CountDict sends;                     // +0x0c0 how often each block was sent
-    watcom::IntVector acknowledgedAhead;  // +0x140 ids acknowledged ahead of +0x198, sorted
-    watcom::IntVector receivedAhead;      // +0x15c ids received ahead of sequence, sorted
-    watcom::IntVector pending;          // +0x178 the ids waiting for an acknowledgement (length +0x18c)
+    IdVector acknowledgedAhead;          // +0x140 ids acknowledged ahead of +0x198
+    IdVector receivedAhead;              // +0x15c ids received ahead of sequence
+    IdVector pending;                    // +0x178 the ids waiting for an acknowledgement (length +0x18c)
     std::uint32_t nextReceived;          // +0x194 the last id received in sequence
     std::uint32_t acknowledgedInOrder;   // +0x198 the last id of ours acknowledged in sequence
     std::uint32_t acknowledged;          // +0x19c
     std::uint8_t closeRequested;         // +0x1a0 set by ReceiveBlock's flag
     std::uint8_t unknown1a1[3];          // +0x1a1
-    BlockDict blocks;                    // +0x1a4 received ahead of their turn, held back
+    MessageBlockDict blocks;             // +0x1a4 received ahead of their turn, held back
     std::uint32_t pendingBlocks;         // +0x244 the highest id of a block held back
     TimeStamp sinceStamp;                // +0x248
     std::uint32_t unk24c;                // +0x24c
@@ -160,6 +168,8 @@ struct PlayerIndex {
 };
 static_assert(sizeof(PlayerIndex) == 12);
 
+using PlayerIndexVector = watcom::WCValOrderedVector<PlayerIndex>;
+
 constexpr std::size_t kMessageIds = 256;
 
 // Lobby::CLobbyProtocol (0x854 bytes). RTTI base: Win32::CObject
@@ -172,7 +182,7 @@ struct LobbyProtocol : framework::CObject {
 
     // vptr                                   +0x000 (CObject's; vtable 0x65d5f4)
     ProtocolRecord record;                 // +0x004
-    watcom::ValueVector<PlayerIndex> players;            // +0x020 WCValOrderedVector<CPlayerIndex>, sorted by key
+    PlayerIndexVector players;             // +0x020 in the order they came
     framework::MessageHandlerVirtuals* listener;                // +0x03c the message handler (Lobby::CLMMessageHandler)
     std::uint32_t unk40;                   // +0x040 passed on to each player's protocol, as the listener is
     std::uint32_t unk44;                   // +0x044 likewise
@@ -185,11 +195,11 @@ struct LobbyProtocol : framework::CObject {
     // <generated methods: python tools/class_methods.py gen>
     void AnswerPlayer(s3re::game::lobby::SocketAddress* key);
     void Destroy();
-    void FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages);
+    void FilterReceivedBlock(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages);
     s3re::game::lobby_protocol::PlayerProtocol* GetPlayer(s3re::game::lobby::SocketAddress* key);
     std::uint32_t GetPlayerCount();
     s3re::game::lobby::SocketAddress* GetPlayerKeyAt(std::uint32_t index);
-    void HandleBlockMessages(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
+    void HandleBlockMessages(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMMessageBlock* msg, s3re::game::lobby_protocol::MessageVector* messages, std::uint32_t haveMessages, std::uint32_t updatePlayer, std::uint32_t* index, std::uint32_t deliver);
     std::uint32_t HasPlayer(s3re::game::lobby::SocketAddress* key);
     void OnCloseConnection(s3re::game::lobby::SocketAddress* key, const s3re::game::framework::CLMGeneric* unused);
     void OnMinMissingAcknowledge(s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);
@@ -209,14 +219,6 @@ static_assert(offsetof(LobbyProtocol, bytesById) == 0x4c);
 static_assert(offsetof(LobbyProtocol, countById) == 0x450);
 static_assert(sizeof(LobbyProtocol) == 0x854);
 
-// WCValSkipListDictIter<unsigned int, CLMMessageBlock> (a local; vtable
-// 0x65d5d8).
-struct BlockIterator : watcom::SkipListIterBase {
-    // The pair at the current node (there must be one).
-    const MessageBlockPair& Current() const {
-        return watcom::SkipNode<MessageBlockPair>::Of(current)->pair;
-    }
-};
 #pragma pack(pop)
 
 }  // namespace s3re::game::lobby_protocol

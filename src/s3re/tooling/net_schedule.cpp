@@ -123,8 +123,8 @@ std::uint32_t __fastcall OnLogicRequestWithTooling(NetThread* self, void* edx, c
         return RunLogicRequest(self, edx, message);
     }
     const std::uint32_t issue = self->player_steps[self->local_index];
-    const watcom::VectorBase* const outgoing = &self->outgoing;
-    const watcom::VectorBase* const queued = &self->requests_sorted;
+    const watcom::VectorBase* const outgoing = self->outgoing.Plain();
+    const watcom::VectorBase* const queued = self->requests_sorted.Plain();
     const std::uint32_t outgoingBefore = outgoing->length;
     const std::uint32_t queuedBefore = queued->length;
     g_localRequest = true;

@@ -70,7 +70,7 @@ namespace s3re::game {
 
 namespace {
 
-using watcom::VectorBase;
+using lobby_protocol::PlayerIndexVector;
 
 #pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
@@ -81,7 +81,7 @@ constexpr std::uintptr_t kPlayerIndexAnswer = 0x00606a10;    // CPlayerIndex::An
 constexpr std::uintptr_t kPlayerIndexInsertAt = 0x0060a9d0;  // insertAt(index, const CPlayerIndex*)
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;    // bare_resize
 constexpr std::uintptr_t kReceivedOpenConnection = 0x00605e90;  // CPlayerProtocol member (value, bool)
-constexpr std::uint32_t kFindMode = 1;
+constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kAnswerAccept = 1;
 
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -89,15 +89,15 @@ using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, s
 
 
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
-std::int32_t FindPlayer(VectorBase* players, lobby::SocketAddress* key) {
+std::int32_t FindPlayer(PlayerIndexVector* players, lobby::SocketAddress* key) {
     msvc6::ObjectBytes<PlayerIndex> probe;
     std::int32_t found = -1;
     probe->Construct(key);
     __try {
-        std::uint32_t index = 0;
+        std::int32_t index = 0;
         if (players->length != 0) {
             if (players->Find(probe.get(), kFindMode, &index) != 0) {
-                found = static_cast<std::int32_t>(index);
+                found = index;
             }
         }
     } __finally {
@@ -106,13 +106,9 @@ std::int32_t FindPlayer(VectorBase* players, lobby::SocketAddress* key) {
     return found;
 }
 
-void CallLengthChanged(VectorBase* players) {
-    players->LengthChanged();
-}
-
 // The second branch's inlined checked index, with its own copy of the
 // bare resize to one entry.
-std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) {
+std::uint32_t CheckedIndexInlineResize(PlayerIndexVector* players, std::int32_t index) {
     const auto last = static_cast<std::int32_t>(players->length - 1);
     if (index >= 0 && index <= last) {
         return static_cast<std::uint32_t>(index);
@@ -122,15 +118,15 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
     }
     if (players->capacity == 0) {
         const std::int32_t keep = players->filled < 1 ? players->filled : 1;
-        void* const block = msvc6::GameOperatorNew(sizeof(PlayerIndex));
+        auto* const block = static_cast<PlayerIndex*>(msvc6::GameOperatorNew(sizeof(PlayerIndex)));
         if (block == nullptr) {
             return 0;
         }
         for (std::int32_t i = 0; i < keep; ++i) {
-            (static_cast<PlayerIndex*>(block) + i)->Copy(static_cast<const PlayerIndex*>(players->data) + i);
+            block[i].Copy(players->data + i);
         }
         for (std::int32_t i = 0; i < players->filled; ++i) {
-            static_cast<PlayerIndex*>(players->data)[i].~PlayerIndex();
+            players->data[i].~PlayerIndex();
         }
         msvc6::GameOperatorDelete(players->data);
         players->filled = keep;
@@ -140,13 +136,9 @@ std::uint32_t CheckedIndexInlineResize(VectorBase* players, std::int32_t index) 
             players->length = 1;
         }
     }
-    CallLengthChanged(players);
+    players->Plain()->LengthChanged();
     players->length = 1;
     return 0;
-}
-
-const PlayerIndex* EntryAt(const VectorBase* players, std::uint32_t index) {
-    return static_cast<const PlayerIndex*>(players->data) + index;
 }
 
 }  // namespace
@@ -160,7 +152,7 @@ using OnOpenConnectionFn = std::uint32_t(__fastcall*)(lobby_protocol::LobbyProto
 void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key,
                                                                framework::CLMGeneric* message, std::uint32_t accept) {
     auto* const p = self;
-    VectorBase* const players = &p->players;
+    PlayerIndexVector* const players = &p->players;
     const bool known =
         static_cast<std::uint8_t>(self->HasPlayer(key)) != 0;
     if (!known && static_cast<std::uint8_t>(accept) != 0) {
@@ -168,25 +160,25 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
         probe->Construct(key);
         __try {
             S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-                players, nullptr, players->length, probe.get());
+                players->Plain(), nullptr, players->length, probe.get());
         } __finally {
             probe->Destroy();
         }
         const std::int32_t found = FindPlayer(players, key);
-        const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
+        const std::uint32_t index = watcom::CheckedIndex(players->Plain(), found, [players] {
             return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
-                players, nullptr, 1);
+                players->Plain(), nullptr, 1);
         });
-        const PlayerIndex* const entry = EntryAt(players, index);
+        PlayerIndex* const entry = &(*players)[index];
         const std::uint32_t value = message->FirstDword();
-        S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(const_cast<PlayerIndex*>(entry), nullptr,
+        S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(entry, nullptr,
                                                                         p->listener, p->unk40,
                                                                         p->unk44, kAnswerAccept, value);
         return;
     }
     const std::int32_t found = FindPlayer(players, key);
     const std::uint32_t index = CheckedIndexInlineResize(players, found);
-    const PlayerIndex* const entry = EntryAt(players, index);
+    const PlayerIndex* const entry = &(*players)[index];
     const std::uint32_t value = message->FirstDword();
     entry->protocol
         ->ReceivedOpenConnection(value, accept);
@@ -246,9 +238,10 @@ void Compare(test::Context& ctx, OnOpenConnectionFn ours, int cases) {
                 initial.data(), options,
                 [&] {
                     auto* p = reinterpret_cast<LobbyProtocol*>(test::scene::ScenePtr(kProtocol));
-                    p->players.vtable = vtables::kWCValOrderedVector_LobbyPlayerIndex;
-                    p->players.unk04 = 0;
-                    p->players.data = noCapacity ? 0 : test::scene::ScenePtr(kEntries);
+                    msvc6::StoreVtableWord(&p->players, vtables::kWCValOrderedVector_LobbyPlayerIndex);
+                    p->players.exceptions = 0;
+                    p->players.data =
+                        noCapacity ? nullptr : reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries));
                     p->players.capacity = noCapacity ? 0 : 8;
                     p->players.filled = filled;
                     p->players.length = count;

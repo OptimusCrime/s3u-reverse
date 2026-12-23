@@ -107,7 +107,7 @@ namespace {
 
 #pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
-using PlayerIndexVector = watcom::ValueVector<PlayerIndex>;
+using lobby_protocol::PlayerIndexVector;
 
 using lobby_protocol::LobbyProtocol;
 
@@ -138,9 +138,9 @@ constexpr std::uint32_t kAnswerArg5 = 0xFFFFFFFFu;  // -1
 constexpr std::uint32_t kDeleteFlag = 1;
 
 // The index vector's find (slot 3).
-std::uint32_t FindIndex(watcom::VectorBase* index, const PlayerIndex* entry, std::uint32_t start,
+std::uint32_t FindIndex(PlayerIndexVector* index, const PlayerIndex* entry, std::uint32_t start,
                         std::int32_t* at) {
-    return index->Find(entry, start, at);
+    return index->Find(entry, static_cast<watcom::FindMode>(start), at);
 }
 
 PlayerIndex* EntryAt(const PlayerIndexVector* index, std::uint32_t at);
@@ -157,7 +157,8 @@ PlayerIndex* FindEntry(PlayerIndexVector* players, lobby::SocketAddress* key) {
     }
     probe->Destroy();
     const std::uint32_t checked = watcom::CheckedIndex(
-        players, position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players, nullptr, 1); });
+        players->Plain(), position,
+        [&] { return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), nullptr, 1); });
     return EntryAt(players, checked);
 }
 
@@ -176,9 +177,9 @@ lobby_protocol::PlayerProtocol* __fastcall Lobby_CLobbyProtocol_GetPlayer(lobby_
 void __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key);
 void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
-std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void* edx, const std::uint32_t* key,
+std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, void* edx, const std::uint32_t* key,
                                                        s3re::game::framework::CLMMessageBlock* value);
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void* edx, s3re::game::framework::CLMMessageBlock* result);
 void __fastcall Lobby_AssignTemporaryMessageBlock(void* self, void* edx, msvc6::ObjectBytes<framework::CLMMessageBlock> value);
 void __fastcall Lobby_AssignTemporaryGeneric(void* self, void* edx, msvc6::ObjectBytes<framework::CLMGeneric> value);
 
@@ -246,7 +247,7 @@ s3re::game::lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Scala
 
 // Purpose: Whether the lobby protocol has a player with this key.
 std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
-    watcom::VectorBase* const index = &self->players;
+    PlayerIndexVector* const index = &self->players;
     msvc6::ObjectBytes<PlayerIndex> probe;
     probe->Construct(key);
     std::int32_t at = 0;  // (the original reuses the argument's stack slot)
@@ -259,9 +260,9 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_HasPlayer(lobby_protocol::LobbyPro
 // index (positions outside are clamped).
 s3re::game::lobby::SocketAddress* __fastcall Lobby_CLobbyProtocol_GetPlayerKeyAt(lobby_protocol::LobbyProtocol* self, void* /*edx*/, std::uint32_t index) {
     PlayerIndexVector* const players = &self->players;
-    const std::uint32_t at = watcom::CheckedIndex(players, static_cast<std::int32_t>(index), [&] {
+    const std::uint32_t at = watcom::CheckedIndex(players->Plain(), static_cast<std::int32_t>(index), [&] {
         return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
-            players, nullptr, 1);
+            players->Plain(), nullptr, 1);
     });
     return EntryAt(players, at)->key;
 }
@@ -281,7 +282,7 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
         msvc6::ObjectBytes<PlayerIndex> entry;
         entry->Construct(key);
         S3RE_CALL(kPlayerIndexInsertAt, watcom::LobbyPlayerIndexVector_InsertAt)(
-            players, nullptr, players->length, entry.get());
+            players->Plain(), nullptr, players->length, entry.get());
         entry->Destroy();
     }
     return FindEntry(players, key);
@@ -313,14 +314,12 @@ void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProt
     if (value < player->acknowledged) {
         return;
     }
-    watcom::VectorBase* const pending = &player->pending;
+    lobby_protocol::IdVector* const pending = &player->pending;
     std::uint32_t result = pending->length;
     while (result != 0) {
-        const std::uint32_t first = watcom::CheckedIndex(pending, 0, [&] {
-            return pending->Resize(1);
-        });
-        const std::uint32_t* const ids = pending->Words();
-        if (ids[first] >= value) {
+        const std::uint32_t first =
+            watcom::CheckedIndex(pending->Plain(), 0, [&] { return pending->Plain()->Resize(1); });
+        if ((*pending)[first] >= value) {
             result = value;
             break;
         }
@@ -329,7 +328,7 @@ void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProt
             const auto last = static_cast<std::int32_t>(pending->length - 1);
             std::int32_t at = last < 0 ? last : 0;
             for (; at < static_cast<std::int32_t>(pending->length - 1); ++at) {
-                std::uint32_t* const data = pending->Words();
+                std::uint32_t* const data = pending->Elements();
                 data[at] = data[at + 1];
             }
             --pending->length;
@@ -342,26 +341,26 @@ void __fastcall Lobby_CPlayerProtocol_AcknowledgeUpTo(lobby_protocol::PlayerProt
 
 // Purpose: Inserts a message block under a key into one of the protocol's
 // skip-list dictionaries; whether it was inserted.
-std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void* /*edx*/, const std::uint32_t* key,
+std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, void* /*edx*/, const std::uint32_t* key,
                                                        s3re::game::framework::CLMMessageBlock* value) {
     lobby_protocol::MessageBlockPair element;
     element.key = *key;
     element.value->Copy(value);
-    const watcom::SkipLinks* const inserted = watcom::SkipListOf(self)->BaseInsert(&element);
+    const watcom::SkipLinks* const inserted = self->Plain()->BaseInsert(&element);
     element.value->Destroy();
     return inserted != nullptr ? 1 : 0;
 }
 
 // Purpose: The current value of a message-block dictionary iterator (an
 // empty block when there is none), copied into `result`.
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* result) {
     if (self->current == nullptr) {
         msvc6::ObjectBytes<framework::CLMMessageBlock> empty;
         empty->Construct(0, 0);
         result->Copy(empty.get());
         empty->Destroy();
     } else {
-        result->Copy(self->Current().value.get());
+        result->Copy(watcom::SkipNode<lobby_protocol::MessageBlockPair>::Of(self->current)->pair.Value());
     }
     return result;
 }
@@ -430,7 +429,8 @@ std::uint32_t __fastcall WrongGetPlayer(LobbyProtocol* self, void* edx, lobby::S
     probe->Destroy();
     static_cast<void>(edx);
     const std::uint32_t checked = watcom::CheckedIndex(
-        players, position, [&] { return watcom::LobbyPlayerIndexVector_BareResize(players, nullptr, 1); });
+        players->Plain(), position,
+        [&] { return watcom::LobbyPlayerIndexVector_BareResize(players->Plain(), nullptr, 1); });
     return reinterpret_cast<std::uintptr_t>(EntryAt(players, checked)->protocol);
 }
 

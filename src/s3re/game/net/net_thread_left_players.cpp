@@ -160,14 +160,14 @@ framework::CRemotePlayer* RemotePlayerOf(const net::NetThread* thread, std::uint
         thread->session->PlayerOfId(p), type_descriptor::kDirectXCPlayer, type_descriptor::kDirectXCRemotePlayer);
 }
 
-using PendingVector = watcom::PointerVector<net::CAnnounceType>;
+using PendingVector = net::AnnounceVector;
 
 // 0x46e38d..0x46e41b: the packets the leaving player was the last to
 // acknowledge are done.
 void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
     PendingVector* const pending = &thread->pending;
     for (std::uint32_t i = 0; i < pending->length;) {
-        net::CAnnounceType* const packet = (*pending)[pending->Index(i)];
+        net::CAnnounceType* const packet = pending->At(pending->Plain()->Index(i));
         if (!Flag(packet->Acknowledge(p))) {
             ++i;
             continue;
@@ -177,9 +177,9 @@ void AcknowledgeForLeavingPlayer(net::NetThread* thread, std::uint32_t p) {
             watcom::ErrorHook(pending);
             continue;
         }
-        std::int32_t j = static_cast<std::int32_t>(pending->Index(i));
-        net::CAnnounceType** const data = pending->Elements();
-        net::CAnnounceType* const removed = data[j];
+        std::int32_t j = static_cast<std::int32_t>(pending->Plain()->Index(i));
+        void** const data = pending->Elements();
+        net::CAnnounceType* const removed = pending->At(j);
         for (; j < static_cast<std::int32_t>(pending->length - 1); ++j) {
             data[j] = data[j + 1];
         }
@@ -197,19 +197,18 @@ void LogPendingPackets(net::NetThread* thread) {
     PendingVector* const pending = &thread->pending;
     GameDebugLog(texts::kNetNowAnnouncesPending, pending->length);
     if (pending->length != 0) {
-        const net::CAnnounceType* const first = (*pending)[pending->Index(0)];
+        const net::CAnnounceType* const first = pending->At(pending->Plain()->Index(0));
         std::uint32_t step = 0;
         std::memcpy(&step, first->data + 6, 4);
         GameDebugLog(texts::kNetFirstForStep, step);
     }
     for (std::uint32_t i = 0; i < pending->length; ++i) {
-        net::CAnnounceType* const* const checked = pending->Elements() + pending->Index(i);
-        net::CAnnounceType* const* const element = pending->Elements() + i;  // the inlined copies (in range)
+        const std::uint32_t checked = pending->Plain()->Index(i);  // (the inlined copies are in range)
         std::uint32_t acks[kAckDumpPlayers];
         for (std::uint32_t k = kAckDumpPlayers; k-- > 0;) {  // called from player 10 down to 0
-            acks[k] = (k == kAckDumpPlayers - 1 ? *checked : *element)->IsAcknowledged(k) & 0xff;
+            acks[k] = pending->At(k == kAckDumpPlayers - 1 ? checked : i)->IsAcknowledged(k) & 0xff;
         }
-        const std::uint8_t* const data = (*element)->data;
+        const std::uint8_t* const data = pending->At(i)->data;
         GameDebugLog(texts::kNetNoAck, i, static_cast<std::uint32_t>(data[4]), static_cast<std::uint32_t>(data[5]),
                      acks[0], acks[1], acks[2], acks[3], acks[4], acks[5], acks[6], acks[7], acks[8], acks[9],
                      acks[10]);
@@ -428,7 +427,7 @@ void Setup(test::Rng& rng) {
         thread->player_marks[p] = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 0 : 1);
     }
     const std::uint32_t count = rng.Below(7);
-    thread->pending.data = reinterpret_cast<void*>(SceneAt(kPendingBlock));
+    thread->pending.data = reinterpret_cast<void**>(SceneAt(kPendingBlock));
     thread->pending.capacity = 8;
     thread->pending.filled = static_cast<std::int32_t>(count);
     thread->pending.length = count;

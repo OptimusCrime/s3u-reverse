@@ -64,7 +64,7 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMe
 constexpr std::uint32_t kRequestBytes = 0x14;
 constexpr std::uint32_t kLineRequest = 1420;
 constexpr std::uint32_t kFindSlot = 3;
-constexpr std::uint32_t kFindExact = 1;
+constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
 // 0x46d482..0x46d56c: the local player's request for this entry dropped.
 void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
@@ -75,11 +75,11 @@ void DropRequest(net::NetThread* view, const net::CAcknowledgeType* entry) {
                                                              kLineRequest);
     }
     bool dropped = false;
-    watcom::PointerVector<net::CRequestType>& requests = view->requests_sorted;
+    net::RequestVector& requests = view->requests_sorted;
     std::int32_t pos = 0;
-    net::CRequestType* value = key;
+    void* value = key;
     if (requests.length != 0 && requests.Find(&value, kFindExact, &pos) != 0) {
-        net::CRequestType* const request = requests[pos];
+        net::CRequestType* const request = requests.At(pos);
         for (; pos < static_cast<std::int32_t>(requests.length - 1); ++pos) {
             requests[pos] = requests[pos + 1];
         }
@@ -122,10 +122,10 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::Exe
     if (self->debug_log != 0) {
         GameDebugLog(texts::kNetExecuteTo, message->step);
     }
-    watcom::PointerVector<net::CAcknowledgeType>* const executes = &view->acknowledge_vector;
+    net::AcknowledgeVector* const executes = &view->acknowledge_vector;
     std::uint32_t i = 0;
     while (i < executes->length) {
-        net::CAcknowledgeType* const entry = (*executes)[i];
+        net::CAcknowledgeType* const entry = executes->At(i);
         if (entry->step > self->last_step) {
             ++i;
             continue;
@@ -134,7 +134,7 @@ void __fastcall CNetThread_OnNetExecuteTo(NetThread* self, void*, const net::Exe
             DropRequest(view, entry);
         }
         if (executes->length != 0) {
-            S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(executes, nullptr, i);
+            S3RE_CALL(kRemoveAt, Net_PtrVectorRemoveAt)(executes->Plain(), nullptr, i);
         }
         if (entry != nullptr) {
             S3RE_CALL(kFreeEntry, CExecuteType_Destroy)(entry, nullptr);
@@ -222,7 +222,7 @@ void Setup(test::Rng& r, std::uint8_t* b) {
     self->local_index = r.Below(3);
     kit::Put(b, kMessage + 4, 95 + r.Below(20));
     const std::uint32_t entries = r.Chance(1, 6) ? 0 : r.Below(7);
-    view->acknowledge_vector.data = reinterpret_cast<void*>(base + kExecuteBlock);
+    view->acknowledge_vector.data = reinterpret_cast<void**>(base + kExecuteBlock);
     view->acknowledge_vector.length = entries;
     view->acknowledge_vector.filled = static_cast<std::int32_t>(entries);
     view->acknowledge_vector.capacity = 8;
@@ -234,9 +234,9 @@ void Setup(test::Rng& r, std::uint8_t* b) {
         b[kEntryData + 8 * i + 5] = static_cast<std::uint8_t>(r.Below(256));
     }
     const std::uint32_t requests = r.Chance(1, 5) ? 0 : r.Below(7);
-    view->requests_sorted.vtable = static_cast<std::uint32_t>(base + kVectorVtable);
+    msvc6::StoreVtableWord(&view->requests_sorted, static_cast<std::uint32_t>(base + kVectorVtable));
     kit::Put(b, kVectorVtable + 4 * kFindSlot, Word(reinterpret_cast<const void*>(&FindStub)));
-    view->requests_sorted.data = reinterpret_cast<void*>(base + kRequestBlock);
+    view->requests_sorted.data = reinterpret_cast<void**>(base + kRequestBlock);
     view->requests_sorted.length = requests;
     view->requests_sorted.filled = static_cast<std::int32_t>(requests + r.Below(2));
     for (std::uint32_t i = 0; i < 8; ++i) {

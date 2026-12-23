@@ -503,7 +503,7 @@ std::uint32_t __fastcall Net_CallSession5bb910(s3re::game::framework::CGameNetSe
 
 // Purpose: The record of a list's link (its link at +0x20), or none.
 net::ExecuteTypesPair* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipListIterBase* self, void*) {
-    return self->current != nullptr ? &watcom::SkipNode<net::ExecuteTypesPair>::Of(self->current)->pair : nullptr;
+    return self->current != nullptr ? &net::ExecuteTypesDict::Node::Of(self->current)->pair : nullptr;
 }
 
 // Purpose: The record of a list's link (its link at +0xc), or none.
@@ -521,12 +521,12 @@ s3re::watcom::SLink* __fastcall Net_LinkInit(s3re::watcom::SLink* self, void*, v
 
 // Purpose: Skip-list key comparison (key 0x20 before the link) for ==.
 std::uint32_t __stdcall Net_EqualsKey20(s3re::watcom::SkipLinks* links, const std::uint32_t* key) {
-    return net::PairOf<net::ExecuteTypes>(links)->key == *key ? 1 : 0;
+    return net::ExecuteTypesDict::Node::Of(links)->pair.key == *key ? 1 : 0;
 }
 
 // Purpose: Skip-list key comparison (key 0x20 before the link) for <.
 std::uint32_t __stdcall Net_LessKey20(s3re::watcom::SkipLinks* links, const std::uint32_t* key) {
-    return net::PairOf<net::ExecuteTypes>(links)->key < *key ? 1 : 0;
+    return net::ExecuteTypesDict::Node::Of(links)->pair.key < *key ? 1 : 0;
 }
 
 // Purpose: Key comparison of two unsigned keys for <.
@@ -535,8 +535,8 @@ std::uint32_t __stdcall Net_LessKey(const std::uint32_t* a, const std::uint32_t*
 }
 
 // Purpose: Inserts the record of a link (0x20 before it); 1 on success.
-std::uint32_t __fastcall Net_InsertRecord20(net::ExecuteTypesDict* self, void*, s3re::watcom::SkipLinks* links) {
-    return self->BaseInsert(net::PairOf<net::ExecuteTypes>(links)) != nullptr ? 1 : 0;
+std::uint32_t __fastcall Net_InsertRecord20(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* links) {
+    return self->BaseInsert(&net::ExecuteTypesDict::Node::Of(links)->pair) != nullptr ? 1 : 0;
 }
 
 // Purpose: Assignment of a WCValOrderedVector<DirectX::CConnectionShortcut> (0x40-byte elements).

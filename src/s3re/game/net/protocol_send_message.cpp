@@ -72,7 +72,7 @@ using lobby_protocol::LobbyProtocol;
 constexpr std::uintptr_t kMessageBlockSize = 0x00601550;       // CLMMessageBlock::GetSize
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;      // bare_resize
 constexpr std::uintptr_t kPlayerSend = 0x006051a0;             // CPlayerProtocol::Send(message)
-constexpr std::uint32_t kFindMode = 1;
+constexpr auto kFindMode = static_cast<watcom::FindMode>(1);
 constexpr std::uint32_t kSlotListenerSend = 0;                 // the listener's +0: (CLMMessageBlock*)
 
 // The per-id statistics of one message sent. The original calls GetId
@@ -94,10 +94,11 @@ std::int32_t FindPlayer(LobbyProtocol* self, lobby::SocketAddress* key) {
     std::int32_t found = -1;
     probe->Construct(key);
     __try {
-        std::uint32_t index = 0;
-        if (self->players.length != 0) {
-            if (self->players.Find(probe.get(), kFindMode, &index) != 0) {
-                found = static_cast<std::int32_t>(index);
+        std::int32_t index = 0;
+        lobby_protocol::PlayerIndexVector* const players = &self->players;
+        if (players->length != 0) {
+            if (players->Find(probe.get(), kFindMode, &index) != 0) {
+                found = index;
             }
         }
     } __finally {
@@ -121,7 +122,7 @@ void SendMessage(LobbyProtocol* self, lobby::SocketAddress* key, framework::CLMG
         }
         self->bytesSent += message->GetSize();
         const std::int32_t found = FindPlayer(self, key);
-        VectorBase* const players = &self->players;
+        VectorBase* const players = self->players.Plain();
         const std::uint32_t index = watcom::CheckedIndex(players, found, [players] {
             return S3RE_CALL(kPlayerIndexResize, watcom::LobbyPlayerIndexVector_BareResize)(
                 players, nullptr, 1);
@@ -210,8 +211,9 @@ void Compare(test::Context& ctx, SendMessageFn ours, int cases) {
                 initial.data(), options,
                 [&] {
                     auto* p = reinterpret_cast<LobbyProtocol*>(test::scene::ScenePtr(kProtocol));
-                    p->players.vtable = vtables::kWCValOrderedVector_LobbyPlayerIndex;
-                    p->players.data = noCapacity ? 0 : test::scene::ScenePtr(kEntries);
+                    msvc6::StoreVtableWord(&p->players, vtables::kWCValOrderedVector_LobbyPlayerIndex);
+                    p->players.data =
+                        noCapacity ? nullptr : reinterpret_cast<PlayerIndex*>(test::scene::ScenePtr(kEntries));
                     p->players.capacity = noCapacity ? 0 : 8;
                     p->players.filled = static_cast<std::int32_t>(count);
                     p->players.length = count;

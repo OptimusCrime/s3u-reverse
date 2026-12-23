@@ -56,6 +56,7 @@ namespace s3re::game {
 
 namespace {
 
+using lobby_protocol::IdVector;
 using watcom::VectorBase;
 
 #pragma pack(push, 1)
@@ -64,24 +65,17 @@ using watcom::VectorBase;
 constexpr std::uint32_t kMaxId = 0xFFFFFFFFu;  // UINT_MAX
 constexpr std::int32_t kLineMsgId = 1430;
 constexpr std::uint32_t kSlotFind = 3;  // +0xc: (const T*, mode, int* at)
-constexpr std::uint32_t kFindContains = 0;
-constexpr std::uint32_t kFindInsertAt = 3;
 
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;     // Lobby_DwordVector_RemoveAt_60b1e0
 
 
-
-std::uint32_t Find(VectorBase* v, const std::uint32_t* value, std::uint32_t mode, std::int32_t* at) {
-    return v->Find(value, mode, at);
-}
-
 // The sorted insert: at = 0, the position from slot 3 when not empty.
-void InsertSorted(VectorBase* v, const std::uint32_t* value) {
+void InsertSorted(IdVector* v, const std::uint32_t* value) {
     std::int32_t at = 0;
     if (v->length != 0) {
-        Find(v, value, kFindInsertAt, &at);
+        v->Find(value, watcom::FindMode::AfterLast, &at);
     }
-    watcom::IntVectorOf(v)->InsertAt(at, value);
+    watcom::IntVectorOf(v->Plain())->InsertAt(static_cast<std::uint32_t>(at), value);
 }
 
 }  // namespace
@@ -96,27 +90,26 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeInSequence(lobby_protocol::Pl
         protocol::CheckFailed(texts::kMsgIdBelowMax, kLineMsgId);
     }
     bool taken = false;
-    VectorBase* const early = &self->receivedAhead;
+    IdVector* const early = &self->receivedAhead;
     if (id == self->nextReceived + 1) {
         self->nextReceived = id;
         taken = true;
         while (early->length != 0) {
-            const std::uint32_t first = early->Index(0);
-            const auto* data = static_cast<const std::uint32_t*>(early->data);
-            if (data[first] != self->nextReceived + 1) {
+            const std::uint32_t first = early->Plain()->Index(0);
+            if ((*early)[first] != self->nextReceived + 1) {
                 break;
             }
             if (early->length == 0) {
                 watcom::ErrorHook(early);
             } else {
-                const std::uint32_t at = early->Index(0);
-                S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(early, nullptr, at);
+                const std::uint32_t at = early->Plain()->Index(0);
+                S3RE_CALL(kRemoveAt, Lobby_DwordVector_RemoveAt_60b1e0)(early->Plain(), nullptr, at);
             }
             ++self->nextReceived;
         }
     } else if (id > self->nextReceived + 1) {
         std::int32_t at = 0;
-        if (early->length == 0 || Find(early, &id, kFindContains, &at) == 0) {
+        if (early->length == 0 || early->Find(&id, watcom::FindMode::First, &at) == 0) {
             InsertSorted(early, &id);
             taken = true;
         }

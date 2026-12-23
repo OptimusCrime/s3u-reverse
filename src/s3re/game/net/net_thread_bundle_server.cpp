@@ -63,12 +63,12 @@ std::uint32_t Word(const void* p) {
 #endif  // S3RE_WITH_TESTS
 // pending[index] through IndexCheck: the CAnnounceType*.
 net::CAnnounceType* Pending(net::NetThread* thread, std::uint32_t index) {
-    const std::uint32_t at = thread->pending.Index(index);
-    return thread->pending[at];
+    const std::uint32_t at = thread->pending.Plain()->Index(index);
+    return thread->pending.At(at);
 }
 // The packet of pending[index] (the inlined access, no check).
 std::uint8_t* PendingData(const net::NetThread* thread, std::uint32_t index) {
-    return thread->pending[index]->data;
+    return thread->pending.At(index)->data;
 }
 
 }  // namespace

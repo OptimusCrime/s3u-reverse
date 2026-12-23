@@ -65,12 +65,12 @@ std::uint32_t Word(const void* p) {
 // A packet: byte 2 its size, byte 3 counts how often it was sent.
 // acknowledge_vector[index]'s packet (a CAcknowledgeType's block).
 std::uint8_t* RepeatedPacket(const net::NetThread* thread, std::uint32_t index) {
-    return thread->acknowledge_vector[index]->block;
+    return thread->acknowledge_vector.At(index)->block;
 }
 // outgoing[index]'s packet (a CRequestType's), through IndexCheck.
 std::uint8_t* OutgoingPacket(net::NetThread* thread, std::uint32_t index) {
-    const std::uint32_t at = thread->outgoing.Index(index);
-    return thread->outgoing[at]->packet;
+    const std::uint32_t at = thread->outgoing.Plain()->Index(index);
+    return thread->outgoing.At(at)->packet;
 }
 
 }  // namespace

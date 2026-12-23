@@ -152,8 +152,8 @@ std::uint32_t At(VectorBase* vector, std::uint32_t i) {
 }
 
 // The same for the requests.
-net::CRequestType* RequestAt(watcom::PointerVector<net::CRequestType>* vector, std::uint32_t i) {
-    return (*vector)[static_cast<std::uint32_t>(vector->Index(i))];
+net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
+    return vector->At(vector->Plain()->Index(i));
 }
 
 // 0x46d935..0x46d988: the entry's execute types deleted (in a copy of its
@@ -198,7 +198,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
     ExecuteToMessage executeTo{{kMessageExecuteTo, 0, kMessageBytes, 0}, 0};
     watcom::SkipListIterBase iterator;
     S3RE_CALL(kIterConstruct, watcom::SkipListIterConstructor_4726e0)(
-        &iterator, nullptr, &self->execute_types);
+        &iterator, nullptr, self->execute_types.Plain());
     iterator.vtable = kIterVtable;
     std::uint32_t eax = 0;
     framework::UndoOnUnwind(  // state 0
@@ -217,9 +217,9 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     GameDebugLog(texts::kNetTtpDeactivated);
                     executeTo.step = message->step;
                     self->OnNetExecuteTo(&executeTo);
-                    self->pending.Resize(0);
+                    self->pending.Plain()->Resize(0);
                     self->pending.length = 0;
-                    self->acknowledge_vector.Resize(0);
+                    self->acknowledge_vector.Plain()->Resize(0);
                     self->acknowledge_vector.length = 0;
                     // 0x46d903: the entries after the step.
                     while (S3RE_CALL(kIterIncrement, watcom::SkipListIter_Increment)(
@@ -238,7 +238,7 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     // 0x46d9f8: their dictionary entries removed.
                     for (std::uint32_t i = 0; i < steps.length; ++i) {
                         self->execute_types.last.key = At(&steps, i);
-                        self->execute_types.BaseRemove(&self->execute_types.last.key);
+                        self->execute_types.Plain()->BaseRemove(&self->execute_types.last.key);
                     }
                     GameDebugLog(texts::kNetRequestsRetransmitted, self->requests_sorted.length);
                     // 0x46da44: the queued requests handled here or sent again.
@@ -253,10 +253,10 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
                     } else {
                         for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
                             net::CRequestType* request = RequestAt(&self->requests_sorted, i);
-                            self->outgoing.InsertAt(self->outgoing.length, &request);
+                            watcom::IntVectorOf(self->outgoing.Plain())->InsertAt(self->outgoing.length, &request);
                         }
                     }
-                    self->requests_sorted.Resize(0);
+                    self->requests_sorted.Plain()->Resize(0);
                     self->requests_sorted.length = 0;
                 },
                 [&] {

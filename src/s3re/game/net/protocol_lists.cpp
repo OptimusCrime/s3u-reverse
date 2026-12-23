@@ -57,6 +57,24 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Assign(s3
                                            const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
 
+// The values of the message block dictionaries (watcom/dictionary_values.h).
+namespace s3re::watcom {
+template <>
+void ClassValue<game::framework::CLMMessageBlock>::Construct(game::framework::CLMMessageBlock* value) {
+    value->Construct(nullptr, 0);
+}
+template <>
+void ClassValue<game::framework::CLMMessageBlock>::CopyIntoNode(game::framework::CLMMessageBlock* to,
+                                                                const game::framework::CLMMessageBlock& from,
+                                                                const void* /*node*/) {
+    to->Copy(&from);
+}
+template <>
+void ClassValue<game::framework::CLMMessageBlock>::Destroy(game::framework::CLMMessageBlock* value) {
+    value->Destroy();
+}
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 
 namespace {
@@ -97,7 +115,7 @@ std::uint32_t CopyMessages(watcom::VectorBase* self, const watcom::VectorBase* o
 
 std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
 std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
-std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void* edx, const std::uint32_t* key);
+int* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void* edx, const std::uint32_t* key);
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_PlayerIndexVector_RemoveAt_60b220(s3re::watcom::VectorBase* self, void* edx, std::uint32_t index);
 
@@ -130,9 +148,8 @@ S3RE_HOOK(0x0060a7a0, Lobby_DictFindOrInsert_60a7a0, decltype(&Lobby_DictFindOrI
 
 // Purpose: The value stored under a key in a protocol dictionary, adding an
 // entry for the key when there is none (operator[]).
-std::uint32_t* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void* /*edx*/, const std::uint32_t* key) {
-    self->last.key = *key;
-    return watcom::ValueOfNode<std::uint32_t>(self->FindOrInsert(&self->last.key));
+int* __fastcall Lobby_DictFindOrInsert_60a7a0(lobby_protocol::CountDict* self, void* /*edx*/, const std::uint32_t* key) {
+    return self->ValueOf(*key);
 }
 
 S3RE_HOOK(0x0060b1e0, Lobby_DwordVector_RemoveAt_60b1e0, decltype(&Lobby_DwordVector_RemoveAt_60b1e0), Original_Lobby_DwordVector_RemoveAt_60b1e0,

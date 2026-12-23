@@ -96,7 +96,6 @@ namespace {
 using framework::CLMGeneric;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kVectorConstruct = 0x0060a070;    // WCVectorBase<CLMGeneric>(capacity, grow)
 constexpr std::uintptr_t kVectorInsertAt = 0x0060a420;     // insertAt(index, const CLMGeneric*)
 constexpr std::uintptr_t kVectorAssign = 0x0060a350;       // operator= (contents)
 constexpr std::uintptr_t kVectorIndexCheck = 0x0060a390;   // the checked index
@@ -126,7 +125,7 @@ void* Ptr(std::uint32_t p) {
 }
 #endif  // S3RE_WITH_TESTS
 
-using MessageVector = watcom::ValueVector<CLMGeneric>;
+using lobby_protocol::MessageVector;
 
 std::uint32_t BlockSize(framework::CMemoryBlock* block) {
     return block->Size();
@@ -138,10 +137,10 @@ void DumpMessages(framework::CMemoryBlock* block, MessageVector* list) {
     GameDebugLog(texts::kLobInvalidMessageLength);
     for (std::uint32_t i = 0; i < list->length; ++i) {
         const std::uint32_t sizeIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-            list, nullptr, i);
+            list->Plain(), nullptr, i);
         CLMGeneric* const forSize = &(*list)[sizeIndex];
         const std::uint32_t idIndex = S3RE_CALL(kVectorIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-            list, nullptr, i);
+            list->Plain(), nullptr, i);
         CLMGeneric* const forId = &(*list)[idIndex];
         const std::uint32_t size = forSize->GetSize();
         const std::uint32_t id = forId->GetId() & 0xff;
@@ -171,7 +170,7 @@ std::uint32_t TakeMessage(framework::CMemoryBlock* block, CLMGeneric* message, M
     }
     if (static_cast<std::uint8_t>(message->GetId()) != kMessageIdMessage) {
         S3RE_CALL(kVectorInsertAt, watcom::LobbyMessageVector_InsertAt)(
-            list, nullptr, list->length, message);
+            list->Plain(), nullptr, list->length, message);
     }
     pos += message->GetSize();
     if (pos > BlockSize(block)) {
@@ -201,22 +200,18 @@ using GetMessagesFn = VectorBase*(__fastcall*)(framework::CLMMessageBlock* self,
 // messages (all but the message-number ones), for the receiver to handle.
 VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBlock* self, void* /*edx*/, VectorBase* result) {
     framework::CMemoryBlock* const block = self->block.get();
-    MessageVector list;
+    msvc6::ObjectBytes<MessageVector> list;
     msvc6::ObjectBytes<CLMGeneric> message;
     bool resultBegun = false;
     bool done = false;
-    S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(&list,
-                                                                  nullptr, kListCapacity, kListGrow);
-    list.vtable = vtables::kWCValOrderedVector_CLMGeneric;
+    ::new (list.get()) MessageVector(kListCapacity, kListGrow);
     message->ConstructEmpty();
-    list.unk04 = kOrderedTag;
+    list->exceptions = kOrderedTag;
     __try {
-        TakeMessages(block, message.get(), &list);
+        TakeMessages(block, message.get(), list.get());
         resultBegun = true;
-        S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(
-            result, nullptr, 0, 0);
-        result->vtable = vtables::kWCValOrderedVector_CLMGeneric;
-        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(result, nullptr, &list);
+        ::new (static_cast<void*>(result)) MessageVector(0, 0);
+        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(result, nullptr, list->Plain());
         done = true;
     } __finally {
         if (!done && resultBegun) {
@@ -225,12 +220,11 @@ VectorBase* __fastcall Lobby_CLMMessageBlock_GetMessages(framework::CLMMessageBl
         }
         message->Destroy();
         if (done) {
-            list.vtable = vtables::kWCOrderedVectorBase_CLMGeneric;
             S3RE_CALL(kVectorDestroy, watcom::ElementVectorDestructor_60a590)(
-                &list, nullptr);
+                list->Plain(), nullptr);
         } else {
             S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(
-                &list, nullptr);
+                list->Plain(), nullptr);
         }
     }
     return result;
@@ -358,24 +352,11 @@ constexpr std::uintptr_t kVectorBareResize = 0x0060a1d0;  // WCValOrderedVector<
 constexpr std::uintptr_t kTemporaryDestroy = 0x0060a130;  // ~WCBareVectorBase<CLMGeneric> (the temporary)
 constexpr std::uintptr_t kDictInsert = 0x0060bbe0;        // WCSkipNonTempBase::base_insert(&pair)
 constexpr std::uintptr_t kPairUnwind = 0x0060b2d0;        // the pair's destructor (unwinding)
-constexpr std::uintptr_t kBareListUnwind = 0x00423a10;    // the list's destructor while destroyed inline
 
 using lobby_protocol::MessageBlockPair;  // the dictionary's key/value pair
 
 std::uint32_t FirstMessageId(framework::CLMMessageBlock* block) {
     return (block)->FirstMessageId();
-}
-
-// The local list's inlined destructor (WCBareVectorBase<CLMGeneric>).
-void DestroyListInline(VectorBase* list) {
-    list->vtable = vtables::kWCBareVectorBase_CLMGeneric;
-    if (list->data != 0) {
-        for (std::int32_t i = 0; i < list->filled; ++i) {
-            static_cast<CLMGeneric*>(list->data)[i].~CLMGeneric();
-        }
-        msvc6::GameOperatorDelete(list->data);
-    }
-    list->vtable = vtables::kWCExcept;
 }
 
 }  // namespace
@@ -389,53 +370,47 @@ void __fastcall Lobby_CPlayerProtocol_HoldBackMessagesFrom(lobby_protocol::Playe
                                                            std::uint32_t index) {
     auto* const fields = self;
     msvc6::ObjectBytes<framework::CLMMessageBlock> out;
-    VectorBase list;
-    VectorBase temporary;
+    msvc6::ObjectBytes<MessageVector> list;
+    msvc6::ObjectBytes<MessageVector> temporary;
     MessageBlockPair pair;
-    int stage = 0;  // 1: out, 2: + list, 3: + temporary, 4: + pair, 5: list destroyed inline
+    int stage = 0;  // 1: out, 2: + list, 3: + temporary, 4: + pair
     const std::uint32_t firstId = FirstMessageId(block);
     out->Construct(block->GetAddress(), firstId);
     stage = 1;
     __try {
-        S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_60a070)(&list, nullptr, kListCapacity, kListGrow);
-        list.vtable = vtables::kWCValOrderedVector_CLMGeneric;
+        ::new (list.get()) MessageVector(kListCapacity, kListGrow);
         stage = 2;
-        block->GetMessages(&temporary);
+        block->GetMessages(temporary->Plain());
         stage = 3;
-        if (S3RE_CALL(kVectorBareResize, watcom::LobbyMessageVector_BareResize)(&list, nullptr, 0) != 0 &&
-            list.length != 0) {
-            list.length = 0;
+        if (S3RE_CALL(kVectorBareResize, watcom::LobbyMessageVector_BareResize)(list->Plain(), nullptr, 0) != 0 &&
+            list->length != 0) {
+            list->length = 0;
         }
-        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(&list, nullptr, &temporary);
+        S3RE_CALL(kVectorAssign, Lobby_MessageVector_CopyContents_60a350)(list->Plain(), nullptr, temporary->Plain());
         stage = 2;
-        temporary.vtable = vtables::kWCVectorBase_CLMGeneric;
-        S3RE_CALL(kTemporaryDestroy, watcom::ElementVectorDestructor_60a130)(&temporary, nullptr);
-        for (std::uint32_t i = index; i < list.length; ++i) {
-            out->AppendMessage(static_cast<const CLMGeneric*>(list.data) + i);
+        S3RE_CALL(kTemporaryDestroy, watcom::ElementVectorDestructor_60a130)(temporary->Plain(), nullptr);
+        for (std::uint32_t i = index; i < list->length; ++i) {
+            out->AppendMessage(&(*list)[i]);
         }
         pair.key = FirstMessageId(out.get());
         pair.value->Copy(out.get());
         stage = 4;
-        watcom::SkipListOf(&fields->blocks)->BaseInsert(&pair);
+        fields->blocks.Plain()->BaseInsert(&pair);
         stage = 2;
         pair.value->Destroy();
         fields->pendingBlocks = FirstMessageId(out.get());
-        stage = 5;
-        DestroyListInline(&list);
         stage = 1;
+        watcom::DestroyInPlace(list.get());
     } __finally {
         if (AbnormalTermination()) {
             if (stage == 4) {
                 S3RE_CALL(kPairUnwind, Lobby_MessageBlockPair_Destroy)(&pair, nullptr);
             }
             if (stage == 3) {
-                S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(&temporary, nullptr);
+                S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(temporary->Plain(), nullptr);
             }
-            if (stage >= 2 && stage <= 4) {
-                S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(&list, nullptr);
-            }
-            if (stage == 5) {
-                S3RE_CALL(kBareListUnwind, watcom::WCSkipNonTempBase_Destroy)(&list.vtable, nullptr);
+            if (stage >= 2) {
+                S3RE_CALL(kListUnwind, watcom::ElementVectorDestructor_609940)(list->Plain(), nullptr);
             }
         }
         out->Destroy();

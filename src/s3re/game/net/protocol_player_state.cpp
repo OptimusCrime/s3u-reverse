@@ -132,9 +132,9 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMMinMissingAcknowledge_Con
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t x);  // game/net/protocol_players.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::BlockDict* self, void*, const std::uint32_t* key,
+std::uint32_t __fastcall Lobby_MessageBlockDict_Insert(lobby_protocol::MessageBlockDict* self, void*, const std::uint32_t* key,
                                                        s3re::game::framework::CLMMessageBlock* value);  // game/net/protocol_index.cpp
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::game::lobby_protocol::BlockIterator* self, void*,
+s3re::game::framework::CLMMessageBlock* __fastcall Lobby_MessageBlockIterator_Value(const s3re::watcom::SkipListIterBase* self, void*,
                                                           s3re::game::framework::CLMMessageBlock* result);  // game/net/protocol_index.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
@@ -228,7 +228,7 @@ void __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self
 std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* block,
                                                             std::uint32_t flag);
 std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* edx, s3re::game::framework::CLMMessageBlock* out);
-std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* self, void* edx, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages);
+std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* self, void* edx, s3re::game::lobby_protocol::MessageVector* messages);
 void __fastcall Lobby_CPlayerProtocol_Open(lobby_protocol::PlayerProtocol* self, void* edx);
 void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::PlayerProtocol* self, void* edx);
 void __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerProtocol* self, void* edx, std::uint32_t value);
@@ -271,19 +271,19 @@ S3RE_HOOK(0x00608080, Lobby_MessagesHaveOnlyIds0And1, decltype(&Lobby_MessagesHa
 void __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self, void* /*edx*/) {
     PlayerProtocol* const p = self;
     S3RE_CALL(kMessageVectorResize, watcom::LobbyMessageVector_BareResize)(
-        &p->sendQueue, nullptr, 0);
+        p->sendQueue.Plain(), nullptr, 0);
     p->sendQueue.length = 0;
-    watcom::SkipListOf(&p->sentBlocks)->Clear();
-    watcom::SkipListOf(&p->sends)->Clear();
-    for (watcom::IntVector* ids : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
-        ids->Resize(0);
+    p->sentBlocks.Clear();
+    p->sends.Clear();
+    for (lobby_protocol::IdVector* ids : {&p->acknowledgedAhead, &p->receivedAhead, &p->pending}) {
+        ids->Plain()->Resize(0);
         ids->length = 0;
     }
     p->nextReceived = 0;
     p->acknowledgedInOrder = 0;
     p->acknowledged = 0;
     p->closeRequested = 0;
-    watcom::SkipListOf(&p->blocks)->Clear();
+    p->blocks.Clear();
     p->pendingBlocks = 0;
     lobby_protocol::TimeStamp then;
     S3RE_CALL(kStampConstruct, Lobby_CTimeStamp_Construct)(&then, nullptr, p->stamp250);
@@ -312,7 +312,7 @@ void __fastcall Lobby_CPlayerProtocol_Reset(lobby_protocol::PlayerProtocol* self
 namespace {
 
 // The inlined WCValOrderedVector<CLMGeneric>::insertAt(index, message).
-void InsertMessage(watcom::ValueVector<framework::CLMGeneric>* queue, std::int32_t index,
+void InsertMessage(lobby_protocol::MessageVector* queue, std::int32_t index,
                    const framework::CLMGeneric* message) {
     if (index < 0) {
         index = 0;
@@ -323,7 +323,7 @@ void InsertMessage(watcom::ValueVector<framework::CLMGeneric>* queue, std::int32
         }
         const std::uint32_t n = queue->capacity + queue->grow;
         if (S3RE_CALL(kMessageVectorResize, watcom::LobbyMessageVector_BareResize)(
-                queue, nullptr, n) == 0) {
+                queue->Plain(), nullptr, n) == 0) {
             return;
         }
         if (queue->length > n) {
@@ -522,13 +522,12 @@ void __fastcall Lobby_CPlayerProtocol_SendAcknowledgements(lobby_protocol::Playe
     S3RE_CALL(kAcknowledgeConstruct, Lobby_CLMAcknowledgeMessages_Construct)(acknowledge.get(), nullptr);
     S3RE_CALL(kMinMissingConstruct, Lobby_CLMMinMissingAcknowledge_Construct)(minMissing.get(), nullptr, 0);
     block->AppendMessageId(p->unk274);
-    watcom::VectorBase* const pending = &p->pending;
+    lobby_protocol::IdVector* const pending = &p->pending;
     if (pending->length != 0) {
         for (std::uint32_t i = 0; i < pending->length; ++i) {
-            const std::uint32_t at = watcom::CheckedIndex(pending, static_cast<std::int32_t>(i), [pending] {
-                return pending->Resize(1);
-            });
-            acknowledge->WriteDword(pending->Words()[at]);
+            const std::uint32_t at = watcom::CheckedIndex(pending->Plain(), static_cast<std::int32_t>(i),
+                                                          [pending] { return pending->Plain()->Resize(1); });
+            acknowledge->WriteDword((*pending)[at]);
         }
         block->AppendMessage(acknowledge.get());
     }
@@ -549,28 +548,29 @@ void __fastcall Lobby_CPlayerProtocol_SendQueuedMessages(lobby_protocol::PlayerP
     ++p->unk274;
     block->AppendMessageId(p->unk274);
     block->SetSent(value);
-    watcom::ValueVector<framework::CLMGeneric>* const queue = &p->sendQueue;
+    lobby_protocol::MessageVector* const queue = &p->sendQueue;
     if (queue->length != 0) {
         for (std::uint32_t i = 0; i < queue->length; ++i) {
             const std::uint32_t checked = S3RE_CALL(kMessageIndexCheck, watcom::LobbyMessageVector_IndexCheck)(
-                queue, nullptr, i);
+                queue->Plain(), nullptr, i);
             (*queue)[checked].GetId();
-            const std::uint32_t at = watcom::CheckedIndex(queue, static_cast<std::int32_t>(i), [queue] {
-                return S3RE_CALL(kMessageVectorClampResize, Lobby_MessageVector_Resize_60b1c0)(queue, nullptr, 1);
+            const std::uint32_t at = watcom::CheckedIndex(queue->Plain(), static_cast<std::int32_t>(i), [queue] {
+                return S3RE_CALL(kMessageVectorClampResize, Lobby_MessageVector_Resize_60b1c0)(queue->Plain(), nullptr,
+                                                                                               1);
             });
             block->AppendMessage(&(*queue)[at]);
         }
     }
     S3RE_CALL(kMessageVectorResize, watcom::LobbyMessageVector_BareResize)(
-        queue, nullptr, 0);
+        queue->Plain(), nullptr, 0);
     queue->length = 0;
     lobby_protocol::MessageBlockPair sent;
     sent.key = p->unk274;
     sent.value->Copy(block.get());
-    watcom::SkipListOf(&p->sentBlocks)->BaseInsert(&sent);
+    p->sentBlocks.Plain()->BaseInsert(&sent);
     sent.value->Destroy();
-    const std::uint32_t pending[2] = {p->unk274, 0};
-    watcom::SkipListOf(&p->sends)->BaseInsert(pending);
+    const lobby_protocol::CountDict::Pair sendsOfBlock{p->unk274, 0};
+    p->sends.Plain()->BaseInsert(&sendsOfBlock);
     p->sentBytes += S3RE_CALL(kBlockSize601550, Lobby_CLMMessageBlock_GetSize)(block.get(), nullptr);
     block->Destroy();
 }
@@ -613,7 +613,7 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_ReceiveBlock(lobby_protocol::Play
 // in sequence (and forgets the held-back state when none is left).
 std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::PlayerProtocol* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* out) {
     PlayerProtocol* const p = self;
-    BlockIterator it{{vtables::kWCValSkipListDictIter_UIntMessageBlock, 0, &p->blocks, nullptr, 0}};
+    BlockIterator it(p->blocks);
     std::uint8_t taken = 0;
     if (p->pendingBlocks == 0) {
         return taken;
@@ -624,16 +624,16 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::Pla
     if (it.current == nullptr) {
         it.at_end = 1;
     } else {
-        key = it.Current().key;
+        key = it.Entry().key;
     }
     if (p->nextReceived >= key) {
         msvc6::ObjectBytes<framework::CLMMessageBlock> value;
-        out->Assign(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(&it, nullptr, value.get()));
+        out->Assign(S3RE_CALL(kIteratorValue, Lobby_MessageBlockIterator_Value)(it.Plain(), nullptr, value.get()));
         value->Destroy();
         taken = 1;
         std::uint32_t* const removeKey = &p->blocks.last.key;
         *removeKey = out->FirstMessageId();
-        watcom::SkipListOf(&p->blocks)->BaseRemove(removeKey);
+        p->blocks.Plain()->BaseRemove(removeKey);
     }
     if (p->nextReceived >= p->pendingBlocks && p->blocks.count == 0) {
         p->pendingBlocks = 0;
@@ -643,15 +643,15 @@ std::uint32_t __fastcall Lobby_CPlayerProtocol_TakeNextBlock(lobby_protocol::Pla
 
 // Purpose: Whether every message of a list has the id 0 or 1 (probably:
 // only connection messages).
-std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, void* /*edx*/, s3re::watcom::ValueVector<s3re::game::framework::CLMGeneric>* messages) {
+std::uint32_t __fastcall Lobby_MessagesHaveOnlyIds0And1(void* /*self*/, void* /*edx*/, s3re::game::lobby_protocol::MessageVector* messages) {
     auto* const list = messages;
     std::uint8_t result = 1;
     const auto resizeOne = [list] {
         return S3RE_CALL(kMessageVectorResize, watcom::LobbyMessageVector_BareResize)(
-            list, nullptr, 1);
+            list->Plain(), nullptr, 1);
     };
     const auto idAt = [list, &resizeOne](std::uint32_t i) {
-        const std::uint32_t at = watcom::CheckedIndex(list, static_cast<std::int32_t>(i), resizeOne);
+        const std::uint32_t at = watcom::CheckedIndex(list->Plain(), static_cast<std::int32_t>(i), resizeOne);
         return Al((*list)[at].GetId());
     };
     for (std::uint32_t i = 0; i < list->length; ++i) {
@@ -774,16 +774,16 @@ void Setup(test::Rng& rng, const Op& op) {
     }
     if (std::strcmp(op.name, "SendQueued") == 0) {
         const std::uint32_t capacity = rng.Below(6);
-        p->sendQueue.vtable = test::scene::ThisVtableAddress();
-        p->sendQueue.data = reinterpret_cast<void*>(SceneAt(kListBlock));
+        msvc6::StoreVtableWord(&p->sendQueue, test::scene::ThisVtableAddress());
+        p->sendQueue.data = reinterpret_cast<framework::CLMGeneric*>(SceneAt(kListBlock));
         p->sendQueue.capacity = capacity;
         p->sendQueue.length = rng.Chance(1, 3) ? 0 : rng.Below(7);
         g_args[0] = rng.Next32();
     }
     if (std::strcmp(op.name, "SendAcks") == 0) {
         const std::uint32_t capacity = rng.Below(6);
-        p->pending.vtable = test::scene::ThisVtableAddress();
-        p->pending.data = reinterpret_cast<void*>(SceneAt(kListBlock));
+        msvc6::StoreVtableWord(&p->pending, test::scene::ThisVtableAddress());
+        p->pending.data = reinterpret_cast<unsigned*>(SceneAt(kListBlock));
         p->pending.capacity = capacity;
         p->pending.length = rng.Chance(1, 3) ? 0 : rng.Below(7);
         p->connection = reinterpret_cast<game::framework::MessageHandlerVirtuals*>(SceneAt(0xe00));
@@ -818,7 +818,7 @@ void Setup(test::Rng& rng, const Op& op) {
     if (std::strcmp(op.name, "Open") == 0 || std::strcmp(op.name, "Answer") == 0 ||
         std::strcmp(op.name, "Close") == 0) {
         const std::uint32_t capacity = rng.Below(6);
-        p->sendQueue.data = reinterpret_cast<void*>(SceneAt(kListBlock));
+        p->sendQueue.data = reinterpret_cast<framework::CLMGeneric*>(SceneAt(kListBlock));
         p->sendQueue.capacity = capacity;
         p->sendQueue.filled = static_cast<std::int32_t>(rng.Below(capacity + 1));
         p->sendQueue.length = rng.Chance(1, 3) ? capacity : rng.Below(capacity + 1);

@@ -70,7 +70,7 @@ constexpr std::uint32_t kPacketBytes = 0x14;
 #pragma pack(pop)
 
 
-using RequestVector = watcom::PointerVector<net::CRequestType>;
+using net::RequestVector;
 
 // The inlined insertAt(length) of a pointer vector.
 void Append(RequestVector& v, net::CRequestType* value) {
@@ -85,7 +85,7 @@ void Append(RequestVector& v, net::CRequestType* value) {
             return;
         }
         const std::uint32_t size = v.capacity + v.grow;
-        if (v.Resize(size) == 0) {
+        if (v.Plain()->Resize(size) == 0) {
             return;
         }
         if (v.length > size) {
@@ -94,12 +94,12 @@ void Append(RequestVector& v, net::CRequestType* value) {
     }
     const auto length = static_cast<std::int32_t>(v.length);
     if (index == length) {
-        net::CRequestType** const slot = v.Elements() + index;
+        void** const slot = v.Elements() + index;
         if (slot != nullptr) {
             *slot = value;
         }
     } else {
-        net::CRequestType** const end = v.Elements() + length;
+        void** const end = v.Elements() + length;
         if (end != nullptr) {
             *end = end[-1];
         }

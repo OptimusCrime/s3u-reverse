@@ -74,10 +74,6 @@ namespace {
 
 constexpr std::uintptr_t kObjectConstruct = 0x00610320;         // Win32::CObject::CObject (ours)
 constexpr std::uintptr_t kSkipNonTempConstruct = 0x0060b9f0;    // WCSkipNonTempBase(probability, levels, dups)
-constexpr std::uintptr_t kExecuteVectorConstruct = 0x004728a0;  // WCPtrSortedVector<CExecuteType> base (ours)
-constexpr std::uintptr_t kVectorConstruct = 0x00468330;         // WCVectorBase<void*> (ours)
-constexpr std::uintptr_t kOrderedVectorConstruct = 0x004727a0;  // WCOrderedVectorBase<void*> (ours)
-constexpr std::uintptr_t kSortedVectorConstruct = 0x00462c70;   // WCSortedVectorBase<void*> (ours)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kEventFileConstruct = 0x0049da20;      // CEventFile::CEventFile (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (ours)
@@ -112,7 +108,20 @@ s3re::game::net::NetThread* __fastcall CNetThread_Construct(net::NetThread* thre
     return ::new (thread) net::NetThread;
 }
 
-net::NetThread::NetThread() {
+net::ThreadWaits::ThreadWaits() {
+    bag->Construct();
+    auto* const waitables = ::new (bag->waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
+    msvc6::StoreVtableWord(bag.get(), vtables::kCWin32WaitableBag);
+    msvc6::StoreVtableWord(waitables, vtables::kWaitablePtrSList);  // the bag's second vtable
+    waitables->exceptions = kAllExceptions;
+}
+
+net::NetThread::NetThread()
+    : execute_types(kSkipListProbability, kSkipListLevels),
+      outgoing(kVectorLength, kVectorStep),
+      requests_sorted(kVectorLength, kVectorStep),
+      pending(kVectorLength, kVectorStep),
+      acknowledge_vector(kVectorLength, kVectorStep) {
     debug_log = 0;
     recording = 0;
     playing = 0;
@@ -124,35 +133,6 @@ net::NetThread::NetThread() {
     host_player = nullptr;
     is_host = 0;
     host_index = kNone;
-    // The waitable bag.
-    waits->Construct();
-    auto* const waitables = ::new (waits->waitables.get()) watcom::WCPtrSList<framework::CWaitable>();
-    msvc6::StoreVtableWord(waits.get(), vtables::kCWin32WaitableBag);
-    msvc6::StoreVtableWord(waitables, vtables::kWaitablePtrSList);  // the bag's second vtable
-    waitables->exceptions = kAllExceptions;
-    // The execute-type dictionary and the vectors.
-    execute_types.Construct(kSkipListProbability, kSkipListLevels, 0);
-    execute_types.vtable = vtables::kWCSkipListBase_ULongExecuteTypes;
-    S3RE_CALL(kExecuteVectorConstruct, watcom::VectorConstructor_4728a0)(
-        &execute_types.last.value,
-        nullptr, kVectorLength, kVectorStep);
-    execute_types.vtable = vtables::kWCValSkipListDict_ULongExecuteTypes;
-    S3RE_CALL(kVectorConstruct, watcom::VectorConstructor_468330)(
-        &outgoing, nullptr,
-        kVectorLength, kVectorStep);
-    outgoing.vtable = vtables::kWCPtrOrderedVector_CRequestType;
-    S3RE_CALL(kOrderedVectorConstruct, watcom::VectorConstructor_4727a0)(
-        &requests_sorted, nullptr,
-        kVectorLength, kVectorStep);
-    requests_sorted.vtable = vtables::kWCPtrOrderedVector_CRequestType;
-    S3RE_CALL(kSortedVectorConstruct, watcom::VectorConstructor_462c70)(
-        &pending, nullptr,
-        kVectorLength, kVectorStep);
-    pending.vtable = vtables::kWCPtrSortedVector_CAnnounceType;
-    S3RE_CALL(kOrderedVectorConstruct, watcom::VectorConstructor_4727a0)(
-        &acknowledge_vector,
-        nullptr, kVectorLength, kVectorStep);
-    acknowledge_vector.vtable = vtables::kWCPtrOrderedVector_CAcknowledgeType;
     sequence = 0;
     last_step = 1;
     last_transfer = 0;
@@ -165,10 +145,10 @@ net::NetThread::NetThread() {
     framework::CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCNetThread);
     S3RE_ORIGINAL_VTABLE(handlePart, kCNetThread_sub4);
-    execute_types.unk04 = kVectorGrow;
-    outgoing.unk04 = kVectorGrow;
-    pending.unk04 = kVectorGrow;
-    acknowledge_vector.unk04 = kVectorGrow;
+    execute_types.exceptions = kVectorGrow;
+    outgoing.exceptions = kVectorGrow;
+    pending.exceptions = kVectorGrow;
+    acknowledge_vector.exceptions = kVectorGrow;
     std::memset(player_steps, 0, sizeof(player_steps));
     // The event file of -record / -play.
     recording = g_optionRecord.get();
@@ -245,10 +225,6 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
             .This<framework::thread_parts::kSectionConstruct, 0>()
             .This<kObjectConstruct, 0>()
             .This<kSkipNonTempConstruct, 3>()
-            .This<kExecuteVectorConstruct, 2>()
-            .This<kVectorConstruct, 2>()
-            .This<kOrderedVectorConstruct, 2>()
-            .This<kSortedVectorConstruct, 2>()
             .Cdecl<kOperatorNew, 1>()
             .This<kEventFileConstruct, 0>()
             .Fast<kThrowOutOfMemory, 1>()
@@ -273,7 +249,7 @@ int Compare(test::Context& ctx, NetThreadConstructFn ours, int cases) {
 // Wrong: sets +0x180 like the other vectors' +4.
 net::NetThread* __fastcall WrongConstruct(net::NetThread* self, void* edx) {
     net::NetThread* const eax = CNetThread_Construct(self, edx);
-    self->requests_sorted.unk04 ^= 1;
+    self->requests_sorted.exceptions ^= 1;
     return eax;
 }
 
