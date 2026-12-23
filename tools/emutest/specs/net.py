@@ -3589,20 +3589,16 @@ SPECS += [
 # data at 0x400, +0xe0 the password string, its text at 0x300), the shared
 # session list's vtable FAKE_VTABLE-like at 0x200 (slot 3 the find), the
 # player pointers at 0x800. The
-# vector constructors, operations and destructors, the DirectPlay calls and
-# the lock are probes (the stack vectors filled by their effects); the
-# strings and Init_5bb040 run as code. The calls do not throw, so the catch
+# vector operations, the DirectPlay calls (their stack vectors filled by the
+# effects) and the lock are probes; the vectors' constructors and
+# destructors, the strings and Init_5bb040 run as code. The calls do not throw, so the catch
 # blocks are exempt (the in-process tests throw CDirectPlayExceptions).
-# The local session list has no block here (its destruction lies in the
+# The local session list stays empty here (its destruction lies in the
 # row 0x46241f; the in-process tests give it elements).
 # ignore_bytes: the reset copies a fresh description whose words 1..19 are
 # the original's stack leftovers into the selected session (+0xcc).
 def _r20p3_vector(machine, address, capacity, grow, data=0, filled=0):
     machine.guest_write(address, struct.pack("<7I", 0, 0, data, capacity, filled, filled, grow))
-
-
-def _r20p3_list_ctor(machine, ecx, args, h):
-    _r20p3_vector(machine, ecx, args[0], args[1])
 
 
 def _r20p3_result(machine, ecx, args, h):
@@ -3635,8 +3631,6 @@ def r20p3_sessions_world(rng, pool, args):
 
 _R20P3_STACK1 = lambda m, ecx, a: (_stack_or(a[0]),)
 R20P3_SESSIONS_CALLEES = {
-    0x00462cf0: (2, "thiscall", "this", _r20p3_list_ctor),                 # WCVectorBase<CRunningSession>
-    0x00462c70: (2, "thiscall", "this", lambda m, ecx, a, h: _r20p3_vector(m, ecx, a[0], a[1])),
     0x004672d0: (0, "thiscall", "probe"),                                  # CMenuSharedData::GetLock
     0x0060da00: (1, "thiscall", "probe"),                                  # Win32::CLock::CLock
     0x0060da20: (0, "thiscall", "probe"),
@@ -3646,11 +3640,9 @@ R20P3_SESSIONS_CALLEES = {
                  lambda m, ecx, a: (_stack_or(a[0]), _stack_or(a[1]),
                                     m.guest_read(a[1], 4) + m.guest_read(a[1] + 16, 8) if a[1] else b"")),
     0x00463bc0: (1, "thiscall", "probe"), 0x00463b80: (1, "thiscall", "probe", None, _R20P3_STACK1),
-    0x00463730: (0, "thiscall", "probe"), 0x00461c00: (2, "thiscall", "probe"),
+    0x00461c00: (2, "thiscall", "probe"),
     0x00468200: (1, "thiscall", "probe"), 0x00437fe0: (1, "thiscall", "probe"),
-    0x00463ab0: (1, "thiscall", "probe", None, _R20P3_STACK1), 0x00462f10: (0, "thiscall", "probe"),
-    0x00429a00: (1, "thiscall", "probe"), 0x00462eb0: (0, "thiscall", "probe"),
-    0x004639c0: (1, "thiscall", "probe"), 0x0061e4ef: (1, "cdecl", "probe"),
+    0x00463ab0: (1, "thiscall", "probe", None, _R20P3_STACK1), 0x00429a00: (1, "thiscall", "probe"),
 }
 # The first catch block (0x4620a2..0x462123; 0x462127.. and 0x46241f.. are
 # rows of their own, re/false_starts.tsv).
@@ -6264,23 +6256,35 @@ SPECS += [
 # -- b3-part4: CMenuSharedData::~CMenuSharedData 0x467070
 # (menu_shared_destroy.cpp): the shared data at world 0, online / unlinked
 # random, the two events null or objects at world +0x1000 / +0x1100 whose
-# base at +4 has FAKE_VTABLE (slot 0 probed). Every callee is probed (the
-# members' destructors have their own specs; CLock as a probe keeps the
-# settings lock out of it).
+# base at +4 has FAKE_VTABLE (slot 0 probed). The six vectors have no block
+# or one of 0..3 elements (shortcuts with FAKE_VTABLE, players, versions; the
+# sessions and strings none, because the string's _Tidy 0x402170 is probed
+# here and inlined in our elements' destructors: with elements they are in
+# the in-process test and in the vector destructors' own specs); their
+# destructors run as code. The other callees are probed (the members'
+# destructors have their own specs; CLock as a probe keeps the settings lock
+# out of it).
+# (offset, whether it has elements)
+MSD_VECTORS = ((0x18, True), (0x34, False), (0x50, True), (0x284, False), (0x2a0, False), (0x2bc, True))
+
+
 def msd_destroy_world(rng, pool, args):
     out = [(0x15c, rng.choice([0, 1, rng.randrange(256)]), 1), (0x15d, rng.choice([0, 1, rng.randrange(256)]), 1),
            (0x1004, FAKE_VTABLE, 4), (0x1104, FAKE_VTABLE, 4)]
     out.append((0, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1000, 4))
     out.append((4, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1100, 4))
+    for k, (at, elements) in enumerate(MSD_VECTORS):
+        out += [(at + 8, 0 if rng.random() < 0.25 else WORLD_BASE + 0x1400 + 0x100 * k, 4),
+                (at + 0x10, rng.randrange(4) if elements else 0, 4)]
+    out += [(0x1400 + 0x40 * i, FAKE_VTABLE, 4) for i in range(3)]
     return out
 
 
 MSD_DESTROY_CALLEES = {
     0x005b6c20: (0, "thiscall", "probe"), 0x0060da00: (1, "thiscall", "probe"), 0x0060da20: (0, "thiscall", "probe"),
-    0x00467890: (0, "thiscall", "probe"), 0x00458590: (0, "thiscall", "probe"), 0x0044cf50: (0, "thiscall", "probe"),
+    0x00467890: (0, "thiscall", "probe"),
     0x005dac50: (0, "thiscall", "probe"), 0x00407b10: (2, "thiscall", "probe"), 0x00402170: (1, "thiscall", "probe"),
-    0x005ba7b0: (0, "thiscall", "probe"), 0x00462eb0: (0, "thiscall", "probe"), 0x004633d0: (0, "thiscall", "probe"),
-    0x00468420: (0, "thiscall", "probe"),
+    0x005ba7b0: (0, "thiscall", "probe"),
 }
 
 SPECS += [
@@ -6291,17 +6295,17 @@ SPECS += [
 
 # -- b3-part4: CMenuSharedData::CMenuSharedData 0x466dd0
 # (menu_shared_construct.cpp): the object at world 0, (lobbyClient,
-# lobbyManager) random (the client null a third of the time). The member
-# constructors, CEvent (returns this), Create, IsConnected and the lobby
-# calls are probes; operator new runs (fails now and then). ThrowOutOfMemory
+# lobbyManager) random (the client null a third of the time). The vectors'
+# constructors run as code; the other members' constructors, CEvent
+# (returns this), Create, IsConnected and the lobby calls are probes;
+# operator new runs (fails now and then). ThrowOutOfMemory
 # is a probe that returns (t6; as in the in-process test): with every
 # allocation failing, the run goes on to the second event's failed
 # allocation and its check (0x466fe2, 0x466ff0), which a throwing probe
 # never reached.
 MSD_CONSTRUCT_CALLEES = {
-    0x004683b0: (1, "thiscall", "probe"), 0x00462cf0: (2, "thiscall", "probe"), 0x00468330: (2, "thiscall", "probe"),
     0x005ba300: (0, "thiscall", "probe"), 0x00402170: (1, "thiscall", "probe"), 0x005bb040: (0, "thiscall", "probe"),
-    0x005da750: (0, "thiscall", "probe"), 0x00428c10: (1, "thiscall", "probe"), 0x0044ce10: (2, "thiscall", "probe"),
+    0x005da750: (0, "thiscall", "probe"),
     0x0060c510: (0, "thiscall", "this"), 0x0060c530: (4, "thiscall", "probe"), 0x00610960: (1, "fastcall", "probe"),
     0x005dd3a0: (0, "thiscall", "probe"), 0x004120a0: (0, "thiscall", "probe"), 0x00450e60: (3, "thiscall", "probe"),
     0x005dadf0: (0, "thiscall", "probe"),

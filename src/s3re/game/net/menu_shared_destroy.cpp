@@ -29,6 +29,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -45,29 +46,18 @@ namespace s3re::game {
 
 namespace {
 
-using ui::dialog::CallThis;
-
 S3RE_CODE_CONSTANT std::uintptr_t kReturnThis = S3RE_CODE(0x005b6c20, ReturnThis);          // ReturnThis: the settings lock
 S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);       // Win32::CLock::CLock
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);         // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kDisconnectFromLobby = S3RE_CODE(0x00467890, CMenuSharedData_DisconnectFromLobby);  // CMenuSharedData::DisconnectFromLobby
-S3RE_CODE_CONSTANT std::uintptr_t kUintVectorDestroy = S3RE_CODE(0x00458590, WCUIntVector_Destroy);   // ~WCBareVectorBase<unsigned int>
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorDestroy = S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50);  // ~WCBareVectorBase<String>
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);        // LobbyClient::CGroup::~CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kStringErase = S3RE_CODE(0x00407b10, String_Erase);         // std::string::erase(pos, n)
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);          // std::string::_Tidy(built)
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutDestroy = S3RE_CODE(0x005ba7b0, DirectX_CConnectionShortcut_Destroy);     // DirectX::CConnectionShortcut::~CConnectionShortcut
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorDestroy = S3RE_CODE(0x00462eb0, VectorDestructor_462eb0);   // ~WCBareVectorBase<void*>
-S3RE_CODE_CONSTANT std::uintptr_t kSessionVectorDestroy = S3RE_CODE(0x004633d0, ElementVectorDestructor_4633d0);  // ~WCBareVectorBase<CRunningSession>
-S3RE_CODE_CONSTANT std::uintptr_t kShortcutVectorDestroy = S3RE_CODE(0x00468420, ElementVectorDestructor_468420);  // ~WCBareVectorBase<CConnectionShortcut>
 
-// The vtables the destructor stores before each base destructor.
-const std::uint32_t kUintVectorVtable = vtables::kWCVectorBase_uint;
-const std::uint32_t kStringVector2a0Vtable = vtables::kWCOrderedVectorBase_String;
-const std::uint32_t kStringVector284Vtable = vtables::kWCSortedVectorBase_String;
-const std::uint32_t kPlayerVectorVtable = vtables::kWCVectorBase_voidp;
-const std::uint32_t kSessionVectorVtable = vtables::kWCVectorBase_CRunningSession;
-const std::uint32_t kShortcutVectorVtable = vtables::kWCVectorBase_CConnectionShortcut;
+using PatchServers = watcom::WCValSortedVector<msvc6::String>;
+using PatchFiles = watcom::WCValOrderedVector<msvc6::String>;
+using PatchVersions = watcom::WCValOrderedVector<unsigned int>;
 
 // An event object: deleted through the vtable of its base at +4.
 void DeleteEvent(framework::CEvent* event) {
@@ -79,11 +69,6 @@ void DeleteEvent(framework::CEvent* event) {
 void DestroyString(msvc6::String* s) {
     s->Erase(0u, msvc6::detail::Npos());
     s->Tidy(1u);
-}
-
-std::uint32_t DestroyVector(watcom::VectorBase* v, std::uint32_t vtable, std::uintptr_t destructor) {
-    v->vtable = vtable;
-    return CallThis(destructor, v);
 }
 
 }  // namespace
@@ -113,9 +98,9 @@ void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     }
     lock.Unlock();
 
-    DestroyVector(&self->patch_versions, kUintVectorVtable, kUintVectorDestroy);
-    DestroyVector(&self->patch_files, kStringVector2a0Vtable, kStringVectorDestroy);
-    DestroyVector(&self->patch_servers, kStringVector284Vtable, kStringVectorDestroy);
+    watcom::DestroyInPlace(watcom::VectorOf<PatchVersions>(&self->patch_versions));
+    watcom::DestroyInPlace(watcom::VectorOf<PatchFiles>(&self->patch_files));
+    watcom::DestroyInPlace(watcom::VectorOf<PatchServers>(&self->patch_servers));
     self->lobby_group->Destroy();
     DestroyString(&self->password);
     DestroyString(&self->player_name);
@@ -123,9 +108,9 @@ void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
     DestroyString(&self->session.name);
     DestroyString(&self->text_bc);
     self->shortcut->Destroy();
-    DestroyVector(&self->players, kPlayerVectorVtable, kPlayerVectorDestroy);
-    DestroyVector(&self->sessions, kSessionVectorVtable, kSessionVectorDestroy);
-    DestroyVector(&self->shortcuts, kShortcutVectorVtable, kShortcutVectorDestroy);
+    watcom::DestroyInPlace(self->players.get());
+    watcom::DestroyInPlace(self->sessions.get());
+    watcom::DestroyInPlace(self->shortcuts.get());
 }
 
 #if S3RE_WITH_TESTS
@@ -133,7 +118,11 @@ void __fastcall CMenuSharedData_Destroy(MenuSharedData* self, void*) {
 // Tests (game/ui/member_test_kit.h; b3-part4; run and passed 2026-12-09, t6): the
 // shared data at kThis in a random buffer, the flags +0x15c / +0x15d small,
 // the events null or fake objects whose base at +4 has the kit's fake
-// vtable (slot 0 records); every callee a recording stub. Compared: EAX,
+// vtable (slot 0 records); the six vectors without a block or with one in the
+// buffer: up to 3 connection shortcuts (the fake vtable), sessions or strings
+// (empty; destroyed strings have their own tests, watcom/vectors_*.cpp),
+// numbers and pointers. Every callee but the vectors' destructors a recording
+// stub, operator delete too. Compared: EAX,
 // the calls in order, the whole buffer (the stored vtables).
 // ---------------------------------------------------------------------------
 
@@ -144,11 +133,39 @@ using kit::kThis;
 
 constexpr std::size_t kEventA = 0x3000;
 constexpr std::size_t kEventB = 0x3100;
+constexpr std::size_t kVectorBlocks = 0x3200;  // one of 0x120 bytes per vector (3 sessions)
+constexpr std::size_t kVectorBlockBytes = 0x120;
+constexpr std::uint32_t kMostElements = 3;
+
+// The six vectors: no block, or one with zeroed elements (so strings are
+// empty), the shortcuts with the fake vtable.
+void SetupVectors(test::Rng& r, std::uint8_t* b) {
+    static constexpr std::size_t kVectors[] = {
+        offsetof(MenuSharedData, shortcuts),   offsetof(MenuSharedData, sessions),
+        offsetof(MenuSharedData, players),     offsetof(MenuSharedData, patch_servers),
+        offsetof(MenuSharedData, patch_files), offsetof(MenuSharedData, patch_versions)};
+    std::size_t block = kVectorBlocks;
+    for (const std::size_t vector : kVectors) {
+        const std::size_t at = kThis + vector;
+        std::memset(b + block, 0, kVectorBlockBytes);
+        if (r.Chance(1, 4)) {
+            kit::Put(b, at + offsetof(watcom::VectorBase, data), 0);
+        } else {
+            kit::Link(b, at + offsetof(watcom::VectorBase, data), block);
+        }
+        kit::Put(b, at + offsetof(watcom::VectorBase, filled), r.Below(kMostElements + 1));
+        block += kVectorBlockBytes;
+    }
+    for (std::uint32_t i = 0; i < kMostElements; ++i) {
+        kit::FakeObject(b, kVectorBlocks + sizeof(framework::CConnectionShortcut) * i);
+    }
+}
 
 void Setup(test::Rng& r, std::uint8_t* b) {
     auto* shared = reinterpret_cast<MenuSharedData*>(b + kThis);
     shared->online = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : r.Range(1, 255));
     shared->unlinked = static_cast<std::uint8_t>(r.Chance(1, 2) ? 0 : r.Range(1, 255));
+    SetupVectors(r, b);
     kit::FakeObject(b, kEventA + 4);
     kit::FakeObject(b, kEventB + 4);
     if (r.Chance(1, 4)) {
@@ -180,15 +197,11 @@ void Compare(test::Context& ctx, MenuSharedDestroyFn ours, int cases) {
         .This<kLockConstruct, 1>()
         .This<kLockDestroy, 0>()
         .This<kDisconnectFromLobby, 0>()
-        .This<kUintVectorDestroy, 0>()
-        .This<kStringVectorDestroy, 0>()
         .This<kGroupDestroy, 0>()
         .This<kStringErase, 2>()
         .This<kStringTidy, 1>()
         .This<kShortcutDestroy, 0>()
-        .This<kPlayerVectorDestroy, 0>()
-        .This<kSessionVectorDestroy, 0>()
-        .This<kShortcutVectorDestroy, 0>();
+        .Cdecl<msvc6::kOperatorDelete, 1>();
     auto shared = [](std::uintptr_t base) { return reinterpret_cast<MenuSharedData*>(base + kThis); };
     kit::Compare(
         ctx, "MenuSharedDestroy", cases, Setup,

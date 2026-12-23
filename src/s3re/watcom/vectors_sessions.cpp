@@ -32,10 +32,12 @@
 //   0x004683b0 64  CConnectionShortcut
 //   0x00499690 96  CRunningSession (libs-r7)
 
+#include "game/framework/netsession_layout.h"
 #include "game/framework/running_session.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "watcom/bare_vector.h"
 #include "watcom/vector_lifetime.h"
 #include "watcom/vector_lifetime_test_support.h"
 
@@ -43,95 +45,93 @@
 
 namespace s3re::watcom {
 
-namespace vt = game::vtables;
-
+using game::framework::CConnectionShortcut;
+using game::framework::CPlayer;
 using game::framework::CRunningSession;
-
-namespace {
-
-constexpr std::uint32_t kConnectionShortcutSize = 0x40;
-
-}  // namespace
+using game::framework::SessionPlayerIndex;
 
 // Purpose: Destructors of the network menus' and sessions' vectors of plain
 // values and pointers: free the element block.
 std::uint32_t __fastcall VectorDestructor_462870(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_ushort);
+    return DestroyVectorOf<WCValOrderedVector<unsigned short>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_462b00(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_voidp);
+    return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_462eb0(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_voidp);
+    return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_462f10(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_voidp);
+    return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_4a1140(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_ushort);
+    return DestroyVectorOf<WCValOrderedVector<unsigned short>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_5bdf70(VectorBase* self, void*) {  // (libs-r7; was a "constructor")
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_voidp);
+    return DestroyVectorOf<WCPtrSortedVector<CPlayer>>(self);
 }
 std::uint32_t __fastcall VectorDestructor_5bdbd0(VectorBase* self, void*) {
-    return DestroyTrivialVector(self, vt::kWCBareVectorBase_NetPlayerIndex);
+    return DestroyVectorOf<WCValSortedVector<SessionPlayerIndex>>(self);
 }
 
 // Purpose: Destructors of the network's vectors of connection shortcuts:
 // destroy each element, then free the block.
 std::uint32_t __fastcall ElementVectorDestructor_4627b0(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_CConnectionShortcut, kConnectionShortcutSize);
+    return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_468420(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_CConnectionShortcut, kConnectionShortcutSize);
+    return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_472b10(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_CConnectionShortcut, kConnectionShortcutSize);
+    return DestroyVectorOf<WCValOrderedVector<CConnectionShortcut>>(self);
 }
 
 // Purpose: Destructors of the network's vectors of running sessions: destroy
 // each element's name, then free the block.
 std::uint32_t __fastcall ElementVectorDestructor_4629a0(VectorBase* self, void*) {
-    return DestroyStringElementVector<CRunningSession, &CRunningSession::name>(self,
-                                                                               vt::kWCBareVectorBase_CRunningSession);
+    return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_463730(VectorBase* self, void*) {
-    return DestroyStringElementVector<CRunningSession, &CRunningSession::name>(self,
-                                                                               vt::kWCBareVectorBase_CRunningSession);
+    return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_5bde60(VectorBase* self, void*) {
-    return DestroyStringElementVector<CRunningSession, &CRunningSession::name>(self,
-                                                                               vt::kWCBareVectorBase_CRunningSession);
+    return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_4633d0(VectorBase* self, void*) {
-    return DestroyStringElementVector<CRunningSession, &CRunningSession::name>(self,
-                                                                               vt::kWCBareVectorBase_CRunningSession);
+    return DestroyVectorOf<WCValSortedVector<CRunningSession>>(self);
 }
 
 // Purpose: Constructors of the network menus' vectors, with room for
-// `capacity` elements and a growth step (the elements are constructed later).
+// `capacity` elements and a growth step (of the abstract bases, whose vtables
+// they leave; the elements are constructed later).
 VectorBase* __fastcall VectorConstructor_462c70(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 4, vt::kWCBareVectorBase_voidp, vt::kWCSortedVectorBase_voidp);
+    ConstructVectorOf<WCPtrSortedVector<CPlayer>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCSortedVectorBase_voidp);
+    return self;
 }
 VectorBase* __fastcall VectorConstructor_472820(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 64, vt::kWCBareVectorBase_CConnectionShortcut,
-                           vt::kWCVectorBase_CConnectionShortcut);
+    ConstructVectorOf<WCValOrderedVector<CConnectionShortcut>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CConnectionShortcut);
+    return self;
 }
 VectorBase* __fastcall VectorConstructor_462cf0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 96, vt::kWCBareVectorBase_CRunningSession,
-                           vt::kWCVectorBase_CRunningSession);
+    ConstructVectorOf<WCValSortedVector<CRunningSession>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CRunningSession);
+    return self;
 }
 VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 4, vt::kWCBareVectorBase_voidp, vt::kWCVectorBase_voidp);
+    ConstructVectorOf<WCPtrSortedVector<CPlayer>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_voidp);
+    return self;
 }
 
 // Purpose: Constructors of the bare part of the network menus' vectors; the
 // derived constructors inlined around them set the rest.
 VectorBase* __fastcall BareVectorConstructor_4683b0(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVector(self, capacity, 64, vt::kWCBareVectorBase_CConnectionShortcut);
+    return ConstructBareVectorOf<CConnectionShortcut>(self, capacity);
 }
 VectorBase* __fastcall BareVectorConstructor_499690(VectorBase* self, void*, std::uint32_t capacity) {
-    return ConstructBareVector(self, capacity, 0x60, vt::kWCBareVectorBase_CRunningSession);
+    return ConstructBareVectorOf<CRunningSession>(self, capacity);
 }
 
 S3RE_HOOK(0x00462870, VectorDestructor_462870, decltype(&VectorDestructor_462870), Original_VectorDestructor_462870,
@@ -211,12 +211,9 @@ S3RE_TEST(WatcomVectorsSessions_MatchOriginal) {
         }
     }
     for (const ElementPair& pair : std::initializer_list<ElementPair>{
-             {Original_ElementVectorDestructor_4627b0, &ElementVectorDestructor_4627b0, 0x4627b0,
-              kConnectionShortcutSize},
-             {Original_ElementVectorDestructor_468420, &ElementVectorDestructor_468420, 0x468420,
-              kConnectionShortcutSize},
-             {Original_ElementVectorDestructor_472b10, &ElementVectorDestructor_472b10, 0x472b10,
-              kConnectionShortcutSize},
+             {Original_ElementVectorDestructor_4627b0, &ElementVectorDestructor_4627b0, 0x4627b0, sizeof(CConnectionShortcut)},
+             {Original_ElementVectorDestructor_468420, &ElementVectorDestructor_468420, 0x468420, sizeof(CConnectionShortcut)},
+             {Original_ElementVectorDestructor_472b10, &ElementVectorDestructor_472b10, 0x472b10, sizeof(CConnectionShortcut)},
          }) {
         if (!CompareElementDestructor(ctx, pair, 300)) {
             return;

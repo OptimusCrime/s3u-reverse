@@ -339,8 +339,9 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
     volatile int state = -1;
     __try {
         self->Lock();
-        const std::uint32_t checked = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(&shared.shortcuts, nullptr, static_cast<std::int32_t>(providerIndex));
-        if (IsTcpIp(shared.shortcuts.Elements() + checked)) {
+        const std::uint32_t checked = S3RE_CALL(kIndexCheck, WCValOrderedVector_CConnectionShortcut_IndexCheck)(
+            shared.shortcuts->Plain(), nullptr, static_cast<std::int32_t>(providerIndex));
+        if (IsTcpIp(shared.shortcuts->Elements() + checked)) {
             String name;
             MakeEmpty(&name);
             msvc6::String_AssignSubstr(&name, nullptr, address, 0, kAllChars);
@@ -351,8 +352,9 @@ std::uint32_t RequestOpenConnection(MenuSharedData* self, std::uint32_t provider
             f.local.shortcut->Destroy();
             msvc6::String_AssignSubstr(&shared.text_bc, nullptr, address, 0, msvc6::detail::Npos());
         } else {
-            const std::uint32_t index = ShortcutIndex(shared.shortcuts, static_cast<std::int32_t>(providerIndex));
-            shared.shortcut->Assign(shared.shortcuts.Elements() + index);
+            const std::uint32_t index =
+                ShortcutIndex(*shared.shortcuts->Plain(), static_cast<std::int32_t>(providerIndex));
+            shared.shortcut->Assign(shared.shortcuts->Elements() + index);
         }
         shared.requested_state = static_cast<std::int32_t>(MenuNetState::kConnectionOpen);
         f.local.session.ConstructEmpty();
@@ -798,11 +800,11 @@ void SetupScene(test::Rng& rng) {
     auto& shared = *reinterpret_cast<MenuSharedData*>(scene::ScenePtr(kThis));
     shared.net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(scene::SceneAt(kEvent)));
     shared.net_state = static_cast<std::int32_t>(rng.Chance(1, 4) ? rng.Below(7) : rng.Below(2));
-    shared.shortcuts.vtable = scene::SceneAt(kListVtable);
+    msvc6::StoreVtableWord(shared.shortcuts.get(), scene::SceneAt(kListVtable));
     std::memcpy(scene::ScenePtr(kListVtable), scene::ThisVtable(), 8);
-    shared.shortcuts.data = reinterpret_cast<void*>(scene::SceneAt(kShortcuts));
-    shared.shortcuts.capacity = rng.Chance(1, 3) ? 0 : rng.Below(5);
-    shared.shortcuts.length = rng.Chance(1, 3) ? 0 : rng.Below(5);
+    shared.shortcuts->data = reinterpret_cast<framework::CConnectionShortcut*>(scene::SceneAt(kShortcuts));
+    shared.shortcuts->capacity = rng.Chance(1, 3) ? 0 : rng.Below(5);
+    shared.shortcuts->length = rng.Chance(1, 3) ? 0 : rng.Below(5);
     for (std::size_t k = 0; k < 4; ++k) {
         PutProvider(rng, kShortcuts + kShortcutBytes * k);
     }

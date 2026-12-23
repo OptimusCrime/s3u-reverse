@@ -270,8 +270,8 @@ std::uint32_t Find(watcom::VectorBase& list, const void* value, Frame& f) {
 
 // 0x47e4b3: an empty connection list filled.
 void FillConnections(CConnectionDialog* self, Frame& f) {
-    for (std::uint32_t i = 0; i < self->shared->shortcuts.length; ++i) {
-        const String* const name = ShortcutAt(self->shared->shortcuts, i).GetShortName();
+    for (std::uint32_t i = 0; i < self->shared->shortcuts->length; ++i) {
+        const String* const name = ShortcutAt(*self->shared->shortcuts, i).GetShortName();
         self->provider_list->AddItem(name, kScrollTo);
     }
     if (IsTcpIp(*self->shared->shortcut)) {
@@ -280,8 +280,8 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
         self->AddChild(edit == nullptr ? nullptr : edit->Element());
         self->AddChild(self->address_label);
         self->provider_list->SetSelection(kNone, kSelect);
-        for (std::uint32_t j = 0; j < self->shared->shortcuts.length; ++j) {
-            if (IsTcpIp(ShortcutAt(self->shared->shortcuts, j))) {
+        for (std::uint32_t j = 0; j < self->shared->shortcuts->length; ++j) {
+            if (IsTcpIp(ShortcutAt(*self->shared->shortcuts, j))) {
                 self->provider_list->SetSelection(j, kSelect);
                 return;
             }
@@ -290,7 +290,7 @@ void FillConnections(CConnectionDialog* self, Frame& f) {
     }
     // 0x47e5b1
     MenuSharedData* const shared = self->shared;
-    self->provider_list->SetSelection(Find(shared->shortcuts, shared->shortcut.get(), f), kSelect);
+    self->provider_list->SetSelection(Find(*shared->shortcuts->Plain(), shared->shortcut.get(), f), kSelect);
 }
 
 // A listed session's DirectPlay description (through a folded getter of the
@@ -375,7 +375,7 @@ void AppendVersion(CConnectionDialog* self, Frame& f, volatile int& state, std::
 
 // 0x47e5f4: the session copy and the game list.
 void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
-    AssignSessions(&self->sessions, &self->shared->sessions);
+    AssignSessions(&self->sessions, self->shared->sessions->Plain());
     self->game_list->Clear();
     for (std::uint32_t k = 0; k < self->sessions.length; ++k) {
         f.flag = k;
@@ -403,9 +403,9 @@ void FillGames(CConnectionDialog* self, Frame& f, volatile int& state) {
 // 0x47eafb: the players and the status text.
 void FillPlayers(CConnectionDialog* self, Frame& f, volatile int& state) {
     self->player_list->Clear();
-    for (std::uint32_t p = 0; p < self->shared->players.length; ++p) {
+    for (std::uint32_t p = 0; p < self->shared->players->length; ++p) {
         self->player_list->AddItem(
-            PlayerAt(self->shared->players, p)->GetName(), kScrollTo);
+            PlayerAt(*self->shared->players, p)->GetName(), kScrollTo);
     }
     const char* const text = self->graphics->TextAddress(self->shared->status_text, kAnyVariant);
     f.argument = &f.argumentStorage;

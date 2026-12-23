@@ -51,13 +51,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
-namespace s3re::watcom {
-struct VectorBase;
-s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce10(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x44ce10
-s3re::watcom::VectorBase* __fastcall VectorConstructor_462cf0(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x462cf0
-s3re::watcom::VectorBase* __fastcall VectorConstructor_468330(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x468330
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -67,18 +60,10 @@ namespace s3re::game {
 
 namespace {
 
-using ui::dialog::CallCdecl;
-using ui::dialog::CallThis;
-
-S3RE_CODE_CONSTANT std::uintptr_t kShortcutVectorConstruct = S3RE_CODE(0x004683b0, BareVectorConstructor_4683b0);  // WCBareVectorBase<CConnectionShortcut>(n)
-S3RE_CODE_CONSTANT std::uintptr_t kSessionVectorConstruct = S3RE_CODE(0x00462cf0, VectorConstructor_462cf0);   // WCBareVectorBase<CRunningSession>(n, step)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerVectorConstruct = S3RE_CODE(0x00468330, VectorConstructor_468330);      // WCBareVectorBase<void*>(n, step)
 S3RE_CODE_CONSTANT std::uintptr_t kShortcutConstruct = S3RE_CODE(0x005ba300, DirectX_CConnectionShortcut_ConstructEmpty);        // DirectX::CConnectionShortcut::CConnectionShortcut
 S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);               // std::string::_Tidy(built)
 S3RE_CODE_CONSTANT std::uintptr_t kSessionDescConstruct = S3RE_CODE(0x005bb040, DirectX_CRunningSession_ConstructEmpty);     // the session description's constructor
 S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);           // LobbyClient::CGroup::CGroup
-S3RE_CODE_CONSTANT std::uintptr_t kStringVectorConstruct = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);    // WCBareVectorBase<String>(n)
-S3RE_CODE_CONSTANT std::uintptr_t kUintVectorConstruct = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);      // WCBareVectorBase<unsigned int>(n, step)
 S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
 S3RE_CODE_CONSTANT std::uintptr_t kEventConstruct = S3RE_CODE(0x0060c510, Win32_CEvent_Construct);           // Win32::CEvent::CEvent
 S3RE_CODE_CONSTANT std::uintptr_t kEventCreate = S3RE_CODE(0x0060c530, Win32_CEvent_Create);              // Win32::CEvent::Create(security, manual, state, name)
@@ -88,28 +73,15 @@ S3RE_CODE_CONSTANT std::uintptr_t kConfigPlayerId = S3RE_CODE(0x004120a0, GameCo
 S3RE_CODE_CONSTANT std::uintptr_t kLobbyManagerLogon = S3RE_CODE(0x00450e60, CLobbyManager_Start);        // CLobbyManager::Start(name, value, offline) ret 0xc
 S3RE_CODE_CONSTANT std::uintptr_t kGroupReset = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);               // LobbyClient::CGroup reset
 
-const std::uint32_t kShortcutVectorVtable = vtables::kWCValOrderedVector_CConnectionShortcut;
-const std::uint32_t kSessionVectorVtable = vtables::kWCValSortedVector_CRunningSession;
-const std::uint32_t kPlayerVectorVtable = vtables::kWCPtrSortedVector_CPlayer;
-const std::uint32_t kStringVector284Vtable = vtables::kWCValSortedVector_String;
-const std::uint32_t kStringVector2a0Vtable = vtables::kWCValOrderedVector_String;
-const std::uint32_t kUintVectorVtable = vtables::kWCValOrderedVector_uint;
+using PatchServers = watcom::WCValSortedVector<msvc6::String>;
+using PatchFiles = watcom::WCValOrderedVector<msvc6::String>;
+using PatchVersions = watcom::WCValOrderedVector<unsigned int>;
 
-constexpr std::uint32_t kInitialCapacity = 10;
-constexpr std::uint32_t kGrowStep = 5;
 constexpr std::uint32_t kStatusTextNone = 0x90010;  // raw-ok: a text id, not an offset
 constexpr std::uint32_t kEventBytes = 0x14;
 constexpr std::int32_t kLineNetToEvent = 27;
 constexpr std::int32_t kLineNetFromEvent = 31;
 constexpr std::int32_t kNoRequestProcessed = -1;
-
-// The one-argument base constructors, then length 0 and the step inline.
-void ConstructStepVector(watcom::VectorBase* v, std::uintptr_t construct, std::uint32_t vtable) {
-    CallThis(construct, v, kInitialCapacity);
-    v->length = 0;
-    v->grow = kGrowStep;
-    v->vtable = vtable;
-}
 
 void ConstructString(msvc6::String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -149,11 +121,9 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->requested_state = 0;
     self->processing_request = kNoRequestProcessed;
     self->busy = 0;
-    ConstructStepVector(&self->shortcuts, kShortcutVectorConstruct, kShortcutVectorVtable);
-    S3RE_CALL(kSessionVectorConstruct, watcom::VectorConstructor_462cf0)(&self->sessions, nullptr, kInitialCapacity, kGrowStep);
-    self->sessions.vtable = kSessionVectorVtable;
-    S3RE_CALL(kPlayerVectorConstruct, watcom::VectorConstructor_468330)(&self->players, nullptr, kInitialCapacity, kGrowStep);
-    self->players.vtable = kPlayerVectorVtable;
+    ::new (self->shortcuts.get()) watcom::WCValOrderedVector<framework::CConnectionShortcut>();
+    ::new (self->sessions.get()) watcom::WCValSortedVector<framework::CRunningSession>();
+    ::new (self->players.get()) watcom::WCPtrSortedVector<framework::CPlayer>();
     self->last_error = 0;
     self->error_flag = 0;
     self->unk074 = 0;
@@ -171,10 +141,9 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
     self->lobby_manager = lobbyManager;
     self->lobby_client = lobbyClient;
     self->lobby_group->Construct();
-    ConstructStepVector(&self->patch_servers, kStringVectorConstruct, kStringVector284Vtable);
-    ConstructStepVector(&self->patch_files, kStringVectorConstruct, kStringVector2a0Vtable);
-    S3RE_CALL(kUintVectorConstruct, watcom::VectorConstructor_44ce10)(&self->patch_versions, nullptr, kInitialCapacity, kGrowStep);
-    self->patch_versions.vtable = kUintVectorVtable;
+    ::new (watcom::VectorOf<PatchServers>(&self->patch_servers)) PatchServers();
+    ::new (watcom::VectorOf<PatchFiles>(&self->patch_files)) PatchFiles();
+    ::new (watcom::VectorOf<PatchVersions>(&self->patch_versions)) PatchVersions();
 
     self->net_to_event = NewEvent();
     CheckAndCreate(self->net_to_event, texts::kLpNetToEvent.c_str(), kLineNetToEvent);
@@ -194,7 +163,8 @@ MenuSharedData* __fastcall CMenuSharedData_Construct(MenuSharedData* self, void*
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
 // Tests (game/ui/member_test_kit.h; b3-part4; run and passed 2026-12-09, t6): the
-// object at kThis in a random buffer; every callee a recording stub
+// object at kThis in a random buffer; every callee but the vectors'
+// constructors (which only write the object) a recording stub
 // (operator new returns a buffer block or, now and then, 0; CEvent's
 // constructor returns its `this`; ThrowOutOfMemory only records (a real
 // throw would unwind the original's frame through stubbed members), so
@@ -208,6 +178,7 @@ namespace kit = ui::kit;
 using kit::kThis;
 
 constexpr std::size_t kBlocks = 0x3000;
+constexpr std::uint32_t kNewCalls = 8;  // the six vectors' blocks and the two events
 
 std::uint32_t g_newCalls = 0;
 std::uint32_t g_failNew = 0;  // bit i: the i-th new fails
@@ -230,15 +201,10 @@ std::uint32_t Effect(const kit::Call& call, const std::uint32_t*) {
 
 void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
     kit::Stubs stubs;
-    stubs.This<kShortcutVectorConstruct, 1>()
-        .This<kSessionVectorConstruct, 2>()
-        .This<kPlayerVectorConstruct, 2>()
-        .This<kShortcutConstruct, 0>()
+    stubs.This<kShortcutConstruct, 0>()
         .This<kStringTidy, 1>()
         .This<kSessionDescConstruct, 0>()
         .This<kGroupConstruct, 0>()
-        .This<kStringVectorConstruct, 1>()
-        .This<kUintVectorConstruct, 2>()
         .Cdecl<kOperatorNew, 1>()
         .This<kEventConstruct, 0>()
         .This<kEventCreate, 4>()
@@ -251,7 +217,7 @@ void Compare(test::Context& ctx, MenuSharedConstructFn ours, int cases) {
         auto* const client = reinterpret_cast<lobby::LobbyClient*>(r.Chance(1, 3) ? 0 : r.Next32());
         CLobbyManager* const manager = reinterpret_cast<CLobbyManager*>(r.Next32());
         g_newCalls = 0;
-        g_failNew = r.Chance(1, 6) ? (1u << r.Below(2)) : 0;
+        g_failNew = r.Chance(1, 3) ? (1u << r.Below(kNewCalls)) : 0;
         return static_cast<std::uint32_t>(
             reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<MenuSharedData*>(base + kThis), nullptr, client, manager)));
     };

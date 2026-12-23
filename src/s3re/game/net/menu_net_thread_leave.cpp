@@ -134,8 +134,8 @@ void __fastcall MenuCNetThread_LeaveSession(menus::CNetThread* self, void*, std:
             }
             shared->unk074 = 0;
             self->local_player = nullptr;
-            shared->players.Resize(0);
-            shared->players.length = 0;
+            shared->players->Plain()->Resize(0);
+            shared->players->length = 0;
             shared->last_error = 0;
             shared->status_text = kStatusLeft;
         } __finally {

@@ -223,12 +223,12 @@ void PulseNetThread(MenuSharedData& shared) {
 // The part under the lock (0x47dcca..0x47df40).
 void SelectProvider(CConnectionDialog* self, std::int32_t index) {
     MenuSharedData& shared = *self->shared;
-    const framework::CConnectionShortcut& chosen = ShortcutAt(shared.shortcuts, static_cast<std::uint32_t>(index));
+    const framework::CConnectionShortcut& chosen = ShortcutAt(*shared.shortcuts, static_cast<std::uint32_t>(index));
     if (shared.shortcut->SameConnection(&chosen)) {
         return;
     }
-    const std::uint32_t element = ShortcutIndex(shared.shortcuts, index);
-    ShowAddressControls(self, IsTcpIp(Elements<framework::CConnectionShortcut>(shared.shortcuts)[element]));
+    const std::uint32_t element = ShortcutIndex(*shared.shortcuts->Plain(), index);
+    ShowAddressControls(self, IsTcpIp((*shared.shortcuts)[element]));
     ResetCurrentShortcut(shared);
     shared.requested_state = kRequestedState;
     PulseNetThread(shared);
@@ -353,8 +353,8 @@ void Compare(test::Context& ctx, ProviderSelectedFn ours, int cases) {
         shared->busy = fill.Chance(1, 5) ? 1 : 0;
         shared->net_to_event = reinterpret_cast<framework::CEvent*>(static_cast<std::uintptr_t>(scene::SceneAt(kEventAt)));
         scene::Put32(kEventAt + kEventHandle, 0);
-        shared->shortcuts.length = 1 + fill.Below(4);
-        shared->shortcuts.data = reinterpret_cast<void*>(scene::SceneAt(0x1000));
+        shared->shortcuts->length = 1 + fill.Below(4);
+        shared->shortcuts->data = reinterpret_cast<framework::CConnectionShortcut*>(scene::SceneAt(0x1000));
         // The address edit: null or a scene object whose vbptr leads to its
         // element (a random pointer only made both runs fault on it).
         if (fill.Chance(1, 4)) {
