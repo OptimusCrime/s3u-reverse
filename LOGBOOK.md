@@ -212,15 +212,24 @@ not get hot; no time pressure): `wt-c1` s7/apps (vb6, vb7, vb13), `wt-c2`
 s7/controls (vb9-vb11), `wt-c3` s7/containers (leftover containers, registry,
 addresses). Brief: `build/setup/brief4.md`, with the load limits.
 
-**Next (round 4):** vb6 and vb7 (application classes, CConsoleThread); vb9
-(buttons, edit control), then vb10-vb12 (dialogs; first read "Tooling that
-knows an object by its vtable word" in `docs/virtual_classes_plan.md`); the
-leftover containers (`docs/virtual_containers_plan.md`, "State after parallel
-round 3"); CRegistryKey, CRegistryValueInfo, CAddress/CSocketAddress; rename
-CWaitableRoot -> CWaitable and our CWaitable -> CWin32Waitable (RTTI);
-`UnmapView`'s find mode 1 has no FindMode name; `/EHa`
-(docs/todo/known-differences.md). Run `menus` after every batch that
-converts UI classes.
+**Then (user, 2026-12-23: go on round after round without asking; 2-3 agents):**
+per round: merge the branches one by one, build, changed in-process tests and
+specs, `vtable_order.py --strict`, `ctor_refs.py`, `direct_objects.py`, all 14
+whole-game checks (`menus` matters most after UI classes), full emulator suite
+(8 workers), progress, push, next round.
+
+- **Round 5:** the 19 dialogs (vb12a, b, c; first "Tooling that knows an object
+  by its vtable word" in `docs/virtual_classes_plan.md`); sound and internet
+  (CSoundData, the DirectSound and sound file classes, CCDAudio,
+  CInternetHandle, CInternetConnection, CFTPSession).
+- **Round 6:** lobby leftovers (CLobbySession, CLMMessageHandler, CUDPSession,
+  what round 4 leaves), the C++ runtime classes (exception, bad_cast,
+  streambuf, type_info, ...).
+- **After that:** the ordinary C++ tail (811 of 10,673 functions on
+  2026-12-23, most in framework, ui, net, msvc6); document the places that
+  must stay raw. Then 64-bit.
+- Loose: `UnmapView`'s find mode 1 has no FindMode name; `/EHa`
+  (docs/todo/known-differences.md).
 
 ### 2026-12-22 (87): parallel rounds, six agents in worktrees
 
