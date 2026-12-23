@@ -21,9 +21,39 @@ struct DIDEVICEOBJECTDATA;
 namespace s3re::game {
 
 #pragma pack(push, 1)
-// A Win32::CWindowBase (+0x00 the vtable 0x657238, +0x04 the window handle,
+// A DirectX::CGameMainWindow (+0x00 the vtable 0x657238, +0x04 the window handle,
 // Folded_GetMember4).
-struct CSiedlerMainWindowFields : framework::CWindowBase {
+struct CSiedlerMainWindowFields : framework::CGameMainWindow {
+    CSiedlerMainWindowFields(ConsoleThreadFields* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
+    ~CSiedlerMainWindowFields() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40
+    std::uint32_t Create(const msvc6::String* title) override;               // slot 1: 0x45ade0
+    WNDCLASSA* GetWindowClass(WNDCLASSA* result) override;                   // slot 2: 0x45aeb0
+    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x45c820
+    std::uint32_t OnDestroy(HWND__* hwnd) override;                          // slot 4: 0x45c300
+    std::uint32_t OnActivateApp(HWND__* hwnd, std::uint32_t activate, std::uint32_t threadId) override;  // slot 5: 0x45c780
+    std::uint32_t OnClose(HWND__* hwnd) override;                            // slot 6: 0x45c2c0
+    std::uint32_t OnSetCursor(HWND__* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message) override;  // slot 9: 0x45c330
+    virtual void OnKey(HWND__* hwnd, std::uint32_t key, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags);      // slot 11: 0x45b370
+    virtual void OnChar(HWND__* hwnd, std::uint32_t character, std::uint32_t repeat);                // slot 12: 0x45b420
+    virtual std::uint32_t OnSysKey(HWND__* hwnd, std::uint32_t key, std::uint32_t down, std::uint32_t repeat, std::uint32_t flags);  // slot 13: 0x45b530
+    virtual void OnLButtonDown(HWND__* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t keys);  // slot 14: 0x45b630
+    virtual void OnLButtonUp(HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t keys);                // slot 15: 0x45b850
+    virtual void OnRButtonDown(HWND__* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t keys);  // slot 16: 0x45ba50
+    virtual void OnRButtonUp(HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t keys);                // slot 17: 0x45bc70
+    virtual void OnMouseMove(HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t keys);                // slot 18: 0x45be80
+    virtual void OnNcMouseMove(HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest);           // slot 19: 0x45c200
+    virtual void OnNcLButtonDown(HWND__* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest);  // slot 20: 0x45c0a0
+    virtual void OnNcLButtonUp(HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest);           // slot 21: 0x45c0f0
+    virtual void OnNcRButtonDown(HWND__* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest);  // slot 22: 0x45c140
+    virtual void OnNcRButtonUp(HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t hitTest);           // slot 23: 0x45c1a0
+    virtual void OnNcPaint(HWND__* /*hwnd*/, std::uint32_t /*region*/) {}                // slot 24: 0x45c380 (a shared empty function)
+    virtual std::uint32_t OnNcActivate(HWND__* /*hwnd*/, std::uint32_t /*active*/, std::uint32_t /*a*/, std::uint32_t /*b*/) { return 1; }  // slot 25: 0x45c390
+    virtual std::uint32_t OnDisplayChange(HWND__* hwnd, std::uint32_t bits, std::uint32_t width, std::uint32_t height);  // slot 26: 0x45b0d0
+    virtual void OnMciNotify(HWND__* hwnd, std::uint32_t flags, std::uint32_t device);               // slot 27: 0x45c350
+    virtual gfx::CMouseSurface* SetGameCursor(HWND__* hwnd, std::uint32_t id);           // slot 28: 0x45c3a0
+    virtual std::uint32_t SetSoftwareCursor(HWND__* hwnd, gfx::CMouseSurface* surface);  // slot 29: 0x45c700
+    virtual std::uint32_t OnMessage(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // slot 30: 0x45c860
+
     ConsoleThreadFields* console_thread;  // +0x08 the CConsoleThread (constructor argument 1)
     MessageQueue* console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
                                   //       constructor argument 2)
@@ -53,12 +83,12 @@ struct CSiedlerMainWindowFields : framework::CWindowBase {
     std::uint8_t unk045[3];
     watcom::SkipListDict<void*> cursor_cache;  // +0x48 WCValSkipListDict<int, HICON>: the loaded cursors by id
 
-    framework::SiedlerWindowVirtuals& Virtual() { return *reinterpret_cast<framework::SiedlerWindowVirtuals*>(this); }
-
     // <generated methods: python tools/class_methods.py gen>
+    void ClipCursorToPoint();
     void FlushMouseDelta();
     void OnMouseData(const DIDEVICEOBJECTDATA* data);
     void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
+    void ReleaseCursorClip();
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);
     std::uint32_t IsRightButtonHeld() const;
     // </generated methods>

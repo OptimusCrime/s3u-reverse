@@ -277,7 +277,7 @@ constinit const GameVariable<credits::TextStyle*> g_creditsFontCache{0x7e8630}; 
 constinit const GameVariable<std::int32_t> g_paintlibTraceLevel{0x7e8bb8};  // raw-ok
 constinit const GameVariable<char*> g_paintlibTraceFile{0x7e8bbc};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_isWindowsNT{0x7e8bc0};  // raw-ok
-constinit const GameVariable<std::uint8_t*> g_gameMainWindow{0x7e8be8};  // raw-ok
+constinit const GameVariable<framework::CGameMainWindow*> g_gameMainWindow{0x7e8be8};  // raw-ok
 constinit const GameVariable<void*> g_drawThread{0x7e8bec};  // raw-ok
 constinit const GameVariable<void*> g_drawer{0x7e8bf0};  // raw-ok
 constinit const GameVariable<std::int32_t[4]> g_primarySurfaceRect{0x7e8bf8};  // raw-ok
@@ -301,7 +301,7 @@ constinit const GameVariable<msvc6::ObjectBytes<framework::CStructuredException>
 constinit const GameVariable<framework::CApplication*> g_app{0x7e9168};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_debugSwitch{0x7e916c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_windowObjectOffset{0x7e9170};  // raw-ok
-constinit const GameVariable<framework::CWindowBase*> g_windowBeingCreated{0x7e9174};  // raw-ok
+constinit const GameVariable<framework::CWindow*> g_windowBeingCreated{0x7e9174};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_emptyTextWord{0x7e9178};  // raw-ok
 constinit const GameVariable<std::uint8_t[0x78]> g_cdAudioWindows{0x7e9180};  // raw-ok
 constinit const GameVariable<std::uint32_t> g_cdAudioWindowKey{0x7e91f8};  // raw-ok

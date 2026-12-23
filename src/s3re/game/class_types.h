@@ -167,6 +167,10 @@ template <typename T>
 struct CWin32WaitableBag;
 struct CWin32Handle;
 struct CWindowBase;
+struct CWindow;
+struct CMainWindow;
+struct CDirectXMainWindow;
+struct CGameMainWindow;
 struct CreatePlayerMessage;
 struct DirectDrawDevice;
 struct DirectPlay4;
