@@ -14,6 +14,8 @@
 //   0x00609e50 20  CLMGeneric            WCOrderedVectorBase_CLMGeneric
 //   0x0060a070 20  CLMGeneric            WCVectorBase_CLMGeneric
 
+#include "game/framework/framework_layout.h"
+#include "game/net/protocol_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
@@ -24,49 +26,48 @@
 
 namespace s3re::watcom {
 
-namespace vt = game::vtables;
-
-namespace {
-
-constexpr std::uint32_t kGenericMessageSize = 0x14;
-constexpr std::uint32_t kPlayerIndexSize = 0x0c;
-constexpr std::uint32_t kMessageBlockSize = 0x24;
-
-}  // namespace
+using game::framework::CLMGeneric;
+using game::framework::CLMMessageBlock;
+using game::lobby_protocol::PlayerIndex;
 
 // Purpose: Destructors of the lobby protocol's vectors of messages, message
 // blocks and player indices: destroy each element, then free the block.
 std::uint32_t __fastcall ElementVectorDestructor_609940(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_CLMGeneric, kGenericMessageSize);
+    return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_60a130(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_CLMGeneric, kGenericMessageSize);
+    return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_60a590(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_CLMGeneric, kGenericMessageSize);
+    return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_60a630(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_CLMGeneric, kGenericMessageSize);
+    return DestroyVectorOf<WCValOrderedVector<CLMGeneric>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_609c40(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_LobbyPlayerIndex, kPlayerIndexSize);
+    return DestroyVectorOf<WCValOrderedVector<PlayerIndex>>(self);
 }
 std::uint32_t __fastcall ElementVectorDestructor_609d10(VectorBase* self, void*) {
-    return DestroyVirtualElementVector(self, vt::kWCBareVectorBase_CLMMessageBlock, kMessageBlockSize);
+    return DestroyVectorOf<WCValOrderedVector<CLMMessageBlock>>(self);
 }
 
 // Purpose: Constructors of the lobby protocol's vectors, with room for
-// `capacity` elements and a growth step (the elements are constructed later).
+// `capacity` elements and a growth step (the elements are constructed later):
+// of the abstract bases, whose vtables they leave.
 VectorBase* __fastcall VectorConstructor_609ff0(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 0x24, vt::kWCBareVectorBase_CLMMessageBlock,
-                           vt::kWCOrderedVectorBase_CLMMessageBlock);
+    ConstructVectorOf<WCValOrderedVector<CLMMessageBlock>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CLMMessageBlock);
+    return self;
 }
 VectorBase* __fastcall VectorConstructor_609e50(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 0x14, vt::kWCBareVectorBase_CLMGeneric,
-                           vt::kWCOrderedVectorBase_CLMGeneric);
+    ConstructVectorOf<WCValOrderedVector<CLMGeneric>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCOrderedVectorBase_CLMGeneric);
+    return self;
 }
 VectorBase* __fastcall VectorConstructor_60a070(VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow) {
-    return ConstructVector(self, capacity, grow, 0x14, vt::kWCBareVectorBase_CLMGeneric, vt::kWCVectorBase_CLMGeneric);
+    ConstructVectorOf<WCValOrderedVector<CLMGeneric>>(self, capacity, grow);
+    S3RE_ORIGINAL_VTABLE(self, kWCVectorBase_CLMGeneric);
+    return self;
 }
 
 S3RE_HOOK(0x00609940, ElementVectorDestructor_609940, decltype(&ElementVectorDestructor_609940),
@@ -100,12 +101,12 @@ S3RE_TEST(WatcomVectorsProtocol_MatchOriginal) {
         }
     }
     for (const ElementPair& pair : std::initializer_list<ElementPair>{
-             {Original_ElementVectorDestructor_609940, &ElementVectorDestructor_609940, 0x609940, kGenericMessageSize},
-             {Original_ElementVectorDestructor_60a130, &ElementVectorDestructor_60a130, 0x60a130, kGenericMessageSize},
-             {Original_ElementVectorDestructor_60a590, &ElementVectorDestructor_60a590, 0x60a590, kGenericMessageSize},
-             {Original_ElementVectorDestructor_60a630, &ElementVectorDestructor_60a630, 0x60a630, kGenericMessageSize},
-             {Original_ElementVectorDestructor_609c40, &ElementVectorDestructor_609c40, 0x609c40, kPlayerIndexSize},
-             {Original_ElementVectorDestructor_609d10, &ElementVectorDestructor_609d10, 0x609d10, kMessageBlockSize},
+             {Original_ElementVectorDestructor_609940, &ElementVectorDestructor_609940, 0x609940, sizeof(CLMGeneric)},
+             {Original_ElementVectorDestructor_60a130, &ElementVectorDestructor_60a130, 0x60a130, sizeof(CLMGeneric)},
+             {Original_ElementVectorDestructor_60a590, &ElementVectorDestructor_60a590, 0x60a590, sizeof(CLMGeneric)},
+             {Original_ElementVectorDestructor_60a630, &ElementVectorDestructor_60a630, 0x60a630, sizeof(CLMGeneric)},
+             {Original_ElementVectorDestructor_609c40, &ElementVectorDestructor_609c40, 0x609c40, sizeof(PlayerIndex)},
+             {Original_ElementVectorDestructor_609d10, &ElementVectorDestructor_609d10, 0x609d10, sizeof(CLMMessageBlock)},
          }) {
         if (!CompareElementDestructor(ctx, pair, 300)) {
             return;
