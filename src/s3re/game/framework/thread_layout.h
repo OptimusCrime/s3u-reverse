@@ -77,37 +77,38 @@ struct CLock {
 };
 static_assert(sizeof(CLock) == 4);
 
-// Win32::CWaitable (RTTI name): the root of everything a thread can wait for.
-// (Our CWaitable is RTTI's Win32::CWin32Waitable, below.)
-struct CWaitableRoot {
-    CWaitableRoot();
+// Win32::CWaitable: the root of everything a thread can wait for.
+struct CWaitable {
+    CWaitable();
     virtual std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) = 0;  // slot 0
 };
-static_assert(sizeof(CWaitableRoot) == 4);
+static_assert(sizeof(CWaitable) == 4);
 
-// Win32::CWin32Waitable (an object a thread can wait for): a CWaitableRoot
+// Win32::CWin32Waitable (an object a thread can wait for): a CWaitable
 // and, at +4 with a vtable of its own, the CWin32Handle waited for.
-struct CWaitable : CWaitableRoot, CWin32Handle {
+struct CWin32Waitable : CWaitable, CWin32Handle {
     S3RE_GAME_HEAP_OPERATORS
-    CWaitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
-    ~CWaitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
+    CWin32Waitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
+    ~CWin32Waitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
     std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // slot 0: 0x60c060
     virtual std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout,
                                                      std::uint32_t wakeMask);          // slot 1: 0x60c2c0
     virtual std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);   // slot 2: 0x60c3e0
 
-    CWin32WaitableBag<CWaitable>* bag;     // +0x10 the objects waited for together with it, or null (owned;
-                           //       ~CWin32Waitable 0x60bfe0 clears and deletes it)
+    // +0x10 the objects waited for together with it, or null (owned;
+    // ~CWin32Waitable 0x60bfe0 clears and deletes it)
+    CWin32WaitableBag<CWin32Waitable>* bag;
 
     // <generated methods: python tools/class_methods.py gen>
+    s3re::game::framework::CWin32Waitable* Construct(void* handle, std::uint32_t b);
     std::uint32_t IsSame(void* other);
     // </generated methods>
 };
-static_assert(offsetof(CWaitable, handle) == 0x08);  // (the CWin32Handle part is at +0x04)
-static_assert(offsetof(CWaitable, bag) == 0x10);
-static_assert(sizeof(CWaitable) == 0x14);
+static_assert(offsetof(CWin32Waitable, handle) == 0x08);  // (the CWin32Handle part is at +0x04)
+static_assert(offsetof(CWin32Waitable, bag) == 0x10);
+static_assert(sizeof(CWin32Waitable) == 0x14);
 
-// The waitable object (a CWaitable or a class derived from it) whose
+// The waitable object (a CWin32Waitable or a class derived from it) whose
 // CWin32Handle part is `handle`: the destructors of these classes get that
 // part (+4) as their `this`.
 template <typename Object>
@@ -132,7 +133,7 @@ struct PtrSList {
 static_assert(sizeof(PtrSList) == sizeof(watcom::IsvSList));
 
 // Win32::CWin32WaitableBag<T>: a list of objects derived from CWin32Waitable
-// that a thread waits for (T = CWaitable) or that belong to the application
+// that a thread waits for (T = CWin32Waitable) or that belong to the application
 // (T = CGameThread). The bag owns them: its destructor deletes those still
 // in it. A CObject and, at +4 with a vtable of its own, the list. The
 // original has the constructor inlined everywhere; the two instances' own
@@ -143,7 +144,7 @@ struct CWin32WaitableBag : CObject, watcom::WCPtrSList<T> {
     CWin32WaitableBag();
     ~CWin32WaitableBag() noexcept(false) override;  // 0x463020, 0x5b8460; slot 0: 0x4639a0, 0x5b8440
 };
-using CWaitableBag = CWin32WaitableBag<CWaitable>;
+using CWaitableBag = CWin32WaitableBag<CWin32Waitable>;
 using CGameThreadBag = CWin32WaitableBag<CGameThread>;
 
 template <typename T>
@@ -169,8 +170,8 @@ CWin32WaitableBag<T>::~CWin32WaitableBag() noexcept(false) {
     list->ClearAndDestroy();
 }
 
-// Win32::CEvent: a CWaitable whose handle is a Windows event.
-struct CEvent : CWaitable {
+// Win32::CEvent: a CWin32Waitable whose handle is a Windows event.
+struct CEvent : CWin32Waitable {
     CEvent();  // 0x60c510; the handle part's slot 0: 0x60ca00 (CMutex's and CSemaphore's too)
 
     // <generated methods: python tools/class_methods.py gen>
@@ -183,20 +184,20 @@ struct CEvent : CWaitable {
 };
 static_assert(sizeof(CEvent) == 0x14);
 
-// Win32::CSemaphore: a CWaitable whose handle is a Windows semaphore.
-struct CSemaphore : CWaitable {
+// Win32::CSemaphore: a CWin32Waitable whose handle is a Windows semaphore.
+struct CSemaphore : CWin32Waitable {
     CSemaphore();  // 0x60c770
 };
 static_assert(sizeof(CSemaphore) == 0x14);
 
-// Win32::CMutex: a CWaitable whose handle is a Windows mutex.
-struct CMutex : CWaitable {
+// Win32::CMutex: a CWin32Waitable whose handle is a Windows mutex.
+struct CMutex : CWin32Waitable {
     CMutex();  // 0x60c9e0
 };
 static_assert(sizeof(CMutex) == 0x14);
 
-// Win32::CThread: a CWaitable plus the thread's start parameters.
-struct CThread : CWaitable {
+// Win32::CThread: a CWin32Waitable plus the thread's start parameters.
+struct CThread : CWin32Waitable {
     // 0x60df70; as a virtual base with S3RE_ORIGINAL_VBTABLE. (One constructor: an inline one that
     // delegates to it needs the compiler's vtable, which the injected Release build doesn't have.)
     CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDerived = {});
@@ -523,7 +524,7 @@ namespace s3re::watcom {
 // The bags' vtables (the bag's own, and its list part's).
 template <>
 inline void StoreOriginalVtable(game::framework::CWaitableBag* self) {
-    WCPtrSList<game::framework::CWaitable>* const list = self;
+    WCPtrSList<game::framework::CWin32Waitable>* const list = self;
     S3RE_ORIGINAL_VTABLE(self, kCWin32WaitableBag);
     S3RE_ORIGINAL_VTABLE(list, kWaitablePtrSList);
 }

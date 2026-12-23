@@ -193,7 +193,7 @@ using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 
 // CWin32WaitableBag<CWin32Waitable>::WaitFor(ms, throw on a timeout): the
 // object that was signalled.
-using BagWaitForFn = framework::CWaitable*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
+using BagWaitForFn = framework::CWin32Waitable*(__fastcall*)(framework::CWaitableBag* self, void* edx, std::uint32_t timeout,
                                                         std::uint32_t throwOnTimeout);
 
 // A message from the logic thread, popped as dwords.

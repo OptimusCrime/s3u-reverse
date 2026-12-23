@@ -770,12 +770,12 @@ static_assert(offsetof(WideString, ptr) == 0x04);
 #pragma pack(pop)
 
 // Win32::CTimer (0x30 bytes, Win32\Synchronize.cpp; console-r10,
-// win32_timer.cpp): a CWaitable whose handle is a waitable timer, or, where
+// win32_timer.cpp): a CWin32Waitable whose handle is a waitable timer, or, where
 // Windows has none, a multimedia timer that sets an event. The function
 // pointers are Kernel32's, looked up by the constructor.
-// CWaitable: +0x00 vtable 0x65d6e4, +0x04 the handle part (vtable 0x65d6d8,
+// CWin32Waitable: +0x00 vtable 0x65d6e4, +0x04 the handle part (vtable 0x65d6d8,
 // the timer handle at +8), +0x10 a list ~CWin32Waitable deletes (0: none).
-struct CTimer : CWaitable {
+struct CTimer : CWin32Waitable {
     explicit CTimer(std::uint32_t resolution);  // 0x60cc70
     ~CTimer() noexcept(false) override;         // 0x60cfa0; the handle part's slot 0: 0x60cf70
 

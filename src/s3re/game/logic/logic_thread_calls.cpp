@@ -70,7 +70,7 @@ void __fastcall CLogicThread_PollLobbyStatus(CLogicThread* self, void*);  // log
 void __fastcall CLogicThread_PollLobbyChat(CLogicThread* self, void*);  // logic/logic_lobby.cpp
 void __fastcall CLogicThread_StopMusic(CLogicThread* self, void*);  // logic/logic_music.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
-std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void*, std::uint32_t count);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void*, std::uint32_t count);  // framework/win32_synchronize.cpp
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);  // framework/win32_synchronize.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
 
@@ -225,7 +225,7 @@ CallRun RunCall(Which which, const std::vector<std::uint8_t>& image, std::uint32
             rng.Chance(1, 2) ? nullptr : static_cast<ai::ComputerPlayer*>(object(0x100 + 0x10 * p, g_playerVtable));
     }
     auto* const savedLock = g_graphicsDataLock.get();
-    g_graphicsDataLock = static_cast<framework::CWaitable*>(object(0x50, g_waitVtable));
+    g_graphicsDataLock = static_cast<framework::CWin32Waitable*>(object(0x50, g_waitVtable));
     CallLog log;
     log.base = reinterpret_cast<std::uintptr_t>(buffer);
     log.seed = seed;

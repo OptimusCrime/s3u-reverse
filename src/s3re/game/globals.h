@@ -501,7 +501,7 @@ S3RE_GLOBAL(g_gfxData, 0x7a8010, gfx::CGraphicsData*);
 // Dirk::Globals::lpGraphicsDataLock (re/ui_classes.md): a Win32::CSemaphore
 // (created in 0x405630); CDrawer::ReleaseSurfaces 0x42caa0 waits on it
 // (slot 0, Wait(5000, 1)) before closing the graphics data.
-S3RE_GLOBAL(g_graphicsDataLock, 0x7a800c, framework::CWaitable*);
+S3RE_GLOBAL(g_graphicsDataLock, 0x7a800c, framework::CWin32Waitable*);
 // A byte CConsoleThread::EnterGame passes to CDrawThread::Setup (read only
 // there; no code writes it).
 S3RE_GLOBAL(g_drawSetupByte, 0x7a8008, std::uint8_t);

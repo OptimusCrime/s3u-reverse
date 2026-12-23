@@ -6,7 +6,7 @@
 // empty base at +4), +0x28 the socket (-1: none), +0x2c the senders: a
 // WCPtrSortedVector<CSocketAddress> (vtable 0x65d3b0; capacity 10, grow 5).
 //
-// CUDPSession() (0x005edfd0): CWaitable vtable 0x65d3c8, CWinsockLoader
+// CUDPSession() (0x005edfd0): CWin32Waitable vtable 0x65d3c8, CWinsockLoader
 //   (this + 4) (0x5ec550), CSocketAddress(this + 4; 0, 0) (0x5ec9f0),
 //   socket = -1, the vector (WCBareVectorBase vtable 0x657440, block of 10
 //   pointers, length 0, grow 5, vtable 0x65d3b0), vtable 0x65d3a4, then

@@ -595,18 +595,18 @@ void __fastcall Menu_LeaveSessionState(s3re::game::menus::CNetThread* self, void
 
 // Purpose: Takes the entry with a key out of a waitable list; returns its
 // value (+4), or 0.
-s3re::game::framework::CWaitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*, std::uint32_t key) {
+s3re::game::framework::CWin32Waitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*, std::uint32_t key) {
     watcom::SLink* const node = self->Get(static_cast<std::int32_t>(key));
     if (node == nullptr) {
         return nullptr;
     }
-    auto* const value = static_cast<framework::CWaitable*>(node->element);
+    auto* const value = static_cast<framework::CWin32Waitable*>(node->element);
     self->DestroyLink(node);
     return value;
 }
 
 // Purpose: Compares two waitables by handle (a list predicate).
-std::uint32_t __stdcall Menu_SameWaitable(framework::CWaitable* const* a, framework::CWaitable* const* b) {
+std::uint32_t __stdcall Menu_SameWaitable(framework::CWin32Waitable* const* a, framework::CWin32Waitable* const* b) {
     return (*a)->IsSame(*b);
 }
 

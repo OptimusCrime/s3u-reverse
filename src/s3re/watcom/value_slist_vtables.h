@@ -21,7 +21,7 @@ namespace s3re::game::framework {
 struct CGameThread;
 struct CPalette;
 struct CSurface;
-struct CWaitable;
+struct CWin32Waitable;
 }  // namespace s3re::game::framework
 
 namespace s3re::watcom {
@@ -92,25 +92,25 @@ inline void StoreOriginalVtable(WCQueue<game::lobby::StatusMessage>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCQueue_CStatusMessage);
 }
 
-// game::framework::CWaitable*
+// game::framework::CWin32Waitable*
 template <>
-inline void StoreOriginalVtable(WCIsvSListBase<game::framework::CWaitable*>* self) {
+inline void StoreOriginalVtable(WCIsvSListBase<game::framework::CWin32Waitable*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCIsvSListBase_CWin32WaitableP);
 }
 template <>
-inline void StoreOriginalVtable(WCValListBase<game::framework::CWaitable*>* self) {
+inline void StoreOriginalVtable(WCValListBase<game::framework::CWin32Waitable*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValListBase_CWin32WaitableP);
 }
 template <>
-inline void StoreOriginalVtable(WCValSList<game::framework::CWaitable*>* self) {
+inline void StoreOriginalVtable(WCValSList<game::framework::CWin32Waitable*>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCValSList_CWin32WaitableP);
 }
 template <>
-inline void StoreOriginalVtable(WCPtrListBase<game::framework::CWaitable>* self) {
+inline void StoreOriginalVtable(WCPtrListBase<game::framework::CWin32Waitable>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCPtrListBase_CWin32Waitable);
 }
 template <>
-inline void StoreOriginalVtable(WCPtrSList<game::framework::CWaitable>* self) {
+inline void StoreOriginalVtable(WCPtrSList<game::framework::CWin32Waitable>* self) {
     S3RE_ORIGINAL_VTABLE(self, kWCPtrSList_CWin32Waitable);
 }
 
@@ -178,6 +178,6 @@ template <>
 bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread& a,
                                                       game::framework::CGameThread& b);
 
-static_assert(sizeof(WCPtrSList<game::framework::CWaitable>) == 0x18 && sizeof(WCStack<bool>) == 0x18);
+static_assert(sizeof(WCPtrSList<game::framework::CWin32Waitable>) == 0x18 && sizeof(WCStack<bool>) == 0x18);
 
 }  // namespace s3re::watcom

@@ -99,7 +99,7 @@ SPECS += [
     Spec("Win32_CObject_Destroy", 0x00610330, "thiscall", [], eax_mask=0, cover_until=0x00610340),
     Spec("Win32_CObject_DeletingDestroy", 0x0060bfc0, "thiscall", [string_bool]),
     Spec("Win32_CWin32Handle_Construct", 0x0060be60, "thiscall", [anything, anything]),
-    Spec("Win32_CWaitable_Construct", 0x0060bf50, "thiscall", [anything, anything]),
+    Spec("Win32_CWin32Waitable_Construct", 0x0060bf50, "thiscall", [anything, anything]),
     Spec("Win32_CWindowBase_Construct", 0x0060f960, "thiscall", []),
     Spec("Win32_CMessageQueue_Construct", 0x0060d690, "thiscall", [anything]),
     Spec("DirectX_CSimpleSurface_Construct", 0x005befb0, "thiscall", []),
@@ -3369,7 +3369,7 @@ SPECS += [
 # pointers at +0x28 / +0x2c are probe code addresses (stdcall, recorded);
 # the event at +0x1c is a world object whose +4 part's vtable is
 # FAKE_VTABLE (slot 0: the deleting destructor); the queue's vtable is
-# FAKE_VTABLE (slot 2: the thread message). CWaitable / CEvent's
+# FAKE_VTABLE (slot 2: the thread message). CWin32Waitable / CEvent's
 # constructors, ~CWin32Waitable and Stop run (originals on both sides). A
 # failed check runs the real thrower and ends in _CxxThrowException.
 CT_SET_SLOT = 0x3D4

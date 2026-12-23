@@ -114,7 +114,7 @@ s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::f
     ::s3re::game::framework::CTimer* self, void*, std::uint32_t resolution);  // game/framework/win32_timer.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-s3re::game::framework::CWaitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
+s3re::game::framework::CWin32Waitable* __fastcall Menu_RemoveWaitable(s3re::watcom::IsvSList* self, void*,
                                              std::uint32_t key);  // game/net/net_small.cpp
 void __fastcall Win32_CObject_Destroy(s3re::game::framework::CObject* self, void*);         // game/framework/win32_classes.cpp
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
@@ -148,7 +148,7 @@ constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (reque
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-static_assert(framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitableRoot) == 0xac,
+static_assert(framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
 #pragma pack(push, 1)

@@ -32,7 +32,7 @@
 //   same object: FreeBlock (0x601250), Append(other) (0x601170). EAX = this.
 // Win32::CRegistryKey::CRegistryKey (0x00616430): +4 = 0, vtable 0x65d98c;
 //   EAX = this.
-// Win32::CEvent::CEvent (0x0060c510): CWaitable(0, 0) (0x60bf50), vtables
+// Win32::CEvent::CEvent (0x0060c510): CWin32Waitable(0, 0) (0x60bf50), vtables
 //   +0 = 0x65d690, +4 = 0x65d684; EAX = this.
 // Lobby_HasField4_5da3a0 (0x005da3a0): EAX = (+4 != 0).
 // UI_CopyWords_418fb0 (0x00418fb0): fastcall (ECX = to, EDX = from, stack:
@@ -67,7 +67,7 @@
 namespace s3re::game {
 
 // win32_classes.cpp
-s3re::game::framework::CWaitable* __fastcall Win32_CWaitable_Construct(s3re::game::framework::CWaitable* self, void* edx, void* handle, std::uint32_t b);
+s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 // framework_helpers.cpp
 void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // lobby_memory_block.cpp
@@ -78,7 +78,7 @@ namespace {
 
 using framework::CLMMessageBlock;
 using framework::CRegistryKey;
-using framework::CWaitable;
+using framework::CWin32Waitable;
 using framework::CWin32Handle;
 using framework::WideString;
 
@@ -292,7 +292,7 @@ s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::fra
     return ::new (self) framework::CEvent();
 }
 
-framework::CEvent::CEvent() : CWaitable(nullptr, 0) {
+framework::CEvent::CEvent() : CWin32Waitable(nullptr, 0) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCEvent);
     S3RE_ORIGINAL_VTABLE(handlePart, kCEvent_sub4);

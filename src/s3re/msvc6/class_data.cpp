@@ -471,7 +471,8 @@ extern const std::uintptr_t g_class_0x65ec10[] = {  // base class
     S3RE_CLASS_DATA(0x695b88), 0x0, 0x0, 0x4, 0x4, 0x0,
 };
 extern const std::uintptr_t g_class_0x65ec28[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWaitable)), 0x3, 0x0, 0x4, 0x4, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32Waitable)), 0x3, 0x0, 0x4, 0x4,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x65ec40[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CThread)), 0x4, 0x0, 0x4, 0x4, 0x10,
@@ -1640,8 +1641,8 @@ extern const std::uintptr_t g_class_0x660930[] = {  // base class
     S3RE_CLASS_DATA(0x695b88), 0x0, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x660948[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWaitable)), 0x3, 0x0, 0xffffffff, 0x0,
-    0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32Waitable)), 0x3, 0x0, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x660960[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CThread)), 0x4, 0x0, 0xffffffff, 0x0,
@@ -2553,7 +2554,7 @@ extern const std::uintptr_t g_class_0x662030[] = {  // complete object locator
 };
 extern const std::uintptr_t g_class_0x662048[] = {  // complete object locator
     0, 0x4, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWin32Waitable>)),
     S3RE_CLASS_DATA(0x662148),
 };
 extern const std::uintptr_t g_class_0x662060[] = {  // base class
@@ -2563,27 +2564,27 @@ extern const std::uintptr_t g_class_0x662078[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::IsvListBase)), 0x1, 0x4, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662090[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWin32Waitable*>)),
     0x2, 0x4, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6620a8[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValListBase<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValListBase<::s3re::game::framework::CWin32Waitable*>)),
     0x3, 0x4, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6620c0[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSList<::s3re::game::framework::CWin32Waitable*>)),
     0x4, 0x4, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6620d8[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWin32Waitable>)),
     0x5, 0x4, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6620f0[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSList<::s3re::game::framework::CWin32Waitable>)),
     0x6, 0x4, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662108[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWin32Waitable>)),
     0x8, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662120[] = {  // base classes
@@ -2596,7 +2597,7 @@ extern const std::uintptr_t g_class_0x662148[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x662158[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWin32Waitable>)),
     S3RE_CLASS_DATA(0x662148),
 };
 extern const std::uintptr_t g_class_0x662170[] = {  // complete object locator
@@ -2620,23 +2621,23 @@ extern const std::uintptr_t g_class_0x6621d0[] = {  // complete object locator
     S3RE_CLASS_DATA(0x6621c0),
 };
 extern const std::uintptr_t g_class_0x6621e8[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWin32Waitable*>)),
     0x2, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662200[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValListBase<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValListBase<::s3re::game::framework::CWin32Waitable*>)),
     0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662218[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSList<::s3re::game::framework::CWin32Waitable*>)),
     0x4, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662230[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWin32Waitable>)),
     0x5, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662248[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSList<::s3re::game::framework::CWin32Waitable>)),
     0x6, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662260[] = {  // base classes
@@ -2649,7 +2650,7 @@ extern const std::uintptr_t g_class_0x662280[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x662290[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSList<::s3re::game::framework::CWin32Waitable>)),
     S3RE_CLASS_DATA(0x662280),
 };
 extern const std::uintptr_t g_class_0x6622a8[] = {  // base classes
@@ -2661,7 +2662,7 @@ extern const std::uintptr_t g_class_0x6622c0[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x6622d0[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSList<::s3re::game::framework::CWin32Waitable*>)),
     S3RE_CLASS_DATA(0x6622c0),
 };
 extern const std::uintptr_t g_class_0x6622e8[] = {  // base class
@@ -2818,7 +2819,7 @@ extern const std::uintptr_t g_class_0x6626b0[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x6626c0[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValListBase<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValListBase<::s3re::game::framework::CWin32Waitable*>)),
     S3RE_CLASS_DATA(0x6626b0),
 };
 extern const std::uintptr_t g_class_0x6626d8[] = {  // base classes
@@ -2829,7 +2830,7 @@ extern const std::uintptr_t g_class_0x6626e8[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x6626f8[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWaitable*>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWin32Waitable*>)),
     S3RE_CLASS_DATA(0x6626e8),
 };
 extern const std::uintptr_t g_class_0x662710[] = {  // base classes
@@ -2848,11 +2849,11 @@ extern const std::uintptr_t g_class_0x662760[] = {  // base class
     S3RE_CLASS_DATA(0x69bec0), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662778[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWin32Waitable>)),
     0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x662790[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWin32Waitable>)),
     0x4, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6627a8[] = {  // base classes
@@ -2864,7 +2865,7 @@ extern const std::uintptr_t g_class_0x6627c0[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x6627d0[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWin32Waitable>)),
     S3RE_CLASS_DATA(0x6627c0),
 };
 extern const std::uintptr_t g_class_0x6627e8[] = {  // base classes
@@ -2876,7 +2877,7 @@ extern const std::uintptr_t g_class_0x662808[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x662818[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWin32Waitable>)),
     S3RE_CLASS_DATA(0x662808),
 };
 extern const std::uintptr_t g_class_0x662830[] = {  // base classes
@@ -2888,7 +2889,7 @@ extern const std::uintptr_t g_class_0x662848[] = {  // class hierarchy
 };
 extern const std::uintptr_t g_class_0x662858[] = {  // complete object locator
     0, 0x0, 0x0,
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWaitable>)),
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWin32Waitable>)),
     S3RE_CLASS_DATA(0x662848),
 };
 extern const std::uintptr_t g_class_0x662870[] = {  // complete object locator
@@ -2916,7 +2917,8 @@ extern const std::uintptr_t g_class_0x662900[] = {  // base class
     S3RE_CLASS_DATA(0x695b88), 0x0, 0x0, 0x0, 0x4, 0x0,
 };
 extern const std::uintptr_t g_class_0x662918[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWaitable)), 0x3, 0x0, 0x0, 0x4, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32Waitable)), 0x3, 0x0, 0x0, 0x4,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x662930[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CThread)), 0x4, 0x0, 0x0, 0x4, 0x10,
@@ -5388,8 +5390,8 @@ extern const std::uintptr_t g_class_0x666418[] = {  // base class
     S3RE_CLASS_DATA(0x695b88), 0x0, 0x4, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666430[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWaitable)), 0x3, 0x4, 0xffffffff, 0x0,
-    0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32Waitable)), 0x3, 0x4, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666448[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CObject)), 0x0, 0x0, 0xffffffff, 0x0,
@@ -5528,8 +5530,8 @@ extern const std::uintptr_t g_class_0x666778[] = {  // base class
     S3RE_CLASS_DATA(0x695b88), 0x0, 0x2c, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x666790[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWaitable)), 0x3, 0x2c, 0xffffffff, 0x0,
-    0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32Waitable)), 0x3, 0x2c, 0xffffffff,
+    0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6667a8[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CPlayer)), 0x1, 0x0, 0xffffffff, 0x0,
@@ -7239,7 +7241,7 @@ extern const std::uintptr_t g_class_0x668ed8[] = {  // complete object locator
     S3RE_CLASS_DATA(0x668ec8),
 };
 extern const std::uintptr_t g_class_0x668ef0[] = {  // complete object locator
-    0, 0x4, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWaitable)),
+    0, 0x4, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32Waitable)),
     S3RE_CLASS_DATA(0x668f20),
 };
 extern const std::uintptr_t g_class_0x668f08[] = {  // base classes
@@ -7250,7 +7252,7 @@ extern const std::uintptr_t g_class_0x668f20[] = {  // class hierarchy
     0, 1, 4, S3RE_CLASS_DATA(0x668f08),
 };
 extern const std::uintptr_t g_class_0x668f30[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWaitable)),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CWin32Waitable)),
     S3RE_CLASS_DATA(0x668f20),
 };
 extern const std::uintptr_t g_class_0x668f44[] = {  // base classes

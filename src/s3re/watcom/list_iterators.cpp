@@ -145,7 +145,7 @@ SkipListIterBase* __fastcall SkipListIterConstructor_609fd0(SkipListIterBase* se
 // Purpose: Constructors of iterators over the network thread's waitables
 // and the game threads' list.
 s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_463be0(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
-    return ::new (self) WCPtrSListIter<game::framework::CWaitable>(list);
+    return ::new (self) WCPtrSListIter<game::framework::CWin32Waitable>(list);
 }
 s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::IsvSListIter* self, void*, s3re::watcom::IsvSList* list) {
     S3RE_ORIGINAL_VTABLE(self, kWCValListIterBase_CGameThreadP);  // (abstract)

@@ -43,7 +43,7 @@ struct CFTPThread : framework::CMessagedThread {
     std::uint32_t error;             // +0x90 the caught error's code
     msvc6::String status;            // +0x94
 
-    // Waits up to `timeout` ms for the thread's end (CWaitable's Wait).
+    // Waits up to `timeout` ms for the thread's end (CWin32Waitable's Wait).
     void Stop(std::uint32_t timeout, std::uint32_t throwOnTimeout) { Wait(timeout, throwOnTimeout); }
     void Delete() { delete static_cast<framework::CThread*>(this); }
 

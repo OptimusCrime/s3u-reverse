@@ -113,7 +113,7 @@ void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3r
 
 void __fastcall DirectX_CGameApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameApp>* self, void* edx);
 void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CGameThread>* self, void* edx);
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void* edx);
+void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void* edx);
 void __fastcall DirectX_CGameAppDraw_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CGameAppDraw>* self, void* edx);
 void __fastcall Win32_CMessagedThread_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CMessagedThread>* self, void* edx);
 void __fastcall Win32_CWindowedApp_Destructor(s3re::game::framework::ThreadThis<s3re::game::framework::CWindowedApp>* self, void* edx);
@@ -269,7 +269,7 @@ void __fastcall Win32_CWin32WaitableBag_CGameThread_Destructor(s3re::game::frame
 
 // Purpose: destructor of a bag of waitables (the menu's network thread
 // waits on one): deletes the waitables still in it.
-void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void* /*edx*/) {
+void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void* /*edx*/) {
     watcom::DestroyInPlace(self);
 }
 

@@ -474,11 +474,11 @@ S3RE_VTABLE(kCLocalPlayer_waitable, 0x65ce60);   // its Win32::CWaitable part (+
 S3RE_VTABLE(kCLocalPlayer_handle, 0x65ce54);     // its CWin32Handle part (+0x30)
 S3RE_VTABLE(kCRemotePlayer, 0x65ce90);           // DirectX::CRemotePlayer
 S3RE_VTABLE(kCDirectInputDevice_construct, 0x65cc84);  // during the constructor
-S3RE_VTABLE(kCDirectInputDevice_waitable, 0x65cc74);   // its CWaitable part (+4)
+S3RE_VTABLE(kCDirectInputDevice_waitable, 0x65cc74);   // its CWin32Waitable part (+4)
 S3RE_VTABLE(kCDirectInputDevice, 0x65cc6c);      // DirectX::CDirectInputDevice
 S3RE_VTABLE(kCDirectInputDevice_handle, 0x65cc60);  // its CWin32Handle part (+8)
 S3RE_VTABLE(kCDIMouse, 0x65cca8);                // DirectX::CDIMouse
-S3RE_VTABLE(kCDIMouse_waitable, 0x65cc98);       // its CWaitable part (+4)
+S3RE_VTABLE(kCDIMouse_waitable, 0x65cc98);       // its CWin32Waitable part (+4)
 S3RE_VTABLE(kCDIMouse_handle, 0x65cc8c);         // its CWin32Handle part (+8)
 S3RE_VTABLE(kCMouseSurface, 0x6574f8);           // Dirk::CMouseSurface (graphics/mouse_surface.cpp)
 S3RE_VTABLE(kCTextSurface, 0x6587f0);            // Dirk::CTextSurface (graphics/text_surface.cpp)

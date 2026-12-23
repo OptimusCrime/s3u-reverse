@@ -109,7 +109,7 @@ constexpr std::uint32_t kLineDestroyWindow = 526;
 using HandleSetFn = std::uint32_t(__fastcall*)(void* self, void* edx, void* handle, std::uint32_t owned);
 
 // The handle of a waitable object (its CWin32Handle part at +4).
-void* HandleOf(const framework::CWaitable* self) {
+void* HandleOf(const framework::CWin32Waitable* self) {
     return self->handle;
 }
 
@@ -140,7 +140,7 @@ std::uint32_t Verify(std::uint32_t result, const char* expression, const char* f
 }
 
 // The Create members: VERIFY(handle != NULL), then the handle is kept.
-std::uint32_t KeepHandle(framework::CWaitable* self, void* handle, const GameText& expression, std::uint32_t line) {
+std::uint32_t KeepHandle(framework::CWin32Waitable* self, void* handle, const GameText& expression, std::uint32_t line) {
     if (handle == nullptr) {
         ThrowLastError(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
@@ -152,14 +152,14 @@ std::uint32_t KeepHandle(framework::CWaitable* self, void* handle, const GameTex
 std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
 void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
-std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void* edx, std::uint32_t count);
+std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
-void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
+void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner, const char* name);
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* edx, std::uint32_t timeout,
+std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
@@ -197,7 +197,7 @@ S3RE_HOOK(0x0053e830, Win32_CSemaphore_Release, MemberArgFn, Original_Win32_CSem
           Win32_CSemaphore_Release);
 
 // Purpose: releases a semaphore `count` times.
-std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWaitable* self, void* /*edx*/, std::uint32_t count) {
+std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* /*edx*/, std::uint32_t count) {
     const auto result = static_cast<std::uint32_t>(
         g_importReleaseSemaphore.get()(HandleOf(self), static_cast<std::int32_t>(count), nullptr));
     return Verify(result, texts::kVerifyReleaseSemaphore.c_str(), texts::kSynchronizeIpp.c_str(),
@@ -220,7 +220,7 @@ S3RE_HOOK(0x0060c7a0, Win32_CSemaphore_Create, Member4Fn, Original_Win32_CSemaph
           Win32_CSemaphore_Create);
 
 // Purpose: creates the Windows semaphore of a CSemaphore.
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                                  std::uint32_t initial, std::uint32_t maximum, const char* name) {
     void* const handle = g_importCreateSemaphoreA.get()(security,
                                                          static_cast<std::int32_t>(initial),
@@ -232,7 +232,7 @@ std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, voi
 S3RE_HOOK(0x0060ca30, Win32_CMutex_Create,decltype(&Win32_CMutex_Create), Original_Win32_CMutex_Create, Win32_CMutex_Create);
 
 // Purpose: creates the Windows mutex of a CMutex.
-void __fastcall Win32_CMutex_Create(framework::CWaitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner, const char* name) {
     void* const handle = g_importCreateMutexA.get()(security, initialOwner,
                                                      name);
@@ -244,12 +244,12 @@ S3RE_HOOK(0x0060c060, Win32_CWin32Waitable_Wait, decltype(&Win32_CWin32Waitable_
 
 // Purpose: waits for an event, thread or other handle; a timeout either
 // throws CTimeout or returns false.
-std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWaitable* self, void* /*edx*/, std::uint32_t timeout,
+std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* /*edx*/, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout) {
-    return self->CWaitable::Wait(timeout, throwOnTimeout);
+    return self->CWin32Waitable::Wait(timeout, throwOnTimeout);
 }
 
-std::uint32_t framework::CWaitable::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
+std::uint32_t framework::CWin32Waitable::Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) {
     const std::uint32_t result = g_importWaitForSingleObject.get()(handle, timeout);
     if (result == kWaitTimeout) {
         if ((throwOnTimeout & 0xFF) == 0) {

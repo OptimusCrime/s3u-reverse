@@ -278,7 +278,7 @@ Object* VirtualBaseDeletingDestructor(Destructor destructor, std::uint32_t offse
 }
 
 // The "sub" kind: `self` is the object's second base, its CWin32Handle at
-// `offset` (CWaitable::handle).
+// `offset` (CWin32Waitable::handle).
 template <typename Object, typename Destructor>
 Object* SubobjectDeletingDestructor(Destructor destructor, std::uint32_t offset, game::framework::CWin32Handle* self,
                                     std::uint32_t flags) {
@@ -661,7 +661,7 @@ s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_462b80(s3re::watcom:
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_462ba0(s3re::watcom::IsvSList* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00462bc0, watcom::SListDestructor_462bc0), self, flags);  // WCValSList_Win32_CWin32Waitable
 }
-s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWaitable>* self, void*, std::uint32_t flags) {
+s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* __fastcall ScalarDeletingDestructor_4639a0(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00463020, game::Win32_CWin32WaitableBag_Waitable_Destructor), self, flags);  // Win32::CWin32WaitableBag_Win32_CWin32Waitable
 }
 s3re::game::gfx::CMouseSurface* __fastcall ScalarDeletingDestructor_469050(s3re::game::gfx::CMouseSurface* self, void*, std::uint32_t flags) {
@@ -823,8 +823,8 @@ s3re::game::framework::CGameThread* __fastcall ScalarDeletingDestructor_5b6070(s
 s3re::game::framework::CGameDrawThread* __fastcall ScalarDeletingDestructor_5b6570(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
     return SubobjectDeletingDestructor<s3re::game::framework::CGameDrawThread>(S3RE_CALL(0x005b65a0, game::DirectX_CGameDrawThread_Destroy), 0x4, self, flags);  // DirectX::CGameDrawThread
 }
-s3re::game::framework::CWaitable* __fastcall ScalarDeletingDestructor_60bf90(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
-    return SubobjectDeletingDestructor<s3re::game::framework::CWaitable>(S3RE_CALL(0x0060bfe0, game::Win32_CWin32Waitable_Destroy), 0x4, self, flags);  // Win32::CWin32Waitable
+s3re::game::framework::CWin32Waitable* __fastcall ScalarDeletingDestructor_60bf90(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
+    return SubobjectDeletingDestructor<s3re::game::framework::CWin32Waitable>(S3RE_CALL(0x0060bfe0, game::Win32_CWin32Waitable_Destroy), 0x4, self, flags);  // Win32::CWin32Waitable
 }
 s3re::game::framework::CEvent* __fastcall ScalarDeletingDestructor_60ca00(s3re::game::framework::CWin32Handle* self, void*, std::uint32_t flags) {
     return SubobjectDeletingDestructor<s3re::game::framework::CEvent>(S3RE_CALL_AS(0x0060c790, JmpThunk_60c790, void(__fastcall*)(s3re::game::framework::CWin32Handle*, void*)), 0x4, self, flags);  // Win32::CEvent

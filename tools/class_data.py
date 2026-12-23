@@ -153,9 +153,9 @@ CPP_CLASSES = {
     "LobbyClient::priv::CHelperThread": ("::s3re::game::lobby::HelperThread", "game/net/lobby_client_layout.h"),
     "Menus::priv::CFTPThread": ("::s3re::game::menus::CFTPThread", "game/net/ftp_thread_layout.h"),
     "Win32::CThread": ("::s3re::game::framework::CThread", "game/framework/thread_layout.h"),
-    "Win32::CWaitable": ("::s3re::game::framework::CWaitableRoot", "game/framework/thread_layout.h"),
+    "Win32::CWaitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
     "Win32::CWin32Handle": ("::s3re::game::framework::CWin32Handle", "game/framework/thread_layout.h"),
-    "Win32::CWin32Waitable": ("::s3re::game::framework::CWaitable", "game/framework/thread_layout.h"),
+    "Win32::CWin32Waitable": ("::s3re::game::framework::CWin32Waitable", "game/framework/thread_layout.h"),
     "CLandscapeSurface": ("::s3re::game::framework::CLandscapeSurface", "game/framework/framework_layout.h"),
     "Dirk::CMouseSurface": ("::s3re::game::gfx::CMouseSurface", "game/graphics/mouse_surface_layout.h"),
     "DirectX::CFlipSurface": ("::s3re::game::framework::CFlipSurface", "game/framework/framework_layout.h"),
@@ -298,9 +298,9 @@ CPP_CLASSES = {
     "WCListIterBase":
         ("::s3re::watcom::IsvSListIter", "watcom/isv_slist.h"),
     "WCPtrSListIter<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+        ("::s3re::watcom::WCPtrSListIter<::s3re::game::framework::CWin32Waitable>", "watcom/value_slist_iter.h"),
     "WCPtrConstSListIter<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWaitable>", "watcom/value_slist_iter.h"),
+        ("::s3re::watcom::WCPtrConstSListIter<::s3re::game::framework::CWin32Waitable>", "watcom/value_slist_iter.h"),
     "WCValListIterBase<class DirectX::CGameThread *,class WCPtrSList<class DirectX::CGameThread>,class WCNIsvSLink<class DirectX::CGameThread *> >":
         ("::s3re::watcom::WCValListIterBase<::s3re::game::framework::CGameThread*>", "watcom/value_slist_iter.h"),
     "WCPtrSListIter<class DirectX::CGameThread>":
@@ -347,19 +347,19 @@ CPP_CLASSES = {
     "WCQueue<class LobbyClient::CStatusMessage,class WCValSList<class LobbyClient::CStatusMessage> >":
         ("::s3re::watcom::WCQueue<::s3re::game::lobby::StatusMessage>", "game/net/lobby_client_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCValListBase<class Win32::CWin32Waitable *,class WCIsvSListBase<class WCNIsvSLink<class Win32::CWin32Waitable *> >,class WCNIsvSLink<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCValListBase<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCValSList<class Win32::CWin32Waitable *>":
-        ("::s3re::watcom::WCValSList<::s3re::game::framework::CWaitable*>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCValSList<::s3re::game::framework::CWin32Waitable*>", "game/framework/thread_layout.h"),
     "WCPtrListBase<class Win32::CWin32Waitable,class WCValSList<class Win32::CWin32Waitable *> >":
-        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCPtrListBase<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "Win32::CWin32WaitableBag<class Win32::CWin32Waitable>":
-        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "Win32::CWin32WaitableBag<class DirectX::CGameThread>":
         ("::s3re::game::framework::CWin32WaitableBag<::s3re::game::framework::CGameThread>", "game/framework/thread_layout.h"),
     "WCPtrSList<class Win32::CWin32Waitable>":
-        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWaitable>", "game/framework/thread_layout.h"),
+        ("::s3re::watcom::WCPtrSList<::s3re::game::framework::CWin32Waitable>", "game/framework/thread_layout.h"),
     "WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >":
         ("::s3re::watcom::WCIsvSListBase<::s3re::game::framework::CGameThread*>", "game/framework/thread_layout.h"),
     "WCValListBase<class DirectX::CGameThread *,class WCIsvSListBase<class WCNIsvSLink<class DirectX::CGameThread *> >,class WCNIsvSLink<class DirectX::CGameThread *> >":

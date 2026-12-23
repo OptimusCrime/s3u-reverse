@@ -500,7 +500,7 @@ def check_surface(p, c, name, alone, vbptrs, flip):
 
 # Win32::CWin32WaitableBag<T>: T, and the function that builds an object to
 # put into the bag (None: only an empty bag).
-BAGS = {"CWaitable": "?Win32_CEvent_Construct@game@s3re@@", "CGameThread": None}
+BAGS = {"CWin32Waitable": "?Win32_CEvent_Construct@game@s3re@@", "CGameThread": None}
 BAG_BYTES = 0x1C
 
 

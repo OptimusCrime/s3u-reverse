@@ -95,10 +95,10 @@ framework::CWin32Handle::~CWin32Handle() noexcept(false) {
 // Purpose: Destroys a waitable object (event, thread...): frees the list
 // of objects waited for together with it, then the handle.
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*) {
-    ObjectOf<framework::CWaitable>(self)->CWaitable::~CWaitable();
+    ObjectOf<framework::CWin32Waitable>(self)->CWin32Waitable::~CWin32Waitable();
 }
 
-framework::CWaitable::~CWaitable() noexcept(false) {
+framework::CWin32Waitable::~CWin32Waitable() noexcept(false) {
     CWin32Handle* const handlePart = this;
     S3RE_ORIGINAL_VTABLE(this, kCWin32Waitable);
     S3RE_ORIGINAL_VTABLE(handlePart, kCWin32Waitable_sub4);
@@ -327,9 +327,9 @@ std::uint32_t CallWrongWaitable(void* self, bool original, std::uint32_t flags) 
         return CallWaitable(self, true, flags);
     }
     auto* const handle = static_cast<framework::CWin32Handle*>(self);
-    framework::CWaitableBag* const bag = ObjectOf<framework::CWaitable>(handle)->bag;
+    framework::CWaitableBag* const bag = ObjectOf<framework::CWin32Waitable>(handle)->bag;
     Win32_CWin32Waitable_Destroy(handle, nullptr);
-    ObjectOf<framework::CWaitable>(handle)->bag = bag;
+    ObjectOf<framework::CWin32Waitable>(handle)->bag = bag;
     return 0;
 }
 

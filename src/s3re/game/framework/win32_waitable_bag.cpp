@@ -100,7 +100,7 @@ std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, 
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
 
-using framework::CWaitable;
+using framework::CWin32Waitable;
 using framework::CWaitableBag;
 using framework::Win32Handle;
 using msvc6::String;
@@ -127,7 +127,7 @@ std::uint32_t Word(const void* p) {
 // 0x60da61..0x60daf8: the array of the waitables' handles.
 // `file`: the source file name the inlined copy names (two copies).
 Win32Handle* CollectHandles(CWaitableBag* bag, const char* file) {
-    watcom::WCPtrConstSListIter<CWaitable> iterator(bag);
+    watcom::WCPtrConstSListIter<CWin32Waitable> iterator(bag);
     Win32Handle* const handles = static_cast<Win32Handle*>(
         msvc6::GameOperatorNew(static_cast<std::uint32_t>(bag->count) * sizeof(Win32Handle)));
     if (handles == nullptr) {

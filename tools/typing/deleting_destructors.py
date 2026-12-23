@@ -35,7 +35,7 @@ OBJECTS = {
     "ScalarDeletingDestructor_5be3c0": FRAMEWORK + "CException",  # DirectX::CDirectDrawException
     "ScalarDeletingDestructor_5bfff0": FRAMEWORK + "CException",  # DirectX::CDirectPlayException
     "ScalarDeletingDestructor_613bb0": FRAMEWORK + "CException",  # Win32::CMMException
-    "ScalarDeletingDestructor_4639a0": FRAMEWORK + "CWin32WaitableBag<" + FRAMEWORK + "CWaitable>",
+    "ScalarDeletingDestructor_4639a0": FRAMEWORK + "CWin32WaitableBag<" + FRAMEWORK + "CWin32Waitable>",
     "ScalarDeletingDestructor_5b8440": FRAMEWORK + "CWin32WaitableBag<" + FRAMEWORK + "CGameThread>",
     # through jump thunks
     "ScalarDeletingDestructor_49cb50": FRAMEWORK + "CLMGeneric",  # jmp ~CLMGeneric
@@ -47,7 +47,7 @@ OBJECTS = {
 SUB_OBJECTS = {
     "ScalarDeletingDestructor_5b6070": FRAMEWORK + "CGameThread",
     "ScalarDeletingDestructor_5b6570": FRAMEWORK + "CGameDrawThread",
-    "ScalarDeletingDestructor_60bf90": FRAMEWORK + "CWaitable",
+    "ScalarDeletingDestructor_60bf90": FRAMEWORK + "CWin32Waitable",
     "ScalarDeletingDestructor_60ca00": FRAMEWORK + "CEvent",
     "ScalarDeletingDestructor_60cf70": FRAMEWORK + "CTimer",
     "ScalarDeletingDestructor_60dfc0": FRAMEWORK + "CThread",

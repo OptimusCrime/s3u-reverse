@@ -521,7 +521,7 @@ CLogicThread* __fastcall WrongMusicTrack(CLogicThread* self, void* edx) {
 // Wrong: the list vtables in the other order.
 CLogicThread* __fastcall WrongListVtable(CLogicThread* self, void* edx) {
     CLogicThread_Construct(self, edx);
-    msvc6::StoreVtableWord(static_cast<watcom::WCPtrSList<framework::CWaitable>*>(self->wait_set.get()),
+    msvc6::StoreVtableWord(static_cast<watcom::WCPtrSList<framework::CWin32Waitable>*>(self->wait_set.get()),
                            vtables::kWCPtrSList_CWin32Waitable);
     return self;
 }

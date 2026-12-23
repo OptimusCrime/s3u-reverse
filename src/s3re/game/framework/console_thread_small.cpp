@@ -197,7 +197,7 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* /*edx*/);          // framework/win32_app_members.cpp
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWaitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  const char* name);            // framework/win32_synchronize.cpp
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp
@@ -289,7 +289,7 @@ constexpr std::uint32_t kValueFromStateOneWithFlag = 14;
 constexpr std::uint32_t kValueFromStateOne = 15;
 
 // Deletes a waitable object (through its handle part, as the compiler does).
-void DeleteWaitable(framework::CWaitable* object) {
+void DeleteWaitable(framework::CWin32Waitable* object) {
     delete object;
 }
 
@@ -358,7 +358,7 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     self->ready_b0 = 0;
     self->main_window->SetActiveMode(self->game_state, 0);
     S3RE_CALL(kAppShutdown, DirectX_CGameAppDraw_Shutdown)(self, nullptr);
-    framework::CWaitable*& graphicsLock = g_graphicsDataLock.get();
+    framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
     if (graphicsLock != nullptr) {
         DeleteWaitable(graphicsLock);
     }
@@ -377,8 +377,8 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
     }
     self->object60 = 0;
     // (through pointers: the original calls both through their vtables)
-    framework::CWaitable* const drawRequest = &self->event78;
-    framework::CWaitable* const draw = &self->event64;
+    framework::CWin32Waitable* const drawRequest = &self->event78;
+    framework::CWin32Waitable* const draw = &self->event64;
     drawRequest->Close();
     draw->Close();
     if ((g_gameSettings->IsMultiplayer() & 0xff) != 0) {
@@ -536,7 +536,7 @@ void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
     self->event64.Create(0, 0, 0, 0);
     const std::uint32_t localPlayer =
         g_gameSettings.get().LocalPlayerId() & 0xff;
-    framework::CWaitable*& graphicsLock = g_graphicsDataLock.get();
+    framework::CWin32Waitable*& graphicsLock = g_graphicsDataLock.get();
     graphicsLock = NewObject<framework::CSemaphore>(kSemaphoreBytes, [](framework::CSemaphore* block) {
         return S3RE_CALL(kSemaphoreConstruct, Win32_CSemaphore_Construct)(block, nullptr);
     });
@@ -907,9 +907,9 @@ void MakeDestroyable(std::uint8_t* image) {
     thread->threads.allocator = nullptr;
     thread->threads.last = nullptr;
     thread->threads.count = 0;
-    for (framework::CWaitable* const waitable :
-         {static_cast<framework::CWaitable*>(&thread->event64), static_cast<framework::CWaitable*>(&thread->event78),
-          static_cast<framework::CWaitable*>(&thread->mutex_c0)}) {
+    for (framework::CWin32Waitable* const waitable : {static_cast<framework::CWin32Waitable*>(&thread->event64),
+                                                      static_cast<framework::CWin32Waitable*>(&thread->event78),
+                                                      static_cast<framework::CWin32Waitable*>(&thread->mutex_c0)}) {
         waitable->owned = 0;
         waitable->bag = nullptr;
     }
@@ -943,9 +943,9 @@ StateOutcome RunState(const std::vector<std::uint8_t>& start, std::uint32_t mult
     for (std::size_t at : {std::size_t{0x104}, std::size_t{0x114}, std::size_t{0x124}, std::size_t{0x154}}) {
         put(at, reinterpret_cast<std::uintptr_t>(kSubobjectVtable));
     }
-    framework::CWaitable*& lock = g_graphicsDataLock.get();
+    framework::CWin32Waitable*& lock = g_graphicsDataLock.get();
     auto* const savedLock = lock;
-    lock = (mask & 16) != 0 ? nullptr : reinterpret_cast<framework::CWaitable*>(g_stateBase + 0x120);
+    lock = (mask & 16) != 0 ? nullptr : reinterpret_cast<framework::CWin32Waitable*>(g_stateBase + 0x120);
     test::PatchJump(kOperatorDeleteAddress, reinterpret_cast<const void*>(&FakeOperatorDelete));
     test::PatchJump(kOperatorNewAddress, reinterpret_cast<const void*>(&FakeOperatorNew));
     framework::CEvent* savedMouse = nullptr;

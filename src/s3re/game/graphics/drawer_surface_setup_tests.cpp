@@ -332,7 +332,7 @@ Outcome Run(InitSurfacesTestFn f, const Case& c, CDrawer* drawer, const std::vec
     gfx::CGraphicsData* const savedGfx = g_gfxData.get();
     void* const savedSound = g_soundData.get();
     g_campaignMission.get() = static_cast<std::int32_t>(c.mission);
-    g_graphicsDataLock.get() = reinterpret_cast<framework::CWaitable*>(&g_locks[0]);
+    g_graphicsDataLock.get() = reinterpret_cast<framework::CWin32Waitable*>(&g_locks[0]);
     g_mouseTypeChanged.get() = reinterpret_cast<framework::CEvent*>(&g_locks[1]);
     {
         DebugLogRecorder debugLogs;

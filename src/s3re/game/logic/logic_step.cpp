@@ -217,7 +217,7 @@ std::uint32_t WaitTime(std::uint32_t kind) {
 }
 
 // Slot 0 of a Win32 waitable: Wait(timeout, throw on timeout).
-void WaitOn(framework::CWaitable* waitable, std::uint32_t kind) {
+void WaitOn(framework::CWin32Waitable* waitable, std::uint32_t kind) {
     waitable->Wait(WaitTime(kind), kThrowOnTimeout);
 }
 
@@ -598,7 +598,7 @@ struct StepGlobals {
     std::int32_t reminders;
     std::uint8_t option2a;
     std::uint16_t cursor;
-    framework::CWaitable* lock;
+    framework::CWin32Waitable* lock;
     std::uint16_t history[32];
     std::int32_t revealMap;
 
@@ -769,7 +769,7 @@ StepOutcome RunStep(const StepCase& c, StepFn step, std::uint8_t* buffer) {
         }
     }
     StepGlobals globals = c.globals;
-    globals.lock = reinterpret_cast<framework::CWaitable*>(lock);
+    globals.lock = reinterpret_cast<framework::CWin32Waitable*>(lock);
     globals.Write();
 
     StepLog log;
