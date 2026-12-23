@@ -450,8 +450,8 @@ void CompareLoad(test::Context& ctx, LoadSaveGameFn candidate, const std::string
         // The dictionaries' value slots are never written (operator new
         // leaves them as they were on the heap, in both).
         for (CMapFile* file : {a.get()->map_file, b.get()->map_file}) {
-            file->chunks.value_slot = 0;
-            file->references.value_slot = 0;
+            file->chunks->last.value = nullptr;
+            file->references->last.value = 0;
         }
         CompareFiles(ctx, a.get()->map_file, b.get()->map_file);
     }
@@ -981,8 +981,8 @@ void CompareNewGame(test::Context& ctx, NewGameFn candidate, const std::string& 
                  static_cast<unsigned>(logA.size()), static_cast<unsigned>(logB.size()));
     }
     for (CMapFile* file : {fileA, fileB}) {
-        file->chunks.value_slot = 0;
-        file->references.value_slot = 0;
+        file->chunks->last.value = nullptr;
+        file->references->last.value = 0;
     }
     CompareFiles(ctx, fileA, fileB);
     msvc6::String_Destroy(&name, nullptr);

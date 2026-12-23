@@ -40,13 +40,12 @@ static_assert(sizeof(void*) == 4, "the layouts below assume a 32-bit build");
 // CWin32Handle whose handle is a file (CreateFileA). Members:
 // win32_mapping.cpp.
 
-// WCValOrderedVector<void*> as Win32::CFileMapping embeds it (0x1c bytes;
-// vtable 0x65d9d0, slot 3 = WCOrderedVectorBase::base_find_from 0x499da0):
-// the watcom::PtrVector layout plus the growth step. The constructor
-// leaves unk04 = 0x7f (probably the Watcom container's exception-state
-// flags; never read by the mapping code).
-using WCPtrOrderedVector = watcom::ValueVector<std::uint8_t*>;
-static_assert(sizeof(WCPtrOrderedVector) == 0x1c);
+// The views of a Win32::CFileMapping (vtable 0x65d9d0, slot 3 =
+// WCOrderedVectorBase::base_find_from 0x499da0). The mapping's constructor
+// turns all of the container's exceptions on (0x7f; never read by the
+// mapping code).
+using ViewVector = watcom::WCValOrderedVector<void*>;
+static_assert(sizeof(ViewVector) == 0x1c);
 
 // Win32::CFileMapping (vtable 0x65d9c4, 0x2c bytes from CGraphicsData's
 // operator new): a CWin32Handle holding the mapping object, the CFile it
@@ -57,7 +56,7 @@ struct CFileMapping : CWin32Handle {
     std::uint32_t Close() override;            // slot 1: 0x61a7a0 (deletes the file too; EAX: not used)
 
     CFile* file;                // +0x0c the file or null (a mapping of the paging file)
-    WCPtrOrderedVector views;   // +0x10 addresses returned by MapView
+    msvc6::ObjectBytes<ViewVector> views;  // +0x10 addresses returned by MapView
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CFileMapping* Construct();

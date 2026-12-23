@@ -24,7 +24,6 @@ namespace s3re::game {
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
 using fileformats::CMapFileStream;
-using fileformats::SkipListDict;
 
 bool __fastcall CMapFileStream_HasError(CMapFileStream* self, void* edx);
 void __fastcall CMapFile_SetMemoryOnly(CMapFile* self, void* edx);
@@ -222,7 +221,7 @@ ChunkHeader* __fastcall WrongGetChunk(CMapFile* self, void* edx, std::uint32_t t
 // Deliberately wrong: never frees, only counts down.
 std::uint32_t __fastcall WrongReleaseChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    for (const Entry& entry : Entries(self->references)) {
+    for (const Entry& entry : Entries(*self->references->Plain())) {
         if (entry.key == key && entry.value > 1) {
             return CMapFile_ReleaseChunk(self, edx, type, subIndex);
         }

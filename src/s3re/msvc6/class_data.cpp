@@ -4040,10 +4040,12 @@ extern const std::uintptr_t g_class_0x6647c8[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x69fba8), S3RE_CLASS_DATA(0x6647b8),
 };
 extern const std::uintptr_t g_class_0x6647e0[] = {  // base class
-    S3RE_CLASS_DATA(0x69fbd0), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<unsigned, void*>)), 0x2, 0x0,
+    0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6647f8[] = {  // base class
-    S3RE_CLASS_DATA(0x69fc10), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<unsigned, void*>)), 0x3, 0x0,
+    0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x664810[] = {  // base classes
     S3RE_CLASS_DATA(0x6647f8), S3RE_CLASS_DATA(0x6647e0), S3RE_CLASS_DATA(0x6602c8),
@@ -4053,7 +4055,9 @@ extern const std::uintptr_t g_class_0x664828[] = {  // class hierarchy
     0, 0, 4, S3RE_CLASS_DATA(0x664810),
 };
 extern const std::uintptr_t g_class_0x664838[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x69fc10), S3RE_CLASS_DATA(0x664828),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<unsigned, void*>)),
+    S3RE_CLASS_DATA(0x664828),
 };
 extern const std::uintptr_t g_class_0x664850[] = {  // base classes
     S3RE_CLASS_DATA(0x664770), S3RE_CLASS_DATA(0x6602c8), S3RE_CLASS_DATA(0x65edc8),
@@ -4071,7 +4075,8 @@ extern const std::uintptr_t g_class_0x664898[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x664888),
 };
 extern const std::uintptr_t g_class_0x6648a8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x69fbd0), S3RE_CLASS_DATA(0x664898),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<unsigned, void*>)),
+    S3RE_CLASS_DATA(0x664898),
 };
 extern const std::uintptr_t g_class_0x6648c0[] = {  // base class
     S3RE_CLASS_DATA(0x69fc58), 0x1, 0x0, 0xffffffff, 0x0, 0x9,
@@ -6490,10 +6495,12 @@ extern const std::uintptr_t g_class_0x668320[] = {  // complete object locator
     0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a3000), S3RE_CLASS_DATA(0x668310),
 };
 extern const std::uintptr_t g_class_0x668338[] = {  // base class
-    S3RE_CLASS_DATA(0x7a3020), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<unsigned, unsigned>)), 0x2, 0x0,
+    0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x668350[] = {  // base class
-    S3RE_CLASS_DATA(0x7a3060), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<unsigned, unsigned>)), 0x3,
+    0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x668368[] = {  // base classes
     S3RE_CLASS_DATA(0x668350), S3RE_CLASS_DATA(0x668338), S3RE_CLASS_DATA(0x6602c8),
@@ -6503,13 +6510,17 @@ extern const std::uintptr_t g_class_0x668380[] = {  // class hierarchy
     0, 0, 4, S3RE_CLASS_DATA(0x668368),
 };
 extern const std::uintptr_t g_class_0x668390[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a3060), S3RE_CLASS_DATA(0x668380),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<unsigned, unsigned>)),
+    S3RE_CLASS_DATA(0x668380),
 };
 extern const std::uintptr_t g_class_0x6683a8[] = {  // base class
-    S3RE_CLASS_DATA(0x7a3088), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<unsigned, ::s3re::game::framework::CSoundEffect*>)),
+    0x2, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6683c0[] = {  // base class
-    S3RE_CLASS_DATA(0x7a30e0), 0x3, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<unsigned, ::s3re::game::framework::CSoundEffect*>)),
+    0x3, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6683d8[] = {  // base classes
     S3RE_CLASS_DATA(0x6683c0), S3RE_CLASS_DATA(0x6683a8), S3RE_CLASS_DATA(0x6602c8),
@@ -6519,7 +6530,9 @@ extern const std::uintptr_t g_class_0x6683f0[] = {  // class hierarchy
     0, 0, 4, S3RE_CLASS_DATA(0x6683d8),
 };
 extern const std::uintptr_t g_class_0x668400[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a30e0), S3RE_CLASS_DATA(0x6683f0),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDict<unsigned, ::s3re::game::framework::CSoundEffect*>)),
+    S3RE_CLASS_DATA(0x6683f0),
 };
 extern const std::uintptr_t g_class_0x668418[] = {  // base classes
     S3RE_CLASS_DATA(0x668338), S3RE_CLASS_DATA(0x6602c8), S3RE_CLASS_DATA(0x65edc8),
@@ -6528,7 +6541,9 @@ extern const std::uintptr_t g_class_0x668428[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x668418),
 };
 extern const std::uintptr_t g_class_0x668438[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a3020), S3RE_CLASS_DATA(0x668428),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<unsigned, unsigned>)),
+    S3RE_CLASS_DATA(0x668428),
 };
 extern const std::uintptr_t g_class_0x668450[] = {  // base classes
     S3RE_CLASS_DATA(0x6683a8), S3RE_CLASS_DATA(0x6602c8), S3RE_CLASS_DATA(0x65edc8),
@@ -6537,13 +6552,16 @@ extern const std::uintptr_t g_class_0x668460[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x668450),
 };
 extern const std::uintptr_t g_class_0x668470[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a3088), S3RE_CLASS_DATA(0x668460),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCSkipListBase<unsigned, ::s3re::game::framework::CSoundEffect*>)),
+    S3RE_CLASS_DATA(0x668460),
 };
 extern const std::uintptr_t g_class_0x668488[] = {  // base class
     S3RE_CLASS_DATA(0x7a3140), 0x1, 0x0, 0xffffffff, 0x0, 0x9,
 };
 extern const std::uintptr_t g_class_0x6684a0[] = {  // base class
-    S3RE_CLASS_DATA(0x7a3198), 0x2, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDictIter<unsigned, ::s3re::game::framework::CSoundEffect*>)),
+    0x2, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x6684b8[] = {  // base classes
     S3RE_CLASS_DATA(0x6684a0), S3RE_CLASS_DATA(0x668488), S3RE_CLASS_DATA(0x6605a0),
@@ -6552,7 +6570,9 @@ extern const std::uintptr_t g_class_0x6684c8[] = {  // class hierarchy
     0, 0, 3, S3RE_CLASS_DATA(0x6684b8),
 };
 extern const std::uintptr_t g_class_0x6684d8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a3198), S3RE_CLASS_DATA(0x6684c8),
+    0, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValSkipListDictIter<unsigned, ::s3re::game::framework::CSoundEffect*>)),
+    S3RE_CLASS_DATA(0x6684c8),
 };
 extern const std::uintptr_t g_class_0x6684f0[] = {  // base class
     S3RE_CLASS_DATA(0x7a3140), 0x1, 0x0, 0xffffffff, 0x0, 0x0,
@@ -7460,7 +7480,8 @@ extern const std::uintptr_t g_class_0x669aa0[] = {  // complete object locator
     S3RE_CLASS_DATA(0x669a90),
 };
 extern const std::uintptr_t g_class_0x669ab8[] = {  // base class
-    S3RE_CLASS_DATA(0x7a5008), 0x4, 0x0, 0xffffffff, 0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValOrderedVector<void*>)), 0x4, 0x0,
+    0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x669ad0[] = {  // base classes
     S3RE_CLASS_DATA(0x669ab8), S3RE_CLASS_DATA(0x662e00), S3RE_CLASS_DATA(0x662570),
@@ -7470,7 +7491,8 @@ extern const std::uintptr_t g_class_0x669ae8[] = {  // class hierarchy
     0, 0, 5, S3RE_CLASS_DATA(0x669ad0),
 };
 extern const std::uintptr_t g_class_0x669af8[] = {  // complete object locator
-    0, 0x0, 0x0, S3RE_CLASS_DATA(0x7a5008), S3RE_CLASS_DATA(0x669ae8),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::watcom::WCValOrderedVector<void*>)),
+    S3RE_CLASS_DATA(0x669ae8),
 };
 extern const std::uintptr_t g_class_0x669b10[] = {  // base class
     reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::framework::CFileMapping)), 0x2, 0x0, 0xffffffff,
@@ -9024,15 +9046,6 @@ std::uintptr_t g_class_0x69fba8[] = {  // type descriptor .?AV?$WCValSkipListDic
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
     0x4c70696b, 0x44747369, 0x40746369, 0x40404849, 0x00000000,
 };
-std::uintptr_t g_class_0x69fbd0[] = {  // type descriptor .?AV?$WCSkipListBase@V?$WCSkipListDictKeyVal@IPAX@@@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,
-    0x7473694c, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463, 0x6c615679,
-    0x41504940, 0x40404058, 0x00000040,
-};
-std::uintptr_t g_class_0x69fc10[] = {  // type descriptor .?AV?$WCValSkipListDict@IPAX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
-    0x4c70696b, 0x44747369, 0x40746369, 0x58415049, 0x00004040,
-};
 std::uintptr_t g_class_0x69fc58[] = {  // type descriptor .?AV?$WCSkipListIterBase@V?$WCSkipListDictKeyVal@IPAX@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,
     0x7473694c, 0x72657449, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463,
@@ -9385,35 +9398,11 @@ std::uintptr_t g_class_0x7a3000[] = {  // type descriptor .?AVCSoundData@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x756f5343, 0x6144646e,
     0x40406174, 0x00000000,
 };
-std::uintptr_t g_class_0x7a3020[] = {  // type descriptor .?AV?$WCSkipListBase@V?$WCSkipListDictKeyVal@II@@@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,
-    0x7473694c, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463, 0x6c615679,
-    0x40494940, 0x00404040,
-};
-std::uintptr_t g_class_0x7a3060[] = {  // type descriptor .?AV?$WCValSkipListDict@II@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
-    0x4c70696b, 0x44747369, 0x40746369, 0x40404949, 0x00000000,
-};
-std::uintptr_t g_class_0x7a3088[] = {  // type descriptor .?AV?$WCSkipListBase@V?$WCSkipListDictKeyVal@IPAVCSoundEffect@DirectX@@@@@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,
-    0x7473694c, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463, 0x6c615679,
-    0x41504940, 0x6f534356, 0x45646e75, 0x63656666, 0x69444074, 0x74636572, 0x40404058, 0x00404040,
-};
-std::uintptr_t g_class_0x7a30e0[] = {  // type descriptor .?AV?$WCValSkipListDict@IPAVCSoundEffect@DirectX@@@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
-    0x4c70696b, 0x44747369, 0x40746369, 0x56415049, 0x756f5343, 0x6645646e, 0x74636566, 0x72694440,
-    0x58746365, 0x40404040, 0x00000000,
-};
 std::uintptr_t g_class_0x7a3140[] = {  // type descriptor .?AV?$WCSkipListIterBase@V?$WCSkipListDictKeyVal@IPAVCSoundEffect@DirectX@@@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x70696b53,
     0x7473694c, 0x72657449, 0x65736142, 0x243f5640, 0x6b534357, 0x694c7069, 0x69447473, 0x654b7463,
     0x6c615679, 0x41504940, 0x6f534356, 0x45646e75, 0x63656666, 0x69444074, 0x74636572, 0x40404058,
     0x00404040,
-};
-std::uintptr_t g_class_0x7a3198[] = {  // type descriptor .?AV?$WCValSkipListDictIter@IPAVCSoundEffect@DirectX@@@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x536c6156,
-    0x4c70696b, 0x44747369, 0x49746369, 0x40726574, 0x56415049, 0x756f5343, 0x6645646e, 0x74636566,
-    0x72694440, 0x58746365, 0x40404040, 0x00000000,
 };
 std::uintptr_t g_class_0x7a35c0[] = {  // type descriptor .?AV?$WCValOrderedVector@VCLMGeneric@Lobby@@@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x4f6c6156,
@@ -9536,10 +9525,6 @@ std::uintptr_t g_class_0x7a4ea8[] = {  // type descriptor .?AVCInternetConnectio
 std::uintptr_t g_class_0x7a4f00[] = {  // type descriptor .?AVCFTPSession@Win32@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x50544643, 0x73736553,
     0x406e6f69, 0x336e6957, 0x00404032,
-};
-std::uintptr_t g_class_0x7a5008[] = {  // type descriptor .?AV?$WCValOrderedVector@PAX@@
-    reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x4357243f, 0x4f6c6156,
-    0x72656472, 0x65566465, 0x726f7463, 0x58415040, 0x00004040,
 };
 std::uintptr_t g_class_0x7a5680[] = {  // type descriptor .?AVstreambuf@@
     reinterpret_cast<std::uintptr_t>(&g_vtable_0x65db8c[1]), 0, 0x56413f2e, 0x65727473, 0x75626d61,

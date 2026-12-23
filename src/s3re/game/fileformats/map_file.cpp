@@ -29,7 +29,7 @@
 //   the second insert's result.
 //
 // The chunk cache is two Watcom skip-list dictionaries (map_file.h,
-// SkipListDict); their code (find 0x60bab0, insert 0x60bbe0, remove
+// ChunkDict and ReferenceDict); their code (find 0x60bab0, insert 0x60bbe0, remove
 // 0x60be20) is called at its S3.EXE address, exactly as the original's
 // inlined find-or-insert does it (key into the dictionary's key slot,
 // find, else insert, value at node - 4). Inserting draws the node's level
@@ -66,7 +66,6 @@ bool __fastcall CMapFileStream_HasError(fileformats::CMapFileStream* self, void*
 using fileformats::ChunkHeader;
 using fileformats::CMapFile;
 using fileformats::CMapFileStream;
-using fileformats::SkipListDict;
 
 namespace fileformats {
 
@@ -105,30 +104,21 @@ constexpr std::uintptr_t kReferenceDictInsert = 0x004a6aa0;  // WCValSkipListDic
 constexpr std::uintptr_t kChunkDictInsert = 0x004a6ba0;      // WCValSkipListDict<uint,void*>::insert(&key, &value)
 
 // Puts the key into the dictionary's key slot and finds its node.
-watcom::SkipLinks* FindNode(SkipListDict& dict, std::uint32_t key) {
-    dict.key_slot = key;
-    return watcom::SkipListOf(&dict)->BaseFind(&dict.key_slot);
+template <typename Dict>
+watcom::SkipLinks* FindNode(Dict& dict, std::uint32_t key) {
+    dict.last.key = key;
+    return dict.Plain()->BaseFind(&dict.last);
 }
 
-// The original's inlined `dict[key]`: find, else insert the key slot's
-// pair; returns the address of the node's value. Insert fails only when
-// operator new does (the original then uses a null pointer).
-std::uint32_t* ValueOf(SkipListDict& dict, std::uint32_t key) {
-    dict.key_slot = key;
-    return watcom::ValueOfNode<std::uint32_t>(watcom::SkipListOf(&dict)->FindOrInsert(&dict.key_slot));
+template <typename Dict>
+std::uint32_t RemoveKey(Dict& dict, std::uint32_t key) {
+    dict.last.key = key;
+    return dict.Plain()->BaseRemove(&dict.last);
 }
 
-std::uint32_t RemoveKey(SkipListDict& dict, std::uint32_t key) {
-    dict.key_slot = key;
-    return watcom::SkipListOf(&dict)->BaseRemove(&dict.key_slot);
-}
-
+// An address as the EAX some members leave.
 std::uint32_t BufferValue(const void* buffer) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer));
-}
-
-ChunkHeader* BufferOf(std::uint32_t value) {
-    return reinterpret_cast<ChunkHeader*>(static_cast<std::uintptr_t>(value));
 }
 
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
@@ -206,11 +196,10 @@ std::uint32_t __fastcall CMapFile_GetChecksum(CMapFile* self, void* /*edx*/) {
 ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
                                           std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    if (FindNode(self->references, key) != nullptr) {
+    if (FindNode(*self->references, key) != nullptr) {
         // 0x4a6132: cached: one more reference.
-        std::uint32_t* count = ValueOf(self->references, key);
-        ++*count;
-        return BufferOf(*ValueOf(self->chunks, key));
+        ++*self->references->ValueOf(key);
+        return static_cast<ChunkHeader*>(*self->chunks->ValueOf(key));
     }
     if (self->memory_only != 0) {
         return nullptr;
@@ -220,8 +209,8 @@ ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::ui
     if (buffer == nullptr) {
         return nullptr;
     }
-    *ValueOf(self->chunks, key) = BufferValue(buffer);
-    *ValueOf(self->references, key) = 1;
+    *self->chunks->ValueOf(key) = buffer;
+    *self->references->ValueOf(key) = 1;
     return buffer;
 }
 
@@ -230,18 +219,17 @@ ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void* /*edx*/, std::ui
 std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
                                                std::uint32_t subIndex) {
     const std::uint32_t key = fileformats::ChunkKey(type, subIndex);
-    if (FindNode(self->references, key) == nullptr) {
+    if (FindNode(*self->references, key) == nullptr) {
         return 0;
     }
-    std::uint32_t* count = ValueOf(self->references, key);
-    --*count;
-    count = ValueOf(self->references, key);
+    --*self->references->ValueOf(key);
+    const int* const count = self->references->ValueOf(key);
     if (*count != 0) {
         return BufferValue(count);
     }
-    msvc6::GameOperatorDelete(BufferOf(*ValueOf(self->chunks, key)));
-    RemoveKey(self->chunks, key);
-    return RemoveKey(self->references, key);
+    msvc6::GameOperatorDelete(*self->chunks->ValueOf(key));
+    RemoveKey(*self->chunks, key);
+    return RemoveKey(*self->references, key);
 }
 
 // Purpose: puts a chunk that exists only in memory into the cache (the
@@ -256,20 +244,20 @@ std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::u
                                                              texts::kSaveGamesFile.c_str(), kAddChunkLine);
     }
     std::memcpy(buffer, data, size);
-    if (FindNode(self->references, key) == nullptr) {
+    if (FindNode(*self->references, key) == nullptr) {
         // 0x4a6509: a new key, with one reference.
         const std::uint32_t one = 1;
         S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(
-            watcom::SkipListOf(&self->references), nullptr, &key, &one);
+            self->references->Plain(), nullptr, &key, &one);
         const std::uint32_t value = BufferValue(buffer);
         return S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(
-            watcom::SkipListOf(&self->chunks), nullptr, &key, &value);
+            self->chunks->Plain(), nullptr, &key, &value);
     }
     // 0x4a6472: replace the cached buffer and add a reference.
-    msvc6::GameOperatorDelete(BufferOf(*ValueOf(self->chunks, key)));
-    ++*ValueOf(self->references, key);
-    std::uint32_t* slot = ValueOf(self->chunks, key);
-    *slot = BufferValue(buffer);
+    msvc6::GameOperatorDelete(*self->chunks->ValueOf(key));
+    ++*self->references->ValueOf(key);
+    void** const slot = self->chunks->ValueOf(key);
+    *slot = buffer;
     return BufferValue(slot);
 }
 
