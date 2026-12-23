@@ -272,7 +272,7 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
         list->AddLine(kLineHeight, 0u);
     }
     list->SetCellFrame(Row(self, team), 0u, kFrameCell, static_cast<std::uint32_t>(team * 2), 0u);
-    const std::uint32_t a = watcom::PtrVector_At(self->humans_per_team->Plain(), team);
+    const std::uint32_t a = watcom::PtrVector_At(self->humans_per_team.Plain(), team);
     list->SetCellUpDown(Row(self, team), 1u, 1u, self->max_players, a);
     Enable(list->GetCellUpDown(Row(self, team), 1u), self->humans_locked == 0);
 
@@ -280,9 +280,9 @@ void FillTeamRow(CGameSetupDialog* self, std::int32_t team, bool addLine) {
     // bounds one less.
     const bool flag = self->single_player != 0;
     const std::uint32_t less = team == 0 ? 1 : 0;
-    const std::uint32_t* b = EntryAddress(*self->computers_per_team->Plain(), team);
-    const std::uint32_t* highAt = EntryAddress(*self->humans_per_team->Plain(), team);
-    const std::uint32_t* lowAt = flag ? EntryAddress(*self->humans_per_team->Plain(), team) : nullptr;
+    const std::uint32_t* b = EntryAddress(*self->computers_per_team.Plain(), team);
+    const std::uint32_t* highAt = EntryAddress(*self->humans_per_team.Plain(), team);
+    const std::uint32_t* lowAt = flag ? EntryAddress(*self->humans_per_team.Plain(), team) : nullptr;
     const std::uint32_t bValue = *b;
     const std::uint32_t high = *highAt - less;
     const std::uint32_t low = flag ? *lowAt - less : 0;
@@ -357,7 +357,7 @@ std::uint32_t __fastcall CGameSetupDialog_UpdateControls(CGameSetupDialog* self,
     __try {
         ::new (f.items.get()) watcom::WCValOrderedVector<String>();
         state = 0;
-        watcom::ConstructIteratorOf<int, String>(&f.iter, &self->team_setups);
+        watcom::ConstructIteratorOf<int, String>(&f.iter, self->team_setups.Plain());
         state = 1;
         self->updating = 1;
         self->goods_dropdown.SetSelection(self->goods_choice);

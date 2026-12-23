@@ -83,6 +83,11 @@ def list_box_at(place):
     return (place + 0x444, *scroll_bar_at(place + 0xC0))
 
 
+def up_down_at(place):
+    """The elements of an up-down that is a member at `place`: its own, its text's, its buttons'."""
+    return (place + 0x224, place + 0xB8, place + 0x15C, place + 0x1DC)
+
+
 def dropdown_at(place):
     """The elements of a drop-down list that is a member at `place`: its own, its field's, arrow's and list's."""
     return (place + 0x66C, place + 0x128, place + 0x1A8, *list_box_at(place + 0x1C8))
@@ -156,6 +161,12 @@ ELEMENTS = {
     "CGameLaunchDialog": (0xCFC, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA, 0), GAME_SPACE,
                           (*list_view_at(0xD0), *(0x68C + 0x80 * k + 0x60 for k in range(5)),
                            *(0x90C + 0x94 * k + 0x74 for k in range(3)), 0xAC8, 0xB0C, 0xB50, 0xB94)),
+    "CGameSetupDialog": (0x32E4, (4, 0x3C), (0, 0, 800, 600), (0, 0, SHARED_DATA, 1), GAME_SPACE,
+                         (0xCC, 0x110, 0x154 + 0x70, 0x1E4, 0x228 + 0x60, 0x2A8, 0x2EC, 0x330, 0x374, 0x3B8,
+                          *dropdown_at(0x400), 0xA8C, *dropdown_at(0xAD0), *(0x115C + 0x94 * k + 0x74 for k in range(5)),
+                          0x1440, 0x1484, *dropdown_at(0x14C8), *dropdown_at(0x1B58), 0x21E4, 0x2228, *up_down_at(0x2270),
+                          0x24B4, *up_down_at(0x24F8), 0x273C, *up_down_at(0x2780), 0x29C4, *list_view_at(0x2A08),
+                          0x2FC4 + 0x74, 0x3058 + 0x74)),
     "CMapSelectDialog": (0x269C, (4, 0x3C), (100, 100, 700, 500), (0, 0, 0), GAME_SPACE,
                          (*(0xC8 + 0x94 * k + 0x74 for k in range(7)), *list_box_at(0x4D8), 0x93C + 0x80,
                           0x9DC, *dropdown_at(0xA20), 0x10AC, *dropdown_at(0x10F0), 0x177C, *dropdown_at(0x17C0),
@@ -190,6 +201,7 @@ DIALOG_CALLEES = {
     "CFTPThread_ConstructFiles": (20, fake_thread), "Win32_CMessagedThread_Start": (4, 0),
     "CLoadGameDialog_FillSaveGameList": (0, 0), "CLoadGameDialog_FillCampaignList": (0, 0), "CMapSelectDialog_FillMapList": (0, 0),  # (they read the disk)
     "Win32_CEvent_Pulse": (0, 0), "CMapSelectDialog_UpdateMapTypeTabs": (0, 0),
+    "CGameSetupDialog_ApplyTeamSetup": (0, 0), "CGameSetupDialog_UpdateControls": (0, 0),
     "Crt_sprintf": (0, None), "Win32_CCDAudio_Play": (8, 0), "Win32_CCDAudio_Stop": (0, 0),
     "DirectX_COffscreenSurface_Create": (8, 0), "DirectX_CSimpleSurface_SetDirectDraw": (4, 0),
     "DirectX_CSimpleSurface_DDBlt": (20, 0), "Lobby_MemoryBlock_Size": (0, 0),

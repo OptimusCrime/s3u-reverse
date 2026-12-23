@@ -13,6 +13,7 @@
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/skip_list.h"
+#include "watcom/value_skip_list.h"
 #include "watcom/value_vectors.h"
 #include "watcom/vector_base.h"
 
@@ -48,45 +49,50 @@ namespace s3re::game {
 
 // CGameSetupDialog: a new game's map, teams and rules.
 struct CGameSetupDialog : ui::CDialog {
+    CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
+                     std::uint32_t singlePlayer);  // 0x484410
+    virtual ~CGameSetupDialog() noexcept(false);  // 0x486950
+    std::uint32_t OnParentChanged(std::uint32_t attached) override;  // slot 26: 0x486e60
+
     s3re::game::menus::CDrawThread* draw_thread;  // 0x00c0
     s3re::game::MenuSharedData* shared;  // 0x00c4
     s3re::game::gfx::CGraphicsData* graphics;  // 0x00c8
     ui::CStaticText title;  // 0x00cc
     ui::CStaticText name_label;  // 0x0110
-    ui::WithElement<ui::CEditControl> name_edit;  // 0x0154
+    ui::CEditControl name_edit;  // 0x0154
     ui::CStaticText map_label;  // 0x01e4
-    ui::WithElement<ui::CImageButton> choose_map_button;  // 0x0228
+    ui::CImageButton choose_map_button;  // 0x0228
     ui::CStaticText folder_label;  // 0x02a8
     ui::CStaticText map_folder_text;  // 0x02ec
     ui::CStaticText map_name_label;  // 0x0330
     ui::CStaticText map_name_text;  // 0x0374
     ui::CStaticText goods_label;  // 0x03b8
     std::uint8_t unk03fc[0x4];
-    ui::WithElement<CDropdown> goods_dropdown;  // 0x0400
+    CDropdown goods_dropdown;  // 0x0400
     ui::CStaticText timeout_label;  // 0x0a8c
-    ui::WithElement<CDropdown> timeout_dropdown;  // 0x0ad0
-    ui::WithElement<ui::CTextButton> fixed_setup_button;  // 0x115c team setup 2, variant 4
-    ui::WithElement<ui::CTextButton> duel_button;  // 0x11f0 probably one player against one: team setup 1, variant 0
-    ui::WithElement<ui::CTextButton> clan_button;  // 0x1284 two teams picked by clan
-    ui::WithElement<ui::CTextButton> amazons_button;  // 0x1318
-    ui::WithElement<ui::CTextButton> goods_objective_button;  // 0x13ac the goods objective ("NGO")
+    CDropdown timeout_dropdown;  // 0x0ad0
+    ui::CTextButton fixed_setup_button;  // 0x115c team setup 2, variant 4
+    ui::CTextButton duel_button;  // 0x11f0 probably one player against one: team setup 1, variant 0
+    ui::CTextButton clan_button;  // 0x1284 two teams picked by clan
+    ui::CTextButton amazons_button;  // 0x1318
+    ui::CTextButton goods_objective_button;  // 0x13ac the goods objective ("NGO")
     ui::CStaticText teams_label;  // 0x1440
     ui::CStaticText setup_label;  // 0x1484
-    ui::WithElement<CDropdown> team_setup_dropdown;  // 0x14c8
+    CDropdown team_setup_dropdown;  // 0x14c8
     std::uint8_t unk1b54[0x4];
-    ui::WithElement<CDropdown> team_variant_dropdown;  // 0x1b58
+    CDropdown team_variant_dropdown;  // 0x1b58
     ui::CStaticText players_label;  // 0x21e4
     ui::CStaticText team_count_label;  // 0x2228
     std::uint8_t unk226c[0x4];
-    ui::WithElement<CUpDown> team_count_updown;  // 0x2270
+    CUpDown team_count_updown;  // 0x2270
     ui::CStaticText per_team_label;  // 0x24b4
-    ui::WithElement<CUpDown> humans_updown;  // 0x24f8 players per team
+    CUpDown humans_updown;  // 0x24f8 players per team
     ui::CStaticText computers_label;  // 0x273c
-    ui::WithElement<CUpDown> computers_updown;  // 0x2780 computer players per team
+    CUpDown computers_updown;  // 0x2780 computer players per team
     ui::CStaticText team_list_label;  // 0x29c4
-    ui::WithElement<ui::CListView> team_list;  // 0x2a08
-    ui::WithElement<ui::CTextButton> cancel_button;  // 0x2fc4
-    ui::WithElement<ui::CTextButton> ok_button;  // 0x3058
+    ui::CListView team_list;  // 0x2a08
+    ui::CTextButton cancel_button;  // 0x2fc4
+    ui::CTextButton ok_button;  // 0x3058
     std::uint8_t unk30ec[0x4];
     ui::CSelectFunctor<CGameSetupDialog> team_setup_functor;  // 0x30f0
     ui::CDefaultFunctor<CGameSetupDialog> choose_map_functor;  // 0x3108
@@ -118,16 +124,14 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint8_t goods_objective;  // 0x31e2 GameSettings +0xcd
     std::uint8_t unk31e3[0x1];
     std::uint32_t ngo_minutes;  // 0x31e4 the goods objective's time-out
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<int>> computers_per_team;  // 0x3204 (its growth step at 0x321c)
-    msvc6::String map_folder;  // 0x3220
-    msvc6::String map_name;  // 0x3230
-    msvc6::String game_name;  // 0x3240
+    watcom::WCValOrderedVector<int> humans_per_team;     // 0x31e8 (its growth step at 0x3200)
+    watcom::WCValOrderedVector<int> computers_per_team;  // 0x3204 (its growth step at 0x321c)
+    framework::StringMember map_folder;  // 0x3220
+    framework::StringMember map_name;  // 0x3230
+    framework::StringMember game_name;  // 0x3240
     std::uint8_t updating;  // 0x3250 UpdateControls runs: ignore the controls' messages
     std::uint8_t unk3251[0x3];
-    watcom::SkipNonTempBase team_setups;  // 0x3254 WCValSkipListDict<int, String>: the map's own setups
-    std::uint32_t team_setups_key;  // 0x32cc
-    msvc6::String team_setups_value;  // 0x32d0
+    watcom::WCValSkipListDict<int, msvc6::String> team_setups;  // 0x3254 the map's own setups
 
     // <generated methods: python tools/class_methods.py gen>
     void ApplyTeamSetup();
@@ -137,7 +141,6 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t OnChooseMap(const s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnGameTypeButton(s3re::game::ui::CScreenElement* sender);
     void OnOk(s3re::game::ui::CScreenElement* arg2);
-    std::uint32_t OnParentChanged(std::uint32_t shown);
     std::uint32_t OnPlayersPerTeamChanged(s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnTeamCountChanged(std::uint32_t arg2);
     std::uint32_t OnTeamListChanged(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4);

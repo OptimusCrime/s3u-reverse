@@ -4,36 +4,14 @@
 // address the virtual base's thunks pass; every member lies below it (the
 // offsets below are this - X).
 //
-// The member kinds (each followed by ~CScreenElement 0x4156b0 on its element
-// unless said otherwise):
-//   static text   the string at element + 0x28 (~string 0x401b60, or
-//                 "erased": erase(0, npos) 0x407b10 and _Tidy(1) 0x402170
-//                 called), then the element;
-//   text button   the string at element - 0x18 (~string or erased),
-//                 ~CButton 0x41a900 on element - 0x24, then the element;
-//   button        ~CButton on element - 0x10 (or on the element itself);
-//   control       its destructor (~CTextButton 0x42ab70, ~CDropdown
-//                 0x42b380, ~CUpDown 0x42b100, ~CListBox 0x421fc0,
-//                 ~CListView 0x423870, ~CEditControl 0x421f50, ~CScreenGroup
-//                 0x416da0) on the element;
-//   text view     the string at element - 0x24 erased, the scroll bar at
-//                 element - 0x80 (~CVScrollBar 0x41f010, ~CScreenElement),
-//                 ~CGroupControl 0x41e210 on element - 0x37c;
-//   vbase         a control's "vbase destructor" (~CTextButton 0x439520,
-//                 ~CButton 0x476ef0, ~CEditControl 0x421f30) or ~CStaticText
-//                 0x41c580, without the element destructor.
-// CMainMenu, CNationSelectDialog and CCampaignDialog are real C++ classes:
-// the compiler destroys their members and bases.
-//
-// The chain ends with the dialog's CGroupControl part: either the inlined
-// ~CScreenGroup 0x416da0 (on the part, or 0x80 for a part at address 0xb8:
-// the compiler's null check) and ~CControl 0x4180a0 (part - 0x7c), or a
-// call of ~CGroupControl 0x41e210. EAX = that last destructor's.
-//
-// Dialogs with their own virtual-base layout first restore their vtables
-// (the object at P = this - A: [P] the dialog's, [P + 0x38] its CScreenGroup
-// part's, the CScreenElement virtual base's through the vbptr at P + 4
-// (displacement d), and its vtordisp [P + d] = d + 4 - A).
+// All of them are real C++ classes: the compiler destroys their members and
+// bases. The chain ends with the dialog's CGroupControl part: either the
+// inlined ~CScreenGroup 0x416da0 (on the part, or 0x80 for a part at address
+// 0xb8: the compiler's null check) and ~CControl 0x4180a0, or a call of
+// ~CGroupControl 0x41e210. EAX = that last destructor's, used by nobody.
+// A dialog with a destructor of its own first restores its vtables: the
+// dialog's, its CScreenGroup part's, the element's and its displacement
+// correction.
 //
 // Menus::priv::CCampaignDialog::~CCampaignDialog (0x004797e0; A = 0xaec):
 //   the briefing's audio stopped (Menus::StopBriefingAudio 0x4979e0, ECX =
@@ -45,20 +23,20 @@
 //   strings erased at 0x5c, 0x70, 0x80; the two String vectors (0x104:
 //   WCOrderedVectorBase<String> vtable, then 0x44cf50; 0x120:
 //   WCValOrderedVector<String> vtable, then 0x40a280); then the controls
-//   (kMapSelectMembers); ~CTextButton's vbase destructor on 0x25d4,
+//   in reverse order; ~CTextButton's vbase destructor on 0x25d4,
 //   ~CGroupControl on 0x25e4.
 // Menus::priv::CGameSetupDialog::~CGameSetupDialog (0x00486950; A =
 //   0x32e4): the object at 0x134 deleted when set, then 0 stored; the
 //   skip-list dictionary at 0x90 (its vtable, ~string on its +0x7c, the
 //   base destructor 0x499290); strings erased at 0xa4, 0xb4, 0xc4; two
 //   <int> vectors at 0xe0 and 0xfc (WCValOrderedVector<int> vtable, then
-//   0x499630); the controls (kGameSetupMembers); ~CGroupControl on 0x322c.
+//   0x499630); the controls in reverse order; ~CGroupControl on 0x322c.
 // Menus::priv::CMainMenu::~CMainMenu (0x0049a7e0): the controls
 //   in reverse order, then the inlined group control at 0x8b4.
 // Menus::priv::CNationSelectDialog::~CNationSelectDialog (0x0049ad10): the
 //   controls in reverse order, ~CGroupControl on 0xb28.
 // Menus::priv::CGameLaunchDialog::~CGameLaunchDialog (0x0049bcf0): the
-//   controls (kGameLaunchMembers), then the inlined group control at 0xc44.
+//   controls in reverse order, then the inlined group control at 0xc44.
 // Menus::priv::CConnectionDialog::~CConnectionDialog (0x0047d7a0; A =
 //   0x224): nine owned dialogs deleted through their elements (vbptr at +4;
 //   kConnectionDialogs order) and six owned objects through their own
@@ -81,7 +59,6 @@
 #include "game/ui/controls_layout.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/call.h"
-#include "game/ui/dialog_destruction.h"
 #include "game/ui/menu_dialogs_layout.h"
 #include "game/ui/screen_dialogs_layout.h"
 #include "game/framework/critical_section.h"
@@ -106,114 +83,28 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_heap.cpp
-std::uint32_t __cdecl Crt_OperatorDelete(void* block);
-// msvc6/string.cpp
-void __fastcall String_Destroy(String* self, void*);
-}  // namespace s3re::msvc6
-
-namespace s3re::watcom {
-// Our replacements called here (S3RE_CALL, game/call.h).
-// watcom/vectors_*.cpp
-std::uint32_t __fastcall VectorDestructor_499630(VectorBase* self, void*);
-// watcom/skiplist_dicts.cpp
-std::uint32_t __fastcall SkipListDestructor_499290(s3re::watcom::SkipNonTempBase* self, void*);
-// watcom/string_vector.cpp
-std::uint32_t __fastcall StringVectorDestructor_40a280(VectorBase* self, void*);
-std::uint32_t __fastcall StringVectorDestructor_44cf50(VectorBase* self, void*);
-}  // namespace s3re::watcom
-
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-// ai/ai_constant_slots.cpp
-void NoOp();
-// framework/win32_locks.cpp
 // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);
-// net/menu_shared_data.cpp
 // ui/briefing_audio.cpp
 void __fastcall Menus_StopBriefingAudio(menus::CDrawThread*, void*);
-// ui/screen_element.cpp
-void __fastcall CScreenElement_Destroy(s3re::game::ui::CScreenElement* self, void*);
-// ui/ui_control_destructors.cpp
-// ui/ui_group_members.cpp
 
 using namespace ui;
 
 namespace {
 
-using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-
-S3RE_CODE_CONSTANT std::uintptr_t kScreenGroupDestroy = S3RE_CODE(0x00416da0, CScreenGroup_Destroy);   // CScreenGroup::~CScreenGroup (ours)
-constexpr std::uintptr_t kControlDestroy = 0x004180a0;       // CControl::~CControl (ours)
-constexpr std::uintptr_t kButtonDestroy = 0x0041a900;        // CButton::~CButton (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kElementDestroy = S3RE_CODE(0x004156b0, CScreenElement_Destroy);       // CScreenElement::~CScreenElement (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListViewDestroy = S3RE_CODE(0x00423870, CListView_Destroy);      // CListView::~CListView (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kListBoxDestroy = S3RE_CODE(0x00421fc0, CListBox_Destroy);       // CListBox::~CListBox (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kEditControlDestroy = S3RE_CODE(0x00421f50, CEditControl_Destroy);   // CEditControl::~CEditControl (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kDropdownDestroy = S3RE_CODE(0x0042b380, CDropdown_Destroy);      // CDropdown::~CDropdown (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kUpDownDestroy = S3RE_CODE(0x0042b100, CUpDown_Destroy);        // CUpDown::~CUpDown (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kTextButtonDestroy = S3RE_CODE(0x0042ab70, CTextButton_Destroy);    // CTextButton::~CTextButton (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kStaticTextDestroy = S3RE_CODE(0x0041c580, CStaticText_Destroy);    // CStaticText::~CStaticText (ours)
-constexpr std::uintptr_t kScrollBarDestroy = 0x0041f010;     // CVScrollBar::~CVScrollBar (ours)
-constexpr std::uintptr_t kGroupControlDestroy = 0x0041e210;  // CGroupControl::~CGroupControl (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kTextButtonVbase = S3RE_CODE(0x00439520, CompleteDestructor_439520);      // CTextButton::vbase_destructor (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kButtonVbase = S3RE_CODE(0x00476ef0, CompleteDestructor_476ef0);          // CButton::vbase_destructor (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kEditControlVbase = S3RE_CODE(0x00421f30, CompleteDestructor_421f30);     // CEditControl::vbase_destructor (ours)
 constexpr std::uintptr_t kStopBriefingAudio = 0x004979e0;    // Menus::StopBriefingAudio
-constexpr std::uintptr_t kStringTidy = 0x00402170;           // std::string::_Tidy (ours)
-constexpr std::uintptr_t kStringErase = 0x00407b10;          // std::string::erase (ours)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;        // std::string::~string (ours)
-constexpr std::uintptr_t kSkipListClear = 0x0060bd80;  // WCSkipNonTempBase::clear
 constexpr std::uintptr_t kGetLock = 0x004672d0;              // CMenuSharedData::GetLock (ours)
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock (ours)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock (ours)
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;      // Win32::ThrowWin32Error (ours)
 constexpr std::uintptr_t kContainerHook = 0x0059f200;        // the containers' exception hook (`ret`)
-constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;       // operator delete
 
 constexpr std::int32_t kFirstCampaignMissions = 24;  // missions 0..23 and 48..71 have briefing audio
 constexpr std::int32_t kSecondCampaignStart = 48;
-
-void DestroyGameSetupMembers(CGameSetupDialog* dialog) {
-    DestroyControl(dialog->ok_button);
-    DestroyControl(dialog->cancel_button);
-    DestroyControl(dialog->team_list);
-    DestroyText(dialog->team_list_label);
-    DestroyControl(dialog->computers_updown);
-    DestroyText(dialog->computers_label);
-    DestroyControl(dialog->humans_updown);
-    DestroyText(dialog->per_team_label);
-    DestroyControl(dialog->team_count_updown);
-    DestroyText(dialog->team_count_label);
-    DestroyText(dialog->players_label);
-    DestroyControl(dialog->team_variant_dropdown);
-    DestroyControl(dialog->team_setup_dropdown);
-    DestroyText(dialog->setup_label);
-    DestroyText(dialog->teams_label);
-    DestroyControl(dialog->goods_objective_button);
-    DestroyControl(dialog->amazons_button);
-    DestroyControl(dialog->clan_button);
-    DestroyControl(dialog->duel_button);
-    DestroyControl(dialog->fixed_setup_button);
-    DestroyControl(dialog->timeout_dropdown);
-    DestroyText(dialog->timeout_label);
-    DestroyControl(dialog->goods_dropdown);
-    DestroyText(dialog->goods_label);
-    DestroyText(dialog->map_name_text);
-    DestroyText(dialog->map_name_label);
-    DestroyText(dialog->map_folder_text);
-    DestroyText(dialog->folder_label);
-    DestroyButton(dialog->choose_map_button);
-    dialog->map_label.Destroy();
-    DestroyComplete(dialog->name_edit);
-    dialog->name_label.Destroy();
-    dialog->title.Destroy();
-}
 
 }  // namespace
 
@@ -255,22 +146,21 @@ void __fastcall CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self
     CMapSelectDialog_DestroyPart(self);
 }
 
-// Purpose: Destroys the game setup dialog: its owned object, the team
-// dictionary, texts and lists, then its controls.
+CGameSetupDialog::~CGameSetupDialog() noexcept(false) {
+    S3RE_PART_FUNCTION("@CGameSetupDialog_DestroyPart@4");
+    S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameSetupDialog_group);
+    S3RE_ORIGINAL_VTABLE(this, kCGameSetupDialog);
+    S3RE_ORIGINAL_VTABLE(Element(), kCGameSetupDialog_element);
+    delete map_file;
+    map_file = nullptr;
+}
+
+extern "C" void __fastcall CGameSetupDialog_DestroyPart(ui::ElementThis<CGameSetupDialog>* self) noexcept(false);
+
+// Purpose: Destroys the game setup dialog: its map file, the map's team
+// setups, texts and lists, then its controls.
 void __fastcall CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self, void*) {
-    auto* const dialog = ui::ObjectFromElement<CGameSetupDialog>(self);
-    StoreOwnVtables(dialog, vtables::kCGameSetupDialog, vtables::kCGameSetupDialog_group, vtables::kCGameSetupDialog_element);
-    DeleteOwned(dialog->map_file);
-    dialog->map_file = nullptr;
-    // The dictionary of the map's own team setups and its value member.
-    watcom::DestroyDictionaryOf<int, msvc6::String>(&dialog->team_setups);
-    EraseString(dialog->game_name);
-    EraseString(dialog->map_name);
-    EraseString(dialog->map_folder);
-    watcom::DestroyInPlace(dialog->computers_per_team.get());
-    watcom::DestroyInPlace(dialog->humans_per_team.get());
-    DestroyGameSetupMembers(dialog);
-    DestroyGroupControl(dialog);
+    CGameSetupDialog_DestroyPart(self);
 }
 
 CMainMenu::~CMainMenu() noexcept(false) {
@@ -365,116 +255,23 @@ S3RE_HOOK(0x0049bcf0, CGameLaunchDialog_Destroy, decltype(&CGameLaunchDialog_Des
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
-// Tests (game/ui/member_test_kit.h): `this` at kBigThis in a random buffer
-// (the dialogs reach 0x3348 bytes below it), the vbptrs of the dialogs that
-// restore their vtables and the owned objects pointing into it, every
-// member destructor a recording stub. Compared: EAX, the calls, the whole
-// buffer.
+// Tests (game/ui/built_dialog_test_kit.h): each dialog built for real, its
+// members' texts, tooltips and owned objects made up, then destroyed.
+// Compared: the calls, the whole buffer, the blocks on the fake heap.
 // ---------------------------------------------------------------------------
 
 namespace {
 
 namespace kit = ui::kit;
 
-constexpr std::size_t kBigThis = 0x3500;
-constexpr std::size_t kOwnedA = 0x3a00;  // owned objects (fake vtable)
-constexpr std::size_t kOwnedB = 0x3a40;
-constexpr std::size_t kOwnedC = 0x3a80;
-
-// The dialog in the buffer (from offset 0) when its destructor gets
-// kBigThis, and the offset of one of its members. (No pointers to members:
-// those of a class with a virtual base read the vbtable.)
-template <typename Dialog>
-Dialog* InBuffer() {
-    return ObjectFromElement(reinterpret_cast<ui::ElementThis<Dialog>*>(kBigThis));
-}
-template <typename T>
-std::size_t Member(const T& member) {
-    return reinterpret_cast<std::size_t>(&member);
-}
-
-void Setup(test::Rng& r, std::uint8_t* b) {
-    std::size_t slot = 0;
-    for (const std::size_t part : {reinterpret_cast<std::size_t>(ElementPlace(static_cast<CGameSetupDialog*>(nullptr)))}) {
-        kit::VbPtr(b, kBigThis - part + 4, static_cast<std::int32_t>(part) + 0x40, slot++);
-    }
-    for (const std::size_t object : {kOwnedA, kOwnedB, kOwnedC}) {
-        kit::FakeObject(b, object);
-    }
-    const auto maybe = [&](std::size_t at, std::size_t target) {
-        if (r.Chance(1, 4)) {
-            kit::Put(b, at, 0);
-        } else {
-            kit::Link(b, at, target);
-        }
-    };
-    maybe(Member(InBuffer<CGameSetupDialog>()->map_file), kOwnedC);
-}
-
-// A vector: a block or none, no elements. (The dialogs' vectors overlap in
-// the buffer: a setup for each dialog.)
-void EmptyVectorAt(test::Rng& r, std::uint8_t* b, std::size_t vector) {
-    if (r.Chance(1, 4)) {
-        kit::Put(b, vector + offsetof(watcom::VectorBase, data), 0);
-    } else {
-        kit::Link(b, vector + offsetof(watcom::VectorBase, data), kOwnedC + 0x40);
-    }
-    kit::Put(b, vector + offsetof(watcom::VectorBase, filled), 0);
-}
-
-void SetupGameSetup(test::Rng& r, std::uint8_t* b) {
-    Setup(r, b);
-    EmptyVectorAt(r, b, Member(InBuffer<CGameSetupDialog>()->humans_per_team));
-    EmptyVectorAt(r, b, Member(InBuffer<CGameSetupDialog>()->computers_per_team));
-}
-
-struct Functions {
-    Member0 gameSetup = test::AnyFunction(&CGameSetupDialog_Destroy);
-};
-
-void CompareAll(test::Context& ctx, const Functions& f, int cases) {
-    kit::Stubs stubs;
-    stubs.This<kScreenGroupDestroy, 0>()
-        .This<kControlDestroy, 0>()
-        .This<kButtonDestroy, 0>()
-        .This<kElementDestroy, 0>()
-        .This<kListViewDestroy, 0>()
-        .This<kListBoxDestroy, 0>()
-        .This<kEditControlDestroy, 0>()
-        .This<kDropdownDestroy, 0>()
-        .This<kUpDownDestroy, 0>()
-        .This<kTextButtonDestroy, 0>()
-        .This<kStaticTextDestroy, 0>()
-        .This<kScrollBarDestroy, 0>()
-        .This<kGroupControlDestroy, 0>()
-        .This<kTextButtonVbase, 0>()
-        .This<kButtonVbase, 0>()
-        .This<kEditControlVbase, 0>()
-        .This<kStringTidy, 1>()
-        .This<kStringErase, 2>()
-        .This<kStringDestroy, 0>()
-        .This<kSkipListClear, 0>()
-        .This<kContainerHook, 0>()
-        .Cdecl<kOperatorDelete, 1>();
-    const auto pair = [&](const char* name, Member0 original, Member0 ours, auto setup) {
-        kit::Compare(
-            ctx, name, cases, setup,
-            [&](std::uintptr_t base, test::Rng&) { return original(base + kBigThis, nullptr); },
-            [&](std::uintptr_t base, test::Rng&) { return ours(base + kBigThis, nullptr); });
-    };
-    pair("~CGameSetupDialog", test::AnyFunction(Original_CGameSetupDialog_Destroy), f.gameSetup, &SetupGameSetup);
-}
-
-// The destructors of the dialogs that are real C++ classes: each dialog
-// built for real, its members' texts and tooltips made up
-// (built_dialog_test_kit.h).
-struct BuiltDialogs {
+struct Destructors {
     decltype(&CCampaignDialog_Destroy) campaign = &CCampaignDialog_Destroy;
     decltype(&CMainMenu_Destroy) mainMenu = &CMainMenu_Destroy;
     decltype(&CNationSelectDialog_Destroy) nationSelect = &CNationSelectDialog_Destroy;
     decltype(&CGameLaunchDialog_Destroy) gameLaunch = &CGameLaunchDialog_Destroy;
     decltype(&CConnectionDialog_Destroy) connection = &CConnectionDialog_Destroy;
     decltype(&CMapSelectDialog_Destroy) mapSelect = &CMapSelectDialog_Destroy;
+    decltype(&CGameSetupDialog_Destroy) gameSetup = &CGameSetupDialog_Destroy;
 };
 
 // What the constructors call besides the controls' callees.
@@ -587,6 +384,13 @@ fileformats::CMapFile* OwnedMapFile(test::Rng& r, std::size_t at) {
     return reinterpret_cast<fileformats::CMapFile*>(buffer + at);
 }
 
+// The host's name in the settings (the game setup dialog adds "'s game").
+msvc6::String* __fastcall HostNameStub(void*, void*) {
+    static char buffer[] = "\xffHost";  // (count byte: never shared)
+    static msvc6::String name{0, buffer + 1, 4, 4};
+    return &name;
+}
+
 void CompareMapSelect(test::Context& ctx, decltype(&CMapSelectDialog_Destroy) ours, int cases) {
     const kit::ListBoxFontStubs font;
     kit::Stubs stubs;
@@ -627,9 +431,72 @@ void CompareMapSelect(test::Context& ctx, decltype(&CMapSelectDialog_Destroy) ou
         });
 }
 
-void CompareBuilt(test::Context& ctx, const BuiltDialogs& ours, int cases) {
+// A new node's level in a skip list (the original's comes from a global cache
+// of random bits, which would differ between the two runs).
+std::uint32_t __fastcall LevelStub(watcom::SkipNonTempBase* list, void*) {
+    return static_cast<std::uint32_t>(list->count) % 3;
+}
+
+void CompareGameSetup(test::Context& ctx, decltype(&CGameSetupDialog_Destroy) ours, int cases) {
+    const kit::ListBoxFontStubs font;
+    kit::Stubs stubs;
+    stubs.This<0x00413bd0, 0>()   // GameConfig::HasAmazons
+        .This<0x004221d0, 1>()    // CDropdown::SetItems
+        .This<0x00422b90, 1>()    // CUpDown::SetValue
+        .This<0x00423ab0, 4>()    // CListView::AddColumn
+        .This<0x00423d30, 5>()    // CListView::AddColumnWithTextId
+        .This<0x00423fe0, 2>()    // CListView::SetColumnTooltip
+        .This<0x00417090, 2>()    // CScreenGroup::ShowChild
+        .This<0x0048a150, 0>()    // CGameSetupDialog::ApplyTeamSetup
+        .This<0x00488dc0, 0>();   // CGameSetupDialog::UpdateControls
+    const test::ScopedJump name(0x00412120, reinterpret_cast<const void*>(&HostNameStub));  // GameConfig::String14
+    const test::ScopedJump level(0x0060bca0, reinterpret_cast<const void*>(&LevelStub));    // WCSkipNonTempBase::base_random_level
+    kit::CompareDialogDestructors<CGameSetupDialog>(
+        ctx, "~CGameSetupDialog", cases, Original_CGameSetupDialog_Destroy, ours,
+        [](test::Rng&, CGameSetupDialog* dialog) { dialog->Construct(nullptr, nullptr, nullptr, 1, 1); },
+        [](kit::MadeUp& madeUp, test::Rng& r, CGameSetupDialog* dialog) {
+            dialog->map_file = OwnedMapFile(r, 0x1000);
+            for (CStaticText* const label :
+                 {&dialog->title, &dialog->name_label, &dialog->map_label, &dialog->folder_label,
+                  &dialog->map_folder_text, &dialog->map_name_label, &dialog->map_name_text, &dialog->goods_label,
+                  &dialog->timeout_label, &dialog->teams_label, &dialog->setup_label, &dialog->players_label,
+                  &dialog->team_count_label, &dialog->per_team_label, &dialog->computers_label,
+                  &dialog->team_list_label}) {
+                madeUp.Members(*label);
+            }
+            madeUp.Members(dialog->name_edit);
+            madeUp.Members(dialog->choose_map_button);
+            for (CDropdown* const dropdown : {&dialog->goods_dropdown, &dialog->timeout_dropdown,
+                                              &dialog->team_setup_dropdown, &dialog->team_variant_dropdown}) {
+                madeUp.Members(*dropdown);
+            }
+            for (CTextButton* const button :
+                 {&dialog->fixed_setup_button, &dialog->duel_button, &dialog->clan_button, &dialog->amazons_button,
+                  &dialog->goods_objective_button, &dialog->cancel_button, &dialog->ok_button}) {
+                madeUp.Members(*button);
+            }
+            for (CUpDown* const upDown :
+                 {&dialog->team_count_updown, &dialog->humans_updown, &dialog->computers_updown}) {
+                madeUp.Members(*upDown);
+            }
+            madeUp.Members(dialog->team_list);
+            madeUp.Text(dialog->map_folder);
+            madeUp.Text(dialog->map_name);
+            madeUp.Text(dialog->game_name);
+            // Up to three of the map's own setups; the last lookup's name.
+            for (int key = r.Range(0, 3); key > 0; --key) {
+                watcom::WCSkipListDictKeyVal<int, msvc6::String> setup{};
+                setup.key = key;
+                dialog->team_setups.Plain()->BaseInsert(&setup);
+            }
+            madeUp.Text(*dialog->team_setups.last.Value());
+        });
+}
+
+void CompareAll(test::Context& ctx, const Destructors& ours, int cases) {
     CompareConnection(ctx, ours.connection, cases);
     CompareMapSelect(ctx, ours.mapSelect, cases);
+    CompareGameSetup(ctx, ours.gameSetup, cases);
     kit::Stubs stubs;
     stubs.This<kStopBriefingAudio, 0>()
         .This<0x00414030, 0>()    // GetMemberByte189
@@ -743,12 +610,9 @@ void __fastcall WrongMapSelect(ui::ElementThis<CMapSelectDialog>* self, void* ed
     ObjectFromElement(self)->map2654 = nullptr;  // the second object leaked
     CMapSelectDialog_Destroy(self, edx);
 }
-std::uint32_t __fastcall WrongGameSetup(ui::ElementThis<CGameSetupDialog>* self, void* edx) {
+void __fastcall WrongGameSetup(ui::ElementThis<CGameSetupDialog>* self, void* edx) {
+    msvc6::detail::Clear(&ObjectFromElement(self)->game_name);  // leaked
     CGameSetupDialog_Destroy(self, edx);
-    const std::uint32_t result = 0;
-    // A wrong vtable left behind.
-    ObjectFromElement<CGameSetupDialog>(self)->computers_per_team->Plain()->vtable = 0;
-    return result;
 }
 void __fastcall WrongGameLaunch(ui::ElementThis<CGameLaunchDialog>* self, void* edx) {
     msvc6::detail::Clear(&ObjectFromElement(self)->objective_text.text);  // leaked
@@ -758,29 +622,23 @@ void __fastcall WrongGameLaunch(ui::ElementThis<CGameLaunchDialog>* self, void* 
 }  // namespace
 
 S3RE_TEST(MenuDialogDestructorsLarge_MatchOriginal) {
-    CompareAll(ctx, Functions{}, 100);
-    CompareBuilt(ctx, BuiltDialogs{}, 200);
+    CompareAll(ctx, Destructors{}, 200);
 }
 
 S3RE_TEST(MenuDialogDestructorsLarge_ComparisonDetectsWrongImplementation) {
     for (int k = 0; k < 7; ++k) {
-        Functions wrong;
-        BuiltDialogs wrongBuilt;
+        Destructors wrong;
         switch (k) {
-        case 0: wrong.gameSetup = test::AnyFunction(&WrongGameSetup); break;
-        case 1: wrongBuilt.mapSelect = &WrongMapSelect; break;
-        case 2: wrongBuilt.gameLaunch = &WrongGameLaunch; break;
-        case 3: wrongBuilt.connection = &WrongConnection; break;
-        case 4: wrongBuilt.campaign = &WrongCampaign; break;
-        case 5: wrongBuilt.mainMenu = &WrongMainMenu; break;
-        default: wrongBuilt.nationSelect = &WrongNationSelect; break;
+        case 0: wrong.gameSetup = &WrongGameSetup; break;
+        case 1: wrong.mapSelect = &WrongMapSelect; break;
+        case 2: wrong.gameLaunch = &WrongGameLaunch; break;
+        case 3: wrong.connection = &WrongConnection; break;
+        case 4: wrong.campaign = &WrongCampaign; break;
+        case 5: wrong.mainMenu = &WrongMainMenu; break;
+        default: wrong.nationSelect = &WrongNationSelect; break;
         }
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        if (k < 1) {
-            CompareAll(probe, wrong, 50);
-        } else {
-            CompareBuilt(probe, wrongBuilt, 50);
-        }
+        CompareAll(probe, wrong, 50);
         if (probe.failures() == 0) {
             ctx.Fail(__FILE__, __LINE__, "  wrong version %d not detected", k);
         }

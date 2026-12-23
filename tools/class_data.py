@@ -91,6 +91,7 @@ CPP_CLASSES = {
     "Menus::priv::CGameLaunchDialog": ("::s3re::game::CGameLaunchDialog", "game/ui/menu_dialogs_layout.h"),
     "Menus::priv::CConnectionDialog": ("::s3re::game::CConnectionDialog", "game/ui/menu_dialogs_layout.h"),
     "Menus::priv::CMapSelectDialog": ("::s3re::game::CMapSelectDialog", "game/ui/menu_dialogs_layout.h"),
+    "Menus::priv::CGameSetupDialog": ("::s3re::game::CGameSetupDialog", "game/ui/menu_dialogs_layout.h"),
     "Menus::priv::CLoadGameDialog": ("::s3re::game::CLoadGameDialog", "game/ui/menu_dialogs_layout.h"),
     "CStaticControl": ("::s3re::game::ui::CStaticControl", "game/ui/screen_element_layout.h"),
     "CStaticText": ("::s3re::game::ui::CStaticText", "game/ui/screen_element_layout.h"),

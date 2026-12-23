@@ -2114,10 +2114,14 @@ def cd_progress_bar(rng, pool, args):
     return cd_group(rng, 0x10c) + cd_label(rng, CD_THIS - 0x10c + 0xb4, 1)
 
 
+def cd_up_down_at(rng, spinner, k=0, slot=1):
+    """An up-down (three controls: k .. k + 2; its text in scratch slot `slot`)."""
+    return cd_group(rng, 0x224, k, spinner if k else None) + cd_label(rng, spinner + 0xb8, slot) + \
+        cd_button(rng, spinner + 0xfc, k + 1) + cd_button(rng, spinner + 0x17c, k + 2)
+
+
 def cd_up_down(rng, pool, args):
-    spinner = CD_THIS - 0x224
-    return cd_group(rng, 0x224) + cd_label(rng, spinner + 0xb8, 1) + cd_button(rng, spinner + 0xfc, 1) + \
-        cd_button(rng, spinner + 0x17c, 2)
+    return cd_up_down_at(rng, CD_THIS - 0x224)
 
 
 CD_OBJ = one_of(WORLD_BASE + CD_THIS)
@@ -5977,6 +5981,31 @@ def dg_map_select(rng, dialog):
     return out + dg_vector(rng, dialog + 0x257c, 0) + dg_vector(rng, dialog + 0x2598, 1)
 
 
+# The game setup dialog: its map file a FAKE_VTABLE object or 0, its
+# dictionary empty. (61 controls: the texts from scratch slot 70 on.)
+def dg_game_setup(rng, dialog):
+    slot = iter(range(70, 112))
+    out = [(0x9200, FAKE_VTABLE, 4), (dialog + 0x31b0, 0 if rng.random() < 0.25 else WORLD_BASE + 0x9200, 4)]
+    for at in (0xcc, 0x110, 0x1e4, 0x2a8, 0x2ec, 0x330, 0x374, 0x3b8, 0xa8c, 0x1440, 0x1484, 0x21e4, 0x2228, 0x24b4,
+               0x273c, 0x29c4):
+        out += cd_label(rng, dialog + at, next(slot))
+    out += dg_edit(rng, dialog + 0x154, 1, next(slot)) + dg_image_button(rng, dialog + 0x228, 2)
+    for k, at in enumerate((0x400, 0xad0, 0x14c8, 0x1b58)):
+        out += cd_dropdown_at(rng, dialog + at, 3 + 9 * k, next(slot))
+    for k, at in enumerate((0x115c, 0x11f0, 0x1284, 0x1318, 0x13ac, 0x2fc4, 0x3058)):
+        out += dg_text_button(rng, dialog + at, 39 + k, next(slot))
+    for k, at in enumerate((0x2270, 0x24f8, 0x2780)):
+        out += cd_up_down_at(rng, dialog + at, 46 + 3 * k, next(slot))
+    out += cd_list_view_at(rng, dialog + 0x2a08, 55)
+    for at in (0x3220, 0x3230, 0x3240, 0x32d0):
+        out += cd_string(rng, dialog + at, next(slot))
+    setups = dialog + 0x3254
+    out += [(setups + 8 + 4 * k, 0, 4) for k in range(20)] + \
+        [(setups + 0x5c, 0, 4), (setups + 0x60, 0, 4), (setups + 0x64, 8, 4), (setups + 0x68, 3, 4),
+         (setups + 0x6c, 0, 4), (setups + 0x70, WORLD_BASE + setups + 8, 4), (setups + 0x74, 0, 4)]
+    return out + dg_vector(rng, dialog + 0x31e8, 0) + dg_vector(rng, dialog + 0x3204, 1)
+
+
 def dg_load_game(rng, dialog):
     return [row for k, at in enumerate((0xc8, 0xe4, 0x100)) for row in dg_vector(rng, dialog + at, k)] + \
         cd_list_view_at(rng, dialog + 0x120, 1) + cd_label(rng, dialog + 0x770, DG_TEXTS) + \
@@ -6015,6 +6044,7 @@ SPECS += [
     # 0x492358: the _Eos of the title's erase(0, npos) (nothing is left, _Grow(0) is false).
     dg_spec("CGameStatsDialog_Destroy", 0x00492270, 0x73c, dg_game_stats, exempt_blocks=(0x492358, 0x492394)),
     dg_spec("CLoadGameDialog_Destroy", 0x0049b650, 0x914, dg_load_game),
+    dg_spec("CGameSetupDialog_Destroy", 0x00486950, 0x32e4, dg_game_setup),
     dg_spec("CMapSelectDialog_Destroy", 0x004816f0, 0x269c, dg_map_select),
     dg_spec("CGameLaunchDialog_Destroy", 0x0049bcf0, 0xcfc, dg_game_launch),
     dg_spec("CConnectionDialog_Destroy", 0x0047d7a0, 0x224, dg_connection, globals=empty_text,
@@ -6696,46 +6726,6 @@ LOBBY_R16_DEAD = {
 for _spec in SPECS:
     if _spec.ours in LOBBY_R16_DEAD:
         _spec.exempt_blocks = tuple(_spec.exempt_blocks or ()) + LOBBY_R16_DEAD[_spec.ours]
-
-
-# -- wip/netdialogs-r16: the bigger dialogs' destructors
-# (menu_dialog_destructors_large.cpp). `this` at world 0x8000; the vbptrs of
-# the dialogs that restore their vtables (this - 0xaec / 0x269c / 0x32e4 +
-# 4) lead to vbtables at world 0x9100..; the owned objects (this - 0x4c /
-# 0x48 / 0x134, FAKE_VTABLE) are set or 0; the campaign's mission near both
-# audio ranges' edges. Every callee is probed. The group control's null
-# check (a part at address 0xb8) is never taken: its `xor eax, eax` blocks
-# are exempt.
-DL_THIS = 0x8000
-
-
-def dl_world(rng, pool, args):
-    def maybe(at, target):
-        return (DL_THIS - at, 0 if rng.random() < 0.25 else WORLD_BASE + target, 4)
-    out = [(0x9200, FAKE_VTABLE, 4), (0x9240, FAKE_VTABLE, 4), (0x9280, FAKE_VTABLE, 4),
-           maybe(0x4c, 0x9200), maybe(0x48, 0x9240), maybe(0x134, 0x9280)]
-    for slot, part in enumerate((0x269c, 0x32e4)):
-        vbtable = 0x9100 + 8 * slot
-        out += [(DL_THIS - part + 4, WORLD_BASE + vbtable, 4), (vbtable + 4, part + 0x40, 4)]
-    return out
-
-
-DL_CALLEES = {address: net_probe() for address in (
-    0x00416da0, 0x004180a0, 0x0041a900, 0x004156b0, 0x00423870, 0x00421fc0, 0x00421f50, 0x0042b380,
-    0x0042b100, 0x0042ab70, 0x0041c580, 0x0041f010, 0x0041e210, 0x00439520, 0x00476ef0, 0x00421f30,
-    0x004979e0, 0x00401b60, 0x0060bd80)}
-DL_CALLEES.update({0x00402170: net_probe(1), 0x00407b10: net_probe(2)})
-
-
-def dl_spec(name, address, presets=dl_world, **kwargs):
-    return Spec(name, address, "fastcall", [one_of(WORLD_BASE + DL_THIS), anything], presets=presets,
-                callees=DL_CALLEES, virtuals={0: 1}, **kwargs)
-
-
-SPECS += [
-    dl_spec("CGameSetupDialog_Destroy", 0x00486950,
-            presets=empty_vectors(dl_world, *(DL_THIS - 0x32e4 + at for at in (0x31e8, 0x3204)))),
-]
 
 
 # -- wip/netdialogs-r16: CListViewFunctor::Invoke (list_view_functor.cpp) and

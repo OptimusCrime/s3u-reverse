@@ -231,8 +231,8 @@ bool CheckLadder(CGameSetupDialog* self) {
         return true;
     }
     std::uint32_t text = 0;
-    watcom::PtrVector& humans = *self->humans_per_team->Plain();
-    watcom::PtrVector& computers = *self->computers_per_team->Plain();
+    watcom::PtrVector& humans = *self->humans_per_team.Plain();
+    watcom::PtrVector& computers = *self->computers_per_team.Plain();
     if (LadderMapRejected(self)) {
         text = kTextLadderMap;
     } else if (humans.length != kLadderTeamCount) {
@@ -262,8 +262,8 @@ bool CheckLadder(CGameSetupDialog* self) {
 
 // The Economic War rule's conditions for an ok game (see the header).
 bool EconomicWarAllowed(CGameSetupDialog* self) {
-    watcom::PtrVector& humans = *self->humans_per_team->Plain();
-    watcom::PtrVector& computers = *self->computers_per_team->Plain();
+    watcom::PtrVector& humans = *self->humans_per_team.Plain();
+    watcom::PtrVector& computers = *self->computers_per_team.Plain();
     if (humans.length != kLadderTeamCount) {
         return false;
     }
@@ -318,7 +318,7 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(CGameSetupDialog* self, void*
         Show(self, kTextNoGameName);
         ok = false;
     }
-    const std::int32_t humans = Sum(*self->humans_per_team->Plain());
+    const std::int32_t humans = Sum(*self->humans_per_team.Plain());
     if (humans > static_cast<std::int32_t>(self->max_players)) {
         Show(self, kTextTooManyPlayers);
         return 0;
@@ -326,7 +326,7 @@ std::uint32_t __fastcall CGameSetupDialog_Validate(CGameSetupDialog* self, void*
     if (!ok) {
         return 0;
     }
-    const std::int32_t computers = Sum(*self->computers_per_team->Plain());
+    const std::int32_t computers = Sum(*self->computers_per_team.Plain());
     if (self->single_player != 0 && computers != humans - 1) {
         S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kWrongComputerCount.c_str(),
                                                              texts::kNetdialogsFile.c_str(), kComputerCountLine);
