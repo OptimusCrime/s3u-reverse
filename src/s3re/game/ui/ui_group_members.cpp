@@ -100,7 +100,7 @@ std::uint32_t __fastcall CControl_OnMouseEnter(ui::ElementThis<ui::CControl>* se
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
+void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
 // ui/screen_element.cpp
 // ui/ui_group_members.cpp
 std::uint32_t __fastcall CListBox_UpdateLayout(ui::CListBox* self, void*);

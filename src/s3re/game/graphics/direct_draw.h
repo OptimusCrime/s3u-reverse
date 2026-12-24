@@ -151,7 +151,7 @@ struct DirectDraw {
     virtual std::int32_t __stdcall CreateSurface(SurfaceDesc* desc, Surface** surface, void* outer) = 0;
     virtual std::int32_t __stdcall DuplicateSurface(Surface* surface, Surface** copy) = 0;
     virtual std::int32_t __stdcall EnumDisplayModes(std::uint32_t flags, SurfaceDesc* desc, framework::CGameDrawer* context,
-                                                    void* callback) = 0;
+                                                    std::uint32_t(__stdcall* callback)(const void* desc, void* drawer)) = 0;
     virtual std::int32_t __stdcall EnumSurfaces(std::uint32_t flags, SurfaceDesc* desc, void* context,
                                                 void* callback) = 0;
     virtual std::int32_t __stdcall FlipToGDISurface() = 0;

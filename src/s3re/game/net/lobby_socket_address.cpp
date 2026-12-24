@@ -73,7 +73,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -269,8 +269,8 @@ std::uint32_t __fastcall Lobby_CImageDescription_Equal(const lobby::ImageDescrip
 // Purpose: Compares two lobby game-player status records (all six values).
 std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerStatus* self, void*,
                                                        const lobby::GamePlayerStatus* other) {
-    return self->f00 == other->f00 && self->f04 == other->f04 && self->f08 == other->f08 && self->f0c == other->f0c &&
-                   self->f10 == other->f10 && self->f14 == other->f14
+    return self->player == other->player && self->lobbyId == other->lobbyId && self->team == other->team &&
+                   self->race == other->race && self->unk10 == other->unk10 && self->flags == other->flags
                ? 1
                : 0;
 }
@@ -279,11 +279,11 @@ std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerSt
 // then the second; the sorted vector of statuses).
 std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self, void*,
                                                       const lobby::GamePlayerStatus* other) {
-    if (self->f00 != other->f00) {
-        const std::uint32_t upper = self->f00 & 0xFFFFFF00u;  // EAX held this->+0
-        return upper | (static_cast<std::int32_t>(self->f00) < static_cast<std::int32_t>(other->f00) ? 1u : 0u);
+    if (self->player != other->player) {
+        const std::uint32_t upper = self->player & 0xFFFFFF00u;  // EAX held this->+0
+        return upper | (static_cast<std::int32_t>(self->player) < static_cast<std::int32_t>(other->player) ? 1u : 0u);
     }
-    return static_cast<std::int32_t>(self->f04) < static_cast<std::int32_t>(other->f04) ? 1u : 0u;
+    return static_cast<std::int32_t>(self->lobbyId) < static_cast<std::int32_t>(other->lobbyId) ? 1u : 0u;
 }
 
 using ThisFn = void*(__fastcall*)(void*, void*);

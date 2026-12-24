@@ -98,7 +98,8 @@ namespace s3re::game {
 // game/net/lobby_client_records.cpp, game/framework/framework_helpers.cpp
 lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(lobby::StatusMessage* self, void*, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c);
-std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a, std::uint32_t b);
+::s3re::game::framework::SessionPlayerIndex* __fastcall NetSession_SetPair_5bd200(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+        ::s3re::game::framework::CPlayer* player);
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 }  // namespace s3re::game

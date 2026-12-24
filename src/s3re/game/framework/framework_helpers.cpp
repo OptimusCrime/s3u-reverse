@@ -45,7 +45,9 @@
 #include "test/difftest.h"
 #include "game/framework/running_session.h"
 #include "game/call.h"
+#include "game/framework/netsession_layout.h"
 #include "game/framework/thread_layout.h"
+#include "game/net/lobby_client_layout.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
@@ -76,7 +78,6 @@ using framework::CMemoryBlock;
 using framework::CThread;
 using framework::CWin32Handle;
 using framework::CRunningSession;
-using framework::WideString;
 
 template <typename T>
 T* As(void* self) {
@@ -84,12 +85,6 @@ T* As(void* self) {
 }
 
 #pragma pack(push, 1)
-// A pair of dwords (0x5bd200).
-struct DwordPair {
-    std::uint32_t first;   // +0x00
-    std::uint32_t second;  // +0x04
-};
-
 // The credits screen's text record (0x5a0960).
 struct CreditsTextStyle {
     const char* font;    // +0x00 probably a default font or palette (an address in .data)
@@ -100,14 +95,6 @@ struct CreditsTextStyle {
     std::uint32_t unk14;   // +0x14
 };
 static_assert(offsetof(CreditsTextStyle, unk14) == 0x14);
-
-// A lobby record with a string at +8 (0x5ebfb0).
-struct LobbyRecord5ebfb0 {
-    std::uint32_t unk00;  // +0x00
-    std::uint32_t unk04;  // +0x04
-    msvc6::String text;   // +0x08
-};
-static_assert(offsetof(LobbyRecord5ebfb0, text) == 0x08);
 
 // The network helper record destroyed by 0x49ec80 (members only).
 struct NetHelpRecord {
@@ -127,15 +114,16 @@ static_assert(offsetof(NetHelpRecord, textBc) == 0xbc);
 }  // namespace
 
 using ObjFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* edx, std::uint32_t a, std::uint32_t b);
-std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* edx);
+::s3re::game::framework::SessionPlayerIndex* __fastcall NetSession_SetPair_5bd200(::s3re::game::framework::SessionPlayerIndex* self, void* edx, std::uint32_t id,
+        ::s3re::game::framework::CPlayer* player);
+::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void* edx);
 s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, s3re::game::lobby::SocketAddress* a);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void* edx);
-std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* edx);
+std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void* edx);
 credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* edx);
 s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void* edx);
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(s3re::game::framework::CRunningSession* self, void* edx);
-std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void* edx);
 void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall DirectX_CPlayer_Clear(framework::CPlayer* self, void* edx);
 std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self, void* edx);
@@ -145,25 +133,25 @@ using Obj2Fn = decltype(&NetSession_SetPair_5bd200);
 S3RE_HOOK(0x005bd200, NetSession_SetPair_5bd200, Obj2Fn, Original_NetSession_SetPair_5bd200,
           NetSession_SetPair_5bd200);
 
-// Purpose: Stores two values in a small network-session record (probably
-// the constructor of a pair such as player id and index).
-std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void* /*edx*/, std::uint32_t a, std::uint32_t b) {
-    As<DwordPair>(self)->first = a;
-    As<DwordPair>(self)->second = b;
-    return reinterpret_cast<std::uint32_t>(self);
+// Purpose: Constructor of a network session's table entry: a player's id
+// and the player (DirectX::CGameNetSession::CPlayerIndex; CAcknowledgeType's is folded with it).
+::s3re::game::framework::SessionPlayerIndex* __fastcall NetSession_SetPair_5bd200(::s3re::game::framework::SessionPlayerIndex* self, void* /*edx*/, std::uint32_t id,
+        ::s3re::game::framework::CPlayer* player) {
+    self->id = id;
+    self->player = player;
+    return self;
 }
 
 S3RE_HOOK(0x005dc810, Lobby_ZeroThreeDwords_5dc810, decltype(&Lobby_ZeroThreeDwords_5dc810), Original_Lobby_ZeroThreeDwords_5dc810,
           Lobby_ZeroThreeDwords_5dc810);
 
-// Purpose: Empties a three-field lobby record (probably the constructor of
-// an empty vector or list header).
-std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void* /*edx*/) {
-    std::uint32_t* const dwords = As<std::uint32_t>(self);  // a record of three dwords
-    for (std::size_t k = 0; k < 3; ++k) {
-        dwords[k] = 0;
-    }
-    return reinterpret_cast<std::uint32_t>(self);
+// Purpose: Constructor of an empty lobby status message
+// (LobbyClient::CStatusMessage).
+::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void* /*edx*/) {
+    self->kind = 0;
+    self->value = 0;
+    self->id = 0;
+    return self;
 }
 
 S3RE_HOOK(0x006065f0, Lobby_CPlayerIndex_Construct, decltype(&Lobby_CPlayerIndex_Construct), Original_Lobby_CPlayerIndex_Construct,
@@ -199,13 +187,13 @@ framework::CMemoryBlock::CMemoryBlock() {
 S3RE_HOOK(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0, decltype(&Lobby_ZeroSixDwords_5ec1e0), Original_Lobby_ZeroSixDwords_5ec1e0,
           Lobby_ZeroSixDwords_5ec1e0);
 
-// Purpose: Empties a six-field lobby record (probably a constructor).
-std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void* /*edx*/) {
-    std::uint32_t* const dwords = As<std::uint32_t>(self);  // a record of six dwords
+// Purpose: Constructor of an empty Lobby::CGamePlayerStatus (six numbers;
+// also a server's statistics).
+std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void* /*edx*/) {
     for (std::size_t k = 0; k < 6; ++k) {
-        dwords[k] = 0;
+        self[k] = 0;
     }
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 S3RE_HOOK(0x005a0960, Credits_TextStyle_Construct, decltype(&Credits_TextStyle_Construct), Original_Credits_TextStyle_Construct, Credits_TextStyle_Construct);
@@ -250,17 +238,15 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_Const
 
 S3RE_HOOK(0x005ebfb0, Lobby_Init_5ebfb0, decltype(&Lobby_Init_5ebfb0), Original_Lobby_Init_5ebfb0, Lobby_Init_5ebfb0);
 
-// Purpose: Empties a lobby record (probably the constructor of a record
-// holding a container with an allocator byte at +8).
-std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* /*edx*/) {
-    LobbyRecord5ebfb0* const record = As<LobbyRecord5ebfb0>(self);
-    record->unk00 = 0;
-    record->unk04 = 0;
-    record->text.allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
-    record->text.ptr = nullptr;
-    record->text.len = 0;
-    record->text.res = 0;
-    return reinterpret_cast<std::uint32_t>(self);
+// Purpose: Constructor of an empty Lobby::CImageDescription.
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void* /*edx*/) {
+    self->id = 0;
+    self->second = 0;
+    self->name.allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
+    self->name.ptr = nullptr;
+    self->name.len = 0;
+    self->name.res = 0;
+    return self;
 }
 
 S3RE_HOOK(0x00601250, Lobby_FreeBlock_601250,decltype(&Lobby_FreeBlock_601250), Original_Lobby_FreeBlock_601250, Lobby_FreeBlock_601250);
@@ -339,8 +325,9 @@ framework::CThread::CThread(std::uint32_t a, std::uint32_t b, msvc6::FromMostDer
 
 namespace {
 
+using Call2Fn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, std::uint32_t);
 struct FrameworkFunctions {
-    Obj2Fn setPair;
+    Call2Fn setPair;
     ObjFn zero3;
     decltype(&Lobby_CPlayerIndex_Construct) playerIndex;
     ObjFn memoryBlock;
@@ -352,23 +339,23 @@ struct FrameworkFunctions {
     ObjFn freeBlock;
     ObjFn playerClear;
     ObjFn close;
-    Obj2Fn thread;
+    Call2Fn thread;
 };
 
 FrameworkFunctions OriginalFramework() {
-    return {Original_NetSession_SetPair_5bd200,
-            Original_Lobby_ZeroThreeDwords_5dc810, Original_Lobby_CPlayerIndex_Construct,
-            test::AnyFunction(Original_Lobby_CMemoryBlock_Construct), Original_Lobby_ZeroSixDwords_5ec1e0,
+    return {test::AnyFunction(Original_NetSession_SetPair_5bd200),
+            test::AnyFunction(Original_Lobby_ZeroThreeDwords_5dc810), Original_Lobby_CPlayerIndex_Construct,
+            test::AnyFunction(Original_Lobby_CMemoryBlock_Construct), test::AnyFunction(Original_Lobby_ZeroSixDwords_5ec1e0),
             test::AnyFunction(Original_Credits_TextStyle_Construct), test::AnyFunction(Original_Win32_CFile_Construct),
-            test::AnyFunction(Original_DirectX_CRunningSession_ConstructEmpty), Original_Lobby_Init_5ebfb0,
+            test::AnyFunction(Original_DirectX_CRunningSession_ConstructEmpty), test::AnyFunction(Original_Lobby_Init_5ebfb0),
             test::AnyFunction(Original_Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(Original_DirectX_CPlayer_Clear),
             reinterpret_cast<ObjFn>(Original_Win32_CWin32Handle_Close), test::AnyFunction(Original_Win32_CThread_Construct)};
 }
 
 FrameworkFunctions OurFramework() {
-    return {&NetSession_SetPair_5bd200, &Lobby_ZeroThreeDwords_5dc810,
-            &Lobby_CPlayerIndex_Construct, test::AnyFunction(&Lobby_CMemoryBlock_Construct), &Lobby_ZeroSixDwords_5ec1e0,
-            test::AnyFunction(&Credits_TextStyle_Construct), test::AnyFunction(&Win32_CFile_Construct), test::AnyFunction(&DirectX_CRunningSession_ConstructEmpty), &Lobby_Init_5ebfb0,
+    return {test::AnyFunction(&NetSession_SetPair_5bd200), test::AnyFunction(&Lobby_ZeroThreeDwords_5dc810),
+            &Lobby_CPlayerIndex_Construct, test::AnyFunction(&Lobby_CMemoryBlock_Construct), test::AnyFunction(&Lobby_ZeroSixDwords_5ec1e0),
+            test::AnyFunction(&Credits_TextStyle_Construct), test::AnyFunction(&Win32_CFile_Construct), test::AnyFunction(&DirectX_CRunningSession_ConstructEmpty), test::AnyFunction(&Lobby_Init_5ebfb0),
             test::AnyFunction(&Lobby_FreeBlock_601250), reinterpret_cast<ObjFn>(&DirectX_CPlayer_Clear), reinterpret_cast<ObjFn>(&Win32_CWin32Handle_Close),
             test::AnyFunction(&Win32_CThread_Construct)};
 }

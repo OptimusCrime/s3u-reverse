@@ -42,7 +42,7 @@ void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
 void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner, const char* name);

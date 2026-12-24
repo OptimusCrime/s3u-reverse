@@ -93,7 +93,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
 
 // Purpose: Creates the timer's Windows object: through its creator callback
 // if it has one, else as its event.
-std::uint32_t __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, _SECURITY_ATTRIBUTES* security,
+void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t manualReset, char* name) {
     framework::CWin32Handle* const handlePart = self;
     if (self->create_waitable_timer != nullptr) {
@@ -243,7 +243,7 @@ TimerOutcome RunTimer(const std::vector<std::uint8_t>& start, std::uint32_t whic
             out.eax = runIdle(image, nullptr);
             break;
         case 2:
-            out.eax = create(timer, nullptr, test::AnyPointer(args[0]), args[1], test::AnyPointer(args[2]));
+            out.eax = AddressOf(create(timer, nullptr, test::AnyPointer(args[0]), args[1], test::AnyPointer(args[2])));
             break;
         default:
             out.eax = periodic(timer, nullptr, args[0]);
@@ -313,14 +313,14 @@ std::uint32_t __fastcall WrongStartPeriodic(framework::CTimer* self, void*, std:
 }
 
 // Wrong: Set's last argument always 1.
-std::uint32_t __fastcall WrongCreate(framework::CTimer* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c) {
+void* __fastcall WrongCreate(framework::CTimer* self, void* edx, _SECURITY_ATTRIBUTES* a, std::uint32_t b, char* c) {
     if (self->create_waitable_timer != nullptr) {
-        return Win32_CTimer_Create(self, edx, test::AnyPointer(a), b, test::AnyPointer(c));
+        return Win32_CTimer_Create(self, edx, a, b, c);
     }
-    CallThis(kEventCreate, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)), a, b, 0, c);
-    return CallThis(
+    CallThis(kEventCreate, AddressOf(self->event), AddressOf(a), b, 0, AddressOf(c));
+    return test::AnyPointer(CallThis(
         kHandleSet, AddressOf(static_cast<framework::CWin32Handle*>(self)),
-        CallThis(kGetMember4, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->event)) + 4), 1);
+        CallThis(kGetMember4, AddressOf(self->event) + 4), 1));
 }
 
 }  // namespace

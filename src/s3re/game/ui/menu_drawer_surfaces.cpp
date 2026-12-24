@@ -91,7 +91,7 @@ void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, cons
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 void __fastcall DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self, void*);
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, void* owner);
+void __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, s3re::game::framework::CDirectDraw* owner);
 s3re::game::framework::CPrimarySurface* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
 std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);

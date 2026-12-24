@@ -77,7 +77,7 @@ std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, st
 }  // namespace s3re::thirdparty
 
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* edx);  // game/framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void* edx);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {

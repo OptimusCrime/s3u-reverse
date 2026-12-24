@@ -57,6 +57,7 @@
 #include "game/call.h"
 #include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
+#include "msvc6/crt_thread_data.h"
 #include "msvc6/throw.h"
 
 #include <windows.h>
@@ -68,7 +69,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
-void* __cdecl Crt_set_se_translator(void* translator);  // ../msvc6/crt_misc.cpp
+SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator);  // ../msvc6/crt_misc.cpp
 void __cdecl JmpThunk_60e5d0();                         // ../msvc6/thunks_adjustor.cpp
 }  // namespace s3re::msvc6
 
@@ -76,6 +77,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
+void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_POINTERS* pointers);  // framework/win32_structured_exception.cpp
 
 namespace {
 
@@ -167,8 +169,7 @@ void __fastcall Win32_CThread_OnStart(framework::CThread* self, void* /*edx*/) {
 }
 
 void framework::CThread::OnStart() {
-    using SetTranslatorFn = std::uint32_t(__cdecl*)(std::uintptr_t translator);
-    S3RE_CALL(kSetSeTranslator, msvc6::Crt_set_se_translator)(reinterpret_cast<void*>(kSeTranslator));
+    S3RE_CALL(kSetSeTranslator, msvc6::Crt_set_se_translator)(S3RE_CALL(0x00610380, Win32_TranslateStructuredException));
 }
 
 // Purpose: start-up of a thread with a message queue: the thread start-up,

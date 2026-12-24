@@ -39,7 +39,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void* edx);  // framework/framework_helpers.cpp
 
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* edx, const char* name, std::uint32_t access,
+void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* edx, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);
 std::uint32_t __fastcall Win32_CFile_Read(s3re::game::framework::CFile* self, void* edx, void* buffer, std::uint32_t size,
@@ -163,8 +163,9 @@ struct Call {
 std::uint32_t Dispatch(const Functions* f, const Call* call) {
     switch (call->op) {
     case Op::Open:
-        return f->open(static_cast<s3re::game::framework::CFile*>(call->self), nullptr, call->name, call->a, call->b,
-                       call->p, call->c, call->d, call->q);
+        return reinterpret_cast<std::uintptr_t>(f->open(static_cast<s3re::game::framework::CFile*>(call->self), nullptr,
+                                                        call->name, call->a, call->b, call->p, call->c, call->d,
+                                                        call->q));
     case Op::Read:
         return f->read(static_cast<s3re::game::framework::CFile*>(call->self), nullptr, call->p, call->a,
                        static_cast<std::uint32_t*>(call->q), reinterpret_cast<void*>(call->b));

@@ -120,7 +120,7 @@
 
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, void* owner);  // 0x5bf2b0
+void __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, s3re::game::framework::CDirectDraw* owner);  // 0x5bf2b0
 }  // namespace s3re::game
 namespace s3re::game::framework {
 struct CSurface;
@@ -240,7 +240,7 @@ ui::CStaticSurface::CStaticSurface(const RECT* place) : CStaticControl(place), s
     if (surface == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kLpSurface, texts::kDialogFile, kLineLpSurface);
     }
-    void* const directDraw = DialogDirectDraw();
+    framework::CDirectDraw* const directDraw = DialogDirectDraw();
     S3RE_CALL(kSetDirectDraw, DirectX_CSimpleSurface_SetDirectDraw)(surface, nullptr, directDraw);
     surface->Create(static_cast<std::uint32_t>(Minus(place->right, place->left)),
                     static_cast<std::uint32_t>(Minus(place->bottom, place->top)));

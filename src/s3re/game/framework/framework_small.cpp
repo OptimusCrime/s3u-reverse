@@ -81,13 +81,12 @@ using framework::CLMMessageBlock;
 using framework::CRegistryKey;
 using framework::CWin32Waitable;
 using framework::CWin32Handle;
-using framework::WideString;
 
 }  // namespace
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 
-std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
+void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void* edx, std::uint32_t capacity, std::uint32_t b);
 std::uint32_t __fastcall WCIntVector_Destroy(watcom::VectorBase* self, void* edx);
@@ -96,13 +95,13 @@ RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t 
 std::uint32_t __fastcall WCUIntVector_Destroy(watcom::VectorBase* self, void* edx);
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
 s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Copy(framework::CLMMessageBlock* self, void* edx, const s3re::game::framework::CLMMessageBlock* other);
-std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
+void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Assign(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Construct(s3re::game::framework::CRegistryKey* self, void* edx);
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
 std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count);
-std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void* edx, std::uint32_t n);
+std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void* edx, std::uint32_t n);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_GuiImagePointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void* edx, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 
@@ -110,11 +109,9 @@ S3RE_HOOK(0x0060b5a0, WCIsvListBase_Destroy, decltype(&WCIsvListBase_Destroy), O
 
 // Purpose: Destructor of a Watcom intrusive list (the library would report
 // a list that still holds nodes; that hook is empty in this build).
-std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/) {
+void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* /*edx*/) {
     S3RE_ORIGINAL_VTABLE(self, kWCIsvListBase);
-    watcom::SLink* const last = self->last;
     S3RE_ORIGINAL_VTABLE(self, kWCExcept);
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(last));  // EAX = the last link (raw-ok)
 }
 
 S3RE_HOOK(0x0060b430, WCIsvList_Insert, decltype(&WCIsvList_Insert), Original_WCIsvList_Insert, WCIsvList_Insert);
@@ -204,10 +201,10 @@ RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t 
 S3RE_HOOK(0x0060bf00, Win32_CWin32Handle_Set, decltype(&Win32_CWin32Handle_Set), Original_Win32_CWin32Handle_Set, Win32_CWin32Handle_Set);
 
 // Purpose: Sets a Windows handle wrapper's handle and whether it owns it.
-std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle, std::uint32_t owned) {
+void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle, std::uint32_t owned) {
     self->handle = handle;
     self->owned = owned;
-    return reinterpret_cast<std::uint32_t>(handle);  // (EAX: the handle)
+    return handle;
 }
 
 S3RE_HOOK(0x00600e80, Lobby_MemoryBlock_Assign, decltype(&Lobby_MemoryBlock_Assign), Original_Lobby_MemoryBlock_Assign,
@@ -267,7 +264,7 @@ std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint
 S3RE_HOOK(0x00428880, std_wstring_Eos, decltype(&std_wstring_Eos), Original_std_wstring_Eos, std_wstring_Eos);
 
 // Purpose: Sets a wide string's length and writes its terminating zero.
-std::uint32_t __fastcall std_wstring_Eos(WideString* string, void* /*edx*/, std::uint32_t n) {
+std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* string, void* /*edx*/, std::uint32_t n) {
     string->len = n;
     string->ptr[n] = 0;
     return n;
@@ -441,8 +438,8 @@ void CompareSmall(test::Context& ctx, const Functions& candidate, int cases) {
         std::vector<DebugLogCall> logsA, logsB;
         switch (op) {
             case 0:
-                ra = original.isvDestroy(p.a, nullptr);
-                rb = candidate.isvDestroy(p.b, nullptr);
+                original.isvDestroy(p.a, nullptr);  // (no caller reads EAX)
+                candidate.isvDestroy(p.b, nullptr);
                 break;
             case 1: {
                 const bool node = ctx.rng().Chance(1, 2);

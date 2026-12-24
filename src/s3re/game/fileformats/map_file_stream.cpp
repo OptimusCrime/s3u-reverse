@@ -60,7 +60,7 @@ namespace s3re::game {
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);       // framework/win32_exception_copies.cpp
 s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access,
+void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFile_Read(framework::CFile* self, void* edx, void* buffer, std::uint32_t size,

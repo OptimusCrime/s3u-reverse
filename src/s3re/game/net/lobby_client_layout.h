@@ -45,12 +45,12 @@ namespace s3re::game::lobby {
 
 // Lobby::CGamePlayerStatus (the six dwords the game status message sends).
 struct GamePlayerStatus {
-    std::uint32_t f00;
-    std::uint32_t f04;
-    std::uint32_t f08;
-    std::uint32_t f0c;
-    std::uint32_t f10;
-    std::uint32_t f14;
+    std::uint32_t player;   // +0x00 the slot in the game (0..19); the sort key
+    std::uint32_t lobbyId;  // +0x04 the lobby's id of the player (0: none)
+    std::uint32_t team;     // +0x08
+    std::uint32_t race;     // +0x0c
+    std::uint32_t unk10;    // +0x10 always 0 when the game fills it in
+    std::uint32_t flags;    // +0x14 4: no setup (+0x64 0xff), 1 / 2: the setup's +0x5c is 2 / 3
 };
 static_assert(sizeof(GamePlayerStatus) == 0x18);
 

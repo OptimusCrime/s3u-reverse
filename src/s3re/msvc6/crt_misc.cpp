@@ -47,7 +47,7 @@ std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);
 std::uint16_t* __cdecl Crt_wcscpy(std::uint16_t* to, const std::uint16_t* from);
 char* __cdecl Crt_strcpy(char* to, const char* from);
 std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* edx, const rtti::TypeDescriptor* other);
-void* __cdecl Crt_set_se_translator(void* translator);
+SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator);
 
 S3RE_HOOK(0x0061f824, Crt_isdigit, decltype(&Crt_isdigit), Original_Crt_isdigit, Crt_isdigit);
 S3RE_HOOK(0x0061f84c, Crt_isspace, decltype(&Crt_isspace), Original_Crt_isspace, Crt_isspace);
@@ -153,8 +153,8 @@ std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* 
 // Purpose: Installs the function that turns Win32 structured exceptions
 // into C++ exceptions for the calling thread (C runtime _set_se_translator;
 // Win32::CThread::OnStart).
-void* __cdecl Crt_set_se_translator(void* translator) {
-    void* previous = CrtGetPtd()->translator;
+SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator) {
+    const SeTranslatorFn previous = CrtGetPtd()->translator;
     CrtGetPtd()->translator = translator;
     return previous;
 }
@@ -234,7 +234,7 @@ void CompareMisc(test::Context& ctx, const MiscOps& candidate, int cases) {
         if (rng.Chance(1, 2)) {
             typeB[9 + rng.Below(8)] ^= 1;
         }
-        void* translator = reinterpret_cast<void*>(static_cast<std::uintptr_t>(rng.Next32()));
+        const auto translator = reinterpret_cast<SeTranslatorFn>(static_cast<std::uintptr_t>(rng.Next32()));
         std::uint32_t results[2] = {};
         for (int k = 0; k < 2; ++k) {
             const MiscOps& ops = k == 0 ? original : candidate;
@@ -253,8 +253,8 @@ void CompareMisc(test::Context& ctx, const MiscOps& candidate, int cases) {
                 r = static_cast<std::uint32_t>(ops.typeEquals(reinterpret_cast<const rtti::TypeDescriptor*>(typeA), nullptr,
                                                               reinterpret_cast<const rtti::TypeDescriptor*>(typeB)));
                 {
-                    void* first = ops.setTranslator(translator);
-                    void* back = ops.setTranslator(first);
+                    const SeTranslatorFn first = ops.setTranslator(translator);
+                    const SeTranslatorFn back = ops.setTranslator(first);
                     r ^= static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(back)) * 2;
                 }
                 break;

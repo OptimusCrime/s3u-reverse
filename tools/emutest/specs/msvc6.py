@@ -556,8 +556,8 @@ def ios_stream(rng, pool, args):
 
 
 SPECS += [
-    Spec("Ios_Lock", 0x00411490, "cdecl", [one_of(WORLD_BASE + IOS_STREAM)], presets=ios_stream),
-    Spec("Ios_Unlock", 0x004114b0, "cdecl", [one_of(WORLD_BASE + IOS_STREAM)], presets=ios_stream),
+    Spec("Ios_Lock", 0x00411490, "cdecl", [one_of(WORLD_BASE + IOS_STREAM)], presets=ios_stream, eax_mask=0),
+    Spec("Ios_Unlock", 0x004114b0, "cdecl", [one_of(WORLD_BASE + IOS_STREAM)], presets=ios_stream, eax_mask=0),
     Spec("Ios_Setf", 0x004114d0, "fastcall", [one_of(WORLD_BASE + IOS_STREAM), anything, anything, anything],
          presets=ios_stream),
 ]

@@ -75,8 +75,8 @@ namespace s3re::game {
 std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                                     std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
 const s3re::game::net::SyncInfoNode* __fastcall Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self, void*);        // game/net/net_small.cpp
-std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
-                                                   std::uint32_t b);  // game/framework/framework_helpers.cpp
+::s3re::game::framework::SessionPlayerIndex* __fastcall NetSession_SetPair_5bd200(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+        ::s3re::game::framework::CPlayer* player);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
 }  // namespace s3re::game
@@ -196,10 +196,10 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
         framework::CPlayer* player = nullptr;
         if (id != 0) {
             InsertSorted(&seen, id);
-            std::uint32_t pair[2];
-            S3RE_CALL(kSetPair, NetSession_SetPair_5bd200)(pair, nullptr, id, 0);
+            framework::SessionPlayerIndex pair;
+            S3RE_CALL(kSetPair, NetSession_SetPair_5bd200)(&pair, nullptr, id, nullptr);
             std::uint32_t pos = 0;
-            const bool known = self->playerIndex.length != 0 && Find(&self->playerIndex, pair, kModeAny, &pos) != 0;
+            const bool known = self->playerIndex.length != 0 && Find(&self->playerIndex, &pair, kModeAny, &pos) != 0;
             if (known) {
                 std::int32_t goneAt = 0;
                 const unsigned long left = id;

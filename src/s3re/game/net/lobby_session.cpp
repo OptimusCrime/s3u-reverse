@@ -43,7 +43,7 @@ s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construc
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);   // game/framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);   // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 SLink* __fastcall StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,

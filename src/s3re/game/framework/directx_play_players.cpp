@@ -266,16 +266,16 @@ void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(framework::CLocalPla
 
 // Purpose: creates the local player in the DirectPlay session; DirectPlay
 // then signals the message event when a message for it arrives.
-std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, void*, const DirectPlayName* name, const void* data,
+void __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, void*, const DirectPlayName* name, const void* data,
                                                      std::uint32_t size, std::uint32_t flags) {
-    return self->CLocalPlayer::Create(name, data, size, flags);
+    self->CLocalPlayer::Create(name, data, size, flags);
 }
 
-std::uint32_t framework::CLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags) {
+void framework::CLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size, std::uint32_t flags) {
     const std::int32_t hr = Play(this)->CreatePlayer(&id, name, EventHandle(this), data, size, flags);
     ThrowIfFailed(hr, texts::kDPCreatePlayer);
     AssignNames(this, name);
-    return Set(EventHandle(this), 0);
+    Set(EventHandle(this), 0);
 }
 
 // Purpose: removes the local player from the session and clears the record.

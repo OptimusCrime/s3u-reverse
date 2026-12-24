@@ -332,8 +332,8 @@ Outcome Run(ThreadExecuteFn fn, const Plan& plan) {
         g_caughtStructuredGuard &= static_cast<std::uint8_t>(~1u);
     }
     msvc6::ThreadData* const ptd = msvc6::CrtGetPtd();
-    void* const savedTranslator = ptd->translator;
-    ptd->translator = plan.translator ? reinterpret_cast<void*>(&TestTranslator) : nullptr;
+    const msvc6::SeTranslatorFn savedTranslator = ptd->translator;
+    ptd->translator = plan.translator ? &TestTranslator : nullptr;
     {
         test::ScopedJump atexitJump(kAtExit, reinterpret_cast<const void*>(&RecordAtExit));
         test::ScopedJump logJump(kDebugLog, reinterpret_cast<const void*>(&RecordDebugLog));

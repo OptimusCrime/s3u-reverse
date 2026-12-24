@@ -11,9 +11,13 @@
 #include <cstddef>
 #include <cstdint>
 
+struct _EXCEPTION_POINTERS;
 namespace s3re::msvc6 { struct Msvc6Tm; }
 
 namespace s3re::msvc6 {
+
+// Turns a Windows exception into a C++ one (_set_se_translator).
+using SeTranslatorFn = void(__cdecl*)(std::uint32_t code, _EXCEPTION_POINTERS* pointers);
 
 #pragma pack(push, 1)
 struct ThreadData {
@@ -43,7 +47,7 @@ struct ThreadData {
     std::uint32_t unknown5c;         // +0x5c
     void(__cdecl* terminateHandler)();         // +0x60 set_terminate
     void* unexpectedHandler;         // +0x64 set_unexpected
-    void* translator;                // +0x68: _set_se_translator's function
+    SeTranslatorFn translator;       // +0x68: _set_se_translator's function
     void* currentException;          // +0x6c
     void* currentContext;            // +0x70
 };

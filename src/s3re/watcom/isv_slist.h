@@ -54,7 +54,7 @@ struct IsvSList : IsvListBase {
     Deallocator deallocator;  // +0x14 frees one, or 0: operator delete
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Destroy();
+    void Destroy();
     std::uint32_t Insert(s3re::watcom::SLink* node);
     s3re::watcom::SLink* BeforeFind(std::int32_t index);
     std::uint32_t Clear();

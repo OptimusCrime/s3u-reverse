@@ -71,7 +71,7 @@ struct Op {
     Setup setup;
     Arg args[5];
     bool deleting = false;   // a deleting destructor (arg 0 = flags)
-    bool ignoreEax = false;  // destructors (EAX unused) and SetPixelFormat (EAX left as the caller had it)
+    bool ignoreEax = false;  // destructors, SetDirectDraw (EAX unused) and SetPixelFormat (EAX left as the caller had it)
 };
 
 constexpr std::size_t kArenaBytes = 0x800;
@@ -129,7 +129,7 @@ std::vector<Op> Ops() {
         S3RE_OP(DirectX_CSimpleSurface_DDGetBltStatus, 1, S::Surface, {A::Flags}),
         S3RE_OP(DirectX_CSimpleSurface_GetInterface, 0, S::Surface, {}),
         S3RE_OP(DirectX_CSurface_UseOwnInterfaceForDrawing, 0, S::Surface, {}),
-        S3RE_OP(DirectX_CSimpleSurface_SetDirectDraw, 1, S::Surface, {A::Value}),
+        S3RE_OP(DirectX_CSimpleSurface_SetDirectDraw, 1, S::Surface, {A::Value}, false, true),
         S3RE_OP(DirectX_CSurface_DDGetSurfaceDesc, 0, S::Surface, {}),
         S3RE_OP(DirectX_CSurface_RestoreIfLost, 0, S::Surface, {}),
         S3RE_OP(DirectX_CSurface_SetCaps, 1, S::Surface, {A::Value}),

@@ -307,7 +307,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Send(s3re::game::framework::CPlaye
                                                    const void* data,
                                                    std::uint32_t size);            // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framework::CPlayer* self, void*);  // framework/directx_play_players.cpp
-std::uint32_t __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, void*, const framework::DirectPlayName* name,
+void __fastcall DirectX_CLocalPlayer_Create(s3re::game::framework::CLocalPlayer* self, void*, const framework::DirectPlayName* name,
                                                      const void* data, std::uint32_t size,
                                                      std::uint32_t flags);  // framework/directx_play_players.cpp
 std::uint32_t __fastcall DirectX_CLocalPlayer_Receive(s3re::game::framework::CPlayer* self, void*, void* data, std::uint32_t* size,
@@ -1082,18 +1082,17 @@ std::uint32_t framework::CGameLocalPlayer::GetMessageCount() {
 
 // Purpose: creates the local player in the session and adds it to the
 // session's player index.
-std::uint32_t __fastcall DirectX_CGameLocalPlayer_Create(s3re::game::framework::CPlayer* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
+void __fastcall DirectX_CGameLocalPlayer_Create(s3re::game::framework::CPlayer* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
                                                          std::uint32_t size, std::uint32_t flags) {
-    return AsLocal(self)->CGameLocalPlayer::Create(name, data, size, flags);
+    AsLocal(self)->CGameLocalPlayer::Create(name, data, size, flags);
 }
 
-std::uint32_t framework::CGameLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size,
+void framework::CGameLocalPlayer::Create(const DirectPlayName* name, const void* data, std::uint32_t size,
                                                   std::uint32_t flags) {
     S3RE_CALL(kLocalCreate, DirectX_CLocalPlayer_Create)(this, nullptr, name, data, size, flags);
     const PlayerIndex entry{id, this};
-    const std::uint32_t eax = InsertIndex(&SessionOf(this)->playerIndex, entry);
+    InsertIndex(&SessionOf(this)->playerIndex, entry);
     sessionLost = 0;
-    return eax;
 }
 
 // Purpose: takes the next message for the local player; system messages go
@@ -2957,7 +2956,7 @@ const Op* Ops(std::size_t* count, bool wrong) {
             S3RE_OP("LocalGetPlayerData", 0x005bd7f0, DirectX_CGameLocalPlayer_GetPlayerData, ~0u, Player, Data),
             S3RE_OP("LocalSend", 0x005bd5b0, DirectX_CGameLocalPlayer_Send, ~0u, Player, Send),
             S3RE_OP("LocalGetMessageCount", 0x005bd890, DirectX_CGameLocalPlayer_GetMessageCount, ~0u, Player, None),
-            S3RE_OP("LocalCreate", 0x005bd680, DirectX_CGameLocalPlayer_Create, ~0u, Player, Send),
+            S3RE_OP("LocalCreate", 0x005bd680, DirectX_CGameLocalPlayer_Create, 0, Player, Send),
             S3RE_OP("LocalReceive", 0x005bd490, DirectX_CGameLocalPlayer_Receive, 0xFF, Player, Receive),
             S3RE_OP("RemoteScalarDtor", 0x005bd940, DirectX_CGameRemotePlayer_ScalarDeletingDestructor, ~0u, Player,
                     Value),

@@ -39,7 +39,7 @@ struct CWin32Handle : CObject {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWin32Handle* Construct(void* handle, std::uint32_t b);
     void Destroy();
-    std::uint32_t Set(void* handle, std::uint32_t owned);
+    void* Set(void* handle, std::uint32_t owned);
     s3re::game::framework::Win32Handle GetHandle() const;
     // </generated methods>
 };

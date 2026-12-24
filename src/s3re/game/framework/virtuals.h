@@ -28,6 +28,5 @@ struct StdExceptionVirtuals : DestructorVirtuals {
 
 // An object of a class we only delete through its vtable.
 inline DestructorVirtuals& DestructorOf(void* object) { return *static_cast<DestructorVirtuals*>(object); }
-inline DestructorVirtuals& DestructorOf(std::uintptr_t object) { return *reinterpret_cast<DestructorVirtuals*>(object); }
 
 }  // namespace s3re::game::framework

@@ -254,7 +254,7 @@ struct CSimpleSurface : CObject {
     std::int32_t DDLock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags, void* event);
     s3re::game::ddraw::Surface* GetInterface();
     std::uint32_t Lock(void* rect, s3re::game::ddraw::SurfaceDesc* desc, std::uint32_t flags);
-    std::uint32_t SetDirectDraw(void* owner);
+    void SetDirectDraw(s3re::game::framework::CDirectDraw* owner);
     // </generated methods>
 };
 static_assert(sizeof(CSimpleSurface) == 0x14);
@@ -357,6 +357,9 @@ static_assert(sizeof(CPrimaryFlipSurface) == 0x60);
 using DriverCallback = std::uint32_t __stdcall(const void* guid, const char* description, const char* name,
                                                void* context);
 
+// What DirectDraw calls for every display mode (its description, the drawer).
+using EnumModesFn = std::uint32_t(__stdcall*)(const void* desc, void* drawer);
+
 struct CDirectDraw : CObject {
     explicit CDirectDraw(const CDirectDraw* other);  // 0x5bead0; shares other's DirectDraw object if given
     virtual ~CDirectDraw() noexcept(false);          // 0x5beb30; slot 0: 0x5beb10
@@ -375,7 +378,6 @@ struct CDirectDraw : CObject {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CDirectDraw* Construct(const s3re::game::framework::CDirectDraw* other);
     std::uint32_t DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, s3re::game::ddraw::Surface** out);
-    std::uint32_t DDEnumDisplayModes(std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, s3re::game::framework::CGameDrawer* context, void* callback);
     std::uint32_t DDGetCaps(void* driverCaps, void* helCaps);
     std::uint32_t DDGetDisplayMode(s3re::game::ddraw::SurfaceDesc* desc);
     std::uint32_t DDRestoreDisplayMode();
@@ -828,21 +830,6 @@ struct LobbyIdObject {
 };
 static_assert(offsetof(LobbyIdObject, id) == 0x04);
 static_assert(offsetof(LobbyIdObject, unk18) == 0x18);
-
-// ---------------------------------------------------------------------------
-// Strings of 16-bit characters (the UI's wide string; same shape as
-// msvc6::String)
-// ---------------------------------------------------------------------------
-
-struct WideString {
-    std::uint8_t allocator;  // +0x00
-    std::uint8_t pad01[3];
-    std::uint16_t* ptr;      // +0x04 characters; the byte before them is a reference count
-    std::uint32_t len;       // +0x08
-    std::uint32_t res;       // +0x0c
-};
-static_assert(sizeof(WideString) == 0x10);
-static_assert(offsetof(WideString, ptr) == 0x04);
 
 #pragma pack(pop)
 

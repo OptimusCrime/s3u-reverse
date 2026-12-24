@@ -427,17 +427,17 @@ lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const String* text, VectorB
     AppendDword(this, players->length);
     for (std::uint32_t i = 0; i < players->length; ++i) {
         std::uint32_t at = CalledIndex(players, i);
-        AppendDword(this, PlayerAt(players, at).f14);
+        AppendDword(this, PlayerAt(players, at).flags);
         at = CalledIndex(players, i);
-        AppendDword(this, PlayerAt(players, at).f04);
+        AppendDword(this, PlayerAt(players, at).lobbyId);
         at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusResize, watcom::GamePlayerStatusResize));
-        AppendDword(this, PlayerAt(players, at).f0c);
+        AppendDword(this, PlayerAt(players, at).race);
         at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusResize, watcom::GamePlayerStatusResize));
-        AppendDword(this, PlayerAt(players, at).f10);
+        AppendDword(this, PlayerAt(players, at).unk10);
         at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusBareResize, watcom::GamePlayerStatusBareResize));
-        AppendDword(this, PlayerAt(players, at).f00);
+        AppendDword(this, PlayerAt(players, at).player);
         at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusBareResize, watcom::GamePlayerStatusBareResize));
-        AppendDword(this, PlayerAt(players, at).f08);
+        AppendDword(this, PlayerAt(players, at).team);
     }
 }
 
