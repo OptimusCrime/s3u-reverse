@@ -464,7 +464,6 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CDrawThread": "s3re::game::gfx::CDrawThread",
          "HelperThread": "s3re::game::lobby::HelperThread",
          "PrivateChat": "s3re::game::lobby::PrivateChat",
-         "StatusMessageNode": "s3re::game::lobby::StatusMessageNode",
          "LobbyProtocol": "s3re::game::lobby_protocol::LobbyProtocol",
          "PlayerProtocol": "s3re::game::lobby_protocol::PlayerProtocol",
          "MessageVector": "s3re::game::lobby_protocol::MessageVector",

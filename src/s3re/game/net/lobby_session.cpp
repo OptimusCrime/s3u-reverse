@@ -46,9 +46,7 @@ std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);   // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-struct IsvSList;
-struct SLink;
-s3re::game::lobby::StatusMessageNode* __fastcall StatusList_NewLink(s3re::game::framework::PtrSList* self, void*,
+SLink* __fastcall StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,
                                             const s3re::game::lobby::StatusMessage* value);                 // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
@@ -98,16 +96,15 @@ void __fastcall LobbyClient_CLobbySession_ReportConnectionError(lobby::LobbySess
     StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusConnectionError, kStatusDetailError, code);
-    framework::PtrSList* const list = &session->statusList;
-    lobby::StatusMessageNode* const link =
+    lobby::StatusMessageQueue* const list = session->statusList.get();
+    watcom::SLink* const link =
         S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, &message);
     if (link == nullptr) {
         watcom::ErrorHook(list);
         return;  // the null link (the hook is a bare `ret`)
     }
-    auto* const added = reinterpret_cast<watcom::SLink*>(link);  // (its next is a link's)
-    list->Insert(added);
-    list->last = added;
+    list->Insert(link);
+    list->last = link;
 }
 
 S3RE_HOOK(0x005c6110, LobbyClient_CLobbySession_GetOwnPlayer, decltype(&LobbyClient_CLobbySession_GetOwnPlayer),
@@ -135,18 +132,18 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
     LobbySession* const session = self;
     StatusMessage* const out = message;
     StatusMessage value;
-    if (session->statusList.count == 0) {
+    if (session->statusList->count == 0) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
         *out = value;
         return 0;
     }
-    framework::PtrSList* const list = &session->statusList;
-    lobby::StatusMessageNode* const link = reinterpret_cast<lobby::StatusMessageNode*>(list->Get(0));
-    if (link == 0) {
+    lobby::StatusMessageQueue* const list = session->statusList.get();
+    watcom::SLink* const link = list->Get(0);
+    if (link == nullptr) {
         S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
     } else {
-        value = link->value;
-        list->Virtual().DestroyLink(reinterpret_cast<watcom::SLink*>(link));
+        value = list->ValueOf(link);
+        list->DestroyLink(link);
     }
     *out = value;
     return msvc6::ByteOverLeftover(message, 1);  // AL = 1; the upper bytes: the original's EAX held `message`
@@ -202,7 +199,7 @@ Run RunOne(Session1Fn fn, int op, const std::vector<std::uint8_t>& start, std::u
     session->ownPlayer = reinterpret_cast<lobby::Player*>(ownPlayer ? Word(base + 0x300) : 0);
     // The list's vtable: slot 1 records.
     const std::uint32_t vtable = Word(base + kVtableAt);
-    session->statusList.vtable = vtable;
+    msvc6::StoreVtableWord(session->statusList.get(), vtable);
     const std::uint32_t slot = Word(reinterpret_cast<void*>(&FakeDestroyLink));
     std::memcpy(base + kVtableAt + 4, &slot, 4);
     {
@@ -291,8 +288,8 @@ std::uint32_t __fastcall WrongReport(LobbySession* session, void* /*edx*/, frame
     StatusMessage message;
     S3RE_CALL(kStatusMessageConstruct, LobbyClient_CStatusMessage_Construct)(
         &message, nullptr, kStatusDetailError, kStatusConnectionError, code);
-    framework::PtrSList* const list = &session->statusList;
-    lobby::StatusMessageNode* const link =
+    lobby::StatusMessageQueue* const list = session->statusList.get();
+    watcom::SLink* const link =
         S3RE_CALL(kStatusListNewLink, watcom::StatusList_NewLink)(list, nullptr, &message);
     if (link == nullptr) {
         watcom::ErrorHook(list);

@@ -111,7 +111,7 @@ s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construc
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void*, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall StatusList_Append(WCValSList<game::lobby::StatusMessage>* self, void*, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -186,7 +186,7 @@ void AppendStatus(LobbySession* session, std::uint32_t category, std::uint32_t v
     lobby::StatusMessage status{};
     lobby::StatusMessage* const made =
         S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(&status, nullptr, category, 0, value);
-    S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(&session->statusList, nullptr, made);
+    S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(session->statusList.get(), nullptr, made);
 }
 
 // The group the message describes; `use(made)` runs while it lives.

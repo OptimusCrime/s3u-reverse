@@ -85,7 +85,7 @@ void __fastcall LobbyClient_CPrivateChat_Destroy(s3re::game::lobby::PrivateChat*
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);           // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void*, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
+std::uint32_t __fastcall StatusList_Append(WCValSList<game::lobby::StatusMessage>* self, void*, game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall LobbyPrivateChatVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                          std::uint32_t index);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void*,
@@ -173,7 +173,7 @@ std::uint32_t AppendStatus(LobbySession* session, std::uint32_t category, std::u
     lobby::StatusMessage status{};
     lobby::StatusMessage* const made =
         S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(&status, nullptr, category, code, value);
-    return S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(&session->statusList, nullptr, made);
+    return S3RE_CALL(kStatusAppend, watcom::StatusList_Append)(session->statusList.get(), nullptr, made);
 }
 
 lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->privateChats; }

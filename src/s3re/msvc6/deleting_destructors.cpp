@@ -924,7 +924,7 @@ s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddcf0(s3re::watco
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddd10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0), self, flags);  // WCValOrderedVector_Lobby_CLMLobbyServerList_CServerData
 }
-s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5ddd30(s3re::watcom::SListObject* self, void*, std::uint32_t flags) {
+s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5ddd30(s3re::watcom::IsvSList* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0), self, flags);  // WCQueue_LobbyClient_CStatusMessage_WCValSList_LobbyClient_CStatusMessage
 }
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5ddd50(s3re::watcom::IsvSList* self, void*, std::uint32_t flags) {

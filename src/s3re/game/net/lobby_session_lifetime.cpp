@@ -197,7 +197,7 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
     session->text.Erase(0, msvc6::detail::Npos());
     *state = kStateTextTidy;
     session->text.Tidy(1);
-    DestroyMember(state, 10, reinterpret_cast<watcom::WCQueue<lobby::StatusMessage>*>(&session->statusList));
+    DestroyMember(state, 10, session->statusList.get());
     DestroyMember(state, 9, watcom::VectorOf<watcom::WCValSortedVector<std::uint32_t>>(&session->ignoredPlayers));
     DestroyMember(state, 8, watcom::VectorOf<ChatVector>(&session->chatMessages));
     DestroyMember(state, 7, watcom::VectorOf<watcom::WCValOrderedVector<lobby::PrivateChat>>(&session->privateChats));
@@ -517,7 +517,7 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
                 vector.data = nullptr;
             }
         }
-        session->statusList.last = nullptr;  // no status messages
+        session->statusList->last = nullptr;  // no status messages
         // The UDP base, destroyed for real: no socket, no senders, no host name.
         session->socket = 0xFFFFFFFFu;
         watcom::VectorBase& senders = session->senders;

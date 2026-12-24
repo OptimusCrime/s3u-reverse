@@ -255,7 +255,6 @@ template <typename Value>
 struct KeyValue;
 struct PtrVector;
 struct SLink;
-struct SListObject;
 struct SkipLinks;
 template <typename Value>
 struct SkipListDict;
@@ -1418,7 +1417,7 @@ void __cdecl LobbyClient_priv_CHelperThread_vf04_sub18_thunk();  // 0x5e1650 msv
 void __cdecl LobbyClient_priv_CHelperThread_vf05_sub18_thunk();  // 0x5e1660 msvc6/thunks_vtordisp.cpp
 void __cdecl LobbyClient_priv_CHelperThread_vf06_sub18_thunk();  // 0x5e1670 msvc6/thunks_vtordisp.cpp
 s3re::game::lobby::LobbySession* __fastcall ScalarDeletingDestructor_5c4d10(s3re::game::lobby::LobbySession* self, void*, std::uint32_t flags);  // 0x5c4d10 msvc6/deleting_destructors.cpp
-s3re::watcom::SListObject* __fastcall ScalarDeletingDestructor_5ddd30(s3re::watcom::SListObject* self, void*, std::uint32_t flags);  // 0x5ddd30 msvc6/deleting_destructors.cpp
+s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5ddd30(s3re::watcom::IsvSList* self, void*, std::uint32_t flags);  // 0x5ddd30 msvc6/deleting_destructors.cpp
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddd10(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5ddd10 msvc6/deleting_destructors.cpp
 s3re::watcom::VectorBase* __fastcall ScalarDeletingDestructor_5ddcf0(s3re::watcom::VectorBase* self, void*, std::uint32_t flags);  // 0x5ddcf0 msvc6/deleting_destructors.cpp
 s3re::watcom::IsvSList* __fastcall ScalarDeletingDestructor_5ddd50(s3re::watcom::IsvSList* self, void*, std::uint32_t flags);  // 0x5ddd50 msvc6/deleting_destructors.cpp

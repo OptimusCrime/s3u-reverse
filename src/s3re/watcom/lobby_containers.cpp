@@ -61,13 +61,13 @@
 namespace s3re::watcom {
 
 using game::lobby::StatusMessage;
-using game::lobby::StatusMessageNode;
+using game::lobby::StatusMessageLink;
 
 using Watcom1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
-s3re::game::lobby::StatusMessageNode* __fastcall StatusList_NewLink(s3re::game::framework::PtrSList* self, void* edx, const s3re::game::lobby::StatusMessage* value);
-s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void* edx, const s3re::game::lobby::StatusMessage* value);
-std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* edx, game::lobby::StatusMessage* value);
+SLink* __fastcall StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, void* edx, const s3re::game::lobby::StatusMessage* value);
+s3re::game::lobby::StatusMessageLink* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self, void* edx, const s3re::game::lobby::StatusMessage* value);
+std::uint32_t __fastcall StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, void* edx, game::lobby::StatusMessage* value);
 std::uint32_t __fastcall SortedVector_Contains_5dfba0(s3re::watcom::VectorBase* self, void* edx, const void* value);
 std::uint32_t __fastcall SortedVector_Index_5dfca0(s3re::watcom::VectorBase* self, void* edx, const void* value);
 void* __fastcall VectorAssign_5de930(s3re::watcom::VectorBase* self, void* edx, const s3re::watcom::VectorBase* other);
@@ -250,26 +250,24 @@ std::uint32_t __fastcall VectorFind_5df740(VectorBase* self, void* /*edx*/, cons
 S3RE_HOOK(0x005e0c80, StatusList_NewLink, decltype(&StatusList_NewLink), Original_StatusList_NewLink, StatusList_NewLink);
 
 // Purpose: makes a link of the lobby's status message queue.
-s3re::game::lobby::StatusMessageNode* __fastcall StatusList_NewLink(s3re::game::framework::PtrSList* self, void* /*edx*/, const s3re::game::lobby::StatusMessage* value) {
+SLink* __fastcall StatusList_NewLink(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, void* /*edx*/, const s3re::game::lobby::StatusMessage* value) {
     void* block;
     if (self->allocator != nullptr) {
         block = self->allocator(kStatusLinkBytes);
     } else {
         block = msvc6::GameOperatorNew(kStatusLinkBytes);
     }
-    auto* const link = static_cast<StatusMessageNode*>(block);
-    if (link != nullptr) {
-        link->next = 0;
-        link->value = *value;
+    if (block != nullptr) {
+        ::new (block) StatusMessageLink{nullptr, *value};
     }
-    return link;
+    return static_cast<SLink*>(block);
 }
 
 S3RE_HOOK(0x005e1190, StatusLink_Construct, decltype(&StatusLink_Construct), Original_StatusLink_Construct, StatusLink_Construct);
 
 // Purpose: constructor of a status message queue link.
-s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(StatusMessageNode* link, void* /*edx*/, const s3re::game::lobby::StatusMessage* value) {
-    link->next = 0;
+s3re::game::lobby::StatusMessageLink* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageLink* link, void* /*edx*/, const s3re::game::lobby::StatusMessage* value) {
+    link->next = nullptr;
     link->value = *value;
     return link;
 }
@@ -277,15 +275,14 @@ s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(StatusMess
 S3RE_HOOK(0x005dfef0, StatusList_Append, decltype(&StatusList_Append), Original_StatusList_Append, StatusList_Append);
 
 // Purpose: queues a status message at the end of the list.
-std::uint32_t __fastcall StatusList_Append(game::framework::PtrSList* self, void* /*edx*/, game::lobby::StatusMessage* value) {
-    StatusMessageNode* const link = S3RE_CALL(kStatusListNewLink, StatusList_NewLink)(self, nullptr, value);
+std::uint32_t __fastcall StatusList_Append(s3re::watcom::WCValSList<s3re::game::lobby::StatusMessage>* self, void* /*edx*/, game::lobby::StatusMessage* value) {
+    SLink* const link = S3RE_CALL(kStatusListNewLink, StatusList_NewLink)(self, nullptr, value);
     if (link == nullptr) {
         watcom::ErrorHook(self);
         return 0;
     }
-    auto* const added = reinterpret_cast<SLink*>(link);  // (its next is a link's)
-    self->Insert(added);
-    self->last = added;
+    self->Insert(link);
+    self->last = link;
     return 1;
 }
 
