@@ -37,6 +37,7 @@
 // Unwinding (EH map 0x6832e0): the members newest first, a new block freed
 // while its constructor runs.
 
+#include "game/net/protocol_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
@@ -58,7 +59,6 @@
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
-#include "game/net/protocol_layout.h"
 #include "msvc6/throw.h"
 
 #include <windows.h>
@@ -137,7 +137,7 @@ constexpr std::uint32_t kProtocolArg = 250;
 constexpr std::uint32_t kHelperArg = 1;
 constexpr std::uint32_t kOfstreamArg = 1;
 constexpr std::uint32_t kGuardBytes = sizeof(framework::CCriticalSection);  // 0x18
-constexpr std::uint32_t kProtocolBytes = sizeof(lobby_protocol::LobbyProtocol) + 4;  // 0x858 (4 more than its known fields)
+constexpr std::uint32_t kProtocolBytes = sizeof(lobby_protocol::LobbyProtocol) + 4;  // 0x858 (its last dword is unknown)
 constexpr std::uint32_t kHelperBytes = sizeof(lobby::HelperThread);  // 0x4c
 constexpr std::int32_t kGuardLine = 263;
 constexpr std::int32_t kProtocolLine = 296;
