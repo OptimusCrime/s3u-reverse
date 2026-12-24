@@ -138,7 +138,11 @@ struct OpenPrivateChatInfo {
     std::uint8_t unk000[0x19c];
     lobby::GroupRecord info;                            // +0x19c
 };
+#ifdef _WIN64
+struct OpenPrivateChatFrame {  // (the parts are larger than the original's gaps: each its own place)
+#else
 union OpenPrivateChatFrame {
+#endif
     OpenPrivateChatLocals locals;
     OpenPrivateChatInfo place;
 };

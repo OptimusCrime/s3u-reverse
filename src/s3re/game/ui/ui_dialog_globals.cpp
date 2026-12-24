@@ -46,7 +46,7 @@ using FontVector = watcom::PointerVector<void>;
 FontVector* Fonts() { return &g_dialogFontHandles; }
 
 // The inlined operator[] check (see the header).
-std::uint32_t CheckedIndex(VectorBase* fonts, std::int32_t index) {
+std::uint32_t CheckedIndex(FontVector* fonts, std::int32_t index) {
     const auto last = static_cast<std::int32_t>(fonts->length - 1);
     if (index >= 0 && index <= last) {
         return static_cast<std::uint32_t>(index);

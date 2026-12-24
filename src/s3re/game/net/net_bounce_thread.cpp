@@ -95,7 +95,7 @@ constexpr std::uintptr_t kWaitTime = 0x0040d0e0;                // App::WaitTime
 constexpr std::uintptr_t kQueuePop = 0x00430980;                // MessageQueue::Pop
 constexpr std::uintptr_t kQueuePush = 0x004309c0;               // MessageQueue::Push
 
-constexpr std::uint32_t kEventFileBytes = 0x80;
+constexpr std::uint32_t kEventFileBytes = sizeof(net::CEventFile);  // 0x80
 constexpr std::uint32_t kEventFileLine = 2047;  // Net.cpp
 constexpr std::uint32_t kEventLine = 2179;      // Net.cpp
 constexpr std::uint32_t kOpenRead = 0;

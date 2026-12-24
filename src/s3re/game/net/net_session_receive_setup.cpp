@@ -141,6 +141,7 @@ struct NetIdMessage {
 static_assert(offsetof(GameSetupView, start_goods) == 0x106);
 static_assert(offsetof(GameSetupView, player_count) == 0x11b);
 static_assert(offsetof(GameSetupView, saved_seed) == 0x137);
+static_assert(sizeof(GameSetupView) == 0x13b && sizeof(NetIdMessage) == 8);
 constexpr std::size_t kSetupFlags = 0x139;   // bit 0 savegame, 1 amazons, 2 goods objective, 3.. ValueC8
 constexpr std::size_t kSetupNgoTimeout = 0x13a;
 

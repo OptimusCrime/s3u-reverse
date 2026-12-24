@@ -275,6 +275,9 @@ struct PingInfoMessage {
     PingTimes players[kNetPlayers];  // +0x08 filled in by the host
 };
 static_assert(sizeof(PingInfoMessage) == 0x58);
+static_assert(sizeof(MaxExecuteToMessage) == 12 && offsetof(MaxExecuteToMessage, step) == 8);
+static_assert(sizeof(ExecuteToMessage) == 8 && sizeof(NewHostMessage) == 8 && sizeof(CurrentStepMessage) == 8);
+static_assert(sizeof(NetMessageHead) == 12 && sizeof(TickMessage) == 8 && offsetof(TickMessage, value) == 4);
 #pragma pack(pop)
 
 // A packet as the thread puts it together: its messages are copied in as

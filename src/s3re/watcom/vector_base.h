@@ -105,6 +105,7 @@ struct PointerVector : VectorBase {
         return done;
     }
     std::uint32_t Index(std::int32_t index) { return PointerIndex(this, index); }
+    std::uint32_t OwnIndex(std::int32_t index) { return PointerIndex(this, index); }
     template <typename U>
     std::uint32_t InsertAt(std::uint32_t index, U* const* value) {
         static_assert(std::is_same_v<U, T> || std::is_void_v<T>);  // (a WCPtr...Vector's elements are void*)
@@ -116,6 +117,9 @@ struct PointerVector : VectorBase {
     std::uint32_t Resize(std::uint32_t n) { return VectorBase::Resize(n); }
     std::uint32_t ResizeClampLength(std::uint32_t n) { return VectorBase::ResizeClampLength(n); }
     std::uint32_t Index(std::int32_t index) { return VectorBase::Index(index); }
+    // Index through our own function also in the injected build, where the
+    // original has the check inlined.
+    std::uint32_t OwnIndex(std::int32_t index) { return PtrVector_Index(this, nullptr, index); }
     template <typename U>
     std::uint32_t InsertAt(std::uint32_t index, U* const* value) {
         static_assert(std::is_same_v<U, T> || std::is_void_v<T>);  // (a WCPtr...Vector's elements are void*)

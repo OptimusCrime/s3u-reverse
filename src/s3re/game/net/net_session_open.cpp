@@ -52,7 +52,7 @@ constexpr std::uintptr_t kGetInstance = 0x005bb200;       // DirectX::CRunningSe
 constexpr std::uintptr_t kOpen = 0x005bb840;              // DirectX::CGameNetSession::Open (ours)
 
 constexpr std::uint32_t kCapsBytes = 0x28;
-constexpr std::uint32_t kDescBytes = 0x50;
+constexpr std::uint32_t kDescBytes = sizeof(framework::SessionDescription);  // 0x50
 constexpr std::uint32_t kGetCapsFlags = 1;
 constexpr std::uint32_t kCapsGuaranteedSupported = 0x40;      // DPCAPS_GUARANTEEDSUPPORTED
 constexpr std::uint32_t kSessionMigrateHost = 0x04;           // DPSESSION_MIGRATEHOST

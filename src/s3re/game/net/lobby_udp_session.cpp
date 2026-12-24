@@ -97,15 +97,15 @@ std::uint32_t __fastcall Lobby_Winsock_select(std::uint32_t count, void* read, v
 lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void*);    // game/net/lobby_winsock.cpp
 void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t address,
                                                 std::uint32_t port);  // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type,
+std::uintptr_t __fastcall Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type,
                                               std::uint32_t protocol);  // game/net/lobby_winsock.cpp
-std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, const void* name,
+std::uint32_t __fastcall Lobby_Winsock_bind(std::uintptr_t s, const void* name,
                                             std::uint32_t length);  // game/net/lobby_winsock.cpp
-std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, void* name,
+std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uintptr_t s, void* name,
                                                    std::uint32_t* length);  // game/net/lobby_winsock.cpp
-std::uint32_t __fastcall Lobby_Winsock_shutdown(std::uint32_t s, std::uint32_t how);  // game/net/lobby_winsock.cpp
-std::uint32_t __fastcall Lobby_Winsock_closesocket(std::uint32_t s);                  // game/net/lobby_winsock.cpp
-std::uint32_t __fastcall Lobby_Winsock_sendto(std::uint32_t s, const void* buffer, std::uint32_t length,
+std::uint32_t __fastcall Lobby_Winsock_shutdown(std::uintptr_t s, std::uint32_t how);  // game/net/lobby_winsock.cpp
+std::uint32_t __fastcall Lobby_Winsock_closesocket(std::uintptr_t s);                  // game/net/lobby_winsock.cpp
+std::uint32_t __fastcall Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::uint32_t length,
                                               std::uint32_t flags, const void* to,
                                               std::uint32_t toLength);  // game/net/lobby_winsock.cpp
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
@@ -142,7 +142,7 @@ constexpr std::uintptr_t kThrowTimeout = 0x00610ba0;      // Win32::ThrowTimeout
 constexpr std::uintptr_t kDestroyHostName = 0x00411980;   // destroys the string at +0x14
 constexpr std::uintptr_t kSendersDestroy = 0x005f3de0;    // ~WCPtrSortedVector<CSocketAddress>
 
-constexpr std::uint32_t kInvalidSocket = 0xFFFFFFFFu;
+constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};  // INVALID_SOCKET
 constexpr std::int32_t kSocketError = -1;
 constexpr std::uint32_t kWinsockVersion = 0x101;  // MAKEWORD(1, 1)
 constexpr std::uint32_t kAfInet = 2;
@@ -154,7 +154,7 @@ constexpr std::uint32_t kFindExact = 1;  // the vector find's mode argument
 constexpr std::uint32_t kMillisecondsPerSecond = 1000;
 constexpr std::uint32_t kMicrosecondsPerMillisecond = 1000;
 constexpr std::uint32_t kInfinite = 0xFFFFFFFFu;
-constexpr std::uint32_t kWSADataBytes = 0x190;
+constexpr std::uint32_t kWSADataBytes = sizeof(void*) == 4 ? 0x190 : 0x198;  // sizeof(WSADATA)
 
 // Source lines (Dirk\Lobby.cpp) of the checks.
 constexpr std::int32_t kLineStartup = 2394;
@@ -169,19 +169,20 @@ constexpr std::int32_t kLineIsReadable = 2533;
 constexpr std::int32_t kLineWait = 2552;
 constexpr std::int32_t kLineNoData = 2558;
 
-#pragma pack(push, 1)
 using lobby::SocketAddress;
 
+// wsock32.dll's fd_set (with room for one socket) and timeval, with the
+// compiler's own alignment.
 struct FdSet {
     std::uint32_t count;
-    std::uint32_t sockets[1];
+    std::uintptr_t sockets[1];
 };
+static_assert(offsetof(FdSet, sockets) == sizeof(void*));
 
 struct TimeVal {
     std::int32_t seconds;
     std::int32_t microseconds;
 };
-#pragma pack(pop)
 
 CUDPSession* AsSession(lobby::CUDPSession* self) {
     return self;
@@ -362,8 +363,7 @@ std::uint32_t __fastcall Lobby_CUDPSession_Open(s3re::game::lobby::CUDPSession* 
     msvc6::ObjectBytes<SocketAddress> requested{};
     requested->Construct(0, port);
     AssignLocal(session, requested.get());
-    session->socket = static_cast<std::uint32_t>(
-        static_cast<std::int32_t>(S3RE_CALL(kSocket, Lobby_Winsock_socket)(kAfInet, kSockDgram, 0)));
+    session->socket = S3RE_CALL(kSocket, Lobby_Winsock_socket)(kAfInet, kSockDgram, 0);
     if (session->socket == kInvalidSocket) {
         ThrowSocketError(texts::kSocketValid, kLineSocket, LastError());
     }

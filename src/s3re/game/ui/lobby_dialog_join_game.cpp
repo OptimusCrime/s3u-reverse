@@ -118,7 +118,7 @@ void Join(CLobbyDialog* self, const Group& game) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, Dword unused, Dword index);
+void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, std::uintptr_t unused, Dword index);
 using OnJoinGameFn = decltype(&CLobbyDialog_OnJoinGame);
 
 S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, decltype(&CLobbyDialog_OnJoinGame), Original_CLobbyDialog_OnJoinGame,
@@ -127,7 +127,7 @@ S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, decltype(&CLobbyDialog_OnJoinGame
 // Purpose: Joins the lobby game the player picked in the game list, after
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
-void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword index) {
+void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, std::uintptr_t, Dword index) {
     msvc6::ObjectBytes<Group> game;
     game->Construct();
     if (index != jg::kNoIndex && self->games.length != 0) {

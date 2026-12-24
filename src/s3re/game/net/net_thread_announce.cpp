@@ -124,10 +124,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kSetPair = S3RE_CODE(0x005bd200, DirectX_CPlay
 S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);               // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (never returns)
 
-constexpr std::uint32_t kRequestTypeBytes = 0x14;
-constexpr std::uint32_t kExecuteTypeBytes = 0xc;
+constexpr std::uint32_t kRequestTypeBytes = sizeof(net::CRequestType);  // 0x14
+constexpr std::uint32_t kExecuteTypeBytes = sizeof(net::CExecuteType);  // 0xc
 constexpr std::uint32_t kAcknowledgeBytes = 8;
-constexpr std::uint32_t kPairBytes = 8;
+constexpr std::uint32_t kPairBytes = sizeof(net::CAcknowledgeType);  // 8
 
 // CExecuteType's constructor, folded with LobbyClient::CStatusMessage's
 // (three dwords stored).

@@ -156,8 +156,8 @@ constexpr std::uintptr_t kSetCursor = 0x004986b0;         // Menus::priv::CDrawe
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 
-constexpr std::uint32_t kPrimaryBytes = 0x50;
-constexpr std::uint32_t kOffscreenBytes = 0x50;
+constexpr std::uint32_t kPrimaryBytes = sizeof(framework::CPrimarySurface);  // 0x50
+constexpr std::uint32_t kOffscreenBytes = sizeof(framework::COffscreenSurface);  // 0x50
 constexpr std::uint32_t kLinePrimary = 6409;     // netdialogs.cpp
 constexpr std::uint32_t kLineBack = 6420;
 constexpr std::uint32_t kLineMouse = 6451;
@@ -366,7 +366,7 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
         // 0x4985e9..: the mouse surface announced to the window.
         AddSurface(mouse_surface);
         g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0,
-                                   static_cast<std::uint32_t>(framework::MessageParameterOf(mouse_surface)));
+                                   static_cast<std::uintptr_t>(framework::MessageParameterOf(mouse_surface)));
     } else {
         // 0x4985a7..: no software cursor.
         g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0, 0);

@@ -85,7 +85,7 @@ std::int32_t FindSelected(CLobbyDialog* self) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void* edx, Dword a, Dword index);
+void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void* edx, std::uintptr_t a, Dword index);
 using OnChatPlayerSelectionFn = decltype(&CLobbyDialog_OnChatPlayerSelection);
 
 S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, decltype(&CLobbyDialog_OnChatPlayerSelection),
@@ -94,7 +94,7 @@ S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, decltype(&CLobbyDialog
 // Purpose: The chat player list's selection moved: remembers the id of the
 // player at the new position and where the selected chat partner is
 // relative to it (probably to keep the selection on screen).
-void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, Dword, Dword index) {
+void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, std::uintptr_t, Dword index) {
     if (self->players.length == 0) {
         self->shown_offset = 0;
         self->first_shown = cs::kNone;

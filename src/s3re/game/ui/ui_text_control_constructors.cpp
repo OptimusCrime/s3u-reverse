@@ -114,6 +114,8 @@
 
 #include <windows.h>
 
+#include <ddraw.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -195,10 +197,10 @@ framework::CGameDrawer* GameDrawer() {
 }
 
 // CStaticSurface's.
-constexpr std::uint32_t kOffscreenSurfaceBytes = 0x50;
+constexpr std::uint32_t kOffscreenSurfaceBytes = sizeof(framework::COffscreenSurface);  // 0x50
 constexpr std::uint32_t kLineLpSurface = 0x844;
 constexpr std::uint32_t kBltColorFill = 0x400;  // DDBLT_COLORFILL
-constexpr std::uint32_t kBltFxBytes = 100;      // sizeof(DDBLTFX)
+constexpr std::uint32_t kBltFxBytes = sizeof(DDBLTFX);  // 100
 
 // CEditControl's.
 constexpr std::uint32_t kNone = 0xffffffffu;

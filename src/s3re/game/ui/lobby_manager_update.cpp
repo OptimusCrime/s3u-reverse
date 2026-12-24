@@ -143,7 +143,8 @@ struct KeyedLines {
     Dword key;
     StringVector lines;
 };
-static_assert(sizeof(void*) != 4 || offsetof(KeyedLines, lines) == 4);
+static_assert(sizeof(KeyedLines) == sizeof(watcom::KeyValue<StringVector>) &&
+              offsetof(KeyedLines, lines) == offsetof(watcom::KeyValue<StringVector>, value));
 
 void Refresh(CLobbyManager* self, GroupVector& groups, Group* group) {
     self->RefreshGroupFromVector(&groups, group);

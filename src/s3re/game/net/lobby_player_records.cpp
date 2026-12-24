@@ -123,9 +123,11 @@ constexpr std::uintptr_t kAddressAssign = 0x005ed590;  // the address record's o
 S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);          // Win32::CObject::~CObject
 constexpr std::uintptr_t kDescribe = 0x005d9cc0;               // CLobbyClientError::Describe
 constexpr std::uint32_t kDescribeBytes = 0x400;
+#ifndef _WIN64
 // The full constructor's by-value address: after the return address, id,
 // unk08, name and text.
 constexpr std::uintptr_t kAddressArgumentAboveReturn = 4 + 4 * 4;
+#endif
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
@@ -342,13 +344,18 @@ S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_
 // a text, the address and a value).
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::game::lobby::Player* self, void* /*edx*/, std::uint32_t id,
                                                           std::uint32_t unk08, const String* name,
-                                                          const String* text, msvc6::ObjectBytes<SocketAddress> /*address*/,
+                                                          const String* text,
+                                                          [[maybe_unused]] msvc6::ObjectBytes<SocketAddress> addressArgument,
                                                           std::uint32_t unk50) {
+#ifdef _WIN64
+    SocketAddress* const address = addressArgument.get();
+#else
     // The by-value address is used in its argument slot (the original copies
     // from it and destroys its host name there; an optimized build may work
     // on a copy of a by-value parameter): the fifth stack argument.
     auto* const address = reinterpret_cast<SocketAddress*>(
         reinterpret_cast<std::uintptr_t>(_AddressOfReturnAddress()) + kAddressArgumentAboveReturn);
+#endif
     msvc6::ConstructKeepingVtableWordOnThrow(
         self, [&] { ::new (self) Player(id, unk08, name, text, address, unk50); });
     DestroyAddressParameter(address);

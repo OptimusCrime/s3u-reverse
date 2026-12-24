@@ -702,8 +702,7 @@ ui::CStaticControl* __fastcall CStaticControl_Construct(ui::CStaticControl* self
 namespace {
 
 CScreenElement* Child(CScreenGroup* group, std::uint32_t index) {
-    const std::uint32_t at =
-        watcom::PtrVector_Index(group->children->Plain(), nullptr, static_cast<std::int32_t>(index));
+    const std::uint32_t at = group->children->Plain()->OwnIndex(static_cast<std::int32_t>(index));
     return (*group->children)[at];
 }
 

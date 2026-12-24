@@ -61,7 +61,7 @@ public:
         const std::int32_t* const vbtable = RawAt<const std::int32_t*>(object, kVbptrOffset);
         const std::int32_t displacement = RawAt<std::int32_t>(vbtable, static_cast<std::size_t>(vbtable_offset));
         std::uint8_t* const self =
-            &RawAt<std::uint8_t>(object, kVbptrOffset + static_cast<std::uint32_t>(displacement + this_delta));
+            &RawAt<std::uint8_t>(object, kVbptrOffset + static_cast<std::ptrdiff_t>(displacement + this_delta));
         return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, Args...)>(code)(self, nullptr, args...);
     }
 

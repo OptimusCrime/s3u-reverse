@@ -92,7 +92,7 @@ using msvc6::String;
 
 namespace logon_status {
 constexpr std::uint32_t kClosedTextId = 0x9005f;  // raw-ok: a text id (CGraphicsData::TextAddress)
-constexpr std::uint32_t kDownloadDialogBytes = 0x12c;
+constexpr std::uint32_t kDownloadDialogBytes = sizeof(CDownloadDialog);  // 0x12c
 constexpr std::int32_t kOutOfMemoryLine = 0x237;
 constexpr std::uint32_t kModalResult2 = 2;
 constexpr std::uint32_t kCommandAfterResult2 = 11;

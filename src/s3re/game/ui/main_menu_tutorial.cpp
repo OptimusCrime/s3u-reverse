@@ -112,7 +112,7 @@ constexpr std::uintptr_t kHasAmazons = 0x00413bd0;   // GameConfig::HasAmazons
 constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 
-constexpr std::uint32_t kMapFileBytes = 0x134;
+constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 626;
 constexpr std::uint32_t kCdPromptMode = 2;
 constexpr std::uint32_t kCdPromptFlag = 1;

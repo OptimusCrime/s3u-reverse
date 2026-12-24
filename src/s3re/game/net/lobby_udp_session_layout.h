@@ -27,7 +27,7 @@ struct CUDPSession : framework::CWaitable, CWinsockLoader {
 
     // vptr                        // +0x00
     msvc6::ObjectBytes<SocketAddress> local;  // +0x04 (built and destroyed in place)
-    std::uint32_t socket;          // +0x28
+    std::uintptr_t socket;         // +0x28 a SOCKET
     watcom::PointerVector<SocketAddress> senders;  // +0x2c WCPtrSortedVector<CSocketAddress>
 
     // <generated methods: python tools/class_methods.py gen>

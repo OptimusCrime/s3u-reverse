@@ -88,7 +88,7 @@ namespace {
 using namespace lobby;
 
 namespace si {
-constexpr std::uint32_t kThreadBytes = 0xd8;
+constexpr std::uint32_t kThreadBytes = sizeof(menus::CFTPThread);  // 0xd8
 constexpr std::int32_t kOutOfMemoryLine = 2139;
 constexpr std::uint32_t kSprintf = 0x0061f27e;
 constexpr std::uint32_t kEqualsText = 0x00444710;  // fastcall (string*, const char*)

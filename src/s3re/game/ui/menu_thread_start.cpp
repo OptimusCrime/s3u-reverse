@@ -152,8 +152,8 @@ constexpr std::uintptr_t kListErrorHook = 0x0059f200;       // the Watcom contai
 constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;         // __RTDynamicCast (cdecl)
 constexpr std::uintptr_t kSetCursor = 0x004986b0;           // Menus::priv::CDrawer::SetCursor
 
-constexpr std::uint32_t kGraphicsDataBytes = 0xc44;
-constexpr std::uint32_t kSoundDataBytes = 0x14c;
+constexpr std::uint32_t kGraphicsDataBytes = sizeof(gfx::CGraphicsData);  // 0xc44
+constexpr std::uint32_t kSoundDataBytes = sizeof(sound::CSoundData);  // 0x14c
 constexpr std::uint32_t kLineGraphicsData = 5072;   // netdialogs.cpp
 constexpr std::uint32_t kLineSoundData = 5075;
 constexpr std::uint32_t kLineActualScreen = 5130;

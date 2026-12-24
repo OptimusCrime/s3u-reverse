@@ -191,7 +191,9 @@ S3RE_CODE_CONSTANT std::uintptr_t kErrorCode = S3RE_CODE(0x00613900, GetMemberDw
 
 constexpr char kCLobbyClientErrorPointerName[] = ".PAVCLobbyClientError@LobbyClient@@";
 
+#if S3RE_WITH_TESTS
 using build::Address;
+#endif  // S3RE_WITH_TESTS
 
 lobby::LobbyClient* Client(CLogonStatusDialog* self) { return self->shared->lobby_client; }
 

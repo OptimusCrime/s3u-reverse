@@ -83,7 +83,7 @@ std::array<RaceButton, 5> RaceButtons(CGameLaunchDialog* self) {
 
 GameSettings* Settings() { return &g_gameSettings.get(); }
 
-std::uint32_t RaceOf(CGameLaunchDialog* self, std::uint32_t sender) {
+std::uint32_t RaceOf(CGameLaunchDialog* self, std::uintptr_t sender) {
     std::int32_t state = 0;
     if (self->in_lobby == 0) {
         framework::CLock lock{};  // a Win32::CLock
@@ -92,14 +92,14 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, std::uint32_t sender) {
         lock.Unlock();
     }
     if (self->in_lobby == 0 && state != kStateSetup && state != kStateSetupToo) {
-        return sender;
+        return static_cast<std::uint32_t>(sender);
     }
     for (const RaceButton& button : RaceButtons(self)) {
         if (sender == reinterpret_cast<std::uintptr_t>(button.button->Element())) {
             return button.race;
         }
     }
-    return sender;
+    return static_cast<std::uint32_t>(sender);
 }
 
 // The message 0x900ac (0x48df94..0x48e148).

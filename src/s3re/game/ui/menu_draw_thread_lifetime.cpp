@@ -100,7 +100,7 @@ constexpr std::uintptr_t kOperatorNew = 0x0061efb9;          // operator new
 
 constexpr std::uint32_t kHandlePart = 4;     // the destructor's `this`, from the object
 constexpr std::uint32_t kScreenVbPtr = 0x58;
-constexpr std::uint32_t kTimerBytes = 0x30;
+constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kLineTimer = 5052;       // Dirk\netdialogs.cpp
 constexpr std::uint32_t kStateSetup = 3;         // start in the game setup (startInSetup)
 

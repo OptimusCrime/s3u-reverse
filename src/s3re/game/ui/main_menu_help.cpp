@@ -36,6 +36,8 @@
 
 #include <windows.h>
 
+#include <shellapi.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -56,25 +58,23 @@ namespace {
 using msvc6::String;
 
 constexpr std::uintptr_t kSpawnl = 0x00620814;        // _spawnl (CRT)
-constexpr std::uint32_t kInfoBytes = 0x3c;            // sizeof(SHELLEXECUTEINFOA)
 constexpr std::uint32_t kErrorNoAssociation = 0x483;  // ERROR_NO_ASSOCIATION
 constexpr std::int32_t kSpawnNoWait = 1;              // _P_NOWAIT
 constexpr std::uint32_t kMaskNoUi = 0x400;            // SEE_MASK_FLAG_NO_UI (shellapi.h)
 
-#pragma pack(push, 1)
 struct ShellInfo {  // SHELLEXECUTEINFOA as the original fills it
     std::uint32_t size;
     std::uint32_t mask;
-    std::uint32_t window;
+    std::uintptr_t window;  // HWND
     const char* verb;
     const char* file;
     const char* parameters;
     const char* directory;
     std::int32_t show;
-    std::uint32_t rest[7];
+    std::uintptr_t rest[7];  // hInstApp ... hProcess (dwHotKey is a dword in its own slot)
 };
-#pragma pack(pop)
-static_assert(sizeof(void*) != 4 || sizeof(ShellInfo) == kInfoBytes);
+constexpr std::uint32_t kInfoBytes = sizeof(ShellInfo);  // 0x3c
+static_assert(sizeof(ShellInfo) == sizeof(SHELLEXECUTEINFOA));
 
 // to = g_gameFolder + text, through a temporary.
 String* Concat(String* temporary, const char* text) {
@@ -170,7 +170,8 @@ void LogText(const char* text) {
 }
 
 int __stdcall ShellStub(const ShellInfo* info) {
-    scene::Log({0x6552a4u, info->size, info->mask, info->window, static_cast<std::uint32_t>(info->show), info->rest[0],
+    scene::Log({0x6552a4u, info->size, info->mask, info->window,
+                static_cast<std::uint32_t>(info->show), info->rest[0],
                 info->rest[6]});
     LogText(info->verb);
     LogText(info->file);

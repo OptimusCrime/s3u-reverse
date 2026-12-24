@@ -61,7 +61,7 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kRemoveAt = 0x004730c0;          // Net_PtrVectorRemoveAt(index)
 constexpr std::uintptr_t kFreeEntry = 0x0049d980;         // ~CAcknowledgeType
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory(expression, file, line)
-constexpr std::uint32_t kRequestBytes = 0x14;
+constexpr std::uint32_t kRequestBytes = sizeof(net::CRequestType);  // 0x14
 constexpr std::uint32_t kLineRequest = 1420;
 constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);

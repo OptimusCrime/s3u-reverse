@@ -124,7 +124,7 @@ constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::New
 constexpr std::uintptr_t kSettingsNoOp = 0x0059f200;        // NoOp
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 
-constexpr std::uint32_t kMapFileBytes = 0x134;
+constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 1235;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
