@@ -69,7 +69,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint16_t* __cdecl Crt_wcscpy(std::uint16_t* to, const std::uint16_t* from);  // msvc6/crt_misc.cpp
-std::uint32_t __cdecl Crt_wcslen(const std::uint16_t* text);  // msvc6/crt_misc.cpp
+std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);  // msvc6/crt_misc.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game::events {
@@ -222,7 +222,7 @@ void ChatEnter(Run& run) {
     }
     // 0x5256ea: close and empty the input.
     thread->chat_open = 0;
-    const std::uint32_t length = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(g_setupWideText.get());
+    const auto length = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(g_setupWideText.get()));
     chat->AssignChars(g_setupWideText.get(), length);
     thread->chat_dirty = 1;
 }

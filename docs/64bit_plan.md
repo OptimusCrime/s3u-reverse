@@ -54,4 +54,9 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
   Data that moved shows up as a different constant; that is no difference.
 - 64-bit: the survey for the files touched, later the whole-game checks with
   `--build x64/Release`.
+- `python tools/runtime_check.py` (after both direct builds; a console program, no
+  game window): exceptions, a thread's error handling, RTTI, number formatting and PNG
+  decoding print the same from the 32-bit and the 64-bit objects. Its 64-bit heap is
+  above 4 GB, so a cut pointer in that code faults.
+- `python tools/x64_sizes.py`: blocks still allocated with the original's literal size.
 - Per batch both injected builds (debug, release) still compile.

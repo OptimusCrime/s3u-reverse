@@ -16,9 +16,12 @@ import argparse
 import bisect
 import difflib
 import os
+import random
 import re
+import struct
 import subprocess
 import sys
+import zlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -61,6 +64,55 @@ def run(env: dict, log: Path, tool: str, *args: str) -> int:
 def tables() -> str:
     names = [m[1] for h in HEADERS for m in TABLES.finditer(h.read_text(encoding="utf-8"))]
     return " ".join(f"S3RE_FILL({name})" for name in names)
+
+
+def chunk(name: bytes, data: bytes) -> bytes:
+    return struct.pack(">I", len(data)) + name + data + struct.pack(">I", zlib.crc32(name + data))
+
+
+def write_pictures() -> list[Path]:
+    """Small PNG files of every colour type and depth, plain and interlaced,
+    with every row filter, and a few damaged ones."""
+    channels = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
+    # No 16-bit grey: at 32 bits a pixel libpng 1.0.2 itself writes past its row
+    # buffer (png_read_start_row reserves 32 bits, grey to RGB makes 48).
+    depths = {0: (1, 2, 4, 8), 2: (8, 16), 3: (1, 2, 4, 8), 4: (8, 16), 6: (8, 16)}
+    passes = ((0, 0, 8, 8), (4, 0, 8, 8), (0, 4, 4, 8), (2, 0, 4, 4), (0, 2, 2, 4), (1, 0, 2, 2), (0, 1, 1, 2))
+    width, height = 37, 23
+    files = []
+
+    def save(name: str, data: bytes) -> None:
+        path = OUT / name
+        path.write_bytes(data)
+        files.append(path)
+
+    for colour, bit_depths in depths.items():
+        for depth in bit_depths:
+            for interlaced in (0, 1):
+                rng = random.Random(colour * 100 + depth)  # (the same picture every run)
+                rows = b""
+                for x0, y0, dx, dy in passes if interlaced else ((0, 0, 1, 1),):
+                    columns = len(range(x0, width, dx))
+                    if columns == 0:
+                        continue
+                    for y in range(y0, height, dy):
+                        size = (columns * channels[colour] * depth + 7) // 8
+                        rows += bytes([y % 5]) + bytes((rng.randrange(256) if x % 7 == 0 else y * 3) & 255 for x in range(size))
+                parts = [chunk(b"IHDR", struct.pack(">IIBBBBB", width, height, depth, colour, 0, 0, interlaced)),
+                         chunk(b"gAMA", struct.pack(">I", 45455))]
+                if colour == 3:
+                    parts.append(chunk(b"PLTE", bytes(rng.randrange(256) for _ in range(3 << depth))))
+                    parts.append(chunk(b"tRNS", bytes(rng.randrange(256) for _ in range(1 << depth))))
+                packed = zlib.compress(rows, 9 if interlaced else 1)
+                parts += [chunk(b"IDAT", packed[:100]), chunk(b"IDAT", packed[100:]),
+                          chunk(b"tEXt", b"Comment\0runtime check"), chunk(b"IEND", b"")]
+                save(f"c{colour}d{depth}i{interlaced}.png", b"\x89PNG\r\n\x1a\n" + b"".join(parts))
+    good = files[-1].read_bytes()
+    save("cut.png", good[:len(good) // 2])
+    save("badcrc.png", good[:20] + bytes([good[20] ^ 1]) + good[21:])
+    save("badsignature.png", b"GIF89a__" + good[8:])
+    save("baddata.png", good[:90] + bytes(b ^ 0x55 for b in good[90:120]) + good[120:])
+    return files
 
 
 def build(bits: str) -> Path:
@@ -114,17 +166,18 @@ def symbolized(exe: Path, line: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--png", nargs="*", default=[], help="PNG files to decode")
+    parser.add_argument("--png", nargs="*", default=[], help="PNG files to decode (default: generated ones)")
     parser.add_argument("--show", action="store_true", help="print the 64-bit output")
     parser.add_argument("--only", choices=BUILDS, help="build and run one program")
     args = parser.parse_args()
     OUT.mkdir(parents=True, exist_ok=True)
     game = ROOT / "Settlers3Ultimate" / "S3.EXE"
+    pictures = args.png or write_pictures()
     outputs = {}
     failed = False
     for bits in [args.only] if args.only else BUILDS:
         exe = build(bits)
-        done = subprocess.run([str(exe), str(game), *[str(Path(p).resolve()).replace("\\", "/") for p in args.png]],
+        done = subprocess.run([str(exe), str(game), *[str(Path(p).resolve()).replace("\\", "/") for p in pictures]],
                               cwd=OUT, capture_output=True, text=True, errors="replace", timeout=120)
         outputs[bits] = done.stdout.splitlines()
         (OUT / f"output{bits}.txt").write_text(done.stdout + done.stderr, encoding="utf-8")

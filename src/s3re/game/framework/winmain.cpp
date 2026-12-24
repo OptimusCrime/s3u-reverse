@@ -177,9 +177,11 @@ int WINAPI Hooked_WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandL
     S3RE_LOG("WinMain(instance=%p, previous=%p, commandLine=\"%s\", showCommand=%d)", instance, previous,
              commandLine != nullptr ? commandLine : "(null)", showCommand);
 
+#ifndef _WIN64  // (the tests are 32-bit)
     if (s3re::test::IsTestMode()) {
         return s3re::test::RunAll();
     }
+#endif
 
     const int result = hooks::OriginalMode() ? Original_WinMain(instance, previous, commandLine, showCommand)
                                              : S3_WinMain(instance, previous, commandLine, showCommand);

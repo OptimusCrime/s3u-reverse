@@ -967,6 +967,8 @@ if(S3RE_DIRECT_CALLS)
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests(_safeseh\\.asm|\\.cpp)$")
     if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
         list(FILTER S3RE_SOURCES EXCLUDE REGEX "_safeseh\\.asm$")
+        # The test harness is 32-bit code (thiscall, code patches).
+        list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
     endif()
     add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h)
     target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
