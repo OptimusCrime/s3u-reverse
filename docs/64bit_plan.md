@@ -67,6 +67,9 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
   `python tools/compare_builds.py <before> <after>`: no function differs, or each
   difference is read and the function's emulator spec and in-process tests pass.
   Data that moved shows up as a different constant; that is no difference.
+- Progress: `python tools/x64_survey.py --record` after each merge, and the dates of passed
+  whole-game checks by hand in `docs/x64_progress.json`; shown on the 64-bit tab of
+  `docs/progress.html` (`python tools/progress.py`).
 - 64-bit: the survey for the files touched, later the whole-game checks with
   `--build x64/Release`.
 - Per batch both injected builds (debug, release) still compile.

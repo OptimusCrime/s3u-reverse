@@ -42,8 +42,7 @@ def compiled_lines(path):
             yield number, line.rstrip("\n")
 
 
-def main():
-    filters = sys.argv[1:]
+def main(filters):
     count = 0
     for path in sorted(glob.glob(os.path.join(ROOT, "**", "*.*"), recursive=True)):
         name = os.path.relpath(path, ROOT).replace("\\", "/")
@@ -54,7 +53,7 @@ def main():
         previous = ""
         for number, line in compiled_lines(path):
             code = line.split("//")[0]
-            if any(c.search(code) for c in CUTS) and "x64-ok" not in line and "x64-ok" not in previous:
+            if not code.lstrip().startswith("static_assert") and any(c.search(code) for c in CUTS) and "x64-ok" not in line and "x64-ok" not in previous:
                 print(f"{name}:{number}: {line.strip()[:170]}")
                 count += 1
             previous = line
@@ -63,4 +62,4 @@ def main():
 
 
 if __name__ == "__main__":
-    sys.exit(main())
+    sys.exit(main(sys.argv[1:]))

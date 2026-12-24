@@ -8,11 +8,21 @@ Syntax check only (/Zs), nothing is written but the report. Pointers cut to
 
 A filter is a part of a path under src/s3re. The full list goes to
 build/x64-survey.txt (one line per message, each message once).
+
+A file is compiled again only when it, one of the project's headers it
+includes, the flags or the compiler changed (build/x64-survey-cache.json; --all
+compiles everything). `--record` (without a filter) writes the counts into
+docs/x64_progress.json, which tools/progress.py shows on the 64-bit tab.
 """
 
 import argparse
 import collections
 import concurrent.futures
+import contextlib
+import datetime
+import hashlib
+import io
+import json
 import os
 import re
 import subprocess
@@ -27,6 +37,9 @@ FLAGS = ["/nologo", "/Zs", "/std:c++20", "/permissive-", "/EHsc", "/W4", "/utf-8
          "/we4302", "/we4311", "/we4312", "/we4244", "/we4267", "/we4717", "/we4150",
          "/DS3RE_DIRECT_CALLS=1", "/DS3RE_WITH_TESTS=0", "/DUNICODE", "/D_UNICODE", "/DWIN32_LEAN_AND_MEAN",
          "/DNOMINMAX", "/DNDEBUG", '/DS3RE_DEFAULT_GAME_DIR=L""']
+INCLUDE = "Note: including file:"
+CACHE = os.path.join(ROOT, "build", "x64-survey-cache.json")
+RECORD = os.path.join(ROOT, "docs", "x64_progress.json")
 MESSAGE = re.compile(r"^(.*?)\((\d+)(?:,\d+)?\)\s*: (?:fatal )?(error|warning) (C\d+): (.*)$")
 
 
@@ -44,12 +57,65 @@ def direct_sources():
     return [n for n in names if not n.endswith("_tests.cpp") and not n.startswith("test/")]
 
 
+class Results:
+    """What each file's last compile said, valid while its inputs are the same."""
+
+    def __init__(self, key, use):
+        self.key, self.hashes, self.files = key, {}, {}
+        if use:
+            with contextlib.suppress(OSError, ValueError):
+                stored = json.load(open(CACHE, encoding="utf-8"))
+                if stored["key"] == key:
+                    self.files = stored["files"]
+
+    def hash(self, path):
+        if path not in self.hashes:
+            try:
+                self.hashes[path] = hashlib.sha1(open(path, "rb").read()).hexdigest()
+            except OSError:
+                self.hashes[path] = "missing"
+        return self.hashes[path]
+
+    def get(self, name):
+        entry = self.files.get(name)
+        if entry and all(self.hash(path) == value for path, value in entry["inputs"].items()):
+            return entry["code"], entry["output"]
+        return None
+
+    def put(self, name, code, output, inputs):
+        self.files[name] = {"code": code, "output": output, "inputs": {path: self.hash(path) for path in inputs}}
+
+    def save(self):
+        with open(CACHE, "w", encoding="utf-8") as out:
+            json.dump({"key": self.key, "files": self.files}, out)
+
+
+def record(clean, files):
+    """Today's point in docs/x64_progress.json (a later one of the day replaces it)."""
+    import x64_cuts
+    with contextlib.redirect_stdout(io.StringIO()) as listing:
+        x64_cuts.main([])
+    cuts = int(listing.getvalue().strip().splitlines()[-1].split()[0])
+    data = json.load(open(RECORD, encoding="utf-8"))
+    today = datetime.date.today().isoformat()
+    data["points"] = [p for p in data["points"] if p["date"] != today or p.get("start")]
+    data["points"].append({"date": today, "compile": clean, "files": files, "cuts": cuts})
+    with open(RECORD, "w", encoding="utf-8", newline="\n") as out:
+        json.dump(data, out, indent=2)
+        out.write("\n")
+    print(f"recorded: {clean} of {files} files, {cuts} cut addresses")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("filters", nargs="*")
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--top", type=int, default=30)
+    parser.add_argument("--all", action="store_true", help="compile every file, also those that did not change")
+    parser.add_argument("--record", action="store_true", help="write the counts into docs/x64_progress.json")
     args = parser.parse_args()
+    if args.record and args.filters:
+        parser.error("--record needs the whole survey, no filter")
     names = [n for n in direct_sources() if not args.filters or any(f in n for f in args.filters)]
     env = environment()
     includes = [f"/I{SOURCES}", f"/I{os.path.dirname(SOURCES)}"]
@@ -61,10 +127,27 @@ def main():
     cl = next(os.path.join(p, "cl.exe") for p in env.get("PATH", env.get("Path", "")).split(";")
               if os.path.isfile(os.path.join(p, "cl.exe")))
 
+    results = Results(hashlib.sha1(repr((FLAGS, includes, cl)).encode()).hexdigest(), not args.all)
+    sources = os.path.normcase(SOURCES)
+
     def compile_one(name):
-        run = subprocess.run([cl, *FLAGS, *includes, os.path.join(SOURCES, name)], env=env, capture_output=True,
+        known = results.get(name)
+        if known:
+            return name, *known
+        run = subprocess.run([cl, *FLAGS, "/showIncludes", *includes, os.path.join(SOURCES, name)], env=env, capture_output=True,
                              text=True, errors="replace")
-        return name, run.returncode, run.stdout + run.stderr
+        path = os.path.join(SOURCES, name)
+        inputs, output = {path}, []
+        for line in (run.stdout + run.stderr).splitlines():
+            if line.startswith(INCLUDE):
+                header = os.path.normpath(line[len(INCLUDE):].strip())
+                if os.path.normcase(header).startswith(sources):
+                    inputs.add(header)
+            else:
+                output.append(line)
+        output = "\n".join(output)
+        results.put(name, run.returncode, output, inputs)
+        return name, run.returncode, output
 
     started = time.time()
     seen, clean, codes = {}, 0, collections.Counter()
@@ -83,6 +166,7 @@ def main():
                     codes[(m[3], m[4])] += 1
                     if m[3] == "error":
                         where[path] += 1
+    results.save()
     with open(os.path.join(ROOT, "build", "x64-survey.txt"), "w", encoding="utf-8") as out:
         for (path, line, code, text), kind in sorted(seen.items()):
             out.write(f"{path}({line}): {kind} {code}: {text}\n")
@@ -94,6 +178,8 @@ def main():
         print(f"{count:6} {path}")
     print(f"{clean} of {len(names)} files compile as 64-bit; {sum(where.values())} different errors in "
           f"{len(where)} files ({time.time() - started:.0f} s)")
+    if args.record:
+        record(clean, len(names))
     return 0 if clean == len(names) else 1
 
 
