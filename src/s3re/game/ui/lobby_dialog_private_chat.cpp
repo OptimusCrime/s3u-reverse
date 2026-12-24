@@ -54,7 +54,7 @@ namespace {
 namespace pc {
 constexpr std::uint32_t kFree = 0xffffffffu;
 constexpr std::int32_t kNoFreeSlotLine = 0x908;
-constexpr std::uint32_t kStringBytes = 16;
+constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 constexpr std::int32_t kStringCount = 2;
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
