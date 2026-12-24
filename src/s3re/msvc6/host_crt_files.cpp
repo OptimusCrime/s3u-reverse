@@ -36,6 +36,7 @@
 #include "log.h"
 #include "msvc6/crt_api_idioms.h"
 #include "msvc6/host_crt.h"
+#include "msvc6/host_crt_files.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -99,17 +100,6 @@ std::int32_t __cdecl HostCrt_Mkdir(const char* path) {
 }
 
 namespace {
-
-// The MSVC 6 _finddata_t.
-struct Msvc6FindData {
-    std::uint32_t attrib;
-    std::int32_t timeCreate;
-    std::int32_t timeAccess;
-    std::int32_t timeWrite;
-    std::uint32_t size;
-    char name[MAX_PATH];
-};
-static_assert(sizeof(Msvc6FindData) == 0x118);
 
 // The years __loctotime_t accepts (1970..2038).
 constexpr int kFirstYear = 1970;

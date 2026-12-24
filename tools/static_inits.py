@@ -623,7 +623,7 @@ HAND_DECLARED = {
 }
 STUB_TYPES = {"StubFn": "std::uint32_t", "VoidStubFn": "void", "StaticInitFn": "void"}
 STUB_REGISTRATION_RE = re.compile(
-    r"\bS3RE_HOOK\w*\(\s*(0x[0-9a-fA-F]+)\s*,\s*\w+\s*,\s*(StubFn|VoidStubFn|StaticInitFn)\s*,"
+    r"\bS3RE_HOOK\w*\(\s*(0x[0-9a-fA-F]+)\s*,\s*\w+\s*,\s*(StubFn|VoidStubFn|StaticInitFn|decltype\(&\w+\))\s*,"
     r"\s*Original_\w+\s*,\s*(\w+)\s*\)")
 DECLS_FILE = "static_stub_decls.h"
 
@@ -635,8 +635,15 @@ def stub_registrations():
         if not name.endswith(".cpp"):
             continue
         with open(os.path.join(SRC_DIR, name), encoding="utf-8") as f:
-            for m in STUB_REGISTRATION_RE.finditer(f.read()):
-                found[int(m.group(1), 16)] = (m.group(3), STUB_TYPES[m.group(2)])
+            text = f.read()
+        for m in STUB_REGISTRATION_RE.finditer(text):
+            result = STUB_TYPES.get(m.group(2))
+            if result is None:  # registered with the function's own type: a stub if it takes no arguments
+                definition = re.search(rf"^([\w:]+) __cdecl {m.group(3)}\(\) *{{", text, re.M)
+                if not definition:
+                    continue
+                result = definition.group(1)
+            found[int(m.group(1), 16)] = (m.group(3), result)
     return found
 
 

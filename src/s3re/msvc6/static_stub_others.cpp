@@ -21,6 +21,8 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/crt_eh_vector.h"
+#include "msvc6/host_crt_iostream.h"
 #include "msvc6/static_stub_callees.h"
 #include "msvc6/static_stubs.h"
 #include "msvc6/string.h"
@@ -36,13 +38,9 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h). The eh vector
-// iterators are called with this file's types (addresses as integers, EAX
-// read after the call); ours are void with typed pointers.
-using EhElementFn = void(__fastcall*)(void* self, void* edx);
-void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, EhElementFn ctor,
-                                  EhElementFn dtor);  // msvc6/crt_eh_vector.cpp
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count,
-                                EhElementFn dtor);  // msvc6/crt_eh_vector.cpp
+// iterators (msvc6/crt_eh_vector.h) are called with this file's types
+// (addresses as integers, EAX read after the call); ours are void with typed
+// pointers.
 std::uint32_t __cdecl Crt_rand();                   // msvc6/crt_random.cpp
 
 namespace {
@@ -71,20 +69,19 @@ std::uint32_t EhVectorDestroy(std::uintptr_t array, std::uint32_t size, std::uin
 // Sets bit 0 of a guard byte; returns whether it was clear. Like the
 // compiler's `test al, cl; jne; or cl, al; mov [guard], cl`, the byte is
 // stored only when the bit was clear.
-bool ClaimGuard(std::uintptr_t guard) {
-    auto* const flags = reinterpret_cast<volatile std::uint8_t*>(guard);
-    const std::uint8_t value = *flags;
+bool ClaimGuard(volatile std::uint8_t& guard) {
+    const std::uint8_t value = guard;
     if ((value & 1) != 0) {
         return false;
     }
-    *flags = static_cast<std::uint8_t>(value | 1);
+    guard = static_cast<std::uint8_t>(value | 1);
     return true;
 }
 
 // A destructor stub guarded like a function-local static: destroys the
 // global only on its first call. The stubs return nothing (exit() ignores
 // EAX; the original leaves AL = 1 and the rest of EAX as it was).
-void GuardedDestroy(std::uintptr_t guard, std::uintptr_t dtor, std::uintptr_t self) {
+void GuardedDestroy(volatile std::uint8_t& guard, std::uintptr_t dtor, std::uintptr_t self) {
     if (ClaimGuard(guard)) {
         JumpWithThis(dtor, self);
     }
@@ -142,9 +139,9 @@ S3RE_HOOK(0x00615b90, StaticInit_7e9180, StubFn, Original_StaticInit_7e9180, Sta
 
 // Purpose (each): Destroys a global at program exit, once (a guard bit
 // makes a second call do nothing).
-void __cdecl StaticDtor_at_4155f0() { GuardedDestroy(S3RE_DATA(0x7a8040), CallAddress(S3RE_CALL(0x00427de0, watcom::VectorDestructor_427de0)), S3RE_DATA(0x7a8048)); }  // raw-ok
+void __cdecl StaticDtor_at_4155f0() { GuardedDestroy(game::g_dialogFontHandlesDestroyed.get(), CallAddress(S3RE_CALL(0x00427de0, watcom::VectorDestructor_427de0)), S3RE_DATA(0x7a8048)); }  // raw-ok
 S3RE_HOOK(0x004155f0, StaticDtor_at_4155f0, VoidStubFn, Original_StaticDtor_at_4155f0, StaticDtor_at_4155f0);
-void __cdecl StaticDtor_at_615bb0() { GuardedDestroy(S3RE_DATA(0x7e9200), CallAddress(S3RE_CALL(0x00616050, watcom::SkipListDestructor_616050)), S3RE_DATA(0x7e9180)); }  // raw-ok
+void __cdecl StaticDtor_at_615bb0() { GuardedDestroy(game::g_cdAudioWindowsDestroyed.get(), CallAddress(S3RE_CALL(0x00616050, watcom::SkipListDestructor_616050)), S3RE_DATA(0x7e9180)); }  // raw-ok
 S3RE_HOOK(0x00615bb0, StaticDtor_at_615bb0, VoidStubFn, Original_StaticDtor_at_615bb0, StaticDtor_at_615bb0);
 
 // --- eh vector constructor / destructor iterators --------------------------
@@ -227,19 +224,20 @@ namespace {
 
 // `push esi; mov esi, g; mov ecx, esi; call 0x61c88b; mov ecx, esi; call
 // ios::~ios 0x61cb9e`: the stream part's destructor, then the ios base's.
-std::uint32_t DestroyStream(std::uintptr_t self) {
-    JumpWithThis(CallAddress(S3RE_CALL(0x0061c88b, old_ios::Host_OstreamWithassign_Dtor)), self);
-    return JumpWithThis(CallAddress(S3RE_CALL(0x0061cb9e, old_ios::Host_Ios_Dtor)), self);
+// The stubs leave ~ios's EAX, which exit() ignores.
+void DestroyStream(old_ios::OstreamWithassign* stream) {
+    S3RE_CALL(0x0061c88b, old_ios::Host_OstreamWithassign_Dtor)(old_ios::IosPlace(stream), nullptr);
+    S3RE_CALL(0x0061cb9e, old_ios::Host_Ios_Dtor)(old_ios::IosOfWhole(stream), nullptr);
 }
 
 }  // namespace
 
 // Purpose (each): Destroys one of the CRT's standard stream objects at
 // program exit.
-std::uint32_t __cdecl StaticDtor_at_61ca65() { return DestroyStream(S3RE_DATA(0x7e9238)); }  // raw-ok
-S3RE_HOOK(0x0061ca65, StaticDtor_at_61ca65, StubFn, Original_StaticDtor_at_61ca65, StaticDtor_at_61ca65);
-std::uint32_t __cdecl StaticDtor_at_61d677() { return DestroyStream(S3RE_DATA(0x7e92d8)); }  // raw-ok
-S3RE_HOOK(0x0061d677, StaticDtor_at_61d677, StubFn, Original_StaticDtor_at_61d677, StaticDtor_at_61d677);
+void __cdecl StaticDtor_at_61ca65() { DestroyStream(&game::g_cout.get()); }
+S3RE_HOOK(0x0061ca65, StaticDtor_at_61ca65, VoidStubFn, Original_StaticDtor_at_61ca65, StaticDtor_at_61ca65);
+void __cdecl StaticDtor_at_61d677() { DestroyStream(&game::g_cerr.get()); }
+S3RE_HOOK(0x0061d677, StaticDtor_at_61d677, VoidStubFn, Original_StaticDtor_at_61d677, StaticDtor_at_61d677);
 
 // --- an initializer-table entry of two guarded statics ----------------------
 

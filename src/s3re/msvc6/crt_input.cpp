@@ -65,14 +65,17 @@ constexpr std::int32_t kMaxFloatWidth = 349;
 constexpr std::size_t kFloatTextSize = 352;
 // The scan sets of %s (white space ends the field) and %c (an empty set:
 // with reject every character fits), as at 0x7a6ad8 / 0x7a6ae0.
-constexpr std::uint8_t kStringSet[] = " \t-\r]";
-constexpr std::uint8_t kCharSet[] = "]";
+constexpr char kStringSet[] = " \t-\r]";
+constexpr char kCharSet[] = "]";
 
 const auto CrtIsCtype = S3RE_CALL(0x006256cf, HostCrt_Isctype);  // _isctype
 const auto CrtIsSpace = S3RE_CALL(0x0061f84c, Crt_isspace);      // isspace
 const auto CrtFilbuf = S3RE_CALL(0x0062839f, HostCrt_Filbuf);              // _filbuf
 const auto CrtUngetcLocked = S3RE_CALL(0x0062c1af, HostCrt_UngetcLocked);  // _ungetc_lk
 const auto CrtMbtowc = S3RE_CALL(0x00620677, HostCrt_Mbtowc);              // mbtowc
+
+// A character of the format as the original compares it: 0..255.
+constexpr std::uint8_t Unsigned(char c) { return static_cast<std::uint8_t>(c); }
 
 // The class test the CRT's ctype macros expand to.
 std::int32_t CharIs(std::int32_t c, std::int32_t mask) {
@@ -92,7 +95,7 @@ std::int32_t __cdecl Crt_InputHexToDec(std::int32_t c);
 std::int32_t __cdecl Crt_InputInc(Msvc6File* stream);
 void __cdecl Crt_InputUnInc(std::int32_t c, Msvc6File* stream);
 std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream);
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, char* arglist);
+std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, char* arglist);
 
 using HexToDecFn = decltype(&Crt_InputHexToDec);
 S3RE_HOOK(0x00629a36, Crt_InputHexToDec, HexToDecFn, Original_Crt_InputHexToDec, Crt_InputHexToDec);
@@ -152,7 +155,7 @@ std::int32_t __cdecl Crt_InputWhiteOut(std::int32_t* counter, Msvc6File* stream)
 
 // Purpose: The scanf engine: reads fields from a stream by a format and
 // stores them through the argument list (sscanf; the credits text's tags).
-std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, char* arglist) {
+std::int32_t __cdecl Crt_Input(Msvc6File* stream, const char* format, char* arglist) {
     std::int32_t charCount = 0;  // characters read so far (%n)
     std::int32_t count = 0;      // fields stored
     std::int8_t match = 0;       // conversions and literals matched (a byte, as in the original)
@@ -163,10 +166,10 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
 
     while (*format != 0) {
         // 0x629040: white space in the format skips white space in the input.
-        if (CharIs(*format, kSpace) != 0) {
+        if (CharIs(Unsigned(*format), kSpace) != 0) {
             --charCount;
             UnInc(WhiteOut(&charCount, stream), stream);
-            while (CrtIsSpace(*++format) != 0) {
+            while (CrtIsSpace(Unsigned(*++format)) != 0) {
             }
         }
 
@@ -174,7 +177,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
             // 0x629983: a literal character (a DBCS lead byte with the next).
             ++charCount;
             ch = Inc(stream);
-            if (*format++ != ch) {
+            if (Unsigned(*format++) != ch) {
                 --charCount;
                 UnInc(ch, stream);
                 break;
@@ -182,7 +185,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
             if (IsLeadByte(ch & 0xff)) {
                 ++charCount;
                 const std::int32_t trail = Inc(stream);
-                if (*format++ != trail) {
+                if (Unsigned(*format++) != trail) {
                     --charCount;
                     UnInc(trail, stream);
                     --charCount;
@@ -206,7 +209,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
             std::int8_t wideChar = 0;
             std::int8_t longOne = 1;
             while (doneFlag == 0) {
-                const std::int32_t c = *++format;
+                const std::int32_t c = Unsigned(*++format);
                 if (CharIs(c, kDigit) != 0) {
                     ++widthSet;
                     width = width * 10 + (c - '0');
@@ -257,7 +260,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
             }
 
             // 0x6291c2: the first character of the field.
-            const std::int32_t conversion = *format | 0x20;
+            const std::int32_t conversion = Unsigned(*format) | 0x20;
             if (conversion != 'n') {
                 if (conversion != 'c' && conversion != '{') {
                     ch = WhiteOut(&charCount, stream);
@@ -349,7 +352,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
             case 's':
             case '{': {
                 // 0x62944f / 0x62956e / 0x6294c0: characters, a string, a set.
-                const std::uint8_t* set;
+                const char* set;
                 if (conversion == 'c') {
                     if (widthSet == 0) {
                         ++width;
@@ -379,9 +382,9 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
                     table[']' >> 3] = 1 << (']' & 7);
                 }
                 while (*set != ']') {
-                    const std::uint8_t c = *set++;
+                    const std::uint8_t c = Unsigned(*set++);
                     if (c == '-' && previous != 0 && *set != ']') {
-                        const std::uint8_t other = *set++;
+                        const std::uint8_t other = Unsigned(*set++);
                         const std::uint8_t low = previous < other ? previous : other;
                         const std::uint8_t high = previous < other ? other : previous;
                         for (std::int32_t k = low; k <= high; ++k) {
@@ -515,7 +518,7 @@ std::int32_t __cdecl Crt_Input(Msvc6File* stream, const std::uint8_t* format, ch
 
             default:
                 // 0x62949c: anything else (e.g. "%%") must match the input.
-                if (*format != ch) {
+                if (Unsigned(*format) != ch) {
                     --charCount;
                     UnInc(ch, stream);
                     goto finish;
@@ -769,9 +772,8 @@ bool CompareInputCase(test::Context& ctx, const InputOps& ours, const InputCase&
     Msvc6File b = a;
     b.ptr = textB;
     b.base = textB;
-    const auto* format = reinterpret_cast<const std::uint8_t*>(c.format);
-    const std::int32_t resultA = original.input(&a, format, reinterpret_cast<char*>(argsA));
-    const std::int32_t resultB = ours.input(&b, format, reinterpret_cast<char*>(argsB));
+    const std::int32_t resultA = original.input(&a, c.format, reinterpret_cast<char*>(argsA));
+    const std::int32_t resultB = ours.input(&b, c.format, reinterpret_cast<char*>(argsB));
     bool same = S3RE_EXPECT_EQ(resultA, resultB);
     same &= S3RE_EXPECT_EQ(a.cnt, b.cnt) && S3RE_EXPECT_EQ(a.ptr - textA, b.ptr - textB) &&
             S3RE_EXPECT_EQ(a.flag, b.flag);
@@ -842,11 +844,11 @@ void CompareInput(test::Context& ctx, const InputOps& ours, int cases) {
 }
 
 // Deliberately wrong: a width digit counts one less.
-std::int32_t __cdecl WrongCrtInput(Msvc6File* stream, const std::uint8_t* format, char* arglist) {
-    std::uint8_t copy[256];
+std::int32_t __cdecl WrongCrtInput(Msvc6File* stream, const char* format, char* arglist) {
+    char copy[256];
     std::size_t n = 0;
-    for (const std::uint8_t* p = format; *p != 0 && n + 1 < sizeof(copy); ++p) {
-        copy[n++] = (*p >= '2' && *p <= '9') ? static_cast<std::uint8_t>(*p - 1) : *p;
+    for (const char* p = format; *p != 0 && n + 1 < sizeof(copy); ++p) {
+        copy[n++] = (*p >= '2' && *p <= '9') ? static_cast<char>(*p - 1) : *p;
     }
     copy[n] = 0;
     return Crt_Input(stream, copy, arglist);
