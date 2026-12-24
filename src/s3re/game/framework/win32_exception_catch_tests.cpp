@@ -24,6 +24,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "msvc6/catch_match.h"
+#include "msvc6/exception_record.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/exception_data.h"
 #include "msvc6/string.h"
@@ -267,17 +268,19 @@ int WatchFilter(const EXCEPTION_POINTERS* info) {
         Put(record->ExceptionCode);
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    const auto* const types =
-        reinterpret_cast<const msvc6::ThrowInfo*>(record->ExceptionInformation[2])->catchable;
+    const std::uintptr_t imageBase = msvc6::ThrowImageBase(record->ExceptionInformation);
+    const msvc6::CatchableTypeArray* const types =
+        reinterpret_cast<const msvc6::ThrowInfo*>(record->ExceptionInformation[2])->catchable.At(imageBase);
     auto* const thrown = reinterpret_cast<std::uint8_t*>(record->ExceptionInformation[1]);
-    g_ownBytes = OwnBytes(types->types[0]->type->name);
+    g_ownBytes = OwnBytes(types->types[0].At(imageBase)->type.At(imageBase)->name);
     for (std::int32_t i = 0; i < types->count; ++i) {
-        const msvc6::CatchableType& type = *types->types[i];
-        g_record->texts.push_back(type.type->name);
+        const msvc6::CatchableType& type = *types->types[i].At(imageBase);
+        const msvc6::rtti::TypeDescriptor* const descriptor = type.type.At(imageBase);
+        g_record->texts.push_back(descriptor->name);
         Put(type.size);
-        if (type.type->name[1] == 'P') {
+        if (descriptor->name[1] == 'P') {
             const msvc6::CatchMatch match =
-                msvc6::MatchPointerCatch(record, type.type, type.type->name);
+                msvc6::MatchPointerCatch(record, descriptor, descriptor->name);
             Put(match.matched ? 1 : 0);
             Put(static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(match.object) -
                                            *reinterpret_cast<std::uint8_t**>(thrown)));
