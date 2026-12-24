@@ -73,7 +73,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_SetDword(framework::CRegistryKey* se
                                                      std::uint32_t value);     // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* /*edx*/, const char* subKey);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, framework::CRegistryKey* result, std::uint32_t index);  // framework/win32_registry.cpp
+framework::CRegistryKey* __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, framework::CRegistryKey* result, std::uint32_t index);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_GetSubKeyCount(framework::CRegistryKey* self, void* /*edx*/);  // framework/win32_registry.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey* self, void* /*edx*/, std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);      // framework/win32_registry.cpp
 

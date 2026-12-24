@@ -53,6 +53,9 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/console_thread_layout.h"
 #include "game/graphics/draw_data_layout.h"
+#include "game/net/lobby_client_layout.h"
+#include "game/net/net_session_layout.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "game/logic/logic_thread_layout.h"
@@ -122,11 +125,6 @@ constexpr DisplayMode kDisplayModes[] = {{640, 480}, {800, 600}, {1024, 768}};
 
 
 
-
-// The scalar deleting destructor, with "free the memory".
-void DeleteObject(void* object) {
-    framework::DestructorOf(object).DeletingDestructor(1);
-}
 
 void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
@@ -202,17 +200,17 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
         self->mouse->DIUnacquire();
     }
     if (self->mouse != 0) {
-        DeleteObject(self->mouse);
+        delete self->mouse;
     }
     if (self->direct_draw != 0) {
         thread->ReleaseDirectDraw();
     }
     if (self->lobby_manager != 0) {
-        DeleteObject(self->lobby_manager);
+        delete self->lobby_manager;
     }
     self->lobby_manager = 0;
     if (self->lobby != nullptr) {
-        DeleteObject(self->lobby);
+        delete self->lobby;
     }
     self->lobby = nullptr;
     delete self->main_window;
@@ -222,7 +220,7 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     }
     self->console_queue = 0;
     if (self->net_session != 0) {
-        DeleteObject(self->net_session);
+        delete self->net_session;
     }
     self->net_session = 0;
 }

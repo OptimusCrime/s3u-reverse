@@ -75,7 +75,6 @@ namespace s3re::game {
 namespace {
 
 constexpr std::uintptr_t kHandleSet = 0x0060bf00;          // Win32::CWin32Handle::Set(handle, owned)
-constexpr std::uintptr_t kGetCurrentThreadId = 0x00622a41;  // jmp [GetCurrentThreadId]
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::int32_t kLineSecondApplication = 245;
 
@@ -98,7 +97,7 @@ using framework::CWindowedApp;
 namespace framework {
 
 CMessagedThread::CMessagedThread(std::uint32_t a, std::uint32_t b)
-    : CThread(a, b, S3RE_ORIGINAL_VBTABLE(this, 0, kCMessagedThread)), CMessageQueue(0u), startedEvent(nullptr) {
+    : CThread(a, b, S3RE_ORIGINAL_VBTABLE(this, 0, kCMessagedThread)), CMessageQueue(nullptr), startedEvent(nullptr) {
     S3RE_PART_FUNCTION("@MessagedThread_ConstructPart@20");
     S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCMessagedThread_thread);
     S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCMessagedThread_handle);
@@ -118,7 +117,7 @@ CApplication::CApplication(void* programInstance)
     }
     g_app = this;
     Set(g_importGetCurrentThread.get()(), 0);
-    threadId = S3RE_CALL_AS(kGetCurrentThreadId, msvc6::ImportThunk_622a41, std::uint32_t(__stdcall*)())();
+    threadId = g_importGetCurrentThreadId.get()();
 }
 
 // (Each class below: its two vbptrs are its CApplication's and its
@@ -128,7 +127,7 @@ CWindowedApp::CWindowedApp(void* programInstance, const char* programCommandLine
     : CThread(0, 0,
               (S3RE_ORIGINAL_VBTABLE(this, 4, kCWindowedApp),
                S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCWindowedApp_messaged))),
-      CMessageQueue(0u),
+      CMessageQueue(nullptr),
       CApplication(programInstance),
       CMessagedThread(0, 0),
       commandLine(programCommandLine),
@@ -144,7 +143,7 @@ CDirectXApplication::CDirectXApplication(void* programInstance, const char* prog
     : CThread(0, 0,
               (S3RE_ORIGINAL_VBTABLE(this, 4, kDirectXCApplication),
                S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kDirectXCApplication_messaged))),
-      CMessageQueue(0u),
+      CMessageQueue(nullptr),
       CWindowedApp(programInstance, programCommandLine, show),
       active(0) {
     S3RE_PART_FUNCTION("@DirectXApplication_ConstructPart@24");
@@ -158,7 +157,7 @@ CGameApp::CGameApp(void* programInstance, const char* programCommandLine, std::u
     : CThread(0, 0,
               (S3RE_ORIGINAL_VBTABLE(this, 4, kCGameApp),
                S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCGameApp_messaged))),
-      CMessageQueue(0u),
+      CMessageQueue(nullptr),
       CDirectXApplication(programInstance, programCommandLine, show) {
     S3RE_PART_FUNCTION("@GameApp_ConstructPart@24");
     S3RE_ORIGINAL_VTABLE(this, kCGameApp);
@@ -186,7 +185,7 @@ struct CGameAppDrawAlone final : CGameAppDraw {
         : CThread(0, 0,
                   (S3RE_ORIGINAL_VBTABLE(this, 4, kCGameAppDraw),
                    S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCGameAppDraw_messaged))),
-          CMessageQueue(0u),
+          CMessageQueue(nullptr),
           CGameAppDraw(programInstance, programCommandLine, show) {
         S3RE_ORIGINAL_VTABLE(this, kCGameAppDraw);
         S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameAppDraw_thread);

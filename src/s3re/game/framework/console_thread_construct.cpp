@@ -173,7 +173,7 @@ ConsoleThreadFields::ConsoleThreadFields(void* programInstance, const char* prog
     : CThread(0, 0,
               (S3RE_ORIGINAL_VBTABLE(this, 4, kCConsoleThread),
                S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCConsoleThread_messaged))),
-      CMessageQueue(0u),
+      CMessageQueue(nullptr),
       CGameAppDraw(programInstance, programCommandLine, show),
       game_state(0),
       console_queue(nullptr),

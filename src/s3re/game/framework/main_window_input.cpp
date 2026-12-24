@@ -367,31 +367,29 @@ void __fastcall CSiedlerMainWindow_OnChar(CSiedlerMainWindowFields* self, void*,
     if (self->active == 0) {
         return;
     }
-    using MbToWcFn = int(__cdecl*)(std::uint16_t* wide, const char* text, std::uint32_t count);
-    auto* const pending = reinterpret_cast<char*>(&self->char_bytes[1]);
     InputMessage message{};
     message.type = input::kChar;
-    std::uint16_t wide = 0;
-    if (self->char_bytes[0] == 0) {
+    wchar_t wide = 0;
+    if (self->lead_byte_waits == 0) {
         const char byte = static_cast<char>(ch);
         if (g_mbCurMax.get() != 1 && S3RE_CALL(kMbLen, msvc6::HostCrt_Mblen)(&byte, 1) != 1) {
-            self->char_bytes[0] = 1;
-            self->char_bytes[1] = static_cast<std::uint8_t>(ch);
+            self->lead_byte_waits = 1;
+            self->typed_bytes[0] = byte;
             return;
         }
-        self->char_bytes[1] = static_cast<std::uint8_t>(ch);
-        self->char_bytes[2] = 0;
-        S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(reinterpret_cast<wchar_t*>(&wide), pending, 1);
+        self->typed_bytes[0] = byte;
+        self->typed_bytes[1] = 0;
+        S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(&wide, self->typed_bytes, 1);
         message.key = static_cast<std::uint8_t>(ch);
         std::memcpy(message.unk05 + 1, &wide, 2);  // bytes 6..7
         PushAtMessagePos(self, message);
         return;
     }
-    self->char_bytes[2] = static_cast<std::uint8_t>(ch);
-    S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(reinterpret_cast<wchar_t*>(&wide), pending, 2);
+    self->typed_bytes[1] = static_cast<char>(ch);
+    S3RE_CALL(kMbToWc, msvc6::HostCrt_Mbtowc)(&wide, self->typed_bytes, 2);
     std::memcpy(message.unk05 + 1, &wide, 2);
     PushAtMessagePos(self, message);
-    self->char_bytes[0] = 0;
+    self->lead_byte_waits = 0;
 }
 
 // Purpose: A system key (with Alt, or F10) went down or up: as OnKey, then
@@ -847,7 +845,7 @@ int CompareInput(test::Context& ctx, const InputFunctions& f, int cases) {
         window->mouse_mode = rng.Chance(1, 2) ? 1 : rng.Below(3);
         window->unk30 = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1);
         window->cursor_hidden = static_cast<std::uint8_t>(rng.Below(2));
-        window->char_bytes[0] = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(2) * 0x7f);
+        window->lead_byte_waits = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : 1 + rng.Below(2) * 0x7f);
         if (rng.Chance(1, 3)) {
             window->mouse = nullptr;
         }

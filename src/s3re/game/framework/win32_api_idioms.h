@@ -64,4 +64,17 @@ __forceinline std::intptr_t MessageParameterOf(const void* object) noexcept {
     return reinterpret_cast<std::intptr_t>(object);
 }
 
+// Purpose: the object pointer given to timeSetEvent for its callback: the
+// API declares the user value as a number (DWORD_PTR).
+__forceinline std::uint32_t TimerUserValueOf(const void* object) noexcept {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object));
+}
+
+// Purpose: the object pointer a timeSetEvent callback gets back as its user
+// value (see TimerUserValueOf).
+template <typename T>
+__forceinline T* TimerUserObject(std::uintptr_t value) noexcept {
+    return reinterpret_cast<T*>(value);
+}
+
 }  // namespace s3re::game::framework

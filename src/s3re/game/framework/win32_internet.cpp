@@ -126,7 +126,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
 std::uint32_t __fastcall Win32_CWininetLoader_InternetGetLastResponseInfoA(std::uint32_t* error, char* buffer,
                                                                            std::uint32_t* length);  // below
-void* __fastcall Win32_CWininetLoader_Construct(void* self, void*);             // framework/win32_wininet_loader.cpp
+framework::CWininetLoader* __fastcall Win32_CWininetLoader_Construct(framework::CWininetLoader* self, void*);             // framework/win32_wininet_loader.cpp
 void __fastcall Win32_CInternetHandle_Destroy(s3re::game::framework::CInternetHandle* self, void*);      // framework/win32_internet.cpp
 std::uint32_t __fastcall Win32_CInternetHandle_Close(s3re::game::framework::CInternetHandle* self, void*);        // framework/win32_internet.cpp
 framework::CFTPSession* __fastcall Win32_CFTPSession_Construct(s3re::game::framework::CFTPSession* self, void*, void* handle);  // framework/win32_internet.cpp
@@ -340,7 +340,7 @@ framework::CInternetHandle* __fastcall Win32_CInternetHandle_Construct(s3re::gam
 
 framework::CInternetHandle::CInternetHandle(void* internet, std::uint32_t ownsIt) {
     S3RE_ORIGINAL_VTABLE(this, kCInternetHandle);
-    S3RE_CALL(kLoaderConstruct, Win32_CWininetLoader_Construct)(&handle, nullptr);  // the empty base at +4
+    S3RE_CALL(kLoaderConstruct, Win32_CWininetLoader_Construct)(&static_cast<CWininetLoader&>(*this), nullptr);  // the empty base at +4
     handle = internet;
     owns = static_cast<std::uint8_t>(ownsIt);
 }

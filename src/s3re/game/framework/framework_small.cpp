@@ -83,15 +83,6 @@ using framework::CWin32Waitable;
 using framework::CWin32Handle;
 using framework::WideString;
 
-template <typename T>
-T* As(void* self) {
-    return static_cast<T*>(self);
-}
-
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 }  // namespace
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
@@ -278,8 +269,7 @@ S3RE_HOOK(0x00428880, std_wstring_Eos, decltype(&std_wstring_Eos), Original_std_
 // Purpose: Sets a wide string's length and writes its terminating zero.
 std::uint32_t __fastcall std_wstring_Eos(WideString* string, void* /*edx*/, std::uint32_t n) {
     string->len = n;
-    // 32-bit address arithmetic, as the original's [ptr + n * 2].
-    reinterpret_cast<std::uint16_t*>(Address(string->ptr) + n * 2)[0] = 0;
+    string->ptr[n] = 0;
     return n;
 }
 
@@ -327,6 +317,15 @@ s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraph
 // compared by null-ness; DebugLog calls are recorded and compared.
 
 namespace {
+
+template <typename T>
+T* As(void* self) {
+    return static_cast<T*>(self);
+}
+
+std::uint32_t Address(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
 
 constexpr std::size_t kBytes = 0x40;
 

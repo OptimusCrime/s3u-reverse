@@ -52,6 +52,7 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/host_crt_iostream.h"
+#include "game/framework/win32_api_idioms.h"
 
 #include <windows.h>
 
@@ -217,7 +218,7 @@ void framework::CThread::HandleUnhandledException(std::uint32_t kind, void* exce
     if (framework::CMessagedThread* const target = FindMessagedThread(this); target != nullptr) {
         if (kind != kKindStructured) {
             target->Post(kMessageUnhandledException, kind,
-                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(exception)));
+                         static_cast<std::uint32_t>(framework::MessageParameterOf(exception)));
             framework::EraseAndFree(&message);
             return;
         }

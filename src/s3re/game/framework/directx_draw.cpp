@@ -291,7 +291,7 @@ S3RE_HOOK(0x005beb90, DirectX_CDirectDraw_DDDirectDrawEnumerate,
 // Purpose: Lists the DirectDraw devices (graphics cards) through ddraw.dll's
 // DirectDrawEnumerateA, calling `callback` for each (the game collects them
 // for the device choice).
-std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* /*self*/, void* /*edx*/, void* callback,
+std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* /*self*/, void* /*edx*/, framework::DriverCallback* callback,
                                                                    void* context) {
     void* const library = g_importLoadLibraryA.get()(texts::kDDrawDll.c_str());
     if (library == nullptr) {
@@ -301,7 +301,7 @@ std::uint32_t __fastcall DirectX_CDirectDraw_DDDirectDrawEnumerate(void* /*self*
     if (procedure == nullptr) {
         ThrowIfDDFailed(kNotImplemented, texts::kDDEnumerate2.c_str());
     }
-    using EnumerateFn = std::int32_t(__stdcall*)(void* callback, void* context);
+    using EnumerateFn = std::int32_t(__stdcall*)(framework::DriverCallback* callback, void* context);
     const std::int32_t hr = framework::ProcedureAs<EnumerateFn>(procedure)(callback, context);
     ThrowIfDDFailed(hr, texts::kDDEnumerate3.c_str());
     return 0;

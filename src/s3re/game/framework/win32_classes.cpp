@@ -72,7 +72,7 @@ framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::game::framewo
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
 s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct(s3re::game::framework::CWin32Waitable* self, void* edx, void* handle, std::uint32_t b);
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, std::uint32_t window);
+s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(s3re::game::framework::CMessageQueue* self, void* edx, HWND__* window);
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct(s3re::game::framework::CSimpleSurface* self, void* edx);
 s3re::game::framework::CSimpleSurface* __fastcall DirectX_CSimpleSurface_Construct4(s3re::game::framework::CSimpleSurface* self, void* edx, framework::CDirectDraw* a, ddraw::Surface* b,
                                                    ddraw::Surface* c, std::uint32_t d);
@@ -170,11 +170,11 @@ S3RE_HOOK(0x0060d690, Win32_CMessageQueue_Construct, Ctor1Fn, Original_Win32_CMe
           Win32_CMessageQueue_Construct);
 
 // Purpose: Constructor of a thread's Windows message queue wrapper.
-s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, std::uint32_t window) {
+s3re::game::framework::CMessageQueue* __fastcall Win32_CMessageQueue_Construct(CMessageQueue* self, void* /*edx*/, HWND__* window) {
     return ::new (self) CMessageQueue(window);
 }
 
-framework::CMessageQueue::CMessageQueue(std::uint32_t ownerWindow) : window(ownerWindow) {
+framework::CMessageQueue::CMessageQueue(HWND__* ownerWindow) : window(ownerWindow) {
     S3RE_ORIGINAL_VTABLE(this, kCMessageQueue);
 }
 
@@ -288,7 +288,7 @@ std::uintptr_t RunWin32(const Win32Functions& f, int op, std::uint8_t* object, c
         case 3: return reinterpret_cast<std::uintptr_t>(f.handleCtor(object, nullptr, args[0], args[1])) - reinterpret_cast<std::uintptr_t>(object);
         case 4: return reinterpret_cast<std::uintptr_t>(f.waitableCtor(object, nullptr, args[0], args[1])) - reinterpret_cast<std::uintptr_t>(object);
         case 5: return reinterpret_cast<std::uintptr_t>(f.windowBaseCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
-        case 6: return reinterpret_cast<std::uintptr_t>(f.messageQueueCtor(reinterpret_cast<s3re::game::framework::CMessageQueue*>(object), nullptr, args[0])) - reinterpret_cast<std::uintptr_t>(object);
+        case 6: return reinterpret_cast<std::uintptr_t>(f.messageQueueCtor(reinterpret_cast<s3re::game::framework::CMessageQueue*>(object), nullptr, test::AnyPointer(args[0]))) - reinterpret_cast<std::uintptr_t>(object);
         case 7: return reinterpret_cast<std::uintptr_t>(f.simpleSurfaceCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);
         case 8: return reinterpret_cast<std::uintptr_t>(f.simpleSurfaceCtor4(reinterpret_cast<s3re::game::framework::CSimpleSurface*>(object), nullptr, test::AnyPointer(args[0]), test::AnyPointer(args[1]), test::AnyPointer(args[2]), args[3])) - reinterpret_cast<std::uintptr_t>(object);
         case 9: return reinterpret_cast<std::uintptr_t>(f.soundBufferCtor(object, nullptr)) - reinterpret_cast<std::uintptr_t>(object);

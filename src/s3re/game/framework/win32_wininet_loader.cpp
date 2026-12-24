@@ -20,6 +20,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/framework/win32_internet_layout.h"
 
 #include <cstdint>
 #include <string>
@@ -63,7 +64,7 @@ void MarkFailed(const GameText& message) {
 
 // Purpose: Loads wininet.dll and its functions the first time an Internet
 // handle is made (for the lobby's Internet code); logs what is missing.
-void* __fastcall Win32_CWininetLoader_Construct(void* self, void*) {
+framework::CWininetLoader* __fastcall Win32_CWininetLoader_Construct(framework::CWininetLoader* self, void*) {
     if (g_wininetLoadTried.get() != 0) {
         return self;
     }
@@ -171,8 +172,7 @@ LoaderRun RunLoader(ConstructFn fn, const LoaderState& start, std::uint32_t obje
     g_wininetCalls = 0;
     {
         DebugLogRecorder recorder;
-        void* const self = reinterpret_cast<void*>(static_cast<std::uintptr_t>(object));
-        run.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(self, nullptr)));
+        run.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(test::AnyPointer(object), nullptr)));
         run.debugLog = recorder.Take();
     }
     g_wininetLog = nullptr;
@@ -211,7 +211,7 @@ int CompareLoader(test::Context& ctx, ConstructFn candidate, int cases) {
 }
 
 // Wrong: checks InternetCloseHandle's address too.
-void* __fastcall WrongLoader(void* self, void* edx) {
+framework::CWininetLoader* __fastcall WrongLoader(framework::CWininetLoader* self, void* edx) {
     Win32_CWininetLoader_Construct(self, edx);
     if (g_wininetInternetCloseHandle.get() == nullptr && g_wininetLoadFailed.get() == 0) {
         g_wininetLoadFailed.get() = 1;

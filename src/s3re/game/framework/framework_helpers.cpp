@@ -49,6 +49,8 @@
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
+#include "msvc6/allocator_byte.h"
+#include "msvc6/wstring.h"
 
 #include <windows.h>
 
@@ -111,7 +113,7 @@ static_assert(offsetof(LobbyRecord5ebfb0, text) == 0x08);
 struct NetHelpRecord {
     std::uint8_t unk00[0x18];
     msvc6::String text18;        // +0x18
-    WideString wide28;           // +0x28
+    msvc6::WString wide28;       // +0x28
     msvc6::ObjectBytes<watcom::WCValOrderedVector<unsigned short>> vector38;  // +0x38
     std::uint8_t unk54[0xbc - 0x54];
     msvc6::String textBc;        // +0xbc
@@ -121,10 +123,6 @@ static_assert(offsetof(NetHelpRecord, wide28) == 0x28);
 static_assert(offsetof(NetHelpRecord, vector38) == 0x38);
 static_assert(offsetof(NetHelpRecord, textBc) == 0xbc);
 #pragma pack(pop)
-
-std::uint8_t TopByte(const void* self) {
-    return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(self) >> 24);
-}
 
 }  // namespace
 
@@ -242,7 +240,7 @@ S3RE_HOOK(0x005bb040, DirectX_CRunningSession_ConstructEmpty, decltype(&DirectX_
 // Purpose: Empties a network-session record (probably the constructor of a
 // container with an allocator byte at +0x50).
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(CRunningSession* session, void* /*edx*/) {
-    session->name.allocator = TopByte(session);
+    session->name.allocator = msvc6::AllocatorByteFrom(session, msvc6::LeftoverByte::High);
     session->name.ptr = nullptr;
     session->name.len = 0;
     session->name.res = 0;
@@ -258,7 +256,7 @@ std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void* /*edx*/) {
     LobbyRecord5ebfb0* const record = As<LobbyRecord5ebfb0>(self);
     record->unk00 = 0;
     record->unk04 = 0;
-    record->text.allocator = TopByte(self);
+    record->text.allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
     record->text.ptr = nullptr;
     record->text.len = 0;
     record->text.res = 0;
@@ -504,7 +502,8 @@ framework::CThread* __fastcall WrongThread(CThread* self, void* edx, std::uint32
 
 framework::CRunningSession* __fastcall WrongNetInit(CRunningSession* self, void* edx) {
     framework::CRunningSession* const r = DirectX_CRunningSession_ConstructEmpty(self, edx);
-    self->name.allocator = static_cast<std::uint8_t>(TopByte(self) ^ 0x5a);  // wrong: not the top byte of ECX
+    self->name.allocator = static_cast<std::uint8_t>(msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High) ^
+                                                     0x5a);  // wrong: not the top byte of ECX
     return r;
 }
 
@@ -562,13 +561,13 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* /*edx*/)
     NetHelpRecord* const record = As<NetHelpRecord>(self);
     msvc6::String_Destroy(&record->textBc, nullptr);
     watcom::DestroyInPlace(record->vector38.get());
-    auto* wide = reinterpret_cast<std::uint8_t*>(record->wide28.ptr);
-    if (wide != nullptr) {
-        const std::uint8_t count = wide[-1];
+    msvc6::WString& wide = record->wide28;
+    if (wide.ptr != nullptr) {
+        std::uint8_t& count = wide.ReferenceCount();
         if (count != 0 && count != 0xff) {
-            wide[-1] = static_cast<std::uint8_t>(count - 1);
+            --count;
         } else {
-            msvc6::GameOperatorDelete(wide - 2);
+            msvc6::GameOperatorDelete(wide.Block());
         }
     }
     record->wide28.ptr = nullptr;

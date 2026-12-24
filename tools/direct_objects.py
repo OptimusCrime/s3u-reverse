@@ -243,7 +243,8 @@ THREADS = {
 }
 THREAD_BYTES, QUEUE_BYTES = 0x28, 8
 SLOT_IS_MESSAGED, SLOT_THREAD_MESSAGE = 4 * 3, 4 * 2
-CURRENT_THREAD = IMPORTS + 0x810  # GetCurrentThread and GetCurrentThreadId
+CURRENT_THREAD = IMPORTS + 0x810  # GetCurrentThread
+CURRENT_THREAD_ID = IMPORTS + 0x818  # GetCurrentThreadId
 FRAMEWORK = "@framework@game@s3re@@"
 CLOCK = IMPORTS + 0x800  # timeGetTime
 ELEMENT_BYTES, ELEMENT_BACKGROUND = 0x20, 0x1111
@@ -888,8 +889,8 @@ class ThreadProgram(ElementProgram):
     def __init__(self):
         super().__init__()
         self.uc.mem_write(self.one("?g_importGetCurrentThread@"), struct.pack("<I", CURRENT_THREAD))
+        self.uc.mem_write(self.one("?g_importGetCurrentThreadId@"), struct.pack("<I", CURRENT_THREAD_ID))
         self.image = bytes(self.uc.mem_read(self.base, len(self.image)))
-        self.thread_id = self.one("?ImportThunk_622a41@")
         self.internet = {self.one(f"?{name}@game@s3re@@"): (event, popped) for name, event, popped in (
             ("Win32_CWininetLoader_Construct", "internet", 0),)}
         self.handle_destructor = self.one("??1CInternetHandle@framework@game@s3re@@")
@@ -907,10 +908,10 @@ class ThreadProgram(ElementProgram):
             uc.reg_write(UC_X86_REG_ESP, esp + 4 + popped)
             uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
             return None
-        if address not in (CURRENT_THREAD, getattr(self, "thread_id", None)):
+        if address not in (CURRENT_THREAD, CURRENT_THREAD_ID):
             return super().on_code(uc, address, size, data)
         esp = uc.reg_read(UC_X86_REG_ESP)
-        uc.reg_write(UC_X86_REG_EAX, 0x1D if address == self.thread_id else 0xFFFFFFFE)
+        uc.reg_write(UC_X86_REG_EAX, 0x1D if address == CURRENT_THREAD_ID else 0xFFFFFFFE)
         uc.reg_write(UC_X86_REG_ESP, esp + 4)
         uc.reg_write(UC_X86_REG_EIP, self.dword(esp))
 

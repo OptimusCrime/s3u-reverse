@@ -125,15 +125,6 @@ using Member1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using Member3Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-template <typename T>
-T* PointerAt(std::uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(address));
-}
-
 // VERIFY failed: ThrowWin32Error with GetLastError() and the empty location.
 void ThrowLastError(const GameText& expression, std::uint32_t line) {
     String location;
@@ -305,7 +296,8 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
         }
     }
     self->timer_id =
-        g_importTimeSetEvent.get()(delay, 0, reinterpret_cast<void*>(kTimeProc), AddressOf(self), flags);
+        g_importTimeSetEvent.get()(delay, 0, reinterpret_cast<void*>(kTimeProc), framework::TimerUserValueOf(self),
+                                     flags);
     GameDebugLog(texts::kTimeSetEventLog, self->timer_id, delay, flags);
     if (self->timer_id == 0) {
         ThrowMMError(texts::kVerifyTimerId, kLineTimerId, 0);
@@ -335,8 +327,7 @@ std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
 // returns 1 when the quit message came.
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*, std::uint32_t* quitCode) {
     MSG message;
-    const std::uint32_t window = reinterpret_cast<const std::uint32_t*>(self)[1];
-    const int result = g_importGetMessageA.get()(&message, PointerAt<void>(window), 0, 0);
+    const int result = g_importGetMessageA.get()(&message, self->window, 0, 0);
     if (result == -1) {
         ThrowLastError(texts::kVerifyGetMessage, kLineGetMessage);
     }
@@ -368,6 +359,15 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framewor
 // Compared: EAX, the buffer, the log, the stub calls and the exception.
 
 namespace {
+
+template <typename T>
+T* PointerAt(std::uint32_t address) {
+    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(address));
+}
+
+std::uint32_t AddressOf(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
 
 struct Script {
     test::Rng rng{1};

@@ -710,7 +710,7 @@ S3RE_HOOK(0x004131d0, GameConfig_FindCD, FindCDFn, Original_GameConfig_FindCD, G
 // the drives and remembers where it is (the start-up and the "insert CD"
 // prompt use it).
 std::uint32_t __fastcall GameConfig_FindCD(GameConfig* self, void*, std::int32_t* which) {
-    const auto pointerByte = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(which));
+    const auto pointerByte = msvc6::AllocatorByteFrom(which);
     String file;
     framework::MakeEmpty(&file, pointerByte);
     String secondFile;

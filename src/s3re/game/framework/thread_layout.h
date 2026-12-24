@@ -91,8 +91,8 @@ struct CWin32Waitable : CWaitable, CWin32Handle {
     CWin32Waitable(Win32Handle handle, std::uint32_t owned);  // 0x60bf50
     ~CWin32Waitable() noexcept(false) override;               // 0x60bfe0; the handle part's slot 0: 0x60bf90
     std::uint32_t Wait(std::uint32_t timeout, std::uint32_t throwOnTimeout) override;  // slot 0: 0x60c060
-    virtual std::uint32_t WaitForDispatchingMessages(std::uint32_t queue, std::uint32_t timeout,
-                                                     std::uint32_t wakeMask);          // slot 1: 0x60c2c0
+    virtual CWin32Waitable* WaitForDispatchingMessages(CMessageQueue* queue, std::uint32_t timeout,
+                                                       std::uint32_t wakeMask);        // slot 1: 0x60c2c0
     virtual std::uint32_t MsgWaitFor(std::uint32_t timeout, std::uint32_t wakeMask);   // slot 2: 0x60c3e0
 
     // +0x10 the objects waited for together with it, or null (owned;
@@ -231,16 +231,16 @@ static_assert(sizeof(CThread) == 0x28);
 // Win32::CMessageQueue (a thread's Windows message queue wrapper; not the
 // logic/net MessageQueue of logic_thread_layout.h). RTTI base: Win32::CObject.
 struct CMessageQueue : CObject {
-    explicit CMessageQueue(std::uint32_t ownerWindow);  // 0x60d690
+    explicit CMessageQueue(HWND__* ownerWindow);  // 0x60d690
     ~CMessageQueue() noexcept(false) override = default;  // slot 0: 0x5b9e20 (~CObject)
     virtual void OnIdle();  // slot 1: 0x60d720 (asserts: a class with idle work overrides it)
     // A message posted to the thread, not to a window: ignored.
     virtual std::uint32_t OnThreadMessage(std::uint32_t /*message*/, std::uint32_t /*wParam*/, std::uint32_t /*lParam*/) { return 0; }  // slot 2: 0x41abd0
 
-    std::uint32_t window;  // +0x04 the HWND filter passed to GetMessageA (0 = all windows)
+    HWND__* window;  // +0x04 the window filter passed to GetMessageA (null = all windows)
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::framework::CMessageQueue* Construct(std::uint32_t window);
+    s3re::game::framework::CMessageQueue* Construct(HWND__* window);
     std::uint32_t HasPendingMessage() const;
     std::uint32_t ProcessMessage(std::uint32_t* quitCode);
     std::uint32_t Run();

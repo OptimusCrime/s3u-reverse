@@ -53,7 +53,7 @@ s3re::game::framework::CFileMapping* __fastcall Win32_CFileMapping_Construct(s3r
 void __fastcall Win32_CFileMapping_Destroy(s3re::game::framework::CFileMapping* self, void* edx);
 framework::CFileMapping* __fastcall Win32_CFileMapping_DeletingDestroy(s3re::game::framework::CFileMapping* self, void* edx, std::uint32_t flags);
 std::uint32_t __fastcall Win32_CFileMapping_Close(framework::CFileMapping* self, void* edx);
-std::uint32_t __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, framework::CFile* file, void* security,
+void* __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* edx, framework::CFile* file, void* security,
                                                    std::uint32_t protect, std::uint32_t sizeHigh,
                                                    std::uint32_t sizeLow, const char* name);
 std::uint8_t* __fastcall Win32_CFileMapping_MapView(framework::CFileMapping* self, void* edx, std::uint32_t access,
@@ -178,8 +178,9 @@ std::uint32_t Dispatch(const Functions* f, const Call* call) {
         return f->getSize(static_cast<s3re::game::framework::CFile*>(call->self), nullptr,
                           static_cast<std::uint32_t*>(call->q));
     case Op::Create:
-        return f->create(test::AnyPointer(call->self), nullptr, test::AnyPointer(call->p), call->q, call->a, call->b,
-                         call->c, call->name);
+        return reinterpret_cast<std::uintptr_t>(f->create(test::AnyPointer(call->self), nullptr,
+                                                          test::AnyPointer(call->p), call->q, call->a, call->b, call->c,
+                                                          call->name));
     case Op::MapView:
         return reinterpret_cast<std::uintptr_t>(
             f->mapView(test::AnyPointer(call->self), nullptr, call->a, call->b, call->c, call->d));

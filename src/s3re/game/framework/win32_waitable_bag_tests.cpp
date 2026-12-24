@@ -19,6 +19,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
+#include "game/framework/thread_layout.h"
 
 #include <intrin.h>
 
@@ -32,23 +33,18 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);  // framework/framework_small.cpp
 
-std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void* self, void* edx,
-                                                                            std::uint32_t queue,
-                                                                            std::uint32_t timeout,
-                                                                            std::uint32_t wakeMask);
-std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(void* self, void* edx, std::uint32_t timeout,
-                                                            std::uint32_t wakeMask);
-std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void* edx, std::uint32_t index);
-std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* self, void* edx, std::uint32_t timeout,
-                                                         std::uint32_t throwOnTimeout);
+framework::CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(
+    framework::CWaitableBag* self, void* edx, framework::CMessageQueue* queue, std::uint32_t timeout, std::uint32_t wakeMask);
+framework::CWin32Waitable* __fastcall Win32_CWin32WaitableBag_MsgWaitFor(framework::CWaitableBag* self, void* edx,
+                                                                         std::uint32_t timeout, std::uint32_t wakeMask);
+framework::CWin32Waitable* __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void* edx, std::uint32_t index);
+framework::CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(framework::CWaitableBag* self, void* edx,
+                                                                      std::uint32_t timeout, std::uint32_t throwOnTimeout);
 
-using WaitDispatchingFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t queue,
-                                                     std::uint32_t timeout, std::uint32_t wakeMask);
-using MsgWaitForFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout,
-                                                std::uint32_t wakeMask);
-using FindFn = std::uint32_t(__fastcall*)(watcom::IsvSList* self, void* edx, std::uint32_t index);
-using WaitForFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t timeout,
-                                             std::uint32_t throwOnTimeout);
+using WaitDispatchingFn = decltype(&Win32_CWin32WaitableBag_WaitForDispatchingMessages);
+using MsgWaitForFn = decltype(&Win32_CWin32WaitableBag_MsgWaitFor);
+using FindFn = decltype(&WCPtrSList_CWin32Waitable_Find);
+using WaitForFn = decltype(&Win32_CWin32WaitableBag_WaitFor);
 extern WaitDispatchingFn Original_Win32_CWin32WaitableBag_WaitForDispatchingMessages;
 extern MsgWaitForFn Original_Win32_CWin32WaitableBag_MsgWaitFor;
 extern FindFn Original_WCPtrSList_CWin32Waitable_Find;
@@ -173,23 +169,24 @@ struct Call {
 };
 
 std::uint32_t Invoke(const Call& c, test::CaughtException* caught) {
-    std::uint32_t eax = 0xDEAD0000u;
+    framework::CWaitableBag* const bag = test::AnyPointer(c.bag);
+    framework::CWin32Waitable* signalled = nullptr;
     __try {
         switch (c.kind) {
         case WaitKind::Dispatching:
-            eax = c.dispatching(c.bag, nullptr, c.queue, c.timeout, c.wakeMask);
+            signalled = c.dispatching(bag, nullptr, test::AnyPointer(c.queue), c.timeout, c.wakeMask);
             break;
         case WaitKind::MsgWaitFor:
-            eax = c.msgWaitFor(c.bag, nullptr, c.timeout, c.wakeMask);
+            signalled = c.msgWaitFor(bag, nullptr, c.timeout, c.wakeMask);
             break;
         case WaitKind::WaitFor:
             // wakeMask stands for throwOnTimeout (only its low byte counts).
-            eax = c.waitFor(c.bag, nullptr, c.timeout, c.wakeMask);
+            signalled = c.waitFor(bag, nullptr, c.timeout, c.wakeMask);
             break;
         }
     } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
     }
-    return eax;
+    return reinterpret_cast<std::uintptr_t>(signalled);
 }
 
 RunResult Run(const Call& c, std::uint64_t seed) {
@@ -307,19 +304,19 @@ int CompareFind(test::Context& ctx, FindFn ours, int cases) {
 }
 
 // Wrong: waits with another wake mask.
-std::uint32_t __fastcall WrongDispatching(void* self, void* edx, std::uint32_t queue, std::uint32_t timeout,
+framework::CWin32Waitable* __fastcall WrongDispatching(framework::CWaitableBag* self, void* edx, framework::CMessageQueue* queue, std::uint32_t timeout,
                                           std::uint32_t wakeMask) {
     return Win32_CWin32WaitableBag_WaitForDispatchingMessages(self, edx, queue, timeout, wakeMask ^ 1);
 }
 
 // Wrong: a timeout never throws.
-std::uint32_t __fastcall WrongWaitFor(void* self, void* edx, std::uint32_t timeout, std::uint32_t /*throwOnTimeout*/) {
+framework::CWin32Waitable* __fastcall WrongWaitFor(framework::CWaitableBag* self, void* edx, std::uint32_t timeout, std::uint32_t /*throwOnTimeout*/) {
     return Win32_CWin32WaitableBag_WaitFor(self, edx, timeout, 0);
 }
 
 // Wrong: index 0 is "not found".
-std::uint32_t __fastcall WrongFind(watcom::IsvSList* self, void* edx, std::uint32_t index) {
-    return index == 0 ? 0 : WCPtrSList_CWin32Waitable_Find(self, edx, index);
+framework::CWin32Waitable* __fastcall WrongFind(watcom::IsvSList* self, void* edx, std::uint32_t index) {
+    return index == 0 ? nullptr : WCPtrSList_CWin32Waitable_Find(self, edx, index);
 }
 
 }  // namespace

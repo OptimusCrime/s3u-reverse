@@ -115,9 +115,6 @@ constexpr std::uint32_t kLineAssign = 116;
 constexpr std::uint32_t kWholeString = 0xFFFFFFFFu;
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
-std::uint8_t LowByte(const void* p) {
-    return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 CConnectionShortcut* AsShortcut(framework::CConnectionShortcut* self) { return self; }
 CRunningSession* AsSession(framework::CRunningSession* self) { return self; }
@@ -205,11 +202,11 @@ framework::CConnectionShortcut::CConnectionShortcut(const Guid* provider, const 
                                                     const DirectPlayName* name, std::uint32_t connectionFlags) {
     connectionSize = size;
     connection = nullptr;
-    InitString(&shortName, LowByte(name));
+    InitString(&shortName, msvc6::AllocatorByteFrom(name));
     if (name->shortName != nullptr) {
         AssignText(&shortName, name->shortName);
     }
-    InitString(&longName, LowByte(&longName));
+    InitString(&longName, msvc6::AllocatorByteFrom(&longName));
     if (name->longName != nullptr) {
         AssignText(&longName, name->longName);
     }
@@ -233,9 +230,9 @@ framework::CConnectionShortcut::CConnectionShortcut(const CConnectionShortcut& o
     serviceProvider = other.serviceProvider;
     connection = nullptr;
     connectionSize = other.connectionSize;
-    InitString(&shortName, LowByte(&other));
+    InitString(&shortName, msvc6::AllocatorByteFrom(&other));
     msvc6::String_AssignSubstr(&shortName, nullptr, &other.shortName, 0, kWholeString);
-    InitString(&longName, LowByte(&other));
+    InitString(&longName, msvc6::AllocatorByteFrom(&other));
     msvc6::String_AssignSubstr(&longName, nullptr, &other.longName, 0, kWholeString);
     S3RE_ORIGINAL_VTABLE(this, kCConnectionShortcut);  // here in the original: the assignments can throw
     flags = other.flags;
@@ -347,7 +344,7 @@ S3RE_HOOK(0x005bac90, DirectX_CTCPConnectionShortcut_ScalarDeletingDestructor, d
 // Purpose: an empty session record for a session instance GUID.
 void* __fastcall DirectX_CRunningSession_Construct(s3re::game::framework::CRunningSession* self, void*, const Guid* instance) {
     CRunningSession* const session = self;
-    InitString(&session->name, LowByte(instance));
+    InitString(&session->name, msvc6::AllocatorByteFrom(instance));
     session->desc = {};
     session->desc.size = sizeof(session->desc);
     session->desc.instance = *instance;
@@ -365,7 +362,7 @@ const void* __fastcall DirectX_CRunningSession_GetInstance(s3re::game::framework
 
 // Purpose: a copy of the session's name.
 String* __fastcall DirectX_CRunningSession_GetName(s3re::game::framework::CRunningSession* self, void*, String* out) {
-    InitString(out, LowByte(out));
+    InitString(out, msvc6::AllocatorByteFrom(out));
     msvc6::String_AssignSubstr(out, nullptr, &self->name, 0, kWholeString);
     return out;
 }

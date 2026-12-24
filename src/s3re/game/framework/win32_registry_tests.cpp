@@ -49,7 +49,7 @@ using Member10Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32
                                               std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
                                               std::uint32_t a10);
 
-std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey*, void*, HKEY, const char*, const char*, std::uint32_t, std::uint32_t, const void*, std::uint32_t*);
+std::uint32_t* __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey*, void*, HKEY, const char*, const char*, std::uint32_t, std::uint32_t, const void*, std::uint32_t*);
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey*, void*, const char*);
 std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey*, void*, HKEY, const char*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey*, void*);
@@ -68,7 +68,7 @@ s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Copy(framewor
 s3re::game::framework::CRegistryKey* __fastcall Win32_CRegistryKey_Assign(framework::CRegistryKey*, void*, const framework::CRegistryKey*);
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey*, void*, s3re::msvc6::String*, const s3re::msvc6::String*);
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey*, void*, const s3re::msvc6::String*, msvc6::String, std::uint32_t);
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey*, void*, framework::CRegistryKey*, std::uint32_t);
+framework::CRegistryKey* __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey*, void*, framework::CRegistryKey*, std::uint32_t);
 s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey*, void*, s3re::game::framework::CRegistryValueInfo*, std::uint32_t);
 void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo*, void*);
 using SetStringFn = std::uint32_t(__fastcall*)(void*, void*, std::uint32_t, msvc6::String, std::uint32_t);

@@ -92,7 +92,14 @@ on 2026-11-24.
     0x803 with the CMouseSurface, win32_cdaudio_proc's WM_CREATE
     CREATESTRUCT) with its other half `framework::MessageParameterOf(p)`
     (2026-12-23: drawer_surface_setup posts the CMouseSurface in message
-    0x803). Where a real type removes the cast, no helper: our
+    0x803, win32_unhandled the exception it caught to the application's
+    thread, CThread::HandleUnhandledException 0x60e5e0), and
+    `framework::TimerUserValueOf(object)` /
+    `framework::TimerUserObject<T>(value)` (timeSetEvent declares the user
+    value its callback gets back as a number: CTimer::Start 0x60d0a0 passes
+    the timer, CTimer::TimeProc 0x60d640 reads it). protect_cd's export
+    (the loaded module plus a stored offset, instead of GetProcAddress)
+    goes through `ProcedureAs`. Where a real type removes the cast, no helper: our
     DirectDraw wrappers take typed out parameters
     (`CDirectDraw::DDCreateSurface(desc, ddraw::Surface**)`,
     `IDirectDrawSurface::GetDC(ddraw::DeviceContext*)` and
@@ -126,6 +133,19 @@ on 2026-11-24.
     (PublishDrawData 0x51f0e0) and the draw thread (FetchDrawData
     0x42c780) swap their draw data through one shared pointer with it; the
     helper calls it on the typed slot. Used in those two functions.
+  - **`this` at the place of a virtual base** (`game/framework/thread_layout.h`,
+    2026-12-23): `framework::ThreadOverridePlace(object)`,
+    `QueueOverridePlace(object)`, `ObjectFromThread(self)` and
+    `ObjectFromQueue(self)`. MSVC passes an override of a virtual base's
+    function not the object but the address where that base lies in a
+    complete object of exactly the overriding class. In an object of a
+    derived class the base lies elsewhere, so no `static_cast` gives this
+    address: it is the object plus a constant. The place has a pointer type
+    of its own (`ThreadOverrideThis<Object>`, `QueueOverrideThis<Object>`),
+    and these four are the only conversions. `FromSurfacePart<Surface>(part)`
+    (`directx_draw.cpp`) is the same for the surface classes, whose deleting
+    destructors get their virtual CSurface base. (The ui's ElementPlace /
+    ObjectFromElement are the same idiom for CScreenElement.)
 - **Uninitialized stack data in general** (user decision 2026-12-04,
   extends the allocator rule above to every case). When the original
   copies, stores, sends or branches on bytes of its own frame it never

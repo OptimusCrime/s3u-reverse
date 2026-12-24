@@ -70,6 +70,7 @@
 #include "game/framework/thread_layout.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "msvc6/allocator_byte.h"
 
 #include <windows.h>
 
@@ -95,7 +96,7 @@ s3re::game::framework::CTimeout* __fastcall Win32_CTimeout_Construct(s3re::game:
                                           std::uint32_t mostDerived);  // framework/win32_throwers.cpp
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void*,
+framework::CWin32Waitable* __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void*,
                                                         std::uint32_t index);  // framework/win32_waitable_bag.cpp
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*,
                                                             std::uint32_t* quitCode);  // framework/win32_timer.cpp
@@ -119,10 +120,6 @@ constexpr std::uint32_t kLineErrorCheck = 260;
 constexpr std::uint32_t kProcessMessageQuit = 1;  // ProcessMessage: WM_QUIT came
 
 using Link = watcom::SLink;
-
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 // 0x60da61..0x60daf8: the array of the waitables' handles.
 // `file`: the source file name the inlined copy names (two copies).
@@ -190,7 +187,7 @@ void CheckLastError(const char* file) {
 }
 
 // The checks after a wait that was not a message: the element r, or null.
-std::uint32_t WaitableAt(CWaitableBag* bag, std::uint32_t r, std::uint8_t messageAllocator,
+CWin32Waitable* WaitableAt(CWaitableBag* bag, std::uint32_t r, std::uint8_t messageAllocator,
                          std::uint8_t textAllocator, std::uint8_t copyAllocator,
                          const char* file = texts::kSynchronizeIppFile.c_str()) {
     if (r == kWaitTimeout) {
@@ -217,29 +214,27 @@ std::uint8_t HighByte(std::uint32_t value) {
 // Purpose: Waits until one of the waitables in the bag is signalled while
 // handing the window messages that arrive meanwhile to the message queue;
 // returns that waitable.
-std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void* bag, void*, std::uint32_t queue,
+CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(CWaitableBag* self, void*, framework::CMessageQueue* queue,
                                                                             std::uint32_t timeout,
                                                                             std::uint32_t wakeMask) {
-    CWaitableBag* const self = static_cast<CWaitableBag*>(bag);
     Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
-    std::uint32_t result = 0;
+    CWin32Waitable* result = nullptr;
     bool quit = false;
     std::int32_t exitCode = 0;  // (only read after a WM_QUIT)
     __try {
-        while (result == 0) {
+        while (result == nullptr) {
             const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
             if (r == static_cast<std::uint32_t>(self->count)) {
                 GameDebugLog(texts::kMsgWaitForMessageDetected);
-                std::int32_t code = 0;
-                using ProcessFn = std::uint32_t(__fastcall*)(std::uint32_t queue, void* edx, std::int32_t* code);
-                if (reinterpret_cast<framework::CMessageQueue*>(queue)->ProcessMessage(
-                        reinterpret_cast<std::uint32_t*>(&code)) == kProcessMessageQuit) {
+                std::uint32_t code = 0;
+                if (queue->ProcessMessage(&code) == kProcessMessageQuit) {
                     quit = true;
-                    exitCode = code;
+                    exitCode = static_cast<std::int32_t>(code);
                 }
                 continue;
             }
-            result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout), HighByte(queue));
+            result = WaitableAt(self, r, HighByte(wakeMask), HighByte(timeout),
+                                msvc6::AllocatorByteFrom(queue, msvc6::LeftoverByte::High));
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -255,11 +250,10 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitForDispatchingMessages(void
 
 // Purpose: Waits once until one of the waitables in the bag is signalled
 // (returns it) or a window message arrives (returns 0).
-std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(void* bag, void*, std::uint32_t timeout,
+CWin32Waitable* __fastcall Win32_CWin32WaitableBag_MsgWaitFor(CWaitableBag* self, void*, std::uint32_t timeout,
                                                             std::uint32_t wakeMask) {
-    CWaitableBag* const self = static_cast<CWaitableBag*>(bag);
     Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIppFile.c_str());
-    std::uint32_t result = 0;
+    CWin32Waitable* result = nullptr;
     __try {
         const std::uint32_t r = WaitForAny(self, handles, timeout, wakeMask);
         if (r != static_cast<std::uint32_t>(self->count)) {
@@ -277,11 +271,10 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_MsgWaitFor(void* bag, void*, st
 // Purpose: Waits until one of the waitables in the bag is signalled and
 // returns it; on a timeout throws a CTimeout or returns null. The logic
 // thread waits for its next tick with it.
-std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void*, std::uint32_t timeout,
+CWin32Waitable* __fastcall Win32_CWin32WaitableBag_WaitFor(CWaitableBag* self, void*, std::uint32_t timeout,
                                                          std::uint32_t throwOnTimeout) {
-    CWaitableBag* const self = static_cast<CWaitableBag*>(bag);
     Win32Handle* const handles = CollectHandles(self, texts::kSynchronizeIpp.c_str());
-    std::uint32_t result = 0;
+    CWin32Waitable* result = nullptr;
     __try {
         const std::uint32_t r = g_importWaitForMultipleObjects.get()(
             static_cast<std::uint32_t>(self->count), handles, 0, timeout);
@@ -303,9 +296,9 @@ std::uint32_t __fastcall Win32_CWin32WaitableBag_WaitFor(void* bag, void*, std::
 
 // Purpose: The waitable at a position of the bag's list (null when there is
 // none).
-std::uint32_t __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void*, std::uint32_t index) {
+framework::CWin32Waitable* __fastcall WCPtrSList_CWin32Waitable_Find(watcom::IsvSList* self, void*, std::uint32_t index) {
     const Link* const link = self->Find(index);
-    return link != nullptr ? Word(link->element) : 0;
+    return link != nullptr ? static_cast<CWin32Waitable*>(link->element) : nullptr;
 }
 
 using WaitDispatchingFn = decltype(&Win32_CWin32WaitableBag_WaitForDispatchingMessages);

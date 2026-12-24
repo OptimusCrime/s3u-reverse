@@ -159,8 +159,6 @@ constexpr std::uint32_t kLineValueData = 312;   // QueryString's buffer
 
 // CRegistryValueInfo(std::string name by value, value) (0x6161e0), ret 14h.
 
-std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
 CRegistryKey* KeyOf(framework::CRegistryKey* self) {
     return self;
 }
@@ -233,7 +231,7 @@ struct LocalKey {
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* edx, HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
+std::uint32_t* __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* edx, HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey* self, void* edx, const char* subKey);
 std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey* self, void* edx, HKEY parent, const char* subKey, std::uint32_t sam);
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey* self, void* edx);
@@ -254,7 +252,7 @@ s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegis
                                                         const s3re::msvc6::String* name);
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* edx, const s3re::msvc6::String* name, String value,
                                                       std::uint32_t expand);
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* edx, framework::CRegistryKey* result, std::uint32_t index);
+framework::CRegistryKey* __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* edx, framework::CRegistryKey* result, std::uint32_t index);
 s3re::game::framework::CRegistryValueInfo* __fastcall Win32_CRegistryKey_GetValueInfo(framework::CRegistryKey* self, void* edx, s3re::game::framework::CRegistryValueInfo* result,
                                                          std::uint32_t index);
 void __fastcall Win32_CRegistryValueInfo_Destroy(s3re::game::framework::CRegistryValueInfo* self, void* edx);
@@ -263,19 +261,17 @@ S3RE_HOOK(0x006164a0, Win32_CRegistryKey_Create, decltype(&Win32_CRegistryKey_Cr
           Win32_CRegistryKey_Create);
 
 // Purpose: creates (or opens) a registry key below `parent`.
-std::uint32_t __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* /*edx*/, HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition) {
-    // The original lets RegCreateKeyExA write the disposition over its
-    // `security` argument.
-    std::uint32_t created = Word(security);
+std::uint32_t* __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey* self, void* /*edx*/, HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition) {
+    std::uint32_t created = 0;  // (the slot of the `security` argument in the original; a successful call writes it)
     const std::int32_t result = g_importRegCreateKeyExA.get()(
         parent, subKey, 0, keyClass, options, sam,
         security, &self->key, &created);
     Check(result, kLineCreate);
     if (disposition != nullptr) {
         *disposition = created;
-        return Word(disposition);
+        return disposition;
     }
-    return 0;
+    return nullptr;
 }
 
 S3RE_HOOK(0x006166e0, Win32_CRegistryKey_DeleteSubKey, decltype(&Win32_CRegistryKey_DeleteSubKey), Original_Win32_CRegistryKey_DeleteSubKey,
@@ -529,7 +525,7 @@ S3RE_HOOK(0x00617220, Win32_CRegistryKey_GetSubKey, decltype(&Win32_CRegistryKey
           Win32_CRegistryKey_GetSubKey);
 
 // Purpose: opens sub key number `index` (used to walk all sub keys).
-std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, framework::CRegistryKey* result, std::uint32_t index) {
+framework::CRegistryKey* __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* self, void* /*edx*/, framework::CRegistryKey* result, std::uint32_t index) {
     LocalKey local;
     std::uint32_t length = 0;
     self->QueryInfo(nullptr, nullptr, nullptr, &length, nullptr, nullptr, nullptr, nullptr, nullptr, nullptr);
@@ -539,7 +535,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_GetSubKey(framework::CRegistryKey* s
     local.key->Open(self->key, name, kKeyAllAccess);
     msvc6::GameOperatorDelete(name);
     result->Copy(local.key.get());
-    return Word(result);  // ~LocalKey destroys the local key
+    return result;  // ~LocalKey destroys the local key
 }
 
 S3RE_HOOK(0x00617350, Win32_CRegistryKey_GetValueInfo, decltype(&Win32_CRegistryKey_GetValueInfo), Original_Win32_CRegistryKey_GetValueInfo,

@@ -179,11 +179,10 @@ void Assign(String* target, const String* source) {
 const String* ValueName(const String& name) { return &name; }
 
 // The by-value string argument of SetString (the callee destroys it).
-void SetString(const framework::CRegistryKey* key, const String& name, const String& value) {
-    using Fn = std::uint32_t(__fastcall*)(const void*, void*, const String*, String, std::uint32_t);
-    S3RE_CALL_AS(kSetString, Win32_CRegistryKey_SetString, Fn)(key, nullptr, ValueName(name), value, 0);
+void SetString(framework::CRegistryKey* key, const String& name, const String& value) {
+    S3RE_CALL(kSetString, Win32_CRegistryKey_SetString)(key, nullptr, ValueName(name), value, 0);
 }
-void SetText(const framework::CRegistryKey* key, const String& name, const char* text) {
+void SetText(framework::CRegistryKey* key, const String& name, const char* text) {
     String value{};
     value.FromChars(text, 0xFFFFFFFFu);
     SetString(key, name, value);
@@ -224,7 +223,7 @@ void ReadString(framework::CRegistryKey* key, const String& name, String* target
 }
 
 struct Runner {
-    void* self;
+    ConsoleThreadFields* self;
     String fileName;      // the patch's file (in the game folder)
     msvc6::ObjectBytes<framework::CRegistryKey> patches;  // the patches' key
     msvc6::ObjectBytes<framework::CRegistryKey> patch;    // one patch's sub key
@@ -288,7 +287,7 @@ void CheckCurrentPatch(Runner* r) {
     r->inPatch = 0;
     r->patches->SetDword(ValueName(g_patchInPatchValueName), 0);
     SetText(r->patches.get(), g_patchKeyNameValueName, texts::kEmpty);
-    reinterpret_cast<ConsoleThreadFields*>(r->self)->DeleteDonePatchKeys(r->patches.get());
+    r->self->DeleteDonePatchKeys(r->patches.get());
 }
 
 // 0x408079..0x408192: sub key `name` (number n) as the pending patch.

@@ -11,8 +11,8 @@
 namespace s3re::game {
 
 s3re::game::framework::CWindow* __fastcall Win32_CWindow_Construct(s3re::game::framework::CWindow* self, void* edx);
-std::uint32_t __fastcall Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* edx, const s3re::msvc6::String* title);
-std::uint32_t __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* edx, const void* createStruct);
+void __fastcall Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* edx, const s3re::msvc6::String* title);
+HWND__* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* edx, const void* createStruct);
 void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void* edx);
 WNDCLASSA* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* self, void* edx, WNDCLASSA* out);
 std::uint32_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
@@ -24,10 +24,10 @@ namespace s3re::game::framework {
 __forceinline s3re::game::framework::CWindow* CWindow::Construct() {
     return S3RE_CALL(0x0060fe50, s3re::game::Win32_CWindow_Construct)(this, nullptr);
 }
-__forceinline std::uint32_t CWindow::Create(const s3re::msvc6::String* title) {
+__forceinline void CWindow::Create(const s3re::msvc6::String* title) {
     return S3RE_CALL(0x0060fea0, s3re::game::Win32_CWindow_Create)(this, nullptr, title);
 }
-__forceinline std::uint32_t CWindow::CreateEx(const void* createStruct) {
+__forceinline HWND__* CWindow::CreateEx(const void* createStruct) {
     return S3RE_CALL(0x0060ff00, s3re::game::Win32_CWindow_CreateEx)(this, nullptr, createStruct);
 }
 __forceinline void CWindow::Destructor() {
