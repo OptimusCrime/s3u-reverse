@@ -135,7 +135,7 @@ const std::uint16_t* TextOrEmpty(const WString& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void* edx, std::uint32_t column,
+std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
                                                       std::uint32_t row, std::uint32_t cell);
 using ChatCellFn = decltype(&CGameLaunchDialog_OnChatCell);
 
@@ -145,7 +145,7 @@ S3RE_HOOK(0x0048d620, CGameLaunchDialog_OnChatCell, ChatCellFn, Original_CGameLa
 // Purpose: The player typed into the chat cell of the game launch list:
 // sends the new characters (or a backspace, or a clear) as chat keys of
 // the local player and puts the resulting chat line back into the cell.
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void*, std::uint32_t,
+std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, void*, std::uintptr_t,
                                                       std::uint32_t row, std::uint32_t cell) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
@@ -188,7 +188,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(CGameLaunchDialog* self, v
                         ->CompareChars(0, frame.line.len, TextOrEmpty(frame.typed), frame.typed.len)) != 0) {
                 // 0x48d7a0: the difference as keys.
                 const std::uint16_t* clearText = &g_setupWideText.get()[0];
-                const std::uint32_t clearLength = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(clearText);
+                const auto clearLength = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(clearText));
                 if (static_cast<std::uint32_t>(static_cast<msvc6::WString*>(&frame.typed)
                                                    ->CompareChars(0, frame.typed.len, clearText, clearLength)) == 0) {
                     TypeKey(kKeyClear);

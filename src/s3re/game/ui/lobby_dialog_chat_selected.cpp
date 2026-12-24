@@ -107,7 +107,7 @@ void PutWhisper(CLobbyDialog* self, String* name) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void* edx, std::uintptr_t a,
                                                            std::uint32_t index);
 using OnChatPlayerSelectedFn = decltype(&CLobbyDialog_OnChatPlayerSelected);
 
@@ -116,7 +116,7 @@ S3RE_HOOK(0x004447a0, CLobbyDialog_OnChatPlayerSelected, OnChatPlayerSelectedFn,
 
 // Purpose: A player picked in the lobby's chat player list: the chat line
 // starts a whisper to that player ("/whisper name:") and gets the focus.
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void*, std::uint32_t,
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerSelected(CLobbyDialog* self, void*, std::uintptr_t,
                                                            std::uint32_t index) {
     if (index == kNone) {
         return index;

@@ -290,7 +290,9 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorB
 // Purpose: Sends the player's setup (race, party, team request, clan and
 // name) to the others as the network player's DirectPlay data.
 void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
+#ifndef _WIN64
     __readfsdword(0);
+#endif
     DirkPlayer* const setup = self;
     if (setup->net_player == nullptr) {
         return;

@@ -92,7 +92,7 @@ constexpr std::uintptr_t kGetHostByName = 0x005ec8b0;     // the WinSock loader'
 constexpr std::uintptr_t kWSAGetLastError = 0x005ec8c0;   // the WinSock loader's WSAGetLastError
 constexpr std::uintptr_t kThrowSocketError = 0x005edd80;  // Lobby_ThrowSocketError
 constexpr std::int32_t kDecimal = 10;
-constexpr std::uint32_t kSocketErrorBytes = 0x1c;
+constexpr std::uint32_t kSocketErrorBytes = sizeof(lobby::CSocketError);  // 0x1c
 constexpr std::int32_t kLineResolve = 2348;  // Dirk\Lobby.cpp, ASSERT(host != NULL)
 
 using lobby::SocketAddress;

@@ -120,7 +120,7 @@ constexpr std::uintptr_t kChatConstruct = 0x005dc5f0;     // CPrivateChat::CPriv
 constexpr std::uintptr_t kChatDestroy = 0x005dc6f0;       // ~CPrivateChat
 constexpr std::uintptr_t kChatAssign = 0x005dc7a0;        // CPrivateChat::operator=
 constexpr std::uintptr_t kCloseChat = 0x005ca100;         // CLobbySession::ClosePrivateChat
-constexpr std::uint32_t kLinkBytes = 16;
+constexpr std::uint32_t kLinkBytes = sizeof(lobby::StatusMessageLink);  // 16
 constexpr std::uint32_t kFindSlot = 3;          // the private chats' find (key, 1, &index)
 constexpr std::uint32_t kDestroySlot = 0;       // an element's virtual destructor (flags)
 // The status messages (CStatusMessage (category, code, player)).

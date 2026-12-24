@@ -118,7 +118,7 @@ constexpr std::uintptr_t kTeamSetupPairDestroy = 0x00499470;  // the {index, nam
 constexpr std::uintptr_t kStaticSetText = 0x0041c810;       // CStaticText::SetText (string by value)
 
 
-constexpr std::uint32_t kMapSelectBytes = 0x26bc;
+constexpr std::uint32_t kMapSelectBytes = sizeof(CMapSelectDialog);  // 0x26bc
 constexpr std::int32_t kOutOfMemoryLine = 3006;
 constexpr std::uint32_t kResultOk = 2;
 constexpr std::uint32_t kChunkMapInfo = 1;

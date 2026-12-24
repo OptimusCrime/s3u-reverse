@@ -61,7 +61,7 @@ bool DiffersFrom(const String* s, const char* text) {
 
 // Purpose: Opens the credits from the main menu, once the CD the menu
 // thread asks for is there.
-std::uint32_t __fastcall CMainMenu_OnCredits(CMainMenu* self, void*, std::uint32_t) {
+std::uint32_t __fastcall CMainMenu_OnCredits(CMainMenu* self, void*, std::uintptr_t) {
     String answer;
     self->draw_thread->PromptForCD(&answer, kCreditsCD, kCreditsPromptFlag);
     const bool counts = DiffersFrom(&answer, texts::kEmpty.c_str());

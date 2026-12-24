@@ -12,12 +12,12 @@ namespace s3re::game {
 
 s3re::game::CConnectionDialog* __fastcall CConnectionDialog_Construct(s3re::game::CConnectionDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
 void __fastcall CConnectionDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx);
-std::uint32_t __fastcall CConnectionDialog_OnGameSelected(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t arg2, std::uint32_t index);
-std::uint32_t __fastcall CConnectionDialog_OnIdle(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t arg2);
-void __fastcall CConnectionDialog_OnJoinGame(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t sender);
-void __fastcall CConnectionDialog_OnNewGame(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t arg2);
-void __fastcall CConnectionDialog_OnProviderSelected(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t sender, std::int32_t index);
-void __fastcall CConnectionDialog_OnSearchGames(s3re::game::CConnectionDialog* self, void* edx, std::uint32_t arg2);
+std::uint32_t __fastcall CConnectionDialog_OnGameSelected(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t index);
+std::uint32_t __fastcall CConnectionDialog_OnIdle(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
+void __fastcall CConnectionDialog_OnJoinGame(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t sender);
+void __fastcall CConnectionDialog_OnNewGame(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
+void __fastcall CConnectionDialog_OnProviderSelected(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t sender, std::int32_t index);
+void __fastcall CConnectionDialog_OnSearchGames(s3re::game::CConnectionDialog* self, void* edx, std::uintptr_t arg2);
 s3re::game::CConnectionDialog* __fastcall CConnectionDialog_ScalarDeletingDestructor(s3re::game::ui::ElementThis<s3re::game::CConnectionDialog>* self, void* edx, std::uint32_t flags);
 
 }  // namespace s3re::game
@@ -30,22 +30,22 @@ __forceinline s3re::game::CConnectionDialog* CConnectionDialog::Construct(s3re::
 __forceinline void CConnectionDialog::Destroy() {
     return S3RE_CALL(0x0047d7a0, CConnectionDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CConnectionDialog::OnGameSelected(std::uint32_t arg2, std::uint32_t index) {
+__forceinline std::uint32_t CConnectionDialog::OnGameSelected(std::uintptr_t arg2, std::uint32_t index) {
     return S3RE_CALL(0x0047ecc0, CConnectionDialog_OnGameSelected)(this, nullptr, arg2, index);
 }
-__forceinline std::uint32_t CConnectionDialog::OnIdle(std::uint32_t arg2) {
+__forceinline std::uint32_t CConnectionDialog::OnIdle(std::uintptr_t arg2) {
     return S3RE_CALL(0x0047e270, CConnectionDialog_OnIdle)(this, nullptr, arg2);
 }
-__forceinline void CConnectionDialog::OnJoinGame(std::uint32_t sender) {
+__forceinline void CConnectionDialog::OnJoinGame(std::uintptr_t sender) {
     return S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame)(this, nullptr, sender);
 }
-__forceinline void CConnectionDialog::OnNewGame(std::uint32_t arg2) {
+__forceinline void CConnectionDialog::OnNewGame(std::uintptr_t arg2) {
     return S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame)(this, nullptr, arg2);
 }
-__forceinline void CConnectionDialog::OnProviderSelected(std::uint32_t sender, std::int32_t index) {
+__forceinline void CConnectionDialog::OnProviderSelected(std::uintptr_t sender, std::int32_t index) {
     return S3RE_CALL(0x0047db90, CConnectionDialog_OnProviderSelected)(this, nullptr, sender, index);
 }
-__forceinline void CConnectionDialog::OnSearchGames(std::uint32_t arg2) {
+__forceinline void CConnectionDialog::OnSearchGames(std::uintptr_t arg2) {
     return S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames)(this, nullptr, arg2);
 }
 __forceinline s3re::game::CConnectionDialog* CConnectionDialog::ScalarDeletingDestructor(std::uint32_t flags) {

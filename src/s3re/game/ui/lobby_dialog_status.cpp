@@ -73,8 +73,8 @@ constexpr int kSlots = 3;
 }  // namespace dlg
 
 namespace fn3 {
-S3RE_CODE_CONSTANT std::uint32_t kMessageConstruct = S3RE_CODE(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);  // LobbyClient::CStatusMessage::CStatusMessage_empty
-S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x0044e080, LobbyStatusMessageVector_InsertAt);           // WCValOrderedVector_LobbyClient_CStatusMessage::insertAt
+S3RE_CODE_CONSTANT std::uintptr_t kMessageConstruct = S3RE_CODE(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);  // LobbyClient::CStatusMessage::CStatusMessage_empty
+S3RE_CODE_CONSTANT std::uintptr_t kInsertAt = S3RE_CODE(0x0044e080, LobbyStatusMessageVector_InsertAt);           // WCValOrderedVector_LobbyClient_CStatusMessage::insertAt
 }  // namespace fn3
 
 // Status message kinds.
@@ -176,13 +176,13 @@ std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, 
 namespace {
 
 namespace fn3 {
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kTakeStatusMessage = S3RE_CODE(0x00452510, CLobbyManager_TakeStatusMessage);  // CLobbyManager::TakeStatusMessage
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);     // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);        // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);        // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kTakeStatusMessage = S3RE_CODE(0x00452510, CLobbyManager_TakeStatusMessage);  // CLobbyManager::TakeStatusMessage
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);     // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);        // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uintptr_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);        // CScreenElement::PostCommand
 }  // namespace fn3
 
 namespace dlg {

@@ -1587,7 +1587,7 @@ void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
             if (temp->length != 0) {
                 temp->Find(&player, kFindInsert, &position);
             }
-            watcom::IntVectorOf(temp)->InsertAt(position, &player);
+            static_cast<PlayerVector*>(temp)->InsertAt(position, &player);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -1598,7 +1598,7 @@ void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
 
 void CopyPlayers(VectorBase* result, VectorBase* temp) {
     __try {
-        S3RE_CALL(kPlayerVectorCopyPart, watcom::VectorBaseCopy_4732f0)(result, nullptr, temp);
+        static_cast<PlayerVector*>(result)->CopyPart(static_cast<PlayerVector*>(temp));
     } __finally {
         if (AbnormalTermination()) {
             UnwindPlayers(temp, result);
@@ -2056,7 +2056,7 @@ std::uint32_t __stdcall DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, 
     }
     player->SetDirectPlay(session);
     InsertSorted(static_cast<PlayerVector*>(session->playerList), player,
-                 S3RE_CALL(0x00429a00, watcom::PtrVector_Resize));
+                 watcom::PointerVectorResize());
     return 1;
 }
 

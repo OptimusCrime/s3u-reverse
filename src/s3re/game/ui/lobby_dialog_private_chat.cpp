@@ -54,7 +54,7 @@ namespace {
 namespace pc {
 constexpr std::uint32_t kFree = 0xffffffffu;
 constexpr std::int32_t kNoFreeSlotLine = 0x908;
-constexpr std::uint32_t kStringBytes = 16;
+constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 constexpr std::int32_t kStringCount = 2;
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
@@ -148,7 +148,7 @@ namespace {
 namespace pc {
 constexpr std::int32_t kSlots = 0x5e70;        // three dwords: the chat partners (-1 = free)
 constexpr std::int32_t kSlotWaiting = 0x5e7c;  // three bytes: no "waiting" text shown
-S3RE_CODE_CONSTANT std::uint32_t kSetText = S3RE_CODE(0x00420890, CTextView_SetText);          // CTextView::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00420890, CTextView_SetText);          // CTextView::SetText
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 }  // namespace pc
 

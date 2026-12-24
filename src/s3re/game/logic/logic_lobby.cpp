@@ -303,8 +303,8 @@ void EraseAndFreeMessage(String* s) {
 
 // --- PollLobbyChat ---------------------------------------------------------
 
-using lobby_frames::Address;
 #if S3RE_WITH_TESTS
+using lobby_frames::Address;
 using lobby_frames::Call;
 #endif
 using lobby_frames::Cleanups;

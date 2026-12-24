@@ -156,7 +156,7 @@ void AppendInline(PtrVector* v, std::uint32_t step, std::uint32_t value) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uint32_t a);
+std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void* edx, std::uintptr_t a);
 using OnTeamCountChangedFn = decltype(&CGameSetupDialog_OnTeamCountChanged);
 
 S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
@@ -165,7 +165,7 @@ S3RE_HOOK(0x00487030, CGameSetupDialog_OnTeamCountChanged, OnTeamCountChangedFn,
 // Purpose: The team count of the game setup dialog changed: the per-team
 // lists get one entry per team (new teams with the default values), then
 // the allowed game settings and the controls are refreshed.
-std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void*, std::uint32_t) {
+std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(CGameSetupDialog* self, void*, std::uintptr_t) {
     auto* dialog = self;
     if (dialog->updating != 0) {
         return dialog->updating;  // AL; the rest of EAX is the caller's in the original

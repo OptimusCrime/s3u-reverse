@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-void __fastcall CCreatePlayerDialog_OnConfirm(s3re::game::CCreatePlayerDialog* self, void* edx, std::uint32_t arg2);
+void __fastcall CCreatePlayerDialog_OnConfirm(s3re::game::CCreatePlayerDialog* self, void* edx, std::uintptr_t arg2);
 
 }  // namespace s3re::game
 
@@ -34,7 +34,7 @@ __forceinline void CCreatePlayerDialog::Destroy() {
 __forceinline std::uint32_t CCreatePlayerDialog::GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password) {
     return S3RE_CALL(0x0043c460, s3re::game::ui::CCreatePlayerDialog_GetTexts)(this, nullptr, name, password);
 }
-__forceinline void CCreatePlayerDialog::OnConfirm(std::uint32_t arg2) {
+__forceinline void CCreatePlayerDialog::OnConfirm(std::uintptr_t arg2) {
     return S3RE_CALL(0x0043c670, CCreatePlayerDialog_OnConfirm)(this, nullptr, arg2);
 }
 __forceinline void CCreatePlayerDialog::SetNameText(const s3re::msvc6::String* text) {

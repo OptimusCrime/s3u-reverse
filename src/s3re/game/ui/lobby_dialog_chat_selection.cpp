@@ -48,7 +48,7 @@ using namespace lobby;
 
 namespace cs {
 constexpr Dword kNone = 0xffffffffu;
-S3RE_CODE_CONSTANT std::uint32_t kVectorError = S3RE_CODE(0x0059f200, NoOp);  // NoOp (the library's error hook)
+S3RE_CODE_CONSTANT std::uintptr_t kVectorError = S3RE_CODE(0x0059f200, NoOp);  // NoOp (the library's error hook)
 }  // namespace cs
 
 // The inlined index check (0x4449cc).
@@ -85,7 +85,7 @@ std::int32_t FindSelected(CLobbyDialog* self) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void* edx, Dword a, Dword index);
+void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void* edx, std::uintptr_t a, Dword index);
 using OnChatPlayerSelectionFn = decltype(&CLobbyDialog_OnChatPlayerSelection);
 
 S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, decltype(&CLobbyDialog_OnChatPlayerSelection),
@@ -94,7 +94,7 @@ S3RE_HOOK(0x004449a0, CLobbyDialog_OnChatPlayerSelection, decltype(&CLobbyDialog
 // Purpose: The chat player list's selection moved: remembers the id of the
 // player at the new position and where the selected chat partner is
 // relative to it (probably to keep the selection on screen).
-void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, Dword, Dword index) {
+void __fastcall CLobbyDialog_OnChatPlayerSelection(CLobbyDialog* self, void*, std::uintptr_t, Dword index) {
     if (self->players.length == 0) {
         self->shown_offset = 0;
         self->first_shown = cs::kNone;
@@ -129,7 +129,7 @@ constexpr std::uint32_t kPlayers = 0x5dfc;         // WCValVector<CPlayer>
 constexpr std::uint32_t kSelectedId = 0x5e48;      // the selected player's id (-1: none)
 constexpr std::uint32_t kPlayerBytes = 0x54;       // sizeof(LobbyClient::CPlayer)
 constexpr std::uint32_t kFindSlot = 0xc;           // WCValVector: index of (value, occurrence, &index)
-S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);  // CPlayer(id)
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);  // CPlayer(id)
 }  // namespace cs
 
 namespace scene = test::scene;

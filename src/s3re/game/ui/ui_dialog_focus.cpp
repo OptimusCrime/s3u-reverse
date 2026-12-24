@@ -72,7 +72,7 @@ constexpr std::uint8_t kKeyEscape = 0x1b;
 // "inlined resize" variant (see the header).
 ui::CScreenElement* ChildCalled(ui::ChildVector& children, std::uint32_t index) {
     const std::uint32_t at = InlineIndex(*children.Plain(), static_cast<std::int32_t>(index),
-                                         S3RE_CALL(kPtrVectorResize, watcom::PtrVector_Resize), Resize::kBare);
+                                         watcom::PointerVectorResize(), Resize::kBare);
     return children[at];
 }
 ui::CScreenElement* ChildInlined(ui::ChildVector& children, std::uint32_t index) {

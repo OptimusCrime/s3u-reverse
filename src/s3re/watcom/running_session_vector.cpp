@@ -67,13 +67,13 @@ constexpr std::uintptr_t kStringGrow = 0x00401f80;          // _Grow(n, trim) (A
 constexpr std::uintptr_t kMemmove = 0x0061e860;             // memmove (cdecl)
 constexpr std::uintptr_t kStringEos = 0x00401f60;           // _Eos(n)
 constexpr std::uint8_t kShareLimit = 0xfe;                  // counts from here on are not shared
-constexpr std::uint32_t kElementBytes = 0x60;
 constexpr std::uint32_t kDescriptionBytes = 0x50;
 constexpr std::uint32_t kCopyAll = 0xffffffff;  // the length the element copy passes
 constexpr std::uint8_t kFrozen = 0xff;
 
 using RunningSession = game::framework::CRunningSession;
-static_assert(sizeof(void*) != 4 || sizeof(RunningSession) == kElementBytes);
+constexpr std::uint32_t kElementBytes = sizeof(RunningSession);
+static_assert(sizeof(void*) != 4 || sizeof(RunningSession) == 0x60);
 
 // The element at index of a block.
 RunningSession* Element(void* data, std::int32_t i) {

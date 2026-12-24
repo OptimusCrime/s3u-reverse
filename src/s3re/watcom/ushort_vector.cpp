@@ -19,14 +19,14 @@ namespace s3re::watcom {
 
 #pragma pack(push, 1)
 struct UShortVectorBase {
-    std::uint32_t vtable;
+    std::uintptr_t vtable;
     std::uint32_t unk04;
     std::uint16_t* data;
     std::uint32_t capacity;
     std::int32_t filled;
 };
 #pragma pack(pop)
-static_assert(sizeof(void*) != 4 || sizeof(UShortVectorBase) == sizeof(BareVectorPart<unsigned short>));
+static_assert(sizeof(UShortVectorBase) == sizeof(BareVectorPart<unsigned short>));
 
 UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* edx, std::uint32_t n);
 

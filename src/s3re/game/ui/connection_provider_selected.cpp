@@ -241,7 +241,7 @@ void SelectProvider(CConnectionDialog* self, std::int32_t index) {
 // tells the menu's net thread to drop the current connection (refused while
 // a network task runs).
 void __fastcall CConnectionDialog_OnProviderSelected(CConnectionDialog* self, void* /*edx*/,
-                                                              std::uint32_t /*sender*/, std::int32_t index) {
+                                                              std::uintptr_t /*sender*/, std::int32_t index) {
     if (self->shared->busy != 0) {
         MessageForm form;
         form.copy = CopyBy::kConstruct;

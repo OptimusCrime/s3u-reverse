@@ -36,7 +36,7 @@ void __fastcall CListView_OnCellClicked(s3re::game::ui::CListView* self, void* e
 std::uint32_t __fastcall CListView_OnLButtonDown(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CListView_OnMessage13(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, s3re::game::ui::Message message);
 std::uint32_t __fastcall CListView_OnResized(s3re::game::ui::ElementThis<s3re::game::ui::CListView>* self, void* edx, const RECT* rect, const std::int32_t* delta);
-std::uint32_t __fastcall CListView_OnScrollBarMoved(s3re::game::ui::CListView* self, void* edx, std::uint32_t arg2, std::uint32_t top);
+std::uint32_t __fastcall CListView_OnScrollBarMoved(s3re::game::ui::CListView* self, void* edx, std::uintptr_t arg2, std::uint32_t top);
 void __fastcall CListView_RemoveAllLines(s3re::game::ui::CListView* self, void* edx);
 void __fastcall CListView_RemoveColumn(s3re::game::ui::CListView* self, void* edx, std::uint32_t column);
 void __fastcall CListView_RemoveLine(s3re::game::ui::CListView* self, void* edx, std::uint32_t line);
@@ -134,7 +134,7 @@ __forceinline std::uint32_t CListView::OnMessage13(s3re::game::ui::Message messa
 __forceinline std::uint32_t CListView::OnResized(const RECT* rect, const std::int32_t* delta) {
     return S3RE_CALL(0x004268c0, s3re::game::CListView_OnResized)(s3re::game::ui::ElementPlace(this), nullptr, rect, delta);
 }
-__forceinline std::uint32_t CListView::OnScrollBarMoved(std::uint32_t arg2, std::uint32_t top) {
+__forceinline std::uint32_t CListView::OnScrollBarMoved(std::uintptr_t arg2, std::uint32_t top) {
     return S3RE_CALL(0x004271e0, s3re::game::CListView_OnScrollBarMoved)(this, nullptr, arg2, top);
 }
 __forceinline void CListView::RemoveAllLines() {

@@ -150,8 +150,8 @@ void StartNewGame(CConnectionDialog* self) {
 
 }  // namespace
 
-void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void* edx, std::uint32_t sender);
-void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void* edx, std::uintptr_t sender);
+void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void* edx, std::uintptr_t sender);
 using ConnectionButtonFn = decltype(&CConnectionDialog_OnSearchGames);
 
 S3RE_HOOK(0x0047df70, CConnectionDialog_OnSearchGames, decltype(&CConnectionDialog_OnSearchGames), Original_CConnectionDialog_OnSearchGames,
@@ -162,7 +162,7 @@ S3RE_HOOK(0x0047efd0, CConnectionDialog_OnNewGame,decltype(&CConnectionDialog_On
 // Purpose: The connection dialog's "search games" button: opens the chosen
 // connection (with the address typed in) so that the running games can be
 // listed; refused while another network task runs or without a connection.
-void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void*, std::uint32_t) {
+void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void*, std::uintptr_t) {
     if (Busy(self)) {
         MessageForm form;
         form.end = End::kRelease;
@@ -184,7 +184,7 @@ void __fastcall CConnectionDialog_OnSearchGames(CConnectionDialog* self, void*, 
 // Purpose: The connection dialog's "new game" button: with a connection
 // and a player name, stores the name, opens the connection if needed and
 // moves on to the game setup.
-void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void*, std::uint32_t) {
+void __fastcall CConnectionDialog_OnNewGame(CConnectionDialog* self, void*, std::uintptr_t) {
     MessageForm form;
     form.held = HeldBy::kConstruct;
     form.copy = CopyBy::kConstruct;

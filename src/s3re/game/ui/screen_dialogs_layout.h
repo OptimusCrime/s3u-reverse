@@ -64,10 +64,10 @@ struct CMainMenu : ui::CDialog {
     s3re::game::CMainMenu* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
     void Destroy();
     void OnCampaignButton(s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnCredits(std::uint32_t arg2);
+    std::uint32_t OnCredits(std::uintptr_t arg2);
     void OnHelpButton(s3re::game::ui::CScreenElement* sender);
-    void OnInternetButton(std::uint32_t sender);
-    std::uint32_t OnLanButton(std::uint32_t sender);
+    void OnInternetButton(std::uintptr_t sender);
+    std::uint32_t OnLanButton(std::uintptr_t sender);
     void OnOptionButton(std::uintptr_t sender);
     std::uint32_t OnSinglePlayerButton(std::uintptr_t sender);
     void OnTutorialButton(std::uintptr_t sender);
@@ -272,7 +272,7 @@ struct CMessageBox : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CMessageBox* Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
-    void OnOk(std::uint32_t arg2);
+    void OnOk(std::uintptr_t arg2);
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessageBox, ok_functor) == 0xd8);

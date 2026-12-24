@@ -129,10 +129,10 @@ void __fastcall CLobbyDialog_UpdatePrivateChatSlots(CLobbyDialog* self, void*) {
 namespace {
 
 namespace fn2 {
-S3RE_CODE_CONSTANT std::uint32_t kViewGetText = S3RE_CODE(0x00420760, CTextView_GetText);    // CTextView::GetText
-S3RE_CODE_CONSTANT std::uint32_t kViewSetText = S3RE_CODE(0x00420890, CTextView_SetText);    // CTextView::SetText
-S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);    // CEditControl::GetText
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);    // CEditControl::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kViewGetText = S3RE_CODE(0x00420760, CTextView_GetText);    // CTextView::GetText
+S3RE_CODE_CONSTANT std::uintptr_t kViewSetText = S3RE_CODE(0x00420890, CTextView_SetText);    // CTextView::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);    // CEditControl::GetText
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);    // CEditControl::SetText
 }  // namespace fn2
 
 namespace chats {

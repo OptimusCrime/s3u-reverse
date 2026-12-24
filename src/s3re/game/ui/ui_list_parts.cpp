@@ -43,8 +43,8 @@ constexpr std::uintptr_t kStaticTextConstruct = 0x0041c3e0;   // CStaticText::CS
 constexpr std::uintptr_t kScreenGroupConstruct = 0x00416c70;  // CScreenGroup::CScreenGroup (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (ours; never returns)
 
-constexpr std::uint32_t kStaticTextBytes = 0x44;
-constexpr std::uint32_t kScreenGroupBytes = 0xa0;
+constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
+constexpr std::uint32_t kScreenGroupBytes = sizeof(ui::CScreenGroup);  // 0xa0
 constexpr std::uint32_t kHeaderFont = 0x25;
 constexpr LONG kHeaderSize = 10;  // the header's initial rect {0, 0, 10, 10}
 constexpr std::uint32_t kHeadingLine = 0x102d;  // dialog.cpp line of the out-of-memory checks

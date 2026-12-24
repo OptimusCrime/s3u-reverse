@@ -13,6 +13,7 @@
 #include "watcom/vector_base.h"
 
 #include <cstdint>
+#include <type_traits>
 
 namespace s3re::watcom {
 struct IntVector;
@@ -28,12 +29,9 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase
 
 namespace s3re::watcom {
 
-// watcom/string_vector.cpp, watcom/vector_insert.cpp
+// watcom/string_vector.cpp
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
-// watcom/vector_copies.cpp
-std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
 
 struct StringVector : VectorBase {
     // operator[]: an index out of range gives the first or last string.
@@ -72,7 +70,7 @@ struct IntVector : VectorBase {
     // The library takes the value's address.
     void AppendFrom(const std::uint32_t* value) { InsertAt(length, value); }
     void AppendFrom(const std::int32_t* value) { InsertAt(length, value); }  // WCValOrderedVector<long>
-    // Inserts the dword at `value` (a number or a pointer); grows by `grow`.
+    // Inserts the dword at `value`; grows by `grow`.
     std::uint32_t InsertAt(std::uint32_t index, const void* value) {
         return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index), value);
     }
@@ -82,28 +80,16 @@ struct IntVector : VectorBase {
 };
 static_assert(sizeof(IntVector) == sizeof(VectorBase));
 
-// A vector of dwords that are pointers to T (a WCPtr...Vector<T>): the
-// IntVector's operations, with the elements typed.
+// Any vector of dwords as that class; one of pointers stays a PointerVector.
+inline IntVector* IntVectorOf(VectorBase* vector) { return static_cast<IntVector*>(vector); }
 template <typename T>
-struct PointerVector : IntVector {
-    T** Elements() const { return static_cast<T**>(data); }
-    // No check, unlike the library's operator[] (Index).
-    T*& operator[](std::uint32_t index) const { return Elements()[index]; }
-    // The library's find for the pointer itself (its address is passed).
-    std::uint32_t Find(const T* const* value, std::uint32_t mode, void* index) {
-        return VectorBase::Find(value, mode, index);
-    }
-    std::uint32_t InsertAt(std::uint32_t index, T* const* value) { return IntVector::InsertAt(index, value); }
-};
-static_assert(sizeof(PointerVector<void>) == sizeof(VectorBase));
-
-// Any vector of dwords (numbers or pointers) as that class.
-inline IntVector* IntVectorOf(void* vector) { return static_cast<IntVector*>(vector); }
-inline IntVector* IntVectorOf(IntVector* vector) { return vector; }
+PointerVector<T>* IntVectorOf(PointerVector<T>* vector) {
+    return vector;
+}
 template <typename T>
-IntVector* IntVectorOf(WCVectorBase<T>* vector) {
-    static_assert(sizeof(T) == sizeof(std::uint32_t), "a vector of dwords");
-    return static_cast<IntVector*>(vector->Plain());
+auto IntVectorOf(WCVectorBase<T>* vector) {
+    static_assert(std::is_pointer_v<T> || sizeof(T) == sizeof(std::uint32_t), "a vector of dwords or pointers");
+    return IntVectorOf(vector->Plain());
 }
 
 // A vector of strings as that class.

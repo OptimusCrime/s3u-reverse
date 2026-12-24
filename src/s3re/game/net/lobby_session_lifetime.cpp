@@ -555,7 +555,7 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
         }
         session->statusList->last = nullptr;  // no status messages
         // The UDP base, destroyed for real: no socket, no senders, no host name.
-        session->socket = 0xFFFFFFFFu;
+        session->socket = ~std::uintptr_t{0};
         watcom::VectorBase& senders = session->senders;
         senders.data = nullptr;
         senders.capacity = 0;

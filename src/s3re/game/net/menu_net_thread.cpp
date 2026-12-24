@@ -136,7 +136,7 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutO
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
 
-constexpr std::uint32_t kTimerBytes = 0x30;
+constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
 constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)

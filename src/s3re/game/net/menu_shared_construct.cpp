@@ -78,7 +78,7 @@ using PatchFiles = watcom::WCValOrderedVector<msvc6::String>;
 using PatchVersions = watcom::WCValOrderedVector<unsigned int>;
 
 constexpr std::uint32_t kStatusTextNone = 0x90010;  // raw-ok: a text id, not an offset
-constexpr std::uint32_t kEventBytes = 0x14;
+constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::int32_t kLineNetToEvent = 27;
 constexpr std::int32_t kLineNetFromEvent = 31;
 constexpr std::int32_t kNoRequestProcessed = -1;

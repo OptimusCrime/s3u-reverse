@@ -155,7 +155,7 @@ constexpr std::uintptr_t kSetupConstruct = 0x0049e8f0;      // Dirk::CPlayer::CP
 constexpr std::uintptr_t kSetupDestruct = 0x0049ec80;       // Dirk::CPlayer::~CPlayer
 constexpr std::uintptr_t kPlayerInsertAt = 0x004379e0;      // WCValOrderedVector<CPlayer>::insertAt
 
-constexpr std::uint32_t kMapFileSize = 0x134;
+constexpr std::uint32_t kMapFileSize = sizeof(CMapFile);  // 0x134
 constexpr std::uint32_t kOutOfMemoryLine = 344;  // 0x158
 constexpr std::uint32_t kWholeString = 0xffffffff;  // string_substr's n (not npos read from S3.EXE)
 

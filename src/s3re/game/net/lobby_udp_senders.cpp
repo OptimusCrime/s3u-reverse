@@ -51,7 +51,7 @@ namespace {
 using watcom::VectorBase;
 
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uint32_t kSocketAddressBytes = 0x24;
+constexpr std::uint32_t kSocketAddressBytes = sizeof(lobby::SocketAddress);  // 0x24
 constexpr std::uint32_t kSendersAt = 0x2c;
 constexpr std::uint32_t kFindExact = 0;        // AddSender's lookups
 constexpr std::uint32_t kFindInsertPoint = 3;  // the insertion point

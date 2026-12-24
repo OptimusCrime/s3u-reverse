@@ -233,7 +233,7 @@ std::uint32_t ReleaseMessage(String* message) {
 // Purpose: The main menu's LAN button: opens the network game screens when
 // DirectPlay is installed and the serial number is accepted, otherwise
 // says (probably) that DirectPlay is missing.
-std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uint32_t /*sender*/) {
+std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     if (ConfigFlag(g_config.get().HasDirectPlay())) {
         return StartNetwork(self, kCommandLan);
     }
@@ -245,7 +245,7 @@ std::uint32_t __fastcall CMainMenu_OnLanButton(CMainMenu* self, void* /*edx*/, s
 
 // Purpose: The main menu's Internet button: as the LAN button, but only
 // when Internet play is enabled in the configuration (otherwise a message).
-void __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uint32_t /*sender*/) {
+void __fastcall CMainMenu_OnInternetButton(CMainMenu* self, void* /*edx*/, std::uintptr_t /*sender*/) {
     const CMainMenu* menu = self;
     String message;
     if (!ConfigFlag(g_config.get().Byte39())) {

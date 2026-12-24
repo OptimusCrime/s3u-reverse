@@ -38,10 +38,12 @@ namespace s3re::watcom {
 
 struct VectorVirtuals;
 
+#pragma pack(push, 1)
 // The fields every Watcom vector has (VectorBase adds the growth step); as
-// it is, a vector of dwords.
+// it is, a vector of dwords. (A vector of pointers is one too in the original,
+// whose linker folded their functions; PointerVector, watcom/vector_base.h.)
 struct PtrVector {
-    std::uint32_t vtable;
+    std::uintptr_t vtable;
     std::uint32_t unk04;
     void* data;  // the element block (null: none)
     std::uint32_t capacity;
@@ -65,6 +67,7 @@ struct PtrVector {
     std::uint32_t ResizeClampLength(std::uint32_t n);
     // </generated methods>
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(PtrVector) == 0x18, "must match the game's layout");
 
 using PtrVectorResizeFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::uint32_t n);

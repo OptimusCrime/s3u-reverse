@@ -44,7 +44,7 @@
 namespace s3re::watcom {
 
 constexpr std::uint32_t kPastEnd = 2;
-constexpr std::uint32_t kLinkBytes = 8;
+constexpr std::uint32_t kLinkBytes = sizeof(SLink);
 
 using FindFn = SLink*(__fastcall*)(IsvSList* self, void* edx, std::int32_t index);
 using ClearFn = std::uint32_t(__fastcall*)(IsvSList* self, void* edx);

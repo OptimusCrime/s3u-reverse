@@ -70,7 +70,7 @@ constexpr std::uintptr_t kDetachModule = 0x0061b190;      // Win32::DetachModule
 constexpr std::uintptr_t kThrowHResult = 0x00611050;      // Win32::ThrowHResult (never returns)
 
 constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
-constexpr std::uint32_t kSectionBytes = 0x18;
+constexpr std::uint32_t kSectionBytes = sizeof(framework::CCriticalSection);  // 0x18
 constexpr std::uint32_t kLineSigActive = 330;     // Gamebase.cpp
 constexpr std::uint32_t kLineSignalGuard = 337;
 constexpr std::uint32_t kLineDetach = 290;        // Classes.cpp

@@ -51,9 +51,9 @@ void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, vo
 lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
-std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
-std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, const void* name, std::uint32_t length);
-std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, void* name, std::uint32_t* length);
+std::uintptr_t __fastcall Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
+std::uint32_t __fastcall Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length);
+std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length);
 std::uint32_t __stdcall Lobby_Winsock_WSACleanup();
 void __fastcall Lobby_ThrowSocketError(const char* condition, const char* file, std::int32_t line,
                                        std::int32_t code);  // net/lobby_socket_error.cpp
@@ -65,9 +65,9 @@ using lobby::SocketAddress;
 constexpr std::uint32_t kWinsockVersion = 0x101;  // WinSock 1.1
 constexpr std::uint32_t kAfInet = 2;
 constexpr std::uint32_t kSockDgram = 2;
-constexpr std::uint32_t kInvalidSocket = 0xffffffffu;
+constexpr std::uintptr_t kInvalidSocket = ~std::uintptr_t{0};  // INVALID_SOCKET
 constexpr std::uint32_t kSockAddrSize = 16;       // sizeof(sockaddr_in)
-constexpr std::size_t kWsaDataBytes = 0x190;      // sizeof(WSADATA)
+constexpr std::size_t kWsaDataBytes = sizeof(void*) == 4 ? 0x190 : 0x198;  // sizeof(WSADATA)
 
 constexpr char kCSocketErrorPointerName[] = ".PAVCSocketError@Lobby@@";
 
@@ -94,7 +94,7 @@ void AssignFromTemporary(SocketAddress* local, SocketAddress* temp) {
 
 // 0x41172f..0x4118a4: the try block (states 1..5).
 void OpenTestSocket(GameConfig* config, SocketAddress* local) {
-    std::uint32_t s = 0;
+    std::uintptr_t s = 0;
     if (config->winsock_works != 0) {
         // The constructor leaves sin_zero (+0x0c..+0x13) alone: in the
         // original, uninitialized bytes of its frame, copied into `local`

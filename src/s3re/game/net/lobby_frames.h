@@ -60,15 +60,13 @@ namespace s3re::game::lobby_frames {
 
 using msvc6::String;
 
-// Addresses as numbers, left for the users not yet typed (GetPatchInfos'
-// result vectors in lobby_patch_infos.cpp, the generic insertAt's value in
-// logic_lobby.cpp) and for the tests' scenes. New code uses typed calls.
+#if S3RE_WITH_TESTS
+// Addresses as numbers, for the tests' scenes.
 inline std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 inline void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
-#if S3RE_WITH_TESTS
 template <class... Args>
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);

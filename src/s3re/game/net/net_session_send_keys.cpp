@@ -69,6 +69,7 @@ struct KeysMessage {
 #pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, type) == 0x1c);
 static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, keys) == 0x20);
+static_assert(offsetof(KeysMessage, keys) == offsetof(KeysMessage, type) + kHeaderBytes);  // the sent part
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {

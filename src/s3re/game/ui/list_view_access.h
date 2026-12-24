@@ -154,7 +154,7 @@ std::uint32_t InlineIndexNewBlock(Vector& vector, std::int32_t index) {
         // (a plain vector struct has untyped data)
         using Data = decltype(vector.data);
         using Element = std::conditional_t<std::is_same_v<Data, void*>, std::uint32_t, std::remove_pointer_t<Data>>;
-        static_assert(sizeof(Element) == 4);
+        static_assert(sizeof(Element) == 4 || std::is_pointer_v<Element>);
         auto* block = static_cast<Element*>(msvc6::GameOperatorNew(sizeof(Element)));
         if (block == nullptr) {
             return 0;

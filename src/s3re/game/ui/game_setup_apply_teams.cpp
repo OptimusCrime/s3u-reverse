@@ -95,7 +95,7 @@ void Reset(PtrVector* v) {
 
 void Insert(PtrVector* v, std::uint32_t index, std::uint32_t value) {
     std::uint32_t local = value;
-    watcom::IntVectorOf(v)->InsertAt(index, &local);
+    static_cast<watcom::IntVector*>(v)->InsertAt(index, &local);
 }
 
 void Append(PtrVector* v, std::uint32_t value) { Insert(v, v->length, value); }

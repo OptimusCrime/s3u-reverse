@@ -502,7 +502,7 @@ void ShowObjectiveLabel(CGameLaunchDialog* self) {
 
 }  // namespace
 
-void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uint32_t unused);
+void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void* edx, std::uintptr_t unused);
 using OnIdleFn = decltype(&CGameLaunchDialog_OnIdle);
 
 S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, decltype(&CGameLaunchDialog_OnIdle), Original_CGameLaunchDialog_OnIdle,
@@ -512,7 +512,7 @@ S3RE_HOOK(0x0048e180, CGameLaunchDialog_OnIdle, decltype(&CGameLaunchDialog_OnId
 // reports net errors (closing the screen when the connection is gone),
 // shows which options the host may change, and refreshes the map, start
 // goods and objective labels and the player list.
-void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::uint32_t) {
+void __fastcall CGameLaunchDialog_OnIdle(CGameLaunchDialog* self, void*, std::uintptr_t) {
     String message{};
     message.allocator = 0;
     message.Tidy(0u);

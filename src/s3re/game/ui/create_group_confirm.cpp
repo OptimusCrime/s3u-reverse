@@ -113,7 +113,7 @@ bool NameIsEmpty(CCreateGroupDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby group: with no
 // group name typed it shows a message (probably "enter a name"), otherwise
 // it closes the dialog with the OK result.
-void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, std::uint32_t) {
+void __fastcall CCreateGroupDialog_OnConfirm(CCreateGroupDialog* self, void*, std::uintptr_t) {
     CCreateGroupDialog* const dialog = self;
     if (!NameIsEmpty(dialog)) {
         dialog->Element()->PostCommand(kConfirmCommand, 0);
@@ -213,7 +213,7 @@ bool PasswordsDiffer(CCreatePlayerDialog* dialog) {
 // Purpose: The OK button of the dialog that creates a lobby player account:
 // complains about an empty name, an empty password or a mistyped password
 // repetition, otherwise closes the dialog with the OK result.
-void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, std::uint32_t) {
+void __fastcall CCreatePlayerDialog_OnConfirm(CCreatePlayerDialog* self, void*, std::uintptr_t) {
     CCreatePlayerDialog* const dialog = self;
     if (EditIsEmpty(&dialog->name_edit)) {
         ShowEmptyFieldMessage(dialog, kEmptyPlayerNameText);

@@ -211,7 +211,7 @@ void PulseOrThrow(const MenuSharedData& shared, Frame& frame, volatile int& stat
 
 }  // namespace
 
-std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* self, void* edx, std::uint32_t unused,
+std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* self, void* edx, std::uintptr_t unused,
                                                           std::uint32_t index);
 using GameSelectedFn = decltype(&CConnectionDialog_OnGameSelected);
 
@@ -222,7 +222,7 @@ S3RE_HOOK(0x0047ecc0, CConnectionDialog_OnGameSelected, GameSelectedFn, Original
 // games: remembers it as the game to join (or none) in the shared menu
 // data and wakes the network thread; while the network side is busy only
 // a message is shown.
-std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* self, void*, std::uint32_t,
+std::uint32_t __fastcall CConnectionDialog_OnGameSelected(CConnectionDialog* self, void*, std::uintptr_t,
                                                           std::uint32_t index) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));

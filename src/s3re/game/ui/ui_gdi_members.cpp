@@ -161,7 +161,7 @@ constexpr std::uint32_t kTooltipTextFont = 0x20;  // the CStaticText's font argu
 constexpr std::uint32_t kTooltipStyle = 0xc;
 constexpr std::int32_t kTooltipPadding = 5;      // added to the text width
 constexpr std::int32_t kTooltipBelowMouse = 30;  // the box starts this far below the mouse
-constexpr std::uint32_t kStaticTextBytes = 0x44;
+constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
 constexpr std::int32_t kTooltipLine = 0x42d;     // dialog.cpp line of the out-of-memory check
 
 // RGB565 (the masks of a 16-bit 5-6-5 screen); anything else is packed
