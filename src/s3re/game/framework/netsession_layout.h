@@ -30,6 +30,7 @@ struct SessionPlayerIndex {
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct(s3re::game::framework::CPlayer* player);
+    s3re::game::framework::SessionPlayerIndex* ConstructFromId(std::uint32_t id, s3re::game::framework::CPlayer* player);
     void DeletePlayer();
     std::uint32_t Less(const s3re::game::framework::SessionPlayerIndex* other);
     // </generated methods>
