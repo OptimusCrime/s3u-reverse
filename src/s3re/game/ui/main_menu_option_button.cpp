@@ -57,7 +57,6 @@ namespace s3re::game {
 // framework/game_config_fields.cpp
 void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
 // framework/folded_getters.cpp
-std::uint8_t __fastcall GetMemberByte189(void* self, void*);
 // framework/game_config_fields.cpp
 void __fastcall GameConfig_SetByte189(GameConfig* self, void*, std::uint32_t value);
 // graphics/graphics_helpers.cpp

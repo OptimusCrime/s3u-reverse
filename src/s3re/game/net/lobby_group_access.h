@@ -28,19 +28,24 @@ std::uint32_t __fastcall LobbyClient_CGroup_IsSame(const s3re::game::lobby::Grou
                                                    const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CPlayer_IsSame(const s3re::game::lobby::Player* self, void* edx,
                                                     const s3re::game::lobby::Player* other);
-std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
-std::uint32_t __fastcall GetMemberDword2C(void* self, void* edx);
+// The folded getters 0x618250, 0x49d8f0, 0x49f590 and 0x451100 under these
+// classes' types (framework/folded_getters.cpp, net/net_help_types.cpp,
+// ui/lobby_manager_members.cpp)
+std::uint32_t __fastcall LobbyGroup_GetId(const s3re::game::lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyPlayer_GetId(const s3re::game::lobby::Player* self, void* edx);
+std::uint32_t __fastcall StatusMessage_GetValue(const s3re::game::lobby::StatusMessage* self, void* edx);
+std::uint32_t __fastcall ChatMessage_GetMember4(const s3re::game::lobby::ChatMessage* self, void* edx);
+std::uint32_t __fastcall LobbyGroup_GetFlags(const s3re::game::lobby::Group* self, void* edx);
+s3re::game::lobby::SocketAddress* __fastcall CLMMessageBlock_GetAddress(const s3re::game::framework::CLMMessageBlock* self, void* edx);
 // net/lobby_socket_address.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void* edx);
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void* edx);
 }  // namespace s3re::game
 
-namespace s3re::game {
-std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // game/framework/folded_getters.cpp
-}  // namespace s3re::game
-
 namespace s3re::game::ui {
-std::uint32_t __fastcall Folded_GetMember8(const void* self, void* edx);
+std::uint32_t __fastcall Folded_GetMember8(const s3re::game::lobby::Player* self, void* edx);
+std::uint32_t __fastcall StatusMessage_GetId(const s3re::game::lobby::StatusMessage* self, void* edx);
+std::uint32_t __fastcall ChatMessage_GetMember8(const s3re::game::lobby::ChatMessage* self, void* edx);
 }  // namespace s3re::game::ui
 
 namespace s3re::watcom {
@@ -67,8 +72,7 @@ std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void*
 
 // A message block's address (its +0x14; a shared getter).
 __forceinline s3re::game::lobby::SocketAddress* s3re::game::framework::CLMMessageBlock::GetAddress() {
-    return reinterpret_cast<s3re::game::lobby::SocketAddress*>(
-        S3RE_CALL(0x0049f590, s3re::game::GetMemberDword14)(this, nullptr));
+    return S3RE_CALL(0x0049f590, s3re::game::CLMMessageBlock_GetAddress)(this, nullptr);
 }
 
 namespace s3re::game::lobby {
@@ -104,10 +108,10 @@ __forceinline std::uint32_t Group::IsSameEax(const Group* other) const {
 __forceinline bool Group::IsSame(const Group* other) const { return (IsSameEax(other) & 0xff) != 0; }
 
 __forceinline std::uint32_t Group::GetId() const {
-    return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<Group*>(this), nullptr);
+    return S3RE_CALL(0x00618250, LobbyGroup_GetId)(this, nullptr);
 }
 __forceinline std::uint32_t Group::GetFlags() const {
-    return S3RE_CALL(0x0049d8f0, GetMemberDword2C)(const_cast<Group*>(this), nullptr);
+    return S3RE_CALL(0x0049d8f0, LobbyGroup_GetFlags)(this, nullptr);
 }
 
 // --- CStatusMessage
@@ -118,19 +122,19 @@ __forceinline std::uint32_t StatusMessage::GetKind() const {
     return S3RE_CALL_AS(0x0049fbb0, DirkPlayer_NetPlayer, KindFn)(this, nullptr);
 }
 __forceinline std::uint32_t StatusMessage::GetValue() const {
-    return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<StatusMessage*>(this), nullptr);
+    return S3RE_CALL(0x00618250, StatusMessage_GetValue)(this, nullptr);
 }
 __forceinline std::uint32_t StatusMessage::GetId() const {
-    return S3RE_CALL(0x00451100, ui::Folded_GetMember8)(this, nullptr);
+    return S3RE_CALL(0x00451100, ui::StatusMessage_GetId)(this, nullptr);
 }
 
 // --- CChatMessage
 
 __forceinline std::uint32_t ChatMessage::GetMember4() const {
-    return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<ChatMessage*>(this), nullptr);
+    return S3RE_CALL(0x00618250, ChatMessage_GetMember4)(this, nullptr);
 }
 __forceinline std::uint32_t ChatMessage::GetMember8() const {
-    return S3RE_CALL(0x00451100, ui::Folded_GetMember8)(this, nullptr);
+    return S3RE_CALL(0x00451100, ui::ChatMessage_GetMember8)(this, nullptr);
 }
 
 // --- vectors
@@ -193,7 +197,7 @@ __forceinline bool Group::IsJoined() const {
 // --- CPlayer and CLobbyClient with typed arguments
 
 __forceinline std::uint32_t Player::GetId() const {
-    return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<Player*>(this), nullptr);
+    return S3RE_CALL(0x00618250, LobbyPlayer_GetId)(this, nullptr);
 }
 __forceinline std::uint32_t Player::GetClan() const {
     return S3RE_CALL(0x00451100, ui::Folded_GetMember8)(this, nullptr);

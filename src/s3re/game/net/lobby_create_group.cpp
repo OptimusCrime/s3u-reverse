@@ -69,7 +69,6 @@ namespace s3re::game {
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self,
                                                                     void*);  // game/net/lobby_client_records.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void*);              // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp

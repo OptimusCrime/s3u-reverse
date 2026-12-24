@@ -97,7 +97,6 @@ void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx
                                              const char* name);            // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* /*edx*/,
                                                    std::uint32_t priority);      // framework/win32_synchronize.cpp
-std::uint32_t __fastcall GetMemberDword2C(void* self, void*);           // net/net_help_types.cpp
 void __fastcall Win32_CApplication_DetachFromMedium(framework::CApplication* self, void* /*edx*/,
                                                              std::uint32_t all);   // framework/win32_thread_members.cpp
 void __fastcall DirectX_CGameAppDraw_OnStart(framework::ThreadOverrideThis<framework::CGameAppDraw>* self,

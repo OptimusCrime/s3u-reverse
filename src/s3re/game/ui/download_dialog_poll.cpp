@@ -67,7 +67,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
 const char* __fastcall CGraphicsData_TextAddress(gfx::CGraphicsData* self, void*, std::uint32_t id, std::uint32_t variant);

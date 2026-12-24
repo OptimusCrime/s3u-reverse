@@ -88,7 +88,6 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMCheckFileVersion_Construc
 std::uint32_t __fastcall Lobby_CLobbyProtocol_SendMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
-std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall Win32_CCriticalSection_Leave(framework::CCriticalSection* self, void*);  // game/framework/win32_locks.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {

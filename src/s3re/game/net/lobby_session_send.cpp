@@ -44,7 +44,6 @@ namespace s3re::game {
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMUpdateGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const msvc6::String* text1, const msvc6::String* text2, const msvc6::String* text3, std::uint32_t c, std::uint32_t d, const lobby::GroupRecord* group, const void* data, std::uint32_t size);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMRemoveGroupFromGroup_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b);
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGameStatus_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, const msvc6::String* text, watcom::VectorBase* players, std::uint32_t b, std::uint32_t c, std::uint32_t d);
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

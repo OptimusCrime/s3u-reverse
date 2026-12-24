@@ -17,7 +17,7 @@ std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void
 std::uint8_t* __fastcall CEventFile_ReadEvent(s3re::game::net::CEventFile* self, void* edx);
 void __fastcall CEventFile_SetHeaderValue(s3re::game::net::CEventFile* self, void* edx, std::uint32_t value);
 s3re::msvc6::old_ios::Ostream* __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void* edx, const std::uint8_t* packet);
-std::uint32_t __fastcall GetMemberDword70(void* self, void* edx);
+std::uint32_t __fastcall CEventFile_GetLastStep(const s3re::game::net::CEventFile* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -45,7 +45,7 @@ __forceinline s3re::msvc6::old_ios::Ostream* CEventFile::WriteEvent(const std::u
     return S3RE_CALL(0x0049ddf0, s3re::game::CEventFile_WriteEvent)(this, nullptr, packet);
 }
 __forceinline std::uint32_t CEventFile::GetLastStep() const {
-    return S3RE_CALL(0x0049dec0, s3re::game::GetMemberDword70)(const_cast<CEventFile*>(this), nullptr);
+    return S3RE_CALL(0x0049dec0, s3re::game::CEventFile_GetLastStep)(this, nullptr);
 }
 
 }  // namespace s3re::game::net

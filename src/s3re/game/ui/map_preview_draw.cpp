@@ -66,7 +66,6 @@ namespace s3re::game {
 RECT* __stdcall Lobby_ScaleBy4_44c450(RECT* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // graphics/directx_surface.cpp
 std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);
 // ui/screen_element.cpp

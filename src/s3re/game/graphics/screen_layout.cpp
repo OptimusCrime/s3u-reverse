@@ -65,7 +65,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 framework::CSoundEffect* __fastcall CSoundData_GetEffect(sound::CSoundData* self, void*, std::uint32_t id, std::uint32_t variant);  // sound/sound_effects.cpp
-std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // framework/folded_getters.cpp
 
 namespace {
 

@@ -80,7 +80,6 @@ std::uint32_t __fastcall PrivateChatVector_RemoveAtChecked(
     ::s3re::watcom::VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_vector_members.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

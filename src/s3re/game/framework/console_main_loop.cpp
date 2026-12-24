@@ -75,7 +75,6 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/);  // framework/win32_exception_copies.cpp
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
                                                      void*);  // framework/main_window_input.cpp
 void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*,

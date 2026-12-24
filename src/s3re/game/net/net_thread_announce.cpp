@@ -87,6 +87,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
+std::uint32_t __fastcall CRequestType_GetValue(const net::CRequestType* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall CExecuteType_Destroy(net::OwnedBlock* self, void*);  // 0x49d980
 void __cdecl NoOp();  // 0x59f200
 }  // namespace s3re::game
@@ -275,7 +276,7 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
     }
     bool missed = false;
     if (entry != nullptr) {
-        const std::uint32_t sent = S3RE_CALL(kSendTime, GetMemberDword10)(entry, nullptr);
+        const std::uint32_t sent = S3RE_CALL(kSendTime, CRequestType_GetValue)(entry, nullptr);
         self->OnPingTimeReceived(self->host_index, self->now - sent);
         watcom::IntVectorOf(view->requests_sorted.Plain())->InsertAt(view->requests_sorted.length, &entry);
     } else {

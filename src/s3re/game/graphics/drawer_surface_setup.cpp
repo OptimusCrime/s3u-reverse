@@ -152,10 +152,8 @@ std::uint32_t __fastcall GameConfig_Byte5D(const GameConfig* self, void*);  // f
 std::uint32_t __fastcall GameConfig_Byte5C(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Byte5A(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Byte5B(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword2C(void* self, void*);  // net/net_help_types.cpp
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);  // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
-fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 void __fastcall CSoundData_Open(sound::CSoundData* self, void*, void* window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
 std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp

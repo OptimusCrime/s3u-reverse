@@ -15,7 +15,7 @@ s3re::game::menus::CFTPThread* __fastcall CFTPThread_ConstructFiles(s3re::game::
 void __fastcall Menu_FtpCloseHandle(s3re::game::menus::CFTPThread* self, void* edx);
 std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void* edx);
 s3re::msvc6::String* __fastcall Menu_FtpResponseText(s3re::game::menus::CFTPThread* self, void* edx, s3re::msvc6::String* result);
-std::uint32_t __fastcall GetMemberDword90(const void* self, void* edx);
+std::uint32_t __fastcall CFTPThread_GetError(const s3re::game::menus::CFTPThread* self, void* edx);
 std::uint8_t __fastcall Menu_FtpByte8C(s3re::game::menus::CFTPThread* self, void* edx);
 
 }  // namespace s3re::game
@@ -38,7 +38,7 @@ __forceinline s3re::msvc6::String* CFTPThread::ResponseText(s3re::msvc6::String*
     return S3RE_CALL(0x004653f0, s3re::game::Menu_FtpResponseText)(this, nullptr, result);
 }
 __forceinline std::uint32_t CFTPThread::GetError() const {
-    return S3RE_CALL(0x00412360, s3re::game::GetMemberDword90)(this, nullptr);
+    return S3RE_CALL(0x00412360, s3re::game::CFTPThread_GetError)(this, nullptr);
 }
 __forceinline std::uint8_t CFTPThread::IsDone() const {
     return S3RE_CALL(0x004653c0, s3re::game::Menu_FtpByte8C)(const_cast<CFTPThread*>(this), nullptr);

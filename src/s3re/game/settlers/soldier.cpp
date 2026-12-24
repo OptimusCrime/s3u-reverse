@@ -88,7 +88,7 @@ namespace s3re::game {
 // map/territory.cpp
 // map/territory.cpp
 
-std::uint8_t __fastcall GetMemberByte189(void* self, void* edx);
+std::uint8_t __fastcall GetMemberByte189(const GameConfig* self, void* edx);
 void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void* edx, std::uint32_t player,

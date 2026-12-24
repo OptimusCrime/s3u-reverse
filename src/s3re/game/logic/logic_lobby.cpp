@@ -200,7 +200,6 @@ std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::
 
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);  // ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {
@@ -215,11 +214,8 @@ std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*); 
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);  // net/lobby_player_records.cpp
 
@@ -318,7 +314,6 @@ constexpr std::uintptr_t kChatVectorAssign = 0x0044e480;   // WCValVector<CChatM
 constexpr std::uintptr_t kChatIndexCheck = 0x0044ddb0;     // base_index_check
 constexpr std::uintptr_t kChatIndex = 0x005415b0;          // WCValOrderedVector<CChatMessage>::index
 constexpr std::uintptr_t kTakeChatMessages = 0x00454170;   // CLobbyManager::TakeChatMessages (hidden result)
-constexpr std::uintptr_t kGetSender = 0x00451100;          // Folded_GetMember8 (the message's sender)
 constexpr std::uintptr_t kMessageText = 0x005da3b0;        // CPlayer::GetName (hidden result; the message's text)
 constexpr std::uintptr_t kConcatLeft = 0x005418a0;         // std::wstring::concat_wcs_left (cdecl)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;          // the Watcom containers' (empty) error hook
@@ -397,7 +392,7 @@ void PollChat(Cleanups& c, CLogicThread* self) {
     for (std::uint32_t i = 0; i < messages.length; ++i) {
         const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyChatMessageVector_FixIndex)(&messages, nullptr, i);
         const lobby::ChatMessage* const element = static_cast<const lobby::ChatMessage*>(messages.data) + at;
-        if (S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(element, nullptr) != kServerSender) {
+        if (element->GetMember8() != kServerSender) {
             continue;
         }
         const std::uint32_t colour = g_playerColourIndex[self->world->local_player];

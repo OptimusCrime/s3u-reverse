@@ -56,7 +56,6 @@
 namespace s3re::game::ui {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // ui/lobby_manager_members.cpp
-std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);
 }  // namespace s3re::game::ui
 
 namespace s3re::watcom {

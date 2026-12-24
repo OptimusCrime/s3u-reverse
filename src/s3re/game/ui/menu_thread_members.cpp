@@ -151,8 +151,6 @@ std::uint32_t __fastcall DirectX_CGameDrawer_ReleaseSurfaces(framework::CGameDra
 std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDrawer* self, void*);
 // framework/directx_gamebase.cpp
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);
-std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message,
                                                                  std::uint32_t wParam, std::uint32_t lParam);

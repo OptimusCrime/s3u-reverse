@@ -102,7 +102,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self,
                                                             void*);  // game/net/lobby_client_records.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);     // game/net/lobby_socket_address.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);       // game/framework/folded_getters.cpp
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
                                                      msvc6::String* result);  // game/net/lobby_player_records.cpp
 void __fastcall LobbyClient_CChatMessage_Destroy(s3re::game::lobby::ChatMessage* self, void*);  // game/net/lobby_chat_message.cpp
@@ -112,7 +111,6 @@ std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, vo
                                                     const lobby::ChatMessage* value);  // game/net/lobby_chat_vector_insert.cpp
 }  // namespace s3re::game
 namespace s3re::game::ui {
-std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);  // game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,
@@ -142,7 +140,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kChatInsertAt = S3RE_CODE(0x00458ad0, ChatMess
 constexpr std::uintptr_t kChatIndexCheck = 0x0044ddb0;   // WCValOrderedVector<CChatMessage>::base_index_check
 constexpr std::uintptr_t kChatRemoveAt = 0x005e0ab0;     // WCValOrderedVector<CChatMessage>::removeAt (as LobbyRecord20)
 constexpr std::uintptr_t kChatBareResize = 0x0044e980;   // WCValVector<CChatMessage>::bare_resize
-constexpr std::uintptr_t kGetSender = 0x00451100;        // Folded_GetMember8 (the message's sender id)
 constexpr std::uintptr_t kPlayersIndexCheck = 0x0044d200;  // WCValOrderedVector<CPlayer>::base_index_check
 constexpr std::uintptr_t kPlayerWithId = 0x005d9ec0;     // CPlayer::CPlayer_id
 constexpr std::uintptr_t kChatConstruct = 0x005dc210;    // CChatMessage::CChatMessage
@@ -280,12 +277,12 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
                   String* groupName, String* sender) {
     lobby::Group* const group = GroupAt(session, index);
     AssignFromTemporary(c, groupName, [group](String* result) { return group->GetName(result); });
-    if (S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(message(), nullptr) == 0) {
+    if (message()->GetMember8() == 0) {
         AssignFromText(c, sender, texts::kServerName.c_str());
         return;
     }
     msvc6::ObjectBytes<lobby::Player> player{};
-    player->ConstructWithId(S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(message(), nullptr));
+    player->ConstructWithId(message()->GetMember8());
     c.Push(S3RE_CALL(kPlayerDestroy, LobbyClient_CPlayer_Destroy), player.get());
     auto* const players = PlayersOf(session, index);
     std::uint32_t found = 0;
@@ -306,7 +303,7 @@ void ResolveNames(Cleanups& c, LobbySession* session, std::uint32_t index, Messa
     } else if (pidFallback) {
         char buffer[0x800];
         msvc6::Sprintf(
-            buffer, texts::kPidName.c_str(), S3RE_CALL(kGetSender, game::ui::Folded_GetMember8)(message(), nullptr));
+            buffer, texts::kPidName.c_str(), message()->GetMember8());
         AssignFromText(c, sender, buffer);
     }
 }

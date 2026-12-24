@@ -98,7 +98,6 @@ std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
@@ -113,7 +112,6 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void*, const void* 
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 // graphics/graphics_helpers.cpp
 // net/net_help_types.cpp
-std::uint32_t __fastcall GetMemberDword2C(void* self, void*);
 // sound/sound_data.cpp
 // ui/menu_drawer_cursor.cpp
 

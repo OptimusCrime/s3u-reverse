@@ -68,14 +68,14 @@ void __fastcall GameConfig_SetLobbyValue68(s3re::game::GameConfig* self, void* e
 void __fastcall GameConfig_SetSerial(s3re::game::GameConfig* self, void* edx, const s3re::msvc6::String* serial);
 s3re::msvc6::String* __fastcall GameConfig_StartMap(const s3re::game::GameConfig* self, void* edx, s3re::msvc6::String* out);
 const s3re::msvc6::String* __fastcall GameConfig_String14(const s3re::game::GameConfig* self, void* edx);
-std::uint32_t __fastcall GetMemberDword2C(void* self, void* edx);
-std::uint32_t __fastcall GetMemberDword70(void* self, void* edx);
+std::uint32_t __fastcall GameConfig_DetachFlags(const s3re::game::GameConfig* self, void* edx);
+std::uint32_t __fastcall GameConfig_ScreenLayout(const s3re::game::GameConfig* self, void* edx);
 void __fastcall SetStringMember14_412130(s3re::game::GameConfig* self, void* edx, const s3re::msvc6::String* x);
-std::uint8_t __fastcall GetMemberByte189(void* self, void* edx);
+std::uint8_t __fastcall GetMemberByte189(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_Byte60(const s3re::game::GameConfig* self, void* edx);
 std::uint32_t __fastcall GameConfig_SoundFormat(const s3re::game::GameConfig* self, void* edx);
-std::uint32_t __fastcall GetMemberDword8C(const void* self, void* edx);
-std::uint32_t __fastcall GetMemberDword90(const void* self, void* edx);
+std::uint32_t __fastcall GetMemberDword8C(const s3re::game::GameConfig* self, void* edx);
+std::uint32_t __fastcall GetMemberDword90(const s3re::game::GameConfig* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -281,16 +281,16 @@ __forceinline void GameConfig::WriteSettings() {
     return S3RE_CALL(0x0040f4a0, s3re::game::config_registry::GameConfig_WriteSettings)(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetDetachFlags() const {
-    return S3RE_CALL(0x0049d8f0, GetMemberDword2C)(const_cast<GameConfig*>(this), nullptr);
+    return S3RE_CALL(0x0049d8f0, GameConfig_DetachFlags)(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetScreenLayout() const {
-    return S3RE_CALL(0x0049dec0, GetMemberDword70)(const_cast<GameConfig*>(this), nullptr);
+    return S3RE_CALL(0x0049dec0, GameConfig_ScreenLayout)(this, nullptr);
 }
 __forceinline void GameConfig::SetPlayerName(const s3re::msvc6::String* x) const {
     return S3RE_CALL(0x00412130, SetStringMember14_412130)(const_cast<GameConfig*>(this), nullptr, x);
 }
 __forceinline std::uint8_t GameConfig::GetByte189() const {
-    return S3RE_CALL(0x00414030, GetMemberByte189)(const_cast<GameConfig*>(this), nullptr);
+    return S3RE_CALL(0x00414030, GetMemberByte189)(this, nullptr);
 }
 __forceinline std::uint32_t GameConfig::GetByte60() const {
     return S3RE_CALL(0x0049f4c0, GameConfig_Byte60)(this, nullptr);

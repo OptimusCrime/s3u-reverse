@@ -71,7 +71,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 
 // Purpose: The random seed of the game being started (CLogicThread::OnStart
 // seeds the simulation's random generator with it).

@@ -57,7 +57,6 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);              // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CServerData_Equal(const lobby::ServerData* self, void*,
                                                  const lobby::ServerData* other);  // game/net/lobby_address_compare.cpp
 std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(lobby::LobbySession* self, void* edx,

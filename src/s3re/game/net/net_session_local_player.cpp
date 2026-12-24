@@ -44,7 +44,6 @@ framework::CPlayer* __fastcall DirectX_CGameLocalPlayer_Construct(s3re::game::fr
                                                     void*);  // game/framework/directx_netsession_game.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);         // game/framework/folded_getters.cpp
 void __fastcall DirectX_CLocalPlayer_CreateWithDefaultFlags(
     framework::CLocalPlayer* self, void*, const s3re::game::framework::DirectPlayName* name, const void* data,
     std::uint32_t size);  // game/framework/directx_play_players.cpp

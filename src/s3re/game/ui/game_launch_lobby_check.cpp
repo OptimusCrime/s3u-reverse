@@ -67,7 +67,6 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);
 // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
 // framework/game_config_lobby.cpp

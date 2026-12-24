@@ -128,11 +128,8 @@ MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
 CSiedlerMainWindowFields* __fastcall CSiedlerMainWindow_Construct(
     CSiedlerMainWindowFields* self, void*, s3re::game::ConsoleThreadFields* consoleThread,
     s3re::game::MessageQueue* consoleQueue);                                // framework/main_window_members.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CCDAudio_Init(framework::CCDAudio* self, void*, void* instance,
                                              void* notifyWindow);            // framework/win32_cdaudio_init.cpp
-std::uint32_t __fastcall GetMemberDword90(const void* self, void*);          // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword8C(const void* self, void*);          // framework/game_config_fields.cpp
 const char* __fastcall String_Refcnt(const msvc6::String* self, void*, const char* text);  // framework/console_thread_small.cpp
 void NoOp();                                                                     // ai/ai_constant_slots.cpp
 void __fastcall CSiedlerMainWindow_SetMouse(CSiedlerMainWindowFields* self, void*,

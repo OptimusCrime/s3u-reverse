@@ -64,6 +64,7 @@ template <typename T>
 struct CWin32WaitableBag;
 struct CWindow;
 struct CWindowedApp;
+struct LobbyIdObject;
 template <typename Object>
 struct QueueOverrideThis;
 template <typename Object>
@@ -237,7 +238,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_Clear(s3re::game::framework::CPlay
 void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* file, void*);  // 0x5c23d0 game/framework/directx_sound_files.cpp
 void __fastcall DirectX_CDirectSoundBuffer_Destroy(s3re::game::framework::CDirectSoundBuffer* self, void*);  // 0x5c1fe0 game/framework/directx_sound.cpp
 std::uint32_t __fastcall Lobby_MemoryBlock_Size(s3re::game::framework::CMemoryBlock* self, void*);  // 0x601270 game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // 0x618250 game/framework/folded_getters.cpp
+std::uint32_t __fastcall Folded_GetMember4(const s3re::game::framework::LobbyIdObject* self, void*);  // 0x618250 game/framework/folded_getters.cpp
 void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // 0x60bfe0 game/framework/win32_thread_destructors.cpp
 void __fastcall Win32_CThread_OnStart(s3re::game::framework::CThread* self, void*);  // 0x610370 game/framework/win32_app_start.cpp
 void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void*);  // 0x60fe90 game/framework/win32_windows.cpp

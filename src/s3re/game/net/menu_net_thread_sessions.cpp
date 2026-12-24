@@ -85,7 +85,6 @@ namespace s3re::game {
     std::uint32_t flags);  // game/framework/directx_netsession_game.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDPFailed(std::int32_t hr,
                                                 const char* where);  // game/graphics/directx_surface.cpp
-std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t n);  // game/net/net_small.cpp
 void* __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, void*,

@@ -1470,12 +1470,29 @@ S3RE_TEST(LobbyKeyedText_ComparisonDetectsWrongImplementation) {
 namespace s3re::game::ui {
 
 // Purpose: Reads the dword at +8 of an object (the same code serves several
-// classes), e.g. the lobby code's list counts and an exception's text.
-std::uint32_t __fastcall Folded_GetMember8(const void* self, void*) {
-    std::uint32_t value;
-    std::memcpy(&value, static_cast<const std::uint8_t*>(self) + 8, sizeof(value));  // raw-ok: folded getter
-    return value;
+// classes): a lobby player's clan.
+std::uint32_t __fastcall Folded_GetMember8(const lobby::Player* self, void*) {
+    return self->clan;
 }
+
+// The same function under its other callers' types (S3RE_FOLDED, game/call.h):
+// Purpose: The id in a lobby status message (a group, or an error code).
+std::uint32_t __fastcall StatusMessage_GetId(const lobby::StatusMessage* self, void*) {
+    return self->id;
+}
+S3RE_FOLDED(0x00451100, Folded_GetMember8, StatusMessage_GetId);
+
+// Purpose: A chat message's second number (its sender, 0 = the server).
+std::uint32_t __fastcall ChatMessage_GetMember8(const lobby::ChatMessage* self, void*) {
+    return self->unk08;
+}
+S3RE_FOLDED(0x00451100, Folded_GetMember8, ChatMessage_GetMember8);
+
+// Purpose: Whether the lobby manager's state changes are suspended.
+std::uint32_t __fastcall CLobbyManager_IsSuspended(const CLobbyManager* self, void*) {
+    return self->suspended;
+}
+S3RE_FOLDED(0x00451100, Folded_GetMember8, CLobbyManager_IsSuspended);
 
 using GetMember8Fn = decltype(&Folded_GetMember8);
 S3RE_HOOK(0x00451100, Folded_GetMember8, GetMember8Fn, Original_Folded_GetMember8, Folded_GetMember8);
@@ -1488,17 +1505,15 @@ int CompareGetMember8(test::Context& ctx, GetMember8Fn ours, int cases) {
     std::uint8_t object[16];
     for (int i = 0; i < cases && failures < 3; ++i) {
         ctx.rng().Fill(object, sizeof(object));
-        if (!S3RE_EXPECT_EQ(Original_Folded_GetMember8(object, nullptr), ours(object, nullptr))) {
+        if (!S3RE_EXPECT_EQ(Original_Folded_GetMember8(test::AnyPointer(object), nullptr), ours(test::AnyPointer(object), nullptr))) {
             ++failures;
         }
     }
     return failures;
 }
 
-std::uint32_t __fastcall WrongGetMember8(const void* self, void*) {
-    std::uint32_t value;
-    std::memcpy(&value, static_cast<const std::uint8_t*>(self) + 4, sizeof(value));  // raw-ok: wrong on purpose
-    return value;
+std::uint32_t __fastcall WrongGetMember8(const lobby::Player* self, void*) {
+    return self->id;  // wrong: +4
 }
 
 }  // namespace

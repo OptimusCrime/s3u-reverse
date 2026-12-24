@@ -480,7 +480,7 @@ std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(s3re::game::ai::Hous
 std::uint16_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::LocalWareRequestAgent* self, void*, std::uint16_t* types);  // 0x57ab60 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(s3re::game::ai::LocalWareRequestAgent* self, void*, s3re::game::ai::RequestNote* note);  // 0x57ab70 game/ai/ai_force_production.cpp
 s3re::game::ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_DeletingDestructor(s3re::game::ai::BlackBoardAgent* self, void*, std::uint32_t flags);  // 0x56faa0 game/ai/ai_agent_slots.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // 0x618250 game/framework/folded_getters.cpp
+std::uint32_t __fastcall Folded_GetMember4(const s3re::game::framework::LobbyIdObject* self, void*);  // 0x618250 game/framework/folded_getters.cpp
 void __cdecl CGameApp_DeletingDestructorThunk();  // 0x5b8750 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::CGameApp* self, void*);  // 0x5b5550 game/framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameApp_Shutdown(s3re::game::framework::CGameApp* self, void*);  // 0x5b5610 game/framework/directx_game_app.cpp
@@ -675,7 +675,7 @@ void __fastcall Credits_Scroller_Tick(s3re::game::credits::Scroller* self, void*
 }  // namespace s3re::game::credits
 
 namespace s3re::game::ui {
-std::uint32_t __fastcall Folded_GetMember8(const void* self, void*);  // 0x451100 game/ui/lobby_manager_members.cpp
+std::uint32_t __fastcall Folded_GetMember8(const s3re::game::lobby::Player* self, void*);  // 0x451100 game/ui/lobby_manager_members.cpp
 }  // namespace s3re::game::ui
 
 namespace s3re::msvc6 {

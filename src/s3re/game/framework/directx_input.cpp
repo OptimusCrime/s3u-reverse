@@ -130,7 +130,6 @@ void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                              // framework/directx_gamebase.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
 // (defined below)
 msvc6::String* __fastcall DirectX_CDirectInputException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
 msvc6::String* __fastcall DirectX_CDirectPlayException_ErrorCodeToString(msvc6::String* result, std::int32_t code);
