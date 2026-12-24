@@ -99,7 +99,7 @@ constexpr std::uintptr_t kMessageBlockDestroy = 0x006014b0;  // Lobby::CLMMessag
 // original leaves: Clear's.
 template <typename K, typename V>
 std::uint32_t DestroySkipList(SkipNonTempBase* list) {
-    StoreOriginalVtable(reinterpret_cast<WCSkipListBase<K, V>*>(list));
+    StoreOriginalVtable(static_cast<WCSkipListBase<K, V>*>(DictionaryOf<K, V>(list)));
     if (list->count != 0) {
         watcom::ErrorHook(list);
     }

@@ -25,21 +25,32 @@ struct KeyValue {
     Value value;
 };
 
-// A whole node of a dictionary: the pair, then the links.
+// The part of a node before its links.
 template <typename Pair>
-struct SkipNode {
+struct SkipNodePair {
+    Pair pair;
+};
+
+// A whole node of a dictionary: the pair, then the links (`level` + 1 next
+// pointers).
+template <typename Pair>
+struct SkipNode : SkipNodePair<Pair>, SkipLinks {
     // Nothing may run when a node or pair is made or goes away: only the
     // library's own functions build and destroy the values (a class with a
     // constructor or destructor goes in as msvc6::ObjectBytes).
     static_assert(std::is_trivially_default_constructible_v<Pair> && std::is_trivially_destructible_v<Pair>);
-    Pair pair;
-    SkipLinks links;  // `level` + 1 next pointers
 
-    // The node whose links these are (not null).
-    static SkipNode* Of(SkipLinks* links) {
-        return reinterpret_cast<SkipNode*>(reinterpret_cast<std::uint8_t*>(links) - offsetof(SkipNode, links));
+    // The node whose links these are (not null: told to the compiler, which
+    // otherwise tests every cast to a derived class at another offset).
+    static const SkipNode* Of(const SkipLinks* links) {
+        __assume(links != nullptr);
+        return static_cast<const SkipNode*>(links);
     }
-    static const SkipNode* Of(const SkipLinks* links) { return Of(const_cast<SkipLinks*>(links)); }
+    static SkipNode* Of(SkipLinks* links) {
+        __assume(links != nullptr);
+        return static_cast<SkipNode*>(links);
+    }
+    SkipLinks* Links() { return this; }
     static std::uint32_t Bytes(std::uint32_t level) {
         return level * 4 + static_cast<std::uint32_t>(sizeof(SkipNode));
     }
@@ -99,6 +110,7 @@ struct SkipListIterBase {
     std::uint32_t at_end;         // +0x10 set once the iteration ran past the end
 };
 #pragma pack(pop)
+static_assert(sizeof(SkipNode<KeyValue<std::uint32_t>>) == 0x0c);  // the links right behind the pair
 static_assert(sizeof(SkipNonTempBase) == 0x78);
 static_assert(sizeof(SkipListIterBase) == 0x14);
 

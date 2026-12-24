@@ -28,10 +28,9 @@
 
 namespace s3re::watcom {
 
-// A link of a value list (WCNIsvSLink<T>): the list's SLink, then the value.
+// A link of a value list (WCNIsvSLink<T>): the next link, then the value.
 template <typename T>
-struct ValueLink {
-    SLink* next;
+struct ValueLink : SLinkBase {
     T value;
 };
 
@@ -63,7 +62,10 @@ struct WCValListBase : WCIsvSListBase<T> {
     virtual std::uint32_t Equivalent(const T* a, const T* b) = 0;      // slot 2
 
     // The value in a link of this list.
-    static T& ValueOf(SLink* link) { return reinterpret_cast<ValueLink<T>*>(link)->value; }
+    static T& ValueOf(SLink* link) {
+        SLinkBase& base = *link;
+        return static_cast<ValueLink<T>&>(base).value;
+    }
 };
 
 template <typename T>

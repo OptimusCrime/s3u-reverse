@@ -68,24 +68,10 @@
 #include <string>
 #include <vector>
 
-namespace s3re::game {
-// Our replacements called here (S3RE_CALL, game/call.h); the lobby message
-// block's members (framework/framework_small.cpp, net/protocol_messages.cpp).
-s3re::game::framework::CLMMessageBlock* __fastcall Lobby_CLMMessageBlock_Construct(s3re::game::framework::CLMMessageBlock* self, void* edx, s3re::game::lobby::SocketAddress* key,
-                                                         std::uint32_t messageId);
-}  // namespace s3re::game
-
 namespace s3re::watcom {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-VectorBase* __fastcall VectorConstructor_468330(VectorBase* self, void* edx, std::uint32_t capacity,
-                                                std::uint32_t grow);  // vectors_sessions.cpp
-VectorBase* __fastcall VectorConstructor_462c70(VectorBase* self, void* edx, std::uint32_t capacity,
-                                                std::uint32_t grow);                         // vectors_sessions.cpp
-std::uint32_t __fastcall VectorDestructor_462eb0(VectorBase* self, void* edx);               // vectors_sessions.cpp
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // below
-
-namespace vt = game::vtables;
 
 // The values of the dictionaries of strings and of string lists
 // (watcom/dictionary_values.h). A node's strings have the low byte of its
@@ -126,15 +112,15 @@ void ClassValue<StringList>::Destroy(StringList* value) {
     DestroyInPlace(value);
 }
 
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level);
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level);
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::msvc6::ObjectBytes<s3re::game::framework::CLMMessageBlock>>* pair, std::int32_t level);
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level);
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level);
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::msvc6::ObjectBytes<s3re::game::framework::CLMMessageBlock>>* pair, std::int32_t level);
 s3re::watcom::SkipLinks* __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level);
 s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall SkipDictConstructor_457c10(s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* self, void* edx, std::uint32_t a, std::uint32_t b);
 s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void* edx, const s3re::game::lobby_protocol::BlockDict* from);
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);
 s3re::watcom::VectorBase* __fastcall SkipIterValue_472ef0(const s3re::watcom::SkipListIterBase* self, void* edx, s3re::watcom::VectorBase* result);
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<std::uint32_t>* pair, std::int32_t level);
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<std::uint32_t>* pair, std::int32_t level);
 
 S3RE_HOOK(0x00472e60, SkipNewNode_472e60, decltype(&SkipNewNode_472e60), Original_SkipNewNode_472e60, SkipNewNode_472e60);
 S3RE_HOOK(0x00472c70, SkipNewNode_472c70, decltype(&SkipNewNode_472c70), Original_SkipNewNode_472c70, SkipNewNode_472c70);
@@ -154,72 +140,62 @@ namespace {
 
 constexpr std::uintptr_t kMessageBlockCopy = 0x00601470;  // Lobby::CLMMessageBlock's copy constructor (ours)
 constexpr std::uintptr_t kSkipBaseConstruct = 0x0060b9f0;  // WCSkipNonTempBase::WCSkipNonTempBase (ours)
-constexpr std::uint32_t kWholeString = 0xFFFFFFFF;          // npos as the inlined copy has it
-constexpr std::uint32_t kDictVectorCapacity = 10;
-constexpr std::uint32_t kDictVectorGrow = 5;
 constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;  // Lobby::CLMMessageBlock(int, int)
 constexpr std::uintptr_t kSkipBaseAssign = 0x0060ba60;        // WCSkipNonTempBase::base_assign (original)
-constexpr std::uintptr_t kVoidVectorConstruct = 0x00468330;        // WCVectorBase<void*>(capacity, grow) (ours)
-constexpr std::uintptr_t kSortedVoidVectorConstruct = 0x00462c70;  // WCSortedVectorBase<void*>(capacity, grow) (ours)
-constexpr std::uintptr_t kVoidVectorDestroy = 0x00462eb0;          // ~WCBareVectorBase<void*> (ours)
-constexpr std::uintptr_t kPtrVectorAssign = 0x004732f0;            // base_copy (ours, above)
 constexpr std::uint32_t kDefaultCapacity = 10;
 constexpr std::uint32_t kDefaultGrow = 5;
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 using ExecuteTypes = WCPtrSortedVector<game::net::CExecuteType>;
 
-// A node whose pair is copied as plain dwords.
+// A node whose pair is copied as plain dwords. (edx: what the caller leaves in
+// EDX, a number like any; it goes on to the dictionary's allocator.)
 template <typename Pair>
-SkipLinks* NewPlainNode(const SkipNonTempBase* self, void* edx, const Pair* pair, std::int32_t level) {
-    auto* const node = AllocateNode<Pair>(self, level, Word(edx));
+SkipLinks* NewPlainNode(const SkipNonTempBase* self, std::uint32_t edx, const Pair* pair, std::int32_t level) {
+    auto* const node = AllocateNode<Pair>(self, level, edx);
     if (node == nullptr) {
         return nullptr;
     }
     node->pair = *pair;
-    return &node->links;
+    return node->Links();
 }
 
 }  // namespace
 
 // Purpose: Creates a node of the network's sync-info dictionary (a copy of
 // the key and the 8-byte value).
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level) {
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level) {
     return NewPlainNode(self, edx, pair, level);
 }
 
 // Purpose: Creates a node of the dictionaries with 4-byte keys and values
 // (the map file's chunk dictionaries, the CD audio's windows, ...: a copy
 // of the key and the value).
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<std::uint32_t>* pair, std::int32_t level) {
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<std::uint32_t>* pair, std::int32_t level) {
     return NewPlainNode(self, edx, pair, level);
 }
 
 // Purpose: Creates a node of the network's request table (a copy of the
 // key and of its vector of requests).
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level) {
-    auto* const node = AllocateNode<VectorKeyVal>(self, level, Word(edx));
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level) {
+    auto* const node = AllocateNode<VectorKeyVal>(self, level, edx);
     if (node == nullptr) {
         return nullptr;
     }
     node->pair.key = pair->key;
     CopyConstructVectorOf<ExecuteTypes>(&node->pair.value, &pair->value);
-    return &node->links;
+    return node->Links();
 }
 
 // Purpose: Creates a node of the lobby protocol's message-block dictionary
 // (a copy of the key and of the message block).
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::msvc6::ObjectBytes<s3re::game::framework::CLMMessageBlock>>* pair, std::int32_t level) {
-    auto* const node = AllocateNode<MessageBlockKeyVal>(self, level, Word(edx));
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::msvc6::ObjectBytes<s3re::game::framework::CLMMessageBlock>>* pair, std::int32_t level) {
+    auto* const node = AllocateNode<MessageBlockKeyVal>(self, level, edx);
     if (node == nullptr) {
         return nullptr;
     }
     node->pair.key = pair->key;
     node->pair.value->Copy(pair->value.get());
-    return &node->links;
+    return node->Links();
 }
 
 // Purpose: Creates a node of the lobby's dictionary of string lists (a
@@ -235,7 +211,7 @@ s3re::watcom::SkipLinks* __fastcall SkipNewNode_459030(s3re::watcom::SkipNonTemp
     node->pair.key = pair->key;
     ClassValue<StringList>::CopyIntoNode(VectorOf<StringList>(&node->pair.value),
                                          *VectorOf<StringList>(const_cast<VectorBase*>(&pair->value)), node);
-    return &node->links;
+    return node->Links();
 }
 
 // Purpose: Constructor of the lobby's dictionary of string lists (with an
@@ -274,8 +250,8 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
 // dictionary (its parameters, an empty default block, then every entry).
 s3re::game::lobby_protocol::BlockDict* __fastcall SkipDictCopy_609a20(s3re::game::lobby_protocol::BlockDict* self, void*, const s3re::game::lobby_protocol::BlockDict* from) {
     using Dict = game::lobby_protocol::MessageBlockDict;
-    // raw-ok: the same bytes (static_assert in value_skip_list.h)
-    ::new (static_cast<void*>(self)) Dict(*reinterpret_cast<const Dict*>(from));
+    const Dict* const source = DictionaryOf<unsigned, game::framework::CLMMessageBlock>(const_cast<game::lobby_protocol::BlockDict*>(from));
+    ::new (static_cast<void*>(self)) Dict(*source);
     return self;
 }
 
@@ -479,7 +455,7 @@ const std::vector<NodePair>& NodePairs() {
 }
 
 // Wrong: the request vector's length not copied.
-SkipLinks* __fastcall WrongNewNode(SkipNonTempBase* self, void* edx, const VectorKeyVal* pair, std::int32_t level) {
+SkipLinks* __fastcall WrongNewNode(SkipNonTempBase* self, std::uint32_t edx, const VectorKeyVal* pair, std::int32_t level) {
     SkipLinks* const node = SkipNewNode_472c70(self, edx, pair, level);
     if (node != nullptr) {
         SkipNode<VectorKeyVal>::Of(node)->pair.value.length = 0;
