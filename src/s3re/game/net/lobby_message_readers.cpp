@@ -8,7 +8,7 @@
 // GetImageList (0x005ec000, was Lobby_sub_5ec000; the reply to
 //   CLMGetImageList, CLobbySession::vf39 0x5d4e50): a local
 //   WCValOrderedVector<CImageDescription> (0x5ddf10 (10, 5), vtable
-//   0x65d240) and a local CImageDescription (Lobby::Init_5ebfb0); n =
+//   0x65d240) and a local CImageDescription (Lobby::CImageDescription::CImageDescription); n =
 //   ReadDword; n > 0 (signed) times: the image's dwords +0 and +4 =
 //   ReadDword, ReadDword; a string read (ReadString into a temporary),
 //   assigned to the image's text (assign(x, 0, npos)), the temporary
@@ -60,7 +60,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void*);  // game/framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // game/framework/framework_helpers.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self, void*,
                                                              ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
 }  // namespace s3re::game
@@ -84,7 +84,7 @@ using watcom::VectorBase;
 constexpr std::uintptr_t kGetText = 0x005e9fc0;            // Lobby::CLMMessage21::GetText(result)
 constexpr std::uintptr_t kImageVectorCopy = 0x005e07b0;       // its base copy
 constexpr std::uintptr_t kImageVectorInsertAt = 0x005f4390;   // its insertAt
-constexpr std::uintptr_t kImageInit = 0x005ebfb0;             // Lobby::Init_5ebfb0 (CImageDescription())
+constexpr std::uintptr_t kImageInit = 0x005ebfb0;             // Lobby::CImageDescription::CImageDescription (CImageDescription())
 constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;       // its base copy
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt
 
@@ -152,7 +152,7 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
     bool tempLive = false;
     bool resultBegun = false;
     std::int32_t cursor = kFirstField;
-    S3RE_CALL(kImageInit, Lobby_Init_5ebfb0)(&image, nullptr);
+    S3RE_CALL(kImageInit, Lobby_CImageDescription_Construct)(&image, nullptr);
     framework::UndoOnUnwind(
         [&] {
             const auto count = static_cast<std::int32_t>(self->ReadDword(&cursor));

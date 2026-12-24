@@ -167,7 +167,7 @@ std::uint32_t __fastcall PtrVector_Resize(PtrVector* self, void* edx, std::uint3
 
 namespace s3re::game {
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);           // game/net/lobby_socket_address.cpp
-std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);    // game/framework/framework_helpers.cpp
+std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);    // game/framework/framework_helpers.cpp
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_CMemoryBlock_Construct(s3re::game::framework::CMemoryBlock* self, void*);  // game/framework/framework_helpers.cpp
 void __fastcall Lobby_MemoryBlock_Destroy(s3re::game::framework::CMemoryBlock* self, void*);     // game/net/lobby_memory_block.cpp
 }  // namespace s3re::game
@@ -208,7 +208,7 @@ namespace {
 
 constexpr std::uintptr_t kEntryConstruct = 0x005e3aa0;  // Lobby::CGroupEntry::CGroupEntry
 S3RE_CODE_CONSTANT std::uintptr_t kEntryDestroy = S3RE_CODE(0x00450ae0, DestroyStringMember14_450ae0);    // its host name's destructor (+0x14)
-S3RE_CODE_CONSTANT std::uintptr_t kZeroSixDwords = S3RE_CODE(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0);   // the +0x84 record's constructor
+S3RE_CODE_CONSTANT std::uintptr_t kZeroSixDwords = S3RE_CODE(0x005ec1e0, Lobby_CGamePlayerStatus_Construct);   // the +0x84 record's constructor
 S3RE_CODE_CONSTANT std::uintptr_t kPlayersDestroy = S3RE_CODE(0x0044c4e0, ElementVectorDestructor_44c4e0);  // ~WCValSortedVector<CPlayer>
 S3RE_CODE_CONSTANT std::uintptr_t kGroupsDestroy = S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580);   // ~WCValSortedVector<CGroup>
 S3RE_CODE_CONSTANT std::uintptr_t kGroupsBareResize = S3RE_CODE(0x0044d4e0, LobbyGroupVector_BareResize);   // WCValVector<CGroup>::bare_resize
@@ -346,7 +346,7 @@ void BuildGroup(Group* group, volatile std::int32_t* state) {
     group->flags = 0;
     S3RE_CALL(kEntryConstruct, Lobby_CGroupEntry_Construct)(&group->entry, nullptr);
     *state = 2;
-    S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(group->server_numbers, nullptr);
+    S3RE_CALL(kZeroSixDwords, Lobby_CGamePlayerStatus_Construct)(group->server_numbers, nullptr);
     ::new (PlayersOf(group)) PlayerList();
     *state = 3;
     ::new (GroupsOf(group)) GroupList();
@@ -608,7 +608,7 @@ void BuildFullGroup(Group* group, std::uint32_t id, std::uint32_t unk28, const S
     group->player_count = 0;
     group->max_players = 0;
     group->settings80 = 0;
-    S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(group->server_numbers, nullptr);
+    S3RE_CALL(kZeroSixDwords, Lobby_CGamePlayerStatus_Construct)(group->server_numbers, nullptr);
     ::new (PlayersOf(group)) PlayerList();
     *state = 3;
     ::new (GroupsOf(group)) GroupList();
@@ -890,7 +890,7 @@ std::uint32_t __fastcall LobbyClient_CGroup_Clear(lobby::Group* self, void* /*ed
     group->groups.length = 0;
     S3RE_CALL(kBlockFree, Lobby_FreeBlock_601250)(group->user_data.get(), nullptr);
     std::uint32_t six[6];
-    S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(six, nullptr);
+    S3RE_CALL(kZeroSixDwords, Lobby_CGamePlayerStatus_Construct)(six, nullptr);
     for (int i = 0; i < 6; ++i) {
         group->server_numbers[i] = six[i];
     }

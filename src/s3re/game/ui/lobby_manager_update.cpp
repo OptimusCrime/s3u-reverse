@@ -65,7 +65,7 @@
 
 // The functions called here.
 namespace s3re::game {
-::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
+::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
 std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
                                                     const lobby::ChatMessage* value);  // 0x458ad0
 }  // namespace s3re::game
@@ -105,7 +105,7 @@ constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
 
 // Callees.
-S3RE_CODE_CONSTANT std::uint32_t kZeroThreeDwords = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);
+S3RE_CODE_CONSTANT std::uint32_t kZeroThreeDwords = S3RE_CODE(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
 S3RE_CODE_CONSTANT std::uint32_t kGetGroups = S3RE_CODE(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
 S3RE_CODE_CONSTANT std::uint32_t kTakeChatMessages = S3RE_CODE(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages);
 S3RE_CODE_CONSTANT std::uint32_t kGroupsResize = S3RE_CODE(0x0044e400, LobbyGroupVector_Resize);
@@ -364,7 +364,7 @@ std::uint32_t __fastcall CLobbyManager_Update(CLobbyManager* self, void*, Dword)
     StringVector lines;
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&lines, up::kInitialCapacity, up::kGrowBy);
     StatusMessage unused;
-    S3RE_CALL(up::kZeroThreeDwords, Lobby_ZeroThreeDwords_5dc810)(&unused, nullptr);
+    S3RE_CALL(up::kZeroThreeDwords, LobbyClient_CStatusMessage_ConstructEmpty)(&unused, nullptr);
     msvc6::ObjectBytes<Group> english{};  // CGroup() leaves bytes unset: frame leftovers in the original
     english->Construct();
     const char* const themes[up::kLanguages] = {

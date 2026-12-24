@@ -68,7 +68,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);
+::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
@@ -81,7 +81,7 @@ namespace {
 
 using msvc6::String;
 
-constexpr std::uintptr_t kSetupClear = 0x005dc810;      // Lobby::ZeroThreeDwords_5dc810 (ours)
+constexpr std::uintptr_t kSetupClear = 0x005dc810;      // LobbyClient::CStatusMessage::CStatusMessage_empty (ours)
 
 
 constexpr std::uint32_t kLobbyLostText = 0x900a7;  // raw-ok: a text id, not an offset
@@ -192,7 +192,7 @@ void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, 
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     __try {
-        S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810)(&frame.status, nullptr);
+        S3RE_CALL(kSetupClear, LobbyClient_CStatusMessage_ConstructEmpty)(&frame.status, nullptr);
         frame.lock1.Lock(self->shared->GetLock());
         state = 0;
         if (self->shared->online == 0) {

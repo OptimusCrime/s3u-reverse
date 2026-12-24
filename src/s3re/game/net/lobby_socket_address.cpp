@@ -73,7 +73,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);  // game/framework/framework_helpers.cpp
+std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -254,7 +254,7 @@ void __fastcall Lobby_AppendSizedBlock(framework::CLMGeneric* self, void*, const
 // message.
 void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result) {
     std::uint32_t status[kGamePlayerStatusBytes / 4];
-    S3RE_CALL(kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(status, nullptr);
+    S3RE_CALL(kZeroSixDwords, Lobby_CGamePlayerStatus_Construct)(status, nullptr);
     self->Read(status, kGamePlayerStatusBytes,
                nullptr);  // ret 0xc
     std::memcpy(result, status, kGamePlayerStatusBytes);

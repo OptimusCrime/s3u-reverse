@@ -214,8 +214,8 @@ std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*); 
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);  // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
+std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
 
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);  // net/lobby_player_records.cpp
 
@@ -528,7 +528,7 @@ void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
     VectorBase v{};
     ConstructStatusVector(c, &v);
     lobby::GamePlayerStatus record;
-    S3RE_CALL(kClearPlayerStatus, Lobby_ZeroSixDwords_5ec1e0)(&record.player, nullptr);
+    S3RE_CALL(kClearPlayerStatus, Lobby_CGamePlayerStatus_Construct)(&record.player, nullptr);
     if (self->lobby != nullptr &&
         static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) != 0) {
         const bool invalid = CollectPlayers(self, &v, &record);
@@ -638,7 +638,7 @@ void PushClearPlayerFlag(CLogicThread* self) {
 
 void PollStatus(Cleanups& c, CLogicThread* self) {
     lobby::StatusMessage status;
-    S3RE_CALL(kClearStatus, Lobby_ZeroThreeDwords_5dc810)(&status, nullptr);
+    S3RE_CALL(kClearStatus, LobbyClient_CStatusMessage_ConstructEmpty)(&status, nullptr);
     if (self->lobby == nullptr ||
         static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) == 0) {
         return;

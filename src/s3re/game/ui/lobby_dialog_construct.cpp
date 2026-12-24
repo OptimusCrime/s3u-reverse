@@ -33,7 +33,7 @@
 //      (10 * 0x17c), CStatusMessage (10 * 0xc)), the string +0x5e38
 //      (inlined default constructor: its allocator byte is a copy of the
 //      original's spilled vector pointer, the low byte of this + 0x5e18),
-//      the fields +0x5e3c..+0x5e50, Lobby::Init_5ebfb0 on +0x5e54, the
+//      the fields +0x5e3c..+0x5e50, Lobby::CImageDescription::CImageDescription on +0x5e54, the
 //      fields +0x5e6c..+0x5e78, +0x5e9c = GameConfig::LobbyValue68 (the
 //      option mask), +0x5ea0 = 0, +0x5ea4 = 0;
 //   5. the 22 member functors (+0x5ea8..+0x60a0, 0x18 apart, each
@@ -86,7 +86,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall SetStringMember10_4181f0(ui::CControl* self, void* edx, const msvc6::String* x);  // framework/string_members.cpp
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void* edx);  // framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // framework/framework_helpers.cpp
 
 namespace {
 
@@ -132,7 +132,7 @@ void SetTooltipText(ui::CTextButton& button, const GameText& tip) {
 
 }  // namespace
 
-BannerImage::BannerImage() { S3RE_CALL(0x005ebfb0, Lobby_Init_5ebfb0)(this, nullptr); }
+BannerImage::BannerImage() { S3RE_CALL(0x005ebfb0, Lobby_CImageDescription_Construct)(this, nullptr); }
 
 CLobbyDialog::CLobbyDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* owner, MenuSharedData* sharedData)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCLobbyDialog_group),

@@ -3,7 +3,7 @@
 // connection was lost (kind 6), else 1. Called from the lobby dialog's
 // update.
 // A loop over the lobby manager's status messages: a message {kind, value,
-// id} (Lobby::ZeroThreeDwords_5dc810), then under the menu shared data's
+// id} (LobbyClient::CStatusMessage::CStatusMessage_empty), then under the menu shared data's
 // lock (+0xc8: GetLock 0x4672d0, CLock 0x60da00 / 0x60da20)
 // CLobbyManager::TakeStatusMessage 0x452510 on the manager (+0xc8 ->
 // +0x164); ends when it returns false. By kind (NetPlayer 0x49fbb0) and
@@ -52,7 +52,7 @@
 
 // The functions called here.
 namespace s3re::game {
-::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
+::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct StatusMessage;
@@ -73,7 +73,7 @@ constexpr int kSlots = 3;
 }  // namespace dlg
 
 namespace fn3 {
-S3RE_CODE_CONSTANT std::uint32_t kMessageConstruct = S3RE_CODE(0x005dc810, Lobby_ZeroThreeDwords_5dc810);  // Lobby::ZeroThreeDwords_5dc810
+S3RE_CODE_CONSTANT std::uint32_t kMessageConstruct = S3RE_CODE(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);  // LobbyClient::CStatusMessage::CStatusMessage_empty
 S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x0044e080, LobbyStatusMessageVector_InsertAt);           // WCValOrderedVector_LobbyClient_CStatusMessage::insertAt
 }  // namespace fn3
 
@@ -117,7 +117,7 @@ S3RE_HOOK(0x004482d0, CLobbyDialog_ProcessStatusMessages, ProcessStatusFn,
 // connection is lost.
 std::uint32_t __fastcall CLobbyDialog_ProcessStatusMessages(CLobbyDialog* self, void*) {
     StatusMessage message;
-    S3RE_CALL(fn3::kMessageConstruct, Lobby_ZeroThreeDwords_5dc810)(&message, nullptr);
+    S3RE_CALL(fn3::kMessageConstruct, LobbyClient_CStatusMessage_ConstructEmpty)(&message, nullptr);
     std::uint8_t result = 1;
     while (TakeMessage(self, &message)) {
         const Dword kind = message.GetKind();

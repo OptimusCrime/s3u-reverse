@@ -99,7 +99,7 @@ namespace s3re::game {
 // game/net/lobby_client_records.cpp, game/framework/framework_helpers.cpp
 lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(lobby::StatusMessage* self, void*, std::uint32_t a,
                                                                       std::uint32_t b, std::uint32_t c);
-::s3re::game::framework::SessionPlayerIndex* __fastcall NetSession_SetPair_5bd200(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+::s3re::game::framework::SessionPlayerIndex* __fastcall DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
         ::s3re::game::framework::CPlayer* player);
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
@@ -120,7 +120,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kDeleteMessage = S3RE_CODE(0x0049d980, CExecut
 S3RE_CODE_CONSTANT std::uintptr_t kWriteEvent = S3RE_CODE(0x0049ddf0, CEventFile_WriteEvent);              // CEventFile::WriteEvent(packet)
 S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);         // watcom::PtrVector::resize(capacity)
 S3RE_CODE_CONSTANT std::uintptr_t kOnNetAcknowledge = S3RE_CODE(0x0046d190, CNetThread_OnNetAcknowledge);        // CNetThread::OnNetAcknowledge(message, player)
-S3RE_CODE_CONSTANT std::uintptr_t kSetPair = S3RE_CODE(0x005bd200, NetSession_SetPair_5bd200);                 // NetSession::SetPair_5bd200(block, step)
+S3RE_CODE_CONSTANT std::uintptr_t kSetPair = S3RE_CODE(0x005bd200, DirectX_CPlayerIndex_ConstructFromId);                 // DirectX::CGameNetSession::CPlayerIndex::CPlayerIndex_id(block, step)
 S3RE_CODE_CONSTANT std::uintptr_t kErrorHook = S3RE_CODE(0x0059f200, NoOp);               // the Watcom containers' (empty) error hook
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;        // Win32::ThrowOutOfMemory (never returns)
 
@@ -147,7 +147,7 @@ net::CAcknowledgeType* __fastcall CAcknowledgeType_Construct(net::CAcknowledgeTy
     self->step = step;
     return self;
 }
-S3RE_FOLDED(0x005bd200, NetSession_SetPair_5bd200, CAcknowledgeType_Construct);
+S3RE_FOLDED(0x005bd200, DirectX_CPlayerIndex_ConstructFromId, CAcknowledgeType_Construct);
 
 constexpr std::uint32_t kAnnounceHeader = 12;    // the packet's payload starts here
 constexpr std::uint32_t kCommandHeader = 4;      // the logic's command block's payload starts here

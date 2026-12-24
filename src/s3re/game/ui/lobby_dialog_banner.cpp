@@ -18,7 +18,7 @@
 //   } catch (CTextException e) {   // by value (copy 0x5a42c0)
 //     if e's code is 4, 3 or 5 (Folded_GetMember4, read up to three times):
 //       the lobby pair (+0x5e54, +0x5e58, the string +0x5e5c) is reset
-//       from a default Lobby pair (Lobby::Init_5ebfb0; the string assigned
+//       from a default Lobby pair (Lobby::CImageDescription::CImageDescription; the string assigned
 //       inline as assign(x, 0, npos), the local's string erased inline and
 //       freed);
 //     ~e (0x5a4330);
@@ -78,7 +78,7 @@ std::uint32_t __fastcall CBmp_Create(s3re::thirdparty::CBmp* self, void* edx, st
 }  // namespace s3re::thirdparty
 
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void* edx);  // game/framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void* edx);  // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -96,7 +96,7 @@ S3RE_CODE_CONSTANT std::uint32_t kPngDecoderDestroy = S3RE_CODE(0x005a4600, CPNG
 S3RE_CODE_CONSTANT std::uint32_t kMakeBmpFromFile = S3RE_CODE(0x005a4a00, CPicDecoder_MakeBmpFromFile);    // CPicDecoder::MakeBmpFromFile
 S3RE_CODE_CONSTANT std::uint32_t kTextExceptionCopy = S3RE_CODE(0x005a42c0, CTextException_CopyConstruct);  // CTextException(const CTextException&)
 S3RE_CODE_CONSTANT std::uint32_t kTextExceptionDestroy = S3RE_CODE(0x005a4330, CTextException_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kLobbyPairInit = S3RE_CODE(0x005ebfb0, Lobby_Init_5ebfb0);      // Lobby::Init_5ebfb0
+S3RE_CODE_CONSTANT std::uint32_t kLobbyPairInit = S3RE_CODE(0x005ebfb0, Lobby_CImageDescription_Construct);      // Lobby::CImageDescription::CImageDescription
 }  // namespace fn
 
 constexpr std::uint32_t kBannerBpp = 32;
@@ -185,7 +185,7 @@ void OnTextException(CLobbyDialog* self, thirdparty::CTextException* caught) {
     const int code = caught->code;
     if (code == kCodeResetsPair[0] || code == kCodeResetsPair[1] || code == kCodeResetsPair[2]) {
         lobby::ImageDescription none;  // an empty one
-        S3RE_CALL(fn::kLobbyPairInit, Lobby_Init_5ebfb0)(&none, nullptr);
+        S3RE_CALL(fn::kLobbyPairInit, Lobby_CImageDescription_Construct)(&none, nullptr);
         self->banner_image.id = none.id;
         self->banner_image.second = none.second;
         msvc6::String_AssignSubstr(&self->banner_image.name, nullptr, &none.name, 0, msvc6::detail::Npos());

@@ -43,7 +43,7 @@ s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construc
 void NoOp();                                                                // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
-::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);   // game/framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);   // game/framework/framework_helpers.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 SLink* __fastcall StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,
@@ -133,14 +133,14 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_TakeStatusMessage(lobby::Lobb
     StatusMessage* const out = message;
     StatusMessage value;
     if (session->statusList->count == 0) {
-        S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
+        S3RE_CALL(kStatusMessageEmpty, LobbyClient_CStatusMessage_ConstructEmpty)(&value, nullptr);
         *out = value;
         return 0;
     }
     lobby::StatusMessageQueue* const list = session->statusList.get();
     watcom::SLink* const link = list->Get(0);
     if (link == nullptr) {
-        S3RE_CALL(kStatusMessageEmpty, Lobby_ZeroThreeDwords_5dc810)(&value, nullptr);
+        S3RE_CALL(kStatusMessageEmpty, LobbyClient_CStatusMessage_ConstructEmpty)(&value, nullptr);
     } else {
         value = list->ValueOf(link);
         list->DestroyLink(link);

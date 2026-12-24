@@ -92,8 +92,8 @@ namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyManager_IsSuspended(const CLobbyManager* self, void*);  // 0x451100
 }  // namespace s3re::game::ui
 namespace s3re::game {
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void*);  // 0x5ebfb0
-std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);  // 0x5ec1e0
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);  // 0x5ebfb0
+std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);  // 0x5ec1e0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
@@ -163,8 +163,8 @@ constexpr std::uint32_t kBufferBytes = 0x400;
 S3RE_CODE_CONSTANT std::uint32_t kChatVectorConstruct = S3RE_CODE(0x0044ce90, VectorConstructor_44ce90);
 S3RE_CODE_CONSTANT std::uint32_t kChatVectorDestroy = S3RE_CODE(0x0044dd10, ElementVectorDestructor_44dd10);
 S3RE_CODE_CONSTANT std::uint32_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);
-S3RE_CODE_CONSTANT std::uint32_t kZeroSixDwords = S3RE_CODE(0x005ec1e0, Lobby_ZeroSixDwords_5ec1e0);
-S3RE_CODE_CONSTANT std::uint32_t kBannerConstruct = S3RE_CODE(0x005ebfb0, Lobby_Init_5ebfb0);
+S3RE_CODE_CONSTANT std::uint32_t kZeroSixDwords = S3RE_CODE(0x005ec1e0, Lobby_CGamePlayerStatus_Construct);
+S3RE_CODE_CONSTANT std::uint32_t kBannerConstruct = S3RE_CODE(0x005ebfb0, Lobby_CImageDescription_Construct);
 S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
 S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
 S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
@@ -590,8 +590,8 @@ std::uint32_t __fastcall CLobbyDialog_OnIdle(CLobbyDialog* self, void*, std::uin
     l.text.allocator = 0;
     msvc6::String_Tidy(&l.text, nullptr, 0);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&l.strings, oi::kInitialCapacity, oi::kGrowBy);
-    S3RE_CALL(oi::kZeroSixDwords, Lobby_ZeroSixDwords_5ec1e0)(l.stats, nullptr);
-    S3RE_CALL(oi::kBannerConstruct, Lobby_Init_5ebfb0)(&l.banner, nullptr);
+    S3RE_CALL(oi::kZeroSixDwords, Lobby_CGamePlayerStatus_Construct)(l.stats, nullptr);
+    S3RE_CALL(oi::kBannerConstruct, Lobby_CImageDescription_Construct)(&l.banner, nullptr);
     {
         Lock lock;
         TakeLock(self, lock);

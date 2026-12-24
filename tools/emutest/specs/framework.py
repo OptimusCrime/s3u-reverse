@@ -151,15 +151,15 @@ def net_destroy_world(rng, pool, args):
     return fields
 
 SPECS += [
-    Spec("NetSession_SetPair_5bd200", 0x005bd200, "thiscall", [anything, anything]),
-    Spec("Lobby_ZeroThreeDwords_5dc810", 0x005dc810, "thiscall", []),
+    Spec("DirectX_CPlayerIndex_ConstructFromId", 0x005bd200, "thiscall", [anything, anything]),
+    Spec("LobbyClient_CStatusMessage_ConstructEmpty", 0x005dc810, "thiscall", []),
     Spec("Lobby_CPlayerIndex_Construct", 0x006065f0, "thiscall", [anything]),
     Spec("Lobby_CMemoryBlock_Construct", 0x00600e00, "thiscall", []),
-    Spec("Lobby_ZeroSixDwords_5ec1e0", 0x005ec1e0, "thiscall", []),
+    Spec("Lobby_CGamePlayerStatus_Construct", 0x005ec1e0, "thiscall", []),
     Spec("Credits_TextStyle_Construct", 0x005a0960, "thiscall", []),
     Spec("Win32_CFile_Construct", 0x006195c0, "thiscall", []),
     Spec("DirectX_CRunningSession_ConstructEmpty", 0x005bb040, "thiscall", []),
-    Spec("Lobby_Init_5ebfb0", 0x005ebfb0, "thiscall", []),
+    Spec("Lobby_CImageDescription_Construct", 0x005ebfb0, "thiscall", []),
     Spec("Lobby_FreeBlock_601250", 0x00601250, "thiscall", [], presets=pointer_or_null(4, SCRATCH)),
     Spec("DirectX_CPlayer_Clear", 0x005c0ef0, "thiscall", [], presets=member_strings((0x0c, 0x1c))),
     Spec("Win32_CWin32Handle_Close", 0x0060bf20, "thiscall", [], presets=handle_world),

@@ -78,7 +78,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);
+::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);
 // framework/win32_locks.cpp
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_AnswerPrivateChat(lobby::LobbyClient* self, void*, const s3re::game::lobby::PrivateChat* a0,
@@ -97,7 +97,7 @@ namespace {
 using namespace ui::dialog;
 using msvc6::String;
 
-constexpr std::uintptr_t kZeroRecord = 0x005dc810;       // Lobby::ZeroThreeDwords_5dc810
+constexpr std::uintptr_t kZeroRecord = 0x005dc810;       // LobbyClient::CStatusMessage::CStatusMessage_empty
 constexpr std::uintptr_t kRequestIndex = 0x0044df60;     // WCValOrderedVector<CStatusMessage>::base_index_check
 
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
@@ -216,7 +216,7 @@ S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, decltype(&CLobbyDialog_O
 // and opens the chat when accepted.
 void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uint32_t) {
     lobby::StatusMessage request;
-    S3RE_CALL(kZeroRecord, Lobby_ZeroThreeDwords_5dc810)(&request, nullptr);
+    S3RE_CALL(kZeroRecord, LobbyClient_CStatusMessage_ConstructEmpty)(&request, nullptr);
     if (self->messages.length == 0) {
         return;
     }

@@ -231,7 +231,7 @@ void Compare(test::Context& ctx, Fn ours, int cases) {
         .This<0x004240f0, 2>()     // CListView::AddLine
         .This<0x004245c0, 3>()     // CListView::SetCellText
         .This<0x00424f10, 2>()     // CListView::GetCellStaticText (passed on to SetFormat, a stub)
-        .This<0x005ebfb0, 0>()     // Lobby::Init_5ebfb0
+        .This<0x005ebfb0, 0>()     // Lobby::CImageDescription::CImageDescription
         .This<0x00413b60, 0>()     // GameConfig::LobbyValue68
         .This<0x00413b80, 2>()     // GameConfig::GetLobbyPair148
         .This<0x00457030, 1>()     // CLobbyManager::SetOptionMask

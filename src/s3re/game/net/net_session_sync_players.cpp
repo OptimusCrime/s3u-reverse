@@ -75,7 +75,7 @@ namespace s3re::game {
 std::uint32_t __fastcall GameSettings_ApplySlotInfo(GameSettings* self, void*, SlotInfo info, s3re::game::framework::CPlayer* netPlayer,
                                                     std::uint32_t isLocal);  // game/ui/game_settings_slot_info.cpp
 const s3re::game::net::SyncInfoNode* __fastcall Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self, void*);        // game/net/net_small.cpp
-::s3re::game::framework::SessionPlayerIndex* __fastcall NetSession_SetPair_5bd200(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+::s3re::game::framework::SessionPlayerIndex* __fastcall DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
         ::s3re::game::framework::CPlayer* player);  // game/framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_DwordVector_RemoveAt_60b1e0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t index);  // game/net/protocol_lists.cpp
@@ -94,7 +94,7 @@ constexpr std::uintptr_t kListFind = 0x0060bab0;         // WCSkipNonTempBase::b
 constexpr std::uintptr_t kListInsert = 0x0060bbe0;       // WCSkipNonTempBase::base_insert(info*)
 constexpr std::uintptr_t kFixIndex = 0x004729a0;         // Record8Vector_FixIndex
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;         // removeAt(pos)
-constexpr std::uintptr_t kSetPair = 0x005bd200;          // NetSession::SetPair_5bd200(a, b)
+constexpr std::uintptr_t kSetPair = 0x005bd200;          // DirectX::CGameNetSession::CPlayerIndex::CPlayerIndex_id(a, b)
 constexpr std::uintptr_t kGetPlayer = 0x005bd080;        // DirectX::CGameNetSession::GetPlayer(id)
 constexpr std::uintptr_t kSettingsCount = 0x0049f540;    // the settings' dword +0x6c (record count)
 constexpr std::uintptr_t kSettingsSetPlayer = 0x00437080;  // Net_sub_437080(record, player, local)
@@ -197,7 +197,7 @@ void __fastcall CNetSession_SyncPlayerList(net::NetSession* self, void*, const s
         if (id != 0) {
             InsertSorted(&seen, id);
             framework::SessionPlayerIndex pair;
-            S3RE_CALL(kSetPair, NetSession_SetPair_5bd200)(&pair, nullptr, id, nullptr);
+            S3RE_CALL(kSetPair, DirectX_CPlayerIndex_ConstructFromId)(&pair, nullptr, id, nullptr);
             std::uint32_t pos = 0;
             const bool known = self->playerIndex.length != 0 && Find(&self->playerIndex, &pair, kModeAny, &pos) != 0;
             if (known) {

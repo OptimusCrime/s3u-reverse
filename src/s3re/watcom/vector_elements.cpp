@@ -63,12 +63,12 @@ void* __fastcall Lobby_CSocketAddress_Construct(lobby::SocketAddress* self, void
 lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(lobby_protocol::PlayerIndex* self, void*,
                                                       // framework/framework_helpers.cpp
                                                       lobby::SocketAddress* key);
-::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void*);             // framework/framework_helpers.cpp
-std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);    // framework/framework_helpers.cpp
-::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_CImageDescription_Construct(::s3re::game::lobby::ImageDescription* self, void*);             // framework/framework_helpers.cpp
+std::uint32_t* __fastcall Lobby_CGamePlayerStatus_Construct(std::uint32_t* self, void*);    // framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_ConstructEmpty(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
 // framework/framework_helpers.cpp
 framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(framework::CRunningSession* self, void*);
-::s3re::game::framework::SessionPlayerIndex* __fastcall NetSession_SetPair_5bd200(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+::s3re::game::framework::SessionPlayerIndex* __fastcall DirectX_CPlayerIndex_ConstructFromId(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
         ::s3re::game::framework::CPlayer* player);  // framework/framework_helpers.cpp
 void __fastcall CTeam_Destroy(CTeam* self, void* edx);                           // ui/game_teams.cpp
 }  // namespace s3re::game
@@ -262,7 +262,7 @@ std::uint32_t ClassElement<game::framework::CConnectionShortcut>::Equal(
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Construct(game::framework::SessionPlayerIndex* element,
                                                                   std::int32_t) {
-    S3RE_CALL(0x005bd200, game::NetSession_SetPair_5bd200)(element, nullptr, 0, nullptr);
+    S3RE_CALL(0x005bd200, game::DirectX_CPlayerIndex_ConstructFromId)(element, nullptr, 0, nullptr);
 }
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Copy(game::framework::SessionPlayerIndex* to,
@@ -351,7 +351,7 @@ std::uint32_t ClassElement<game::lobby::PrivateChat>::Equal(const game::lobby::P
 // LobbyClient::CStatusMessage
 template <>
 void ClassElement<game::lobby::StatusMessage>::Construct(game::lobby::StatusMessage* element, std::int32_t) {
-    S3RE_CALL(0x005dc810, game::Lobby_ZeroThreeDwords_5dc810)(element, nullptr);
+    S3RE_CALL(0x005dc810, game::LobbyClient_CStatusMessage_ConstructEmpty)(element, nullptr);
 }
 template <>
 void ClassElement<game::lobby::StatusMessage>::Copy(game::lobby::StatusMessage* to,
@@ -420,7 +420,7 @@ std::uint32_t ClassElement<game::lobby::SocketAddress>::Equal(const game::lobby:
 // Lobby::CImageDescription
 template <>
 void ClassElement<game::lobby::ImageDescription>::Construct(game::lobby::ImageDescription* element, std::int32_t) {
-    S3RE_CALL(0x005ebfb0, game::Lobby_Init_5ebfb0)(element, nullptr);
+    S3RE_CALL(0x005ebfb0, game::Lobby_CImageDescription_Construct)(element, nullptr);
 }
 template <>
 void ClassElement<game::lobby::ImageDescription>::Destroy(game::lobby::ImageDescription* element) {
@@ -435,7 +435,7 @@ std::uint32_t ClassElement<game::lobby::ImageDescription>::Equal(const game::lob
 // Lobby::CGamePlayerStatus
 template <>
 void ClassElement<game::lobby::GamePlayerStatus>::Construct(game::lobby::GamePlayerStatus* element, std::int32_t) {
-    S3RE_CALL(0x005ec1e0, game::Lobby_ZeroSixDwords_5ec1e0)(&element->player, nullptr);
+    S3RE_CALL(0x005ec1e0, game::Lobby_CGamePlayerStatus_Construct)(&element->player, nullptr);
 }
 template <>
 void ClassElement<game::lobby::GamePlayerStatus>::Copy(game::lobby::GamePlayerStatus* to,
