@@ -58,6 +58,7 @@
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
@@ -91,7 +92,7 @@ void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, cons
                                    const gfx::ClipRect* clip, std::uint32_t brightness, std::uint32_t fraction);
 // framework/directx_draw.cpp
 void __fastcall DirectX_CPrimarySurface_Create(s3re::game::framework::CPrimarySurface* self, void*);
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, void* owner);
+void __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void*, s3re::game::framework::CDirectDraw* owner);
 s3re::game::framework::CPrimarySurface* __fastcall DirectX_CPrimarySurface_Construct(s3re::game::framework::CPrimarySurface* self, void*, std::uint32_t mostDerived);
 // framework/directx_drawer.cpp
 std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer* self, void*, std::uint32_t);
@@ -301,7 +302,7 @@ void DeleteMouseSurface(CDrawer* self) {
 
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
+int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -314,7 +315,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 // try { SetUpMouseSurface } catch (CDirectDrawException* e) { delete e; Hide;
 // delete the surface } (0x498557). True when the surface stays.
 bool TryMouseSurface(CDrawer* self, ddraw::SurfaceDesc* desc) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         SetUpMouseSurface(self, desc);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {

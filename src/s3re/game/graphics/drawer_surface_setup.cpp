@@ -101,6 +101,7 @@
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_drawer.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -422,7 +423,7 @@ void OpenSound(Setup& s) {
 
 // catch (CDirectDrawException* e) of the mouse surface's set-up
 // (0x42eeb1..0x42eef2): e deleted, the surface hidden, deleted, forgotten.
-void DropMouseSurface(void* caught, Setup& s) {
+void DropMouseSurface(framework::CException* caught, Setup& s) {
     CDrawer* const self = s.self;
     msvc6::DeleteCaughtException(caught);
     self->mouse_surface->Hide();
@@ -434,7 +435,7 @@ void DropMouseSurface(void* caught, Setup& s) {
 constexpr char kDirectDrawExceptionName[] = ".PAVCDirectDrawException@DirectX@@";
 
 // catch (DirectX::CDirectDrawException* e): the caught pointer.
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
+int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -447,7 +448,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 // 0x42ee68..0x42eea1, inside try { }: the mouse surface over the primary.
 void TryMouseSurface(Setup& s) {
     CDrawer* const self = s.self;
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         self->mouse_surface->SetPixelFormat(&s.desc.pixel_format);
         self->mouse_surface->Create(self->back_surface, kMouseSurfaceSize, kMouseSurfaceSize, 0, 0);

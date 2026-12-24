@@ -60,7 +60,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // game/framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void*);  // game/framework/framework_helpers.cpp
 ::s3re::msvc6::String* __fastcall Lobby_CLMMessage21_GetText(s3re::game::framework::CLMGeneric* self, void*,
                                                              ::s3re::msvc6::String* result);  // lobby_message_fields.cpp
 }  // namespace s3re::game
@@ -95,9 +95,6 @@ using lobby::ImageVector;
 using TextVector = watcom::WCValOrderedVector<String>;
 
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {

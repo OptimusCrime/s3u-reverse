@@ -273,7 +273,7 @@ void __fastcall Host_Ios_Dtor(s3re::msvc6::old_ios::Ios* self, void*);  // 0x61c
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::watcom {
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);  // 0x499620 watcom/list_iterators.cpp
+void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // 0x499620 watcom/list_iterators.cpp
 std::uint32_t __fastcall StringVectorDestructor_409d50(s3re::watcom::VectorBase* self, void*);  // 0x409d50 watcom/string_vector.cpp
 std::uint32_t __fastcall VectorDestructor_4143b0(s3re::watcom::VectorBase* self, void*);  // 0x4143b0 watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_427de0(s3re::watcom::VectorBase* self, void*);  // 0x427de0 watcom/vectors_framework.cpp
@@ -330,7 +330,7 @@ std::uint32_t __fastcall ElementVectorDestructor_5b7ac0(s3re::watcom::VectorBase
 std::uint32_t __fastcall VectorDestructor_5b7c10(s3re::watcom::VectorBase* self, void*);  // 0x5b7c10 watcom/vectors_framework.cpp
 std::uint32_t __fastcall SListDestructor_5b7d90(s3re::watcom::IsvSList* self, void*);  // 0x5b7d90 watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_5b7e50(s3re::watcom::IsvSList* self, void*);  // 0x5b7e50 watcom/slist_destructors.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // 0x423a10 watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423a10 watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListDestructor_616050(s3re::watcom::SkipNonTempBase* self, void*);  // 0x616050 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall SkipListDestructor_616150(s3re::watcom::SkipNonTempBase* self, void*);  // 0x616150 watcom/skiplist_dicts.cpp
 std::uint32_t __fastcall VectorDestructor_61aab0(s3re::watcom::VectorBase* self, void*);  // 0x61aab0 watcom/vectors_framework.cpp

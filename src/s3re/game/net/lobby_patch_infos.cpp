@@ -48,6 +48,7 @@
 
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
@@ -95,6 +96,8 @@ std::uint32_t __fastcall SocketAddressVector_CheckIndex(::s3re::watcom::VectorBa
                                                         std::uint32_t index);  // watcom/lobby_vector_members.cpp
 std::uint32_t __fastcall StringVector_Resize(::s3re::watcom::PtrVector* self, void*,
                                              std::uint32_t n);  // watcom/string_vector.cpp
+void __fastcall StringVector_BaseCopy(VectorBase* self, void*, const VectorBase* from);   // watcom/string_vector.cpp
+void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
@@ -196,7 +199,7 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     }
 }
 
-int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
+int SocketErrorFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
@@ -207,7 +210,7 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // The try block; true with *caught when its catch (CSocketError*) runs.
-bool TryResolveAddresses(Cleanups& c, LobbySession* session, void** caught) {
+bool TryResolveAddresses(Cleanups& c, LobbySession* session, framework::CException** caught) {
     const int depth = c.Depth();
     __try {
         ResolveAddresses(c, session);
@@ -219,7 +222,7 @@ bool TryResolveAddresses(Cleanups& c, LobbySession* session, void** caught) {
 }
 
 // 0x5c540f..0x5c54f2: the request sent to every server address.
-void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args) {
+void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t (&version)[3]) {
     auto* const addresses = session->indexServerAddresses.get();
     for (std::uint32_t i = 0; i < addresses->length; ++i) {
         String host{};
@@ -237,7 +240,7 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
         session->connection->OpenPlayer(server);
         msvc6::ObjectBytes<framework::CLMGeneric> request{};
         framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMCheckFileVersion_Construct)(
-            request.get(), nullptr, args[0], args[1], args[2]);
+            request.get(), nullptr, version[0], version[1], version[2]);
         c.Push(MessageUnwind(), request.get());
         session->connection->SendMessage(server, made, 0);
         c.Pop();
@@ -245,16 +248,17 @@ void SendRequests(Cleanups& c, LobbySession* session, const std::uint32_t* args)
     }
 }
 
-// The caller's vector `to` = `from` (0x5c5608..0x5c56e3), unless the same.
-void CopyVector(std::uint32_t to, VectorBase* from, std::uintptr_t resize, std::uintptr_t baseCopy) {
-    auto* const target = static_cast<VectorBase*>(Pointer(to));
+// The caller's vector `target` = `from` (0x5c5608..0x5c56e3), unless the same.
+using ResizeFn = std::uint32_t(__fastcall*)(watcom::PtrVector* self, void* edx, std::uint32_t n);
+using CopyPartFn = void(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
+void CopyVector(VectorBase* target, VectorBase* from, ResizeFn resize, CopyPartFn copyPart) {
     if (target == from) {
         return;
     }
-    if (Call(resize, target, 0) != 0 && target->length != 0) {
+    if (resize(target, nullptr, 0) != 0 && target->length != 0) {
         target->length = 0;
     }
-    Call(baseCopy, target, Address(from));
+    copyPart(target, nullptr, from);
     target->grow = from->grow;
     target->length = target->data != 0 ? from->length : 0;
 }
@@ -263,8 +267,8 @@ void CopyVector(std::uint32_t to, VectorBase* from, std::uintptr_t resize, std::
 
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, void* edx, std::uint32_t a,
                                                                  std::uint32_t b, std::uint32_t c,
-                                                                 std::uint32_t files, std::uint32_t versions,
-                                                                 std::uint32_t ids, std::uint32_t dword);
+                                                                 watcom::VectorBase* files, watcom::VectorBase* versions,
+                                                                 watcom::VectorBase* ids, std::uint32_t* dword);
 
 using GetPatchInfosFn = decltype(&LobbyClient_CLobbySession_GetPatchInfos);
 S3RE_HOOK(0x005c50a0, LobbyClient_CLobbySession_GetPatchInfos, GetPatchInfosFn,
@@ -276,10 +280,10 @@ S3RE_HOOK(0x005c50a0, LobbyClient_CLobbySession_GetPatchInfos, GetPatchInfosFn,
 // their versions and ids.
 std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* self, void*, std::uint32_t a,
                                                                  std::uint32_t b, std::uint32_t c,
-                                                                 std::uint32_t files, std::uint32_t versions,
-                                                                 std::uint32_t ids, std::uint32_t dword) {
+                                                                 watcom::VectorBase* files, watcom::VectorBase* versions,
+                                                                 watcom::VectorBase* ids, std::uint32_t* dword) {
     LobbySession* const session = self;
-    const std::uint32_t args[7] = {a, b, c, files, versions, ids, dword};
+    const std::uint32_t version[3] = {a, b, c};
     const auto allocator = static_cast<std::uint8_t>(c >> 24);  // [ebp+13h]
     Cleanups cleanups;
     volatile std::uint32_t flags = 0;
@@ -308,12 +312,12 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             session->patchDword = 0;
             session->protocolPending = 1;
             session->answerReceived = 0;
-            void* caught = nullptr;
+            framework::CException* caught = nullptr;
             if (TryResolveAddresses(cleanups, session, &caught)) {
                 // The catch (CSocketError* e) block.
-                const std::uint32_t code = static_cast<framework::CException*>(caught)->GetCode();
+                const std::uint32_t code = caught->GetCode();
                 const bool unresolved =
-                    code == kHostNotFound || static_cast<framework::CException*>(caught)->GetCode() == kTryAgain;
+                    code == kHostNotFound || caught->GetCode() == kTryAgain;
                 if (caught != nullptr) {
                     msvc6::DeleteCaughtException(caught);
                 }
@@ -324,7 +328,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
                 ThrowError(cleanups, &errorText, texts::kLobbyClientGetPatchInfos.c_str(), FirstTemp::FromText,
                            kCodeLost, allocator, flags, kSocketTextBuilt);
             }
-            SendRequests(cleanups, session, args);
+            SendRequests(cleanups, session, version);
         }
         if (session->answerReceived != 0) {
             answered = 1;
@@ -335,10 +339,14 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
                 ThrowError(cleanups, &errorText, texts::kLobbyGetPatchInfos.c_str(), FirstTemp::TidyAssign,
                            kCodeAnswer, allocator, flags, kAnswerTextBuilt);
             }
-            CopyVector(files, session->patchFiles->Plain(), kStringsResize, kStringsBaseCopy);
-            CopyVector(versions, session->patchVersions->Plain(), kStringsResize, kStringsBaseCopy);
-            CopyVector(ids, session->patchIds->Plain(), kDwordsResize, kDwordsBaseCopy);
-            *static_cast<std::uint32_t*>(Pointer(dword)) = session->patchDword;
+            CopyVector(files, session->patchFiles->Plain(), S3RE_CALL(kStringsResize, watcom::StringVector_Resize),
+                       S3RE_CALL(kStringsBaseCopy, watcom::StringVector_BaseCopy));
+            CopyVector(versions, session->patchVersions->Plain(),
+                       S3RE_CALL(kStringsResize, watcom::StringVector_Resize),
+                       S3RE_CALL(kStringsBaseCopy, watcom::StringVector_BaseCopy));
+            CopyVector(ids, session->patchIds->Plain(), S3RE_CALL(kDwordsResize, watcom::PtrVector_Resize),
+                       S3RE_CALL(kDwordsBaseCopy, watcom::VectorBaseCopy_4732f0));
+            *dword = session->patchDword;
         }
         cleanups.Pop();
         eax = (session->lock->Leave() & ~0xFFu) | answered;
@@ -490,8 +498,10 @@ void Compare(test::Context& ctx, GetPatchInfosFn original, GetPatchInfosFn ours,
             return test::scene::Run(initial.data(), options, [&] {
                 test::ZeroStackBelow();
                 return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr, a, b, c,
-                         test::scene::SceneAt(vectors[0]), test::scene::SceneAt(vectors[1]),
-                         test::scene::SceneAt(vectors[2]), test::scene::SceneAt(kDwordAt));
+                         reinterpret_cast<VectorBase*>(test::scene::SceneAt(vectors[0])),
+                         reinterpret_cast<VectorBase*>(test::scene::SceneAt(vectors[1])),
+                         reinterpret_cast<VectorBase*>(test::scene::SceneAt(vectors[2])),
+                         reinterpret_cast<std::uint32_t*>(test::scene::SceneAt(kDwordAt)));
             }, &stubs);
         };
         const test::scene::Result ra = run(original);
@@ -504,8 +514,8 @@ void Compare(test::Context& ctx, GetPatchInfosFn original, GetPatchInfosFn ours,
 
 // Wrong: the answer code 9 not accepted.
 std::uint32_t __fastcall WrongGetPatchInfos(LobbySession* self, void* edx, std::uint32_t a, std::uint32_t b,
-                                            std::uint32_t c, std::uint32_t files, std::uint32_t versions,
-                                            std::uint32_t ids, std::uint32_t dword) {
+                                            std::uint32_t c, watcom::VectorBase* files, watcom::VectorBase* versions,
+                                                                 watcom::VectorBase* ids, std::uint32_t* dword) {
     if (self->answerCode == kAnswerOkToo) {
         self->answerCode = 1;
     }

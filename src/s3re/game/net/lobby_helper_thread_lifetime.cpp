@@ -47,6 +47,7 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/global_access.h"
 #include "game/globals.h"
@@ -118,7 +119,7 @@ lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { r
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 
 // The catch clauses' filter: a Lobby::CSocketError* (its pointer kept).
-int CatchSocketError(const EXCEPTION_POINTERS* info, void** caught) {
+int CatchSocketError(const EXCEPTION_POINTERS* info, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCSocketErrorPointer,
                                                              ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
@@ -130,8 +131,8 @@ int CatchSocketError(const EXCEPTION_POINTERS* info, void** caught) {
 
 // The catch blocks' body: the error reported to the session and deleted,
 // the thread told to quit.
-void ReportSocketError(HelperThread* thread, void* error) {
-    thread->session->ReportConnectionError(static_cast<framework::CException*>(error));
+void ReportSocketError(HelperThread* thread, framework::CException* error) {
+    thread->session->ReportConnectionError(error);
     if (error != nullptr) {
         msvc6::DeleteCaughtException(error);
     }
@@ -139,7 +140,7 @@ void ReportSocketError(HelperThread* thread, void* error) {
 }
 
 // The first catch block: the report under the session's lock.
-void ReportSocketErrorLocked(HelperThread* thread, void* error) {
+void ReportSocketErrorLocked(HelperThread* thread, framework::CException* error) {
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->lock);
     __try {
@@ -178,7 +179,7 @@ void ReceiveFrames(HelperThread* thread, char* buffer) {
 
 void ReceiveFramesLocked(HelperThread* thread, framework::CLock* lock, char* buffer) {
     __try {
-        void* error = nullptr;
+        framework::CException* error = nullptr;
         __try {
             ReceiveFrames(thread, buffer);
             thread->protocol->UpdatePlayers();
@@ -257,7 +258,7 @@ S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, decltype(&LobbyClient_CH
 void __fastcall LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<HelperThread>* self, void* /*edx*/) {
     HelperThread* const thread = framework::ObjectFromQueue(self);
     char buffer[kFrameBytes];
-    void* error = nullptr;
+    framework::CException* error = nullptr;
     __try {
         WaitForSession(thread);
     } __except (CatchSocketError(GetExceptionInformation(), &error)) {
@@ -302,7 +303,7 @@ enum : int { kConstruct, kDestroy, kOnIdle, kOps };
 struct Case {
     std::uint32_t results[4];
     std::uint32_t throwAt;      // the call index that throws (0: none)
-    std::uintptr_t throwInfo;   // what it throws
+    const msvc6::ThrowInfo* throwInfo;   // what it throws
     std::uint32_t clockStep[2];
     std::uint32_t frames;       // how many frames the session has
 };
@@ -321,7 +322,7 @@ std::uint32_t Relative(std::uint32_t value) {
 
 void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
-void ThrowTestException(std::uintptr_t info) {
+void ThrowTestException(const msvc6::ThrowInfo* info) {
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);

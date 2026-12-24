@@ -422,11 +422,17 @@ class Program:
         """msvc6::MatchPointerCatch: the caught pointer, or None."""
         function = self.one("?MatchPointerCatch@")
         esp = STACK + STACK_BYTES - 0x1000
-        self.uc.mem_write(esp, struct.pack("<4I", STOP, record, descriptor, TABLES + 0x90))
+        # A CatchMatch {matched, object, thrown, info} comes back in memory.
+        result = esp + 0x100
+        self.uc.mem_write(result, bytes([FILL]) * 16)
+        self.uc.mem_write(esp, struct.pack("<5I", STOP, result, record, descriptor, TABLES + 0x90))
         self.uc.mem_write(TABLES + 0x90, b"no such name\0")
         self.uc.reg_write(UC_X86_REG_ESP, esp)
         self.uc.emu_start(function, STOP, count=20000)
-        return self.uc.reg_read(UC_X86_REG_EDX) if self.uc.reg_read(UC_X86_REG_EAX) & 0xFF else None
+        if self.uc.reg_read(UC_X86_REG_EAX) != result or self.dword(self.uc.reg_read(UC_X86_REG_ESP)) != result:
+            sys.exit("MatchPointerCatch does not return its CatchMatch in memory")
+        matched, thrown = self.uc.mem_read(result, 1)[0], self.dword(result + 4)
+        return thrown if matched else None
 
     def dword(self, address):
         return struct.unpack("<I", self.uc.mem_read(address, 4))[0]

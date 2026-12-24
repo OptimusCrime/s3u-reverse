@@ -59,7 +59,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
+void* __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);                                   // game/net/protocol_lists.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp

@@ -40,7 +40,7 @@
 //   GetMember11c (0x005c6150): EAX = this + 0x11c.
 //   IsConnectionLost (0x005cb7d0): AL = byte +0x7c (upper EAX the caller's).
 // A class with a virtual base (used by CLobbySession's 0x5c8e50):
-//   GetVirtualBaseMember4 (0x005c9e10): EAX = the dword at +4 of the first
+//   ofstream::rdbuf (0x005c9e10): EAX = the dword at +4 (ios::bp) of the first
 //     virtual base (vbtable at +0, its entry 1).
 
 #include "game/call.h"
@@ -82,7 +82,7 @@ lobby::SocketAddress* __fastcall LobbyClient_CPlayer_GetAddress(lobby::Player* s
 std::uint32_t __fastcall LobbyClient_CPlayer_GetUnk50(lobby::Player* self, void* edx);
 const framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* edx, framework::Guid* result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetPlayerCount(lobby::Group* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* edx, std::uint32_t result);
+std::uint32_t* __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* edx, std::uint32_t* result);
 std::uint32_t __fastcall LobbyClient_CGroup_GetFlag80(lobby::Group* self, void* edx);
 lobby::PlayerVector* __fastcall LobbyClient_CGroup_GetPlayers(lobby::Group* self, void* edx);
 lobby::GroupVector* __fastcall LobbyClient_CGroup_GetGroups(lobby::Group* self, void* edx);
@@ -104,7 +104,15 @@ s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construc
 std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, void* edx, const s3re::game::lobby::StatusMessage* other);
 s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbySession_GetMember11c(lobby::LobbySession* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self, void* edx);
-std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self, void* edx);
+msvc6::old_ios::Filebuf* __fastcall Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self, void* edx);
+// The shared functions of the getters below.
+std::uint32_t __fastcall GetMemberDword14(void* self, void* edx);  // game/framework/folded_getters.cpp
+void __cdecl Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
+framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void* edx);  // game/net/net_player_setup.cpp
+std::uint32_t __fastcall Lobby_HasField4_5da3a0(framework::LobbyIdObject* self, void* edx);  // game/framework/framework_small.cpp
+std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void* edx);  // game/ui/game_settings_access.cpp
+framework::CPlayer* __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);  // game/net/net_player_setup.cpp
+msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);  // game/net/lobby_player_records.cpp
 
 // ---------------------------------------------------------------------------
 // CPlayer
@@ -152,11 +160,10 @@ S3RE_HOOK(0x005db500, LobbyClient_CGroup_GetServerNumbers, decltype(&LobbyClient
           LobbyClient_CGroup_GetServerNumbers);
 
 // Purpose: a copy of the server's six numbers shown on the lobby's first page.
-std::uint32_t __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
-    auto* const out = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(result));
+std::uint32_t* __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* /*edx*/, std::uint32_t* result) {
     const Group* const group = self;
     for (int i = 0; i < 6; ++i) {
-        out[i] = group->server_numbers[i];
+        result[i] = group->server_numbers[i];
     }
     return result;
 }
@@ -310,6 +317,54 @@ std::uint32_t __fastcall LobbyClient_CPlayer_IsSame(const lobby::Player* self, v
 }
 S3RE_FOLDED(0x00606ac0, Lobby_EqualField4, LobbyClient_CPlayer_IsSame);
 
+// Getters of the lobby's records under their own types: the linker kept one
+// function for every class with the same code (the first name below).
+
+// Purpose: The address a message block goes to or came from.
+lobby::SocketAddress* __fastcall Lobby_CLMMessageBlock_GetAddress(const framework::CLMMessageBlock* self, void*) {
+    return self->key;
+}
+S3RE_FOLDED(0x0049f590, GetMemberDword14, Lobby_CLMMessageBlock_GetAddress);
+
+// Purpose: The bytes of a message block.
+const std::uint8_t* __fastcall Lobby_CLMMessageBlock_GetBytes(const framework::CLMMessageBlock* self, void*) {
+    return self->block->data;
+}
+S3RE_FOLDED(0x00601500, Lobby_GetMemberOfPartAt4, Lobby_CLMMessageBlock_GetBytes);
+
+// Purpose: The group of a private chat.
+lobby::Group* __fastcall LobbyClient_CPrivateChat_GetGroup(lobby::PrivateChat* self, void*) {
+    return self->group.get();
+}
+S3RE_FOLDED(0x005bac80, DirectX_CConnectionShortcut_GetServiceProvider, LobbyClient_CPrivateChat_GetGroup);
+
+// Purpose: Whether a group's or a player's record is a real one (id not 0).
+std::uint32_t __fastcall LobbyClient_CGroup_IsValid(const lobby::Group* self, void*) { return self->id != 0 ? 1 : 0; }
+std::uint32_t __fastcall LobbyClient_CPlayer_IsValid(const lobby::Player* self, void*) { return self->id != 0 ? 1 : 0; }
+S3RE_FOLDED(0x005da3a0, Lobby_HasField4_5da3a0, LobbyClient_CGroup_IsValid);
+S3RE_FOLDED(0x005da3a0, Lobby_HasField4_5da3a0, LobbyClient_CPlayer_IsValid);
+
+// Purpose: Whether the client has joined a group (probably).
+std::uint8_t __fastcall LobbyClient_CGroup_IsJoined(const lobby::Group* self, void*) { return self->joined; }
+S3RE_FOLDED(0x004373c0, GameSettings_IsSavegame, LobbyClient_CGroup_IsJoined);
+
+// Purpose: What a status message reports.
+std::uint32_t __fastcall LobbyClient_CStatusMessage_GetKind(const lobby::StatusMessage* self, void*) {
+    return self->kind;
+}
+S3RE_FOLDED(0x0049fbb0, DirkPlayer_NetPlayer, LobbyClient_CStatusMessage_GetKind);
+
+// Purpose: A copy of a chat message's text.
+msvc6::String* __fastcall LobbyClient_CChatMessage_GetText(const lobby::ChatMessage* self, void*, msvc6::String* result) {
+    result->allocator = msvc6::AllocatorByteFrom(result);
+    result->ptr = nullptr;
+    result->len = 0;
+    result->res = 0;
+    msvc6::String_AssignSubstr(result, nullptr, &self->text, 0, msvc6::detail::Npos());
+    return result;
+}
+S3RE_FOLDED(0x005da3b0, LobbyClient_CPlayer_GetName, LobbyClient_CChatMessage_GetText);
+
 // ---------------------------------------------------------------------------
 // CStatusMessage
 // ---------------------------------------------------------------------------
@@ -356,16 +411,12 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::Lobby
     return self->connectionLost;  // AL; callers test AL only
 }
 
-using Get0Fn = decltype(&Lobby_GetVirtualBaseMember4_5c9e10);
-S3RE_HOOK(0x005c9e10, Lobby_GetVirtualBaseMember4_5c9e10, Get0Fn, Original_Lobby_GetVirtualBaseMember4_5c9e10,
-          Lobby_GetVirtualBaseMember4_5c9e10);
+S3RE_HOOK(0x005c9e10, Ofstream_Rdbuf, decltype(&Ofstream_Rdbuf), Original_Ofstream_Rdbuf, Ofstream_Rdbuf);
 
-// Purpose: the dword at +4 of the object's first virtual base (an object of
-// CLobbySession's 0x5c8e50; the class is not identified).
-std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self, void* /*edx*/) {
-    auto* const object = static_cast<std::uint8_t*>(self);
-    const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(object);
-    return *reinterpret_cast<const std::uint32_t*>(object + vbtable[1] + 4);
+// Purpose: the file buffer of an output file stream (the lobby's chat log
+// asks it whether the file is open): ofstream::rdbuf, MSVC 6's <fstream.h>.
+msvc6::old_ios::Filebuf* __fastcall Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self, void* /*edx*/) {
+    return static_cast<msvc6::old_ios::Filebuf*>(self->bp);
 }
 
 #if S3RE_WITH_TESTS
@@ -382,6 +433,7 @@ std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self, void* /*
 
 namespace {
 
+using Get0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Get1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 
 enum class Arg : std::uint8_t { None, Value, Other };
@@ -503,7 +555,7 @@ const Case kCases[] = {
     S3RE_RECORD_CASE(LobbyClient_CStatusMessage_Equal, 1, Arg::Other, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CLobbySession_GetMember11c, 0, Arg::None, ~0u, false),
     S3RE_RECORD_CASE(LobbyClient_CLobbySession_IsConnectionLost, 0, Arg::None, 0xffu, false),
-    S3RE_RECORD_CASE(Lobby_GetVirtualBaseMember4_5c9e10, 0, Arg::None, ~0u, true),
+    S3RE_RECORD_CASE(Ofstream_Rdbuf, 0, Arg::None, ~0u, true),
 };
 
 #undef S3RE_RECORD_CASE

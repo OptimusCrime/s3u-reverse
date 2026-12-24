@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
+void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* edx, s3re::watcom::SLink* node);
 s3re::watcom::SLink* __fastcall WCIsvSListBase_Find(s3re::watcom::IsvSList* self, void* edx, std::uint32_t index);
 
@@ -29,7 +29,7 @@ s3re::watcom::SLink* __fastcall WCIsvSListBase_Next(s3re::watcom::IsvSList* self
 
 namespace s3re::watcom {
 
-__forceinline std::uint32_t IsvSList::Destroy() {
+__forceinline void IsvSList::Destroy() {
     return S3RE_CALL(0x0060b5a0, s3re::game::WCIsvListBase_Destroy)(this, nullptr);
 }
 __forceinline std::uint32_t IsvSList::Insert(s3re::watcom::SLink* node) {

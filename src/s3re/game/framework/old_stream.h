@@ -10,8 +10,8 @@
 #include <cstdint>
 
 namespace s3re::msvc6 {
-std::uint32_t __cdecl Ios_Lock(old_ios::Ios* stream);    // msvc6/old_iostream.cpp
-std::uint32_t __cdecl Ios_Unlock(old_ios::Ios* stream);  // msvc6/old_iostream.cpp
+void __cdecl Ios_Lock(old_ios::Ios* stream);    // msvc6/old_iostream.cpp
+void __cdecl Ios_Unlock(old_ios::Ios* stream);  // msvc6/old_iostream.cpp
 std::uint32_t __fastcall Ios_Setf(old_ios::Ios* self, void*, std::uint32_t flags,
                                   std::uint32_t mask);  // msvc6/old_iostream.cpp
 }  // namespace s3re::msvc6

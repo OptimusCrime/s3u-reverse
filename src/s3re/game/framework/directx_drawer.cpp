@@ -93,6 +93,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
                                                                 void* drawer);  // framework/directx_devices.cpp
+std::uint32_t __stdcall DirectX_CGameDrawer_EnumModesCallback(const void* desc, void* drawer);  // framework/directx_devices.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
                                           s3re::watcom::SLink* node);  // framework/framework_small.cpp
 
@@ -107,7 +108,7 @@ constexpr std::uintptr_t kReturnThis = 0x005b6c20;
 constexpr std::uintptr_t kListNewLink = 0x00463b50;
 // Callbacks the drawer hands to DirectDraw.
 S3RE_CODE_CONSTANT std::uintptr_t kEnumDevicesCallback = S3RE_CODE(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
-S3RE_CODE_CONSTANT std::uintptr_t kEnumModesCallback = S3RE_CODE(0x005b7810, DirectX_CGameDrawer_EnumModesCallback);
+
 
 constexpr std::uint32_t kDisplayModeBytes = 0x6c;  // a DDSURFACEDESC
 
@@ -225,7 +226,8 @@ namespace {
 // Connect's and CreateOnDevice's common part.
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
     self->CDirectDraw::Connect(device);
-    return self->DDEnumDisplayModes(0, nullptr, self, reinterpret_cast<void*>(kEnumModesCallback));
+    return S3RE_CALL(0x005bed10, DirectX_CDirectDraw_DDEnumDisplayModes)(
+        self, nullptr, 0, nullptr, self, S3RE_CALL(0x005b7810, DirectX_CGameDrawer_EnumModesCallback));
 }
 
 }  // namespace

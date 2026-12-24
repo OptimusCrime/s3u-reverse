@@ -44,7 +44,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            std::uint32_t value);  // watcom/vector_insert.cpp
+                                            const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 void NoOp();  // game/ai/ai_constant_slots.cpp

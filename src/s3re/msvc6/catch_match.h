@@ -14,20 +14,32 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::game::framework {
+struct CException;  // game/framework/exceptions.h: the base of all the classes caught here
+}
+
 namespace s3re::msvc6 {
+
+namespace rtti {
+struct TypeDescriptor;  // msvc6/rtti.h
+}
+
+struct ThrowInfo;  // msvc6/exception_data.h
 
 struct CatchMatch {
     bool matched = false;
-    void* object = nullptr;  // the caught pointer, adjusted to the clause's type
+    game::framework::CException* object = nullptr;  // the caught pointer, adjusted to the clause's type
+    void* thrown = nullptr;                         // the thrown pointer and its throw info, to throw it again
+    const ThrowInfo* info = nullptr;
 };
 
-// `descriptor`: the TypeDescriptor's address in S3.EXE; `decoratedName`:
+// `descriptor`: the type descriptor (game::type_descriptor); `decoratedName`:
 // its name (".PAVCHResult@Win32@@").
-CatchMatch MatchPointerCatch(const EXCEPTION_RECORD* record, std::uintptr_t descriptor, const char* decoratedName);
+CatchMatch MatchPointerCatch(const EXCEPTION_RECORD* record, const rtti::TypeDescriptor* descriptor, const char* decoratedName);
 
 // Deletes a caught framework exception the way the original catch blocks
 // do: its vtable slot 0 (scalar deleting destructor) with 1.
-void DeleteCaughtException(void* object);
+void DeleteCaughtException(game::framework::CException* object);
 
 // `catch (...) { cleanup; throw; }` with SEH, in the original's order: the
 // frames inside the try block unwind first (their __finally blocks / EH

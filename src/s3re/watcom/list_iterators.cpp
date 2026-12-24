@@ -44,6 +44,7 @@
 #include "watcom/value_slist.h"
 #include "watcom/value_slist_iter.h"
 #include "watcom/dictionary_lifetime.h"
+#include "watcom/except.h"
 
 #include <bit>
 #include <cstdint>
@@ -52,8 +53,6 @@
 #include <vector>
 
 namespace s3re::watcom {
-
-namespace vt = game::vtables;
 
 namespace {
 
@@ -149,14 +148,15 @@ s3re::watcom::IsvSListIter* __fastcall ListIterConstructor_5b7d10(s3re::watcom::
     return self;
 }
 
-using BaseDestructorFn = void(__fastcall*)(std::uint32_t* self, void* edx);
+template <typename Base>
+using BaseDestructorFn = void(__fastcall*)(Base* self, void* edx);
 
 // Purpose: Destructors of the iterators' and the skip lists' library base
 // classes (they only restore the base's vtable).
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*) {
+void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCIterExcept);
 }
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*) {
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*) {
     S3RE_ORIGINAL_VTABLE(self, kWCExcept);
 }
 
@@ -428,14 +428,20 @@ S3RE_TEST(WatcomSListConstructors_ComparisonDetectsWrongImplementation) {
     S3RE_EXPECT(probe.failures() > 0);
 }
 
+// Wrong: the containers' base vtable.
+void __fastcall WrongIterExceptDestroy(WCIterExcept* self, void*) {
+    S3RE_ORIGINAL_VTABLE(self, kWCExcept);
+}
+
 // The base destructors on random words.
-bool CompareBaseDestructor(test::Context& ctx, BaseDestructorFn original, BaseDestructorFn ours, int cases) {
+template <typename Base>
+bool CompareBaseDestructor(test::Context& ctx, BaseDestructorFn<Base> original, BaseDestructorFn<Base> ours, int cases) {
     for (int i = 0; i < cases; ++i) {
         std::uint32_t a[2], b[2];
         ctx.rng().Fill(a, sizeof(a));
         std::memcpy(b, a, sizeof(a));
-        original(a, nullptr);
-        ours(b, nullptr);
+        original(reinterpret_cast<Base*>(a), nullptr);
+        ours(reinterpret_cast<Base*>(b), nullptr);
         if (!S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             return false;
@@ -451,7 +457,7 @@ S3RE_TEST(WatcomBaseDestructors_MatchOriginal) {
 
 S3RE_TEST(WatcomBaseDestructors_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareBaseDestructor(probe, Original_WCIterExcept_Destroy, &WCSkipNonTempBase_Destroy, 5);
+    CompareBaseDestructor(probe, Original_WCIterExcept_Destroy, &WrongIterExceptDestroy, 5);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

@@ -67,7 +67,7 @@ constexpr std::uintptr_t kStringVectorResize = 0x0040a580;
 struct RegistryTestCase {
     std::uint32_t seed = 0;
     std::uint32_t throwAt = 0;     // the call index that throws (0: none)
-    std::uintptr_t throwInfo = 0;  // what it throws
+    const msvc6::ThrowInfo* throwInfo = nullptr;  // what it throws
 };
 
 RegistryTestCase g_case;
@@ -88,7 +88,7 @@ void* __fastcall DummyDelete(void* self, void*, std::uint32_t) {
     return self;
 }
 
-void ThrowTestException(std::uintptr_t info) {
+void ThrowTestException(const msvc6::ThrowInfo* info) {
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);

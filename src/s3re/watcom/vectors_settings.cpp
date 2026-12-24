@@ -24,8 +24,6 @@
 
 namespace s3re::watcom {
 
-namespace vt = game::vtables;
-
 // Purpose: Destructors of the vectors of player setups and the game settings'
 // sorted vector of teams: destroy each element, then free the block.
 std::uint32_t __fastcall VectorDestructor_4141a0(VectorBase* self, void*) {

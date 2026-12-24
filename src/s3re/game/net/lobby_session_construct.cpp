@@ -56,6 +56,7 @@
 #include "test/scene.h"
 #include "test/stack_fill.h"
 #include "game/framework/app_thread.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 
@@ -83,12 +84,13 @@ Ofstream* __fastcall Host_Ofstream_Ctor(
     Ofstream* self, void*, std::int32_t mostDerived);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
+void __fastcall Ofstream_CompleteDestructor(msvc6::old_ios::Ofstream* self, void*);  // game/net/lobby_session_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 void* __fastcall Win32_CCriticalSection_Construct(framework::CCriticalSection* self, void*);  // game/framework/win32_synchronize.cpp
 lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Construct(lobby_protocol::LobbyProtocol* p, void* edx,
                                                                          lobby::CLMMessageHandler* a,
-                                                                         std::uint32_t b,
+                                                                         lobby::SocketAddress* b,
                                                                          std::uint32_t c);  // game/net/protocol_lifetime.cpp
 lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(lobby::HelperThread* thread, void*,
                                                                     lobby_protocol::LobbyProtocol* protocol,
@@ -181,7 +183,7 @@ R* NewObject(Cleanups& c, std::uint32_t bytes, R*(__fastcall* construct)(T*, voi
     return made;
 }
 
-int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
+int SocketErrorFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
@@ -192,7 +194,7 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // The inner try: true when the socket is open; else *caught is the error.
-bool TryOpen(LobbySession* self, std::uint32_t port, void** caught) {
+bool TryOpen(LobbySession* self, std::uint32_t port, framework::CException** caught) {
     __try {
         self->Open(port);
         return true;
@@ -205,11 +207,11 @@ bool TryOpen(LobbySession* self, std::uint32_t port, void** caught) {
 void* OpenLoop(LobbySession* self) {
     std::uint32_t port = kFirstPort;
     for (;;) {
-        void* error = nullptr;
+        framework::CException* error = nullptr;
         if (TryOpen(self, port, &error)) {
             return nullptr;
         }
-        if (static_cast<framework::CException*>(error)->GetCode() != kAddressInUse) {
+        if (error->GetCode() != kAddressInUse) {
             return error;  // throw;
         }
         msvc6::DeleteCaughtException(error);
@@ -225,7 +227,7 @@ void OnSocketInitFailed(LobbySession* self, framework::CException* error) {
 }
 
 void OpenSocket(LobbySession* self) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     void* rethrown = nullptr;
     __try {
         rethrown = OpenLoop(self);
@@ -319,13 +321,11 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         OpenSocket(session);
         // The protocol's listener is the session's message handler part
         // (+0x48; its virtual functions are the handlers), its second
-        // argument the address of the session's own socket address (kept
-        // as a number, CLobbyProtocol +0x40).
+        // argument the session's own socket address.
         lobby::CLMMessageHandler* const handler = session;
-        const auto local = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(session->local.get()));
         session->connection =
-            NewObject(c, kProtocolBytes, S3RE_CALL(kProtocolConstruct, Lobby_CLobbyProtocol_Construct), handler, local,
-                      kProtocolArg);
+            NewObject(c, kProtocolBytes, S3RE_CALL(kProtocolConstruct, Lobby_CLobbyProtocol_Construct), handler,
+                      session->local.get(), kProtocolArg);
         if (session->connection == nullptr) {
             ThrowOutOfMemory(texts::kLpProtocol.c_str(), kProtocolLine);
         }

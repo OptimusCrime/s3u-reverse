@@ -195,7 +195,7 @@ s3re::game::lobby::ChatMessage* __fastcall ChatMessageVector_Index(VectorBase* s
 std::uint32_t __fastcall LobbyChatMessageVector_Resize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 void* __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);  // watcom/vector_insert.cpp
+std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -214,8 +214,8 @@ std::uint8_t __fastcall GameSettings_Option2A(const GameSettings* self, void*); 
 msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc6::String* source);  // framework/wide_strings.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
+std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);  // framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
 
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);  // net/lobby_player_records.cpp
 
@@ -304,7 +304,9 @@ void EraseAndFreeMessage(String* s) {
 // --- PollLobbyChat ---------------------------------------------------------
 
 using lobby_frames::Address;
+#if S3RE_WITH_TESTS
 using lobby_frames::Call;
+#endif
 using lobby_frames::Cleanups;
 using watcom::VectorBase;
 
@@ -423,17 +425,6 @@ constexpr std::uint32_t kGameFlagNotValid = 2;
 constexpr std::int32_t kNoWinner = -1;
 constexpr std::uint8_t kNoBuildingOwner = 0xff;  // Building::owner of a free record
 
-// Lobby::CGamePlayerStatus (24 bytes).
-struct PlayerStatus {
-    std::int32_t player;
-    std::uint32_t lobbyId;
-    std::int32_t team;
-    std::int32_t race;
-    std::uint32_t unk10;  // always 0 here
-    std::uint32_t flags;  // 4: no setup (+0x64 0xff), 1 / 2: the setup's +0x5c is 2 / 3
-};
-static_assert(sizeof(PlayerStatus) == kPlayerStatusBytes);
-
 bool IsMilitary(const layout::Building& building) {
     const BuildingType type = TypeOf(building);
     return type == BuildingType::SmallTower || type == BuildingType::LargeTower || type == BuildingType::Castle;
@@ -454,13 +445,13 @@ const DirkPlayer* SetupOf(std::uint32_t player) {
 
 // Adds every playing player's record; true when a ladder game has a player
 // without a lobby id.
-bool CollectPlayers(CLogicThread* self, VectorBase* v, PlayerStatus* record) {
+bool CollectPlayers(CLogicThread* self, VectorBase* v, lobby::GamePlayerStatus* record) {
     bool invalid = false;
     for (std::uint32_t p = 0; p < kPlayers; ++p) {
         if (self->world->players[p].active == 0) {
             continue;
         }
-        record->player = static_cast<std::int32_t>(p);
+        record->player = p;
         record->lobbyId = self->world->per_player_1195d7c[p];
         if (IsLadderGame() && record->lobbyId == 0) {
             invalid = true;
@@ -482,7 +473,7 @@ bool CollectPlayers(CLogicThread* self, VectorBase* v, PlayerStatus* record) {
         if (v->length > 0) {
             v->Find(record, kFindMode, &index);
         }
-        S3RE_CALL(kStatusInsertAt, watcom::GamePlayerStatusInsertAt)(v, nullptr, index, Address(record));
+        S3RE_CALL(kStatusInsertAt, watcom::GamePlayerStatusInsertAt)(v, nullptr, index, record);
     }
     return invalid;
 }
@@ -536,8 +527,8 @@ void SendResult(Cleanups& c, CLogicThread* self, VectorBase* v, std::uint32_t fl
 void SendStatus(Cleanups& c, CLogicThread* self, std::uint8_t force) {
     VectorBase v{};
     ConstructStatusVector(c, &v);
-    PlayerStatus record;
-    S3RE_CALL(kClearPlayerStatus, Lobby_ZeroSixDwords_5ec1e0)(&record, nullptr);
+    lobby::GamePlayerStatus record;
+    S3RE_CALL(kClearPlayerStatus, Lobby_ZeroSixDwords_5ec1e0)(&record.player, nullptr);
     if (self->lobby != nullptr &&
         static_cast<std::uint8_t>(self->lobby->IsLoggedIn()) != 0) {
         const bool invalid = CollectPlayers(self, &v, &record);

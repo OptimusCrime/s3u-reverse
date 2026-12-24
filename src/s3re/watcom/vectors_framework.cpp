@@ -28,8 +28,6 @@
 
 namespace s3re::watcom {
 
-namespace vt = game::vtables;
-
 using game::ddraw::SurfaceDesc;
 using game::framework::DirectDrawDevice;
 

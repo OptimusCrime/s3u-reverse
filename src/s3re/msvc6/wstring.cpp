@@ -135,7 +135,7 @@
 
 namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall std_wstring_Eos(s3re::game::framework::WideString* self, void* edx, std::uint32_t n);  // framework/framework_small.cpp
+std::uint32_t __fastcall std_wstring_Eos(msvc6::WString* self, void* edx, std::uint32_t n);  // framework/framework_small.cpp
 std::uint16_t* __fastcall UI_MoveWords(std::uint16_t* to, const std::uint16_t* from,
                                        std::uint32_t count);  // ui/ui_control_members.cpp
 std::uint16_t* __fastcall UI_CopyWords_418fb0(std::uint16_t* to, const std::uint16_t* from,
@@ -222,7 +222,7 @@ void CallSplit(WString* s) {
     s->Split();
 }
 void CallEos(WString* s, std::uint32_t n) {
-    S3RE_CALL(0x00428880, game::std_wstring_Eos)(reinterpret_cast<s3re::game::framework::WideString*>(s), nullptr, n);
+    S3RE_CALL(0x00428880, game::std_wstring_Eos)(s, nullptr, n);
 }
 // UI_MoveWords 0x418cf0 (fastcall: to, from; count on the stack).
 void CallMoveWords(std::uint16_t* to, const std::uint16_t* from, std::uint32_t count) {

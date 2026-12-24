@@ -52,7 +52,7 @@
 
 namespace s3re::watcom {
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            std::uint32_t value);  // watcom/vector_insert.cpp
+                                            const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

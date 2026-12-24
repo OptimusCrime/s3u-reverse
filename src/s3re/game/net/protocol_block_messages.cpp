@@ -51,6 +51,7 @@
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/except.h"
 #include "watcom/vector_base.h"
 #include "watcom/skip_list.h"
 
@@ -63,7 +64,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
+void* __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 void __fastcall Lobby_MessageBlockPair_Destroy(lobby_protocol::MessageBlockPair* self, void*);  // game/net/protocol_player_index_copy.cpp
 }  // namespace s3re::game
@@ -85,7 +86,7 @@ std::uint32_t __fastcall ElementVectorDestructor_60a130(::s3re::watcom::VectorBa
                                                         void*);  // watcom/vectors_protocol.cpp
 std::uint32_t __fastcall LobbyMessageVector_BareResize(::s3re::watcom::VectorBase* self, void* edx,
                                                        std::uint32_t n);  // watcom/protocol_vectors.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

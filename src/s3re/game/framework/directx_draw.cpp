@@ -380,7 +380,7 @@ S3RE_HOOK(0x005bed10, DirectX_CDirectDraw_DDEnumDisplayModes, decltype(&DirectX_
 // Purpose: Lists the display modes of the device (the game collects them
 // for the resolution check).
 std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(framework::CDirectDraw* self, void* /*edx*/, std::uint32_t flags,
-                                                                ddraw::SurfaceDesc* desc, framework::CGameDrawer* context, void* callback) {
+                                                                ddraw::SurfaceDesc* desc, framework::CGameDrawer* context, s3re::game::framework::EnumModesFn callback) {
     auto* const directDraw = self->directDraw;
     const std::int32_t hr = directDraw->EnumDisplayModes(flags, desc, context, callback);
     ThrowIfDDFailed(hr, texts::kDDEnumDisplayModes.c_str());
@@ -560,9 +560,8 @@ S3RE_HOOK(0x005bf2b0, DirectX_CSimpleSurface_SetDirectDraw, decltype(&DirectX_CS
 
 // Purpose: Sets the DirectDraw wrapper that creates and restores the
 // surface.
-std::uint32_t __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, void* owner) {
-    self->owner = static_cast<game::framework::CDirectDraw*>(owner);
-    return Address(owner);
+void __fastcall DirectX_CSimpleSurface_SetDirectDraw(s3re::game::framework::CSimpleSurface* self, void* /*edx*/, s3re::game::framework::CDirectDraw* owner) {
+    self->owner = owner;
 }
 
 S3RE_HOOK(0x005bf310, DirectX_CSurface_DDGetSurfaceDesc, decltype(&DirectX_CSurface_DDGetSurfaceDesc),

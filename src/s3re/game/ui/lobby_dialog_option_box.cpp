@@ -56,8 +56,8 @@ namespace ob {
 constexpr std::int32_t kBoxCount = 9;
 constexpr std::uint32_t kAllOptions = 0x1ff;
 constexpr std::uint32_t kDynamicCast = 0x0061f9f0;    // __RTDynamicCast (cdecl)
-const std::uint32_t kSourceType = type_descriptor::kCScreenElement;  // the element's type
-const std::uint32_t kButtonType = type_descriptor::kCButton;
+const msvc6::rtti::TypeDescriptor* const kSourceType = type_descriptor::kCScreenElement;  // the element's type
+const msvc6::rtti::TypeDescriptor* const kButtonType = type_descriptor::kCButton;
 constexpr std::uint32_t kSetFlagBits = 0x00444b00;    // Lobby_SetFlagBits (stdcall)
 }  // namespace ob
 

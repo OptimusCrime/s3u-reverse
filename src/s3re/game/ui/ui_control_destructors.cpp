@@ -62,7 +62,7 @@ namespace s3re::game {
 // ai/ai_constant_slots.cpp
 void NoOp();
 // framework/framework_small.cpp
-std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
+void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void*);
 
 using namespace ui;
 

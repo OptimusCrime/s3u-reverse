@@ -12,7 +12,7 @@ namespace s3re::game {
 
 s3re::game::framework::CWin32Handle* __fastcall Win32_CWin32Handle_Construct(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t b);
 void __fastcall Win32_CWin32Handle_Destroy(s3re::game::framework::CWin32Handle* self, void* edx);
-std::uint32_t __fastcall Win32_CWin32Handle_Set(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
+void* __fastcall Win32_CWin32Handle_Set(s3re::game::framework::CWin32Handle* self, void* edx, void* handle, std::uint32_t owned);
 s3re::game::framework::Win32Handle __fastcall CWin32Handle_GetHandle(const s3re::game::framework::CWin32Handle* self, void* edx);
 
 }  // namespace s3re::game
@@ -25,7 +25,7 @@ __forceinline s3re::game::framework::CWin32Handle* CWin32Handle::Construct(void*
 __forceinline void CWin32Handle::Destroy() {
     return S3RE_CALL(0x0060beb0, s3re::game::Win32_CWin32Handle_Destroy)(this, nullptr);
 }
-__forceinline std::uint32_t CWin32Handle::Set(void* handle, std::uint32_t owned) {
+__forceinline void* CWin32Handle::Set(void* handle, std::uint32_t owned) {
     return S3RE_CALL(0x0060bf00, s3re::game::Win32_CWin32Handle_Set)(this, nullptr, handle, owned);
 }
 __forceinline s3re::game::framework::Win32Handle CWin32Handle::GetHandle() const {

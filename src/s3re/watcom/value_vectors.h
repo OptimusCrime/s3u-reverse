@@ -31,7 +31,7 @@ namespace s3re::watcom {
 // watcom/string_vector.cpp, watcom/vector_insert.cpp
 std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int32_t index, const msvc6::String* value);
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 // watcom/vector_copies.cpp
 std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
 
@@ -74,8 +74,7 @@ struct IntVector : VectorBase {
     void AppendFrom(const std::int32_t* value) { InsertAt(length, value); }  // WCValOrderedVector<long>
     // Inserts the dword at `value` (a number or a pointer); grows by `grow`.
     std::uint32_t InsertAt(std::uint32_t index, const void* value) {
-        return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index),
-                                                         static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value)));
+        return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index), value);
     }
     std::uint32_t Assign(const VectorBase* from) {
         return S3RE_CALL(0x00463ab0, DwordVector_Assign)(this, nullptr, from);

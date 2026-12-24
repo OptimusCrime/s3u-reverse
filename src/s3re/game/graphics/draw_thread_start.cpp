@@ -43,6 +43,7 @@
 #include "test/unwind_marker.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/app_thread.h"
+#include "game/framework/exceptions.h"
 #include "msvc6/throw.h"
 
 #include <windows.h>
@@ -98,24 +99,18 @@ void StartDrawing(CDrawThread* self) {
 
 // DebugLog("DRAW: Error during Init %s", e->Describe()), the local string
 // destroyed.
-void LogDescription(void* caught) {
+void LogDescription(framework::CException* caught) {
     msvc6::String text{};
-    const msvc6::String* described = static_cast<framework::CException*>(caught)->Describe(&text);
+    const msvc6::String* described = caught->Describe(&text);
     GameDebugLog(texts::kDrawInitErrorText, msvc6::detail::CStr(described));
     msvc6::String_Destroy(&text, nullptr);
-}
-
-void DeleteCaught(void* caught) {
-    if (caught != nullptr) {
-        framework::DestructorOf(caught).DeletingDestructor(1);
-    }
 }
 
 enum class Handled { kNone, kAppNotActive, kDirectDraw, kWin32, kAll };
 
 struct Catch {
     Handled handled = Handled::kNone;
-    void* object = nullptr;
+    framework::CException* object = nullptr;
 };
 
 // The four catch clauses, in order: which one takes the exception (all of
@@ -148,7 +143,7 @@ int StartFilter(const EXCEPTION_POINTERS* info, Catch* out, msvc6::SavedExceptio
         return EXCEPTION_EXECUTE_HANDLER;
     case Handled::kDirectDraw:
         LogDescription(out->object);
-        return static_cast<framework::CException*>(out->object)->GetCode() == kDDErrNoExclusiveMode
+        return out->object->GetCode() == kDDErrNoExclusiveMode
                    ? EXCEPTION_EXECUTE_HANDLER
                    : EXCEPTION_CONTINUE_SEARCH;
     case Handled::kWin32:
@@ -165,17 +160,17 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
     switch (caught.handled) {
     case Handled::kAppNotActive:
         LogDescription(caught.object);
-        DeleteCaught(caught.object);
+        msvc6::DeleteCaughtException(caught.object);
         return;
     case Handled::kDirectDraw:
         if (saved->saved) {
             LogDescription(caught.object);
-            if (static_cast<framework::CException*>(caught.object)->GetCode() != kDDErrNoExclusiveMode) {
+            if (caught.object->GetCode() != kDDErrNoExclusiveMode) {
                 msvc6::Rethrow(saved);
             }
         }
         GameDebugLog(texts::kDrawNoExclusiveMode);
-        DeleteCaught(caught.object);
+        msvc6::DeleteCaughtException(caught.object);
         return;
     case Handled::kWin32:
         LogDescription(caught.object);
@@ -227,7 +222,7 @@ S3RE_HOOK(0x0042c390, CDrawThread_OnStart, decltype(&CDrawThread_OnStart), Origi
 
 namespace {
 
-const std::uintptr_t kIntThrowInfo = throw_info::kInt;
+const msvc6::ThrowInfo* const kIntThrowInfo = throw_info::kInt;
 
 struct Fake {
     void* const* vtable;
@@ -265,7 +260,7 @@ void MaybeThrow(std::uint32_t at) {
     if (g_script->throwAt != at) {
         return;
     }
-    static const std::uintptr_t kInfos[] = {throw_info::kAppNotActiveException, throw_info::kDirectDrawException,
+    static const msvc6::ThrowInfo* const kInfos[] = {throw_info::kAppNotActiveException, throw_info::kDirectDrawException,
                                             throw_info::kCHResultPointer};
     if (g_script->kind == 3) {
         static int value = 7;

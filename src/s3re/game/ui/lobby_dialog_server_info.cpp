@@ -59,7 +59,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 lobby::ImageDescription* __fastcall AssignTwoDwordsAndString_4499e0(lobby::ImageDescription* self, void* edx, lobby::ImageDescription* x);  // framework/string_members.cpp
 // framework/win32_thread_members.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void* edx, void* parent);
-std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*, const void* other);  // net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, void*, const lobby::ImageDescription* other);  // net/lobby_socket_address.cpp
 // ui/ui_list_vectors.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase* self, void*, std::int32_t index);
 }  // namespace s3re::game

@@ -39,7 +39,7 @@ struct CWin32Handle : CObject {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWin32Handle* Construct(void* handle, std::uint32_t b);
     void Destroy();
-    std::uint32_t Set(void* handle, std::uint32_t owned);
+    void* Set(void* handle, std::uint32_t owned);
     s3re::game::framework::Win32Handle GetHandle() const;
     // </generated methods>
 };
@@ -115,22 +115,6 @@ template <typename Object>
 Object* ObjectOfHandle(CWin32Handle* handle) {
     return &static_cast<Object&>(*handle);
 }
-
-// A Watcom list as plain memory, for a class that isn't converted yet (the
-// lobby session's status list; watcom/value_slist.h has the real classes).
-struct PtrSList {
-    std::uint32_t vtable;                       // +0x00
-    std::uint32_t unk04;
-    watcom::SLink* last;                        // +0x08
-    std::int32_t count;                         // +0x0c
-    watcom::IsvSList::Allocator allocator;      // +0x10
-    watcom::IsvSList::Deallocator deallocator;  // +0x14
-
-    watcom::IsvSList& Virtual() { return *reinterpret_cast<watcom::IsvSList*>(this); }
-    std::uint32_t Insert(watcom::SLink* link) { return Virtual().Insert(link); }
-    watcom::SLink* Get(std::int32_t index) { return Virtual().Get(index); }
-};
-static_assert(sizeof(PtrSList) == sizeof(watcom::IsvSList));
 
 // Win32::CWin32WaitableBag<T>: a list of objects derived from CWin32Waitable
 // that a thread waits for (T = CWin32Waitable) or that belong to the application

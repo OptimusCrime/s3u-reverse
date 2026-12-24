@@ -65,6 +65,7 @@
 #include "test/scene.h"
 #include "game/call.h"
 #include "game/fileformats/map_file_test_support.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
@@ -224,9 +225,9 @@ void CopyMissionFile() {
 }
 
 struct CaughtHResult {
-    void* object = nullptr;
+    framework::CException* object = nullptr;
     void* thrown = nullptr;
-    std::uintptr_t info = 0;
+    const msvc6::ThrowInfo* info = nullptr;
 };
 
 int CatchCHResult(const EXCEPTION_RECORD* record, CaughtHResult* caught) {
@@ -236,14 +237,14 @@ int CatchCHResult(const EXCEPTION_RECORD* record, CaughtHResult* caught) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
     caught->object = match.object;
-    caught->thrown = *reinterpret_cast<void* const*>(record->ExceptionInformation[1]);
-    caught->info = record->ExceptionInformation[2];
+    caught->thrown = match.thrown;
+    caught->info = match.info;
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
 // The catch block 0x409a0e.
 void HandleCopyError(const CaughtHResult& caught) {
-    if (static_cast<framework::CException*>(caught.object)->GetCode() == kPathNotFound) {
+    if (caught.object->GetCode() == kPathNotFound) {
         g_importMessageBoxA.get()(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, MB_OK);
         msvc6::DeleteCaughtException(caught.object);
         Exit(kExitFailure);

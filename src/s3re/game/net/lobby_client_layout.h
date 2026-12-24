@@ -45,12 +45,12 @@ namespace s3re::game::lobby {
 
 // Lobby::CGamePlayerStatus (the six dwords the game status message sends).
 struct GamePlayerStatus {
-    std::uint32_t f00;
-    std::uint32_t f04;
-    std::uint32_t f08;
-    std::uint32_t f0c;
-    std::uint32_t f10;
-    std::uint32_t f14;
+    std::uint32_t player;   // +0x00 the slot in the game (0..19); the sort key
+    std::uint32_t lobbyId;  // +0x04 the lobby's id of the player (0: none)
+    std::uint32_t team;     // +0x08
+    std::uint32_t race;     // +0x0c
+    std::uint32_t unk10;    // +0x10 always 0 when the game fills it in
+    std::uint32_t flags;    // +0x14 4: no setup (+0x64 0xff), 1 / 2: the setup's +0x5c is 2 / 3
 };
 static_assert(sizeof(GamePlayerStatus) == 0x18);
 
@@ -275,7 +275,7 @@ struct Group {
     s3re::msvc6::String* GetName(s3re::msvc6::String* result);
     std::uint32_t GetPlayerCount();
     s3re::game::lobby::PlayerVector* GetPlayers();
-    std::uint32_t GetServerNumbers(std::uint32_t result);
+    std::uint32_t* GetServerNumbers(std::uint32_t* result);
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
     s3re::watcom::VectorBase* GetTextIds();
     std::uint32_t InsertVector9c(s3re::game::lobby::Player* value);
@@ -408,7 +408,7 @@ struct LobbyClient : framework::CObject {
     void Forward_5cba60(std::uint32_t a0);
     s3re::game::lobby::GroupVector* GetGroups(s3re::game::lobby::GroupVector* result);
     s3re::game::lobby::Player* GetOwnPlayer(s3re::game::lobby::Player* result);
-    std::uint32_t GetPatchInfos(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, std::uint32_t a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
+    std::uint32_t GetPatchInfos(std::uint32_t a0, std::uint32_t a1, std::uint32_t a2, s3re::watcom::VectorBase* files, s3re::watcom::VectorBase* versions, s3re::watcom::VectorBase* ids, std::uint32_t* dword);
     s3re::game::lobby::PrivateChatVector* GetPrivateChats(s3re::game::lobby::PrivateChatVector* result);
     std::uint32_t GetTextMessage(std::uint32_t id, s3re::msvc6::String* text, s3re::watcom::VectorBase* arguments);
     std::uint32_t IsLoggedIn();
@@ -516,6 +516,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
 
     // <generated methods: python tools/class_methods.py gen>
     void AddChatMessage(s3re::game::lobby::ChatMessage* message);
+    void AdjustConnectionTimeout(std::uint32_t timeout);
     std::uint32_t AnswerPrivateChat(const s3re::game::lobby::PrivateChat* key, std::uint32_t accept);
     void ClosePrivateChat(const s3re::game::lobby::PrivateChat* key);
     std::uint32_t CreateGameGroup(const s3re::game::lobby::Group* parent, const s3re::msvc6::String* a2, const s3re::msvc6::String* a3, std::uint32_t flags, const s3re::msvc6::String* a5, std::uint32_t a6, const s3re::game::framework::Guid* guid, std::uint32_t a8, std::uint32_t a9, std::uint32_t a10, std::uint32_t a11, std::uint32_t a12, const void* a13, std::uint32_t a14);
@@ -523,7 +524,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void Destroy();
     s3re::game::lobby::GroupVector* GetMember11c();
     s3re::game::lobby::Player* GetOwnPlayer(s3re::game::lobby::Player* result);
-    std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t files, std::uint32_t versions, std::uint32_t ids, std::uint32_t dword);
+    std::uint32_t GetPatchInfos(std::uint32_t a, std::uint32_t b, std::uint32_t c, s3re::watcom::VectorBase* files, s3re::watcom::VectorBase* versions, s3re::watcom::VectorBase* ids, std::uint32_t* dword);
     s3re::game::lobby::Player* GetPrivateChatPartner(s3re::game::lobby::Player* result, const s3re::game::lobby::SocketAddress* id);
     s3re::game::lobby::PrivateChatVector* GetPrivateChats(s3re::game::lobby::PrivateChatVector* result);
     std::uint32_t GetTextMessage(std::uint32_t id, s3re::msvc6::String* text, s3re::watcom::VectorBase* arguments);
@@ -535,7 +536,6 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     void ReportConnectionError(s3re::game::framework::CException* error);
     void SendGameStatus(const s3re::game::lobby::Group* group, const s3re::msvc6::String* a2, s3re::watcom::VectorBase* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
-    void SendLocked(std::uint32_t timeout);
     void SendPrivateChatMessage(const s3re::game::lobby::PrivateChat* key, const s3re::msvc6::String* text);
     void SetVector60(const s3re::watcom::VectorBase* other);
     void StopHelperThread();

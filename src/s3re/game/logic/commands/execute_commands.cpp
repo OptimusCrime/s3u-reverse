@@ -45,6 +45,7 @@
 #include "game/enums/commands.h"
 #include "game/enums/terrain.h"
 #include "game/enums/directions.h"
+#include "game/framework/exceptions.h"
 
 #include <windows.h>
 
@@ -810,7 +811,7 @@ void ExecuteMessages(CLogicThread* thread, FrameLocals& frame, std::uint32_t& st
 constexpr char kTimeoutPointerName[] = ".PAVCTimeout@Win32@@";
 
 struct CaughtTimeout {
-    void* object = nullptr;
+    framework::CException* object = nullptr;
 };
 
 int TimeoutFilter(const EXCEPTION_RECORD* record, CaughtTimeout* caught) {
@@ -856,7 +857,7 @@ std::uint32_t __fastcall CLogicThread_ExecuteCommands(CLogicThread* self, void*)
     commands::CaughtTimeout caught;
     if (commands::ExecuteMessagesGuarded(self, &frame, &stepped, &caught) && caught.object != nullptr) {
         // 0x53b823: delete the exception (deleting destructor, vtable slot 0).
-        framework::DestructorOf(caught.object).DeletingDestructor(1);
+        delete caught.object;
     }
     return stepped;
 }

@@ -51,9 +51,6 @@
 
 namespace s3re::watcom {
 
-// Our replacement called here (S3RE_CALL, game/call.h; watcom/ptr_vector.cpp).
-struct PtrVector;
-
 namespace {
 
 constexpr std::uint32_t kChunkDescriptionSize = 0x120;
@@ -91,9 +88,8 @@ bool Reallocate(VectorBase* self, std::uint32_t n, std::uint32_t size, bool clam
     return true;
 }
 
-// (value: the address of the element to insert, as the hooks get it.)
-std::uint32_t InsertAt(VectorBase* self, std::int32_t index, std::uint32_t value, std::uint32_t size) {
-    const void* const source = reinterpret_cast<const void*>(static_cast<std::uintptr_t>(value));
+// (source: the element to insert.)
+std::uint32_t InsertAt(VectorBase* self, std::int32_t index, const void* source, std::uint32_t size) {
     if (index > static_cast<std::int32_t>(self->length)) {
         index = static_cast<std::int32_t>(self->length);
     } else if (index < 0) {
@@ -134,7 +130,7 @@ constexpr std::uint32_t kFindInsertPoint = 3;               // its mode, as the 
 }  // namespace
 
 using VectorResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using InsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, std::uint32_t value);
+using InsertAtFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::int32_t index, const void* value);
 
 // Purpose: Resizes the map file's vector of chunk descriptions (its bare
 // part / the ordered vector, which also shortens its length).
@@ -148,16 +144,16 @@ std::uint32_t __fastcall ChunkDescriptionResize(VectorBase* self, void*, std::ui
 // Purpose: Inserts a value into a Watcom vector at a position (the UI's
 // child and font lists, id lists of the menus and the network; the map
 // file's chunk descriptions), growing it by its step when full.
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value) {
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, 4);
 }
-std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value) {
+std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, kChunkDescriptionSize);
 }
 
 // Purpose: Inserts a player status into the game setup's sorted vector of
 // Lobby::CGamePlayerStatus records (Volker\LogicInit.cpp).
-std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value) {
+std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, kGamePlayerStatusSize);
 }
 
@@ -172,7 +168,7 @@ std::uint32_t __fastcall UShortVectorResize(VectorBase* self, void*, std::uint32
 
 // Purpose: Inserts a 16-bit value into a Watcom vector (the player setup's
 // id list).
-std::uint32_t __fastcall UShortVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value) {
+std::uint32_t __fastcall UShortVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
     return InsertAt(self, index, value, kUShortSize);
 }
 
@@ -343,9 +339,8 @@ bool CompareInsert(test::Context& ctx, InsertAtFn original, InsertAtFn candidate
         std::vector<std::uint8_t> value(size);
         ctx.rng().Fill(value.data(), value.size());
         VectorBase a = Instantiate(s), b = Instantiate(s);
-        const auto pointer = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(value.data()));
-        const std::uint32_t ra = original(&a, nullptr, index, pointer);
-        const std::uint32_t rb = candidate(&b, nullptr, index, pointer);
+        const std::uint32_t ra = original(&a, nullptr, index, value.data());
+        const std::uint32_t rb = candidate(&b, nullptr, index, value.data());
         // Defined elements: the old block's (or after a reallocation the
         // copied ones), then moved one up from the insertion point on.
         std::vector<bool> defined(s.vector.capacity + 8);
@@ -481,7 +476,7 @@ std::uint32_t __fastcall WrongIndex(VectorBase* self, void* edx, std::int32_t in
 }
 
 // Wrong: a negative index is used as the length.
-std::uint32_t __fastcall WrongInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value) {
+std::uint32_t __fastcall WrongInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {
     return InsertAt(self, index < 0 ? static_cast<std::int32_t>(self->length) : index, value, 4);
 }
 // Wrong: the bare resize clamps the length too.

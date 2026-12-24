@@ -165,7 +165,6 @@ std::uint32_t __fastcall StringVectorDestructor_459550(s3re::watcom::KeyValue<s3
 namespace {
 
 constexpr std::uintptr_t kStringVectorResize = 0x0040a580;  // StringVector_Resize (ours)
-constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string (ours)
 
 // The copy constructor as the vector code inlines it.
 void CopyConstruct(String* to, std::uint8_t allocator, const String* from) {

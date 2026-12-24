@@ -28,8 +28,5 @@ inline void* GameOperatorNew(std::uint32_t size) {
 inline std::uint32_t GameOperatorDelete(void* block) {
     return S3RE_CALL(kOperatorDelete, Crt_OperatorDelete)(block);
 }
-inline std::uint32_t GameOperatorDelete(std::uintptr_t block) {
-    return GameOperatorDelete(reinterpret_cast<void*>(block));
-}
 
 }  // namespace s3re::msvc6

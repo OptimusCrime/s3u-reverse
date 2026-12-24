@@ -110,7 +110,7 @@ inline std::uint32_t __fastcall FakeWait(MessageQueue* queue, void*, std::uint32
         static FakeTimeout object;
         static FakeTimeout* thrown;
         thrown = &object;
-        const std::uintptr_t kTimeoutPointerThrowInfo = throw_info::kCTimeoutPointer;
+        const msvc6::ThrowInfo* const kTimeoutPointerThrowInfo = throw_info::kCTimeoutPointer;
         msvc6::ThrowObject(&thrown, kTimeoutPointerThrowInfo);
     }
     return 1;

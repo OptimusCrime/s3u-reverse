@@ -262,7 +262,7 @@ def gfx_id(rng, pool) -> int:
     return rng.randrange(4) << 16 | rng.choice([0, 1, 2, 5, 9, rng.randrange(40)])
 
 SPECS += [
-    Spec("WCIsvListBase_Destroy", 0x0060b5a0, "thiscall", [], presets=field_or_zero(8, SCRATCH)),
+    Spec("WCIsvListBase_Destroy", 0x0060b5a0, "thiscall", [], presets=field_or_zero(8, SCRATCH), eax_mask=0),
     Spec("WCIsvList_Insert", 0x0060b430, "thiscall", [one_of(WORLD_BASE + SCRATCH + SCRATCH_SLOT_BYTES)],
          presets=lambda rng, pool, args: [(8, rng.choice([0, WORLD_BASE + SCRATCH]), 4)]),
     Spec("WCIntVector_Construct", 0x004376b0, "thiscall", [small_or_anything(0, 6), anything], new_fails=0.2),
@@ -1395,7 +1395,7 @@ SPECS += [
              virtuals=ddw_com((0x34, 2, {}))),
     ddw_spec("DirectX_CSimpleSurface_GetInterface", 0x005bf1e0, [], "surface", null_interface=0.3),
     ddw_spec("DirectX_CSurface_UseOwnInterfaceForDrawing", 0x005bf2a0, [], "surface"),
-    ddw_spec("DirectX_CSimpleSurface_SetDirectDraw", 0x005bf2b0, [anything], "surface"),
+    ddw_spec("DirectX_CSimpleSurface_SetDirectDraw", 0x005bf2b0, [anything], "surface", eax_mask=0),
     ddw_spec("DirectX_CSurface_DDGetSurfaceDesc", 0x005bf310, [], "surface",
              virtuals=ddw_com(DDW_GET_SURFACE_DESC, DDW_SETRECT), effects=DDW_SURFACE_EFFECTS),
     ddw_spec("DirectX_CSurface_RestoreIfLost", 0x005bf390, [], "surface",
@@ -5392,7 +5392,7 @@ SPECS += [
     dpp_spec("DirectX_CLocalPlayer_CreateWithDefaultFlags", 0x005c12b0, [anything] * 3, presets=dpp_fake_self,
              virtuals={0x18: 4}),
     dpp_spec("DirectX_CLocalPlayer_Create", 0x005c12d0, [one_of(DPP_NAME_PTR), anything, anything, anything],
-             presets=dpp_with_event, virtuals=dpw_com((0x18, 7, {})), virtual_effects={0x18: DPP_ID_OUT}),
+             presets=dpp_with_event, virtuals=dpw_com((0x18, 7, {})), virtual_effects={0x18: DPP_ID_OUT}, eax_mask=0),
     dpp_spec("DirectX_CLocalPlayer_Clear", 0x005c1350, []),
     # Receive answers DPERR_NOMESSAGES in about one call in four.
     dpp_spec("DirectX_CLocalPlayer_Receive", 0x005c1380, [anything, anything, anything],
@@ -5973,7 +5973,7 @@ SPECS += [
                       0x005bb0b0: (1, "thiscall", "this", None, nsg_desc_record)}),
     Spec("DirectX_CGameLocalPlayer_Create", 0x005bd680, "thiscall", [anything, anything, anything, anything],
          presets=nsg_player_session, new_fails=0.1, callees={0x005c12d0: (4, "thiscall", "probe")},
-         virtuals=NSG_FIND, virtual_effects=NSG_FIND_EFFECTS),
+         virtuals=NSG_FIND, virtual_effects=NSG_FIND_EFFECTS, eax_mask=0),
     Spec("DirectX_CGameLocalPlayer_Receive", 0x005bd490, "thiscall",
          [one_of(WORLD_BASE + 0x400), one_of(WORLD_BASE + 0x500), one_of(0, WORLD_BASE + 0x600)],
          eax_mask=0xFF, presets=nsg_player_session,

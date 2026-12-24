@@ -25,6 +25,7 @@
 // the inline destroy (String_Destroy of the host name at +0x14).
 
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
@@ -47,7 +48,7 @@ namespace s3re::game {
 void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t address, std::uint32_t port);
 lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void* edx, const void* sockaddr);
 void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
-void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
+lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
 std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
@@ -71,7 +72,7 @@ constexpr std::size_t kWsaDataBytes = 0x190;      // sizeof(WSADATA)
 constexpr char kCSocketErrorPointerName[] = ".PAVCSocketError@Lobby@@";
 
 
-int CatchSocketError(const EXCEPTION_RECORD* record, void** caught) {
+int CatchSocketError(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, kCSocketErrorPointerName);
     if (!match.matched) {
@@ -129,7 +130,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
 }
 
 void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         OpenTestSocket(config, local);
     } __except (CatchSocketError(GetExceptionInformation()->ExceptionRecord, &caught)) {
@@ -148,7 +149,7 @@ void __fastcall GameConfig_CheckWinsock(GameConfig* self, void*) {
     msvc6::ObjectBytes<SocketAddress> local;
     Lobby_CSocketAddress_Construct(local.get(), nullptr, 0, 0);
     __try {
-        std::uint32_t loader = 0;  // the CWinsockLoader (an empty object)
+        lobby::CWinsockLoader loader;  // (an empty object)
         Lobby_CWinsockLoader_Construct(&loader, nullptr);
         config->winsock_works = 1;
         std::uint8_t data[kWsaDataBytes];

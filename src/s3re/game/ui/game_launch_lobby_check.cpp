@@ -68,7 +68,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
 // framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);
+::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);
 // framework/game_config_lobby.cpp
 // framework/win32_locks.cpp
 // graphics/graphics_helpers.cpp
@@ -192,7 +192,7 @@ void __fastcall CGameLaunchDialog_CheckLobbyConnection(CGameLaunchDialog* self, 
     const std::uint8_t allocator = 0;  // the original's uninitialized byte (see the header)
     volatile int state = -1;
     __try {
-        S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810)(Addr(&frame.status), nullptr);
+        S3RE_CALL(kSetupClear, Lobby_ZeroThreeDwords_5dc810)(&frame.status, nullptr);
         frame.lock1.Lock(self->shared->GetLock());
         state = 0;
         if (self->shared->online == 0) {

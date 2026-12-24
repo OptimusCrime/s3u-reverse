@@ -12,7 +12,6 @@ namespace s3re::game {
 
 s3re::game::framework::CDirectDraw* __fastcall DirectX_CDirectDraw_Construct(s3re::game::framework::CDirectDraw* self, void* edx, const s3re::game::framework::CDirectDraw* other);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(s3re::game::framework::CDirectDraw* self, void* edx, s3re::game::ddraw::SurfaceDesc* desc, s3re::game::ddraw::Surface** out);
-std::uint32_t __fastcall DirectX_CDirectDraw_DDEnumDisplayModes(s3re::game::framework::CDirectDraw* self, void* edx, std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, s3re::game::framework::CGameDrawer* context, void* callback);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDGetCaps(s3re::game::framework::CDirectDraw* self, void* edx, void* driverCaps, void* helCaps);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDGetDisplayMode(s3re::game::framework::CDirectDraw* self, void* edx, s3re::game::ddraw::SurfaceDesc* desc);
 std::uint32_t __fastcall DirectX_CDirectDraw_DDRestoreDisplayMode(s3re::game::framework::CDirectDraw* self, void* edx);
@@ -29,9 +28,6 @@ __forceinline s3re::game::framework::CDirectDraw* CDirectDraw::Construct(const s
 }
 __forceinline std::uint32_t CDirectDraw::DDCreateSurface(s3re::game::ddraw::SurfaceDesc* desc, s3re::game::ddraw::Surface** out) {
     return S3RE_CALL(0x005bec80, s3re::game::DirectX_CDirectDraw_DDCreateSurface)(this, nullptr, desc, out);
-}
-__forceinline std::uint32_t CDirectDraw::DDEnumDisplayModes(std::uint32_t flags, s3re::game::ddraw::SurfaceDesc* desc, s3re::game::framework::CGameDrawer* context, void* callback) {
-    return S3RE_CALL(0x005bed10, s3re::game::DirectX_CDirectDraw_DDEnumDisplayModes)(this, nullptr, flags, desc, context, callback);
 }
 __forceinline std::uint32_t CDirectDraw::DDGetCaps(void* driverCaps, void* helCaps) {
     return S3RE_CALL(0x005bedb0, s3re::game::DirectX_CDirectDraw_DDGetCaps)(this, nullptr, driverCaps, helCaps);

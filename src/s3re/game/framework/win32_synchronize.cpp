@@ -75,7 +75,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-std::uint32_t __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle,
+void* __fastcall Win32_CWin32Handle_Set(framework::CWin32Handle* self, void* /*edx*/, void* handle,
                                                 std::uint32_t owned);  // framework/framework_small.cpp
 void __fastcall Win32_ThrowTimeout(const char* text, const char* file,
                                    std::int32_t line);  // framework/win32_throwers.cpp
@@ -140,7 +140,7 @@ std::uint32_t Verify(std::uint32_t result, const char* expression, const char* f
 }
 
 // The Create members: VERIFY(handle != NULL), then the handle is kept.
-std::uint32_t KeepHandle(framework::CWin32Waitable* self, void* handle, const GameText& expression, std::uint32_t line) {
+void* KeepHandle(framework::CWin32Waitable* self, void* handle, const GameText& expression, std::uint32_t line) {
     if (handle == nullptr) {
         ThrowLastError(expression.c_str(), texts::kSynchronizeFile.c_str(), line);
     }
@@ -155,7 +155,7 @@ void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
 void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner, const char* name);
@@ -220,7 +220,7 @@ S3RE_HOOK(0x0060c7a0, Win32_CSemaphore_Create, Member4Fn, Original_Win32_CSemaph
           Win32_CSemaphore_Create);
 
 // Purpose: creates the Windows semaphore of a CSemaphore.
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
                                                  std::uint32_t initial, std::uint32_t maximum, const char* name) {
     void* const handle = g_importCreateSemaphoreA.get()(security,
                                                          static_cast<std::int32_t>(initial),

@@ -46,6 +46,7 @@
 #include "test/scene.h"
 #include "test/unwind_marker.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 
 #include <windows.h>
 
@@ -78,13 +79,13 @@ using DescribeFn = String*(__fastcall*)(void* self, void* edx, String* out);
 using ConcatTextLeftFn = String*(__fastcall*)(String* self, const char* left, const String* right);
 
 // The catch blocks' message: s = e->Describe(), msg = text + s.
-void BuildMessage(void* caught, String* described, String* message) {
-    const String* s = static_cast<framework::CException*>(caught)->Describe(described);
+void BuildMessage(framework::CException* caught, String* described, String* message) {
+    const String* s = caught->Describe(described);
     msvc6::Join(message, texts::kCDOpenError.c_str(), s);
 }
 
 // The first try's clause: CMCIException* only.
-int OpenFilter(const EXCEPTION_RECORD* record, void** caught) {
+int OpenFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
     if (!match.matched) {
@@ -96,7 +97,7 @@ int OpenFilter(const EXCEPTION_RECORD* record, void** caught) {
 
 // The try block of 0x615520 and its catch.
 void CreateAndOpen(CCDAudio* self) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         self->CreateCallbackWindow();
         self->Open();
@@ -116,7 +117,7 @@ void CreateAndOpen(CCDAudio* self) {
 // unwinding), then catch (...): saved, closed and rethrown after the
 // unwinding (`*caught` stays null). An exception that can't be saved (none
 // of the game's) is closed in the search phase and passed on.
-int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudio* self, void** caught,
+int SetTimeFormatFilter(const EXCEPTION_POINTERS* info, CCDAudio* self, framework::CException** caught,
                         msvc6::SavedException* saved) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCMCIExceptionPointer, kMCIExceptionName);
@@ -144,7 +145,7 @@ std::uint32_t __fastcall Win32_CCDAudio_Init(CCDAudio* self, void*, void* instan
     if (self->device == 0) {
         return 0;
     }
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     msvc6::SavedException saved;
     saved.saved = false;
     std::uint32_t eax = 0;
@@ -277,7 +278,7 @@ std::uint32_t __fastcall WrongInit(CCDAudio* self, void*, void* instance, void* 
     if (self->device == 0) {
         return 0;
     }
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     std::uint32_t eax = 0;
     __try {
         eax = self->SetTimeFormatTMSF();

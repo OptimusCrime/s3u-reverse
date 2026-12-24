@@ -382,9 +382,10 @@ int ThrowFilter(const EXCEPTION_POINTERS* info, Thrown* out) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
     out->threw = true;
-    void* const object = *reinterpret_cast<void* const*>(record->ExceptionInformation[1]);
+    framework::CException* const object =
+        *reinterpret_cast<framework::CException* const*>(record->ExceptionInformation[1]);
     if (object != nullptr) {
-        const auto* bytes = static_cast<const std::uint8_t*>(object);
+        const auto* bytes = reinterpret_cast<const std::uint8_t*>(object);
         std::memcpy(&out->vtable, bytes, 4);
         std::memcpy(&out->code, bytes + 0x18, 4);
         const char* text = nullptr;

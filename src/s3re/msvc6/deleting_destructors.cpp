@@ -245,8 +245,8 @@
 
 // Shared code called here under the names of our aliases (S3RE_FOLDED).
 namespace s3re::watcom {
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);       // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
+void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);       // watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -309,15 +309,6 @@ void VirtualBaseDestructor(Destructor destructor, Object* self) {
     S3RE_CALL(0x004156b0, game::CScreenElement_Destroy)(&game::ui::CompleteElement(*self), nullptr);
 }
 
-// The same for the five that game/ui declares with a result (what
-// ~CScreenElement leaves in EAX; no caller uses it).
-template <typename Object, typename Destructor>
-std::uint32_t VirtualBaseDestructorResult(Destructor destructor, Object* self) {
-    destructor(game::ui::ElementPlace(self), nullptr);
-    return S3RE_CALL_AS(0x004156b0, game::CScreenElement_Destroy, std::uint32_t(__fastcall*)(game::ui::CScreenElement*, void*))(
-        &game::ui::CompleteElement(*self), nullptr);
-}
-
 // ~CImageButton (0x0041b630) and ~CAnimatedButton (0x0042a280) are ~CButton:
 // the thunks move `this` from the place of the element in their class to its
 // place in a CButton and jump there.
@@ -332,11 +323,9 @@ void __fastcall CAnimatedButton_Destroy(game::ui::ElementThis<game::ui::CAnimate
 S3RE_FOLDED(0x0041b630, AdjustorThunk_41b630, CImageButton_Destroy);
 S3RE_FOLDED(0x0042a280, AdjustorThunk_42a280, CAnimatedButton_Destroy);
 
-// The library's exception bases, whose destructors (typed as words where they
-// are defined, watcom/list_iterators.cpp) only store the vtables.
-void __fastcall WCIterExcept_Destroy(watcom::WCIterExcept* self, void*) { watcom::DestroyInPlace(self); }
+// The skip lists' base: its destructor (watcom/list_iterators.cpp, shared
+// with every container's base WCExcept) only stores the vtable.
 void __fastcall WCSkipNonTempBase_Destroy(watcom::WCSkipNonTempBase* self, void*) { watcom::DestroyInPlace(self); }
-S3RE_FOLDED(0x00499620, watcom::WCIterExcept_Destroy, WCIterExcept_Destroy);
 S3RE_FOLDED(0x00423a10, watcom::WCSkipNonTempBase_Destroy, WCSkipNonTempBase_Destroy);
 
 }  // namespace
@@ -359,7 +348,7 @@ s3re::game::ui::CStaticControl* __fastcall ScalarDeletingDestructor_41d990(s3re:
     return DeletingDestructor(S3RE_CALL(0x0041d9b0, game::CScreenElement_Destroy), self, flags);
 }
 s3re::watcom::WCIterExcept* __fastcall ScalarDeletingDestructor_4993d0(s3re::watcom::WCIterExcept* self, void*, std::uint32_t flags) {
-    return DeletingDestructor(S3RE_CALL(0x00499620, WCIterExcept_Destroy), self, flags);
+    return DeletingDestructor(S3RE_CALL(0x00499620, watcom::WCIterExcept_Destroy), self, flags);
 }
 s3re::game::framework::CLMGeneric* __fastcall ScalarDeletingDestructor_49cb50(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00434680, game::Lobby_CLMGeneric_Destroy), self, flags);
@@ -860,23 +849,23 @@ void __fastcall CompleteDestructor_421fa0(s3re::game::ui::CListBox* self, void*)
 void __fastcall CompleteDestructor_4816d0(s3re::game::CDropdown* self, void*) {
     VirtualBaseDestructor(S3RE_CALL(0x0042b380, game::CDropdown_Destroy), self);
 }
-std::uint32_t __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*) {
-    return VirtualBaseDestructorResult(S3RE_CALL(0x0041b630, CImageButton_Destroy), self);  // CImageButton
+void __fastcall CompleteDestructor_41e270(s3re::game::ui::CImageButton* self, void*) {
+    VirtualBaseDestructor(S3RE_CALL(0x0041b630, CImageButton_Destroy), self);  // CImageButton
 }
 void __fastcall CompleteDestructor_41eff0(s3re::game::CVScrollBar* self, void*) {
     VirtualBaseDestructor(S3RE_CALL(0x0041f010, game::CVScrollBar_Destroy), self);  // CVScrollBar
 }
-std::uint32_t __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*) {
-    return VirtualBaseDestructorResult(S3RE_CALL(0x00421f50, game::CEditControl_Destroy), self);  // CEditControl
+void __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*) {
+    VirtualBaseDestructor(S3RE_CALL(0x00421f50, game::CEditControl_Destroy), self);  // CEditControl
 }
 void __fastcall CompleteDestructor_423850(s3re::game::ui::CScreenGroup* self, void*) {
     VirtualBaseDestructor(S3RE_CALL(0x00416da0, game::CScreenGroup_Destroy), self);  // CScreenGroup
 }
-std::uint32_t __fastcall CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*) {
-    return VirtualBaseDestructorResult(S3RE_CALL(0x0042ab70, game::CTextButton_Destroy), self);  // CTextButton
+void __fastcall CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*) {
+    VirtualBaseDestructor(S3RE_CALL(0x0042ab70, game::CTextButton_Destroy), self);  // CTextButton
 }
-std::uint32_t __fastcall CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*) {
-    return VirtualBaseDestructorResult(S3RE_CALL(0x0042a380, game::CTextView_Destroy), self);  // CTextView
+void __fastcall CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*) {
+    VirtualBaseDestructor(S3RE_CALL(0x0042a380, game::CTextView_Destroy), self);  // CTextView
 }
 void __fastcall CompleteDestructor_441700(s3re::game::ui::CListView* self, void*) {
     VirtualBaseDestructor(S3RE_CALL(0x00423870, game::CListView_Destroy), self);  // CListView
@@ -884,8 +873,8 @@ void __fastcall CompleteDestructor_441700(s3re::game::ui::CListView* self, void*
 void __fastcall CompleteDestructor_441720(s3re::game::ui::CAnimatedButton* self, void*) {
     VirtualBaseDestructor(S3RE_CALL(0x0042a280, CAnimatedButton_Destroy), self);  // CAnimatedButton
 }
-std::uint32_t __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*) {
-    return VirtualBaseDestructorResult(S3RE_CALL(0x0041a900, game::CButton_Destroy), self);  // CButton
+void __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*) {
+    VirtualBaseDestructor(S3RE_CALL(0x0041a900, game::CButton_Destroy), self);  // CButton
 }
 void __fastcall CompleteDestructor_486930(s3re::game::CUpDown* self, void*) {
     VirtualBaseDestructor(S3RE_CALL(0x0042b100, game::CUpDown_Destroy), self);  // CUpDown

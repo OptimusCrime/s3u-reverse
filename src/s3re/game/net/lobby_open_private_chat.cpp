@@ -119,15 +119,33 @@ constexpr std::uint32_t kInfoHostOffset = 0x14;
 constexpr std::uint32_t kMessageNoTarget = 0xFFFFFFFFu;  // CLMAddGroupToGroup's seventh argument
 constexpr std::uint32_t kChatOpened = 1;                 // CPrivateChat's last argument
 
-// The original's frame (F = ESP after its prologue; EBP = F + 0x2f4).
-constexpr std::size_t kChatAt = 0x0c;
-constexpr std::size_t kTemporaryPlayerAt = 0x188;
-constexpr std::size_t kInfoAt = 0x19c;
-constexpr std::size_t kPlayerAt = 0x1dc;
-constexpr std::size_t kMessageAt = 0x230;
-constexpr std::size_t kThirdAt = 0x2a4;
-constexpr std::size_t kSecondAt = 0x2b4;
-constexpr std::size_t kFirstAt = 0x2c4;
+// The original's frame (F = ESP after its prologue; EBP = F + 0x2f4). The
+// message's group info shares its bytes with the players: only its first
+// 0x40 bytes (CGroupInfo) are used, up to `player`.
+#pragma pack(push, 1)
+struct OpenPrivateChatLocals {
+    std::uint8_t unk000[0x0c];
+    msvc6::ObjectBytes<lobby::PrivateChat> chat;        // +0x00c
+    msvc6::ObjectBytes<Player> temporaryPlayer;         // +0x188
+    msvc6::ObjectBytes<Player> player;                  // +0x1dc
+    msvc6::ObjectBytes<framework::CLMGeneric> message;  // +0x230
+    std::uint8_t unk244[0x60];
+    String third;                                       // +0x2a4
+    String second;                                      // +0x2b4
+    String first;                                       // +0x2c4
+};
+struct OpenPrivateChatInfo {
+    std::uint8_t unk000[0x19c];
+    lobby::GroupRecord info;                            // +0x19c
+};
+union OpenPrivateChatFrame {
+    OpenPrivateChatLocals locals;
+    OpenPrivateChatInfo place;
+};
+#pragma pack(pop)
+static_assert(offsetof(OpenPrivateChatLocals, temporaryPlayer) == 0x188 && offsetof(OpenPrivateChatLocals, player) == 0x1dc);
+static_assert(offsetof(OpenPrivateChatLocals, third) == 0x2a4 && offsetof(OpenPrivateChatLocals, first) == 0x2c4);
+static_assert(offsetof(OpenPrivateChatInfo, info) == 0x19c);
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
@@ -162,13 +180,13 @@ void TakePartner(Cleanups& c, LobbySession* session, const lobby::Group* group, 
     temporary->Destroy();
 }
 
-void SendOpenMessage(Cleanups& c, std::uint8_t* frame, LobbySession* session, lobby::SocketAddress* peer,
+void SendOpenMessage(Cleanups& c, OpenPrivateChatFrame* frame, LobbySession* session, lobby::SocketAddress* peer,
                      const lobby::Group* group, std::uint32_t a3) {
-    String* const first = FrameAt<String>(frame, kFirstAt);
-    String* const second = FrameAt<String>(frame, kSecondAt);
-    String* const third = FrameAt<String>(frame, kThirdAt);
-    auto* const info = FrameAt<lobby::GroupRecord>(frame, kInfoAt);
-    auto* const message = FrameAt<framework::CLMGeneric>(frame, kMessageAt);
+    String* const first = &frame->locals.first;
+    String* const second = &frame->locals.second;
+    String* const third = &frame->locals.third;
+    auto* const info = &frame->place.info;
+    auto* const message = frame->locals.message.get();
     // The original reads [ebp+0Bh]: the high byte of the group's address.
     const auto allocator = msvc6::AllocatorByteFrom(group, msvc6::LeftoverByte::High);
     const char* const empty = texts::kEmpty.c_str();
@@ -202,7 +220,7 @@ struct OpenPrivateChatArgs {
 };
 static_assert(sizeof(OpenPrivateChatArgs) == 0xc);
 
-void __fastcall OpenPrivateChatBody(LobbySession* self, std::uint8_t* frame, const OpenPrivateChatArgs* args);
+void __fastcall OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const OpenPrivateChatArgs* args);
 
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* /*self*/, void* /*edx*/,
                                                                                    const lobby::Group* /*group*/,
@@ -217,11 +235,11 @@ S3RE_HOOK_NAKED(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat, OpenPriva
 // Purpose: opens a private chat with another player of a lobby group:
 // connects to that player directly, tells them, and keeps the chat in the
 // session's list.
-void __fastcall OpenPrivateChatBody(LobbySession* self, std::uint8_t* frame, const OpenPrivateChatArgs* args) {
+void __fastcall OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const OpenPrivateChatArgs* args) {
     LobbySession* const session = self;
     const lobby::Group* const group = args->group;
     const Player* const partner = args->partner;
-    Player* const local = FrameAt<Player>(frame, kPlayerAt);
+    Player* const local = frame->locals.player.get();
     Cleanups c;
     Guarded(c, [&] {
         local->Construct();
@@ -230,11 +248,11 @@ void __fastcall OpenPrivateChatBody(LobbySession* self, std::uint8_t* frame, con
                 session->IsConnectionLost()) == 0) {
             session->lock->Enter();
             c.Push(S3RE_CALL(kLeave, Win32_CCriticalSection_Leave), session->lock);  // the catch (...)
-            TakePartner(c, session, group, partner, local, FrameAt<Player>(frame, kTemporaryPlayerAt));
+            TakePartner(c, session, group, partner, local, frame->locals.temporaryPlayer.get());
             lobby::SocketAddress* const peer = session->AddSender(local->GetAddress());
             session->connection->OpenPlayer(peer);
             SendOpenMessage(c, frame, session, peer, group, args->a3);
-            auto* const chat = FrameAt<lobby::PrivateChat>(frame, kChatAt);
+            auto* const chat = frame->locals.chat.get();
             const lobby::PrivateChat* const made =
                 chat->ConstructFrom(group, local, peer, kChatOpened);
             c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CPrivateChat_Destroy), chat);

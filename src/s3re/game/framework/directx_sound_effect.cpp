@@ -104,6 +104,7 @@
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
 #include "watcom/dictionary_lifetime.h"
+#include "watcom/except.h"
 #include "watcom/value_vector.h"
 
 #include <cstdint>
@@ -121,9 +122,9 @@ struct SkipNonTempBase;
 SkipListIterBase* __fastcall SkipListIterConstructor_5c34f0(SkipListIterBase* self, void*,
                                                             s3re::watcom::SkipNonTempBase* dictionary);  // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);         // ../watcom/list_iterators.cpp
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);                     // ../watcom/list_iterators.cpp
+void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);                     // ../watcom/list_iterators.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            std::uint32_t value);  // ../watcom/vector_insert.cpp
+                                            const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 // The values of the dictionary of duplicates (watcom/dictionary_values.h).

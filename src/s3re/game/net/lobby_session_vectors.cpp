@@ -45,6 +45,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "watcom/except.h"
 #include "watcom/vector_lifetime.h"
 
 #include <windows.h>
@@ -67,7 +68,7 @@ std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*)
 std::uint32_t __fastcall ElementVectorDestructor_44cb20(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ElementVectorDestructor_458d80(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5dfd90(VectorBase* self, void*);  // watcom/vectors_lobby.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 void* __fastcall LobbyChatMessageVector_Assign(::s3re::watcom::VectorBase* self, void*,
@@ -170,8 +171,7 @@ void Unwind(const VectorKind& kind, Stage stage, watcom::VectorBase* local, watc
         kind.destroy(local, nullptr);
         break;
     case Stage::LocalDestroying:
-        S3RE_CALL(kSkipBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(local),
-                                                                       nullptr);
+        S3RE_CALL(kSkipBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(watcom::VectorOf<watcom::WCExcept>(local), nullptr);
         kind.destroy(result, nullptr);
         break;
     }

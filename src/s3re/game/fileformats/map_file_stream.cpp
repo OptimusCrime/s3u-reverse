@@ -41,6 +41,7 @@
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
 
 #include "game/tables.h"
@@ -58,7 +59,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void*, std::uint32_t* high);  // framework/win32_mapping.cpp
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access,
+void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void*, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFile_Read(framework::CFile* self, void* edx, void* buffer, std::uint32_t size,
@@ -96,13 +97,13 @@ Caught MatchClauses(const EXCEPTION_RECORD* record, bool withFileNotFound) {
         const msvc6::CatchMatch match =
             msvc6::MatchPointerCatch(record, type_descriptor::kCFileNotFoundPointer, kCFileNotFoundPointerName);
         if (match.matched) {
-            return {CatchClause::FileNotFound, static_cast<framework::CException*>(match.object)};
+            return {CatchClause::FileNotFound, match.object};
         }
     }
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (match.matched) {
-        return {CatchClause::HResult, static_cast<framework::CException*>(match.object)};
+        return {CatchClause::HResult, match.object};
     }
     return {};
 }

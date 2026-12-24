@@ -17,10 +17,10 @@
 
 namespace s3re::msvc6 {
 // msvc6/deleting_destructors.cpp
-std::uint32_t __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*);
-std::uint32_t __fastcall CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*);
-std::uint32_t __fastcall CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*);
-std::uint32_t __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*);
+void __fastcall CompleteDestructor_421f30(s3re::game::ui::CEditControl* self, void*);
+void __fastcall CompleteDestructor_439520(s3re::game::ui::CTextButton* self, void*);
+void __fastcall CompleteDestructor_4416e0(s3re::game::ui::CTextView* self, void*);
+void __fastcall CompleteDestructor_476ef0(s3re::game::CButton* self, void*);
 }  // namespace s3re::msvc6
 
 namespace s3re::game {

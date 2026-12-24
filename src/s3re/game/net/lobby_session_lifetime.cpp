@@ -24,12 +24,13 @@
 //   0x61cb9e; last Lobby::CUDPSession::~CUDPSession (0x5ee0e0) on the
 //   object. EAX: ~CUDPSession's. The original's unwind table (17 states)
 //   runs the out-of-line destructors of the members not destroyed yet when
-//   one of these calls throws; ours does the same (kUnwind, a __finally).
+//   one of these calls throws; ours does the same (Unwind, a __finally).
 
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -50,6 +51,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
+void __fastcall OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // msvc6/deleting_destructors.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
@@ -61,6 +63,18 @@ void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, 
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyGroupVector_BareResize(::s3re::watcom::VectorBase* self, void*,
                                                      std::uint32_t n);  // watcom/lobby_record_vectors.cpp
+// The members' destructors, for the unwinding (watcom/vectors_*.cpp,
+// string_vector.cpp, slist_destructors.cpp).
+std::uint32_t __fastcall ElementVectorDestructor_5dd8a0(VectorBase* self, void*);
+std::uint32_t __fastcall StringVectorDestructor_44c980(VectorBase* self, void*);
+std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
+std::uint32_t __fastcall VectorDestructor_44caa0(VectorBase* self, void*);
+std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(VectorBase* self, void*);
+std::uint32_t __fastcall ElementVectorDestructor_44c580(VectorBase* self, void*);
+std::uint32_t __fastcall ElementVectorDestructor_44cb20(VectorBase* self, void*);
+std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*);
+std::uint32_t __fastcall VectorDestructor_457a10(VectorBase* self, void*);
+std::uint32_t __fastcall SListDestructor_5ddaf0(IsvSList* self, void*);
 }  // namespace s3re::watcom
 namespace s3re::msvc6::old_ios {
 void __fastcall Host_Ofstream_Dtor(IosPlaceOf<Ofstream>* self, void*);    // msvc6/host_crt_iostream.cpp
@@ -95,12 +109,11 @@ constexpr std::uint32_t kDeleteFlag = 1;
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-#endif  // S3RE_WITH_TESTS
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
-std::uint32_t Call0(std::uintptr_t fn, void* self) { return reinterpret_cast<Session0Fn>(fn)(reinterpret_cast<s3re::game::lobby::LobbySession*>(self), nullptr); }
+#endif  // S3RE_WITH_TESTS
 
-int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
+int CatchCHResult(const EXCEPTION_POINTERS* info, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
     if (!match.matched) {
@@ -117,46 +130,70 @@ void QuitAndWait(framework::CMessagedThread* thread) {
 }
 
 // The unwind states of the destructor's last part, where the members are
-// destroyed (each state: the members before it in kUnwind are still alive).
+// destroyed (each state: the members Unwind destroys from it on are still alive).
 constexpr std::int32_t kStateStart = 15;
 constexpr std::int32_t kStateStream = 13;
 constexpr std::int32_t kStateTextErase = 16;
 constexpr std::int32_t kStateTextTidy = 11;
 constexpr std::int32_t kStateDone = -1;
 
-// The unwind table: per state, the member's out-of-line destructor and the
-// previous state.
-struct UnwindAction {
-    std::uint32_t offset;
-    std::uintptr_t destroy;
-    std::int32_t previous;
-};
-
-S3RE_CODE_CONSTANT UnwindAction kUnwind[] = {
-    {0x000, 0, -1},  // 0  ~CUDPSession: the C++ destructor's own (see ~LobbySession)
-    {offsetof(LobbySession, indexServerAddresses), S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 0},           // 1  ~WCValOrderedVector<CSocketAddress>
-    {offsetof(LobbySession, patchFiles), S3RE_CODE(0x0044c980, StringVectorDestructor_44c980), 1},           // 2  ~WCValSortedVector<String>
-    {offsetof(LobbySession, patchVersions), S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 2},           // 3  ~WCValOrderedVector<String>
-    {offsetof(LobbySession, patchIds), S3RE_CODE(0x0044caa0, VectorDestructor_44caa0), 3},           // 4  ~WCValOrderedVector<unsigned int>
-    {offsetof(LobbySession, serverData), S3RE_CODE(0x005dd9c0, ElementVectorDestructor_5dd9c0), 4},           // 5  ~WCValOrderedVector<CServerData>
-    {offsetof(LobbySession, serverAddresses), S3RE_CODE(0x005dd8a0, ElementVectorDestructor_5dd8a0), 5},           // 6  ~WCValOrderedVector<CSocketAddress>
-    {offsetof(LobbySession, groups), S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580), 6},           // 7  ~WCValSortedVector<CGroup>
-    {offsetof(LobbySession, privateChats), S3RE_CODE(0x0044cb20, ElementVectorDestructor_44cb20), 7},           // 8  ~WCValOrderedVector<CPrivateChat>
-    {offsetof(LobbySession, chatMessages), S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 8},           // 9  ~WCValOrderedVector<CChatMessage>
-    {offsetof(LobbySession, ignoredPlayers), S3RE_CODE(0x00457a10, VectorDestructor_457a10), 9},           // 10 ~WCValSortedVector<unsigned int>
-    {offsetof(LobbySession, statusList), S3RE_CODE(0x005ddaf0, SListDestructor_5ddaf0), 10},          // 11 ~WCQueue<CStatusMessage>
-    {offsetof(LobbySession, text), S3RE_CODE(0x00401b60, String_Destroy), 11},          // 12 ~string
-    {offsetof(LobbySession, textArguments), S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 12},          // 13 ~WCValOrderedVector<String>
-    {offsetof(LobbySession, chatLog), S3RE_CODE(0x00411520, OfstreamCompleteDestructor), 13},          // 14 the stream (ofstream::vbase_destructor)
-    {offsetof(LobbySession, chatBacklog), S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 14},          // 15 ~WCValOrderedVector<CChatMessage>
-    {offsetof(LobbySession, text), kStringTidyFree, 11},     // 16 the string's _Tidy(true)
-};
-
-void Unwind(std::uint8_t* object, std::int32_t state) {
-    while (state > 0) {
-        const UnwindAction& action = kUnwind[state];
-        Call0(action.destroy, object + action.offset);
-        state = action.previous;
+// The unwinding: per state, the member's out-of-line destructor, then on to
+// the state before it. (State 0, ~CUDPSession, is the C++ destructor's own,
+// see ~LobbySession.)
+void Unwind(LobbySession* session, std::int32_t state) {
+    if (state == kStateTextErase) {
+        session->text.TidyFree();
+        state = kStateTextTidy;
+    }
+    switch (state) {
+        case 15:
+            S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0)(&session->chatBacklog, nullptr);
+            [[fallthrough]];
+        case 14:
+            S3RE_CALL(0x00411520, msvc6::OfstreamCompleteDestructor)(session->chatLog.get(), nullptr);
+            [[fallthrough]];
+        case 13:
+            S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50)(session->textArguments->Plain(), nullptr);
+            [[fallthrough]];
+        case 12:
+            session->text.Destroy();
+            [[fallthrough]];
+        case 11:
+            S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0)(session->statusList.get(), nullptr);
+            [[fallthrough]];
+        case 10:
+            S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10)(&session->ignoredPlayers, nullptr);
+            [[fallthrough]];
+        case 9:
+            S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0)(&session->chatMessages, nullptr);
+            [[fallthrough]];
+        case 8:
+            S3RE_CALL(0x0044cb20, watcom::ElementVectorDestructor_44cb20)(&session->privateChats, nullptr);
+            [[fallthrough]];
+        case 7:
+            S3RE_CALL(0x0044c580, watcom::ElementVectorDestructor_44c580)(&session->groups, nullptr);
+            [[fallthrough]];
+        case 6:
+            S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0)(session->serverAddresses->Plain(), nullptr);
+            [[fallthrough]];
+        case 5:
+            S3RE_CALL(0x005dd9c0, watcom::ElementVectorDestructor_5dd9c0)(session->serverData->Plain(), nullptr);
+            [[fallthrough]];
+        case 4:
+            S3RE_CALL(0x0044caa0, watcom::VectorDestructor_44caa0)(session->patchIds->Plain(), nullptr);
+            [[fallthrough]];
+        case 3:
+            S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50)(session->patchVersions->Plain(), nullptr);
+            [[fallthrough]];
+        case 2:
+            S3RE_CALL(0x0044c980, watcom::StringVectorDestructor_44c980)(session->patchFiles->Plain(), nullptr);
+            [[fallthrough]];
+        case 1:
+            S3RE_CALL(0x005dd8a0, watcom::ElementVectorDestructor_5dd8a0)(session->indexServerAddresses->Plain(),
+                                                                          nullptr);
+            break;
+        default:
+            break;
     }
 }
 
@@ -169,8 +206,7 @@ void DestroyMember(volatile std::int32_t* state, std::int32_t left, Object* memb
 
 // The destructor's body up to ~CUDPSession, run with the unwind state in
 // *state.
-void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
-    LobbySession* const session = reinterpret_cast<LobbySession*>(object);
+void DestroyMembers(LobbySession* session, volatile std::int32_t* state) {
     session->StopHelperThread();
     S3RE_CALL(kGroupsClear, watcom::LobbyGroupVector_BareResize)(
         &session->groups, nullptr, 0);
@@ -185,7 +221,7 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
         msvc6::GameOperatorDelete(section);
     }
     session->lock = nullptr;
-    reinterpret_cast<s3re::game::lobby::CUDPSession*>(object)->Close();
+    session->Close();
     using ChatVector = watcom::WCValOrderedVector<lobby::ChatMessage>;
     DestroyMember(state, 14, watcom::VectorOf<ChatVector>(&session->chatBacklog));
     *state = kStateStream;
@@ -216,10 +252,10 @@ void DestroyMembers(std::uint8_t* object, volatile std::int32_t* state) {
 void DestroySessionMembers(LobbySession* session) {
     volatile std::int32_t state = kStateStart;
     __try {
-        DestroyMembers(Bytes(session), &state);
+        DestroyMembers(session, &state);
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(Bytes(session), state);
+            Unwind(session, state);
         }
     }
 }
@@ -234,7 +270,7 @@ S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread,decltype(&Lobby
 void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
     LobbySession* const session = self;
     if (session->helperThread != nullptr) {
-        void* error = nullptr;
+        framework::CException* error = nullptr;
         __try {
             QuitAndWait(session->helperThread);
         } __except (CatchCHResult(GetExceptionInformation(), &error)) {
@@ -303,7 +339,7 @@ constexpr std::uint32_t kConnectionAt = 0x540;
 struct Case {
     std::uint32_t results[2];
     std::uint32_t throwAt;
-    std::uintptr_t throwInfo;
+    const msvc6::ThrowInfo* throwInfo;
 };
 
 Case g_case;
@@ -321,7 +357,7 @@ std::uint32_t Relative(std::uint32_t value) {
 
 void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
-void ThrowTestException(std::uintptr_t info) {
+void ThrowTestException(const msvc6::ThrowInfo* info) {
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);
@@ -578,10 +614,10 @@ std::uint32_t __fastcall WrongDestroy(void* self, void* /*edx*/) {
     At(object, lobby::kSessionHandlerAt) = vtables::kCLobbySession_messageHandler;
     volatile std::int32_t state = kStateStart;
     __try {
-        DestroyMembers(object, &state);
+        DestroyMembers(reinterpret_cast<LobbySession*>(object), &state);
     } __finally {
         if (AbnormalTermination()) {
-            Unwind(object, state == kStateTextErase ? kStateTextTidy : state);
+            Unwind(reinterpret_cast<LobbySession*>(object), state == kStateTextErase ? kStateTextTidy : state);
             reinterpret_cast<LobbySession*>(object)->CUDPSession::~CUDPSession();
         }
     }

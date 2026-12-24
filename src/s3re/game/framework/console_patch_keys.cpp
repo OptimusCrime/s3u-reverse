@@ -47,6 +47,7 @@
 #include "test/callee_stub.h"
 #include "test/scene.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 
@@ -105,7 +106,7 @@ constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
-int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
+int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -205,7 +206,7 @@ bool HandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, in
 // The try block with its catch: the next index.
 int TryHandleSubKey(framework::CRegistryKey* key, framework::CRegistryKey* sub, int index, int number,
                     const char* text, String* file, String* name, std::uint8_t allocator) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         if (HandleSubKey(key, sub, number, text, file, name, allocator)) {
             return index;
@@ -295,7 +296,7 @@ constexpr std::uint32_t kFakeKeyVtable = 0xfa4e0000u;  // raw-ok: a marker, not 
 struct PatchCase {
     std::uint32_t seed = 0;
     std::uint32_t throwAt = 0;     // the call index that throws (0: none)
-    std::uintptr_t throwInfo = 0;  // what it throws
+    const msvc6::ThrowInfo* throwInfo = nullptr;  // what it throws
 };
 PatchCase g_patchCase;
 std::uint32_t g_patchCalls = 0;
@@ -321,7 +322,7 @@ std::uint32_t TextHash(const char* text) {
 
 void* __fastcall PatchDummyDelete(void* self, void*, std::uint32_t) { return self; }
 
-void ThrowPatchException(std::uintptr_t info) {
+void ThrowPatchException(const msvc6::ThrowInfo* info) {
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&PatchDummyDelete);

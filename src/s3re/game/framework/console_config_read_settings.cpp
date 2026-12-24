@@ -71,6 +71,7 @@
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "watcom/ptr_vector.h"
 
 #include <windows.h>
@@ -130,7 +131,7 @@ const char* CStr(const String& s) { return msvc6::detail::CStr(&s); }
 // The catch clauses: Win32::CHResult*.
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
-int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
+int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -376,7 +377,7 @@ void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
     watcom::VectorBase* servers = &self->index_servers;
     S3RE_CALL(kVectorResize, watcom::StringVector_Resize)(servers, nullptr, 0u);
     servers->length = 0;
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         ReadIndexServerValues(key, servers);
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
@@ -390,7 +391,7 @@ void ReadIndexServers(GameConfig* self, framework::CRegistryKey* key) {
 // destroys the key in the caller's __finally).
 void ReadAll(GameConfig* self, framework::CRegistryKey* key) {
     ReadUserName(self);
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         ReadValues(self, key);
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {

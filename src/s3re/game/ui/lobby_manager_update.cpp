@@ -65,7 +65,7 @@
 
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // 0x5dc810
+::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
 std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
                                                     const lobby::ChatMessage* value);  // 0x458ad0
 }  // namespace s3re::game

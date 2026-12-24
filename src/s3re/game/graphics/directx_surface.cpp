@@ -136,7 +136,7 @@ Exception* ConstructGameException(ExceptionCtor<Exception> ctor, void* block, st
 // new + constructor(hr, where, 1) + _CxxThrowException, as both throw
 // helpers do.
 template <typename Exception>
-void ThrowGameException(ExceptionCtor<Exception> ctor, std::uintptr_t throwInfo, std::int32_t hr, const char* where) {
+void ThrowGameException(ExceptionCtor<Exception> ctor, const msvc6::ThrowInfo* throwInfo, std::int32_t hr, const char* where) {
     void* const block = msvc6::GameOperatorNew(kGameExceptionBytes);
     Exception* exception = nullptr;
     if (block != nullptr) {

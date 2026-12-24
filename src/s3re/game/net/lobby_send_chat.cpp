@@ -102,17 +102,28 @@ constexpr std::uint32_t kSendDirect = 1;      // SendMessage's last argument
 constexpr std::uint32_t kSpaceRun = 5;        // "     " (0x7a1a88)
 
 // The original's frame (F = ESP after its prologue).
-constexpr std::size_t kHeadAllocatorAt = 0x09;
-constexpr std::size_t kCopyAllocatorAt = 0x0a;
-constexpr std::size_t kPartAllocatorAt = 0x0b;
-constexpr std::size_t kCopyAt = 0x0c;
-constexpr std::size_t kLockAt = 0x1c;
-constexpr std::size_t kIndexAt = 0x20;
-constexpr std::size_t kLowAt = 0x24;   // the first character / the head
-constexpr std::size_t kHighAt = 0x34;  // its upper-case copy / the tail
-constexpr std::size_t kEmptyAt = 0x44;
-constexpr std::size_t kObjectAt = 0x54;  // the joined text / the messages
-constexpr std::size_t kGroupAt = 0x74;
+#pragma pack(push, 1)
+struct SendChatFrame {
+    std::uint8_t unk00[9];
+    std::uint8_t headAllocator;              // +0x09
+    std::uint8_t copyAllocator;              // +0x0a
+    std::uint8_t partAllocator;              // +0x0b
+    String copy;                             // +0x0c
+    framework::CLock lock;                   // +0x1c
+    std::uint32_t index;                     // +0x20
+    String low;                              // +0x24 the first character / the head
+    String high;                             // +0x34 its upper-case copy / the tail
+    String empty;                            // +0x44
+    union {                                  // +0x54 one after the other
+        String joined;
+        msvc6::ObjectBytes<framework::CLMGeneric> message;
+        msvc6::ObjectBytes<lobby::ChatMessage> chat;
+    };
+    msvc6::ObjectBytes<lobby::Group> group;  // +0x74
+};
+#pragma pack(pop)
+static_assert(offsetof(SendChatFrame, partAllocator) == 0x0b && offsetof(SendChatFrame, index) == 0x20);
+static_assert(offsetof(SendChatFrame, joined) == 0x54 && offsetof(SendChatFrame, group) == 0x74);
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
@@ -121,10 +132,10 @@ void EraseAndFree(Cleanups& c, String* s) {
     s->Tidy(1);
 }
 
-bool IsCommand(Cleanups& c, std::uint8_t* frame, String* copy) {
-    String* const first = FrameAt<String>(frame, kLowAt);
-    String* const upper = FrameAt<String>(frame, kHighAt);
-    first->FromSubstr(copy, 0, 1, frame + kPartAllocatorAt);
+bool IsCommand(Cleanups& c, SendChatFrame* frame, String* copy) {
+    String* const first = &frame->low;
+    String* const upper = &frame->high;
+    first->FromSubstr(copy, 0, 1, &frame->partAllocator);
     c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), first);
     const msvc6::String* const made = S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(first, nullptr, upper);
     c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), upper);
@@ -136,16 +147,16 @@ bool IsCommand(Cleanups& c, std::uint8_t* frame, String* copy) {
 }
 
 // Every run of five spaces loses one space, until none is left.
-void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
+void ShortenSpaceRuns(Cleanups& c, SendChatFrame* frame, String* copy) {
     const char* const run = texts::kChatSpaceRun.c_str();
-    String* const head = FrameAt<String>(frame, kLowAt);
-    String* const tail = FrameAt<String>(frame, kHighAt);
-    String* const joined = FrameAt<String>(frame, kObjectAt);
+    String* const head = &frame->low;
+    String* const tail = &frame->high;
+    String* const joined = &frame->joined;
     while (copy->Find(run, 0, kSpaceRun) != Npos()) {
         const std::uint32_t at = copy->Find(run, 0, kSpaceRun);
-        tail->FromSubstr(copy, at + 1, Npos(), frame + kPartAllocatorAt);
+        tail->FromSubstr(copy, at + 1, Npos(), &frame->partAllocator);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), tail);
-        head->FromSubstr(copy, 0, at, frame + kHeadAllocatorAt);
+        head->FromSubstr(copy, 0, at, &frame->headAllocator);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), head);
         msvc6::Join(joined, head, tail);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), joined);
@@ -156,9 +167,9 @@ void ShortenSpaceRuns(Cleanups& c, std::uint8_t* frame, String* copy) {
     }
 }
 
-void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, const lobby::Group* group, String* copy) {
-    lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
-    framework::CLMGeneric* const message = reinterpret_cast<framework::CLMGeneric*>(frame + kObjectAt);
+void SendToGroup(Cleanups& c, SendChatFrame* frame, LobbySession* session, const lobby::Group* group, String* copy) {
+    lobby::Group* const local = frame->group.get();
+    framework::CLMGeneric* const message = frame->message.get();
     S3RE_CALL(kGroupsFind, watcom::LobbyGroupVector_Find)(GroupsOf(session), nullptr, group, local);
     auto* players =
         local->GetPlayers();
@@ -184,12 +195,12 @@ void SendToGroup(Cleanups& c, std::uint8_t* frame, LobbySession* session, const 
         message->Destroy();
     }
     const std::uint32_t own = session->ownPlayer->GetId();
-    auto* const block = reinterpret_cast<lobby::ChatMessage*>(message);  // the same frame bytes, now a chat message
+    lobby::ChatMessage* const block = frame->chat.get();  // the same frame bytes, now a chat message
     lobby::ChatMessage* const chat = block->ConstructFull(group->GetId(), own, copy, 0);
     c.Push(S3RE_CALL(kChatDestroy, LobbyClient_CChatMessage_Destroy), block);
     session->AddChatMessage(chat);
     c.Pop();
-    reinterpret_cast<lobby::ChatMessage*>(message)->Destroy();
+    block->Destroy();
 }
 
 }  // namespace
@@ -200,7 +211,7 @@ struct SendChatMessageArgs {
     const String* text;
 };
 
-void __fastcall SendChatMessageBody(LobbySession* self, std::uint8_t* frame, const SendChatMessageArgs* args);
+void __fastcall SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
 
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(LobbySession* /*self*/, void* /*edx*/,
                                                                                    const lobby::Group* /*group*/,
@@ -214,16 +225,16 @@ S3RE_HOOK_NAKED(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage, SendChatM
 // Purpose: sends a chat line typed in the lobby to the other players of a
 // group (and keeps it in the session's chat), or runs it as a command when
 // it starts with "/".
-void __fastcall SendChatMessageBody(LobbySession* self, std::uint8_t* frame, const SendChatMessageArgs* args) {
+void __fastcall SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args) {
     LobbySession* const session = self;
     const lobby::Group* const group = args->group;
-    String* const copy = FrameAt<String>(frame, kCopyAt);
-    framework::CLock* const lock = reinterpret_cast<framework::CLock*>(frame + kLockAt);
+    String* const copy = &frame->copy;
+    framework::CLock* const lock = &frame->lock;
     Cleanups c;
     Guarded(c, [&] {
         lock->Lock(session->lock);
         c.Push(S3RE_CALL(kLockDestroy, Win32_CLock_Destroy), lock);
-        copy->FromSubstr(args->text, 0, Npos(), frame + kCopyAllocatorAt);
+        copy->FromSubstr(args->text, 0, Npos(), &frame->copyAllocator);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), copy);
         if (static_cast<std::uint8_t>(
                 session->IsConnectionLost()) != 0) {
@@ -232,15 +243,15 @@ void __fastcall SendChatMessageBody(LobbySession* self, std::uint8_t* frame, con
             lock->Unlock();
             return;
         }
-        lobby::Group* const local = reinterpret_cast<lobby::Group*>(frame + kGroupAt);
+        lobby::Group* const local = frame->group.get();
         local->Construct();
         c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), local);
-        String* const empty = FrameAt<String>(frame, kEmptyAt);
-        empty->allocator = frame[kCopyAllocatorAt];
+        String* const empty = &frame->empty;
+        empty->allocator = frame->copyAllocator;
         empty->Tidy(0);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), empty);
         VectorBase* const groups = GroupsOf(session);
-        auto* const index = FrameAt<std::uint32_t>(frame, kIndexAt);
+        auto* const index = &frame->index;
         *index = 0;
         if (groups->length != 0) {
             if (groups->Find(group, kFindGroupExact, index) != 0) {

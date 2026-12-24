@@ -46,8 +46,8 @@ std::int32_t __cdecl Crt_atoi(const char* text);
 std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);
 std::uint16_t* __cdecl Crt_wcscpy(std::uint16_t* to, const std::uint16_t* from);
 char* __cdecl Crt_strcpy(char* to, const char* from);
-std::int32_t __fastcall TypeInfo_Equals(const void* self, void* edx, const void* other);
-void* __cdecl Crt_set_se_translator(void* translator);
+std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* edx, const rtti::TypeDescriptor* other);
+SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator);
 
 S3RE_HOOK(0x0061f824, Crt_isdigit, decltype(&Crt_isdigit), Original_Crt_isdigit, Crt_isdigit);
 S3RE_HOOK(0x0061f84c, Crt_isspace, decltype(&Crt_isspace), Original_Crt_isspace, Crt_isspace);
@@ -146,17 +146,15 @@ char* __cdecl Crt_strcpy(char* to, const char* from) {
 }
 
 // Purpose: Compares two run-time type descriptors (typeid(a) == typeid(b)).
-std::int32_t __fastcall TypeInfo_Equals(const void* self, void* /*edx*/, const void* other) {
-    const auto* a = static_cast<const rtti::TypeDescriptor*>(self);
-    const auto* b = static_cast<const rtti::TypeDescriptor*>(other);
-    return CrtStrcmp(b->name + 1, a->name + 1) == 0 ? 1 : 0;
+std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* /*edx*/, const rtti::TypeDescriptor* other) {
+    return CrtStrcmp(other->name + 1, self->name + 1) == 0 ? 1 : 0;
 }
 
 // Purpose: Installs the function that turns Win32 structured exceptions
 // into C++ exceptions for the calling thread (C runtime _set_se_translator;
 // Win32::CThread::OnStart).
-void* __cdecl Crt_set_se_translator(void* translator) {
-    void* previous = CrtGetPtd()->translator;
+SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator) {
+    const SeTranslatorFn previous = CrtGetPtd()->translator;
     CrtGetPtd()->translator = translator;
     return previous;
 }
@@ -236,7 +234,7 @@ void CompareMisc(test::Context& ctx, const MiscOps& candidate, int cases) {
         if (rng.Chance(1, 2)) {
             typeB[9 + rng.Below(8)] ^= 1;
         }
-        void* translator = reinterpret_cast<void*>(static_cast<std::uintptr_t>(rng.Next32()));
+        const auto translator = reinterpret_cast<SeTranslatorFn>(static_cast<std::uintptr_t>(rng.Next32()));
         std::uint32_t results[2] = {};
         for (int k = 0; k < 2; ++k) {
             const MiscOps& ops = k == 0 ? original : candidate;
@@ -252,10 +250,11 @@ void CompareMisc(test::Context& ctx, const MiscOps& candidate, int cases) {
                 break;
             case 6: r = static_cast<std::uint32_t>(ops.strcpy(text[k] + offset, from) - text[k]); break;
             default:
-                r = static_cast<std::uint32_t>(ops.typeEquals(typeA, nullptr, typeB));
+                r = static_cast<std::uint32_t>(ops.typeEquals(reinterpret_cast<const rtti::TypeDescriptor*>(typeA), nullptr,
+                                                              reinterpret_cast<const rtti::TypeDescriptor*>(typeB)));
                 {
-                    void* first = ops.setTranslator(translator);
-                    void* back = ops.setTranslator(first);
+                    const SeTranslatorFn first = ops.setTranslator(translator);
+                    const SeTranslatorFn back = ops.setTranslator(first);
                     r ^= static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(back)) * 2;
                 }
                 break;

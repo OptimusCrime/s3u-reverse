@@ -122,6 +122,7 @@
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/exceptions.h"
 #include "game/replacements.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -170,7 +171,7 @@ std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(watcom::VectorBase
 s3re::game::framework::CFileNotFound* __fastcall Win32_CFileNotFound_Construct(s3re::game::framework::CFileNotFound* self, void* /*edx*/, const char* name,
                                                std::uint32_t mostDerived);  // framework/win32_describe.cpp
 s3re::game::framework::CFile* __fastcall Win32_CFile_Construct(s3re::game::framework::CFile* self, void* /*edx*/);  // framework/framework_helpers.cpp
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* /*edx*/, const char* name, std::uint32_t access,
+void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);  // framework/win32_mapping.cpp
 std::uint32_t __fastcall Win32_CFile_GetSize(s3re::game::framework::CFile* self, void* /*edx*/,
@@ -281,11 +282,11 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
 struct DSCatch {
     const std::int32_t* codes;
     std::size_t count;
-    void* caught;
+    framework::CException* caught;
 };
 
-std::int32_t ExceptionCode(void* exception) {
-    return static_cast<std::int32_t>(static_cast<framework::CException*>(exception)->GetCode());
+std::int32_t ExceptionCode(framework::CException* exception) {
+    return static_cast<std::int32_t>(exception->GetCode());
 }
 
 int CatchDSException(const EXCEPTION_POINTERS* info, DSCatch* clause) {
@@ -310,7 +311,7 @@ int CatchDSException(const EXCEPTION_POINTERS* info, DSCatch* clause) {
 
 // The handler's start: the code is read (a null pointer faults here, as in
 // the original), then the exception deleted.
-void DeleteCaught(void* exception) {
+void DeleteCaught(framework::CException* exception) {
     if (exception == nullptr) {
         ExceptionCode(exception);
     }

@@ -494,7 +494,7 @@ bool InImage(std::uintptr_t p) {
 }
 
 void ScanGameRtti(GameRtti& out) {
-    const auto typeInfoVtable = *reinterpret_cast<const std::uint32_t*>(game::type_descriptor::kCDropdown);
+    const auto typeInfoVtable = game::type_descriptor::kCDropdown->vtable;
     for (std::uintptr_t slot = kDataStart; slot + 8 <= kDataEnd; slot += 4) {
         const std::uintptr_t col = *reinterpret_cast<const std::uint32_t*>(slot);
         if (!InImage(col) || (col & 3) != 0 || !InImage(col + 0x14)) {

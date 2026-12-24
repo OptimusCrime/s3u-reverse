@@ -43,29 +43,23 @@ using old_ios::Ios;
 constexpr std::uintptr_t kMtLock = 0x0061d1b5;    // _mtlock (CRT)
 constexpr std::uintptr_t kMtUnlock = 0x0061d1c0;  // _mtunlock (CRT)
 
-// The callers read EAX after _mtlock / _mtunlock (the host's return void),
-// so they are called with this type where the value is used.
-using MtLockFn = std::uint32_t(__cdecl*)(void* criticalSection);
-
 }  // namespace
 
-using IosLockFn = std::uint32_t(__cdecl*)(Ios* stream);
+using IosLockFn = void(__cdecl*)(Ios* stream);
 
 // Purpose: Old iostream: locks a stream's critical section (if the stream
 // locks at all) before its flags are changed.
-std::uint32_t __cdecl Ios_Lock(Ios* stream) {
+void __cdecl Ios_Lock(Ios* stream) {
     if (stream->lockFlag < 0) {
-        return S3RE_CALL_AS(kMtLock, old_ios::Host_MtLock, MtLockFn)(stream->lock);
+        S3RE_CALL(kMtLock, old_ios::Host_MtLock)(stream->lock);
     }
-    return reinterpret_cast<std::uint32_t>(stream);
 }
 
 // Purpose: Old iostream: unlocks a stream again.
-std::uint32_t __cdecl Ios_Unlock(Ios* stream) {
+void __cdecl Ios_Unlock(Ios* stream) {
     if (stream->lockFlag < 0) {
-        return S3RE_CALL_AS(kMtUnlock, old_ios::Host_MtUnlock, MtLockFn)(stream->lock);
+        S3RE_CALL(kMtUnlock, old_ios::Host_MtUnlock)(stream->lock);
     }
-    return reinterpret_cast<std::uint32_t>(stream);
 }
 
 // Purpose: Old iostream: sets the format flags selected by a mask (e.g. hex
@@ -137,10 +131,10 @@ bool CompareIos(test::Context& ctx, const IosFunctions& ours, int cases) {
             g_lockLog = &r.log;
             g_stream = reinterpret_cast<std::uintptr_t>(buffer);
             Ios* stream = reinterpret_cast<Ios*>(buffer);
-            r.eax = op == 0 ? f.lock(stream) : op == 1 ? f.unlock(stream) : f.setf(stream, nullptr, flags, mask);
-            // A returned pointer to the stream, relative to it.
-            if (r.eax == static_cast<std::uint32_t>(g_stream)) {
-                r.eax = 0xabcd0000u;
+            switch (op) {
+            case 0: f.lock(stream); break;  // (no caller reads EAX)
+            case 1: f.unlock(stream); break;
+            default: r.eax = f.setf(stream, nullptr, flags, mask); break;
             }
             g_lockLog = nullptr;
             return r;

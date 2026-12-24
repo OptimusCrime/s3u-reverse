@@ -51,7 +51,7 @@
 
 namespace s3re::game {
 // Our replacement called here (S3RE_CALL, game/call.h; framework/framework_small.cpp).
-std::uint32_t __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
+void __fastcall WCIsvListBase_Destroy(s3re::watcom::IsvSList* self, void* edx);
 }  // namespace s3re::game
 
 namespace s3re::watcom {

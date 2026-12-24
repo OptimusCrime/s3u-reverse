@@ -41,6 +41,7 @@
 #include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/net_session_layout.h"
@@ -181,7 +182,7 @@ namespace {
 
 constexpr const char* kDirectPlayExceptionName = ".PAVCDirectPlayException@DirectX@@";
 
-int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
+int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectPlayExceptionPointer, kDirectPlayExceptionName);
     if (!match.matched) {
@@ -196,7 +197,7 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, void** caught) {
 // Close or the reconnect throws (the "NET: Close end exception" path; on a
 // LAN host after New Game, every time); other exceptions go on.
 void CloseDirectPlay(net::NetSession* self) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         self->DPClose();
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {

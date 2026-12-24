@@ -129,6 +129,7 @@
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
@@ -147,7 +148,7 @@ std::uint32_t __cdecl Crt_rand();  // ../msvc6/crt_random.cpp
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            std::uint32_t value);  // ../watcom/vector_insert.cpp
+                                            const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -200,7 +201,7 @@ bool ValueExists(framework::CRegistryKey* key, const String& name) {
 // The catch clauses of ReadSerial: Win32::CHResult*.
 constexpr char kCHResultPointerName[] = ".PAVCHResult@Win32@@";
 
-int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
+int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -217,7 +218,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
 void TryReadText(framework::CRegistryKey* key, String* raw) {
     String name{};
     bool nameLive = false;
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         __try {
             key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
@@ -246,7 +247,7 @@ void TryReadText(framework::CRegistryKey* key, String* raw) {
 void TryReadSeed(framework::CRegistryKey* key, bool* found, std::uint32_t* seed) {
     String name{};
     bool nameLive = false;
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         __try {
             key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
@@ -415,7 +416,7 @@ struct CampaignValue {
 
 // 0x4103fd..0x4104ac, try block 1 of ReadCampaigns: both binary values.
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         if (ValueExists(key, g_campaignsValueName.get())) {
@@ -436,7 +437,7 @@ void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaign
 void TryReadCampaignSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
     String name{};
     bool nameLive = false;
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         __try {
             key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
@@ -616,7 +617,7 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
     bool found = false;
     String name{};
     bool nameLive = false;
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         __try {
             key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
@@ -688,7 +689,7 @@ void EncodeMissionBits(watcom::VectorBase* ids, CampaignValue* value, std::int32
 
 // 0x410ce5..0x410d65, try block 2 of WriteCampaigns: both binary values.
 void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         key->SetValue(CStr(g_campaignsValueName.get()), kRegBinary, campaigns->bytes, kCampaignBufferBytes);

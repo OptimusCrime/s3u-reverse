@@ -92,8 +92,8 @@ namespace s3re::game::ui {
 std::uint32_t __fastcall CLobbyManager_IsSuspended(const CLobbyManager* self, void*);  // 0x451100
 }  // namespace s3re::game::ui
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // 0x5ebfb0
-std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // 0x5ec1e0
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void*);  // 0x5ebfb0
+std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);  // 0x5ec1e0
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 s3re::msvc6::String* __fastcall ScalarDeletingDestructor_44e300(s3re::msvc6::String* self, void*, std::uint32_t flags);  // 0x44e300
@@ -102,7 +102,7 @@ namespace s3re::watcom {
 struct VectorBase;
 s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
 s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x414510
-std::uint32_t __fastcall LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, void*, std::uint32_t result);  // 0x44c620
+s3re::game::lobby::ImageDescription* __fastcall LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, void*, s3re::game::lobby::ImageDescription* result);  // 0x44c620
 s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce90(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x44ce90
 void* __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
 std::uint32_t __fastcall StringVectorDestructor_44cf50(s3re::watcom::VectorBase* self, void*);  // 0x44cf50
@@ -316,14 +316,13 @@ void TakeServerState(CLobbyDialog* self, Locals& l) {  // 0x446744
     TakeSelectedStrings(self, l);
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Dword block[6];
-        const auto* numbers = reinterpret_cast<const Dword*>(
-            static_cast<std::uintptr_t>(group->GetServerNumbers(reinterpret_cast<std::uintptr_t>(block))));
+        const Dword* const numbers = group->GetServerNumbers(block);
         std::memcpy(l.stats, numbers, sizeof(l.stats));
     });
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Banner record;
-        const auto* last = reinterpret_cast<const Banner*>(
-            static_cast<std::uintptr_t>(S3RE_CALL(oi::kRecordLast, watcom::LobbyImageDescriptionVector_Last)(group->GetImages(), nullptr, reinterpret_cast<std::uint32_t>(&record))));
+        const Banner* const last =
+            S3RE_CALL(oi::kRecordLast, watcom::LobbyImageDescriptionVector_Last)(group->GetImages(), nullptr, &record);
         l.banner.id = last->id;
         l.banner.second = last->second;
         l.banner.name.AssignSubstr(&last->name, 0, msvc6::detail::Npos());

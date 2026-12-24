@@ -165,10 +165,12 @@ using Member8 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
                                            std::uint32_t c, std::uint32_t d, std::uint32_t e, std::uint32_t f,
                                            std::uint32_t g, std::uint32_t h);
 
+#if S3RE_WITH_TESTS
 template <typename T>
 T* As(std::uintptr_t self) {
     return reinterpret_cast<T*>(self);
 }
+#endif  // S3RE_WITH_TESTS
 
 std::uint32_t ReadDwordAt(framework::CLMGeneric* message, std::int32_t offset) {
     return (message)->ReadDword(&offset);

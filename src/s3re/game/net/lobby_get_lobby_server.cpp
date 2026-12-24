@@ -108,7 +108,7 @@ constexpr std::uintptr_t kSendMessage = 0x00606ff0;       // Lobby::CLobbyProtoc
 constexpr std::uintptr_t kServerFromStrings = 0x005c46e0;  // CLobbyServer::CLobbyServer_FromStrings
 S3RE_CODE_CONSTANT std::uintptr_t kServerUnwind = S3RE_CODE(0x005c5a70, LobbyClient_CLobbyServer_Destroy);      // ~CLobbyServer (the EH map's)
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
-const std::uintptr_t kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
+const msvc6::ThrowInfo* const kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 
 constexpr std::uint32_t kServerSecond = 0x10;
 constexpr std::uint32_t kErrorBytes = 0x1c;
@@ -119,10 +119,24 @@ constexpr std::uint32_t kResultBuilt = 1;  // flag bits
 constexpr std::uint32_t kTextBuilt = 2;
 
 // The original's frame (F = ESP after its prologue; EBP = F + 0x9c).
-constexpr std::size_t kListAt = 0x18;
-constexpr std::size_t kServerAt = 0x34;
-constexpr std::size_t kRequestAt = 0x40;
-constexpr std::size_t kTextAt = 0x64;
+#pragma pack(push, 1)
+struct RequestPlace {
+    std::uint8_t unk00[0xc];
+    msvc6::ObjectBytes<framework::CLMGeneric> message;
+};
+struct GetLobbyServerFrame {
+    std::uint8_t unk00[0x18];
+    msvc6::ObjectBytes<LobbyServerVector> list;  // +0x18
+    union {                                      // +0x34 one after the other
+        framework::CLobbyServer server;
+        RequestPlace request;                    // (the message at +0x40)
+    };
+    std::uint8_t unk54[0x10];
+    String text;                                 // +0x64
+};
+#pragma pack(pop)
+static_assert(offsetof(GetLobbyServerFrame, server) == 0x34 && offsetof(GetLobbyServerFrame, text) == 0x64);
+static_assert(offsetof(GetLobbyServerFrame, request) + offsetof(RequestPlace, message) == 0x40);
 
 std::uint32_t __fastcall FreeBlock(void* block, void*) {
     return msvc6::GameOperatorDelete(block);
@@ -136,13 +150,13 @@ void EraseAndFree(Cleanups& c, String* s) {
 }
 
 
-void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) {
+void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerFrame* frame) {
     VectorBase* const servers = session->serverData->Plain();
     S3RE_CALL(kServersResize, watcom::LobbyPairVector_BareResize)(servers, nullptr, 0);
     servers->length = 0;
     session->protocolPending = 1;
     session->answerReceived = 0;
-    framework::CLMGeneric* const request = reinterpret_cast<game::framework::CLMGeneric*>(frame + kRequestAt);
+    framework::CLMGeneric* const request = frame->request.message.get();
     framework::CLMGeneric* const made = S3RE_CALL(kRequestConstruct, Lobby_CLMGetLobbyServerList_Construct)(request, nullptr);
     c.Push(MessageUnwind(), request);
     session->connection->SendMessage(session->server, made, 0);
@@ -150,11 +164,11 @@ void RequestServerList(Cleanups& c, LobbySession* session, std::uint8_t* frame) 
     request->Destroy();
 }
 
-void ThrowNoServer(Cleanups& c, std::uint8_t* frame, const LobbyServerVector* result, volatile std::uint32_t& flags) {
+void ThrowNoServer(Cleanups& c, GetLobbyServerFrame* frame, const LobbyServerVector* result, volatile std::uint32_t& flags) {
     const int base = c.Depth();
     void* const block = msvc6::GameOperatorNew(kErrorBytes);
     c.Push(&FreeBlock, block);
-    String* const text = FrameAt<String>(frame, kTextAt);
+    String* const text = &frame->text;
     lobby::CLobbyClientError* error = nullptr;
     if (block != nullptr) {
         // The original reads [ebp+0Bh]: the high byte of the result's address.
@@ -173,14 +187,14 @@ void ThrowNoServer(Cleanups& c, std::uint8_t* frame, const LobbyServerVector* re
     msvc6::ThrowObject(&thrown, kErrorThrowInfo);
 }
 
-void CollectServers(Cleanups& c, LobbySession* session, std::uint8_t* frame, volatile std::uint32_t& flags,
+void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* frame, volatile std::uint32_t& flags,
                     const LobbyServerVector* result) {
     lobby::ServerDataVector* const servers = session->serverData.get();
     if (servers->length == 0) {
         ThrowNoServer(c, frame, result, flags);
     }
-    LobbyServerVector* const list = FrameAt<LobbyServerVector>(frame, kListAt);
-    framework::CLobbyServer* const built = FrameAt<framework::CLobbyServer>(frame, kServerAt);
+    LobbyServerVector* const list = frame->list.get();
+    framework::CLobbyServer* const built = &frame->server;
     String* const server = &built->first;
     String* const second = &built->second;
     for (std::uint32_t i = 0; i < servers->length; ++i) {
@@ -229,7 +243,7 @@ struct GetLobbyServerArgs {
     LobbyServerVector* result;
 };
 
-LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, std::uint8_t* frame, const GetLobbyServerArgs* args);
+LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args);
 
 __declspec(naked) LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* /*self*/, void* /*edx*/,
                                                                                 LobbyServerVector* /*result*/)
@@ -242,10 +256,10 @@ S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbySe
 // Purpose: the list of lobby servers: asks the lobby server list for it
 // once, and returns the servers when its answer is there (an error when
 // it named none).
-LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, std::uint8_t* frame, const GetLobbyServerArgs* args) {
+LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args) {
     LobbySession* const session = self;
     LobbyServerVector* const resultVector = args->result;
-    LobbyServerVector* const list = FrameAt<LobbyServerVector>(frame, kListAt);
+    LobbyServerVector* const list = frame->list.get();
     Cleanups c;
     volatile std::uint32_t flags = 0;
     Guarded(c, [&] {

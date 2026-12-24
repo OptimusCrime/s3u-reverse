@@ -52,7 +52,7 @@
 
 // The functions called here.
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // 0x5dc810
+::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);  // 0x5dc810
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct StatusMessage;

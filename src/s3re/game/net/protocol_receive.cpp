@@ -146,11 +146,11 @@ struct TypeDescriptor;
 }  // namespace rtti
 }  // namespace s3re::msvc6
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
+void* __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
                                                            const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t x);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
+void* __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(
     lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp
@@ -498,13 +498,13 @@ enum class CaughtKind { None, DataError, SyncError, Reparse };
 
 struct Caught {
     CaughtKind kind = CaughtKind::None;
-    void* object = nullptr;
+    framework::CException* object = nullptr;
 };
 
 // The try block's catch clauses, in the original's order (FuncInfo 0x68d4d0).
 int CatchProtocolError(const EXCEPTION_RECORD* record, Caught* caught) {
     struct Clause {
-        std::uintptr_t descriptor;
+        const msvc6::rtti::TypeDescriptor* descriptor;
         const char* name;
         CaughtKind kind;
     };
@@ -1052,7 +1052,7 @@ void ThrowFake(ThrowKind kind) {
     vtable[0] = reinterpret_cast<std::uintptr_t>(&LoggedDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = kind == ThrowKind::NullDataError ? nullptr : object;
-    std::uintptr_t info = throw_info::kCDataError;
+    const msvc6::ThrowInfo* info = throw_info::kCDataError;
     switch (kind) {
     case ThrowKind::SyncError: info = throw_info::kCSyncError; break;
     case ThrowKind::Reparse: info = throw_info::kCReparseErrorPointer; break;

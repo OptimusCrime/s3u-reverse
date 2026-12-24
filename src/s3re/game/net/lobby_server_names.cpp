@@ -111,7 +111,7 @@ std::uint32_t Word(const void* p) {
 const String* ServerName(LobbyServerVector* servers, std::uint32_t i) {
     const std::uint32_t index =
         S3RE_CALL(kServersIndex, watcom::LobbyVector_CheckIndex_5e00e0)(servers->Plain(), nullptr, i);
-    return static_cast<const String*>(lobby_frames::Pointer((*servers)[index].GetSecond()));
+    return (*servers)[index].GetSecond();
 }
 
 }  // namespace

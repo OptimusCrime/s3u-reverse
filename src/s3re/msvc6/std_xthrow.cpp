@@ -47,7 +47,7 @@ struct MessageString {
 
 // Throws an Error (length_error, out_of_range) with a message by value.
 template <typename Error>
-[[noreturn]] void ThrowStdError(const char* text, std::uintptr_t info) {
+[[noreturn]] void ThrowStdError(const char* text, const ThrowInfo* info) {
     MessageString message;
     message.s.allocator = 0;  // an uninitialized stack byte in the original (never read)
     StringTidy(&message.s, nullptr, 0);

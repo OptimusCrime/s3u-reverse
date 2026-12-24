@@ -36,6 +36,7 @@
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
 #include "game/framework/directx_sound.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
@@ -78,7 +79,7 @@ constexpr std::uintptr_t kDrawDestroy = 0x005beb30;      // ~CDirectDraw (verifi
 
 
 struct Catch {
-    std::uintptr_t descriptor;
+    const msvc6::rtti::TypeDescriptor* descriptor;
     const char* name;
 };
 const Catch kInputCatch{type_descriptor::kCDirectInputExceptionPointer, ".PAVCDirectInputException@DirectX@@"};
@@ -86,7 +87,7 @@ const Catch kDrawCatch{type_descriptor::kCDirectDrawExceptionPointer, ".PAVCDire
 const Catch kPlayCatch{type_descriptor::kCDirectPlayExceptionPointer, ".PAVCDirectPlayException@DirectX@@"};
 const Catch kSoundCatch{type_descriptor::kCDirectSoundExceptionPointer, ".PAVCDirectSoundException@DirectX@@"};
 
-int Filter(const EXCEPTION_RECORD* record, const Catch& clause, void** caught) {
+int Filter(const EXCEPTION_RECORD* record, const Catch& clause, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, clause.descriptor, clause.name);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -96,7 +97,7 @@ int Filter(const EXCEPTION_RECORD* record, const Catch& clause, void** caught) {
 }
 
 void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         input->Create(&g_guidSysMouse.get());
         input->Release();
@@ -107,7 +108,7 @@ void TryInput(GameConfig* self, framework::CDirectInputDevice* input) {
 }
 
 void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         S3RE_CALL(kDrawConnect, DirectX_CDirectDraw_Connect)(draw, nullptr, nullptr);
         S3RE_CALL(kDrawDisconnect, DirectX_CDirectDraw_Disconnect)(draw, nullptr);
@@ -118,7 +119,7 @@ void TryDraw(GameConfig* self, framework::CDirectDraw* draw) {
 }
 
 void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         play->Connect();
         const std::uint32_t version = reinterpret_cast<game::framework::CMemoryBlock*>(play)->Size();
@@ -130,7 +131,7 @@ void TryPlay(GameConfig* self, framework::CDirectPlay* play) {
 }
 
 void TrySound(GameConfig* self, framework::CDirectSound* sound) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         sound->Connect(0);
         sound->Disconnect();
@@ -206,7 +207,7 @@ struct DetectRun {
 
 std::vector<std::uint32_t>* g_detectCalls = nullptr;
 std::uint32_t g_throwAt = 0;     // the callee that throws (0: none)
-std::uintptr_t g_throwInfo = 0;  // the exception type it throws
+const msvc6::ThrowInfo* g_throwInfo = nullptr;  // the exception type it throws
 std::uintptr_t g_objects[4] = {};
 
 // The dummy exception object's scalar deleting destructor (deletes nothing).
@@ -214,7 +215,7 @@ void* __fastcall DummyDelete(void* self, void*, std::uint32_t) {
     return self;
 }
 
-void ThrowGameException(std::uintptr_t info) {
+void ThrowGameException(const msvc6::ThrowInfo* info) {
     // A pointer to a dummy object with a vtable whose slot 0 deletes nothing.
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
@@ -298,7 +299,7 @@ int CompareDetect(test::Context& ctx, DetectFn candidate, int cases) {
     constexpr std::uintptr_t kThrowers[] = {kInputCreate, kInputRelease, kDrawConnect, kDrawDisconnect,
                                             kPlayOpen,    kPlayVersion,  kPlayClose,   kSoundConnect,
                                             kSoundDisconnect};
-    const std::uintptr_t kInfos[] = {throw_info::kDirectInputException, throw_info::kDirectInputException,
+    const msvc6::ThrowInfo* const kInfos[] = {throw_info::kDirectInputException, throw_info::kDirectInputException,
                                          throw_info::kDirectDrawException,  throw_info::kDirectDrawException,
                                          throw_info::kDirectPlayException,  throw_info::kDirectPlayException,
                                          throw_info::kDirectPlayException,  throw_info::kDirectSoundException,
@@ -308,7 +309,7 @@ int CompareDetect(test::Context& ctx, DetectFn candidate, int cases) {
         std::vector<std::uint8_t> start(sizeof(GameConfig));
         ctx.rng().Fill(start.data(), start.size());
         g_throwAt = 0;
-        g_throwInfo = 0;
+        g_throwInfo = nullptr;
         if (ctx.rng().Chance(3, 4)) {
             const std::uint32_t k = ctx.rng().Below(9);
             g_throwAt = kThrowers[k];

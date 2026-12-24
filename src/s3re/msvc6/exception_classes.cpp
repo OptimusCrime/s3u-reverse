@@ -346,7 +346,7 @@ void CompareErrors(test::Context& ctx, const ErrorOps& candidate, int cases) {
             default: {
                 std::uintptr_t info = 0;
                 const bool threw = RaiseCaught(ops.doraise, &source, &r, &info);
-                same &= S3RE_EXPECT(threw) && S3RE_EXPECT_EQ(info, game::throw_info::kStdLengthError);
+                same &= S3RE_EXPECT(threw) && S3RE_EXPECT_EQ(info, reinterpret_cast<std::uintptr_t>(game::throw_info::kStdLengthError));
                 break;
             }
             }

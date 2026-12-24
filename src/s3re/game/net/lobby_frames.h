@@ -60,16 +60,15 @@ namespace s3re::game::lobby_frames {
 
 using msvc6::String;
 
-// Addresses as numbers and calls through them, left for the users not yet
-// typed (the chat log's stream in lobby_chat_log.cpp, GetPatchInfos' result
-// vectors in lobby_patch_infos.cpp, CLobbyServer::GetSecond's result, the
-// generic insertAt's value in logic_lobby.cpp, a skip list node's key) and
-// for the tests' scenes. New code uses typed calls.
+// Addresses as numbers, left for the users not yet typed (GetPatchInfos'
+// result vectors in lobby_patch_infos.cpp, the generic insertAt's value in
+// logic_lobby.cpp) and for the tests' scenes. New code uses typed calls.
 inline std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 inline void* Pointer(std::uint32_t value) { return reinterpret_cast<void*>(static_cast<std::uintptr_t>(value)); }
 
+#if S3RE_WITH_TESTS
 template <class... Args>
 std::uint32_t Call(std::uintptr_t fn, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
@@ -79,6 +78,7 @@ template <class... Args>
 std::uint32_t Call(std::uintptr_t fn, const void* self, Args... args) {
     return Call(fn, Address(self), args...);
 }
+#endif  // S3RE_WITH_TESTS
 
 // The string members.
 inline S3RE_CODE_CONSTANT std::uintptr_t kStringTidy = S3RE_CODE(0x00402170, String_Tidy);          // _Tidy(bool)
@@ -107,13 +107,6 @@ public:
     template <class R, class T>
     void Push(R(__fastcall* destructor)(T*, void*), std::type_identity_t<T>* object) {
         PushIf(destructor, object, nullptr);
-    }
-    // A destructor still declared with its object as a number
-    // (IfstreamCompleteDestructor: the stream is a byte array in its owner).
-    template <class R>
-    void Push(R(__fastcall* destructor)(std::uintptr_t, void*), void* object) {
-        entries_[count_] = Entry{reinterpret_cast<Destructor>(destructor), object, nullptr, 1};
-        count_ = count_ + 1;
     }
     // Destroyed only while (*flag & mask) is non-zero (checked when unwinding).
     template <class R, class T>
@@ -166,12 +159,9 @@ private:
 };
 
 // The EH maps' destructor of a CLMGeneric: the thunk 0x434680 (jmp to
-// ~CLMGeneric 0x602190; msvc6/thunks_adjustor.cpp, declared without
-// parameters), with the type of what it forwards to.
-using MessageDestructorFn = void(__fastcall*)(framework::CLMGeneric* self, void* edx);
-inline MessageDestructorFn MessageUnwind() {
-    return S3RE_CALL_AS(0x00434680, msvc6::JmpThunk_434680, MessageDestructorFn);
-}
+// ~CLMGeneric 0x602190; msvc6/thunks_adjustor.cpp registers that as its
+// type).
+inline auto MessageUnwind() { return S3RE_CALL(0x00434680, Lobby_CLMGeneric_Destroy); }
 
 // Runs `body`; a game C++ exception leaving it first unwinds `cleanups`.
 template <class Body>
@@ -297,7 +287,7 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
 //   __declspec(naked) R __fastcall Name(Self* self, void* edx, ...)
 //       S3RE_FRAME_THUNK(NameBody, below, argBytes)
 // body: R __fastcall NameBody(Self* self (ECX, passed through),
-// std::uint8_t* frame (EDX), const NameArgs* args), NameArgs a struct of the
+// a pointer to a packed struct of the frame (EDX), const NameArgs* args), NameArgs a struct of the
 // stack arguments in their order (argBytes of them).
 #define S3RE_FRAME_THUNK(body, below, argBytes)                                                    \
     {                                                                                              \
@@ -305,12 +295,6 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
         __asm sub esp, (below) __asm lea eax, [ebp + 8] __asm push eax __asm call body             \
         __asm mov esp, ebp __asm pop ebp __asm ret argBytes                                        \
     }
-
-// A local of the original's frame at F + offset.
-template <class T>
-T* FrameAt(std::uint8_t* frame, std::size_t offset) {
-    return reinterpret_cast<T*>(frame + offset);
-}
 
 // --- lobby messages (Lobby::CLMGeneric) ---------------------------------------------
 

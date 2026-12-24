@@ -42,7 +42,7 @@ void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
 void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-std::uint32_t __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
 void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
                                              std::uint32_t initialOwner, const char* name);
@@ -289,9 +289,10 @@ int CatchFilter(const EXCEPTION_POINTERS* info, Caught* out) {
     }
     out->threw = true;
     out->info = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
-    void* const object = *reinterpret_cast<void* const*>(record->ExceptionInformation[1]);
+    framework::CException* const object =
+        *reinterpret_cast<framework::CException* const*>(record->ExceptionInformation[1]);
     if (object != nullptr) {
-        const auto* bytes = static_cast<const std::uint8_t*>(object);
+        const auto* bytes = reinterpret_cast<const std::uint8_t*>(object);
         std::memcpy(&out->vtable, bytes, 4);
         std::memcpy(&out->code, bytes + 0x18, 4);  // CHResult's HRESULT (CTimeout: past the object)
         const auto* message = reinterpret_cast<const msvc6::String*>(bytes + 8);

@@ -47,6 +47,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -56,6 +57,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "watcom/except.h"
 #include "watcom/vector_lifetime.h"
 
 #include <windows.h>
@@ -90,7 +92,7 @@ std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(::s3re::watcom::VectorBa
 void __fastcall VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(s3re::watcom::VectorBase* self, void*,
                                                        const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
 std::uint32_t __fastcall VectorDestructor_457a10(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_lobby.cpp
@@ -351,9 +353,6 @@ void AssertFailed(const AssertSite& site, std::uint8_t allocator) {
     }
 }
 
-// A pointer argument's low byte: what the original passes on as a string's allocator.
-std::uint8_t LowByte(const void* p) { return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
 // ASSERT(lpFrom == lpServer) of the handler.
 void AssertFromServer(std::uint8_t allocator) {
     AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kAssertLine}, allocator);
@@ -427,7 +426,7 @@ void __fastcall LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessa
     auto* const session =
         self->Session();
     if (sender != session->server) {
-        AssertFromServer(LowByte(sender));
+        AssertFromServer(msvc6::AllocatorByteFrom(sender));
     }
     const std::uint32_t id = message->FirstDword();
     if (id != session->textId) {
@@ -466,7 +465,7 @@ void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* /*e
         std::uint32_t found = 0;
         if (Find(groups, group, kFindExact, &found) != 0) {
             AssertFailed({texts::kNotVisibleGroup.c_str(), ConditionTemp::TidyAssign, Thrower::SyncError, kNotVisibleLine},
-                         LowByte(group));
+                         msvc6::AllocatorByteFrom(group));
         }
     }
     std::uint32_t position = 0;
@@ -543,7 +542,7 @@ void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessa
         self->Session();
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, Thrower::DataError, kGroupStatusLine},
-                     LowByte(sender));
+                     msvc6::AllocatorByteFrom(sender));
     }
     lobby::GroupVector* const groups = &session->groups;
     if (groups->length == 0) {
@@ -1624,7 +1623,7 @@ void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
     } __finally {
         if (AbnormalTermination() && stage >= 12) {
             if (stage == 13) {
-                S3RE_CALL(0x00423a10, watcom::WCSkipNonTempBase_Destroy)(&texts.vtable, nullptr);  // the EH map's action
+                S3RE_CALL(0x00423a10, watcom::WCSkipNonTempBase_Destroy)(watcom::VectorOf<watcom::WCExcept>(&texts), nullptr);  // the EH map's action
             } else {
                 S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(&texts, nullptr);
             }
@@ -2013,7 +2012,7 @@ std::uint32_t __fastcall WrongGroupStatus(s3re::game::lobby::CLMMessageHandler* 
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, Thrower::DataError,
                       kGroupStatusLine + 1},
-                     LowByte(sender));
+                     msvc6::AllocatorByteFrom(sender));
     }
     LobbyClient_CLobbySession_vf31_sub48(self, edx, sender, message);
     return 0;

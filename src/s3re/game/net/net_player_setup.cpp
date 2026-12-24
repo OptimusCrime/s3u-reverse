@@ -146,8 +146,7 @@ std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, voi
     if (file->mode == kWriteMode) {
         msvc6::old_ios::Fstream* const stream = file->stream.get();
         S3RE_CALL(kStreamSeekp, msvc6::old_ios::Host_Ostream_SeekpPos)(stream, nullptr, 0);
-        S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-            stream, nullptr, reinterpret_cast<const char*>(file->header), kHeaderBytes);
+        msvc6::old_ios::WriteBlock(stream, file->header, kHeaderBytes);
         using CloseFn = std::uint32_t(__fastcall*)(msvc6::old_ios::Fstream*, void*);  // the result: its EAX
         return S3RE_CALL_AS(kFileClose, msvc6::old_ios::Host_Fstream_Close, CloseFn)(stream, nullptr);
     }
@@ -159,8 +158,7 @@ std::uint32_t __fastcall CEventFile_Close(s3re::game::net::CEventFile* self, voi
 // Purpose: Appends one packet to the recording.
 msvc6::old_ios::Ostream* __fastcall CEventFile_WriteEvent(s3re::game::net::CEventFile* self, void*, const std::uint8_t* packet) {
     const std::uint32_t size = packet[2];
-    return S3RE_CALL(kStreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-        self->stream.get(), nullptr, reinterpret_cast<const char*>(packet), size);
+    return msvc6::old_ios::WriteBlock(self->stream.get(), packet, size);
 }
 
 // Purpose: Takes the next packet of a replay (a new block the caller

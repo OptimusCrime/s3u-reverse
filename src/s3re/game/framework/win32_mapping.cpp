@@ -211,7 +211,7 @@ void AppendView(ViewVector* views, void* view) {
 
 }  // namespace
 
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* edx, const char* name, std::uint32_t access,
+void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* edx, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile);
 std::uint32_t __fastcall Win32_CFile_Read(s3re::game::framework::CFile* self, void* edx, void* buffer, std::uint32_t size,
@@ -249,7 +249,7 @@ S3RE_HOOK(0x00619610, Win32_CFile_Open, FileOpenFn, Original_Win32_CFile_Open, W
 
 // Purpose: opens a file (CreateFileA); a missing file or folder throws
 // CFileNotFound, other errors a Win32 error.
-std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* /*edx*/, const char* name, std::uint32_t access,
+void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* /*edx*/, const char* name, std::uint32_t access,
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile) {
     void* const handle = g_importCreateFileA.get()(name, access, share, security, disposition, flags, templateFile);
@@ -262,7 +262,7 @@ std::uint32_t __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, vo
     }
     self->handle = handle;  // CWin32Handle::Set(handle, 1) 0x60bf00
     self->owned = 1;
-    return reinterpret_cast<std::uint32_t>(handle);  // (EAX: the handle)
+    return handle;
 }
 
 S3RE_HOOK(0x006198d0, Win32_CFile_Read, FileReadFn, Original_Win32_CFile_Read, Win32_CFile_Read);

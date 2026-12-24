@@ -6,7 +6,7 @@ descriptors), virtual-base tables and C++ throw infos with their catchable
 types.
 
 Starts from the RTTI locators of the vtables in game/vtables.h
-(S3RE_VTABLE) and from its S3RE_DATA_CONSTANT entries, follows every
+(S3RE_VTABLE) and from its S3RE_DATA_CONSTANT and S3RE_CLASS_RECORD entries, follows every
 pointer, and writes each structure as an array g_class_0x<address> of the
 same words in src/s3re/msvc6/class_data.cpp: a pointer to another structure
 as that array's address, a function as ours (S3RE_CALL), a type
@@ -48,7 +48,7 @@ ROOT = call_lint.ROOT
 OUT_CPP = "src/s3re/msvc6/class_data.cpp"
 OUT_H = "src/s3re/msvc6/class_data.h"
 OUT_CALLEES = "src/s3re/msvc6/class_callees.h"
-CONSTANT = re.compile(r"^namespace (\w+) \{|^S3RE_DATA_CONSTANT\([^,]+, (\w+), (0x[0-9a-f]{6})\)", re.M)
+CONSTANT = re.compile(r"^namespace (\w+) \{|^S3RE_(?:DATA_CONSTANT|CLASS_RECORD)\([^,]+, (\w+), (0x[0-9a-f]{6})\)", re.M)
 CODE = (0x401000, 0x655000)
 VBTABLE_MOST = 8          # entries; none of the original's has more
 SMALL_OFFSET = 0x100000   # no object is that large
@@ -911,7 +911,7 @@ class Builder:
 
 
 def roots():
-    """[(namespace, name, address)] of the S3RE_DATA_CONSTANT entries."""
+    """[(namespace, name, address)] of the S3RE_DATA_CONSTANT and S3RE_CLASS_RECORD entries."""
     with open(vtable_tables.VTABLES_H, encoding="utf-8") as f:
         text = f.read()
     out, namespace = [], ""
@@ -920,7 +920,7 @@ def roots():
             namespace = opened
         else:
             out.append((namespace, name, int(address, 16)))
-    declared = len(re.findall(r"^S3RE_DATA_CONSTANT\(", text, re.M))
+    declared = len(re.findall(r"^S3RE_(?:DATA_CONSTANT|CLASS_RECORD)\(", text, re.M))
     if declared != len(out):
         sys.exit(f"class_data: vtables.h has {declared} S3RE_DATA_CONSTANT lines, {len(out)} understood")
     return out

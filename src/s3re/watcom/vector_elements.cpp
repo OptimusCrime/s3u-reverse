@@ -63,13 +63,13 @@ void* __fastcall Lobby_CSocketAddress_Construct(lobby::SocketAddress* self, void
 lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct(lobby_protocol::PlayerIndex* self, void*,
                                                       // framework/framework_helpers.cpp
                                                       lobby::SocketAddress* key);
-std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);             // framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);    // framework/framework_helpers.cpp
-std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
+::s3re::game::lobby::ImageDescription* __fastcall Lobby_Init_5ebfb0(::s3re::game::lobby::ImageDescription* self, void*);             // framework/framework_helpers.cpp
+std::uint32_t* __fastcall Lobby_ZeroSixDwords_5ec1e0(std::uint32_t* self, void*);    // framework/framework_helpers.cpp
+::s3re::game::lobby::StatusMessage* __fastcall Lobby_ZeroThreeDwords_5dc810(::s3re::game::lobby::StatusMessage* self, void*);  // framework/framework_helpers.cpp
 // framework/framework_helpers.cpp
 framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructEmpty(framework::CRunningSession* self, void*);
-std::uint32_t __fastcall NetSession_SetPair_5bd200(void* self, void*, std::uint32_t a,
-                                                   std::uint32_t b);  // framework/framework_helpers.cpp
+::s3re::game::framework::SessionPlayerIndex* __fastcall NetSession_SetPair_5bd200(::s3re::game::framework::SessionPlayerIndex* self, void*, std::uint32_t id,
+        ::s3re::game::framework::CPlayer* player);  // framework/framework_helpers.cpp
 void __fastcall CTeam_Destroy(CTeam* self, void* edx);                           // ui/game_teams.cpp
 }  // namespace s3re::game
 
@@ -262,7 +262,7 @@ std::uint32_t ClassElement<game::framework::CConnectionShortcut>::Equal(
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Construct(game::framework::SessionPlayerIndex* element,
                                                                   std::int32_t) {
-    S3RE_CALL(0x005bd200, game::NetSession_SetPair_5bd200)(element, nullptr, 0, 0);
+    S3RE_CALL(0x005bd200, game::NetSession_SetPair_5bd200)(element, nullptr, 0, nullptr);
 }
 template <>
 void ClassElement<game::framework::SessionPlayerIndex>::Copy(game::framework::SessionPlayerIndex* to,
@@ -435,7 +435,7 @@ std::uint32_t ClassElement<game::lobby::ImageDescription>::Equal(const game::lob
 // Lobby::CGamePlayerStatus
 template <>
 void ClassElement<game::lobby::GamePlayerStatus>::Construct(game::lobby::GamePlayerStatus* element, std::int32_t) {
-    S3RE_CALL(0x005ec1e0, game::Lobby_ZeroSixDwords_5ec1e0)(element, nullptr);
+    S3RE_CALL(0x005ec1e0, game::Lobby_ZeroSixDwords_5ec1e0)(&element->player, nullptr);
 }
 template <>
 void ClassElement<game::lobby::GamePlayerStatus>::Copy(game::lobby::GamePlayerStatus* to,

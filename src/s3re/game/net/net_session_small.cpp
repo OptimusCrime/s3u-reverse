@@ -144,8 +144,10 @@ union ConnectionBuffer {
     ConnectionSettings settings;
 };
 
-// A skip list node's fields before its level-0 link.
-constexpr std::uint32_t kNodeElement = 8;   // the block starts 8 bytes before the link
+// A node of a skip list of unsigned ints: the pair's 8 bytes, then the links.
+using UIntNode = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>;
+static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12);
+using DestroyPairFn = std::uint32_t(__fastcall*)(watcom::KeyValue<std::uint32_t>* self, void* edx);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
@@ -319,27 +321,27 @@ framework::CPlayer* __fastcall CNetSession_CreateRemotePlayer(net::NetSession* s
 // line per entry).
 std::uint32_t __fastcall CNetSession_CombinedSyncFlags(net::NetSession* self, void*) {
     std::uint32_t flags = 0;
-    const watcom::SkipLinks* const first = self->sync_list->header->next[0];
-    for (const net::SyncInfoNode* node = net::SyncInfoNode::FromLink(first); node != nullptr; node = node->Next()) {
-        GameDebugLog(texts::kNetSyncEntry, node->key, node->info.flags);
-        flags |= node->info.flags;
+    for (const watcom::SkipLinks* links = self->sync_list->header->next[0]; links != nullptr; links = links->next[0]) {
+        const net::SyncInfoNode* const node = net::SyncInfoNode::Of(links);
+        GameDebugLog(texts::kNetSyncEntry, node->pair.key, node->pair.value.flags);
+        flags |= node->pair.value.flags;
     }
     return flags;
 }
 
 // Purpose: Frees a node of a skip list of unsigned ints (through the
 // list's own deallocator when it has one).
-std::uint32_t __fastcall SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t node,
+std::uint32_t __fastcall SkipListUInt_DestroyNode(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* links,
                                                   std::uint32_t level) {
-    if (node == 0) {
+    if (links == nullptr) {
         return 0;
     }
-    const std::uint32_t block = node - kNodeElement;
-    S3RE_CALL_FOLDED_RET(Member0)(block, nullptr);
+    UIntNode* const node = UIntNode::Of(links);
+    S3RE_CALL_FOLDED_RET(DestroyPairFn)(&node->pair, nullptr);  // the pair's empty destructor
     if (self->deallocate != nullptr) {
-        return self->deallocate(reinterpret_cast<void*>(static_cast<std::uintptr_t>(block)), level * 4 + 12);
+        return self->deallocate(node, UIntNode::Bytes(level));
     }
-    return msvc6::GameOperatorDelete(block);
+    return msvc6::GameOperatorDelete(node);
 }
 
 using SetMaxFn = void(__fastcall*)(net::NetSession* self, void* edx, std::uint32_t count);
@@ -709,7 +711,7 @@ void CompareAll(test::Context& ctx, const Functions& f, int cases) {
         Pair(ctx, "WCSkipListBase<unsigned int>::base_destroy_node", cases, DestroyNodeSetup,
              Original_SkipListUInt_DestroyNode, f.destroyNode, [](DestroyNodeFn fn, std::uintptr_t base, test::Rng& r) {
                  const std::uint32_t node = r.Chance(1, 5) ? 0 : static_cast<std::uint32_t>(base + kNodes + 8);
-                 return fn(reinterpret_cast<watcom::SkipNonTempBase*>(base + kThis), nullptr, node, r.Below(12));
+                 return fn(reinterpret_cast<watcom::SkipNonTempBase*>(base + kThis), nullptr, reinterpret_cast<watcom::SkipLinks*>(static_cast<std::uintptr_t>(node)), r.Below(12));
              });
     }
 }

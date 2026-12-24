@@ -40,7 +40,7 @@ namespace s3re::watcom {
 // watcom/skiplist_nodes2.cpp
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from);
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

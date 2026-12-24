@@ -57,6 +57,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
@@ -93,8 +94,11 @@ std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
 std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void*);  // framework/win32_exception_copies.cpp
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void*, std::uint32_t a0, std::uint32_t a1,
-                                                                std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,
-                                                                std::uint32_t a5, std::uint32_t a6);
+                                                                std::uint32_t a2, watcom::VectorBase* files, watcom::VectorBase* versions,
+                                                                watcom::VectorBase* ids, std::uint32_t* dword);
+// net/lobby_logon_to_server.cpp
+std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(lobby::LobbyClient* self, void*, const msvc6::String* server,
+                                                                std::uint32_t newPlayer, std::uint32_t remember);
 // net/lobby_server_names.cpp
 watcom::VectorBase* __fastcall LobbyClient_GetLobbyServerNames(void* selfPtr, void*, watcom::VectorBase* result,
                                                                std::uint32_t);
@@ -273,7 +277,7 @@ int CatchLobbyError(const EXCEPTION_POINTERS* info, Caught* caught, msvc6::Saved
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    caught->error = static_cast<framework::CException*>(match.object);
+    caught->error = match.object;
     if (saved != nullptr && !msvc6::SaveForRethrow(info, saved)) {
         return EXCEPTION_CONTINUE_SEARCH;  // never: a pointer is thrown
     }
@@ -329,8 +333,8 @@ void LogOn(CLogonStatusDialog* self, Locals* locals) {
     std::uint32_t download = 0;  // uninitialized in the original (Login sets it)
     const std::uint32_t dword28 = g_config.get().Dword28();
     const std::uint32_t ok = Client(self)->GetPatchInfos(
-        static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(), dword28, Address(&locals->servers),
-        Address(&locals->files), Address(&locals->ids), Address(&download));
+        static_cast<std::uint32_t>(g_versionNumber.get()), g_gfxGroupSet.get(), dword28, &locals->servers,
+        &locals->files, &locals->ids, &download);
     if ((ok & 0xff) == 0) {
         return;
     }
@@ -420,19 +424,14 @@ void TryListServers(CLogonStatusDialog* self) {
     }
 }
 
-// CLobbyClient::LogonToServer is entered at an assembly thunk, so it is
-// called by address.
-using LogonToServerFn = std::uint32_t(__fastcall*)(lobby::LobbyClient*, void*, const String* server,
-                                                   std::uint32_t newPlayer, std::uint32_t remember);
-
 // 0x43b700..0x43be7d: state 3, connecting to the first server.
 void Connect(CLogonStatusDialog* self) {
     const std::uint32_t index = S3RE_CALL(callee::kIndexCheck, WCValOrderedVector_String_IndexCheck)(
         self->servers.Plain(), nullptr, 0);
     const String* const server = static_cast<const String*>(self->servers.Plain()->data) + index;
     const std::uint8_t newPlayer = self->new_player;
-    const std::uint32_t result = reinterpret_cast<LogonToServerFn>(callee::kConnect)(Client(self), nullptr, server, newPlayer,
-                                                                             self->remember);
+    const std::uint32_t result = S3RE_CALL(callee::kConnect, LobbyClient_CLobbyClient_LogonToServer)(
+        Client(self), nullptr, server, newPlayer, self->remember);
     std::uint32_t id = 0;
     switch (result) {
     case 0: {

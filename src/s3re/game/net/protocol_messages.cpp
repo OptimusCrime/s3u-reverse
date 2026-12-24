@@ -109,6 +109,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_message_classes.h"
 #include "game/debug_log.h"
+#include "game/net/lobby_frames.h"
 #include "game/net/protocol.h"
 #include "game/net/protocol_layout.h"
 #include "game/tables.h"
@@ -506,7 +507,7 @@ String* __fastcall Lobby_CLMGeneric_ReadString(framework::CLMGeneric* self, void
     String text{};
     StringTidy(&text, 0);
     const std::uint32_t pos = ReadPos(offset);
-    const char* chars = reinterpret_cast<const char*>(CheckedAt(Data(self), pos));
+    const char* chars = lobby_frames::MessageText(self, pos);
     if (chars != nullptr) {
         String copy{};
         StringTidy(&copy, 0);

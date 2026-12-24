@@ -21,6 +21,7 @@
 #include "game/framework/surface_access.h"
 #include "game/call.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -179,7 +180,7 @@ constexpr std::uint32_t kCapsAlignment = 0x1e;     // DDCAPS_ALIGNBOUNDARYDEST .
 constexpr std::uint32_t kColourKey2000 = 0x2000;
 
 
-int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
+int AppNotActiveFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCAppNotActiveExceptionPointerPointer, kAppNotActivePointerPointerName);
     if (!match.matched) {
@@ -191,7 +192,7 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
 
 // 0x46929e..0x4692cc: the overlay update inside its try.
 void UpdateOverlay(CMouseSurface* surface, RECT* source, RECT* clip) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, surface->overlay_fx);
     } __except (AppNotActiveFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {

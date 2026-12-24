@@ -49,12 +49,6 @@ namespace s3re::game::framework {
 struct CConnectionShortcut;
 }  // namespace s3re::game::framework
 
-namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h; framework/directx_netsession.cpp).
-framework::CConnectionShortcut* __fastcall DirectX_CConnectionShortcut_CopyConstruct(s3re::game::framework::CConnectionShortcut* self, void* edx,
-                                                           const framework::CConnectionShortcut* other);
-}  // namespace s3re::game
-
 namespace s3re::watcom {
 
 // Our replacement called here (S3RE_CALL, game/call.h; lobby_pair_vectors.cpp).

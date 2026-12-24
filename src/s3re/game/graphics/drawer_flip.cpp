@@ -26,6 +26,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -60,7 +61,7 @@ constexpr std::size_t kVsyncEnabled = 4;     // GameConfig::bytes58[4] (+0x5c): 
 constexpr std::size_t kUseFlipCallback = 2;  // bytes58[2] (+0x5a): copy with the flip callback (else flip)
 constexpr std::uint32_t kWaitBlankBegin = 1;  // DDWAITVB_BLOCKBEGIN
 
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
+int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
         record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -72,7 +73,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 
 // 0x42cdd2..0x42cdde: the wait; a CDirectDrawException turns the option off.
 void WaitForVerticalBlank(CDrawer* self) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         self->DDWaitForVerticalBlank(kWaitBlankBegin, 0);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {

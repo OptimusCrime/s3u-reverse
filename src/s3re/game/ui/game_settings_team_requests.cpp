@@ -69,6 +69,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
+#include "watcom/except.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
 
@@ -84,10 +85,10 @@ VectorBase* __fastcall VectorConstructor_437630(VectorBase* self, void*, std::ui
 std::uint32_t __fastcall VectorDestructor_4143b0(VectorBase* self, void*);
 std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
 // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/ptr_vector.cpp
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

@@ -215,16 +215,20 @@ int g_destroyed = 0;  // objects destroyed through ~CException while a case runs
 void Put(std::uint32_t value) { g_record->values.push_back(value); }
 
 // S3.EXE's type descriptors of the classes themselves (".?AV...").
-constexpr std::uintptr_t kClassDescriptors[] = {
+constexpr std::uintptr_t kClassDescriptorAddresses[] = {
     0x699200, 0x699220, 0x7a4670, 0x7a4708, 0x7a4730, 0x7a4770, 0x7a47e0, 0x7a4818, 0x7a49e8, 0x7a4330,  // raw-ok: test
 };
+
+const msvc6::rtti::TypeDescriptor* ClassDescriptor(int i) {
+    return reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(kClassDescriptorAddresses[i]);
+}
 
 // What a catch block sees of an exception object.
 void Look(CException* e, std::size_t bytes) {
     Put(msvc6::VtableWord(e));
     Put(framework::VbtableWord(e));
-    for (const std::uintptr_t target : kClassDescriptors) {
-        const void* const cast = msvc6::DynamicCast<void>(e, kClassDescriptors[0], target);
+    for (int i = 0; i < static_cast<int>(std::size(kClassDescriptorAddresses)); ++i) {
+        const void* const cast = msvc6::DynamicCast<void>(e, ClassDescriptor(0), ClassDescriptor(i));
         Put(cast == nullptr ? 0 : cast == e ? 1 : 2);
     }
     g_record->texts.push_back(msvc6::detail::CStr(&e->message));
@@ -273,9 +277,9 @@ int WatchFilter(const EXCEPTION_POINTERS* info) {
         Put(type.size);
         if (type.type->name[1] == 'P') {
             const msvc6::CatchMatch match =
-                msvc6::MatchPointerCatch(record, reinterpret_cast<std::uintptr_t>(type.type), type.type->name);
+                msvc6::MatchPointerCatch(record, type.type, type.type->name);
             Put(match.matched ? 1 : 0);
-            Put(static_cast<std::uint32_t>(static_cast<std::uint8_t*>(match.object) -
+            Put(static_cast<std::uint32_t>(reinterpret_cast<std::uint8_t*>(match.object) -
                                            *reinterpret_cast<std::uint8_t**>(thrown)));
         }
     }
@@ -491,8 +495,8 @@ S3RE_TEST(ExceptionsThrownAndCaught_OwnClauses) {
     // (dynamic_cast on these objects is null in the injected build: they carry
     // S3.EXE's vtables, whose RTTI names other classes. The code uses
     // msvc6::DynamicCast with S3.EXE's descriptors.)
-    const auto isA = [](const void* object, std::uintptr_t target) {
-        return msvc6::DynamicCast<void>(object, kClassDescriptors[0], target) != nullptr;
+    const auto isA = [](const void* object, const msvc6::rtti::TypeDescriptor* target) {
+        return msvc6::DynamicCast<void>(object, ClassDescriptor(0), target) != nullptr;
     };
     try {
         throw framework::CRunTimeError(&text);
@@ -500,8 +504,8 @@ S3RE_TEST(ExceptionsThrownAndCaught_OwnClauses) {
         S3RE_EXPECT(false);
     } catch (CException& e) {
         ++caught;
-        S3RE_EXPECT(isA(&e, kClassDescriptors[1]));
-        S3RE_EXPECT(!isA(&e, kClassDescriptors[3]));
+        S3RE_EXPECT(isA(&e, ClassDescriptor(1)));
+        S3RE_EXPECT(!isA(&e, ClassDescriptor(3)));
         S3RE_EXPECT(std::strcmp(msvc6::detail::CStr(&e.message), "our own message") == 0);
     }
     try {
@@ -514,7 +518,7 @@ S3RE_TEST(ExceptionsThrownAndCaught_OwnClauses) {
         throw first;
     } catch (const framework::CRunTimeError& e) {
         ++caught;
-        if (S3RE_EXPECT(isA(&e, kClassDescriptors[9]))) {
+        if (S3RE_EXPECT(isA(&e, ClassDescriptor(9)))) {
             const auto* const structured = static_cast<const CStructuredException*>(&e);
             S3RE_EXPECT_EQ(structured->code, static_cast<std::uint32_t>(EXCEPTION_INT_DIVIDE_BY_ZERO));
             S3RE_EXPECT_EQ(structured->record.ExceptionCode, static_cast<DWORD>(EXCEPTION_INT_DIVIDE_BY_ZERO));

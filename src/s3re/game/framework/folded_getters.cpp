@@ -189,12 +189,6 @@ S3RE_FOLDED(0x0049f4d0, GetMemberDword10, CFTPSession_BytesReceived);
 std::uint32_t __fastcall CRequestType_GetValue(const net::CRequestType* self, void*) { return self->value; }
 S3RE_FOLDED(0x0049f4d0, GetMemberDword10, CRequestType_GetValue);
 
-// Purpose: The address a block of protocol messages goes to or came from.
-lobby::SocketAddress* __fastcall CLMMessageBlock_GetAddress(const framework::CLMMessageBlock* self, void*) {
-    return self->key;
-}
-S3RE_FOLDED(0x0049f590, GetMemberDword14, CLMMessageBlock_GetAddress);
-
 // Purpose: The screen layout of the game's configuration.
 std::uint32_t __fastcall GameConfig_ScreenLayout(const GameConfig* self, void*) { return self->screen_layout; }
 S3RE_FOLDED(0x0049dec0, GetMemberDword70, GameConfig_ScreenLayout);
