@@ -129,9 +129,10 @@ S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 // Object sizes the throwers allocate.
-constexpr std::uint32_t kHResultBytes = 0x2c;
-constexpr std::uint32_t kTimeoutBytes = 0x18;
-constexpr std::uint32_t kCodeExceptionBytes = 0x1c;
+constexpr std::uint32_t kHResultBytes = sizeof(framework::CHResult);  // 0x2c
+constexpr std::uint32_t kTimeoutBytes = sizeof(framework::CTimeout);  // 0x18
+constexpr std::uint32_t kCodeExceptionBytes = sizeof(framework::CMMException);  // 0x1c, CMCIException's too
+static_assert(sizeof(framework::CMCIException) == kCodeExceptionBytes);
 
 // HRESULTs
 constexpr std::uint32_t kFacilityMask = 0x1FFF0000;

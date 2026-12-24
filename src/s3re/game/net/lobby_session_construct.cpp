@@ -58,6 +58,7 @@
 #include "game/framework/app_thread.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/protocol_layout.h"
 #include "msvc6/throw.h"
 
 #include <windows.h>
@@ -135,9 +136,9 @@ constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
 constexpr std::uint32_t kProtocolArg = 250;
 constexpr std::uint32_t kHelperArg = 1;
 constexpr std::uint32_t kOfstreamArg = 1;
-constexpr std::uint32_t kGuardBytes = 0x18;
-constexpr std::uint32_t kProtocolBytes = 0x858;
-constexpr std::uint32_t kHelperBytes = 0x4c;
+constexpr std::uint32_t kGuardBytes = sizeof(framework::CCriticalSection);  // 0x18
+constexpr std::uint32_t kProtocolBytes = sizeof(lobby_protocol::LobbyProtocol) + 4;  // 0x858 (4 more than its known fields)
+constexpr std::uint32_t kHelperBytes = sizeof(lobby::HelperThread);  // 0x4c
 constexpr std::int32_t kGuardLine = 263;
 constexpr std::int32_t kProtocolLine = 296;
 constexpr std::int32_t kHelperLine = 300;

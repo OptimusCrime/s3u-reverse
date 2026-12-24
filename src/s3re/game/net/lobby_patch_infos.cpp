@@ -53,6 +53,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/net/socket_address.h"
 #include "game/texts.h"
@@ -127,7 +128,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kMessageUnwind = S3RE_CODE(0x00434680, JmpThun
 constexpr std::uintptr_t kMessageDestroy = 0x00602190;    // Lobby::CLMGeneric::~CLMGeneric
 constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobbyClientError::CLobbyClientError
 
-constexpr std::uint32_t kErrorBytes = 0x1c;
+constexpr std::uint32_t kErrorBytes = sizeof(lobby::CLobbyClientError);  // 0x1c
 constexpr std::uint32_t kErrorFlag = 1;           // the CLobbyClientError's third argument
 constexpr std::uint32_t kWithPort = 1;            // GetText's argument
 constexpr std::uint32_t kHostNotFound = 11001;    // WSAHOST_NOT_FOUND

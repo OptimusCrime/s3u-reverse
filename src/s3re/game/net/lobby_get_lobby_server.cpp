@@ -32,6 +32,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
@@ -111,7 +112,7 @@ constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobby
 const msvc6::ThrowInfo* const kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 
 constexpr std::uint32_t kServerSecond = 0x10;
-constexpr std::uint32_t kErrorBytes = 0x1c;
+constexpr std::uint32_t kErrorBytes = sizeof(lobby::CLobbyClientError);  // 0x1c
 constexpr std::uint32_t kErrorCode = 30;
 constexpr std::uint32_t kErrorFlag = 1;
 

@@ -85,8 +85,8 @@ using msvc6::String;
 constexpr std::uintptr_t kItoa = 0x00621380;
 constexpr std::uintptr_t kUltoa = 0x006213aa;
 // Sizes of the exception objects these throw helpers allocate.
-constexpr std::uint32_t kAssertmentFailedBytes = 0x24;
-constexpr std::uint32_t kOutOfMemoryBytes = 0x18;
+constexpr std::uint32_t kAssertmentFailedBytes = sizeof(framework::CAssertmentFailed);  // 0x24
+constexpr std::uint32_t kOutOfMemoryBytes = sizeof(framework::COutOfMemory);            // 0x18
 // The constructors, called through their S3.EXE addresses (ours through the
 // hooks) as the throwers call them.
 constexpr std::uintptr_t kAssertmentFailedCtor = 0x00612a20;

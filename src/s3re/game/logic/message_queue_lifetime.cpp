@@ -60,7 +60,7 @@ constexpr std::uintptr_t kLockDestroy = 0x0060d660;        // Win32::CCriticalSe
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (ours)
 
 constexpr std::uint32_t kEventBytes = 0x14;
-constexpr std::uint32_t kLockBytes = 0x18;
+constexpr std::uint32_t kLockBytes = sizeof(framework::CCriticalSection);  // 0x18
 constexpr std::uint32_t kLineBuffer = 14;
 constexpr std::uint32_t kLineEvent = 17;
 constexpr std::uint32_t kLineLock = 23;
