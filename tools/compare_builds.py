@@ -69,14 +69,27 @@ class Build:
                 for i in MD.disasm(self.read(start, end), start) if i.mnemonic != "int3"]
 
 
+def by_scope(names):
+    """{name with its scopes, without the types: [decorated names]}"""
+    groups = {}
+    for name in names:
+        groups.setdefault(name.split("@@")[0], []).append(name)
+    return groups
+
+
 def main():
     if len(sys.argv) < 3:
         sys.exit(__doc__)
     a, b = Build(sys.argv[1]), Build(sys.argv[2])
     lines = int(sys.argv[3]) if len(sys.argv) > 3 else 6
     changed, named = 0, []
-    for name in sorted(set(a.functions) & set(b.functions)):
-        x, y = a.instructions(*a.functions[name]), b.instructions(*b.functions[name])
+    pairs = [(name, name) for name in set(a.functions) & set(b.functions)]
+    gone, new = by_scope(set(a.functions) - set(b.functions)), by_scope(set(b.functions) - set(a.functions))
+    resigned = [(gone[k][0], new[k][0]) for k in set(gone) & set(new) if len(gone[k]) == len(new[k]) == 1]
+    for old, name in sorted(pairs + resigned, key=lambda p: p[1]):
+        x, y = a.instructions(*a.functions[old]), b.instructions(*b.functions[name])
+        if old != name:
+            x, y = ([i.replace(old, "itself").replace(name, "itself") for i in side] for side in (x, y))
         if x == y:
             continue
         bare = [[re.sub(r"<.*?>|DATA", "S", i) for i in side] for side in (x, y)]
@@ -85,13 +98,18 @@ def main():
             continue
         changed += 1
         diff = [i for i in difflib.unified_diff(x, y, lineterm="", n=0) if i[:1] in "+-" and i[:3] not in ("+++", "---")]
-        print(f"== {name[:140]}: {len(x)}/{len(y)} instructions, {len(diff)} different lines")
+        print(f"== {'(signature) ' if old != name else ''}{name[:140]}: {len(x)}/{len(y)} instructions, {len(diff)} different lines")
         for i in diff[:lines]:
             print("     " + i[:150])
     for name, (u, v) in named:
         print(f"   name only: {name[:90]} | {u[:100]} -> {v[:100]}")
     print(f"{changed} functions with other instructions, {len(named)} with other names only; "
-          f"{len(set(a.functions) - set(b.functions))} gone, {len(set(b.functions) - set(a.functions))} new")
+          f"{len(resigned)} compared across a changed signature; "
+          f"{sum(map(len, gone.values())) - len(resigned)} gone, {sum(map(len, new.values())) - len(resigned)} new")
+    paired = {n for p in resigned for n in p}
+    for title, side in (("gone", gone), ("new", new)):
+        for name in sorted(n for names in side.values() for n in names if n not in paired):
+            print(f"   {title}: {name[:150]}")
 
 
 if __name__ == "__main__":
