@@ -99,6 +99,10 @@ Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode);       // m
 std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file);                       // msvc6/host_crt_stdio.cpp
 }  // namespace s3re::msvc6
 
+namespace s3re::game {
+void NoOp();  // game/ai/ai_constant_slots.cpp
+}  // namespace s3re::game
+
 namespace s3re::thirdparty {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
@@ -107,6 +111,7 @@ std::int32_t __fastcall CPicDecoder_CalcDestBPP(s3re::thirdparty::CPicDecoder* s
 CTextException* __fastcall CTextException_Construct(s3re::thirdparty::CTextException* self, void*, std::int32_t code, const char* text);  // paintlib2.cpp
 PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
                                           PngMessageFn warnFn);  // png_create_read.cpp
+void* __cdecl CPNGDecoder_ReadData(PngStruct* png, std::uint8_t* data, std::uint32_t length);  // paintlib2.cpp
 void __cdecl CPNGDecoder_PngError(PngStruct* png, const char* message);  // paintlib_errors.cpp
 
 namespace {
@@ -114,20 +119,11 @@ namespace {
 using game::g_paintlibTraceFile;
 using game::g_paintlibTraceLevel;
 
-#pragma pack(push, 1)
 }  // namespace
 
 // CPicDecoder / CPNGDecoder's fields (paintlib.cpp, paintlib_make_bmp.cpp).
 
 namespace {
-struct TextExceptionObject {
-    std::uint32_t vtable;
-    std::int32_t code;
-    char* text;
-};
-#pragma pack(pop)
-static_assert(sizeof(TextExceptionObject) == 12);
-
 // libpng's colour types (png.h 1.0.2).
 constexpr std::int32_t kColorGray = 0;
 constexpr std::int32_t kColorRgb = 2;
@@ -171,8 +167,14 @@ S3RE_CODE_CONSTANT std::uintptr_t kPngReadImage = S3RE_CODE(0x005a5890, png_read
 S3RE_CODE_CONSTANT std::uintptr_t kPngReadEnd = S3RE_CODE(0x005a58f0, png_read_end);
 S3RE_CODE_CONSTANT std::uintptr_t kPngDestroyReadStruct = S3RE_CODE(0x005a5b00, png_destroy_read_struct);
 constexpr std::uintptr_t kPaintlibPngError = 0x005a4970;  // PaintLib's error callback (throws)
-S3RE_CODE_CONSTANT std::uintptr_t kPaintlibPngWarning = S3RE_CODE(0x0059f200, NoOp);  // a NoOp
-S3RE_CODE_CONSTANT std::uintptr_t kPaintlibPngRead = S3RE_CODE(0x005a4610, CPNGDecoder_ReadData);     // PaintLib's read callback
+// PaintLib's warning callback does nothing (the shared NoOp 0x59f200); its
+// read callback returns a pointer that libpng's type has no place for.
+void __cdecl PaintlibPngWarning(PngStruct*, const char*) {}
+void __cdecl PaintlibPngRead(PngStruct* png, std::uint8_t* data, std::uint32_t length) {
+    CPNGDecoder_ReadData(png, data, length);
+}
+S3RE_FOLDED(0x0059f200, game::NoOp, PaintlibPngWarning);
+S3RE_FOLDED(0x005a4610, CPNGDecoder_ReadData, PaintlibPngRead);
 constexpr std::uintptr_t kCalcDestBpp = 0x005a4cc0;         // CPicDecoder::CalcDestBPP (thiscall)
 S3RE_CODE_CONSTANT std::uintptr_t kCFileSourceConstruct = S3RE_CODE(0x005a9b90, CFileSource_Construct);  // thiscall
 S3RE_CODE_CONSTANT std::uintptr_t kCTextExceptionConstruct = S3RE_CODE(0x005a4230, CTextException_Construct);  // thiscall (code, text)
@@ -246,9 +248,9 @@ void CopyPalette(CPicDecoder* self, PngStruct* png, PngInfo* info) {
 void DecodePng(CPicDecoder* self, PngStruct** png, PngInfo** info) {
     *png = S3RE_CALL(kPngCreateReadStruct, png_create_read_struct)(game::texts::kPaintlibPngVersion, nullptr,
                                                                    S3RE_CALL(kPaintlibPngError, CPNGDecoder_PngError),
-                                                                   reinterpret_cast<PngMessageFn>(kPaintlibPngWarning));
+                                                                   S3RE_CALL(0x0059f200, PaintlibPngWarning));
     *info = S3RE_CALL(kPngCreateInfoStruct, png_create_info_struct)(*png);
-    S3RE_CALL(calls::kPngSetReadFn, png_set_read_fn)(*png, self->source, reinterpret_cast<PngDataFn>(kPaintlibPngRead));
+    S3RE_CALL(calls::kPngSetReadFn, png_set_read_fn)(*png, self->source, S3RE_CALL(0x005a4610, PaintlibPngRead));
     S3RE_CALL(kPngReadInfo, png_read_info)(*png, *info);
     std::uint32_t width;
     std::uint32_t height;
@@ -364,9 +366,9 @@ CFileSource* NewFileSource() {
     msvc6::Sprintf(opening, game::texts::kPaintlibOpeningFailed, fileName);
     msvc6::Sprintf(text, game::texts::kPaintlibDecoderError, opening);
     Trace(text, kErrorTraceLevel);
-    TextExceptionObject exception;
-    S3RE_CALL(kCTextExceptionConstruct, CTextException_Construct)(reinterpret_cast<CTextException*>(&exception), nullptr, code, text);
-    msvc6::ThrowObject(&exception, game::throw_info::kCTextException);
+    msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
+    S3RE_CALL(kCTextExceptionConstruct, CTextException_Construct)(exception.get(), nullptr, code, text);
+    msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
     __assume(0);
 }
 
@@ -517,6 +519,13 @@ void Record(std::uint32_t id, std::uint32_t a = 0, std::uint32_t b = 0, std::uin
 // idea): the log then shows whether the cleanup ran after the frames
 // inside the try block were unwound, as in the original.
 constexpr std::uint32_t kUnwound = 0xDEAD;
+// A CTextException as words.
+struct TextExceptionObject {
+    std::uint32_t vtable;
+    std::int32_t code;
+    char* text;
+};
+static_assert(sizeof(TextExceptionObject) == 12);
 TextExceptionObject g_thrownText;
 void ThrowUnwinding(std::uint32_t id) {
     __try {

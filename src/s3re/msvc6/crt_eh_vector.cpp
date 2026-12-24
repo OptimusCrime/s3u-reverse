@@ -34,6 +34,7 @@
 
 #include "game/call.h"
 #include "hooks.h"
+#include "msvc6/crt_eh_vector.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -48,7 +49,7 @@ namespace s3re::msvc6 {
 
 namespace {
 
-using ElementFn = void(__fastcall*)(void* self, void* edx);  // thiscall, no arguments
+using ElementFn = EhElementFn;
 
 }  // namespace
 
@@ -77,8 +78,6 @@ void Unwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor) {
 
 using DestroyIteratorFn = void(__stdcall*)(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 
-void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, ElementFn ctor, ElementFn dtor);
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t count, ElementFn dtor);
 
 using ConstructIteratorFn = decltype(&EhVector_Construct);

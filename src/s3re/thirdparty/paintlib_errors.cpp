@@ -18,6 +18,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "thirdparty/paintlib_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
 #include "thirdparty/png_struct.h"
@@ -47,13 +48,6 @@ namespace {
 using game::g_paintlibTraceFile;
 using game::g_paintlibTraceLevel;
 
-struct CTextExceptionObject {
-    std::uint32_t vtable;
-    std::int32_t code;
-    char* text;
-};
-static_assert(sizeof(CTextExceptionObject) == 12);
-
 // Appends the message to PaintLib's trace file, if tracing is on.
 void TraceMessage(const char* message) {
     if (g_paintlibTraceLevel < 0 || g_paintlibTraceFile == nullptr) {
@@ -77,9 +71,9 @@ void __cdecl CPicDecoder_raiseError(std::int32_t code, const char* text) {
     char message[256];
     msvc6::Sprintf(message, game::texts::kPaintlibDecoderError, text);
     TraceMessage(message);
-    CTextExceptionObject exception;
-    S3RE_CALL(0x005a4230, CTextException_Construct)(reinterpret_cast<CTextException*>(&exception), nullptr, code, message);
-    msvc6::ThrowObject(&exception, game::throw_info::kCTextException);
+    msvc6::ObjectBytes<CTextException> exception;  // destroyed through the throw info
+    S3RE_CALL(0x005a4230, CTextException_Construct)(exception.get(), nullptr, code, message);
+    msvc6::ThrowObject(exception.get(), game::throw_info::kCTextException);
 }
 
 using RaiseErrorFn = decltype(&CPicDecoder_raiseError);
@@ -106,6 +100,14 @@ S3RE_HOOK(0x005a4970, CPNGDecoder_PngError, PngErrorFn, Original_CPNGDecoder_Png
 // Compared: the exception code, its record's parameters (magic, throw info),
 // the thrown object's vtable, code and text, and the trace file's contents.
 namespace {
+
+// A CTextException as words.
+struct CTextExceptionObject {
+    std::uint32_t vtable;
+    std::int32_t code;
+    char* text;
+};
+static_assert(sizeof(CTextExceptionObject) == 12);
 
 struct RaiseResult {
     bool raised = false;

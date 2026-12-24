@@ -31,7 +31,9 @@
 
 #include "game/tables.h"
 #include "host/host_mode.h"
+#include "msvc6/crt_api_idioms.h"
 #include "msvc6/host_crt.h"
+#include "msvc6/lockit.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -143,7 +145,7 @@ std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stack
         HANDLE thread = CreateThread(static_cast<SECURITY_ATTRIBUTES*>(security), stackSize, &ThreadStart, data,
                                      flags, reinterpret_cast<DWORD*>(threadId));
         if (thread != nullptr) {
-            return reinterpret_cast<std::uintptr_t>(thread);
+            return static_cast<std::uintptr_t>(CrtHandleNumber(thread));
         }
         error = GetLastError();
     }
@@ -156,7 +158,7 @@ std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stack
 
 // Purpose: std::_Lockit's constructor: takes the one lock of the C++
 // library (the shared nodes of every std::map / std::set).
-void* __fastcall HostCrt_LockitEnter(void* self, void* /*edx*/) {
+GameLockit* __fastcall HostCrt_LockitEnter(GameLockit* self, void* /*edx*/) {
     EnterCriticalSection(&Lockit());
     return self;
 }
@@ -447,7 +449,7 @@ void WrongMapOsError(std::uint32_t osError) {
 S3RE_TEST(HostCrtThreads_MatchOriginal) {
     CompareGetPtd(ctx, &HostCrt_GetPtd);
     CompareBeginThreadEx(ctx, &HostCrt_BeginThreadEx);
-    CompareLockit(ctx, &HostCrt_LockitEnter, static_cast<LockitFn>(test::AnyFunction(&HostCrt_LockitLeave)));
+    CompareLockit(ctx, static_cast<LockitFn>(test::AnyFunction(&HostCrt_LockitEnter)), static_cast<LockitFn>(test::AnyFunction(&HostCrt_LockitLeave)));
     CompareDosMapErr(ctx, &host_crt::MapOsError);
 }
 

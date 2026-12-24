@@ -40,6 +40,7 @@
 #include "game/tables.h"
 #include "hooks.h"
 #include "msvc6/crt_file.h"
+#include "msvc6/leftover_register.h"
 #include "test/difftest.h"
 
 #include <cstddef>
@@ -183,7 +184,7 @@ std::uint64_t __cdecl Crt_OutputGetInt64Arg(char** argptr) {
 // of EAX is the advanced pointer's.
 std::uint32_t __cdecl Crt_OutputGetShortArg(char** argptr) {
     const std::uint16_t value = va_arg(*argptr, std::uint16_t);
-    return (reinterpret_cast<std::uintptr_t>(*argptr) & 0xFFFF0000u) | value;
+    return WordOverLeftover(*argptr, value);
 }
 
 namespace {
@@ -199,7 +200,7 @@ struct Conversion {
     std::int32_t capitalExponent = 0;
     std::int32_t hexAdd = 0;  // added to a digit above '9': 7 for 'X', 39 for 'x'
     std::int32_t textLength = 0;
-    const char* text = nullptr;
+    const void* text = nullptr;  // char or, with bufferIsWide, 16-bit characters (kept by the next conversion)
     bool bufferIsWide = false;
     bool noOutput = false;
 };
@@ -246,24 +247,24 @@ void ConvertFloat(Conversion& c, char ch, char*& argptr, char* buffer) {
 // 0x624edd..0x625123: s S (the precision limits the length).
 void ConvertString(Conversion& c, char*& argptr) {
     std::int32_t limit = c.precision == -1 ? kIntMax : c.precision;
-    const char* text = va_arg(argptr, const char*);
-    c.text = text;
     if ((c.flags & (kLong | kWideChar)) != 0) {
+        const std::uint16_t* text = va_arg(argptr, const std::uint16_t*);
         if (text == nullptr) {
-            text = reinterpret_cast<const char*>(game::g_crtWideNullString.get());
-            c.text = text;
+            text = game::g_crtWideNullString;
         }
+        c.text = text;
         c.bufferIsWide = true;
-        const auto* p = reinterpret_cast<const std::uint16_t*>(text);
+        const std::uint16_t* p = text;
         while (limit-- != 0 && *p != 0) {
             ++p;
         }
-        c.textLength = static_cast<std::int32_t>(reinterpret_cast<const char*>(p) - text) >> 1;
+        c.textLength = static_cast<std::int32_t>(p - text);
     } else {
+        const char* text = va_arg(argptr, const char*);
         if (text == nullptr) {
             text = game::g_crtNullString;
-            c.text = text;
         }
+        c.text = text;
         const char* p = text;
         while (limit-- != 0 && *p != 0) {
             ++p;
@@ -291,8 +292,9 @@ void ConvertChar(Conversion& c, char*& argptr, char* buffer) {
 void ConvertCountedString(Conversion& c, char*& argptr) {
     const auto* string = va_arg(argptr, const CountedString*);
     if (string == nullptr || string->buffer == nullptr) {
-        c.text = game::g_crtNullString;
-        c.textLength = static_cast<std::int32_t>(std::strlen(c.text));
+        const char* const text = game::g_crtNullString;
+        c.text = text;
+        c.textLength = static_cast<std::int32_t>(std::strlen(text));
         return;
     }
     const std::int32_t length = static_cast<std::int16_t>(string->length);
@@ -396,7 +398,7 @@ void WriteConversion(Conversion& c, Msvc6File* stream, std::int32_t* written) {
     if (c.bufferIsWide && c.textLength > 0) {
         // 0x625350: each wide character through wctomb; the high half of
         // the value passed is the loop counter's, as in the original.
-        const auto* p = reinterpret_cast<const std::uint16_t*>(c.text);
+        const auto* p = static_cast<const std::uint16_t*>(c.text);
         std::uint32_t counter = static_cast<std::uint32_t>(c.textLength);
         std::int32_t remaining = c.textLength - 1;
         for (;;) {
@@ -412,7 +414,7 @@ void WriteConversion(Conversion& c, Msvc6File* stream, std::int32_t* written) {
             }
         }
     } else {
-        Crt_OutputWriteString(c.text, c.textLength, stream, written);
+        Crt_OutputWriteString(static_cast<const char*>(c.text), c.textLength, stream, written);
     }
     if ((c.flags & kLeft) != 0) {
         Crt_OutputWriteMultiChar(' ', padding, stream, written);

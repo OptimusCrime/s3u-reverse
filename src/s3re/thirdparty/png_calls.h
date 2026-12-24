@@ -14,11 +14,11 @@
 namespace s3re::msvc6 {
 // Our C runtime replacements called here (S3RE_CALL, game/call.h):
 // msvc6/crt_heap.cpp, host_crt_heap.cpp, crt_support.cpp. HostCrt_Free
-// and Crt_longjmp are naked functions, called with an explicit type.
+// and Crt_longjmp are naked functions.
 void* __cdecl Crt_Malloc(std::uint32_t size);
 void __cdecl HostCrt_Free(void* block);
 void* __cdecl HostCrt_Calloc(std::uint32_t count, std::uint32_t size);
-void Crt_longjmp();
+void __cdecl Crt_longjmp(void* buffer, std::int32_t value);
 // The host's stdio (msvc6/host_crt_stdio.cpp); the callers pass FILE as void*.
 struct Msvc6File;
 std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...);
@@ -223,7 +223,6 @@ inline constexpr std::uintptr_t kInflateInit = 0x005aa480;  // inflateInit_
 using MallocFn = void*(__cdecl*)(std::size_t size);
 using CallocFn = void*(__cdecl*)(std::size_t count, std::size_t size);
 using FreadFn = std::size_t(__cdecl*)(void* buffer, std::size_t size, std::size_t count, void* file);
-using LongjmpFn = void(__cdecl*)(void* jmpbuf, int value);
 using PngMessageFn = thirdparty::PngMessageFn;
 using PngFormatBufferFn = void(__cdecl*)(PngStruct* png, char* buffer, const char* message);
 using PngCreateStructFn = void*(__cdecl*)(std::int32_t type);

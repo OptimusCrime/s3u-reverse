@@ -1,6 +1,7 @@
 #include "game/framework/virtuals.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/exception_data.h"
+#include "msvc6/exception_record.h"
 
 #include <cstring>
 
@@ -13,10 +14,10 @@ constexpr ULONG_PTR kCxxMagic = 0x19930520;
 
 // A game C++ exception's parameters: the thrown object and its throw info.
 void* ThrownObject(const EXCEPTION_RECORD* record) {
-    return reinterpret_cast<void*>(record->ExceptionInformation[1]);
+    return ExceptionPointer<void>(record->ExceptionInformation[1]);
 }
 const ThrowInfo* ThrowInfoOf(const EXCEPTION_RECORD* record) {
-    return reinterpret_cast<const ThrowInfo*>(record->ExceptionInformation[2]);
+    return ExceptionPointer<const ThrowInfo>(record->ExceptionInformation[2]);
 }
 
 bool IsType(const CatchableType* type, std::uintptr_t descriptor, const char* name) {
@@ -33,8 +34,7 @@ void* AdjustedPointer(const EXCEPTION_RECORD* record, const CatchableType* type)
     }
     std::uint8_t* adjusted = thrown + type->where.mdisp;
     if (type->where.pdisp >= 0) {
-        const auto* vbtable = *reinterpret_cast<std::uint8_t* const*>(thrown + type->where.pdisp);
-        adjusted += *reinterpret_cast<const std::int32_t*>(vbtable + type->where.vdisp) + type->where.pdisp;
+        adjusted += rtti::VirtualBaseOffset(thrown, type->where);
     }
     return adjusted;
 }
@@ -78,7 +78,7 @@ bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out) {
         }
         std::memcpy(out->object, ThrownObject(record),
                     static_cast<std::size_t>(size));
-        out->record.ExceptionInformation[1] = reinterpret_cast<ULONG_PTR>(out->object);
+        out->record.ExceptionInformation[1] = ExceptionParameterOf(out->object);
     }
     out->saved = true;
     return true;

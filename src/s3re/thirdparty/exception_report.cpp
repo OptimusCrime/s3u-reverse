@@ -33,6 +33,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
+#include "msvc6/exception_record.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -124,7 +125,7 @@ std::uint32_t DosSecond(std::uint32_t time) { return (time & 31) * 2; }
 // a region whose allocation base has a file name.
 const char* CrashModuleName(const CONTEXT* context, char* path) {
     MEMORY_BASIC_INFORMATION info;
-    if (g_importVirtualQuery.get()(reinterpret_cast<const void*>(context->Eip), &info, kMemoryInfoSize) != 0 &&
+    if (g_importVirtualQuery.get()(msvc6::ContextPointer(context->Eip), &info, kMemoryInfoSize) != 0 &&
         g_importGetModuleFileNameA.get()(info.AllocationBase, path, kPathSize) > 0) {
         return Win32_GetFilePart(path, nullptr);
     }
@@ -154,6 +155,7 @@ void PrintCodeBytes(void* file, const std::uint8_t* code) {
 // The stack from ESP up to the thread's stack base (at most 0x800 dwords),
 // 8 per line, written in parts of at most ~950 characters.
 void PrintStackDump(void* file, std::uintptr_t esp) {
+    const std::uint8_t* const dump = msvc6::ContextPointer(esp);
     std::uintptr_t stack = esp;
     std::uintptr_t top = __readfsdword(4);  // NT_TIB::StackBase
     if (top > stack + kMaxStackDump * 4) {
@@ -176,7 +178,7 @@ void PrintStackDump(void* file, std::uintptr_t esp) {
                 suffix = t::kCrashNewLine.c_str();
             }
             output += g_importWsprintfA.get()(output, t::kCrashStackValue.c_str(),
-                                              ReadDword(reinterpret_cast<const void*>(stack)), suffix);
+                                              ReadDword(dump + (stack - esp)), suffix);
             stack += 4;
             if (output > nearEnd) {
                 break;
@@ -375,7 +377,7 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char
     }
     Win32_hprintf(file, t::kCrashNewLine.c_str());
     PrintRegisters(file, context);
-    PrintCodeBytes(file, reinterpret_cast<const std::uint8_t*>(context->Eip));
+    PrintCodeBytes(file, msvc6::ContextPointer(context->Eip));
     PrintStackDumpGuarded(file, context->Esp);
     Win32_RecordModuleList(file);
     g_importCloseHandle.get()(file);

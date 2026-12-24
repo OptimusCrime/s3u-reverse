@@ -14,7 +14,7 @@ struct Msvc6File {
     char* base;           // +0x08 _base
     std::int32_t flag;    // +0x0c _flag
     std::int32_t file;    // +0x10 _file
-    std::int32_t charbuf; // +0x14 _charbuf
+    char charbuf[4];      // +0x14 _charbuf: the buffer of an unbuffered file (an int; two bytes used)
     std::int32_t bufsiz;  // +0x18 _bufsiz
     char* tmpfname;       // +0x1c _tmpfname
 };

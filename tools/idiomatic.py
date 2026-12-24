@@ -122,6 +122,18 @@ EXCEPTION_HELPERS = {
     "ObjectFromThread": "src/s3re/game/framework/thread_layout.h",  # the object from the CThread place
     "ObjectFromQueue": "src/s3re/game/framework/thread_layout.h",  # the object from the CMessageQueue place
     "FromSurfacePart": "src/s3re/game/framework/directx_draw.cpp",  # the object from the CSurface virtual base's place
+    "WordOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a 16-bit result in AX over a leftover pointer
+    "CrtHandleNumber": "src/s3re/msvc6/crt_api_idioms.h",  # a Win32 handle as the C runtime's number
+    "HandleOfCrtNumber": "src/s3re/msvc6/crt_api_idioms.h",  # the Win32 handle behind the C runtime's number
+    "StreamAt": "src/s3re/msvc6/host_crt_iostream.h",  # the stream around the place of its virtual base
+    "IosPlace": "src/s3re/msvc6/host_crt_iostream.h",  # the place of a stream's virtual base, a destructor's `this`
+    "IosOfWhole": "src/s3re/msvc6/host_crt_iostream.h",  # the virtual base of a stream known to be complete
+    "ExceptionPointer": "src/s3re/msvc6/exception_record.h",  # a pointer read back from ExceptionInformation
+    "ContextPointer": "src/s3re/msvc6/exception_record.h",  # the memory a CONTEXT register points at
+    "ExceptionParameterOf": "src/s3re/msvc6/exception_record.h",  # a pointer as an ExceptionInformation number
+    "CompleteObjectLocatorOf": "src/s3re/msvc6/rtti.h",  # the RTTI record before an object's vtable
+    "VirtualBaseOffset": "src/s3re/msvc6/rtti.h",  # a virtual base's offset, from RTTI displacements
+    "ConstructionDisplacement": "src/s3re/msvc6/rtti.h",  # the vtordisp in front of a virtual base
 }
 EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:\w+::)*(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*(?:<[^;{}]*?>)?\s*\(")
 EXCEPTION_DEFINITION = re.compile(r"^[^;{}()]*\b(" + "|".join(EXCEPTION_HELPERS) + r")\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{",

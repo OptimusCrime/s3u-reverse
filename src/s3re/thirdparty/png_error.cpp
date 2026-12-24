@@ -60,7 +60,7 @@ void RaiseError(PngStruct* png, const char* message) {
     }
     S3RE_CALL(calls::kFprintf, msvc6::HostCrt_Fprintf)(&g_crtStderr, game::texts::kPngErrorFormat,
                                                                             message);
-    S3RE_CALL_AS(calls::kLongjmp, msvc6::Crt_longjmp, calls::LongjmpFn)(png->jmpbuf, 1);
+    S3RE_CALL(calls::kLongjmp, msvc6::Crt_longjmp)(png->jmpbuf, 1);
 }
 
 // png_warning's body (0x5a9e64..).

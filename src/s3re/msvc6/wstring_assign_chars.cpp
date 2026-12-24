@@ -35,7 +35,7 @@ constexpr std::uint32_t kMaxSize = 0x7ffffffd;
 constexpr std::uint32_t kMinSize = 31;  // _MIN_SIZE: a capacity above it is trimmed
 constexpr std::uint8_t kFrozen = 0xff;
 
-std::uint8_t& Count(std::uint16_t* ptr) { return reinterpret_cast<std::uint8_t*>(ptr)[-1]; }
+std::uint8_t& Count(std::uint16_t* ptr) { return WStringBlockOf(ptr).references; }
 
 void Tidy(WString* self) {
     self->Tidy(1);

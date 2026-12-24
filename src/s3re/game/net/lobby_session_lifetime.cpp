@@ -147,7 +147,7 @@ S3RE_CODE_CONSTANT UnwindAction kUnwind[] = {
     {offsetof(LobbySession, statusList), S3RE_CODE(0x005ddaf0, SListDestructor_5ddaf0), 10},          // 11 ~WCQueue<CStatusMessage>
     {offsetof(LobbySession, text), S3RE_CODE(0x00401b60, String_Destroy), 11},          // 12 ~string
     {offsetof(LobbySession, textArguments), S3RE_CODE(0x00409d50, StringVectorDestructor_409d50), 12},          // 13 ~WCValOrderedVector<String>
-    {offsetof(LobbySession, chatLog), S3RE_CODE(0x00411520, IfstreamCompleteDestructor), 13},          // 14 the stream (ifstream::vbase_destructor)
+    {offsetof(LobbySession, chatLog), S3RE_CODE(0x00411520, OfstreamCompleteDestructor), 13},          // 14 the stream (ofstream::vbase_destructor)
     {offsetof(LobbySession, chatBacklog), S3RE_CODE(0x0044cbe0, ElementVectorDestructor_44cbe0), 14},          // 15 ~WCValOrderedVector<CChatMessage>
     {offsetof(LobbySession, text), kStringTidyFree, 11},     // 16 the string's _Tidy(true)
 };

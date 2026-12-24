@@ -13,7 +13,7 @@
 //   CChatMessages; +0x170 sorted unsigned ints; +0x18c the status message
 //   queue (0x5de110; +0x19c, +0x1a0 = 0); +0x1a4 = -1; +0x1a8 a string
 //   (_Tidy(false); its allocator byte an uninitialized frame byte, kept by
-//   the mirrored frame); +0x1b8 strings; +0x1d4 = 0; +0x1d8 an ifstream
+//   the mirrored frame); +0x1b8 strings; +0x1d4 = 0; +0x1d8 an ofstream
 //   (0x61ccc8 (1)); +0x230 CChatMessages. Then the final vtables (vtables::kCLobbySession,
 //   +0x48 vtables::kCLobbySession_messageHandler).
 // - +0x4c = new CCriticalSection (0x18 bytes, 0x60d650); none:
@@ -68,7 +68,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The destructors pushed on the unwind stack here.
 namespace s3re::msvc6 {
-std::uint32_t __fastcall IfstreamCompleteDestructor(std::uintptr_t self, void*);  // 0x411520
+void __fastcall OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // 0x411520
 }  // namespace s3re::msvc6
 
 namespace s3re::msvc6 {
@@ -120,8 +120,8 @@ using namespace lobby_frames;
 using lobby::LobbySession;
 using watcom::VectorBase;
 
-constexpr std::uintptr_t kIfstreamConstruct = 0x0061ccc8;  // IOS_sub_61ccc8 (an ifstream, (1))
-S3RE_CODE_CONSTANT std::uintptr_t kIfstreamDestroy = S3RE_CODE(0x00411520, IfstreamCompleteDestructor);    // ifstream::vbase_destructor
+constexpr std::uintptr_t kOfstreamConstruct = 0x0061ccc8;  // ofstream::ofstream (its argument 1)
+S3RE_CODE_CONSTANT std::uintptr_t kOfstreamDestroy = S3RE_CODE(0x00411520, OfstreamCompleteDestructor);    // ofstream::vbase_destructor
 S3RE_CODE_CONSTANT std::uintptr_t kGuardConstruct = S3RE_CODE(0x0060d650, Win32_CCriticalSection_Construct);     // Win32::CCriticalSection::CCriticalSection
 constexpr std::uintptr_t kSocketOpen = 0x005ee280;         // Lobby::CUDPSession::Open (port)
 S3RE_CODE_CONSTANT std::uintptr_t kProtocolConstruct = S3RE_CODE(0x00606e00, Lobby_CLobbyProtocol_Construct);  // Lobby::CLobbyProtocol::CLobbyProtocol
@@ -133,7 +133,7 @@ constexpr std::uint32_t kFirstPort = 3343;
 constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
 constexpr std::uint32_t kProtocolArg = 250;
 constexpr std::uint32_t kHelperArg = 1;
-constexpr std::uint32_t kIfstreamArg = 1;
+constexpr std::uint32_t kOfstreamArg = 1;
 constexpr std::uint32_t kGuardBytes = 0x18;
 constexpr std::uint32_t kProtocolBytes = 0x858;
 constexpr std::uint32_t kHelperBytes = 0x4c;
@@ -304,9 +304,9 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
         ConstructMember(c, session->textArguments.get(), S3RE_CALL(0x00409d50, watcom::StringVectorDestructor_409d50));
         session->chatLogEnabled = 0;
-        S3RE_CALL(kIfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(session->chatLog.get(), nullptr,
-                                                                          kIfstreamArg);
-        c.Push(S3RE_CALL(kIfstreamDestroy, msvc6::IfstreamCompleteDestructor), session->chatLog.bytes);
+        S3RE_CALL(kOfstreamConstruct, msvc6::old_ios::Host_Ofstream_Ctor)(session->chatLog.get(), nullptr,
+                                                                          kOfstreamArg);
+        c.Push(S3RE_CALL(kOfstreamDestroy, msvc6::OfstreamCompleteDestructor), session->chatLog.get());
         ConstructMember(c, watcom::VectorOf<watcom::WCValOrderedVector<lobby::ChatMessage>>(&session->chatBacklog),
                         S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));
         S3RE_ORIGINAL_VTABLE(static_cast<CUDPSession*>(session), kCLobbySession);
@@ -345,7 +345,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
 // ---------------------------------------------------------------------------
 // Tests: the constructor on a random 0x24c-byte block in the scene kit's
 // scene. The UDP socket base is built and unwound for real (WSAStartup and
-// WSACleanup are stubs). Stubs: every member's destructor (the unwinding), the ifstream, the critical section, protocol
+// WSACleanup are stubs). Stubs: every member's destructor (the unwinding), the ofstream, the critical section, protocol
 // and helper constructors (their block, or 0 one time in sixteen: the
 // out-of-memory throws), Open (throws a Lobby::CSocketError* one time in
 // three, address in use or another code), the thread start, the thrower.
@@ -412,8 +412,8 @@ void InstallStubs(test::CalleeStubs& stubs) {
     stubs.Install<0, 0x0044cbe0>(plain);
     stubs.Install<0, 0x00457a10>(plain);
     stubs.Install<0, 0x005ddaf0>(plain);
-    stubs.Install<1, kIfstreamConstruct>(plain);
-    stubs.Install<0, kIfstreamDestroy>(plain);
+    stubs.Install<1, kOfstreamConstruct>(plain);
+    stubs.Install<0, kOfstreamDestroy>(plain);
     stubs.Install<0, kGuardConstruct>(blockOrNull);
     stubs.Install<3, kProtocolConstruct>(blockOrNull);
     stubs.Install<4, kHelperConstruct>(blockOrNull);

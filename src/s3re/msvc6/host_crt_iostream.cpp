@@ -957,7 +957,7 @@ S3RE_HOST_IOS(0x0061c802, ostream_withassign_deleting_dtor, Host_OstreamWithassi
 // Purpose: Old iostream: Iostream_init's constructor: makes the stream own
 // its buffer, ties it to cout (sflg >= 0) and makes it unit buffered
 // (sflg > 0: cerr).
-void* __fastcall Host_IostreamInit_Ctor(void* self, void*, Ios* ios, std::int32_t mode) {
+std::uint8_t* __fastcall Host_IostreamInit_Ctor(std::uint8_t* self, void*, Ios* ios, std::int32_t mode) {
     ios->deleteBuffer = 1;
     if (mode >= kTieOnly) {
         ios->tie = &game::g_cout.get();

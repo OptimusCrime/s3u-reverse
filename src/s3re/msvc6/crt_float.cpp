@@ -110,8 +110,8 @@ void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text) {
         CrtAtodbl(value, text);
         std::memcpy(target, value, 8);
     } else {
-        std::uint32_t value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(text));
-        CrtAtoflt(&value, text);  // writes the float over it
+        std::uint32_t value;  // (the original reuses the slot of `text`)
+        CrtAtoflt(&value, text);
         std::memcpy(target, &value, 4);
     }
     return target;

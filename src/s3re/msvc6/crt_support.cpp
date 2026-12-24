@@ -38,6 +38,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/exception_record.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -69,7 +70,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kEmptyReturn = S3RE_CODE(0x0061e6e2, HostEmpty
 
 using RegistrationFn = std::int32_t(__cdecl*)();
 using NakedFn = void(__cdecl*)();
-using LongjmpFn = void(__cdecl*)(std::uint32_t* buffer, std::int32_t value);
+using LongjmpFn = void(__cdecl*)(void* buffer, std::int32_t value);
 
 std::int32_t __cdecl Crt_atexit(std::uintptr_t function);
 std::int32_t __cdecl AtexitReg_61e6ca();
@@ -77,7 +78,7 @@ std::int32_t __cdecl AtexitReg_61e6d6();
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 void Crt_EH_prolog();
 void Crt_chkstk();
-void Crt_longjmp();
+void __cdecl Crt_longjmp(void* buffer, std::int32_t value);
 
 using AtexitFn = decltype(&Crt_atexit);
 S3RE_HOOK(0x0061e812, Crt_atexit, AtexitFn, Original_Crt_atexit, Crt_atexit);
@@ -111,8 +112,8 @@ std::int32_t __cdecl AtexitReg_61e6d6() {
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
     game::CxxExceptionRecordTemplate record;
     std::memcpy(&record, &game::g_cxxExceptionTemplate.get(), sizeof(record));
-    record.parameters[1] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object));
-    record.parameters[2] = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(throwInfo));
+    record.parameters[1] = static_cast<std::uint32_t>(ExceptionParameterOf(object));
+    record.parameters[2] = static_cast<std::uint32_t>(ExceptionParameterOf(throwInfo));
     game::g_importRaiseException.get()(record.code, record.flags, record.parameterCount, record.parameters);
 }
 
@@ -164,7 +165,7 @@ __declspec(naked) void Crt_chkstk() {
 // Buffer: +0x00 EBP, +0x04 EBX, +0x08 EDI, +0x0c ESI, +0x10 ESP, +0x14 the
 // return address, +0x18 the SEH registration, +0x1c the try level, +0x20
 // the cookie 'VC20', +0x24 the unwind function (crt_setjmp.cpp).
-__declspec(naked) void Crt_longjmp() {
+__declspec(naked) void __cdecl Crt_longjmp(void* /*buffer*/, std::int32_t /*value*/) {
     __asm {
         mov ebx, dword ptr [esp + 4]     // the buffer
         mov ebp, dword ptr [ebx]
@@ -528,7 +529,7 @@ struct SupportOps {
 };
 
 const SupportOps kOurSupport{&Crt_atexit, &AtexitReg_61e6ca, &AtexitReg_61e6d6, &Crt_CxxThrowException,
-                             &Crt_EH_prolog, &Crt_chkstk, reinterpret_cast<LongjmpFn>(&Crt_longjmp)};
+                             &Crt_EH_prolog, &Crt_chkstk, &Crt_longjmp};
 
 void CompareSupport(test::Context& ctx, const SupportOps& ours) {
     CompareRegistrations(ctx, ours.atexit, ours.reg6ca, ours.reg6d6) && CompareThrow(ctx, ours.cxxThrow) &&

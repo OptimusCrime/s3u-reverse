@@ -55,6 +55,7 @@
 // game never reaches, re/crt_dependencies.md).
 
 #include "game/call.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
@@ -1342,8 +1343,8 @@ std::int32_t AdjustFdiv() {
     const HMODULE kernel = GetModuleHandleA("KERNEL32");
     if (kernel != nullptr) {
         using IsFeaturePresentFn = BOOL(WINAPI*)(DWORD);
-        const auto isPresent =
-            reinterpret_cast<IsFeaturePresentFn>(GetProcAddress(kernel, "IsProcessorFeaturePresent"));
+        const auto isPresent = game::framework::ProcedureAs<IsFeaturePresentFn>(
+            GetProcAddress(kernel, "IsProcessorFeaturePresent"));
         if (isPresent != nullptr) {
             return isPresent(kFloatingPointErrata);
         }

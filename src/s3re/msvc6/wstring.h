@@ -14,6 +14,18 @@
 namespace s3re::msvc6 {
 
 #pragma pack(push, 1)
+// The heap block of a wide string's characters (WString::ptr points at
+// `text`): a whole character in front, whose second byte is the count.
+struct WStringBlock {
+    std::uint8_t unused;
+    std::uint8_t references;  // as StringBlock's
+    std::uint16_t text[1];
+};
+inline WStringBlock& WStringBlockOf(std::uint16_t* text) {
+    void* const block = text - 1;
+    return *static_cast<WStringBlock*>(block);
+}
+
 struct WString {
     std::uint8_t allocator;  // empty allocator object, padded to 4 bytes
     std::uint8_t pad[3];
@@ -22,7 +34,7 @@ struct WString {
     std::uint32_t res;       // _Res
 
     // As String's, but the heap block starts a whole character before.
-    std::uint8_t& ReferenceCount() const { return reinterpret_cast<std::uint8_t*>(ptr)[-1]; }
+    std::uint8_t& ReferenceCount() const { return WStringBlockOf(ptr).references; }
     void* Block() const { return ptr - 1; }
 
     // <generated methods: python tools/class_methods.py gen>

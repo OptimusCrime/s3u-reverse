@@ -158,7 +158,7 @@ constexpr std::uint32_t kMaxSize = 0x7FFFFFFDu;  // max_size() (0x004289d0)
 constexpr std::uint32_t kMinSize = 31;
 
 std::uint8_t& RefCount(std::uint16_t* ptr) {
-    return reinterpret_cast<std::uint8_t*>(ptr)[-1];
+    return WStringBlockOf(ptr).references;
 }
 
 void GameXran() {

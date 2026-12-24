@@ -110,8 +110,38 @@ on 2026-11-24.
     fields and tables (fonts `Dialog_Font`, pens, bitmaps, cursors:
     retyping the fields and their hooked accessors is ordinary typing work,
     not an idiom), win32_cdaudio_proc's window procedure with number
-    parameters, the HANDLEs of msvc6/host_crt_* (CRT `intptr_t` handles:
-    the CRT's own API).
+    parameters.
+  - Exception records (`msvc6/exception_record.h`, 2026-12-23):
+    `msvc6::ExceptionPointer<T>(parameter)` and
+    `msvc6::ExceptionParameterOf(pointer)`. EXCEPTION_RECORD's
+    ExceptionInformation is an array of numbers in which a C++ throw passes
+    two pointers, the thrown object and its throw info (catch_match,
+    crt_support's _CxxThrowException).
+  - Places that only the run-time type information gives (`msvc6/rtti.h`,
+    2026-12-23), as byte displacements in an object whose class is not
+    known: `rtti::CompleteObjectLocatorOf(object)` (the record in the slot
+    before the vtable), `rtti::VirtualBaseOffset(object, where)` (through
+    the vbtable at `where.pdisp`) and
+    `rtti::ConstructionDisplacement(object, cdOffset)` (the vtordisp).
+    Used by crt_rtti (dynamic_cast, typeid) and catch_match.
+  - `msvc6::WordOverLeftover(leftover, low)` (`msvc6/leftover_register.h`,
+    2026-12-23): ByteOverLeftover for a 16-bit result in AX. Only printf's
+    fetch of a wide character argument (0x6254ac), whose EAX still holds
+    the advanced argument pointer.
+  - Win32 handles that the C runtime hands on as numbers
+    (`msvc6/crt_api_idioms.h`, 2026-12-23): `msvc6::CrtHandleNumber(handle)`
+    and `msvc6::HandleOfCrtNumber(number)`, for _findfirst / _findnext /
+    _findclose, _spawnv's process and _beginthreadex's thread
+    (host_crt_files, host_crt_threads).
+  - The place of an old iostream's virtual base (`msvc6/host_crt_iostream.h`):
+    `old_ios::IosPlace(stream)`, `old_ios::StreamAt(place)` and
+    `old_ios::IosOfWhole(stream)`. MSVC passes a stream's destructors the
+    address of the `ios` virtual base instead of the object's, and finds
+    the base of a complete object at its fixed place.
+  - `msvc6::ContextPointer(registerValue)` (`msvc6/exception_record.h`,
+    2026-12-23): the memory a register of a CONTEXT (Eip, Esp: numbers)
+    points at, for the crash report's code bytes and stack dump
+    (thirdparty/exception_report).
   - The place of the CScreenElement virtual base (`game/ui/screen_element_layout.h`,
     2026-12-24), four helpers. MSVC gives the destructor of a class with a
     virtual base, and every function that overrides one of the base's, not

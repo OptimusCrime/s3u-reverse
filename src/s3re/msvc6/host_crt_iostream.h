@@ -381,6 +381,18 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kIsspace = S3RE_CODE(0x0061f84c, Crt_is
 inline S3RE_CODE_CONSTANT std::uintptr_t kFflush = S3RE_CODE(0x00622ac7, HostCrt_Fflush);  // platform (stdio): only with ios::stdio set
 }  // namespace addr
 
+Istream* __fastcall Host_Istream_Read(Istream* self, void* edx, char* out, std::int32_t count);
+Ostream* __fastcall Host_Ostream_Write(Ostream* self, void* edx, const char* data, std::int32_t count);
+
+// Read and write a block of memory of any type (istream::read 0x61d500,
+// ostream::write 0x61d34a, which count it in characters).
+inline Istream* ReadBlock(Istream* stream, void* out, std::int32_t count) {
+    return S3RE_CALL(addr::kIstreamRead, Host_Istream_Read)(stream, nullptr, static_cast<char*>(out), count);
+}
+inline Ostream* WriteBlock(Ostream* stream, const void* data, std::int32_t count) {
+    return S3RE_CALL(addr::kOstreamWrite, Host_Ostream_Write)(stream, nullptr, static_cast<const char*>(data), count);
+}
+
 // The host versions of this family, for the tests (which patch the
 // originals to them, the way the host's jumps do).
 struct HostEntry {
