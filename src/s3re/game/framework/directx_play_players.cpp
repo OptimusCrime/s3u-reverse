@@ -156,12 +156,6 @@ Fn Code(std::uintptr_t address) {
 }
 #endif  // S3RE_WITH_TESTS
 
-// A virtual call through the object's first vtable.
-template <typename Fn>
-Fn Virtual(void* object, std::uint32_t slot) {
-    return *reinterpret_cast<Fn*>(*static_cast<std::uint8_t**>(object) + slot);
-}
-
 framework::DirectPlay4* Play(const CPlayer* player) { return player->directPlay->play; }
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const GameText& where) {
@@ -198,12 +192,12 @@ void DestroyBases(CLocalPlayer* local) {
 // The constructor's event: new Win32::CEvent (null from operator new:
 // ThrowOutOfMemory), then CEvent::Create (an auto-reset event).
 void CreateMessageEvent(CLocalPlayer* local) {
-    void* event = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes);
+    auto* event = static_cast<framework::CEvent*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kEventBytes));
     if (event != nullptr) {
         // (the original's frame would free the block if the constructor threw; it doesn't throw)
-        event = reinterpret_cast<framework::CEvent*>(event)->Construct();
+        event = static_cast<framework::CEvent*>(event->Construct());
     }
-    local->messageEvent = static_cast<framework::CEvent*>(event);
+    local->messageEvent = event;
     if (event == nullptr) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(
             texts::kLpMessageEvent.c_str(), texts::kDplayFile.c_str(), kLineMessageEvent);

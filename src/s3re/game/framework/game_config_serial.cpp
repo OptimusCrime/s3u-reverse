@@ -111,11 +111,10 @@ std::uint32_t __fastcall GameConfig_IsValidSerial(GameConfig* self, void*, const
     char secondPart[std::size(kSecondPart) + 1];
     CopyPart(serial, kFirstPart, firstPart);
     CopyPart(serial, kSecondPart, secondPart);
-    const auto checkDigit = reinterpret_cast<CheckDigitFn>(kCheckDigit);
-    if (static_cast<char>(checkDigit(self, nullptr, firstPart)) != firstCheck) {
+    if (static_cast<char>(self->SerialCheckDigit(firstPart)) != firstCheck) {
         return 0;
     }
-    if (static_cast<char>(checkDigit(self, nullptr, secondPart)) != secondCheck) {
+    if (static_cast<char>(self->SerialCheckDigit(secondPart)) != secondCheck) {
         return 0;
     }
     // 0x411f87: both parts are converted and the results dropped.

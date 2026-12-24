@@ -244,7 +244,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, CaughtHResult* caught) {
 
 // The catch block 0x409a0e.
 void HandleCopyError(const CaughtHResult& caught) {
-    if (reinterpret_cast<framework::CException*>(caught.object)->GetCode() == kPathNotFound) {
+    if (static_cast<framework::CException*>(caught.object)->GetCode() == kPathNotFound) {
         g_importMessageBoxA.get()(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, MB_OK);
         msvc6::DeleteCaughtException(caught.object);
         Exit(kExitFailure);

@@ -109,6 +109,14 @@ EXCEPTION_HELPERS = {
     "WindowLongObject": "src/s3re/game/framework/win32_api_idioms.h",  # the object pointer read back from a window long
     "UntypedOutArgument": "src/s3re/game/framework/win32_api_idioms.h",  # a typed pointer given to an API's void** out parameter
     "MessagePointer": "src/s3re/game/framework/win32_api_idioms.h",  # a pointer carried in a message's WPARAM/LPARAM
+    "MessageValueOf": "src/s3re/game/framework/win32_api_idioms.h",  # a pointer posted as a message's WPARAM/LPARAM
+    "TimerUserValueOf": "src/s3re/game/framework/win32_api_idioms.h",  # a pointer as timeSetEvent's user value
+    "TimerUserObject": "src/s3re/game/framework/win32_api_idioms.h",  # the pointer a timeSetEvent callback gets back
+    "ThreadOverridePlace": "src/s3re/game/framework/thread_layout.h",  # `this` at the place of the CThread virtual base
+    "QueueOverridePlace": "src/s3re/game/framework/thread_layout.h",  # `this` at the place of the CMessageQueue virtual base
+    "ObjectFromThread": "src/s3re/game/framework/thread_layout.h",  # the object from the CThread place
+    "ObjectFromQueue": "src/s3re/game/framework/thread_layout.h",  # the object from the CMessageQueue place
+    "FromSurfacePart": "src/s3re/game/framework/directx_draw.cpp",  # the object from the CSurface virtual base's place
 }
 EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:\w+::)*(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*(?:<[^;{}]*?>)?\s*\(")
 EXCEPTION_DEFINITION = re.compile(r"^[^;{}()]*\b(" + "|".join(EXCEPTION_HELPERS) + r")\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{",

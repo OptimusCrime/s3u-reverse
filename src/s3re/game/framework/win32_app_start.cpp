@@ -113,8 +113,10 @@ std::uint32_t CreateMessageQueue() {
     return static_cast<std::uint32_t>(g_importPeekMessageA.get()(message, nullptr, 0, 0, kPeekNoRemove));
 }
 
-[[noreturn]] void Throw(void* object, std::uintptr_t info) {
-    msvc6::ThrowObject(object, info);
+// Throws the value `thrown` points at.
+template <typename Value>
+[[noreturn]] void Throw(Value* thrown, std::uintptr_t info) {
+    msvc6::ThrowObject(thrown, info);
     __assume(0);
 }
 

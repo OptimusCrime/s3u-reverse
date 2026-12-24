@@ -13,6 +13,7 @@
 #include "test/difftest.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
+#include "game/framework/win32_api_idioms.h"
 
 #include <cstdint>
 
@@ -31,7 +32,7 @@ constexpr std::uintptr_t kEventSet = 0x0042cf80;  // Win32::CEvent::Set (verifie
 // timeSetEvent fires: wakes whoever waits on the timer by setting its event.
 std::uint32_t __stdcall Win32_CTimer_TimeProc(std::uint32_t, std::uint32_t, std::uintptr_t user, std::uintptr_t,
                                               std::uintptr_t) {
-    const auto* timer = reinterpret_cast<const framework::CTimer*>(user);
+    const auto* timer = framework::TimerUserObject<const framework::CTimer>(user);
     using SetFn = std::uint32_t(__fastcall*)(std::uintptr_t event, void* edx);
     return timer->event->Set();
 }
@@ -86,7 +87,7 @@ int CompareTimeProc(test::Context& ctx, TimeProcFn candidate, int cases) {
 // Wrong: sets the event at +0x18 (the timer id) instead.
 std::uint32_t __stdcall WrongTimeProc(std::uint32_t, std::uint32_t, std::uintptr_t user, std::uintptr_t,
                                       std::uintptr_t) {
-    const auto* timer = reinterpret_cast<const framework::CTimer*>(user);
+    const auto* timer = framework::TimerUserObject<const framework::CTimer>(user);
     using SetFn = std::uint32_t(__fastcall*)(std::uintptr_t event, void* edx);
     return S3RE_CALL_AS(kEventSet, Win32_CEvent_Set, SetFn)(timer->timer_id, nullptr);
 }

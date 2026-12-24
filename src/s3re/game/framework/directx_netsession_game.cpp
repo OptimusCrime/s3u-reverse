@@ -495,7 +495,7 @@ void DebugLog(const GameText& format, Args... args) {
     S3RE_CALL(kDebugLog, Hooked_DebugLog)(format.c_str(), static_cast<std::uint32_t>(args)...);
 }
 
-CGameNetSession* AsSession(void* self) { return static_cast<CGameNetSession*>(self); }
+CGameNetSession* AsSession(framework::CDirectPlay* self) { return static_cast<CGameNetSession*>(self); }
 framework::CGameLocalPlayer* AsLocal(CPlayer* self) { return static_cast<framework::CGameLocalPlayer*>(self); }
 // The session a player belongs to (its CDirectPlay is a CGameNetSession).
 CGameNetSession* SessionOf(const CPlayer* player) { return static_cast<CGameNetSession *>(player->directPlay); }
@@ -550,20 +550,14 @@ std::uint32_t InsertSorted(watcom::ValueVector<T>* index, const T& entry,
     }
     T* const entries = index->Elements();
     const auto length = static_cast<std::int32_t>(index->length);
-    // The original tests the slot's address for null (as integers here: the
-    // compiler may not drop the test).
-    const auto slotAddress = [index](std::int32_t n) {
-        return reinterpret_cast<std::uintptr_t>(index->data) +
-               static_cast<std::uint32_t>(n) * static_cast<std::uint32_t>(sizeof(T));
-    };
+    // The original tests the slot's address for null, which is only possible
+    // for the first slot of a vector without a block.
     if (at == length) {
-        if (slotAddress(at) != 0) {
+        if (at != 0 || entries != nullptr) {
             entries[at] = entry;
         }
     } else {
-        if (slotAddress(length) != 0) {
-            entries[length] = entries[length - 1];
-        }
+        entries[length] = entries[length - 1];
         for (std::int32_t i = length - 2; i >= at; --i) {
             entries[i + 1] = entries[i];
         }
@@ -1358,7 +1352,7 @@ namespace {
 void ClearShortcuts(ShortcutVector* list) {
     const std::int32_t kept = list->filled < 0 ? list->filled : 0;
     for (std::int32_t i = 0; i < list->filled; ++i) {
-        framework::DestructorOf(&(*list)[static_cast<std::uint32_t>(i)]).DeletingDestructor(0);
+        (*list)[static_cast<std::uint32_t>(i)].~CConnectionShortcut();
     }
     msvc6::GameOperatorDelete(list->Elements());
     list->filled = kept;
@@ -2172,7 +2166,7 @@ void RemoveShortcutAt(ShortcutVector* list, std::uint32_t i) {
         CConnectionShortcut* const entry = list->Elements() + k;
         entry->Assign(entry + 1);
     }
-    framework::DestructorOf(&(*list)[list->length - 1]).DeletingDestructor(0);
+    (*list)[list->length - 1].~CConnectionShortcut();
     --list->length;
     --list->filled;
 }
@@ -2818,7 +2812,8 @@ int Compare(test::Context& ctx, bool wrong, int cases) {
     test::scene::ComSlot(kPlayEnumSessions, 5);
     state.comEffect = [](int slot, std::uint32_t* args) {
         if (slot == static_cast<int>(kPlayEnumPlayers) && args[1] == kCollectPlayerCallback) {
-            CollectPlayers(AsSession(reinterpret_cast<void*>(static_cast<std::uintptr_t>(args[2])))->playerList);
+            CollectPlayers(
+                AsSession(reinterpret_cast<framework::CDirectPlay*>(static_cast<std::uintptr_t>(args[2])))->playerList);
             return;
         }
         if (slot == static_cast<int>(kPlayEnumSessions) && args[2] == kCollectSessionCallback) {

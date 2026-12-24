@@ -519,21 +519,20 @@ void InsertAtInlined(watcom::VectorBase* ids, std::int32_t index, std::int32_t v
             ids->length = capacity;
         }
     }
-    const std::uintptr_t data = reinterpret_cast<std::uintptr_t>(ids->data);
+    // The original tests the slot's address for null, which is only possible
+    // for the first slot of a vector without a block.
+    auto* const elements = static_cast<std::int32_t*>(ids->data);
     const std::int32_t length = static_cast<std::int32_t>(ids->length);
-    auto slot = [data](std::int32_t i) { return reinterpret_cast<std::int32_t*>(data + 4 * i); };
     if (index == length) {
-        if (slot(index) != nullptr) {
-            *slot(index) = value;
+        if (index != 0 || elements != nullptr) {
+            elements[index] = value;
         }
     } else {
-        if (slot(length) != nullptr) {
-            *slot(length) = *slot(length - 1);
-        }
+        elements[length] = elements[length - 1];
         for (std::int32_t i = length - 2; i >= index; --i) {
-            *slot(i + 1) = *slot(i);
+            elements[i + 1] = elements[i];
         }
-        *slot(index) = value;
+        elements[index] = value;
     }
     ids->length += 1;
     ids->filled += 1;

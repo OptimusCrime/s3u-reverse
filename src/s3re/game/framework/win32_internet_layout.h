@@ -14,7 +14,11 @@ namespace s3re::game::framework {
 
 #pragma pack(push, 1)
 
-struct CInternetHandle {
+// Win32::priv::CWininetLoader: loads wininet.dll the first time one is made
+// (its members are the calls through the loaded functions).
+struct CWininetLoader {};
+
+struct CInternetHandle : CWininetLoader {
     CInternetHandle(void* internet, std::uint32_t ownsIt);  // 0x618510
     CInternetHandle(const CInternetHandle&) = delete;
     CInternetHandle& operator=(const CInternetHandle&) = delete;  // (Assign)

@@ -62,6 +62,7 @@ struct CMapFile;
 
 namespace s3re::game::framework {
 struct CAppNotActiveException;
+struct CApplication;
 struct CAssertmentFailed;
 struct CCDAudio;
 struct CConnectionShortcut;
@@ -271,7 +272,7 @@ std::uint32_t __fastcall Win32_CWin32Handle_Close(s3re::game::framework::CWin32H
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(s3re::game::framework::CWin32Waitable* self, void*, std::uint32_t timeout, std::uint32_t throwOnTimeout);  // 0x60c060 game/framework/win32_synchronize.cpp
 s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::framework::CWin32Waitable* self, void*, s3re::game::framework::CMessageQueue* queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(s3re::game::framework::CWin32Waitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
-void __fastcall Win32_CWindowedApp_Start(void* self, void*);  // 0x60f860 game/framework/win32_app_members.cpp
+void __fastcall Win32_CWindowedApp_Start(s3re::game::framework::CWindowedApp* self, void*);  // 0x60f860 game/framework/win32_app_members.cpp
 std::uint32_t __fastcall Win32_CWindowedApp_OnException(s3re::game::framework::CWindowedApp*, void*, std::uint32_t kind, std::uint32_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
 std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGameApp* self, void*, std::uint32_t active);  // 0x5b5620 game/framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGameApp* self, void*);  // 0x5b5730 game/framework/directx_game_app.cpp
@@ -549,7 +550,7 @@ std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSRestore(s3re::game::framew
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_RestoreAll(void*, void*);  // 0x5c20f0 game/framework/directx_sound.cpp
 s3re::game::framework::CPrimaryBuffer* __fastcall DirectX_CPrimaryBuffer_DeletingDestroy(s3re::game::framework::CPrimaryBuffer* self, void*, std::uint32_t flags);  // 0x5c21a0 game/framework/directx_sound.cpp
 void __fastcall DirectX_CMemorySoundFile_Rewind(s3re::game::framework::CMemorySoundFile* self, void*);  // 0x5c27b0 game/framework/directx_sound_files.cpp
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, void*, s3re::game::framework::WaveFormat* format, std::uint32_t* bytes);  // 0x5c27c0 game/framework/directx_sound_files.cpp
+void __fastcall DirectX_CMemorySoundFile_GetFormat(s3re::game::framework::CMemorySoundFile* self, void*, s3re::game::framework::WaveFormat* format, std::uint32_t* bytes);  // 0x5c27c0 game/framework/directx_sound_files.cpp
 void* __fastcall DirectX_CMemorySoundFile_Read(s3re::game::framework::CMemorySoundFile* self, void*, std::uint32_t count, void* dest);  // 0x5c2800 game/framework/directx_sound_files.cpp
 std::uint32_t __fastcall DirectX_CSoundEffectBuffer_Restore(s3re::game::framework::CSoundEffectBuffer* self, void*);  // 0x5c28e0 game/framework/directx_sound_effect.cpp
 void __fastcall DirectX_CSoundEffect_Unload(s3re::game::framework::CSoundEffect* self, void*);  // 0x5c2ce0 game/framework/directx_sound_effect.cpp
@@ -642,7 +643,7 @@ s3re::game::framework::CObject* __fastcall Win32_CObject_DeletingDestroy(s3re::g
 s3re::msvc6::String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void*, s3re::msvc6::String* result);  // 0x614870 game/framework/win32_structured_exception.cpp
 s3re::msvc6::String* __fastcall Win32_CRunTimeError_Describe(s3re::game::framework::CRunTimeError* self, void*, s3re::msvc6::String* result);  // 0x614c90 game/framework/win32_describe.cpp
 void __cdecl Win32Application_DeletingDestructorThunk();  // 0x610190 game/framework/forwarding_thunks.cpp
-void __fastcall Win32_CApplication_Start(void* self, void*);  // 0x60ed90 game/framework/win32_app_members.cpp
+void __fastcall Win32_CApplication_Start(s3re::game::framework::CApplication* self, void*);  // 0x60ed90 game/framework/win32_app_members.cpp
 void __cdecl CMessagedThread_DeletingDestructorThunk();  // 0x610200 game/framework/forwarding_thunks.cpp
 void __cdecl CWindowedApp_DeletingDestructorThunk();  // 0x6102a0 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow*, void*, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // 0x610020 game/framework/win32_windows.cpp

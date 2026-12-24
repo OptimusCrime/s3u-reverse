@@ -175,7 +175,7 @@ struct __declspec(novtable) SoundFilePart : CSoundFile {
     using CSoundFile::CSoundFile;
     void Open() override {}
     void Close() override {}
-    std::uint32_t GetFormat(WaveFormat*, std::uint32_t*) override { return 0; }
+    void GetFormat(WaveFormat*, std::uint32_t*) override {}
     void* Read(std::uint32_t, void*) override { return nullptr; }
 };
 
@@ -212,7 +212,7 @@ void __fastcall DirectX_CSoundFile_Destroy(s3re::game::framework::CSoundFile* se
 framework::CMemorySoundFile* __fastcall DirectX_CMemorySoundFile_Construct(s3re::game::framework::CMemorySoundFile* self, void* edx, const void* format, const void* data,
                                                     std::uint32_t bytes, std::uint32_t mode);
 void __fastcall DirectX_CMemorySoundFile_Rewind(framework::CMemorySoundFile* self, void* edx);
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, WaveFormat* format,
+void __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* edx, WaveFormat* format,
                                                             std::uint32_t* bytes);
 void* __fastcall DirectX_CMemorySoundFile_Read(framework::CMemorySoundFile* self, void* edx, std::uint32_t count, void* dest);
 s3re::game::framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(s3re::game::framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where,
@@ -302,14 +302,11 @@ S3RE_HOOK(0x005c27c0, DirectX_CMemorySoundFile_GetFormat, decltype(&DirectX_CMem
 
 // Purpose: tells the effect the sample's format and size (to create its
 // DirectSound buffer).
-std::uint32_t __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* /*edx*/, WaveFormat* format,
+void __fastcall DirectX_CMemorySoundFile_GetFormat(framework::CMemorySoundFile* self, void* /*edx*/, WaveFormat* format,
                                                             std::uint32_t* bytes) {
     CMemorySoundFile* const file = self;
     std::memcpy(format, &file->format, sizeof(WaveFormat));
     *bytes = file->bytes;
-    // EAX as the original leaves it (unused): the format's address with its
-    // last word in the low half.
-    return (reinterpret_cast<std::uint32_t>(&file->format) & 0xFFFF0000u) | file->format.extraSize;
 }
 
 S3RE_HOOK(0x005c2800, DirectX_CMemorySoundFile_Read, decltype(&DirectX_CMemorySoundFile_Read), Original_DirectX_CMemorySoundFile_Read,

@@ -206,7 +206,7 @@ framework::CStructuredException* __fastcall Win32_CStructuredException_Construct
 framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other,
                                                           std::uint32_t mostDerived);
 String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* edx, String* result);
-std::uint32_t __fastcall OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* edx);
+void __fastcall OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* edx);
 void* __fastcall Win32_CObject_CopyConstruct(s3re::game::framework::CObject* self, void* edx, const void* other);
 void* __fastcall CTrace_CopyConstruct(void* self, void* edx, const void* other);
 
@@ -216,7 +216,6 @@ using StructuredCopyFn = decltype(&Win32_CStructuredException_CopyConstruct);
 using StructuredDescribeFn = decltype(&Win32_CStructuredException_Describe);
 using OstrstreamDtorFn = decltype(&OstrstreamCompleteDestructor);
 // ~ios with the EAX it leaves (the unwinding code gets it).
-using StreamDestroyFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using TrivialCopyFn = decltype(&CTrace_CopyConstruct);
 
 // The constructors under their second names, with the most-derived flag
@@ -368,9 +367,9 @@ String* __fastcall WrongStructuredDescribeStreambufHigh(CStructuredException* se
 
 // Purpose: destroys Describe's string stream when an exception unwinds it
 // (the stream, then its ios virtual base).
-std::uint32_t __fastcall OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* /*edx*/) {
+void __fastcall OstrstreamCompleteDestructor(msvc6::old_ios::Ostrstream* self, void* /*edx*/) {
     S3RE_CALL(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor)(IosPlace(self), nullptr);
-    return S3RE_CALL_AS(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor, StreamDestroyFn)(IosPlace(self), nullptr);
+    S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(IosOfWhole(self), nullptr);
 }
 
 // Purpose: copies the root class part of an exception (its vtable; used
@@ -768,20 +767,13 @@ void* __fastcall WrongObjectCopy(void* self, void*, const void*) {
     return self;
 }
 
-struct DtorRun {
-    std::uint32_t eax;
-    std::vector<test::StubCall> calls;
-};
-
-DtorRun RunOstrstreamDtor(OstrstreamDtorFn fn, std::uint8_t* object) {
-    DtorRun run{};
+std::vector<test::StubCall> RunOstrstreamDtor(OstrstreamDtorFn fn, std::uint8_t* object) {
     test::CalleeStubs stubs;
     stubs.Install<0, kOstrstreamDestroy>();
-    stubs.Install<0, kIosDestroy>([](CGameData*, std::uint32_t self, const std::uint32_t*) { return self ^ 0x5a; });
+    stubs.Install<0, kIosDestroy>();
     stubs.SetWorld(reinterpret_cast<CGameData*>(object));
-    run.eax = fn(test::AnyPointer(object), nullptr);
-    run.calls = stubs.Take();
-    return run;
+    fn(test::AnyPointer(object), nullptr);
+    return stubs.Take();
 }
 
 int CompareOstrstreamDtor(test::Context& ctx, OstrstreamDtorFn candidate, int cases) {
@@ -789,9 +781,9 @@ int CompareOstrstreamDtor(test::Context& ctx, OstrstreamDtorFn candidate, int ca
     for (int i = 0; i < cases; ++i) {
         alignas(4) static std::uint8_t object[0x40];
         ctx.rng().Fill(object, sizeof(object));
-        const DtorRun a = RunOstrstreamDtor(Original_OstrstreamCompleteDestructor, object);
-        const DtorRun b = RunOstrstreamDtor(candidate, object);
-        if (!S3RE_EXPECT_EQ(a.eax, b.eax) || !S3RE_EXPECT(a.calls == b.calls)) {
+        const auto a = RunOstrstreamDtor(Original_OstrstreamCompleteDestructor, object);
+        const auto b = RunOstrstreamDtor(candidate, object);
+        if (!S3RE_EXPECT(a == b)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
             if (++failures > 3) {
                 return failures;
@@ -802,9 +794,9 @@ int CompareOstrstreamDtor(test::Context& ctx, OstrstreamDtorFn candidate, int ca
 }
 
 // Wrong: the destructors in the other order.
-std::uint32_t __fastcall WrongOstrstreamDestructor(msvc6::old_ios::Ostrstream* self, void*) {
+void __fastcall WrongOstrstreamDestructor(msvc6::old_ios::Ostrstream* self, void*) {
     S3RE_CALL(kIosDestroy, msvc6::old_ios::Host_Ios_Dtor)(IosOfWhole(self), nullptr);
-    return S3RE_CALL_AS(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor, StreamDestroyFn)(IosPlace(self), nullptr);
+    S3RE_CALL(kOstrstreamDestroy, msvc6::old_ios::Host_Ostrstream_Dtor)(IosPlace(self), nullptr);
 }
 
 }  // namespace

@@ -91,6 +91,8 @@ SLink* __fastcall WCPtrListBase_NewLink(IsvSList* self, void* /*edx*/,
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+std::uint32_t __stdcall DirectX_CGameDrawer_EnumDevicesCallback(const void* guid, const char* description, const char* name,
+                                                                void* drawer);  // framework/directx_devices.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*edx*/,
                                           s3re::watcom::SLink* node);  // framework/framework_small.cpp
 
@@ -140,20 +142,17 @@ std::uint32_t Append(watcom::IsvSList* list, void* element) {
     return result;
 }
 
-// Takes every link off the list, destroys it and deletes its element
+// Takes every link off the list, destroys it and deletes its surface
 // (ReleaseSurfaces, and the destructor).
-void DeleteAllElements(watcom::IsvSList* list) {
+void DeleteAllSurfaces(watcom::WCPtrSList<CSurface>* list) {
     while (list->last != nullptr) {
         Link* const link = list->Get(0);
         if (link == nullptr) {
             continue;
         }
-        void* const element = link->element;
+        auto* const surface = static_cast<CSurface*>(link->element);
         list->DestroyLink(link);
-        if (element != nullptr) {
-            using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
-            framework::DestructorOf(element).DeletingDestructor(1);
-        }
+        delete surface;
     }
 }
 
@@ -215,8 +214,8 @@ std::uint32_t __fastcall DirectX_CGameDrawer_Initialize(framework::CGameDrawer* 
 
 std::uint32_t framework::CGameDrawer::Initialize(void* gameWindow) {
     window = gameWindow;
-    using EnumerateFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uintptr_t callback, void* context);
-    S3RE_CALL(kDDDirectDrawEnumerate, DirectX_CDirectDraw_DDDirectDrawEnumerate)(this, nullptr, reinterpret_cast<void*>(kEnumDevicesCallback), this);
+    S3RE_CALL(kDDDirectDrawEnumerate, DirectX_CDirectDraw_DDDirectDrawEnumerate)(
+        this, nullptr, S3RE_CALL(kEnumDevicesCallback, DirectX_CGameDrawer_EnumDevicesCallback), this);
     SetConfiguredDisplayMode();
     return CreateSurfaces(0);
 }
@@ -226,8 +225,6 @@ namespace {
 // Connect's and CreateOnDevice's common part.
 std::uint32_t ConnectAndListModes(framework::CGameDrawer* self, const void* device) {
     self->CDirectDraw::Connect(device);
-    using EnumFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t flags, void* desc, void* context,
-                                              std::uintptr_t callback);
     return self->DDEnumDisplayModes(0, nullptr, self, reinterpret_cast<void*>(kEnumModesCallback));
 }
 
@@ -368,7 +365,7 @@ std::uint32_t framework::CGameDrawer::ReleaseSurfaces(std::uint32_t /*keepGraphi
     }
     primary = nullptr;
     ClearPrimaryRect();
-    DeleteAllElements(&surfaces);
+    DeleteAllSurfaces(&surfaces);
     const std::uint32_t result = surfaces.ClearAndDestroy();
     surfacesMade = 0;
     return result;

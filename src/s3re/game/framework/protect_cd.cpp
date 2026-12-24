@@ -48,6 +48,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "game/framework/win32_api_idioms.h"
 
 #include <windows.h>
 
@@ -129,7 +130,7 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
 
     Filler(13);
     std::uint32_t written = 0;
-    g_importWriteFile.get()(file, reinterpret_cast<const void*>(g_protectCdImage.address()),
+    g_importWriteFile.get()(file, g_protectCdImage.get(),
                             g_protectCdImageSize.get(), &written, nullptr);
     Filler(11);
     g_importCloseHandle.get()(file);
@@ -141,8 +142,9 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
         Filler(11);
         return 0;
     }
-    const std::uint32_t entry = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(module)) + exportOffset;
-    if (entry == 0) {
+    // (never null for a loaded module, but the original tests it)
+    void* const entry = static_cast<std::uint8_t*>(module) + exportOffset;
+    if (entry == nullptr) {
         Filler(12);
         g_importFreeLibrary.get()(module);
         Filler(11);
@@ -152,7 +154,7 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
     }
 
     Filler(13);
-    const std::uint32_t result = reinterpret_cast<ExportFn>(static_cast<std::uintptr_t>(entry))(marker, key ^ kKeyMask);
+    const std::uint32_t result = framework::ProcedureAs<ExportFn>(entry)(marker, key ^ kKeyMask);
     Filler(11);
     Filler(12);
     g_importFreeLibrary.get()(module);

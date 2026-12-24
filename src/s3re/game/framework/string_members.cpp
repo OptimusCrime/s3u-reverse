@@ -283,7 +283,7 @@ S3RE_HOOK(0x005bb0b0, DirectX_CRunningSession_ConstructFromDescription, SessionD
 // (probably DPSESSIONDESC2): copies the record and keeps its session name as
 // a string. Without a record, only the first field is set to 0.
 s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_ConstructFromDescription(CRunningSession* session, void* /*edx*/, const s3re::game::framework::SessionDescription* desc) {
-    const auto low = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(desc));
+    const auto low = msvc6::AllocatorByteFrom(desc);
     String* name = &session->name;
     name->allocator = low;
     sd::Clear(name);

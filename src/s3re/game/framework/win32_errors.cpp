@@ -96,12 +96,6 @@ constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 using framework::CAssertmentFailed;
 using framework::CException;
 
-[[noreturn]] void Throw(void* object, std::uintptr_t info) {
-    using ThrowFn = void(__stdcall*)(void* object, const void* info);
-    msvc6::ThrowObject(&object, info);
-    __assume(0);
-}
-
 // `target` = string(text) as the original inlines it into an existing,
 // empty string: a constructed temporary, a copy of it, assign, free both.
 void AssignThroughTemporaries(String* target, const char* text, const std::uint8_t* allocator) {
@@ -235,7 +229,7 @@ void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* 
         return S3RE_CALL(kAssertmentFailedCtor, Win32_CAssertmentFailed_Construct)(
             static_cast<s3re::game::framework::CAssertmentFailed*>(block), nullptr, expression, file, static_cast<std::uint32_t>(line), 1);
     });
-    Throw(thrown, throw_info::kCAssertmentFailed);
+    framework::ThrowPointer(thrown, throw_info::kCAssertmentFailed);
 }
 
 S3RE_HOOK(0x006124a0, Win32_COutOfMemory_Construct, decltype(&Win32_COutOfMemory_Construct), Original_Win32_COutOfMemory_Construct,

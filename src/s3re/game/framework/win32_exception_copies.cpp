@@ -26,6 +26,7 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 #include "test/difftest.h"
+#include "msvc6/allocator_byte.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -117,7 +118,7 @@ framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
 // Purpose: returns a copy of an object's string member at +0x1c (a getter
 // shared by several classes).
 String* __fastcall GetMemberString1c(void* self, void* /*edx*/, String* result) {
-    CopyString(result, LowByte(reinterpret_cast<std::uintptr_t>(result)), &static_cast<GetterView*>(self)->string1c);
+    CopyString(result, msvc6::AllocatorByteFrom(result), &static_cast<GetterView*>(self)->string1c);
     return result;
 }
 

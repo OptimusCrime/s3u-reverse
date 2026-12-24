@@ -97,8 +97,8 @@ std::uint32_t __fastcall Win32_GetTimeout(std::uint32_t kind);
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);
 void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3re::game::framework::CApplication>* self, void* edx);
 void __fastcall Win32_CMessageQueue_OnIdle(framework::CMessageQueue* self, void* edx);
-void __fastcall Win32_CApplication_Start(void* self, void* edx);
-void __fastcall Win32_CWindowedApp_Start(void* self, void* edx);
+void __fastcall Win32_CApplication_Start(framework::CApplication* self, void* edx);
+void __fastcall Win32_CWindowedApp_Start(framework::CWindowedApp* self, void* edx);
 
 S3RE_HOOK(0x0060fe50, Win32_CWindow_Construct, decltype(&Win32_CWindow_Construct), Original_Win32_CWindow_Construct, Win32_CWindow_Construct);
 S3RE_HOOK(0x006100a0, Win32_CMainWindow_Construct, decltype(&Win32_CMainWindow_Construct), Original_Win32_CMainWindow_Construct,
@@ -218,8 +218,8 @@ void __fastcall Win32_CMessageQueue_OnIdle(framework::CMessageQueue* /*self*/, v
 }
 
 // Purpose: Asserts: an application starts by running it, not by Start.
-void __fastcall Win32_CApplication_Start(void* self, void* /*edx*/) {
-    static_cast<framework::CApplication*>(self)->CApplication::Start();
+void __fastcall Win32_CApplication_Start(framework::CApplication* self, void* /*edx*/) {
+    self->CApplication::Start();
 }
 
 void framework::CApplication::Start() {
@@ -227,8 +227,8 @@ void framework::CApplication::Start() {
 }
 
 // Purpose: Asserts (the windowed application's copy of the above).
-void __fastcall Win32_CWindowedApp_Start(void* self, void* /*edx*/) {
-    static_cast<framework::CWindowedApp*>(self)->CWindowedApp::Start();
+void __fastcall Win32_CWindowedApp_Start(framework::CWindowedApp* self, void* /*edx*/) {
+    self->CWindowedApp::Start();
 }
 
 void framework::CWindowedApp::Start() {
@@ -282,16 +282,16 @@ Functions Originals() {
             test::AnyFunction(Original_Win32_CSemaphore_Construct),  test::AnyFunction(Original_Win32_CMutex_Construct),
             Original_Win32_CWin32Waitable_IsSame, Original_Win32_GetTimeout,
             Original_DirectX_GetTimeout,          test::AnyFunction(Original_Win32_CApplication_Destroy),
-            test::AnyFunction(Original_Win32_CMessageQueue_OnIdle),  Original_Win32_CApplication_Start,
-            Original_Win32_CWindowedApp_Start};
+            test::AnyFunction(Original_Win32_CMessageQueue_OnIdle),  test::AnyFunction(Original_Win32_CApplication_Start),
+            test::AnyFunction(Original_Win32_CWindowedApp_Start)};
 }
 
 Functions Ours() {
     return {test::AnyFunction(&Win32_CWindow_Construct),     test::AnyFunction(&Win32_CMainWindow_Construct), test::AnyFunction(&DirectX_CDirectXMainWindow_Construct),
             test::AnyFunction(&DirectX_CGameMainWindow_Construct), test::AnyFunction(&Win32_CSemaphore_Construct), test::AnyFunction(&Win32_CMutex_Construct),
             &Win32_CWin32Waitable_IsSame, &Win32_GetTimeout,           &DirectX_GetTimeout,
-            test::AnyFunction(&Win32_CApplication_Destroy),  test::AnyFunction(&Win32_CMessageQueue_OnIdle), &Win32_CApplication_Start,
-            &Win32_CWindowedApp_Start};
+            test::AnyFunction(&Win32_CApplication_Destroy),  test::AnyFunction(&Win32_CMessageQueue_OnIdle), test::AnyFunction(&Win32_CApplication_Start),
+            test::AnyFunction(&Win32_CWindowedApp_Start)};
 }
 
 struct Outcome {

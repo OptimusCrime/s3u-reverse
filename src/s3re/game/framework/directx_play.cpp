@@ -124,33 +124,26 @@ using msvc6::String;
 
 constexpr std::uintptr_t kThrowIfDPFailed = 0x005bb890;   // DirectX::ThrowIfDPFailed (hr, where) stdcall
 constexpr std::uintptr_t kStringCopyOf = 0x00444580;      // Lobby_ToUpperCopy: upper-case copy of ECX into (result)
-const std::uintptr_t kGuidDirectPlay = g_clsidDirectPlay.address();
-const std::uintptr_t kGuidDirectPlay4A = g_iidDirectPlay4A.address();
-const std::uintptr_t kGuidDirectPlayLobby = g_clsidDirectPlayLobby.address();
-const std::uintptr_t kGuidDirectPlayLobby3A = g_iidDirectPlayLobby3A.address();
 constexpr std::uint32_t kAllContexts = 7;                 // CLSCTX_ALL
 constexpr std::uint32_t kPlayVersion = 4;                 // IDirectPlay4
 
 
 CDirectPlay* AsPlay(framework::CDirectPlay* self) { return self; }
-void* SlotValue(const void* self) { return const_cast<void*>(self); }
 
 std::uint32_t ThrowIfFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
     return S3RE_CALL(kThrowIfDPFailed, DirectX_ThrowIfDPFailed)(hr, where);
 }
 
-const void* Guid(std::uintptr_t address) { return reinterpret_cast<const void*>(address); }
-
 // CoCreateInstance(clsid, 0, CLSCTX_ALL, iid, &local), checked; `local`
 // starts as `self` (the original's uninitialized local shares the slot of
 // the saved ECX).
 // EAX: ThrowIfDPFailed's.
 template <typename Interface>
-std::uint32_t CreateChecked(framework::CDirectPlay* self, std::uintptr_t clsid, std::uintptr_t iid, const char* where,
+std::uint32_t CreateChecked(framework::CDirectPlay* self, const void* clsid, const void* iid, const char* where,
                             Interface** created) {
-    void* local = SlotValue(self);
-    const std::int32_t hr = g_importCoCreateInstance.get()(Guid(clsid), nullptr, kAllContexts, Guid(iid), &local);
+    void* local = self;
+    const std::int32_t hr = g_importCoCreateInstance.get()(clsid, nullptr, kAllContexts, iid, &local);
     const std::uint32_t result = ThrowIfFailed(hr, where);
     *created = static_cast<Interface*>(local);
     return result;
@@ -283,7 +276,7 @@ S3RE_HOOK(0x005c07f0, DirectX_CDirectPlay_DPConnect, decltype(&DirectX_CDirectPl
 std::uint32_t __fastcall DirectX_CDirectPlay_DPConnect(framework::CDirectPlay* self, void* /*edx*/) {
     framework::DirectPlay4* created;
     const std::uint32_t result =
-        CreateChecked(self, kGuidDirectPlay, kGuidDirectPlay4A, texts::kDPConnect.c_str(), &created);
+        CreateChecked(self, g_clsidDirectPlay.get(), g_iidDirectPlay4A.get(), texts::kDPConnect.c_str(), &created);
     self->version = kPlayVersion;
     self->play = created;
     return result;
@@ -297,7 +290,7 @@ S3RE_HOOK(0x005c0830, DirectX_CDirectPlay_DPLConnect, decltype(&DirectX_CDirectP
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnect(framework::CDirectPlay* self, void* /*edx*/) {
     framework::DirectPlayLobby3* created;
     const std::uint32_t result =
-        CreateChecked(self, kGuidDirectPlayLobby, kGuidDirectPlayLobby3A, texts::kDPLConnect.c_str(), &created);
+        CreateChecked(self, g_clsidDirectPlayLobby.get(), g_iidDirectPlayLobby3A.get(), texts::kDPLConnect.c_str(), &created);
     self->lobby = created;
     return result;
 }
@@ -322,8 +315,8 @@ std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CD
     // The original receives the IDirectPlay2 in the argument's own slot.
     auto* connection = reinterpret_cast<framework::IUnknownVirtuals*>(static_cast<std::uintptr_t>(flags));
     ThrowIfFailed(play->lobby->Connect(flags, &connection, nullptr), texts::kDPLConnect1.c_str());
-    void* local = SlotValue(self);
-    ThrowIfFailed(connection->QueryInterface(Guid(kGuidDirectPlay4A), &local), texts::kDPLConnect2.c_str());
+    void* local = self;
+    ThrowIfFailed(connection->QueryInterface(g_iidDirectPlay4A.get(), &local), texts::kDPLConnect2.c_str());
     const std::uint32_t result = connection->Release();
     play->play = static_cast<framework::DirectPlay4*>(local);
     return result;

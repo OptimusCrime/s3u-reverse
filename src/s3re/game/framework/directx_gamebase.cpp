@@ -51,8 +51,6 @@ namespace {
 
 using framework::CGameThread;
 
-S3RE_CODE_CONSTANT std::uintptr_t kEventSet = S3RE_CODE(0x0042cf80, Win32_CEvent_Set);    // Win32::CEvent::Set
-S3RE_CODE_CONSTANT std::uintptr_t kEventReset = S3RE_CODE(0x00523110, Win32_CEvent_Reset);  // Win32::CEvent::Reset
 constexpr std::uintptr_t kGetTimeout = 0x005b8c10;  // DirectX::GetTimeout(ECX kind)
 constexpr std::uint32_t kRequestQuit = 1;
 constexpr std::uint32_t kRequestActivation = 2;
@@ -116,7 +114,7 @@ std::uint32_t __fastcall DirectX_CGameThread_SetActive(framework::CGameThread* s
     self->requested_active = flag;
     self->requests |= kRequestActivation;
     Leave(self);
-    return reinterpret_cast<ThisFn>(flag != 0 ? kEventSet : kEventReset)(self->event, nullptr);
+    return flag != 0 ? self->event->Set() : self->event->Reset();
 }
 
 S3RE_HOOK(0x005b64f0, DirectX_CGameThread_RequestStop,decltype(&DirectX_CGameThread_RequestStop), Original_DirectX_CGameThread_RequestStop,

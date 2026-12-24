@@ -109,7 +109,7 @@ CSiedlerMainWindowFields::CSiedlerMainWindowFields(ConsoleThreadFields* consoleT
     unk28 = kDefaultCursorId;
     cursor = nullptr;
     unk30 = 0;
-    char_bytes[0] = 0;
+    lead_byte_waits = 0;
     mouse_surface = 0;
     cursor_hidden = 0;
     watcom::ConstructDictionaryOf<int, HICON__*>(&cursor_cache, kCacheProbability, kCacheMaxLevel);

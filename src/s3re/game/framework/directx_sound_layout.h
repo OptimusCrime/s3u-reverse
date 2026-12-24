@@ -41,7 +41,7 @@ struct CSoundFile {
     virtual ~CSoundFile() noexcept(false);                                             // slot 0 (0x5c23b0); 0x5c23d0
     virtual void Open() = 0;                                                           // slot 1
     virtual void Close() = 0;                                                          // slot 2
-    virtual std::uint32_t GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;     // slot 3
+    virtual void GetFormat(WaveFormat* format, std::uint32_t* bytes) = 0;              // slot 3
     virtual void* Read(std::uint32_t count, void* dest) = 0;                           // slot 4
     S3RE_GAME_HEAP_OPERATORS
 
@@ -60,7 +60,7 @@ struct CMemorySoundFile : CSoundFile {
     // No destructor of its own (slot 0, 0x5c2780: ~CSoundFile through a jump).
     void Open() override { Rewind(); }   // slot 1 (0x5c27b0)
     void Close() override { Rewind(); }  // slot 2 (0x5c27b0)
-    std::uint32_t GetFormat(WaveFormat* format, std::uint32_t* bytes) override;  // slot 3 (0x5c27c0)
+    void GetFormat(WaveFormat* format, std::uint32_t* bytes) override;           // slot 3 (0x5c27c0)
     void* Read(std::uint32_t count, void* dest) override;                        // slot 4 (0x5c2800)
 
     WaveFormat format;        // +0x14 as converted by the constructor

@@ -64,6 +64,7 @@
 #include "game/call.h"
 #include "msvc6/virtual_base.h"
 #include "game/net/lobby_errors_layout.h"
+#include "msvc6/allocator_byte.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -80,14 +81,10 @@ using msvc6::String;
 constexpr std::uintptr_t kFileNotFoundDescribe = 0x006121f0;
 constexpr std::uint32_t kWhole = 0xFFFFFFFFu;  // the length -1 the original pushes (not the npos member)
 
-std::uint8_t LowByte(msvc6::String* pointer) {
-    return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(pointer));
-}
-
 // *result = text (+ message): the shape of the five Describe functions and
 // COutOfMemory's.
 String* DescribeAs(const CException* self, String* result, const char* text, bool withMessage) {
-    const std::uint8_t allocator = LowByte(result);  // the original reads it from the argument's slot
+    const std::uint8_t allocator = msvc6::AllocatorByteFrom(result);  // the original reads it from the argument's slot
     String head;
     framework::MakeEmpty(&head, allocator);
     framework::AssignThroughAssigns(&head, text, allocator);
@@ -466,8 +463,8 @@ bool CompareOnce(test::Context& ctx, const Functions& ours) {
         // The allocator byte: the result pointer's low byte, except
         // CFileNotFound's (uninitialized in the original).
         if (!fileNotFound) {
-            same &= S3RE_EXPECT_EQ(resultA.allocator, LowByte(&resultA));
-            same &= S3RE_EXPECT_EQ(resultB.allocator, LowByte(&resultB));
+            same &= S3RE_EXPECT_EQ(resultA.allocator, msvc6::AllocatorByteFrom(&resultA));
+            same &= S3RE_EXPECT_EQ(resultB.allocator, msvc6::AllocatorByteFrom(&resultB));
         }
         same &= SameString(ctx, resultA, resultB, false);
         // The object is only read: its strings keep their own buffers.
