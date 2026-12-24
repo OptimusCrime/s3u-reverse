@@ -72,8 +72,8 @@ struct NetThreadBase : framework::CGameThread {
     std::uint32_t game_counter;    // +0x50 CConsoleThread +0xb8
 };
 #pragma pack(pop)
-static_assert(offsetof(NetThreadBase, session) == 0x44);
-static_assert(offsetof(NetThreadBase, game_counter) == 0x50);
+static_assert(sizeof(void*) != 4 || offsetof(NetThreadBase, session) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(NetThreadBase, game_counter) == 0x50);
 
 #pragma pack(push, 1)
 // CNetThreadBase: +0x44 the session, +0x48 logic -> net messages (+0x24
@@ -184,44 +184,44 @@ struct NetThread : NetThreadBase {
     // </generated methods>
 };
 #pragma pack(pop)
-static_assert(offsetof(NetThread, to_net_queue) == 0x48);
-static_assert(offsetof(NetThread, packets_received) == 0x54);
-static_assert(offsetof(NetThread, bad_packets) == 0x60);
-static_assert(offsetof(NetThread, session) == 0x44);
-static_assert(offsetof(NetThread, debug_log) == 0x88);
-static_assert(offsetof(NetThread, recording) == 0x89);
-static_assert(offsetof(NetThread, event_file) == 0x94);
-static_assert(offsetof(NetThread, local_player) == 0x98);
-static_assert(offsetof(NetThread, local_index) == 0x9c);
-static_assert(offsetof(NetThread, is_host) == 0xa4);
-static_assert(offsetof(NetThread, host_index) == 0xa8);
-static_assert(offsetof(NetThread, execute_types) == 0xc8);
-static_assert(offsetof(NetThread, execute_types.last) == 0x140);
-static_assert(offsetof(NetThread, outgoing) == 0x160);
-static_assert(offsetof(NetThread, pending) == 0x198);
-static_assert(offsetof(NetThread, player_steps) == 0x1d4);
-static_assert(offsetof(NetThread, silence_timeout) == 0x308);
-static_assert(offsetof(NetThread, ping_sum) == 0x3d0);
-static_assert(offsetof(NetThread, crc_table) == 0xe78);
-static_assert(offsetof(NetThread, waits) == 0xac);
-static_assert(offsetof(NetThread, player_steps) == 0x1d4);
-static_assert(offsetof(NetThread, last_step) == 0x224);
-static_assert(offsetof(NetThread, transfer_interval) == 0x230);
-static_assert(offsetof(NetThread, step_changed) == 0x23c);
-static_assert(offsetof(NetThread, player_active) == 0x23d);
-static_assert(offsetof(NetThread, player_marks) == 0x251);
-static_assert(offsetof(NetThread, player_times) == 0x268);
-static_assert(offsetof(NetThread, player_misses) == 0x2b8);
-static_assert(offsetof(NetThread, ttp_refused) == 0x30c);
-static_assert(offsetof(NetThread, now) == 0x378);
-static_assert(offsetof(NetThread, ping_steps228) == 0x228);
-static_assert(offsetof(NetThread, ping) == 0x37c);
-static_assert(offsetof(NetThread, max_execute_to) == 0x314);
-static_assert(offsetof(NetThread, max_execute_received) == 0x364);
-static_assert(offsetof(NetThread, average_ping) == 0x380);
-static_assert(offsetof(NetThread, bad_packet_times) == 0xe20);
-static_assert(offsetof(NetThread, last_status) == 0xe74);
-static_assert(offsetof(NetThread, crc_table) == 0xe78);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, to_net_queue) == 0x48);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, packets_received) == 0x54);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, bad_packets) == 0x60);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, session) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, debug_log) == 0x88);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, recording) == 0x89);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, event_file) == 0x94);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, local_player) == 0x98);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, local_index) == 0x9c);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, is_host) == 0xa4);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, host_index) == 0xa8);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, execute_types) == 0xc8);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, execute_types.last) == 0x140);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, outgoing) == 0x160);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, pending) == 0x198);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, player_steps) == 0x1d4);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, silence_timeout) == 0x308);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, ping_sum) == 0x3d0);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, crc_table) == 0xe78);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, waits) == 0xac);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, player_steps) == 0x1d4);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, last_step) == 0x224);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, transfer_interval) == 0x230);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, step_changed) == 0x23c);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, player_active) == 0x23d);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, player_marks) == 0x251);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, player_times) == 0x268);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, player_misses) == 0x2b8);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, ttp_refused) == 0x30c);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, now) == 0x378);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, ping_steps228) == 0x228);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, ping) == 0x37c);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, max_execute_to) == 0x314);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, max_execute_received) == 0x364);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, average_ping) == 0x380);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, bad_packet_times) == 0xe20);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, last_status) == 0xe74);
+static_assert(sizeof(void*) != 4 || offsetof(NetThread, crc_table) == 0xe78);
 
 
 // Net messages as the CNetThread members that take them read them (in
@@ -275,6 +275,9 @@ struct PingInfoMessage {
     PingTimes players[kNetPlayers];  // +0x08 filled in by the host
 };
 static_assert(sizeof(PingInfoMessage) == 0x58);
+static_assert(sizeof(MaxExecuteToMessage) == 12 && offsetof(MaxExecuteToMessage, step) == 8);
+static_assert(sizeof(ExecuteToMessage) == 8 && sizeof(NewHostMessage) == 8 && sizeof(CurrentStepMessage) == 8);
+static_assert(sizeof(NetMessageHead) == 12 && sizeof(TickMessage) == 8 && offsetof(TickMessage, value) == 4);
 #pragma pack(pop)
 
 // A packet as the thread puts it together: its messages are copied in as

@@ -437,7 +437,7 @@ void FillTriangle(const Frame& f, Raster& r, const Texture& texture, std::int32_
     }
     std::int32_t lines = r.restLines + r.firstLines;
     std::uint16_t* line =
-        f.pixels + (static_cast<std::uint32_t>(f.pitch / 2) * apexRow + static_cast<std::uint32_t>(f.data->grid_x)) +
+        f.pixels + static_cast<std::int32_t>(static_cast<std::uint32_t>(f.pitch / 2) * apexRow + static_cast<std::uint32_t>(f.data->grid_x)) +
         r.rowStep;
     std::int32_t surfaceRow = static_cast<std::int32_t>(apexRow) + r.direction;
     r.rightShade = r.leftShade;

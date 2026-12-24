@@ -259,7 +259,7 @@ void CompareGetTextW(test::Context& ctx, GetTextWFn candidate, int cases) {
         msvc6::WString* mb = EditText(reinterpret_cast<std::uintptr_t>(objects[1]));
         bool same = S3RE_EXPECT(eax[0] == got[0] && eax[1] == got[1]) &&
                     S3RE_EXPECT_MEM_EQ(results[0], results[1], 8) && S3RE_EXPECT_MEM_EQ(results[0] + 24, results[1] + 24, 8) &&
-                    S3RE_EXPECT_MEM_EQ(got[0]->pad - 1, got[1]->pad - 1, 4) && S3RE_EXPECT_EQ(got[0]->len, got[1]->len) &&
+                    S3RE_EXPECT_MEM_EQ(&got[0]->allocator, &got[1]->allocator, 4) && S3RE_EXPECT_EQ(got[0]->len, got[1]->len) &&
                     S3RE_EXPECT_EQ(got[0]->res, got[1]->res) && S3RE_EXPECT_EQ(got[0]->ptr == ma->ptr, got[1]->ptr == mb->ptr) &&
                     S3RE_EXPECT_EQ(got[0]->ptr == nullptr, got[1]->ptr == nullptr);
         if (same && got[0]->ptr != nullptr) {

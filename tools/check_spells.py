@@ -45,6 +45,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import build_dirs  # noqa: E402
 import check_random_map  # noqa: E402
 import command_log  # noqa: E402
+import crash_lines  # noqa: E402
 import game_lock  # noqa: E402
 
 RACES = ("roman", "egyptian", "asian", "amazon")
@@ -75,6 +76,7 @@ def run_on_map(launcher, bin_dir, game_map, seed, ticks, extra, label):
     time.sleep(2)  # trace file names have one-second resolution
     new = sorted(set(glob.glob(os.path.join(bin_dir, "determinism-*.tsv"))) - before)
     log = open(os.path.join(bin_dir, "s3re.log"), encoding="utf-8", errors="replace").read()
+    crash_lines.stop_on_crash(log)
     if result.returncode != 0 or len(new) != 1:
         print(result.stdout + result.stderr)
         print(f"run failed (exit code {result.returncode}, {len(new)} new trace file(s))")

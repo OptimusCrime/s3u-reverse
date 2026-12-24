@@ -104,7 +104,7 @@ const char* Text(CLobbyDialog* self, std::uint32_t id) {
 // Purpose: Joins the lobby group at `index` of the dialog's group list:
 // a full group (probably) only shows a message; a password-protected group
 // asks for the password first.
-std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uint32_t /*unused*/,
+std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std::uintptr_t /*unused*/,
                                                  std::uint32_t index) {
     const auto allocator = static_cast<std::uint8_t>(index);
     msvc6::String password;
@@ -167,16 +167,16 @@ constexpr std::int32_t kGraphics = 0xc4;        // CGraphicsData*
 constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
 constexpr std::int32_t kGroups = 0x5da8;        // WCValOrderedVector<CGroup>
 constexpr std::int32_t kVectorData = 0x8;       // the vector's element block
-S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);     // WCValOrderedVector<CGroup>::base_index_check
-S3RE_CODE_CONSTANT std::uint32_t kGetFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);      // LobbyClient::CGroup::GetFlag80
-S3RE_CODE_CONSTANT std::uint32_t kGetDword2c = S3RE_CODE(0x0049d8f0, GetMemberDword2C);     // GetMemberDword2C
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);    // CLobbyManager::ChangeState
+S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);     // WCValOrderedVector<CGroup>::base_index_check
+S3RE_CODE_CONSTANT std::uintptr_t kGetFlag80 = S3RE_CODE(0x005db520, LobbyClient_CGroup_GetFlag80);      // LobbyClient::CGroup::GetFlag80
+S3RE_CODE_CONSTANT std::uintptr_t kGetDword2c = S3RE_CODE(0x0049d8f0, GetMemberDword2C);     // GetMemberDword2C
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);   // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox3 = S3RE_CODE(0x00496f20, MenuDrawThread_ShowMessageBox3);  // Menus::CDrawThread::ShowMessageBox3
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);    // CLobbyManager::ChangeState
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 }  // namespace jg
 

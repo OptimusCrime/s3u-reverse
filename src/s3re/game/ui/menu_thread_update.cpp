@@ -190,7 +190,7 @@ enum MenuState : std::uint32_t {
 constexpr std::uint32_t kExitStart = 1;    // ExitMenus codes
 constexpr std::uint32_t kExitCancel = 2;
 
-constexpr std::uint32_t kMapFileBytes = 0x134;
+constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::uint32_t kLineMapFile = 5197;  // netdialogs.cpp
 constexpr std::uint32_t kSpecialChunk = 0x40;  // a map with this chunk starts as mission 0x61
 constexpr std::int32_t kSpecialMission = 0x61;

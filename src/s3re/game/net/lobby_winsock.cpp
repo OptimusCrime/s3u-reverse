@@ -178,14 +178,17 @@ std::uint32_t __fastcall Call6(A a, B b, C c, D d, F e, G f) {
 
 // Purpose (each): Calls one wsock32.dll function through the pointer the
 // loader found (the lobby's UDP sockets, address conversion, start-up and
-// clean-up of WinSock); WSAEFAULT when the function is missing.
-std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type, std::uint32_t protocol) {
-    return Call3<kSocket>(af, type, protocol);
+// clean-up of WinSock); WSAEFAULT when the function is missing. A socket is
+// a SOCKET, pointer-sized.
+std::uintptr_t __fastcall Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type, std::uint32_t protocol) {
+    const auto api =
+        framework::ProcedureAs<std::uintptr_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uint32_t)>(Entry(kSocket));
+    return api != nullptr ? api(af, type, protocol) : kWsaEFault;
 }
-std::uint32_t __fastcall Lobby_Winsock_bind(std::uint32_t s, const void* name, std::uint32_t length) {
+std::uint32_t __fastcall Lobby_Winsock_bind(std::uintptr_t s, const void* name, std::uint32_t length) {
     return Call3<kBind>(s, name, length);
 }
-std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uint32_t s, void* name, std::uint32_t* length) {
+std::uint32_t __fastcall Lobby_Winsock_getsockname(std::uintptr_t s, void* name, std::uint32_t* length) {
     return Call3<kGetSockName>(s, name, length);
 }
 std::uint32_t __fastcall Lobby_Winsock_htonl(std::uint32_t value) {
@@ -216,17 +219,17 @@ std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* d
 std::uint32_t __stdcall Lobby_Winsock_WSACleanup() {
     return Call0<kWSACleanup, kWsaEFault>();
 }
-std::uint32_t __fastcall Lobby_Winsock_closesocket(std::uint32_t s) {
+std::uint32_t __fastcall Lobby_Winsock_closesocket(std::uintptr_t s) {
     return Call1<kCloseSocket, kWsaEFault>(s);
 }
-std::uint32_t __fastcall Lobby_Winsock_shutdown(std::uint32_t s, std::uint32_t how) {
+std::uint32_t __fastcall Lobby_Winsock_shutdown(std::uintptr_t s, std::uint32_t how) {
     return Call2<kShutdown>(s, how);
 }
-std::uint32_t __fastcall Lobby_Winsock_sendto(std::uint32_t s, const void* buffer, std::uint32_t length,
+std::uint32_t __fastcall Lobby_Winsock_sendto(std::uintptr_t s, const void* buffer, std::uint32_t length,
                                               std::uint32_t flags, const void* to, std::uint32_t toLength) {
     return Call6<kSendTo>(s, buffer, length, flags, to, toLength);
 }
-std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uint32_t s, void* buffer, std::uint32_t length,
+std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
                                                 std::uint32_t flags, void* from, std::uint32_t* fromLength) {
     return Call6<kRecvFrom>(s, buffer, length, flags, from, fromLength);
 }

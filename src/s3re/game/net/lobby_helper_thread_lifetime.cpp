@@ -75,8 +75,8 @@ void __cdecl JmpThunk_5befd0();                                             // m
 
 namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
-    std::uint32_t lParam);                                                 // game/framework/win32_synchronize.cpp
+    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam,
+    std::uintptr_t lParam);                                                 // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {
@@ -214,19 +214,19 @@ HelperThread::HelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySes
       protocol(frameHandler),
       session(servedSession),
       lock(sessionLock) {
-    S3RE_PART_FUNCTION("@HelperThread_ConstructPart@24");
+    S3RE_PART_FUNCTION(HelperThread_ConstructPart, 24);
     StoreHelperThreadVtables(this);
 }
 
 HelperThread::~HelperThread() noexcept(false) {
-    S3RE_PART_FUNCTION("@HelperThread_DestroyPart@4");
+    S3RE_PART_FUNCTION(HelperThread_DestroyPart, 4);
     StoreHelperThreadVtables(this);
 }
 
 // Both under their second names (S3RE_PART_FUNCTION). The destructor gets the
 // CThread, the hooked function its CWin32Handle part.
 extern "C" {
-HelperThread* __fastcall HelperThread_ConstructPart(HelperThread* self, void* edx,
+HelperThread* __fastcall HelperThread_ConstructPart(HelperThread* self, S3RE_PART_EDX(void* edx)
                                                     lobby_protocol::LobbyProtocol* protocol,
                                                     lobby::LobbySession* session, framework::CCriticalSection* lock,
                                                     std::uint32_t mostDerived) noexcept(false);
@@ -238,7 +238,7 @@ void __fastcall HelperThread_DestroyPart(framework::CThread* self) noexcept(fals
 s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(HelperThread* thread, void* /*edx*/, lobby_protocol::LobbyProtocol* protocol,
                                                             s3re::game::lobby::LobbySession* session, s3re::game::framework::CCriticalSection* lock,
                                                             std::uint32_t mostDerived) {
-    return HelperThread_ConstructPart(thread, nullptr, protocol, session, lock, mostDerived);
+    return HelperThread_ConstructPart(thread, S3RE_PART_EDX(nullptr) protocol, session, lock, mostDerived);
 }
 
 S3RE_HOOK(0x005c44a0, LobbyClient_CHelperThread_Destroy, decltype(&LobbyClient_CHelperThread_Destroy), Original_LobbyClient_CHelperThread_Destroy,

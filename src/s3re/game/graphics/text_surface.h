@@ -46,11 +46,11 @@ struct CTextSurface : framework::CObject {
     // </generated methods>
 };
 #pragma pack(pop)
-static_assert(offsetof(CTextSurface, fonts) == 0x04);
-static_assert(offsetof(CTextSurface, bitmap) == 0x84);
-static_assert(offsetof(CTextSurface, bits) == 0x88);
-static_assert(offsetof(CTextSurface, pitch) == 0x8c);
-static_assert(offsetof(CTextSurface, busy) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, fonts) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bitmap) == 0x84);
+static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bits) == 0x88);
+static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, pitch) == 0x8c);
+static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, busy) == 0x90);
 
 
 std::uint8_t* __fastcall CTextSurface_Lock(CTextSurface* self, void* edx);

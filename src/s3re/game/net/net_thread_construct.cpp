@@ -84,7 +84,7 @@ constexpr std::uint32_t kSkipListProbability = 3;
 constexpr std::uint32_t kSkipListLevels = 8;
 constexpr std::uint32_t kSlot308Initial = 30000;
 constexpr std::uint32_t kSlot37cInitial = 500;
-constexpr std::uint32_t kEventFileBytes = 0x80;
+constexpr std::uint32_t kEventFileBytes = sizeof(net::CEventFile);  // 0x80
 constexpr std::uint32_t kLineEventFile = 244;
 constexpr std::uint32_t kNone = 0xffffffffu;
 

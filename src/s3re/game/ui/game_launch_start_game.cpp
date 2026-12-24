@@ -114,7 +114,7 @@ bool DiffersFrom(const String& s, const char* text) {
 
 }  // namespace
 
-void __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void* edx, std::uintptr_t sender);
 using StartGameFn = decltype(&CGameLaunchDialog_OnStartGame);
 
 S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, decltype(&CGameLaunchDialog_OnStartGame), Original_CGameLaunchDialog_OnStartGame,
@@ -123,7 +123,7 @@ S3RE_HOOK(0x0048c590, CGameLaunchDialog_OnStartGame, decltype(&CGameLaunchDialog
 // Purpose: The game launch dialog's start button: when every player is
 // ready, asks for the CD the game needs (the Amazons add-on's when an
 // Amazon may play) and starts the game unless the player cancels.
-void __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void*, std::uint32_t) {
+void __fastcall CGameLaunchDialog_OnStartGame(CGameLaunchDialog* self, void*, std::uintptr_t) {
     const std::uint32_t canStart = self->CanStartGame();
     if ((canStart & 0xff) == 0) {
         return;

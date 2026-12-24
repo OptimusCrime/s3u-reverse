@@ -46,8 +46,8 @@ struct CMapFileStream {
     // </generated methods>
 };
 static_assert(offsetof(CMapFileStream, file) == 0x04);
-static_assert(offsetof(CMapFileStream, error) == 0x10);
-static_assert(sizeof(CMapFileStream) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, error) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(CMapFileStream) == 0x14);
 
 struct ChunkHeader;  // below
 
@@ -87,14 +87,14 @@ struct CMapFile {
     void WriteChunkWithTail(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* chunk, std::uint32_t tailSize, const std::uint8_t* tail);
     // </generated methods>
 };
-static_assert(offsetof(CMapFile, memory_only) == 0x04);
-static_assert(offsetof(CMapFile, stream) == 0x08);
-static_assert(offsetof(CMapFile, path) == 0x1c);
-static_assert(offsetof(CMapFile, mode) == 0x2c);
-static_assert(offsetof(CMapFile, chunks) == 0x30);
-static_assert(offsetof(CMapFile, references) == 0xb0);
-static_assert(offsetof(CMapFile, checksum) == 0x130);
-static_assert(sizeof(CMapFile) == 0x134);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFile, memory_only) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFile, stream) == 0x08);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFile, path) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFile, mode) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFile, chunks) == 0x30);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFile, references) == 0xb0);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFile, checksum) == 0x130);
+static_assert(sizeof(void*) != 4 || sizeof(CMapFile) == 0x134);
 
 // The 8-byte header in front of every chunk.
 struct ChunkHeader {

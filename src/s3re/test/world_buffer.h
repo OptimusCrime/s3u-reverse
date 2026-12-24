@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // Test helpers for functions that work on the (20+ MB) world object.
 //
 // WorldPair holds two identical world-sized buffers: the original function
@@ -121,3 +123,5 @@ private:
 };
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

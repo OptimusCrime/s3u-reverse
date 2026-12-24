@@ -47,8 +47,8 @@ void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void* 
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self,
                                                      void*);  // game/framework/win32_thread_destructors.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
-    std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
+    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam,
+    std::uintptr_t lParam);  // game/framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

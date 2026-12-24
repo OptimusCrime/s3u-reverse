@@ -47,7 +47,7 @@ using namespace lobby;
 
 namespace cs {
 constexpr std::int32_t kInvalidSenderLine = 1625;
-S3RE_CODE_CONSTANT std::uint32_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);
+S3RE_CODE_CONSTANT std::uintptr_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 }  // namespace cs
 
@@ -112,12 +112,12 @@ namespace cs {
 constexpr std::uint32_t kSharedData = 0xc8;
 constexpr std::uint32_t kSendButtons[] = {0x43b4, 0x4434, 0x44b4};
 constexpr std::uint32_t kButtonVbPtr = 0x4;
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
-S3RE_CODE_CONSTANT std::uint32_t kSendPrivateChat = S3RE_CODE(0x005dd6b0, LobbyClient_CLobbyClient_SendPrivateChatMessage);  // CLobbyClient::SendPrivateChatMessage
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
+S3RE_CODE_CONSTANT std::uintptr_t kSendPrivateChat = S3RE_CODE(0x005dd6b0, LobbyClient_CLobbyClient_SendPrivateChatMessage);  // CLobbyClient::SendPrivateChatMessage
 }  // namespace cs
 
 namespace scene = test::scene;

@@ -19,6 +19,11 @@ std::uintptr_t ImageBase();
 // build does nothing.
 bool CopyOurData();
 
+// Direct build, after CopyOurData and once our functions are known: fills
+// the variables and tables with pointers where a pointer of ours has another
+// size than S3.EXE's (64-bit). False if some data has no conversion.
+bool WidenOurData();
+
 struct OriginalRange {
     std::uintptr_t address;  // in S3.EXE
     std::size_t bytes;

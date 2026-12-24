@@ -73,6 +73,7 @@
 // The seed: GenerateRandomMap seeds the RNG through CGameData::SeedRandom, so with
 // `--seed N` (S3RE_SEED) the map is generated from N as well.
 
+#include "game/fileformats/map_file.h"
 #include "game/call.h"
 #include "tooling/random_map_start.h"
 
@@ -112,9 +113,9 @@ struct WCIntVector {
     std::uint32_t grow;      // +0x18
 };
 #pragma pack(pop)
-static_assert(offsetof(WCIntVector, data) == 0x08);
-static_assert(offsetof(WCIntVector, capacity) == 0x0c);
-static_assert(offsetof(WCIntVector, count) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, data) == 0x08);
+static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, capacity) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, count) == 0x14);
 
 using NewGameFn = void(__fastcall*)(CGameSettings* self, void* edx, std::uint32_t a1,
                                     std::uint32_t a2, std::uint32_t a3,
@@ -150,7 +151,7 @@ const auto MapFile_AddChunk = reinterpret_cast<MapFileAddChunkFn>(S3RE_CODE(0x00
 // Return address of the NewGame call in Menus::CDrawThread::Update (the
 // -map start).
 constexpr std::uintptr_t kStartupMapCallReturn = 0x00493a56;
-constexpr std::uint32_t kMapFileSize = 0x134;
+constexpr std::uint32_t kMapFileSize = sizeof(game::fileformats::CMapFile);  // 0x134
 constexpr std::uint32_t kHumanType = 0;     // DirkPlayer type of a human player
 constexpr std::uint32_t kComputerType = 2;  // DirkPlayer type of a computer player
 

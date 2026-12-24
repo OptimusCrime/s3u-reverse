@@ -25,8 +25,8 @@ struct ServerInfoArgs {
     game::lobby::ImageDescription banner;  // by value too
 };
 #pragma pack(pop)
-static_assert(sizeof(ServerInfoArgs) == 0x58);
-static_assert(offsetof(ServerInfoArgs, banner) == 0x34 + 0xc);
+static_assert(sizeof(void*) != 4 || sizeof(ServerInfoArgs) == 0x58);
+static_assert(sizeof(void*) != 4 || offsetof(ServerInfoArgs, banner) == 0x34 + 0xc);
 
 std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void* edx, ServerInfoArgs args);
 

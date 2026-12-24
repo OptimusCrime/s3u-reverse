@@ -56,8 +56,8 @@ void __fastcall OfstreamCompleteDestructor(old_ios::Ofstream* self, void*);  // 
 
 namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam,
-    std::uint32_t lParam);  // game/framework/win32_synchronize.cpp
+    s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam,
+    std::uintptr_t lParam);  // game/framework/win32_synchronize.cpp
 void __fastcall Lobby_CUDPSession_Destroy(s3re::game::lobby::CUDPSession* self, void*);  // game/net/lobby_udp_session.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -555,7 +555,7 @@ void Compare(test::Context& ctx, const Op& op, int cases) {
         }
         session->statusList->last = nullptr;  // no status messages
         // The UDP base, destroyed for real: no socket, no senders, no host name.
-        session->socket = 0xFFFFFFFFu;
+        session->socket = ~std::uintptr_t{0};
         watcom::VectorBase& senders = session->senders;
         senders.data = nullptr;
         senders.capacity = 0;

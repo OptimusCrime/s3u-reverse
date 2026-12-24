@@ -64,29 +64,29 @@ struct CMainMenu : ui::CDialog {
     s3re::game::CMainMenu* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
     void Destroy();
     void OnCampaignButton(s3re::game::ui::CScreenElement* sender);
-    std::uint32_t OnCredits(std::uint32_t arg2);
+    std::uint32_t OnCredits(std::uintptr_t arg2);
     void OnHelpButton(s3re::game::ui::CScreenElement* sender);
-    void OnInternetButton(std::uint32_t sender);
-    std::uint32_t OnLanButton(std::uint32_t sender);
+    void OnInternetButton(std::uintptr_t sender);
+    std::uint32_t OnLanButton(std::uintptr_t sender);
     void OnOptionButton(std::uintptr_t sender);
     std::uint32_t OnSinglePlayerButton(std::uintptr_t sender);
     void OnTutorialButton(std::uintptr_t sender);
     // </generated methods>
 };
-static_assert(offsetof(CMainMenu, campaign_button) == 0x15c);
-static_assert(offsetof(CMainMenu, mission_cd_button) == 0x1f0);
-static_assert(offsetof(CMainMenu, amazon_campaign_button) == 0x284);
-static_assert(offsetof(CMainMenu, option_button) == 0x318);
-static_assert(offsetof(CMainMenu, single_player_button) == 0x3ac);
-static_assert(offsetof(CMainMenu, lan_button) == 0x440);
-static_assert(offsetof(CMainMenu, internet_button) == 0x4d4);
-static_assert(offsetof(CMainMenu, help_button) == 0x568);
-static_assert(offsetof(CMainMenu, tips_button) == 0x5fc);
-static_assert(offsetof(CMainMenu, credits_button) == 0x690);
-static_assert(offsetof(CMainMenu, quit_button) == 0x724);
-static_assert(offsetof(CMainMenu, load_game_button) == 0x7b8);
-static_assert(offsetof(CMainMenu, version_text) == 0x84c);
-static_assert(sizeof(CMainMenu) == 0x98c);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, campaign_button) == 0x15c);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, mission_cd_button) == 0x1f0);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, amazon_campaign_button) == 0x284);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, option_button) == 0x318);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, single_player_button) == 0x3ac);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, lan_button) == 0x440);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, internet_button) == 0x4d4);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, help_button) == 0x568);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, tips_button) == 0x5fc);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, credits_button) == 0x690);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, quit_button) == 0x724);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, load_game_button) == 0x7b8);
+static_assert(sizeof(void*) != 4 || offsetof(CMainMenu, version_text) == 0x84c);
+static_assert(sizeof(void*) != 4 || sizeof(CMainMenu) == 0x98c);
 
 // CNationSelectDialog: the choice of a race or of a campaign, as pictures.
 struct CNationSelectDialog : ui::CDialog {
@@ -128,23 +128,23 @@ struct CNationSelectDialog : ui::CDialog {
     void Destroy();
     // </generated methods>
 };
-static_assert(offsetof(CNationSelectDialog, race_picture1) == 0x134);
-static_assert(offsetof(CNationSelectDialog, race_picture2) == 0x1a4);
-static_assert(offsetof(CNationSelectDialog, race_button0) == 0x214);
-static_assert(offsetof(CNationSelectDialog, race_button1) == 0x2a8);
-static_assert(offsetof(CNationSelectDialog, race_button2) == 0x33c);
-static_assert(offsetof(CNationSelectDialog, campaign_button0) == 0x3d0);
-static_assert(offsetof(CNationSelectDialog, campaign_button1) == 0x450);
-static_assert(offsetof(CNationSelectDialog, campaign_button2) == 0x4d0);
-static_assert(offsetof(CNationSelectDialog, campaign_button3) == 0x550);
-static_assert(offsetof(CNationSelectDialog, campaign_button4) == 0x5d0);
-static_assert(offsetof(CNationSelectDialog, race_label0) == 0x650);
-static_assert(offsetof(CNationSelectDialog, mission_cd_picture1) == 0x858);
-static_assert(offsetof(CNationSelectDialog, mission_cd_picture2) == 0x8c8);
-static_assert(offsetof(CNationSelectDialog, amazon_text0) == 0x938);
-static_assert(offsetof(CNationSelectDialog, amazon_picture1) == 0xa30);
-static_assert(offsetof(CNationSelectDialog, caption0) == 0xaa0);
-static_assert(sizeof(CNationSelectDialog) == 0xc00);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_picture1) == 0x134);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_picture2) == 0x1a4);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_button0) == 0x214);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_button1) == 0x2a8);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_button2) == 0x33c);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, campaign_button0) == 0x3d0);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, campaign_button1) == 0x450);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, campaign_button2) == 0x4d0);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, campaign_button3) == 0x550);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, campaign_button4) == 0x5d0);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, race_label0) == 0x650);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, mission_cd_picture1) == 0x858);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, mission_cd_picture2) == 0x8c8);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, amazon_text0) == 0x938);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, amazon_picture1) == 0xa30);
+static_assert(sizeof(void*) != 4 || offsetof(CNationSelectDialog, caption0) == 0xaa0);
+static_assert(sizeof(void*) != 4 || sizeof(CNationSelectDialog) == 0xc00);
 
 // CCampaignDialog: a campaign mission's briefing.
 struct CCampaignDialog : ui::CDialog {
@@ -170,12 +170,12 @@ struct CCampaignDialog : ui::CDialog {
     std::uint32_t OnStartMission(std::uintptr_t sender);
     // </generated methods>
 };
-static_assert(offsetof(CCampaignDialog, briefing_view) == 0xd0);
-static_assert(offsetof(CCampaignDialog, goals_view) == 0x528);
-static_assert(offsetof(CCampaignDialog, frame) == 0x97c);
-static_assert(offsetof(CCampaignDialog, back_button) == 0xa38);
-static_assert(offsetof(CCampaignDialog, start_functor) == 0xad0);
-static_assert(sizeof(CCampaignDialog) == 0xb0c);
+static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, briefing_view) == 0xd0);
+static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, goals_view) == 0x528);
+static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, frame) == 0x97c);
+static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, back_button) == 0xa38);
+static_assert(sizeof(void*) != 4 || offsetof(CCampaignDialog, start_functor) == 0xad0);
+static_assert(sizeof(void*) != 4 || sizeof(CCampaignDialog) == 0xb0c);
 
 // CBriefingDialog: the briefing of a map.
 struct CBriefingDialog : ui::CDialog {
@@ -198,10 +198,10 @@ struct CBriefingDialog : ui::CDialog {
     void Destroy();
     // </generated methods>
 };
-static_assert(offsetof(CBriefingDialog, title_view) == 0x520);
-static_assert(offsetof(CBriefingDialog, ok_button) == 0x974);
-static_assert(offsetof(CBriefingDialog, back_button) == 0xa08);
-static_assert(sizeof(CBriefingDialog) == 0xac4);
+static_assert(sizeof(void*) != 4 || offsetof(CBriefingDialog, title_view) == 0x520);
+static_assert(sizeof(void*) != 4 || offsetof(CBriefingDialog, ok_button) == 0x974);
+static_assert(sizeof(void*) != 4 || offsetof(CBriefingDialog, back_button) == 0xa08);
+static_assert(sizeof(void*) != 4 || sizeof(CBriefingDialog) == 0xac4);
 
 // CGameStatsDialog: the statistics after a game.
 struct CGameStatsDialog : ui::CDialog {
@@ -219,8 +219,8 @@ struct CGameStatsDialog : ui::CDialog {
     void Destroy();
     // </generated methods>
 };
-static_assert(offsetof(CGameStatsDialog, close_button) == 0x6c4);
-static_assert(sizeof(CGameStatsDialog) == 0x75c);
+static_assert(sizeof(void*) != 4 || offsetof(CGameStatsDialog, close_button) == 0x6c4);
+static_assert(sizeof(void*) != 4 || sizeof(CGameStatsDialog) == 0x75c);
 
 // CCampaignEndDialog: the picture after the last mission.
 struct CCampaignEndDialog : ui::CDialog {
@@ -236,7 +236,7 @@ struct CCampaignEndDialog : ui::CDialog {
     void Destroy();
     // </generated methods>
 };
-static_assert(sizeof(CCampaignEndDialog) == 0x178);
+static_assert(sizeof(void*) != 4 || sizeof(CCampaignEndDialog) == 0x178);
 
 // CCreditsDialog: the credits.
 struct CCreditsDialog : ui::CDialog {
@@ -253,7 +253,7 @@ struct CCreditsDialog : ui::CDialog {
     void Destroy();
     // </generated methods>
 };
-static_assert(sizeof(CCreditsDialog) == 0x1c8);
+static_assert(sizeof(void*) != 4 || sizeof(CCreditsDialog) == 0x1c8);
 
 // CMessageBox: a text with OK and Cancel, or an input field.
 struct CMessageBox : ui::CDialog {
@@ -272,11 +272,11 @@ struct CMessageBox : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CMessageBox* Construct(s3re::game::gfx::CGraphicsData* graphics, const s3re::msvc6::String* title, s3re::msvc6::String* text, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
-    void OnOk(std::uint32_t arg2);
+    void OnOk(std::uintptr_t arg2);
     // </generated methods>
 };
-static_assert(offsetof(CMessageBox, ok_functor) == 0xd8);
-static_assert(sizeof(CMessageBox) == 0x114);
+static_assert(sizeof(void*) != 4 || offsetof(CMessageBox, ok_functor) == 0xd8);
+static_assert(sizeof(void*) != 4 || sizeof(CMessageBox) == 0x114);
 
 #pragma pack(pop)
 

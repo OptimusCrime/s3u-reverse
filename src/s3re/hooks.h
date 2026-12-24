@@ -95,6 +95,7 @@ inline void CountCall(CallStats& stats) {
     }
 }
 
+#ifndef _WIN64
 // Installed in place of the replacement: counts the call, then calls it.
 // One specialization per calling convention; the thunk has exactly the
 // replacement's signature, so registers and stack are passed through.
@@ -144,6 +145,7 @@ struct Counting<R(__cdecl*)(A..., ...), Target> {
         return Target(args..., v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15);
     }
 };
+#endif  // !_WIN64
 
 }  // namespace detail
 
@@ -200,6 +202,17 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
         #name, address, kind, reinterpret_cast<void**>(&original),                  \
         reinterpret_cast<void*>(installed), stats}
 
+#ifdef _WIN64
+// The 64-bit build has no original code to hook: a registration only says
+// which function stands for S3.EXE's address (host::CodeTarget, for the
+// function pointers in the game's tables).
+#define S3RE_DETAIL_HOOK_THUNK(address, name, kind, FnType, original, replacement)  \
+    S3RE_EXPORT_CODE(address, &replacement);                                         \
+    [[maybe_unused]] FnType original = S3RE_DETAIL_ORIGINAL(FnType, address, replacement); \
+    static ::s3re::hooks::HookRegistrar s3re_hook_registrar_##name{                  \
+        #name, address, kind, reinterpret_cast<void**>(&original),                   \
+        reinterpret_cast<void*>(&replacement), nullptr}
+#else
 // Same, behind the counting thunk: `replacement` is registered too, for the
 // entry stub that also counts direct calls (CallStats::ran).
 #define S3RE_DETAIL_HOOK_THUNK(address, name, kind, FnType, original, replacement)  \
@@ -210,6 +223,7 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
         reinterpret_cast<void*>(&::s3re::hooks::detail::Counting<FnType, &replacement>::Call), \
         &::s3re::hooks::detail::Counting<FnType, &replacement>::stats,               \
         ::s3re::hooks::Counted::Thunk, reinterpret_cast<void*>(&replacement)}
+#endif
 
 // Same, for a hook counted by a stub (Counted::Stub: whether it was called).
 #define S3RE_DETAIL_HOOK_STUB(address, name, kind, FnType, original, initial, installed) \

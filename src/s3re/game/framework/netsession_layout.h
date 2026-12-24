@@ -35,7 +35,7 @@ struct SessionPlayerIndex {
     std::uint32_t Less(const s3re::game::framework::SessionPlayerIndex* other);
     // </generated methods>
 };
-static_assert(sizeof(SessionPlayerIndex) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(SessionPlayerIndex) == 8);
 
 // DirectX::CGameNetSession (a DirectX::CDirectPlay; vtable 0x65ccc0). The
 // handlers (slots 3 to 11) get the DirectPlay system message (DPMSG_*).
@@ -85,16 +85,16 @@ struct CGameNetSession : CDirectPlay {
     bool Startup();
     // </generated methods>
 };
-static_assert(offsetof(CGameNetSession, playerIndex) == 0x10);
-static_assert(offsetof(CGameNetSession, shortcuts) == 0x2c);
-static_assert(offsetof(CGameNetSession, application) == 0x48);
-static_assert(offsetof(CGameNetSession, open) == 0x4c);
-static_assert(offsetof(CGameNetSession, shortcut) == 0x50);
-static_assert(offsetof(CGameNetSession, playerList) == 0x90);
-static_assert(offsetof(CGameNetSession, findInstance) == 0x94);
-static_assert(offsetof(CGameNetSession, foundDesc) == 0xa4);
-static_assert(offsetof(CGameNetSession, found) == 0xf4);
-static_assert(sizeof(CGameNetSession) == 0xf8);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, playerIndex) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, shortcuts) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, application) == 0x48);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, open) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, shortcut) == 0x50);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, playerList) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, findInstance) == 0x94);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, foundDesc) == 0xa4);
+static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, found) == 0xf4);
+static_assert(sizeof(void*) != 4 || sizeof(CGameNetSession) == 0xf8);
 
 #pragma pack(pop)
 

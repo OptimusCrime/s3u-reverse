@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // Calls a function at the register level, for differential tests of tiny
 // functions whose whole behaviour is a register result and a `ret N`
 // (constant-returning virtual slots, empty virtual functions, this-adjusting
@@ -42,8 +44,8 @@ struct RawCall {
     std::uint32_t resultEdx;   // +0x28
     std::uint32_t resultFlags; // +0x2c: EFLAGS afterwards
 };
-static_assert(offsetof(RawCall, resultEax) == 0x18);
-static_assert(offsetof(RawCall, resultFlags) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(RawCall, resultEax) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(RawCall, resultFlags) == 0x2c);
 
 // The arithmetic flags (CF PF AF ZF SF OF), the ones code reads.
 constexpr std::uint32_t kArithmeticFlags = 0x8d5;
@@ -119,3 +121,5 @@ bool CompareForwarder(Context& ctx, const char* name, const void* original, cons
 }
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

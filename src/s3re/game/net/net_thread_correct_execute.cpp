@@ -139,7 +139,7 @@ std::uint32_t CurrentKey(watcom::SkipListIterBase* iterator) {
     return S3RE_CALL(kIterKey, Net_IsvListFirst20)(iterator, nullptr)->key;
 }
 
-// The element `i` of a pointer vector through the checked operator[].
+// The element `i` of a vector of steps through the checked operator[].
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
     return vector->Words()[static_cast<std::uint32_t>(vector->Index(i))];
 }
@@ -153,12 +153,12 @@ net::CRequestType* RequestAt(net::RequestVector* vector, std::uint32_t i) {
 // vector; the dictionary's own vector is left as it is).
 void DeleteExecuteTypes(watcom::SkipListIterBase* iterator) {
     VectorBase types;
-    auto* const copy = 
-        S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(iterator, nullptr, &types);
+    auto* const copy = static_cast<watcom::PointerVector<net::CExecuteType>*>(
+        S3RE_CALL(kIterValue, watcom::SkipIterValue_472ef0)(iterator, nullptr, &types));
     framework::UndoOnUnwind(  // state 2
         [&] {
             for (std::uint32_t i = 0; i < copy->length; ++i) {
-                net::CExecuteType* const type = static_cast<net::CExecuteType* const*>(copy->data)[i];
+                net::CExecuteType* const type = (*copy)[i];
                 if (type != nullptr) {
                     S3RE_CALL(kExecuteTypeDelete, msvc6::ScalarDeletingDestructor_46db20)(type, nullptr, 1);
                 }
@@ -234,8 +234,8 @@ std::uint32_t __fastcall CNetThread_CorrectExecuteTo(net::NetThread* self, void*
         }
     } else {
         for (std::uint32_t i = 0; i < self->requests_sorted.length; ++i) {
-            net::CRequestType* request = RequestAt(&self->requests_sorted, i);
-            watcom::IntVectorOf(self->outgoing.Plain())->InsertAt(self->outgoing.length, &request);
+            net::CRequestType* const request = RequestAt(&self->requests_sorted, i);
+            self->outgoing.Plain()->InsertAt(self->outgoing.length, &request);
         }
     }
     self->requests_sorted.Plain()->Resize(0);

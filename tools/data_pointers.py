@@ -61,6 +61,8 @@ IMPORTS_END = 0x65538C  # the import slots at the start of .rdata: resolved by t
 IMPORT_DIRECTORY = 0x6907C0  # to the end of .rdata: import descriptors, lookup tables, names (RVAs, not pointers)
 FUNC_INFO_MAGIC = 0x19930520
 
+NOT_POINTERS = {0x65DE00}  # the C runtime's "Tue", which reads as 0x657554
+
 BASE_SIZES = {"char": 1, "int8_t": 1, "uint8_t": 1, "uint8": 1, "bool": 1, "int16_t": 2, "uint16_t": 2,
               "wchar_t": 2, "int32_t": 4, "uint32_t": 4, "int": 4, "float": 4, "double": 8, "int64_t": 8,
               "uint64_t": 8}
@@ -251,7 +253,7 @@ def classify():
             v = image.word(a)
             if not (in_range(v, TEXT) or in_data(v)):
                 continue
-            if pointer_free(a) or (a not in fields and image.continues_text(a)):
+            if a in NOT_POINTERS or pointer_free(a) or (a not in fields and image.continues_text(a)):
                 kinds[(section, "in text")] += 1
                 continue
             if in_range(v, TEXT):

@@ -46,7 +46,7 @@ constexpr std::uintptr_t kGraphicsData = 0x004168c0;          // Dialog::Graphic
 ui::CAnimatedButton::CAnimatedButton(const RECT* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
                                      std::uint32_t c, std::uint32_t d)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCAnimatedButton)), CButton(*place, isToggle) {
-    S3RE_PART_FUNCTION("@CAnimatedButton_ConstructPart@36");
+    S3RE_PART_FUNCTION(CAnimatedButton_ConstructPart, 36);
     S3RE_ORIGINAL_VTABLE(this, kCAnimatedButton);
     S3RE_ORIGINAL_VTABLE(Element(), kCAnimatedButton_element);
     state = 0;
@@ -65,7 +65,7 @@ ui::CAnimatedButton::CAnimatedButton(const RECT* place, std::uint32_t isToggle, 
 }
 
 extern "C" ui::CAnimatedButton* __fastcall CAnimatedButton_ConstructPart(
-    ui::CAnimatedButton* self, void* edx, const RECT* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
+    ui::CAnimatedButton* self, S3RE_PART_EDX(void* edx) const RECT* place, std::uint32_t isToggle, std::uint32_t a, std::uint32_t b,
     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds an animated button (GFX sequences for its states),
@@ -73,7 +73,7 @@ extern "C" ui::CAnimatedButton* __fastcall CAnimatedButton_ConstructPart(
 s3re::game::ui::CAnimatedButton* __fastcall CAnimatedButton_Construct(ui::CAnimatedButton* button, void*, const RECT* rect,
                                                     std::uint32_t toggle, std::uint32_t a, std::uint32_t b,
                                                     std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived) {
-    return CAnimatedButton_ConstructPart(button, nullptr, rect, toggle, a, b, c, d, mostDerived);
+    return CAnimatedButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, a, b, c, d, mostDerived);
 }
 
 using AnimatedButtonConstructFn = decltype(&CAnimatedButton_Construct);

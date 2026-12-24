@@ -103,15 +103,15 @@ S3RE_CODE_CONSTANT std::uintptr_t kProgressConstruct = S3RE_CODE(0x00422ef0, CPr
 S3RE_CODE_CONSTANT std::uintptr_t kSetTooltip = S3RE_CODE(0x00418330, CControl_SetTooltipTextId);            // CControl::SetTooltipTextId (ours)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;      // Win32::ThrowOutOfMemory (ours; never returns)
 
-constexpr std::uint32_t kStaticTextBytes = 0x44;
-constexpr std::uint32_t kStaticImageBytes = 0x24;
-constexpr std::uint32_t kStaticFrameBytes = 0x28;
-constexpr std::uint32_t kIndexedFrameBytes = 0x2c;
-constexpr std::uint32_t kEditBytes = 0x90;
-constexpr std::uint32_t kImageButtonBytes = 0x80;
-constexpr std::uint32_t kTextButtonBytes = 0x94;
-constexpr std::uint32_t kUpDownBytes = 0x244;
-constexpr std::uint32_t kProgressBytes = 0x12c;
+constexpr std::uint32_t kStaticTextBytes = sizeof(ui::CStaticText);  // 0x44
+constexpr std::uint32_t kStaticImageBytes = sizeof(ui::CStaticImage);  // 0x24
+constexpr std::uint32_t kStaticFrameBytes = sizeof(ui::CStaticFrame);  // 0x28
+constexpr std::uint32_t kIndexedFrameBytes = sizeof(ui::CStaticColorIndexedFrame);  // 0x2c
+constexpr std::uint32_t kEditBytes = sizeof(ui::CEditControl);  // 0x90
+constexpr std::uint32_t kImageButtonBytes = sizeof(ui::CImageButton);  // 0x80
+constexpr std::uint32_t kTextButtonBytes = sizeof(ui::CTextButton);  // 0x94
+constexpr std::uint32_t kUpDownBytes = sizeof(CUpDown);  // 0x244
+constexpr std::uint32_t kProgressBytes = sizeof(ui::CProgressBar);  // 0x12c
 
 // dialog.cpp lines of the out-of-memory checks.
 constexpr std::uint32_t kTextLine = 0xf27;

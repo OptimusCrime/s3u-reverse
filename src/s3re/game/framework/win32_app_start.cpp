@@ -95,7 +95,7 @@ const msvc6::ThrowInfo* const kThrowChar = throw_info::kChar;
 
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE
-constexpr std::size_t kMessageBytes = 0x1c;  // MSG
+constexpr std::size_t kMessageBytes = sizeof(MSG);  // 0x1c
 constexpr std::uint32_t kExceptionKindInt = 2;
 constexpr std::uint32_t kExceptionKindChar = 3;
 constexpr char kThrownChar = 'a';
@@ -111,7 +111,7 @@ Fn CallAt(std::uintptr_t address) {
 #endif  // S3RE_WITH_TESTS
 
 std::uint32_t CreateMessageQueue() {
-    std::uint8_t message[kMessageBytes];
+    alignas(void*) std::uint8_t message[kMessageBytes];
     return static_cast<std::uint32_t>(g_importPeekMessageA.get()(message, nullptr, 0, 0, kPeekNoRemove));
 }
 
@@ -133,8 +133,8 @@ void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framewo
 std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CWindowedApp* self, void* edx, std::uint32_t kind,
                                                         std::uint32_t exception);
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* edx,
-                                                            std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam);
+                                                            std::uint32_t message, std::uintptr_t wParam,
+                                                            std::uintptr_t lParam);
 std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* edx, const void* other);
 std::uint64_t __fastcall Win32_CApplication_ChecksumCode(framework::CApplication* self, void* edx);
 std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread);
@@ -242,16 +242,16 @@ std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uint
 // Purpose: the application thread's handling of thread messages: the
 // "exception in a thread" message is passed to OnException.
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* /*edx*/,
-                                                            std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam) {
+                                                            std::uint32_t message, std::uintptr_t wParam,
+                                                            std::uintptr_t lParam) {
     if (message != kThreadExceptionMessage) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    return framework::ObjectFromQueue(self)->OnException(wParam, lParam);
+    return framework::ObjectFromQueue(self)->OnException(static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));
 }
 
-std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uint32_t wParam,
-                                                       std::uint32_t lParam) {
+std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,
+                                                       std::uintptr_t lParam) {
     return Win32_CWindowedApp_OnThreadMessage(QueueOverridePlace(this), nullptr, message, wParam, lParam);
 }
 

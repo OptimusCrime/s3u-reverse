@@ -36,6 +36,7 @@
 // mode the original WinMain runs.
 
 #include "game/call.h"
+#include "game/framework/console_thread_layout.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
@@ -45,6 +46,7 @@
 
 #include <windows.h>
 
+#include <clocale>
 #include <cstdint>
 #include <initializer_list>
 #include <iterator>
@@ -55,9 +57,15 @@ namespace s3re::host {
 // Our replacement called here (S3RE_CALL, game/call.h).
 void __cdecl HostExit(int code);  // ../host/host_mode.cpp
 }  // namespace s3re::host
+#ifdef _WIN64
+namespace s3re::msvc6 {
+const char* __cdecl HostCrt_Setlocale(std::int32_t category, const char* locale);  // msvc6/host_crt_locale.cpp
+}  // namespace s3re::msvc6
+#endif
 
 namespace s3re::game {
 
+#ifndef _WIN64
 namespace {
 
 // The addresses the assembly calls through (read from memory, so that every
@@ -77,12 +85,30 @@ const std::uintptr_t kRefusalCaption = texts::kTheSettlers3.address();
 const std::uintptr_t kLocaleName = texts::kLocaleAnsiCodePage.address();
 
 }  // namespace
+#endif  // _WIN64
 
 // Purpose: The program's main function: refuses to run from the year 2038
 // on, sets the C locale to the ANSI code page, then builds the application
 // object and runs it until the game is left; returns its exit code.
 // Frame (as the original's): [esp] SYSTEMTIME, [esp+0x10] the
 // CConsoleThread; after `push esi` everything is 4 further away.
+// In 64 bits (no leftover stack to keep in place) it is the C++ this was
+// compiled from; leaving the block destroys the application's parts in the
+// order given above.
+#ifdef _WIN64
+int WINAPI S3_WinMain(HINSTANCE instance, HINSTANCE /*previous*/, LPSTR commandLine, int showCommand) {
+    constexpr WORD kLastYearPlusOne = 2038;
+    SYSTEMTIME now;
+    g_importGetSystemTime.get()(&now);
+    if (now.wYear >= kLastYearPlusOne) {
+        g_importMessageBoxA.get()(nullptr, texts::kYear2038Refusal.c_str(), texts::kTheSettlers3.c_str(), MB_OK);
+        s3re::host::HostExit(-1);
+    }
+    msvc6::HostCrt_Setlocale(LC_ALL, texts::kLocaleAnsiCodePage.c_str());
+    ConsoleThreadFields application(instance, commandLine, static_cast<std::uint32_t>(showCommand));
+    return static_cast<int>(application.Execute());
+}
+#else
 __declspec(naked) int WINAPI S3_WinMain(HINSTANCE /*instance*/, HINSTANCE /*previous*/, LPSTR /*commandLine*/,
                                         int /*showCommand*/) {
     __asm {
@@ -137,6 +163,7 @@ __declspec(naked) int WINAPI S3_WinMain(HINSTANCE /*instance*/, HINSTANCE /*prev
         ret 16
     }
 }
+#endif  // _WIN64
 
 namespace {
 
@@ -150,9 +177,11 @@ int WINAPI Hooked_WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandL
     S3RE_LOG("WinMain(instance=%p, previous=%p, commandLine=\"%s\", showCommand=%d)", instance, previous,
              commandLine != nullptr ? commandLine : "(null)", showCommand);
 
+#ifndef _WIN64  // (the tests are 32-bit)
     if (s3re::test::IsTestMode()) {
         return s3re::test::RunAll();
     }
+#endif
 
     const int result = hooks::OriginalMode() ? Original_WinMain(instance, previous, commandLine, showCommand)
                                              : S3_WinMain(instance, previous, commandLine, showCommand);

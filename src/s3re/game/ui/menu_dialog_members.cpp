@@ -172,7 +172,7 @@ void __fastcall CGameLaunchDialog_OnCancel(CGameLaunchDialog* self, void*, ui::C
 
 // Purpose: The launch screen's "Warp" button: the host tells the lobby
 // manager the game's team layout (probably to advertise the game).
-void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::uint32_t) {
+void __fastcall CGameLaunchDialog_OnWarp(CGameLaunchDialog* self, void*, std::uintptr_t) {
     const std::uint32_t hosts =
         g_gameSettings.get().FirstSetupHasParty();
     if (static_cast<std::uint8_t>(hosts) == 0) {
@@ -203,7 +203,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnParentChanged(ui::ElementThis<CGameS
 
 // Purpose: The team list changed: reads the controls and refreshes the
 // allowed game settings (not while the screen fills them itself).
-std::uint32_t __fastcall CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, void*, std::uint32_t, std::uint32_t,
+std::uint32_t __fastcall CGameSetupDialog_OnTeamListChanged(CGameSetupDialog* self, void*, std::uintptr_t, std::uint32_t,
                                                            std::uint32_t) {
     const std::uint8_t updating = self->updating;
     if (updating != 0) {

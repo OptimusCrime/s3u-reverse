@@ -65,7 +65,7 @@ struct ClientArgs {
     msvc6::ObjectBytes<ServerTexts> servers;  // by value: the callee destroys it
     const framework::Guid* application;
 };
-static_assert(sizeof(ClientArgs) == 0x20);
+static_assert(sizeof(void*) != 4 || sizeof(ClientArgs) == 0x20);
 
 constexpr std::uintptr_t kAddressInsertAt = 0x005def20;    // WCValOrderedVector<CSocketAddress>::insertAt
 constexpr std::uintptr_t kTextIndexCheck = 0x00428c80;     // WCValOrderedVector<String>::operator[]'s index

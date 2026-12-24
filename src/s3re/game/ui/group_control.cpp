@@ -53,20 +53,20 @@ ui::CGroupControl::CGroupControl(RECT place)
                      &place),
       CControl(place),
       CScreenGroup(&place) {
-    S3RE_PART_FUNCTION("@CGroupControl_ConstructPart@28");
+    S3RE_PART_FUNCTION(CGroupControl_ConstructPart, 28);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGroupControl_group);
     S3RE_ORIGINAL_VTABLE(static_cast<CControl*>(this), kCGroupControl);
     S3RE_ORIGINAL_VTABLE(Element(), kCGroupControl_element);
 }
 
-extern "C" ui::CGroupControl* __fastcall CGroupControl_ConstructPart(ui::CGroupControl* self, void* edx, RECT place,
+extern "C" ui::CGroupControl* __fastcall CGroupControl_ConstructPart(ui::CGroupControl* self, S3RE_PART_EDX(void* edx) RECT place,
                                                                      std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a control that is also a group of elements (list boxes,
 // dropdowns, scroll bars).
 s3re::game::ui::CGroupControl* __fastcall CGroupControl_Construct(ui::CGroupControl* control, void*, RECT rect, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGroupControl_ConstructPart(control, nullptr, rect, mostDerived);
+        return CGroupControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);
     });
 }
 

@@ -125,7 +125,7 @@ void LogOnNow(CLogonDialog* self) {
 
 }  // namespace
 
-void __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uint32_t a);
+void __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void* edx, std::uintptr_t a);
 using OnPollFn = decltype(&CLogonDialog_OnPoll);
 
 S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, decltype(&CLogonDialog_OnPoll), Original_CLogonDialog_OnPoll, CLogonDialog_OnPoll);
@@ -133,7 +133,7 @@ S3RE_HOOK(0x00439c20, CLogonDialog_OnPoll, decltype(&CLogonDialog_OnPoll), Origi
 // Purpose: The logon dialog's regular poll: asks whether to log on when a
 // handler asked for that, and logs on (or, when already logged on, stores
 // the new player name) when one was requested.
-void __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uint32_t) {
+void __fastcall CLogonDialog_OnPoll(CLogonDialog* self, void*, std::uintptr_t) {
     if (self->unk_cc != 0) {
         AskLogOn(self);
     }

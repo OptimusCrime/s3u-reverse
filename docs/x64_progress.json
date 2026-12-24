@@ -1,0 +1,109 @@
+{
+  "_comment": "The 64-bit build's progress, shown on the 64-bit tab of docs/progress.html. points: written by `python tools/x64_survey.py --record`. checks: edited by hand after a run of the 64-bit program; low / high: the date the check first gave the same result as the original with low / high addresses (docs/64bit_plan.md, stages 2 and 3), null until then; blocked: why it cannot run in 64-bit yet.",
+  "points": [
+    {
+      "date": "2026-12-24",
+      "compile": 673,
+      "files": 815,
+      "cuts": null,
+      "start": true
+    },
+    {
+      "date": "2026-12-24",
+      "compile": 818,
+      "files": 818,
+      "cuts": 0
+    }
+  ],
+  "checks": [
+    {
+      "name": "ai",
+      "what": "a recorded game with computer players, replayed",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "save",
+      "what": "a savegame loaded and continued",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "saveduring",
+      "what": "a savegame written while the game runs",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "random",
+      "what": "random maps",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "spells",
+      "what": "the spells",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "menus",
+      "what": "the menus, clicked through by scripts",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "focusloss",
+      "what": "losing and regaining the window focus",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "faultmci",
+      "what": "a failing CD audio device",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "faultsound",
+      "what": "a failing sound device",
+      "low": "2026-12-24",
+      "high": "2026-12-24"
+    },
+    {
+      "name": "faulttimer",
+      "what": "a failing multimedia timer",
+      "low": null,
+      "high": null,
+      "blocked": "the menus' network thread needs DirectPlay, which 64-bit Windows does not have; the rest of the log is the same"
+    },
+    {
+      "name": "lobby",
+      "what": "the lobby dialogs against our lobby server",
+      "low": null,
+      "high": null,
+      "blocked": "the game opens the lobby only when DirectPlay is there"
+    },
+    {
+      "name": "lobbypatch",
+      "what": "the lobby's patch download",
+      "low": null,
+      "high": null,
+      "blocked": "the game opens the lobby only when DirectPlay is there"
+    },
+    {
+      "name": "lobbygame",
+      "what": "a game started from the lobby",
+      "low": null,
+      "high": null,
+      "blocked": "needs DirectPlay, which 64-bit Windows does not have"
+    },
+    {
+      "name": "lan",
+      "what": "LAN games with two or more programs",
+      "low": null,
+      "high": null,
+      "blocked": "needs DirectPlay, which 64-bit Windows does not have"
+    }
+  ]
+}

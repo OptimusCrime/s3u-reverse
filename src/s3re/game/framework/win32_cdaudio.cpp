@@ -61,6 +61,8 @@
 
 #include <windows.h>
 
+#include <mmsystem.h>
+
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -75,7 +77,7 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
 namespace {
 
 using framework::CCDAudio;
-static_assert(offsetof(CCDAudio, notified) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, notified) == 0x14);
 
 constexpr std::uint32_t kMciSet = 0x80d;
 constexpr std::uint32_t kMciStop = 0x808;
@@ -113,7 +115,9 @@ void CheckMci(std::uint32_t error, std::uint32_t line) {
     }
 }
 
-// The MCI commands' parameter blocks (MCI_OPEN_PARMS, MCI_PLAY_PARMS).
+// The MCI commands' parameter blocks (MCI_OPEN_PARMS, ...; Windows declares
+// them packed).
+#pragma pack(push, 1)
 struct OpenParameters {
     void* callback;  // the window told of the command's end
     std::uint32_t device;
@@ -121,13 +125,27 @@ struct OpenParameters {
     const char* elementName;
     const char* alias;
 };
-static_assert(sizeof(OpenParameters) == 0x14);
 struct PlayParameters {
     void* callback;
     std::uint32_t from;
     std::uint32_t to;
 };
-static_assert(sizeof(PlayParameters) == 0x0c);
+struct SetParameters {
+    void* callback;
+    std::uint32_t timeFormat;
+    std::uint32_t audio;
+};
+struct StatusParameters {
+    void* callback;
+    std::uintptr_t result;
+    std::uint32_t item;
+    std::uint32_t track;
+};
+#pragma pack(pop)
+static_assert(sizeof(OpenParameters) == sizeof(MCI_OPEN_PARMSA) && offsetof(OpenParameters, alias) == offsetof(MCI_OPEN_PARMSA, lpstrAlias));
+static_assert(sizeof(PlayParameters) == sizeof(MCI_PLAY_PARMS) && offsetof(PlayParameters, to) == offsetof(MCI_PLAY_PARMS, dwTo));
+static_assert(sizeof(SetParameters) == sizeof(MCI_SET_PARMS) && offsetof(SetParameters, audio) == offsetof(MCI_SET_PARMS, dwAudio));
+static_assert(sizeof(StatusParameters) == sizeof(MCI_STATUS_PARMS) && offsetof(StatusParameters, item) == offsetof(MCI_STATUS_PARMS, dwItem));
 
 CCDAudio* AsCD(framework::CCDAudio* self) {
     return self;
@@ -179,8 +197,8 @@ S3RE_HOOK(0x00615e60, Win32_CCDAudio_SetTimeFormatTMSF, decltype(&Win32_CCDAudio
 // Purpose: makes the device count in tracks (track/minute/second/frame), so
 // that Play takes track numbers.
 std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
-    std::uint32_t parameters[3] = {0, kFormatTmsf, 0};  // MCI_SET_PARMS (callback, time format, audio)
-    const std::uint32_t error = SendCommand(self->device, kMciSet, kMciSetTimeFormat, parameters);
+    SetParameters parameters{nullptr, kFormatTmsf, 0};
+    const std::uint32_t error = SendCommand(self->device, kMciSet, kMciSetTimeFormat, &parameters);
     if (error != 0) {
         return LogError(texts::kCDSetTimeFormatError, error);
     }
@@ -234,8 +252,8 @@ std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCD
     if (device == 0) {
         return 0;
     }
-    std::uint32_t parameters[4] = {0, 0, kStatusNumberOfTracks, 0};  // MCI_STATUS_PARMS (callback, return, item, track)
-    const std::uint32_t error = SendCommand(device, kMciStatus, kMciStatusItem, parameters);
+    StatusParameters parameters{nullptr, 0, kStatusNumberOfTracks, 0};
+    const std::uint32_t error = SendCommand(device, kMciStatus, kMciStatusItem, &parameters);
     if (error == kUnsupportedFunction) {
         return 0;
     }
@@ -243,7 +261,7 @@ std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCD
         GameDebugLog(texts::kCDGetTrackCountError, error);
         return 0;
     }
-    return parameters[1];
+    return static_cast<std::uint32_t>(parameters.result);
 }
 
 S3RE_HOOK(0x00615740, Win32_CCDAudio_Open, decltype(&Win32_CCDAudio_Open), Original_Win32_CCDAudio_Open, Win32_CCDAudio_Open);
@@ -346,7 +364,7 @@ std::uint32_t __stdcall FakeMciSendCommand(std::uint32_t device, std::uint32_t m
     return g_mci->rng.Chance(1, 8) ? g_mci->rng.Next32() : kResults[g_mci->rng.Below(7)];
 }
 
-int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     g_mci->calls.insert(g_mci->calls.end(), {0x9057u, reinterpret_cast<std::uint32_t>(window), message, wParam, lParam});
     return static_cast<int>(g_mci->rng.Below(2));
 }
@@ -500,13 +518,13 @@ std::uint32_t __fastcall WrongTrackCount(void* self, void*) {
     if (device == 0) {
         return 0;
     }
-    std::uint32_t parameters[4] = {0, 0, kStatusNumberOfTracks, 0};
-    const std::uint32_t error = SendCommand(device, kMciStatus, kMciStatusItem, parameters);
+    StatusParameters parameters{nullptr, 0, kStatusNumberOfTracks, 0};
+    const std::uint32_t error = SendCommand(device, kMciStatus, kMciStatusItem, &parameters);
     if (error != 0) {
         GameDebugLog(texts::kCDGetTrackCountError, error);
         return 0;
     }
-    return parameters[1];
+    return static_cast<std::uint32_t>(parameters.result);
 }
 
 // Wrong: the last track gets MCI_TO too.

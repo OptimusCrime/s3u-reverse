@@ -4,10 +4,11 @@
 // address). It only observes; the exception continues to the game's
 // handlers.
 //
-// Logged: thread, EIP, registers, the faulting access, what the address
+// Logged (32-bit): thread, EIP, registers, the faulting access, what the address
 // belongs to (VirtualQuery), the bytes around ESI/EDI/EBX/EBP, the EBP frame
 // chain and every dword on the stack that looks like a return address into
-// S3.EXE (the callers). In a Debug build also the Debug CRT's run-time
+// S3.EXE (the callers). In 64 bits: the registers and the call stack of an
+// access violation in our code. In a Debug build also the Debug CRT's run-time
 // check failures, with the call stack, instead of the CRT's box.
 
 #include "crash_log.h"
@@ -28,17 +29,30 @@ namespace s3re::crash {
 
 namespace {
 
+// The printf format of an address.
+#ifdef _WIN64
+#define S3RE_ADDRESS "%016llx"
+#else
+#define S3RE_ADDRESS "%08x"
+#endif
+
+#ifndef _WIN64
 constexpr std::uintptr_t kGameCodeBegin = 0x00401000;
 constexpr std::uintptr_t kGameCodeEnd = 0x0063a000;  // end of .text (approx.); raw-ok: section bound
+#endif
 constexpr int kMaxLogged = 8;  // the game might use access violations on purpose
+#ifndef _WIN64
 constexpr int kStackDwords = 256;
+#endif
 
 std::atomic<int> g_logged{0};
 std::atomic<int> g_runtimeCheckFailures{0};
 
+#ifndef _WIN64
 bool InGameCode(std::uintptr_t address) {
     return address >= kGameCodeBegin && address < kGameCodeEnd;
 }
+#endif
 
 bool Readable(std::uintptr_t address, std::size_t size) {
     MEMORY_BASIC_INFORMATION info{};
@@ -52,6 +66,7 @@ bool Readable(std::uintptr_t address, std::size_t size) {
            (info.Protect & PAGE_GUARD) == 0 && address + size <= end;
 }
 
+#ifndef _WIN64
 void LogRegion(const char* what, std::uintptr_t address) {
     MEMORY_BASIC_INFORMATION info{};
     if (VirtualQuery(reinterpret_cast<const void*>(address), &info, sizeof(info)) == 0) {
@@ -80,6 +95,7 @@ void LogBytes(const char* what, std::uintptr_t address) {
                  d[row * 4 + 1], d[row * 4 + 2], d[row * 4 + 3]);
     }
 }
+#endif
 
 // The module and offset an address belongs to ("S3.EXE+1234"), or "?".
 void DescribeAddress(std::uintptr_t address, char* out, std::size_t size) {
@@ -112,6 +128,85 @@ bool AfterCall(std::uintptr_t address) {
            (b[4] == 0xFF && (b[5] & 0x38) == 0x10) || (b[3] == 0xFF && (b[4] & 0x38) == 0x10);
 }
 
+#ifdef _WIN64
+// The calls that led to `context`, innermost first, from the compiler's
+// unwind tables.
+void LogCallStack(CONTEXT context) {
+    for (int i = 0; i < 32 && context.Rip != 0; ++i) {
+        char where[MAX_PATH + 16];
+        DescribeAddress(context.Rip, where, sizeof(where));
+        S3RE_LOG("crash:   frame %016llx: %s", context.Rsp, where);
+        DWORD64 base = 0;
+        RUNTIME_FUNCTION* const function = RtlLookupFunctionEntry(context.Rip, &base, nullptr);
+        if (function == nullptr) {  // a function without a frame: the return address is on top of the stack
+            if (!Readable(context.Rsp, sizeof(DWORD64))) {
+                return;
+            }
+            context.Rip = *reinterpret_cast<const DWORD64*>(context.Rsp);
+            context.Rsp += sizeof(DWORD64);
+            continue;
+        }
+        void* handlerData = nullptr;
+        DWORD64 frame = 0;
+        RtlVirtualUnwind(UNW_FLAG_NHANDLER, base, context.Rip, function, &context, &handlerData, &frame, nullptr);
+    }
+}
+
+// Whether an address lies in our program.
+bool InOwnCode(std::uintptr_t address) {
+    MEMORY_BASIC_INFORMATION info{};
+    return VirtualQuery(reinterpret_cast<const void*>(address), &info, sizeof(info)) != 0 &&
+           info.AllocationBase == GetModuleHandleA(nullptr);
+}
+
+// 64 bytes at `address` as text (a dot for what is not printable).
+void LogText(const char* what, std::uintptr_t address) {
+    constexpr int kBytes = 64;
+    if (!Readable(address, kBytes)) {
+        return;
+    }
+    char text[kBytes + 1];
+    for (int i = 0; i < kBytes; ++i) {
+        const char c = reinterpret_cast<const char*>(address)[i];
+        text[i] = c >= ' ' && c <= '~' ? c : '.';
+    }
+    text[kBytes] = 0;
+    S3RE_LOG("crash:   [%s] '%s'", what, text);
+}
+
+// The 64-bit program has no original code: the accesses of our own code are
+// logged, and jumps to an address that isn't code.
+LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
+    const EXCEPTION_RECORD* record = info->ExceptionRecord;
+    const CONTEXT* c = info->ContextRecord;
+    if (record->ExceptionCode != EXCEPTION_ACCESS_VIOLATION || record->NumberParameters < 2) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    const auto kind = record->ExceptionInformation[0];
+    const auto target = record->ExceptionInformation[1];
+    if ((!InOwnCode(c->Rip) && kind != 8) || g_logged.fetch_add(1) >= kMaxLogged) {
+        return EXCEPTION_CONTINUE_SEARCH;
+    }
+    S3RE_LOG("crash: access violation (%s %016llx) at rip %016llx, thread %lu",
+             kind == 0 ? "read" : kind == 1 ? "write" : kind == 8 ? "execute" : "?", target, c->Rip,
+             GetCurrentThreadId());
+    S3RE_LOG("crash:   rax %016llx rbx %016llx rcx %016llx rdx %016llx", c->Rax, c->Rbx, c->Rcx, c->Rdx);
+    S3RE_LOG("crash:   rsi %016llx rdi %016llx rbp %016llx rsp %016llx", c->Rsi, c->Rdi, c->Rbp, c->Rsp);
+    S3RE_LOG("crash:   r8 %016llx r9 %016llx r10 %016llx r11 %016llx", c->R8, c->R9, c->R10, c->R11);
+    S3RE_LOG("crash:   r12 %016llx r13 %016llx r14 %016llx r15 %016llx", c->R12, c->R13, c->R14, c->R15);
+    LogText("rsi", c->Rsi);
+    LogText("rdi", c->Rdi);
+    LogText("rbx", c->Rbx);
+    LogText("r13", c->R13);
+    LogText("r14", c->R14);
+    LogText("r15", c->R15);
+    if (kind == 1) {
+        LogText("written", target - 128);  // what a copy that ran too far was copying
+    }
+    LogCallStack(*c);
+    return EXCEPTION_CONTINUE_SEARCH;
+}
+#else
 LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
     const CONTEXT* c = info->ContextRecord;
@@ -157,6 +252,7 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }
+#endif
 
 }  // namespace
 
@@ -166,11 +262,11 @@ void LogAllThreadStacks(const char* why) {
     // lock) could wait for a lock the suspended thread holds.
     struct Stack {
         DWORD id = 0;
-        std::uint32_t eip = 0;
-        std::uint32_t esp = 0;
+        std::uintptr_t eip = 0;
+        std::uintptr_t esp = 0;
         int count = 0;
         std::uint32_t offsets[24] = {};
-        std::uint32_t returns[24] = {};
+        std::uintptr_t returns[24] = {};
     };
     const HANDLE snapshot = CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0);
     if (snapshot == INVALID_HANDLE_VALUE) {
@@ -197,16 +293,21 @@ void LogAllThreadStacks(const char* why) {
             if (GetThreadContext(thread, &c)) {
                 Stack& stack = stacks[stackCount++];
                 stack.id = entry.th32ThreadID;
+#ifdef _WIN64
+                stack.eip = c.Rip;
+                stack.esp = c.Rsp;
+#else
                 stack.eip = c.Eip;
                 stack.esp = c.Esp;
+#endif
                 for (int i = 0; i < 2048 && stack.count < 24; ++i) {
-                    const std::uintptr_t slot = c.Esp + i * 4;
-                    if (!Readable(slot, 4)) {
+                    const std::uintptr_t slot = stack.esp + i * sizeof(void*);
+                    if (!Readable(slot, sizeof(void*))) {
                         break;
                     }
-                    const std::uint32_t value = *reinterpret_cast<const std::uint32_t*>(slot);
+                    const std::uintptr_t value = *reinterpret_cast<const std::uintptr_t*>(slot);
                     if (value >= 0x10000 && AfterCall(value)) {  // noqa-style: an address range
-                        stack.offsets[stack.count] = static_cast<std::uint32_t>(i * 4);
+                        stack.offsets[stack.count] = static_cast<std::uint32_t>(i * sizeof(void*));
                         stack.returns[stack.count] = value;
                         ++stack.count;
                     }
@@ -221,11 +322,12 @@ void LogAllThreadStacks(const char* why) {
         const Stack& stack = stacks[t];
         char where[MAX_PATH + 16];
         DescribeAddress(stack.eip, where, sizeof(where));
-        S3RE_LOG("%s: thread %lu eip %08x %s esp %08x", why, stack.id, stack.eip, where, stack.esp);
+        S3RE_LOG("%s: thread %lu eip " S3RE_ADDRESS " %s esp " S3RE_ADDRESS, why, stack.id, stack.eip, where,
+                 stack.esp);
         for (int i = 0; i < stack.count; ++i) {
             DescribeAddress(stack.returns[i], where, sizeof(where));
             if (where[0] != '?') {
-                S3RE_LOG("%s:   esp+%03x: %08x %s", why, stack.offsets[i], stack.returns[i], where);
+                S3RE_LOG("%s:   esp+%03x: " S3RE_ADDRESS " %s", why, stack.offsets[i], stack.returns[i], where);
             }
         }
     }

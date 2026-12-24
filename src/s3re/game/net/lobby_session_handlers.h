@@ -74,7 +74,7 @@ inline S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980,
 
 // Lobby::CSocketAddress passed by value (0x24 bytes): the callee destroys it.
 using AddressByValue = msvc6::ObjectBytes<lobby::SocketAddress>;
-static_assert(sizeof(AddressByValue) == 0x24);
+static_assert(sizeof(void*) != 4 || sizeof(AddressByValue) == 0x24);
 
 
 inline constexpr std::uint32_t kEntryHostOffset = 0x14;  // the entry's address host string

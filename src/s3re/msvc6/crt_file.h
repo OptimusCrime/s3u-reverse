@@ -19,6 +19,6 @@ struct Msvc6File {
     char* tmpfname;       // +0x1c _tmpfname
 };
 #pragma pack(pop)
-static_assert(sizeof(Msvc6File) == 0x20);
+static_assert(sizeof(void*) != 4 || sizeof(Msvc6File) == 0x20);
 
 }  // namespace s3re::msvc6

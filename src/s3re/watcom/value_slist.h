@@ -170,7 +170,7 @@ WCPtrListBase<T>::~WCPtrListBase() noexcept(false) {
     StoreOriginalVtable(this);
 }
 
-static_assert(sizeof(ValueLink<bool>) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(ValueLink<bool>) == 8);
 
 }  // namespace s3re::watcom
 

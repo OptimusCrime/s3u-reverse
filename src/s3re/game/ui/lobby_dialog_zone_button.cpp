@@ -136,7 +136,7 @@ using ZoneButtonFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, s
 
 // Purpose: Leaves the current lobby zone (probably the dialog's back or
 // leave button): the lobby manager changes to state -1.
-void __fastcall CLobbyDialog_OnLeaveButton(CLobbyDialog* self, void*, std::uint32_t /*button*/) {
+void __fastcall CLobbyDialog_OnLeaveButton(CLobbyDialog* self, void*, std::uintptr_t /*button*/) {
     WithSharedLock(self->shared, [&] { ChangeStateWithEmptyText(self, zb::kStateLeave); });
 }
 
@@ -157,13 +157,13 @@ constexpr std::int32_t kOptionMask = 0x5e9c;    // the option mask for state 4
 // The zone buttons and the state each one selects.
 constexpr std::int32_t kButtons[] = {0xfb0, 0x1044, 0x10d8, 0x116c};
 constexpr std::int32_t kButtonVbPtr = 0x4;
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
-S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);     // CLobbyManager::ChangeState
-S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);   // CLobbyManager::SetOptionMask
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kChangeState = S3RE_CODE(0x004520e0, CLobbyManager_ChangeState);     // CLobbyManager::ChangeState
+S3RE_CODE_CONSTANT std::uintptr_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);   // CLobbyManager::SetOptionMask
 }  // namespace zb
 
 template <typename T>

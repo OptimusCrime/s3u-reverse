@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // Scripted Windows functions for differential tests of code that calls
 // S3.EXE's imports (CFile, CFileMapping, DetachMemory, the graphics
 // loader). FakeWin32 patches the import address table slots with fakes
@@ -101,3 +103,5 @@ struct CaughtException {
 int CatchGameException(const EXCEPTION_POINTERS* info, CaughtException* out);
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

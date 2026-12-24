@@ -34,7 +34,7 @@ namespace s3re::game::ui {
 #pragma pack(push, 1)
 
 // Where a control's or group's vbtable pointer is: after its own vtable.
-inline constexpr std::size_t kVbptrOffset = 4;
+inline constexpr std::size_t kVbptrOffset = sizeof(void*);
 
 // A pointer to a member function of Owner, in the form the original's
 // compiler gave it for a class with a virtual base (every dialog and control:
@@ -61,7 +61,7 @@ public:
         const std::int32_t* const vbtable = RawAt<const std::int32_t*>(object, kVbptrOffset);
         const std::int32_t displacement = RawAt<std::int32_t>(vbtable, static_cast<std::size_t>(vbtable_offset));
         std::uint8_t* const self =
-            &RawAt<std::uint8_t>(object, kVbptrOffset + static_cast<std::uint32_t>(displacement + this_delta));
+            &RawAt<std::uint8_t>(object, kVbptrOffset + static_cast<std::ptrdiff_t>(displacement + this_delta));
         return reinterpret_cast<std::uint32_t(__fastcall*)(void*, void*, Args...)>(code)(self, nullptr, args...);
     }
 
@@ -182,9 +182,9 @@ struct CListViewFunctor : CFunctor3<CScreenElement*, std::int32_t, std::int32_t,
 
 #pragma pack(pop)
 
-static_assert(sizeof(CDefaultFunctor<CListView>) == 0x18);
-static_assert(sizeof(CScrollFunctor<CListView>) == 0x18);
-static_assert(sizeof(CListViewFunctor<CGameSetupDialog>) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(CDefaultFunctor<CListView>) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(CScrollFunctor<CListView>) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(CListViewFunctor<CGameSetupDialog>) == 0x18);
 
 }  // namespace s3re::game::ui
 

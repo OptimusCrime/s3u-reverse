@@ -62,9 +62,9 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMe
 constexpr std::uintptr_t kPacketConstruct = 0x0049d760;   // the 0x14-byte packet (copy, value)
 constexpr std::uintptr_t kPtrVectorResize = 0x00429a00;   // watcom::PtrVector::resize
 constexpr std::uintptr_t kSendDirect = 0x0046c8d0;        // CNetThread member (copy, slot)
-const std::uint32_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
+const std::uintptr_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
 constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
-constexpr std::uint32_t kPacketBytes = 0x14;
+constexpr std::uint32_t kPacketBytes = sizeof(net::CRequestType);  // 0x14
 
 #pragma pack(push, 1)
 #pragma pack(pop)

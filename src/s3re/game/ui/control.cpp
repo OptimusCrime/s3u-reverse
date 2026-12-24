@@ -53,7 +53,7 @@ constexpr std::uint32_t kTooltipDelay = 600;  // ms without mouse movement
 // Builds a control: no tooltip yet, enabled, the movement clock started,
 // placed at `place`. The mouse fields stay as they were.
 ui::CControl::CControl(RECT place) : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCControl), &place) {
-    S3RE_PART_FUNCTION("@CControl_ConstructPart@28");
+    S3RE_PART_FUNCTION(CControl_ConstructPart, 28);
     timer_functor = nullptr;
     disabled = 0;
     tooltip_text.allocator = 0;  // (see CControl_Construct)
@@ -71,7 +71,7 @@ ui::CControl::CControl(RECT place) : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, 
 
 // Closes the tooltip and frees its text.
 ui::CControl::~CControl() noexcept(false) {
-    S3RE_PART_FUNCTION("@CControl_DestroyPart@4");
+    S3RE_PART_FUNCTION(CControl_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(this, kCControl);
     S3RE_ORIGINAL_VTABLE(Element(), kCControl_element);
     if (tooltip != nullptr) {
@@ -80,7 +80,7 @@ ui::CControl::~CControl() noexcept(false) {
     msvc6::String_Destroy(&tooltip_text, nullptr);
 }
 
-extern "C" ui::CControl* __fastcall CControl_ConstructPart(ui::CControl* self, void* edx, RECT place,
+extern "C" ui::CControl* __fastcall CControl_ConstructPart(ui::CControl* self, S3RE_PART_EDX(void* edx) RECT place,
                                                            std::uint32_t mostDerived) noexcept(false);
 extern "C" void __fastcall CControl_DestroyPart(ui::ElementThis<ui::CControl>* self) noexcept(false);
 
@@ -90,7 +90,7 @@ s3re::game::ui::CControl* __fastcall CControl_Construct(ui::CControl* control, v
     // The text's allocator byte (an empty class, never read): the original's
     // compiler let it share the stack slot of the "most derived" argument.
     const auto storeAllocator = [&] { control->tooltip_text.allocator = static_cast<std::uint8_t>(mostDerived); };
-    framework::UndoOnUnwind([&] { CControl_ConstructPart(control, nullptr, rect, mostDerived); }, storeAllocator);
+    framework::UndoOnUnwind([&] { CControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived); }, storeAllocator);
     storeAllocator();
     return control;
 }

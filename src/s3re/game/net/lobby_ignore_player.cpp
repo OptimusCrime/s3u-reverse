@@ -126,8 +126,8 @@ struct IgnorePlayerFrame {
     msvc6::ObjectBytes<lobby::ChatMessage> ignoringChat;  // +0xb0
 };
 #pragma pack(pop)
-static_assert(offsetof(IgnorePlayerFrame, partAllocator) == 0x13 && offsetof(IgnorePlayerFrame, copyAllocator) == 0x2b);
-static_assert(offsetof(IgnorePlayerFrame, playerName) == 0x80 && offsetof(IgnorePlayerFrame, ignoringChat) == 0xb0);
+static_assert(sizeof(void*) != 4 || (offsetof(IgnorePlayerFrame, partAllocator) == 0x13 && offsetof(IgnorePlayerFrame, copyAllocator) == 0x2b));
+static_assert(sizeof(void*) != 4 || (offsetof(IgnorePlayerFrame, playerName) == 0x80 && offsetof(IgnorePlayerFrame, ignoringChat) == 0xb0));
 
 const char* CStr(const String& s) { return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get(); }
 
@@ -285,15 +285,23 @@ struct IgnorePlayerArgs {
     const lobby::Group* group;
     std::uint32_t ignore;  // a bool: only its low byte counts
 };
-static_assert(sizeof(IgnorePlayerArgs) == 0xc);
+static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
 
 void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
 
+#ifdef _WIN64
+std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
+                                                                const lobby::Group* group, std::uint32_t ignore) {
+    RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
+    return 0;  // (left over in the original, no caller reads it)
+}
+#else
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* /*self*/, void* /*edx*/,
                                                                                 const String* /*name*/,
                                                                                 const lobby::Group* /*group*/,
                                                                                 std::uint32_t /*ignore*/)
     S3RE_FRAME_THUNK(IgnorePlayerBody, 0xdc, 0xc)
+#endif  // _WIN64
 
 using IgnorePlayerFn = decltype(&LobbyClient_CLobbySession_IgnorePlayer);
 S3RE_HOOK_NAKED(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayerFn,

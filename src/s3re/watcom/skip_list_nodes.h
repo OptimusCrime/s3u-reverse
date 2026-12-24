@@ -25,7 +25,7 @@ struct SkipListDict : SkipNonTempBase {
 // the menus' and the lobby's string dictionaries (destructors 0x459440,
 // 0x49a070, 0x4581a0, 0x499470 in game/framework/string_members.cpp).
 struct StringKeyVal : KeyValue<msvc6::String> {};
-static_assert(sizeof(StringKeyVal) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(StringKeyVal) == 0x14);
 #pragma pack(pop)
 
 // A node's block from the dictionary's allocator (ECX = the size, EDX as the

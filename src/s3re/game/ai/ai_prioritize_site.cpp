@@ -103,6 +103,16 @@ void __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, const std:
 
 // Purpose: Lets a computer player give one of its construction sites
 // priority (its stonecutter sites during a stone emergency).
+// In 64 bits the original's stack leftovers don't exist: the unwritten
+// bytes are 0, what the original's messages held in the games observed
+// (docs/todo/known-differences.md). So the command names player 0 and does
+// nothing for another player's site.
+#ifdef _WIN64
+void __fastcall AI_SendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
+    const std::uint8_t leftovers[kMessageBytes] = {};
+    SendPrioritizeSiteBody(building, player, leftovers);
+}
+#else
 __declspec(naked) void __fastcall AI_SendPrioritizeSite(const std::uint32_t* /*building*/,
                                                                  const std::uint8_t* /*player*/) {
     __asm {
@@ -114,6 +124,7 @@ __declspec(naked) void __fastcall AI_SendPrioritizeSite(const std::uint32_t* /*b
         ret
     }
 }
+#endif
 
 using PrioritizeFn = void(__fastcall*)(const std::uint32_t* building, const std::uint8_t* player);
 

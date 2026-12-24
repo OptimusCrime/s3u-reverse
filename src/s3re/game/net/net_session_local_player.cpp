@@ -66,12 +66,12 @@ constexpr std::uintptr_t kCreatePlayer = 0x005c12b0;          // DirectX::CLocal
 constexpr std::uintptr_t kIsHost = 0x004318a0;                // GameSettings::IsHost (ours; AL)
 constexpr std::uintptr_t kSetupLocalPlayer = 0x00433e50;      // GameSettings::SetupLocalPlayer (ours)
 
-constexpr std::uint32_t kLocalPlayerBytes = 0x48;
+constexpr std::uint32_t kLocalPlayerBytes = sizeof(framework::CGameLocalPlayer);  // 0x48
 constexpr std::uint32_t kLineLocalPlayer = 2418;
-constexpr std::uint32_t kDpNameBytes = 0x10;
+constexpr std::uint32_t kDpNameBytes = sizeof(framework::DirectPlayName);  // 0x10
 constexpr std::uint32_t kNoParty = 0xffffffffu;
 
-static_assert(sizeof(framework::DirectPlayName) == kDpNameBytes);
+static_assert(sizeof(void*) != 4 || sizeof(framework::DirectPlayName) == kDpNameBytes);
 
 // c_str(): the buffer, or the static empty string.
 const char* TextOf(const msvc6::String* s) {

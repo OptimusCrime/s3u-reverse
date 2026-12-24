@@ -136,14 +136,14 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutO
 constexpr std::uintptr_t kListClearAndDestroy = 0x0060b560;  // WCIsvSListBase::clearAndDestroy (ours)
 constexpr std::uintptr_t kRemoveWaitable = 0x00462ff0;       // Menu_RemoveWaitable (ours)
 
-constexpr std::uint32_t kTimerBytes = 0x30;
+constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kLineTimer = 83;            // MenuNetThread.cpp line of the timer's VERIFY
 constexpr std::uint32_t kTimerPeriodMs = 500;
 constexpr std::uint32_t kStateJoin = 4;             // CMenuSharedData +8 (requested state)
 constexpr std::uint32_t kStateCreate = 5;
 constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
-static_assert(framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
+static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
 
 #pragma pack(push, 1)
@@ -293,7 +293,7 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyC
 
 // The FTP thread's destructor (its members' and the messaged thread's).
 menus::CFTPThread::~CFTPThread() noexcept(false) {
-    S3RE_PART_FUNCTION("@FTPThread_DestroyPart@4");
+    S3RE_PART_FUNCTION(FTPThread_DestroyPart, 4);
 }
 
 // The destructor under its second name (S3RE_PART_FUNCTION): it gets the

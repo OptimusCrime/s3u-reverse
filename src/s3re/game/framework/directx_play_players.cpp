@@ -115,7 +115,7 @@ void __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* sel
 
 namespace framework {
 
-static_assert(sizeof(CLocalPlayer) == 0x44);
+static_assert(sizeof(void*) != 4 || sizeof(CLocalPlayer) == 0x44);
 
 }  // namespace framework
 
@@ -139,7 +139,7 @@ constexpr std::uintptr_t kAssignOrEmpty = 0x00413d70;     // std::string::assign
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (never returns)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 
-constexpr std::uint32_t kEventBytes = 0x14;
+constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::uint32_t kLineMessageEvent = 495;
 constexpr std::int32_t kNoMessages = static_cast<std::int32_t>(0x887700BEu);  // DPERR_NOMESSAGES
 constexpr std::uint32_t kReceiveToPlayer = 1;                                  // DPRECEIVE_TOPLAYER

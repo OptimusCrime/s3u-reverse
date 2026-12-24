@@ -373,8 +373,8 @@ int __stdcall FakeSetRect(void* rect, std::int32_t left, std::int32_t top, std::
     return static_cast<int>(Active().rng_.Below(2));
 }
 
-std::int32_t __stdcall FakeSendMessageA(void* window, std::uint32_t message, std::uint32_t wParam,
-                                        std::uint32_t lParam) {
+std::int32_t __stdcall FakeSendMessageA(void* window, std::uint32_t message, std::uintptr_t wParam,
+                                        std::uintptr_t lParam) {
     Log({kImportTag | 0x15, Value(window), message, wParam, lParam});
     return static_cast<std::int32_t>(Active().rng_.Next32());
 }

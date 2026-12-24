@@ -38,10 +38,10 @@ struct BounceThread : NetThreadBase {
     };
 };
 #pragma pack(pop)
-static_assert(offsetof(BounceThread, event_file) == 0x54);
-static_assert(offsetof(BounceThread, event) == 0x5c);
-static_assert(offsetof(BounceThread, event_serial) == 0x64);
-static_assert(offsetof(BounceThread, execute_step) == 0x6c);
-static_assert(offsetof(BounceThread, messages) == 0x74);
+static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event_file) == 0x54);
+static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event) == 0x5c);
+static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event_serial) == 0x64);
+static_assert(sizeof(void*) != 4 || offsetof(BounceThread, execute_step) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(BounceThread, messages) == 0x74);
 
 }  // namespace s3re::game::net

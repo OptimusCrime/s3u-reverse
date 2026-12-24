@@ -59,6 +59,7 @@
 #include "game/globals.h"
 #include "host/host_mode.h"
 #include "log.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -509,6 +510,19 @@ std::int32_t I10Output(LDouble ld, std::int32_t digits, std::uint32_t flags, Fos
 
 // The value through the x87 stack, as _cftoe / _cftof / _cftog load it
 // (fld qword / fstp qword: a signaling NaN becomes quiet).
+#ifdef _WIN64
+std::uint64_t ThroughX87(const double* value) {
+    constexpr std::uint64_t kExponentBits = 0x7FF0000000000000ull;
+    constexpr std::uint64_t kMantissaBits = 0x000FFFFFFFFFFFFFull;
+    constexpr std::uint64_t kQuietBit = 0x0008000000000000ull;
+    std::uint64_t bits;
+    std::memcpy(&bits, value, sizeof(bits));
+    if ((bits & kExponentBits) == kExponentBits && (bits & kMantissaBits) != 0) {
+        bits |= kQuietBit;
+    }
+    return bits;
+}
+#else
 std::uint64_t ThroughX87(const double* value) {
     std::uint64_t bits;
     __asm {
@@ -518,6 +532,7 @@ std::uint64_t ThroughX87(const double* value) {
     }
     return bits;
 }
+#endif
 
 // _fltout2 0x62b6aa.
 StrFlt* FloatOut(std::uint64_t value, StrFlt* flt, char* resultText) {
@@ -1367,11 +1382,14 @@ void __cdecl HostFpInit() {
     game::g_crtAdjustFdiv = AdjustFdiv();
     // _controlfp(_PC_53, _MCW_PC): the control word rebuilt from the fields
     // _control87 knows, with 53-bit precision.
+    // (64-bit code computes with SSE2, which has no precision setting.)
+#ifndef _WIN64
     std::uint16_t control;
     __asm fnstcw control
     control = static_cast<std::uint16_t>((control & kKeptControlBits) | kPrecision53);
     __asm fldcw control
     __asm fnclex
+#endif
 }
 
 // Purpose: pow with x87 arguments (base in ST(1), exponent in ST(0), result
@@ -1381,6 +1399,12 @@ double __cdecl HostPowDoubles(double base, double exponent) {
     return std::pow(base, exponent);
 }
 
+#ifdef _WIN64
+// (png_gamma.cpp calls HostPowDoubles itself in 64 bits.)
+void HostPow() {
+    NotIn64Bit("HostPow");
+}
+#else
 __declspec(naked) void HostPow() {
     __asm {
         sub esp, 16
@@ -1391,6 +1415,7 @@ __declspec(naked) void HostPow() {
         ret
     }
 }
+#endif
 
 S3RE_HOST_CRT(0x00621da0, pow, HostPow);
 S3RE_HOST_CRT(0x006246da, _cftoe, HostCftoe);

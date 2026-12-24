@@ -19,7 +19,7 @@ namespace s3re::watcom {
 
 #pragma pack(push, 1)
 struct UShortVectorBase {
-    std::uint32_t vtable;
+    std::uintptr_t vtable;
     std::uint32_t unk04;
     std::uint16_t* data;
     std::uint32_t capacity;

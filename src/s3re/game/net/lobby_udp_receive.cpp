@@ -51,7 +51,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uint32_t s, void* buffer, std::uint32_t length,
+std::uint32_t __fastcall Lobby_Winsock_recvfrom(std::uintptr_t s, void* buffer, std::uint32_t length,
                                                 std::uint32_t flags, void* from,
                                                 std::uint32_t* fromLength);  // game/net/lobby_winsock.cpp
 std::uint32_t __stdcall Lobby_Winsock_WSAGetLastError();                    // game/net/lobby_winsock.cpp

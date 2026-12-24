@@ -15,6 +15,14 @@
       "architecture": "Win32",
       "binaryDir": "${sourceDir}/build/x86-direct",
       "cacheVariables": { "S3RE_DIRECT_CALLS": "ON" }
+    },
+    {
+      "name": "x64",
+      "displayName": "Windows x64 (docs/64bit_plan.md)",
+      "generator": "Visual Studio 18 2026",
+      "architecture": "x64",
+      "binaryDir": "${sourceDir}/build/x64",
+      "cacheVariables": { "S3RE_DIRECT_CALLS": "ON" }
     }
   ],
   "buildPresets": [
@@ -31,6 +39,11 @@
     {
       "name": "direct-release",
       "configurePreset": "x86-direct",
+      "configuration": "Release"
+    },
+    {
+      "name": "x64-release",
+      "configurePreset": "x64",
       "configuration": "Release"
     }
   ]

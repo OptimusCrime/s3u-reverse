@@ -50,6 +50,12 @@
 // The allocator byte: ours reads the same never-written frame byte as the
 // original (the frame is mirrored, docs/reimplementation_notes.md "Mirrored
 // frames"); its value is never used (MSVC 6.0's allocator is empty).
+//
+// In 64 bits exceptions work through tables the compiler makes, so there it
+// is the plain C++ the original was written as: one try block with the five
+// catch clauses. This file is compiled with /EHa for it (CMakeLists.txt):
+// only then does the runtime hand a Windows exception to the thread's
+// translator and to catch (...) here. The allocator byte is 0.
 
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
@@ -58,6 +64,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/exception.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "msvc6/virtual_class.h"
@@ -95,16 +102,18 @@ struct ThreadExecuteFrame {
     std::int32_t ehState;                    // [ebp-0x04]   EH state
 };
 #pragma pack(pop)
-static_assert(sizeof(ThreadExecuteFrame) == 0x24);
-static_assert(offsetof(ThreadExecuteFrame, self) == 0x24 - 0x18);
-static_assert(offsetof(ThreadExecuteFrame, allocatorByte) == 0x24 - 0x11);
-static_assert(offsetof(ThreadExecuteFrame, ehState) == 0x24 - 0x04);
+static_assert(sizeof(void*) != 4 || sizeof(ThreadExecuteFrame) == 0x24);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, self) == 0x24 - 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, allocatorByte) == 0x24 - 0x11);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadExecuteFrame, ehState) == 0x24 - 0x04);
 
 namespace {
 
 constexpr std::uintptr_t kAtExit = 0x0061e812;              // atexit (cdecl)
 S3RE_CODE_CONSTANT std::uintptr_t kDestroyCaughtStatic = S3RE_CODE(0x0060e480, StaticDtor_7e8e30);  // the atexit stub: ~CStructuredException(0x7e8e30)
+#ifndef _WIN64
 constexpr std::uintptr_t kUnwindCaughtStatic = 0x006527a0;  // unwind action: ~CObject(0x7e8e30) (code; raw-ok)
+#endif
 
 // CThread::state (+0x18) values.
 constexpr std::uint32_t kStateStarting = 5;
@@ -122,12 +131,15 @@ enum ExceptionKind : std::uint32_t {
     kKindUnknown = 3,     // an STL exception or anything else
 };
 
+#ifndef _WIN64
 // EH states of the frame.
 constexpr std::int32_t kEhStateTry = 0;
 constexpr std::int32_t kEhStateCopyingMessage = 2;
+#endif
 
 constexpr std::uint8_t kGuardConstructed = 1;
 
+#ifndef _WIN64
 // MSVC 6.0's exception-handling tables (the compiler's layout; magic
 // 0x19930520).
 #pragma pack(push, 4)
@@ -158,6 +170,7 @@ struct FuncInfo {
 
 constexpr std::uint32_t kFuncInfoMagic = 0x19930520;
 constexpr std::uint32_t kByReference = 8;
+#endif  // _WIN64
 
 void ReportUnhandled(CThread* self, ExceptionKind kind, void* exception) {
     self->HandleUnhandledException(kind, exception);
@@ -227,6 +240,7 @@ std::uint32_t __cdecl ThreadExecute_AfterCatch(CThread* self) {
 // --- the parts the runtime calls ----------------------------------------------
 
 std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* edx);
+#ifndef _WIN64
 extern "C" void Win32_CThread_Execute_FrameHandler();
 void ThreadExecute_Continuation();
 void ThreadExecute_CatchExceptionBlock();
@@ -259,6 +273,7 @@ constinit const TryBlockMapEntry kTryBlocks[] = {
 }  // namespace
 
 constinit const FuncInfo g_threadExecuteFuncInfo = {kFuncInfoMagic, 3, kUnwindMap, 1, kTryBlocks, 0, nullptr};
+#endif  // _WIN64
 
 using ThreadExecuteFn = decltype(&Win32_CThread_Execute);
 std::uint32_t framework::CThread::Execute() { return S3RE_CALL(0x0060e2d0, Win32_CThread_Execute)(this, nullptr); }
@@ -270,6 +285,29 @@ S3RE_HOOK(0x0060e2d0, Win32_CThread_Execute, ThreadExecuteFn, Original_Win32_CTh
 // (Main) and its end (OnExit), and reports an exception any of them lets
 // through to the thread's HandleUnhandledException. Returns the thread's
 // exit code (Main's result, or -1 after an exception).
+#ifdef _WIN64
+std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* /*edx*/) {
+    ThreadExecuteFrame frame{};
+    frame.self = self;
+    try {
+        return ThreadExecute_Body(self);
+    } catch (framework::CException* exception) {
+        frame.caughtException = exception;
+        ThreadExecute_CatchException(&frame);
+    } catch (CStructuredException& exception) {
+        frame.caughtStructured = &exception;
+        ThreadExecute_CatchStructured(&frame);
+    } catch (msvc6::Exception& exception) {
+        GameDebugLog(texts::kStlExceptionOccurred, exception.What());
+        ReportUnhandled(self, kKindUnknown, nullptr);
+    } catch (unsigned int) {
+        ThreadExecute_CatchUnsignedInt(&frame);
+    } catch (...) {
+        ThreadExecute_CatchAll(&frame);
+    }
+    return ThreadExecute_AfterCatch(self);
+}
+#else
 __declspec(naked) std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* /*self*/, void* /*edx*/) {
     __asm {
         push ebp
@@ -349,5 +387,6 @@ __declspec(naked) void ThreadExecute_Continuation() {
         ret
     }
 }
+#endif  // _WIN64
 
 }  // namespace s3re::game

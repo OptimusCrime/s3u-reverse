@@ -66,7 +66,7 @@ using msvc6::String;
 constexpr std::uintptr_t kOverflowConstruct = 0x00430410;  // CEventQueueOverflow::CEventQueueOverflow
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 
-constexpr std::uint32_t kOverflowBytes = 0x18;
+constexpr std::uint32_t kOverflowBytes = sizeof(CEventQueueOverflow);  // 0x18
 constexpr std::uint32_t kOverflowFlag = 1;         // the constructor's second argument
 constexpr std::uint32_t kLineSetEvent = 271;        // Win32\synchronize.ipp
 constexpr std::uint32_t kStringNpos = 0xFFFFFFFFu;  // the literal -1 of the temporaries

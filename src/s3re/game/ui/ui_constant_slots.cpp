@@ -29,6 +29,7 @@
 #include "game/class_types.h"
 #include "game/ui/ui_message.h"
 #include "hooks.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
 
@@ -38,6 +39,12 @@ namespace s3re::game {
 
 // Purpose: A screen element's handler for a mouse button press: plain
 // elements don't handle it (AL = 0; the 20-byte message by value).
+#ifdef _WIN64
+std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* /*self*/, void* /*edx*/,
+                                                                       ui::Message /*message*/) {
+    return 0;
+}
+#else
 __declspec(naked) std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScreenElement* /*self*/, void* /*edx*/,
                                                                        ui::Message /*message*/) {
     __asm {
@@ -45,9 +52,16 @@ __declspec(naked) std::uint32_t __fastcall CScreenElement_OnLButtonDown(ui::CScr
         ret 0x14
     }
 }
+#endif
 
 // Purpose: A screen element's reaction to gaining or losing the focus:
 // plain elements have none (AL = 0).
+#ifdef _WIN64
+std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CScreenElement* /*self*/, void* /*edx*/,
+                                                                        std::uint32_t /*focused*/) {
+    return 0;
+}
+#else
 __declspec(naked) std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CScreenElement* /*self*/, void* /*edx*/,
                                                                         std::uint32_t /*focused*/) {
     __asm {
@@ -55,48 +69,77 @@ __declspec(naked) std::uint32_t __fastcall CScreenElement_OnFocusChanged(ui::CSc
         ret 4
     }
 }
+#endif
 
 // Purpose: Whether a screen element takes the keyboard focus (Tab skips the
 // ones that don't): plain elements don't (AL = 0).
+#ifdef _WIN64
+std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* /*self*/, void* /*edx*/) {
+    return 0;
+}
+#else
 __declspec(naked) std::uint32_t __fastcall CScreenElement_AcceptsFocus(ui::CScreenElement* /*self*/, void* /*edx*/) {
     __asm {
         xor al, al
         ret
     }
 }
+#endif
 
 // Purpose: Whether a control takes the keyboard focus: controls do (AL = 1).
+#ifdef _WIN64
+void CControl_AcceptsFocus() {
+    msvc6::NotIn64Bit("CControl_AcceptsFocus");
+}
+#else
 __declspec(naked) void CControl_AcceptsFocus() {
     __asm {
         mov al, 1
         ret
     }
 }
+#endif
 
 // Purpose: The empty virtual function with two arguments that many classes
 // share (they do nothing in that slot).
+#ifdef _WIN64
+void NoOp_ret8() {}
+#else
 __declspec(naked) void NoOp_ret8() {
     __asm ret 8
 }
+#endif
 
 // Purpose: A slot of the game's main window that always answers 1 (meaning
 // not known yet).
+#ifdef _WIN64
+void CSiedlerMainWindow_vf25() {
+    msvc6::NotIn64Bit("CSiedlerMainWindow_vf25");
+}
+#else
 __declspec(naked) void CSiedlerMainWindow_vf25() {
     __asm {
         mov eax, 1
         ret 0x10
     }
 }
+#endif
 
 // Purpose: The menu thread's result handler for menu state 8 (a state
 // without a dialog of its own, probably unused): the event (20 bytes by
 // value) counts as handled (AL = 1).
+#ifdef _WIN64
+void CDrawThread_vf24() {
+    msvc6::NotIn64Bit("CDrawThread_vf24");
+}
+#else
 __declspec(naked) void CDrawThread_vf24() {
     __asm {
         mov al, 1
         ret 0x14
     }
 }
+#endif
 
 using NakedFn = void (*)();
 

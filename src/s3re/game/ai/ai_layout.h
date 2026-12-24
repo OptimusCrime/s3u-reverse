@@ -129,13 +129,13 @@ struct BlackBoardNote {
     std::uint32_t SetFlags(std::uint32_t bits);
     // </generated methods>
 };
-static_assert(offsetof(BlackBoardNote, flags) == 0x04);
-static_assert(offsetof(BlackBoardNote, id) == 0x08);
-static_assert(offsetof(BlackBoardNote, parent) == 0x10);
-static_assert(offsetof(BlackBoardNote, first_child) == 0x14);
-static_assert(offsetof(BlackBoardNote, requester) == 0x16);
-static_assert(offsetof(BlackBoardNote, handler) == 0x18);
-static_assert(sizeof(BlackBoardNote) == 0x1a);
+static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, flags) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, id) == 0x08);
+static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, parent) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, first_child) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, requester) == 0x16);
+static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, handler) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(BlackBoardNote) == 0x1a);
 
 // ---------------------------------------------------------------- BLACK_BOARD_AGENT
 // An agent as the CComputerPlayer sees it: a vtable and its kind (+4, set
@@ -213,8 +213,8 @@ struct BlackBoardAgent {
 
     std::uint16_t kind;                                             // 0x04
 };
-static_assert(offsetof(BlackBoardAgent, kind) == 4);
-static_assert(sizeof(BlackBoardAgent) == 6);
+static_assert(sizeof(void*) != 4 || offsetof(BlackBoardAgent, kind) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(BlackBoardAgent) == 6);
 
 // The request notes' own fields, from their init functions (0x57ab20,
 // 0x578760, 0x565470); meanings G: a T_DO_BUILD_HOUSE_NOTE is made with
@@ -228,14 +228,14 @@ struct RequestNote : BlackBoardNote {  // (ours: what the four have in common)
     std::uint16_t y;              // 0x20 (G)
     std::uint16_t value22;        // 0x22 not in LOCAL_WARE_REQUEST_NOTE's init
 };
-static_assert(offsetof(RequestNote, building_type) == 0x1c);
-static_assert(offsetof(RequestNote, value22) == 0x22);
-static_assert(sizeof(RequestNote) == 0x24);
+static_assert(sizeof(void*) != 4 || offsetof(RequestNote, building_type) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(RequestNote, value22) == 0x22);
+static_assert(sizeof(void*) != 4 || sizeof(RequestNote) == 0x24);
 
 struct LocalWareRequestNote : RequestNote {  // type 0, LOCAL_WARE_REQUEST_NOTE 0x65a5ac
     LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y);
 };
-static_assert(sizeof(LocalWareRequestNote) == 0x24);
+static_assert(sizeof(void*) != 4 || sizeof(LocalWareRequestNote) == 0x24);
 
 // The three requests that keep track of an answer (ours too).
 struct TrackedRequestNote : RequestNote {
@@ -246,13 +246,13 @@ struct TrackedRequestNote : RequestNote {
     std::uint16_t state;
     std::uint16_t reports;        // 0x26 0 after the init; HOUSE_REQUEST_NOTE: its children's reports (0x578920)
 };
-static_assert(offsetof(TrackedRequestNote, state) == 0x24);
-static_assert(offsetof(TrackedRequestNote, reports) == 0x26);
+static_assert(sizeof(void*) != 4 || offsetof(TrackedRequestNote, state) == 0x24);
+static_assert(sizeof(void*) != 4 || offsetof(TrackedRequestNote, reports) == 0x26);
 
 struct DoBuildHouseNote : TrackedRequestNote {  // type 4, T_DO_BUILD_HOUSE_NOTE 0x65a584
     DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // 0x5801c0
 };
-static_assert(sizeof(DoBuildHouseNote) == 0x28);
+static_assert(sizeof(void*) != 4 || sizeof(DoBuildHouseNote) == 0x28);
 
 // HOUSE_REQUEST_NOTE: + the site its ground request found (x | y << 16,
 // HOUSE_REQUEST_AGENT::NoteReported 0x578920).
@@ -261,8 +261,8 @@ struct HouseRequestNote : TrackedRequestNote {  // type 2, HOUSE_REQUEST_NOTE 0x
 
     std::uint32_t site;   // 0x28
 };
-static_assert(offsetof(HouseRequestNote, site) == 0x28);
-static_assert(sizeof(HouseRequestNote) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(HouseRequestNote, site) == 0x28);
+static_assert(sizeof(void*) != 4 || sizeof(HouseRequestNote) == 0x2c);
 
 // The agents that answer notes (kinds 0, 1, 2, 4; 8 bytes, no fields of
 // their own).
@@ -274,7 +274,7 @@ struct LocalWareRequestAgent : BlackBoardAgent {  // kind 0, LOCAL_WARE_REQUEST_
 
     std::uint16_t unk06;
 };
-static_assert(sizeof(LocalWareRequestAgent) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(LocalWareRequestAgent) == 8);
 
 struct HouseGroundRequestAgent : BlackBoardAgent {  // kind 1, HOUSE_GROUND_REQUEST_AGENT 0x65a7b8
     HouseGroundRequestAgent();
@@ -285,7 +285,7 @@ struct HouseGroundRequestAgent : BlackBoardAgent {  // kind 1, HOUSE_GROUND_REQU
 
     std::uint16_t unk06;
 };
-static_assert(sizeof(HouseGroundRequestAgent) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(HouseGroundRequestAgent) == 8);
 
 struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT 0x65a780
     HouseRequestAgent();
@@ -297,7 +297,7 @@ struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT 0x6
 
     std::uint16_t unk06;
 };
-static_assert(sizeof(HouseRequestAgent) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(HouseRequestAgent) == 8);
 
 struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT 0x65a710
     DoBuildHouseAgent();
@@ -310,7 +310,7 @@ struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT 
 
     std::uint16_t unk06;
 };
-static_assert(sizeof(DoBuildHouseAgent) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(DoBuildHouseAgent) == 8);
 
 // The seven agents that run by themselves handle no note types (slot 2:
 // 0x57cdc0) and always want to run (slot 7: 0x57cdd0).
@@ -326,8 +326,8 @@ struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5, vtable 0x65a6d8
     std::uint16_t runs;    // 0x08 runs since the last small tower request
     std::uint8_t unk0a[6];
 };
-static_assert(offsetof(ComputerPlayerAgent, runs) == 8);
-static_assert(sizeof(ComputerPlayerAgent) == 16);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayerAgent, runs) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(ComputerPlayerAgent) == 16);
 
 // ---------------------------------------------------------------- CComputerPlayer
 // One per computer player (20 pointers at CLogicThread+0x350; constructor
@@ -417,26 +417,26 @@ struct ComputerPlayer : framework::CObject {
     void WorkOnNote(const s3re::game::ai::BlackBoardNote* noteAddress);
     // </generated methods>
 };
-static_assert(offsetof(ComputerPlayer, root_notes) == 0x004);
-static_assert(offsetof(ComputerPlayer, root_note_count) == 0x0cc);
-static_assert(offsetof(ComputerPlayer, pending_notes) == 0x0ce);
-static_assert(offsetof(ComputerPlayer, pending_note_count) == 0x132);
-static_assert(offsetof(ComputerPlayer, active_notes) == 0x134);
-static_assert(offsetof(ComputerPlayer, active_note_count) == 0x1fc);
-static_assert(offsetof(ComputerPlayer, active_cursor) == 0x1fe);
-static_assert(offsetof(ComputerPlayer, doomed_notes) == 0x200);
-static_assert(offsetof(ComputerPlayer, doomed_note_count) == 0x264);
-static_assert(offsetof(ComputerPlayer, handlers) == 0x266);
-static_assert(offsetof(ComputerPlayer, player_number) == 0x272);
-static_assert(offsetof(ComputerPlayer, timer27c) == 0x27c);
-static_assert(offsetof(ComputerPlayer, notes) == 0x280);
-static_assert(offsetof(ComputerPlayer, agents) == 0x730);
-static_assert(offsetof(ComputerPlayer, world) == 0x75c);
-static_assert(offsetof(ComputerPlayer, player) == 0x76c);
-static_assert(offsetof(ComputerPlayer, setup_index) == 0x770);
-static_assert(offsetof(ComputerPlayer, land_evaluation) == 0x774);
-static_assert(offsetof(ComputerPlayer, data) == 0x778);
-static_assert(sizeof(ComputerPlayer) == 0x780);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, root_notes) == 0x004);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, root_note_count) == 0x0cc);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, pending_notes) == 0x0ce);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, pending_note_count) == 0x132);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, active_notes) == 0x134);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, active_note_count) == 0x1fc);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, active_cursor) == 0x1fe);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, doomed_notes) == 0x200);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, doomed_note_count) == 0x264);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, handlers) == 0x266);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, player_number) == 0x272);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, timer27c) == 0x27c);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, notes) == 0x280);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, agents) == 0x730);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, world) == 0x75c);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, player) == 0x76c);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, setup_index) == 0x770);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, land_evaluation) == 0x774);
+static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayer, data) == 0x778);
+static_assert(sizeof(void*) != 4 || sizeof(ComputerPlayer) == 0x780);
 
 // ---------------------------------------------------------------- expand / map worker agents
 // GLOBAL_EXPAND_EMPIRE_AGENT (kind 3, 12 bytes; constructor 0x56cd00 clears
@@ -450,8 +450,8 @@ struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3, vtable 0x65a748
     std::uint16_t unk06;
     std::uint32_t military_cursor;  // 0x08 the garrisoned military building it expanded from last (Run 0x56cd20)
 };
-static_assert(offsetof(ExpandEmpireAgent, military_cursor) == 8);
-static_assert(sizeof(ExpandEmpireAgent) == 12);
+static_assert(sizeof(void*) != 4 || offsetof(ExpandEmpireAgent, military_cursor) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(ExpandEmpireAgent) == 12);
 
 // T_MAP_WORKER_AGENT (kind 6, 20 bytes; constructor 0x57cda0 clears
 // +0x08..+0x11; ai_map_worker_agent.cpp).
@@ -468,9 +468,9 @@ struct MapWorkerAgent : BlackBoardAgent {  // kind 6, vtable 0x65a6a0
     std::uint16_t unk10;
     std::uint16_t unk12;               // (not cleared by the constructor)
 };
-static_assert(offsetof(MapWorkerAgent, run_count) == 8);
-static_assert(offsetof(MapWorkerAgent, residence_cursor) == 0xe);
-static_assert(sizeof(MapWorkerAgent) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(MapWorkerAgent, run_count) == 8);
+static_assert(sizeof(void*) != 4 || offsetof(MapWorkerAgent, residence_cursor) == 0xe);
+static_assert(sizeof(void*) != 4 || sizeof(MapWorkerAgent) == 0x14);
 
 // best[kOrderedCandidates + type]: the candidate taken for building.
 constexpr std::size_t kOrderedCandidates = kBuildingTypeCount;
@@ -562,23 +562,23 @@ struct EconomyAgent : BlackBoardAgent {  // kind 8
     void UpdateMaterialShortages();
     // </generated methods>
 };
-static_assert(offsetof(EconomyAgent, race) == 0x08);
-static_assert(offsetof(EconomyAgent, area) == 0x0c);
-static_assert(offsetof(EconomyAgent, run_count) == 0x10);
-static_assert(offsetof(EconomyAgent, stock_ratio) == 0x2c);
-static_assert(offsetof(EconomyAgent, stage) == 0x34);
-static_assert(offsetof(EconomyAgent, residence_slope) == 0x38);
-static_assert(offsetof(EconomyAgent, wanted_carriers) == 0x3c);
-static_assert(offsetof(EconomyAgent, population) == 0x3e);
-static_assert(offsetof(EconomyAgent, logs) == 0x42);
-static_assert(offsetof(EconomyAgent, gold_ore) == 0x4c);
-static_assert(offsetof(EconomyAgent, woodcutters) == 0x52);
-static_assert(offsetof(EconomyAgent, coal_mines) == 0x62);
-static_assert(offsetof(EconomyAgent, fisheries) == 0x6c);
-static_assert(offsetof(EconomyAgent, donkey_farms) == 0x80);
-static_assert(offsetof(EconomyAgent, hospitals) == 0x90);
-static_assert(offsetof(EconomyAgent, laboratories) == 0x9e);
-static_assert(sizeof(EconomyAgent) == 0xa0);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, race) == 0x08);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, area) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, run_count) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, stock_ratio) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, stage) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, residence_slope) == 0x38);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, wanted_carriers) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, population) == 0x3e);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, logs) == 0x42);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, gold_ore) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, woodcutters) == 0x52);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, coal_mines) == 0x62);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, fisheries) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, donkey_farms) == 0x80);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, hospitals) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, laboratories) == 0x9e);
+static_assert(sizeof(void*) != 4 || sizeof(EconomyAgent) == 0xa0);
 
 // ---------------------------------------------------------------- T_SAFETY_AGENT
 // The safety agent (kind 9; vtable 0x65a5f8, constructor 0x586830 clears the
@@ -595,9 +595,9 @@ struct SafetyAgent : BlackBoardAgent {  // kind 9
     std::uint16_t cell_y;      // 0x0c
     std::uint8_t unk0e[0x1c - 0x0e];
 };
-static_assert(offsetof(SafetyAgent, run_count) == 0x08);
-static_assert(offsetof(SafetyAgent, cell_y) == 0x0c);
-static_assert(sizeof(SafetyAgent) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(SafetyAgent, run_count) == 0x08);
+static_assert(sizeof(void*) != 4 || offsetof(SafetyAgent, cell_y) == 0x0c);
+static_assert(sizeof(void*) != 4 || sizeof(SafetyAgent) == 0x1c);
 
 // ---------------------------------------------------------------- CompMapWorkerAgent globals
 // Two global objects of Rainer\CompMapWorkerAgent.cpp (computer players
@@ -752,7 +752,7 @@ struct AiList {
     s3re::game::ai::AiAreaNode* head;  // +4 the sentinel node (its value is never made)
     std::uint32_t count;  // +8 probably the node count
 };
-static_assert(sizeof(AiList) == 12);
+static_assert(sizeof(void*) != 4 || sizeof(AiList) == 12);
 static_assert(offsetof(AiList, head) == 4);
 
 // ---------------------------------------------------------------- land evaluation
@@ -842,13 +842,13 @@ struct AiLandEvaluation {
     void UpdateNextCells();
     // </generated methods>
 };
-static_assert(offsetof(AiLandEvaluation, areas_changed) == 0x0f0);
-static_assert(offsetof(AiLandEvaluation, width) == 0x140);
-static_assert(offsetof(AiLandEvaluation, tiles_per_cell) == 0x14c);
-static_assert(offsetof(AiLandEvaluation, cursor_x) == 0x150);
-static_assert(offsetof(AiLandEvaluation, height) == 0x144);
-static_assert(offsetof(AiLandEvaluation, cells) == 0x158);
-static_assert(sizeof(AiLandEvaluation) == 0x15c);
+static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, areas_changed) == 0x0f0);
+static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, width) == 0x140);
+static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, tiles_per_cell) == 0x14c);
+static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, cursor_x) == 0x150);
+static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, height) == 0x144);
+static_assert(sizeof(void*) != 4 || offsetof(AiLandEvaluation, cells) == 0x158);
+static_assert(sizeof(void*) != 4 || sizeof(AiLandEvaluation) == 0x15c);
 
 // An entry of a hunter vector (g_aiHunterVectors).
 struct HunterEntry {
@@ -868,8 +868,8 @@ struct AiVector {
 };
 using AiHunterVector = AiVector<HunterEntry>;
 using AiCatapultVector = AiVector<std::uint32_t>;  // settler ids
-static_assert(sizeof(AiHunterVector) == 0x10);
-static_assert(sizeof(AiCatapultVector) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(AiHunterVector) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(AiCatapultVector) == 0x10);
 
 // ---------------------------------------------------------------- command sender
 // g_aiCommandSender (0x7e5de8; our name, no RTTI): the thiscall `this` of
@@ -944,12 +944,12 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     std::uint32_t PlaceBuilding();
     // </generated methods>
 };
-static_assert(offsetof(HouseGroundRequestNote, spiral) == 0x2c);
-static_assert(offsetof(HouseGroundRequestNote, spiral_ring) == 0x3c);
-static_assert(offsetof(HouseGroundRequestNote, spiral_step) == 0x40);
-static_assert(offsetof(HouseGroundRequestNote, max_radius) == 0x42);
-static_assert(offsetof(HouseGroundRequestNote, military) == 0x48);
-static_assert(sizeof(HouseGroundRequestNote) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, spiral) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, spiral_ring) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, spiral_step) == 0x40);
+static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, max_radius) == 0x42);
+static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, military) == 0x48);
+static_assert(sizeof(void*) != 4 || sizeof(HouseGroundRequestNote) == 0x4c);
 
 // ---------------------------------------------------------------- tools
 // Per building type (g_aiBuildingToolAndWorker 0x732804, 57 entries): the
@@ -977,7 +977,7 @@ struct AttackAgent : BlackBoardAgent {  // kind 7, vtable 0x65a668
     std::uint32_t unk08;
     std::uint32_t unk0c;
 };
-static_assert(sizeof(AttackAgent) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(AttackAgent) == 16);
 
 // ---------------------------------------------------------------- site trees
 // AI::SiteTree (ai_site_tree.cpp): an MSVC6 std::_Tree instance
@@ -1001,9 +1001,9 @@ struct SiteTreeNode {
     std::uint16_t unk12;   // 0x12 never written (heap leftovers)
     std::uint32_t color;   // 0x14 kTreeRed / kTreeBlack
 };
-static_assert(offsetof(SiteTreeNode, value) == 0x0c);
-static_assert(offsetof(SiteTreeNode, color) == 0x14);
-static_assert(sizeof(SiteTreeNode) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(SiteTreeNode, value) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(SiteTreeNode, color) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(SiteTreeNode) == 0x18);
 
 constexpr std::uint32_t kTreeRed = 0;    // MSVC6 _Redbl
 constexpr std::uint32_t kTreeBlack = 1;
@@ -1035,8 +1035,8 @@ struct SiteTree {
     // </generated methods>
 };
 static_assert(offsetof(SiteTree, head) == 0x04);
-static_assert(offsetof(SiteTree, multi) == 0x08);
-static_assert(sizeof(SiteTree) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(SiteTree, multi) == 0x08);
+static_assert(sizeof(void*) != 4 || sizeof(SiteTree) == 0x10);
 
 // SiteTree::insert's result (std::pair<iterator, bool>): bytes 5..7 are
 // padding the original leaves as stack leftovers.
@@ -1045,7 +1045,7 @@ struct SiteTreeInsertResult {
     std::uint8_t inserted;  // 0x4
     std::uint8_t pad[3];
 };
-static_assert(sizeof(SiteTreeInsertResult) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(SiteTreeInsertResult) == 8);
 
 // ---------------------------------------------------------------- area records
 struct AiCandidate {
@@ -1109,8 +1109,8 @@ static_assert(offsetof(AiArea, candidate_values) == 0x2ca);
 static_assert(offsetof(AiArea, building_counts) == 0x33c);
 static_assert(offsetof(AiArea, type_blocked) == 0x3ae);
 static_assert(offsetof(AiArea, site_tree_of_type) == 0x3e8);
-static_assert(offsetof(AiArea, site_trees) == 0x4cc);
-static_assert(sizeof(AiArea) == 0x73c);
+static_assert(sizeof(void*) != 4 || offsetof(AiArea, site_trees) == 0x4cc);
+static_assert(sizeof(void*) != 4 || sizeof(AiArea) == 0x73c);
 
 // The site tree of each building type (AiArea::site_trees index; AddArea
 // 0x555260 points site_tree_of_type[type] at it, -1: left as it was): the
@@ -1132,7 +1132,7 @@ struct AiAreaNode {
     AiAreaNode* prev;  // 0x4
     AiArea value;      // 0x8
 };
-static_assert(sizeof(AiAreaNode) == 0x744);
+static_assert(sizeof(void*) != 4 || sizeof(AiAreaNode) == 0x744);
 
 #pragma pack(pop)
 
@@ -1155,8 +1155,8 @@ struct CentrumCheckAgent : BlackBoardAgent {  // kind 10, vtable 0x65a5c0
     std::uint16_t unk14[10];         // 0x14 cleared by the constructor
 };
 #pragma pack(pop)
-static_assert(offsetof(CentrumCheckAgent, forester_steps) == 0x12);
-static_assert(sizeof(CentrumCheckAgent) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(CentrumCheckAgent, forester_steps) == 0x12);
+static_assert(sizeof(void*) != 4 || sizeof(CentrumCheckAgent) == 0x28);
 
 }  // namespace s3re::game::ai
 

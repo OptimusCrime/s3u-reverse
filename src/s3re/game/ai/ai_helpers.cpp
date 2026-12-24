@@ -95,7 +95,7 @@ constexpr std::uint16_t kFreeSlot = 0xffff;
 // The original keeps (tile index + this) * 3 in a register, so the upper
 // half of its EAX shows it.
 constexpr std::uint32_t kTileAreaIndex = 0x44d9;
-static_assert(kTileAreaIndex * kTileBytes == offsetof(CGameData, tiles) + offsetof(layout::Tile, area),
+static_assert(sizeof(void*) != 4 || kTileAreaIndex * kTileBytes == offsetof(CGameData, tiles) + offsetof(layout::Tile, area),
               "tile area word");
 // AI_AreaAlongRow looks at most this many tiles further in +x.
 constexpr int kAreaSearchSteps = 16;

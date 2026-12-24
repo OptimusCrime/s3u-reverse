@@ -151,6 +151,18 @@ std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::
     return InsertAt(self, index, value, kChunkDescriptionSize);
 }
 
+#ifdef _WIN64
+std::uint32_t __fastcall ResizePointers(PtrVector* self, void*, std::uint32_t n) {
+    return Reallocate(static_cast<VectorBase*>(self), n, sizeof(void*), false) ? 1 : 0;
+}
+std::uint32_t InsertPointerAt(VectorBase* self, std::int32_t index, const void* value) {
+    return InsertAt(self, index, value, sizeof(void*));
+}
+std::uint32_t PointerIndex(VectorBase* self, std::int32_t index) {
+    return CheckedIndex(self, index, [&] { return ResizePointers(self, nullptr, 1); });
+}
+#endif
+
 // Purpose: Inserts a player status into the game setup's sorted vector of
 // Lobby::CGamePlayerStatus records (Volker\LogicInit.cpp).
 std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, const void* value) {

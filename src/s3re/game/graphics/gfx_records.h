@@ -93,7 +93,7 @@ struct SequenceFrame {
     std::uint32_t SoundId();
     // </generated methods>
 };
-static_assert(sizeof(SequenceFrame) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(SequenceFrame) == 0x14);
 
 #pragma pack(pop)
 

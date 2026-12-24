@@ -124,14 +124,14 @@ constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::New
 constexpr std::uintptr_t kSettingsNoOp = 0x0059f200;        // NoOp
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 
-constexpr std::uint32_t kMapFileBytes = 0x134;
+constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 1235;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandNoCd = 1;         // PostCommand(1, 0): no CD, back
 constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mission is set up
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
-static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
+static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
 void Destroy(String* s) { s->Destroy(); }
 void TidyUnwind(String* s) { s->TidyFree(); }

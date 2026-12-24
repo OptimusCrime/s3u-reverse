@@ -66,7 +66,7 @@ constexpr Dword kNoIndex = 0xffffffffu;
 }  // namespace jg
 
 namespace fn4 {
-S3RE_CODE_CONSTANT std::uint32_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);   // std::string::compare(const char*)
+S3RE_CODE_CONSTANT std::uintptr_t kCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);   // std::string::compare(const char*)
 }  // namespace fn4
 
 // Text ids (CGraphicsData::TextAddress).
@@ -118,7 +118,7 @@ void Join(CLobbyDialog* self, const Group& game) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, Dword unused, Dword index);
+void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void* edx, std::uintptr_t unused, Dword index);
 using OnJoinGameFn = decltype(&CLobbyDialog_OnJoinGame);
 
 S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, decltype(&CLobbyDialog_OnJoinGame), Original_CLobbyDialog_OnJoinGame,
@@ -127,7 +127,7 @@ S3RE_HOOK(0x004435f0, CLobbyDialog_OnJoinGame, decltype(&CLobbyDialog_OnJoinGame
 // Purpose: Joins the lobby game the player picked in the game list, after
 // checking the version, the Amazons add-on, the game's state and the CD;
 // otherwise explains in a message box why it cannot be joined.
-void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword index) {
+void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, std::uintptr_t, Dword index) {
     msvc6::ObjectBytes<Group> game;
     game->Construct();
     if (index != jg::kNoIndex && self->games.length != 0) {
@@ -172,15 +172,15 @@ void __fastcall CLobbyDialog_OnJoinGame(CLobbyDialog* self, void*, Dword, Dword 
 namespace {
 
 namespace fn4 {
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);  // CLobbyClient::GetOwnPlayer
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
-S3RE_CODE_CONSTANT std::uint32_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);   // Menus::CDrawThread::PromptForCD
-S3RE_CODE_CONSTANT std::uint32_t kRequestJoin = S3RE_CODE(0x00467e00, CMenuSharedData_RequestJoinLobbyGame);   // CMenuSharedData::RequestJoinLobbyGame
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);  // CLobbyClient::GetOwnPlayer
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
+S3RE_CODE_CONSTANT std::uintptr_t kPromptForCD = S3RE_CODE(0x00497040, MenuDrawThread_PromptForCD);   // Menus::CDrawThread::PromptForCD
+S3RE_CODE_CONSTANT std::uintptr_t kRequestJoin = S3RE_CODE(0x00467e00, CMenuSharedData_RequestJoinLobbyGame);   // CMenuSharedData::RequestJoinLobbyGame
+S3RE_CODE_CONSTANT std::uintptr_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);
 }  // namespace fn4
 
 namespace jg {

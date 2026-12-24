@@ -39,6 +39,7 @@
 // __finally around the constructor call.
 
 #include "game/call.h"
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/raw.h"
@@ -137,7 +138,7 @@ Exception* ConstructGameException(ExceptionCtor<Exception> ctor, void* block, st
 // helpers do.
 template <typename Exception>
 void ThrowGameException(ExceptionCtor<Exception> ctor, const msvc6::ThrowInfo* throwInfo, std::int32_t hr, const char* where) {
-    void* const block = msvc6::GameOperatorNew(kGameExceptionBytes);
+    void* const block = msvc6::GameOperatorNew(sizeof(Exception));
     Exception* exception = nullptr;
     if (block != nullptr) {
         exception = ConstructGameException(ctor, block, hr, where);
@@ -879,8 +880,10 @@ framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData
     graphics = graphicsData;
     table9c = nullptr;
     S3RE_ORIGINAL_VTABLE(this, kCLandscapeSurface);
+    constexpr std::uint32_t kTextureStartsBytes = 217 * sizeof(void*);
+    static_assert(sizeof(void*) != 4 || kTextureStartsBytes == 0x364);
     static constexpr LandscapeTable kTables[] = {
-        {offsetof(CLandscapeSurface, table94), 0x364, texts::kPatternPointer.original(), 31},
+        {offsetof(CLandscapeSurface, table94), kTextureStartsBytes, texts::kPatternPointer.original(), 31},
         {offsetof(CLandscapeSurface, table9c), 1000000, texts::kPatternData.original(), 33},
         {offsetof(CLandscapeSurface, colours), 0x202, texts::kPalette.original(), 35},
         {offsetof(CLandscapeSurface, tableA4), 0x10000, texts::kPalettenArray.original(), 37},

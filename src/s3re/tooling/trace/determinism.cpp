@@ -191,27 +191,33 @@ bool DumpHeadersEnabled() {
 // the direct build (S3RE_DIRECT_CALLS) the world is a real C++ object with
 // the compiler's vtable, which a trace of the original can't contain. Only a
 // vtable of CGameData itself is translated (by its type, so a world with a
-// wrong one still shows). Unchanged otherwise (original mode included).
+// wrong one still shows; the table is searched by the low 32 bits). Unchanged otherwise (original mode included).
 std::uint32_t WorldVtable(const std::uint8_t* world) {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     if (typeid(*reinterpret_cast<const CGameData*>(world)) == typeid(CGameData)) {
-        return game::vtables::OriginalVtableOf(game::vtables::kCGameData);
+        return game::vtables::OriginalVtableOf(static_cast<std::uint32_t>(game::vtables::kCGameData));
     }
 #endif
-    std::uint32_t vtable;
+    std::uintptr_t vtable;
     std::memcpy(&vtable, world, sizeof(vtable));
-    return game::vtables::OriginalVtableOf(vtable);
+    return game::vtables::OriginalVtableOf(static_cast<std::uint32_t>(vtable));
 }
+
+// The world's bytes in the trace are S3.EXE's: there its first word is a 32-bit
+// vtable pointer. Nothing else in it is a pointer, so in a 64-bit build the rest
+// is the same, 4 bytes further on.
+constexpr std::size_t kVtableBytes = sizeof(void*);
+constexpr std::size_t kMoved = kVtableBytes - sizeof(std::uint32_t);
 
 // world[0, size) to `file`, the vtable pointer as WorldVtable gives it.
 void WriteWorldBytes(const std::uint8_t* world, std::size_t size, FILE* file) {
-    if (size < 4) {
+    if (size < kVtableBytes) {
         std::fwrite(world, 1, size, file);
         return;
     }
     const std::uint32_t vtable = WorldVtable(world);
     std::fwrite(&vtable, sizeof(vtable), 1, file);
-    std::fwrite(world + 4, 1, size - 4, file);
+    std::fwrite(world + kVtableBytes, 1, size - kVtableBytes, file);
 }
 
 void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
@@ -226,8 +232,9 @@ void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
         S3RE_LOG("determinism trace: writing headers to %s", path);
     }
     const std::uint32_t size = static_cast<std::uint32_t>(ReadableLength(world, kTilesBegin));
+    const std::uint32_t written = size - static_cast<std::uint32_t>(kMoved);
     std::fwrite(&tick, sizeof(tick), 1, g_headerFile);
-    std::fwrite(&size, sizeof(size), 1, g_headerFile);
+    std::fwrite(&written, sizeof(written), 1, g_headerFile);
     WriteWorldBytes(world, size, g_headerFile);
 }
 
@@ -316,10 +323,10 @@ constexpr ByteRange kHeaderSkips[] = {
     // of PrepareDrawData (volatile).
     {offsetof(CGameData, search_generation), offsetof(CGameData, pad2d302)},
 };
-static_assert(kHeaderSkips[0].begin == 0x2d038 && kHeaderSkips[1].begin == 0x2d254 &&
-              kHeaderSkips[3].end == 0x2d294 && kHeaderSkips[4].begin == 0x2d2a0 &&  // noqa-style: offsets
-              kHeaderSkips[5].begin == 0x2d2c8 &&  // noqa-style: offsets
-              kHeaderSkips[8].end == 0x2d302, "same ranges as trace v4 except the first");  // noqa-style: offsets
+static_assert(kHeaderSkips[0].begin - kMoved == 0x2d038 && kHeaderSkips[1].begin - kMoved == 0x2d254 &&
+              kHeaderSkips[3].end - kMoved == 0x2d294 && kHeaderSkips[4].begin - kMoved == 0x2d2a0 &&  // noqa-style: offsets
+              kHeaderSkips[5].begin - kMoved == 0x2d2c8 &&  // noqa-style: offsets
+              kHeaderSkips[8].end - kMoved == 0x2d302 && kWorldBytes - kMoved == 0x153a128, "same ranges as trace v4 except the first");  // noqa-style: offsets
 // After the map tile array: the 10-entry UI -> draw feedback list and its
 // count (filled via 0x53f560 by the UI handler, drained by PrepareDrawData).
 constexpr ByteRange kRestSkips[] = {
@@ -510,10 +517,10 @@ bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHas
         // The first word through WorldVtable: the same hash as of the bytes
         // themselves (Hash takes 4-byte words), and no header skip starts at 0.
         const std::size_t headerBytes = ReadableLength(world, kTilesBegin);
-        if (headerBytes >= 4) {
+        if (headerBytes >= kVtableBytes) {
             const std::uint32_t vtable = WorldVtable(world);
             const std::uint64_t first = Hash(kHashSeed, reinterpret_cast<const std::uint8_t*>(&vtable), 4);
-            out->header = HashSkipping(first, world, 4, headerBytes - 4, headerSkips);
+            out->header = HashSkipping(first, world, kVtableBytes, headerBytes - kVtableBytes, headerSkips);
         } else {
             out->header = HashSkipping(kHashSeed, world, 0, headerBytes, headerSkips);
         }

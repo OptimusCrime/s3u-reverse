@@ -108,7 +108,7 @@ void __fastcall CScreen_ProcessQueuedMessage(ui::CScreen* self, void*) {
 
 // Purpose: A screen's message handler: first the messages its elements
 // posted, then the new one.
-std::uint32_t __fastcall CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
+std::uintptr_t __fastcall CScreen_OnMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     ui::CScreen* const screen = ui::ObjectFromElement(self);  // the element place - 0x98
     std::uint32_t result = 0;
     while (HasQueued(screen) != 0) {

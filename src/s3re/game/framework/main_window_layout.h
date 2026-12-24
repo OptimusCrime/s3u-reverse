@@ -28,7 +28,7 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     ~CSiedlerMainWindowFields() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40
     void Create(const msvc6::String* title) override;                        // slot 1: 0x45ade0
     WNDCLASSA* GetWindowClass(WNDCLASSA* result) override;                   // slot 2: 0x45aeb0
-    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x45c820
+    std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x45c820
     std::uint32_t OnDestroy(HWND__* hwnd) override;                          // slot 4: 0x45c300
     std::uint32_t OnActivateApp(HWND__* hwnd, std::uint32_t activate, std::uint32_t threadId) override;  // slot 5: 0x45c780
     std::uint32_t OnClose(HWND__* hwnd) override;                            // slot 6: 0x45c2c0
@@ -52,7 +52,7 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     virtual void OnMciNotify(HWND__* hwnd, std::uint32_t flags, std::uint32_t device);               // slot 27: 0x45c350
     virtual void SetGameCursor(HWND__* hwnd, std::uint32_t id);                          // slot 28: 0x45c3a0
     virtual std::uint32_t SetSoftwareCursor(HWND__* hwnd, gfx::CMouseSurface* surface);  // slot 29: 0x45c700
-    virtual std::uint32_t OnMessage(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // slot 30: 0x45c860
+    virtual std::uintptr_t OnMessage(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 30: 0x45c860
 
     ConsoleThreadFields* console_thread;  // +0x08 the CConsoleThread (constructor argument 1)
     MessageQueue* console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
@@ -94,18 +94,18 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     // </generated methods>
 };
 #pragma pack(pop)
-static_assert(offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
-static_assert(offsetof(CSiedlerMainWindowFields, modifiers) == 0x14);
-static_assert(offsetof(CSiedlerMainWindowFields, active) == 0x1c);
-static_assert(offsetof(CSiedlerMainWindowFields, mouse_mode) == 0x20);
-static_assert(offsetof(CSiedlerMainWindowFields, signal_queue) == 0x25);
-static_assert(offsetof(CSiedlerMainWindowFields, cursor) == 0x2c);
-static_assert(offsetof(CSiedlerMainWindowFields, mouse_dx) == 0x34);
-static_assert(offsetof(CSiedlerMainWindowFields, lead_byte_waits) == 0x3c);
-static_assert(offsetof(CSiedlerMainWindowFields, mouse_surface) == 0x40);
-static_assert(offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
-static_assert(offsetof(CSiedlerMainWindowFields, cursor_cache) == 0x48);
-static_assert(sizeof(CSiedlerMainWindowFields) == 0xc8);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, modifiers) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, active) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_mode) == 0x20);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, signal_queue) == 0x25);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_dx) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, lead_byte_waits) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_surface) == 0x40);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor_cache) == 0x48);
+static_assert(sizeof(void*) != 4 || sizeof(CSiedlerMainWindowFields) == 0xc8);
 
 // The input message the window posts to the console queue (5 dwords; only
 // the bytes named here are written, the rest are the original's stack

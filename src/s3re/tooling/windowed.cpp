@@ -253,7 +253,7 @@ void SubclassWindow(HWND window) {
     }
     g_window = window;
     g_gameWindowProc = reinterpret_cast<WNDPROC>(
-        SetWindowLongA(window, GWL_WNDPROC, static_cast<LONG>(reinterpret_cast<std::uintptr_t>(&WindowedProc))));
+        SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&WindowedProc)));
     S3RE_LOG("windowed: the game window %p subclassed", static_cast<void*>(window));
     if (g_windowTitle[0] != 0) {
         SetWindowTextA(window, g_windowTitle);
@@ -985,6 +985,12 @@ void FocusLossIfDue() {
     S3RE_LOG("focus-loss: tick %lu", static_cast<unsigned long>(game::g_gameTick));
     HANDLE thread = CreateThread(nullptr, 0, &FocusLossThread, nullptr, 0, nullptr);
     if (thread != nullptr) CloseHandle(thread);
+}
+
+void PatchDirectDraw(void* directDraw) {
+    if (g_trueClipCursor != nullptr) {  // --windowed is installed
+        EnsurePatched(directDraw, Kind::DirectDraw, GUID{});
+    }
 }
 
 void InstallWindowedMode() {

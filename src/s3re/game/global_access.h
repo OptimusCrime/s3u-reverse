@@ -13,6 +13,7 @@
 //
 //   S3RE_GLOBAL(g_gameTick, 0x7dfd48, std::uint32_t);            a variable
 //   S3RE_GLOBAL_PART(g_part, 0x7dfd4c, g_whole, std::uint16_t);  a name for a part of one
+//   S3RE_GLOBAL_MEMBER(g_part, 0x7dfd4c, g_whole, offsetof(Whole, part), std::uint16_t);  a member of a struct with pointers
 //   S3RE_CONSTANT(g_table, 0x6586ac, const std::int32_t[6][4]);  a constant (`T[]`: length unknown)
 //   S3RE_IMPORT(g_importSleep, 0x6550dc, SleepImport);           a Windows function
 //   S3RE_TEXT(kNewline, 0x699000, "\n");                         a string (game/texts.h)
@@ -53,6 +54,10 @@ inline constexpr std::uintptr_t kRdataBegin = 0x00655000;  // raw-ok: S3.EXE's .
 // startup code and the generated stubs. An address we have nothing for
 // stays as it is, in the range the host keeps inaccessible.
 std::uintptr_t VariableAddress(std::uintptr_t address);  // host/our_data.cpp
+
+// Whether S3.EXE's `address` is inside one of those whose bytes are S3.EXE's
+// (not one with pointers in a 64-bit build).
+bool CopiedAsItIs(std::uintptr_t address);  // host/our_data.cpp
 
 // Whether `address` (not S3.EXE's) is inside one of those.
 bool InOurData(std::uintptr_t address);  // host/our_data.cpp
@@ -204,7 +209,8 @@ public:
 
 private:
     struct Storage {
-        alignas(8) std::uint8_t bytes[sizeof(T) + kRedZoneBytes];
+        // (more than 8 only in 64 bits: a CONTEXT is copied in 16-byte steps)
+        alignas(alignof(T) > 8 ? alignof(T) : 8) std::uint8_t bytes[sizeof(T) + kRedZoneBytes];
     };
     mutable Storage storage_{};
     std::uintptr_t address_;
@@ -245,6 +251,8 @@ struct GameConstantRow {
     std::uint8_t* storage;  // the margin first
     std::size_t bytes;      // of the table itself
     std::size_t stored;     // of the storage
+    std::size_t original;   // the table's bytes in S3.EXE: less in a 64-bit build if it holds pointers
+    void (*widen)(void* to, const std::uint8_t* from);  // then: fills it (host/widen.h); null: cannot
 };
 
 // One row per variable, sorted by address (host/game_variables.cpp).
@@ -253,15 +261,16 @@ struct GameVariableRow {
     std::uintptr_t address;
     std::uint8_t* storage;
     std::size_t bytes;
+    std::size_t original;  // its bytes in S3.EXE, see GameConstantRow
+    void (*widen)(void* to, const std::uint8_t* from);
 };
-template <typename T>
-GameVariableRow RowOf(const char* name, const GameVariable<T>& variable) {
-    return {name, variable.original(), reinterpret_cast<std::uint8_t*>(variable.address()), sizeof(T)};
-}
 
 // A variable that is a part of another one (S3RE_GLOBAL_PART): shares its
-// storage. `Whole` is the GameVariable, Address the part's in S3.EXE.
-template <typename T, const auto& Whole, std::uintptr_t Address>
+// storage. `Whole` is the GameVariable, Address the part's in S3.EXE. For a
+// member after pointers (S3RE_GLOBAL_MEMBER) Offset is its place in ours,
+// which a 64-bit build moves.
+inline constexpr std::size_t kOriginalOffset = static_cast<std::size_t>(-1);
+template <typename T, const auto& Whole, std::uintptr_t Address, std::size_t Offset = kOriginalOffset>
 class GameVariablePart {
 public:
     constexpr GameVariablePart() = default;
@@ -271,7 +280,13 @@ public:
     T& get() const { return *reinterpret_cast<T*>(address()); }
     operator T&() const { return get(); }
     T* operator&() const { return reinterpret_cast<T*>(address()); }
-    std::uintptr_t address() const { return Whole.address() + (Address - Whole.original()); }
+    std::uintptr_t address() const {
+        if constexpr (Offset != kOriginalOffset) {
+            return Whole.address() + Offset;
+        } else {
+            return Whole.address() + (Address - Whole.original());
+        }
+    }
     constexpr std::uintptr_t original() const { return Address; }
 
     // Member access: a struct global, or a global that holds a pointer.
@@ -327,11 +342,14 @@ public:
 #define S3RE_IMPORT(name, address, ...) extern const GameVariable<__VA_ARGS__> name
 #define S3RE_GLOBAL_PART(name, address, whole, ...) \
     inline constexpr GameVariablePart<__VA_ARGS__, whole, address> name{}
+#define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) \
+    inline constexpr GameVariablePart<__VA_ARGS__, whole, address, offset> name{}
 #else
 #define S3RE_GLOBAL(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
 #define S3RE_CONSTANT(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
 #define S3RE_IMPORT(name, address, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
 #define S3RE_GLOBAL_PART(name, address, whole, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
+#define S3RE_GLOBAL_MEMBER(name, address, whole, offset, ...) inline constexpr GameGlobal<__VA_ARGS__> name{address}
 #endif
 
 // The strings of S3.EXE's data (DebugLog formats, texts, file names),

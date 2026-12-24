@@ -1,5 +1,7 @@
 #pragma once
 
+#if S3RE_WITH_TESTS
+
 // Test helpers shared by the CLobbySession handler tests (r20-part5):
 // stubs that throw a game C++ exception on the n-th stubbed call (one
 // throw per run), random strings over scene buffers, a recording
@@ -71,7 +73,7 @@ inline std::uint32_t __fastcall FakePlayerFull(void* self, void*, std::uint32_t 
     test::scene::Log({0xf0110000u, test::scene::Norm(Address(self)), dword8, count, test::scene::Norm(textA),
                       test::scene::Norm(textB), last});
     std::uint32_t words[9];
-    static_assert(sizeof(words) == sizeof(address));
+    static_assert(sizeof(void*) != 4 || sizeof(words) == sizeof(address));
     std::memcpy(words, &address, sizeof(words));
     for (std::uint32_t word : words) {
         test::scene::Log({test::scene::Norm(word)});
@@ -81,3 +83,5 @@ inline std::uint32_t __fastcall FakePlayerFull(void* self, void*, std::uint32_t 
 }
 
 }  // namespace s3re::game::lobby_handlers::testing
+
+#endif  // S3RE_WITH_TESTS

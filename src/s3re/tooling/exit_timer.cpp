@@ -26,7 +26,7 @@ namespace s3re::tooling {
 namespace {
 
 DWORD WINAPI ExitAfter(void* parameter) {
-    const auto seconds = static_cast<DWORD>(reinterpret_cast<std::uintptr_t>(parameter));
+    const auto seconds = static_cast<DWORD>(reinterpret_cast<std::uintptr_t>(parameter));  // x64-ok: a number
     Sleep(seconds * 1000);
     S3RE_LOG("exit-after-seconds: %lu seconds passed; ending the game (exit code 0)", seconds);
     crash::LogAllThreadStacks("exit-stacks");  // where each thread is (a run that timed out)

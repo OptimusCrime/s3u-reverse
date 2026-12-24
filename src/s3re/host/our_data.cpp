@@ -4,6 +4,8 @@
 // S3.EXE's image data file into a block of memory; variables and tables are
 // filled from it (CopyOurData) before any of our code reads or writes them.
 
+#include "host/display.h"
+#include "host/registry_view.h"
 #include "host/our_data.h"
 
 #include "game/global_access.h"
@@ -27,7 +29,8 @@ namespace {
 struct Place {
     std::uintptr_t address;  // in S3.EXE
     std::uintptr_t storage;  // ours
-    std::size_t bytes;
+    std::size_t bytes;       // in the one or the other
+    bool widened;            // its fields are at other places in ours
 };
 
 struct Places {
@@ -38,24 +41,30 @@ struct Places {
         std::size_t count = 0;
         const GameVariableRow* const variables = GameVariables(&count);
         for (std::size_t k = 0; k < count; ++k) {
-            by_address.push_back({variables[k].address, reinterpret_cast<std::uintptr_t>(variables[k].storage),
-                                  variables[k].bytes});
+            Add(variables[k].address, reinterpret_cast<std::uintptr_t>(variables[k].storage), variables[k].original,
+                variables[k].bytes);
         }
         const GameTextRow* const texts = GameTexts(&count);
         for (std::size_t k = 0; k < count; ++k) {
-            by_address.push_back({texts[k].address, reinterpret_cast<std::uintptr_t>(texts[k].text), texts[k].bytes});
+            Add(texts[k].address, reinterpret_cast<std::uintptr_t>(texts[k].text), texts[k].bytes, texts[k].bytes);
         }
         const GameConstantRow* const constants = GameConstants(&count);
         for (std::size_t k = 0; k < count; ++k) {
-            by_address.push_back({constants[k].address,
-                                  reinterpret_cast<std::uintptr_t>(constants[k].storage) + kConstantMargin,
-                                  constants[k].bytes});
+            Add(constants[k].address, reinterpret_cast<std::uintptr_t>(constants[k].storage) + kConstantMargin,
+                constants[k].original, constants[k].bytes);
         }
-        by_storage = by_address;
         std::sort(by_address.begin(), by_address.end(),
                   [](const Place& a, const Place& b) { return a.address < b.address; });
         std::sort(by_storage.begin(), by_storage.end(),
                   [](const Place& a, const Place& b) { return a.storage < b.storage; });
+    }
+
+private:
+    // `original`, `ours`: its bytes in S3.EXE and in our program (more in a
+    // 64-bit build if it holds pointers).
+    void Add(std::uintptr_t address, std::uintptr_t storage, std::size_t original, std::size_t ours) {
+        by_address.push_back({address, storage, original, ours != original});
+        by_storage.push_back({address, storage, ours, ours != original});
     }
 };
 
@@ -80,7 +89,20 @@ const Place* FindPlace(const std::vector<Place>& places, std::uintptr_t address)
 
 std::uintptr_t VariableAddress(std::uintptr_t address) {
     const Place* const place = FindPlace<&Place::address>(OurPlaces().by_address, address);
+#ifdef _WIN64
+    if (place != nullptr && place->widened && address != place->address) {
+        S3RE_LOG("host: 0x%08x is inside a variable with pointers (0x%08x), which has another layout in 64 bits",
+                 static_cast<unsigned>(address), static_cast<unsigned>(place->address));
+        s3re::log::Close();
+        TerminateProcess(GetCurrentProcess(), 0xC4);
+    }
+#endif
     return place != nullptr ? place->storage + (address - place->address) : address;
+}
+
+bool CopiedAsItIs(std::uintptr_t address) {
+    const Place* const place = FindPlace<&Place::address>(OurPlaces().by_address, address);
+    return place != nullptr && !place->widened;
 }
 
 bool InOurData(std::uintptr_t address) {
@@ -100,7 +122,7 @@ std::vector<host::OriginalRange> TableStrings() {
 std::uintptr_t AddTableString(std::uintptr_t address, const char* text) {
     static std::deque<std::string> strings;  // (a deque: they stay where they are)
     const std::string& ours = strings.emplace_back(text);
-    const Place place{address, reinterpret_cast<std::uintptr_t>(ours.c_str()), ours.size() + 1};
+    const Place place{address, reinterpret_cast<std::uintptr_t>(ours.c_str()), ours.size() + 1, false};
     g_tableStrings.push_back({address, place.bytes});
     Places& places = OurPlaces();
     places.by_address.insert(
@@ -133,6 +155,9 @@ struct ConstantFill {
 };
 
 ConstantFill FillOf(const game::GameConstantRow& row) {
+    if (row.original != row.bytes) {
+        return {{row.address, row.original}, game::kConstantMargin};  // widened, see WidenOurData
+    }
     if (row.address < game::kRdataBegin) {
         return {{row.address, row.bytes}, game::kConstantMargin};
     }
@@ -142,6 +167,21 @@ ConstantFill FillOf(const game::GameConstantRow& row) {
 void CopyFromImage(void* to, std::uintptr_t address, std::size_t bytes) {
     std::memcpy(to, reinterpret_cast<const void*>(ImageBase() + (address - kPreferredBase)), bytes);
 }
+
+// A variable or table with pointers, where ours are wider than S3.EXE's.
+// Returns false if its data can't be converted (host/widen.h).
+template <typename Row>
+bool WidenRow(const Row& row, std::uint8_t* to) {
+    if (row.original == row.bytes) {
+        return true;
+    }
+    const auto* const from = reinterpret_cast<const std::uint8_t*>(ImageBase() + (row.address - kPreferredBase));
+    if (row.widen != nullptr) {
+        row.widen(to, from);
+        return true;
+    }
+    return std::all_of(from, from + row.original, [](std::uint8_t byte) { return byte == 0; });
+}
 #endif
 
 }  // namespace
@@ -149,10 +189,10 @@ void CopyFromImage(void* to, std::uintptr_t address, std::size_t bytes) {
 std::uintptr_t ImageBase() {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     static const std::uintptr_t base = [] {
-        char text[16] = {};
-        unsigned value = 0;
+        char text[24] = {};
+        unsigned long long value = 0;
         const DWORD length = GetEnvironmentVariableA("S3RE_HOST_BLOCK", text, sizeof(text));
-        if (length == 0 || length >= sizeof(text) || sscanf_s(text, "%x", &value) != 1) {
+        if (length == 0 || length >= sizeof(text) || sscanf_s(text, "%llx", &value) != 1) {
             return kPreferredBase;
         }
         return static_cast<std::uintptr_t>(value);
@@ -166,11 +206,17 @@ std::uintptr_t ImageBase() {
 bool CopyOurData() {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     FillGameImports();
+#ifdef _WIN64
+    host::InstallRegistryView();
+#endif
+    host::InstallOwnDisplay();
     // The variables get their initial values.
     std::size_t count = 0;
     const game::GameVariableRow* const rows = game::GameVariables(&count);
     for (std::size_t k = 0; k < count; ++k) {
-        CopyFromImage(rows[k].storage, rows[k].address, rows[k].bytes);
+        if (rows[k].original == rows[k].bytes) {
+            CopyFromImage(rows[k].storage, rows[k].address, rows[k].bytes);
+        }
         std::memset(rows[k].storage + rows[k].bytes, game::kRedZoneByte, game::kRedZoneBytes);
     }
     std::size_t textCount = 0;
@@ -183,6 +229,9 @@ bool CopyOurData() {
     std::size_t constantCount = 0;
     const game::GameConstantRow* const constants = game::GameConstants(&constantCount);
     for (std::size_t k = 0; k < constantCount; ++k) {
+        if (constants[k].original != constants[k].bytes) {
+            continue;
+        }
         const ConstantFill fill = FillOf(constants[k]);
         CopyFromImage(constants[k].storage + fill.offset, fill.from.address, fill.from.bytes);
     }
@@ -195,6 +244,26 @@ bool CopyOurData() {
 }
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
+bool WidenOurData() {
+    bool ok = true;
+    const auto widen = [&ok](const auto& row, std::uint8_t* to) {
+        if (!WidenRow(row, to)) {
+            S3RE_LOG("host: no 64-bit form for the data at 0x%08x (host/widen.h)", static_cast<unsigned>(row.address));
+            ok = false;
+        }
+    };
+    std::size_t count = 0;
+    const game::GameVariableRow* const variables = game::GameVariables(&count);
+    for (std::size_t k = 0; k < count; ++k) {
+        widen(variables[k], variables[k].storage);
+    }
+    const game::GameConstantRow* const constants = game::GameConstants(&count);
+    for (std::size_t k = 0; k < count; ++k) {
+        widen(constants[k], constants[k].storage + game::kConstantMargin);
+    }
+    return ok;
+}
+
 namespace {
 
 // What CopyOurData fills, as it fills it (the constants with their margins).
@@ -203,7 +272,7 @@ std::vector<OriginalRange> FilledRanges() {
     std::size_t count = 0;
     const game::GameVariableRow* const variables = game::GameVariables(&count);
     for (std::size_t k = 0; k < count; ++k) {
-        ranges.push_back({variables[k].address, variables[k].bytes});
+        ranges.push_back({variables[k].address, variables[k].original});
     }
     const game::GameTextRow* const texts = game::GameTexts(&count);
     for (std::size_t k = 0; k < count; ++k) {

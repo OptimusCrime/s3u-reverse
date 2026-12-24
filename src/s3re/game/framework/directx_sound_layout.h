@@ -48,8 +48,8 @@ struct CSoundFile {
     // (the vptr)          // +0x00
     msvc6::String name;    // +0x04
 };
-static_assert(offsetof(CSoundFile, name) == 0x04);
-static_assert(sizeof(CSoundFile) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundFile, name) == 0x04);
+static_assert(sizeof(void*) != 4 || sizeof(CSoundFile) == 0x14);
 
 // DirectX::CMemorySoundFile (0x38 bytes, vtable 0x65cf20: 0 scalar deleting
 // destructor 0x5c2780, 1 Open and 2 Close 0x5c27b0 (rewind), 3 GetFormat
@@ -75,14 +75,14 @@ struct CMemorySoundFile : CSoundFile {
     void Rewind();
     // </generated methods>
 };
-static_assert(offsetof(CMemorySoundFile, format) == 0x14);
-static_assert(offsetof(CMemorySoundFile, data) == 0x28);
-static_assert(offsetof(CMemorySoundFile, mode) == 0x34);
-static_assert(sizeof(CMemorySoundFile) == 0x38);
+static_assert(sizeof(void*) != 4 || offsetof(CMemorySoundFile, format) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CMemorySoundFile, data) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(CMemorySoundFile, mode) == 0x34);
+static_assert(sizeof(void*) != 4 || sizeof(CMemorySoundFile) == 0x38);
 
 // A sound effect's duplicate buffers by key (vtable 0x65cf54).
 using EffectBufferDict = watcom::WCValSkipListDict<int, CSoundEffectBuffer>;
-static_assert(sizeof(EffectBufferDict) == 0x8c);
+static_assert(sizeof(void*) != 4 || sizeof(EffectBufferDict) == 0x8c);
 
 // DirectX::CSoundEffect (0xc0 bytes, vtable 0x65cf4c: 0 Unload 0x5c2ce0):
 // one sample in a secondary buffer, plus duplicates of it for playing it
@@ -113,13 +113,13 @@ struct CSoundEffect {
     std::uint32_t Restore();
     // </generated methods>
 };
-static_assert(offsetof(CSoundEffect, duplicates) == 0x04);
-static_assert(offsetof(CSoundEffect, master) == 0x90);
-static_assert(offsetof(CSoundEffect, file) == 0xa0);
-static_assert(offsetof(CSoundEffect, format) == 0xa4);
-static_assert(offsetof(CSoundEffect, bytes) == 0xb8);
-static_assert(offsetof(CSoundEffect, lastPurge) == 0xbc);
-static_assert(sizeof(CSoundEffect) == 0xc0);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, duplicates) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, master) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, file) == 0xa0);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, format) == 0xa4);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, bytes) == 0xb8);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, lastPurge) == 0xbc);
+static_assert(sizeof(void*) != 4 || sizeof(CSoundEffect) == 0xc0);
 
 // DirectX::CDirectSoundException (0x20 bytes, vtable 0x65cea4: 0 scalar
 // deleting destructor, 1 Describe; virtual base Win32::CRunTimeError via
@@ -131,7 +131,7 @@ struct CDirectSoundException : CRunTimeError {
     std::int32_t result;  // +0x18 the HRESULT
     const char* where;    // +0x1c the call's name ("CDirectSoundBuffer::DSPlay", ...)
 };
-static_assert(sizeof(CDirectSoundException) == 0x20);
+static_assert(sizeof(void*) != 4 || sizeof(CDirectSoundException) == 0x20);
 
 #pragma pack(pop)
 

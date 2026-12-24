@@ -53,10 +53,10 @@ struct CConnectionShortcut {
     s3re::game::framework::CConnectionShortcut* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
-static_assert(offsetof(CConnectionShortcut, connection) == 0x14);
-static_assert(offsetof(CConnectionShortcut, shortName) == 0x1c);
-static_assert(offsetof(CConnectionShortcut, longName) == 0x2c);
-static_assert(sizeof(CConnectionShortcut) == 0x40);
+static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, connection) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, shortName) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(CConnectionShortcut, longName) == 0x2c);
+static_assert(sizeof(void*) != 4 || sizeof(CConnectionShortcut) == 0x40);
 
 // DirectX::CTCPConnectionShortcut (vtable 0x65ccb8): a TCP/IP connection to
 // a host. Its destructor is CConnectionShortcut's (a jump, 0x460110).
@@ -73,7 +73,7 @@ struct DirectPlayName {
     const char* shortName;   // +0x08 lpszShortNameA
     const char* longName;    // +0x0c lpszLongNameA
 };
-static_assert(sizeof(DirectPlayName) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(DirectPlayName) == 0x10);
 
 // The system message DPMSG_CREATEPLAYERORGROUP (the start of it).
 struct CreatePlayerMessage {
@@ -85,7 +85,7 @@ struct CreatePlayerMessage {
     std::uint32_t data_size;        // +0x14
     DirectPlayName name;            // +0x18
 };
-static_assert(offsetof(CreatePlayerMessage, name) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(CreatePlayerMessage, name) == 0x18);
 
 // DirectPlay's DPSESSIONDESC2; the four dwUser fields as the game uses them.
 struct SessionDescription {
@@ -102,7 +102,7 @@ struct SessionDescription {
     std::uint32_t version;          // +0x48 dwUser3: the host's version (major * 100 + minor)
     std::uint32_t options;          // +0x4c dwUser4: bit 0 an Amazons game
 };
-static_assert(sizeof(SessionDescription) == 0x50);
+static_assert(sizeof(void*) != 4 || sizeof(SessionDescription) == 0x50);
 
 // DirectX::CRunningSession (no vtable): a session as EnumSessions reports
 // it, with a copy of its name.
@@ -122,7 +122,7 @@ struct CRunningSession {
     bool Less(const s3re::game::framework::CRunningSession* other);
     // </generated methods>
 };
-static_assert(sizeof(CRunningSession) == 0x60);
+static_assert(sizeof(void*) != 4 || sizeof(CRunningSession) == 0x60);
 
 #pragma pack(pop)
 

@@ -19,5 +19,5 @@ static_assert(DIRECTINPUT_VERSION == 0x0300, "S3.EXE uses DirectInput 3");
 static_assert(sizeof(DIDEVICEOBJECTDATA) == 16, "CDIMouse passes 16 (0x5ba26a)");
 static_assert(sizeof(DIPROPHEADER) == 0x10, "the header size in CreateMouse's DIPROPDWORD (0x404f18)");
 static_assert(sizeof(DIPROPDWORD) == 0x14, "CreateMouse's DIPROPDWORD (0x404f18)");
-static_assert(sizeof(DIDATAFORMAT) == 0x18, "c_dfDIMouse's dwSize (0x62ef60)");
+static_assert(sizeof(void*) != 4 || sizeof(DIDATAFORMAT) == 0x18, "c_dfDIMouse's dwSize (0x62ef60)");
 static_assert(sizeof(GUID) == 16);

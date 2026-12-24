@@ -237,10 +237,10 @@ void FetchSelectedPlayers(const menus::CNetThread* thread, PlayerVector* players
     __try {
         msvc6::ObjectBytes<PlayerVector> result{};  // built by the callee
         const auto* const found =
-            thread->session->GetPlayers(result->Plain(), copy);
+            static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result->Plain(), copy));
         if (found != players->Plain()) {
             players->Plain()->ResizeClampLength(0);
-            watcom::IntVectorOf(players->Plain())->Assign(found);
+            players->Plain()->Assign(found);
         }
         watcom::DestroyInPlace(result.get());
     } __except (CatchDirectPlay(GetExceptionInformation()->ExceptionRecord, &caught)) {
@@ -270,7 +270,7 @@ void RefreshSelectedPlayers(const menus::CNetThread* thread, std::int32_t hr, CR
             if (target->Plain()->Resize(0) != 0 && target->length > 0) {
                 target->length = 0;
             }
-            watcom::IntVectorOf(target->Plain())->Assign(players.Plain());
+            target->Plain()->Assign(players.Plain());
         }
         if (hr < 0) {
             ResetSelectedSession(shared, second);
@@ -290,7 +290,7 @@ union DescriptionFrame {
         SessionDescription desc;
     } enumerated;
 };
-static_assert(sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
+static_assert(sizeof(void*) != 4 || sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
 
 using RefreshSessionListsFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
 void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);
@@ -361,11 +361,12 @@ void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void
                 }
             } else {
                 msvc6::ObjectBytes<PlayerVector> result{};  // built by the callee
-                const auto* const players = thread->session->GetPlayers(result->Plain(), 0);
-                VectorBase* const target = shared->players->Plain();
+                const auto* const players =
+                    static_cast<PlayerVector::PlainVector*>(thread->session->GetPlayers(result->Plain(), 0));
+                auto* const target = shared->players->Plain();
                 if (target != players) {
                     target->ResizeClampLength(0);
-                    watcom::IntVectorOf(target)->Assign(players);
+                    target->Assign(players);
                 }
                 watcom::DestroyInPlace(result.get());
             }

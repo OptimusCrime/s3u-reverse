@@ -156,7 +156,7 @@ std::uint32_t __fastcall FakeSelectFastest(void* src, void* dst) {
     Log({0x43, Word(src) - Word(g_arena), dst == nullptr ? 0 : Word(dst) - Word(g_arena)});
     return 0x5c4070;
 }
-int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     Log({0x44, Word(window), message, wParam, lParam == 0 ? 0 : lParam - Word(g_arena)});
     return 1;
 }

@@ -13,9 +13,8 @@ namespace s3re::game::lobby {
 
 struct SocketAddress;
 
-#pragma pack(push, 1)
-// What gethostbyname returns (wsock32.dll's hostent; the lobby loads its
-// functions itself, lobby_winsock.cpp).
+// What gethostbyname returns (wsock32.dll's hostent, with the compiler's own
+// alignment; the lobby loads its functions itself, lobby_winsock.cpp).
 struct HostEnt {
     char* name;             // +0x00
     char** aliases;         // +0x04
@@ -23,8 +22,9 @@ struct HostEnt {
     std::int16_t length;    // +0x0a of one address
     char** addresses;       // +0x0c
 };
-static_assert(sizeof(HostEnt) == 0x10);
+static_assert(offsetof(HostEnt, addresses) == 3 * sizeof(void*) && sizeof(HostEnt) == 4 * sizeof(void*));
 
+#pragma pack(push, 1)
 // Lobby::CWinsockLoader: an empty object whose constructor (0x5ec550) loads
 // wsock32.dll the first time. The second base of CSocketAddress and
 // CUDPSession: their constructors call it (0x5ec550 is hooked), at +0x04,
@@ -38,7 +38,7 @@ struct CAddress {
     CAddress();
     virtual std::uint32_t IsEqual(const SocketAddress* other) = 0;  // slot 0
 };
-static_assert(sizeof(CAddress) == 4);
+static_assert(sizeof(CAddress) == sizeof(void*));
 
 // Lobby::CSocketAddress (0x24 bytes; vtable 0x65d380): a real C++ virtual
 // class (docs/virtual_classes_plan.md); its constructors are in
@@ -80,10 +80,13 @@ struct SocketAddress : CAddress, CWinsockLoader {
     // </generated methods>
 };
 #pragma pack(pop)
-static_assert(offsetof(SocketAddress, family) == 0x04);
-static_assert(offsetof(SocketAddress, address) == 0x08);
-static_assert(offsetof(SocketAddress, host) == 0x14);
-static_assert(sizeof(SocketAddress) == 0x24);
+// The 16 bytes of the sockaddr_in are sent in lobby messages.
+static_assert(offsetof(SocketAddress, family) == sizeof(CAddress));
+static_assert(offsetof(SocketAddress, port) == offsetof(SocketAddress, family) + 2);
+static_assert(offsetof(SocketAddress, address) == offsetof(SocketAddress, family) + 4);
+static_assert(offsetof(SocketAddress, host) == offsetof(SocketAddress, family) + 16);
+static_assert(sizeof(SocketAddress) == offsetof(SocketAddress, host) + sizeof(msvc6::String));
+static_assert(sizeof(void*) != 4 || sizeof(SocketAddress) == 0x24);
 
 }  // namespace s3re::game::lobby
 

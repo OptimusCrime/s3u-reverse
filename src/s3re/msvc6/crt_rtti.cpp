@@ -58,13 +58,23 @@
 #include <cstring>
 #include <typeinfo>
 
+#ifdef _WIN64
+// vcruntime's helpers behind dynamic_cast and typeid.
+extern "C" void* __cdecl __RTDynamicCast(void* inptr, long vfDelta, void* srcType, void* targetType,
+                                         int isReference) noexcept(false);
+extern "C" void* __cdecl __RTtypeid(void* inptr) noexcept(false);
+#endif
+
 namespace s3re::msvc6 {
 
+#ifndef _WIN64
 using rtti::BaseClassDescriptor;
 using rtti::CompleteObjectLocator;
 using rtti::Pmd;
+#endif
 using rtti::TypeDescriptor;
 
+#ifndef _WIN64
 using FindTargetFn = const BaseClassDescriptor*(__cdecl*)(const std::uint8_t* complete, const CompleteObjectLocator* locator,
                                                            const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                            const TypeDescriptor* targetType);
@@ -83,11 +93,14 @@ const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(const std::uint
                                                                   const CompleteObjectLocator* locator,
                                                                   const TypeDescriptor* srcType, std::int32_t srcOffset,
                                                                   const TypeDescriptor* targetType);
+#endif
+
 void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
                                const TypeDescriptor* targetType, std::int32_t isReference);
 const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr);
 BadTypeid* __fastcall BadTypeid_Construct(BadTypeid* self, void* edx, const char* what);
 
+#ifndef _WIN64
 using FindCompleteObjectFn = decltype(&Rtti_FindCompleteObject);
 S3RE_HOOK(0x0061fb53, Rtti_FindCompleteObject, FindCompleteObjectFn, Original_Rtti_FindCompleteObject,
           Rtti_FindCompleteObject);
@@ -99,6 +112,8 @@ S3RE_HOOK(0x0061fbc7, Rtti_FindMITargetTypeInstance, decltype(&Rtti_FindMITarget
           Rtti_FindMITargetTypeInstance);
 S3RE_HOOK(0x0061fcc0, Rtti_FindVITargetTypeInstance, decltype(&Rtti_FindVITargetTypeInstance), Original_Rtti_FindVITargetTypeInstance,
           Rtti_FindVITargetTypeInstance);
+#endif
+
 using DynamicCastFn = decltype(&Rtti_DynamicCast);
 S3RE_HOOK(0x0061f9f0, Rtti_DynamicCast, DynamicCastFn, Original_Rtti_DynamicCast, Rtti_DynamicCast);
 using TypeidFn = decltype(&Rtti_Typeid);
@@ -114,16 +129,20 @@ void __fastcall Exception_Destroy(Exception* self, void* edx);                  
 
 namespace {
 
+#ifndef _WIN64
 const auto CrtStrcmp = S3RE_CALL(0x00624ab0, Crt_strcmp);
 const auto FindCompleteObject = S3RE_CALL(0x0061fb53, Rtti_FindCompleteObject);
 const auto PmdToOffset = S3RE_CALL(0x0061fdf8, Rtti_PmdToOffset);
 const auto FindSITargetTypeInstance = S3RE_CALL(0x0061fb6d, Rtti_FindSITargetTypeInstance);
 const auto FindMITargetTypeInstance = S3RE_CALL(0x0061fbc7, Rtti_FindMITargetTypeInstance);
 const auto FindVITargetTypeInstance = S3RE_CALL(0x0061fcc0, Rtti_FindVITargetTypeInstance);
+#endif
+
 const auto NonRttiObjectConstruct = S3RE_CALL(0x0061f8ba, NonRttiObject_Construct);
 const auto BadCastConstruct = S3RE_CALL(0x0061fb07, BadCast_Construct);
 const auto BadTypeidConstruct = S3RE_CALL(0x0061f9d7, BadTypeid_Construct);
 
+#ifndef _WIN64
 // The same type: the same descriptor, or descriptors with equal names.
 bool SameType(const TypeDescriptor* a, const TypeDescriptor* b) {
     return a == b || CrtStrcmp(a->name, b->name) == 0;
@@ -154,6 +173,7 @@ bool ContainsSource(const std::uint8_t* complete, const CompleteObjectLocator* l
     const BaseClassDescriptor* contained = BaseAt(locator, index + 1 + j);
     return SameType(contained->type, srcType) && PmdToOffset(complete, &contained->where) == srcOffset;
 }
+#endif
 
 [[noreturn]] void ThrowNonRttiObject(const char* what) {
     ObjectBytes<NonRttiObject> error;  // destroyed through the throw info, not by this frame
@@ -177,6 +197,7 @@ bool ContainsSource(const std::uint8_t* complete, const CompleteObjectLocator* l
     __assume(0);
 }
 
+#ifndef _WIN64
 int IsAccessViolation(unsigned long code) {
     return code == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH;
 }
@@ -214,9 +235,11 @@ const TypeDescriptor* TypeidBody(const void* inptr) {
     }
     return locator->type;
 }
+#endif
 
 }  // namespace
 
+#ifndef _WIN64
 // Purpose: Finds the complete object a pointer to a polymorphic subobject
 // belongs to (dynamic_cast's start).
 const std::uint8_t* __cdecl Rtti_FindCompleteObject(const void* inptr) {
@@ -303,9 +326,32 @@ const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(const std::uint
     }
     return FirstPlainTarget(locator, targetType, rtti::kBaseNotVisible | rtti::kBaseAmbiguous);
 }
+#endif
 
 // Purpose: dynamic_cast: the pointer to the target type's subobject of the
 // object, null (or bad_cast for a reference) if there is none.
+#ifdef _WIN64
+// (In 64 bits today's C++ runtime reads the type information the compiler
+// wrote; its errors are thrown on as the game's.)
+void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
+                               const TypeDescriptor* targetType, std::int32_t isReference) {
+    void* result = nullptr;
+    bool unreadable = false;
+    try {
+        result = __RTDynamicCast(inptr, vfDelta, const_cast<TypeDescriptor*>(srcType),
+                                 const_cast<TypeDescriptor*>(targetType), 0);
+    } catch (const std::__non_rtti_object&) {
+        unreadable = true;
+    }
+    if (unreadable) {
+        ThrowNonRttiObject(game::texts::kAccessViolationNoRtti.c_str());
+    }
+    if (result == nullptr && inptr != nullptr && isReference != 0) {
+        ThrowBadCast();
+    }
+    return result;
+}
+#else
 void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
                                const TypeDescriptor* targetType, std::int32_t isReference) {
     if (inptr == nullptr) {
@@ -319,8 +365,25 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDesc
     }
     return result;
 }
+#endif
 
 // Purpose: typeid of a polymorphic object: its type descriptor.
+#ifdef _WIN64
+const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr) {
+    if (inptr == nullptr) {
+        ThrowBadTypeid();
+    }
+    const TypeDescriptor* type = nullptr;
+    try {
+        type = static_cast<const TypeDescriptor*>(__RTtypeid(const_cast<void*>(inptr)));
+    } catch (const std::__non_rtti_object&) {
+    }
+    if (type == nullptr) {
+        ThrowNonRttiObject(game::texts::kAccessViolationNoRtti.c_str());
+    }
+    return type;
+}
+#else
 const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr) {
     if (inptr == nullptr) {
         ThrowBadTypeid();
@@ -333,6 +396,7 @@ const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr) {
     }
     return type;
 }
+#endif
 
 BadTypeid::BadTypeid(const char* text) : Exception(text) {
     S3RE_ORIGINAL_VTABLE(this, kBadTypeid);

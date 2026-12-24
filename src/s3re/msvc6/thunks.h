@@ -29,6 +29,8 @@
 
 #pragma once
 
+#include "msvc6/not_in_64bit.h"
+
 #include <cstddef>
 #include <cstdint>
 
@@ -58,6 +60,16 @@ extern const ThunkTable kAdjustorThunks;  // thunks_adjustor.cpp (adjustors and 
 
 }  // namespace s3re::msvc6
 
+#ifdef _WIN64
+// 64-bit objects are the compiler's own: their vtables hold the compiler's
+// adjustments, and nothing reaches these thunks (msvc6/not_in_64bit.h).
+#define S3RE_DETAIL_THUNK_NOT_IN_64BIT(name) \
+    void __cdecl name() { ::s3re::msvc6::NotIn64Bit(#name); }
+#define S3RE_THUNK_VTORDISP(name, offset, target) S3RE_DETAIL_THUNK_NOT_IN_64BIT(name)
+#define S3RE_THUNK_VTORDISP_ADJUST(name, offset, op, imm, target) S3RE_DETAIL_THUNK_NOT_IN_64BIT(name)
+#define S3RE_THUNK_ADJUST(name, op, imm, target) S3RE_DETAIL_THUNK_NOT_IN_64BIT(name)
+#define S3RE_THUNK_JUMP(name, target) S3RE_DETAIL_THUNK_NOT_IN_64BIT(name)
+#else
 // One thunk: a pointer to its target (read by the jump, so the jump goes
 // to the target's address, where a Detours hook of the target applies) and
 // the naked function. `op` is add or sub, as in the original.
@@ -88,3 +100,4 @@ extern const ThunkTable kAdjustorThunks;  // thunks_adjustor.cpp (adjustors and 
     __declspec(naked) void __cdecl name() {                                          \
         __asm { __asm jmp dword ptr [name##_Target] }                                \
     }
+#endif  // _WIN64

@@ -20,6 +20,7 @@
 // the struct tags of <guiddef.h> and <dinput.h>).
 struct _GUID;
 struct _DIDATAFORMAT;
+struct _DIOBJECTDATAFORMAT;
 namespace s3re::game::framework {
 struct Guid;  // framework/guid.h
 }  // namespace s3re::game::framework
@@ -71,7 +72,7 @@ struct DSErrorName {
     std::uint32_t code;  // 0x00 HRESULT
     const char* text;    // 0x04
 };
-static_assert(sizeof(DSErrorName) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(DSErrorName) == 8);
 S3RE_CONSTANT(g_dsErrorNames, 0x7a0b80, const DSErrorName[16]);
 
 // CDrawer::SetMouseCursor (0x42cb60): per mouse cursor id (0..8) the
@@ -221,11 +222,11 @@ S3RE_CONSTANT(g_notificationKinds, 0x659dd0, const NotificationKind[]);
 S3RE_CONSTANT(g_aiCandidateDefaults, 0x7329d0, const std::uint16_t[]);
 // The agent kinds a computer player makes, in order (0..10, ends at 0xffff;
 // CComputerPlayer::Init 0x550a30).
-S3RE_CONSTANT(g_aiAgentKinds, 0x7312b0, const std::uint16_t[]);
+S3RE_CONSTANT(g_aiAgentKinds, 0x7312b0, const std::uint16_t[12]);
 // Per building type: the minimum distance a computer player keeps between
 // two buildings of that type (0 = none; woodcutter 4, mines 8, fields 24;
 // HOUSE_GROUND_REQUEST_NOTE::CheckSite 0x5760d0).
-S3RE_CONSTANT(g_aiSameTypeDistance, 0x731a88, const std::uint16_t[]);
+S3RE_CONSTANT(g_aiSameTypeDistance, 0x731a88, const std::uint16_t[60]);
 // Per building type (58 words, 0 for type 0 and past the last): the cap
 // and the step by which CComputerPlayer::RaiseBuildPriorities (0x551b10)
 // raises a non-zero build priority (AiArea::best[type].score).
@@ -387,7 +388,7 @@ S3RE_CONSTANT(g_guidSysMouse, 0x65b388, const ::_GUID);
 // as one dword array each; the original indexes the position table with the
 // digit's character code ('0' = 48), so it reads past it into the tables
 // after it (deliberately reproduced).
-S3RE_CONSTANT(g_serialTables, 0x65545c, const std::int32_t[]);
+S3RE_CONSTANT(g_serialTables, 0x65545c, const std::int32_t[350]);
 S3RE_GLOBAL_PART(g_serialMultiply, 0x65545c, g_serialTables, const std::int32_t);    // 8 x 10 (a dihedral group table)
 S3RE_GLOBAL_PART(g_serialPermute, 0x655554, g_serialTables, const std::int32_t);     // 12 x 10, indexed (pos % 12) * 10 + char
 S3RE_GLOBAL_PART(g_serialInverse, 0x6555ec, g_serialTables, const std::int32_t);     // 10
@@ -510,7 +511,7 @@ S3RE_CONSTANT(g_chartGoods, 0x65a117, const std::int8_t[]);
 // --- events-r8 part C (building info) ---
 // The goods of the storehouse's goods choice (menu 4 page 18), 6 x 6 cells
 // row by row (ProcessEvents 0x5308e6; the same goods as g_tradeMenuGoods).
-S3RE_CONSTANT(g_goodsChoiceGrid, 0x65a118, const std::int8_t[]);
+S3RE_CONSTANT(g_goodsChoiceGrid, 0x65a118, const std::int8_t[36]);
 // (end of the part)
 //
 // --- events-r8 part D (message menus, players, soldiers) ---
@@ -538,7 +539,7 @@ S3RE_CONSTANT(g_mouseDataFormat, 0x62ef60, const ::_DIDATAFORMAT);
 // Its seven DIOBJECTDATAFORMATs (GUID pointer, offset, type, flags: X, Y,
 // Z axes, four buttons), right before it in S3.EXE's code section (dinput.lib
 // data); the host keeps both when it fills the code with int 3.
-S3RE_CONSTANT(g_mouseObjectFormats, 0x62eef0, const std::uint32_t[7][4]);
+S3RE_CONSTANT(g_mouseObjectFormats, 0x62eef0, const ::_DIOBJECTDATAFORMAT[7]);
 // --- logic-r9 ---
 // CLogicThread::PrepareDrawData (0x51f110). The goods of the side panel
 // in its order (36 signed bytes; the last two 0): menus 2 and 3 show the
@@ -594,7 +595,7 @@ struct KnownMapEntry {
     std::uint32_t checksum;
     std::uint32_t kind;
 };
-static_assert(sizeof(KnownMapEntry) == 12, "12-byte entries");
+static_assert(sizeof(void*) != 4 || sizeof(KnownMapEntry) == 12, "12-byte entries");
 inline constexpr std::size_t kKnownMapCount = (0x69af50 - 0x69aba8) / 12;
 S3RE_CONSTANT(g_knownMaps, 0x69aba8, const KnownMapEntry[kKnownMapCount]);
 // The text ids of the random map symmetries (0x90090..0x90093), indexed by
@@ -615,7 +616,7 @@ struct CrtRuntimeErrorText {
     std::int32_t code;
     const char* text;
 };
-static_assert(sizeof(CrtRuntimeErrorText) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(CrtRuntimeErrorText) == 8);
 S3RE_CONSTANT(g_crtRuntimeErrorTexts, 0x7a6b70, const CrtRuntimeErrorText[18]);
 // _setmbcp 0x625ed2: the code pages with built-in multi-byte ranges (932,
 // 936, 949, 950, 1361): __mbulinfo, then four zero-terminated lists of

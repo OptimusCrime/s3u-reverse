@@ -46,7 +46,7 @@ using layout::Area;
 // the index in 24-byte units is also SetTileAreaMarked's return value.
 constexpr std::uint32_t kTileAreaIndexBias =
     (offsetof(CGameData, tiles) + offsetof(layout::Tile, area)) / kTileBytes;
-static_assert((offsetof(CGameData, tiles) + offsetof(layout::Tile, area)) % kTileBytes == 0);
+static_assert(sizeof(void*) != 4 || (offsetof(CGameData, tiles) + offsetof(layout::Tile, area)) % kTileBytes == 0);
 static_assert(kTileAreaIndexBias == 0x44d9);
 
 // Index of the tile area word in 24-byte units (32-bit wrap, as the original).

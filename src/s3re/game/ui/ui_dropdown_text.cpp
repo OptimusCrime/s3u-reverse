@@ -127,7 +127,7 @@ std::uint32_t __fastcall CEditControl_SetText(ui::CEditControl* self, void*, con
 
 // Purpose: A dropdown's handler for a pick from its list: closes the list,
 // shows the picked text and tells the dropdown's listener.
-std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uint32_t /*list*/,
+std::uint32_t __fastcall CDropdown_OnListSelect(CDropdown* self, void*, std::uintptr_t /*list*/,
                                                 std::uint32_t index) {
     self->RemoveChild(self->list.Element());
     self->open = 0;

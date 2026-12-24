@@ -124,6 +124,8 @@
                  border-bottom: 1px solid var(--rule); padding-top: 8px; font-weight: 600; }
   #evidence td { vertical-align: top; border-bottom: 1px solid var(--rule); }
   #evidence td.l, #evidence th.l { text-align: left; }
+  #x64Checks td.l, #x64Checks th.l { text-align: left; }
+  #x64Checks td.wrap, #x64Checks th.wrap { white-space: normal; }
   #evidence td.wrap { white-space: normal; max-width: 360px; color: var(--muted); }
   /* ordinary C++: share of clean functions, per area */
   .ordinary { margin-top: 18px; }
@@ -208,6 +210,7 @@
     <a href="#overview" data-tab="overview">Overview</a>
     <a href="#reversing" data-tab="reversing">Reverse engineering</a>
     <a href="#ordinary" data-tab="ordinary">Ordinary C++</a>
+    <a href="#x64" data-tab="x64">64-bit</a>
     <a href="#history" data-tab="history">History</a>
   </nav>
 
@@ -276,6 +279,20 @@
       original's vtable address into its objects and calls its virtual functions through a hand-made view. Counted
       apart: it doesn't change the percentage above.</p>
     <section class="summary ordinary" id="virtualBody"></section>
+  </div>
+
+  <div class="panel" id="panel-x64" data-tab="x64" hidden>
+    <h2>64-bit build</h2>
+    <p class="intro">The standalone program is being made to run as a 64-bit program, which macOS needs
+      (<code>docs/64bit_plan.md</code>). It is finished when it gives the same results as the original
+      in the whole-game checks, first with all memory at low addresses, then at high ones.</p>
+    <section class="summary ordinary" id="x64Body"></section>
+    <h2>Whole-game checks</h2>
+    <p class="intro">Each check runs the 64-bit program and compares it with the original. A date means it gave the
+      same result.</p>
+    <section class="summary"><table id="x64Checks"></table></section>
+    <h2>Files that compile, over time</h2>
+    <div class="chart" id="x64Chart"></div>
   </div>
 
   <div class="panel" id="panel-history" data-tab="history" hidden>
@@ -870,6 +887,50 @@ function virtualChart() {
   el.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Virtual classes: work left over time">${out}</svg>`;
 }
 
+// ------------------------------------------------------------ 64-bit build (docs/x64_progress.json)
+function x64Counts() {
+  const x = data.x64;
+  if (!x || !x.points.length) return null;
+  const checks = x.checks.filter((c) => !c.blocked);
+  return { now: x.points[x.points.length - 1], start: x.points[0], checks: checks.length,
+           blocked: x.checks.length - checks.length,
+           low: checks.filter((c) => c.low).length, high: checks.filter((c) => c.high).length };
+}
+function x64() {
+  const c = x64Counts(), el = document.getElementById("x64Body");
+  if (!c) { el.innerHTML = '<p class="muted">Not in progress-data.js.</p>'; return; }
+  const bar = (n, of, text) => `<p class="headline"><b>${pct(n, of, 1)}</b><span>${text} (${fmt(n)} of ${fmt(of)})</span></p>` +
+    `<div class="bigbar" role="img" aria-label="${fmt(n)} of ${fmt(of)}"><b style="width:${100 * n / of}%"></b></div>`;
+  el.innerHTML =
+    bar(c.now.compile, c.now.files, "of the source files compile as 64-bit") +
+    bar(c.low, c.checks, "of the whole-game checks match the original with low addresses") +
+    bar(c.high, c.checks, "of them match with high addresses") +
+    `<p class="facts">Started at ${fmt(c.start.compile)} files. ` +
+    (c.now.cuts === null ? "" : `<b>${fmt(c.now.cuts)}</b> places in the code still cut a memory address to 32 bits ` +
+      "(found by a search, so there may be others; the high-address runs find the rest). ") +
+    `${fmt(c.blocked)} more checks cannot run in 64-bit yet and are not counted. Measured ${esc(c.now.date)}.</p>`;
+  document.getElementById("x64Checks").innerHTML =
+    '<tr><th class="l">Check</th><th class="l wrap">What it runs</th><th class="l">Low addresses</th><th class="l">High addresses</th></tr>' +
+    data.x64.checks.map((k) => `<tr><td class="l">${esc(k.name)}</td><td class="l wrap">${esc(k.what)}</td>` +
+      (k.blocked ? `<td class="l wrap muted" colspan="2">${esc(k.blocked)}</td>`
+                 : [k.low, k.high].map((d) => `<td class="l">${d ? "✓ " + esc(d) : "–"}</td>`).join("")) + "</tr>").join("");
+  const points = data.x64.points, W = 760, H = 200, L = 50, R = 10, T = 10, B = 30, color = "#4f8fc0";
+  const px = (i) => L + (W - L - R) * i / Math.max(1, points.length - 1), py = (n) => T + (H - T - B) * (1 - n / 100);
+  const share = (p) => 100 * p.compile / p.files;
+  let out = "";
+  for (let n = 0; n <= 100; n += 25) {
+    out += `<line class="grid" x1="${L}" x2="${W - R}" y1="${py(n)}" y2="${py(n)}"/>` +
+           `<text class="axis" x="${L - 6}" y="${py(n) + 4}" text-anchor="end">${n}%</text>`;
+  }
+  out += `<polyline fill="none" stroke="${color}" stroke-width="2" points="${points.map((p, i) => px(i) + "," + py(share(p))).join(" ")}"/>` +
+    points.map((p, i) => `<circle cx="${px(i)}" cy="${py(share(p))}" r="3" fill="${color}"><title>${esc(p.date)}` +
+      `${p.start ? " (start)" : ""}: ${fmt(p.compile)} of ${fmt(p.files)} files</title></circle>`).join("") +
+    `<text class="axis" x="${L}" y="${H - 8}">${esc(points[0].date)}</text>` +
+    `<text class="axis" x="${W - R}" y="${H - 8}" text-anchor="end">${esc(c.now.date)}</text>`;
+  document.getElementById("x64Chart").innerHTML =
+    `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Files that compile as 64-bit over time">${out}</svg>`;
+}
+
 // ------------------------------------------------------------ overview
 // One line per part of the project, with its headline figure and a link to its tab.
 function standing() {
@@ -882,9 +943,9 @@ function standing() {
   const standalone = rm && rm.phases.find((phase) => /standalone/i.test(phase.title));
   if (standalone) {
     const done = standalone.milestones.filter((m) => m.status === "done").length;
-    const now = standalone.milestones.find((m) => m.status === "current");
+    const now = standalone.milestones.filter((m) => m.status === "current").map((m) => esc(m.title)).join(" and ");
     lines.push([`${done} of ${standalone.milestones.length}`, "word", "Standalone executable",
-                `milestones done` + (now ? `; in progress: ${esc(now.title)}` : "") + " (see the roadmap below)", ""]);
+                `milestones done` + (now ? `; in progress: ${now}` : "") + " (see the roadmap below)", ""]);
   }
   const o = data.ordinary;
   if (o) {
@@ -898,6 +959,12 @@ function standing() {
                 `classes are real C++ virtual classes; left: ${fmt(v.sites)} places naming an original vtable, ` +
                 `${fmt(v.views)} calls through a view`, "ordinary"]);
   }
+  const x = x64Counts();
+  if (x) {
+    lines.push([pct(x.now.compile, x.now.files, 1), "", "64-bit build",
+                `of the source files compile as 64-bit; ${fmt(x.low)} of ${fmt(x.checks)} whole-game checks match the ` +
+                "original", "x64"]);
+  }
   document.getElementById("standing").innerHTML = lines.map(([figure, cls, part, text, tab]) =>
     `<li><b class="${cls}">${figure}</b><span><span class="part">${part}:</span> ${text}` +
     (tab ? ` · <a href="#${tab}">details</a>` : "") + "</span></li>").join("");
@@ -905,18 +972,19 @@ function standing() {
 
 // ------------------------------------------------------------ tabs
 // The URL hash names the shown tab (#overview, #reversing, #ordinary,
-// #history); without one, the tab of the current milestone in
+// #x64, #history); without one, the tab of the last current milestone in
 // docs/roadmap.json (its "tab"), else DEFAULT_TAB.
-const TABS = ["overview", "reversing", "ordinary", "history"];
-const DEFAULT_TAB = "ordinary";
+const TABS = ["overview", "reversing", "ordinary", "x64", "history"];
+const DEFAULT_TAB = "x64";
 function defaultTab() {
   const rm = data && data.roadmap;
+  let tab = DEFAULT_TAB;
   for (const phase of (rm && rm.phases) || []) {
     for (const m of phase.milestones) {
-      if (m.status === "current" && TABS.includes(m.tab)) return m.tab;
+      if (m.status === "current" && TABS.includes(m.tab)) tab = m.tab;
     }
   }
-  return DEFAULT_TAB;
+  return tab;
 }
 function showTab() {
   const wanted = location.hash.slice(1);
@@ -938,6 +1006,7 @@ if (!data) {
   ordinary();
   virtualClasses();
   virtualChart();
+  x64();
   roadmap();
   standing();
   evidenceList();

@@ -121,9 +121,9 @@ constexpr std::uint32_t kIgnoreButton = 0x3468;
 constexpr std::uint32_t kEditVbPtr = 0x2a60;
 constexpr std::uint32_t kDialogVbPtr = 4;
 constexpr std::uint32_t kFocusSlot = 0xc;  // virtual slot 3 of the edit's base
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
-S3RE_CODE_CONSTANT std::uint32_t kSelectLine = S3RE_CODE(0x00425090, CListView_SelectLine);
-S3RE_CODE_CONSTANT std::uint32_t kOnSendChat = S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat);
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
+S3RE_CODE_CONSTANT std::uintptr_t kSelectLine = S3RE_CODE(0x00425090, CListView_SelectLine);
+S3RE_CODE_CONSTANT std::uintptr_t kOnSendChat = S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat);
 }  // namespace cc
 
 namespace scene = test::scene;

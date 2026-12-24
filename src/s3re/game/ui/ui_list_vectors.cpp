@@ -78,9 +78,9 @@ S3RE_CODE_CONSTANT std::uintptr_t kLineCopy = S3RE_CODE(0x004277a0, CLine_CopyCo
 S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Destroy);          // CLine::~CLine (ours)
 
 constexpr std::uint32_t kColumnBytes = 0x20;
-constexpr std::uint32_t kLineBytes = 0x14;
-static_assert(sizeof(ListColumn) == kColumnBytes);
-static_assert(sizeof(ListLine) == kLineBytes);
+constexpr std::uint32_t kLineBytes = sizeof(ListLine);  // 0x14
+static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == kColumnBytes);
+static_assert(sizeof(void*) != 4 || kLineBytes == 0x14);
 
 // A new block of `count` elements holding copies of the first `keep` old
 // ones; false when operator new fails (the shared part of the bare resize

@@ -93,10 +93,10 @@ struct IsvSListIter : WCIterExcept {
 };
 inline IsvSListIter::~IsvSListIter() noexcept(false) {}
 #pragma pack(pop)
-static_assert(sizeof(SLink) == 8);
-static_assert(sizeof(IsvListBase) == 0x10 && offsetof(IsvListBase, last) == 8);
-static_assert(sizeof(IsvSList) == 0x18 && offsetof(IsvSList, allocator) == 0x10);
-static_assert(sizeof(IsvSListIter) == 0x14 && offsetof(IsvSListIter, list) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(SLink) == 8);
+static_assert(sizeof(void*) != 4 || (sizeof(IsvListBase) == 0x10 && offsetof(IsvListBase, last) == 8));
+static_assert(sizeof(void*) != 4 || (sizeof(IsvSList) == 0x18 && offsetof(IsvSList, allocator) == 0x10));
+static_assert(sizeof(void*) != 4 || (sizeof(IsvSListIter) == 0x14 && offsetof(IsvSListIter, list) == 8));
 
 }  // namespace s3re::watcom
 

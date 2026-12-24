@@ -116,8 +116,8 @@ constexpr std::uintptr_t kDynamicCast = 0x0061f9f0;        // __RTDynamicCast (c
 constexpr std::uintptr_t kPlayVideo = 0x004988d0;          // Menus::priv::CDrawer::PlayVideo
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;     // Menus::CDrawThread::ShowMessageBox
 
-constexpr std::size_t kLogonDialogBytes = 0x5b4;
-constexpr std::size_t kMainMenuBytes = 0x98c;
+constexpr std::size_t kLogonDialogBytes = sizeof(CLogonDialog);  // 0x5b4
+constexpr std::size_t kMainMenuBytes = sizeof(CMainMenu);  // 0x98c
 constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateMainMenu = 0;
 constexpr std::uint32_t kStateCampaign = 0x10;

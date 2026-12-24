@@ -8,6 +8,7 @@
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 
+#include <type_traits>
 #include <cstdint>
 
 namespace s3re::watcom {
@@ -41,7 +42,7 @@ struct WCIterExcept {
     std::int32_t exceptions;  // +0x04
 };
 #pragma pack(pop)
-static_assert(sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8);
+static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8));
 
 // S3RE_ORIGINAL_VTABLE for the container templates: their constructors and
 // destructors call it, and every instance in the original has a
@@ -55,6 +56,8 @@ void StoreOriginalVtable(Container* self) = delete;
 // never a virtual one (docs/virtual_classes_plan.md, section 1).
 template <typename Container>
 void DestroyInPlace(Container* container) {
+    // (A ValueVector is only the bytes of a vector: DestroyVectorOf, watcom/vector_lifetime.h.)
+    static_assert(!std::is_trivially_destructible_v<Container>, "this destructor does nothing");
     container->Container::~Container();
 }
 

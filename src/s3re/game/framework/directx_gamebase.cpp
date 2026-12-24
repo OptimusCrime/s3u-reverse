@@ -61,7 +61,7 @@ constexpr std::uint32_t kWmSetCursor = 0x20;
 constexpr std::uint32_t kWmSysCommand = 0x112;
 constexpr std::uint32_t kScMask = 0xfff0;
 constexpr std::uint32_t kScKeyMenu = 0xf100;
-constexpr std::uint32_t kPaintStructBytes = 0x40;
+constexpr std::uint32_t kPaintStructBytes = sizeof(PAINTSTRUCT);  // 0x40
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
@@ -174,7 +174,7 @@ S3RE_HOOK(0x005b5dc0, DirectX_CGameMainWindow_OnClose, decltype(&DirectX_CGameMa
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow* /*self*/, void* /*edx*/, HWND__* hwnd) {
     static_cast<framework::CGameAppDraw*>(g_app.get())->StopThreads();
 
-    return g_importDefWindowProcA.get()(hwnd, kWmClose, 0, 0);
+    return static_cast<std::uint32_t>(g_importDefWindowProcA.get()(hwnd, kWmClose, 0, 0));
 }
 
 S3RE_HOOK(0x005b5df0, DirectX_CGameMainWindow_OnPaint, decltype(&DirectX_CGameMainWindow_OnPaint), Original_DirectX_CGameMainWindow_OnPaint,
@@ -195,7 +195,8 @@ S3RE_HOOK(0x005b5e20, DirectX_CGameMainWindow_OnSetCursor, decltype(&DirectX_CGa
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* /*self*/, void* /*edx*/, HWND__* hwnd,
                                                              std::uint32_t cursorWindow, std::uint32_t hitTest,
                                                              std::uint32_t message) {
-    return g_importDefWindowProcA.get()(hwnd, kWmSetCursor, cursorWindow, MakeLong(hitTest, message));
+    return static_cast<std::uint32_t>(
+        g_importDefWindowProcA.get()(hwnd, kWmSetCursor, cursorWindow, MakeLong(hitTest, message)));
 }
 
 S3RE_HOOK(0x005b5e50, DirectX_CGameMainWindow_OnSysCommand, decltype(&DirectX_CGameMainWindow_OnSysCommand),
@@ -209,7 +210,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(s3re::game::framew
     if ((command & kScMask) == kScKeyMenu) {
         return command;
     }
-    return g_importDefWindowProcA.get()(hwnd, kWmSysCommand, command, MakeLong(x, y));
+    return static_cast<std::uint32_t>(g_importDefWindowProcA.get()(hwnd, kWmSysCommand, command, MakeLong(x, y)));
 }
 
 using GetApplicationFn = decltype(&DirectX_GetApplication);

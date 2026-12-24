@@ -100,10 +100,10 @@ namespace {
 using msvc6::String;
 
 namespace dld {
-constexpr std::uint32_t kFtpThreadBytes = 0xd8;  // the CFTPThread with its CThread virtual base
-S3RE_CODE_CONSTANT std::uint32_t kResize44e340 = S3RE_CODE(0x0044e340, LobbyStringVector_Resize_44e340);      // WCValVector<String>::resize (no length clamp)
-S3RE_CODE_CONSTANT std::uint32_t kResize40a580 = S3RE_CODE(0x0040a580, StringVector_Resize);      // WCValVector<String>::resize (clamps the length)
-S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x0044e300, ScalarDeletingDestructor_44e300);     // String's scalar deleting destructor (flags)
+constexpr std::uint32_t kFtpThreadBytes = sizeof(menus::CFTPThread);  // 0xd8  // the CFTPThread with its CThread virtual base
+S3RE_CODE_CONSTANT std::uintptr_t kResize44e340 = S3RE_CODE(0x0044e340, LobbyStringVector_Resize_44e340);      // WCValVector<String>::resize (no length clamp)
+S3RE_CODE_CONSTANT std::uintptr_t kResize40a580 = S3RE_CODE(0x0040a580, StringVector_Resize);      // WCValVector<String>::resize (clamps the length)
+S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x0044e300, ScalarDeletingDestructor_44e300);     // String's scalar deleting destructor (flags)
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall name, file; line)
 constexpr std::uint32_t kBackground = 0x20010;
 constexpr std::int32_t kOutOfMemoryLine = 0x2a0;
@@ -247,7 +247,7 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       button(nullptr),
       poll_functor(this, S3RE_CALL(0x0043d1e0, CDownloadDialog_OnPoll)),
       cancel_functor(this, S3RE_CALL(0x0043d1a0, ui::CDownloadDialog_Cancel)) {
-    S3RE_PART_FUNCTION("@CDownloadDialog_ConstructPart@24");
+    S3RE_PART_FUNCTION(CDownloadDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDownloadDialog_ScreenGroup);
     S3RE_ORIGINAL_VTABLE(this, kCDownloadDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCDownloadDialog_ScreenElement);
@@ -266,7 +266,7 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
 
 namespace s3re::game::ui {
 
-extern "C" CDownloadDialog* __fastcall CDownloadDialog_ConstructPart(CDownloadDialog* self, void* edx,
+extern "C" CDownloadDialog* __fastcall CDownloadDialog_ConstructPart(CDownloadDialog* self, S3RE_PART_EDX(void* edx)
                                                                      gfx::CGraphicsData* graphics,
                                                                      menus::CDrawThread* drawThread,
                                                                      MenuSharedData* sharedData,
@@ -280,7 +280,7 @@ s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(CDownloadDialo
                                                                   MenuSharedData* sharedData,
                                                                   std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CDownloadDialog_ConstructPart(dialog, nullptr, graphics, drawThread, sharedData, mostDerived);
+        return CDownloadDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, mostDerived);
     });
 }
 

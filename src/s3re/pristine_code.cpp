@@ -22,7 +22,7 @@ std::uintptr_t g_textStart = 0;
 std::size_t g_textBytes = 0;
 std::uint8_t* g_copy = nullptr;
 
-std::uint32_t g_storedStart = 0;
+std::uintptr_t g_storedStart = 0;
 std::uint32_t g_storedSize = 0;
 std::uint64_t g_storedChecksum = 0;
 bool g_stored = false;
@@ -34,12 +34,13 @@ bool ReadStoredChecksum() {
     if (length == 0 || length >= sizeof(text)) {
         return false;
     }
+    unsigned start = 0;
     unsigned long long checksum = 0;
-    if (sscanf_s(text, "%x %x %llx", &g_storedStart, &g_storedSize, &checksum) != 3) {
+    if (sscanf_s(text, "%x %x %llx", &start, &g_storedSize, &checksum) != 3) {
         S3RE_LOG("pristine code: S3RE_HOST_CODE_CHECKSUM '%s' not understood", text);
         return false;
     }
-    g_storedStart += static_cast<std::uint32_t>(host::ImageBase()) - 0x00400000;  // raw-ok: S3.EXE's base
+    g_storedStart = host::ImageBase() + (start - 0x00400000);  // raw-ok: S3.EXE's base
     g_storedChecksum = checksum;
     return true;
 }
@@ -59,7 +60,7 @@ bool StoredChecksum(const void* data, std::uint32_t size, std::uint32_t seedXor,
 void SnapshotGameCode() {
     if (ReadStoredChecksum()) {
         g_stored = true;
-        S3RE_LOG("pristine code: from the image data file (checksum of .text %08x..+%x)", g_storedStart,
+        S3RE_LOG("pristine code: from the image data file (checksum of .text %p..+%x)", reinterpret_cast<const void*>(g_storedStart),
                  g_storedSize);
         return;
     }

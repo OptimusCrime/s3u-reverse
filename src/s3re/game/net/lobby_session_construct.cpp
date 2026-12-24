@@ -37,6 +37,7 @@
 // Unwinding (EH map 0x6832e0): the members newest first, a new block freed
 // while its constructor runs.
 
+#include "game/net/protocol_layout.h"
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/call.h"
@@ -135,9 +136,9 @@ constexpr std::uint32_t kAddressInUse = 10048;  // WSAEADDRINUSE
 constexpr std::uint32_t kProtocolArg = 250;
 constexpr std::uint32_t kHelperArg = 1;
 constexpr std::uint32_t kOfstreamArg = 1;
-constexpr std::uint32_t kGuardBytes = 0x18;
-constexpr std::uint32_t kProtocolBytes = 0x858;
-constexpr std::uint32_t kHelperBytes = 0x4c;
+constexpr std::uint32_t kGuardBytes = sizeof(framework::CCriticalSection);  // 0x18
+constexpr std::uint32_t kProtocolBytes = sizeof(lobby_protocol::LobbyProtocol) + 4;  // 0x858 (its last dword is unknown)
+constexpr std::uint32_t kHelperBytes = sizeof(lobby::HelperThread);  // 0x4c
 constexpr std::int32_t kGuardLine = 263;
 constexpr std::int32_t kProtocolLine = 296;
 constexpr std::int32_t kHelperLine = 300;
@@ -246,8 +247,14 @@ struct SessionConstructArgs {};
 
 LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* frame, const SessionConstructArgs* args);
 
+#ifdef _WIN64
+LobbySession* __fastcall LobbyClient_CLobbySession_Construct(LobbySession* self, void*) {
+    return RunInFrame<0x34>(&SessionConstructBody, self, SessionConstructArgs{});
+}
+#else
 __declspec(naked) LobbySession* __fastcall LobbyClient_CLobbySession_Construct(LobbySession* /*self*/, void* /*edx*/)
     S3RE_FRAME_THUNK(SessionConstructBody, 0x34, 0)
+#endif  // _WIN64
 
 using SessionConstructFn = decltype(&LobbyClient_CLobbySession_Construct);
 

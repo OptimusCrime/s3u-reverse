@@ -10,6 +10,10 @@ namespace s3re::tooling {
 // when the DLL loads, after the hooks).
 void InstallWindowedMode();
 
+// --windowed: the same for a DirectDraw object of our own (host/display.cpp),
+// which does not come from CoCreateInstance.
+void PatchDirectDraw(void* directDraw);
+
 // --focus-loss (S3RE_FOCUS_LOSS): starts the deactivation / reactivation
 // once the game tick has come (called by the logic step hook after a step).
 void FocusLossIfDue();

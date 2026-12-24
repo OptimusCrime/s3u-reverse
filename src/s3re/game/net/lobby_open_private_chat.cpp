@@ -138,13 +138,17 @@ struct OpenPrivateChatInfo {
     std::uint8_t unk000[0x19c];
     lobby::GroupRecord info;                            // +0x19c
 };
+#ifdef _WIN64
+struct OpenPrivateChatFrame {  // (the parts are larger than the original's gaps: each its own place)
+#else
 union OpenPrivateChatFrame {
+#endif
     OpenPrivateChatLocals locals;
     OpenPrivateChatInfo place;
 };
 #pragma pack(pop)
-static_assert(offsetof(OpenPrivateChatLocals, temporaryPlayer) == 0x188 && offsetof(OpenPrivateChatLocals, player) == 0x1dc);
-static_assert(offsetof(OpenPrivateChatLocals, third) == 0x2a4 && offsetof(OpenPrivateChatLocals, first) == 0x2c4);
+static_assert(sizeof(void*) != 4 || (offsetof(OpenPrivateChatLocals, temporaryPlayer) == 0x188 && offsetof(OpenPrivateChatLocals, player) == 0x1dc));
+static_assert(sizeof(void*) != 4 || (offsetof(OpenPrivateChatLocals, third) == 0x2a4 && offsetof(OpenPrivateChatLocals, first) == 0x2c4));
 static_assert(offsetof(OpenPrivateChatInfo, info) == 0x19c);
 
 void EraseAndFree(Cleanups& c, String* s) {
@@ -218,15 +222,23 @@ struct OpenPrivateChatArgs {
     const Player* partner;
     std::uint32_t a3;  // passed on in the CLMAddGroupToGroup sent to the partner
 };
-static_assert(sizeof(OpenPrivateChatArgs) == 0xc);
+static_assert(sizeof(void*) != 4 || sizeof(OpenPrivateChatArgs) == 0xc);
 
 void __fastcall OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const OpenPrivateChatArgs* args);
 
+#ifdef _WIN64
+std::uint32_t __fastcall LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* self, void*, const lobby::Group* group,
+                                                                   const Player* partner, std::uint32_t a3) {
+    RunInFrame(&OpenPrivateChatBody, self, OpenPrivateChatArgs{group, partner, a3});
+    return 0;  // (left over in the original, no caller reads it)
+}
+#else
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_OpenPrivateChat(LobbySession* /*self*/, void* /*edx*/,
                                                                                    const lobby::Group* /*group*/,
                                                                                    const Player* /*partner*/,
                                                                                    std::uint32_t /*a3*/)
     S3RE_FRAME_THUNK(OpenPrivateChatBody, 0x2f8, 0xc)
+#endif  // _WIN64
 
 using OpenPrivateChatFn = decltype(&LobbyClient_CLobbySession_OpenPrivateChat);
 S3RE_HOOK_NAKED(0x005cb0b0, LobbyClient_CLobbySession_OpenPrivateChat, OpenPrivateChatFn,

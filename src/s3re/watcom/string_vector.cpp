@@ -106,7 +106,7 @@ std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void* /*edx*/, std
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     String* block = nullptr;
     if (n != 0) {
-        block = static_cast<String*>(GameNew(n << 4));
+        block = static_cast<String*>(GameNew(static_cast<std::uint32_t>(n * sizeof(String))));
         if (block == nullptr) {
             return 0;  // (the original calls the empty error hook 0x59f200 here)
         }
@@ -284,7 +284,7 @@ S3RE_HOOK(0x0040a380, StringVector_BaseCopy, StringVectorBaseCopyFn, Original_St
 
 // WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>
 struct KeyedStringVector : KeyValue<VectorBase> {};
-static_assert(sizeof(KeyedStringVector) == 0x20);
+static_assert(sizeof(void*) != 4 || sizeof(KeyedStringVector) == 0x20);
 
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
 // of strings (copies both; the vector as the copy constructor above, whose

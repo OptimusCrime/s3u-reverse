@@ -84,7 +84,7 @@ S3RE_HOOK(0x0042a380, CTextView_Destroy, decltype(&CTextView_Destroy), Original_
 
 // The group part, then the control part, by their destructors.
 ui::CGroupControl::~CGroupControl() noexcept(false) {
-    S3RE_PART_FUNCTION("@CGroupControl_DestroyPart@4");
+    S3RE_PART_FUNCTION(CGroupControl_DestroyPart, 4);
 }
 
 extern "C" void __fastcall CGroupControl_DestroyPart(ui::ElementThis<ui::CGroupControl>* self) noexcept(false);
@@ -97,7 +97,7 @@ void __fastcall CGroupControl_Destroy(ui::ElementThis<ui::CGroupControl>* self, 
 
 // The control, by its destructor.
 ui::CDialog::~CDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CDialog_DestroyPart, 4);
 }
 
 extern "C" void __fastcall CDialog_DestroyPart(ui::ElementThis<ui::CDialog>* self) noexcept(false);
@@ -109,7 +109,7 @@ void __fastcall CDialog_Destroy(ui::ElementThis<ui::CDialog>* self, void* /*edx*
 
 // The queued messages; then the container, by its destructor.
 ui::CScreen::~CScreen() noexcept(false) {
-    S3RE_PART_FUNCTION("@CScreen_DestroyPart@4");
+    S3RE_PART_FUNCTION(CScreen_DestroyPart, 4);
     watcom::DestroyInPlace(messages.get());
 }
 
@@ -124,17 +124,17 @@ void __fastcall CScreen_Destroy(ui::ElementThis<ui::CScreen>* self, void* /*edx*
 // The members (the buttons from the last to the first), then the control, by
 // their destructors.
 CVScrollBar::~CVScrollBar() noexcept(false) {
-    S3RE_PART_FUNCTION("@CVScrollBar_DestroyPart@4");
+    S3RE_PART_FUNCTION(CVScrollBar_DestroyPart, 4);
 }
 ui::CProgressBar::~CProgressBar() noexcept(false) {
-    S3RE_PART_FUNCTION("@CProgressBar_DestroyPart@4");
+    S3RE_PART_FUNCTION(CProgressBar_DestroyPart, 4);
 }
 CUpDown::~CUpDown() noexcept(false) {
-    S3RE_PART_FUNCTION("@CUpDown_DestroyPart@4");
+    S3RE_PART_FUNCTION(CUpDown_DestroyPart, 4);
 }
 
 ui::CTextView::~CTextView() noexcept(false) {
-    S3RE_PART_FUNCTION("@CTextView_DestroyPart@4");
+    S3RE_PART_FUNCTION(CTextView_DestroyPart, 4);
     text.Destroy();
 }
 

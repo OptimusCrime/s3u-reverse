@@ -30,8 +30,10 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/lobby_handlers_test.h"
 #include "game/net/protocol_layout.h"
 #include "game/texts.h"
@@ -111,7 +113,7 @@ constexpr std::uintptr_t kErrorConstruct = 0x005d9a30;    // LobbyClient::CLobby
 const msvc6::ThrowInfo* const kErrorThrowInfo = throw_info::kCLobbyClientErrorPointer;    // CLobbyClientError*
 
 constexpr std::uint32_t kServerSecond = 0x10;
-constexpr std::uint32_t kErrorBytes = 0x1c;
+constexpr std::uint32_t kErrorBytes = sizeof(lobby::CLobbyClientError);  // 0x1c
 constexpr std::uint32_t kErrorCode = 30;
 constexpr std::uint32_t kErrorFlag = 1;
 
@@ -135,8 +137,8 @@ struct GetLobbyServerFrame {
     String text;                                 // +0x64
 };
 #pragma pack(pop)
-static_assert(offsetof(GetLobbyServerFrame, server) == 0x34 && offsetof(GetLobbyServerFrame, text) == 0x64);
-static_assert(offsetof(GetLobbyServerFrame, request) + offsetof(RequestPlace, message) == 0x40);
+static_assert(sizeof(void*) != 4 || (offsetof(GetLobbyServerFrame, server) == 0x34 && offsetof(GetLobbyServerFrame, text) == 0x64));
+static_assert(sizeof(void*) != 4 || offsetof(GetLobbyServerFrame, request) + offsetof(RequestPlace, message) == 0x40);
 
 std::uint32_t __fastcall FreeBlock(void* block, void*) {
     return msvc6::GameOperatorDelete(block);
@@ -245,9 +247,16 @@ struct GetLobbyServerArgs {
 
 LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args);
 
+#ifdef _WIN64
+LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self, void*,
+                                                                       LobbyServerVector* result) {
+    return RunInFrame(&GetLobbyServerBody, self, GetLobbyServerArgs{result});
+}
+#else
 __declspec(naked) LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* /*self*/, void* /*edx*/,
                                                                                 LobbyServerVector* /*result*/)
     S3RE_FRAME_THUNK(GetLobbyServerBody, 0xa0, 4)
+#endif  // _WIN64
 
 using GetLobbyServerFn = decltype(&LobbyClient_CLobbySession_GetLobbyServer);
 S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbyServerFn,

@@ -54,7 +54,7 @@ namespace s3re::watcom {
 std::uint32_t __fastcall SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
                                                const std::uint32_t* value);  // watcom/skiplist_base.cpp
 std::uint32_t __fastcall SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               const std::uint32_t* value);                 // watcom/skiplist_base.cpp
+                                               void* const* value);                 // watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -245,7 +245,7 @@ void __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t t
         const std::uint32_t one = 1;
         S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(
             self->references->Plain(), nullptr, &key, &one);
-        const std::uint32_t value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer));
+        void* const value = buffer;
         S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(self->chunks->Plain(), nullptr, &key, &value);
         return;
     }

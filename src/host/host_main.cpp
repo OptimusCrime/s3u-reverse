@@ -94,8 +94,8 @@ bool PrepareImageRange() {
     if (g_image == nullptr) {
         return false;
     }
-    wchar_t text[16];
-    std::swprintf(text, 16, L"%x", static_cast<unsigned>(reinterpret_cast<std::uintptr_t>(g_image)));
+    wchar_t text[24];
+    std::swprintf(text, 24, L"%llx", static_cast<unsigned long long>(reinterpret_cast<std::uintptr_t>(g_image)));
     SetEnvironmentVariableW(L"S3RE_HOST_BLOCK", text);
     return true;
 #else

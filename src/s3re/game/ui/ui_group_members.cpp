@@ -171,7 +171,7 @@ S3RE_HOOK(0x00427d20, CDialog_SetParent, SetParentFn, Original_CDialog_SetParent
 
 // Takes every child out, then frees the lists.
 ui::CScreenGroup::~CScreenGroup() noexcept(false) {
-    S3RE_PART_FUNCTION("@CScreenGroup_DestroyPart@4");
+    S3RE_PART_FUNCTION(CScreenGroup_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(this, kCScreenGroup);
     S3RE_ORIGINAL_VTABLE(Element(), kCScreenGroup_element);
 

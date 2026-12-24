@@ -181,7 +181,7 @@ constexpr std::uint8_t kTileSplitMark = layout::kTileFloodMark;
 // both are TileOffset(x, y) + 0x14 (Tile::area), in 32 bits.
 constexpr std::uint32_t kTileAreaWordBytes =
     static_cast<std::uint32_t>(offsetof(CGameData, tiles) + offsetof(Tile, area));
-static_assert(kTileAreaWordBytes % 8 == 0 && kTileAreaWordBytes / 8 == 0xce8b);
+static_assert(sizeof(void*) != 4 || (kTileAreaWordBytes % 8 == 0 && kTileAreaWordBytes / 8 == 0xce8b));
 
 constexpr std::uint8_t kFreeArea = 0xff;
 constexpr std::uint8_t kNoOwner = 0xff;  // Tile::owner

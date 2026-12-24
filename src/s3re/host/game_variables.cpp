@@ -13,6 +13,7 @@
 #include "watcom/value_vectors.h"
 #include "game/tables.h"
 #include "host/our_data.h"
+#include "host/widen.h"
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 
@@ -70,7 +71,7 @@ constinit const GameVariable<char> g_crtDecimalPoint{0x7a580c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtDecimalPointLength{0x7a5810};  // raw-ok
 constinit const GameVariable<CrtLocaleCategory[6]> g_crtLcCategories{0x7a5930};  // raw-ok
 constinit const GameVariable<void*> g_crtLcTimeCurrent{0x7a5978};  // raw-ok
-constinit const GameVariable<std::uint8_t[0xac]> g_crtLcTimeC{0x7a5980};  // raw-ok
+constinit const GameVariable<const char* [43]> g_crtLcTimeC{0x7a5980};  // raw-ok
 constinit const GameVariable<CrtExitFn> g_crtExitRoutine{0x7a5a30};  // raw-ok
 constinit const GameVariable<std::int32_t> g_crtErrorMode{0x7a5a34};  // raw-ok
 constinit const GameVariable<CrtFile> g_crtStdout{0x7a5a70};  // raw-ok
@@ -302,8 +303,8 @@ constinit const GameVariable<std::uint32_t> g_debugSwitch{0x7e916c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_windowObjectOffset{0x7e9170};  // raw-ok
 constinit const GameVariable<framework::CWindow*> g_windowBeingCreated{0x7e9174};  // raw-ok
 constinit const GameVariable<std::uint16_t> g_emptyTextWord{0x7e9178};  // raw-ok
-constinit const GameVariable<std::uint8_t[0x78]> g_cdAudioWindows{0x7e9180};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_cdAudioWindowKey{0x7e91f8};  // raw-ok
+constinit const GameVariable<msvc6::ObjectBytes<watcom::SkipNonTempBase>> g_cdAudioWindows{0x7e9180};  // raw-ok
+constinit const GameVariable<std::uintptr_t> g_cdAudioWindowKey{0x7e91f8};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_cdAudioWindowsDestroyed{0x7e9200};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetGetLastResponseInfoA{0x7e9204};  // raw-ok
 constinit const GameVariable<void*> g_wininetInternetSetStatusCallback{0x7e9208};  // raw-ok
@@ -346,664 +347,803 @@ constinit const GameVariable<std::uintptr_t*> g_onexitBegin{0x7eaac4};  // raw-o
 
 namespace s3re::game {
 
-static_assert(0x65da24 + sizeof(decltype(g_iosBasefield.get())) <= 0x65da4c, "g_iosBasefield overlaps g_filebufOpenprot");  // raw-ok
-static_assert(0x65da4c + sizeof(decltype(g_filebufOpenprot.get())) <= 0x65da50, "g_filebufOpenprot overlaps g_filebufShNone");  // raw-ok
-static_assert(0x65da50 + sizeof(decltype(g_filebufShNone.get())) <= 0x65da54, "g_filebufShNone overlaps g_filebufShRead");  // raw-ok
-static_assert(0x65da54 + sizeof(decltype(g_filebufShRead.get())) <= 0x65da58, "g_filebufShRead overlaps g_filebufShWrite");  // raw-ok
-static_assert(0x65da58 + sizeof(decltype(g_filebufShWrite.get())) <= 0x65db90, "g_filebufShWrite overlaps g_cxxExceptionTemplate");  // raw-ok
-static_assert(0x692000 + sizeof(decltype(g_crtCppInitializers.get())) <= 0x695974, "g_crtCppInitializers overlaps g_crtCInitializers");  // raw-ok
-static_assert(0x695974 + sizeof(decltype(g_crtCInitializers.get())) <= 0x69598c, "g_crtCInitializers overlaps g_crtPreTerminators");  // raw-ok
-static_assert(0x69598c + sizeof(decltype(g_crtPreTerminators.get())) <= 0x695998, "g_crtPreTerminators overlaps g_crtTerminators");  // raw-ok
-static_assert(0x695998 + sizeof(decltype(g_crtTerminators.get())) <= 0x6970f0, "g_crtTerminators overlaps g_versionNumber");  // raw-ok
-static_assert(0x6970f0 + sizeof(decltype(g_versionNumber.get())) <= 0x6970f8, "g_versionNumber overlaps g_applicationGuid");  // raw-ok
-static_assert(0x730eec + sizeof(decltype(g_ruleNumbers.get())) <= 0x730f08, "g_ruleNumbers overlaps g_displayMode");  // raw-ok
-static_assert(0x730f08 + sizeof(decltype(g_displayMode.get())) <= 0x730f0c, "g_displayMode overlaps g_displayWidth");  // raw-ok
-static_assert(0x730f0c + sizeof(decltype(g_displayWidth.get())) <= 0x730f10, "g_displayWidth overlaps g_displayHeight");  // raw-ok
-static_assert(0x730f10 + sizeof(decltype(g_displayHeight.get())) <= 0x730f14, "g_displayHeight overlaps g_displayBitsPerPixel");  // raw-ok
-static_assert(0x730f14 + sizeof(decltype(g_displayBitsPerPixel.get())) <= 0x730f18, "g_displayBitsPerPixel overlaps g_screenWidth");  // raw-ok
-static_assert(0x730f18 + sizeof(decltype(g_screenWidth.get())) <= 0x730f1c, "g_screenWidth overlaps g_screenHeight");  // raw-ok
-static_assert(0x730f1c + sizeof(decltype(g_screenHeight.get())) <= 0x730f20, "g_screenHeight overlaps g_layout730f20");  // raw-ok
-static_assert(0x730f20 + sizeof(decltype(g_layout730f20.get())) <= 0x730f24, "g_layout730f20 overlaps g_sidebarWidth");  // raw-ok
-static_assert(0x730f24 + sizeof(decltype(g_sidebarWidth.get())) <= 0x730f28, "g_sidebarWidth overlaps g_minimapWidth");  // raw-ok
-static_assert(0x730f28 + sizeof(decltype(g_minimapWidth.get())) <= 0x730f2c, "g_minimapWidth overlaps g_minimapLeft");  // raw-ok
-static_assert(0x730f2c + sizeof(decltype(g_minimapLeft.get())) <= 0x730f30, "g_minimapLeft overlaps g_minimapTop");  // raw-ok
-static_assert(0x730f30 + sizeof(decltype(g_minimapTop.get())) <= 0x730f34, "g_minimapTop overlaps g_minimapBottom");  // raw-ok
-static_assert(0x730f34 + sizeof(decltype(g_minimapBottom.get())) <= 0x730f38, "g_minimapBottom overlaps g_uiCellSize");  // raw-ok
-static_assert(0x730f38 + sizeof(decltype(g_uiCellSize.get())) <= 0x730f3c, "g_uiCellSize overlaps g_drawOriginX");  // raw-ok
-static_assert(0x730f3c + sizeof(decltype(g_drawOriginX.get())) <= 0x730f40, "g_drawOriginX overlaps g_drawOriginY");  // raw-ok
-static_assert(0x730f40 + sizeof(decltype(g_drawOriginY.get())) <= 0x730f44, "g_drawOriginY overlaps g_landscapeExtraWidth");  // raw-ok
-static_assert(0x730f44 + sizeof(decltype(g_landscapeExtraWidth.get())) <= 0x730f48, "g_landscapeExtraWidth overlaps g_landscapeExtraHeight");  // raw-ok
-static_assert(0x730f48 + sizeof(decltype(g_landscapeExtraHeight.get())) <= 0x730f4c, "g_landscapeExtraHeight overlaps g_unk730f4c");  // raw-ok
-static_assert(0x730f4c + sizeof(decltype(g_unk730f4c.get())) <= 0x730f50, "g_unk730f4c overlaps g_unk730f50");  // raw-ok
-static_assert(0x730f50 + sizeof(decltype(g_unk730f50.get())) <= 0x730f54, "g_unk730f50 overlaps g_placeOneBuilding");  // raw-ok
-static_assert(0x730f54 + sizeof(decltype(g_placeOneBuilding.get())) <= 0x730f58, "g_placeOneBuilding overlaps g_minimapMode");  // raw-ok
-static_assert(0x730f58 + sizeof(decltype(g_minimapMode.get())) <= 0x730f5c, "g_minimapMode overlaps g_minimapShowBuildings");  // raw-ok
-static_assert(0x730f5c + sizeof(decltype(g_minimapShowBuildings.get())) <= 0x730f60, "g_minimapShowBuildings overlaps g_minimapShowSettlers");  // raw-ok
-static_assert(0x730f60 + sizeof(decltype(g_minimapShowSettlers.get())) <= 0x730f64, "g_minimapShowSettlers overlaps g_gameOutcome");  // raw-ok
-static_assert(0x730f64 + sizeof(decltype(g_gameOutcome.get())) <= 0x7312ac, "g_gameOutcome overlaps g_aiMarkBuildingTypesPending");  // raw-ok
-static_assert(0x7312ac + sizeof(decltype(g_aiMarkBuildingTypesPending.get())) <= 0x7312b0, "g_aiMarkBuildingTypesPending overlaps g_aiAgentKinds");  // raw-ok
-static_assert(0x731488 + sizeof(decltype(g_aiPlayerSetups.get())) <= 0x731a88, "g_aiPlayerSetups overlaps g_aiSameTypeDistance");  // raw-ok
-static_assert(0x735b1c + sizeof(decltype(g_protectCdCookie.get())) <= 0x735b58, "g_protectCdCookie overlaps g_protectCdImage");  // raw-ok
-static_assert(0x735b58 + sizeof(decltype(g_protectCdImage.get())) <= 0x79db58, "g_protectCdImage overlaps g_protectCdImageSize");  // raw-ok
-static_assert(0x79db58 + sizeof(decltype(g_protectCdImageSize.get())) <= 0x79db68, "g_protectCdImageSize overlaps g_protectCdExportOffset");  // raw-ok
-static_assert(0x79db68 + sizeof(decltype(g_protectCdExportOffset.get())) <= 0x79e6f0, "g_protectCdExportOffset overlaps g_directXTimeouts");  // raw-ok
-static_assert(0x7a0c00 + sizeof(decltype(g_soundDuplicateCounter.get())) <= 0x7a12ac, "g_soundDuplicateCounter overlaps g_cpuidUsable");  // raw-ok
-static_assert(0x7a12ac + sizeof(decltype(g_cpuidUsable.get())) <= 0x7a12b0, "g_cpuidUsable overlaps g_cpuName");  // raw-ok
-static_assert(0x7a12b0 + sizeof(decltype(g_cpuName.get())) <= 0x7a2b58, "g_cpuName overlaps g_ditherMasks");  // raw-ok
-static_assert(0x7a4030 + sizeof(decltype(g_skipListRandomBitsLeft.get())) <= 0x7a42b4, "g_skipListRandomBitsLeft overlaps g_win32Timeouts");  // raw-ok
-static_assert(0x7a5760 + sizeof(decltype(g_crtNlgDestination.get())) <= 0x7a5778, "g_crtNlgDestination overlaps g_crtFpInit");  // raw-ok
-static_assert(0x7a5778 + sizeof(decltype(g_crtFpInit.get())) <= 0x7a5808, "g_crtFpInit overlaps g_mbCurMax");  // raw-ok
-static_assert(0x7a5808 + sizeof(decltype(g_mbCurMax.get())) <= 0x7a580c, "g_mbCurMax overlaps g_crtDecimalPoint");  // raw-ok
-static_assert(0x7a580c + sizeof(decltype(g_crtDecimalPoint.get())) <= 0x7a5810, "g_crtDecimalPoint overlaps g_crtDecimalPointLength");  // raw-ok
-static_assert(0x7a5810 + sizeof(decltype(g_crtDecimalPointLength.get())) <= 0x7a5930, "g_crtDecimalPointLength overlaps g_crtLcCategories");  // raw-ok
-static_assert(0x7a5930 + sizeof(decltype(g_crtLcCategories.get())) <= 0x7a5978, "g_crtLcCategories overlaps g_crtLcTimeCurrent");  // raw-ok
-static_assert(0x7a5978 + sizeof(decltype(g_crtLcTimeCurrent.get())) <= 0x7a5980, "g_crtLcTimeCurrent overlaps g_crtLcTimeC");  // raw-ok
-static_assert(0x7a5980 + sizeof(decltype(g_crtLcTimeC.get())) <= 0x7a5a30, "g_crtLcTimeC overlaps g_crtExitRoutine");  // raw-ok
-static_assert(0x7a5a30 + sizeof(decltype(g_crtExitRoutine.get())) <= 0x7a5a34, "g_crtExitRoutine overlaps g_crtErrorMode");  // raw-ok
-static_assert(0x7a5a34 + sizeof(decltype(g_crtErrorMode.get())) <= 0x7a5a70, "g_crtErrorMode overlaps g_crtStdout");  // raw-ok
-static_assert(0x7a5a70 + sizeof(decltype(g_crtStdout.get())) <= 0x7a5a90, "g_crtStdout overlaps g_crtStderr");  // raw-ok
-static_assert(0x7a5a90 + sizeof(decltype(g_crtStderr.get())) <= 0x7a5d24, "g_crtStderr overlaps g_crtFloatConvert");  // raw-ok
-static_assert(0x7a5d24 + sizeof(decltype(g_crtFloatConvert.get())) <= 0x7a5d28, "g_crtFloatConvert overlaps g_crtCropZeros");  // raw-ok
-static_assert(0x7a5d28 + sizeof(decltype(g_crtCropZeros.get())) <= 0x7a5d2c, "g_crtCropZeros overlaps g_crtFloatAssign");  // raw-ok
-static_assert(0x7a5d2c + sizeof(decltype(g_crtFloatAssign.get())) <= 0x7a5d30, "g_crtFloatAssign overlaps g_crtForceDecimalPoint");  // raw-ok
-static_assert(0x7a5d30 + sizeof(decltype(g_crtForceDecimalPoint.get())) <= 0x7a5d34, "g_crtForceDecimalPoint overlaps g_crtPositive");  // raw-ok
-static_assert(0x7a5d34 + sizeof(decltype(g_crtPositive.get())) <= 0x7a5d38, "g_crtPositive overlaps g_crtLongDoubleConvert");  // raw-ok
-static_assert(0x7a5d38 + sizeof(decltype(g_crtLongDoubleConvert.get())) <= 0x7a5e00, "g_crtLongDoubleConvert overlaps g_crtNullString");  // raw-ok
-static_assert(0x7a5e00 + sizeof(decltype(g_crtNullString.get())) <= 0x7a5e04, "g_crtNullString overlaps g_crtWideNullString");  // raw-ok
-static_assert(0x7a5e04 + sizeof(decltype(g_crtWideNullString.get())) <= 0x7a5e08, "g_crtWideNullString overlaps g_crtOsErrors");  // raw-ok
-static_assert(0x7a5f80 + sizeof(decltype(g_pctype.get())) <= 0x7a5f84, "g_pctype overlaps g_crtPwctype");  // raw-ok
-static_assert(0x7a5f84 + sizeof(decltype(g_crtPwctype.get())) <= 0x7a5f88, "g_crtPwctype overlaps g_crtCtypeC");  // raw-ok
-static_assert(0x7a618c + sizeof(decltype(g_crtTimezone.get())) <= 0x7a6190, "g_crtTimezone overlaps g_crtDaylight");  // raw-ok
-static_assert(0x7a6190 + sizeof(decltype(g_crtDaylight.get())) <= 0x7a6194, "g_crtDaylight overlaps g_crtDstBias");  // raw-ok
-static_assert(0x7a6194 + sizeof(decltype(g_crtDstBias.get())) <= 0x7a6218, "g_crtDstBias overlaps g_crtTzName");  // raw-ok
-static_assert(0x7a6218 + sizeof(decltype(g_crtTzName.get())) <= 0x7a6240, "g_crtTzName overlaps g_crtMbRangeFlags");  // raw-ok
-static_assert(0x7a7708 + sizeof(decltype(g_convertGfxArgument.get())) <= 0x7a7718, "g_convertGfxArgument overlaps g_fileConvertExeName");  // raw-ok
-static_assert(0x7a7718 + sizeof(decltype(g_fileConvertExeName.get())) <= 0x7a7728, "g_fileConvertExeName overlaps g_s3ExeName");  // raw-ok
-static_assert(0x7a7728 + sizeof(decltype(g_s3ExeName.get())) <= 0x7a7738, "g_s3ExeName overlaps g_updateExeName");  // raw-ok
-static_assert(0x7a7738 + sizeof(decltype(g_updateExeName.get())) <= 0x7a7748, "g_updateExeName overlaps g_patchConvertValueName");  // raw-ok
-static_assert(0x7a7748 + sizeof(decltype(g_patchConvertValueName.get())) <= 0x7a7758, "g_patchConvertValueName overlaps g_patchValue7a7758Name");  // raw-ok
-static_assert(0x7a7758 + sizeof(decltype(g_patchValue7a7758Name.get())) <= 0x7a7768, "g_patchValue7a7758Name overlaps g_patchKeyNameValueName");  // raw-ok
-static_assert(0x7a7768 + sizeof(decltype(g_patchKeyNameValueName.get())) <= 0x7a7778, "g_patchKeyNameValueName overlaps g_patchInPatchValueName");  // raw-ok
-static_assert(0x7a7778 + sizeof(decltype(g_patchInPatchValueName.get())) <= 0x7a7788, "g_patchInPatchValueName overlaps g_patchDoneValueName");  // raw-ok
-static_assert(0x7a7788 + sizeof(decltype(g_patchDoneValueName.get())) <= 0x7a7798, "g_patchDoneValueName overlaps g_patchFileValueName");  // raw-ok
-static_assert(0x7a7798 + sizeof(decltype(g_patchFileValueName.get())) <= 0x7a7808, "g_patchFileValueName overlaps g_patchesKeyPath");  // raw-ok
-static_assert(0x7a7808 + sizeof(decltype(g_patchesKeyPath.get())) <= 0x7a7838, "g_patchesKeyPath overlaps g_patchBaseKey");  // raw-ok
-static_assert(0x7a7838 + sizeof(decltype(g_patchBaseKey.get())) <= 0x7a7870, "g_patchBaseKey overlaps g_appMutexName");  // raw-ok
-static_assert(0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a00, "g_appMutexName overlaps g_cdAudio");  // raw-ok
-static_assert(0x7a7a00 + sizeof(decltype(g_cdAudio.get())) <= 0x7a7a18, "g_cdAudio overlaps g_gameSettings");  // raw-ok
-static_assert(0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
-static_assert(0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
-static_assert(0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c90, "g_gameFolder overlaps g_mouseTypeChanged");  // raw-ok
-static_assert(0x7a7c90 + sizeof(decltype(g_mouseTypeChanged.get())) <= 0x7a7c98, "g_mouseTypeChanged overlaps g_defaultIndexServer");  // raw-ok
-static_assert(0x7a7c98 + sizeof(decltype(g_defaultIndexServer.get())) <= 0x7a7ca8, "g_defaultIndexServer overlaps g_newbieValueName");  // raw-ok
-static_assert(0x7a7ca8 + sizeof(decltype(g_newbieValueName.get())) <= 0x7a7cb8, "g_newbieValueName overlaps g_clanFlagValueName");  // raw-ok
-static_assert(0x7a7cb8 + sizeof(decltype(g_clanFlagValueName.get())) <= 0x7a7cc8, "g_clanFlagValueName overlaps g_tipsAndTricksValueName");  // raw-ok
-static_assert(0x7a7cc8 + sizeof(decltype(g_tipsAndTricksValueName.get())) <= 0x7a7cd8, "g_tipsAndTricksValueName overlaps g_campaignsPlusValueName");  // raw-ok
-static_assert(0x7a7cd8 + sizeof(decltype(g_campaignsPlusValueName.get())) <= 0x7a7ce8, "g_campaignsPlusValueName overlaps g_campaignsValueName");  // raw-ok
-static_assert(0x7a7ce8 + sizeof(decltype(g_campaignsValueName.get())) <= 0x7a7cf8, "g_campaignsValueName overlaps g_languageValueName");  // raw-ok
-static_assert(0x7a7cf8 + sizeof(decltype(g_languageValueName.get())) <= 0x7a7d08, "g_languageValueName overlaps g_goldValueName");  // raw-ok
-static_assert(0x7a7d08 + sizeof(decltype(g_goldValueName.get())) <= 0x7a7d18, "g_goldValueName overlaps g_plusValueName");  // raw-ok
-static_assert(0x7a7d18 + sizeof(decltype(g_plusValueName.get())) <= 0x7a7d28, "g_plusValueName overlaps g_missionValueName");  // raw-ok
-static_assert(0x7a7d28 + sizeof(decltype(g_missionValueName.get())) <= 0x7a7d38, "g_missionValueName overlaps g_bannerSubIdValueName");  // raw-ok
-static_assert(0x7a7d38 + sizeof(decltype(g_bannerSubIdValueName.get())) <= 0x7a7d48, "g_bannerSubIdValueName overlaps g_bannerIdValueName");  // raw-ok
-static_assert(0x7a7d48 + sizeof(decltype(g_bannerIdValueName.get())) <= 0x7a7d58, "g_bannerIdValueName overlaps g_seedValueName");  // raw-ok
-static_assert(0x7a7d58 + sizeof(decltype(g_seedValueName.get())) <= 0x7a7d68, "g_seedValueName overlaps g_clsidKeyPath");  // raw-ok
-static_assert(0x7a7d68 + sizeof(decltype(g_clsidKeyPath.get())) <= 0x7a7d78, "g_clsidKeyPath overlaps g_fontSizeValueName");  // raw-ok
-static_assert(0x7a7d78 + sizeof(decltype(g_fontSizeValueName.get())) <= 0x7a7d88, "g_fontSizeValueName overlaps g_fontValueName");  // raw-ok
-static_assert(0x7a7d88 + sizeof(decltype(g_fontValueName.get())) <= 0x7a7d98, "g_fontValueName overlaps g_firstLogonValueName");  // raw-ok
-static_assert(0x7a7d98 + sizeof(decltype(g_firstLogonValueName.get())) <= 0x7a7da8, "g_firstLogonValueName overlaps g_gameZoneSelectionValueName");  // raw-ok
-static_assert(0x7a7da8 + sizeof(decltype(g_gameZoneSelectionValueName.get())) <= 0x7a7db8, "g_gameZoneSelectionValueName overlaps g_messageLevelValueName");  // raw-ok
-static_assert(0x7a7db8 + sizeof(decltype(g_messageLevelValueName.get())) <= 0x7a7dc8, "g_messageLevelValueName overlaps g_introValueName");  // raw-ok
-static_assert(0x7a7dc8 + sizeof(decltype(g_introValueName.get())) <= 0x7a7dd8, "g_introValueName overlaps g_videoFormatValueName");  // raw-ok
-static_assert(0x7a7dd8 + sizeof(decltype(g_videoFormatValueName.get())) <= 0x7a7de8, "g_videoFormatValueName overlaps g_cdAudioValueName");  // raw-ok
-static_assert(0x7a7de8 + sizeof(decltype(g_cdAudioValueName.get())) <= 0x7a7df8, "g_cdAudioValueName overlaps g_soundFormatValueName");  // raw-ok
-static_assert(0x7a7df8 + sizeof(decltype(g_soundFormatValueName.get())) <= 0x7a7e08, "g_soundFormatValueName overlaps g_buildHelpValueName");  // raw-ok
-static_assert(0x7a7e08 + sizeof(decltype(g_buildHelpValueName.get())) <= 0x7a7e18, "g_buildHelpValueName overlaps g_scrollSpeedValueName");  // raw-ok
-static_assert(0x7a7e18 + sizeof(decltype(g_scrollSpeedValueName.get())) <= 0x7a7e28, "g_scrollSpeedValueName overlaps g_scrollModeValueName");  // raw-ok
-static_assert(0x7a7e28 + sizeof(decltype(g_scrollModeValueName.get())) <= 0x7a7e38, "g_scrollModeValueName overlaps g_fogSpeedValueName");  // raw-ok
-static_assert(0x7a7e38 + sizeof(decltype(g_fogSpeedValueName.get())) <= 0x7a7e48, "g_fogSpeedValueName overlaps g_resolutionValueName");  // raw-ok
-static_assert(0x7a7e48 + sizeof(decltype(g_resolutionValueName.get())) <= 0x7a7e58, "g_resolutionValueName overlaps g_gdiMouseValueName");  // raw-ok
-static_assert(0x7a7e58 + sizeof(decltype(g_gdiMouseValueName.get())) <= 0x7a7e68, "g_gdiMouseValueName overlaps g_systemBackBufferValueName");  // raw-ok
-static_assert(0x7a7e68 + sizeof(decltype(g_systemBackBufferValueName.get())) <= 0x7a7f48, "g_systemBackBufferValueName overlaps g_waitVBlankValueName");  // raw-ok
-static_assert(0x7a7f48 + sizeof(decltype(g_waitVBlankValueName.get())) <= 0x7a7f58, "g_waitVBlankValueName overlaps g_noAlphaValueName");  // raw-ok
-static_assert(0x7a7f58 + sizeof(decltype(g_noAlphaValueName.get())) <= 0x7a7f68, "g_noAlphaValueName overlaps g_noFlipValueName");  // raw-ok
-static_assert(0x7a7f68 + sizeof(decltype(g_noFlipValueName.get())) <= 0x7a7f78, "g_noFlipValueName overlaps g_playerNameValueName");  // raw-ok
-static_assert(0x7a7f78 + sizeof(decltype(g_playerNameValueName.get())) <= 0x7a7f88, "g_playerNameValueName overlaps g_serialValueName");  // raw-ok
-static_assert(0x7a7f88 + sizeof(decltype(g_serialValueName.get())) <= 0x7a7fa8, "g_serialValueName overlaps g_indexServerKeyPath");  // raw-ok
-static_assert(0x7a7fa8 + sizeof(decltype(g_indexServerKeyPath.get())) <= 0x7a7fb8, "g_indexServerKeyPath overlaps g_settingsKeyPath");  // raw-ok
-static_assert(0x7a7fb8 + sizeof(decltype(g_settingsKeyPath.get())) <= 0x7a7fc8, "g_settingsKeyPath overlaps g_settingsBaseKey");  // raw-ok
-static_assert(0x7a7fc8 + sizeof(decltype(g_settingsBaseKey.get())) <= 0x7a7ff8, "g_settingsBaseKey overlaps g_gfxGroupSet");  // raw-ok
-static_assert(0x7a7ff8 + sizeof(decltype(g_gfxGroupSet.get())) <= 0x7a8000, "g_gfxGroupSet overlaps g_buildInfo");  // raw-ok
-static_assert(0x7a8000 + sizeof(decltype(g_buildInfo.get())) <= 0x7a8008, "g_buildInfo overlaps g_drawSetupByte");  // raw-ok
-static_assert(0x7a8008 + sizeof(decltype(g_drawSetupByte.get())) <= 0x7a8009, "g_drawSetupByte overlaps g_optionNetMon");  // raw-ok
-static_assert(0x7a8009 + sizeof(decltype(g_optionNetMon.get())) <= 0x7a800a, "g_optionNetMon overlaps g_optionRecord");  // raw-ok
-static_assert(0x7a800a + sizeof(decltype(g_optionRecord.get())) <= 0x7a800b, "g_optionRecord overlaps g_optionPlay");  // raw-ok
-static_assert(0x7a800b + sizeof(decltype(g_optionPlay.get())) <= 0x7a800c, "g_optionPlay overlaps g_graphicsDataLock");  // raw-ok
-static_assert(0x7a800c + sizeof(decltype(g_graphicsDataLock.get())) <= 0x7a8010, "g_graphicsDataLock overlaps g_gfxData");  // raw-ok
-static_assert(0x7a8010 + sizeof(decltype(g_gfxData.get())) <= 0x7a8014, "g_gfxData overlaps g_soundData");  // raw-ok
-static_assert(0x7a8014 + sizeof(decltype(g_soundData.get())) <= 0x7a8018, "g_soundData overlaps g_optionDemo");  // raw-ok
-static_assert(0x7a8018 + sizeof(decltype(g_optionDemo.get())) <= 0x7a8019, "g_optionDemo overlaps g_optionNoPatch");  // raw-ok
-static_assert(0x7a8019 + sizeof(decltype(g_optionNoPatch.get())) <= 0x7a8020, "g_optionNoPatch overlaps g_dialogPixelFormat");  // raw-ok
-static_assert(0x7a8020 + sizeof(decltype(g_dialogPixelFormat.get())) <= 0x7a8040, "g_dialogPixelFormat overlaps g_dialogFontHandlesDestroyed");  // raw-ok
-static_assert(0x7a8040 + sizeof(decltype(g_dialogFontHandlesDestroyed.get())) <= 0x7a8048, "g_dialogFontHandlesDestroyed overlaps g_dialogFontHandles");  // raw-ok
-static_assert(0x7a8048 + sizeof(decltype(g_dialogFontHandles.get())) <= 0x7a8064, "g_dialogFontHandles overlaps g_dialogColors");  // raw-ok
-static_assert(0x7a8064 + sizeof(decltype(g_dialogColors.get())) <= 0x7a809c, "g_dialogColors overlaps g_dialogFonts");  // raw-ok
-static_assert(0x7a809c + sizeof(decltype(g_dialogFonts.get())) <= 0x7a8238, "g_dialogFonts overlaps g_dialogGraphicsData");  // raw-ok
-static_assert(0x7a8238 + sizeof(decltype(g_dialogGraphicsData.get())) <= 0x7a823c, "g_dialogGraphicsData overlaps g_dialogSurface");  // raw-ok
-static_assert(0x7a823c + sizeof(decltype(g_dialogSurface.get())) <= 0x7a8240, "g_dialogSurface overlaps g_dialogPen");  // raw-ok
-static_assert(0x7a8240 + sizeof(decltype(g_dialogPen.get())) <= 0x7a8244, "g_dialogPen overlaps g_openDropdown");  // raw-ok
-static_assert(0x7a8244 + sizeof(decltype(g_openDropdown.get())) <= 0x7a8248, "g_openDropdown overlaps g_setupWideText");  // raw-ok
-static_assert(0x7a8248 + sizeof(decltype(g_setupWideText.get())) <= 0x7a8680, "g_setupWideText overlaps g_randomMapName");  // raw-ok
-static_assert(0x7a8680 + sizeof(decltype(g_randomMapName.get())) <= 0x7a8dd0, "g_randomMapName overlaps g_windowProcDepth");  // raw-ok
-static_assert(0x7a8dd0 + sizeof(decltype(g_windowProcDepth.get())) <= 0x7a8dd4, "g_windowProcDepth overlaps g_windowProcMessage");  // raw-ok
-static_assert(0x7a8dd4 + sizeof(decltype(g_windowProcMessage.get())) <= 0x7a8f38, "g_windowProcMessage overlaps g_savedGameName");  // raw-ok
-static_assert(0x7a8f38 + sizeof(decltype(g_savedGameName.get())) <= 0x7a9108, "g_savedGameName overlaps g_ftpVersionValueName");  // raw-ok
-static_assert(0x7a9108 + sizeof(decltype(g_ftpVersionValueName.get())) <= 0x7a9138, "g_ftpVersionValueName overlaps g_ftpInstalledValueName");  // raw-ok
-static_assert(0x7a9138 + sizeof(decltype(g_ftpInstalledValueName.get())) <= 0x7a9148, "g_ftpInstalledValueName overlaps g_ftpFileNameValueName");  // raw-ok
-static_assert(0x7a9148 + sizeof(decltype(g_ftpFileNameValueName.get())) <= 0x7a9158, "g_ftpFileNameValueName overlaps g_ftpPatchIdValueName");  // raw-ok
-static_assert(0x7a9158 + sizeof(decltype(g_ftpPatchIdValueName.get())) <= 0x7a91b8, "g_ftpPatchIdValueName overlaps g_ftpPatchesKeyPath");  // raw-ok
-static_assert(0x7a91b8 + sizeof(decltype(g_ftpPatchesKeyPath.get())) <= 0x7a91e8, "g_ftpPatchesKeyPath overlaps g_ftpBaseKey");  // raw-ok
-static_assert(0x7a91e8 + sizeof(decltype(g_ftpBaseKey.get())) <= 0x7a9648, "g_ftpBaseKey overlaps g_tutorialMapName");  // raw-ok
-static_assert(0x7a9648 + sizeof(decltype(g_tutorialMapName.get())) <= 0x7a9658, "g_tutorialMapName overlaps g_mapDirSavedMulti");  // raw-ok
-static_assert(0x7a9658 + sizeof(decltype(g_mapDirSavedMulti.get())) <= 0x7a9668, "g_mapDirSavedMulti overlaps g_mapDirUser");  // raw-ok
-static_assert(0x7a9668 + sizeof(decltype(g_mapDirUser.get())) <= 0x7a9678, "g_mapDirUser overlaps g_mapDirMulti");  // raw-ok
-static_assert(0x7a9678 + sizeof(decltype(g_mapDirMulti.get())) <= 0x7a9688, "g_mapDirMulti overlaps g_mapDirSingle");  // raw-ok
-static_assert(0x7a9688 + sizeof(decltype(g_mapDirSingle.get())) <= 0x7a96a8, "g_mapDirSingle overlaps g_randomMapFolder");  // raw-ok
-static_assert(0x7a96a8 + sizeof(decltype(g_randomMapFolder.get())) <= 0x7a9808, "g_randomMapFolder overlaps g_amazonsCdMarker");  // raw-ok
-static_assert(0x7a9808 + sizeof(decltype(g_amazonsCdMarker.get())) <= 0x7a9d98, "g_amazonsCdMarker overlaps g_pathPhase");  // raw-ok
-static_assert(0x7a9d98 + sizeof(decltype(g_pathPhase.get())) <= 0x7ace60, "g_pathPhase overlaps g_pileClaimsCursor");  // raw-ok
-static_assert(0x7ace60 + sizeof(decltype(g_pileClaimsCursor.get())) <= 0x7ace62, "g_pileClaimsCursor overlaps g_simulationPaused");  // raw-ok
-static_assert(0x7ace62 + sizeof(decltype(g_simulationPaused.get())) <= 0x7ace64, "g_simulationPaused overlaps g_playerColourIndex");  // raw-ok
-static_assert(0x7ace64 + sizeof(decltype(g_playerColourIndex.get())) <= 0x7ace90, "g_playerColourIndex overlaps g_playerColours");  // raw-ok
-static_assert(0x7ace90 + sizeof(decltype(g_playerColours.get())) <= 0x7acf80, "g_playerColours overlaps g_configDword80");  // raw-ok
-static_assert(0x7acf80 + sizeof(decltype(g_configDword80.get())) <= 0x7acf84, "g_configDword80 overlaps g_scrollSpeed");  // raw-ok
-static_assert(0x7acf84 + sizeof(decltype(g_scrollSpeed.get())) <= 0x7acfa4, "g_scrollSpeed overlaps g_activePlayerCount");  // raw-ok
-static_assert(0x7acfa4 + sizeof(decltype(g_activePlayerCount.get())) <= 0x7acfa8, "g_activePlayerCount overlaps g_playerInfo");  // raw-ok
-static_assert(0x7acfa8 + sizeof(decltype(g_playerInfo.get())) <= 0x7ad4f8, "g_playerInfo overlaps g_minimapSliceDirty");  // raw-ok
-static_assert(0x7ad4f8 + sizeof(decltype(g_minimapSliceDirty.get())) <= 0x7ad5f8, "g_minimapSliceDirty overlaps g_settlerGroupChanged");  // raw-ok
-static_assert(0x7ad5f8 + sizeof(decltype(g_settlerGroupChanged.get())) <= 0x7ad620, "g_settlerGroupChanged overlaps g_settlerGroups");  // raw-ok
-static_assert(0x7ad620 + sizeof(decltype(g_settlerGroups.get())) <= 0x7ade08, "g_settlerGroups overlaps g_hitAreas");  // raw-ok
-static_assert(0x7ade08 + sizeof(decltype(g_hitAreas.get())) <= 0x7deb48, "g_hitAreas overlaps g_flag7deb48");  // raw-ok
-static_assert(0x7deb48 + sizeof(decltype(g_flag7deb48.get())) <= 0x7deb49, "g_flag7deb48 overlaps g_showBuildCosts");  // raw-ok
-static_assert(0x7deb49 + sizeof(decltype(g_showBuildCosts.get())) <= 0x7deb4c, "g_showBuildCosts overlaps g_unk7deb4c");  // raw-ok
-static_assert(0x7deb4c + sizeof(decltype(g_unk7deb4c.get())) <= 0x7deb50, "g_unk7deb4c overlaps g_global7deb50");  // raw-ok
-static_assert(0x7deb50 + sizeof(decltype(g_global7deb50.get())) <= 0x7deb54, "g_global7deb50 overlaps g_victoryProtectActive");  // raw-ok
-static_assert(0x7deb54 + sizeof(decltype(g_victoryProtectActive.get())) <= 0x7deb55, "g_victoryProtectActive overlaps g_worldUpdateDisabled");  // raw-ok
-static_assert(0x7deb55 + sizeof(decltype(g_worldUpdateDisabled.get())) <= 0x7deb58, "g_worldUpdateDisabled overlaps g_syncChecksums");  // raw-ok
-static_assert(0x7deb58 + sizeof(decltype(g_syncChecksums.get())) <= 0x7dfb58, "g_syncChecksums overlaps g_syncRandomHistory");  // raw-ok
-static_assert(0x7dfb58 + sizeof(decltype(g_syncRandomHistory.get())) <= 0x7dfb98, "g_syncRandomHistory overlaps g_dragStartY");  // raw-ok
-static_assert(0x7dfb98 + sizeof(decltype(g_dragStartY.get())) <= 0x7dfb9c, "g_dragStartY overlaps g_dragStartX");  // raw-ok
-static_assert(0x7dfb9c + sizeof(decltype(g_dragStartX.get())) <= 0x7dfba0, "g_dragStartX overlaps g_pixelFormat");  // raw-ok
-static_assert(0x7dfba0 + sizeof(decltype(g_pixelFormat.get())) <= 0x7dfbb8, "g_pixelFormat overlaps g_pixelMasks");  // raw-ok
-static_assert(0x7dfbb8 + sizeof(decltype(g_pixelMasks.get())) <= 0x7dfd28, "g_pixelMasks overlaps g_unk7dfd28");  // raw-ok
-static_assert(0x7dfd28 + sizeof(decltype(g_unk7dfd28.get())) <= 0x7dfd2c, "g_unk7dfd28 overlaps g_stepCountdown");  // raw-ok
-static_assert(0x7dfd2c + sizeof(decltype(g_stepCountdown.get())) <= 0x7dfd30, "g_stepCountdown overlaps g_fastForwarding");  // raw-ok
-static_assert(0x7dfd30 + sizeof(decltype(g_fastForwarding.get())) <= 0x7dfd34, "g_fastForwarding overlaps g_dragSelecting");  // raw-ok
-static_assert(0x7dfd34 + sizeof(decltype(g_dragSelecting.get())) <= 0x7dfd38, "g_dragSelecting overlaps g_lastMouseX");  // raw-ok
-static_assert(0x7dfd38 + sizeof(decltype(g_lastMouseX.get())) <= 0x7dfd3c, "g_lastMouseX overlaps g_lastMouseY");  // raw-ok
-static_assert(0x7dfd3c + sizeof(decltype(g_lastMouseY.get())) <= 0x7dfd40, "g_lastMouseY overlaps g_unk7dfd40");  // raw-ok
-static_assert(0x7dfd40 + sizeof(decltype(g_unk7dfd40.get())) <= 0x7dfd44, "g_unk7dfd40 overlaps g_logicStartState");  // raw-ok
-static_assert(0x7dfd44 + sizeof(decltype(g_logicStartState.get())) <= 0x7dfd48, "g_logicStartState overlaps g_gameTick");  // raw-ok
-static_assert(0x7dfd48 + sizeof(decltype(g_gameTick.get())) <= 0x7dfd4c, "g_gameTick overlaps g_lastDrawnTick");  // raw-ok
-static_assert(0x7dfd4c + sizeof(decltype(g_lastDrawnTick.get())) <= 0x7dfd50, "g_lastDrawnTick overlaps g_lastSaveTick");  // raw-ok
-static_assert(0x7dfd50 + sizeof(decltype(g_lastSaveTick.get())) <= 0x7dfd58, "g_lastSaveTick overlaps g_layout7dfd58");  // raw-ok
-static_assert(0x7dfd58 + sizeof(decltype(g_layout7dfd58.get())) <= 0x7dfd5c, "g_layout7dfd58 overlaps g_hitAreaReadCount");  // raw-ok
-static_assert(0x7dfd5c + sizeof(decltype(g_hitAreaReadCount.get())) <= 0x7dfd60, "g_hitAreaReadCount overlaps g_hitAreaDrawCount");  // raw-ok
-static_assert(0x7dfd60 + sizeof(decltype(g_hitAreaDrawCount.get())) <= 0x7dfd64, "g_hitAreaDrawCount overlaps g_hitAreaReadHalf");  // raw-ok
-static_assert(0x7dfd64 + sizeof(decltype(g_hitAreaReadHalf.get())) <= 0x7dfd68, "g_hitAreaReadHalf overlaps g_currentSettlerGroup");  // raw-ok
-static_assert(0x7dfd68 + sizeof(decltype(g_currentSettlerGroup.get())) <= 0x7dfd6c, "g_currentSettlerGroup overlaps g_selectedBuilding");  // raw-ok
-static_assert(0x7dfd6c + sizeof(decltype(g_selectedBuilding.get())) <= 0x7dfd70, "g_selectedBuilding overlaps g_rightDownTime");  // raw-ok
-static_assert(0x7dfd70 + sizeof(decltype(g_rightDownTime.get())) <= 0x7dfd74, "g_rightDownTime overlaps g_unk7dfd74");  // raw-ok
-static_assert(0x7dfd74 + sizeof(decltype(g_unk7dfd74.get())) <= 0x7dfd78, "g_unk7dfd74 overlaps g_unk7dfd78");  // raw-ok
-static_assert(0x7dfd78 + sizeof(decltype(g_unk7dfd78.get())) <= 0x7dfd7c, "g_unk7dfd78 overlaps g_unk7dfd7c");  // raw-ok
-static_assert(0x7dfd7c + sizeof(decltype(g_unk7dfd7c.get())) <= 0x7dfd80, "g_unk7dfd7c overlaps g_scrollMode");  // raw-ok
-static_assert(0x7dfd80 + sizeof(decltype(g_scrollMode.get())) <= 0x7dfd84, "g_scrollMode overlaps g_revealMap");  // raw-ok
-static_assert(0x7dfd84 + sizeof(decltype(g_revealMap.get())) <= 0x7dfd88, "g_revealMap overlaps g_panelInputGoods");  // raw-ok
-static_assert(0x7dfd88 + sizeof(decltype(g_panelInputGoods.get())) <= 0x7dfd98, "g_panelInputGoods overlaps g_panelInputColumns");  // raw-ok
-static_assert(0x7dfd98 + sizeof(decltype(g_panelInputColumns.get())) <= 0x7dfda8, "g_panelInputColumns overlaps g_cheatMode");  // raw-ok
-static_assert(0x7dfda8 + sizeof(decltype(g_cheatMode.get())) <= 0x7dfdac, "g_cheatMode overlaps g_cheatKeys");  // raw-ok
-static_assert(0x7dfdac + sizeof(decltype(g_cheatKeys.get())) <= 0x7dfdb0, "g_cheatKeys overlaps g_campaignMission");  // raw-ok
-static_assert(0x7dfdb0 + sizeof(decltype(g_campaignMission.get())) <= 0x7e02f0, "g_campaignMission overlaps g_aiPlayersTakingPart");  // raw-ok
-static_assert(0x7e02f0 + sizeof(decltype(g_aiPlayersTakingPart.get())) <= 0x7e0568, "g_aiPlayersTakingPart overlaps g_aiEvaLandRefCount");  // raw-ok
-static_assert(0x7e0568 + sizeof(decltype(g_aiEvaLandRefCount.get())) <= 0x7e056c, "g_aiEvaLandRefCount overlaps g_aiEvaLand");  // raw-ok
-static_assert(0x7e056c + sizeof(decltype(g_aiEvaLand.get())) <= 0x7e0570, "g_aiEvaLand overlaps g_aiSiteTreeNil");  // raw-ok
-static_assert(0x7e0570 + sizeof(decltype(g_aiSiteTreeNil.get())) <= 0x7e0574, "g_aiSiteTreeNil overlaps g_aiSiteTreeNilRefs");  // raw-ok
-static_assert(0x7e0574 + sizeof(decltype(g_aiSiteTreeNilRefs.get())) <= 0x7e0578, "g_aiSiteTreeNilRefs overlaps g_aiCensusCursor");  // raw-ok
-static_assert(0x7e0578 + sizeof(decltype(g_aiCensusCursor.get())) <= 0x7e06e0, "g_aiCensusCursor overlaps g_aiCensusStep");  // raw-ok
-static_assert(0x7e06e0 + sizeof(decltype(g_aiCensusStep.get())) <= 0x7e1280, "g_aiCensusStep overlaps g_aiStonecutterSlopes");  // raw-ok
-static_assert(0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get())) <= 0x7e1300, "g_aiStonecutterSlopes overlaps g_aiWoodcutterSlopes");  // raw-ok
-static_assert(0x7e1300 + sizeof(decltype(g_aiWoodcutterSlopes.get())) <= 0x7e1380, "g_aiWoodcutterSlopes overlaps g_aiResidenceSlopes");  // raw-ok
-static_assert(0x7e1380 + sizeof(decltype(g_aiResidenceSlopes.get())) <= 0x7e2eb0, "g_aiResidenceSlopes overlaps g_aiPlayerData");  // raw-ok
-static_assert(0x7e2eb0 + sizeof(decltype(g_aiPlayerData.get())) <= 0x7e2eb4, "g_aiPlayerData overlaps g_aiPlayerSetup");  // raw-ok
-static_assert(0x7e2eb4 + sizeof(decltype(g_aiPlayerSetup.get())) <= 0x7e2eb8, "g_aiPlayerSetup overlaps g_aiPlayerNumber");  // raw-ok
-static_assert(0x7e2eb8 + sizeof(decltype(g_aiPlayerNumber.get())) <= 0x7e3130, "g_aiPlayerNumber overlaps g_aiPlayer");  // raw-ok
-static_assert(0x7e3130 + sizeof(decltype(g_aiPlayer.get())) <= 0x7e3134, "g_aiPlayer overlaps g_aiLandEvaluation");  // raw-ok
-static_assert(0x7e3134 + sizeof(decltype(g_aiLandEvaluation.get())) <= 0x7e3408, "g_aiLandEvaluation overlaps g_aiWorld");  // raw-ok
-static_assert(0x7e3408 + sizeof(decltype(g_aiWorld.get())) <= 0x7e340c, "g_aiWorld overlaps g_aiUnk7e340c");  // raw-ok
-static_assert(0x7e340c + sizeof(decltype(g_aiUnk7e340c.get())) <= 0x7e3410, "g_aiUnk7e340c overlaps g_aiMilitaryResetRequest");  // raw-ok
-static_assert(0x7e3410 + sizeof(decltype(g_aiMilitaryResetRequest.get())) <= 0x7e3412, "g_aiMilitaryResetRequest overlaps g_aiMapSizeY");  // raw-ok
-static_assert(0x7e3412 + sizeof(decltype(g_aiMapSizeY.get())) <= 0x7e3414, "g_aiMapSizeY overlaps g_aiMapSizeX");  // raw-ok
-static_assert(0x7e3414 + sizeof(decltype(g_aiMapSizeX.get())) <= 0x7e3688, "g_aiMapSizeX overlaps g_aiHunterVectors");  // raw-ok
-static_assert(0x7e3688 + sizeof(decltype(g_aiHunterVectors.get())) <= 0x7e37c8, "g_aiHunterVectors overlaps g_aiMilitaryQueue");  // raw-ok
-static_assert(0x7e37c8 + sizeof(decltype(g_aiMilitaryQueue.get())) <= 0x7e37d0, "g_aiMilitaryQueue overlaps g_aiGroupOrders");  // raw-ok
-static_assert(0x7e37d0 + sizeof(decltype(g_aiGroupOrders.get())) <= 0x7e58c8, "g_aiGroupOrders overlaps g_aiArmyState");  // raw-ok
-static_assert(0x7e58c8 + sizeof(decltype(g_aiArmyState.get())) <= 0x7e5de4, "g_aiArmyState overlaps g_aiEnemySearch");  // raw-ok
-static_assert(0x7e5de4 + sizeof(decltype(g_aiEnemySearch.get())) <= 0x7e5de8, "g_aiEnemySearch overlaps g_aiCommandSender");  // raw-ok
-static_assert(0x7e5de8 + sizeof(decltype(g_aiCommandSender.get())) <= 0x7e5ef8, "g_aiCommandSender overlaps g_aiCensus");  // raw-ok
-static_assert(0x7e5ef8 + sizeof(decltype(g_aiCensus.get())) <= 0x7e79d0, "g_aiCensus overlaps g_aiCatapultHuntSteps");  // raw-ok
-static_assert(0x7e79d0 + sizeof(decltype(g_aiCatapultHuntSteps.get())) <= 0x7e7a20, "g_aiCatapultHuntSteps overlaps g_aiCatapultVectors");  // raw-ok
-static_assert(0x7e7a20 + sizeof(decltype(g_aiCatapultVectors.get())) <= 0x7e7b60, "g_aiCatapultVectors overlaps g_aiMapWorld");  // raw-ok
-static_assert(0x7e7b60 + sizeof(decltype(g_aiMapWorld.get())) <= 0x7e7cc8, "g_aiMapWorld overlaps g_aiRebuildSettlersPending");  // raw-ok
-static_assert(0x7e7cc8 + sizeof(decltype(g_aiRebuildSettlersPending.get())) <= 0x7e7cc9, "g_aiRebuildSettlersPending overlaps g_aiSkipMilitaryReset");  // raw-ok
-static_assert(0x7e7cc9 + sizeof(decltype(g_aiSkipMilitaryReset.get())) <= 0x7e7ccc, "g_aiSkipMilitaryReset overlaps g_aiUnk7e7ccc");  // raw-ok
-static_assert(0x7e7ccc + sizeof(decltype(g_aiUnk7e7ccc.get())) <= 0x7e7cd0, "g_aiUnk7e7ccc overlaps g_aiUnk7e7cd0");  // raw-ok
-static_assert(0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e80a8, "g_aiUnk7e7cd0 overlaps g_aiFieldMapNil");  // raw-ok
-static_assert(0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
-static_assert(0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8630, "g_aiFieldMapNilRefs overlaps g_creditsFontCache");  // raw-ok
-static_assert(0x7e8630 + sizeof(decltype(g_creditsFontCache.get())) <= 0x7e8bb8, "g_creditsFontCache overlaps g_paintlibTraceLevel");  // raw-ok
-static_assert(0x7e8bb8 + sizeof(decltype(g_paintlibTraceLevel.get())) <= 0x7e8bbc, "g_paintlibTraceLevel overlaps g_paintlibTraceFile");  // raw-ok
-static_assert(0x7e8bbc + sizeof(decltype(g_paintlibTraceFile.get())) <= 0x7e8bc0, "g_paintlibTraceFile overlaps g_isWindowsNT");  // raw-ok
-static_assert(0x7e8bc0 + sizeof(decltype(g_isWindowsNT.get())) <= 0x7e8be8, "g_isWindowsNT overlaps g_gameMainWindow");  // raw-ok
-static_assert(0x7e8be8 + sizeof(decltype(g_gameMainWindow.get())) <= 0x7e8bec, "g_gameMainWindow overlaps g_drawThread");  // raw-ok
-static_assert(0x7e8bec + sizeof(decltype(g_drawThread.get())) <= 0x7e8bf0, "g_drawThread overlaps g_drawer");  // raw-ok
-static_assert(0x7e8bf0 + sizeof(decltype(g_drawer.get())) <= 0x7e8bf8, "g_drawer overlaps g_primarySurfaceRect");  // raw-ok
-static_assert(0x7e8bf8 + sizeof(decltype(g_primarySurfaceRect.get())) <= 0x7e8c08, "g_primarySurfaceRect overlaps g_stoppingThreads");  // raw-ok
-static_assert(0x7e8c08 + sizeof(decltype(g_stoppingThreads.get())) <= 0x7e8c0c, "g_stoppingThreads overlaps g_directSound");  // raw-ok
-static_assert(0x7e8c0c + sizeof(decltype(g_directSound.get())) <= 0x7e8c10, "g_directSound overlaps g_cpuSignature");  // raw-ok
-static_assert(0x7e8c10 + sizeof(decltype(g_cpuSignature.get())) <= 0x7e8c14, "g_cpuSignature overlaps g_cpuIsPentium");  // raw-ok
-static_assert(0x7e8c14 + sizeof(decltype(g_cpuIsPentium.get())) <= 0x7e8c18, "g_cpuIsPentium overlaps g_cpuIsPentiumPro");  // raw-ok
-static_assert(0x7e8c18 + sizeof(decltype(g_cpuIsPentiumPro.get())) <= 0x7e8c1c, "g_cpuIsPentiumPro overlaps g_cpuIsPentiumII");  // raw-ok
-static_assert(0x7e8c1c + sizeof(decltype(g_cpuIsPentiumII.get())) <= 0x7e8c20, "g_cpuIsPentiumII overlaps g_cpuHasMmx");  // raw-ok
-static_assert(0x7e8c20 + sizeof(decltype(g_cpuHasMmx.get())) <= 0x7e8c28, "g_cpuHasMmx overlaps g_winsockLoadTried");  // raw-ok
-static_assert(0x7e8c28 + sizeof(decltype(g_winsockLoadTried.get())) <= 0x7e8c29, "g_winsockLoadTried overlaps g_winsockLoadFailed");  // raw-ok
-static_assert(0x7e8c29 + sizeof(decltype(g_winsockLoadFailed.get())) <= 0x7e8c2c, "g_winsockLoadFailed overlaps g_winsockEntryPoints");  // raw-ok
-static_assert(0x7e8c2c + sizeof(decltype(g_winsockEntryPoints.get())) <= 0x7e8c70, "g_winsockEntryPoints overlaps g_maskedSpan");  // raw-ok
-static_assert(0x7e8c70 + sizeof(decltype(g_maskedSpan.get())) <= 0x7e8c74, "g_maskedSpan overlaps g_shadeSpan");  // raw-ok
-static_assert(0x7e8c74 + sizeof(decltype(g_shadeSpan.get())) <= 0x7e8dd8, "g_shadeSpan overlaps g_shadeMasks");  // raw-ok
-static_assert(0x7e8dd8 + sizeof(decltype(g_shadeMasks.get())) <= 0x7e8e08, "g_shadeMasks overlaps g_shadowSpan");  // raw-ok
-static_assert(0x7e8e08 + sizeof(decltype(g_shadowSpan.get())) <= 0x7e8e24, "g_shadowSpan overlaps g_skipListRandomBits");  // raw-ok
-static_assert(0x7e8e24 + sizeof(decltype(g_skipListRandomBits.get())) <= 0x7e8e28, "g_skipListRandomBits overlaps g_caughtStructuredGuard");  // raw-ok
-static_assert(0x7e8e28 + sizeof(decltype(g_caughtStructuredGuard.get())) <= 0x7e8e30, "g_caughtStructuredGuard overlaps g_caughtStructuredException");  // raw-ok
-static_assert(0x7e8e30 + sizeof(decltype(g_caughtStructuredException.get())) <= 0x7e9168, "g_caughtStructuredException overlaps g_app");  // raw-ok
-static_assert(0x7e9168 + sizeof(decltype(g_app.get())) <= 0x7e916c, "g_app overlaps g_debugSwitch");  // raw-ok
-static_assert(0x7e916c + sizeof(decltype(g_debugSwitch.get())) <= 0x7e9170, "g_debugSwitch overlaps g_windowObjectOffset");  // raw-ok
-static_assert(0x7e9170 + sizeof(decltype(g_windowObjectOffset.get())) <= 0x7e9174, "g_windowObjectOffset overlaps g_windowBeingCreated");  // raw-ok
-static_assert(0x7e9174 + sizeof(decltype(g_windowBeingCreated.get())) <= 0x7e9178, "g_windowBeingCreated overlaps g_emptyTextWord");  // raw-ok
-static_assert(0x7e9178 + sizeof(decltype(g_emptyTextWord.get())) <= 0x7e9180, "g_emptyTextWord overlaps g_cdAudioWindows");  // raw-ok
-static_assert(0x7e9180 + sizeof(decltype(g_cdAudioWindows.get())) <= 0x7e91f8, "g_cdAudioWindows overlaps g_cdAudioWindowKey");  // raw-ok
-static_assert(0x7e91f8 + sizeof(decltype(g_cdAudioWindowKey.get())) <= 0x7e9200, "g_cdAudioWindowKey overlaps g_cdAudioWindowsDestroyed");  // raw-ok
-static_assert(0x7e9200 + sizeof(decltype(g_cdAudioWindowsDestroyed.get())) <= 0x7e9204, "g_cdAudioWindowsDestroyed overlaps g_wininetInternetGetLastResponseInfoA");  // raw-ok
-static_assert(0x7e9204 + sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())) <= 0x7e9208, "g_wininetInternetGetLastResponseInfoA overlaps g_wininetInternetSetStatusCallback");  // raw-ok
-static_assert(0x7e9208 + sizeof(decltype(g_wininetInternetSetStatusCallback.get())) <= 0x7e920c, "g_wininetInternetSetStatusCallback overlaps g_wininetInternetOpenA");  // raw-ok
-static_assert(0x7e920c + sizeof(decltype(g_wininetInternetOpenA.get())) <= 0x7e9210, "g_wininetInternetOpenA overlaps g_wininetFtpGetFileA");  // raw-ok
-static_assert(0x7e9210 + sizeof(decltype(g_wininetFtpGetFileA.get())) <= 0x7e9214, "g_wininetFtpGetFileA overlaps g_wininetInternetConnectA");  // raw-ok
-static_assert(0x7e9214 + sizeof(decltype(g_wininetInternetConnectA.get())) <= 0x7e9218, "g_wininetInternetConnectA overlaps g_wininetLoadTried");  // raw-ok
-static_assert(0x7e9218 + sizeof(decltype(g_wininetLoadTried.get())) <= 0x7e9219, "g_wininetLoadTried overlaps g_wininetLoadFailed");  // raw-ok
-static_assert(0x7e9219 + sizeof(decltype(g_wininetLoadFailed.get())) <= 0x7e921c, "g_wininetLoadFailed overlaps g_wininetInternetCloseHandle");  // raw-ok
-static_assert(0x7e921c + sizeof(decltype(g_wininetInternetCloseHandle.get())) <= 0x7e9220, "g_wininetInternetCloseHandle overlaps g_detachPageSize");  // raw-ok
-static_assert(0x7e9220 + sizeof(decltype(g_detachPageSize.get())) <= 0x7e9224, "g_detachPageSize overlaps g_crashReportWritten");  // raw-ok
-static_assert(0x7e9224 + sizeof(decltype(g_crashReportWritten.get())) <= 0x7e9228, "g_crashReportWritten overlaps g_coutIostreamInit");  // raw-ok
-static_assert(0x7e9228 + sizeof(decltype(g_coutIostreamInit.get())) <= 0x7e9230, "g_coutIostreamInit overlaps g_cout");  // raw-ok
-static_assert(0x7e9230 + sizeof(decltype(g_cout.get())) <= 0x7e9288, "g_cout overlaps g_iosStaticLock");  // raw-ok
-static_assert(0x7e9288 + sizeof(decltype(g_iosStaticLock.get())) <= 0x7e92c0, "g_iosStaticLock overlaps g_iosStaticLockUsers");  // raw-ok
-static_assert(0x7e92c0 + sizeof(decltype(g_iosStaticLockUsers.get())) <= 0x7e92c8, "g_iosStaticLockUsers overlaps g_cerrIostreamInit");  // raw-ok
-static_assert(0x7e92c8 + sizeof(decltype(g_cerrIostreamInit.get())) <= 0x7e92d0, "g_cerrIostreamInit overlaps g_cerr");  // raw-ok
-static_assert(0x7e92d0 + sizeof(decltype(g_cerr.get())) <= 0x7e9348, "g_cerr overlaps g_crtAdjustFdiv");  // raw-ok
-static_assert(0x7e9348 + sizeof(decltype(g_crtAdjustFdiv.get())) <= 0x7e93b0, "g_crtAdjustFdiv overlaps g_crtTimeCache");  // raw-ok
-static_assert(0x7e93b0 + sizeof(decltype(g_crtTimeCache.get())) <= 0x7e93dc, "g_crtTimeCache overlaps g_crtAppType");  // raw-ok
-static_assert(0x7e93dc + sizeof(decltype(g_crtAppType.get())) <= 0x7e955c, "g_crtAppType overlaps g_crtLcHandle");  // raw-ok
-static_assert(0x7e955c + sizeof(decltype(g_crtLcHandle.get())) <= 0x7e9574, "g_crtLcHandle overlaps g_crtCodePage");  // raw-ok
-static_assert(0x7e9574 + sizeof(decltype(g_crtCodePage.get())) <= 0x7e9578, "g_crtCodePage overlaps g_crtLcCollateCodePage");  // raw-ok
-static_assert(0x7e9578 + sizeof(decltype(g_crtLcCollateCodePage.get())) <= 0x7e957c, "g_crtLcCollateCodePage overlaps g_crtLcId");  // raw-ok
-static_assert(0x7e957c + sizeof(decltype(g_crtLcId.get())) <= 0x7e95cc, "g_crtLcId overlaps g_crtNewMode");  // raw-ok
-static_assert(0x7e95cc + sizeof(decltype(g_crtNewMode.get())) <= 0x7e95d0, "g_crtNewMode overlaps g_crtNewHandler");  // raw-ok
-static_assert(0x7e95d0 + sizeof(decltype(g_crtNewHandler.get())) <= 0x7e9724, "g_crtNewHandler overlaps g_emptyStaticGuard1");  // raw-ok
-static_assert(0x7e9724 + sizeof(decltype(g_emptyStaticGuard1.get())) <= 0x7e9725, "g_emptyStaticGuard1 overlaps g_emptyStaticGuard2");  // raw-ok
-static_assert(0x7e9725 + sizeof(decltype(g_emptyStaticGuard2.get())) <= 0x7e9728, "g_emptyStaticGuard2 overlaps g_crtSmallBlockHeap");  // raw-ok
-static_assert(0x7e9728 + sizeof(decltype(g_crtSmallBlockHeap.get())) <= 0x7e9744, "g_crtSmallBlockHeap overlaps g_crtMbCodePage");  // raw-ok
-static_assert(0x7e9744 + sizeof(decltype(g_crtMbCodePage.get())) <= 0x7e9750, "g_crtMbCodePage overlaps g_crtMbUlInfo");  // raw-ok
-static_assert(0x7e9750 + sizeof(decltype(g_crtMbUlInfo.get())) <= 0x7e975c, "g_crtMbUlInfo overlaps g_crtIsMbCodePage");  // raw-ok
-static_assert(0x7e975c + sizeof(decltype(g_crtIsMbCodePage.get())) <= 0x7e9760, "g_crtIsMbCodePage overlaps g_crtMbCaseMap");  // raw-ok
-static_assert(0x7e9760 + sizeof(decltype(g_crtMbCaseMap.get())) <= 0x7e9860, "g_crtMbCaseMap overlaps g_crtMbCtype");  // raw-ok
-static_assert(0x7e9860 + sizeof(decltype(g_crtMbCtype.get())) <= 0x7e9964, "g_crtMbCtype overlaps g_crtMbLocaleId");  // raw-ok
-static_assert(0x7e9964 + sizeof(decltype(g_crtMbLocaleId.get())) <= 0x7eaac0, "g_crtMbLocaleId overlaps g_onexitEnd");  // raw-ok
-static_assert(0x7eaac0 + sizeof(decltype(g_onexitEnd.get())) <= 0x7eaac4, "g_onexitEnd overlaps g_onexitBegin");  // raw-ok
-static_assert(0x7a7c18 >= 0x7a7af0 && 0x7a7c18 + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_installedCd is not inside g_config");  // raw-ok
-static_assert(0x7e1290 >= 0x7e1280 && 0x7e1290 + sizeof(float[4]) <= 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get())), "g_aiWantedWeaponsmithSlopes is not inside g_aiStonecutterSlopes");  // raw-ok
-static_assert(0x7e12b0 >= 0x7e1280 && 0x7e12b0 + sizeof(float[4]) <= 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get())), "g_aiWantedGoldMineSlopes is not inside g_aiStonecutterSlopes");  // raw-ok
-static_assert(0x7e77dc >= 0x7e5ef8 && 0x7e77dc + sizeof(std::uint32_t[125]) <= 0x7e5ef8 + sizeof(decltype(g_aiCensus.get())), "g_aiGarrisonedBuildings is not inside g_aiCensus");  // raw-ok
-static_assert(0x7a7c10 >= 0x7a7af0 && 0x7a7c10 + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_cdTriedFirst is not inside g_config");  // raw-ok
-static_assert(0x7a7c14 >= 0x7a7af0 && 0x7a7c14 + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_cdUnk14 is not inside g_config");  // raw-ok
-static_assert(0x7a7c1c >= 0x7a7af0 && 0x7a7c1c + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_cdUnk1c is not inside g_config");  // raw-ok
-static_assert(0x7a7c20 >= 0x7a7af0 && 0x7a7c20 + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_cdUnk20 is not inside g_config");  // raw-ok
-static_assert(0x65a8c8 >= 0x65a8c8 && 0x65a8c8 + sizeof(const std::uint8_t[5]) <= 0x65a8c8 + sizeof(decltype(g_aiWantedStonecutters.get())), "g_aiWantedGoldMines is not inside g_aiWantedStonecutters");  // raw-ok
-static_assert(0x65a8d2 >= 0x65a8c8 && 0x65a8d2 + sizeof(const std::uint8_t[5]) <= 0x65a8c8 + sizeof(decltype(g_aiWantedStonecutters.get())), "g_aiWantedWeaponsmiths is not inside g_aiWantedStonecutters");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x65da24 + sizeof(decltype(g_iosBasefield.get())) <= 0x65da4c, "g_iosBasefield overlaps g_filebufOpenprot");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x65da4c + sizeof(decltype(g_filebufOpenprot.get())) <= 0x65da50, "g_filebufOpenprot overlaps g_filebufShNone");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x65da50 + sizeof(decltype(g_filebufShNone.get())) <= 0x65da54, "g_filebufShNone overlaps g_filebufShRead");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x65da54 + sizeof(decltype(g_filebufShRead.get())) <= 0x65da58, "g_filebufShRead overlaps g_filebufShWrite");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x65da58 + sizeof(decltype(g_filebufShWrite.get())) <= 0x65db90, "g_filebufShWrite overlaps g_cxxExceptionTemplate");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x692000 + sizeof(decltype(g_crtCppInitializers.get())) <= 0x695974, "g_crtCppInitializers overlaps g_crtCInitializers");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x695974 + sizeof(decltype(g_crtCInitializers.get())) <= 0x69598c, "g_crtCInitializers overlaps g_crtPreTerminators");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x69598c + sizeof(decltype(g_crtPreTerminators.get())) <= 0x695998, "g_crtPreTerminators overlaps g_crtTerminators");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x695998 + sizeof(decltype(g_crtTerminators.get())) <= 0x6970f0, "g_crtTerminators overlaps g_versionNumber");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x6970f0 + sizeof(decltype(g_versionNumber.get())) <= 0x6970f8, "g_versionNumber overlaps g_applicationGuid");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730eec + sizeof(decltype(g_ruleNumbers.get())) <= 0x730f08, "g_ruleNumbers overlaps g_displayMode");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f08 + sizeof(decltype(g_displayMode.get())) <= 0x730f0c, "g_displayMode overlaps g_displayWidth");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f0c + sizeof(decltype(g_displayWidth.get())) <= 0x730f10, "g_displayWidth overlaps g_displayHeight");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f10 + sizeof(decltype(g_displayHeight.get())) <= 0x730f14, "g_displayHeight overlaps g_displayBitsPerPixel");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f14 + sizeof(decltype(g_displayBitsPerPixel.get())) <= 0x730f18, "g_displayBitsPerPixel overlaps g_screenWidth");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f18 + sizeof(decltype(g_screenWidth.get())) <= 0x730f1c, "g_screenWidth overlaps g_screenHeight");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f1c + sizeof(decltype(g_screenHeight.get())) <= 0x730f20, "g_screenHeight overlaps g_layout730f20");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f20 + sizeof(decltype(g_layout730f20.get())) <= 0x730f24, "g_layout730f20 overlaps g_sidebarWidth");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f24 + sizeof(decltype(g_sidebarWidth.get())) <= 0x730f28, "g_sidebarWidth overlaps g_minimapWidth");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f28 + sizeof(decltype(g_minimapWidth.get())) <= 0x730f2c, "g_minimapWidth overlaps g_minimapLeft");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f2c + sizeof(decltype(g_minimapLeft.get())) <= 0x730f30, "g_minimapLeft overlaps g_minimapTop");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f30 + sizeof(decltype(g_minimapTop.get())) <= 0x730f34, "g_minimapTop overlaps g_minimapBottom");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f34 + sizeof(decltype(g_minimapBottom.get())) <= 0x730f38, "g_minimapBottom overlaps g_uiCellSize");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f38 + sizeof(decltype(g_uiCellSize.get())) <= 0x730f3c, "g_uiCellSize overlaps g_drawOriginX");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f3c + sizeof(decltype(g_drawOriginX.get())) <= 0x730f40, "g_drawOriginX overlaps g_drawOriginY");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f40 + sizeof(decltype(g_drawOriginY.get())) <= 0x730f44, "g_drawOriginY overlaps g_landscapeExtraWidth");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f44 + sizeof(decltype(g_landscapeExtraWidth.get())) <= 0x730f48, "g_landscapeExtraWidth overlaps g_landscapeExtraHeight");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f48 + sizeof(decltype(g_landscapeExtraHeight.get())) <= 0x730f4c, "g_landscapeExtraHeight overlaps g_unk730f4c");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f4c + sizeof(decltype(g_unk730f4c.get())) <= 0x730f50, "g_unk730f4c overlaps g_unk730f50");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f50 + sizeof(decltype(g_unk730f50.get())) <= 0x730f54, "g_unk730f50 overlaps g_placeOneBuilding");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f54 + sizeof(decltype(g_placeOneBuilding.get())) <= 0x730f58, "g_placeOneBuilding overlaps g_minimapMode");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f58 + sizeof(decltype(g_minimapMode.get())) <= 0x730f5c, "g_minimapMode overlaps g_minimapShowBuildings");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f5c + sizeof(decltype(g_minimapShowBuildings.get())) <= 0x730f60, "g_minimapShowBuildings overlaps g_minimapShowSettlers");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f60 + sizeof(decltype(g_minimapShowSettlers.get())) <= 0x730f64, "g_minimapShowSettlers overlaps g_gameOutcome");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x730f64 + sizeof(decltype(g_gameOutcome.get())) <= 0x7312ac, "g_gameOutcome overlaps g_aiMarkBuildingTypesPending");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7312ac + sizeof(decltype(g_aiMarkBuildingTypesPending.get())) <= 0x7312b0, "g_aiMarkBuildingTypesPending overlaps g_aiAgentKinds");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x731488 + sizeof(decltype(g_aiPlayerSetups.get())) <= 0x731a88, "g_aiPlayerSetups overlaps g_aiSameTypeDistance");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x735b1c + sizeof(decltype(g_protectCdCookie.get())) <= 0x735b58, "g_protectCdCookie overlaps g_protectCdImage");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x735b58 + sizeof(decltype(g_protectCdImage.get())) <= 0x79db58, "g_protectCdImage overlaps g_protectCdImageSize");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x79db58 + sizeof(decltype(g_protectCdImageSize.get())) <= 0x79db68, "g_protectCdImageSize overlaps g_protectCdExportOffset");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x79db68 + sizeof(decltype(g_protectCdExportOffset.get())) <= 0x79e6f0, "g_protectCdExportOffset overlaps g_directXTimeouts");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a0c00 + sizeof(decltype(g_soundDuplicateCounter.get())) <= 0x7a12ac, "g_soundDuplicateCounter overlaps g_cpuidUsable");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a12ac + sizeof(decltype(g_cpuidUsable.get())) <= 0x7a12b0, "g_cpuidUsable overlaps g_cpuName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a12b0 + sizeof(decltype(g_cpuName.get())) <= 0x7a2b58, "g_cpuName overlaps g_ditherMasks");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a4030 + sizeof(decltype(g_skipListRandomBitsLeft.get())) <= 0x7a42b4, "g_skipListRandomBitsLeft overlaps g_win32Timeouts");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5760 + sizeof(decltype(g_crtNlgDestination.get())) <= 0x7a5778, "g_crtNlgDestination overlaps g_crtFpInit");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5778 + sizeof(decltype(g_crtFpInit.get())) <= 0x7a5808, "g_crtFpInit overlaps g_mbCurMax");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5808 + sizeof(decltype(g_mbCurMax.get())) <= 0x7a580c, "g_mbCurMax overlaps g_crtDecimalPoint");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a580c + sizeof(decltype(g_crtDecimalPoint.get())) <= 0x7a5810, "g_crtDecimalPoint overlaps g_crtDecimalPointLength");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5810 + sizeof(decltype(g_crtDecimalPointLength.get())) <= 0x7a5930, "g_crtDecimalPointLength overlaps g_crtLcCategories");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5930 + sizeof(decltype(g_crtLcCategories.get())) <= 0x7a5978, "g_crtLcCategories overlaps g_crtLcTimeCurrent");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5978 + sizeof(decltype(g_crtLcTimeCurrent.get())) <= 0x7a5980, "g_crtLcTimeCurrent overlaps g_crtLcTimeC");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5980 + sizeof(decltype(g_crtLcTimeC.get())) <= 0x7a5a30, "g_crtLcTimeC overlaps g_crtExitRoutine");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5a30 + sizeof(decltype(g_crtExitRoutine.get())) <= 0x7a5a34, "g_crtExitRoutine overlaps g_crtErrorMode");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5a34 + sizeof(decltype(g_crtErrorMode.get())) <= 0x7a5a70, "g_crtErrorMode overlaps g_crtStdout");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5a70 + sizeof(decltype(g_crtStdout.get())) <= 0x7a5a90, "g_crtStdout overlaps g_crtStderr");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5a90 + sizeof(decltype(g_crtStderr.get())) <= 0x7a5d24, "g_crtStderr overlaps g_crtFloatConvert");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d24 + sizeof(decltype(g_crtFloatConvert.get())) <= 0x7a5d28, "g_crtFloatConvert overlaps g_crtCropZeros");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d28 + sizeof(decltype(g_crtCropZeros.get())) <= 0x7a5d2c, "g_crtCropZeros overlaps g_crtFloatAssign");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d2c + sizeof(decltype(g_crtFloatAssign.get())) <= 0x7a5d30, "g_crtFloatAssign overlaps g_crtForceDecimalPoint");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d30 + sizeof(decltype(g_crtForceDecimalPoint.get())) <= 0x7a5d34, "g_crtForceDecimalPoint overlaps g_crtPositive");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d34 + sizeof(decltype(g_crtPositive.get())) <= 0x7a5d38, "g_crtPositive overlaps g_crtLongDoubleConvert");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d38 + sizeof(decltype(g_crtLongDoubleConvert.get())) <= 0x7a5e00, "g_crtLongDoubleConvert overlaps g_crtNullString");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5e00 + sizeof(decltype(g_crtNullString.get())) <= 0x7a5e04, "g_crtNullString overlaps g_crtWideNullString");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5e04 + sizeof(decltype(g_crtWideNullString.get())) <= 0x7a5e08, "g_crtWideNullString overlaps g_crtOsErrors");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5f80 + sizeof(decltype(g_pctype.get())) <= 0x7a5f84, "g_pctype overlaps g_crtPwctype");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5f84 + sizeof(decltype(g_crtPwctype.get())) <= 0x7a5f88, "g_crtPwctype overlaps g_crtCtypeC");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a618c + sizeof(decltype(g_crtTimezone.get())) <= 0x7a6190, "g_crtTimezone overlaps g_crtDaylight");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a6190 + sizeof(decltype(g_crtDaylight.get())) <= 0x7a6194, "g_crtDaylight overlaps g_crtDstBias");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a6194 + sizeof(decltype(g_crtDstBias.get())) <= 0x7a6218, "g_crtDstBias overlaps g_crtTzName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a6218 + sizeof(decltype(g_crtTzName.get())) <= 0x7a6240, "g_crtTzName overlaps g_crtMbRangeFlags");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7708 + sizeof(decltype(g_convertGfxArgument.get())) <= 0x7a7718, "g_convertGfxArgument overlaps g_fileConvertExeName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7718 + sizeof(decltype(g_fileConvertExeName.get())) <= 0x7a7728, "g_fileConvertExeName overlaps g_s3ExeName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7728 + sizeof(decltype(g_s3ExeName.get())) <= 0x7a7738, "g_s3ExeName overlaps g_updateExeName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7738 + sizeof(decltype(g_updateExeName.get())) <= 0x7a7748, "g_updateExeName overlaps g_patchConvertValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7748 + sizeof(decltype(g_patchConvertValueName.get())) <= 0x7a7758, "g_patchConvertValueName overlaps g_patchValue7a7758Name");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7758 + sizeof(decltype(g_patchValue7a7758Name.get())) <= 0x7a7768, "g_patchValue7a7758Name overlaps g_patchKeyNameValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7768 + sizeof(decltype(g_patchKeyNameValueName.get())) <= 0x7a7778, "g_patchKeyNameValueName overlaps g_patchInPatchValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7778 + sizeof(decltype(g_patchInPatchValueName.get())) <= 0x7a7788, "g_patchInPatchValueName overlaps g_patchDoneValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7788 + sizeof(decltype(g_patchDoneValueName.get())) <= 0x7a7798, "g_patchDoneValueName overlaps g_patchFileValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7798 + sizeof(decltype(g_patchFileValueName.get())) <= 0x7a7808, "g_patchFileValueName overlaps g_patchesKeyPath");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7808 + sizeof(decltype(g_patchesKeyPath.get())) <= 0x7a7838, "g_patchesKeyPath overlaps g_patchBaseKey");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7838 + sizeof(decltype(g_patchBaseKey.get())) <= 0x7a7870, "g_patchBaseKey overlaps g_appMutexName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a00, "g_appMutexName overlaps g_cdAudio");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7a00 + sizeof(decltype(g_cdAudio.get())) <= 0x7a7a18, "g_cdAudio overlaps g_gameSettings");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c90, "g_gameFolder overlaps g_mouseTypeChanged");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7c90 + sizeof(decltype(g_mouseTypeChanged.get())) <= 0x7a7c98, "g_mouseTypeChanged overlaps g_defaultIndexServer");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7c98 + sizeof(decltype(g_defaultIndexServer.get())) <= 0x7a7ca8, "g_defaultIndexServer overlaps g_newbieValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7ca8 + sizeof(decltype(g_newbieValueName.get())) <= 0x7a7cb8, "g_newbieValueName overlaps g_clanFlagValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7cb8 + sizeof(decltype(g_clanFlagValueName.get())) <= 0x7a7cc8, "g_clanFlagValueName overlaps g_tipsAndTricksValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7cc8 + sizeof(decltype(g_tipsAndTricksValueName.get())) <= 0x7a7cd8, "g_tipsAndTricksValueName overlaps g_campaignsPlusValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7cd8 + sizeof(decltype(g_campaignsPlusValueName.get())) <= 0x7a7ce8, "g_campaignsPlusValueName overlaps g_campaignsValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7ce8 + sizeof(decltype(g_campaignsValueName.get())) <= 0x7a7cf8, "g_campaignsValueName overlaps g_languageValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7cf8 + sizeof(decltype(g_languageValueName.get())) <= 0x7a7d08, "g_languageValueName overlaps g_goldValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d08 + sizeof(decltype(g_goldValueName.get())) <= 0x7a7d18, "g_goldValueName overlaps g_plusValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d18 + sizeof(decltype(g_plusValueName.get())) <= 0x7a7d28, "g_plusValueName overlaps g_missionValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d28 + sizeof(decltype(g_missionValueName.get())) <= 0x7a7d38, "g_missionValueName overlaps g_bannerSubIdValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d38 + sizeof(decltype(g_bannerSubIdValueName.get())) <= 0x7a7d48, "g_bannerSubIdValueName overlaps g_bannerIdValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d48 + sizeof(decltype(g_bannerIdValueName.get())) <= 0x7a7d58, "g_bannerIdValueName overlaps g_seedValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d58 + sizeof(decltype(g_seedValueName.get())) <= 0x7a7d68, "g_seedValueName overlaps g_clsidKeyPath");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d68 + sizeof(decltype(g_clsidKeyPath.get())) <= 0x7a7d78, "g_clsidKeyPath overlaps g_fontSizeValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d78 + sizeof(decltype(g_fontSizeValueName.get())) <= 0x7a7d88, "g_fontSizeValueName overlaps g_fontValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d88 + sizeof(decltype(g_fontValueName.get())) <= 0x7a7d98, "g_fontValueName overlaps g_firstLogonValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d98 + sizeof(decltype(g_firstLogonValueName.get())) <= 0x7a7da8, "g_firstLogonValueName overlaps g_gameZoneSelectionValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7da8 + sizeof(decltype(g_gameZoneSelectionValueName.get())) <= 0x7a7db8, "g_gameZoneSelectionValueName overlaps g_messageLevelValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7db8 + sizeof(decltype(g_messageLevelValueName.get())) <= 0x7a7dc8, "g_messageLevelValueName overlaps g_introValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7dc8 + sizeof(decltype(g_introValueName.get())) <= 0x7a7dd8, "g_introValueName overlaps g_videoFormatValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7dd8 + sizeof(decltype(g_videoFormatValueName.get())) <= 0x7a7de8, "g_videoFormatValueName overlaps g_cdAudioValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7de8 + sizeof(decltype(g_cdAudioValueName.get())) <= 0x7a7df8, "g_cdAudioValueName overlaps g_soundFormatValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7df8 + sizeof(decltype(g_soundFormatValueName.get())) <= 0x7a7e08, "g_soundFormatValueName overlaps g_buildHelpValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e08 + sizeof(decltype(g_buildHelpValueName.get())) <= 0x7a7e18, "g_buildHelpValueName overlaps g_scrollSpeedValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e18 + sizeof(decltype(g_scrollSpeedValueName.get())) <= 0x7a7e28, "g_scrollSpeedValueName overlaps g_scrollModeValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e28 + sizeof(decltype(g_scrollModeValueName.get())) <= 0x7a7e38, "g_scrollModeValueName overlaps g_fogSpeedValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e38 + sizeof(decltype(g_fogSpeedValueName.get())) <= 0x7a7e48, "g_fogSpeedValueName overlaps g_resolutionValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e48 + sizeof(decltype(g_resolutionValueName.get())) <= 0x7a7e58, "g_resolutionValueName overlaps g_gdiMouseValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e58 + sizeof(decltype(g_gdiMouseValueName.get())) <= 0x7a7e68, "g_gdiMouseValueName overlaps g_systemBackBufferValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e68 + sizeof(decltype(g_systemBackBufferValueName.get())) <= 0x7a7f48, "g_systemBackBufferValueName overlaps g_waitVBlankValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f48 + sizeof(decltype(g_waitVBlankValueName.get())) <= 0x7a7f58, "g_waitVBlankValueName overlaps g_noAlphaValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f58 + sizeof(decltype(g_noAlphaValueName.get())) <= 0x7a7f68, "g_noAlphaValueName overlaps g_noFlipValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f68 + sizeof(decltype(g_noFlipValueName.get())) <= 0x7a7f78, "g_noFlipValueName overlaps g_playerNameValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f78 + sizeof(decltype(g_playerNameValueName.get())) <= 0x7a7f88, "g_playerNameValueName overlaps g_serialValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f88 + sizeof(decltype(g_serialValueName.get())) <= 0x7a7fa8, "g_serialValueName overlaps g_indexServerKeyPath");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7fa8 + sizeof(decltype(g_indexServerKeyPath.get())) <= 0x7a7fb8, "g_indexServerKeyPath overlaps g_settingsKeyPath");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7fb8 + sizeof(decltype(g_settingsKeyPath.get())) <= 0x7a7fc8, "g_settingsKeyPath overlaps g_settingsBaseKey");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7fc8 + sizeof(decltype(g_settingsBaseKey.get())) <= 0x7a7ff8, "g_settingsBaseKey overlaps g_gfxGroupSet");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7ff8 + sizeof(decltype(g_gfxGroupSet.get())) <= 0x7a8000, "g_gfxGroupSet overlaps g_buildInfo");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8000 + sizeof(decltype(g_buildInfo.get())) <= 0x7a8008, "g_buildInfo overlaps g_drawSetupByte");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8008 + sizeof(decltype(g_drawSetupByte.get())) <= 0x7a8009, "g_drawSetupByte overlaps g_optionNetMon");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8009 + sizeof(decltype(g_optionNetMon.get())) <= 0x7a800a, "g_optionNetMon overlaps g_optionRecord");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a800a + sizeof(decltype(g_optionRecord.get())) <= 0x7a800b, "g_optionRecord overlaps g_optionPlay");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a800b + sizeof(decltype(g_optionPlay.get())) <= 0x7a800c, "g_optionPlay overlaps g_graphicsDataLock");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a800c + sizeof(decltype(g_graphicsDataLock.get())) <= 0x7a8010, "g_graphicsDataLock overlaps g_gfxData");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8010 + sizeof(decltype(g_gfxData.get())) <= 0x7a8014, "g_gfxData overlaps g_soundData");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8014 + sizeof(decltype(g_soundData.get())) <= 0x7a8018, "g_soundData overlaps g_optionDemo");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8018 + sizeof(decltype(g_optionDemo.get())) <= 0x7a8019, "g_optionDemo overlaps g_optionNoPatch");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8019 + sizeof(decltype(g_optionNoPatch.get())) <= 0x7a8020, "g_optionNoPatch overlaps g_dialogPixelFormat");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8020 + sizeof(decltype(g_dialogPixelFormat.get())) <= 0x7a8040, "g_dialogPixelFormat overlaps g_dialogFontHandlesDestroyed");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8040 + sizeof(decltype(g_dialogFontHandlesDestroyed.get())) <= 0x7a8048, "g_dialogFontHandlesDestroyed overlaps g_dialogFontHandles");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8048 + sizeof(decltype(g_dialogFontHandles.get())) <= 0x7a8064, "g_dialogFontHandles overlaps g_dialogColors");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8064 + sizeof(decltype(g_dialogColors.get())) <= 0x7a809c, "g_dialogColors overlaps g_dialogFonts");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a809c + sizeof(decltype(g_dialogFonts.get())) <= 0x7a8238, "g_dialogFonts overlaps g_dialogGraphicsData");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8238 + sizeof(decltype(g_dialogGraphicsData.get())) <= 0x7a823c, "g_dialogGraphicsData overlaps g_dialogSurface");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a823c + sizeof(decltype(g_dialogSurface.get())) <= 0x7a8240, "g_dialogSurface overlaps g_dialogPen");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8240 + sizeof(decltype(g_dialogPen.get())) <= 0x7a8244, "g_dialogPen overlaps g_openDropdown");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8244 + sizeof(decltype(g_openDropdown.get())) <= 0x7a8248, "g_openDropdown overlaps g_setupWideText");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8248 + sizeof(decltype(g_setupWideText.get())) <= 0x7a8680, "g_setupWideText overlaps g_randomMapName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8680 + sizeof(decltype(g_randomMapName.get())) <= 0x7a8dd0, "g_randomMapName overlaps g_windowProcDepth");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8dd0 + sizeof(decltype(g_windowProcDepth.get())) <= 0x7a8dd4, "g_windowProcDepth overlaps g_windowProcMessage");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8dd4 + sizeof(decltype(g_windowProcMessage.get())) <= 0x7a8f38, "g_windowProcMessage overlaps g_savedGameName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8f38 + sizeof(decltype(g_savedGameName.get())) <= 0x7a9108, "g_savedGameName overlaps g_ftpVersionValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9108 + sizeof(decltype(g_ftpVersionValueName.get())) <= 0x7a9138, "g_ftpVersionValueName overlaps g_ftpInstalledValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9138 + sizeof(decltype(g_ftpInstalledValueName.get())) <= 0x7a9148, "g_ftpInstalledValueName overlaps g_ftpFileNameValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9148 + sizeof(decltype(g_ftpFileNameValueName.get())) <= 0x7a9158, "g_ftpFileNameValueName overlaps g_ftpPatchIdValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9158 + sizeof(decltype(g_ftpPatchIdValueName.get())) <= 0x7a91b8, "g_ftpPatchIdValueName overlaps g_ftpPatchesKeyPath");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a91b8 + sizeof(decltype(g_ftpPatchesKeyPath.get())) <= 0x7a91e8, "g_ftpPatchesKeyPath overlaps g_ftpBaseKey");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a91e8 + sizeof(decltype(g_ftpBaseKey.get())) <= 0x7a9648, "g_ftpBaseKey overlaps g_tutorialMapName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9648 + sizeof(decltype(g_tutorialMapName.get())) <= 0x7a9658, "g_tutorialMapName overlaps g_mapDirSavedMulti");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9658 + sizeof(decltype(g_mapDirSavedMulti.get())) <= 0x7a9668, "g_mapDirSavedMulti overlaps g_mapDirUser");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9668 + sizeof(decltype(g_mapDirUser.get())) <= 0x7a9678, "g_mapDirUser overlaps g_mapDirMulti");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9678 + sizeof(decltype(g_mapDirMulti.get())) <= 0x7a9688, "g_mapDirMulti overlaps g_mapDirSingle");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9688 + sizeof(decltype(g_mapDirSingle.get())) <= 0x7a96a8, "g_mapDirSingle overlaps g_randomMapFolder");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a96a8 + sizeof(decltype(g_randomMapFolder.get())) <= 0x7a9808, "g_randomMapFolder overlaps g_amazonsCdMarker");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9808 + sizeof(decltype(g_amazonsCdMarker.get())) <= 0x7a9d98, "g_amazonsCdMarker overlaps g_pathPhase");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9d98 + sizeof(decltype(g_pathPhase.get())) <= 0x7ace60, "g_pathPhase overlaps g_pileClaimsCursor");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ace60 + sizeof(decltype(g_pileClaimsCursor.get())) <= 0x7ace62, "g_pileClaimsCursor overlaps g_simulationPaused");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ace62 + sizeof(decltype(g_simulationPaused.get())) <= 0x7ace64, "g_simulationPaused overlaps g_playerColourIndex");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ace64 + sizeof(decltype(g_playerColourIndex.get())) <= 0x7ace90, "g_playerColourIndex overlaps g_playerColours");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ace90 + sizeof(decltype(g_playerColours.get())) <= 0x7acf80, "g_playerColours overlaps g_configDword80");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7acf80 + sizeof(decltype(g_configDword80.get())) <= 0x7acf84, "g_configDword80 overlaps g_scrollSpeed");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7acf84 + sizeof(decltype(g_scrollSpeed.get())) <= 0x7acfa4, "g_scrollSpeed overlaps g_activePlayerCount");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7acfa4 + sizeof(decltype(g_activePlayerCount.get())) <= 0x7acfa8, "g_activePlayerCount overlaps g_playerInfo");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7acfa8 + sizeof(decltype(g_playerInfo.get())) <= 0x7ad4f8, "g_playerInfo overlaps g_minimapSliceDirty");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ad4f8 + sizeof(decltype(g_minimapSliceDirty.get())) <= 0x7ad5f8, "g_minimapSliceDirty overlaps g_settlerGroupChanged");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ad5f8 + sizeof(decltype(g_settlerGroupChanged.get())) <= 0x7ad620, "g_settlerGroupChanged overlaps g_settlerGroups");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ad620 + sizeof(decltype(g_settlerGroups.get())) <= 0x7ade08, "g_settlerGroups overlaps g_hitAreas");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7ade08 + sizeof(decltype(g_hitAreas.get())) <= 0x7deb48, "g_hitAreas overlaps g_flag7deb48");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7deb48 + sizeof(decltype(g_flag7deb48.get())) <= 0x7deb49, "g_flag7deb48 overlaps g_showBuildCosts");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7deb49 + sizeof(decltype(g_showBuildCosts.get())) <= 0x7deb4c, "g_showBuildCosts overlaps g_unk7deb4c");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7deb4c + sizeof(decltype(g_unk7deb4c.get())) <= 0x7deb50, "g_unk7deb4c overlaps g_global7deb50");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7deb50 + sizeof(decltype(g_global7deb50.get())) <= 0x7deb54, "g_global7deb50 overlaps g_victoryProtectActive");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7deb54 + sizeof(decltype(g_victoryProtectActive.get())) <= 0x7deb55, "g_victoryProtectActive overlaps g_worldUpdateDisabled");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7deb55 + sizeof(decltype(g_worldUpdateDisabled.get())) <= 0x7deb58, "g_worldUpdateDisabled overlaps g_syncChecksums");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7deb58 + sizeof(decltype(g_syncChecksums.get())) <= 0x7dfb58, "g_syncChecksums overlaps g_syncRandomHistory");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfb58 + sizeof(decltype(g_syncRandomHistory.get())) <= 0x7dfb98, "g_syncRandomHistory overlaps g_dragStartY");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfb98 + sizeof(decltype(g_dragStartY.get())) <= 0x7dfb9c, "g_dragStartY overlaps g_dragStartX");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfb9c + sizeof(decltype(g_dragStartX.get())) <= 0x7dfba0, "g_dragStartX overlaps g_pixelFormat");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfba0 + sizeof(decltype(g_pixelFormat.get())) <= 0x7dfbb8, "g_pixelFormat overlaps g_pixelMasks");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfbb8 + sizeof(decltype(g_pixelMasks.get())) <= 0x7dfd28, "g_pixelMasks overlaps g_unk7dfd28");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd28 + sizeof(decltype(g_unk7dfd28.get())) <= 0x7dfd2c, "g_unk7dfd28 overlaps g_stepCountdown");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd2c + sizeof(decltype(g_stepCountdown.get())) <= 0x7dfd30, "g_stepCountdown overlaps g_fastForwarding");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd30 + sizeof(decltype(g_fastForwarding.get())) <= 0x7dfd34, "g_fastForwarding overlaps g_dragSelecting");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd34 + sizeof(decltype(g_dragSelecting.get())) <= 0x7dfd38, "g_dragSelecting overlaps g_lastMouseX");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd38 + sizeof(decltype(g_lastMouseX.get())) <= 0x7dfd3c, "g_lastMouseX overlaps g_lastMouseY");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd3c + sizeof(decltype(g_lastMouseY.get())) <= 0x7dfd40, "g_lastMouseY overlaps g_unk7dfd40");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd40 + sizeof(decltype(g_unk7dfd40.get())) <= 0x7dfd44, "g_unk7dfd40 overlaps g_logicStartState");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd44 + sizeof(decltype(g_logicStartState.get())) <= 0x7dfd48, "g_logicStartState overlaps g_gameTick");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd48 + sizeof(decltype(g_gameTick.get())) <= 0x7dfd4c, "g_gameTick overlaps g_lastDrawnTick");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd4c + sizeof(decltype(g_lastDrawnTick.get())) <= 0x7dfd50, "g_lastDrawnTick overlaps g_lastSaveTick");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd50 + sizeof(decltype(g_lastSaveTick.get())) <= 0x7dfd58, "g_lastSaveTick overlaps g_layout7dfd58");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd58 + sizeof(decltype(g_layout7dfd58.get())) <= 0x7dfd5c, "g_layout7dfd58 overlaps g_hitAreaReadCount");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd5c + sizeof(decltype(g_hitAreaReadCount.get())) <= 0x7dfd60, "g_hitAreaReadCount overlaps g_hitAreaDrawCount");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd60 + sizeof(decltype(g_hitAreaDrawCount.get())) <= 0x7dfd64, "g_hitAreaDrawCount overlaps g_hitAreaReadHalf");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd64 + sizeof(decltype(g_hitAreaReadHalf.get())) <= 0x7dfd68, "g_hitAreaReadHalf overlaps g_currentSettlerGroup");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd68 + sizeof(decltype(g_currentSettlerGroup.get())) <= 0x7dfd6c, "g_currentSettlerGroup overlaps g_selectedBuilding");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd6c + sizeof(decltype(g_selectedBuilding.get())) <= 0x7dfd70, "g_selectedBuilding overlaps g_rightDownTime");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd70 + sizeof(decltype(g_rightDownTime.get())) <= 0x7dfd74, "g_rightDownTime overlaps g_unk7dfd74");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd74 + sizeof(decltype(g_unk7dfd74.get())) <= 0x7dfd78, "g_unk7dfd74 overlaps g_unk7dfd78");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd78 + sizeof(decltype(g_unk7dfd78.get())) <= 0x7dfd7c, "g_unk7dfd78 overlaps g_unk7dfd7c");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd7c + sizeof(decltype(g_unk7dfd7c.get())) <= 0x7dfd80, "g_unk7dfd7c overlaps g_scrollMode");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd80 + sizeof(decltype(g_scrollMode.get())) <= 0x7dfd84, "g_scrollMode overlaps g_revealMap");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd84 + sizeof(decltype(g_revealMap.get())) <= 0x7dfd88, "g_revealMap overlaps g_panelInputGoods");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd88 + sizeof(decltype(g_panelInputGoods.get())) <= 0x7dfd98, "g_panelInputGoods overlaps g_panelInputColumns");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfd98 + sizeof(decltype(g_panelInputColumns.get())) <= 0x7dfda8, "g_panelInputColumns overlaps g_cheatMode");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfda8 + sizeof(decltype(g_cheatMode.get())) <= 0x7dfdac, "g_cheatMode overlaps g_cheatKeys");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfdac + sizeof(decltype(g_cheatKeys.get())) <= 0x7dfdb0, "g_cheatKeys overlaps g_campaignMission");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7dfdb0 + sizeof(decltype(g_campaignMission.get())) <= 0x7e02f0, "g_campaignMission overlaps g_aiPlayersTakingPart");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e02f0 + sizeof(decltype(g_aiPlayersTakingPart.get())) <= 0x7e0568, "g_aiPlayersTakingPart overlaps g_aiEvaLandRefCount");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e0568 + sizeof(decltype(g_aiEvaLandRefCount.get())) <= 0x7e056c, "g_aiEvaLandRefCount overlaps g_aiEvaLand");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e056c + sizeof(decltype(g_aiEvaLand.get())) <= 0x7e0570, "g_aiEvaLand overlaps g_aiSiteTreeNil");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e0570 + sizeof(decltype(g_aiSiteTreeNil.get())) <= 0x7e0574, "g_aiSiteTreeNil overlaps g_aiSiteTreeNilRefs");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e0574 + sizeof(decltype(g_aiSiteTreeNilRefs.get())) <= 0x7e0578, "g_aiSiteTreeNilRefs overlaps g_aiCensusCursor");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e0578 + sizeof(decltype(g_aiCensusCursor.get())) <= 0x7e06e0, "g_aiCensusCursor overlaps g_aiCensusStep");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e06e0 + sizeof(decltype(g_aiCensusStep.get())) <= 0x7e1280, "g_aiCensusStep overlaps g_aiStonecutterSlopes");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get())) <= 0x7e1300, "g_aiStonecutterSlopes overlaps g_aiWoodcutterSlopes");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e1300 + sizeof(decltype(g_aiWoodcutterSlopes.get())) <= 0x7e1380, "g_aiWoodcutterSlopes overlaps g_aiResidenceSlopes");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e1380 + sizeof(decltype(g_aiResidenceSlopes.get())) <= 0x7e2eb0, "g_aiResidenceSlopes overlaps g_aiPlayerData");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e2eb0 + sizeof(decltype(g_aiPlayerData.get())) <= 0x7e2eb4, "g_aiPlayerData overlaps g_aiPlayerSetup");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e2eb4 + sizeof(decltype(g_aiPlayerSetup.get())) <= 0x7e2eb8, "g_aiPlayerSetup overlaps g_aiPlayerNumber");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e2eb8 + sizeof(decltype(g_aiPlayerNumber.get())) <= 0x7e3130, "g_aiPlayerNumber overlaps g_aiPlayer");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3130 + sizeof(decltype(g_aiPlayer.get())) <= 0x7e3134, "g_aiPlayer overlaps g_aiLandEvaluation");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3134 + sizeof(decltype(g_aiLandEvaluation.get())) <= 0x7e3408, "g_aiLandEvaluation overlaps g_aiWorld");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3408 + sizeof(decltype(g_aiWorld.get())) <= 0x7e340c, "g_aiWorld overlaps g_aiUnk7e340c");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e340c + sizeof(decltype(g_aiUnk7e340c.get())) <= 0x7e3410, "g_aiUnk7e340c overlaps g_aiMilitaryResetRequest");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3410 + sizeof(decltype(g_aiMilitaryResetRequest.get())) <= 0x7e3412, "g_aiMilitaryResetRequest overlaps g_aiMapSizeY");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3412 + sizeof(decltype(g_aiMapSizeY.get())) <= 0x7e3414, "g_aiMapSizeY overlaps g_aiMapSizeX");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3414 + sizeof(decltype(g_aiMapSizeX.get())) <= 0x7e3688, "g_aiMapSizeX overlaps g_aiHunterVectors");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3688 + sizeof(decltype(g_aiHunterVectors.get())) <= 0x7e37c8, "g_aiHunterVectors overlaps g_aiMilitaryQueue");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e37c8 + sizeof(decltype(g_aiMilitaryQueue.get())) <= 0x7e37d0, "g_aiMilitaryQueue overlaps g_aiGroupOrders");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e37d0 + sizeof(decltype(g_aiGroupOrders.get())) <= 0x7e58c8, "g_aiGroupOrders overlaps g_aiArmyState");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e58c8 + sizeof(decltype(g_aiArmyState.get())) <= 0x7e5de4, "g_aiArmyState overlaps g_aiEnemySearch");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e5de4 + sizeof(decltype(g_aiEnemySearch.get())) <= 0x7e5de8, "g_aiEnemySearch overlaps g_aiCommandSender");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e5de8 + sizeof(decltype(g_aiCommandSender.get())) <= 0x7e5ef8, "g_aiCommandSender overlaps g_aiCensus");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e5ef8 + sizeof(decltype(g_aiCensus.get())) <= 0x7e79d0, "g_aiCensus overlaps g_aiCatapultHuntSteps");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e79d0 + sizeof(decltype(g_aiCatapultHuntSteps.get())) <= 0x7e7a20, "g_aiCatapultHuntSteps overlaps g_aiCatapultVectors");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e7a20 + sizeof(decltype(g_aiCatapultVectors.get())) <= 0x7e7b60, "g_aiCatapultVectors overlaps g_aiMapWorld");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e7b60 + sizeof(decltype(g_aiMapWorld.get())) <= 0x7e7cc8, "g_aiMapWorld overlaps g_aiRebuildSettlersPending");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e7cc8 + sizeof(decltype(g_aiRebuildSettlersPending.get())) <= 0x7e7cc9, "g_aiRebuildSettlersPending overlaps g_aiSkipMilitaryReset");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e7cc9 + sizeof(decltype(g_aiSkipMilitaryReset.get())) <= 0x7e7ccc, "g_aiSkipMilitaryReset overlaps g_aiUnk7e7ccc");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e7ccc + sizeof(decltype(g_aiUnk7e7ccc.get())) <= 0x7e7cd0, "g_aiUnk7e7ccc overlaps g_aiUnk7e7cd0");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e80a8, "g_aiUnk7e7cd0 overlaps g_aiFieldMapNil");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8630, "g_aiFieldMapNilRefs overlaps g_creditsFontCache");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8630 + sizeof(decltype(g_creditsFontCache.get())) <= 0x7e8bb8, "g_creditsFontCache overlaps g_paintlibTraceLevel");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8bb8 + sizeof(decltype(g_paintlibTraceLevel.get())) <= 0x7e8bbc, "g_paintlibTraceLevel overlaps g_paintlibTraceFile");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8bbc + sizeof(decltype(g_paintlibTraceFile.get())) <= 0x7e8bc0, "g_paintlibTraceFile overlaps g_isWindowsNT");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8bc0 + sizeof(decltype(g_isWindowsNT.get())) <= 0x7e8be8, "g_isWindowsNT overlaps g_gameMainWindow");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8be8 + sizeof(decltype(g_gameMainWindow.get())) <= 0x7e8bec, "g_gameMainWindow overlaps g_drawThread");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8bec + sizeof(decltype(g_drawThread.get())) <= 0x7e8bf0, "g_drawThread overlaps g_drawer");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8bf0 + sizeof(decltype(g_drawer.get())) <= 0x7e8bf8, "g_drawer overlaps g_primarySurfaceRect");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8bf8 + sizeof(decltype(g_primarySurfaceRect.get())) <= 0x7e8c08, "g_primarySurfaceRect overlaps g_stoppingThreads");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c08 + sizeof(decltype(g_stoppingThreads.get())) <= 0x7e8c0c, "g_stoppingThreads overlaps g_directSound");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c0c + sizeof(decltype(g_directSound.get())) <= 0x7e8c10, "g_directSound overlaps g_cpuSignature");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c10 + sizeof(decltype(g_cpuSignature.get())) <= 0x7e8c14, "g_cpuSignature overlaps g_cpuIsPentium");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c14 + sizeof(decltype(g_cpuIsPentium.get())) <= 0x7e8c18, "g_cpuIsPentium overlaps g_cpuIsPentiumPro");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c18 + sizeof(decltype(g_cpuIsPentiumPro.get())) <= 0x7e8c1c, "g_cpuIsPentiumPro overlaps g_cpuIsPentiumII");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c1c + sizeof(decltype(g_cpuIsPentiumII.get())) <= 0x7e8c20, "g_cpuIsPentiumII overlaps g_cpuHasMmx");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c20 + sizeof(decltype(g_cpuHasMmx.get())) <= 0x7e8c28, "g_cpuHasMmx overlaps g_winsockLoadTried");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c28 + sizeof(decltype(g_winsockLoadTried.get())) <= 0x7e8c29, "g_winsockLoadTried overlaps g_winsockLoadFailed");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c29 + sizeof(decltype(g_winsockLoadFailed.get())) <= 0x7e8c2c, "g_winsockLoadFailed overlaps g_winsockEntryPoints");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c2c + sizeof(decltype(g_winsockEntryPoints.get())) <= 0x7e8c70, "g_winsockEntryPoints overlaps g_maskedSpan");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c70 + sizeof(decltype(g_maskedSpan.get())) <= 0x7e8c74, "g_maskedSpan overlaps g_shadeSpan");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c74 + sizeof(decltype(g_shadeSpan.get())) <= 0x7e8dd8, "g_shadeSpan overlaps g_shadeMasks");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8dd8 + sizeof(decltype(g_shadeMasks.get())) <= 0x7e8e08, "g_shadeMasks overlaps g_shadowSpan");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8e08 + sizeof(decltype(g_shadowSpan.get())) <= 0x7e8e24, "g_shadowSpan overlaps g_skipListRandomBits");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8e24 + sizeof(decltype(g_skipListRandomBits.get())) <= 0x7e8e28, "g_skipListRandomBits overlaps g_caughtStructuredGuard");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8e28 + sizeof(decltype(g_caughtStructuredGuard.get())) <= 0x7e8e30, "g_caughtStructuredGuard overlaps g_caughtStructuredException");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8e30 + sizeof(decltype(g_caughtStructuredException.get())) <= 0x7e9168, "g_caughtStructuredException overlaps g_app");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9168 + sizeof(decltype(g_app.get())) <= 0x7e916c, "g_app overlaps g_debugSwitch");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e916c + sizeof(decltype(g_debugSwitch.get())) <= 0x7e9170, "g_debugSwitch overlaps g_windowObjectOffset");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9170 + sizeof(decltype(g_windowObjectOffset.get())) <= 0x7e9174, "g_windowObjectOffset overlaps g_windowBeingCreated");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9174 + sizeof(decltype(g_windowBeingCreated.get())) <= 0x7e9178, "g_windowBeingCreated overlaps g_emptyTextWord");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9178 + sizeof(decltype(g_emptyTextWord.get())) <= 0x7e9180, "g_emptyTextWord overlaps g_cdAudioWindows");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9180 + sizeof(decltype(g_cdAudioWindows.get())) <= 0x7e91f8, "g_cdAudioWindows overlaps g_cdAudioWindowKey");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e91f8 + sizeof(decltype(g_cdAudioWindowKey.get())) <= 0x7e9200, "g_cdAudioWindowKey overlaps g_cdAudioWindowsDestroyed");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9200 + sizeof(decltype(g_cdAudioWindowsDestroyed.get())) <= 0x7e9204, "g_cdAudioWindowsDestroyed overlaps g_wininetInternetGetLastResponseInfoA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9204 + sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())) <= 0x7e9208, "g_wininetInternetGetLastResponseInfoA overlaps g_wininetInternetSetStatusCallback");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9208 + sizeof(decltype(g_wininetInternetSetStatusCallback.get())) <= 0x7e920c, "g_wininetInternetSetStatusCallback overlaps g_wininetInternetOpenA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e920c + sizeof(decltype(g_wininetInternetOpenA.get())) <= 0x7e9210, "g_wininetInternetOpenA overlaps g_wininetFtpGetFileA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9210 + sizeof(decltype(g_wininetFtpGetFileA.get())) <= 0x7e9214, "g_wininetFtpGetFileA overlaps g_wininetInternetConnectA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9214 + sizeof(decltype(g_wininetInternetConnectA.get())) <= 0x7e9218, "g_wininetInternetConnectA overlaps g_wininetLoadTried");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9218 + sizeof(decltype(g_wininetLoadTried.get())) <= 0x7e9219, "g_wininetLoadTried overlaps g_wininetLoadFailed");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9219 + sizeof(decltype(g_wininetLoadFailed.get())) <= 0x7e921c, "g_wininetLoadFailed overlaps g_wininetInternetCloseHandle");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e921c + sizeof(decltype(g_wininetInternetCloseHandle.get())) <= 0x7e9220, "g_wininetInternetCloseHandle overlaps g_detachPageSize");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9220 + sizeof(decltype(g_detachPageSize.get())) <= 0x7e9224, "g_detachPageSize overlaps g_crashReportWritten");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9224 + sizeof(decltype(g_crashReportWritten.get())) <= 0x7e9228, "g_crashReportWritten overlaps g_coutIostreamInit");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9228 + sizeof(decltype(g_coutIostreamInit.get())) <= 0x7e9230, "g_coutIostreamInit overlaps g_cout");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9230 + sizeof(decltype(g_cout.get())) <= 0x7e9288, "g_cout overlaps g_iosStaticLock");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9288 + sizeof(decltype(g_iosStaticLock.get())) <= 0x7e92c0, "g_iosStaticLock overlaps g_iosStaticLockUsers");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e92c0 + sizeof(decltype(g_iosStaticLockUsers.get())) <= 0x7e92c8, "g_iosStaticLockUsers overlaps g_cerrIostreamInit");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e92c8 + sizeof(decltype(g_cerrIostreamInit.get())) <= 0x7e92d0, "g_cerrIostreamInit overlaps g_cerr");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e92d0 + sizeof(decltype(g_cerr.get())) <= 0x7e9348, "g_cerr overlaps g_crtAdjustFdiv");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9348 + sizeof(decltype(g_crtAdjustFdiv.get())) <= 0x7e93b0, "g_crtAdjustFdiv overlaps g_crtTimeCache");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e93b0 + sizeof(decltype(g_crtTimeCache.get())) <= 0x7e93dc, "g_crtTimeCache overlaps g_crtAppType");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e93dc + sizeof(decltype(g_crtAppType.get())) <= 0x7e955c, "g_crtAppType overlaps g_crtLcHandle");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e955c + sizeof(decltype(g_crtLcHandle.get())) <= 0x7e9574, "g_crtLcHandle overlaps g_crtCodePage");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9574 + sizeof(decltype(g_crtCodePage.get())) <= 0x7e9578, "g_crtCodePage overlaps g_crtLcCollateCodePage");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9578 + sizeof(decltype(g_crtLcCollateCodePage.get())) <= 0x7e957c, "g_crtLcCollateCodePage overlaps g_crtLcId");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e957c + sizeof(decltype(g_crtLcId.get())) <= 0x7e95cc, "g_crtLcId overlaps g_crtNewMode");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e95cc + sizeof(decltype(g_crtNewMode.get())) <= 0x7e95d0, "g_crtNewMode overlaps g_crtNewHandler");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e95d0 + sizeof(decltype(g_crtNewHandler.get())) <= 0x7e9724, "g_crtNewHandler overlaps g_emptyStaticGuard1");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9724 + sizeof(decltype(g_emptyStaticGuard1.get())) <= 0x7e9725, "g_emptyStaticGuard1 overlaps g_emptyStaticGuard2");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9725 + sizeof(decltype(g_emptyStaticGuard2.get())) <= 0x7e9728, "g_emptyStaticGuard2 overlaps g_crtSmallBlockHeap");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9728 + sizeof(decltype(g_crtSmallBlockHeap.get())) <= 0x7e9744, "g_crtSmallBlockHeap overlaps g_crtMbCodePage");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9744 + sizeof(decltype(g_crtMbCodePage.get())) <= 0x7e9750, "g_crtMbCodePage overlaps g_crtMbUlInfo");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9750 + sizeof(decltype(g_crtMbUlInfo.get())) <= 0x7e975c, "g_crtMbUlInfo overlaps g_crtIsMbCodePage");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e975c + sizeof(decltype(g_crtIsMbCodePage.get())) <= 0x7e9760, "g_crtIsMbCodePage overlaps g_crtMbCaseMap");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9760 + sizeof(decltype(g_crtMbCaseMap.get())) <= 0x7e9860, "g_crtMbCaseMap overlaps g_crtMbCtype");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9860 + sizeof(decltype(g_crtMbCtype.get())) <= 0x7e9964, "g_crtMbCtype overlaps g_crtMbLocaleId");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9964 + sizeof(decltype(g_crtMbLocaleId.get())) <= 0x7eaac0, "g_crtMbLocaleId overlaps g_onexitEnd");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7eaac0 + sizeof(decltype(g_onexitEnd.get())) <= 0x7eaac4, "g_onexitEnd overlaps g_onexitBegin");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x7e1290 >= 0x7e1280 && 0x7e1290 + sizeof(float[4]) <= 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get()))), "g_aiWantedWeaponsmithSlopes is not inside g_aiStonecutterSlopes");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x7e12b0 >= 0x7e1280 && 0x7e12b0 + sizeof(float[4]) <= 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get()))), "g_aiWantedGoldMineSlopes is not inside g_aiStonecutterSlopes");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x7e77dc >= 0x7e5ef8 && 0x7e77dc + sizeof(std::uint32_t[125]) <= 0x7e5ef8 + sizeof(decltype(g_aiCensus.get()))), "g_aiGarrisonedBuildings is not inside g_aiCensus");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x65a8c8 >= 0x65a8c8 && 0x65a8c8 + sizeof(const std::uint8_t[5]) <= 0x65a8c8 + sizeof(decltype(g_aiWantedStonecutters.get()))), "g_aiWantedGoldMines is not inside g_aiWantedStonecutters");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x65a8d2 >= 0x65a8c8 && 0x65a8d2 + sizeof(const std::uint8_t[5]) <= 0x65a8c8 + sizeof(decltype(g_aiWantedStonecutters.get()))), "g_aiWantedWeaponsmiths is not inside g_aiWantedStonecutters");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x65545c >= 0x65545c && 0x65545c + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialMultiply is not inside g_serialTables");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x655554 >= 0x65545c && 0x655554 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialPermute is not inside g_serialTables");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x6555ec >= 0x65545c && 0x6555ec + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialInverse is not inside g_serialTables");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x6557f4 >= 0x65545c && 0x6557f4 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialFinal is not inside g_serialTables");  // raw-ok
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtCppInitializers.get())) == 14704);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtCInitializers.get())) == 20);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtPreTerminators.get())) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtTerminators.get())) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cpuName.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtFpInit.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtLcCategories.get())) == 72);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtLcTimeCurrent.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtLcTimeC.get())) == 172);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtExitRoutine.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtStdout.get())) == 32);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtStderr.get())) == 32);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtFloatConvert.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtCropZeros.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtFloatAssign.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtForceDecimalPoint.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtPositive.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtLongDoubleConvert.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtNullString.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtWideNullString.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_pctype.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtPwctype.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtTzName.get())) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_convertGfxArgument.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fileConvertExeName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_s3ExeName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_updateExeName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchConvertValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchValue7a7758Name.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchKeyNameValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchInPatchValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchDoneValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchFileValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchesKeyPath.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_patchBaseKey.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_appMutexName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cdAudio.get())) == 24);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameSettings.get())) == 212);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_config.get())) == 394);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameFolder.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mouseTypeChanged.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_defaultIndexServer.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_newbieValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_clanFlagValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_tipsAndTricksValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_campaignsPlusValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_campaignsValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_languageValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_goldValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_plusValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_missionValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_bannerSubIdValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_bannerIdValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_seedValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_clsidKeyPath.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fontSizeValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fontValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_firstLogonValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameZoneSelectionValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_messageLevelValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_introValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_videoFormatValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cdAudioValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_soundFormatValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_buildHelpValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_scrollSpeedValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_scrollModeValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_fogSpeedValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_resolutionValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gdiMouseValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_systemBackBufferValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_waitVBlankValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_noAlphaValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_noFlipValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_playerNameValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_serialValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_indexServerKeyPath.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settingsKeyPath.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_settingsBaseKey.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_graphicsDataLock.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gfxData.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_soundData.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFontHandles.get())) == 28);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogFonts.get())) == 56);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogGraphicsData.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogSurface.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_dialogPen.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_openDropdown.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_randomMapName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_savedGameName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpVersionValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpInstalledValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpFileNameValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpPatchIdValueName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpPatchesKeyPath.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_ftpBaseKey.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_tutorialMapName.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirSavedMulti.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirUser.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirMulti.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_mapDirSingle.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_randomMapFolder.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_amazonsCdMarker.get())) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_playerInfo.get())) == 1360);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiEvaLand.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiSiteTreeNil.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerData.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayerSetup.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiPlayer.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiLandEvaluation.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiWorld.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiHunterVectors.get())) == 320);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMilitaryQueue.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiCatapultVectors.get())) == 320);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiMapWorld.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiFieldMapNil.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_creditsFontCache.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_paintlibTraceFile.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_gameMainWindow.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawThread.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_drawer.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_directSound.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_winsockEntryPoints.get())) == 68);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_maskedSpan.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_shadeSpan.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_shadowSpan.get())) == 28);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_caughtStructuredException.get())) == 824);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_app.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_windowBeingCreated.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetSetStatusCallback.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetOpenA.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetFtpGetFileA.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetConnectA.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wininetInternetCloseHandle.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cout.get())) == 88);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_cerr.get())) == 88);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtNewHandler.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_onexitEnd.get())) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_onexitBegin.get())) == 4);
 
 const GameVariableRow* GameVariables(std::size_t* count) {
     static const GameVariableRow rows[] = {
-        RowOf("g_iosBasefield", g_iosBasefield),
-        RowOf("g_filebufOpenprot", g_filebufOpenprot),
-        RowOf("g_filebufShNone", g_filebufShNone),
-        RowOf("g_filebufShRead", g_filebufShRead),
-        RowOf("g_filebufShWrite", g_filebufShWrite),
-        RowOf("g_crtCppInitializers", g_crtCppInitializers),
-        RowOf("g_crtCInitializers", g_crtCInitializers),
-        RowOf("g_crtPreTerminators", g_crtPreTerminators),
-        RowOf("g_crtTerminators", g_crtTerminators),
-        RowOf("g_versionNumber", g_versionNumber),
-        RowOf("g_ruleNumbers", g_ruleNumbers),
-        RowOf("g_displayMode", g_displayMode),
-        RowOf("g_displayWidth", g_displayWidth),
-        RowOf("g_displayHeight", g_displayHeight),
-        RowOf("g_displayBitsPerPixel", g_displayBitsPerPixel),
-        RowOf("g_screenWidth", g_screenWidth),
-        RowOf("g_screenHeight", g_screenHeight),
-        RowOf("g_layout730f20", g_layout730f20),
-        RowOf("g_sidebarWidth", g_sidebarWidth),
-        RowOf("g_minimapWidth", g_minimapWidth),
-        RowOf("g_minimapLeft", g_minimapLeft),
-        RowOf("g_minimapTop", g_minimapTop),
-        RowOf("g_minimapBottom", g_minimapBottom),
-        RowOf("g_uiCellSize", g_uiCellSize),
-        RowOf("g_drawOriginX", g_drawOriginX),
-        RowOf("g_drawOriginY", g_drawOriginY),
-        RowOf("g_landscapeExtraWidth", g_landscapeExtraWidth),
-        RowOf("g_landscapeExtraHeight", g_landscapeExtraHeight),
-        RowOf("g_unk730f4c", g_unk730f4c),
-        RowOf("g_unk730f50", g_unk730f50),
-        RowOf("g_placeOneBuilding", g_placeOneBuilding),
-        RowOf("g_minimapMode", g_minimapMode),
-        RowOf("g_minimapShowBuildings", g_minimapShowBuildings),
-        RowOf("g_minimapShowSettlers", g_minimapShowSettlers),
-        RowOf("g_gameOutcome", g_gameOutcome),
-        RowOf("g_aiMarkBuildingTypesPending", g_aiMarkBuildingTypesPending),
-        RowOf("g_aiPlayerSetups", g_aiPlayerSetups),
-        RowOf("g_protectCdCookie", g_protectCdCookie),
-        RowOf("g_protectCdImage", g_protectCdImage),
-        RowOf("g_protectCdImageSize", g_protectCdImageSize),
-        RowOf("g_protectCdExportOffset", g_protectCdExportOffset),
-        RowOf("g_soundDuplicateCounter", g_soundDuplicateCounter),
-        RowOf("g_cpuidUsable", g_cpuidUsable),
-        RowOf("g_cpuName", g_cpuName),
-        RowOf("g_skipListRandomBitsLeft", g_skipListRandomBitsLeft),
-        RowOf("g_crtNlgDestination", g_crtNlgDestination),
-        RowOf("g_crtFpInit", g_crtFpInit),
-        RowOf("g_mbCurMax", g_mbCurMax),
-        RowOf("g_crtDecimalPoint", g_crtDecimalPoint),
-        RowOf("g_crtDecimalPointLength", g_crtDecimalPointLength),
-        RowOf("g_crtLcCategories", g_crtLcCategories),
-        RowOf("g_crtLcTimeCurrent", g_crtLcTimeCurrent),
-        RowOf("g_crtLcTimeC", g_crtLcTimeC),
-        RowOf("g_crtExitRoutine", g_crtExitRoutine),
-        RowOf("g_crtErrorMode", g_crtErrorMode),
-        RowOf("g_crtStdout", g_crtStdout),
-        RowOf("g_crtStderr", g_crtStderr),
-        RowOf("g_crtFloatConvert", g_crtFloatConvert),
-        RowOf("g_crtCropZeros", g_crtCropZeros),
-        RowOf("g_crtFloatAssign", g_crtFloatAssign),
-        RowOf("g_crtForceDecimalPoint", g_crtForceDecimalPoint),
-        RowOf("g_crtPositive", g_crtPositive),
-        RowOf("g_crtLongDoubleConvert", g_crtLongDoubleConvert),
-        RowOf("g_crtNullString", g_crtNullString),
-        RowOf("g_crtWideNullString", g_crtWideNullString),
-        RowOf("g_pctype", g_pctype),
-        RowOf("g_crtPwctype", g_crtPwctype),
-        RowOf("g_crtTimezone", g_crtTimezone),
-        RowOf("g_crtDaylight", g_crtDaylight),
-        RowOf("g_crtDstBias", g_crtDstBias),
-        RowOf("g_crtTzName", g_crtTzName),
-        RowOf("g_convertGfxArgument", g_convertGfxArgument),
-        RowOf("g_fileConvertExeName", g_fileConvertExeName),
-        RowOf("g_s3ExeName", g_s3ExeName),
-        RowOf("g_updateExeName", g_updateExeName),
-        RowOf("g_patchConvertValueName", g_patchConvertValueName),
-        RowOf("g_patchValue7a7758Name", g_patchValue7a7758Name),
-        RowOf("g_patchKeyNameValueName", g_patchKeyNameValueName),
-        RowOf("g_patchInPatchValueName", g_patchInPatchValueName),
-        RowOf("g_patchDoneValueName", g_patchDoneValueName),
-        RowOf("g_patchFileValueName", g_patchFileValueName),
-        RowOf("g_patchesKeyPath", g_patchesKeyPath),
-        RowOf("g_patchBaseKey", g_patchBaseKey),
-        RowOf("g_appMutexName", g_appMutexName),
-        RowOf("g_cdAudio", g_cdAudio),
-        RowOf("g_gameSettings", g_gameSettings),
-        RowOf("g_config", g_config),
-        RowOf("g_gameFolder", g_gameFolder),
-        RowOf("g_mouseTypeChanged", g_mouseTypeChanged),
-        RowOf("g_defaultIndexServer", g_defaultIndexServer),
-        RowOf("g_newbieValueName", g_newbieValueName),
-        RowOf("g_clanFlagValueName", g_clanFlagValueName),
-        RowOf("g_tipsAndTricksValueName", g_tipsAndTricksValueName),
-        RowOf("g_campaignsPlusValueName", g_campaignsPlusValueName),
-        RowOf("g_campaignsValueName", g_campaignsValueName),
-        RowOf("g_languageValueName", g_languageValueName),
-        RowOf("g_goldValueName", g_goldValueName),
-        RowOf("g_plusValueName", g_plusValueName),
-        RowOf("g_missionValueName", g_missionValueName),
-        RowOf("g_bannerSubIdValueName", g_bannerSubIdValueName),
-        RowOf("g_bannerIdValueName", g_bannerIdValueName),
-        RowOf("g_seedValueName", g_seedValueName),
-        RowOf("g_clsidKeyPath", g_clsidKeyPath),
-        RowOf("g_fontSizeValueName", g_fontSizeValueName),
-        RowOf("g_fontValueName", g_fontValueName),
-        RowOf("g_firstLogonValueName", g_firstLogonValueName),
-        RowOf("g_gameZoneSelectionValueName", g_gameZoneSelectionValueName),
-        RowOf("g_messageLevelValueName", g_messageLevelValueName),
-        RowOf("g_introValueName", g_introValueName),
-        RowOf("g_videoFormatValueName", g_videoFormatValueName),
-        RowOf("g_cdAudioValueName", g_cdAudioValueName),
-        RowOf("g_soundFormatValueName", g_soundFormatValueName),
-        RowOf("g_buildHelpValueName", g_buildHelpValueName),
-        RowOf("g_scrollSpeedValueName", g_scrollSpeedValueName),
-        RowOf("g_scrollModeValueName", g_scrollModeValueName),
-        RowOf("g_fogSpeedValueName", g_fogSpeedValueName),
-        RowOf("g_resolutionValueName", g_resolutionValueName),
-        RowOf("g_gdiMouseValueName", g_gdiMouseValueName),
-        RowOf("g_systemBackBufferValueName", g_systemBackBufferValueName),
-        RowOf("g_waitVBlankValueName", g_waitVBlankValueName),
-        RowOf("g_noAlphaValueName", g_noAlphaValueName),
-        RowOf("g_noFlipValueName", g_noFlipValueName),
-        RowOf("g_playerNameValueName", g_playerNameValueName),
-        RowOf("g_serialValueName", g_serialValueName),
-        RowOf("g_indexServerKeyPath", g_indexServerKeyPath),
-        RowOf("g_settingsKeyPath", g_settingsKeyPath),
-        RowOf("g_settingsBaseKey", g_settingsBaseKey),
-        RowOf("g_gfxGroupSet", g_gfxGroupSet),
-        RowOf("g_buildInfo", g_buildInfo),
-        RowOf("g_drawSetupByte", g_drawSetupByte),
-        RowOf("g_optionNetMon", g_optionNetMon),
-        RowOf("g_optionRecord", g_optionRecord),
-        RowOf("g_optionPlay", g_optionPlay),
-        RowOf("g_graphicsDataLock", g_graphicsDataLock),
-        RowOf("g_gfxData", g_gfxData),
-        RowOf("g_soundData", g_soundData),
-        RowOf("g_optionDemo", g_optionDemo),
-        RowOf("g_optionNoPatch", g_optionNoPatch),
-        RowOf("g_dialogPixelFormat", g_dialogPixelFormat),
-        RowOf("g_dialogFontHandlesDestroyed", g_dialogFontHandlesDestroyed),
-        RowOf("g_dialogFontHandles", g_dialogFontHandles),
-        RowOf("g_dialogColors", g_dialogColors),
-        RowOf("g_dialogFonts", g_dialogFonts),
-        RowOf("g_dialogGraphicsData", g_dialogGraphicsData),
-        RowOf("g_dialogSurface", g_dialogSurface),
-        RowOf("g_dialogPen", g_dialogPen),
-        RowOf("g_openDropdown", g_openDropdown),
-        RowOf("g_setupWideText", g_setupWideText),
-        RowOf("g_randomMapName", g_randomMapName),
-        RowOf("g_windowProcDepth", g_windowProcDepth),
-        RowOf("g_windowProcMessage", g_windowProcMessage),
-        RowOf("g_savedGameName", g_savedGameName),
-        RowOf("g_ftpVersionValueName", g_ftpVersionValueName),
-        RowOf("g_ftpInstalledValueName", g_ftpInstalledValueName),
-        RowOf("g_ftpFileNameValueName", g_ftpFileNameValueName),
-        RowOf("g_ftpPatchIdValueName", g_ftpPatchIdValueName),
-        RowOf("g_ftpPatchesKeyPath", g_ftpPatchesKeyPath),
-        RowOf("g_ftpBaseKey", g_ftpBaseKey),
-        RowOf("g_tutorialMapName", g_tutorialMapName),
-        RowOf("g_mapDirSavedMulti", g_mapDirSavedMulti),
-        RowOf("g_mapDirUser", g_mapDirUser),
-        RowOf("g_mapDirMulti", g_mapDirMulti),
-        RowOf("g_mapDirSingle", g_mapDirSingle),
-        RowOf("g_randomMapFolder", g_randomMapFolder),
-        RowOf("g_amazonsCdMarker", g_amazonsCdMarker),
-        RowOf("g_pathPhase", g_pathPhase),
-        RowOf("g_pileClaimsCursor", g_pileClaimsCursor),
-        RowOf("g_simulationPaused", g_simulationPaused),
-        RowOf("g_playerColourIndex", g_playerColourIndex),
-        RowOf("g_playerColours", g_playerColours),
-        RowOf("g_configDword80", g_configDword80),
-        RowOf("g_scrollSpeed", g_scrollSpeed),
-        RowOf("g_activePlayerCount", g_activePlayerCount),
-        RowOf("g_playerInfo", g_playerInfo),
-        RowOf("g_minimapSliceDirty", g_minimapSliceDirty),
-        RowOf("g_settlerGroupChanged", g_settlerGroupChanged),
-        RowOf("g_settlerGroups", g_settlerGroups),
-        RowOf("g_hitAreas", g_hitAreas),
-        RowOf("g_flag7deb48", g_flag7deb48),
-        RowOf("g_showBuildCosts", g_showBuildCosts),
-        RowOf("g_unk7deb4c", g_unk7deb4c),
-        RowOf("g_global7deb50", g_global7deb50),
-        RowOf("g_victoryProtectActive", g_victoryProtectActive),
-        RowOf("g_worldUpdateDisabled", g_worldUpdateDisabled),
-        RowOf("g_syncChecksums", g_syncChecksums),
-        RowOf("g_syncRandomHistory", g_syncRandomHistory),
-        RowOf("g_dragStartY", g_dragStartY),
-        RowOf("g_dragStartX", g_dragStartX),
-        RowOf("g_pixelFormat", g_pixelFormat),
-        RowOf("g_pixelMasks", g_pixelMasks),
-        RowOf("g_unk7dfd28", g_unk7dfd28),
-        RowOf("g_stepCountdown", g_stepCountdown),
-        RowOf("g_fastForwarding", g_fastForwarding),
-        RowOf("g_dragSelecting", g_dragSelecting),
-        RowOf("g_lastMouseX", g_lastMouseX),
-        RowOf("g_lastMouseY", g_lastMouseY),
-        RowOf("g_unk7dfd40", g_unk7dfd40),
-        RowOf("g_logicStartState", g_logicStartState),
-        RowOf("g_gameTick", g_gameTick),
-        RowOf("g_lastDrawnTick", g_lastDrawnTick),
-        RowOf("g_lastSaveTick", g_lastSaveTick),
-        RowOf("g_layout7dfd58", g_layout7dfd58),
-        RowOf("g_hitAreaReadCount", g_hitAreaReadCount),
-        RowOf("g_hitAreaDrawCount", g_hitAreaDrawCount),
-        RowOf("g_hitAreaReadHalf", g_hitAreaReadHalf),
-        RowOf("g_currentSettlerGroup", g_currentSettlerGroup),
-        RowOf("g_selectedBuilding", g_selectedBuilding),
-        RowOf("g_rightDownTime", g_rightDownTime),
-        RowOf("g_unk7dfd74", g_unk7dfd74),
-        RowOf("g_unk7dfd78", g_unk7dfd78),
-        RowOf("g_unk7dfd7c", g_unk7dfd7c),
-        RowOf("g_scrollMode", g_scrollMode),
-        RowOf("g_revealMap", g_revealMap),
-        RowOf("g_panelInputGoods", g_panelInputGoods),
-        RowOf("g_panelInputColumns", g_panelInputColumns),
-        RowOf("g_cheatMode", g_cheatMode),
-        RowOf("g_cheatKeys", g_cheatKeys),
-        RowOf("g_campaignMission", g_campaignMission),
-        RowOf("g_aiPlayersTakingPart", g_aiPlayersTakingPart),
-        RowOf("g_aiEvaLandRefCount", g_aiEvaLandRefCount),
-        RowOf("g_aiEvaLand", g_aiEvaLand),
-        RowOf("g_aiSiteTreeNil", g_aiSiteTreeNil),
-        RowOf("g_aiSiteTreeNilRefs", g_aiSiteTreeNilRefs),
-        RowOf("g_aiCensusCursor", g_aiCensusCursor),
-        RowOf("g_aiCensusStep", g_aiCensusStep),
-        RowOf("g_aiStonecutterSlopes", g_aiStonecutterSlopes),
-        RowOf("g_aiWoodcutterSlopes", g_aiWoodcutterSlopes),
-        RowOf("g_aiResidenceSlopes", g_aiResidenceSlopes),
-        RowOf("g_aiPlayerData", g_aiPlayerData),
-        RowOf("g_aiPlayerSetup", g_aiPlayerSetup),
-        RowOf("g_aiPlayerNumber", g_aiPlayerNumber),
-        RowOf("g_aiPlayer", g_aiPlayer),
-        RowOf("g_aiLandEvaluation", g_aiLandEvaluation),
-        RowOf("g_aiWorld", g_aiWorld),
-        RowOf("g_aiUnk7e340c", g_aiUnk7e340c),
-        RowOf("g_aiMilitaryResetRequest", g_aiMilitaryResetRequest),
-        RowOf("g_aiMapSizeY", g_aiMapSizeY),
-        RowOf("g_aiMapSizeX", g_aiMapSizeX),
-        RowOf("g_aiHunterVectors", g_aiHunterVectors),
-        RowOf("g_aiMilitaryQueue", g_aiMilitaryQueue),
-        RowOf("g_aiGroupOrders", g_aiGroupOrders),
-        RowOf("g_aiArmyState", g_aiArmyState),
-        RowOf("g_aiEnemySearch", g_aiEnemySearch),
-        RowOf("g_aiCommandSender", g_aiCommandSender),
-        RowOf("g_aiCensus", g_aiCensus),
-        RowOf("g_aiCatapultHuntSteps", g_aiCatapultHuntSteps),
-        RowOf("g_aiCatapultVectors", g_aiCatapultVectors),
-        RowOf("g_aiMapWorld", g_aiMapWorld),
-        RowOf("g_aiRebuildSettlersPending", g_aiRebuildSettlersPending),
-        RowOf("g_aiSkipMilitaryReset", g_aiSkipMilitaryReset),
-        RowOf("g_aiUnk7e7ccc", g_aiUnk7e7ccc),
-        RowOf("g_aiUnk7e7cd0", g_aiUnk7e7cd0),
-        RowOf("g_aiFieldMapNil", g_aiFieldMapNil),
-        RowOf("g_aiFieldMapNilRefs", g_aiFieldMapNilRefs),
-        RowOf("g_creditsFontCache", g_creditsFontCache),
-        RowOf("g_paintlibTraceLevel", g_paintlibTraceLevel),
-        RowOf("g_paintlibTraceFile", g_paintlibTraceFile),
-        RowOf("g_isWindowsNT", g_isWindowsNT),
-        RowOf("g_gameMainWindow", g_gameMainWindow),
-        RowOf("g_drawThread", g_drawThread),
-        RowOf("g_drawer", g_drawer),
-        RowOf("g_primarySurfaceRect", g_primarySurfaceRect),
-        RowOf("g_stoppingThreads", g_stoppingThreads),
-        RowOf("g_directSound", g_directSound),
-        RowOf("g_cpuSignature", g_cpuSignature),
-        RowOf("g_cpuIsPentium", g_cpuIsPentium),
-        RowOf("g_cpuIsPentiumPro", g_cpuIsPentiumPro),
-        RowOf("g_cpuIsPentiumII", g_cpuIsPentiumII),
-        RowOf("g_cpuHasMmx", g_cpuHasMmx),
-        RowOf("g_winsockLoadTried", g_winsockLoadTried),
-        RowOf("g_winsockLoadFailed", g_winsockLoadFailed),
-        RowOf("g_winsockEntryPoints", g_winsockEntryPoints),
-        RowOf("g_maskedSpan", g_maskedSpan),
-        RowOf("g_shadeSpan", g_shadeSpan),
-        RowOf("g_shadeMasks", g_shadeMasks),
-        RowOf("g_shadowSpan", g_shadowSpan),
-        RowOf("g_skipListRandomBits", g_skipListRandomBits),
-        RowOf("g_caughtStructuredGuard", g_caughtStructuredGuard),
-        RowOf("g_caughtStructuredException", g_caughtStructuredException),
-        RowOf("g_app", g_app),
-        RowOf("g_debugSwitch", g_debugSwitch),
-        RowOf("g_windowObjectOffset", g_windowObjectOffset),
-        RowOf("g_windowBeingCreated", g_windowBeingCreated),
-        RowOf("g_emptyTextWord", g_emptyTextWord),
-        RowOf("g_cdAudioWindows", g_cdAudioWindows),
-        RowOf("g_cdAudioWindowKey", g_cdAudioWindowKey),
-        RowOf("g_cdAudioWindowsDestroyed", g_cdAudioWindowsDestroyed),
-        RowOf("g_wininetInternetGetLastResponseInfoA", g_wininetInternetGetLastResponseInfoA),
-        RowOf("g_wininetInternetSetStatusCallback", g_wininetInternetSetStatusCallback),
-        RowOf("g_wininetInternetOpenA", g_wininetInternetOpenA),
-        RowOf("g_wininetFtpGetFileA", g_wininetFtpGetFileA),
-        RowOf("g_wininetInternetConnectA", g_wininetInternetConnectA),
-        RowOf("g_wininetLoadTried", g_wininetLoadTried),
-        RowOf("g_wininetLoadFailed", g_wininetLoadFailed),
-        RowOf("g_wininetInternetCloseHandle", g_wininetInternetCloseHandle),
-        RowOf("g_detachPageSize", g_detachPageSize),
-        RowOf("g_crashReportWritten", g_crashReportWritten),
-        RowOf("g_coutIostreamInit", g_coutIostreamInit),
-        RowOf("g_cout", g_cout),
-        RowOf("g_iosStaticLock", g_iosStaticLock),
-        RowOf("g_iosStaticLockUsers", g_iosStaticLockUsers),
-        RowOf("g_cerrIostreamInit", g_cerrIostreamInit),
-        RowOf("g_cerr", g_cerr),
-        RowOf("g_crtAdjustFdiv", g_crtAdjustFdiv),
-        RowOf("g_crtTimeCache", g_crtTimeCache),
-        RowOf("g_crtAppType", g_crtAppType),
-        RowOf("g_crtLcHandle", g_crtLcHandle),
-        RowOf("g_crtCodePage", g_crtCodePage),
-        RowOf("g_crtLcCollateCodePage", g_crtLcCollateCodePage),
-        RowOf("g_crtLcId", g_crtLcId),
-        RowOf("g_crtNewMode", g_crtNewMode),
-        RowOf("g_crtNewHandler", g_crtNewHandler),
-        RowOf("g_emptyStaticGuard1", g_emptyStaticGuard1),
-        RowOf("g_emptyStaticGuard2", g_emptyStaticGuard2),
-        RowOf("g_crtSmallBlockHeap", g_crtSmallBlockHeap),
-        RowOf("g_crtMbCodePage", g_crtMbCodePage),
-        RowOf("g_crtMbUlInfo", g_crtMbUlInfo),
-        RowOf("g_crtIsMbCodePage", g_crtIsMbCodePage),
-        RowOf("g_crtMbCaseMap", g_crtMbCaseMap),
-        RowOf("g_crtMbCtype", g_crtMbCtype),
-        RowOf("g_crtMbLocaleId", g_crtMbLocaleId),
-        RowOf("g_onexitEnd", g_onexitEnd),
-        RowOf("g_onexitBegin", g_onexitBegin),
+        {"g_iosBasefield", g_iosBasefield.original(), reinterpret_cast<std::uint8_t*>(g_iosBasefield.address()), sizeof(decltype(g_iosBasefield.get())), sizeof(decltype(g_iosBasefield.get())), nullptr},
+        {"g_filebufOpenprot", g_filebufOpenprot.original(), reinterpret_cast<std::uint8_t*>(g_filebufOpenprot.address()), sizeof(decltype(g_filebufOpenprot.get())), sizeof(decltype(g_filebufOpenprot.get())), nullptr},
+        {"g_filebufShNone", g_filebufShNone.original(), reinterpret_cast<std::uint8_t*>(g_filebufShNone.address()), sizeof(decltype(g_filebufShNone.get())), sizeof(decltype(g_filebufShNone.get())), nullptr},
+        {"g_filebufShRead", g_filebufShRead.original(), reinterpret_cast<std::uint8_t*>(g_filebufShRead.address()), sizeof(decltype(g_filebufShRead.get())), sizeof(decltype(g_filebufShRead.get())), nullptr},
+        {"g_filebufShWrite", g_filebufShWrite.original(), reinterpret_cast<std::uint8_t*>(g_filebufShWrite.address()), sizeof(decltype(g_filebufShWrite.get())), sizeof(decltype(g_filebufShWrite.get())), nullptr},
+        {"g_crtCppInitializers", g_crtCppInitializers.original(), reinterpret_cast<std::uint8_t*>(g_crtCppInitializers.address()), sizeof(decltype(g_crtCppInitializers.get())), 14704, WidenOf<decltype(g_crtCppInitializers.get())>()},
+        {"g_crtCInitializers", g_crtCInitializers.original(), reinterpret_cast<std::uint8_t*>(g_crtCInitializers.address()), sizeof(decltype(g_crtCInitializers.get())), 20, WidenOf<decltype(g_crtCInitializers.get())>()},
+        {"g_crtPreTerminators", g_crtPreTerminators.original(), reinterpret_cast<std::uint8_t*>(g_crtPreTerminators.address()), sizeof(decltype(g_crtPreTerminators.get())), 8, WidenOf<decltype(g_crtPreTerminators.get())>()},
+        {"g_crtTerminators", g_crtTerminators.original(), reinterpret_cast<std::uint8_t*>(g_crtTerminators.address()), sizeof(decltype(g_crtTerminators.get())), 8, WidenOf<decltype(g_crtTerminators.get())>()},
+        {"g_versionNumber", g_versionNumber.original(), reinterpret_cast<std::uint8_t*>(g_versionNumber.address()), sizeof(decltype(g_versionNumber.get())), sizeof(decltype(g_versionNumber.get())), nullptr},
+        {"g_ruleNumbers", g_ruleNumbers.original(), reinterpret_cast<std::uint8_t*>(g_ruleNumbers.address()), sizeof(decltype(g_ruleNumbers.get())), sizeof(decltype(g_ruleNumbers.get())), nullptr},
+        {"g_displayMode", g_displayMode.original(), reinterpret_cast<std::uint8_t*>(g_displayMode.address()), sizeof(decltype(g_displayMode.get())), sizeof(decltype(g_displayMode.get())), nullptr},
+        {"g_displayWidth", g_displayWidth.original(), reinterpret_cast<std::uint8_t*>(g_displayWidth.address()), sizeof(decltype(g_displayWidth.get())), sizeof(decltype(g_displayWidth.get())), nullptr},
+        {"g_displayHeight", g_displayHeight.original(), reinterpret_cast<std::uint8_t*>(g_displayHeight.address()), sizeof(decltype(g_displayHeight.get())), sizeof(decltype(g_displayHeight.get())), nullptr},
+        {"g_displayBitsPerPixel", g_displayBitsPerPixel.original(), reinterpret_cast<std::uint8_t*>(g_displayBitsPerPixel.address()), sizeof(decltype(g_displayBitsPerPixel.get())), sizeof(decltype(g_displayBitsPerPixel.get())), nullptr},
+        {"g_screenWidth", g_screenWidth.original(), reinterpret_cast<std::uint8_t*>(g_screenWidth.address()), sizeof(decltype(g_screenWidth.get())), sizeof(decltype(g_screenWidth.get())), nullptr},
+        {"g_screenHeight", g_screenHeight.original(), reinterpret_cast<std::uint8_t*>(g_screenHeight.address()), sizeof(decltype(g_screenHeight.get())), sizeof(decltype(g_screenHeight.get())), nullptr},
+        {"g_layout730f20", g_layout730f20.original(), reinterpret_cast<std::uint8_t*>(g_layout730f20.address()), sizeof(decltype(g_layout730f20.get())), sizeof(decltype(g_layout730f20.get())), nullptr},
+        {"g_sidebarWidth", g_sidebarWidth.original(), reinterpret_cast<std::uint8_t*>(g_sidebarWidth.address()), sizeof(decltype(g_sidebarWidth.get())), sizeof(decltype(g_sidebarWidth.get())), nullptr},
+        {"g_minimapWidth", g_minimapWidth.original(), reinterpret_cast<std::uint8_t*>(g_minimapWidth.address()), sizeof(decltype(g_minimapWidth.get())), sizeof(decltype(g_minimapWidth.get())), nullptr},
+        {"g_minimapLeft", g_minimapLeft.original(), reinterpret_cast<std::uint8_t*>(g_minimapLeft.address()), sizeof(decltype(g_minimapLeft.get())), sizeof(decltype(g_minimapLeft.get())), nullptr},
+        {"g_minimapTop", g_minimapTop.original(), reinterpret_cast<std::uint8_t*>(g_minimapTop.address()), sizeof(decltype(g_minimapTop.get())), sizeof(decltype(g_minimapTop.get())), nullptr},
+        {"g_minimapBottom", g_minimapBottom.original(), reinterpret_cast<std::uint8_t*>(g_minimapBottom.address()), sizeof(decltype(g_minimapBottom.get())), sizeof(decltype(g_minimapBottom.get())), nullptr},
+        {"g_uiCellSize", g_uiCellSize.original(), reinterpret_cast<std::uint8_t*>(g_uiCellSize.address()), sizeof(decltype(g_uiCellSize.get())), sizeof(decltype(g_uiCellSize.get())), nullptr},
+        {"g_drawOriginX", g_drawOriginX.original(), reinterpret_cast<std::uint8_t*>(g_drawOriginX.address()), sizeof(decltype(g_drawOriginX.get())), sizeof(decltype(g_drawOriginX.get())), nullptr},
+        {"g_drawOriginY", g_drawOriginY.original(), reinterpret_cast<std::uint8_t*>(g_drawOriginY.address()), sizeof(decltype(g_drawOriginY.get())), sizeof(decltype(g_drawOriginY.get())), nullptr},
+        {"g_landscapeExtraWidth", g_landscapeExtraWidth.original(), reinterpret_cast<std::uint8_t*>(g_landscapeExtraWidth.address()), sizeof(decltype(g_landscapeExtraWidth.get())), sizeof(decltype(g_landscapeExtraWidth.get())), nullptr},
+        {"g_landscapeExtraHeight", g_landscapeExtraHeight.original(), reinterpret_cast<std::uint8_t*>(g_landscapeExtraHeight.address()), sizeof(decltype(g_landscapeExtraHeight.get())), sizeof(decltype(g_landscapeExtraHeight.get())), nullptr},
+        {"g_unk730f4c", g_unk730f4c.original(), reinterpret_cast<std::uint8_t*>(g_unk730f4c.address()), sizeof(decltype(g_unk730f4c.get())), sizeof(decltype(g_unk730f4c.get())), nullptr},
+        {"g_unk730f50", g_unk730f50.original(), reinterpret_cast<std::uint8_t*>(g_unk730f50.address()), sizeof(decltype(g_unk730f50.get())), sizeof(decltype(g_unk730f50.get())), nullptr},
+        {"g_placeOneBuilding", g_placeOneBuilding.original(), reinterpret_cast<std::uint8_t*>(g_placeOneBuilding.address()), sizeof(decltype(g_placeOneBuilding.get())), sizeof(decltype(g_placeOneBuilding.get())), nullptr},
+        {"g_minimapMode", g_minimapMode.original(), reinterpret_cast<std::uint8_t*>(g_minimapMode.address()), sizeof(decltype(g_minimapMode.get())), sizeof(decltype(g_minimapMode.get())), nullptr},
+        {"g_minimapShowBuildings", g_minimapShowBuildings.original(), reinterpret_cast<std::uint8_t*>(g_minimapShowBuildings.address()), sizeof(decltype(g_minimapShowBuildings.get())), sizeof(decltype(g_minimapShowBuildings.get())), nullptr},
+        {"g_minimapShowSettlers", g_minimapShowSettlers.original(), reinterpret_cast<std::uint8_t*>(g_minimapShowSettlers.address()), sizeof(decltype(g_minimapShowSettlers.get())), sizeof(decltype(g_minimapShowSettlers.get())), nullptr},
+        {"g_gameOutcome", g_gameOutcome.original(), reinterpret_cast<std::uint8_t*>(g_gameOutcome.address()), sizeof(decltype(g_gameOutcome.get())), sizeof(decltype(g_gameOutcome.get())), nullptr},
+        {"g_aiMarkBuildingTypesPending", g_aiMarkBuildingTypesPending.original(), reinterpret_cast<std::uint8_t*>(g_aiMarkBuildingTypesPending.address()), sizeof(decltype(g_aiMarkBuildingTypesPending.get())), sizeof(decltype(g_aiMarkBuildingTypesPending.get())), nullptr},
+        {"g_aiPlayerSetups", g_aiPlayerSetups.original(), reinterpret_cast<std::uint8_t*>(g_aiPlayerSetups.address()), sizeof(decltype(g_aiPlayerSetups.get())), sizeof(decltype(g_aiPlayerSetups.get())), nullptr},
+        {"g_protectCdCookie", g_protectCdCookie.original(), reinterpret_cast<std::uint8_t*>(g_protectCdCookie.address()), sizeof(decltype(g_protectCdCookie.get())), sizeof(decltype(g_protectCdCookie.get())), nullptr},
+        {"g_protectCdImage", g_protectCdImage.original(), reinterpret_cast<std::uint8_t*>(g_protectCdImage.address()), sizeof(decltype(g_protectCdImage.get())), sizeof(decltype(g_protectCdImage.get())), nullptr},
+        {"g_protectCdImageSize", g_protectCdImageSize.original(), reinterpret_cast<std::uint8_t*>(g_protectCdImageSize.address()), sizeof(decltype(g_protectCdImageSize.get())), sizeof(decltype(g_protectCdImageSize.get())), nullptr},
+        {"g_protectCdExportOffset", g_protectCdExportOffset.original(), reinterpret_cast<std::uint8_t*>(g_protectCdExportOffset.address()), sizeof(decltype(g_protectCdExportOffset.get())), sizeof(decltype(g_protectCdExportOffset.get())), nullptr},
+        {"g_soundDuplicateCounter", g_soundDuplicateCounter.original(), reinterpret_cast<std::uint8_t*>(g_soundDuplicateCounter.address()), sizeof(decltype(g_soundDuplicateCounter.get())), sizeof(decltype(g_soundDuplicateCounter.get())), nullptr},
+        {"g_cpuidUsable", g_cpuidUsable.original(), reinterpret_cast<std::uint8_t*>(g_cpuidUsable.address()), sizeof(decltype(g_cpuidUsable.get())), sizeof(decltype(g_cpuidUsable.get())), nullptr},
+        {"g_cpuName", g_cpuName.original(), reinterpret_cast<std::uint8_t*>(g_cpuName.address()), sizeof(decltype(g_cpuName.get())), 4, WidenOf<decltype(g_cpuName.get())>()},
+        {"g_skipListRandomBitsLeft", g_skipListRandomBitsLeft.original(), reinterpret_cast<std::uint8_t*>(g_skipListRandomBitsLeft.address()), sizeof(decltype(g_skipListRandomBitsLeft.get())), sizeof(decltype(g_skipListRandomBitsLeft.get())), nullptr},
+        {"g_crtNlgDestination", g_crtNlgDestination.original(), reinterpret_cast<std::uint8_t*>(g_crtNlgDestination.address()), sizeof(decltype(g_crtNlgDestination.get())), sizeof(decltype(g_crtNlgDestination.get())), nullptr},
+        {"g_crtFpInit", g_crtFpInit.original(), reinterpret_cast<std::uint8_t*>(g_crtFpInit.address()), sizeof(decltype(g_crtFpInit.get())), 4, WidenOf<decltype(g_crtFpInit.get())>()},
+        {"g_mbCurMax", g_mbCurMax.original(), reinterpret_cast<std::uint8_t*>(g_mbCurMax.address()), sizeof(decltype(g_mbCurMax.get())), sizeof(decltype(g_mbCurMax.get())), nullptr},
+        {"g_crtDecimalPoint", g_crtDecimalPoint.original(), reinterpret_cast<std::uint8_t*>(g_crtDecimalPoint.address()), sizeof(decltype(g_crtDecimalPoint.get())), sizeof(decltype(g_crtDecimalPoint.get())), nullptr},
+        {"g_crtDecimalPointLength", g_crtDecimalPointLength.original(), reinterpret_cast<std::uint8_t*>(g_crtDecimalPointLength.address()), sizeof(decltype(g_crtDecimalPointLength.get())), sizeof(decltype(g_crtDecimalPointLength.get())), nullptr},
+        {"g_crtLcCategories", g_crtLcCategories.original(), reinterpret_cast<std::uint8_t*>(g_crtLcCategories.address()), sizeof(decltype(g_crtLcCategories.get())), 72, WidenOf<decltype(g_crtLcCategories.get())>()},
+        {"g_crtLcTimeCurrent", g_crtLcTimeCurrent.original(), reinterpret_cast<std::uint8_t*>(g_crtLcTimeCurrent.address()), sizeof(decltype(g_crtLcTimeCurrent.get())), 4, WidenOf<decltype(g_crtLcTimeCurrent.get())>()},
+        {"g_crtLcTimeC", g_crtLcTimeC.original(), reinterpret_cast<std::uint8_t*>(g_crtLcTimeC.address()), sizeof(decltype(g_crtLcTimeC.get())), 172, WidenOf<decltype(g_crtLcTimeC.get())>()},
+        {"g_crtExitRoutine", g_crtExitRoutine.original(), reinterpret_cast<std::uint8_t*>(g_crtExitRoutine.address()), sizeof(decltype(g_crtExitRoutine.get())), 4, WidenOf<decltype(g_crtExitRoutine.get())>()},
+        {"g_crtErrorMode", g_crtErrorMode.original(), reinterpret_cast<std::uint8_t*>(g_crtErrorMode.address()), sizeof(decltype(g_crtErrorMode.get())), sizeof(decltype(g_crtErrorMode.get())), nullptr},
+        {"g_crtStdout", g_crtStdout.original(), reinterpret_cast<std::uint8_t*>(g_crtStdout.address()), sizeof(decltype(g_crtStdout.get())), 32, WidenOf<decltype(g_crtStdout.get())>()},
+        {"g_crtStderr", g_crtStderr.original(), reinterpret_cast<std::uint8_t*>(g_crtStderr.address()), sizeof(decltype(g_crtStderr.get())), 32, WidenOf<decltype(g_crtStderr.get())>()},
+        {"g_crtFloatConvert", g_crtFloatConvert.original(), reinterpret_cast<std::uint8_t*>(g_crtFloatConvert.address()), sizeof(decltype(g_crtFloatConvert.get())), 4, WidenOf<decltype(g_crtFloatConvert.get())>()},
+        {"g_crtCropZeros", g_crtCropZeros.original(), reinterpret_cast<std::uint8_t*>(g_crtCropZeros.address()), sizeof(decltype(g_crtCropZeros.get())), 4, WidenOf<decltype(g_crtCropZeros.get())>()},
+        {"g_crtFloatAssign", g_crtFloatAssign.original(), reinterpret_cast<std::uint8_t*>(g_crtFloatAssign.address()), sizeof(decltype(g_crtFloatAssign.get())), 4, WidenOf<decltype(g_crtFloatAssign.get())>()},
+        {"g_crtForceDecimalPoint", g_crtForceDecimalPoint.original(), reinterpret_cast<std::uint8_t*>(g_crtForceDecimalPoint.address()), sizeof(decltype(g_crtForceDecimalPoint.get())), 4, WidenOf<decltype(g_crtForceDecimalPoint.get())>()},
+        {"g_crtPositive", g_crtPositive.original(), reinterpret_cast<std::uint8_t*>(g_crtPositive.address()), sizeof(decltype(g_crtPositive.get())), 4, WidenOf<decltype(g_crtPositive.get())>()},
+        {"g_crtLongDoubleConvert", g_crtLongDoubleConvert.original(), reinterpret_cast<std::uint8_t*>(g_crtLongDoubleConvert.address()), sizeof(decltype(g_crtLongDoubleConvert.get())), 4, WidenOf<decltype(g_crtLongDoubleConvert.get())>()},
+        {"g_crtNullString", g_crtNullString.original(), reinterpret_cast<std::uint8_t*>(g_crtNullString.address()), sizeof(decltype(g_crtNullString.get())), 4, WidenOf<decltype(g_crtNullString.get())>()},
+        {"g_crtWideNullString", g_crtWideNullString.original(), reinterpret_cast<std::uint8_t*>(g_crtWideNullString.address()), sizeof(decltype(g_crtWideNullString.get())), 4, WidenOf<decltype(g_crtWideNullString.get())>()},
+        {"g_pctype", g_pctype.original(), reinterpret_cast<std::uint8_t*>(g_pctype.address()), sizeof(decltype(g_pctype.get())), 4, WidenOf<decltype(g_pctype.get())>()},
+        {"g_crtPwctype", g_crtPwctype.original(), reinterpret_cast<std::uint8_t*>(g_crtPwctype.address()), sizeof(decltype(g_crtPwctype.get())), 4, WidenOf<decltype(g_crtPwctype.get())>()},
+        {"g_crtTimezone", g_crtTimezone.original(), reinterpret_cast<std::uint8_t*>(g_crtTimezone.address()), sizeof(decltype(g_crtTimezone.get())), sizeof(decltype(g_crtTimezone.get())), nullptr},
+        {"g_crtDaylight", g_crtDaylight.original(), reinterpret_cast<std::uint8_t*>(g_crtDaylight.address()), sizeof(decltype(g_crtDaylight.get())), sizeof(decltype(g_crtDaylight.get())), nullptr},
+        {"g_crtDstBias", g_crtDstBias.original(), reinterpret_cast<std::uint8_t*>(g_crtDstBias.address()), sizeof(decltype(g_crtDstBias.get())), sizeof(decltype(g_crtDstBias.get())), nullptr},
+        {"g_crtTzName", g_crtTzName.original(), reinterpret_cast<std::uint8_t*>(g_crtTzName.address()), sizeof(decltype(g_crtTzName.get())), 8, WidenOf<decltype(g_crtTzName.get())>()},
+        {"g_convertGfxArgument", g_convertGfxArgument.original(), reinterpret_cast<std::uint8_t*>(g_convertGfxArgument.address()), sizeof(decltype(g_convertGfxArgument.get())), 16, WidenOf<decltype(g_convertGfxArgument.get())>()},
+        {"g_fileConvertExeName", g_fileConvertExeName.original(), reinterpret_cast<std::uint8_t*>(g_fileConvertExeName.address()), sizeof(decltype(g_fileConvertExeName.get())), 16, WidenOf<decltype(g_fileConvertExeName.get())>()},
+        {"g_s3ExeName", g_s3ExeName.original(), reinterpret_cast<std::uint8_t*>(g_s3ExeName.address()), sizeof(decltype(g_s3ExeName.get())), 16, WidenOf<decltype(g_s3ExeName.get())>()},
+        {"g_updateExeName", g_updateExeName.original(), reinterpret_cast<std::uint8_t*>(g_updateExeName.address()), sizeof(decltype(g_updateExeName.get())), 16, WidenOf<decltype(g_updateExeName.get())>()},
+        {"g_patchConvertValueName", g_patchConvertValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchConvertValueName.address()), sizeof(decltype(g_patchConvertValueName.get())), 16, WidenOf<decltype(g_patchConvertValueName.get())>()},
+        {"g_patchValue7a7758Name", g_patchValue7a7758Name.original(), reinterpret_cast<std::uint8_t*>(g_patchValue7a7758Name.address()), sizeof(decltype(g_patchValue7a7758Name.get())), 16, WidenOf<decltype(g_patchValue7a7758Name.get())>()},
+        {"g_patchKeyNameValueName", g_patchKeyNameValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchKeyNameValueName.address()), sizeof(decltype(g_patchKeyNameValueName.get())), 16, WidenOf<decltype(g_patchKeyNameValueName.get())>()},
+        {"g_patchInPatchValueName", g_patchInPatchValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchInPatchValueName.address()), sizeof(decltype(g_patchInPatchValueName.get())), 16, WidenOf<decltype(g_patchInPatchValueName.get())>()},
+        {"g_patchDoneValueName", g_patchDoneValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchDoneValueName.address()), sizeof(decltype(g_patchDoneValueName.get())), 16, WidenOf<decltype(g_patchDoneValueName.get())>()},
+        {"g_patchFileValueName", g_patchFileValueName.original(), reinterpret_cast<std::uint8_t*>(g_patchFileValueName.address()), sizeof(decltype(g_patchFileValueName.get())), 16, WidenOf<decltype(g_patchFileValueName.get())>()},
+        {"g_patchesKeyPath", g_patchesKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_patchesKeyPath.address()), sizeof(decltype(g_patchesKeyPath.get())), 16, WidenOf<decltype(g_patchesKeyPath.get())>()},
+        {"g_patchBaseKey", g_patchBaseKey.original(), reinterpret_cast<std::uint8_t*>(g_patchBaseKey.address()), sizeof(decltype(g_patchBaseKey.get())), 16, WidenOf<decltype(g_patchBaseKey.get())>()},
+        {"g_appMutexName", g_appMutexName.original(), reinterpret_cast<std::uint8_t*>(g_appMutexName.address()), sizeof(decltype(g_appMutexName.get())), 16, WidenOf<decltype(g_appMutexName.get())>()},
+        {"g_cdAudio", g_cdAudio.original(), reinterpret_cast<std::uint8_t*>(g_cdAudio.address()), sizeof(decltype(g_cdAudio.get())), 24, WidenOf<decltype(g_cdAudio.get())>()},
+        {"g_gameSettings", g_gameSettings.original(), reinterpret_cast<std::uint8_t*>(g_gameSettings.address()), sizeof(decltype(g_gameSettings.get())), 212, WidenOf<decltype(g_gameSettings.get())>()},
+        {"g_config", g_config.original(), reinterpret_cast<std::uint8_t*>(g_config.address()), sizeof(decltype(g_config.get())), 394, WidenOf<decltype(g_config.get())>()},
+        {"g_gameFolder", g_gameFolder.original(), reinterpret_cast<std::uint8_t*>(g_gameFolder.address()), sizeof(decltype(g_gameFolder.get())), 16, WidenOf<decltype(g_gameFolder.get())>()},
+        {"g_mouseTypeChanged", g_mouseTypeChanged.original(), reinterpret_cast<std::uint8_t*>(g_mouseTypeChanged.address()), sizeof(decltype(g_mouseTypeChanged.get())), 4, WidenOf<decltype(g_mouseTypeChanged.get())>()},
+        {"g_defaultIndexServer", g_defaultIndexServer.original(), reinterpret_cast<std::uint8_t*>(g_defaultIndexServer.address()), sizeof(decltype(g_defaultIndexServer.get())), 16, WidenOf<decltype(g_defaultIndexServer.get())>()},
+        {"g_newbieValueName", g_newbieValueName.original(), reinterpret_cast<std::uint8_t*>(g_newbieValueName.address()), sizeof(decltype(g_newbieValueName.get())), 16, WidenOf<decltype(g_newbieValueName.get())>()},
+        {"g_clanFlagValueName", g_clanFlagValueName.original(), reinterpret_cast<std::uint8_t*>(g_clanFlagValueName.address()), sizeof(decltype(g_clanFlagValueName.get())), 16, WidenOf<decltype(g_clanFlagValueName.get())>()},
+        {"g_tipsAndTricksValueName", g_tipsAndTricksValueName.original(), reinterpret_cast<std::uint8_t*>(g_tipsAndTricksValueName.address()), sizeof(decltype(g_tipsAndTricksValueName.get())), 16, WidenOf<decltype(g_tipsAndTricksValueName.get())>()},
+        {"g_campaignsPlusValueName", g_campaignsPlusValueName.original(), reinterpret_cast<std::uint8_t*>(g_campaignsPlusValueName.address()), sizeof(decltype(g_campaignsPlusValueName.get())), 16, WidenOf<decltype(g_campaignsPlusValueName.get())>()},
+        {"g_campaignsValueName", g_campaignsValueName.original(), reinterpret_cast<std::uint8_t*>(g_campaignsValueName.address()), sizeof(decltype(g_campaignsValueName.get())), 16, WidenOf<decltype(g_campaignsValueName.get())>()},
+        {"g_languageValueName", g_languageValueName.original(), reinterpret_cast<std::uint8_t*>(g_languageValueName.address()), sizeof(decltype(g_languageValueName.get())), 16, WidenOf<decltype(g_languageValueName.get())>()},
+        {"g_goldValueName", g_goldValueName.original(), reinterpret_cast<std::uint8_t*>(g_goldValueName.address()), sizeof(decltype(g_goldValueName.get())), 16, WidenOf<decltype(g_goldValueName.get())>()},
+        {"g_plusValueName", g_plusValueName.original(), reinterpret_cast<std::uint8_t*>(g_plusValueName.address()), sizeof(decltype(g_plusValueName.get())), 16, WidenOf<decltype(g_plusValueName.get())>()},
+        {"g_missionValueName", g_missionValueName.original(), reinterpret_cast<std::uint8_t*>(g_missionValueName.address()), sizeof(decltype(g_missionValueName.get())), 16, WidenOf<decltype(g_missionValueName.get())>()},
+        {"g_bannerSubIdValueName", g_bannerSubIdValueName.original(), reinterpret_cast<std::uint8_t*>(g_bannerSubIdValueName.address()), sizeof(decltype(g_bannerSubIdValueName.get())), 16, WidenOf<decltype(g_bannerSubIdValueName.get())>()},
+        {"g_bannerIdValueName", g_bannerIdValueName.original(), reinterpret_cast<std::uint8_t*>(g_bannerIdValueName.address()), sizeof(decltype(g_bannerIdValueName.get())), 16, WidenOf<decltype(g_bannerIdValueName.get())>()},
+        {"g_seedValueName", g_seedValueName.original(), reinterpret_cast<std::uint8_t*>(g_seedValueName.address()), sizeof(decltype(g_seedValueName.get())), 16, WidenOf<decltype(g_seedValueName.get())>()},
+        {"g_clsidKeyPath", g_clsidKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_clsidKeyPath.address()), sizeof(decltype(g_clsidKeyPath.get())), 16, WidenOf<decltype(g_clsidKeyPath.get())>()},
+        {"g_fontSizeValueName", g_fontSizeValueName.original(), reinterpret_cast<std::uint8_t*>(g_fontSizeValueName.address()), sizeof(decltype(g_fontSizeValueName.get())), 16, WidenOf<decltype(g_fontSizeValueName.get())>()},
+        {"g_fontValueName", g_fontValueName.original(), reinterpret_cast<std::uint8_t*>(g_fontValueName.address()), sizeof(decltype(g_fontValueName.get())), 16, WidenOf<decltype(g_fontValueName.get())>()},
+        {"g_firstLogonValueName", g_firstLogonValueName.original(), reinterpret_cast<std::uint8_t*>(g_firstLogonValueName.address()), sizeof(decltype(g_firstLogonValueName.get())), 16, WidenOf<decltype(g_firstLogonValueName.get())>()},
+        {"g_gameZoneSelectionValueName", g_gameZoneSelectionValueName.original(), reinterpret_cast<std::uint8_t*>(g_gameZoneSelectionValueName.address()), sizeof(decltype(g_gameZoneSelectionValueName.get())), 16, WidenOf<decltype(g_gameZoneSelectionValueName.get())>()},
+        {"g_messageLevelValueName", g_messageLevelValueName.original(), reinterpret_cast<std::uint8_t*>(g_messageLevelValueName.address()), sizeof(decltype(g_messageLevelValueName.get())), 16, WidenOf<decltype(g_messageLevelValueName.get())>()},
+        {"g_introValueName", g_introValueName.original(), reinterpret_cast<std::uint8_t*>(g_introValueName.address()), sizeof(decltype(g_introValueName.get())), 16, WidenOf<decltype(g_introValueName.get())>()},
+        {"g_videoFormatValueName", g_videoFormatValueName.original(), reinterpret_cast<std::uint8_t*>(g_videoFormatValueName.address()), sizeof(decltype(g_videoFormatValueName.get())), 16, WidenOf<decltype(g_videoFormatValueName.get())>()},
+        {"g_cdAudioValueName", g_cdAudioValueName.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioValueName.address()), sizeof(decltype(g_cdAudioValueName.get())), 16, WidenOf<decltype(g_cdAudioValueName.get())>()},
+        {"g_soundFormatValueName", g_soundFormatValueName.original(), reinterpret_cast<std::uint8_t*>(g_soundFormatValueName.address()), sizeof(decltype(g_soundFormatValueName.get())), 16, WidenOf<decltype(g_soundFormatValueName.get())>()},
+        {"g_buildHelpValueName", g_buildHelpValueName.original(), reinterpret_cast<std::uint8_t*>(g_buildHelpValueName.address()), sizeof(decltype(g_buildHelpValueName.get())), 16, WidenOf<decltype(g_buildHelpValueName.get())>()},
+        {"g_scrollSpeedValueName", g_scrollSpeedValueName.original(), reinterpret_cast<std::uint8_t*>(g_scrollSpeedValueName.address()), sizeof(decltype(g_scrollSpeedValueName.get())), 16, WidenOf<decltype(g_scrollSpeedValueName.get())>()},
+        {"g_scrollModeValueName", g_scrollModeValueName.original(), reinterpret_cast<std::uint8_t*>(g_scrollModeValueName.address()), sizeof(decltype(g_scrollModeValueName.get())), 16, WidenOf<decltype(g_scrollModeValueName.get())>()},
+        {"g_fogSpeedValueName", g_fogSpeedValueName.original(), reinterpret_cast<std::uint8_t*>(g_fogSpeedValueName.address()), sizeof(decltype(g_fogSpeedValueName.get())), 16, WidenOf<decltype(g_fogSpeedValueName.get())>()},
+        {"g_resolutionValueName", g_resolutionValueName.original(), reinterpret_cast<std::uint8_t*>(g_resolutionValueName.address()), sizeof(decltype(g_resolutionValueName.get())), 16, WidenOf<decltype(g_resolutionValueName.get())>()},
+        {"g_gdiMouseValueName", g_gdiMouseValueName.original(), reinterpret_cast<std::uint8_t*>(g_gdiMouseValueName.address()), sizeof(decltype(g_gdiMouseValueName.get())), 16, WidenOf<decltype(g_gdiMouseValueName.get())>()},
+        {"g_systemBackBufferValueName", g_systemBackBufferValueName.original(), reinterpret_cast<std::uint8_t*>(g_systemBackBufferValueName.address()), sizeof(decltype(g_systemBackBufferValueName.get())), 16, WidenOf<decltype(g_systemBackBufferValueName.get())>()},
+        {"g_waitVBlankValueName", g_waitVBlankValueName.original(), reinterpret_cast<std::uint8_t*>(g_waitVBlankValueName.address()), sizeof(decltype(g_waitVBlankValueName.get())), 16, WidenOf<decltype(g_waitVBlankValueName.get())>()},
+        {"g_noAlphaValueName", g_noAlphaValueName.original(), reinterpret_cast<std::uint8_t*>(g_noAlphaValueName.address()), sizeof(decltype(g_noAlphaValueName.get())), 16, WidenOf<decltype(g_noAlphaValueName.get())>()},
+        {"g_noFlipValueName", g_noFlipValueName.original(), reinterpret_cast<std::uint8_t*>(g_noFlipValueName.address()), sizeof(decltype(g_noFlipValueName.get())), 16, WidenOf<decltype(g_noFlipValueName.get())>()},
+        {"g_playerNameValueName", g_playerNameValueName.original(), reinterpret_cast<std::uint8_t*>(g_playerNameValueName.address()), sizeof(decltype(g_playerNameValueName.get())), 16, WidenOf<decltype(g_playerNameValueName.get())>()},
+        {"g_serialValueName", g_serialValueName.original(), reinterpret_cast<std::uint8_t*>(g_serialValueName.address()), sizeof(decltype(g_serialValueName.get())), 16, WidenOf<decltype(g_serialValueName.get())>()},
+        {"g_indexServerKeyPath", g_indexServerKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_indexServerKeyPath.address()), sizeof(decltype(g_indexServerKeyPath.get())), 16, WidenOf<decltype(g_indexServerKeyPath.get())>()},
+        {"g_settingsKeyPath", g_settingsKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_settingsKeyPath.address()), sizeof(decltype(g_settingsKeyPath.get())), 16, WidenOf<decltype(g_settingsKeyPath.get())>()},
+        {"g_settingsBaseKey", g_settingsBaseKey.original(), reinterpret_cast<std::uint8_t*>(g_settingsBaseKey.address()), sizeof(decltype(g_settingsBaseKey.get())), 16, WidenOf<decltype(g_settingsBaseKey.get())>()},
+        {"g_gfxGroupSet", g_gfxGroupSet.original(), reinterpret_cast<std::uint8_t*>(g_gfxGroupSet.address()), sizeof(decltype(g_gfxGroupSet.get())), sizeof(decltype(g_gfxGroupSet.get())), nullptr},
+        {"g_buildInfo", g_buildInfo.original(), reinterpret_cast<std::uint8_t*>(g_buildInfo.address()), sizeof(decltype(g_buildInfo.get())), sizeof(decltype(g_buildInfo.get())), nullptr},
+        {"g_drawSetupByte", g_drawSetupByte.original(), reinterpret_cast<std::uint8_t*>(g_drawSetupByte.address()), sizeof(decltype(g_drawSetupByte.get())), sizeof(decltype(g_drawSetupByte.get())), nullptr},
+        {"g_optionNetMon", g_optionNetMon.original(), reinterpret_cast<std::uint8_t*>(g_optionNetMon.address()), sizeof(decltype(g_optionNetMon.get())), sizeof(decltype(g_optionNetMon.get())), nullptr},
+        {"g_optionRecord", g_optionRecord.original(), reinterpret_cast<std::uint8_t*>(g_optionRecord.address()), sizeof(decltype(g_optionRecord.get())), sizeof(decltype(g_optionRecord.get())), nullptr},
+        {"g_optionPlay", g_optionPlay.original(), reinterpret_cast<std::uint8_t*>(g_optionPlay.address()), sizeof(decltype(g_optionPlay.get())), sizeof(decltype(g_optionPlay.get())), nullptr},
+        {"g_graphicsDataLock", g_graphicsDataLock.original(), reinterpret_cast<std::uint8_t*>(g_graphicsDataLock.address()), sizeof(decltype(g_graphicsDataLock.get())), 4, WidenOf<decltype(g_graphicsDataLock.get())>()},
+        {"g_gfxData", g_gfxData.original(), reinterpret_cast<std::uint8_t*>(g_gfxData.address()), sizeof(decltype(g_gfxData.get())), 4, WidenOf<decltype(g_gfxData.get())>()},
+        {"g_soundData", g_soundData.original(), reinterpret_cast<std::uint8_t*>(g_soundData.address()), sizeof(decltype(g_soundData.get())), 4, WidenOf<decltype(g_soundData.get())>()},
+        {"g_optionDemo", g_optionDemo.original(), reinterpret_cast<std::uint8_t*>(g_optionDemo.address()), sizeof(decltype(g_optionDemo.get())), sizeof(decltype(g_optionDemo.get())), nullptr},
+        {"g_optionNoPatch", g_optionNoPatch.original(), reinterpret_cast<std::uint8_t*>(g_optionNoPatch.address()), sizeof(decltype(g_optionNoPatch.get())), sizeof(decltype(g_optionNoPatch.get())), nullptr},
+        {"g_dialogPixelFormat", g_dialogPixelFormat.original(), reinterpret_cast<std::uint8_t*>(g_dialogPixelFormat.address()), sizeof(decltype(g_dialogPixelFormat.get())), sizeof(decltype(g_dialogPixelFormat.get())), nullptr},
+        {"g_dialogFontHandlesDestroyed", g_dialogFontHandlesDestroyed.original(), reinterpret_cast<std::uint8_t*>(g_dialogFontHandlesDestroyed.address()), sizeof(decltype(g_dialogFontHandlesDestroyed.get())), sizeof(decltype(g_dialogFontHandlesDestroyed.get())), nullptr},
+        {"g_dialogFontHandles", g_dialogFontHandles.original(), reinterpret_cast<std::uint8_t*>(g_dialogFontHandles.address()), sizeof(decltype(g_dialogFontHandles.get())), 28, WidenOf<decltype(g_dialogFontHandles.get())>()},
+        {"g_dialogColors", g_dialogColors.original(), reinterpret_cast<std::uint8_t*>(g_dialogColors.address()), sizeof(decltype(g_dialogColors.get())), sizeof(decltype(g_dialogColors.get())), nullptr},
+        {"g_dialogFonts", g_dialogFonts.original(), reinterpret_cast<std::uint8_t*>(g_dialogFonts.address()), sizeof(decltype(g_dialogFonts.get())), 56, WidenOf<decltype(g_dialogFonts.get())>()},
+        {"g_dialogGraphicsData", g_dialogGraphicsData.original(), reinterpret_cast<std::uint8_t*>(g_dialogGraphicsData.address()), sizeof(decltype(g_dialogGraphicsData.get())), 4, WidenOf<decltype(g_dialogGraphicsData.get())>()},
+        {"g_dialogSurface", g_dialogSurface.original(), reinterpret_cast<std::uint8_t*>(g_dialogSurface.address()), sizeof(decltype(g_dialogSurface.get())), 4, WidenOf<decltype(g_dialogSurface.get())>()},
+        {"g_dialogPen", g_dialogPen.original(), reinterpret_cast<std::uint8_t*>(g_dialogPen.address()), sizeof(decltype(g_dialogPen.get())), 4, WidenOf<decltype(g_dialogPen.get())>()},
+        {"g_openDropdown", g_openDropdown.original(), reinterpret_cast<std::uint8_t*>(g_openDropdown.address()), sizeof(decltype(g_openDropdown.get())), 4, WidenOf<decltype(g_openDropdown.get())>()},
+        {"g_setupWideText", g_setupWideText.original(), reinterpret_cast<std::uint8_t*>(g_setupWideText.address()), sizeof(decltype(g_setupWideText.get())), sizeof(decltype(g_setupWideText.get())), nullptr},
+        {"g_randomMapName", g_randomMapName.original(), reinterpret_cast<std::uint8_t*>(g_randomMapName.address()), sizeof(decltype(g_randomMapName.get())), 16, WidenOf<decltype(g_randomMapName.get())>()},
+        {"g_windowProcDepth", g_windowProcDepth.original(), reinterpret_cast<std::uint8_t*>(g_windowProcDepth.address()), sizeof(decltype(g_windowProcDepth.get())), sizeof(decltype(g_windowProcDepth.get())), nullptr},
+        {"g_windowProcMessage", g_windowProcMessage.original(), reinterpret_cast<std::uint8_t*>(g_windowProcMessage.address()), sizeof(decltype(g_windowProcMessage.get())), sizeof(decltype(g_windowProcMessage.get())), nullptr},
+        {"g_savedGameName", g_savedGameName.original(), reinterpret_cast<std::uint8_t*>(g_savedGameName.address()), sizeof(decltype(g_savedGameName.get())), 16, WidenOf<decltype(g_savedGameName.get())>()},
+        {"g_ftpVersionValueName", g_ftpVersionValueName.original(), reinterpret_cast<std::uint8_t*>(g_ftpVersionValueName.address()), sizeof(decltype(g_ftpVersionValueName.get())), 16, WidenOf<decltype(g_ftpVersionValueName.get())>()},
+        {"g_ftpInstalledValueName", g_ftpInstalledValueName.original(), reinterpret_cast<std::uint8_t*>(g_ftpInstalledValueName.address()), sizeof(decltype(g_ftpInstalledValueName.get())), 16, WidenOf<decltype(g_ftpInstalledValueName.get())>()},
+        {"g_ftpFileNameValueName", g_ftpFileNameValueName.original(), reinterpret_cast<std::uint8_t*>(g_ftpFileNameValueName.address()), sizeof(decltype(g_ftpFileNameValueName.get())), 16, WidenOf<decltype(g_ftpFileNameValueName.get())>()},
+        {"g_ftpPatchIdValueName", g_ftpPatchIdValueName.original(), reinterpret_cast<std::uint8_t*>(g_ftpPatchIdValueName.address()), sizeof(decltype(g_ftpPatchIdValueName.get())), 16, WidenOf<decltype(g_ftpPatchIdValueName.get())>()},
+        {"g_ftpPatchesKeyPath", g_ftpPatchesKeyPath.original(), reinterpret_cast<std::uint8_t*>(g_ftpPatchesKeyPath.address()), sizeof(decltype(g_ftpPatchesKeyPath.get())), 16, WidenOf<decltype(g_ftpPatchesKeyPath.get())>()},
+        {"g_ftpBaseKey", g_ftpBaseKey.original(), reinterpret_cast<std::uint8_t*>(g_ftpBaseKey.address()), sizeof(decltype(g_ftpBaseKey.get())), 16, WidenOf<decltype(g_ftpBaseKey.get())>()},
+        {"g_tutorialMapName", g_tutorialMapName.original(), reinterpret_cast<std::uint8_t*>(g_tutorialMapName.address()), sizeof(decltype(g_tutorialMapName.get())), 16, WidenOf<decltype(g_tutorialMapName.get())>()},
+        {"g_mapDirSavedMulti", g_mapDirSavedMulti.original(), reinterpret_cast<std::uint8_t*>(g_mapDirSavedMulti.address()), sizeof(decltype(g_mapDirSavedMulti.get())), 16, WidenOf<decltype(g_mapDirSavedMulti.get())>()},
+        {"g_mapDirUser", g_mapDirUser.original(), reinterpret_cast<std::uint8_t*>(g_mapDirUser.address()), sizeof(decltype(g_mapDirUser.get())), 16, WidenOf<decltype(g_mapDirUser.get())>()},
+        {"g_mapDirMulti", g_mapDirMulti.original(), reinterpret_cast<std::uint8_t*>(g_mapDirMulti.address()), sizeof(decltype(g_mapDirMulti.get())), 16, WidenOf<decltype(g_mapDirMulti.get())>()},
+        {"g_mapDirSingle", g_mapDirSingle.original(), reinterpret_cast<std::uint8_t*>(g_mapDirSingle.address()), sizeof(decltype(g_mapDirSingle.get())), 16, WidenOf<decltype(g_mapDirSingle.get())>()},
+        {"g_randomMapFolder", g_randomMapFolder.original(), reinterpret_cast<std::uint8_t*>(g_randomMapFolder.address()), sizeof(decltype(g_randomMapFolder.get())), 16, WidenOf<decltype(g_randomMapFolder.get())>()},
+        {"g_amazonsCdMarker", g_amazonsCdMarker.original(), reinterpret_cast<std::uint8_t*>(g_amazonsCdMarker.address()), sizeof(decltype(g_amazonsCdMarker.get())), 16, WidenOf<decltype(g_amazonsCdMarker.get())>()},
+        {"g_pathPhase", g_pathPhase.original(), reinterpret_cast<std::uint8_t*>(g_pathPhase.address()), sizeof(decltype(g_pathPhase.get())), sizeof(decltype(g_pathPhase.get())), nullptr},
+        {"g_pileClaimsCursor", g_pileClaimsCursor.original(), reinterpret_cast<std::uint8_t*>(g_pileClaimsCursor.address()), sizeof(decltype(g_pileClaimsCursor.get())), sizeof(decltype(g_pileClaimsCursor.get())), nullptr},
+        {"g_simulationPaused", g_simulationPaused.original(), reinterpret_cast<std::uint8_t*>(g_simulationPaused.address()), sizeof(decltype(g_simulationPaused.get())), sizeof(decltype(g_simulationPaused.get())), nullptr},
+        {"g_playerColourIndex", g_playerColourIndex.original(), reinterpret_cast<std::uint8_t*>(g_playerColourIndex.address()), sizeof(decltype(g_playerColourIndex.get())), sizeof(decltype(g_playerColourIndex.get())), nullptr},
+        {"g_playerColours", g_playerColours.original(), reinterpret_cast<std::uint8_t*>(g_playerColours.address()), sizeof(decltype(g_playerColours.get())), sizeof(decltype(g_playerColours.get())), nullptr},
+        {"g_configDword80", g_configDword80.original(), reinterpret_cast<std::uint8_t*>(g_configDword80.address()), sizeof(decltype(g_configDword80.get())), sizeof(decltype(g_configDword80.get())), nullptr},
+        {"g_scrollSpeed", g_scrollSpeed.original(), reinterpret_cast<std::uint8_t*>(g_scrollSpeed.address()), sizeof(decltype(g_scrollSpeed.get())), sizeof(decltype(g_scrollSpeed.get())), nullptr},
+        {"g_activePlayerCount", g_activePlayerCount.original(), reinterpret_cast<std::uint8_t*>(g_activePlayerCount.address()), sizeof(decltype(g_activePlayerCount.get())), sizeof(decltype(g_activePlayerCount.get())), nullptr},
+        {"g_playerInfo", g_playerInfo.original(), reinterpret_cast<std::uint8_t*>(g_playerInfo.address()), sizeof(decltype(g_playerInfo.get())), 1360, WidenOf<decltype(g_playerInfo.get())>()},
+        {"g_minimapSliceDirty", g_minimapSliceDirty.original(), reinterpret_cast<std::uint8_t*>(g_minimapSliceDirty.address()), sizeof(decltype(g_minimapSliceDirty.get())), sizeof(decltype(g_minimapSliceDirty.get())), nullptr},
+        {"g_settlerGroupChanged", g_settlerGroupChanged.original(), reinterpret_cast<std::uint8_t*>(g_settlerGroupChanged.address()), sizeof(decltype(g_settlerGroupChanged.get())), sizeof(decltype(g_settlerGroupChanged.get())), nullptr},
+        {"g_settlerGroups", g_settlerGroups.original(), reinterpret_cast<std::uint8_t*>(g_settlerGroups.address()), sizeof(decltype(g_settlerGroups.get())), sizeof(decltype(g_settlerGroups.get())), nullptr},
+        {"g_hitAreas", g_hitAreas.original(), reinterpret_cast<std::uint8_t*>(g_hitAreas.address()), sizeof(decltype(g_hitAreas.get())), sizeof(decltype(g_hitAreas.get())), nullptr},
+        {"g_flag7deb48", g_flag7deb48.original(), reinterpret_cast<std::uint8_t*>(g_flag7deb48.address()), sizeof(decltype(g_flag7deb48.get())), sizeof(decltype(g_flag7deb48.get())), nullptr},
+        {"g_showBuildCosts", g_showBuildCosts.original(), reinterpret_cast<std::uint8_t*>(g_showBuildCosts.address()), sizeof(decltype(g_showBuildCosts.get())), sizeof(decltype(g_showBuildCosts.get())), nullptr},
+        {"g_unk7deb4c", g_unk7deb4c.original(), reinterpret_cast<std::uint8_t*>(g_unk7deb4c.address()), sizeof(decltype(g_unk7deb4c.get())), sizeof(decltype(g_unk7deb4c.get())), nullptr},
+        {"g_global7deb50", g_global7deb50.original(), reinterpret_cast<std::uint8_t*>(g_global7deb50.address()), sizeof(decltype(g_global7deb50.get())), sizeof(decltype(g_global7deb50.get())), nullptr},
+        {"g_victoryProtectActive", g_victoryProtectActive.original(), reinterpret_cast<std::uint8_t*>(g_victoryProtectActive.address()), sizeof(decltype(g_victoryProtectActive.get())), sizeof(decltype(g_victoryProtectActive.get())), nullptr},
+        {"g_worldUpdateDisabled", g_worldUpdateDisabled.original(), reinterpret_cast<std::uint8_t*>(g_worldUpdateDisabled.address()), sizeof(decltype(g_worldUpdateDisabled.get())), sizeof(decltype(g_worldUpdateDisabled.get())), nullptr},
+        {"g_syncChecksums", g_syncChecksums.original(), reinterpret_cast<std::uint8_t*>(g_syncChecksums.address()), sizeof(decltype(g_syncChecksums.get())), sizeof(decltype(g_syncChecksums.get())), nullptr},
+        {"g_syncRandomHistory", g_syncRandomHistory.original(), reinterpret_cast<std::uint8_t*>(g_syncRandomHistory.address()), sizeof(decltype(g_syncRandomHistory.get())), sizeof(decltype(g_syncRandomHistory.get())), nullptr},
+        {"g_dragStartY", g_dragStartY.original(), reinterpret_cast<std::uint8_t*>(g_dragStartY.address()), sizeof(decltype(g_dragStartY.get())), sizeof(decltype(g_dragStartY.get())), nullptr},
+        {"g_dragStartX", g_dragStartX.original(), reinterpret_cast<std::uint8_t*>(g_dragStartX.address()), sizeof(decltype(g_dragStartX.get())), sizeof(decltype(g_dragStartX.get())), nullptr},
+        {"g_pixelFormat", g_pixelFormat.original(), reinterpret_cast<std::uint8_t*>(g_pixelFormat.address()), sizeof(decltype(g_pixelFormat.get())), sizeof(decltype(g_pixelFormat.get())), nullptr},
+        {"g_pixelMasks", g_pixelMasks.original(), reinterpret_cast<std::uint8_t*>(g_pixelMasks.address()), sizeof(decltype(g_pixelMasks.get())), sizeof(decltype(g_pixelMasks.get())), nullptr},
+        {"g_unk7dfd28", g_unk7dfd28.original(), reinterpret_cast<std::uint8_t*>(g_unk7dfd28.address()), sizeof(decltype(g_unk7dfd28.get())), sizeof(decltype(g_unk7dfd28.get())), nullptr},
+        {"g_stepCountdown", g_stepCountdown.original(), reinterpret_cast<std::uint8_t*>(g_stepCountdown.address()), sizeof(decltype(g_stepCountdown.get())), sizeof(decltype(g_stepCountdown.get())), nullptr},
+        {"g_fastForwarding", g_fastForwarding.original(), reinterpret_cast<std::uint8_t*>(g_fastForwarding.address()), sizeof(decltype(g_fastForwarding.get())), sizeof(decltype(g_fastForwarding.get())), nullptr},
+        {"g_dragSelecting", g_dragSelecting.original(), reinterpret_cast<std::uint8_t*>(g_dragSelecting.address()), sizeof(decltype(g_dragSelecting.get())), sizeof(decltype(g_dragSelecting.get())), nullptr},
+        {"g_lastMouseX", g_lastMouseX.original(), reinterpret_cast<std::uint8_t*>(g_lastMouseX.address()), sizeof(decltype(g_lastMouseX.get())), sizeof(decltype(g_lastMouseX.get())), nullptr},
+        {"g_lastMouseY", g_lastMouseY.original(), reinterpret_cast<std::uint8_t*>(g_lastMouseY.address()), sizeof(decltype(g_lastMouseY.get())), sizeof(decltype(g_lastMouseY.get())), nullptr},
+        {"g_unk7dfd40", g_unk7dfd40.original(), reinterpret_cast<std::uint8_t*>(g_unk7dfd40.address()), sizeof(decltype(g_unk7dfd40.get())), sizeof(decltype(g_unk7dfd40.get())), nullptr},
+        {"g_logicStartState", g_logicStartState.original(), reinterpret_cast<std::uint8_t*>(g_logicStartState.address()), sizeof(decltype(g_logicStartState.get())), sizeof(decltype(g_logicStartState.get())), nullptr},
+        {"g_gameTick", g_gameTick.original(), reinterpret_cast<std::uint8_t*>(g_gameTick.address()), sizeof(decltype(g_gameTick.get())), sizeof(decltype(g_gameTick.get())), nullptr},
+        {"g_lastDrawnTick", g_lastDrawnTick.original(), reinterpret_cast<std::uint8_t*>(g_lastDrawnTick.address()), sizeof(decltype(g_lastDrawnTick.get())), sizeof(decltype(g_lastDrawnTick.get())), nullptr},
+        {"g_lastSaveTick", g_lastSaveTick.original(), reinterpret_cast<std::uint8_t*>(g_lastSaveTick.address()), sizeof(decltype(g_lastSaveTick.get())), sizeof(decltype(g_lastSaveTick.get())), nullptr},
+        {"g_layout7dfd58", g_layout7dfd58.original(), reinterpret_cast<std::uint8_t*>(g_layout7dfd58.address()), sizeof(decltype(g_layout7dfd58.get())), sizeof(decltype(g_layout7dfd58.get())), nullptr},
+        {"g_hitAreaReadCount", g_hitAreaReadCount.original(), reinterpret_cast<std::uint8_t*>(g_hitAreaReadCount.address()), sizeof(decltype(g_hitAreaReadCount.get())), sizeof(decltype(g_hitAreaReadCount.get())), nullptr},
+        {"g_hitAreaDrawCount", g_hitAreaDrawCount.original(), reinterpret_cast<std::uint8_t*>(g_hitAreaDrawCount.address()), sizeof(decltype(g_hitAreaDrawCount.get())), sizeof(decltype(g_hitAreaDrawCount.get())), nullptr},
+        {"g_hitAreaReadHalf", g_hitAreaReadHalf.original(), reinterpret_cast<std::uint8_t*>(g_hitAreaReadHalf.address()), sizeof(decltype(g_hitAreaReadHalf.get())), sizeof(decltype(g_hitAreaReadHalf.get())), nullptr},
+        {"g_currentSettlerGroup", g_currentSettlerGroup.original(), reinterpret_cast<std::uint8_t*>(g_currentSettlerGroup.address()), sizeof(decltype(g_currentSettlerGroup.get())), sizeof(decltype(g_currentSettlerGroup.get())), nullptr},
+        {"g_selectedBuilding", g_selectedBuilding.original(), reinterpret_cast<std::uint8_t*>(g_selectedBuilding.address()), sizeof(decltype(g_selectedBuilding.get())), sizeof(decltype(g_selectedBuilding.get())), nullptr},
+        {"g_rightDownTime", g_rightDownTime.original(), reinterpret_cast<std::uint8_t*>(g_rightDownTime.address()), sizeof(decltype(g_rightDownTime.get())), sizeof(decltype(g_rightDownTime.get())), nullptr},
+        {"g_unk7dfd74", g_unk7dfd74.original(), reinterpret_cast<std::uint8_t*>(g_unk7dfd74.address()), sizeof(decltype(g_unk7dfd74.get())), sizeof(decltype(g_unk7dfd74.get())), nullptr},
+        {"g_unk7dfd78", g_unk7dfd78.original(), reinterpret_cast<std::uint8_t*>(g_unk7dfd78.address()), sizeof(decltype(g_unk7dfd78.get())), sizeof(decltype(g_unk7dfd78.get())), nullptr},
+        {"g_unk7dfd7c", g_unk7dfd7c.original(), reinterpret_cast<std::uint8_t*>(g_unk7dfd7c.address()), sizeof(decltype(g_unk7dfd7c.get())), sizeof(decltype(g_unk7dfd7c.get())), nullptr},
+        {"g_scrollMode", g_scrollMode.original(), reinterpret_cast<std::uint8_t*>(g_scrollMode.address()), sizeof(decltype(g_scrollMode.get())), sizeof(decltype(g_scrollMode.get())), nullptr},
+        {"g_revealMap", g_revealMap.original(), reinterpret_cast<std::uint8_t*>(g_revealMap.address()), sizeof(decltype(g_revealMap.get())), sizeof(decltype(g_revealMap.get())), nullptr},
+        {"g_panelInputGoods", g_panelInputGoods.original(), reinterpret_cast<std::uint8_t*>(g_panelInputGoods.address()), sizeof(decltype(g_panelInputGoods.get())), sizeof(decltype(g_panelInputGoods.get())), nullptr},
+        {"g_panelInputColumns", g_panelInputColumns.original(), reinterpret_cast<std::uint8_t*>(g_panelInputColumns.address()), sizeof(decltype(g_panelInputColumns.get())), sizeof(decltype(g_panelInputColumns.get())), nullptr},
+        {"g_cheatMode", g_cheatMode.original(), reinterpret_cast<std::uint8_t*>(g_cheatMode.address()), sizeof(decltype(g_cheatMode.get())), sizeof(decltype(g_cheatMode.get())), nullptr},
+        {"g_cheatKeys", g_cheatKeys.original(), reinterpret_cast<std::uint8_t*>(g_cheatKeys.address()), sizeof(decltype(g_cheatKeys.get())), sizeof(decltype(g_cheatKeys.get())), nullptr},
+        {"g_campaignMission", g_campaignMission.original(), reinterpret_cast<std::uint8_t*>(g_campaignMission.address()), sizeof(decltype(g_campaignMission.get())), sizeof(decltype(g_campaignMission.get())), nullptr},
+        {"g_aiPlayersTakingPart", g_aiPlayersTakingPart.original(), reinterpret_cast<std::uint8_t*>(g_aiPlayersTakingPart.address()), sizeof(decltype(g_aiPlayersTakingPart.get())), sizeof(decltype(g_aiPlayersTakingPart.get())), nullptr},
+        {"g_aiEvaLandRefCount", g_aiEvaLandRefCount.original(), reinterpret_cast<std::uint8_t*>(g_aiEvaLandRefCount.address()), sizeof(decltype(g_aiEvaLandRefCount.get())), sizeof(decltype(g_aiEvaLandRefCount.get())), nullptr},
+        {"g_aiEvaLand", g_aiEvaLand.original(), reinterpret_cast<std::uint8_t*>(g_aiEvaLand.address()), sizeof(decltype(g_aiEvaLand.get())), 4, WidenOf<decltype(g_aiEvaLand.get())>()},
+        {"g_aiSiteTreeNil", g_aiSiteTreeNil.original(), reinterpret_cast<std::uint8_t*>(g_aiSiteTreeNil.address()), sizeof(decltype(g_aiSiteTreeNil.get())), 4, WidenOf<decltype(g_aiSiteTreeNil.get())>()},
+        {"g_aiSiteTreeNilRefs", g_aiSiteTreeNilRefs.original(), reinterpret_cast<std::uint8_t*>(g_aiSiteTreeNilRefs.address()), sizeof(decltype(g_aiSiteTreeNilRefs.get())), sizeof(decltype(g_aiSiteTreeNilRefs.get())), nullptr},
+        {"g_aiCensusCursor", g_aiCensusCursor.original(), reinterpret_cast<std::uint8_t*>(g_aiCensusCursor.address()), sizeof(decltype(g_aiCensusCursor.get())), sizeof(decltype(g_aiCensusCursor.get())), nullptr},
+        {"g_aiCensusStep", g_aiCensusStep.original(), reinterpret_cast<std::uint8_t*>(g_aiCensusStep.address()), sizeof(decltype(g_aiCensusStep.get())), sizeof(decltype(g_aiCensusStep.get())), nullptr},
+        {"g_aiStonecutterSlopes", g_aiStonecutterSlopes.original(), reinterpret_cast<std::uint8_t*>(g_aiStonecutterSlopes.address()), sizeof(decltype(g_aiStonecutterSlopes.get())), sizeof(decltype(g_aiStonecutterSlopes.get())), nullptr},
+        {"g_aiWoodcutterSlopes", g_aiWoodcutterSlopes.original(), reinterpret_cast<std::uint8_t*>(g_aiWoodcutterSlopes.address()), sizeof(decltype(g_aiWoodcutterSlopes.get())), sizeof(decltype(g_aiWoodcutterSlopes.get())), nullptr},
+        {"g_aiResidenceSlopes", g_aiResidenceSlopes.original(), reinterpret_cast<std::uint8_t*>(g_aiResidenceSlopes.address()), sizeof(decltype(g_aiResidenceSlopes.get())), sizeof(decltype(g_aiResidenceSlopes.get())), nullptr},
+        {"g_aiPlayerData", g_aiPlayerData.original(), reinterpret_cast<std::uint8_t*>(g_aiPlayerData.address()), sizeof(decltype(g_aiPlayerData.get())), 4, WidenOf<decltype(g_aiPlayerData.get())>()},
+        {"g_aiPlayerSetup", g_aiPlayerSetup.original(), reinterpret_cast<std::uint8_t*>(g_aiPlayerSetup.address()), sizeof(decltype(g_aiPlayerSetup.get())), 4, WidenOf<decltype(g_aiPlayerSetup.get())>()},
+        {"g_aiPlayerNumber", g_aiPlayerNumber.original(), reinterpret_cast<std::uint8_t*>(g_aiPlayerNumber.address()), sizeof(decltype(g_aiPlayerNumber.get())), sizeof(decltype(g_aiPlayerNumber.get())), nullptr},
+        {"g_aiPlayer", g_aiPlayer.original(), reinterpret_cast<std::uint8_t*>(g_aiPlayer.address()), sizeof(decltype(g_aiPlayer.get())), 4, WidenOf<decltype(g_aiPlayer.get())>()},
+        {"g_aiLandEvaluation", g_aiLandEvaluation.original(), reinterpret_cast<std::uint8_t*>(g_aiLandEvaluation.address()), sizeof(decltype(g_aiLandEvaluation.get())), 4, WidenOf<decltype(g_aiLandEvaluation.get())>()},
+        {"g_aiWorld", g_aiWorld.original(), reinterpret_cast<std::uint8_t*>(g_aiWorld.address()), sizeof(decltype(g_aiWorld.get())), 4, WidenOf<decltype(g_aiWorld.get())>()},
+        {"g_aiUnk7e340c", g_aiUnk7e340c.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e340c.address()), sizeof(decltype(g_aiUnk7e340c.get())), sizeof(decltype(g_aiUnk7e340c.get())), nullptr},
+        {"g_aiMilitaryResetRequest", g_aiMilitaryResetRequest.original(), reinterpret_cast<std::uint8_t*>(g_aiMilitaryResetRequest.address()), sizeof(decltype(g_aiMilitaryResetRequest.get())), sizeof(decltype(g_aiMilitaryResetRequest.get())), nullptr},
+        {"g_aiMapSizeY", g_aiMapSizeY.original(), reinterpret_cast<std::uint8_t*>(g_aiMapSizeY.address()), sizeof(decltype(g_aiMapSizeY.get())), sizeof(decltype(g_aiMapSizeY.get())), nullptr},
+        {"g_aiMapSizeX", g_aiMapSizeX.original(), reinterpret_cast<std::uint8_t*>(g_aiMapSizeX.address()), sizeof(decltype(g_aiMapSizeX.get())), sizeof(decltype(g_aiMapSizeX.get())), nullptr},
+        {"g_aiHunterVectors", g_aiHunterVectors.original(), reinterpret_cast<std::uint8_t*>(g_aiHunterVectors.address()), sizeof(decltype(g_aiHunterVectors.get())), 320, WidenOf<decltype(g_aiHunterVectors.get())>()},
+        {"g_aiMilitaryQueue", g_aiMilitaryQueue.original(), reinterpret_cast<std::uint8_t*>(g_aiMilitaryQueue.address()), sizeof(decltype(g_aiMilitaryQueue.get())), 4, WidenOf<decltype(g_aiMilitaryQueue.get())>()},
+        {"g_aiGroupOrders", g_aiGroupOrders.original(), reinterpret_cast<std::uint8_t*>(g_aiGroupOrders.address()), sizeof(decltype(g_aiGroupOrders.get())), sizeof(decltype(g_aiGroupOrders.get())), nullptr},
+        {"g_aiArmyState", g_aiArmyState.original(), reinterpret_cast<std::uint8_t*>(g_aiArmyState.address()), sizeof(decltype(g_aiArmyState.get())), sizeof(decltype(g_aiArmyState.get())), nullptr},
+        {"g_aiEnemySearch", g_aiEnemySearch.original(), reinterpret_cast<std::uint8_t*>(g_aiEnemySearch.address()), sizeof(decltype(g_aiEnemySearch.get())), sizeof(decltype(g_aiEnemySearch.get())), nullptr},
+        {"g_aiCommandSender", g_aiCommandSender.original(), reinterpret_cast<std::uint8_t*>(g_aiCommandSender.address()), sizeof(decltype(g_aiCommandSender.get())), sizeof(decltype(g_aiCommandSender.get())), nullptr},
+        {"g_aiCensus", g_aiCensus.original(), reinterpret_cast<std::uint8_t*>(g_aiCensus.address()), sizeof(decltype(g_aiCensus.get())), sizeof(decltype(g_aiCensus.get())), nullptr},
+        {"g_aiCatapultHuntSteps", g_aiCatapultHuntSteps.original(), reinterpret_cast<std::uint8_t*>(g_aiCatapultHuntSteps.address()), sizeof(decltype(g_aiCatapultHuntSteps.get())), sizeof(decltype(g_aiCatapultHuntSteps.get())), nullptr},
+        {"g_aiCatapultVectors", g_aiCatapultVectors.original(), reinterpret_cast<std::uint8_t*>(g_aiCatapultVectors.address()), sizeof(decltype(g_aiCatapultVectors.get())), 320, WidenOf<decltype(g_aiCatapultVectors.get())>()},
+        {"g_aiMapWorld", g_aiMapWorld.original(), reinterpret_cast<std::uint8_t*>(g_aiMapWorld.address()), sizeof(decltype(g_aiMapWorld.get())), 4, WidenOf<decltype(g_aiMapWorld.get())>()},
+        {"g_aiRebuildSettlersPending", g_aiRebuildSettlersPending.original(), reinterpret_cast<std::uint8_t*>(g_aiRebuildSettlersPending.address()), sizeof(decltype(g_aiRebuildSettlersPending.get())), sizeof(decltype(g_aiRebuildSettlersPending.get())), nullptr},
+        {"g_aiSkipMilitaryReset", g_aiSkipMilitaryReset.original(), reinterpret_cast<std::uint8_t*>(g_aiSkipMilitaryReset.address()), sizeof(decltype(g_aiSkipMilitaryReset.get())), sizeof(decltype(g_aiSkipMilitaryReset.get())), nullptr},
+        {"g_aiUnk7e7ccc", g_aiUnk7e7ccc.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e7ccc.address()), sizeof(decltype(g_aiUnk7e7ccc.get())), sizeof(decltype(g_aiUnk7e7ccc.get())), nullptr},
+        {"g_aiUnk7e7cd0", g_aiUnk7e7cd0.original(), reinterpret_cast<std::uint8_t*>(g_aiUnk7e7cd0.address()), sizeof(decltype(g_aiUnk7e7cd0.get())), sizeof(decltype(g_aiUnk7e7cd0.get())), nullptr},
+        {"g_aiFieldMapNil", g_aiFieldMapNil.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNil.address()), sizeof(decltype(g_aiFieldMapNil.get())), 4, WidenOf<decltype(g_aiFieldMapNil.get())>()},
+        {"g_aiFieldMapNilRefs", g_aiFieldMapNilRefs.original(), reinterpret_cast<std::uint8_t*>(g_aiFieldMapNilRefs.address()), sizeof(decltype(g_aiFieldMapNilRefs.get())), sizeof(decltype(g_aiFieldMapNilRefs.get())), nullptr},
+        {"g_creditsFontCache", g_creditsFontCache.original(), reinterpret_cast<std::uint8_t*>(g_creditsFontCache.address()), sizeof(decltype(g_creditsFontCache.get())), 4, WidenOf<decltype(g_creditsFontCache.get())>()},
+        {"g_paintlibTraceLevel", g_paintlibTraceLevel.original(), reinterpret_cast<std::uint8_t*>(g_paintlibTraceLevel.address()), sizeof(decltype(g_paintlibTraceLevel.get())), sizeof(decltype(g_paintlibTraceLevel.get())), nullptr},
+        {"g_paintlibTraceFile", g_paintlibTraceFile.original(), reinterpret_cast<std::uint8_t*>(g_paintlibTraceFile.address()), sizeof(decltype(g_paintlibTraceFile.get())), 4, WidenOf<decltype(g_paintlibTraceFile.get())>()},
+        {"g_isWindowsNT", g_isWindowsNT.original(), reinterpret_cast<std::uint8_t*>(g_isWindowsNT.address()), sizeof(decltype(g_isWindowsNT.get())), sizeof(decltype(g_isWindowsNT.get())), nullptr},
+        {"g_gameMainWindow", g_gameMainWindow.original(), reinterpret_cast<std::uint8_t*>(g_gameMainWindow.address()), sizeof(decltype(g_gameMainWindow.get())), 4, WidenOf<decltype(g_gameMainWindow.get())>()},
+        {"g_drawThread", g_drawThread.original(), reinterpret_cast<std::uint8_t*>(g_drawThread.address()), sizeof(decltype(g_drawThread.get())), 4, WidenOf<decltype(g_drawThread.get())>()},
+        {"g_drawer", g_drawer.original(), reinterpret_cast<std::uint8_t*>(g_drawer.address()), sizeof(decltype(g_drawer.get())), 4, WidenOf<decltype(g_drawer.get())>()},
+        {"g_primarySurfaceRect", g_primarySurfaceRect.original(), reinterpret_cast<std::uint8_t*>(g_primarySurfaceRect.address()), sizeof(decltype(g_primarySurfaceRect.get())), sizeof(decltype(g_primarySurfaceRect.get())), nullptr},
+        {"g_stoppingThreads", g_stoppingThreads.original(), reinterpret_cast<std::uint8_t*>(g_stoppingThreads.address()), sizeof(decltype(g_stoppingThreads.get())), sizeof(decltype(g_stoppingThreads.get())), nullptr},
+        {"g_directSound", g_directSound.original(), reinterpret_cast<std::uint8_t*>(g_directSound.address()), sizeof(decltype(g_directSound.get())), 4, WidenOf<decltype(g_directSound.get())>()},
+        {"g_cpuSignature", g_cpuSignature.original(), reinterpret_cast<std::uint8_t*>(g_cpuSignature.address()), sizeof(decltype(g_cpuSignature.get())), sizeof(decltype(g_cpuSignature.get())), nullptr},
+        {"g_cpuIsPentium", g_cpuIsPentium.original(), reinterpret_cast<std::uint8_t*>(g_cpuIsPentium.address()), sizeof(decltype(g_cpuIsPentium.get())), sizeof(decltype(g_cpuIsPentium.get())), nullptr},
+        {"g_cpuIsPentiumPro", g_cpuIsPentiumPro.original(), reinterpret_cast<std::uint8_t*>(g_cpuIsPentiumPro.address()), sizeof(decltype(g_cpuIsPentiumPro.get())), sizeof(decltype(g_cpuIsPentiumPro.get())), nullptr},
+        {"g_cpuIsPentiumII", g_cpuIsPentiumII.original(), reinterpret_cast<std::uint8_t*>(g_cpuIsPentiumII.address()), sizeof(decltype(g_cpuIsPentiumII.get())), sizeof(decltype(g_cpuIsPentiumII.get())), nullptr},
+        {"g_cpuHasMmx", g_cpuHasMmx.original(), reinterpret_cast<std::uint8_t*>(g_cpuHasMmx.address()), sizeof(decltype(g_cpuHasMmx.get())), sizeof(decltype(g_cpuHasMmx.get())), nullptr},
+        {"g_winsockLoadTried", g_winsockLoadTried.original(), reinterpret_cast<std::uint8_t*>(g_winsockLoadTried.address()), sizeof(decltype(g_winsockLoadTried.get())), sizeof(decltype(g_winsockLoadTried.get())), nullptr},
+        {"g_winsockLoadFailed", g_winsockLoadFailed.original(), reinterpret_cast<std::uint8_t*>(g_winsockLoadFailed.address()), sizeof(decltype(g_winsockLoadFailed.get())), sizeof(decltype(g_winsockLoadFailed.get())), nullptr},
+        {"g_winsockEntryPoints", g_winsockEntryPoints.original(), reinterpret_cast<std::uint8_t*>(g_winsockEntryPoints.address()), sizeof(decltype(g_winsockEntryPoints.get())), 68, WidenOf<decltype(g_winsockEntryPoints.get())>()},
+        {"g_maskedSpan", g_maskedSpan.original(), reinterpret_cast<std::uint8_t*>(g_maskedSpan.address()), sizeof(decltype(g_maskedSpan.get())), 4, WidenOf<decltype(g_maskedSpan.get())>()},
+        {"g_shadeSpan", g_shadeSpan.original(), reinterpret_cast<std::uint8_t*>(g_shadeSpan.address()), sizeof(decltype(g_shadeSpan.get())), 4, WidenOf<decltype(g_shadeSpan.get())>()},
+        {"g_shadeMasks", g_shadeMasks.original(), reinterpret_cast<std::uint8_t*>(g_shadeMasks.address()), sizeof(decltype(g_shadeMasks.get())), sizeof(decltype(g_shadeMasks.get())), nullptr},
+        {"g_shadowSpan", g_shadowSpan.original(), reinterpret_cast<std::uint8_t*>(g_shadowSpan.address()), sizeof(decltype(g_shadowSpan.get())), 28, WidenOf<decltype(g_shadowSpan.get())>()},
+        {"g_skipListRandomBits", g_skipListRandomBits.original(), reinterpret_cast<std::uint8_t*>(g_skipListRandomBits.address()), sizeof(decltype(g_skipListRandomBits.get())), sizeof(decltype(g_skipListRandomBits.get())), nullptr},
+        {"g_caughtStructuredGuard", g_caughtStructuredGuard.original(), reinterpret_cast<std::uint8_t*>(g_caughtStructuredGuard.address()), sizeof(decltype(g_caughtStructuredGuard.get())), sizeof(decltype(g_caughtStructuredGuard.get())), nullptr},
+        {"g_caughtStructuredException", g_caughtStructuredException.original(), reinterpret_cast<std::uint8_t*>(g_caughtStructuredException.address()), sizeof(decltype(g_caughtStructuredException.get())), 824, WidenOf<decltype(g_caughtStructuredException.get())>()},
+        {"g_app", g_app.original(), reinterpret_cast<std::uint8_t*>(g_app.address()), sizeof(decltype(g_app.get())), 4, WidenOf<decltype(g_app.get())>()},
+        {"g_debugSwitch", g_debugSwitch.original(), reinterpret_cast<std::uint8_t*>(g_debugSwitch.address()), sizeof(decltype(g_debugSwitch.get())), sizeof(decltype(g_debugSwitch.get())), nullptr},
+        {"g_windowObjectOffset", g_windowObjectOffset.original(), reinterpret_cast<std::uint8_t*>(g_windowObjectOffset.address()), sizeof(decltype(g_windowObjectOffset.get())), sizeof(decltype(g_windowObjectOffset.get())), nullptr},
+        {"g_windowBeingCreated", g_windowBeingCreated.original(), reinterpret_cast<std::uint8_t*>(g_windowBeingCreated.address()), sizeof(decltype(g_windowBeingCreated.get())), 4, WidenOf<decltype(g_windowBeingCreated.get())>()},
+        {"g_emptyTextWord", g_emptyTextWord.original(), reinterpret_cast<std::uint8_t*>(g_emptyTextWord.address()), sizeof(decltype(g_emptyTextWord.get())), sizeof(decltype(g_emptyTextWord.get())), nullptr},
+        {"g_cdAudioWindows", g_cdAudioWindows.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioWindows.address()), sizeof(decltype(g_cdAudioWindows.get())), sizeof(decltype(g_cdAudioWindows.get())), nullptr},
+        {"g_cdAudioWindowKey", g_cdAudioWindowKey.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioWindowKey.address()), sizeof(decltype(g_cdAudioWindowKey.get())), sizeof(decltype(g_cdAudioWindowKey.get())), nullptr},
+        {"g_cdAudioWindowsDestroyed", g_cdAudioWindowsDestroyed.original(), reinterpret_cast<std::uint8_t*>(g_cdAudioWindowsDestroyed.address()), sizeof(decltype(g_cdAudioWindowsDestroyed.get())), sizeof(decltype(g_cdAudioWindowsDestroyed.get())), nullptr},
+        {"g_wininetInternetGetLastResponseInfoA", g_wininetInternetGetLastResponseInfoA.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetGetLastResponseInfoA.address()), sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())), 4, WidenOf<decltype(g_wininetInternetGetLastResponseInfoA.get())>()},
+        {"g_wininetInternetSetStatusCallback", g_wininetInternetSetStatusCallback.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetSetStatusCallback.address()), sizeof(decltype(g_wininetInternetSetStatusCallback.get())), 4, WidenOf<decltype(g_wininetInternetSetStatusCallback.get())>()},
+        {"g_wininetInternetOpenA", g_wininetInternetOpenA.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetOpenA.address()), sizeof(decltype(g_wininetInternetOpenA.get())), 4, WidenOf<decltype(g_wininetInternetOpenA.get())>()},
+        {"g_wininetFtpGetFileA", g_wininetFtpGetFileA.original(), reinterpret_cast<std::uint8_t*>(g_wininetFtpGetFileA.address()), sizeof(decltype(g_wininetFtpGetFileA.get())), 4, WidenOf<decltype(g_wininetFtpGetFileA.get())>()},
+        {"g_wininetInternetConnectA", g_wininetInternetConnectA.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetConnectA.address()), sizeof(decltype(g_wininetInternetConnectA.get())), 4, WidenOf<decltype(g_wininetInternetConnectA.get())>()},
+        {"g_wininetLoadTried", g_wininetLoadTried.original(), reinterpret_cast<std::uint8_t*>(g_wininetLoadTried.address()), sizeof(decltype(g_wininetLoadTried.get())), sizeof(decltype(g_wininetLoadTried.get())), nullptr},
+        {"g_wininetLoadFailed", g_wininetLoadFailed.original(), reinterpret_cast<std::uint8_t*>(g_wininetLoadFailed.address()), sizeof(decltype(g_wininetLoadFailed.get())), sizeof(decltype(g_wininetLoadFailed.get())), nullptr},
+        {"g_wininetInternetCloseHandle", g_wininetInternetCloseHandle.original(), reinterpret_cast<std::uint8_t*>(g_wininetInternetCloseHandle.address()), sizeof(decltype(g_wininetInternetCloseHandle.get())), 4, WidenOf<decltype(g_wininetInternetCloseHandle.get())>()},
+        {"g_detachPageSize", g_detachPageSize.original(), reinterpret_cast<std::uint8_t*>(g_detachPageSize.address()), sizeof(decltype(g_detachPageSize.get())), sizeof(decltype(g_detachPageSize.get())), nullptr},
+        {"g_crashReportWritten", g_crashReportWritten.original(), reinterpret_cast<std::uint8_t*>(g_crashReportWritten.address()), sizeof(decltype(g_crashReportWritten.get())), sizeof(decltype(g_crashReportWritten.get())), nullptr},
+        {"g_coutIostreamInit", g_coutIostreamInit.original(), reinterpret_cast<std::uint8_t*>(g_coutIostreamInit.address()), sizeof(decltype(g_coutIostreamInit.get())), sizeof(decltype(g_coutIostreamInit.get())), nullptr},
+        {"g_cout", g_cout.original(), reinterpret_cast<std::uint8_t*>(g_cout.address()), sizeof(decltype(g_cout.get())), 88, WidenOf<decltype(g_cout.get())>()},
+        {"g_iosStaticLock", g_iosStaticLock.original(), reinterpret_cast<std::uint8_t*>(g_iosStaticLock.address()), sizeof(decltype(g_iosStaticLock.get())), sizeof(decltype(g_iosStaticLock.get())), nullptr},
+        {"g_iosStaticLockUsers", g_iosStaticLockUsers.original(), reinterpret_cast<std::uint8_t*>(g_iosStaticLockUsers.address()), sizeof(decltype(g_iosStaticLockUsers.get())), sizeof(decltype(g_iosStaticLockUsers.get())), nullptr},
+        {"g_cerrIostreamInit", g_cerrIostreamInit.original(), reinterpret_cast<std::uint8_t*>(g_cerrIostreamInit.address()), sizeof(decltype(g_cerrIostreamInit.get())), sizeof(decltype(g_cerrIostreamInit.get())), nullptr},
+        {"g_cerr", g_cerr.original(), reinterpret_cast<std::uint8_t*>(g_cerr.address()), sizeof(decltype(g_cerr.get())), 88, WidenOf<decltype(g_cerr.get())>()},
+        {"g_crtAdjustFdiv", g_crtAdjustFdiv.original(), reinterpret_cast<std::uint8_t*>(g_crtAdjustFdiv.address()), sizeof(decltype(g_crtAdjustFdiv.get())), sizeof(decltype(g_crtAdjustFdiv.get())), nullptr},
+        {"g_crtTimeCache", g_crtTimeCache.original(), reinterpret_cast<std::uint8_t*>(g_crtTimeCache.address()), sizeof(decltype(g_crtTimeCache.get())), sizeof(decltype(g_crtTimeCache.get())), nullptr},
+        {"g_crtAppType", g_crtAppType.original(), reinterpret_cast<std::uint8_t*>(g_crtAppType.address()), sizeof(decltype(g_crtAppType.get())), sizeof(decltype(g_crtAppType.get())), nullptr},
+        {"g_crtLcHandle", g_crtLcHandle.original(), reinterpret_cast<std::uint8_t*>(g_crtLcHandle.address()), sizeof(decltype(g_crtLcHandle.get())), sizeof(decltype(g_crtLcHandle.get())), nullptr},
+        {"g_crtCodePage", g_crtCodePage.original(), reinterpret_cast<std::uint8_t*>(g_crtCodePage.address()), sizeof(decltype(g_crtCodePage.get())), sizeof(decltype(g_crtCodePage.get())), nullptr},
+        {"g_crtLcCollateCodePage", g_crtLcCollateCodePage.original(), reinterpret_cast<std::uint8_t*>(g_crtLcCollateCodePage.address()), sizeof(decltype(g_crtLcCollateCodePage.get())), sizeof(decltype(g_crtLcCollateCodePage.get())), nullptr},
+        {"g_crtLcId", g_crtLcId.original(), reinterpret_cast<std::uint8_t*>(g_crtLcId.address()), sizeof(decltype(g_crtLcId.get())), sizeof(decltype(g_crtLcId.get())), nullptr},
+        {"g_crtNewMode", g_crtNewMode.original(), reinterpret_cast<std::uint8_t*>(g_crtNewMode.address()), sizeof(decltype(g_crtNewMode.get())), sizeof(decltype(g_crtNewMode.get())), nullptr},
+        {"g_crtNewHandler", g_crtNewHandler.original(), reinterpret_cast<std::uint8_t*>(g_crtNewHandler.address()), sizeof(decltype(g_crtNewHandler.get())), 4, WidenOf<decltype(g_crtNewHandler.get())>()},
+        {"g_emptyStaticGuard1", g_emptyStaticGuard1.original(), reinterpret_cast<std::uint8_t*>(g_emptyStaticGuard1.address()), sizeof(decltype(g_emptyStaticGuard1.get())), sizeof(decltype(g_emptyStaticGuard1.get())), nullptr},
+        {"g_emptyStaticGuard2", g_emptyStaticGuard2.original(), reinterpret_cast<std::uint8_t*>(g_emptyStaticGuard2.address()), sizeof(decltype(g_emptyStaticGuard2.get())), sizeof(decltype(g_emptyStaticGuard2.get())), nullptr},
+        {"g_crtSmallBlockHeap", g_crtSmallBlockHeap.original(), reinterpret_cast<std::uint8_t*>(g_crtSmallBlockHeap.address()), sizeof(decltype(g_crtSmallBlockHeap.get())), sizeof(decltype(g_crtSmallBlockHeap.get())), nullptr},
+        {"g_crtMbCodePage", g_crtMbCodePage.original(), reinterpret_cast<std::uint8_t*>(g_crtMbCodePage.address()), sizeof(decltype(g_crtMbCodePage.get())), sizeof(decltype(g_crtMbCodePage.get())), nullptr},
+        {"g_crtMbUlInfo", g_crtMbUlInfo.original(), reinterpret_cast<std::uint8_t*>(g_crtMbUlInfo.address()), sizeof(decltype(g_crtMbUlInfo.get())), sizeof(decltype(g_crtMbUlInfo.get())), nullptr},
+        {"g_crtIsMbCodePage", g_crtIsMbCodePage.original(), reinterpret_cast<std::uint8_t*>(g_crtIsMbCodePage.address()), sizeof(decltype(g_crtIsMbCodePage.get())), sizeof(decltype(g_crtIsMbCodePage.get())), nullptr},
+        {"g_crtMbCaseMap", g_crtMbCaseMap.original(), reinterpret_cast<std::uint8_t*>(g_crtMbCaseMap.address()), sizeof(decltype(g_crtMbCaseMap.get())), sizeof(decltype(g_crtMbCaseMap.get())), nullptr},
+        {"g_crtMbCtype", g_crtMbCtype.original(), reinterpret_cast<std::uint8_t*>(g_crtMbCtype.address()), sizeof(decltype(g_crtMbCtype.get())), sizeof(decltype(g_crtMbCtype.get())), nullptr},
+        {"g_crtMbLocaleId", g_crtMbLocaleId.original(), reinterpret_cast<std::uint8_t*>(g_crtMbLocaleId.address()), sizeof(decltype(g_crtMbLocaleId.get())), sizeof(decltype(g_crtMbLocaleId.get())), nullptr},
+        {"g_onexitEnd", g_onexitEnd.original(), reinterpret_cast<std::uint8_t*>(g_onexitEnd.address()), sizeof(decltype(g_onexitEnd.get())), 4, WidenOf<decltype(g_onexitEnd.get())>()},
+        {"g_onexitBegin", g_onexitBegin.original(), reinterpret_cast<std::uint8_t*>(g_onexitBegin.address()), sizeof(decltype(g_onexitBegin.get())), 4, WidenOf<decltype(g_onexitBegin.get())>()},
     };
     *count = sizeof(rows) / sizeof(rows[0]);
     return rows;

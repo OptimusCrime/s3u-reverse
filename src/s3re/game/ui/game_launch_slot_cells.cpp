@@ -323,9 +323,9 @@ void UpdateLobby(CGameLaunchDialog* self, Frame& frame, volatile int& state, boo
 
 }  // namespace
 
-std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void* edx, std::uint32_t column,
+std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
                                                               std::uint32_t row, std::uint32_t unused);
-std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void* edx, std::uint32_t column,
+std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void* edx, std::uintptr_t column,
                                                            std::uint32_t row, std::uint32_t unused);
 using CellFn = decltype(&CGameLaunchDialog_OnRemovePlayerCell);
 
@@ -338,7 +338,7 @@ S3RE_HOOK(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell, decltype(&CGameLaunchDi
 // opens the slot of a computer player, or kicks a human player after a
 // confirmation (not oneself; in a ladder game or an economic war an open
 // slot cannot be given a computer player), then tells the lobby.
-std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void*, std::uint32_t,
+std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog* self, void*, std::uintptr_t,
                                                               std::uint32_t row, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));
@@ -388,7 +388,7 @@ std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(CGameLaunchDialog*
 // Purpose: The host clicked the "close slot" cell of a player row: closes
 // the slot (a human player after a confirmation) or opens a closed one
 // (not oneself, not in a ladder game), then tells the lobby.
-std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void*, std::uint32_t,
+std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(CGameLaunchDialog* self, void*, std::uintptr_t,
                                                            std::uint32_t row, std::uint32_t) {
     Frame frame;
     std::memset(static_cast<void*>(&frame), 0, sizeof(frame));

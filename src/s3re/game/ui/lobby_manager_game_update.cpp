@@ -60,13 +60,13 @@ namespace {
 namespace gu {
 constexpr std::uint32_t kGameUpdateKind = 0x50;  // UpdateGroup's second argument
 
-S3RE_CODE_CONSTANT std::uint32_t kDescriptionConstruct = S3RE_CODE(0x004504e0, CLMGameDescription_Construct);  // CLMGameDescription(name, a, b, c)
-S3RE_CODE_CONSTANT std::uint32_t kGroupInfoConstruct = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);    // Lobby::CGroupInfo::CGroupInfo
-S3RE_CODE_CONSTANT std::uint32_t kGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);               // Lobby::CLMGeneric::GetData
-S3RE_CODE_CONSTANT std::uint32_t kBlockSize = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);             // Lobby::CMemoryBlock::Size
-S3RE_CODE_CONSTANT std::uint32_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);            // Folded_GetMember4
-S3RE_CODE_CONSTANT std::uint32_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);           // CLobbyClient::UpdateGroup (10 args)
-S3RE_CODE_CONSTANT std::uint32_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);        // Lobby::CLMGeneric::~CLMGeneric
+S3RE_CODE_CONSTANT std::uintptr_t kDescriptionConstruct = S3RE_CODE(0x004504e0, CLMGameDescription_Construct);  // CLMGameDescription(name, a, b, c)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupInfoConstruct = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);    // Lobby::CGroupInfo::CGroupInfo
+S3RE_CODE_CONSTANT std::uintptr_t kGetData = S3RE_CODE(0x00602580, Lobby_CLMGeneric_GetData);               // Lobby::CLMGeneric::GetData
+S3RE_CODE_CONSTANT std::uintptr_t kBlockSize = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);             // Lobby::CMemoryBlock::Size
+S3RE_CODE_CONSTANT std::uintptr_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);            // Folded_GetMember4
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);           // CLobbyClient::UpdateGroup (10 args)
+S3RE_CODE_CONSTANT std::uintptr_t kGenericDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);        // Lobby::CLMGeneric::~CLMGeneric
 }  // namespace gu
 
 

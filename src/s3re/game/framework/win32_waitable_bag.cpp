@@ -112,7 +112,7 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMe
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;   // Win32::ThrowWin32Error (verified)
 constexpr std::uintptr_t kTimeoutConstruct = 0x00615120;  // Win32::CTimeout::CTimeout (verified)
 
-constexpr std::uint32_t kTimeoutBytes = 0x18;
+constexpr std::uint32_t kTimeoutBytes = sizeof(framework::CTimeout);  // 0x18
 constexpr std::uint32_t kWaitTimeout = 0x102;  // WAIT_TIMEOUT
 constexpr std::uint32_t kLineHandles = 229;    // Win32\synchronize.ipp
 constexpr std::uint32_t kLineErrorCheck = 260;

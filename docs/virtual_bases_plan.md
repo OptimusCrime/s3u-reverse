@@ -32,13 +32,13 @@ struct COstream : virtual CIos {
 
 COstream::COstream(CStreamBuffer* buffer)
     : CIos(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstream)) {      // only as most derived class
-    S3RE_PART_FUNCTION("@COstream_ConstructPart@16");          // the second name
+    S3RE_PART_FUNCTION(COstream_ConstructPart, 16);          // the second name
     S3RE_ORIGINAL_VTABLE(static_cast<CIos*>(this), kOldOstream);
     Init(buffer);
     floatUsed = 0;
 }
 COstream::~COstream() noexcept(false) {
-    S3RE_PART_FUNCTION("@COstream_DestroyPart@4");
+    S3RE_PART_FUNCTION(COstream_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CIos*>(this), kOldOstream);
 }
 
@@ -237,11 +237,13 @@ lie somewhere else. Placement new always passes 1.
 | Keep the emulated structs for these classes | no real classes; 78 classes and the UI stay as they are |
 | The compiler's vbtables in the injected build | not needed for flag 0, and the objects' bytes would differ from the original's in every test |
 
-`S3RE_PART_FUNCTION("@X_ConstructPart@N")` stands in the constructor's body and
+`S3RE_PART_FUNCTION(X_ConstructPart, N)` stands in the constructor's body and
 writes a linker directive: the name `@X_ConstructPart@N` (an `extern "C"
 __fastcall` function) means this function if nothing else defines it. `N` is 8
 (ECX, EDX) plus 4 per stack argument, the flag included. `__thiscall` and
-`__fastcall` with an unused EDX are the same call here.
+`__fastcall` with an unused EDX are the same call here. In 64 bits there is no
+such unused register: the declaration and the calls write it as
+`S3RE_PART_EDX(...)`, which is empty there (`msvc6/virtual_base.h`).
 
 **The declaration needs `noexcept(false)`** (found in vb2). We build with
 `/EHsc`, where the compiler takes every `extern "C"` function to throw nothing.

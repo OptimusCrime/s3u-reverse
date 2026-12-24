@@ -50,9 +50,9 @@ std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* se
                                                    std::uint32_t throwOnTimeout);
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
-                                                                 std::uint32_t wParam, std::uint32_t lParam);
+                                                                 std::uintptr_t wParam, std::uintptr_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
-                                                       std::uint32_t wParam, std::uint32_t lParam);
+                                                       std::uintptr_t wParam, std::uintptr_t lParam);
 void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* edx, framework::CThread* parameter);
 void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
@@ -161,12 +161,12 @@ int __stdcall FakeSetThreadPriority(void* thread, std::int32_t priority) {
                        {0x16u, reinterpret_cast<std::uint32_t>(thread), static_cast<std::uint32_t>(priority)});
     return static_cast<int>(g_fake->Result());
 }
-int __stdcall FakePostThreadMessage(std::uint32_t thread, std::uint32_t message, std::uint32_t wParam,
-                                    std::uint32_t lParam) {
+int __stdcall FakePostThreadMessage(std::uint32_t thread, std::uint32_t message, std::uintptr_t wParam,
+                                    std::uintptr_t lParam) {
     g_fake->log.insert(g_fake->log.end(), {0x17u, thread, message, wParam, lParam});
     return static_cast<int>(g_fake->Result());
 }
-int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     g_fake->log.insert(g_fake->log.end(), {0x18u, reinterpret_cast<std::uint32_t>(window), message, wParam, lParam});
     return static_cast<int>(g_fake->Result());
 }
@@ -418,8 +418,8 @@ std::uint32_t __fastcall WrongWait(framework::CWin32Waitable* self, void* edx, s
 }
 
 // Wrong: PostThreadMessage throws without asking GetLastError.
-std::uint32_t __fastcall WrongPostThreadMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message, std::uint32_t wParam,
-                                                std::uint32_t lParam) {
+std::uint32_t __fastcall WrongPostThreadMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message, std::uintptr_t wParam,
+                                                std::uintptr_t lParam) {
     return Win32_CWindowBase_PostMessage(self, edx, message, wParam, lParam);
 }
 

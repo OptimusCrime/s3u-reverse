@@ -104,7 +104,7 @@ constexpr std::uintptr_t kTimerStop = 0x0060d3e0;  // Win32::CTimer::Stop (calle
 S3RE_CODE_CONSTANT std::uintptr_t kTimeProc = S3RE_CODE(0x0060d640, Win32_CTimer_TimeProc);   // the multimedia timer's callback (sets the event)
 constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 
-constexpr std::uint32_t kEventSize = 0x14;
+constexpr std::uint32_t kEventSize = sizeof(framework::CEvent);  // 0x14
 constexpr std::int64_t kHundredNsPerMs = 10000;
 constexpr std::int64_t kMaxDelay = 0x7fffffff;
 constexpr std::uint32_t kTimeOneShot = 0;   // TIME_ONESHOT
@@ -447,8 +447,8 @@ std::uint32_t __stdcall FakeCancelWaitable(std::uint32_t handle) {
     g_script->log.insert(g_script->log.end(), {0xca0u, handle});
     return Draw(6, 0);
 }
-std::uint32_t __fastcall FakeThreadMessage(void* self, void*, std::uint32_t message, std::uint32_t wParam,
-                                           std::uint32_t lParam) {
+std::uint32_t __fastcall FakeThreadMessage(void* self, void*, std::uint32_t message, std::uintptr_t wParam,
+                                           std::uintptr_t lParam) {
     g_script->log.insert(g_script->log.end(), {0x7e0u, self != nullptr, message, wParam, lParam});
     return 0;
 }

@@ -20,11 +20,11 @@ const ThrowInfo* ThrowInfoOf(const EXCEPTION_RECORD* record) {
     return ExceptionPointer<const ThrowInfo>(record->ExceptionInformation[2]);
 }
 
-bool IsType(const CatchableType* type, const rtti::TypeDescriptor* descriptor, const char* name) {
-    if (type->type == descriptor) {
+bool IsType(const rtti::TypeDescriptor* type, const rtti::TypeDescriptor* descriptor, const char* name) {
+    if (type == descriptor) {
         return true;
     }
-    return std::strcmp(type->type->name, name) == 0;
+    return std::strcmp(type->name, name) == 0;
 }
 
 // The thrown pointer as the clause's type.
@@ -43,16 +43,18 @@ game::framework::CException* AdjustedPointer(void* thrown, const CatchableType* 
 }  // namespace
 
 CatchMatch MatchPointerCatch(const EXCEPTION_RECORD* record, const rtti::TypeDescriptor* descriptor, const char* decoratedName) {
-    if (record->ExceptionCode != kCxxExceptionCode || record->NumberParameters < 3 ||
+    if (record->ExceptionCode != kCxxExceptionCode || record->NumberParameters < kCxxParameterCount ||
         record->ExceptionInformation[0] != kCxxMagic || record->ExceptionInformation[2] == 0) {
         return {};
     }
     const ThrowInfo* const info = ThrowInfoOf(record);
-    const CatchableTypeArray* types = info->catchable;
+    const std::uintptr_t imageBase = ThrowImageBase(record->ExceptionInformation);
+    const CatchableTypeArray* types = info->catchable.At(imageBase);
     for (std::int32_t i = 0; i < types->count; ++i) {
-        if (IsType(types->types[i], descriptor, decoratedName)) {
+        const CatchableType* const type = types->types[i].At(imageBase);
+        if (IsType(type->type.At(imageBase), descriptor, decoratedName)) {
             void* const thrown = *static_cast<void**>(ThrownObject(record));
-            return {true, AdjustedPointer(thrown, types->types[i]), thrown, info};
+            return {true, AdjustedPointer(thrown, type), thrown, info};
         }
     }
     return {};
@@ -66,13 +68,14 @@ bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out) {
     const EXCEPTION_RECORD* const record = info->ExceptionRecord;
     out->record = *record;
     out->saved = false;
-    if (record->ExceptionCode == kCxxExceptionCode && record->NumberParameters >= 3 &&
+    if (record->ExceptionCode == kCxxExceptionCode && record->NumberParameters >= kCxxParameterCount &&
         record->ExceptionInformation[0] == kCxxMagic && record->ExceptionInformation[2] != 0) {
-        const CatchableTypeArray* types = ThrowInfoOf(record)->catchable;
+        const std::uintptr_t imageBase = ThrowImageBase(record->ExceptionInformation);
+        const CatchableTypeArray* types = ThrowInfoOf(record)->catchable.At(imageBase);
         if (types == nullptr || types->count < 1) {
             return false;
         }
-        const std::int32_t size = types->types[0]->size;
+        const std::int32_t size = types->types[0].At(imageBase)->size;
         if (size < 0 || static_cast<std::size_t>(size) > kRethrowObjectBytes) {
             return false;
         }

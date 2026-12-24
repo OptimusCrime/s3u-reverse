@@ -35,6 +35,9 @@
 
 #include "tooling/input_inject.h"
 
+#include "game/ui/controls_layout.h"
+#include "game/ui/ui_control_fields.h"
+
 #include "log.h"
 
 #include <windows.h>
@@ -136,7 +139,7 @@ HWND GameWindow() {
     char className[128] = {};
     GetClassNameA(window, className, sizeof(className));
     g_previousProc = reinterpret_cast<WNDPROC>(
-        SetWindowLongA(window, GWL_WNDPROC, static_cast<LONG>(reinterpret_cast<std::uintptr_t>(&InjectWindowProc))));
+        SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&InjectWindowProc)));
     g_window = window;
     g_filter = true;
     S3RE_LOG("input: game window %p (class '%s', thread %lu) subclassed; real mouse and key input is dropped from now on",
@@ -242,39 +245,39 @@ void InjectClick(int x, int y, bool right) {
 
 namespace {
 
-std::uint32_t At(std::uintptr_t address) {
-    return *reinterpret_cast<const std::uint32_t*>(address);
-}
-
-std::uintptr_t ElementOf(std::uintptr_t object) {
-    const auto* vbtable = reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(At(object + 4)));
-    return object + 4 + vbtable[1];
+// The CScreenElement virtual base of a control or group, whatever its class:
+// all have their vbptr right after the vptr.
+const game::ui::CScreenElement* ElementOf(std::uintptr_t object) {
+    const std::uintptr_t place = object + sizeof(void*);
+    const auto* vbtable = *reinterpret_cast<const std::int32_t* const*>(place);  // raw-ok: the vbptr
+    return reinterpret_cast<const game::ui::CScreenElement*>(place + vbtable[1]);
 }
 
 }  // namespace
 
 RECT ControlRect(std::uintptr_t object) {
-    return *reinterpret_cast<const RECT*>(ElementOf(object) + 8);
+    return ElementOf(object)->rect;
 }
 
 bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t column, int* x, int* y) {
-    if (line >= At(view + 0xf8) || column >= At(view + 0xdc)) {
+    const auto& list = *reinterpret_cast<const game::ui::CListView*>(view);
+    const watcom::VectorBase& lines = *list.lines.Plain();
+    const watcom::VectorBase& columns = *list.columns.Plain();
+    if (line >= lines.length || column >= columns.length) {
         return false;
     }
-    const std::uintptr_t entry = At(view + 0xec) + line * 0x14;
-    const std::uintptr_t col = At(view + 0xd0) + column * 0x20;
-    *x = static_cast<int>(At(col + 0x14)) + static_cast<int>(At(col + 8)) / 2;
-    *y = static_cast<int>(At(entry + 8)) + static_cast<int>(At(entry + 4)) / 2;
+    const auto& entry = static_cast<const game::ListLine*>(lines.data)[line];
+    const auto& col = static_cast<const game::ListColumn*>(columns.data)[column];
+    *x = col.x + col.width / 2;
+    *y = entry.y + entry.height / 2;
     return true;
 }
 
 void ListBoxLineCenter(std::uintptr_t listBox, std::uint32_t line, int* x, int* y) {
-    const std::uintptr_t element = ElementOf(listBox);
-    const RECT items = *reinterpret_cast<const RECT*>(element - 0x48);
-    const auto lineHeight = *reinterpret_cast<const std::int32_t*>(element - 0x50);
-    const auto first = *reinterpret_cast<const std::int32_t*>(element - 0x34);
-    *x = (items.left + items.right) / 2;
-    *y = items.top + (static_cast<int>(line) - first) * lineHeight + lineHeight / 2;
+    const auto& box = *reinterpret_cast<const game::ui::CListBox*>(listBox);
+    const auto lineHeight = static_cast<std::int32_t>(box.line_height);
+    *x = (box.text_rect.left + box.text_rect.right) / 2;
+    *y = box.text_rect.top + (static_cast<int>(line) - box.first_visible) * lineHeight + lineHeight / 2;
 }
 
 void LastInjectedPoint(int* x, int* y) {

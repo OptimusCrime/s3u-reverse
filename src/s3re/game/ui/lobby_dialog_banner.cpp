@@ -89,14 +89,14 @@ using msvc6::String;
 using Dword = std::uint32_t;
 
 namespace fn {
-S3RE_CODE_CONSTANT std::uint32_t kAnyBmpConstruct = S3RE_CODE(0x005a4350, CAnyBmp_Construct);    // CAnyBmp::CAnyBmp
-S3RE_CODE_CONSTANT std::uint32_t kAnyBmpDestroy = S3RE_CODE(0x005a43e0, CAnyBmp_Destroy);      // CAnyBmp::~CAnyBmp
-S3RE_CODE_CONSTANT std::uint32_t kPngDecoderConstruct = S3RE_CODE(0x005a45c0, CPNGDecoder_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kPngDecoderDestroy = S3RE_CODE(0x005a4600, CPNGDecoder_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kMakeBmpFromFile = S3RE_CODE(0x005a4a00, CPicDecoder_MakeBmpFromFile);    // CPicDecoder::MakeBmpFromFile
-S3RE_CODE_CONSTANT std::uint32_t kTextExceptionCopy = S3RE_CODE(0x005a42c0, CTextException_CopyConstruct);  // CTextException(const CTextException&)
-S3RE_CODE_CONSTANT std::uint32_t kTextExceptionDestroy = S3RE_CODE(0x005a4330, CTextException_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kLobbyPairInit = S3RE_CODE(0x005ebfb0, Lobby_CImageDescription_Construct);      // Lobby::CImageDescription::CImageDescription
+S3RE_CODE_CONSTANT std::uintptr_t kAnyBmpConstruct = S3RE_CODE(0x005a4350, CAnyBmp_Construct);    // CAnyBmp::CAnyBmp
+S3RE_CODE_CONSTANT std::uintptr_t kAnyBmpDestroy = S3RE_CODE(0x005a43e0, CAnyBmp_Destroy);      // CAnyBmp::~CAnyBmp
+S3RE_CODE_CONSTANT std::uintptr_t kPngDecoderConstruct = S3RE_CODE(0x005a45c0, CPNGDecoder_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kPngDecoderDestroy = S3RE_CODE(0x005a4600, CPNGDecoder_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kMakeBmpFromFile = S3RE_CODE(0x005a4a00, CPicDecoder_MakeBmpFromFile);    // CPicDecoder::MakeBmpFromFile
+S3RE_CODE_CONSTANT std::uintptr_t kTextExceptionCopy = S3RE_CODE(0x005a42c0, CTextException_CopyConstruct);  // CTextException(const CTextException&)
+S3RE_CODE_CONSTANT std::uintptr_t kTextExceptionDestroy = S3RE_CODE(0x005a4330, CTextException_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kLobbyPairInit = S3RE_CODE(0x005ebfb0, Lobby_CImageDescription_Construct);      // Lobby::CImageDescription::CImageDescription
 }  // namespace fn
 
 constexpr std::uint32_t kBannerBpp = 32;
@@ -274,9 +274,9 @@ void __fastcall CLobbyDialog_LoadBanner(CLobbyDialog* self, void*) {
 namespace {
 
 namespace fn {
-S3RE_CODE_CONSTANT std::uint32_t kGetSurface = S3RE_CODE(0x0041df30, CStaticSurface_GetSurface);         // CStaticSurface::GetSurface
-S3RE_CODE_CONSTANT std::uint32_t kSurfaceLock = S3RE_CODE(0x005bf050, DirectX_CSimpleSurface_Lock);        // DirectX::CSurface::Lock
-S3RE_CODE_CONSTANT std::uint32_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);        // DirectX::CSurface::CheckResult
+S3RE_CODE_CONSTANT std::uintptr_t kGetSurface = S3RE_CODE(0x0041df30, CStaticSurface_GetSurface);         // CStaticSurface::GetSurface
+S3RE_CODE_CONSTANT std::uintptr_t kSurfaceLock = S3RE_CODE(0x005bf050, DirectX_CSimpleSurface_Lock);        // DirectX::CSurface::Lock
+S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);        // DirectX::CSurface::CheckResult
 }  // namespace fn
 
 inline std::uintptr_t Addr(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }

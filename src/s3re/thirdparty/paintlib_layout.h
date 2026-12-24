@@ -47,10 +47,10 @@ struct CBmp {
     std::uint32_t alpha;       // 0x18
     std::uint8_t** lines;      // 0x1c CAnyBmp
 };
-static_assert(sizeof(CBmp) == 0x20);
-static_assert(offsetof(CBmp, width) == 0x04);
-static_assert(offsetof(CBmp, palette) == 0x10);
-static_assert(offsetof(CBmp, lines) == 0x1c);
+static_assert(sizeof(void*) != 4 || sizeof(CBmp) == 0x20);
+static_assert(sizeof(void*) != 4 || offsetof(CBmp, width) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CBmp, palette) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(CBmp, lines) == 0x1c);
 
 struct CAnyBmp : CBmp {
     CAnyBmp();                                        // 0x5a4350
@@ -62,7 +62,7 @@ struct CAnyBmp : CBmp {
     void FreeMembers() override;                      // slot 5: 0x5a4570
     std::uint32_t InitLineArray() override;           // slot 6: 0x5a4520
 };
-static_assert(sizeof(CAnyBmp) == 0x20);
+static_assert(sizeof(void*) != 4 || sizeof(CAnyBmp) == 0x20);
 
 // CPicDecoder (vtable 0x65c110) and CPNGDecoder (0x65c0fc): real C++
 // virtual classes, slots in the order of re/classes.json: 0 the deleting
@@ -86,16 +86,16 @@ struct CPicDecoder {
     std::int32_t dest_bpp;         // 0x10
     std::int32_t busy;             // 0x14
 };
-static_assert(sizeof(CPicDecoder) == 0x18);
-static_assert(offsetof(CPicDecoder, source) == 0x04);
-static_assert(offsetof(CPicDecoder, dest_bpp) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(CPicDecoder) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(CPicDecoder, source) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CPicDecoder, dest_bpp) == 0x10);
 
 struct CPNGDecoder : CPicDecoder {
     CPNGDecoder();                                    // 0x5a45c0
     ~CPNGDecoder() noexcept(false) override;          // 0x5a4600; slot 0: 0x5a45e0
     void DoDecode() override;                         // slot 3: 0x5a4680
 };
-static_assert(sizeof(CPNGDecoder) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(CPNGDecoder) == 0x18);
 
 // CTextException (vtable 0x65c0cc), PaintLib's exception, thrown by value
 // (throw info 0x680e88): a real C++ virtual class, slots in the order of
@@ -118,9 +118,9 @@ struct CTextException {
     std::int32_t code;     // 0x04
     char* text;            // 0x08 a heap copy (the game's operator new)
 };
-static_assert(sizeof(CTextException) == 0xc);
-static_assert(offsetof(CTextException, code) == 0x04);
-static_assert(offsetof(CTextException, text) == 0x08);
+static_assert(sizeof(void*) != 4 || sizeof(CTextException) == 0xc);
+static_assert(sizeof(void*) != 4 || offsetof(CTextException, code) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CTextException, text) == 0x08);
 
 // CDataSource (vtable 0x65c608) and CFileSource (0x65c1a4): real C++
 // virtual classes (msvc6/virtual_class.h, docs/virtual_classes_plan.md),
@@ -141,9 +141,9 @@ struct CDataSource {
     char* name;            // 0x0c
     std::uint32_t size;    // 0x10
 };
-static_assert(sizeof(CDataSource) == 0x14);
-static_assert(offsetof(CDataSource, data) == 0x04);
-static_assert(offsetof(CDataSource, size) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(CDataSource) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CDataSource, data) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CDataSource, size) == 0x10);
 
 struct CFileSource : CDataSource {
     CFileSource();                                    // 0x5a9b90
@@ -155,8 +155,8 @@ struct CFileSource : CDataSource {
     void* file;            // 0x18
     void* mapping;         // 0x1c
 };
-static_assert(sizeof(CFileSource) == 0x20);
-static_assert(offsetof(CFileSource, file) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(CFileSource) == 0x20);
+static_assert(sizeof(void*) != 4 || offsetof(CFileSource, file) == 0x18);
 
 #pragma pack(pop)
 

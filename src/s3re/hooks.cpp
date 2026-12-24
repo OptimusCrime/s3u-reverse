@@ -86,6 +86,7 @@ bool Installed(const Hook& hook) {
              SkippedByName(hook.name));
 }
 
+#ifndef _WIN64
 // Hooks on a `jmp dword ptr [slot]` (FF 25, 6 bytes: the linker's import
 // thunks, e.g. 0x5b8fb0 jmp [CoUninitialize]). DetourAttach can't take
 // them: it follows such a jump when the slot is in an import table
@@ -309,6 +310,7 @@ void CountDirectCalls(const std::vector<Hook>& hooks) {
     S3RE_LOG("direct-call stubs: %u made, %u left out (shared bodies), %u failed", made, shared, failed);
 #endif
 }
+#endif  // !_WIN64
 
 }  // namespace
 
@@ -383,6 +385,27 @@ bool IsInstalled(HookKind kind) {
     }
 }
 
+#ifdef _WIN64
+// The 64-bit program has no original code: the registrations tell the host our
+// function for each of S3.EXE's addresses (the function pointers in its tables).
+bool InstallAll() {
+    std::vector<host::Jump> jumps;
+    for (const Hook& hook : Registry()) {
+        if (Installed(hook)) {
+            jumps.push_back({hook.name, hook.address, hook.replacement});
+        }
+    }
+    const std::size_t count = jumps.size();
+    if (!host::InstallJumps(std::move(jumps))) {
+        return false;
+    }
+    S3RE_LOG("%u function(s) registered", static_cast<unsigned>(count));
+    g_installed = true;
+    return true;
+}
+
+void UninstallAll() {}
+#else
 bool InstallAll() {
     if (!MakeCountingStubs()) {
         return false;
@@ -474,5 +497,6 @@ void UninstallAll() {
     RemoveIndirectJumpHooks();
     g_installed = false;
 }
+#endif
 
 }  // namespace s3re::hooks

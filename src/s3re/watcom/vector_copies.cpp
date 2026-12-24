@@ -33,6 +33,7 @@
 
 #include "game/framework/running_session.h"
 #include "game/framework/virtuals.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/call.h"
 #include "watcom/vector_base.h"
 
@@ -57,9 +58,9 @@ std::uint32_t __fastcall LobbyPairVector_CopyPart(VectorBase* self, void* edx, c
 namespace {
 
 constexpr std::uintptr_t kShortcutCopy = 0x005ba5f0;  // DirectX::CConnectionShortcut copy constructor
-constexpr std::uint32_t kShortcutSize = 0x40;
+constexpr std::uint32_t kShortcutSize = sizeof(game::framework::CConnectionShortcut);
 constexpr std::uintptr_t kServerDataBaseCopy = 0x005e1280;  // the CServerData vector's base copy (not ours yet)
-constexpr std::uint32_t kServerDataSize = 0x20;
+constexpr std::uint32_t kServerDataSize = sizeof(game::lobby::ServerData);
 
 using CopyFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
 
@@ -104,6 +105,15 @@ std::uint32_t AssignAll(VectorBase* self, const VectorBase* from, std::uint32_t 
 }
 
 }  // namespace
+
+#ifdef _WIN64
+std::uint32_t AssignPointers(VectorBase* self, const VectorBase* from) {
+    return AssignAll(self, from, sizeof(void*));
+}
+void CopyPointers(VectorBase* self, const VectorBase* from) {
+    CopyPart(self, from, sizeof(void*), CopyRaw);
+}
+#endif
 
 // Purpose: Copies a vector of 16-bit values (the player setup's id list).
 std::uint32_t __fastcall UShortVector_CopyPart(VectorBase* self, void*, const VectorBase* from) {

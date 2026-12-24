@@ -54,8 +54,8 @@ struct CDialog : CGroupControl {
     s3re::game::CButton* SetDefaultButton(s3re::game::CButton* button);
     // </generated methods>
 };
-static_assert(offsetof(CDialog, default_button) == 0xb8);
-static_assert(sizeof(CDialog) == 0xe4);
+static_assert(sizeof(void*) != 4 || offsetof(CDialog, default_button) == 0xb8);
+static_assert(sizeof(void*) != 4 || sizeof(CDialog) == 0xe4);
 
 // CImageButton (vtables 0x655f94, the element's 0x655f10): a button drawn
 // from the GUI images. Its destructor is ~CButton's.
@@ -77,7 +77,7 @@ struct CImageButton : CButton {
     std::uint32_t SetImages(std::uint32_t file, std::uint32_t normal, std::uint32_t pressed, std::uint32_t hover);
     // </generated methods>
 };
-static_assert(sizeof(CImageButton) == 0x80);
+static_assert(sizeof(void*) != 4 || sizeof(CImageButton) == 0x80);
 
 // CAnimatedButton (vtables 0x656034, the element's 0x655fb0): a button that
 // cycles through its images. Its destructor is ~CButton's.
@@ -95,7 +95,7 @@ struct CAnimatedButton : CButton {
     s3re::game::ui::CAnimatedButton* Construct(const RECT* rect, std::uint32_t toggle, std::uint32_t a, std::uint32_t b, std::uint32_t c, std::uint32_t d, std::uint32_t mostDerived);
     // </generated methods>
 };
-static_assert(sizeof(CAnimatedButton) == 0x88);
+static_assert(sizeof(void*) != 4 || sizeof(CAnimatedButton) == 0x88);
 
 // The static controls without a text: an element and what it draws.
 struct CStaticImage : CStaticControl {
@@ -187,11 +187,11 @@ struct CVScrollBar : ui::CGroupControl {
     void SetRange(std::int32_t position, std::int32_t range, std::int32_t page);
     // </generated methods>
 };
-static_assert(offsetof(CVScrollBar, scroll_functor) == 0xb4);
-static_assert(offsetof(CVScrollBar, buttons[1]) == 0x138);
-static_assert(offsetof(CVScrollBar, button_callback) == 0x2b8);
-static_assert(offsetof(CVScrollBar, range) == 0x2e0);
-static_assert(sizeof(CVScrollBar) == 0x314);
+static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, scroll_functor) == 0xb4);
+static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, buttons[1]) == 0x138);
+static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, button_callback) == 0x2b8);
+static_assert(sizeof(void*) != 4 || offsetof(CVScrollBar, range) == 0x2e0);
+static_assert(sizeof(void*) != 4 || sizeof(CVScrollBar) == 0x314);
 
 }  // namespace s3re::game
 
@@ -215,8 +215,8 @@ struct CProgressBar : CGroupControl {
     void SetProgress(std::uint32_t maximum, std::uint32_t value);
     // </generated methods>
 };
-static_assert(offsetof(CProgressBar, bar_colour) == 0xf8);
-static_assert(sizeof(CProgressBar) == 0x12c);
+static_assert(sizeof(void*) != 4 || offsetof(CProgressBar, bar_colour) == 0xf8);
+static_assert(sizeof(void*) != 4 || sizeof(CProgressBar) == 0x12c);
 
 // CListBox: a list of texts with a scroll bar.
 struct CListBox : CGroupControl {
@@ -256,16 +256,16 @@ struct CListBox : CGroupControl {
     void Destroy();
     s3re::watcom::StringVector* GetItems();
     std::uint32_t GetSelection();
-    std::uint32_t OnScrollBarMoved(std::uint32_t arg2, std::uint32_t position);
+    std::uint32_t OnScrollBarMoved(std::uintptr_t arg2, std::uint32_t position);
     void SelectString(const s3re::msvc6::String* text, std::uint32_t ensureVisible);
     void SetItems(const s3re::watcom::VectorBase* items);
     void SetSelection(std::uint32_t index, std::uint32_t ensureVisible);
     std::uint32_t UpdateLayout();
     // </generated methods>
 };
-static_assert(offsetof(CListBox, fixed_range) == 0x3f0);
-static_assert(offsetof(CListBox, selection) == 0x418);
-static_assert(offsetof(CListBox, items) + offsetof(CListBox::ItemVector, length) == 0x434);
+static_assert(sizeof(void*) != 4 || offsetof(CListBox, fixed_range) == 0x3f0);
+static_assert(sizeof(void*) != 4 || offsetof(CListBox, selection) == 0x418);
+static_assert(sizeof(void*) != 4 || offsetof(CListBox, items) + offsetof(CListBox::ItemVector, length) == 0x434);
 
 // CTextView: several lines of text with a scroll bar.
 struct CTextView : CGroupControl {
@@ -299,7 +299,7 @@ struct CTextView : CGroupControl {
     s3re::game::ui::CTextView* Construct(const RECT* rect, std::uint32_t flags, std::uint32_t mostDerived);
     void Destroy();
     s3re::msvc6::String* GetText(s3re::msvc6::String* result);
-    std::uint32_t OnScrollBarMoved(std::uint32_t arg2, std::uint32_t line);
+    std::uint32_t OnScrollBarMoved(std::uintptr_t arg2, std::uint32_t line);
     std::int32_t Reflow();
     std::uint32_t ScrollTo(std::uint32_t line);
     void SetMaxLines(std::uint32_t maxLines);
@@ -307,11 +307,11 @@ struct CTextView : CGroupControl {
     std::uint32_t UpdateLayout();
     // </generated methods>
 };
-static_assert(sizeof(CListBox) == 0x464);
-static_assert(sizeof(CTextView) == 0x454);
-static_assert(offsetof(CTextView, client) == 0x3f0);
-static_assert(offsetof(CTextView, text) == 0x410);
-static_assert(offsetof(CTextView, format) == 0x428);
+static_assert(sizeof(void*) != 4 || sizeof(CListBox) == 0x464);
+static_assert(sizeof(void*) != 4 || sizeof(CTextView) == 0x454);
+static_assert(sizeof(void*) != 4 || offsetof(CTextView, client) == 0x3f0);
+static_assert(sizeof(void*) != 4 || offsetof(CTextView, text) == 0x410);
+static_assert(sizeof(void*) != 4 || offsetof(CTextView, format) == 0x428);
 
 // CListView: a table with typed cells.
 using CellDict = watcom::WCValSkipListDict<int, CScreenElement*>;
@@ -372,7 +372,7 @@ struct CListView : CGroupControl {
     void LayoutColumns();
     std::uint32_t LayoutLines();
     void OnCellClicked(s3re::game::ui::CScreenElement* cell);
-    std::uint32_t OnScrollBarMoved(std::uint32_t arg2, std::uint32_t top);
+    std::uint32_t OnScrollBarMoved(std::uintptr_t arg2, std::uint32_t top);
     void RemoveAllLines();
     void RemoveColumn(std::uint32_t column);
     void RemoveLine(std::uint32_t line);
@@ -389,13 +389,13 @@ struct CListView : CGroupControl {
     std::uint32_t UpdateScrollBar();
     // </generated methods>
 };
-static_assert(offsetof(CListView, columns) + offsetof(ColumnVector, length) == 0xdc);
-static_assert(offsetof(CListView, lines) + offsetof(LineVector, length) == 0xf8);
-static_assert(offsetof(CListView, cells) + offsetof(CellDict, last) == 0x178);
-static_assert(sizeof(CListView) == 0x5bc);
-static_assert(offsetof(CListView, selection) == 0x194);
-static_assert(offsetof(CListView, client) == 0x4e0);
-static_assert(offsetof(CListView, header_group) == 0x4f4);
+static_assert(sizeof(void*) != 4 || offsetof(CListView, columns) + offsetof(ColumnVector, length) == 0xdc);
+static_assert(sizeof(void*) != 4 || offsetof(CListView, lines) + offsetof(LineVector, length) == 0xf8);
+static_assert(sizeof(void*) != 4 || offsetof(CListView, cells) + offsetof(CellDict, last) == 0x178);
+static_assert(sizeof(void*) != 4 || sizeof(CListView) == 0x5bc);
+static_assert(sizeof(void*) != 4 || offsetof(CListView, selection) == 0x194);
+static_assert(sizeof(void*) != 4 || offsetof(CListView, client) == 0x4e0);
+static_assert(sizeof(void*) != 4 || offsetof(CListView, header_group) == 0x4f4);
 
 // CEditControl (vtables 0x655dbc, the element's 0x655d38): a line of text the
 // player can edit.
@@ -434,9 +434,9 @@ struct CEditControl : CControl {
     std::uint32_t SetTextW(const s3re::msvc6::WString* text);
     // </generated methods>
 };
-static_assert(offsetof(CEditControl, text) == 0x4c);
-static_assert(offsetof(CEditControl, max_length) == 0x68);
-static_assert(sizeof(CEditControl) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(CEditControl, text) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(CEditControl, max_length) == 0x68);
+static_assert(sizeof(void*) != 4 || sizeof(CEditControl) == 0x90);
 
 // CTextButton (vtables 0x6560c8, the element's 0x656044): an image button
 // with a text on it.
@@ -458,8 +458,8 @@ struct CTextButton : CImageButton {
     std::uint32_t SetText(const s3re::msvc6::String* text);
     // </generated methods>
 };
-static_assert(offsetof(CTextButton, style) == 0x6c);
-static_assert(sizeof(CTextButton) == 0x94);
+static_assert(sizeof(void*) != 4 || offsetof(CTextButton, style) == 0x6c);
+static_assert(sizeof(void*) != 4 || sizeof(CTextButton) == 0x94);
 
 }  // namespace s3re::game::ui
 
@@ -490,11 +490,11 @@ struct CUpDown : ui::CGroupControl {
     void UpdateText();
     // </generated methods>
 };
-static_assert(offsetof(CUpDown, up) == 0xfc);
-static_assert(offsetof(CUpDown, down) == 0x17c);
-static_assert(offsetof(CUpDown, min) == 0x1fc);
-static_assert(offsetof(CUpDown, value) == 0x204);
-static_assert(sizeof(CUpDown) == 0x244);
+static_assert(sizeof(void*) != 4 || offsetof(CUpDown, up) == 0xfc);
+static_assert(sizeof(void*) != 4 || offsetof(CUpDown, down) == 0x17c);
+static_assert(sizeof(void*) != 4 || offsetof(CUpDown, min) == 0x1fc);
+static_assert(sizeof(void*) != 4 || offsetof(CUpDown, value) == 0x204);
+static_assert(sizeof(void*) != 4 || sizeof(CUpDown) == 0x244);
 
 // CDropdown: a combo box, a field that opens a list. (In s3re::game like the
 // controls of ui_control_fields.h.)
@@ -522,16 +522,16 @@ struct CDropdown : ui::CGroupControl {
     s3re::game::CDropdown* Construct(const RECT* rect, std::uint32_t mostDerived);
     void Destroy();
     void OnArrowClicked(s3re::game::ui::CScreenElement* arg2);
-    std::uint32_t OnListSelect(std::uint32_t list, std::uint32_t index);
+    std::uint32_t OnListSelect(std::uintptr_t list, std::uint32_t index);
     void SetItems(s3re::watcom::VectorBase* items);
     void SetSelection(std::uint32_t index);
     // </generated methods>
 };
-static_assert(offsetof(CDropdown, edit) == 0xb8);
-static_assert(offsetof(CDropdown, arrow) == 0x148);
-static_assert(offsetof(CDropdown, list) == 0x1c8);
-static_assert(offsetof(CDropdown, open) == 0x660);
-static_assert(offsetof(CDropdown, list_height) == 0x664);
+static_assert(sizeof(void*) != 4 || offsetof(CDropdown, edit) == 0xb8);
+static_assert(sizeof(void*) != 4 || offsetof(CDropdown, arrow) == 0x148);
+static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list) == 0x1c8);
+static_assert(sizeof(void*) != 4 || offsetof(CDropdown, open) == 0x660);
+static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list_height) == 0x664);
 
 #pragma pack(pop)
 

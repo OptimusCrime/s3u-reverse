@@ -105,34 +105,34 @@ constexpr std::uint32_t kInitialCapacity = 10;
 constexpr std::uint32_t kGrowBy = 5;
 
 // Callees.
-S3RE_CODE_CONSTANT std::uint32_t kZeroThreeDwords = S3RE_CODE(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
-S3RE_CODE_CONSTANT std::uint32_t kGetGroups = S3RE_CODE(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
-S3RE_CODE_CONSTANT std::uint32_t kTakeChatMessages = S3RE_CODE(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages);
-S3RE_CODE_CONSTANT std::uint32_t kGroupsResize = S3RE_CODE(0x0044e400, LobbyGroupVector_Resize);
-S3RE_CODE_CONSTANT std::uint32_t kGroupsAssign = S3RE_CODE(0x0044e3c0, LobbyGroupVector_Assign);
-S3RE_CODE_CONSTANT std::uint32_t kMessagesResize = S3RE_CODE(0x0044e4c0, LobbyChatMessageVector_Resize);
-S3RE_CODE_CONSTANT std::uint32_t kMessagesAssign = S3RE_CODE(0x0044e480, LobbyChatMessageVector_Assign);
-S3RE_CODE_CONSTANT std::uint32_t kRefresh = S3RE_CODE(0x004524c0, CLobbyManager_RefreshGroupFromVector);   // CLobbyManager_RefreshGroupFromVector(groups, group)
-S3RE_CODE_CONSTANT std::uint32_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
-S3RE_CODE_CONSTANT std::uint32_t kGetVectorD4 = S3RE_CODE(0x005db550, LobbyClient_CGroup_GetTextIds);
-S3RE_CODE_CONSTANT std::uint32_t kGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetGroups);
-S3RE_CODE_CONSTANT std::uint32_t kIdsResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);
-S3RE_CODE_CONSTANT std::uint32_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);
-S3RE_CODE_CONSTANT std::uint32_t kIdsIndex = S3RE_CODE(0x00428ee0, PtrVector_Index);
-S3RE_CODE_CONSTANT std::uint32_t kDictFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);
-S3RE_CODE_CONSTANT std::uint32_t kDictInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);
-S3RE_CODE_CONSTANT std::uint32_t kGetTextMessage = S3RE_CODE(0x005dd6e0, LobbyClient_CLobbyClient_GetTextMessage);
-S3RE_CODE_CONSTANT std::uint32_t kKeyedText = S3RE_CODE(0x00458060, LobbyKeyedText_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kKeyedLines = S3RE_CODE(0x004582b0, KeyedStringVector_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kGroupSlot = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);
-S3RE_CODE_CONSTANT std::uint32_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
-S3RE_CODE_CONSTANT std::uint32_t kCompareChars = S3RE_CODE(0x0040a0e0, String_CompareText);
-S3RE_CODE_CONSTANT std::uint32_t kSwitchGroup = S3RE_CODE(0x00452120, CLobbyManager_SwitchGroup);
-S3RE_CODE_CONSTANT std::uint32_t kStringCopy = S3RE_CODE(0x00408cc0, String_FromSubstrDefault);
-S3RE_CODE_CONSTANT std::uint32_t kLinesCopy = S3RE_CODE(0x00409c40, StringVector_CopyConstruct);
-S3RE_CODE_CONSTANT std::uint32_t kLinesDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);
-S3RE_CODE_CONSTANT std::uint32_t kMessageSlot = S3RE_CODE(0x0044ddb0, LobbyChatMessageVector_FixIndex);
-S3RE_CODE_CONSTANT std::uint32_t kChatLogInsertAt = S3RE_CODE(0x00458ad0, ChatMessageVector_InsertAt);
+S3RE_CODE_CONSTANT std::uintptr_t kZeroThreeDwords = S3RE_CODE(0x005dc810, LobbyClient_CStatusMessage_ConstructEmpty);
+S3RE_CODE_CONSTANT std::uintptr_t kGetGroups = S3RE_CODE(0x005dd3d0, LobbyClient_CLobbyClient_GetGroups);
+S3RE_CODE_CONSTANT std::uintptr_t kTakeChatMessages = S3RE_CODE(0x005dd4c0, LobbyClient_CLobbyClient_TakeChatMessages);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupsResize = S3RE_CODE(0x0044e400, LobbyGroupVector_Resize);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupsAssign = S3RE_CODE(0x0044e3c0, LobbyGroupVector_Assign);
+S3RE_CODE_CONSTANT std::uintptr_t kMessagesResize = S3RE_CODE(0x0044e4c0, LobbyChatMessageVector_Resize);
+S3RE_CODE_CONSTANT std::uintptr_t kMessagesAssign = S3RE_CODE(0x0044e480, LobbyChatMessageVector_Assign);
+S3RE_CODE_CONSTANT std::uintptr_t kRefresh = S3RE_CODE(0x004524c0, CLobbyManager_RefreshGroupFromVector);   // CLobbyManager_RefreshGroupFromVector(groups, group)
+S3RE_CODE_CONSTANT std::uintptr_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
+S3RE_CODE_CONSTANT std::uintptr_t kGetVectorD4 = S3RE_CODE(0x005db550, LobbyClient_CGroup_GetTextIds);
+S3RE_CODE_CONSTANT std::uintptr_t kGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetGroups);
+S3RE_CODE_CONSTANT std::uintptr_t kIdsResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);
+S3RE_CODE_CONSTANT std::uintptr_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);
+S3RE_CODE_CONSTANT std::uintptr_t kIdsIndex = S3RE_CODE(0x00428ee0, PtrVector_Index);
+S3RE_CODE_CONSTANT std::uintptr_t kDictFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);
+S3RE_CODE_CONSTANT std::uintptr_t kDictInsert = S3RE_CODE(0x0060bbe0, WCSkipNonTempBase_BaseInsert);
+S3RE_CODE_CONSTANT std::uintptr_t kGetTextMessage = S3RE_CODE(0x005dd6e0, LobbyClient_CLobbyClient_GetTextMessage);
+S3RE_CODE_CONSTANT std::uintptr_t kKeyedText = S3RE_CODE(0x00458060, LobbyKeyedText_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kKeyedLines = S3RE_CODE(0x004582b0, KeyedStringVector_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupSlot = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
+S3RE_CODE_CONSTANT std::uintptr_t kCompareChars = S3RE_CODE(0x0040a0e0, String_CompareText);
+S3RE_CODE_CONSTANT std::uintptr_t kSwitchGroup = S3RE_CODE(0x00452120, CLobbyManager_SwitchGroup);
+S3RE_CODE_CONSTANT std::uintptr_t kStringCopy = S3RE_CODE(0x00408cc0, String_FromSubstrDefault);
+S3RE_CODE_CONSTANT std::uintptr_t kLinesCopy = S3RE_CODE(0x00409c40, StringVector_CopyConstruct);
+S3RE_CODE_CONSTANT std::uintptr_t kLinesDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);
+S3RE_CODE_CONSTANT std::uintptr_t kMessageSlot = S3RE_CODE(0x0044ddb0, LobbyChatMessageVector_FixIndex);
+S3RE_CODE_CONSTANT std::uintptr_t kChatLogInsertAt = S3RE_CODE(0x00458ad0, ChatMessageVector_InsertAt);
 }  // namespace up
 
 // WCValOrderedVector<String>.
@@ -143,7 +143,8 @@ struct KeyedLines {
     Dword key;
     StringVector lines;
 };
-static_assert(offsetof(KeyedLines, lines) == 4);
+static_assert(sizeof(KeyedLines) == sizeof(watcom::KeyValue<StringVector>) &&
+              offsetof(KeyedLines, lines) == offsetof(watcom::KeyValue<StringVector>, value));
 
 void Refresh(CLobbyManager* self, GroupVector& groups, Group* group) {
     self->RefreshGroupFromVector(&groups, group);

@@ -160,7 +160,7 @@ std::uint32_t __stdcall MciStub(const char* command, char* answer, std::uint32_t
     return 0;
 }
 
-std::uint32_t __stdcall SendStub(void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam,
+std::uint32_t __stdcall SendStub(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam,
                                  std::uint32_t flags, std::uint32_t timeout, std::uint32_t* result) {
     scene::Log({0x6552d4u, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(window)), message, wParam,
                 lParam, flags, timeout, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result))});

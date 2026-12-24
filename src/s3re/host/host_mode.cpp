@@ -97,8 +97,18 @@ void LogException(const EXCEPTION_RECORD* record) {
     constexpr DWORD kCppException = 0xE06D7363;
     constexpr std::size_t kThrowInfoTypes = 12;     // ThrowInfo: attributes, unwind, forward compat, types
     constexpr std::size_t kCatchableTypeDescriptor = 4;  // CatchableType: properties, type descriptor
-    constexpr std::size_t kTypeDescriptorName = 8;  // TypeDescriptor: vtable, spare, name
+    [[maybe_unused]] constexpr std::size_t kTypeDescriptorName = 8;  // TypeDescriptor: vtable, spare, name
     const char* type = "";
+#ifdef _WIN64
+    if (record->ExceptionCode == kCppException && record->NumberParameters >= 4 && record->ExceptionInformation[2] != 0) {
+        // The records hold offsets from the module's base (the fourth parameter).
+        const std::uintptr_t base = record->ExceptionInformation[3];
+        const auto at = [base](std::uintptr_t offset) { return base + *reinterpret_cast<const std::uint32_t*>(offset); };
+        const std::uintptr_t types = at(record->ExceptionInformation[2] + kThrowInfoTypes);
+        const std::uintptr_t descriptor = at(at(types + 4) + kCatchableTypeDescriptor);
+        type = reinterpret_cast<const char*>(descriptor + 2 * sizeof(void*));
+    }
+#else
     if (record->ExceptionCode == kCppException && record->NumberParameters >= 3 && record->ExceptionInformation[2] != 0) {
         const auto throwInfo = static_cast<std::uintptr_t>(record->ExceptionInformation[2]);
         const auto types = *reinterpret_cast<const std::uintptr_t*>(throwInfo + kThrowInfoTypes);
@@ -106,12 +116,14 @@ void LogException(const EXCEPTION_RECORD* record) {
         const auto descriptor = *reinterpret_cast<const std::uintptr_t*>(first + kCatchableTypeDescriptor);
         type = reinterpret_cast<const char*>(descriptor + kTypeDescriptorName);
     }
+#endif
     S3RE_LOG("host: exception 0x%08lx at %p %s (thread %lu)", record->ExceptionCode, record->ExceptionAddress, type,
              GetCurrentThreadId());
     if (record->ExceptionCode == EXCEPTION_ACCESS_VIOLATION && record->NumberParameters >= 2) {
-        S3RE_LOG("host:   %s 0x%08x (s3re.dll at %p)", record->ExceptionInformation[0] == 0 ? "reading" : "writing",
-                 static_cast<unsigned>(record->ExceptionInformation[1]), OwnModule());
+        S3RE_LOG("host:   %s 0x%08llx (s3re.dll at %p)", record->ExceptionInformation[0] == 0 ? "reading" : "writing",
+                 static_cast<unsigned long long>(record->ExceptionInformation[1]), OwnModule());
     }
+#ifndef _WIN64  // (the objects' 32-bit layouts)
     if (*type != '\0') {
         const auto* object = reinterpret_cast<const std::uint32_t*>(record->ExceptionInformation[1]);
         S3RE_LOG("host:   thrown object %08x %08x %08x %08x (s3re.dll at %p)", object[0], object[1], object[2],
@@ -137,7 +149,16 @@ void LogException(const EXCEPTION_RECORD* record) {
             }
         }
     }
+#endif
 }
+
+#ifdef _WIN64
+std::uintptr_t StackPointer(const CONTEXT& context) { return context.Rsp; }
+void SetInstructionPointer(CONTEXT& context, void* target) { context.Rip = reinterpret_cast<std::uintptr_t>(target); }
+#else
+std::uintptr_t StackPointer(const CONTEXT& context) { return context.Esp; }
+void SetInstructionPointer(CONTEXT& context, void* target) { context.Eip = reinterpret_cast<DWORD>(target); }
+#endif
 
 LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
     const EXCEPTION_RECORD* record = info->ExceptionRecord;
@@ -154,14 +175,28 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
                                              [](const Jump& jump, std::uintptr_t a) { return jump.address < a; });
             S3RE_LOG("host: S3.EXE code address called: 0x%08x %s", static_cast<unsigned>(called),
                      it != g_functions.end() && it->address == called ? it->name : "(not provided)");
-            const auto* const stack = reinterpret_cast<const std::uint32_t*>(info->ContextRecord->Esp);
-            S3RE_LOG("host:   the caller's return address: 0x%08x", stack[0]);
+            const auto* const stack = reinterpret_cast<const std::uintptr_t*>(StackPointer(*info->ContextRecord));
+            S3RE_LOG("host:   the caller's return address: %p", reinterpret_cast<const void*>(stack[0]));
             TerminateProcess(GetCurrentProcess(), record->ExceptionCode);  // nothing can go on from here
         }
-        const auto* stack = reinterpret_cast<const std::uint32_t*>(info->ContextRecord->Esp);
+#ifdef _WIN64
+        // The callers, as addresses in s3re.map.
+        void* frames[40] = {};
+        const unsigned count = CaptureStackBackTrace(0, 40, frames, nullptr);
+        std::string line;
+        for (unsigned k = 0; k < count; ++k) {
+            char text[24];
+            std::snprintf(text, sizeof(text), " %llx", reinterpret_cast<unsigned long long>(frames[k]));
+            line += text;
+        }
+        S3RE_LOG("host:   callers%s", line.c_str());
+        return EXCEPTION_CONTINUE_SEARCH;
+#endif
+        const auto* stack = reinterpret_cast<const std::uintptr_t*>(StackPointer(*info->ContextRecord));
         for (int k = 0; k < 64; ++k) {
             if (InCode(stack[k]) || (stack[k] >= 0x10000000 && stack[k] < 0x70000000)) {
-                S3RE_LOG("host:   esp+%03x %08x", k * 4, stack[k]);
+                S3RE_LOG("host:   esp+%03x %p", static_cast<unsigned>(k * sizeof(void*)),
+                         reinterpret_cast<const void*>(stack[k]));
             }
         }
         return EXCEPTION_CONTINUE_SEARCH;
@@ -173,12 +208,12 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
     const auto it = std::lower_bound(g_dispatch.begin(), g_dispatch.end(), address,
                                      [](const Jump& jump, std::uintptr_t a) { return jump.address < a; });
     if (it != g_dispatch.end() && it->address == address) {
-        info->ContextRecord->Eip = reinterpret_cast<DWORD>(it->target);
+        SetInstructionPointer(*info->ContextRecord, it->target);
         return EXCEPTION_CONTINUE_EXECUTION;
     }
-    const auto* stack = reinterpret_cast<const std::uint32_t*>(info->ContextRecord->Esp);
+    const auto* stack = reinterpret_cast<const std::uintptr_t*>(StackPointer(*info->ContextRecord));
     S3RE_LOG("host: S3.EXE code reached at 0x%08x (not provided; [esp] 0x%08x, thread %lu)",
-             static_cast<unsigned>(address), stack[0], GetCurrentThreadId());
+             static_cast<unsigned>(address), static_cast<unsigned>(stack[0]), GetCurrentThreadId());
     s3re::log::Close();
     TerminateProcess(GetCurrentProcess(), 0xC3);
     return EXCEPTION_CONTINUE_SEARCH;
@@ -416,13 +451,17 @@ namespace {
 void StartWithoutImage() {
     AddVectoredExceptionHandler(1, OnBreakpoint);
     PatchImports();
-    RelocateOurData();
+    if (!RelocateOurData()) {
+        S3RE_LOG("host: the game's data does not fit our program; stopping");
+        s3re::log::Close();
+        TerminateProcess(GetCurrentProcess(), 0xC5);
+    }
     WriteImageDataIfAsked();
     const bool closed = ImageBase() != kPreferredBase &&
                         VirtualFree(reinterpret_cast<void*>(ImageBase() + (kCodeStart - kPreferredBase)),
                                     kImageBytes - (kCodeStart - kPreferredBase), MEM_DECOMMIT) != 0;
-    S3RE_LOG("host: direct build: %u functions, none at S3.EXE's addresses; its image block at 0x%08x %s",
-             static_cast<unsigned>(g_functions.size()), static_cast<unsigned>(ImageBase()),
+    S3RE_LOG("host: direct build: %u functions, none at S3.EXE's addresses; its image block at %p %s",
+             static_cast<unsigned>(g_functions.size()), reinterpret_cast<const void*>(ImageBase()),
              closed ? "freed (headers kept)" : "NOT freed");
 }
 
@@ -478,7 +517,7 @@ bool InstallJumps(std::vector<Jump> jumps) {
         }
         code[jump.address - kCodeStart] = kJumpRel32Opcode;
         const std::uint32_t rel =
-            reinterpret_cast<std::uint32_t>(jump.target) - static_cast<std::uint32_t>(jump.address + kJumpSize);
+            reinterpret_cast<std::uint32_t>(jump.target) - static_cast<std::uint32_t>(jump.address + kJumpSize);  // x64-ok: S3.EXE's code, 32-bit only
         std::memcpy(code + (jump.address - kCodeStart) + 1, &rel, 4);
         ++written;
     }

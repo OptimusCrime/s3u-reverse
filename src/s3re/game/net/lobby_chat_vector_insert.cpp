@@ -56,7 +56,7 @@ struct ChatVector {  // WCValOrderedVector<CChatMessage>
     watcom::VectorBase base;  // the step at +0x18
 };
 #pragma pack(pop)
-static_assert(sizeof(ChatMessage) == 0x20);
+static_assert(sizeof(void*) != 4 || sizeof(ChatMessage) == 0x20);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);
 

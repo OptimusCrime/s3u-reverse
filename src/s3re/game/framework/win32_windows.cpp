@@ -93,7 +93,6 @@ s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();          
 
 namespace {
 
-#pragma pack(push, 1)
 // Win32 CREATESTRUCTA (as the framework fills it on the stack).
 struct CreateStruct {
     void* param;            // +0x00 lpCreateParams
@@ -109,7 +108,7 @@ struct CreateStruct {
     const char* className;  // +0x28 (not read by CreateEx)
     std::uint32_t exStyle;  // +0x2c
 };
-// Win32 WNDCLASSA.
+// Win32 WNDCLASSA (Windows' own alignment, passed to RegisterClassA).
 struct WindowClass {
     std::uint32_t style;      // +0x00
     std::uintptr_t procedure;  // +0x04
@@ -122,9 +121,10 @@ struct WindowClass {
     const char* menuName;     // +0x20
     const char* className;    // +0x24
 };
-#pragma pack(pop)
-static_assert(sizeof(CreateStruct) == 0x30);
-static_assert(sizeof(WindowClass) == 0x28);
+static_assert(sizeof(WindowClass) == sizeof(WNDCLASSA));
+static_assert(sizeof(CreateStruct) == sizeof(CREATESTRUCTA) && offsetof(CreateStruct, exStyle) == offsetof(CREATESTRUCTA, dwExStyle));
+static_assert(sizeof(void*) != 4 || sizeof(CreateStruct) == 0x30);
+static_assert(sizeof(void*) != 4 || sizeof(WindowClass) == 0x28);
 
 constexpr std::uintptr_t kCreateEx = 0x0060ff00;
 S3RE_CODE_CONSTANT std::uintptr_t kStaticWindowProc = S3RE_CODE(0x00610040, Win32_CWindow_StaticWindowProc);
@@ -159,7 +159,7 @@ constexpr std::int32_t kScreenWidth = 0;                // SM_CXSCREEN
 constexpr std::int32_t kScreenHeight = 1;               // SM_CYSCREEN
 constexpr std::uintptr_t kStandardResource = 0x7f00;    // IDI_APPLICATION / IDC_ARROW
 constexpr std::uintptr_t kWindowBackground = 6;         // COLOR_WINDOW + 1
-constexpr std::int32_t kObjectPointerBytes = 4;         // the extra bytes CreateEx adds for the object
+constexpr std::int32_t kObjectPointerBytes = sizeof(void*);         // the extra bytes CreateEx adds for the object
 
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Arg2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b);
@@ -183,22 +183,22 @@ using WindowDestroyFn = std::uint32_t(__fastcall*)(framework::CGameMainWindow* s
 void __fastcall Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* edx, const msvc6::String* title);
 HWND__* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* edx, const void* cs);
 WNDCLASSA* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* self, void* edx, WNDCLASSA* out);
-std::uint32_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* self, void* edx, HWND__* hwnd, std::uint32_t message,
-                                                  std::uint32_t wParam, std::uint32_t lParam);
-std::uint32_t __stdcall Win32_CWindow_StaticWindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam,
-                                                       std::uint32_t lParam);
+std::uintptr_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* self, void* edx, HWND__* hwnd, std::uint32_t message,
+                                                  std::uintptr_t wParam, std::uintptr_t lParam);
+std::uintptr_t __stdcall Win32_CWindow_StaticWindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                       std::uintptr_t lParam);
 std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CMainWindow* self, void* edx, HWND__* hwnd);
-std::uint32_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t message,
-                                                      std::uint32_t wParam, std::uint32_t lParam);
+std::uintptr_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t message,
+                                                      std::uintptr_t wParam, std::uintptr_t lParam);
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow* self, void* edx, HWND__* hwnd,
                                                                   std::uint32_t active, std::uint32_t threadId);
-std::uint32_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void* edx, HWND__* hwnd,
-                                                               std::uint32_t message, std::uint32_t wParam,
-                                                               std::uint32_t lParam);
+std::uintptr_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void* edx, HWND__* hwnd,
+                                                               std::uint32_t message, std::uintptr_t wParam,
+                                                               std::uintptr_t lParam);
 void __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* edx, const msvc6::String* title);
-std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd,
-                                                            std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam);
+std::uintptr_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd,
+                                                            std::uint32_t message, std::uintptr_t wParam,
+                                                            std::uintptr_t lParam);
 void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
 void __fastcall Win32_CWindow_Destructor(s3re::game::framework::CWindow* self, void* edx);
 void __fastcall DirectX_CGameMainWindow_Destructor(s3re::game::framework::CGameMainWindow* self, void* edx);
@@ -278,16 +278,16 @@ WNDCLASSA* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindo
 }
 
 // Purpose: a plain window's message handling: Windows' default.
-std::uint32_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, HWND__* hwnd, std::uint32_t message,
-                                                  std::uint32_t wParam, std::uint32_t lParam) {
+std::uintptr_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, HWND__* hwnd, std::uint32_t message,
+                                                  std::uintptr_t wParam, std::uintptr_t lParam) {
     return g_importDefWindowProcA.get()(hwnd, message, wParam, lParam);
 }
 
 // Purpose: the window procedure of every framework window: finds the C++
 // object of the window (attaching the one being created on the first
 // message) and passes the message to its WindowProc.
-std::uint32_t __stdcall Win32_CWindow_StaticWindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam,
-                                                       std::uint32_t lParam) {
+std::uintptr_t __stdcall Win32_CWindow_StaticWindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                       std::uintptr_t lParam) {
     auto* object = framework::WindowLongObject<framework::CWindow>(
         g_importGetWindowLongA.get()(hwnd, g_windowObjectOffset));
     if (object == nullptr) {
@@ -307,8 +307,8 @@ std::uint32_t __fastcall Win32_CMainWindow_OnDestroy(s3re::game::framework::CMai
 
 // Purpose: the main window's message handling: WM_DESTROY goes to
 // OnDestroy, the rest to Windows' default.
-std::uint32_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* /*edx*/, HWND__* hwnd, std::uint32_t message,
-                                                      std::uint32_t wParam, std::uint32_t lParam) {
+std::uintptr_t __fastcall Win32_CMainWindow_WindowProc(s3re::game::framework::CMainWindow* self, void* /*edx*/, HWND__* hwnd, std::uint32_t message,
+                                                      std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message == kWmDestroy) {
         self->OnDestroy(hwnd);
         return 0;
@@ -328,11 +328,11 @@ std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::fr
 
 // Purpose: the DirectX main window's message handling: WM_ACTIVATEAPP goes
 // to OnActivateApp, the rest to the main window's handling.
-std::uint32_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void* /*edx*/, HWND__* hwnd,
-                                                               std::uint32_t message, std::uint32_t wParam,
-                                                               std::uint32_t lParam) {
+std::uintptr_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void* /*edx*/, HWND__* hwnd,
+                                                               std::uint32_t message, std::uintptr_t wParam,
+                                                               std::uintptr_t lParam) {
     if (message == kWmActivateApp) {
-        self->OnActivateApp(hwnd, wParam, lParam);
+        self->OnActivateApp(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));
         return 0;
     }
     return self->CMainWindow::WindowProc(hwnd, message, wParam, lParam);
@@ -352,9 +352,9 @@ void __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainW
 // Purpose: the game window's message handling: paint, close, erase
 // background, cursor and system commands go to the window's handlers, the
 // rest to the DirectX main window's handling.
-std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* /*edx*/, HWND__* hwnd,
-                                                            std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam) {
+std::uintptr_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* /*edx*/, HWND__* hwnd,
+                                                            std::uint32_t message, std::uintptr_t wParam,
+                                                            std::uintptr_t lParam) {
     switch (message) {
         case kWmPaint:
             self->OnPaint(hwnd);
@@ -363,13 +363,14 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framewor
             self->OnClose(hwnd);
             return 0;
         case kWmEraseBackground:
-            return self->OnEraseBackground(hwnd, wParam);
+            return self->OnEraseBackground(hwnd, static_cast<std::uint32_t>(wParam));
         case kWmSetCursor:
-            return self->OnSetCursor(hwnd, wParam, lParam & 0xFFFF, lParam >> 16);
+            return self->OnSetCursor(hwnd, static_cast<std::uint32_t>(wParam), lParam & 0xFFFF,
+                                     static_cast<std::uint32_t>(lParam) >> 16);
         case kWmSysCommand: {
             const auto x = static_cast<std::int16_t>(lParam & 0xFFFF);
             const auto y = static_cast<std::int16_t>(lParam >> 16);
-            self->OnSysCommand(hwnd, wParam, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+            self->OnSysCommand(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
             return 0;
         }
         default:
@@ -791,7 +792,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
 }
 
 std::uint32_t __fastcall WrongGameWindowProc(framework::CGameMainWindow* self, void* edx, HWND__* window, std::uint32_t message,
-                                             std::uint32_t wParam, std::uint32_t lParam) {
+                                             std::uintptr_t wParam, std::uintptr_t lParam) {
     if (message == kWmSysCommand) {  // wrong: the coordinates zero-extended
         self->OnSysCommand(window, wParam, lParam & 0xFFFF, lParam >> 16);
         return 0;

@@ -35,7 +35,7 @@ struct CObject {
     void Destroy();
     // </generated methods>
 };
-static_assert(sizeof(CObject) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(CObject) == 4);
 
 #pragma pack(pop)
 

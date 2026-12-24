@@ -152,7 +152,9 @@ void ReadInto(DirkPlayer* setup) {
 // Purpose: copies a network player's data (sent by the lobby: flags,
 // party, race, clan, name text) into the player setup.
 void __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
+#ifndef _WIN64
     __readfsdword(0);
+#endif
     auto* const setup = self;
     if (setup->net_player == nullptr) {
         return;

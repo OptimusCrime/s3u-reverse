@@ -83,7 +83,7 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
       ok_button(Place{Scaled(120, 79, 145, 85)}, kOkText, 0, kButtonGfx),
       cancel_button(Place{Scaled(90, 79, 115, 85)}, kCancelText, 0, kButtonGfx),
       ok_functor(this, S3RE_CALL(0x0043c670, CCreatePlayerDialog_OnConfirm)) {
-    S3RE_PART_FUNCTION("@CCreatePlayerDialog_ConstructPart@20");
+    S3RE_PART_FUNCTION(CCreatePlayerDialog_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreatePlayerDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCreatePlayerDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCreatePlayerDialog_element);
@@ -114,7 +114,7 @@ CCreatePlayerDialog::CCreatePlayerDialog(gfx::CGraphicsData* graphicsData, menus
 
 namespace s3re::game::ui {
 
-extern "C" CCreatePlayerDialog* __fastcall CCreatePlayerDialog_ConstructPart(CCreatePlayerDialog* self, void* edx,
+extern "C" CCreatePlayerDialog* __fastcall CCreatePlayerDialog_ConstructPart(CCreatePlayerDialog* self, S3RE_PART_EDX(void* edx)
                                                                              gfx::CGraphicsData* graphics,
                                                                              menus::CDrawThread* owner,
                                                                              std::uint32_t mostDerived) noexcept(false);
@@ -127,7 +127,7 @@ s3re::game::CCreatePlayerDialog* __fastcall CCreatePlayerDialog_Construct(CCreat
                                                                           s3re::game::menus::CDrawThread* owner,
                                                                           std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreatePlayerDialog_ConstructPart(dialog, nullptr, graphics, owner, mostDerived);
+        return CCreatePlayerDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, mostDerived);
     });
 }
 

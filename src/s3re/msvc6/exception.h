@@ -91,11 +91,11 @@ struct OutOfRange : LogicError {
 };
 #pragma pack(pop)
 
-static_assert(sizeof(Exception) == 0xc);
-static_assert(offsetof(Exception, what) == 4);
-static_assert(sizeof(BadCast) == 0xc && sizeof(BadTypeid) == 0xc && sizeof(NonRttiObject) == 0xc);
-static_assert(offsetof(LogicError, message) == 0xc);
-static_assert(sizeof(LogicError) == 0x1c);
-static_assert(sizeof(LengthError) == 0x1c && sizeof(OutOfRange) == 0x1c);
+static_assert(sizeof(void*) != 4 || sizeof(Exception) == 0xc);
+static_assert(sizeof(void*) != 4 || offsetof(Exception, what) == 4);
+static_assert(sizeof(void*) != 4 || (sizeof(BadCast) == 0xc && sizeof(BadTypeid) == 0xc && sizeof(NonRttiObject) == 0xc));
+static_assert(sizeof(void*) != 4 || offsetof(LogicError, message) == 0xc);
+static_assert(sizeof(void*) != 4 || sizeof(LogicError) == 0x1c);
+static_assert(sizeof(void*) != 4 || (sizeof(LengthError) == 0x1c && sizeof(OutOfRange) == 0x1c));
 
 }  // namespace s3re::msvc6

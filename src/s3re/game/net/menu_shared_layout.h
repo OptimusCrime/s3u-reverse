@@ -96,20 +96,20 @@ struct MenuSharedData {
     // </generated methods>
 };
 #pragma pack(pop)
-static_assert(offsetof(MenuSharedData, shortcuts) == 0x18);
-static_assert(offsetof(MenuSharedData, sessions) == 0x34);
-static_assert(offsetof(MenuSharedData, players) == 0x50);
-static_assert(offsetof(MenuSharedData, last_error) == 0x6c);
-static_assert(offsetof(MenuSharedData, status_text) == 0x78);
-static_assert(offsetof(MenuSharedData, shortcut) == 0x7c);
-static_assert(offsetof(MenuSharedData, text_bc) == 0xbc);
-static_assert(offsetof(MenuSharedData, session) == 0xcc);
-static_assert(offsetof(MenuSharedData, game_name) == 0x12c);
-static_assert(offsetof(MenuSharedData, online) == 0x15c);
-static_assert(offsetof(MenuSharedData, lobby_group) == 0x168);
-static_assert(offsetof(MenuSharedData, patch_servers) == 0x284);
-static_assert(offsetof(MenuSharedData, patch_versions) == 0x2bc);
-static_assert(sizeof(MenuSharedData) == 0x2dc, "operator new(0x2dc) in CConsoleThread::EnterMenus");
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, shortcuts) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, sessions) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, players) == 0x50);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, last_error) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, status_text) == 0x78);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, shortcut) == 0x7c);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, text_bc) == 0xbc);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, session) == 0xcc);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, game_name) == 0x12c);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, online) == 0x15c);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, lobby_group) == 0x168);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, patch_servers) == 0x284);
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, patch_versions) == 0x2bc);
+static_assert(sizeof(void*) != 4 || sizeof(MenuSharedData) == 0x2dc, "operator new(0x2dc) in CConsoleThread::EnterMenus");
 
 }  // namespace s3re::game
 

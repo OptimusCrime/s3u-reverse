@@ -64,13 +64,13 @@ struct WrongOstream : virtual Ios {
 };
 #pragma pack(pop)
 WrongOstream::WrongOstream(Streambuf* buffer) : Ios(FromMostDerived{}) {
-    S3RE_PART_FUNCTION("@WrongOstream_ConstructPart@16");
+    S3RE_PART_FUNCTION(WrongOstream_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstream);
     CallThis<void>(addr::kIosInit, static_cast<Ios*>(this), buffer);
     floatUsed = 0;
     S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstream);  // last, so that nothing follows it to a random ios
 }
-extern "C" WrongOstream* __fastcall WrongOstream_ConstructPart(WrongOstream* self, void* edx, Streambuf* buffer,
+extern "C" WrongOstream* __fastcall WrongOstream_ConstructPart(WrongOstream* self, S3RE_PART_EDX(void* edx) Streambuf* buffer,
                                                                std::int32_t mostDerived) noexcept(false);
 
 namespace {

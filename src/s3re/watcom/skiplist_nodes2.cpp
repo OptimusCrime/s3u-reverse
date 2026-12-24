@@ -221,9 +221,9 @@ s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall SkipDictConstru
     return self;
 }
 
-// Purpose: Copies the elements of a vector of pointers into another (the
+// Purpose: Copies the elements of a vector of dwords into another (the
 // assignment used by the request tables' iterators, the game settings' and
-// the DirectPlay player lists).
+// the DirectPlay player lists; of pointers: PointerVector::CopyPart).
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase* from) {
     self->unk04 = from->unk04;
     self->filled = from->filled;
@@ -232,16 +232,16 @@ void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void*, const VectorBase*
         self->data = 0;
         return;
     }
-    self->data = msvc6::GameOperatorNew(self->capacity * 4);
+    self->data = msvc6::GameOperatorNew(self->capacity * sizeof(std::uint32_t));
     if (self->data == 0) {
         self->filled = 0;
         self->capacity = 0;  // (then the library's empty error hook 0x59f200)
         return;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {  // (filled and both blocks re-read per element)
-        void** const to = static_cast<void**>(self->data) + i;
+        std::uint32_t* const to = self->Words() + i;
         if (to != nullptr) {
-            *to = static_cast<void* const*>(from->data)[i];
+            *to = from->Words()[i];
         }
     }
 }

@@ -153,7 +153,7 @@ std::uint32_t __fastcall DirectX_CGameDrawer_RestoreSurfaces(framework::CGameDra
 // framework/game_config_fields.cpp
 // framework/win32_synchronize.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message,
-                                                                 std::uint32_t wParam, std::uint32_t lParam);
+                                                                 std::uintptr_t wParam, std::uintptr_t lParam);
 // framework/win32_timer.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(game::framework::CTimer* self, void*);
 // graphics/directx_surface.cpp
@@ -249,7 +249,7 @@ constexpr std::uint32_t kOriginConnection = 2;
 constexpr std::uint32_t kOriginLobby = 7;
 
 // Dialog sizes (operator new).
-constexpr std::uint32_t kDrawerBytes = 0xa4;
+constexpr std::uint32_t kDrawerBytes = sizeof(menus::CDrawer);  // 0xa4
 
 // The first mission of each race's campaign (OnCampaignSelectResult, codes
 // 14..21).

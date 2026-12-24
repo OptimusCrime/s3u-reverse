@@ -83,7 +83,7 @@ namespace {
 
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);        // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);        // LobbyClient::CGroup::~CGroup
 }  // namespace callee
 
 constexpr std::uint8_t kFrozen = 0xff;
@@ -162,23 +162,23 @@ namespace s3re::game {
 using namespace ui;  // (the helpers above)
 
 CCreatePlayerDialog::~CCreatePlayerDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CCreatePlayerDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CCreatePlayerDialog_DestroyPart, 4);
 }
 
 CCreateGroupDialog::~CCreateGroupDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CCreateGroupDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CCreateGroupDialog_DestroyPart, 4);
 }
 
 CLogonDialog::~CLogonDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CLogonDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CLogonDialog_DestroyPart, 4);
 }
 
 CLogonStatusDialog::~CLogonStatusDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CLogonStatusDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CLogonStatusDialog_DestroyPart, 4);
 }
 
 CDownloadDialog::~CDownloadDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CDownloadDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CDownloadDialog_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDownloadDialog_ScreenGroup);
     S3RE_ORIGINAL_VTABLE(this, kCDownloadDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCDownloadDialog_ScreenElement);

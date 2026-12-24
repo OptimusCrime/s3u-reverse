@@ -83,7 +83,7 @@ struct String {
     void TidyFree();
     // </generated methods>
 };
-static_assert(sizeof(String) == 16, "must match the MSVC 6.0 layout");
+static_assert(sizeof(void*) != 4 || sizeof(String) == 16, "must match the MSVC 6.0 layout");
 
 // _Eos(n): set the length to n and write the terminating zero (0x00401f60).
 using StringEosFn = void(__fastcall*)(String* self, void* edx, std::uint32_t n);

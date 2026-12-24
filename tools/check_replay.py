@@ -68,6 +68,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import command_log  # noqa: E402
 import first_calls  # noqa: E402
+import crash_lines  # noqa: E402
 import game_lock  # noqa: E402
 import trace_cache  # noqa: E402
 
@@ -132,6 +133,7 @@ def _run_game(launcher, bin_dir, args, extra, input_seed, new_game):
         if "record:" in line or "replay:" in line:
             print("   ", line.split("] ", 1)[-1])
     time.sleep(2)  # trace file names have one-second resolution
+    crash_lines.stop_on_crash(log)
     if result.returncode != 0 or len(new) != 1:
         print(result.stdout + result.stderr)
         print(f"run failed (exit code {result.returncode}, {len(new)} new trace file(s))")

@@ -64,7 +64,7 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
                       S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCreditsDialog))),
       CDialog(kScreen, gfx::GuiImage(graphics, kBackgroundImage)),
       close_button(kScreen, 0) {
-    S3RE_PART_FUNCTION("@CCreditsDialog_ConstructPart@16");
+    S3RE_PART_FUNCTION(CCreditsDialog_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreditsDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCreditsDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCreditsDialog_element);
@@ -79,7 +79,7 @@ CCreditsDialog::CCreditsDialog(gfx::CGraphicsData* graphics)
     g_cdAudio.get().Play(track, track);
 }
 
-extern "C" CCreditsDialog* __fastcall CCreditsDialog_ConstructPart(CCreditsDialog* self, void* edx,
+extern "C" CCreditsDialog* __fastcall CCreditsDialog_ConstructPart(CCreditsDialog* self, S3RE_PART_EDX(void* edx)
                                                                    gfx::CGraphicsData* graphics,
                                                                    std::uint32_t mostDerived) noexcept(false);
 
@@ -89,7 +89,7 @@ extern "C" CCreditsDialog* __fastcall CCreditsDialog_ConstructPart(CCreditsDialo
 s3re::game::CCreditsDialog* __fastcall CCreditsDialog_Construct(CCreditsDialog* dialog, void*, gfx::CGraphicsData* graphics,
                                                    std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreditsDialog_ConstructPart(dialog, nullptr, graphics, mostDerived);
+        return CCreditsDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, mostDerived);
     });
 }
 

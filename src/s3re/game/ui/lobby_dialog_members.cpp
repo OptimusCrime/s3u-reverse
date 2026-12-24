@@ -92,7 +92,7 @@ using msvc6::String;
 
 namespace logon_status {
 constexpr std::uint32_t kClosedTextId = 0x9005f;  // raw-ok: a text id (CGraphicsData::TextAddress)
-constexpr std::uint32_t kDownloadDialogBytes = 0x12c;
+constexpr std::uint32_t kDownloadDialogBytes = sizeof(CDownloadDialog);  // 0x12c
 constexpr std::int32_t kOutOfMemoryLine = 0x237;
 constexpr std::uint32_t kModalResult2 = 2;
 constexpr std::uint32_t kCommandAfterResult2 = 11;
@@ -233,12 +233,12 @@ std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinter
 
 namespace callee {
 constexpr std::uint32_t kEditGetText = 0x00418a10;  // CEditControl::GetText(result)
-S3RE_CODE_CONSTANT std::uint32_t kDisconnect = S3RE_CODE(0x00467890, CMenuSharedData_DisconnectFromLobby);   // CMenuSharedData::DisconnectFromLobby
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);  // CScreenElement::PostCommand
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);  // CGraphicsData::TextAddress(id, -1)
-S3RE_CODE_CONSTANT std::uint32_t kDownloadConstruct = S3RE_CODE(0x0043cad0, CDownloadDialog_Construct);  // CDownloadDialog::CDownloadDialog
-S3RE_CODE_CONSTANT std::uint32_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);           // CDrawThread::RunModalDialog
-S3RE_CODE_CONSTANT std::uint32_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);              // CLogonStatusDialog::Close
+S3RE_CODE_CONSTANT std::uintptr_t kDisconnect = S3RE_CODE(0x00467890, CMenuSharedData_DisconnectFromLobby);   // CMenuSharedData::DisconnectFromLobby
+S3RE_CODE_CONSTANT std::uintptr_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);  // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);  // CGraphicsData::TextAddress(id, -1)
+S3RE_CODE_CONSTANT std::uintptr_t kDownloadConstruct = S3RE_CODE(0x0043cad0, CDownloadDialog_Construct);  // CDownloadDialog::CDownloadDialog
+S3RE_CODE_CONSTANT std::uintptr_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);           // CDrawThread::RunModalDialog
+S3RE_CODE_CONSTANT std::uintptr_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);              // CLogonStatusDialog::Close
 }  // namespace callee
 
 namespace logon_status {

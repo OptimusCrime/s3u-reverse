@@ -3,6 +3,41 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-23 (90): the last classes, 472 of 472
+
+User: six agents allowed until stage 4 is done; the virtual classes come before
+the rest of the ordinary C++ code; the screen is free for checks.
+
+| Merge | Content | Tests of the merged tree |
+|---|---|---|
+| 77d819e9 | CUDPSession, CLobbySession | whole-game: 13 of 14 passed (below) |
+| 9ab6a588 | nine dialogs | in-process, changed specs |
+| 398634cb | registry classes, WCExcept, sound and FTP members, map select and lobby dialogs | 1017 in-process, 43 specs |
+| 4c55fa6a | game setup dialog, String / unsigned vectors | 138 in-process, 2 specs |
+| d91cb791 | the lobby's lists, CLobbyManager | 312 in-process, 7 specs |
+
+**Every class with a vtable (472) is a real C++ class.** Original vtable constants
+are named only by tests and by three lines of our own tooling (`lan_start.cpp`,
+`determinism.cpp`). No mismatches; vtable_order 0 FAIL, direct_objects 0 failed.
+
+Whole-game checks on 77d819e9: 13 passed; **menus did not** (7 of 11 scripts ran
+out of their 140 s in the original and in ours, every screen reached identical):
+too much other work on the computer (repeated below, alone: passed).
+
+The functions that `code_diff.py` listed as changed although nobody edited them
+(eight AI functions, music, menu thread) have identical instructions; only data
+addresses moved.
+
+**The virtual classes step is finished.** Evidence for the final code (d91cb791):
+- Full emulator suite with the stricter harness (s8/harness): 16,636 specs, 0
+  mismatches, incomplete coverage only in the bounded RenderTerrain, ProcessEvents
+  and DrawPanel; self-test 61 of 61 caught. It found four CAnnounceType specs with
+  2% valid cases, fixed (2000 of 2000 valid, 0 mismatches). 82 minutes on 8 workers.
+- **All 14 whole-game checks passed** (22:32-23:26, nothing else running).
+
+**Next:** the ordinary C++ tail (about 610 functions; agents' plans in
+`build/setup/tail-plans.md`, rules in `build/setup/brief6.md`), then 64-bit.
+
 ### 2026-12-23 (89): rounds 4 and 5
 
 User: at most 2-3 agents and low load (the computer must not get hot; six agents

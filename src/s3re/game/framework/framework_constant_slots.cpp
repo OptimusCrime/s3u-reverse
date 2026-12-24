@@ -17,6 +17,7 @@
 
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
 
@@ -31,14 +32,25 @@ namespace s3re::game {
 
 // Purpose: An empty virtual function of the message queue classes (three
 // arguments, nothing done).
+#ifdef _WIN64
+void CMessageQueue_vf02() {}
+#else
 __declspec(naked) void CMessageQueue_vf02() {
     __asm ret 0x0c
 }
+#endif
 
 // The address of g_app, for GetApp's `mov eax, [g_app]`.
+#ifndef _WIN64
 extern "C" const std::uintptr_t s3re_GetApp_Slot = g_app.address();
+#endif
 
 // Purpose: Gives the application object (the console thread).
+#ifdef _WIN64
+void GetApp() {
+    msvc6::NotIn64Bit("GetApp");
+}
+#else
 __declspec(naked) void GetApp() {
     __asm {
         mov eax, s3re_GetApp_Slot
@@ -46,33 +58,52 @@ __declspec(naked) void GetApp() {
         ret
     }
 }
+#endif
 
 // Purpose: The game window's answer to WM_ERASEBKGND: 1, the background is
 // never erased (the game draws the whole window itself).
+#ifdef _WIN64
+void CGameMainWindow_OnEraseBackground() {
+    msvc6::NotIn64Bit("CGameMainWindow_OnEraseBackground");
+}
+#else
 __declspec(naked) void CGameMainWindow_OnEraseBackground() {
     __asm {
         mov eax, 1
         ret 8
     }
 }
+#endif
 
 // Purpose: Whether a thread has a message queue that unhandled exceptions
 // can be reported to: plain threads don't.
+#ifdef _WIN64
+void CThread_IsMessagedThread() {
+    msvc6::NotIn64Bit("CThread_IsMessagedThread");
+}
+#else
 __declspec(naked) void CThread_IsMessagedThread() {
     __asm {
         xor eax, eax
         ret
     }
 }
+#endif
 
 // Purpose: Whether a thread has a message queue: the messaged threads (the
 // application and the game's own threads) do.
+#ifdef _WIN64
+void CMessagedThread_IsMessagedThread() {
+    msvc6::NotIn64Bit("CMessagedThread_IsMessagedThread");
+}
+#else
 __declspec(naked) void CMessagedThread_IsMessagedThread() {
     __asm {
         mov eax, 1
         ret
     }
 }
+#endif
 
 // The same functions as CThread's slots. Main and OnExit are folded into the
 // "return 0" above and an empty function (0x428720); every game thread has its own.

@@ -15,6 +15,7 @@ const std::uint32_t* DataPointers(std::size_t* count);
 // Direct build, after InstallJumps: rewrites those words in our variables
 // and constant tables: a data address to what we have for it, a code address
 // to our function. Otherwise does nothing.
-void RelocateOurData();
+// False if something could not be (logged): the program must not go on.
+bool RelocateOurData();
 
 }  // namespace s3re::host

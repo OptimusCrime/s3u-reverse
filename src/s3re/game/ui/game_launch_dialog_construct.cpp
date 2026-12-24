@@ -209,7 +209,7 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
       race_functor(this, S3RE_CALL(0x0048ddf0, CGameLaunchDialog_OnRaceButton)),
       hover_on_functor(this, S3RE_CALL(0x0048c530, CGameLaunchDialog_OnHoverOn)),
       hover_off_functor(this, S3RE_CALL(0x0048c540, CGameLaunchDialog_OnHoverOff)) {
-    S3RE_PART_FUNCTION("@CGameLaunchDialog_ConstructPart@28");
+    S3RE_PART_FUNCTION(CGameLaunchDialog_ConstructPart, 28);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameLaunchDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCGameLaunchDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCGameLaunchDialog_element);
@@ -235,7 +235,7 @@ CGameLaunchDialog::CGameLaunchDialog(gfx::CGraphicsData* graphicsData, menus::CD
     UpdatePlayerList();
 }
 
-extern "C" CGameLaunchDialog* __fastcall CGameLaunchDialog_ConstructPart(CGameLaunchDialog* self, void* edx,
+extern "C" CGameLaunchDialog* __fastcall CGameLaunchDialog_ConstructPart(CGameLaunchDialog* self, S3RE_PART_EDX(void* edx)
                                                                          gfx::CGraphicsData* graphicsData,
                                                                          menus::CDrawThread* drawThread,
                                                                          MenuSharedData* sharedData, std::uint32_t inLobby,
@@ -248,7 +248,7 @@ CGameLaunchDialog* __fastcall CGameLaunchDialog_Construct(CGameLaunchDialog* dia
                                                           menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                           std::uint32_t inLobby, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameLaunchDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, sharedData, inLobby,
+        return CGameLaunchDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, inLobby,
                                                mostDerived);
     });
 }

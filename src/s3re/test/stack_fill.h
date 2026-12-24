@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // Zeroes the stack below the caller's frame, so that a function called right
 // afterwards finds zeros in the parts of its own frame it never initializes.
 // Used by tests of originals that pass such bytes on (MSVC 6 string
@@ -19,3 +21,5 @@ __declspec(noinline) inline void ZeroStackBelow() {
 }
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

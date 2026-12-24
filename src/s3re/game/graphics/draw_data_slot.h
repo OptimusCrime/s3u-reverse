@@ -5,6 +5,8 @@
 
 #include <cstdint>
 
+#include <intrin.h>
+
 namespace s3re::game {
 
 // Documented exception (standalone stage 4): InterlockedExchange declares its
@@ -15,8 +17,13 @@ namespace s3re::game {
 // Purpose: puts `next` into the shared slot in one step and returns the draw
 // data that was there.
 __forceinline DrawDataView* ExchangeDrawData(DrawDataView** slot, DrawDataView* next) noexcept {
+#ifdef _WIN64
+    return static_cast<DrawDataView*>(
+        _InterlockedExchangePointer(reinterpret_cast<void* volatile*>(slot), next));
+#else
     return reinterpret_cast<DrawDataView*>(g_importInterlockedExchange.get()(
         reinterpret_cast<volatile std::int32_t*>(slot), reinterpret_cast<std::int32_t>(next)));
+#endif
 }
 
 }  // namespace s3re::game

@@ -34,7 +34,7 @@ struct CRequestType {
     s3re::game::net::CRequestType* ScalarDeletingDestructor(std::uint32_t flags);
     // </generated methods>
 };
-static_assert(sizeof(CRequestType) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(CRequestType) == 0x14);
 
 // The first member of CAcknowledgeType and CExecuteType: the block each
 // one owns. Their destructors are the same code (operator delete on it),
@@ -52,7 +52,7 @@ struct CAcknowledgeType : OwnedBlock {
     // block: the acknowledge packet
     std::uint32_t step;  // +0x04 its ExecuteStep
 };
-static_assert(sizeof(CAcknowledgeType) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(CAcknowledgeType) == 8);
 
 // A command to execute at a step (the elements of the WCPtrSortedVector<
 // CExecuteType> values of NetThread::execute_types; made by OnNetAnnounce
@@ -69,7 +69,7 @@ struct CExecuteType : OwnedBlock {
     std::uint32_t Less(s3re::game::net::CExecuteType* other);
     // </generated methods>
 };
-static_assert(sizeof(CExecuteType) == 0xc);
+static_assert(sizeof(void*) != 4 || sizeof(CExecuteType) == 0xc);
 
 // An announce we sent, kept until every player acknowledged it (the
 // elements of CNetThread +0x198, a WCPtrSortedVector<CAnnounceType>; was
@@ -94,8 +94,8 @@ struct CAnnounceType {
     std::uint32_t GetSentTime() const;
     // </generated methods>
 };
-static_assert(offsetof(CAnnounceType, resends) == 0x18);
-static_assert(sizeof(CAnnounceType) == 0x30);
+static_assert(sizeof(void*) != 4 || offsetof(CAnnounceType, resends) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(CAnnounceType) == 0x30);
 
 #pragma pack(pop)
 

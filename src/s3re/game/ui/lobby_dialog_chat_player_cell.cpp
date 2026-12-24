@@ -217,7 +217,7 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void* edx, std::uint32_t a,
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void* edx, std::uintptr_t a,
                                                        std::uint32_t index);
 using OnChatPlayerCellFn = decltype(&CLobbyDialog_OnChatPlayerCell);
 
@@ -227,7 +227,7 @@ S3RE_HOOK(0x004440d0, CLobbyDialog_OnChatPlayerCell, OnChatPlayerCellFn, Origina
 // Purpose: A click on a player in the lobby's chat player list: the name is
 // appended to the chat line; after a whisper command ("/whisper ", "/w ",
 // "/msg ") a ": " follows it, so the message can be typed right away.
-std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*, std::uint32_t a,
+std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*, std::uintptr_t a,
                                                        std::uint32_t index) {
     if (index == kNone) {
         return index;

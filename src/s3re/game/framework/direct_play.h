@@ -31,9 +31,9 @@ struct DirectPlay4 : IUnknownVirtuals {
     virtual std::int32_t __stdcall DestroyPlayer(std::uint32_t id) = 0;  // +0x24
     virtual std::int32_t __stdcall EnumGroupPlayers() = 0;               // +0x28
     virtual std::int32_t __stdcall EnumGroups() = 0;                     // +0x2c
-    virtual std::int32_t __stdcall EnumPlayers(const Guid* instance, std::uint32_t callback, CGameNetSession* context,
+    virtual std::int32_t __stdcall EnumPlayers(const Guid* instance, std::uintptr_t callback, CGameNetSession* context,
                                                std::uint32_t flags) = 0;  // +0x30
-    virtual std::int32_t __stdcall EnumSessions(const SessionDescription* description, std::uint32_t timeout, std::uint32_t callback,
+    virtual std::int32_t __stdcall EnumSessions(const SessionDescription* description, std::uint32_t timeout, std::uintptr_t callback,
                                                 void* context, std::uint32_t flags) = 0;  // +0x34
     virtual std::int32_t __stdcall GetCaps(void* caps, std::uint32_t flags) = 0;          // +0x38
     virtual std::int32_t __stdcall GetGroupData() = 0;                                    // +0x3c
@@ -60,7 +60,7 @@ struct DirectPlay4 : IUnknownVirtuals {
     virtual std::int32_t __stdcall AddGroupToGroup() = 0;                                            // +0x80
     virtual std::int32_t __stdcall CreateGroupInGroup() = 0;                                         // +0x84
     virtual std::int32_t __stdcall DeleteGroupFromGroup() = 0;                                       // +0x88
-    virtual std::int32_t __stdcall EnumConnections(const Guid* application, std::uint32_t callback, CGameNetSession* context,
+    virtual std::int32_t __stdcall EnumConnections(const Guid* application, std::uintptr_t callback, CGameNetSession* context,
                                                    std::uint32_t flags) = 0;                         // +0x8c
     virtual std::int32_t __stdcall EnumGroupsInGroup() = 0;                                          // +0x90
     virtual std::int32_t __stdcall GetGroupConnectionSettings() = 0;                                 // +0x94

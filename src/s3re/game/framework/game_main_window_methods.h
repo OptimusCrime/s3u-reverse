@@ -17,7 +17,7 @@ std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnPaint(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSetCursor(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t cursorWindow, std::uint32_t hitTest, std::uint32_t message);
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnSysCommand(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+std::uintptr_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framework::CGameMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 
 }  // namespace s3re::game
 
@@ -44,7 +44,7 @@ __forceinline std::uint32_t CGameMainWindow::OnSetCursor(HWND__* hwnd, std::uint
 __forceinline std::uint32_t CGameMainWindow::OnSysCommand(HWND__* hwnd, std::uint32_t command, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x005b5e50, s3re::game::DirectX_CGameMainWindow_OnSysCommand)(this, nullptr, hwnd, command, x, y);
 }
-__forceinline std::uint32_t CGameMainWindow::WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+__forceinline std::uintptr_t CGameMainWindow::WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return S3RE_CALL(0x005b5ea0, s3re::game::DirectX_CGameMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
 }
 

@@ -192,8 +192,8 @@ std::uint32_t __fastcall FakeSlot11(CDrawer*, void*, std::uint32_t argument) {
     g_script->log.push_back(argument);
     return g_script->rng.Next32();
 }
-std::int32_t __stdcall FakeSendMessage(void* window, std::uint32_t message, std::uint32_t wParam,
-                                       std::uint32_t lParam) {
+std::int32_t __stdcall FakeSendMessage(void* window, std::uint32_t message, std::uintptr_t wParam,
+                                       std::uintptr_t lParam) {
     g_script->log.insert(g_script->log.end(),
                          {0x5e4du, reinterpret_cast<std::uint32_t>(window), message, wParam, lParam});
     return static_cast<std::int32_t>(g_script->rng.Next32());

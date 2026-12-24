@@ -303,8 +303,8 @@ void EraseAndFreeMessage(String* s) {
 
 // --- PollLobbyChat ---------------------------------------------------------
 
-using lobby_frames::Address;
 #if S3RE_WITH_TESTS
+using lobby_frames::Address;
 using lobby_frames::Call;
 #endif
 using lobby_frames::Cleanups;
@@ -583,7 +583,7 @@ void BuildStatusString(Cleanups& c, String* s, const char* text, StatusText how)
     String first{};
     first.allocator = allocator;
     first.Tidy(0);
-    first.AssignChars(text, std::strlen(text));
+    first.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     c.Push(S3RE_CALL(lobby_frames::kStringTidyFree, msvc6::String_TidyFree), &first);
     String second{};
     if (how == StatusText::ConnectionLost) {

@@ -221,13 +221,13 @@ void MoveSoftwareCursor(CSiedlerMainWindowFields* self, HWND__* hwnd, std::uint3
 
 // Purpose: The main window's window procedure: notes the message and the
 // nesting depth for the time the message switch handles it.
-std::uint32_t __fastcall CSiedlerMainWindow_WindowProc(CSiedlerMainWindowFields* self, void*, HWND__* hwnd,
-                                                       std::uint32_t message, std::uint32_t wParam,
-                                                       std::uint32_t lParam) {
+std::uintptr_t __fastcall CSiedlerMainWindow_WindowProc(CSiedlerMainWindowFields* self, void*, HWND__* hwnd,
+                                                       std::uint32_t message, std::uintptr_t wParam,
+                                                       std::uintptr_t lParam) {
     const std::uint32_t depth = g_windowProcDepth.get() + 1;
     g_windowProcMessage.get() = message;
     g_windowProcDepth.get() = depth;
-    const std::uint32_t result = self->OnMessage(hwnd, message, wParam, lParam);
+    const std::uintptr_t result = self->OnMessage(hwnd, message, wParam, lParam);
     --g_windowProcDepth.get();
     return result;
 }
@@ -275,45 +275,49 @@ std::uint32_t SignedWord(std::uint32_t value) {
 // Purpose: The main window's message switch: hands each window message the
 // game handles to its handler with the arguments unpacked, the others to the
 // framework's window procedure.
-std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* self, void*, HWND__* hwnd,
-                                                      std::uint32_t message, std::uint32_t wParam,
-                                                      std::uint32_t lParam) {
-    const std::uint32_t lo = lParam & 0xffff;
-    const std::uint32_t hi = lParam >> 16;
-    const std::uint32_t x = SignedWord(lParam);
+std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* self, void*, HWND__* hwnd,
+                                                      std::uint32_t message, std::uintptr_t wParam,
+                                                      std::uintptr_t lParam) {
+    // The numbers a message carries are 32 bits (also a window or device
+    // context handle's); only 0x803 passes a pointer.
+    const auto value = static_cast<std::uint32_t>(wParam);
+    const auto packed = static_cast<std::uint32_t>(lParam);
+    const std::uint32_t lo = packed & 0xffff;
+    const std::uint32_t hi = packed >> 16;
+    const std::uint32_t x = SignedWord(packed);
     const std::uint32_t y = SignedWord(hi);
     switch (message) {
-    case wm::kActivateApp: self->OnActivateApp(hwnd, wParam, lParam); return 0;
-    case wm::kSetCursor: return self->OnSetCursor(hwnd, wParam, lo, hi);
-    case wm::kDisplayChange: self->OnDisplayChange(hwnd, wParam, lo, hi); return 0;
-    case wm::kNcPaint: self->OnNcPaint(hwnd, wParam); return 0;
-    case wm::kNcActivate: return self->OnNcActivate(hwnd, wParam, 0, 0);
-    case wm::kNcMouseMove: self->OnNcMouseMove(hwnd, x, y, wParam); return 0;
-    case wm::kNcLButtonDown: self->OnNcLButtonDown(hwnd, 0, x, y, wParam); return 0;
-    case wm::kNcLButtonDblClk: self->OnNcLButtonDown(hwnd, 1, x, y, wParam); return 0;
-    case wm::kNcLButtonUp: self->OnNcLButtonUp(hwnd, x, y, wParam); return 0;
-    case wm::kNcRButtonDown: self->OnNcRButtonDown(hwnd, 0, x, y, wParam); return 0;
-    case wm::kNcRButtonDblClk: self->OnNcRButtonDown(hwnd, 1, x, y, wParam); return 0;
-    case wm::kNcRButtonUp: self->OnNcRButtonUp(hwnd, x, y, wParam); return 0;
-    case wm::kKeyDown: self->OnKey(hwnd, wParam, 1, x, hi); return 0;
-    case wm::kKeyUp: self->OnKey(hwnd, wParam, 0, x, hi); return 0;
-    case wm::kChar: self->OnChar(hwnd, wParam, x); return 0;
-    case wm::kSysKeyDown: self->OnSysKey(hwnd, wParam, 1, x, hi); return 0;
-    case wm::kSysKeyUp: self->OnSysKey(hwnd, wParam, 0, x, hi); return 0;
-    case wm::kMouseMove: self->OnMouseMove(hwnd, x, y, wParam); return 0;
-    case wm::kLButtonDown: self->OnLButtonDown(hwnd, 0, x, y, wParam); return 0;
-    case wm::kLButtonDblClk: self->OnLButtonDown(hwnd, 1, x, y, wParam); return 0;
-    case wm::kLButtonUp: self->OnLButtonUp(hwnd, x, y, wParam); return 0;
-    case wm::kRButtonDown: self->OnRButtonDown(hwnd, 0, x, y, wParam); return 0;
-    case wm::kRButtonDblClk: self->OnRButtonDown(hwnd, 1, x, y, wParam); return 0;
-    case wm::kRButtonUp: self->OnRButtonUp(hwnd, x, y, wParam); return 0;
-    case wm::kMciNotify: self->OnMciNotify(hwnd, wParam, lParam); return 0;
-    case wm::kGameCursor: self->SetGameCursor(hwnd, wParam); return 0;
+    case wm::kActivateApp: self->OnActivateApp(hwnd, value, packed); return 0;
+    case wm::kSetCursor: return self->OnSetCursor(hwnd, value, lo, hi);
+    case wm::kDisplayChange: self->OnDisplayChange(hwnd, value, lo, hi); return 0;
+    case wm::kNcPaint: self->OnNcPaint(hwnd, value); return 0;
+    case wm::kNcActivate: return self->OnNcActivate(hwnd, value, 0, 0);
+    case wm::kNcMouseMove: self->OnNcMouseMove(hwnd, x, y, value); return 0;
+    case wm::kNcLButtonDown: self->OnNcLButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kNcLButtonDblClk: self->OnNcLButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kNcLButtonUp: self->OnNcLButtonUp(hwnd, x, y, value); return 0;
+    case wm::kNcRButtonDown: self->OnNcRButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kNcRButtonDblClk: self->OnNcRButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kNcRButtonUp: self->OnNcRButtonUp(hwnd, x, y, value); return 0;
+    case wm::kKeyDown: self->OnKey(hwnd, value, 1, x, hi); return 0;
+    case wm::kKeyUp: self->OnKey(hwnd, value, 0, x, hi); return 0;
+    case wm::kChar: self->OnChar(hwnd, value, x); return 0;
+    case wm::kSysKeyDown: self->OnSysKey(hwnd, value, 1, x, hi); return 0;
+    case wm::kSysKeyUp: self->OnSysKey(hwnd, value, 0, x, hi); return 0;
+    case wm::kMouseMove: self->OnMouseMove(hwnd, x, y, value); return 0;
+    case wm::kLButtonDown: self->OnLButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kLButtonDblClk: self->OnLButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kLButtonUp: self->OnLButtonUp(hwnd, x, y, value); return 0;
+    case wm::kRButtonDown: self->OnRButtonDown(hwnd, 0, x, y, value); return 0;
+    case wm::kRButtonDblClk: self->OnRButtonDown(hwnd, 1, x, y, value); return 0;
+    case wm::kRButtonUp: self->OnRButtonUp(hwnd, x, y, value); return 0;
+    case wm::kMciNotify: self->OnMciNotify(hwnd, value, packed); return 0;
+    case wm::kGameCursor: self->SetGameCursor(hwnd, value); return 0;
     case wm::kMessage803:
         self->SetSoftwareCursor(hwnd, framework::MessagePointer<gfx::CMouseSurface>(lParam));
         return 0;
     case wm::kDisplayMode:
-        return self->console_thread->SetDisplayMode(wParam) & 0xff;
+        return self->console_thread->SetDisplayMode(value) & 0xff;
     default:
         return self->CGameMainWindow::WindowProc(hwnd, message, wParam, lParam);
     }
@@ -525,7 +529,7 @@ std::uint32_t __fastcall FakeCursorOff(std::uintptr_t self, void*, std::uint32_t
     return 0x2900;
 }
 std::uint32_t __fastcall FakeDispatch(std::uintptr_t self, void*, std::uint32_t hwnd, std::uint32_t message,
-                                      std::uint32_t wParam, std::uint32_t lParam) {
+                                      std::uintptr_t wParam, std::uintptr_t lParam) {
     g_windowLog->insert(g_windowLog->end(), {0x3000u, RelWindow(self), hwnd, message, wParam, lParam,
                                              g_windowProcDepth.get(), g_windowProcMessage.get()});
     return 0x30000000u ^ message;
@@ -748,7 +752,7 @@ int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int case
 
 // Wrong: the right button's double click posts 0x13 too.
 void __fastcall WrongNcRButtonDown(CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, std::uint32_t,
-                                   std::uint32_t x, std::uint32_t y, std::uint32_t wParam) {
+                                   std::uint32_t x, std::uint32_t y, std::uintptr_t wParam) {
     CSiedlerMainWindow_OnNcRButtonDown(self, edx, hwnd, 0, x, y, wParam);
 }
 
@@ -900,7 +904,7 @@ int CompareMessage(test::Context& ctx, WindowProcFn fn, int cases) {
 
 // Wrong: the right button's double click passed as a single click.
 std::uint32_t __fastcall WrongOnMessage(CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd,
-                                        std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+                                        std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return CSiedlerMainWindow_OnMessage(self, edx, hwnd, message == wm::kRButtonDblClk ? wm::kRButtonDown : message,
                                         wParam, lParam);
 }

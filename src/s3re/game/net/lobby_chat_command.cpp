@@ -173,9 +173,9 @@ struct RunChatCommandFrame {
     msvc6::ObjectBytes<lobby::Group> emptyGroup;          // +0x1f4
 };
 #pragma pack(pop)
-static_assert(offsetof(RunChatCommandFrame, byte27) == 0x27 && offsetof(RunChatCommandFrame, byte6b) == 0x6b);
-static_assert(offsetof(RunChatCommandFrame, chat) == 0x70 && offsetof(RunChatCommandFrame, stringB4) == 0xb4);
-static_assert(offsetof(RunChatCommandFrame, group) == 0xd8 && offsetof(RunChatCommandFrame, emptyGroup) == 0x1f4);
+static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, byte27) == 0x27 && offsetof(RunChatCommandFrame, byte6b) == 0x6b));
+static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, chat) == 0x70 && offsetof(RunChatCommandFrame, stringB4) == 0xb4));
+static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, group) == 0xd8 && offsetof(RunChatCommandFrame, emptyGroup) == 0x1f4));
 // One of its strings, one of its allocator bytes.
 using FrameString = String RunChatCommandFrame::*;
 using FrameByte = std::uint8_t RunChatCommandFrame::*;
@@ -544,10 +544,18 @@ struct RunChatCommandArgs {
 
 void __fastcall RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args);
 
+#ifdef _WIN64
+std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* self, void*, const lobby::Group* group,
+                                                                  const String* text) {
+    RunInFrame(&RunChatCommandBody, self, RunChatCommandArgs{group, text});
+    return 0;  // (left over in the original, no caller reads it)
+}
+#else
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* /*self*/, void* /*edx*/,
                                                                                   const lobby::Group* /*group*/,
                                                                                   const String* /*text*/)
     S3RE_FRAME_THUNK(RunChatCommandBody, 0x31c, 8)
+#endif  // _WIN64
 
 using RunChatCommandFn = decltype(&LobbyClient_CLobbySession_RunChatCommand);
 S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCommandFn,

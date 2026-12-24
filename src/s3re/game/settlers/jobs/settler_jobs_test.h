@@ -1,5 +1,6 @@
 #pragma once
 
+
 // Differential test harness of CGameData::UpdateSettlers (0x004e9670),
 // shared by the settler_jobs_*.cpp files (defined in update_settlers.cpp).
 //
@@ -32,11 +33,14 @@
 
 namespace s3re::game {
 
+// (Used by the hook in update_settlers.cpp too.)
 using UpdateSettlersFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx);
 std::uint32_t __fastcall CGameData_UpdateSettlers(CGameData* world, void* edx);
 extern UpdateSettlersFn Original_CGameData_UpdateSettlers;
 
 }  // namespace s3re::game
+
+#if S3RE_WITH_TESTS
 
 namespace s3re::game::settler_jobs::testing {
 
@@ -98,3 +102,5 @@ std::uint32_t StubReturn(std::uintptr_t callee, std::uint32_t h);
 void CompareUpdateSettlers(test::Context& ctx, UpdateSettlersFn candidate, const FamilyTest& family, int cases);
 
 }  // namespace s3re::game::settler_jobs::testing
+
+#endif  // S3RE_WITH_TESTS

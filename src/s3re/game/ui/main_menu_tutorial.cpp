@@ -112,14 +112,14 @@ constexpr std::uintptr_t kHasAmazons = 0x00413bd0;   // GameConfig::HasAmazons
 constexpr std::uintptr_t kNewGame = 0x00431ab0;             // GameSettings::NewGame
 constexpr std::uintptr_t kPostCommand = 0x00416140;         // CScreenElement::PostCommand
 
-constexpr std::uint32_t kMapFileBytes = 0x134;
+constexpr std::uint32_t kMapFileBytes = sizeof(fileformats::CMapFile);  // 0x134
 constexpr std::int32_t kLineNewMap = 626;
 constexpr std::uint32_t kCdPromptMode = 2;
 constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandStartGame = 0x17;  // the command PostCommand sends (probably "start the game")
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
-static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
+static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }

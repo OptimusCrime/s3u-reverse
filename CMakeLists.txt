@@ -2,10 +2,11 @@ cmake_minimum_required(VERSION 3.25)
 
 project(s3re LANGUAGES CXX ASM_MASM)
 
-if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4 AND NOT S3RE_DIRECT_CALLS)
     message(FATAL_ERROR
-        "s3re must be built as 32-bit (x86) to load into S3.EXE. "
-        "Use the 'x86' configure preset: cmake --preset x86")
+        "The injected build (s3re.dll) must be 32-bit (x86) to load into S3.EXE. "
+        "Use the 'x86' configure preset (cmake --preset x86), or 'x64' for the "
+        "64-bit s3re.exe.")
 endif()
 
 set(CMAKE_CXX_STANDARD 20)
@@ -30,6 +31,8 @@ set(S3RE_GAME_DIR "${CMAKE_SOURCE_DIR}/Settlers3Ultimate" CACHE PATH
 include(cmake/Detours.cmake)
 include(cmake/StbVorbis.cmake)
 
-add_subdirectory(src/launcher)
+if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+    add_subdirectory(src/launcher)
+endif()
 add_subdirectory(src/s3re)
 add_subdirectory(src/host)

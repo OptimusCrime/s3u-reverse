@@ -398,8 +398,9 @@ void __fastcall CSiedlerMainWindow_OnChar(CSiedlerMainWindowFields* self, void*,
 std::uint32_t __fastcall CSiedlerMainWindow_OnSysKey(CSiedlerMainWindowFields* self, void*, HWND__* hwnd, std::uint32_t vk,
                                                      std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) {
     HandleKey(self, vk, down);
-    const std::uint32_t lParam = (flags & 0xffff) << 16 | (repeat & 0xffff);
-    return self->CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam);
+    const std::uintptr_t lParam = (flags & 0xffff) << 16 | (repeat & 0xffff);
+    return static_cast<std::uint32_t>(
+        self->CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam));
 }
 
 // Purpose: The left mouse button went down in the window: posts it (in

@@ -13,20 +13,16 @@ to `docs/todo/`). The archive is for searching, not for reading whole.
 
 ## Current focus
 
-**Stage 3: the direct build uses no S3.EXE address any more
-(2026-12-15).** 0x400000..0x7ed000 is inaccessible while the game runs;
-replay, savegame, random map and menus are identical to the original
-(`docs/standalone_plan.md`, stage 3 steps 6 to 12). Variables, tables, texts, class data and imports
-are all our own; only the numbers of the tables come from the user's
-game, through `s3re_data.dat`.
+**The 64-bit build is the main work (user, 2026-12-24)**, on branch `x64/base`, merged
+into main per batch. Plan, rules and tools: `docs/64bit_plan.md`; progress: the 64-bit tab
+of `docs/progress.html` (`docs/x64_progress.json`). Only the direct build (`s3re.exe`)
+becomes 64-bit; the injected build, emulator specs and in-process tests stay 32-bit.
+It simulates exactly like the original. See the last session entry for what is next.
 
-**Stage 4 (idiomatic C++) is under way:** see `docs/progress.html` for the share
-of ordinary C++; all 472 virtual classes are real (2026-12-23) (`tools/idiomatic.py`, `docs/progress.html`). Vectors know their
-elements' class, virtual calls go through interfaces, classes have real
-methods. Batches run as subagents by `docs/tools/stage4_batches.md`.
-**Next:** see the last session entry; 64-bit after this stage (user, 2026-12-17). Whole-game
-coverage is 92.45% (round done 2026-12-14; what is left is mostly dead in
-practice).
+**Done before it:** the direct build uses no S3.EXE address (stage 3, 2026-12-15,
+`docs/standalone_plan.md`); ordinary C++ (stage 4) is finished but for about 63 functions,
+handled along the way (`tools/idiomatic.py`, `docs/tools/stage4_batches.md`); all 472
+virtual classes are real; whole-game coverage 92.45%.
 
 **Session 72 (2026-12-11): whole-game coverage 74.5% -> 91.3%** of the
 bytes identical in a whole-game check (`python tools/progress.py`;
@@ -118,7 +114,9 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   92) and never again. Possible cause, not shown: DrawFrame flips g_hitAreaReadHalf
   before it stores g_hitAreaReadCount (as the original does), and the input script's
   SyncDrawThread goes on at the flip, so a click could use the old count. If it comes
-  back, start from the kept `menu-check/failed-*` folder.
+  back, start from the kept `menu-check/failed-*` folder. Another candidate since entry
+  93: the original's tooltip bug (`docs/todo/known-differences.md`), which corrupts the
+  drawing thread's stack in the same script; look for `crash:` lines in the log.
 - Original source files: refine the code ranges (they run from the first
   to the last voting function; unnamed files sit in the gaps and maybe
   inside ranges, e.g. `WinMain` lands in LobbyManager.cpp). Does the
@@ -173,6 +171,43 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-24 (93): the 64-bit game runs and simulates like the original
+
+- **All 815 files compile in 64-bit**, no known cut address, no literal allocation size.
+- **Low addresses (stage 2):** nine whole-game checks identical to the original: the
+  recording with computer players (6000 ticks), savegame, saving during a run, random
+  map, Roman spells, all menu scripts, focus loss, CD and sound faults. The two lobby
+  checks and the timer fault need DirectPlay, which 64-bit Windows does not have
+  (without it the game starts no network thread in the menus).
+- **High addresses (stage 3):** linked at 0x140000000 with everything above 4 GB
+  (`cmake --preset x64 -DS3RE_HIGH_ADDRESSES=ON`), one cut address was left; the same
+  nine checks are identical.
+- **A bug of the original found by it:** the first tooltip can be drawn with a text number
+  nobody set, which overruns a stack buffer with picture data when the drawing thread
+  skips one frame (`docs/todo/known-differences.md`). Fixed in the direct builds. The
+  check had passed all the same: now every whole-game check fails on an access violation
+  in our log (`tools/crash_lines.py`).
+- `tools/run_all_tests.py`: the whole in-process suite in parallel parts (one process
+  takes over 50 minutes). All 2294 tests passed on the merged tree.
+- New for it: our own DirectDraw objects (`host/display.cpp`; 64-bit Windows has no
+  16-bit screen modes), the registry as 32-bit programs see it
+  (`host/registry_view.cpp`), widened data tables, a guarded heap
+  (`S3RE_GUARD_HEAP=1`), `tools/x64_try.py`, `x64_offsets.py`, `x64_sizes.py`,
+  `x64_cuts.py`, `x64_survey.py`, `runtime_check.py`.
+- Bugs found on the way were all of a few kinds, listed as rules in
+  `docs/64bit_plan.md`: a second description of the same object, literal element sizes,
+  unsigned offsets or indexes that stand for negative numbers, packed Windows structs.
+  In 32-bit too: the lobby's group status local was 4 bytes too small (fixed).
+- **An early 64-bit run changed the user's registry:** it could not open the serial's
+  seed key, took the serial for invalid as the original would, and stored an *empty*
+  value in the user's own copy of the key. The machine's value was never touched; the
+  empty one was removed and the cause fixed. New 64-bit code that has not finished a run
+  yet is started with `--registry-guard`.
+
+**Next:** look at the 64-bit game's picture and compare it with the 32-bit one (also
+`S3RE_OWN_DISPLAY=1`), the other races' spells and recordings in 64-bit, then stage 4
+(no packed pointers); our own network layer instead of DirectPlay.
+
 ### 2026-12-24 (92): round 8, the last of the ordinary C++
 
 | Merge | Content | Tests of the merged tree |
@@ -220,38 +255,3 @@ Tools: `tools/compare_builds.py <dirA> <dirB>` compares every function of two di
 builds by instructions in about 6 s (2026-12-23's checked build against b63f0242: 212
 functions with other instructions). Deleting an incomplete class (C4150) is an
 error now.
-
-### 2026-12-23 (90): the last classes, 472 of 472
-
-User: six agents allowed until stage 4 is done; the virtual classes come before
-the rest of the ordinary C++ code; the screen is free for checks.
-
-| Merge | Content | Tests of the merged tree |
-|---|---|---|
-| 77d819e9 | CUDPSession, CLobbySession | whole-game: 13 of 14 passed (below) |
-| 9ab6a588 | nine dialogs | in-process, changed specs |
-| 398634cb | registry classes, WCExcept, sound and FTP members, map select and lobby dialogs | 1017 in-process, 43 specs |
-| 4c55fa6a | game setup dialog, String / unsigned vectors | 138 in-process, 2 specs |
-| d91cb791 | the lobby's lists, CLobbyManager | 312 in-process, 7 specs |
-
-**Every class with a vtable (472) is a real C++ class.** Original vtable constants
-are named only by tests and by three lines of our own tooling (`lan_start.cpp`,
-`determinism.cpp`). No mismatches; vtable_order 0 FAIL, direct_objects 0 failed.
-
-Whole-game checks on 77d819e9: 13 passed; **menus did not** (7 of 11 scripts ran
-out of their 140 s in the original and in ours, every screen reached identical):
-too much other work on the computer (repeated below, alone: passed).
-
-The functions that `code_diff.py` listed as changed although nobody edited them
-(eight AI functions, music, menu thread) have identical instructions; only data
-addresses moved.
-
-**The virtual classes step is finished.** Evidence for the final code (d91cb791):
-- Full emulator suite with the stricter harness (s8/harness): 16,636 specs, 0
-  mismatches, incomplete coverage only in the bounded RenderTerrain, ProcessEvents
-  and DrawPanel; self-test 61 of 61 caught. It found four CAnnounceType specs with
-  2% valid cases, fixed (2000 of 2000 valid, 0 mismatches). 82 minutes on 8 workers.
-- **All 14 whole-game checks passed** (22:32-23:26, nothing else running).
-
-**Next:** the ordinary C++ tail (about 610 functions; agents' plans in
-`build/setup/tail-plans.md`, rules in `build/setup/brief6.md`), then 64-bit.

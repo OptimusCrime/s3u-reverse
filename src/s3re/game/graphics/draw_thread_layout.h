@@ -30,6 +30,7 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint8_t unk6a[2];
     std::uint32_t start_wparam;          // +0x6c
     std::uint8_t lobby;                  // +0x70
+    std::uint8_t unk71[3];
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::gfx::CDrawThread* Construct();
@@ -39,10 +40,10 @@ struct CDrawThread : framework::CGameDrawThread {
     // </generated methods>
 };
 #pragma pack(pop)
-static_assert(offsetof(CDrawThread, drawer_arg) == 0x54);
-static_assert(offsetof(CDrawThread, frame_done) == 0x64);
-static_assert(offsetof(CDrawThread, start_wparam) == 0x6c);
-static_assert(sizeof(CDrawThread) == 0x71);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer_arg) == 0x54);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, frame_done) == 0x64);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, start_wparam) == 0x6c);
+static_assert(sizeof(void*) != 4 || sizeof(CDrawThread) == 0x74);
 
 }  // namespace s3re::game::gfx
 

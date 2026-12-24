@@ -145,6 +145,7 @@
 #include "hooks.h"
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/leftover_register.h"
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
 
@@ -553,14 +554,14 @@ void* __fastcall RunningSessionVector_Assign(s3re::watcom::VectorBase* self, voi
 
 // Purpose: Removes one entry of a Watcom pointer vector and returns it.
 std::uint32_t __fastcall Net_PtrVectorRemoveAt(watcom::PtrVector* vector, void*, std::int32_t index) {
-    const std::uint32_t removed = vector->Words()[index];
+    void* const removed = static_cast<void**>(vector->data)[index];
     for (std::int32_t i = index; i < static_cast<std::int32_t>(vector->length) - 1; ++i) {
-        std::uint32_t* const entries = vector->Words();  // re-read each step, as the original
+        void** const entries = static_cast<void**>(vector->data);  // re-read each step, as the original
         entries[i] = entries[i + 1];
     }
     --vector->length;
     --vector->filled;
-    return removed;
+    return msvc6::PointerLeftover(removed);  // (no caller reads it)
 }
 
 // ---------------------------------------------------------------------------

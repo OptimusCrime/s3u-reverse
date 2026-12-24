@@ -1,5 +1,7 @@
 #pragma once
 
+#if S3RE_WITH_TESTS
+
 // Test helpers of the graphics drawing tests (gfx_rle.cpp, gfx_draw.cpp):
 // synthetic RLE sprites and every sprite image of the game's own GFX files
 // (GFX\siedler3_NN.f8007e01f.dat, the RGB565 set, mapped read-only; the
@@ -149,3 +151,5 @@ inline const GfxSprites& LoadGfxSprites() {
 
 
 }  // namespace s3re::game::gfx_test
+
+#endif  // S3RE_WITH_TESTS

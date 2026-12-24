@@ -255,7 +255,7 @@ void LobbyMapName(String* map, std::uint8_t allocator) {
     String chars;
     MakeString(&chars, allocator);
     const char* const backslash = texts::kBackslash.c_str();
-    chars.AssignChars(backslash, std::strlen(backslash));
+    chars.AssignChars(backslash, static_cast<std::uint32_t>(std::strlen(backslash)));
     String copy;
     std::uint8_t allocatorByte = allocator;
     const msvc6::String* const made = copy.FromSubstr(&chars, 0, 0xffffffffu, &allocatorByte);
@@ -353,7 +353,7 @@ void __fastcall MenuCNetThread_CreateSession(menus::CNetThread* self, void*, con
         String text;
         MakeString(&text, allocator);
         const char* const lobbyPassword = texts::kNetLobbyGamePassword.c_str();
-        text.AssignChars(lobbyPassword, std::strlen(lobbyPassword));
+        text.AssignChars(lobbyPassword, static_cast<std::uint32_t>(std::strlen(lobbyPassword)));
         Assign(&self->password, &text);
         text.Tidy(1);
     } else {

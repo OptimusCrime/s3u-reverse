@@ -129,7 +129,7 @@ constexpr std::uintptr_t kConsoleMember407c30 = 0x00407c30;
 constexpr std::uintptr_t kDetachFromMedium = 0x0060edb0; // Win32::CApplication::DetachFromMedium
 constexpr std::uintptr_t kGameAppDrawOnStart = 0x005b5a30;  // DirectX::CGameAppDraw::OnStart
 
-constexpr std::uint32_t kEventBytes = 0x14;
+constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::uint32_t kEventLine = 165;        // ConsoleInit.cpp line of the out-of-memory check
 constexpr std::uint32_t kPathBytes = 0x400;
 constexpr std::uint32_t kDateCharacters = 24;    // asctime's text without its "\n"

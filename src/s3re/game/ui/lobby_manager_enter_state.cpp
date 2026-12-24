@@ -55,8 +55,8 @@ namespace es {
 constexpr Dword kBack = 0xffffffffu;
 constexpr std::int32_t kInvalidZoneLine = 181;
 
-S3RE_CODE_CONSTANT std::uint32_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);  // CLobbyManager::SetGroup(slot, group, name)
-S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);
+S3RE_CODE_CONSTANT std::uintptr_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);  // CLobbyManager::SetGroup(slot, group, name)
+S3RE_CODE_CONSTANT std::uintptr_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);
 constexpr std::uint32_t kThrowAssert = 0x006119b0;
 }  // namespace es
 

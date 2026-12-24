@@ -65,19 +65,19 @@ struct CLogonDialog : ui::CDialog {
     s3re::game::CLogonDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t unkCC, std::uint32_t prefill, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t remember, std::uint32_t mostDerived);
     void Destroy();
     void LogOn(s3re::game::ui::CScreenElement* sender);
-    void OnCancel(std::uint32_t arg2);
-    void OnPoll(std::uint32_t arg2);
+    void OnCancel(std::uintptr_t arg2);
+    void OnPoll(std::uintptr_t arg2);
     // </generated methods>
 };
-static_assert(offsetof(CLogonDialog, name) == 0xd0);
-static_assert(offsetof(CLogonDialog, title) == 0xf0);
-static_assert(offsetof(CLogonDialog, password_edit) == 0x24c);
-static_assert(offsetof(CLogonDialog, log_on_button) == 0x2dc);
-static_assert(offsetof(CLogonDialog, button370) == 0x370);
-static_assert(offsetof(CLogonDialog, cancel_button) == 0x404);
-static_assert(offsetof(CLogonDialog, remember_box) == 0x498);
-static_assert(offsetof(CLogonDialog, log_on_functor) == 0x530);
-static_assert(sizeof(CLogonDialog) == 0x5b4);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, name) == 0xd0);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, title) == 0xf0);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, password_edit) == 0x24c);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, log_on_button) == 0x2dc);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, button370) == 0x370);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, cancel_button) == 0x404);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, remember_box) == 0x498);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonDialog, log_on_functor) == 0x530);
+static_assert(sizeof(void*) != 4 || sizeof(CLogonDialog) == 0x5b4);
 
 // CLogonStatusDialog: "connecting ..."; logs on step by step.
 struct CLogonStatusDialog : ui::CDialog {
@@ -107,17 +107,17 @@ struct CLogonStatusDialog : ui::CDialog {
     std::uint32_t Close(std::uint32_t command);
     s3re::game::CLogonStatusDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, const s3re::msvc6::String* name, const s3re::msvc6::String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived);
     void Destroy();
-    void OnCancel(std::uint32_t arg2);
-    std::uint32_t OnPoll(std::uint32_t unused);
+    void OnCancel(std::uintptr_t arg2);
+    std::uint32_t OnPoll(std::uintptr_t unused);
     void RunDownloadDialog();
     // </generated methods>
 };
-static_assert(offsetof(CLogonStatusDialog, servers) == 0xd4);
-static_assert(offsetof(CLogonStatusDialog, name) == 0xf4);
-static_assert(offsetof(CLogonStatusDialog, status_text) == 0x114);
-static_assert(offsetof(CLogonStatusDialog, cancel_button) == 0x158);
-static_assert(offsetof(CLogonStatusDialog, poll_functor) == 0x1f0);
-static_assert(sizeof(CLogonStatusDialog) == 0x244);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, servers) == 0xd4);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, name) == 0xf4);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, status_text) == 0x114);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, cancel_button) == 0x158);
+static_assert(sizeof(void*) != 4 || offsetof(CLogonStatusDialog, poll_functor) == 0x1f0);
+static_assert(sizeof(void*) != 4 || sizeof(CLogonStatusDialog) == 0x244);
 
 // CDownloadDialog: downloads the patch files the lobby asks for.
 struct CDownloadDialog : ui::CDialog {
@@ -134,14 +134,14 @@ struct CDownloadDialog : ui::CDialog {
     ui::CFunctor1<ui::CScreenElement*, CDownloadDialog> cancel_functor;  // 0x00f0
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t Cancel(std::uint32_t arg2);
+    std::uint32_t Cancel(std::uintptr_t arg2);
     s3re::game::CDownloadDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t OnPoll(std::uint32_t arg2);
+    std::uint32_t OnPoll(std::uintptr_t arg2);
     // </generated methods>
 };
-static_assert(offsetof(CDownloadDialog, poll_functor) == 0xd8);
-static_assert(sizeof(CDownloadDialog) == 0x12c);
+static_assert(sizeof(void*) != 4 || offsetof(CDownloadDialog, poll_functor) == 0xd8);
+static_assert(sizeof(void*) != 4 || sizeof(CDownloadDialog) == 0x12c);
 
 // CCreatePlayerDialog: a new lobby player.
 struct CCreatePlayerDialog : ui::CDialog {
@@ -165,16 +165,16 @@ struct CCreatePlayerDialog : ui::CDialog {
     s3re::game::CCreatePlayerDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* password);
-    void OnConfirm(std::uint32_t arg2);
+    void OnConfirm(std::uintptr_t arg2);
     void SetNameText(const s3re::msvc6::String* text);
     // </generated methods>
 };
-static_assert(offsetof(CCreatePlayerDialog, password_edit) == 0x158);
-static_assert(offsetof(CCreatePlayerDialog, repeat_edit) == 0x1e8);
-static_assert(offsetof(CCreatePlayerDialog, name_caption) == 0x278);
-static_assert(offsetof(CCreatePlayerDialog, cancel_button) == 0x3d8);
-static_assert(offsetof(CCreatePlayerDialog, ok_functor) == 0x470);
-static_assert(sizeof(CCreatePlayerDialog) == 0x4ac);
+static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, password_edit) == 0x158);
+static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, repeat_edit) == 0x1e8);
+static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, name_caption) == 0x278);
+static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, cancel_button) == 0x3d8);
+static_assert(sizeof(void*) != 4 || offsetof(CCreatePlayerDialog, ok_functor) == 0x470);
+static_assert(sizeof(void*) != 4 || sizeof(CCreatePlayerDialog) == 0x4ac);
 
 // CCreateGroupDialog: a new room.
 struct CCreateGroupDialog : ui::CDialog {
@@ -199,17 +199,17 @@ struct CCreateGroupDialog : ui::CDialog {
     s3re::game::CCreateGroupDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t GetTexts(s3re::msvc6::String* name, s3re::msvc6::String* description, s3re::msvc6::String* password);
-    void OnConfirm(std::uint32_t arg2);
-    const s3re::game::gfx::GfxDword* OnThirdButton(std::uint32_t arg2);
+    void OnConfirm(std::uintptr_t arg2);
+    const s3re::game::gfx::GfxDword* OnThirdButton(std::uintptr_t arg2);
     // </generated methods>
 };
-static_assert(offsetof(CCreateGroupDialog, description_edit) == 0x158);
-static_assert(offsetof(CCreateGroupDialog, password_edit) == 0x1e8);
-static_assert(offsetof(CCreateGroupDialog, name_caption) == 0x278);
-static_assert(offsetof(CCreateGroupDialog, cancel_button) == 0x3d8);
-static_assert(offsetof(CCreateGroupDialog, third_button) == 0x46c);
-static_assert(offsetof(CCreateGroupDialog, ok_functor) == 0x500);
-static_assert(sizeof(CCreateGroupDialog) == 0x554);
+static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, description_edit) == 0x158);
+static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, password_edit) == 0x1e8);
+static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, name_caption) == 0x278);
+static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, cancel_button) == 0x3d8);
+static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, third_button) == 0x46c);
+static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, ok_functor) == 0x500);
+static_assert(sizeof(void*) != 4 || sizeof(CCreateGroupDialog) == 0x554);
 
 #pragma pack(pop)
 

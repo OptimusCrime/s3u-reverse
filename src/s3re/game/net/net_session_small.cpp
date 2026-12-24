@@ -120,7 +120,7 @@ constexpr std::uint32_t kConnectionBytes = 0x400;
 constexpr std::uint32_t kSessionFlagsClosed = 0x21;  // DPSESSION_NEWPLAYERSDISABLED | DPSESSION_JOINDISABLED
 constexpr std::uint32_t kSessionFlagsLobby = 0x44;   // DPSESSION_KEEPALIVE | DPSESSION_MIGRATEHOST
 constexpr std::uint32_t kLobbyMaxPlayers = 20;
-constexpr std::uint32_t kRemotePlayerBytes = 0x2c;
+constexpr std::uint32_t kRemotePlayerBytes = sizeof(framework::CGameRemotePlayer);  // 0x2c
 constexpr std::uint32_t kLineRemotePlayer = 2722;
 
 #pragma pack(push, 1)
@@ -146,7 +146,7 @@ union ConnectionBuffer {
 
 // A node of a skip list of unsigned ints: the pair's 8 bytes, then the links.
 using UIntNode = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>;
-static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12);
+static_assert(sizeof(void*) != 4 || (sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12));
 using DestroyPairFn = std::uint32_t(__fastcall*)(watcom::KeyValue<std::uint32_t>* self, void* edx);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);

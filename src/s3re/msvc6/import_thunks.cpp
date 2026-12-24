@@ -22,6 +22,7 @@
 #include "game/global_access.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
@@ -68,24 +69,42 @@ static_assert(std::is_standard_layout_v<decltype(g_importGetTickCount)>);
 
 // Purpose: Shuts COM down for the thread (CoUninitialize), as the
 // application's OnExit when the framework thread ends.
+#ifdef _WIN64
+void ImportThunk_5b8fb0() {
+    msvc6::NotIn64Bit("ImportThunk_5b8fb0");
+}
+#else
 __declspec(naked) void ImportThunk_5b8fb0() {
     __asm jmp dword ptr S3RE_IMPORT_SLOT(0x00655380, g_importCoUninitialize)  // raw-ok
 }
+#endif
 S3RE_CHECK_SLOT(0x00655380, g_importCoUninitialize);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x005b8fb0, ImportThunk_5b8fb0, NakedFn, Original_ImportThunk_5b8fb0, ImportThunk_5b8fb0);
 
 // Purpose: The id of the calling thread (GetCurrentThreadId), for the
 // application object's main thread.
+#ifdef _WIN64
+void ImportThunk_622a41() {
+    msvc6::NotIn64Bit("ImportThunk_622a41");
+}
+#else
 __declspec(naked) void ImportThunk_622a41() {
     __asm jmp dword ptr S3RE_IMPORT_SLOT(0x0065526c, g_importGetCurrentThreadId)  // raw-ok
 }
+#endif
 S3RE_CHECK_SLOT(0x0065526c, g_importGetCurrentThreadId);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x00622a41, ImportThunk_622a41, NakedFn, Original_ImportThunk_622a41, ImportThunk_622a41);
 
 // Purpose: The computer player's clock in milliseconds (GetTickCount).
+#ifdef _WIN64
+void Impuls_Now() {
+    msvc6::NotIn64Bit("Impuls_Now");
+}
+#else
 __declspec(naked) void Impuls_Now() {
     __asm jmp dword ptr S3RE_IMPORT_SLOT(0x006550b4, g_importGetTickCount)  // raw-ok
 }
+#endif
 S3RE_CHECK_SLOT(0x006550b4, g_importGetTickCount);  // raw-ok: the slot above
 S3RE_HOOK_NAKED(0x0059f2b0, Impuls_Now, NakedFn, Original_Impuls_Now, Impuls_Now);
 

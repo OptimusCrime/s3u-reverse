@@ -164,7 +164,7 @@ bool IsEmptyText(const String* s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void* edx, std::uint32_t sender,
+std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void* edx, std::uintptr_t sender,
                                                        std::int32_t index);
 using OnEntryChosenFn = decltype(&CLoadGameDialog_OnEntryChosen);
 
@@ -174,7 +174,7 @@ S3RE_HOOK(0x0047a860, CLoadGameDialog_OnEntryChosen, OnEntryChosenFn, Original_C
 // Purpose: Reacts to a double click (probably) in the load game list: asks
 // for the right CD, then starts the chosen campaign or loads the chosen
 // savegame, with a message box when the savegame can't be loaded.
-std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::uint32_t,
+std::uint32_t __fastcall CLoadGameDialog_OnEntryChosen(CLoadGameDialog* self, void*, std::uintptr_t,
                                                        std::int32_t index) {
     Frame frame;
     volatile int state = -1;

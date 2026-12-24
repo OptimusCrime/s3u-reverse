@@ -90,6 +90,15 @@ std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list a
 // Purpose: Formats text into a buffer (C runtime sprintf: names, numbers and
 // paths all over the game). The thunk hands the caller's arguments to
 // Crt_vsprintf.
+#ifdef _WIN64
+std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    const std::int32_t count = Crt_vsprintf(buffer, format, args);
+    va_end(args);
+    return count;
+}
+#else
 __declspec(naked) std::int32_t __cdecl Crt_sprintf(char* /*buffer*/, const char* /*format*/, ...) {
     __asm {
         lea eax, [esp + 12]        // the first variable argument
@@ -101,10 +110,20 @@ __declspec(naked) std::int32_t __cdecl Crt_sprintf(char* /*buffer*/, const char*
         ret
     }
 }
+#endif
 
 // Purpose: Reads values from a text by a format (C runtime sscanf; the
 // credits text's tags). The thunk hands the caller's arguments to
 // Crt_vsscanf.
+#ifdef _WIN64
+std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...) {
+    va_list args;
+    va_start(args, format);
+    const std::int32_t count = Crt_vsscanf(text, format, args);
+    va_end(args);
+    return count;
+}
+#else
 __declspec(naked) std::int32_t __cdecl Crt_sscanf(const char* /*text*/, const char* /*format*/, ...) {
     __asm {
         lea eax, [esp + 12]
@@ -116,6 +135,7 @@ __declspec(naked) std::int32_t __cdecl Crt_sscanf(const char* /*text*/, const ch
         ret
     }
 }
+#endif
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

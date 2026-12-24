@@ -127,7 +127,7 @@ const Tile& AiTile(std::uint16_t x, std::uint16_t y) { return g_aiWorld.get()->t
 std::uint32_t AreaAddressHigh(std::uint16_t x, std::uint16_t y) {
     constexpr std::uint32_t kAreaWordIndex =
         (offsetof(CGameData, tiles) + offsetof(Tile, area)) / sizeof(Tile);  // 0x44d9
-    static_assert((offsetof(CGameData, tiles) + offsetof(Tile, area)) % sizeof(Tile) == 0);
+    static_assert(sizeof(void*) != 4 || (offsetof(CGameData, tiles) + offsetof(Tile, area)) % sizeof(Tile) == 0);
     return (TileIndex(x, y) + kAreaWordIndex) & 0xffff0000u;
 }
 

@@ -35,6 +35,7 @@
 #include "game/call.h"
 #include "hooks.h"
 #include "msvc6/crt_eh_vector.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -135,6 +136,7 @@ void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t 
     }
 }
 
+#ifndef _WIN64
 namespace {
 
 #pragma pack(push, 1)
@@ -159,9 +161,9 @@ struct DestroyIteratorFrame {
 };
 #pragma pack(pop)
 static_assert(offsetof(ConstructIteratorFrame, element) == 0x28);
-static_assert(offsetof(ConstructIteratorFrame, dtor) == 0x38);
+static_assert(sizeof(void*) != 4 || offsetof(ConstructIteratorFrame, dtor) == 0x38);
 static_assert(offsetof(DestroyIteratorFrame, element) == 0x24);
-static_assert(offsetof(DestroyIteratorFrame, dtor) == 0x30);
+static_assert(sizeof(void*) != 4 || offsetof(DestroyIteratorFrame, dtor) == 0x30);
 
 void __stdcall FinishConstruct(const ConstructIteratorFrame* frame) {
     if (frame->done == 0) {
@@ -176,9 +178,15 @@ void __stdcall FinishDestroy(const DestroyIteratorFrame* frame) {
 }
 
 }  // namespace
+#endif
 
 // Purpose: The end of building an array: if a constructor threw, destroys
 // the elements already built (EBP = the iterator's frame).
+#ifdef _WIN64
+void EhVector_ConstructFinally() {
+    NotIn64Bit("EhVector_ConstructFinally");
+}
+#else
 __declspec(naked) void EhVector_ConstructFinally() {
     __asm {
         lea eax, [ebp - 0x20]
@@ -187,9 +195,15 @@ __declspec(naked) void EhVector_ConstructFinally() {
         ret
     }
 }
+#endif
 
 // Purpose: The end of destroying an array: if a destructor threw, destroys
 // the elements before it (EBP = the iterator's frame).
+#ifdef _WIN64
+void EhVector_DestroyFinally() {
+    NotIn64Bit("EhVector_DestroyFinally");
+}
+#else
 __declspec(naked) void EhVector_DestroyFinally() {
     __asm {
         lea eax, [ebp - 0x1c]
@@ -198,6 +212,7 @@ __declspec(naked) void EhVector_DestroyFinally() {
         ret
     }
 }
+#endif
 
 using FinallyFn = void (*)();
 S3RE_HOOK_NAKED(0x0061ffe9, EhVector_ConstructFinally, FinallyFn, Original_EhVector_ConstructFinally,

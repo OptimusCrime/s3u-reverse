@@ -125,6 +125,11 @@ CDrawer::CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directD
         record.sprite.Construct(0);
     }
     unk05f6b4 = -1;
+#ifdef S3RE_DIRECT_CALLS
+    // The original leaves it unset (DrawLabel in frame_drawer.cpp says what
+    // that did); the builds compared with the original do too.
+    label_text = kNoLabelText;
+#endif
     graphics = nullptr;
     sound = nullptr;
     primary_surface = nullptr;

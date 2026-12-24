@@ -23,7 +23,9 @@
 #include <windows.h>
 #include <detours.h>
 
+#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
 static_assert(sizeof(void*) == 4, "s3re.dll must be built as 32-bit x86");
+#endif
 
 namespace {
 
@@ -116,8 +118,13 @@ extern "C" void NTAPI S3reOnProcessEnd(void*, DWORD reason, void*) {
         Shutdown();
     }
 }
+#ifdef _WIN64  // (C names have no underscore in front there)
+#pragma comment(linker, "/INCLUDE:_tls_used")
+#pragma comment(linker, "/INCLUDE:s3re_tls_callback")
+#else
 #pragma comment(linker, "/INCLUDE:__tls_used")
 #pragma comment(linker, "/INCLUDE:_s3re_tls_callback")
+#endif
 #pragma const_seg(".CRT$XLY")
 extern "C" extern const PIMAGE_TLS_CALLBACK s3re_tls_callback = &S3reOnProcessEnd;
 #pragma const_seg()

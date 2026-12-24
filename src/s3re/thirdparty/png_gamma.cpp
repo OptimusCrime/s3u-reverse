@@ -73,6 +73,10 @@
 #include <memory>
 #include <vector>
 
+namespace s3re::msvc6 {
+double __cdecl HostPowDoubles(double base, double exponent);  // msvc6/host_crt_float.cpp
+}  // namespace s3re::msvc6
+
 namespace s3re::thirdparty {
 
 using game::g_pngGammaShift;
@@ -89,8 +93,10 @@ S3RE_HOOK(0x005a6220, png_init_read_transformations, decltype(&png_init_read_tra
 
 namespace {
 
+#ifndef _WIN64
 S3RE_CODE_CONSTANT std::uintptr_t kPow = S3RE_CODE(0x00621da0, HostPow);  // the CRT's x87 pow (_CIpow: base in ST(1), exponent in ST(0))
 S3RE_CODE_CONSTANT std::uintptr_t kFtol = S3RE_CODE(0x0061fe98, Crt_ftol);  // __ftol
+#endif
 constexpr std::uintptr_t kBuildGammaTable = 0x005a93d0;
 
 constexpr std::uint32_t kPngShift = 0x0008;
@@ -116,9 +122,21 @@ constexpr double kInv255 = 1.0 / 255.0;      // 0x65c180
 constexpr double kInv256 = 1.0 / 256.0;      // 0x65c198
 constexpr double kInv65535 = 1.0 / 65535.0;  // 0x65c190
 
+#ifdef _WIN64
+// _ftol (64-bit truncation, low dword kept).
+std::int32_t Truncated(double value) {
+    return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
+}
+#endif
+
 // _ftol(pow(base, exponent) * scale + 0.5) with the game's pow and _ftol,
 // in the original's x87 order (fld base; fld g; call pow; fmul; fadd; call
 // _ftol).
+#ifdef _WIN64
+std::int32_t PowScaledRounded(double base, double exponent, double scale) {
+    return Truncated(msvc6::HostPowDoubles(base, exponent) * scale + 0.5);
+}
+#else
 std::int32_t PowScaledRounded(double base, double exponent, double scale) {
     const std::uintptr_t powAddress = kPow;
     const std::uintptr_t ftolAddress = kFtol;
@@ -137,8 +155,14 @@ std::int32_t PowScaledRounded(double base, double exponent, double scale) {
     }
     return result;
 }
+#endif
 
 // _ftol(pow(base, exponent) * scale), the same without the rounding half.
+#ifdef _WIN64
+std::int32_t PowScaled(double base, double exponent, double scale) {
+    return Truncated(msvc6::HostPowDoubles(base, exponent) * scale);
+}
+#else
 std::int32_t PowScaled(double base, double exponent, double scale) {
     const std::uintptr_t powAddress = kPow;
     const std::uintptr_t ftolAddress = kFtol;
@@ -155,6 +179,7 @@ std::int32_t PowScaled(double base, double exponent, double scale) {
     }
     return result;
 }
+#endif
 
 void* Malloc(PngStruct* png, std::uint32_t size) {
     return S3RE_CALL(calls::kPngMalloc, png_malloc)(png, size);
@@ -174,7 +199,7 @@ std::uint8_t* BuildEightBitTable(PngStruct* png, double g) {
 // stored before the row is filled, as in the original.
 std::uint16_t** BuildSixteenBitTables(PngStruct* png, double g, std::int32_t shift, std::int32_t num,
                                       std::uint16_t** PngStruct::*field) {
-    png->*field = static_cast<std::uint16_t**>(Malloc(png, static_cast<std::uint32_t>(num) * 4));
+    png->*field = static_cast<std::uint16_t**>(Malloc(png, static_cast<std::uint32_t>(num) * sizeof(std::uint16_t*)));
     for (std::int32_t i = 0; i < num; ++i) {
         (png->*field)[i] = static_cast<std::uint16_t*>(Malloc(png, kSixteenBitRowBytes));
         const std::uint32_t ig = (g_pngGammaShift[shift] * static_cast<std::uint32_t>(i)) >> 4;
@@ -448,7 +473,7 @@ void __cdecl png_build_gamma_table(PngStruct* png) {
     const std::int32_t num = 1 << (kMaxShift - shift);
     const std::uint32_t entries = static_cast<std::uint32_t>(num) << 8;  // num * 256 inputs in all
     double g = 1.0 / (static_cast<double>(png->gamma) * png->screen_gamma);
-    png->gamma_16_table = static_cast<std::uint16_t**>(Malloc(png, static_cast<std::uint32_t>(num) * 4));
+    png->gamma_16_table = static_cast<std::uint16_t**>(Malloc(png, static_cast<std::uint32_t>(num) * sizeof(std::uint16_t*)));
 
     if ((png->transformations & kPng16To8) != 0 && (png->transformations & kPngBackground) == 0) {
         // 16 to 8 bits: walk the output values; every input up to the last

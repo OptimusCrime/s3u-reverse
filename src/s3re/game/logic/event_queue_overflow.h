@@ -13,6 +13,6 @@ struct CEventQueueOverflow : framework::CRunTimeError {
     msvc6::String* Describe(msvc6::String* result) override;     // 0x430560
 };
 #pragma pack(pop)
-static_assert(sizeof(CEventQueueOverflow) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(CEventQueueOverflow) == 0x18);
 
 }  // namespace s3re::game

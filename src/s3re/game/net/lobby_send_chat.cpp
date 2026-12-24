@@ -122,8 +122,8 @@ struct SendChatFrame {
     msvc6::ObjectBytes<lobby::Group> group;  // +0x74
 };
 #pragma pack(pop)
-static_assert(offsetof(SendChatFrame, partAllocator) == 0x0b && offsetof(SendChatFrame, index) == 0x20);
-static_assert(offsetof(SendChatFrame, joined) == 0x54 && offsetof(SendChatFrame, group) == 0x74);
+static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, partAllocator) == 0x0b && offsetof(SendChatFrame, index) == 0x20));
+static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, joined) == 0x54 && offsetof(SendChatFrame, group) == 0x74));
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));
@@ -213,10 +213,18 @@ struct SendChatMessageArgs {
 
 void __fastcall SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
 
+#ifdef _WIN64
+std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, void*, const lobby::Group* group,
+                                                                   const String* text) {
+    RunInFrame(&SendChatMessageBody, self, SendChatMessageArgs{group, text});
+    return 0;  // (left over in the original, no caller reads it)
+}
+#else
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(LobbySession* /*self*/, void* /*edx*/,
                                                                                    const lobby::Group* /*group*/,
                                                                                    const String* /*text*/)
     S3RE_FRAME_THUNK(SendChatMessageBody, 0x19c, 8)
+#endif  // _WIN64
 
 using SendChatMessageFn = decltype(&LobbyClient_CLobbySession_SendChatMessage);
 S3RE_HOOK_NAKED(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage, SendChatMessageFn,

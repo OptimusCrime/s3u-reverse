@@ -214,6 +214,7 @@
 
 #include "game/debug_log.h"
 #include "game/framework/direct_play.h"
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/local_player.h"
 #include "game/framework/netsession_layout.h"
 #include "game/globals.h"
@@ -392,7 +393,7 @@ constexpr std::uintptr_t kShortcutCopyConstruct = 0x005ba5f0;
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerListResize = S3RE_CODE(0x00429a00, PtrVector_Resize);       // WCBareVectorBase<CPlayer*>::resize
 constexpr std::uintptr_t kDPEnumConnections = 0x005c0890;      // (application GUID*, callback, context, flags)
 constexpr std::uintptr_t kDirectPlayExceptionConstruct = 0x005bfdb0;  // CDirectPlayException(hr, where, 1)
-constexpr std::uint32_t kDirectPlayExceptionBytes = 0x20;
+constexpr std::uint32_t kDirectPlayExceptionBytes = sizeof(framework::CDirectPlayException);  // 0x20
 constexpr std::uintptr_t kSessionConnect = 0x005bb810;
 constexpr std::uintptr_t kDPLConnect = 0x005c0830;
 constexpr std::uintptr_t kDPLGetConnectionSettings = 0x005c0a90;
@@ -401,11 +402,11 @@ constexpr std::uintptr_t kSessionDescConstruct = 0x005bb0b0;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
-S3RE_CODE_CONSTANT std::uint32_t kEnumPlayersCallback = S3RE_CODE(0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer);
-S3RE_CODE_CONSTANT std::uint32_t kEnumSessionsCallback = S3RE_CODE(0x005bc580, DirectX_CGameNetSession_MatchSession);
+S3RE_CODE_CONSTANT std::uintptr_t kEnumPlayersCallback = S3RE_CODE(0x005bc5f0, DirectX_CGameNetSession_IndexSessionPlayer);
+S3RE_CODE_CONSTANT std::uintptr_t kEnumSessionsCallback = S3RE_CODE(0x005bc580, DirectX_CGameNetSession_MatchSession);
 constexpr std::uint32_t kDPErrNotLobbied = 0x8877042Eu;      // DPERR_NOTLOBBIED
 constexpr std::uint32_t kDPErrUnavailable = 0x887700FAu;     // DPERR_UNAVAILABLE (a connection that cannot be used)
-S3RE_CODE_CONSTANT std::uint32_t kCollectConnectionCallback = S3RE_CODE(0x005bc1a0, DirectX_CGameNetSession_CollectConnection);
+S3RE_CODE_CONSTANT std::uintptr_t kCollectConnectionCallback = S3RE_CODE(0x005bc1a0, DirectX_CGameNetSession_CollectConnection);
 constexpr std::uint32_t kEnumConnectionsFlags = 1;           // DPCONNECTION_DIRECTPLAY
 constexpr std::uint32_t kEnumSessionsAsync = 0x10;           // DPENUMSESSIONS_ASYNC
 // CDirectPlay::EnumSessions 0x5bbd60 (r18-part5)
@@ -413,7 +414,7 @@ constexpr std::uintptr_t kRunningSessionsCopyPart = 0x00463dd0;
 constexpr std::uintptr_t kRunningSessionsDestroy = 0x004629a0;    // ~WCValSortedVector<CRunningSession>
 constexpr std::uintptr_t kRunningSessionsBareDestroy = 0x005bde60;  // ~WCBareVectorBase<CRunningSession>
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;              // std::string::~string
-S3RE_CODE_CONSTANT std::uint32_t kCollectSessionCallback = S3RE_CODE(0x005bc310, DirectX_CDirectPlay_CollectSession);
+S3RE_CODE_CONSTANT std::uintptr_t kCollectSessionCallback = S3RE_CODE(0x005bc310, DirectX_CDirectPlay_CollectSession);
 constexpr std::uint32_t kRunningSessionsCapacity = 10;
 constexpr std::uint32_t kRunningSessionsGrow = 5;
 constexpr std::uint32_t kRunningSessionBytes = 0x60;
@@ -423,7 +424,7 @@ constexpr std::uintptr_t kPlayerVectorCopyPart = 0x004732f0;
 constexpr std::uintptr_t kPlayerVectorDestroy = 0x00462b00;    // ~WCPtrSortedVector<CPlayer>
 constexpr std::uintptr_t kPlayerVectorBareDestroy = 0x005bdf70;  // ~WCBareVectorBase<void*>
 constexpr std::uintptr_t kIndexFixIndex = 0x004729a0;          // the index's checked operator[]
-S3RE_CODE_CONSTANT std::uint32_t kCollectPlayerCallback = S3RE_CODE(0x005bc770, DirectX_CGameNetSession_CollectPlayer);
+S3RE_CODE_CONSTANT std::uintptr_t kCollectPlayerCallback = S3RE_CODE(0x005bc770, DirectX_CGameNetSession_CollectPlayer);
 constexpr std::uint32_t kEnumPlayersSession = 0x80;            // DPENUMPLAYERS_SESSION
 constexpr std::uint32_t kPlayerVectorCapacity = 10;
 constexpr std::uint32_t kPlayerVectorGrow = 5;
@@ -1586,7 +1587,7 @@ void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
             if (temp->length != 0) {
                 temp->Find(&player, kFindInsert, &position);
             }
-            watcom::IntVectorOf(temp)->InsertAt(position, &player);
+            static_cast<PlayerVector*>(temp)->InsertAt(position, &player);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -1597,7 +1598,7 @@ void CopyIndexPlayers(CGameNetSession* session, VectorBase* temp) {
 
 void CopyPlayers(VectorBase* result, VectorBase* temp) {
     __try {
-        S3RE_CALL(kPlayerVectorCopyPart, watcom::VectorBaseCopy_4732f0)(result, nullptr, temp);
+        static_cast<PlayerVector*>(result)->CopyPart(static_cast<PlayerVector*>(temp));
     } __finally {
         if (AbnormalTermination()) {
             UnwindPlayers(temp, result);
@@ -1796,7 +1797,7 @@ struct AddressElement {
     std::uint32_t dataSize;
     const void* data;
 };
-static_assert(sizeof(AddressElement) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(AddressElement) == 0x18);
 
 namespace {
 
@@ -2055,7 +2056,7 @@ std::uint32_t __stdcall DirectX_CGameNetSession_CollectPlayer(std::uint32_t id, 
     }
     player->SetDirectPlay(session);
     InsertSorted(static_cast<PlayerVector*>(session->playerList), player,
-                 S3RE_CALL(0x00429a00, watcom::PtrVector_Resize));
+                 watcom::PointerVectorResize());
     return 1;
 }
 

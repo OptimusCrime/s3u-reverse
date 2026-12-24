@@ -42,16 +42,16 @@ struct CInternetHandle : CWininetLoader {
     void* GetHandle() const;
     // </generated methods>
 };
-static_assert(offsetof(CInternetHandle, handle) == 0x04);
-static_assert(offsetof(CInternetHandle, lastStatus) == 0x0c);
-static_assert(sizeof(CInternetHandle) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(CInternetHandle, handle) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CInternetHandle, lastStatus) == 0x0c);
+static_assert(sizeof(void*) != 4 || sizeof(CInternetHandle) == 0x10);
 
 // Win32::CInternetConnection: the opened internet. It and CFTPSession have
 // no destructor of their own (slot 0 is 0x618a70 for both).
 struct CInternetConnection : CInternetHandle {
     CInternetConnection();  // 0x618a50
 };
-static_assert(sizeof(CInternetConnection) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(CInternetConnection) == 0x10);
 
 // Win32::CFTPSession (0x14 bytes).
 struct CFTPSession : CInternetHandle {
@@ -65,7 +65,7 @@ struct CFTPSession : CInternetHandle {
     std::uint32_t GetFile(const char* remote, const char* local, std::uint32_t failIfExists, std::uint32_t attributes, std::uint32_t flags);
     // </generated methods>
 };
-static_assert(offsetof(CFTPSession, bytesReceived) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(CFTPSession, bytesReceived) == 0x10);
 
 #pragma pack(pop)
 

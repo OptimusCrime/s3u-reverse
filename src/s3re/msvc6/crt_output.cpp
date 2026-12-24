@@ -66,7 +66,7 @@ struct CountedString {
     char* buffer;                 // +0x04
 };
 #pragma pack(pop)
-static_assert(sizeof(CountedString) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(CountedString) == 8);
 
 namespace {
 

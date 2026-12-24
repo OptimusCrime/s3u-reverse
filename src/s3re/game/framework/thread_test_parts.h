@@ -4,6 +4,8 @@
 // functions below them are the ones to stub.
 #pragma once
 
+#if S3RE_WITH_TESTS
+
 #include "game/framework/thread_layout.h"
 
 #include <cstdint>
@@ -27,3 +29,5 @@ inline void MakeEmpty(CGameThread* thread) {
 }
 
 }  // namespace s3re::game::framework::thread_parts
+
+#endif  // S3RE_WITH_TESTS

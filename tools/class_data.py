@@ -24,6 +24,13 @@ objects and the type_descriptor constants of game/vtables.h (the generated
 `&g_class_0x...[0]` is its address). The C++ name and header of each such
 class are in CPP_CLASSES; a real class missing there is an error.
 
+The 64-bit build (docs/64bit_plan.md) has none of the copies: every class is
+real there, so the compiler's own data is all there is. S3RE_CLASS_DATA(address)
+is a function ClassData_0x<address>() that gives the compiler's record: the
+type_info of a type_descriptor constant, or the throw info of a throw_info one
+(the compiler's intrinsic __GetExceptionInfo, what std::make_exception_ptr
+uses) for the C++ type whose name the original's record has.
+
 Usage: python tools/class_data.py gen     write class_data.cpp, class_data.h, class_callees.h
        python tools/class_data.py check   exit 1 if class_data.cpp or class_data.h would change
 """
@@ -785,6 +792,16 @@ CPP_CLASSES = {
 }
 
 
+# The other types that are thrown or caught (decorated name -> C++ type).
+PLAIN_TYPES = {
+    ".H": "int",
+    ".D": "char",
+    ".I": "unsigned int",
+    ".?AVException@exceptions@cmy@@": "::s3re::game::credits::CreditsError",
+}
+CREDITS_ERROR_HEADER = "game/ui/credits_text.h"
+
+
 def converted_classes():
     """{decorated name of the original's type descriptor (".?AVX@@"): (C++ name,
     header)} of the real C++ virtual classes."""
@@ -828,6 +845,21 @@ class Builder:
             if name.startswith(prefix) and ".?AV" + name[4:] in self.converted:
                 return f"{qualifier}{self.converted['.?AV' + name[4:]][0]}*"
         return None
+
+    def cpp_type(self, name):
+        """The C++ type of a thrown or caught type's decorated name."""
+        if name in PLAIN_TYPES:
+            return PLAIN_TYPES[name]
+        if name.startswith(".PA"):
+            return self.cpp_type(("." if name[3] == "P" else ".?A") + name[3:]) + "*"
+        cpp = self.compiler_type(name)
+        if cpp is None:
+            sys.exit(f"class_data: no C++ type for {name} (64-bit build)")
+        return cpp
+
+    def descriptor_name(self, address):
+        start = address + 8 - self.base
+        return self.image[start:self.image.index(b"\0", start)].decode("ascii")
 
     def type_descriptor(self, address):
         if address in self.typeids:
@@ -946,12 +978,38 @@ def generate():
         "#pragma once", "", "#include <cstdint>", "#include <typeinfo>", "",
         "// The address of the class data at `address`: S3.EXE's, or in the direct build ours",
         "// (for the type descriptor of a real C++ virtual class the compiler's: its",
-        "// g_class_0x... is a pointer to the type_info, tools/class_data.py).",
-        "#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS",
+        "// g_class_0x... is a pointer to the type_info, tools/class_data.py). In the 64-bit",
+        "// build the compiler's type_info or throw info of the C++ type.",
+        "#if defined(_WIN64)",
+        "#define S3RE_CLASS_DATA(address) (::s3re::game::ClassData_##address())",
+        "", "namespace s3re::game {"]
+    wide = ["#if defined(_WIN64)", ""]
+    records = {address: namespace for namespace, _, address in entries
+               if namespace in ("type_descriptor", "throw_info")}
+    names = {a: build.descriptor_name(a if records[a] == "type_descriptor"
+                                      else build.word(build.word(build.word(a + 12) + 4) + 4)) for a in records}
+    by_type = {cpp: header for cpp, header in build.converted.values()}
+    types = {a: build.cpp_type(names[a]) for a in records}
+    wide += sorted({f'#include "{by_type.get(t.rstrip("*"), CREDITS_ERROR_HEADER)}"' for t in types.values()
+                    if t.startswith("::")})
+    wide += ["", "#include <typeinfo>", "",
+             "// The compiler's intrinsic (declared in <exception> too): the throw info `throw value` uses.",
+             "template <typename T>", "void* __GetExceptionInfo(T);", "", "namespace s3re::game {", "",
+             "template <typename T>", "static std::uintptr_t ThrowInfoOf(T* value) {",
+             "    return reinterpret_cast<std::uintptr_t>(__GetExceptionInfo(*value));", "}", ""]
+    for address in sorted(records):
+        header.append(f"std::uintptr_t ClassData_0x{address:x}();  // {names[address]}")
+        value = (f"reinterpret_cast<std::uintptr_t>(&typeid({types[address]}))"
+                 if records[address] == "type_descriptor" else f"ThrowInfoOf<{types[address]}>(nullptr)")
+        wide.append(f"std::uintptr_t ClassData_0x{address:x}() {{ return {value}; }}")
+    wide += ["", "}  // namespace s3re::game", ""]
+    header += [
+        "}  // namespace s3re::game", "",
+        "#elif defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS",
         "#define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))",
         "", "namespace s3re::game {"]
-    source = title + ["", '#include "msvc6/class_data.h"', "",
-                      "#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS", "",
+    source = title + ["", '#include "msvc6/class_data.h"', ""] + wide + [
+                      "#elif defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS", "",
                       '#include "game/call.h"', '#include "game/vtables.h"', '#include "msvc6/class_callees.h"']
     source += sorted({f'#include "{header}"' for _, (_, header) in build.converted.items()})
     source += ["", "#include <typeinfo>", "", "namespace s3re::game {", "",

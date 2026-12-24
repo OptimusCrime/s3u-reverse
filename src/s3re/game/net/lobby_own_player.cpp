@@ -92,7 +92,7 @@ namespace {
 
 using namespace lobby_handlers;
 
-constexpr std::uint32_t kPlayerBytes = 0x54;
+constexpr std::uint32_t kPlayerBytes = sizeof(lobby::Player);  // 0x54
 constexpr std::uintptr_t kAddressCopy = 0x005ecd50;      // Lobby::CSocketAddress::CSocketAddress_copy
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // Win32::ThrowOutOfMemory (fastcall, line)
 S3RE_CODE_CONSTANT std::uintptr_t kMessage14Id = S3RE_CODE(0x005e8000, Lobby_CLMMessage14_GetDword4);       // Lobby::CLMMessage14::GetDword4

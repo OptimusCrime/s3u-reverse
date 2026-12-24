@@ -11,6 +11,7 @@
 // Lobby::CLMMessageHandler::vf02 (0x005eec40): mov al, 1; ret 8.
 
 #include "hooks.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
 
@@ -20,21 +21,33 @@ namespace s3re::game {
 
 // Purpose: A lobby message handler slot with one argument that the base
 // class answers with true (probably "message handled / accepted").
+#ifdef _WIN64
+void CLMMessageHandler_vf01() {
+    msvc6::NotIn64Bit("CLMMessageHandler_vf01");
+}
+#else
 __declspec(naked) void CLMMessageHandler_vf01() {
     __asm {
         mov al, 1
         ret 4
     }
 }
+#endif
 
 // Purpose: A lobby message handler slot with two arguments that the base
 // class answers with true (probably "message handled / accepted").
+#ifdef _WIN64
+void CLMMessageHandler_vf02() {
+    msvc6::NotIn64Bit("CLMMessageHandler_vf02");
+}
+#else
 __declspec(naked) void CLMMessageHandler_vf02() {
     __asm {
         mov al, 1
         ret 8
     }
 }
+#endif
 
 using NakedFn = void (*)();
 

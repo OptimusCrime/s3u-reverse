@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // Scripted DirectSound for differential tests of the sound code
 // (directx_sound.cpp, the sound loader): fake COM objects (IDirectSound,
 // IDirectSoundBuffer), fake game objects with a logging vtable (the
@@ -88,3 +90,5 @@ FakeDSound& ActiveDSound();
 std::uint32_t DSoundLogPointer(const void* p);
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

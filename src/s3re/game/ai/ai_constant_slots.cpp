@@ -29,6 +29,7 @@
 //   shared by 9 vtable slots.
 
 #include "hooks.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 #include "test/raw_call.h"
 
@@ -38,54 +39,88 @@ namespace s3re::game {
 
 // Purpose: A computer-player helper that does nothing (probably an empty
 // hook of the ground evaluation, Cevaland.cpp).
+#ifdef _WIN64
+void AI_sub_55bfe0() {}
+#else
 __declspec(naked) void AI_sub_55bfe0() {
     __asm ret 8
 }
+#endif
 
 // Purpose: Whether a computer-player agent is busy (then it skips working
 // on notes this time): the base agent never is.
+#ifdef _WIN64
+void BLACK_BOARD_AGENT_IsBusy() {
+    msvc6::NotIn64Bit("BLACK_BOARD_AGENT_IsBusy");
+}
+#else
 __declspec(naked) void BLACK_BOARD_AGENT_IsBusy() {
     __asm {
         xor eax, eax
         ret
     }
 }
+#endif
 
 // Purpose: A note an agent made reports back its result (parent, note,
 // result, value): the base agent ignores it.
+#ifdef _WIN64
+void BLACK_BOARD_AGENT_NoteReported() {}
+#else
 __declspec(naked) void BLACK_BOARD_AGENT_NoteReported() {
     __asm ret 0x10
 }
+#endif
 
 // Purpose: The base agent's note slots: handles no note types and does
 // nothing with a note (AX = 0).
+#ifdef _WIN64
+void BLACK_BOARD_AGENT_DefaultNoteSlot() {
+    msvc6::NotIn64Bit("BLACK_BOARD_AGENT_DefaultNoteSlot");
+}
+#else
 __declspec(naked) void BLACK_BOARD_AGENT_DefaultNoteSlot() {
     __asm {
         xor ax, ax
         ret 4
     }
 }
+#endif
 
 // Purpose: A computer-player virtual function that always answers 1
 // (meaning not known yet).
+#ifdef _WIN64
+void BLACK_BOARD_AGENT_AlwaysWantsToRun() {
+    msvc6::NotIn64Bit("BLACK_BOARD_AGENT_AlwaysWantsToRun");
+}
+#else
 __declspec(naked) void BLACK_BOARD_AGENT_AlwaysWantsToRun() {
     __asm {
         mov eax, 1
         ret
     }
 }
+#endif
 
 // Purpose: The empty virtual function with one argument that many classes
 // share (agents, the settler jobs without work).
+#ifdef _WIN64
+void NoOp_ret4() {}
+#else
 __declspec(naked) void NoOp_ret4() {
     __asm ret 4
 }
+#endif
 
 // Purpose: The empty virtual function without arguments that several
 // classes share.
+#ifdef _WIN64
+void NoOp() {}
+#else
 __declspec(naked) void NoOp() {
     __asm ret
 }
+#endif
 
 using NakedFn = void (*)();
 

@@ -98,19 +98,19 @@ struct CDrawThread : framework::CGameDrawThread, ui::CScreen {
     std::uint32_t ShowMessageBox3(const s3re::msvc6::String* a, s3re::msvc6::String* b, std::uint32_t c);
     // </generated methods>
 };
-static_assert(offsetof(CDrawThread, drawer) == 0x44);
-static_assert(offsetof(CDrawThread, event_queue) == 0xe8);
-static_assert(offsetof(CDrawThread, graphics) == 0xf4);
-static_assert(offsetof(CDrawThread, current_screen) == 0x100);
-static_assert(offsetof(CDrawThread, menuState) == 0x104);
-static_assert(offsetof(CDrawThread, lobby_origin) == 0x10c);
-static_assert(offsetof(CDrawThread, waits) == 0x114);
-static_assert(offsetof(CDrawThread, message_box) == 0x130);
-static_assert(offsetof(CDrawThread, unk134) == 0x134);
-static_assert(offsetof(CDrawThread, modal_depth) == 0x13c);
-static_assert(offsetof(CDrawThread, unk144) == 0x144);
-static_assert(offsetof(CDrawThread, unk148) == 0x148);
-static_assert(sizeof(CDrawThread) == 0x170);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, event_queue) == 0xe8);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, graphics) == 0xf4);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, current_screen) == 0x100);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, menuState) == 0x104);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, lobby_origin) == 0x10c);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, waits) == 0x114);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, message_box) == 0x130);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, unk134) == 0x134);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, modal_depth) == 0x13c);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, unk144) == 0x144);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, unk148) == 0x148);
+static_assert(sizeof(void*) != 4 || sizeof(CDrawThread) == 0x170);
 
 // Menus::priv::CDrawer (vtable 0x6584f8; 0xa4 bytes, made by
 // CDrawThread::CreateDrawer): the menus' DirectX::CGameDrawer.
@@ -144,10 +144,10 @@ struct CDrawer : framework::CGameDrawer {
     s3re::game::framework::CSurface* GetBackSurface() const;
     // </generated methods>
 };
-static_assert(offsetof(CDrawer, window) == 0x0c);
-static_assert(offsetof(CDrawer, width) == 0x80);
-static_assert(offsetof(CDrawer, graphics) == 0x98);
-static_assert(sizeof(CDrawer) == 0xa4);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, width) == 0x80);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, graphics) == 0x98);
+static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0xa4);
 
 #pragma pack(pop)
 

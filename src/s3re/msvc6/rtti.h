@@ -26,21 +26,24 @@ struct TypeInfo {
     char decoratedName[1];  // +0x08
 };
 #pragma pack(pop)
-static_assert(offsetof(TypeInfo, undecoratedName) == 4 && offsetof(TypeInfo, decoratedName) == 8);
+static_assert(sizeof(void*) != 4 || (offsetof(TypeInfo, undecoratedName) == 4 && offsetof(TypeInfo, decoratedName) == 8));
 
 namespace rtti {
 
 #pragma pack(push, 1)
 struct TypeDescriptor {
-    std::uint32_t vtable;  // +0x00 type_info's
-    std::uint32_t spare;   // +0x04
-    char name[1];          // +0x08 decorated name, null-terminated
+    std::uintptr_t vtable;  // +0x00 type_info's
+    std::uintptr_t spare;   // +0x04
+    char name[1];           // +0x08 decorated name, null-terminated
 };
 struct Pmd {
     std::int32_t mdisp;  // +0x00 member displacement
     std::int32_t pdisp;  // +0x04 vbtable pointer's displacement (-1: no virtual base)
     std::int32_t vdisp;  // +0x08 displacement inside the vbtable
 };
+#ifndef _WIN64
+// (In 64 bits these hold offsets in the program instead of pointers, and only
+// the compiler's own dynamic_cast reads them: msvc6/crt_rtti.cpp.)
 struct BaseClassDescriptor {
     const TypeDescriptor* type;      // +0x00
     std::uint32_t numContainedBases;  // +0x04
@@ -60,11 +63,13 @@ struct CompleteObjectLocator {
     const TypeDescriptor* type;                 // +0x0c
     const ClassHierarchyDescriptor* hierarchy;  // +0x10
 };
-#pragma pack(pop)
-static_assert(sizeof(Pmd) == 0xc);
 static_assert(sizeof(BaseClassDescriptor) == 0x18);
 static_assert(sizeof(ClassHierarchyDescriptor) == 0x10);
 static_assert(sizeof(CompleteObjectLocator) == 0x14);
+#endif
+#pragma pack(pop)
+static_assert(sizeof(Pmd) == 0xc);
+static_assert(offsetof(TypeDescriptor, name) == 2 * sizeof(void*));
 
 // ClassHierarchyDescriptor::attributes
 inline constexpr std::uint32_t kMultipleInheritance = 1;
@@ -78,11 +83,13 @@ inline constexpr std::uint32_t kBaseAmbiguous = 2;
 // known from that information. One helper per kind of place, each reads just
 // that.
 
+#ifndef _WIN64
 // Purpose: the record of an object's class: the slot before the vtable the
 // object points at.
 inline const CompleteObjectLocator* CompleteObjectLocatorOf(const void* object) {
     return (*static_cast<const CompleteObjectLocator* const* const*>(object))[-1];
 }
+#endif
 
 // Purpose: a virtual base's offset in the object: the place of the vbtable
 // pointer plus the displacement stored in that vbtable (where.pdisp >= 0).

@@ -1,5 +1,7 @@
 #pragma once
 
+#if S3RE_WITH_TESTS
+
 // Test support for the map-loading tests (player_towns_tests.cpp,
 // load_map_tests.cpp): fresh worlds as a new game has them, random maps,
 // and the S3.EXE globals a function writes.
@@ -140,3 +142,5 @@ private:
 };
 
 }  // namespace s3re::game::map_test
+
+#endif  // S3RE_WITH_TESTS

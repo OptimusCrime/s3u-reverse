@@ -92,8 +92,9 @@ struct WCVectorBase : WCBareVectorBase<T> {
     virtual std::uint32_t Find(const T* value, FindMode mode, std::int32_t* index) = 0;  // slot 3
 
     // The same object as the plain struct.
-    VectorBase* Plain() { return reinterpret_cast<VectorBase*>(this); }  // raw-ok: the same bytes (static_assert below)
-    const VectorBase* Plain() const { return const_cast<WCVectorBase*>(this)->Plain(); }
+    using PlainVector = typename PlainVectorOf<T>::Type;
+    PlainVector* Plain() { return reinterpret_cast<PlainVector*>(this); }  // raw-ok: the same bytes (static_assert below)
+    const PlainVector* Plain() const { return const_cast<WCVectorBase*>(this)->Plain(); }
 
     std::uint32_t length;  // +0x14
     std::uint32_t grow;    // +0x18 how many elements a full vector grows by (0: it doesn't)

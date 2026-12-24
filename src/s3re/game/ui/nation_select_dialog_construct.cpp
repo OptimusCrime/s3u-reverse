@@ -188,7 +188,7 @@ CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus
       caption1(Place{{285, 534, 512, 564}}, kCaptionText, kFont),
       caption2(Place{{284, 24, 515, 64}}, kCaptionText, kFont),
       close_button(Scaled(0, 0, 1, 1), 0) {
-    S3RE_PART_FUNCTION("@CNationSelectDialog_ConstructPart@24");
+    S3RE_PART_FUNCTION(CNationSelectDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCNationSelectDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCNationSelectDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCNationSelectDialog_element);
@@ -203,7 +203,7 @@ CNationSelectDialog::CNationSelectDialog(gfx::CGraphicsData* graphicsData, menus
 }
 
 extern "C" CNationSelectDialog* __fastcall CNationSelectDialog_ConstructPart(
-    CNationSelectDialog* self, void* edx, gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused,
+    CNationSelectDialog* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphicsData, menus::CDrawThread* unused,
     std::uint32_t mode, std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds the race selection screen (and, by `mode`, two related
@@ -213,7 +213,7 @@ s3re::game::CNationSelectDialog* __fastcall CNationSelectDialog_Construct(CNatio
                                                         menus::CDrawThread* unused, std::uint32_t mode,
                                                         std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CNationSelectDialog_ConstructPart(dialog, nullptr, graphicsData, unused, mode, mostDerived);
+        return CNationSelectDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, unused, mode, mostDerived);
     });
 }
 
