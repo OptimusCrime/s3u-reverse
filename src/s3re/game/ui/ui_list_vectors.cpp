@@ -79,8 +79,8 @@ S3RE_CODE_CONSTANT std::uintptr_t kLineDestroy = S3RE_CODE(0x004277d0, CLine_Des
 
 constexpr std::uint32_t kColumnBytes = 0x20;
 constexpr std::uint32_t kLineBytes = 0x14;
-static_assert(sizeof(ListColumn) == kColumnBytes);
-static_assert(sizeof(ListLine) == kLineBytes);
+static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == kColumnBytes);
+static_assert(sizeof(void*) != 4 || sizeof(ListLine) == kLineBytes);
 
 // A new block of `count` elements holding copies of the first `keep` old
 // ones; false when operator new fails (the shared part of the bare resize

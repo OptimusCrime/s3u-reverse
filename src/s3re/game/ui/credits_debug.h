@@ -20,7 +20,7 @@ struct Timer {
     std::uint8_t clamp;     // 0xd Update pulls a late next up to now
 };
 #pragma pack(pop)
-static_assert(offsetof(Timer, next) == 8);
-static_assert(offsetof(Timer, clamp) == 0xd);
+static_assert(sizeof(void*) != 4 || offsetof(Timer, next) == 8);
+static_assert(sizeof(void*) != 4 || offsetof(Timer, clamp) == 0xd);
 
 }  // namespace s3re::game::cmy

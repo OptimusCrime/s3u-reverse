@@ -67,6 +67,6 @@ struct CLMMessageHandler {
 
     LobbySession* Session();  // the session this is a part of
 };
-static_assert(sizeof(CLMMessageHandler) == 4);
+static_assert(sizeof(void*) != 4 || sizeof(CLMMessageHandler) == 4);
 
 }  // namespace s3re::game::lobby

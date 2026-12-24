@@ -65,7 +65,7 @@ struct PtrVector {
     std::uint32_t ResizeClampLength(std::uint32_t n);
     // </generated methods>
 };
-static_assert(sizeof(PtrVector) == 0x18, "must match the game's layout");
+static_assert(sizeof(void*) != 4 || sizeof(PtrVector) == 0x18, "must match the game's layout");
 
 using PtrVectorResizeFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::uint32_t n);
 using PtrVectorIndexFn = std::uint32_t(__fastcall*)(PtrVector* self, void* edx, std::int32_t index);

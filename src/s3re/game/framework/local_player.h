@@ -72,8 +72,8 @@ struct CGameLocalPlayer : CLocalPlayer {
     std::uint8_t pad45[3];
 };
 #pragma pack(pop)
-static_assert(sizeof(CGameLocalPlayer) == 0x48);
-static_assert(offsetof(CLocalPlayer, handle) == 0x34);  // (the CWin32Waitable part is at +0x2c)
-static_assert(offsetof(CLocalPlayer, messageEvent) == 0x40);
+static_assert(sizeof(void*) != 4 || sizeof(CGameLocalPlayer) == 0x48);
+static_assert(sizeof(void*) != 4 || offsetof(CLocalPlayer, handle) == 0x34);  // (the CWin32Waitable part is at +0x2c)
+static_assert(sizeof(void*) != 4 || offsetof(CLocalPlayer, messageEvent) == 0x40);
 
 }  // namespace s3re::game::framework

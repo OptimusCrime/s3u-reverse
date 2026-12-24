@@ -159,9 +159,9 @@ struct DestroyIteratorFrame {
 };
 #pragma pack(pop)
 static_assert(offsetof(ConstructIteratorFrame, element) == 0x28);
-static_assert(offsetof(ConstructIteratorFrame, dtor) == 0x38);
+static_assert(sizeof(void*) != 4 || offsetof(ConstructIteratorFrame, dtor) == 0x38);
 static_assert(offsetof(DestroyIteratorFrame, element) == 0x24);
-static_assert(offsetof(DestroyIteratorFrame, dtor) == 0x30);
+static_assert(sizeof(void*) != 4 || offsetof(DestroyIteratorFrame, dtor) == 0x30);
 
 void __stdcall FinishConstruct(const ConstructIteratorFrame* frame) {
     if (frame->done == 0) {

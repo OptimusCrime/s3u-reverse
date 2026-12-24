@@ -351,9 +351,9 @@ static_assert(0x65da4c + sizeof(decltype(g_filebufOpenprot.get())) <= 0x65da50, 
 static_assert(0x65da50 + sizeof(decltype(g_filebufShNone.get())) <= 0x65da54, "g_filebufShNone overlaps g_filebufShRead");  // raw-ok
 static_assert(0x65da54 + sizeof(decltype(g_filebufShRead.get())) <= 0x65da58, "g_filebufShRead overlaps g_filebufShWrite");  // raw-ok
 static_assert(0x65da58 + sizeof(decltype(g_filebufShWrite.get())) <= 0x65db90, "g_filebufShWrite overlaps g_cxxExceptionTemplate");  // raw-ok
-static_assert(0x692000 + sizeof(decltype(g_crtCppInitializers.get())) <= 0x695974, "g_crtCppInitializers overlaps g_crtCInitializers");  // raw-ok
-static_assert(0x695974 + sizeof(decltype(g_crtCInitializers.get())) <= 0x69598c, "g_crtCInitializers overlaps g_crtPreTerminators");  // raw-ok
-static_assert(0x69598c + sizeof(decltype(g_crtPreTerminators.get())) <= 0x695998, "g_crtPreTerminators overlaps g_crtTerminators");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x692000 + sizeof(decltype(g_crtCppInitializers.get())) <= 0x695974, "g_crtCppInitializers overlaps g_crtCInitializers");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x695974 + sizeof(decltype(g_crtCInitializers.get())) <= 0x69598c, "g_crtCInitializers overlaps g_crtPreTerminators");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x69598c + sizeof(decltype(g_crtPreTerminators.get())) <= 0x695998, "g_crtPreTerminators overlaps g_crtTerminators");  // raw-ok
 static_assert(0x695998 + sizeof(decltype(g_crtTerminators.get())) <= 0x6970f0, "g_crtTerminators overlaps g_versionNumber");  // raw-ok
 static_assert(0x6970f0 + sizeof(decltype(g_versionNumber.get())) <= 0x6970f8, "g_versionNumber overlaps g_applicationGuid");  // raw-ok
 static_assert(0x730eec + sizeof(decltype(g_ruleNumbers.get())) <= 0x730f08, "g_ruleNumbers overlaps g_displayMode");  // raw-ok
@@ -396,82 +396,82 @@ static_assert(0x7a5778 + sizeof(decltype(g_crtFpInit.get())) <= 0x7a5808, "g_crt
 static_assert(0x7a5808 + sizeof(decltype(g_mbCurMax.get())) <= 0x7a580c, "g_mbCurMax overlaps g_crtDecimalPoint");  // raw-ok
 static_assert(0x7a580c + sizeof(decltype(g_crtDecimalPoint.get())) <= 0x7a5810, "g_crtDecimalPoint overlaps g_crtDecimalPointLength");  // raw-ok
 static_assert(0x7a5810 + sizeof(decltype(g_crtDecimalPointLength.get())) <= 0x7a5930, "g_crtDecimalPointLength overlaps g_crtLcCategories");  // raw-ok
-static_assert(0x7a5930 + sizeof(decltype(g_crtLcCategories.get())) <= 0x7a5978, "g_crtLcCategories overlaps g_crtLcTimeCurrent");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5930 + sizeof(decltype(g_crtLcCategories.get())) <= 0x7a5978, "g_crtLcCategories overlaps g_crtLcTimeCurrent");  // raw-ok
 static_assert(0x7a5978 + sizeof(decltype(g_crtLcTimeCurrent.get())) <= 0x7a5980, "g_crtLcTimeCurrent overlaps g_crtLcTimeC");  // raw-ok
 static_assert(0x7a5980 + sizeof(decltype(g_crtLcTimeC.get())) <= 0x7a5a30, "g_crtLcTimeC overlaps g_crtExitRoutine");  // raw-ok
-static_assert(0x7a5a30 + sizeof(decltype(g_crtExitRoutine.get())) <= 0x7a5a34, "g_crtExitRoutine overlaps g_crtErrorMode");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5a30 + sizeof(decltype(g_crtExitRoutine.get())) <= 0x7a5a34, "g_crtExitRoutine overlaps g_crtErrorMode");  // raw-ok
 static_assert(0x7a5a34 + sizeof(decltype(g_crtErrorMode.get())) <= 0x7a5a70, "g_crtErrorMode overlaps g_crtStdout");  // raw-ok
-static_assert(0x7a5a70 + sizeof(decltype(g_crtStdout.get())) <= 0x7a5a90, "g_crtStdout overlaps g_crtStderr");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5a70 + sizeof(decltype(g_crtStdout.get())) <= 0x7a5a90, "g_crtStdout overlaps g_crtStderr");  // raw-ok
 static_assert(0x7a5a90 + sizeof(decltype(g_crtStderr.get())) <= 0x7a5d24, "g_crtStderr overlaps g_crtFloatConvert");  // raw-ok
-static_assert(0x7a5d24 + sizeof(decltype(g_crtFloatConvert.get())) <= 0x7a5d28, "g_crtFloatConvert overlaps g_crtCropZeros");  // raw-ok
-static_assert(0x7a5d28 + sizeof(decltype(g_crtCropZeros.get())) <= 0x7a5d2c, "g_crtCropZeros overlaps g_crtFloatAssign");  // raw-ok
-static_assert(0x7a5d2c + sizeof(decltype(g_crtFloatAssign.get())) <= 0x7a5d30, "g_crtFloatAssign overlaps g_crtForceDecimalPoint");  // raw-ok
-static_assert(0x7a5d30 + sizeof(decltype(g_crtForceDecimalPoint.get())) <= 0x7a5d34, "g_crtForceDecimalPoint overlaps g_crtPositive");  // raw-ok
-static_assert(0x7a5d34 + sizeof(decltype(g_crtPositive.get())) <= 0x7a5d38, "g_crtPositive overlaps g_crtLongDoubleConvert");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d24 + sizeof(decltype(g_crtFloatConvert.get())) <= 0x7a5d28, "g_crtFloatConvert overlaps g_crtCropZeros");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d28 + sizeof(decltype(g_crtCropZeros.get())) <= 0x7a5d2c, "g_crtCropZeros overlaps g_crtFloatAssign");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d2c + sizeof(decltype(g_crtFloatAssign.get())) <= 0x7a5d30, "g_crtFloatAssign overlaps g_crtForceDecimalPoint");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d30 + sizeof(decltype(g_crtForceDecimalPoint.get())) <= 0x7a5d34, "g_crtForceDecimalPoint overlaps g_crtPositive");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5d34 + sizeof(decltype(g_crtPositive.get())) <= 0x7a5d38, "g_crtPositive overlaps g_crtLongDoubleConvert");  // raw-ok
 static_assert(0x7a5d38 + sizeof(decltype(g_crtLongDoubleConvert.get())) <= 0x7a5e00, "g_crtLongDoubleConvert overlaps g_crtNullString");  // raw-ok
-static_assert(0x7a5e00 + sizeof(decltype(g_crtNullString.get())) <= 0x7a5e04, "g_crtNullString overlaps g_crtWideNullString");  // raw-ok
-static_assert(0x7a5e04 + sizeof(decltype(g_crtWideNullString.get())) <= 0x7a5e08, "g_crtWideNullString overlaps g_crtOsErrors");  // raw-ok
-static_assert(0x7a5f80 + sizeof(decltype(g_pctype.get())) <= 0x7a5f84, "g_pctype overlaps g_crtPwctype");  // raw-ok
-static_assert(0x7a5f84 + sizeof(decltype(g_crtPwctype.get())) <= 0x7a5f88, "g_crtPwctype overlaps g_crtCtypeC");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5e00 + sizeof(decltype(g_crtNullString.get())) <= 0x7a5e04, "g_crtNullString overlaps g_crtWideNullString");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5e04 + sizeof(decltype(g_crtWideNullString.get())) <= 0x7a5e08, "g_crtWideNullString overlaps g_crtOsErrors");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5f80 + sizeof(decltype(g_pctype.get())) <= 0x7a5f84, "g_pctype overlaps g_crtPwctype");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a5f84 + sizeof(decltype(g_crtPwctype.get())) <= 0x7a5f88, "g_crtPwctype overlaps g_crtCtypeC");  // raw-ok
 static_assert(0x7a618c + sizeof(decltype(g_crtTimezone.get())) <= 0x7a6190, "g_crtTimezone overlaps g_crtDaylight");  // raw-ok
 static_assert(0x7a6190 + sizeof(decltype(g_crtDaylight.get())) <= 0x7a6194, "g_crtDaylight overlaps g_crtDstBias");  // raw-ok
 static_assert(0x7a6194 + sizeof(decltype(g_crtDstBias.get())) <= 0x7a6218, "g_crtDstBias overlaps g_crtTzName");  // raw-ok
 static_assert(0x7a6218 + sizeof(decltype(g_crtTzName.get())) <= 0x7a6240, "g_crtTzName overlaps g_crtMbRangeFlags");  // raw-ok
-static_assert(0x7a7708 + sizeof(decltype(g_convertGfxArgument.get())) <= 0x7a7718, "g_convertGfxArgument overlaps g_fileConvertExeName");  // raw-ok
-static_assert(0x7a7718 + sizeof(decltype(g_fileConvertExeName.get())) <= 0x7a7728, "g_fileConvertExeName overlaps g_s3ExeName");  // raw-ok
-static_assert(0x7a7728 + sizeof(decltype(g_s3ExeName.get())) <= 0x7a7738, "g_s3ExeName overlaps g_updateExeName");  // raw-ok
-static_assert(0x7a7738 + sizeof(decltype(g_updateExeName.get())) <= 0x7a7748, "g_updateExeName overlaps g_patchConvertValueName");  // raw-ok
-static_assert(0x7a7748 + sizeof(decltype(g_patchConvertValueName.get())) <= 0x7a7758, "g_patchConvertValueName overlaps g_patchValue7a7758Name");  // raw-ok
-static_assert(0x7a7758 + sizeof(decltype(g_patchValue7a7758Name.get())) <= 0x7a7768, "g_patchValue7a7758Name overlaps g_patchKeyNameValueName");  // raw-ok
-static_assert(0x7a7768 + sizeof(decltype(g_patchKeyNameValueName.get())) <= 0x7a7778, "g_patchKeyNameValueName overlaps g_patchInPatchValueName");  // raw-ok
-static_assert(0x7a7778 + sizeof(decltype(g_patchInPatchValueName.get())) <= 0x7a7788, "g_patchInPatchValueName overlaps g_patchDoneValueName");  // raw-ok
-static_assert(0x7a7788 + sizeof(decltype(g_patchDoneValueName.get())) <= 0x7a7798, "g_patchDoneValueName overlaps g_patchFileValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7708 + sizeof(decltype(g_convertGfxArgument.get())) <= 0x7a7718, "g_convertGfxArgument overlaps g_fileConvertExeName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7718 + sizeof(decltype(g_fileConvertExeName.get())) <= 0x7a7728, "g_fileConvertExeName overlaps g_s3ExeName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7728 + sizeof(decltype(g_s3ExeName.get())) <= 0x7a7738, "g_s3ExeName overlaps g_updateExeName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7738 + sizeof(decltype(g_updateExeName.get())) <= 0x7a7748, "g_updateExeName overlaps g_patchConvertValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7748 + sizeof(decltype(g_patchConvertValueName.get())) <= 0x7a7758, "g_patchConvertValueName overlaps g_patchValue7a7758Name");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7758 + sizeof(decltype(g_patchValue7a7758Name.get())) <= 0x7a7768, "g_patchValue7a7758Name overlaps g_patchKeyNameValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7768 + sizeof(decltype(g_patchKeyNameValueName.get())) <= 0x7a7778, "g_patchKeyNameValueName overlaps g_patchInPatchValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7778 + sizeof(decltype(g_patchInPatchValueName.get())) <= 0x7a7788, "g_patchInPatchValueName overlaps g_patchDoneValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7788 + sizeof(decltype(g_patchDoneValueName.get())) <= 0x7a7798, "g_patchDoneValueName overlaps g_patchFileValueName");  // raw-ok
 static_assert(0x7a7798 + sizeof(decltype(g_patchFileValueName.get())) <= 0x7a7808, "g_patchFileValueName overlaps g_patchesKeyPath");  // raw-ok
 static_assert(0x7a7808 + sizeof(decltype(g_patchesKeyPath.get())) <= 0x7a7838, "g_patchesKeyPath overlaps g_patchBaseKey");  // raw-ok
 static_assert(0x7a7838 + sizeof(decltype(g_patchBaseKey.get())) <= 0x7a7870, "g_patchBaseKey overlaps g_appMutexName");  // raw-ok
 static_assert(0x7a7870 + sizeof(decltype(g_appMutexName.get())) <= 0x7a7a00, "g_appMutexName overlaps g_cdAudio");  // raw-ok
-static_assert(0x7a7a00 + sizeof(decltype(g_cdAudio.get())) <= 0x7a7a18, "g_cdAudio overlaps g_gameSettings");  // raw-ok
-static_assert(0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
-static_assert(0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
-static_assert(0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c90, "g_gameFolder overlaps g_mouseTypeChanged");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7a00 + sizeof(decltype(g_cdAudio.get())) <= 0x7a7a18, "g_cdAudio overlaps g_gameSettings");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7a18 + sizeof(decltype(g_gameSettings.get())) <= 0x7a7af0, "g_gameSettings overlaps g_config");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7af0 + sizeof(decltype(g_config.get())) <= 0x7a7c80, "g_config overlaps g_gameFolder");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7c80 + sizeof(decltype(g_gameFolder.get())) <= 0x7a7c90, "g_gameFolder overlaps g_mouseTypeChanged");  // raw-ok
 static_assert(0x7a7c90 + sizeof(decltype(g_mouseTypeChanged.get())) <= 0x7a7c98, "g_mouseTypeChanged overlaps g_defaultIndexServer");  // raw-ok
-static_assert(0x7a7c98 + sizeof(decltype(g_defaultIndexServer.get())) <= 0x7a7ca8, "g_defaultIndexServer overlaps g_newbieValueName");  // raw-ok
-static_assert(0x7a7ca8 + sizeof(decltype(g_newbieValueName.get())) <= 0x7a7cb8, "g_newbieValueName overlaps g_clanFlagValueName");  // raw-ok
-static_assert(0x7a7cb8 + sizeof(decltype(g_clanFlagValueName.get())) <= 0x7a7cc8, "g_clanFlagValueName overlaps g_tipsAndTricksValueName");  // raw-ok
-static_assert(0x7a7cc8 + sizeof(decltype(g_tipsAndTricksValueName.get())) <= 0x7a7cd8, "g_tipsAndTricksValueName overlaps g_campaignsPlusValueName");  // raw-ok
-static_assert(0x7a7cd8 + sizeof(decltype(g_campaignsPlusValueName.get())) <= 0x7a7ce8, "g_campaignsPlusValueName overlaps g_campaignsValueName");  // raw-ok
-static_assert(0x7a7ce8 + sizeof(decltype(g_campaignsValueName.get())) <= 0x7a7cf8, "g_campaignsValueName overlaps g_languageValueName");  // raw-ok
-static_assert(0x7a7cf8 + sizeof(decltype(g_languageValueName.get())) <= 0x7a7d08, "g_languageValueName overlaps g_goldValueName");  // raw-ok
-static_assert(0x7a7d08 + sizeof(decltype(g_goldValueName.get())) <= 0x7a7d18, "g_goldValueName overlaps g_plusValueName");  // raw-ok
-static_assert(0x7a7d18 + sizeof(decltype(g_plusValueName.get())) <= 0x7a7d28, "g_plusValueName overlaps g_missionValueName");  // raw-ok
-static_assert(0x7a7d28 + sizeof(decltype(g_missionValueName.get())) <= 0x7a7d38, "g_missionValueName overlaps g_bannerSubIdValueName");  // raw-ok
-static_assert(0x7a7d38 + sizeof(decltype(g_bannerSubIdValueName.get())) <= 0x7a7d48, "g_bannerSubIdValueName overlaps g_bannerIdValueName");  // raw-ok
-static_assert(0x7a7d48 + sizeof(decltype(g_bannerIdValueName.get())) <= 0x7a7d58, "g_bannerIdValueName overlaps g_seedValueName");  // raw-ok
-static_assert(0x7a7d58 + sizeof(decltype(g_seedValueName.get())) <= 0x7a7d68, "g_seedValueName overlaps g_clsidKeyPath");  // raw-ok
-static_assert(0x7a7d68 + sizeof(decltype(g_clsidKeyPath.get())) <= 0x7a7d78, "g_clsidKeyPath overlaps g_fontSizeValueName");  // raw-ok
-static_assert(0x7a7d78 + sizeof(decltype(g_fontSizeValueName.get())) <= 0x7a7d88, "g_fontSizeValueName overlaps g_fontValueName");  // raw-ok
-static_assert(0x7a7d88 + sizeof(decltype(g_fontValueName.get())) <= 0x7a7d98, "g_fontValueName overlaps g_firstLogonValueName");  // raw-ok
-static_assert(0x7a7d98 + sizeof(decltype(g_firstLogonValueName.get())) <= 0x7a7da8, "g_firstLogonValueName overlaps g_gameZoneSelectionValueName");  // raw-ok
-static_assert(0x7a7da8 + sizeof(decltype(g_gameZoneSelectionValueName.get())) <= 0x7a7db8, "g_gameZoneSelectionValueName overlaps g_messageLevelValueName");  // raw-ok
-static_assert(0x7a7db8 + sizeof(decltype(g_messageLevelValueName.get())) <= 0x7a7dc8, "g_messageLevelValueName overlaps g_introValueName");  // raw-ok
-static_assert(0x7a7dc8 + sizeof(decltype(g_introValueName.get())) <= 0x7a7dd8, "g_introValueName overlaps g_videoFormatValueName");  // raw-ok
-static_assert(0x7a7dd8 + sizeof(decltype(g_videoFormatValueName.get())) <= 0x7a7de8, "g_videoFormatValueName overlaps g_cdAudioValueName");  // raw-ok
-static_assert(0x7a7de8 + sizeof(decltype(g_cdAudioValueName.get())) <= 0x7a7df8, "g_cdAudioValueName overlaps g_soundFormatValueName");  // raw-ok
-static_assert(0x7a7df8 + sizeof(decltype(g_soundFormatValueName.get())) <= 0x7a7e08, "g_soundFormatValueName overlaps g_buildHelpValueName");  // raw-ok
-static_assert(0x7a7e08 + sizeof(decltype(g_buildHelpValueName.get())) <= 0x7a7e18, "g_buildHelpValueName overlaps g_scrollSpeedValueName");  // raw-ok
-static_assert(0x7a7e18 + sizeof(decltype(g_scrollSpeedValueName.get())) <= 0x7a7e28, "g_scrollSpeedValueName overlaps g_scrollModeValueName");  // raw-ok
-static_assert(0x7a7e28 + sizeof(decltype(g_scrollModeValueName.get())) <= 0x7a7e38, "g_scrollModeValueName overlaps g_fogSpeedValueName");  // raw-ok
-static_assert(0x7a7e38 + sizeof(decltype(g_fogSpeedValueName.get())) <= 0x7a7e48, "g_fogSpeedValueName overlaps g_resolutionValueName");  // raw-ok
-static_assert(0x7a7e48 + sizeof(decltype(g_resolutionValueName.get())) <= 0x7a7e58, "g_resolutionValueName overlaps g_gdiMouseValueName");  // raw-ok
-static_assert(0x7a7e58 + sizeof(decltype(g_gdiMouseValueName.get())) <= 0x7a7e68, "g_gdiMouseValueName overlaps g_systemBackBufferValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7c98 + sizeof(decltype(g_defaultIndexServer.get())) <= 0x7a7ca8, "g_defaultIndexServer overlaps g_newbieValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7ca8 + sizeof(decltype(g_newbieValueName.get())) <= 0x7a7cb8, "g_newbieValueName overlaps g_clanFlagValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7cb8 + sizeof(decltype(g_clanFlagValueName.get())) <= 0x7a7cc8, "g_clanFlagValueName overlaps g_tipsAndTricksValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7cc8 + sizeof(decltype(g_tipsAndTricksValueName.get())) <= 0x7a7cd8, "g_tipsAndTricksValueName overlaps g_campaignsPlusValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7cd8 + sizeof(decltype(g_campaignsPlusValueName.get())) <= 0x7a7ce8, "g_campaignsPlusValueName overlaps g_campaignsValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7ce8 + sizeof(decltype(g_campaignsValueName.get())) <= 0x7a7cf8, "g_campaignsValueName overlaps g_languageValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7cf8 + sizeof(decltype(g_languageValueName.get())) <= 0x7a7d08, "g_languageValueName overlaps g_goldValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d08 + sizeof(decltype(g_goldValueName.get())) <= 0x7a7d18, "g_goldValueName overlaps g_plusValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d18 + sizeof(decltype(g_plusValueName.get())) <= 0x7a7d28, "g_plusValueName overlaps g_missionValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d28 + sizeof(decltype(g_missionValueName.get())) <= 0x7a7d38, "g_missionValueName overlaps g_bannerSubIdValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d38 + sizeof(decltype(g_bannerSubIdValueName.get())) <= 0x7a7d48, "g_bannerSubIdValueName overlaps g_bannerIdValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d48 + sizeof(decltype(g_bannerIdValueName.get())) <= 0x7a7d58, "g_bannerIdValueName overlaps g_seedValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d58 + sizeof(decltype(g_seedValueName.get())) <= 0x7a7d68, "g_seedValueName overlaps g_clsidKeyPath");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d68 + sizeof(decltype(g_clsidKeyPath.get())) <= 0x7a7d78, "g_clsidKeyPath overlaps g_fontSizeValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d78 + sizeof(decltype(g_fontSizeValueName.get())) <= 0x7a7d88, "g_fontSizeValueName overlaps g_fontValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d88 + sizeof(decltype(g_fontValueName.get())) <= 0x7a7d98, "g_fontValueName overlaps g_firstLogonValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7d98 + sizeof(decltype(g_firstLogonValueName.get())) <= 0x7a7da8, "g_firstLogonValueName overlaps g_gameZoneSelectionValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7da8 + sizeof(decltype(g_gameZoneSelectionValueName.get())) <= 0x7a7db8, "g_gameZoneSelectionValueName overlaps g_messageLevelValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7db8 + sizeof(decltype(g_messageLevelValueName.get())) <= 0x7a7dc8, "g_messageLevelValueName overlaps g_introValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7dc8 + sizeof(decltype(g_introValueName.get())) <= 0x7a7dd8, "g_introValueName overlaps g_videoFormatValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7dd8 + sizeof(decltype(g_videoFormatValueName.get())) <= 0x7a7de8, "g_videoFormatValueName overlaps g_cdAudioValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7de8 + sizeof(decltype(g_cdAudioValueName.get())) <= 0x7a7df8, "g_cdAudioValueName overlaps g_soundFormatValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7df8 + sizeof(decltype(g_soundFormatValueName.get())) <= 0x7a7e08, "g_soundFormatValueName overlaps g_buildHelpValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e08 + sizeof(decltype(g_buildHelpValueName.get())) <= 0x7a7e18, "g_buildHelpValueName overlaps g_scrollSpeedValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e18 + sizeof(decltype(g_scrollSpeedValueName.get())) <= 0x7a7e28, "g_scrollSpeedValueName overlaps g_scrollModeValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e28 + sizeof(decltype(g_scrollModeValueName.get())) <= 0x7a7e38, "g_scrollModeValueName overlaps g_fogSpeedValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e38 + sizeof(decltype(g_fogSpeedValueName.get())) <= 0x7a7e48, "g_fogSpeedValueName overlaps g_resolutionValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e48 + sizeof(decltype(g_resolutionValueName.get())) <= 0x7a7e58, "g_resolutionValueName overlaps g_gdiMouseValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7e58 + sizeof(decltype(g_gdiMouseValueName.get())) <= 0x7a7e68, "g_gdiMouseValueName overlaps g_systemBackBufferValueName");  // raw-ok
 static_assert(0x7a7e68 + sizeof(decltype(g_systemBackBufferValueName.get())) <= 0x7a7f48, "g_systemBackBufferValueName overlaps g_waitVBlankValueName");  // raw-ok
-static_assert(0x7a7f48 + sizeof(decltype(g_waitVBlankValueName.get())) <= 0x7a7f58, "g_waitVBlankValueName overlaps g_noAlphaValueName");  // raw-ok
-static_assert(0x7a7f58 + sizeof(decltype(g_noAlphaValueName.get())) <= 0x7a7f68, "g_noAlphaValueName overlaps g_noFlipValueName");  // raw-ok
-static_assert(0x7a7f68 + sizeof(decltype(g_noFlipValueName.get())) <= 0x7a7f78, "g_noFlipValueName overlaps g_playerNameValueName");  // raw-ok
-static_assert(0x7a7f78 + sizeof(decltype(g_playerNameValueName.get())) <= 0x7a7f88, "g_playerNameValueName overlaps g_serialValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f48 + sizeof(decltype(g_waitVBlankValueName.get())) <= 0x7a7f58, "g_waitVBlankValueName overlaps g_noAlphaValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f58 + sizeof(decltype(g_noAlphaValueName.get())) <= 0x7a7f68, "g_noAlphaValueName overlaps g_noFlipValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f68 + sizeof(decltype(g_noFlipValueName.get())) <= 0x7a7f78, "g_noFlipValueName overlaps g_playerNameValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7f78 + sizeof(decltype(g_playerNameValueName.get())) <= 0x7a7f88, "g_playerNameValueName overlaps g_serialValueName");  // raw-ok
 static_assert(0x7a7f88 + sizeof(decltype(g_serialValueName.get())) <= 0x7a7fa8, "g_serialValueName overlaps g_indexServerKeyPath");  // raw-ok
-static_assert(0x7a7fa8 + sizeof(decltype(g_indexServerKeyPath.get())) <= 0x7a7fb8, "g_indexServerKeyPath overlaps g_settingsKeyPath");  // raw-ok
-static_assert(0x7a7fb8 + sizeof(decltype(g_settingsKeyPath.get())) <= 0x7a7fc8, "g_settingsKeyPath overlaps g_settingsBaseKey");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7fa8 + sizeof(decltype(g_indexServerKeyPath.get())) <= 0x7a7fb8, "g_indexServerKeyPath overlaps g_settingsKeyPath");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a7fb8 + sizeof(decltype(g_settingsKeyPath.get())) <= 0x7a7fc8, "g_settingsKeyPath overlaps g_settingsBaseKey");  // raw-ok
 static_assert(0x7a7fc8 + sizeof(decltype(g_settingsBaseKey.get())) <= 0x7a7ff8, "g_settingsBaseKey overlaps g_gfxGroupSet");  // raw-ok
 static_assert(0x7a7ff8 + sizeof(decltype(g_gfxGroupSet.get())) <= 0x7a8000, "g_gfxGroupSet overlaps g_buildInfo");  // raw-ok
 static_assert(0x7a8000 + sizeof(decltype(g_buildInfo.get())) <= 0x7a8008, "g_buildInfo overlaps g_drawSetupByte");  // raw-ok
@@ -479,35 +479,35 @@ static_assert(0x7a8008 + sizeof(decltype(g_drawSetupByte.get())) <= 0x7a8009, "g
 static_assert(0x7a8009 + sizeof(decltype(g_optionNetMon.get())) <= 0x7a800a, "g_optionNetMon overlaps g_optionRecord");  // raw-ok
 static_assert(0x7a800a + sizeof(decltype(g_optionRecord.get())) <= 0x7a800b, "g_optionRecord overlaps g_optionPlay");  // raw-ok
 static_assert(0x7a800b + sizeof(decltype(g_optionPlay.get())) <= 0x7a800c, "g_optionPlay overlaps g_graphicsDataLock");  // raw-ok
-static_assert(0x7a800c + sizeof(decltype(g_graphicsDataLock.get())) <= 0x7a8010, "g_graphicsDataLock overlaps g_gfxData");  // raw-ok
-static_assert(0x7a8010 + sizeof(decltype(g_gfxData.get())) <= 0x7a8014, "g_gfxData overlaps g_soundData");  // raw-ok
-static_assert(0x7a8014 + sizeof(decltype(g_soundData.get())) <= 0x7a8018, "g_soundData overlaps g_optionDemo");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a800c + sizeof(decltype(g_graphicsDataLock.get())) <= 0x7a8010, "g_graphicsDataLock overlaps g_gfxData");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8010 + sizeof(decltype(g_gfxData.get())) <= 0x7a8014, "g_gfxData overlaps g_soundData");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8014 + sizeof(decltype(g_soundData.get())) <= 0x7a8018, "g_soundData overlaps g_optionDemo");  // raw-ok
 static_assert(0x7a8018 + sizeof(decltype(g_optionDemo.get())) <= 0x7a8019, "g_optionDemo overlaps g_optionNoPatch");  // raw-ok
 static_assert(0x7a8019 + sizeof(decltype(g_optionNoPatch.get())) <= 0x7a8020, "g_optionNoPatch overlaps g_dialogPixelFormat");  // raw-ok
 static_assert(0x7a8020 + sizeof(decltype(g_dialogPixelFormat.get())) <= 0x7a8040, "g_dialogPixelFormat overlaps g_dialogFontHandlesDestroyed");  // raw-ok
 static_assert(0x7a8040 + sizeof(decltype(g_dialogFontHandlesDestroyed.get())) <= 0x7a8048, "g_dialogFontHandlesDestroyed overlaps g_dialogFontHandles");  // raw-ok
-static_assert(0x7a8048 + sizeof(decltype(g_dialogFontHandles.get())) <= 0x7a8064, "g_dialogFontHandles overlaps g_dialogColors");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8048 + sizeof(decltype(g_dialogFontHandles.get())) <= 0x7a8064, "g_dialogFontHandles overlaps g_dialogColors");  // raw-ok
 static_assert(0x7a8064 + sizeof(decltype(g_dialogColors.get())) <= 0x7a809c, "g_dialogColors overlaps g_dialogFonts");  // raw-ok
 static_assert(0x7a809c + sizeof(decltype(g_dialogFonts.get())) <= 0x7a8238, "g_dialogFonts overlaps g_dialogGraphicsData");  // raw-ok
-static_assert(0x7a8238 + sizeof(decltype(g_dialogGraphicsData.get())) <= 0x7a823c, "g_dialogGraphicsData overlaps g_dialogSurface");  // raw-ok
-static_assert(0x7a823c + sizeof(decltype(g_dialogSurface.get())) <= 0x7a8240, "g_dialogSurface overlaps g_dialogPen");  // raw-ok
-static_assert(0x7a8240 + sizeof(decltype(g_dialogPen.get())) <= 0x7a8244, "g_dialogPen overlaps g_openDropdown");  // raw-ok
-static_assert(0x7a8244 + sizeof(decltype(g_openDropdown.get())) <= 0x7a8248, "g_openDropdown overlaps g_setupWideText");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8238 + sizeof(decltype(g_dialogGraphicsData.get())) <= 0x7a823c, "g_dialogGraphicsData overlaps g_dialogSurface");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a823c + sizeof(decltype(g_dialogSurface.get())) <= 0x7a8240, "g_dialogSurface overlaps g_dialogPen");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8240 + sizeof(decltype(g_dialogPen.get())) <= 0x7a8244, "g_dialogPen overlaps g_openDropdown");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a8244 + sizeof(decltype(g_openDropdown.get())) <= 0x7a8248, "g_openDropdown overlaps g_setupWideText");  // raw-ok
 static_assert(0x7a8248 + sizeof(decltype(g_setupWideText.get())) <= 0x7a8680, "g_setupWideText overlaps g_randomMapName");  // raw-ok
 static_assert(0x7a8680 + sizeof(decltype(g_randomMapName.get())) <= 0x7a8dd0, "g_randomMapName overlaps g_windowProcDepth");  // raw-ok
 static_assert(0x7a8dd0 + sizeof(decltype(g_windowProcDepth.get())) <= 0x7a8dd4, "g_windowProcDepth overlaps g_windowProcMessage");  // raw-ok
 static_assert(0x7a8dd4 + sizeof(decltype(g_windowProcMessage.get())) <= 0x7a8f38, "g_windowProcMessage overlaps g_savedGameName");  // raw-ok
 static_assert(0x7a8f38 + sizeof(decltype(g_savedGameName.get())) <= 0x7a9108, "g_savedGameName overlaps g_ftpVersionValueName");  // raw-ok
 static_assert(0x7a9108 + sizeof(decltype(g_ftpVersionValueName.get())) <= 0x7a9138, "g_ftpVersionValueName overlaps g_ftpInstalledValueName");  // raw-ok
-static_assert(0x7a9138 + sizeof(decltype(g_ftpInstalledValueName.get())) <= 0x7a9148, "g_ftpInstalledValueName overlaps g_ftpFileNameValueName");  // raw-ok
-static_assert(0x7a9148 + sizeof(decltype(g_ftpFileNameValueName.get())) <= 0x7a9158, "g_ftpFileNameValueName overlaps g_ftpPatchIdValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9138 + sizeof(decltype(g_ftpInstalledValueName.get())) <= 0x7a9148, "g_ftpInstalledValueName overlaps g_ftpFileNameValueName");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9148 + sizeof(decltype(g_ftpFileNameValueName.get())) <= 0x7a9158, "g_ftpFileNameValueName overlaps g_ftpPatchIdValueName");  // raw-ok
 static_assert(0x7a9158 + sizeof(decltype(g_ftpPatchIdValueName.get())) <= 0x7a91b8, "g_ftpPatchIdValueName overlaps g_ftpPatchesKeyPath");  // raw-ok
 static_assert(0x7a91b8 + sizeof(decltype(g_ftpPatchesKeyPath.get())) <= 0x7a91e8, "g_ftpPatchesKeyPath overlaps g_ftpBaseKey");  // raw-ok
 static_assert(0x7a91e8 + sizeof(decltype(g_ftpBaseKey.get())) <= 0x7a9648, "g_ftpBaseKey overlaps g_tutorialMapName");  // raw-ok
-static_assert(0x7a9648 + sizeof(decltype(g_tutorialMapName.get())) <= 0x7a9658, "g_tutorialMapName overlaps g_mapDirSavedMulti");  // raw-ok
-static_assert(0x7a9658 + sizeof(decltype(g_mapDirSavedMulti.get())) <= 0x7a9668, "g_mapDirSavedMulti overlaps g_mapDirUser");  // raw-ok
-static_assert(0x7a9668 + sizeof(decltype(g_mapDirUser.get())) <= 0x7a9678, "g_mapDirUser overlaps g_mapDirMulti");  // raw-ok
-static_assert(0x7a9678 + sizeof(decltype(g_mapDirMulti.get())) <= 0x7a9688, "g_mapDirMulti overlaps g_mapDirSingle");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9648 + sizeof(decltype(g_tutorialMapName.get())) <= 0x7a9658, "g_tutorialMapName overlaps g_mapDirSavedMulti");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9658 + sizeof(decltype(g_mapDirSavedMulti.get())) <= 0x7a9668, "g_mapDirSavedMulti overlaps g_mapDirUser");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9668 + sizeof(decltype(g_mapDirUser.get())) <= 0x7a9678, "g_mapDirUser overlaps g_mapDirMulti");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7a9678 + sizeof(decltype(g_mapDirMulti.get())) <= 0x7a9688, "g_mapDirMulti overlaps g_mapDirSingle");  // raw-ok
 static_assert(0x7a9688 + sizeof(decltype(g_mapDirSingle.get())) <= 0x7a96a8, "g_mapDirSingle overlaps g_randomMapFolder");  // raw-ok
 static_assert(0x7a96a8 + sizeof(decltype(g_randomMapFolder.get())) <= 0x7a9808, "g_randomMapFolder overlaps g_amazonsCdMarker");  // raw-ok
 static_assert(0x7a9808 + sizeof(decltype(g_amazonsCdMarker.get())) <= 0x7a9d98, "g_amazonsCdMarker overlaps g_pathPhase");  // raw-ok
@@ -519,7 +519,7 @@ static_assert(0x7ace90 + sizeof(decltype(g_playerColours.get())) <= 0x7acf80, "g
 static_assert(0x7acf80 + sizeof(decltype(g_configDword80.get())) <= 0x7acf84, "g_configDword80 overlaps g_scrollSpeed");  // raw-ok
 static_assert(0x7acf84 + sizeof(decltype(g_scrollSpeed.get())) <= 0x7acfa4, "g_scrollSpeed overlaps g_activePlayerCount");  // raw-ok
 static_assert(0x7acfa4 + sizeof(decltype(g_activePlayerCount.get())) <= 0x7acfa8, "g_activePlayerCount overlaps g_playerInfo");  // raw-ok
-static_assert(0x7acfa8 + sizeof(decltype(g_playerInfo.get())) <= 0x7ad4f8, "g_playerInfo overlaps g_minimapSliceDirty");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7acfa8 + sizeof(decltype(g_playerInfo.get())) <= 0x7ad4f8, "g_playerInfo overlaps g_minimapSliceDirty");  // raw-ok
 static_assert(0x7ad4f8 + sizeof(decltype(g_minimapSliceDirty.get())) <= 0x7ad5f8, "g_minimapSliceDirty overlaps g_settlerGroupChanged");  // raw-ok
 static_assert(0x7ad5f8 + sizeof(decltype(g_settlerGroupChanged.get())) <= 0x7ad620, "g_settlerGroupChanged overlaps g_settlerGroups");  // raw-ok
 static_assert(0x7ad620 + sizeof(decltype(g_settlerGroups.get())) <= 0x7ade08, "g_settlerGroups overlaps g_hitAreas");  // raw-ok
@@ -566,25 +566,25 @@ static_assert(0x7dfdac + sizeof(decltype(g_cheatKeys.get())) <= 0x7dfdb0, "g_che
 static_assert(0x7dfdb0 + sizeof(decltype(g_campaignMission.get())) <= 0x7e02f0, "g_campaignMission overlaps g_aiPlayersTakingPart");  // raw-ok
 static_assert(0x7e02f0 + sizeof(decltype(g_aiPlayersTakingPart.get())) <= 0x7e0568, "g_aiPlayersTakingPart overlaps g_aiEvaLandRefCount");  // raw-ok
 static_assert(0x7e0568 + sizeof(decltype(g_aiEvaLandRefCount.get())) <= 0x7e056c, "g_aiEvaLandRefCount overlaps g_aiEvaLand");  // raw-ok
-static_assert(0x7e056c + sizeof(decltype(g_aiEvaLand.get())) <= 0x7e0570, "g_aiEvaLand overlaps g_aiSiteTreeNil");  // raw-ok
-static_assert(0x7e0570 + sizeof(decltype(g_aiSiteTreeNil.get())) <= 0x7e0574, "g_aiSiteTreeNil overlaps g_aiSiteTreeNilRefs");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e056c + sizeof(decltype(g_aiEvaLand.get())) <= 0x7e0570, "g_aiEvaLand overlaps g_aiSiteTreeNil");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e0570 + sizeof(decltype(g_aiSiteTreeNil.get())) <= 0x7e0574, "g_aiSiteTreeNil overlaps g_aiSiteTreeNilRefs");  // raw-ok
 static_assert(0x7e0574 + sizeof(decltype(g_aiSiteTreeNilRefs.get())) <= 0x7e0578, "g_aiSiteTreeNilRefs overlaps g_aiCensusCursor");  // raw-ok
 static_assert(0x7e0578 + sizeof(decltype(g_aiCensusCursor.get())) <= 0x7e06e0, "g_aiCensusCursor overlaps g_aiCensusStep");  // raw-ok
 static_assert(0x7e06e0 + sizeof(decltype(g_aiCensusStep.get())) <= 0x7e1280, "g_aiCensusStep overlaps g_aiStonecutterSlopes");  // raw-ok
 static_assert(0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get())) <= 0x7e1300, "g_aiStonecutterSlopes overlaps g_aiWoodcutterSlopes");  // raw-ok
 static_assert(0x7e1300 + sizeof(decltype(g_aiWoodcutterSlopes.get())) <= 0x7e1380, "g_aiWoodcutterSlopes overlaps g_aiResidenceSlopes");  // raw-ok
 static_assert(0x7e1380 + sizeof(decltype(g_aiResidenceSlopes.get())) <= 0x7e2eb0, "g_aiResidenceSlopes overlaps g_aiPlayerData");  // raw-ok
-static_assert(0x7e2eb0 + sizeof(decltype(g_aiPlayerData.get())) <= 0x7e2eb4, "g_aiPlayerData overlaps g_aiPlayerSetup");  // raw-ok
-static_assert(0x7e2eb4 + sizeof(decltype(g_aiPlayerSetup.get())) <= 0x7e2eb8, "g_aiPlayerSetup overlaps g_aiPlayerNumber");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e2eb0 + sizeof(decltype(g_aiPlayerData.get())) <= 0x7e2eb4, "g_aiPlayerData overlaps g_aiPlayerSetup");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e2eb4 + sizeof(decltype(g_aiPlayerSetup.get())) <= 0x7e2eb8, "g_aiPlayerSetup overlaps g_aiPlayerNumber");  // raw-ok
 static_assert(0x7e2eb8 + sizeof(decltype(g_aiPlayerNumber.get())) <= 0x7e3130, "g_aiPlayerNumber overlaps g_aiPlayer");  // raw-ok
-static_assert(0x7e3130 + sizeof(decltype(g_aiPlayer.get())) <= 0x7e3134, "g_aiPlayer overlaps g_aiLandEvaluation");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3130 + sizeof(decltype(g_aiPlayer.get())) <= 0x7e3134, "g_aiPlayer overlaps g_aiLandEvaluation");  // raw-ok
 static_assert(0x7e3134 + sizeof(decltype(g_aiLandEvaluation.get())) <= 0x7e3408, "g_aiLandEvaluation overlaps g_aiWorld");  // raw-ok
-static_assert(0x7e3408 + sizeof(decltype(g_aiWorld.get())) <= 0x7e340c, "g_aiWorld overlaps g_aiUnk7e340c");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3408 + sizeof(decltype(g_aiWorld.get())) <= 0x7e340c, "g_aiWorld overlaps g_aiUnk7e340c");  // raw-ok
 static_assert(0x7e340c + sizeof(decltype(g_aiUnk7e340c.get())) <= 0x7e3410, "g_aiUnk7e340c overlaps g_aiMilitaryResetRequest");  // raw-ok
 static_assert(0x7e3410 + sizeof(decltype(g_aiMilitaryResetRequest.get())) <= 0x7e3412, "g_aiMilitaryResetRequest overlaps g_aiMapSizeY");  // raw-ok
 static_assert(0x7e3412 + sizeof(decltype(g_aiMapSizeY.get())) <= 0x7e3414, "g_aiMapSizeY overlaps g_aiMapSizeX");  // raw-ok
 static_assert(0x7e3414 + sizeof(decltype(g_aiMapSizeX.get())) <= 0x7e3688, "g_aiMapSizeX overlaps g_aiHunterVectors");  // raw-ok
-static_assert(0x7e3688 + sizeof(decltype(g_aiHunterVectors.get())) <= 0x7e37c8, "g_aiHunterVectors overlaps g_aiMilitaryQueue");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e3688 + sizeof(decltype(g_aiHunterVectors.get())) <= 0x7e37c8, "g_aiHunterVectors overlaps g_aiMilitaryQueue");  // raw-ok
 static_assert(0x7e37c8 + sizeof(decltype(g_aiMilitaryQueue.get())) <= 0x7e37d0, "g_aiMilitaryQueue overlaps g_aiGroupOrders");  // raw-ok
 static_assert(0x7e37d0 + sizeof(decltype(g_aiGroupOrders.get())) <= 0x7e58c8, "g_aiGroupOrders overlaps g_aiArmyState");  // raw-ok
 static_assert(0x7e58c8 + sizeof(decltype(g_aiArmyState.get())) <= 0x7e5de4, "g_aiArmyState overlaps g_aiEnemySearch");  // raw-ok
@@ -592,24 +592,24 @@ static_assert(0x7e5de4 + sizeof(decltype(g_aiEnemySearch.get())) <= 0x7e5de8, "g
 static_assert(0x7e5de8 + sizeof(decltype(g_aiCommandSender.get())) <= 0x7e5ef8, "g_aiCommandSender overlaps g_aiCensus");  // raw-ok
 static_assert(0x7e5ef8 + sizeof(decltype(g_aiCensus.get())) <= 0x7e79d0, "g_aiCensus overlaps g_aiCatapultHuntSteps");  // raw-ok
 static_assert(0x7e79d0 + sizeof(decltype(g_aiCatapultHuntSteps.get())) <= 0x7e7a20, "g_aiCatapultHuntSteps overlaps g_aiCatapultVectors");  // raw-ok
-static_assert(0x7e7a20 + sizeof(decltype(g_aiCatapultVectors.get())) <= 0x7e7b60, "g_aiCatapultVectors overlaps g_aiMapWorld");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e7a20 + sizeof(decltype(g_aiCatapultVectors.get())) <= 0x7e7b60, "g_aiCatapultVectors overlaps g_aiMapWorld");  // raw-ok
 static_assert(0x7e7b60 + sizeof(decltype(g_aiMapWorld.get())) <= 0x7e7cc8, "g_aiMapWorld overlaps g_aiRebuildSettlersPending");  // raw-ok
 static_assert(0x7e7cc8 + sizeof(decltype(g_aiRebuildSettlersPending.get())) <= 0x7e7cc9, "g_aiRebuildSettlersPending overlaps g_aiSkipMilitaryReset");  // raw-ok
 static_assert(0x7e7cc9 + sizeof(decltype(g_aiSkipMilitaryReset.get())) <= 0x7e7ccc, "g_aiSkipMilitaryReset overlaps g_aiUnk7e7ccc");  // raw-ok
 static_assert(0x7e7ccc + sizeof(decltype(g_aiUnk7e7ccc.get())) <= 0x7e7cd0, "g_aiUnk7e7ccc overlaps g_aiUnk7e7cd0");  // raw-ok
 static_assert(0x7e7cd0 + sizeof(decltype(g_aiUnk7e7cd0.get())) <= 0x7e80a8, "g_aiUnk7e7cd0 overlaps g_aiFieldMapNil");  // raw-ok
-static_assert(0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e80a8 + sizeof(decltype(g_aiFieldMapNil.get())) <= 0x7e80ac, "g_aiFieldMapNil overlaps g_aiFieldMapNilRefs");  // raw-ok
 static_assert(0x7e80ac + sizeof(decltype(g_aiFieldMapNilRefs.get())) <= 0x7e8630, "g_aiFieldMapNilRefs overlaps g_creditsFontCache");  // raw-ok
 static_assert(0x7e8630 + sizeof(decltype(g_creditsFontCache.get())) <= 0x7e8bb8, "g_creditsFontCache overlaps g_paintlibTraceLevel");  // raw-ok
 static_assert(0x7e8bb8 + sizeof(decltype(g_paintlibTraceLevel.get())) <= 0x7e8bbc, "g_paintlibTraceLevel overlaps g_paintlibTraceFile");  // raw-ok
-static_assert(0x7e8bbc + sizeof(decltype(g_paintlibTraceFile.get())) <= 0x7e8bc0, "g_paintlibTraceFile overlaps g_isWindowsNT");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8bbc + sizeof(decltype(g_paintlibTraceFile.get())) <= 0x7e8bc0, "g_paintlibTraceFile overlaps g_isWindowsNT");  // raw-ok
 static_assert(0x7e8bc0 + sizeof(decltype(g_isWindowsNT.get())) <= 0x7e8be8, "g_isWindowsNT overlaps g_gameMainWindow");  // raw-ok
-static_assert(0x7e8be8 + sizeof(decltype(g_gameMainWindow.get())) <= 0x7e8bec, "g_gameMainWindow overlaps g_drawThread");  // raw-ok
-static_assert(0x7e8bec + sizeof(decltype(g_drawThread.get())) <= 0x7e8bf0, "g_drawThread overlaps g_drawer");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8be8 + sizeof(decltype(g_gameMainWindow.get())) <= 0x7e8bec, "g_gameMainWindow overlaps g_drawThread");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8bec + sizeof(decltype(g_drawThread.get())) <= 0x7e8bf0, "g_drawThread overlaps g_drawer");  // raw-ok
 static_assert(0x7e8bf0 + sizeof(decltype(g_drawer.get())) <= 0x7e8bf8, "g_drawer overlaps g_primarySurfaceRect");  // raw-ok
 static_assert(0x7e8bf8 + sizeof(decltype(g_primarySurfaceRect.get())) <= 0x7e8c08, "g_primarySurfaceRect overlaps g_stoppingThreads");  // raw-ok
 static_assert(0x7e8c08 + sizeof(decltype(g_stoppingThreads.get())) <= 0x7e8c0c, "g_stoppingThreads overlaps g_directSound");  // raw-ok
-static_assert(0x7e8c0c + sizeof(decltype(g_directSound.get())) <= 0x7e8c10, "g_directSound overlaps g_cpuSignature");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c0c + sizeof(decltype(g_directSound.get())) <= 0x7e8c10, "g_directSound overlaps g_cpuSignature");  // raw-ok
 static_assert(0x7e8c10 + sizeof(decltype(g_cpuSignature.get())) <= 0x7e8c14, "g_cpuSignature overlaps g_cpuIsPentium");  // raw-ok
 static_assert(0x7e8c14 + sizeof(decltype(g_cpuIsPentium.get())) <= 0x7e8c18, "g_cpuIsPentium overlaps g_cpuIsPentiumPro");  // raw-ok
 static_assert(0x7e8c18 + sizeof(decltype(g_cpuIsPentiumPro.get())) <= 0x7e8c1c, "g_cpuIsPentiumPro overlaps g_cpuIsPentiumII");  // raw-ok
@@ -617,34 +617,34 @@ static_assert(0x7e8c1c + sizeof(decltype(g_cpuIsPentiumII.get())) <= 0x7e8c20, "
 static_assert(0x7e8c20 + sizeof(decltype(g_cpuHasMmx.get())) <= 0x7e8c28, "g_cpuHasMmx overlaps g_winsockLoadTried");  // raw-ok
 static_assert(0x7e8c28 + sizeof(decltype(g_winsockLoadTried.get())) <= 0x7e8c29, "g_winsockLoadTried overlaps g_winsockLoadFailed");  // raw-ok
 static_assert(0x7e8c29 + sizeof(decltype(g_winsockLoadFailed.get())) <= 0x7e8c2c, "g_winsockLoadFailed overlaps g_winsockEntryPoints");  // raw-ok
-static_assert(0x7e8c2c + sizeof(decltype(g_winsockEntryPoints.get())) <= 0x7e8c70, "g_winsockEntryPoints overlaps g_maskedSpan");  // raw-ok
-static_assert(0x7e8c70 + sizeof(decltype(g_maskedSpan.get())) <= 0x7e8c74, "g_maskedSpan overlaps g_shadeSpan");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c2c + sizeof(decltype(g_winsockEntryPoints.get())) <= 0x7e8c70, "g_winsockEntryPoints overlaps g_maskedSpan");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8c70 + sizeof(decltype(g_maskedSpan.get())) <= 0x7e8c74, "g_maskedSpan overlaps g_shadeSpan");  // raw-ok
 static_assert(0x7e8c74 + sizeof(decltype(g_shadeSpan.get())) <= 0x7e8dd8, "g_shadeSpan overlaps g_shadeMasks");  // raw-ok
 static_assert(0x7e8dd8 + sizeof(decltype(g_shadeMasks.get())) <= 0x7e8e08, "g_shadeMasks overlaps g_shadowSpan");  // raw-ok
-static_assert(0x7e8e08 + sizeof(decltype(g_shadowSpan.get())) <= 0x7e8e24, "g_shadowSpan overlaps g_skipListRandomBits");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8e08 + sizeof(decltype(g_shadowSpan.get())) <= 0x7e8e24, "g_shadowSpan overlaps g_skipListRandomBits");  // raw-ok
 static_assert(0x7e8e24 + sizeof(decltype(g_skipListRandomBits.get())) <= 0x7e8e28, "g_skipListRandomBits overlaps g_caughtStructuredGuard");  // raw-ok
 static_assert(0x7e8e28 + sizeof(decltype(g_caughtStructuredGuard.get())) <= 0x7e8e30, "g_caughtStructuredGuard overlaps g_caughtStructuredException");  // raw-ok
-static_assert(0x7e8e30 + sizeof(decltype(g_caughtStructuredException.get())) <= 0x7e9168, "g_caughtStructuredException overlaps g_app");  // raw-ok
-static_assert(0x7e9168 + sizeof(decltype(g_app.get())) <= 0x7e916c, "g_app overlaps g_debugSwitch");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e8e30 + sizeof(decltype(g_caughtStructuredException.get())) <= 0x7e9168, "g_caughtStructuredException overlaps g_app");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9168 + sizeof(decltype(g_app.get())) <= 0x7e916c, "g_app overlaps g_debugSwitch");  // raw-ok
 static_assert(0x7e916c + sizeof(decltype(g_debugSwitch.get())) <= 0x7e9170, "g_debugSwitch overlaps g_windowObjectOffset");  // raw-ok
 static_assert(0x7e9170 + sizeof(decltype(g_windowObjectOffset.get())) <= 0x7e9174, "g_windowObjectOffset overlaps g_windowBeingCreated");  // raw-ok
-static_assert(0x7e9174 + sizeof(decltype(g_windowBeingCreated.get())) <= 0x7e9178, "g_windowBeingCreated overlaps g_emptyTextWord");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9174 + sizeof(decltype(g_windowBeingCreated.get())) <= 0x7e9178, "g_windowBeingCreated overlaps g_emptyTextWord");  // raw-ok
 static_assert(0x7e9178 + sizeof(decltype(g_emptyTextWord.get())) <= 0x7e9180, "g_emptyTextWord overlaps g_cdAudioWindows");  // raw-ok
 static_assert(0x7e9180 + sizeof(decltype(g_cdAudioWindows.get())) <= 0x7e91f8, "g_cdAudioWindows overlaps g_cdAudioWindowKey");  // raw-ok
 static_assert(0x7e91f8 + sizeof(decltype(g_cdAudioWindowKey.get())) <= 0x7e9200, "g_cdAudioWindowKey overlaps g_cdAudioWindowsDestroyed");  // raw-ok
 static_assert(0x7e9200 + sizeof(decltype(g_cdAudioWindowsDestroyed.get())) <= 0x7e9204, "g_cdAudioWindowsDestroyed overlaps g_wininetInternetGetLastResponseInfoA");  // raw-ok
-static_assert(0x7e9204 + sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())) <= 0x7e9208, "g_wininetInternetGetLastResponseInfoA overlaps g_wininetInternetSetStatusCallback");  // raw-ok
-static_assert(0x7e9208 + sizeof(decltype(g_wininetInternetSetStatusCallback.get())) <= 0x7e920c, "g_wininetInternetSetStatusCallback overlaps g_wininetInternetOpenA");  // raw-ok
-static_assert(0x7e920c + sizeof(decltype(g_wininetInternetOpenA.get())) <= 0x7e9210, "g_wininetInternetOpenA overlaps g_wininetFtpGetFileA");  // raw-ok
-static_assert(0x7e9210 + sizeof(decltype(g_wininetFtpGetFileA.get())) <= 0x7e9214, "g_wininetFtpGetFileA overlaps g_wininetInternetConnectA");  // raw-ok
-static_assert(0x7e9214 + sizeof(decltype(g_wininetInternetConnectA.get())) <= 0x7e9218, "g_wininetInternetConnectA overlaps g_wininetLoadTried");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9204 + sizeof(decltype(g_wininetInternetGetLastResponseInfoA.get())) <= 0x7e9208, "g_wininetInternetGetLastResponseInfoA overlaps g_wininetInternetSetStatusCallback");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9208 + sizeof(decltype(g_wininetInternetSetStatusCallback.get())) <= 0x7e920c, "g_wininetInternetSetStatusCallback overlaps g_wininetInternetOpenA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e920c + sizeof(decltype(g_wininetInternetOpenA.get())) <= 0x7e9210, "g_wininetInternetOpenA overlaps g_wininetFtpGetFileA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9210 + sizeof(decltype(g_wininetFtpGetFileA.get())) <= 0x7e9214, "g_wininetFtpGetFileA overlaps g_wininetInternetConnectA");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9214 + sizeof(decltype(g_wininetInternetConnectA.get())) <= 0x7e9218, "g_wininetInternetConnectA overlaps g_wininetLoadTried");  // raw-ok
 static_assert(0x7e9218 + sizeof(decltype(g_wininetLoadTried.get())) <= 0x7e9219, "g_wininetLoadTried overlaps g_wininetLoadFailed");  // raw-ok
 static_assert(0x7e9219 + sizeof(decltype(g_wininetLoadFailed.get())) <= 0x7e921c, "g_wininetLoadFailed overlaps g_wininetInternetCloseHandle");  // raw-ok
-static_assert(0x7e921c + sizeof(decltype(g_wininetInternetCloseHandle.get())) <= 0x7e9220, "g_wininetInternetCloseHandle overlaps g_detachPageSize");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e921c + sizeof(decltype(g_wininetInternetCloseHandle.get())) <= 0x7e9220, "g_wininetInternetCloseHandle overlaps g_detachPageSize");  // raw-ok
 static_assert(0x7e9220 + sizeof(decltype(g_detachPageSize.get())) <= 0x7e9224, "g_detachPageSize overlaps g_crashReportWritten");  // raw-ok
 static_assert(0x7e9224 + sizeof(decltype(g_crashReportWritten.get())) <= 0x7e9228, "g_crashReportWritten overlaps g_coutIostreamInit");  // raw-ok
 static_assert(0x7e9228 + sizeof(decltype(g_coutIostreamInit.get())) <= 0x7e9230, "g_coutIostreamInit overlaps g_cout");  // raw-ok
-static_assert(0x7e9230 + sizeof(decltype(g_cout.get())) <= 0x7e9288, "g_cout overlaps g_iosStaticLock");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7e9230 + sizeof(decltype(g_cout.get())) <= 0x7e9288, "g_cout overlaps g_iosStaticLock");  // raw-ok
 static_assert(0x7e9288 + sizeof(decltype(g_iosStaticLock.get())) <= 0x7e92c0, "g_iosStaticLock overlaps g_iosStaticLockUsers");  // raw-ok
 static_assert(0x7e92c0 + sizeof(decltype(g_iosStaticLockUsers.get())) <= 0x7e92c8, "g_iosStaticLockUsers overlaps g_cerrIostreamInit");  // raw-ok
 static_assert(0x7e92c8 + sizeof(decltype(g_cerrIostreamInit.get())) <= 0x7e92d0, "g_cerrIostreamInit overlaps g_cerr");  // raw-ok
@@ -667,7 +667,7 @@ static_assert(0x7e975c + sizeof(decltype(g_crtIsMbCodePage.get())) <= 0x7e9760, 
 static_assert(0x7e9760 + sizeof(decltype(g_crtMbCaseMap.get())) <= 0x7e9860, "g_crtMbCaseMap overlaps g_crtMbCtype");  // raw-ok
 static_assert(0x7e9860 + sizeof(decltype(g_crtMbCtype.get())) <= 0x7e9964, "g_crtMbCtype overlaps g_crtMbLocaleId");  // raw-ok
 static_assert(0x7e9964 + sizeof(decltype(g_crtMbLocaleId.get())) <= 0x7eaac0, "g_crtMbLocaleId overlaps g_onexitEnd");  // raw-ok
-static_assert(0x7eaac0 + sizeof(decltype(g_onexitEnd.get())) <= 0x7eaac4, "g_onexitEnd overlaps g_onexitBegin");  // raw-ok
+static_assert(sizeof(void*) != 4 || 0x7eaac0 + sizeof(decltype(g_onexitEnd.get())) <= 0x7eaac4, "g_onexitEnd overlaps g_onexitBegin");  // raw-ok
 static_assert(0x7a7c18 >= 0x7a7af0 && 0x7a7c18 + sizeof(std::int32_t) <= 0x7a7af0 + sizeof(decltype(g_config.get())), "g_installedCd is not inside g_config");  // raw-ok
 static_assert(0x7e1290 >= 0x7e1280 && 0x7e1290 + sizeof(float[4]) <= 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get())), "g_aiWantedWeaponsmithSlopes is not inside g_aiStonecutterSlopes");  // raw-ok
 static_assert(0x7e12b0 >= 0x7e1280 && 0x7e12b0 + sizeof(float[4]) <= 0x7e1280 + sizeof(decltype(g_aiStonecutterSlopes.get())), "g_aiWantedGoldMineSlopes is not inside g_aiStonecutterSlopes");  // raw-ok

@@ -617,7 +617,7 @@ struct LobbyRecord {
     std::uint32_t c;
 };
 #pragma pack(pop)
-static_assert(sizeof(LobbyRecord) == kRecordBytes, "must match the game's layout");
+static_assert(sizeof(void*) != 4 || sizeof(LobbyRecord) == kRecordBytes, "must match the game's layout");
 
 LobbyRecord* Record(const VectorBase* v, std::int32_t i) {
     return static_cast<LobbyRecord*>(v->data) + i;

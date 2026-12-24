@@ -1,4 +1,6 @@
 #pragma once
+
+#if S3RE_WITH_TESTS
 // Test support for the CEvaLand area tests (ai_area_site_lists.cpp,
 // ai_area_events.cpp): a test map with land grid cells, area records with
 // random site trees, CEvaLand objects with per-player lists.
@@ -156,3 +158,5 @@ struct TestLand {
 };
 
 }  // namespace s3re::game::ai_test
+
+#endif  // S3RE_WITH_TESTS

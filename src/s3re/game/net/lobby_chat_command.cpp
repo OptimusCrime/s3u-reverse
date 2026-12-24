@@ -173,9 +173,9 @@ struct RunChatCommandFrame {
     msvc6::ObjectBytes<lobby::Group> emptyGroup;          // +0x1f4
 };
 #pragma pack(pop)
-static_assert(offsetof(RunChatCommandFrame, byte27) == 0x27 && offsetof(RunChatCommandFrame, byte6b) == 0x6b);
-static_assert(offsetof(RunChatCommandFrame, chat) == 0x70 && offsetof(RunChatCommandFrame, stringB4) == 0xb4);
-static_assert(offsetof(RunChatCommandFrame, group) == 0xd8 && offsetof(RunChatCommandFrame, emptyGroup) == 0x1f4);
+static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, byte27) == 0x27 && offsetof(RunChatCommandFrame, byte6b) == 0x6b));
+static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, chat) == 0x70 && offsetof(RunChatCommandFrame, stringB4) == 0xb4));
+static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, group) == 0xd8 && offsetof(RunChatCommandFrame, emptyGroup) == 0x1f4));
 // One of its strings, one of its allocator bytes.
 using FrameString = String RunChatCommandFrame::*;
 using FrameByte = std::uint8_t RunChatCommandFrame::*;

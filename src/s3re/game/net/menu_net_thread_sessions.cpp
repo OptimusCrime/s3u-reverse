@@ -290,7 +290,7 @@ union DescriptionFrame {
         SessionDescription desc;
     } enumerated;
 };
-static_assert(sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
+static_assert(sizeof(void*) != 4 || sizeof(DescriptionFrame) == 0x10 + kSessionDescBytes);
 
 using RefreshSessionListsFn = std::uint32_t(__fastcall*)(menus::CNetThread* self, void* edx);
 void __fastcall MenuCNetThread_RefreshSessionLists(menus::CNetThread* self, void* edx);

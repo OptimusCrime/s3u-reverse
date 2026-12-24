@@ -94,18 +94,18 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     // </generated methods>
 };
 #pragma pack(pop)
-static_assert(offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
-static_assert(offsetof(CSiedlerMainWindowFields, modifiers) == 0x14);
-static_assert(offsetof(CSiedlerMainWindowFields, active) == 0x1c);
-static_assert(offsetof(CSiedlerMainWindowFields, mouse_mode) == 0x20);
-static_assert(offsetof(CSiedlerMainWindowFields, signal_queue) == 0x25);
-static_assert(offsetof(CSiedlerMainWindowFields, cursor) == 0x2c);
-static_assert(offsetof(CSiedlerMainWindowFields, mouse_dx) == 0x34);
-static_assert(offsetof(CSiedlerMainWindowFields, lead_byte_waits) == 0x3c);
-static_assert(offsetof(CSiedlerMainWindowFields, mouse_surface) == 0x40);
-static_assert(offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
-static_assert(offsetof(CSiedlerMainWindowFields, cursor_cache) == 0x48);
-static_assert(sizeof(CSiedlerMainWindowFields) == 0xc8);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, modifiers) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, active) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_mode) == 0x20);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, signal_queue) == 0x25);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_dx) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, lead_byte_waits) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_surface) == 0x40);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor_cache) == 0x48);
+static_assert(sizeof(void*) != 4 || sizeof(CSiedlerMainWindowFields) == 0xc8);
 
 // The input message the window posts to the console queue (5 dwords; only
 // the bytes named here are written, the rest are the original's stack

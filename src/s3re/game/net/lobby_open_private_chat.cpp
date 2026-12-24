@@ -143,8 +143,8 @@ union OpenPrivateChatFrame {
     OpenPrivateChatInfo place;
 };
 #pragma pack(pop)
-static_assert(offsetof(OpenPrivateChatLocals, temporaryPlayer) == 0x188 && offsetof(OpenPrivateChatLocals, player) == 0x1dc);
-static_assert(offsetof(OpenPrivateChatLocals, third) == 0x2a4 && offsetof(OpenPrivateChatLocals, first) == 0x2c4);
+static_assert(sizeof(void*) != 4 || (offsetof(OpenPrivateChatLocals, temporaryPlayer) == 0x188 && offsetof(OpenPrivateChatLocals, player) == 0x1dc));
+static_assert(sizeof(void*) != 4 || (offsetof(OpenPrivateChatLocals, third) == 0x2a4 && offsetof(OpenPrivateChatLocals, first) == 0x2c4));
 static_assert(offsetof(OpenPrivateChatInfo, info) == 0x19c);
 
 void EraseAndFree(Cleanups& c, String* s) {
@@ -218,7 +218,7 @@ struct OpenPrivateChatArgs {
     const Player* partner;
     std::uint32_t a3;  // passed on in the CLMAddGroupToGroup sent to the partner
 };
-static_assert(sizeof(OpenPrivateChatArgs) == 0xc);
+static_assert(sizeof(void*) != 4 || sizeof(OpenPrivateChatArgs) == 0xc);
 
 void __fastcall OpenPrivateChatBody(LobbySession* self, OpenPrivateChatFrame* frame, const OpenPrivateChatArgs* args);
 

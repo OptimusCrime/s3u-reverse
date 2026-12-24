@@ -71,7 +71,7 @@ struct DpCaps {  // DPCAPS
 };
 #pragma pack(pop)
 static_assert(sizeof(DpCaps) == kCapsBytes);
-static_assert(sizeof(framework::SessionDescription) == kDescBytes);
+static_assert(sizeof(void*) != 4 || sizeof(framework::SessionDescription) == kDescBytes);
 
 
 

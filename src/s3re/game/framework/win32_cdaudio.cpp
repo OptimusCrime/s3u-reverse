@@ -75,7 +75,7 @@ void __fastcall Win32_ThrowMCIError(const char* text, const char* file, std::int
 namespace {
 
 using framework::CCDAudio;
-static_assert(offsetof(CCDAudio, notified) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, notified) == 0x14);
 
 constexpr std::uint32_t kMciSet = 0x80d;
 constexpr std::uint32_t kMciStop = 0x808;
@@ -121,13 +121,13 @@ struct OpenParameters {
     const char* elementName;
     const char* alias;
 };
-static_assert(sizeof(OpenParameters) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(OpenParameters) == 0x14);
 struct PlayParameters {
     void* callback;
     std::uint32_t from;
     std::uint32_t to;
 };
-static_assert(sizeof(PlayParameters) == 0x0c);
+static_assert(sizeof(void*) != 4 || sizeof(PlayParameters) == 0x0c);
 
 CCDAudio* AsCD(framework::CCDAudio* self) {
     return self;

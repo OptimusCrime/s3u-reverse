@@ -29,7 +29,7 @@ struct TextStyle {
     void** font;           // +0x10 a new(4) holder of the HFONT (cache entries only)
     TextStyle* next;       // +0x14 the next cache entry
 };
-static_assert(sizeof(TextStyle) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(TextStyle) == 0x18);
 
 // One piece of text with its position, size and style ("TextStueck").
 struct TextPiece {
@@ -42,8 +42,8 @@ struct TextPiece {
     std::int32_t ascent;    // +0x18 GetTextMetricsA tmAscent
     TextStyle style;        // +0x1c
 };
-static_assert(sizeof(TextPiece) == 0x34);
-static_assert(offsetof(TextPiece, style) == 0x1c);
+static_assert(sizeof(void*) != 4 || sizeof(TextPiece) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(TextPiece, style) == 0x1c);
 
 // The layout state while the text is read, and the chain of pieces.
 struct TextLayout {
@@ -65,17 +65,17 @@ struct TextLayout {
     std::uint8_t noMerge;     // +0x5d the next piece starts a new piece (no merging)
     std::uint8_t pad5e[2];
 };
-static_assert(sizeof(TextLayout) == 0x60);
-static_assert(offsetof(TextLayout, current) == 0x1c);
-static_assert(offsetof(TextLayout, lineAscent) == 0x4c);
-static_assert(offsetof(TextLayout, noMerge) == 0x5d);
+static_assert(sizeof(void*) != 4 || sizeof(TextLayout) == 0x60);
+static_assert(sizeof(void*) != 4 || offsetof(TextLayout, current) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(TextLayout, lineAscent) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(TextLayout, noMerge) == 0x5d);
 
 // The loaded file: a malloc'd copy of its bytes.
 struct FileData {
     char* bytes;          // +0x00
     std::int32_t size;    // +0x04
 };
-static_assert(sizeof(FileData) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(FileData) == 8);
 
 // cmy_scanning.cpp's tokenizer over a FileData it owns.
 struct Scanner {
@@ -87,7 +87,7 @@ struct Scanner {
     const char* blank;           // +0x14 the blank run before it
     std::int32_t blankLength;    // +0x18
 };
-static_assert(sizeof(Scanner) == 0x1c);
+static_assert(sizeof(void*) != 4 || sizeof(Scanner) == 0x1c);
 
 // cmy::impuls::Taktbar (RTTI; "clockable", vtable 0x65a900): what a Timer
 // ticks. A real C++ virtual class (docs/virtual_classes_plan.md).
@@ -111,8 +111,8 @@ struct Scroller : Taktbar {
     cmy::Timer timer;     // +0x18 (interval at +0x1c)
     std::uint8_t pad26[2];
 };
-static_assert(sizeof(Scroller) == 0x28);
-static_assert(offsetof(Scroller, timer) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(Scroller) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(Scroller, timer) == 0x18);
 
 // The text part of the credits view (CreditsView + 4).
 struct CreditsText {
@@ -121,7 +121,7 @@ struct CreditsText {
     TextLayout layout;       // +0x04
     Scroller* scroller;      // +0x64
 };
-static_assert(sizeof(CreditsText) == 0x68);
+static_assert(sizeof(void*) != 4 || sizeof(CreditsText) == 0x68);
 
 // The credits dialog's view: a surface, the text and the surface's size.
 struct CreditsView {
@@ -135,8 +135,8 @@ struct CreditsView {
     std::int32_t width;      // +0x6c the surface's (GetSurfaceDesc dwWidth)
     std::int32_t height;     // +0x70 (dwHeight)
 };
-static_assert(offsetof(CreditsView, width) == 0x6c);
-static_assert(offsetof(CreditsView, height) == 0x70);
+static_assert(sizeof(void*) != 4 || offsetof(CreditsView, width) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(CreditsView, height) == 0x70);
 
 #pragma pack(pop)
 

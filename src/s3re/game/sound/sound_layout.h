@@ -101,18 +101,18 @@ struct CSoundData : framework::CDirectSound {
     void SetVolume(std::int32_t volume);
     // </generated methods>
 };
-static_assert(offsetof(CSoundData, format) == 0x08);
-static_assert(offsetof(CSoundData, enabled) == 0x0c);
-static_assert(offsetof(CSoundData, folder) == 0x10);
-static_assert(offsetof(CSoundData, fileSizes) == 0x20);
-static_assert(offsetof(CSoundData, mappings) == 0x28);
-static_assert(offsetof(CSoundData, views) == 0x30);
-static_assert(offsetof(CSoundData, tables) == 0x38);
-static_assert(offsetof(CSoundData, effects) == 0x40);
-static_assert(offsetof(CSoundData, lastUse) == 0xc0);
-static_assert(offsetof(CSoundData, primary) == 0x140);
-static_assert(offsetof(CSoundData, unk148) == 0x148);
-static_assert(sizeof(CSoundData) == 0x14c);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, format) == 0x08);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, enabled) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, folder) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, fileSizes) == 0x20);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, mappings) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, views) == 0x30);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, tables) == 0x38);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, effects) == 0x40);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, lastUse) == 0xc0);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, primary) == 0x140);
+static_assert(sizeof(void*) != 4 || offsetof(CSoundData, unk148) == 0x148);
+static_assert(sizeof(void*) != 4 || sizeof(CSoundData) == 0x14c);
 
 #pragma pack(pop)
 

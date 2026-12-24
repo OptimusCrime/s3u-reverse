@@ -54,7 +54,7 @@ struct WString {
     // </generated methods>
 };
 #pragma pack(pop)
-static_assert(sizeof(WString) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(WString) == 16);
 
 // _Copy(n) (0x004289e0, with its continuation 0x00428a62).
 using WStringCopyFn = void(__fastcall*)(WString* self, void* edx, std::uint32_t n);

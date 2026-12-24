@@ -34,7 +34,7 @@ struct ShadowRecord {
     std::uint32_t fraction;  // +0x0c visible-height fraction, 16.16 (0x10000 = all)
     gfx::GfxDword sprite;    // +0x10
 };
-static_assert(sizeof(ShadowRecord) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(ShadowRecord) == 0x14);
 
 // A queued sprite (GfxDword::DrawSprite 0x5fadb0).
 struct SpriteRecord {
@@ -45,7 +45,7 @@ struct SpriteRecord {
     std::uint32_t colour_layer;  // +0x14 its ColourRecord, drawn right after it (0 = none)
     gfx::GfxDword sprite;        // +0x18
 };
-static_assert(sizeof(SpriteRecord) == 0x1c);
+static_assert(sizeof(void*) != 4 || sizeof(SpriteRecord) == 0x1c);
 
 // A queued player-colour layer (GfxDword::DrawColorIndexed 0x5fc5f0).
 struct ColourRecord {
@@ -54,7 +54,7 @@ struct ColourRecord {
     const std::uint16_t* palette;  // +0x0c the player's colours (CGraphicsData::PalettePointer 0x5fac10)
     gfx::GfxDword sprite;  // +0x10
 };
-static_assert(sizeof(ColourRecord) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(ColourRecord) == 0x14);
 
 constexpr std::size_t kDrawRows = 250;
 
@@ -196,54 +196,53 @@ struct CDrawer : framework::CGameDrawer {
 
 #pragma pack(pop)
 
-static_assert(sizeof(void*) == 4, "32-bit build only");
-static_assert(offsetof(CDrawer, window) == 0xc);
-static_assert(offsetof(CDrawer, unk0f0) == 0xf0);
-static_assert(offsetof(CDrawer, minimap_copied) == 0xf4);
-static_assert(offsetof(CDrawer, race_table) == 0x204);
-static_assert(offsetof(CDrawer, label_text) == 0x208);
-static_assert(offsetof(CDrawer, surface_descriptor) == 0x80);
-static_assert(offsetof(CDrawer, panel_redraw) == 0xf8);
-static_assert(offsetof(CDrawer, panel_buttons_redraw) == 0xfc);
-static_assert(offsetof(CDrawer, surface_descriptor.pitch) == 0x90);
-static_assert(offsetof(CDrawer, surface_descriptor.surface) == 0xa4);
-static_assert(offsetof(CDrawer, pixels_ec) == 0xec);
-static_assert(offsetof(CDrawer, shadows) == 0x20c);
-static_assert(offsetof(CDrawer, shadows.tails) == 0x13a8c);
-static_assert(offsetof(CDrawer, shadows.counts) == 0x13e74);
-static_assert(offsetof(CDrawer, shadows.used) == 0x1425c);
-static_assert(offsetof(CDrawer, sprites) == 0x14260);
-static_assert(offsetof(CDrawer, sprites.tails) == 0x4ad60);
-static_assert(offsetof(CDrawer, sprites.counts) == 0x4b148);
-static_assert(offsetof(CDrawer, sprites.used) == 0x4b530);
-static_assert(offsetof(CDrawer, colour_layers) == 0x4b534);
-static_assert(offsetof(CDrawer, colour_layers.tails) == 0x5edb4);
-static_assert(offsetof(CDrawer, colour_layers.counts) == 0x5f19c);
-static_assert(offsetof(CDrawer, colour_layers.used) == 0x5f584);
-static_assert(offsetof(CDrawer, ambient_left) == 0x5f588);
-static_assert(offsetof(CDrawer, ambient_right) == 0x5f5cc);
-static_assert(offsetof(CDrawer, ambient_count) == 0x5f610);
-static_assert(offsetof(CDrawer, graphics) == 0x5f6b8);
-static_assert(offsetof(CDrawer, sound) == 0x5f6bc);
-static_assert(offsetof(CDrawer, number_label) == 0x5f674);
-static_assert(offsetof(CDrawer, panel_text) == 0x5f684);
-static_assert(offsetof(CDrawer, panel) == 0x5f654);
-static_assert(offsetof(CDrawer, unk05f670) == 0x5f670);
-static_assert(offsetof(CDrawer, unk05f694) == 0x5f694);
-static_assert(offsetof(CDrawer, text_surface) == 0x5f6e0);
-static_assert(offsetof(CDrawer, primary_surface) == 0x5f6c0);
-static_assert(offsetof(CDrawer, surface_5f6cc) == 0x5f6cc);
-static_assert(offsetof(CDrawer, software_cursor) == 0x5f6d5);
-static_assert(offsetof(CDrawer, mouse_surface) == 0x5f6d8);
-static_assert(offsetof(CDrawer, cursor_id) == 0x5f6dc);
-static_assert(offsetof(CDrawer, unk05f6b4) == 0x5f6b4);
-static_assert(offsetof(CDrawer, draw_thread) == 0x5f6d0);
-static_assert(offsetof(CDrawer, lobby) == 0x5f6d4);
-static_assert(offsetof(CDrawer, flip_callback) == 0x5f6f8);
-static_assert(offsetof(CDrawer, flipping) == 0x5f6e4);
-static_assert(offsetof(CDrawer, landscape_view) == 0x5f6e8);
-static_assert(offsetof(CDrawer, landscape_blit) == 0x5f6fc);
-static_assert(sizeof(CDrawer) == 0x5f700);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0xc);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, unk0f0) == 0xf0);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, minimap_copied) == 0xf4);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, race_table) == 0x204);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, label_text) == 0x208);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, surface_descriptor) == 0x80);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, panel_redraw) == 0xf8);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, panel_buttons_redraw) == 0xfc);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, surface_descriptor.pitch) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, surface_descriptor.surface) == 0xa4);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, pixels_ec) == 0xec);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, shadows) == 0x20c);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, shadows.tails) == 0x13a8c);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, shadows.counts) == 0x13e74);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, shadows.used) == 0x1425c);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, sprites) == 0x14260);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, sprites.tails) == 0x4ad60);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, sprites.counts) == 0x4b148);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, sprites.used) == 0x4b530);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, colour_layers) == 0x4b534);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, colour_layers.tails) == 0x5edb4);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, colour_layers.counts) == 0x5f19c);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, colour_layers.used) == 0x5f584);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, ambient_left) == 0x5f588);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, ambient_right) == 0x5f5cc);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, ambient_count) == 0x5f610);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, graphics) == 0x5f6b8);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, sound) == 0x5f6bc);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, number_label) == 0x5f674);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, panel_text) == 0x5f684);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, panel) == 0x5f654);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, unk05f670) == 0x5f670);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, unk05f694) == 0x5f694);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, text_surface) == 0x5f6e0);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, primary_surface) == 0x5f6c0);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, surface_5f6cc) == 0x5f6cc);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, software_cursor) == 0x5f6d5);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, mouse_surface) == 0x5f6d8);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, cursor_id) == 0x5f6dc);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, unk05f6b4) == 0x5f6b4);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, draw_thread) == 0x5f6d0);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, lobby) == 0x5f6d4);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, flip_callback) == 0x5f6f8);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, flipping) == 0x5f6e4);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, landscape_view) == 0x5f6e8);
+static_assert(sizeof(void*) != 4 || offsetof(CDrawer, landscape_blit) == 0x5f6fc);
+static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0x5f700);
 
 #if S3RE_WITH_TESTS
 template <typename T>

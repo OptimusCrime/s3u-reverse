@@ -26,6 +26,6 @@ struct CStructuredException : CRunTimeError {
     CONTEXT context;          // +0x6c copy of the processor context
 };
 #pragma pack(pop)
-static_assert(sizeof(CStructuredException) == 0x338);
+static_assert(sizeof(void*) != 4 || sizeof(CStructuredException) == 0x338);
 
 }  // namespace s3re::game::framework

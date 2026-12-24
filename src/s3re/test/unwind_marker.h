@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // A throwing frame with an unwind action, for tests of catch (...) {
 // cleanup; throw; } and of EH states: `thrower` (which throws a game C++
 // exception) runs inside __try / __finally, and `marker` runs only when that
@@ -24,3 +26,5 @@ void ThrowUnwinding(Thrower thrower, Marker marker) {
 }
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

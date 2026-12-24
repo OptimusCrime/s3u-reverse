@@ -126,7 +126,7 @@ struct GetServersFrame {
 };
 #pragma pack(pop)
 static_assert(offsetof(GetServersFrame, nameAllocator) == 0x12);
-static_assert(offsetof(GetServersFrame, pair) == 0x3c && offsetof(GetServersFrame, list) == 0x5c);
+static_assert(sizeof(void*) != 4 || (offsetof(GetServersFrame, pair) == 0x3c && offsetof(GetServersFrame, list) == 0x5c));
 
 }  // namespace
 

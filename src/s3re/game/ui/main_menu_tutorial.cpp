@@ -119,7 +119,7 @@ constexpr std::uint32_t kCdPromptFlag = 1;
 constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandStartGame = 0x17;  // the command PostCommand sends (probably "start the game")
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
-static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
+static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
 // The static string "Tutorial\t1.map" (0x7a9648).
 String* TutorialMapName() { return &g_tutorialMapName.get(); }

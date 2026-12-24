@@ -57,10 +57,10 @@ struct CButton : ui::CControl {
     void SetChecked(std::uint32_t checked);
     // </generated methods>
 };
-static_assert(offsetof(CButton, press_functor) == 0x3c);
-static_assert(offsetof(CButton, command_id) == 0x44);
-static_assert(offsetof(CButton, pressed) == 0x49);
-static_assert(sizeof(CButton) == 0x70);
+static_assert(sizeof(void*) != 4 || offsetof(CButton, press_functor) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(CButton, command_id) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(CButton, pressed) == 0x49);
+static_assert(sizeof(void*) != 4 || sizeof(CButton) == 0x70);
 
 struct ListColumn {  // CListView::CColumn
     std::uint32_t index;          // 0x00
@@ -82,7 +82,7 @@ struct ListColumn {  // CListView::CColumn
     void SetTooltipTextId(std::uint32_t textId);
     // </generated methods>
 };
-static_assert(sizeof(ListColumn) == 0x20);
+static_assert(sizeof(void*) != 4 || sizeof(ListColumn) == 0x20);
 
 struct ListLine {  // CListView::CLine
     std::uint32_t index;        // 0x00
@@ -99,7 +99,7 @@ struct ListLine {  // CListView::CLine
     void Destroy();
     // </generated methods>
 };
-static_assert(sizeof(ListLine) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(ListLine) == 0x14);
 
 #pragma pack(pop)
 

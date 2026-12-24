@@ -13,7 +13,7 @@ struct MessageLink {
     watcom::SLink* next;
     std::uint32_t message[5];
 };
-static_assert(sizeof(MessageLink) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(MessageLink) == 0x18);
 #pragma pack(pop)
 
 }  // namespace s3re::game::ui

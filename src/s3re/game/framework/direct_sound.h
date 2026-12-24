@@ -20,7 +20,7 @@ struct SoundBufferDescription {
     std::uint32_t reserved;
     const WaveFormat* format;
 };
-static_assert(sizeof(SoundBufferDescription) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(SoundBufferDescription) == 0x14);
 
 // IDirectSoundBuffer.
 struct DirectSoundBuffer : IUnknownVirtuals {

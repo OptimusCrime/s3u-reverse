@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // Scripted GDI functions for differential tests of the UI text code
 // (CControl::ShowTooltip, later CStaticText and friends). FakeGdi points
 // S3.EXE's import address table slots of SelectObject,
@@ -61,3 +63,5 @@ public:
 };
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

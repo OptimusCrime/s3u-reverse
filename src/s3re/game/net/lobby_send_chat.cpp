@@ -122,8 +122,8 @@ struct SendChatFrame {
     msvc6::ObjectBytes<lobby::Group> group;  // +0x74
 };
 #pragma pack(pop)
-static_assert(offsetof(SendChatFrame, partAllocator) == 0x0b && offsetof(SendChatFrame, index) == 0x20);
-static_assert(offsetof(SendChatFrame, joined) == 0x54 && offsetof(SendChatFrame, group) == 0x74);
+static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, partAllocator) == 0x0b && offsetof(SendChatFrame, index) == 0x20));
+static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, joined) == 0x54 && offsetof(SendChatFrame, group) == 0x74));
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));

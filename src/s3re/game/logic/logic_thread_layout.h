@@ -42,8 +42,8 @@ struct MessageQueue : framework::CWin32Waitable {
     framework::CCriticalSection* lock;                // +0x2c the CRITICAL_SECTION of both ends
     std::int32_t peak;         // +0x30 largest count so far (Push)
 };
-static_assert(offsetof(MessageQueue, event) == 0x28);
-static_assert(offsetof(MessageQueue, peak) == 0x30);
+static_assert(sizeof(void*) != 4 || offsetof(MessageQueue, event) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(MessageQueue, peak) == 0x30);
 
 struct CLogicThread : framework::CGameThread {
     CLogicThread();                             // 0x53c5e0
@@ -198,61 +198,60 @@ struct CLogicThread : framework::CGameThread {
 
 #pragma pack(pop)
 
-static_assert(sizeof(void*) == 4, "32-bit build only");
-static_assert(offsetof(CLogicThread, group_selection_changed) == 0x4c);
-static_assert(offsetof(CLogicThread, tick) == 0x70);
-static_assert(offsetof(CLogicThread, idle_steps) == 0x74);
-static_assert(offsetof(CLogicThread, mouse_x) == 0x44);
-static_assert(offsetof(CLogicThread, tooltip) == 0x54);
-static_assert(offsetof(CLogicThread, hover_state) == 0x78);
-static_assert(offsetof(CLogicThread, hover_y) == 0x80);
-static_assert(offsetof(CLogicThread, area_low) == 0x90);
-static_assert(offsetof(CLogicThread, pause_state) == 0x220);
-static_assert(offsetof(CLogicThread, chat_text) == 0x3f8);
-static_assert(offsetof(CLogicThread, chat_open) == 0x408);
-static_assert(offsetof(CLogicThread, chat_dirty) == 0x410);
-static_assert(offsetof(CLogicThread, step_time) == 0x650);
-static_assert(offsetof(CLogicThread, volume) == 0x664);
-static_assert(offsetof(CLogicThread, pending_ui_refresh) == 0x84);
-static_assert(offsetof(CLogicThread, save_request_tick) == 0x224);
-static_assert(offsetof(CLogicThread, player_flags) == 0x235);
-static_assert(offsetof(CLogicThread, game_finished) == 0x234);
-static_assert(offsetof(CLogicThread, music_stopped) == 0x654);
-static_assert(offsetof(CLogicThread, music_playlist) == 0x660);
-static_assert(offsetof(CLogicThread, last_game_end_check) == 0x24c);
-static_assert(offsetof(CLogicThread, save_slot_captions) == 0x250);
-static_assert(offsetof(CLogicThread, computer_players) == 0x350);
-static_assert(offsetof(CLogicThread, step) == 0x3b0);
-static_assert(offsetof(CLogicThread, granted_step) == 0x3b4);
-static_assert(offsetof(CLogicThread, desync_detected) == 0x675);
-static_assert(offsetof(MessageQueue, buffer) == 0x14);
-static_assert(offsetof(MessageQueue, lock) == 0x2c);
-static_assert(sizeof(MessageQueue) == 0x34);
-static_assert(offsetof(CLogicThread, world) == 0x3a0);
-static_assert(offsetof(CLogicThread, toNet) == 0x3c4);
-static_assert(offsetof(CLogicThread, setup_3a8) == 0x3a8);
-static_assert(offsetof(CLogicThread, setup_3b8) == 0x3b8);
-static_assert(offsetof(CLogicThread, ui_events) == 0x3c0);
-static_assert(offsetof(CLogicThread, draw_slot) == 0x3cc);
-static_assert(offsetof(CLogicThread, draw_request_event) == 0x3d8);
-static_assert(offsetof(CLogicThread, messages) == 0x414);
-static_assert(offsetof(CLogicThread, message_count) == 0x644);
-static_assert(offsetof(CLogicThread, message_index) == 0x648);
-static_assert(offsetof(CLogicThread, lobby) == 0x66c);
-static_assert(offsetof(CLogicThread, lobby_client) == 0x670);
-static_assert(offsetof(CLogicThread, fromNet) == 0x3c8);
-static_assert(offsetof(CLogicThread, ui_events) == 0x3c0);
-static_assert(offsetof(CLogicThread, pause_state) == 0x220);
-static_assert(offsetof(CLogicThread, start_state) == 0x3ac);
-static_assert(offsetof(CLogicThread, timer) == 0x3bc);
-static_assert(offsetof(CLogicThread, wait_set) == 0x3dc);
-static_assert(offsetof(CLogicThread, step_time) == 0x650);
-static_assert(offsetof(CLogicThread, unk06c) == 0x6c);
-static_assert(offsetof(CLogicThread, published_panel_values) == 0x21c);
-static_assert(offsetof(CLogicThread, panel_value_count) == 0x218);
-static_assert(offsetof(CLogicThread, caption_args) == 0x5c);
-static_assert(offsetof(CLogicThread, chart_shown) == 0x230);
-static_assert(offsetof(CLogicThread, unk668) == 0x668);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, group_selection_changed) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, tick) == 0x70);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, idle_steps) == 0x74);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, mouse_x) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, tooltip) == 0x54);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, hover_state) == 0x78);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, hover_y) == 0x80);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, area_low) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, pause_state) == 0x220);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, chat_text) == 0x3f8);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, chat_open) == 0x408);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, chat_dirty) == 0x410);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, step_time) == 0x650);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, volume) == 0x664);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, pending_ui_refresh) == 0x84);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, save_request_tick) == 0x224);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, player_flags) == 0x235);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, game_finished) == 0x234);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, music_stopped) == 0x654);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, music_playlist) == 0x660);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, last_game_end_check) == 0x24c);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, save_slot_captions) == 0x250);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, computer_players) == 0x350);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, step) == 0x3b0);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, granted_step) == 0x3b4);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, desync_detected) == 0x675);
+static_assert(sizeof(void*) != 4 || offsetof(MessageQueue, buffer) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(MessageQueue, lock) == 0x2c);
+static_assert(sizeof(void*) != 4 || sizeof(MessageQueue) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, world) == 0x3a0);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, toNet) == 0x3c4);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, setup_3a8) == 0x3a8);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, setup_3b8) == 0x3b8);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, ui_events) == 0x3c0);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, draw_slot) == 0x3cc);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, draw_request_event) == 0x3d8);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, messages) == 0x414);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, message_count) == 0x644);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, message_index) == 0x648);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, lobby) == 0x66c);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, lobby_client) == 0x670);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, fromNet) == 0x3c8);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, ui_events) == 0x3c0);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, pause_state) == 0x220);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, start_state) == 0x3ac);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, timer) == 0x3bc);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, wait_set) == 0x3dc);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, step_time) == 0x650);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, unk06c) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, published_panel_values) == 0x21c);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, panel_value_count) == 0x218);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, caption_args) == 0x5c);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, chart_shown) == 0x230);
+static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, unk668) == 0x668);
 
 #if S3RE_WITH_TESTS
 // The logic thread fields of a CLogicThread pointer or of a test buffer.

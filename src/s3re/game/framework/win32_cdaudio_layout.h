@@ -41,8 +41,8 @@ struct CCDAudio {
     void Stop();
     // </generated methods>
 };
-static_assert(offsetof(CCDAudio, instance) == 0x04);
-static_assert(sizeof(CCDAudio) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, instance) == 0x04);
+static_assert(sizeof(void*) != 4 || sizeof(CCDAudio) == 0x18);
 
 #pragma pack(pop)
 

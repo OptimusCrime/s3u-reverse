@@ -124,25 +124,25 @@ struct DirkPlayer {
     std::uint32_t GetRequestStamp() const;
     // </generated methods>
 };
-static_assert(sizeof(DirkPlayer) == 0xcc);
-static_assert(offsetof(DirkPlayer, id04) == 0x04);
-static_assert(offsetof(DirkPlayer, version) == 0x08);
-static_assert(offsetof(DirkPlayer, value10) == 0x10);
-static_assert(offsetof(DirkPlayer, is_local) == 0x0c);
-static_assert(offsetof(DirkPlayer, text18) == 0x18);
-static_assert(offsetof(DirkPlayer, wtext28) == 0x28);
-static_assert(offsetof(DirkPlayer, flag54) == 0x54);
-static_assert(offsetof(DirkPlayer, race6c) == 0x6c);
-static_assert(offsetof(DirkPlayer, ping_count) == 0x78);
-static_assert(offsetof(DirkPlayer, ping_times) == 0x7c);
-static_assert(offsetof(DirkPlayer, ping_next) == 0xa4);
-static_assert(offsetof(DirkPlayer, clan) == 0xb8);
-static_assert(offsetof(DirkPlayer, type) == 0x5c);
-static_assert(offsetof(DirkPlayer, race) == 0x64);
-static_assert(offsetof(DirkPlayer, race_byte) == 0x68);
-static_assert(offsetof(DirkPlayer, saved_values) == 0xa8);
-static_assert(offsetof(DirkPlayer, colour) == 0xb4);
-static_assert(offsetof(DirkPlayer, textBC) == 0xbc);
+static_assert(sizeof(void*) != 4 || sizeof(DirkPlayer) == 0xcc);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, id04) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, version) == 0x08);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, value10) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, is_local) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, text18) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, wtext28) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, flag54) == 0x54);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, race6c) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, ping_count) == 0x78);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, ping_times) == 0x7c);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, ping_next) == 0xa4);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, clan) == 0xb8);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, type) == 0x5c);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, race) == 0x64);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, race_byte) == 0x68);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, saved_values) == 0xa8);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, colour) == 0xb4);
+static_assert(sizeof(void*) != 4 || offsetof(DirkPlayer, textBC) == 0xbc);
 
 // The player setups of the game settings (their element access is inlined into
 // GameSettings::PlayerSetup 0x4351e0 and SaveSetup 0x433490,
@@ -169,9 +169,9 @@ struct CTeam {
     void PlaceWaitingPlayers();
     // </generated methods>
 };
-static_assert(sizeof(CTeam) == 0x40);
+static_assert(sizeof(void*) != 4 || sizeof(CTeam) == 0x40);
 static_assert(offsetof(CTeam, player_ids) == 0x08);
-static_assert(offsetof(CTeam, players) == 0x24);
+static_assert(sizeof(void*) != 4 || offsetof(CTeam, players) == 0x24);
 
 using TeamVector = watcom::WCValSortedVector<CTeam>;  // sorted by id
 
@@ -282,29 +282,29 @@ struct GameSettings {
     std::uint8_t AreSlotInfosRequested() const;
     // </generated methods>
 };
-static_assert(offsetof(GameSettings, is_savegame) == 0x28);
-static_assert(offsetof(GameSettings, by_clan) == 0x2b);
-static_assert(offsetof(GameSettings, map_name) == 0x2c);
-static_assert(offsetof(GameSettings, teams) == 0x3c);
-static_assert(offsetof(GameSettings, is_host) == 0x7c);
-static_assert(offsetof(GameSettings, net_ids) == 0x90);
-static_assert(offsetof(GameSettings, local_net_id) == 0xac);
-static_assert(offsetof(GameSettings, saved_tick) == 0xc0);
-static_assert(offsetof(GameSettings, saved_seed) == 0xc4);
-static_assert(offsetof(GameSettings, player_setups) == 0x58);
-static_assert(offsetof(GameSettings, player_setups) + offsetof(PlayerSetupVector, length) == 0x6c);
-static_assert(offsetof(GameSettings, start_goods) == 0x74);
-static_assert(offsetof(GameSettings, local_player_id) == 0x78);
-static_assert(offsetof(GameSettings, map_file) == 0x84);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, is_savegame) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, by_clan) == 0x2b);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, map_name) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, teams) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, is_host) == 0x7c);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, net_ids) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, local_net_id) == 0xac);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, saved_tick) == 0xc0);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, saved_seed) == 0xc4);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, player_setups) == 0x58);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, player_setups) + offsetof(PlayerSetupVector, length) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, start_goods) == 0x74);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, local_player_id) == 0x78);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, map_file) == 0x84);
 static_assert(offsetof(GameSettings, string18) == 0x18);
-static_assert(offsetof(GameSettings, value80) == 0x80);
-static_assert(offsetof(GameSettings, slot_infos_requested) == 0x8c);
-static_assert(offsetof(GameSettings, seed) == 0x88);
-static_assert(offsetof(GameSettings, game_guid) == 0xb0);
-static_assert(offsetof(GameSettings, valueC8) == 0xc8);
-static_assert(offsetof(GameSettings, randomRaceAmazons) == 0xcc);
-static_assert(offsetof(GameSettings, goods_objective) == 0xcd);
-static_assert(offsetof(GameSettings, ngo_timeout) == 0xd0);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, value80) == 0x80);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, slot_infos_requested) == 0x8c);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, seed) == 0x88);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, game_guid) == 0xb0);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, valueC8) == 0xc8);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, randomRaceAmazons) == 0xcc);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, goods_objective) == 0xcd);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, ngo_timeout) == 0xd0);
 
 // The slot message's data as the caller copies it onto the stack: the
 // by-value argument of GameSettings_ApplySlotInfo 0x437080

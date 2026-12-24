@@ -22,8 +22,8 @@ struct MessageLine {
     std::uint8_t pad19[3];
 };
 #pragma pack(pop)
-static_assert(sizeof(MessageLine) == 0x1c);
-static_assert(offsetof(MessageLine, lifetime) == 0x10);
-static_assert(offsetof(MessageLine, dirty) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(MessageLine) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(MessageLine, lifetime) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(MessageLine, dirty) == 0x18);
 
 }  // namespace s3re::game

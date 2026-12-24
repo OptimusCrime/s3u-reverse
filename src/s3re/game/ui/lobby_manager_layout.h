@@ -24,12 +24,12 @@ struct TextDictionary : watcom::SkipNonTempBase {
     std::uint32_t lookup_key;    // 0x78 the key a lookup is made with
     msvc6::String lookup_value;  // 0x7c
 };
-static_assert(sizeof(TextDictionary) == 0x8c);
+static_assert(sizeof(void*) != 4 || sizeof(TextDictionary) == 0x8c);
 
 // WCValSkipListDict<unsigned, WCValOrderedVector<String>>: their arguments.
 // (the key a lookup is made with at 0x78, its value at 0x7c)
 using TextListDictionary = watcom::SkipListDict<watcom::VectorBase>;
-static_assert(sizeof(TextListDictionary) == 0x98);
+static_assert(sizeof(void*) != 4 || sizeof(TextListDictionary) == 0x98);
 
 struct CLobbyManager {
     explicit CLobbyManager(lobby::LobbyClient* client);  // 0x4506c0
@@ -111,16 +111,16 @@ struct CLobbyManager {
     std::uint32_t GetState() const;
     // </generated methods>
 };
-static_assert(offsetof(CLobbyManager, chat_group) == 0x490);
-static_assert(offsetof(CLobbyManager, zone_groups) == 0x6c8);
-static_assert(offsetof(CLobbyManager, game_group) == 0x6e8);
-static_assert(offsetof(CLobbyManager, game_groups) == 0x804);
-static_assert(offsetof(CLobbyManager, group_a5c) == 0xa5c);
-static_assert(offsetof(CLobbyManager, last_chat_password) == 0xdb4);
-static_assert(offsetof(CLobbyManager, entries) == 0xde4);
-static_assert(offsetof(CLobbyManager, selected_index) == 0xe00);
-static_assert(offsetof(CLobbyManager, text_lists) == 0xe90);
-static_assert(offsetof(CLobbyManager, selected_key) == 0xf28);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, chat_group) == 0x490);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, zone_groups) == 0x6c8);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, game_group) == 0x6e8);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, game_groups) == 0x804);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, group_a5c) == 0xa5c);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, last_chat_password) == 0xdb4);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, entries) == 0xde4);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, selected_index) == 0xe00);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, text_lists) == 0xe90);
+static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, selected_key) == 0xf28);
 
 #pragma pack(pop)
 

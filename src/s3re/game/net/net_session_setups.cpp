@@ -142,7 +142,7 @@ S3RE_HOOK(0x004718b0, CNetSession_SendPlayerSetups,decltype(&CNetSession_SendPla
 // dialogs show the host's settings; with `closed` as the message that the
 // session is closed for joining.
 void __fastcall CNetSession_SendPlayerSetups(net::NetSession* self, void*, std::uint32_t closed) {
-    static_assert(sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
+    static_assert(sizeof(void*) != 4 || sizeof(SendFrame) == 4 + kSetupBytes + kPacketBytes);
     SendFrame frame{};
     DirkPlayer* const setup = &frame.setup;
     setup->Construct();

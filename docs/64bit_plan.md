@@ -1,0 +1,57 @@
+# 64-bit build: plan and rules
+
+Goal: `s3re.exe` as a 64-bit Windows program that behaves exactly like the 32-bit
+one, checked by the same whole-game checks against the original. It is the last
+step before the portable layer and macOS (which has no 32-bit programs).
+
+Only the direct build becomes 64-bit. The injected build (s3re.dll in S3.EXE), the
+emulator specs and the in-process tests stay 32-bit: they need the original's code.
+They keep testing the same source files, so **the 32-bit builds must not change**.
+
+Build: `cmake --preset x64`, `cmake --build --preset x64-release` ->
+`build/x64/bin/Release/s3re.exe`. Quick check without a build (about a minute, all
+files; a filter makes it seconds): `python tools/x64_survey.py [filter] [--jobs N]`,
+full list in `build/x64-survey.txt`.
+
+## Stages
+
+1. **Compiles.** Start (2026-12-24): after the layout checks and test headers were
+   made 32-bit only, 673 of 815 files.
+2. **Runs with low addresses.** The program is linked `/LARGEADDRESSAWARE:NO`: every
+   address is below 2 GB, so a pointer still kept in 32 bits somewhere works. This
+   separates layout errors (sizes, offsets) from cut pointers. Done when the replays,
+   savegames, random maps and menus are identical to the original.
+3. **Runs with high addresses** (`S3RE_HIGH_ADDRESSES`): the default base and heap are
+   above 4 GB, so every pointer kept in 32 bits faults. Same checks again.
+4. **No packed pointers.** Structs that are only in memory lose `#pragma pack(1)` where
+   that misaligns pointers; only structs in files and on the network keep it.
+
+## What differs, and the rule for each
+
+| 32-bit habit | Rule |
+|---|---|
+| A layout check (`static_assert(sizeof(X) == 0x18)`) of a struct with pointers | `sizeof(void*) != 4 \|\| ...`; one of a struct that goes into a file, a network message or the determinism trace must hold in 64-bit too: then the struct needs fixed-size fields, never the check loosened |
+| A pointer or handle in a `std::uint32_t` / `std::int32_t` | its real pointer type; if it is a number *or* a pointer (window LONG, message parameter), `std::uintptr_t` |
+| `static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p))` | silent in every warning level: search for it. Differences of two pointers are fine |
+| `reinterpret_cast<std::uint32_t*>(x)` on something holding pointers | the real type |
+| A literal byte count for an object with pointers (`OperatorNew(0x58)`, `kNodeBytes = 0x10`, `memset(p, 0, 0x1c)`, `n * 4`) | `sizeof(Type)`, equal to the literal in 32-bit |
+| An offset into such an object (`RawAt<T>(p, 0x14)`) | the member |
+| A structure or index computed by the original from the pointer size (`>> 2`, `/ 4`) | `sizeof(T)` / pointer difference |
+| Assembler (`__asm`, naked) | plain C++ for the 64-bit build; the 32-bit version stays for the tests where it models registers |
+| `long`, `LONG` for pointers in Windows calls | the `Ptr` functions (`SetWindowLongPtr`), `UINT_PTR`, `LPARAM` |
+| Data from S3.EXE (tables, variables) | 32-bit words in the data file; widened to our types at start (host/) |
+| SEH frames, throw infos, MSVC 6 class data | real C++ `throw` / `catch` on the real classes |
+| x87 code | SSE2 doubles; the same results at 53 bits (`docs/reimplementation_notes.md`) |
+
+A 64-bit difference in the source is `#ifdef _WIN64` only where the two builds must
+really differ; prefer one spelling that is right in both (`sizeof`, real types).
+
+## Checks
+
+- 32-bit unchanged: keep a direct build from before the batch and run
+  `python tools/compare_builds.py <before> <after>`: no function differs, or each
+  difference is read and the function's emulator spec and in-process tests pass.
+  Data that moved shows up as a different constant; that is no difference.
+- 64-bit: the survey for the files touched, later the whole-game checks with
+  `--build x64/Release`.
+- Per batch both injected builds (debug, release) still compile.

@@ -1,5 +1,7 @@
 #pragma once
 
+#if S3RE_WITH_TESTS
+
 // How the tests of the old iostream library's host versions
 // (host_crt_iostream_tests.cpp, host_crt_iostream_parts_tests.cpp) call a
 // function: by its S3.EXE address or by the slot of the vtable the object
@@ -45,3 +47,5 @@ R CallCdecl(std::uintptr_t address, A... args) {
 }
 
 }  // namespace s3re::msvc6::old_ios
+
+#endif  // S3RE_WITH_TESTS

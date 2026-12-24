@@ -23,7 +23,9 @@
 #include <windows.h>
 #include <detours.h>
 
+#if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
 static_assert(sizeof(void*) == 4, "s3re.dll must be built as 32-bit x86");
+#endif
 
 namespace {
 

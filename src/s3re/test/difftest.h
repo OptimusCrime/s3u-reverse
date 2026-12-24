@@ -140,6 +140,7 @@ private:
 // function; they are never freed.
 std::uintptr_t ReturningZero(std::uintptr_t function, std::size_t stackBytes, bool callerCleans = false);
 
+#ifndef _WIN64  // (x64 has one calling convention)
 // A function as the function type of a test's table, where that differs from
 // its own only in how the object pointer is declared, or in returning
 // nothing (then the table's function returns 0).
@@ -193,6 +194,7 @@ private:
     }
     std::uintptr_t address_;
 };
+#endif
 
 // The parameter type of a comparison's original function, which takes the
 // type of ours.

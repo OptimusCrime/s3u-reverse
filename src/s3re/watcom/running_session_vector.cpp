@@ -73,7 +73,7 @@ constexpr std::uint32_t kCopyAll = 0xffffffff;  // the length the element copy p
 constexpr std::uint8_t kFrozen = 0xff;
 
 using RunningSession = game::framework::CRunningSession;
-static_assert(sizeof(RunningSession) == kElementBytes);
+static_assert(sizeof(void*) != 4 || sizeof(RunningSession) == kElementBytes);
 
 // The element at index of a block.
 RunningSession* Element(void* data, std::int32_t i) {

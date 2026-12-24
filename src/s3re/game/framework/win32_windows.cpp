@@ -123,8 +123,8 @@ struct WindowClass {
     const char* className;    // +0x24
 };
 #pragma pack(pop)
-static_assert(sizeof(CreateStruct) == 0x30);
-static_assert(sizeof(WindowClass) == 0x28);
+static_assert(sizeof(void*) != 4 || sizeof(CreateStruct) == 0x30);
+static_assert(sizeof(void*) != 4 || sizeof(WindowClass) == 0x28);
 
 constexpr std::uintptr_t kCreateEx = 0x0060ff00;
 S3RE_CODE_CONSTANT std::uintptr_t kStaticWindowProc = S3RE_CODE(0x00610040, Win32_CWindow_StaticWindowProc);

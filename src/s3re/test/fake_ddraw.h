@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // Scripted DirectDraw for differential tests of the DirectDraw wrappers
 // and the drawer code (directx_draw.cpp, the CGameDrawer/CDrawer members):
 // fake COM objects (one IDirectDraw2, surfaces, palettes) whose every
@@ -94,3 +96,5 @@ FakeDDraw& ActiveDDraw();
 std::uint32_t DDrawLogPointer(const void* p);
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

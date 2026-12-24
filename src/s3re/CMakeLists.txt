@@ -965,6 +965,9 @@ if(S3RE_DIRECT_CALLS)
     # No original code to compare with: the tests are left out. What is left
     # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests(_safeseh\\.asm|\\.cpp)$")
+    if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
+        list(FILTER S3RE_SOURCES EXCLUDE REGEX "_safeseh\\.asm$")
+    endif()
     add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h)
     target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
     set_source_files_properties(../host/host_main.cpp PROPERTIES COMPILE_DEFINITIONS
@@ -973,7 +976,20 @@ if(S3RE_DIRECT_CALLS)
     target_link_libraries(s3re PRIVATE bcrypt winmm rpcrt4 stb_vorbis)
     # The options of s3re_host.exe (src/host/CMakeLists.txt says why), but
     # for the base: away from S3.EXE's range, which stays inaccessible.
-    target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /SAFESEH:NO /MANIFESTUAC:NO)
+    if(CMAKE_SIZEOF_VOID_P EQUAL 4)
+        target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /SAFESEH:NO /MANIFESTUAC:NO)
+    else()
+        # 64-bit (docs/64bit_plan.md). Until every pointer kept in 32 bits is
+        # found the program stays below 2 GB, where such a pointer still works.
+        option(S3RE_HIGH_ADDRESSES "64-bit: allow addresses above 4 GB" OFF)
+        if(S3RE_HIGH_ADDRESSES)
+            target_link_options(s3re PRIVATE /MANIFESTUAC:NO)
+        else()
+            target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /LARGEADDRESSAWARE:NO /MANIFESTUAC:NO)
+        endif()
+        # A pointer cut to 32 bits, or made from them, is an error.
+        target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)
+    endif()
 else()
     add_library(s3re SHARED ${S3RE_SOURCES})
 endif()

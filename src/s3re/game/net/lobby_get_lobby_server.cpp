@@ -135,8 +135,8 @@ struct GetLobbyServerFrame {
     String text;                                 // +0x64
 };
 #pragma pack(pop)
-static_assert(offsetof(GetLobbyServerFrame, server) == 0x34 && offsetof(GetLobbyServerFrame, text) == 0x64);
-static_assert(offsetof(GetLobbyServerFrame, request) + offsetof(RequestPlace, message) == 0x40);
+static_assert(sizeof(void*) != 4 || (offsetof(GetLobbyServerFrame, server) == 0x34 && offsetof(GetLobbyServerFrame, text) == 0x64));
+static_assert(sizeof(void*) != 4 || offsetof(GetLobbyServerFrame, request) + offsetof(RequestPlace, message) == 0x40);
 
 std::uint32_t __fastcall FreeBlock(void* block, void*) {
     return msvc6::GameOperatorDelete(block);

@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // A deterministic scene for in-process differential tests of members that
 // allocate, call COM interfaces and throw (session-r15).
 //
@@ -224,3 +226,5 @@ void PutRandomString(Rng& rng, std::size_t offset, std::size_t bufferOffset);
 void PutText(Rng& rng, std::size_t offset);
 
 }  // namespace s3re::test::scene
+
+#endif  // !_WIN64

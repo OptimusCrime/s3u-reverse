@@ -1,5 +1,7 @@
 #pragma once
 
+#if S3RE_WITH_TESTS
+
 // Test bench of CLogicThread::ExecuteCommands (0x535990): the differential
 // tests of every command group (execute_commands*.cpp) run the whole
 // function, the original through its trampoline and ours, on two
@@ -401,3 +403,5 @@ private:
 }  // namespace commands::bench
 
 }  // namespace s3re::game
+
+#endif  // S3RE_WITH_TESTS

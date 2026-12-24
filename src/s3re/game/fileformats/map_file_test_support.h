@@ -1,5 +1,7 @@
 #pragma once
 
+#if S3RE_WITH_TESTS
+
 // Helpers of the CMapFile tests (map_file_tests.cpp, load_save_game_tests.cpp,
 // map_file_open_tests.cpp): building and dropping CMapFile objects with the
 // original members, the random state skip-list inserts consume, comparing
@@ -334,3 +336,5 @@ inline std::uint32_t ComputeChecksum(const std::vector<std::uint8_t>& file) {
 
 
 }  // namespace s3re::game::mapfile_test
+
+#endif  // S3RE_WITH_TESTS

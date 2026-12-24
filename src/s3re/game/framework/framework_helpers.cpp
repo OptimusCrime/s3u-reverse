@@ -95,7 +95,7 @@ struct CreditsTextStyle {
     std::uint32_t unk10;   // +0x10
     std::uint32_t unk14;   // +0x14
 };
-static_assert(offsetof(CreditsTextStyle, unk14) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CreditsTextStyle, unk14) == 0x14);
 
 // The network helper record destroyed by 0x49ec80 (members only).
 struct NetHelpRecord {
@@ -107,9 +107,9 @@ struct NetHelpRecord {
     msvc6::String textBc;        // +0xbc
 };
 static_assert(offsetof(NetHelpRecord, text18) == 0x18);
-static_assert(offsetof(NetHelpRecord, wide28) == 0x28);
-static_assert(offsetof(NetHelpRecord, vector38) == 0x38);
-static_assert(offsetof(NetHelpRecord, textBc) == 0xbc);
+static_assert(sizeof(void*) != 4 || offsetof(NetHelpRecord, wide28) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(NetHelpRecord, vector38) == 0x38);
+static_assert(sizeof(void*) != 4 || offsetof(NetHelpRecord, textBc) == 0xbc);
 #pragma pack(pop)
 
 }  // namespace

@@ -143,7 +143,7 @@ struct KeyedLines {
     Dword key;
     StringVector lines;
 };
-static_assert(offsetof(KeyedLines, lines) == 4);
+static_assert(sizeof(void*) != 4 || offsetof(KeyedLines, lines) == 4);
 
 void Refresh(CLobbyManager* self, GroupVector& groups, Group* group) {
     self->RefreshGroupFromVector(&groups, group);

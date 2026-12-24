@@ -51,7 +51,7 @@ struct VectorBase : PtrVector {
     // The elements' ==, by their addresses.
     std::uint32_t EqualElements(const void* a, const void* b) { return Virtual().Equals(a, b); }
 };
-static_assert(sizeof(VectorBase) == 0x1c, "must match the game's layout");
+static_assert(sizeof(void*) != 4 || sizeof(VectorBase) == 0x1c, "must match the game's layout");
 
 // A vector that knows its elements' class.
 template <typename T>

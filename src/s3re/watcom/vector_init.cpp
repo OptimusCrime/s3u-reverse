@@ -70,18 +70,18 @@ void InitUpTo(VectorBase* self, std::int32_t n) {
 }
 
 // The element sizes of the original's copies of the template.
-static_assert(sizeof(game::ListColumn) == 0x20 && sizeof(game::ListLine) == 0x14);
-static_assert(sizeof(game::DirkPlayer) == 0xcc && sizeof(game::CTeam) == 0x40);
-static_assert(sizeof(game::framework::CRunningSession) == 0x60 && sizeof(game::framework::CConnectionShortcut) == 0x40);
-static_assert(sizeof(game::lobby::StatusMessage) == 0xc && sizeof(game::lobby::ChatMessage) == 0x20);
-static_assert(sizeof(game::lobby::PrivateChat) == 0x17c && sizeof(game::lobby::Group) == 0x11c);
-static_assert(sizeof(game::lobby::Player) == 0x54 && sizeof(game::lobby::SocketAddress) == 0x24);
-static_assert(sizeof(game::lobby::ImageDescription) == 0x18 && sizeof(game::framework::CLMMessageBlock) == 0x24);
-static_assert(sizeof(game::lobby::GamePlayerStatus) == 0x18 && sizeof(game::framework::CLMGeneric) == 0x14);
-static_assert(sizeof(game::framework::CLobbyServer) == 0x20 && sizeof(game::framework::SessionPlayerIndex) == 0x8);
-static_assert(sizeof(game::ddraw::SurfaceDesc) == 0x6c && sizeof(game::framework::DirectDrawDevice) == 0x30);
-static_assert(sizeof(game::lobby_protocol::PlayerIndex) == 0xc && sizeof(game::lobby::ServerData) == 0x20);
-static_assert(sizeof(msvc6::String) == 0x10);
+static_assert(sizeof(void*) != 4 || (sizeof(game::ListColumn) == 0x20 && sizeof(game::ListLine) == 0x14));
+static_assert(sizeof(void*) != 4 || (sizeof(game::DirkPlayer) == 0xcc && sizeof(game::CTeam) == 0x40));
+static_assert(sizeof(void*) != 4 || (sizeof(game::framework::CRunningSession) == 0x60 && sizeof(game::framework::CConnectionShortcut) == 0x40));
+static_assert(sizeof(void*) != 4 || (sizeof(game::lobby::StatusMessage) == 0xc && sizeof(game::lobby::ChatMessage) == 0x20));
+static_assert(sizeof(void*) != 4 || (sizeof(game::lobby::PrivateChat) == 0x17c && sizeof(game::lobby::Group) == 0x11c));
+static_assert(sizeof(void*) != 4 || (sizeof(game::lobby::Player) == 0x54 && sizeof(game::lobby::SocketAddress) == 0x24));
+static_assert(sizeof(void*) != 4 || (sizeof(game::lobby::ImageDescription) == 0x18 && sizeof(game::framework::CLMMessageBlock) == 0x24));
+static_assert(sizeof(void*) != 4 || (sizeof(game::lobby::GamePlayerStatus) == 0x18 && sizeof(game::framework::CLMGeneric) == 0x14));
+static_assert(sizeof(void*) != 4 || (sizeof(game::framework::CLobbyServer) == 0x20 && sizeof(game::framework::SessionPlayerIndex) == 0x8));
+static_assert(sizeof(void*) != 4 || (sizeof(game::ddraw::SurfaceDesc) == 0x6c && sizeof(game::framework::DirectDrawDevice) == 0x30));
+static_assert(sizeof(void*) != 4 || (sizeof(game::lobby_protocol::PlayerIndex) == 0xc && sizeof(game::lobby::ServerData) == 0x20));
+static_assert(sizeof(void*) != 4 || sizeof(msvc6::String) == 0x10);
 
 #if S3RE_WITH_TESTS
 constexpr std::uintptr_t kColumnConstructor = 0x004274a0;          // CListView::CColumn::CColumn_default

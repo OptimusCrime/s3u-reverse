@@ -35,7 +35,7 @@ struct InflateState {
     std::uint32_t wbits;   // 0x10
     InflateBlocks* blocks;  // 0x14 inflate_blocks_state
 };
-static_assert(sizeof(InflateState) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(InflateState) == 0x18);
 
 // infblock.h's inflate_blocks_state, 0x40 bytes.
 struct InflateBlocks {
@@ -60,7 +60,7 @@ struct InflateBlocks {
     ZCheckFunc checkfn;     // 0x38 adler32 or null
     std::uint32_t check;    // 0x3c check value of the output so far
 };
-static_assert(sizeof(InflateBlocks) == 0x40);
+static_assert(sizeof(void*) != 4 || sizeof(InflateBlocks) == 0x40);
 
 // infcodes.c's inflate_codes_state, 0x1c bytes.
 struct InflateCodes {
@@ -81,7 +81,7 @@ struct InflateCodes {
     const InflateHuft* ltree;   // 0x14
     const InflateHuft* dtree;   // 0x18
 };
-static_assert(sizeof(InflateCodes) == 0x1c);
+static_assert(sizeof(void*) != 4 || sizeof(InflateCodes) == 0x1c);
 
 #pragma pack(pop)
 

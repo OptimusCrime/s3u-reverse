@@ -147,8 +147,8 @@ Dialog* NewDialog(Args... args) {
     }
     return ConstructDialog<Dialog>(memory, args...);
 }
-static_assert(sizeof(ui::WithElement<CCreatePlayerDialog>) == kCreatePlayerDialogBytes);
-static_assert(sizeof(ui::WithElement<CLogonStatusDialog>) == kLogonStatusDialogBytes);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CCreatePlayerDialog>) == kCreatePlayerDialogBytes);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLogonStatusDialog>) == kLogonStatusDialogBytes);
 
 // target = edit's text (0x418a10), the temporary freed with `erase`
 // (the name: erase 0x407b10 and _Tidy) or destroyed inline.

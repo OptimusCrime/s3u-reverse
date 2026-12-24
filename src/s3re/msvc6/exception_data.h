@@ -31,8 +31,8 @@ struct ThrowInfo {
     const CatchableTypeArray* catchable;  // +0x0c
 };
 #pragma pack(pop)
-static_assert(sizeof(CatchableType) == 0x1c);
-static_assert(offsetof(CatchableType, size) == 0x14);
-static_assert(sizeof(ThrowInfo) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(CatchableType) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(CatchableType, size) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(ThrowInfo) == 0x10);
 
 }  // namespace s3re::msvc6

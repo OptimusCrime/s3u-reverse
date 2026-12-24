@@ -1796,7 +1796,7 @@ struct AddressElement {
     std::uint32_t dataSize;
     const void* data;
 };
-static_assert(sizeof(AddressElement) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(AddressElement) == 0x18);
 
 namespace {
 

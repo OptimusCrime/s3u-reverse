@@ -169,7 +169,7 @@ struct LogonToServerArgs {
     std::uint32_t a;
     std::uint32_t b;
 };
-static_assert(sizeof(LogonToServerArgs) == 0xc);
+static_assert(sizeof(void*) != 4 || sizeof(LogonToServerArgs) == 0xc);
 
 std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
 

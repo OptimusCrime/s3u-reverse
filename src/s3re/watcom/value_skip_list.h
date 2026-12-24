@@ -257,10 +257,10 @@ std::uint32_t WCSkipListBase<K, V>::DestroyNode(SkipLinks* links, std::uint32_t 
 
 namespace s3re::watcom {
 
-static_assert(sizeof(WCSkipNonTempBase) == sizeof(SkipNonTempBase));
-static_assert(offsetof(WCSkipNonTempBase, allowDuplicates) == offsetof(SkipNonTempBase, allowDuplicates));
-static_assert(offsetof(WCSkipNonTempBase, count) == offsetof(SkipNonTempBase, count));
-static_assert(sizeof(WCValSkipListDict<unsigned, void*>) == 0x80);
-static_assert(sizeof(WCValSkipListDictIter<unsigned, void*>) == sizeof(SkipListIterBase));
+static_assert(sizeof(void*) != 4 || sizeof(WCSkipNonTempBase) == sizeof(SkipNonTempBase));
+static_assert(sizeof(void*) != 4 || offsetof(WCSkipNonTempBase, allowDuplicates) == offsetof(SkipNonTempBase, allowDuplicates));
+static_assert(sizeof(void*) != 4 || offsetof(WCSkipNonTempBase, count) == offsetof(SkipNonTempBase, count));
+static_assert(sizeof(void*) != 4 || sizeof(WCValSkipListDict<unsigned, void*>) == 0x80);
+static_assert(sizeof(void*) != 4 || sizeof(WCValSkipListDictIter<unsigned, void*>) == sizeof(SkipListIterBase));
 
 }  // namespace s3re::watcom

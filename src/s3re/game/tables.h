@@ -71,7 +71,7 @@ struct DSErrorName {
     std::uint32_t code;  // 0x00 HRESULT
     const char* text;    // 0x04
 };
-static_assert(sizeof(DSErrorName) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(DSErrorName) == 8);
 S3RE_CONSTANT(g_dsErrorNames, 0x7a0b80, const DSErrorName[16]);
 
 // CDrawer::SetMouseCursor (0x42cb60): per mouse cursor id (0..8) the
@@ -594,7 +594,7 @@ struct KnownMapEntry {
     std::uint32_t checksum;
     std::uint32_t kind;
 };
-static_assert(sizeof(KnownMapEntry) == 12, "12-byte entries");
+static_assert(sizeof(void*) != 4 || sizeof(KnownMapEntry) == 12, "12-byte entries");
 inline constexpr std::size_t kKnownMapCount = (0x69af50 - 0x69aba8) / 12;
 S3RE_CONSTANT(g_knownMaps, 0x69aba8, const KnownMapEntry[kKnownMapCount]);
 // The text ids of the random map symmetries (0x90090..0x90093), indexed by
@@ -615,7 +615,7 @@ struct CrtRuntimeErrorText {
     std::int32_t code;
     const char* text;
 };
-static_assert(sizeof(CrtRuntimeErrorText) == 8);
+static_assert(sizeof(void*) != 4 || sizeof(CrtRuntimeErrorText) == 8);
 S3RE_CONSTANT(g_crtRuntimeErrorTexts, 0x7a6b70, const CrtRuntimeErrorText[18]);
 // _setmbcp 0x625ed2: the code pages with built-in multi-byte ranges (932,
 // 936, 949, 950, 1361): __mbulinfo, then four zero-terminated lists of

@@ -103,11 +103,11 @@ struct PlayerInfo {
     PlayerStatistics stats;      // +0x18..+0x44
 };
 static_assert(offsetof(PlayerInfo, name) == 0x08);
-static_assert(offsetof(PlayerInfo, stats) == 0x18);
-static_assert(offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, meals) == 0x2c);
-static_assert(offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, offerings) == 0x38);
-static_assert(offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, kills) == 0x40);
-static_assert(sizeof(PlayerInfo) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, meals) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, offerings) == 0x38);
+static_assert(sizeof(void*) != 4 || offsetof(PlayerInfo, stats) + offsetof(PlayerStatistics, kills) == 0x40);
+static_assert(sizeof(void*) != 4 || sizeof(PlayerInfo) == 0x44);
 
 // The configuration read from the registry at startup (g_config;
 // Dirk\DGlobals.cpp). Size not known.
@@ -255,27 +255,27 @@ struct GameConfig {
     // </generated methods>
 };
 static_assert(offsetof(GameConfig, serial) == 0x04);
-static_assert(offsetof(GameConfig, clan_flag) == 0x24);
-static_assert(offsetof(GameConfig, directplay) == 0x34);
-static_assert(offsetof(GameConfig, index_servers) == 0x3c);
-static_assert(offsetof(GameConfig, bytes58) == 0x58);
-static_assert(offsetof(GameConfig, notification_level) == 0x64);
-static_assert(offsetof(GameConfig, game_zone_selection) == 0x68);
-static_assert(offsetof(GameConfig, first_logon) == 0x6c);
-static_assert(offsetof(GameConfig, dwords74) == 0x74);
-static_assert(offsetof(GameConfig, paths) == 0xc0);
-static_assert(offsetof(GameConfig, banner_ids) == 0x148);
-static_assert(offsetof(GameConfig, has_mission_cd) == 0x150);
-static_assert(offsetof(GameConfig, has_amazons) == 0x158);
-static_assert(offsetof(GameConfig, byte15a) == 0x15a);
-static_assert(offsetof(GameConfig, start_map) == 0x15c);
-static_assert(offsetof(GameConfig, unk189) == 0x189);
-static_assert(offsetof(GameConfig, string9c) == 0x9c);
-static_assert(offsetof(GameConfig, byteBC) == 0xbc);
-static_assert(offsetof(GameConfig, font_name) == 0x134);
-static_assert(offsetof(GameConfig, dword154) == 0x154);
-static_assert(offsetof(GameConfig, campaign_ids) == 0x16c);
-static_assert(offsetof(GameConfig, campaign_ids_changed) == 0x188);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, clan_flag) == 0x24);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, directplay) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, index_servers) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, bytes58) == 0x58);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, notification_level) == 0x64);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, game_zone_selection) == 0x68);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, first_logon) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, dwords74) == 0x74);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, paths) == 0xc0);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, banner_ids) == 0x148);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, has_mission_cd) == 0x150);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, has_amazons) == 0x158);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, byte15a) == 0x15a);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, start_map) == 0x15c);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, unk189) == 0x189);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, string9c) == 0x9c);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, byteBC) == 0xbc);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, font_name) == 0x134);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, dword154) == 0x154);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, campaign_ids) == 0x16c);
+static_assert(sizeof(void*) != 4 || offsetof(GameConfig, campaign_ids_changed) == 0x188);
 
 // A colour as three uint32 channels (g_playerColours).
 struct ColourChannels {
@@ -322,7 +322,7 @@ struct ShadowSpanState {
     std::uint32_t mask1c;      // +0x14
     ShadowSpanFn span;         // +0x18 the span function the shadow blitters call (0x5fd0c0 or 0x5fd080)
 };
-static_assert(sizeof(ShadowSpanState) == 0x1c);
+static_assert(sizeof(void*) != 4 || sizeof(ShadowSpanState) == 0x1c);
 
 // One hit area of a drawn object (g_hitAreas): what was drawn where, so a
 // click can be matched to it (CDrawer::AddHitArea 0x4d8240).
@@ -1570,7 +1570,7 @@ struct CrtLocaleCategory {
     char* locale;
     void* init;
 };
-static_assert(sizeof(CrtLocaleCategory) == 12);
+static_assert(sizeof(void*) != 4 || sizeof(CrtLocaleCategory) == 12);
 S3RE_GLOBAL(g_crtLcCategories, 0x7a5930, CrtLocaleCategory[6]);
 using CrtExitFn = void(__cdecl*)(std::int32_t code);
 S3RE_GLOBAL(g_crtExitRoutine, 0x7a5a30, CrtExitFn);  // _aexit_rtn: _exit 0x61f0a8

@@ -26,7 +26,7 @@ struct UShortVectorBase {
     std::int32_t filled;
 };
 #pragma pack(pop)
-static_assert(sizeof(UShortVectorBase) == sizeof(BareVectorPart<unsigned short>));
+static_assert(sizeof(void*) != 4 || sizeof(UShortVectorBase) == sizeof(BareVectorPart<unsigned short>));
 
 UShortVectorBase* __fastcall WCBareVectorBase_UShort_Construct(UShortVectorBase* self, void* edx, std::uint32_t n);
 

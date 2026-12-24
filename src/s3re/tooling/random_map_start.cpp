@@ -112,9 +112,9 @@ struct WCIntVector {
     std::uint32_t grow;      // +0x18
 };
 #pragma pack(pop)
-static_assert(offsetof(WCIntVector, data) == 0x08);
-static_assert(offsetof(WCIntVector, capacity) == 0x0c);
-static_assert(offsetof(WCIntVector, count) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, data) == 0x08);
+static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, capacity) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, count) == 0x14);
 
 using NewGameFn = void(__fastcall*)(CGameSettings* self, void* edx, std::uint32_t a1,
                                     std::uint32_t a2, std::uint32_t a3,

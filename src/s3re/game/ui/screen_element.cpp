@@ -1073,7 +1073,7 @@ std::uint32_t __fastcall CScreenElement_FillBackground(ui::CScreenElement* self,
     if (transparent != 0) {
         return transparent;
     }
-    static_assert(sizeof(DDBLTFX) == 0x64 && offsetof(DDBLTFX, dwFillColor) == 0x50);  // as the original builds it
+    static_assert(sizeof(void*) != 4 || (sizeof(DDBLTFX) == 0x64 && offsetof(DDBLTFX, dwFillColor) == 0x50));  // as the original builds it
     DDBLTFX fx = {};  // the original leaves all but these two fields uninitialized
     fx.dwSize = sizeof(fx);
     fx.dwFillColor = self->background;

@@ -36,7 +36,7 @@ namespace {
 
 constexpr std::uintptr_t kChatResize = 0x0044e980;  // WCValOrderedVector<CChatMessage>::resize (ours)
 constexpr std::uint32_t kChatMessageBytes = 0x20;
-static_assert(sizeof(game::lobby::ChatMessage) == kChatMessageBytes);
+static_assert(sizeof(void*) != 4 || sizeof(game::lobby::ChatMessage) == kChatMessageBytes);
 
 game::lobby::ChatMessage* ElementAddress(const VectorBase* self, std::uint32_t index) {
     return static_cast<game::lobby::ChatMessage*>(self->data) + index;

@@ -53,13 +53,13 @@ struct ThreadData {
 };
 #pragma pack(pop)
 static_assert(offsetof(ThreadData, holdrand) == 0x14);
-static_assert(offsetof(ThreadData, asctimeBuffer) == 0x38);
-static_assert(offsetof(ThreadData, gmtimeBuffer) == 0x40);
-static_assert(offsetof(ThreadData, startAddress) == 0x48);
-static_assert(offsetof(ThreadData, exceptionActions) == 0x50);
-static_assert(offsetof(ThreadData, terminateHandler) == 0x60);
-static_assert(offsetof(ThreadData, translator) == 0x68);
-static_assert(sizeof(ThreadData) == 0x74);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadData, asctimeBuffer) == 0x38);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadData, gmtimeBuffer) == 0x40);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadData, startAddress) == 0x48);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadData, exceptionActions) == 0x50);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadData, terminateHandler) == 0x60);
+static_assert(sizeof(void*) != 4 || offsetof(ThreadData, translator) == 0x68);
+static_assert(sizeof(void*) != 4 || sizeof(ThreadData) == 0x74);
 
 using GetPtdFn = ThreadData*(__cdecl*)();
 

@@ -74,8 +74,8 @@ static_assert(offsetof(BltFx, fill_colour) == 0x50);
 static_assert(sizeof(BltFx) == 0x64);
 static_assert(sizeof(PixelFormat) == 0x20);
 static_assert(offsetof(SurfaceDesc, surface) == 0x24);
-static_assert(offsetof(SurfaceDesc, pixel_format) == 0x48);
-static_assert(sizeof(SurfaceDesc) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(SurfaceDesc, pixel_format) == 0x48);
+static_assert(sizeof(void*) != 4 || sizeof(SurfaceDesc) == 0x6c);
 
 // A GDI device context (HDC, see HDC__ above).
 using DeviceContext = ::HDC__*;

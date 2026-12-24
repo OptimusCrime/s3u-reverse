@@ -13,7 +13,7 @@ struct LobbyKeyedText {
     std::uint32_t key;
     msvc6::String text;
 };
-static_assert(sizeof(LobbyKeyedText) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(LobbyKeyedText) == 0x14);
 
 LobbyKeyedText* __fastcall LobbyKeyedText_Construct(LobbyKeyedText* self, void* edx, const std::uint32_t* key,
                                                     const msvc6::String* text);

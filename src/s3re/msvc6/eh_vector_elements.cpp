@@ -39,7 +39,7 @@ struct EmptyVector {
     void* end;
     void* capacity;  // the end of the room
 };
-static_assert(sizeof(EmptyVector) == 16, "the MSVC 6.0 vector layout");
+static_assert(sizeof(void*) != 4 || sizeof(EmptyVector) == 16, "the MSVC 6.0 vector layout");
 
 using AiPairVectorConstructFn = std::uint32_t(__fastcall*)(EmptyVector* self, void* edx);
 

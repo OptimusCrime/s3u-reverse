@@ -74,7 +74,7 @@ struct ShellInfo {  // SHELLEXECUTEINFOA as the original fills it
     std::uint32_t rest[7];
 };
 #pragma pack(pop)
-static_assert(sizeof(ShellInfo) == kInfoBytes);
+static_assert(sizeof(void*) != 4 || sizeof(ShellInfo) == kInfoBytes);
 
 // to = g_gameFolder + text, through a temporary.
 String* Concat(String* temporary, const char* text) {

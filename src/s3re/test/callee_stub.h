@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // Recording stubs for callees in differential tests.
 //
 // Some replacements call original functions that another work package
@@ -225,3 +227,5 @@ inline int RestoreLeftoverPatches() {
 }
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

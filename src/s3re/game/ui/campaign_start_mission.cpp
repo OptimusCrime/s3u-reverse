@@ -131,7 +131,7 @@ constexpr std::uint32_t kOpenMode = 1;
 constexpr std::uint32_t kCommandNoCd = 1;         // PostCommand(1, 0): no CD, back
 constexpr std::uint32_t kCommandStartMission = 2;  // PostCommand(2, 0): the mission is set up
 constexpr std::uint32_t kNewGameLast = 60;          // NewGame's 13th argument
-static_assert(sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
+static_assert(sizeof(void*) != 4 || sizeof(watcom::IntVector) == 0x1c);  // sizeof(WCValOrderedVector<int>)
 
 void Destroy(String* s) { s->Destroy(); }
 void TidyUnwind(String* s) { s->TidyFree(); }

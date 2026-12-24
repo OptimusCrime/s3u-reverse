@@ -1,5 +1,7 @@
 #pragma once
 
+#ifndef _WIN64
+
 // A stand-in for the game's graphics object (game::gfx::CGraphicsData, the
 // pointer g_gfxData), for tests of simulation code that reads animation
 // lengths through CGraphicsData_SequenceFrameCount ([sequenceTables[group]->sequences[index]
@@ -80,3 +82,5 @@ private:
 };
 
 }  // namespace s3re::test
+
+#endif  // !_WIN64

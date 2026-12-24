@@ -41,7 +41,7 @@ struct WCIterExcept {
     std::int32_t exceptions;  // +0x04
 };
 #pragma pack(pop)
-static_assert(sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8);
+static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8));
 
 // S3RE_ORIGINAL_VTABLE for the container templates: their constructors and
 // destructors call it, and every instance in the original has a

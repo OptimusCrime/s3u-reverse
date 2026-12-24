@@ -41,7 +41,7 @@ struct ZStream {
     std::uint32_t adler;          // 0x30
     std::uint32_t reserved;       // 0x34
 };
-static_assert(sizeof(ZStream) == 0x38);
+static_assert(sizeof(void*) != 4 || sizeof(ZStream) == 0x38);
 
 // png_row_info, 12 bytes.
 struct PngRowInfo {
@@ -179,29 +179,29 @@ struct PngStruct {
     std::uint8_t* time_buffer;          // 0x208 the RFC 1123 text (png_read_destroy 0x5a5b90)
 };
 static_assert(offsetof(PngStruct, error_fn) == 0x40);
-static_assert(offsetof(PngStruct, io_ptr) == 0x5c);
-static_assert(offsetof(PngStruct, zstream) == 0x6c);
-static_assert(offsetof(PngStruct, zbuf) == 0xa4);
-static_assert(offsetof(PngStruct, width) == 0xc0);
-static_assert(offsetof(PngStruct, prev_row) == 0xe0);
-static_assert(offsetof(PngStruct, row_info) == 0xf8);
-static_assert(offsetof(PngStruct, idat_size) == 0x104);
-static_assert(offsetof(PngStruct, crc) == 0x108);
-static_assert(offsetof(PngStruct, num_trans) == 0x112);
-static_assert(offsetof(PngStruct, chunk_name) == 0x114);
-static_assert(offsetof(PngStruct, filler) == 0x126);
-static_assert(offsetof(PngStruct, background_gamma) == 0x12c);
-static_assert(offsetof(PngStruct, background) == 0x130);
-static_assert(offsetof(PngStruct, output_flush_fn) == 0x144);
-static_assert(offsetof(PngStruct, gamma) == 0x154);
-static_assert(offsetof(PngStruct, sig_bit) == 0x174);
-static_assert(offsetof(PngStruct, trans) == 0x180);
-static_assert(offsetof(PngStruct, trans_values) == 0x184);
-static_assert(offsetof(PngStruct, read_row_fn) == 0x190);
-static_assert(offsetof(PngStruct, save_buffer) == 0x1a8);
-static_assert(offsetof(PngStruct, hist) == 0x1ec);
-static_assert(offsetof(PngStruct, time_buffer) == 0x208);
-static_assert(sizeof(PngStruct) == 0x20c);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, io_ptr) == 0x5c);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, zstream) == 0x6c);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, zbuf) == 0xa4);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, width) == 0xc0);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, prev_row) == 0xe0);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, row_info) == 0xf8);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, idat_size) == 0x104);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, crc) == 0x108);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, num_trans) == 0x112);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, chunk_name) == 0x114);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, filler) == 0x126);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, background_gamma) == 0x12c);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, background) == 0x130);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, output_flush_fn) == 0x144);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, gamma) == 0x154);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, sig_bit) == 0x174);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, trans) == 0x180);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, trans_values) == 0x184);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, read_row_fn) == 0x190);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, save_buffer) == 0x1a8);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, hist) == 0x1ec);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, time_buffer) == 0x208);
+static_assert(sizeof(void*) != 4 || sizeof(PngStruct) == 0x20c);
 
 // png_info (png.h 1.0.2), 0xb8 bytes (png_create_info_struct 0x5a4f30).
 struct PngInfo {
@@ -252,18 +252,18 @@ struct PngInfo {
     std::uint8_t pcal_nparams;         // 0xb5
     std::uint8_t padb6[2];             // 0xb6
 };
-static_assert(offsetof(PngInfo, pcal_params) == 0xb0);
-static_assert(offsetof(PngInfo, bit_depth) == 0x18);
-static_assert(offsetof(PngInfo, gamma) == 0x28);
-static_assert(offsetof(PngInfo, mod_time) == 0x3c);
-static_assert(offsetof(PngInfo, sig_bit) == 0x44);
-static_assert(offsetof(PngInfo, trans) == 0x4c);
-static_assert(offsetof(PngInfo, background) == 0x5a);
-static_assert(offsetof(PngInfo, x_offset) == 0x64);
-static_assert(offsetof(PngInfo, x_pixels_per_unit) == 0x70);
-static_assert(offsetof(PngInfo, hist) == 0x7c);
-static_assert(offsetof(PngInfo, chrm) == 0x80);
-static_assert(sizeof(PngInfo) == 0xb8);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, pcal_params) == 0xb0);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, bit_depth) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, gamma) == 0x28);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, mod_time) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, sig_bit) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, trans) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, background) == 0x5a);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, x_offset) == 0x64);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, x_pixels_per_unit) == 0x70);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, hist) == 0x7c);
+static_assert(sizeof(void*) != 4 || offsetof(PngInfo, chrm) == 0x80);
+static_assert(sizeof(void*) != 4 || sizeof(PngInfo) == 0xb8);
 
 // png_text (png.h 1.0.2), 16 bytes.
 struct PngText {
@@ -272,7 +272,7 @@ struct PngText {
     char* text;                 // 0x08
     std::uint32_t text_length;  // 0x0c
 };
-static_assert(sizeof(PngText) == 16);
+static_assert(sizeof(void*) != 4 || sizeof(PngText) == 16);
 
 #pragma pack(pop)
 

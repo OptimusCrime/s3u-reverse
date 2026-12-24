@@ -256,9 +256,9 @@ struct EntryIdsFrame {
     VectorBase list;             // +0xc8
 };
 #pragma pack(pop)
-static_assert(offsetof(SortedTextsFrame, text) == 0x34 && offsetof(SortedTextsFrame, list) == 0x54);
-static_assert(offsetof(EntryTextsFrame, text) == 0x54 && offsetof(EntryTextsFrame, list) == 0xc4);
-static_assert(offsetof(EntryIdsFrame, text) == 0x58 && offsetof(EntryIdsFrame, list) == 0xc8);
+static_assert(sizeof(void*) != 4 || (offsetof(SortedTextsFrame, text) == 0x34 && offsetof(SortedTextsFrame, list) == 0x54));
+static_assert(sizeof(void*) != 4 || (offsetof(EntryTextsFrame, text) == 0x54 && offsetof(EntryTextsFrame, list) == 0xc4));
+static_assert(sizeof(void*) != 4 || (offsetof(EntryIdsFrame, text) == 0x58 && offsetof(EntryIdsFrame, list) == 0xc8));
 
 // The stack argument of each: the hidden result.
 struct ReaderArgs {

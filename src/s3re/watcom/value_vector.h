@@ -374,8 +374,8 @@ WCPtrVectorBase<T, Base>::~WCPtrVectorBase() noexcept(false) {
 
 namespace s3re::watcom {
 
-static_assert(sizeof(WCValOrderedVector<int>) == sizeof(VectorBase));
-static_assert(offsetof(WCValOrderedVector<int>, data) == offsetof(VectorBase, data));
+static_assert(sizeof(void*) != 4 || sizeof(WCValOrderedVector<int>) == sizeof(VectorBase));
+static_assert(sizeof(void*) != 4 || offsetof(WCValOrderedVector<int>, data) == offsetof(VectorBase, data));
 static_assert(offsetof(WCValOrderedVector<int>, grow) == offsetof(VectorBase, grow));
 
 }  // namespace s3re::watcom

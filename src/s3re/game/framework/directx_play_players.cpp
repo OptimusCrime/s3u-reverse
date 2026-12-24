@@ -115,7 +115,7 @@ void __fastcall DirectX_CLocalPlayer_Destroy(s3re::game::framework::CPlayer* sel
 
 namespace framework {
 
-static_assert(sizeof(CLocalPlayer) == 0x44);
+static_assert(sizeof(void*) != 4 || sizeof(CLocalPlayer) == 0x44);
 
 }  // namespace framework
 

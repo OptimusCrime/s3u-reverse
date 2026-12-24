@@ -178,6 +178,6 @@ template <>
 bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread& a,
                                                       game::framework::CGameThread& b);
 
-static_assert(sizeof(WCPtrSList<game::framework::CWin32Waitable>) == 0x18 && sizeof(WCStack<bool>) == 0x18);
+static_assert(sizeof(void*) != 4 || (sizeof(WCPtrSList<game::framework::CWin32Waitable>) == 0x18 && sizeof(WCStack<bool>) == 0x18));
 
 }  // namespace s3re::watcom

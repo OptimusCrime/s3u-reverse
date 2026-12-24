@@ -26,8 +26,6 @@
 
 namespace s3re::game::gfx {
 
-static_assert(sizeof(void*) == 4, "the layouts below assume a 32-bit build");
-
 constexpr std::size_t kGroups = 70;
 
 #pragma pack(push, 1)
@@ -142,22 +140,22 @@ inline const std::uint8_t* ImageAddress(const std::uint8_t* view, std::uint32_t 
     return view + offset;
 }
 
-static_assert(offsetof(CGraphicsData, name) == 0x024);
-static_assert(offsetof(CGraphicsData, pixelFormat) == 0x004);
-static_assert(offsetof(CGraphicsData, fileSizes) == 0x034);
-static_assert(offsetof(CGraphicsData, mappings) == 0x14c);
-static_assert(offsetof(CGraphicsData, views) == 0x264);
-static_assert(offsetof(CGraphicsData, textTables) == 0x37c);
-static_assert(offsetof(CGraphicsData, animationTables) == 0x494);
-static_assert(offsetof(CGraphicsData, guiImageTables) == 0x5ac);
-static_assert(offsetof(CGraphicsData, landscapeTextureTables) == 0x6c4);
-static_assert(offsetof(CGraphicsData, colorIndexedTables) == 0x7dc);
-static_assert(offsetof(CGraphicsData, shadowTables) == 0x8f4);
-static_assert(offsetof(CGraphicsData, paletteTables) == 0xa0c);
-static_assert(offsetof(CGraphicsData, sequenceTables) == 0xb24);
-static_assert(offsetof(CGraphicsData, languageCount) == 0xc3c);
-static_assert(offsetof(CGraphicsData, language) == 0xc40);
-static_assert(sizeof(CGraphicsData) == 0xc44);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, name) == 0x024);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, pixelFormat) == 0x004);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, fileSizes) == 0x034);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, mappings) == 0x14c);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, views) == 0x264);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, textTables) == 0x37c);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, animationTables) == 0x494);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, guiImageTables) == 0x5ac);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, landscapeTextureTables) == 0x6c4);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, colorIndexedTables) == 0x7dc);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, shadowTables) == 0x8f4);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, paletteTables) == 0xa0c);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, sequenceTables) == 0xb24);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, languageCount) == 0xc3c);
+static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, language) == 0xc40);
+static_assert(sizeof(void*) != 4 || sizeof(CGraphicsData) == 0xc44);
 
 #pragma pack(pop)
 

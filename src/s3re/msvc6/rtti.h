@@ -26,7 +26,7 @@ struct TypeInfo {
     char decoratedName[1];  // +0x08
 };
 #pragma pack(pop)
-static_assert(offsetof(TypeInfo, undecoratedName) == 4 && offsetof(TypeInfo, decoratedName) == 8);
+static_assert(sizeof(void*) != 4 || (offsetof(TypeInfo, undecoratedName) == 4 && offsetof(TypeInfo, decoratedName) == 8));
 
 namespace rtti {
 
@@ -62,9 +62,9 @@ struct CompleteObjectLocator {
 };
 #pragma pack(pop)
 static_assert(sizeof(Pmd) == 0xc);
-static_assert(sizeof(BaseClassDescriptor) == 0x18);
-static_assert(sizeof(ClassHierarchyDescriptor) == 0x10);
-static_assert(sizeof(CompleteObjectLocator) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(BaseClassDescriptor) == 0x18);
+static_assert(sizeof(void*) != 4 || sizeof(ClassHierarchyDescriptor) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(CompleteObjectLocator) == 0x14);
 
 // ClassHierarchyDescriptor::attributes
 inline constexpr std::uint32_t kMultipleInheritance = 1;

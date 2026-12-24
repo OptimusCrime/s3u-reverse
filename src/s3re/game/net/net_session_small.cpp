@@ -146,7 +146,7 @@ union ConnectionBuffer {
 
 // A node of a skip list of unsigned ints: the pair's 8 bytes, then the links.
 using UIntNode = watcom::SkipNode<watcom::KeyValue<std::uint32_t>>;
-static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12);
+static_assert(sizeof(void*) != 4 || (sizeof(watcom::SkipNodePair<watcom::KeyValue<std::uint32_t>>) == 8 && sizeof(UIntNode) == 12));
 using DestroyPairFn = std::uint32_t(__fastcall*)(watcom::KeyValue<std::uint32_t>* self, void* edx);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);

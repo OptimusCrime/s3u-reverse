@@ -117,11 +117,11 @@ struct Streambuf {
     std::int32_t lockFlag;                         // 0x30 LockFlg: < 0 when the buffer locks
     std::uint8_t lock[kCriticalSectionSize];       // 0x34
 };
-static_assert(sizeof(Streambuf) == 0x4c);
-static_assert(offsetof(Streambuf, allocated) == 4);
-static_assert(offsetof(Streambuf, base) == 0x10);
-static_assert(offsetof(Streambuf, egptr) == 0x2c);
-static_assert(offsetof(Streambuf, lock) == 0x34);
+static_assert(sizeof(void*) != 4 || sizeof(Streambuf) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(Streambuf, allocated) == 4);
+static_assert(sizeof(void*) != 4 || offsetof(Streambuf, base) == 0x10);
+static_assert(sizeof(void*) != 4 || offsetof(Streambuf, egptr) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(Streambuf, lock) == 0x34);
 
 struct Filebuf : Streambuf {
     Filebuf();                                     // 0x61cdfc
@@ -139,8 +139,8 @@ struct Filebuf : Streambuf {
     std::int32_t fd;      // 0x4c x_fd (-1: closed)
     std::int32_t opened;  // 0x50 x_fOpened: opened by open(), closed by the destructor
 };
-static_assert(sizeof(Filebuf) == 0x54);
-static_assert(offsetof(Filebuf, fd) == 0x4c);
+static_assert(sizeof(void*) != 4 || sizeof(Filebuf) == 0x54);
+static_assert(sizeof(void*) != 4 || offsetof(Filebuf, fd) == 0x4c);
 
 using StrstreamAlloc = void*(__cdecl*)(std::int32_t size);
 using StrstreamFree = void(__cdecl*)(void* block);
@@ -165,9 +165,9 @@ struct Strstreambuf : Streambuf {
     StrstreamAlloc alloc;       // 0x5c x_alloc (null: operator new)
     StrstreamFree free;         // 0x60 x_free (null: operator delete)
 };
-static_assert(sizeof(Strstreambuf) == 0x64);
-static_assert(offsetof(Strstreambuf, dynamic) == 0x4c);
-static_assert(offsetof(Strstreambuf, alloc) == 0x5c);
+static_assert(sizeof(void*) != 4 || sizeof(Strstreambuf) == 0x64);
+static_assert(sizeof(void*) != 4 || offsetof(Strstreambuf, dynamic) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(Strstreambuf, alloc) == 0x5c);
 
 struct Ostream;
 
@@ -193,10 +193,10 @@ struct Ios {
     std::int32_t lockFlag;                     // 0x34 LockFlg
     std::uint8_t lock[kCriticalSectionSize];   // 0x38 x_lock
 };
-static_assert(sizeof(Ios) == 0x50);
-static_assert(offsetof(Ios, flags) == 0x24);
-static_assert(offsetof(Ios, width) == 0x30);
-static_assert(offsetof(Ios, lock) == 0x38);
+static_assert(sizeof(void*) != 4 || sizeof(Ios) == 0x50);
+static_assert(sizeof(void*) != 4 || offsetof(Ios, flags) == 0x24);
+static_assert(sizeof(void*) != 4 || offsetof(Ios, width) == 0x30);
+static_assert(sizeof(void*) != 4 || offsetof(Ios, lock) == 0x38);
 
 // ostream (a virtual destructor in each: slot 0 of the Ios's vtable)
 struct Ostream : virtual Ios {
@@ -243,13 +243,13 @@ inline constexpr std::size_t kIostreamIos = 0x14;  // Iostream, Fstream
 inline constexpr std::size_t kOstreamSize = kOstreamIos + sizeof(Ios);     // 0x58
 inline constexpr std::size_t kIstreamSize = kIstreamIos + sizeof(Ios);     // 0x5c
 inline constexpr std::size_t kIostreamSize = kIostreamIos + sizeof(Ios);   // 0x64
-static_assert(sizeof(Ostream) == kOstreamSize);
-static_assert(sizeof(OstreamWithassign) == kOstreamSize);
-static_assert(sizeof(Ofstream) == kOstreamSize);
-static_assert(sizeof(Ostrstream) == kOstreamSize);
-static_assert(sizeof(Istream) == kIstreamSize);
-static_assert(sizeof(Iostream) == kIostreamSize);
-static_assert(sizeof(Fstream) == kIostreamSize);
+static_assert(sizeof(void*) != 4 || sizeof(Ostream) == kOstreamSize);
+static_assert(sizeof(void*) != 4 || sizeof(OstreamWithassign) == kOstreamSize);
+static_assert(sizeof(void*) != 4 || sizeof(Ofstream) == kOstreamSize);
+static_assert(sizeof(void*) != 4 || sizeof(Ostrstream) == kOstreamSize);
+static_assert(sizeof(void*) != 4 || sizeof(Istream) == kIstreamSize);
+static_assert(sizeof(void*) != 4 || sizeof(Iostream) == kIostreamSize);
+static_assert(sizeof(void*) != 4 || sizeof(Fstream) == kIostreamSize);
 
 // The `this` of a stream's destructors: where the Ios lies in a whole Stream.
 // As a part of a larger object the Stream's Ios is somewhere else, but `this`

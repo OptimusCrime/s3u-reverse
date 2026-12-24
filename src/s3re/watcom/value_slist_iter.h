@@ -94,6 +94,6 @@ inline void StoreOriginalVtable(WCPtrConstSListIter<game::framework::CPalette>* 
     S3RE_ORIGINAL_VTABLE(self, kWCPtrConstSListIter_CPalette);
 }
 
-static_assert(sizeof(WCPtrConstSListIter<game::framework::CWin32Waitable>) == 0x14);
+static_assert(sizeof(void*) != 4 || sizeof(WCPtrConstSListIter<game::framework::CWin32Waitable>) == 0x14);
 
 }  // namespace s3re::watcom

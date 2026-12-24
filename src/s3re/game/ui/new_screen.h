@@ -17,20 +17,20 @@ namespace s3re::game {
 
 // The sizes the original passes to operator new (a dialog with its virtual
 // base).
-static_assert(sizeof(ui::WithElement<CMainMenu>) == 0x98c);
-static_assert(sizeof(ui::WithElement<CNationSelectDialog>) == 0xc00);
-static_assert(sizeof(ui::WithElement<CGameSetupDialog>) == 0x3304);
-static_assert(sizeof(ui::WithElement<CGameLaunchDialog>) == 0xd1c);
-static_assert(sizeof(ui::WithElement<CConnectionDialog>) == 0x244);
-static_assert(sizeof(ui::WithElement<CLobbyDialog>) == 0x60dc);
-static_assert(sizeof(ui::WithElement<CLogonDialog>) == 0x5b4);
-static_assert(sizeof(ui::WithElement<CLoadGameDialog>) == 0x934);
-static_assert(sizeof(ui::WithElement<CCreditsDialog>) == 0x1c8);
-static_assert(sizeof(ui::WithElement<CCampaignDialog>) == 0xb0c);
-static_assert(sizeof(ui::WithElement<CCampaignEndDialog>) == 0x178);
-static_assert(sizeof(ui::WithElement<CBriefingDialog>) == 0xac4);
-static_assert(sizeof(ui::WithElement<CGameStatsDialog>) == 0x75c);
-static_assert(sizeof(ui::WithElement<CMessageBox>) == 0x114);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CMainMenu>) == 0x98c);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CNationSelectDialog>) == 0xc00);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CGameSetupDialog>) == 0x3304);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CGameLaunchDialog>) == 0xd1c);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CConnectionDialog>) == 0x244);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLobbyDialog>) == 0x60dc);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLogonDialog>) == 0x5b4);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CLoadGameDialog>) == 0x934);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CCreditsDialog>) == 0x1c8);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CCampaignDialog>) == 0xb0c);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CCampaignEndDialog>) == 0x178);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CBriefingDialog>) == 0xac4);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CGameStatsDialog>) == 0x75c);
+static_assert(sizeof(void*) != 4 || sizeof(ui::WithElement<CMessageBox>) == 0x114);
 
 // Runs a dialog's constructor on a block from operator new; the block is
 // freed when the constructor throws (the original's unwind action).

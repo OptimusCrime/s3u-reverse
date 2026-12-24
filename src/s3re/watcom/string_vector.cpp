@@ -284,7 +284,7 @@ S3RE_HOOK(0x0040a380, StringVector_BaseCopy, StringVectorBaseCopyFn, Original_St
 
 // WCSkipListDictKeyVal<unsigned int, WCValOrderedVector<String>>
 struct KeyedStringVector : KeyValue<VectorBase> {};
-static_assert(sizeof(KeyedStringVector) == 0x20);
+static_assert(sizeof(void*) != 4 || sizeof(KeyedStringVector) == 0x20);
 
 // Purpose: Constructor of the menus' dictionary pairs of a key and a vector
 // of strings (copies both; the vector as the copy constructor above, whose

@@ -22,6 +22,6 @@ public:
 private:
     framework::CLock lock_{};
 };
-static_assert(sizeof(GameLock) == 4, "the game's CLock object is one pointer");
+static_assert(sizeof(void*) != 4 || sizeof(GameLock) == 4, "the game's CLock object is one pointer");
 
 }  // namespace s3re::game

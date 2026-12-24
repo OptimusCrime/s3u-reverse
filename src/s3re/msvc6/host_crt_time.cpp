@@ -65,7 +65,7 @@ struct LcTime {
     const char* longDate;               // +0xa4
     const char* timeFormat;             // +0xa8
 };
-static_assert(sizeof(LcTime) == 0xac);
+static_assert(sizeof(void*) != 4 || sizeof(LcTime) == 0xac);
 
 constexpr std::uint16_t kLeadByte = 0x8000;
 constexpr std::int32_t kNoon = 11;  // hours above: PM
