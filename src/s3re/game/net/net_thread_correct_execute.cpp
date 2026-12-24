@@ -52,6 +52,7 @@
 #include "watcom/skip_list.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
+#include "watcom/except.h"
 #include "watcom/value_skip_list.h"
 #include "watcom/vector_lifetime.h"
 
@@ -80,12 +81,12 @@ SkipListIterBase* __fastcall SkipListIterConstructor_4726e0(
                                                                 std::uint32_t grow);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);       // watcom/list_iterators.cpp
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            std::uint32_t value);  // watcom/vector_insert.cpp
+                                            const void* value);  // watcom/vector_insert.cpp
 std::uint32_t __fastcall VectorDestructor_472440(::s3re::watcom::VectorBase* self,
                                                  void*);  // watcom/vectors_net_thread.cpp
 std::uint32_t __fastcall VectorDestructor_473000(::s3re::watcom::VectorBase* self,
                                                  void*);           // watcom/vectors_net_thread.cpp
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
+void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 namespace s3re::msvc6 {
 s3re::game::net::OwnedBlock* __fastcall ScalarDeletingDestructor_46db20(s3re::game::net::OwnedBlock* self, void*,

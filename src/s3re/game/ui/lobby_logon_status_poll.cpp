@@ -57,6 +57,7 @@
 #include "game/ui/dialog_builder.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/tables.h"
@@ -276,7 +277,7 @@ int CatchLobbyError(const EXCEPTION_POINTERS* info, Caught* caught, msvc6::Saved
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    caught->error = static_cast<framework::CException*>(match.object);
+    caught->error = match.object;
     if (saved != nullptr && !msvc6::SaveForRethrow(info, saved)) {
         return EXCEPTION_CONTINUE_SEARCH;  // never: a pointer is thrown
     }

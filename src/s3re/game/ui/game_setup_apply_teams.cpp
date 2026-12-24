@@ -59,7 +59,7 @@ namespace s3re::watcom {
 // watcom/ptr_vector.cpp
 std::uint32_t __fastcall PtrVector_Index(PtrVector* self, void*, std::int32_t index);
 // watcom/vector_insert.cpp
-std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::game {

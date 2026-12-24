@@ -116,9 +116,6 @@ static_assert(sizeof(SkipListIterBase) == 0x14);
 
 // Any of the dictionary structs as the library's class.
 inline SkipNonTempBase* SkipListOf(void* dictionary) { return static_cast<SkipNonTempBase*>(dictionary); }
-inline SkipNonTempBase* SkipListOf(std::uintptr_t dictionary) {
-    return reinterpret_cast<SkipNonTempBase*>(dictionary);
-}
 
 }  // namespace s3re::watcom
 

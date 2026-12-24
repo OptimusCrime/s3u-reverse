@@ -665,7 +665,7 @@ struct ThrownText {
 // an `__except`.
 int CatchText(const EXCEPTION_POINTERS* pointers, ThrownText* out) {
     const EXCEPTION_RECORD* const record = pointers->ExceptionRecord;
-    out->compilerMatch = msvc6::MatchPointerCatch(record, reinterpret_cast<std::uintptr_t>(&typeid(CTextException)),
+    out->compilerMatch = msvc6::MatchPointerCatch(record, reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(&typeid(CTextException)),
                                                   ".?AVCTextException@@").matched;
     out->originalMatch = msvc6::MatchPointerCatch(record, game::type_descriptor::kCTextException, ".?AVCTextException@@").matched;
     out->object = reinterpret_cast<void*>(record->ExceptionInformation[1]);
@@ -675,7 +675,7 @@ int CatchText(const EXCEPTION_POINTERS* pointers, ThrownText* out) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-void ThrowText(void* object, std::uintptr_t throwInfo, ThrownText* out) {
+void ThrowText(void* object, const msvc6::ThrowInfo* throwInfo, ThrownText* out) {
     __try {
         msvc6::ThrowObject(object, throwInfo);
     } __except (CatchText(GetExceptionInformation(), out)) {
@@ -685,30 +685,11 @@ void ThrowText(void* object, std::uintptr_t throwInfo, ThrownText* out) {
 }  // namespace
 
 S3RE_TEST(TextException_ThrowWithCompilerDescriptor) {
-#pragma pack(push, 4)
-    struct CatchableType {
-        std::uint32_t properties;
-        std::uintptr_t type;
-        std::int32_t mdisp, pdisp, vdisp;
-        std::int32_t size;
-        std::uintptr_t copy;
-    };
-    struct CatchableTypes {
-        std::int32_t count;
-        const CatchableType* types[1];
-    };
-    struct ThrowInfo {
-        std::uint32_t attributes;
-        std::uintptr_t unwind;
-        std::uint32_t forward;
-        const CatchableTypes* catchable;
-    };
-#pragma pack(pop)
-    static const CatchableType type{0, reinterpret_cast<std::uintptr_t>(&typeid(CTextException)), 0, -1, 0,
-                                    static_cast<std::int32_t>(sizeof(CTextException)),
-                                    reinterpret_cast<std::uintptr_t>(&CTextException_CopyConstruct)};
-    static const CatchableTypes types{1, {&type}};
-    static const ThrowInfo info{0, reinterpret_cast<std::uintptr_t>(&CTextException_Destroy), 0, &types};
+    static const msvc6::CatchableType type{0, reinterpret_cast<const msvc6::rtti::TypeDescriptor*>(&typeid(CTextException)), {0, -1, 0},
+                                           static_cast<std::int32_t>(sizeof(CTextException)),
+                                           reinterpret_cast<void*>(&CTextException_CopyConstruct)};
+    static const msvc6::CatchableTypeArray types{1, {&type}};
+    static const msvc6::ThrowInfo info{0, reinterpret_cast<void*>(&CTextException_Destroy), nullptr, &types};
     // A real CTextException (its copy constructor, from bytes).
     msvc6::ObjectBytes<CTextException> other{};
     msvc6::StoreVtableWord(other.get(), game::vtables::kCTextException);
@@ -717,7 +698,7 @@ S3RE_TEST(TextException_ThrowWithCompilerDescriptor) {
     msvc6::ObjectBytes<CTextException> thrown{};
     ::new (thrown.bytes) CTextException(*other.get());
     ThrownText caught;
-    ThrowText(thrown.get(), reinterpret_cast<std::uintptr_t>(&info), &caught);
+    ThrowText(thrown.get(), &info, &caught);
     S3RE_EXPECT(caught.compilerMatch);
     S3RE_EXPECT(!caught.originalMatch);
     S3RE_EXPECT_EQ(caught.object, static_cast<void*>(thrown.get()));

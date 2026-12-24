@@ -52,6 +52,7 @@
 #include "hooks.h"
 #include "msvc6/throw.h"
 #include "msvc6/crt_file.h"
+#include "msvc6/exception_record.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 
@@ -218,9 +219,9 @@ struct CaughtNote {
 int NoteCmyException(const EXCEPTION_POINTERS* pointers, CaughtNote* note) {
     const EXCEPTION_RECORD* record = pointers->ExceptionRecord;
     if (record->ExceptionCode == kCppException && record->NumberParameters >= 3 &&
-        record->ExceptionInformation[2] == throw_info::kCmyException) {
+        msvc6::ExceptionPointer<const msvc6::ThrowInfo>(record->ExceptionInformation[2]) == throw_info::kCmyException) {
         note->cmy = true;
-        note->object = reinterpret_cast<void*>(record->ExceptionInformation[1]);
+        note->object = msvc6::ExceptionPointer<void>(record->ExceptionInformation[1]);
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }

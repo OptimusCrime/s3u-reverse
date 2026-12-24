@@ -56,6 +56,7 @@
 #include "test/scene.h"
 #include "test/stack_fill.h"
 #include "game/framework/app_thread.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 
@@ -183,7 +184,7 @@ R* NewObject(Cleanups& c, std::uint32_t bytes, R*(__fastcall* construct)(T*, voi
     return made;
 }
 
-int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
+int SocketErrorFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
@@ -194,7 +195,7 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // The inner try: true when the socket is open; else *caught is the error.
-bool TryOpen(LobbySession* self, std::uint32_t port, void** caught) {
+bool TryOpen(LobbySession* self, std::uint32_t port, framework::CException** caught) {
     __try {
         self->Open(port);
         return true;
@@ -207,11 +208,11 @@ bool TryOpen(LobbySession* self, std::uint32_t port, void** caught) {
 void* OpenLoop(LobbySession* self) {
     std::uint32_t port = kFirstPort;
     for (;;) {
-        void* error = nullptr;
+        framework::CException* error = nullptr;
         if (TryOpen(self, port, &error)) {
             return nullptr;
         }
-        if (static_cast<framework::CException*>(error)->GetCode() != kAddressInUse) {
+        if (error->GetCode() != kAddressInUse) {
             return error;  // throw;
         }
         msvc6::DeleteCaughtException(error);
@@ -227,7 +228,7 @@ void OnSocketInitFailed(LobbySession* self, framework::CException* error) {
 }
 
 void OpenSocket(LobbySession* self) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     void* rethrown = nullptr;
     __try {
         rethrown = OpenLoop(self);

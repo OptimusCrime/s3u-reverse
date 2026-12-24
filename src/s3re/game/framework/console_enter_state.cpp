@@ -80,6 +80,7 @@
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/main_window_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/net_session_layout.h"
@@ -345,7 +346,7 @@ void CreateDirectDraw(ConsoleThreadFields* self) {
     ThrowIfDDFailed(directDraw()->SetDisplayMode(width, height, bits, 0, 0), texts::kDDSetDisplayMode);
 }
 
-int CatchInputException(const EXCEPTION_RECORD* record, void** caught) {
+int CatchInputException(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCDirectInputExceptionPointer,
                                                              kCDirectInputExceptionPointerName);
     if (!match.matched) {
@@ -356,7 +357,7 @@ int CatchInputException(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 void TryAcquire(ConsoleThreadFields* self) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         self->mouse->DIAcquire();
     } __except (CatchInputException(GetExceptionInformation()->ExceptionRecord, &caught)) {
@@ -533,7 +534,7 @@ std::uint32_t StateHash(std::uint32_t k) {
     return h;
 }
 
-[[noreturn]] void ThrowSceneObject(std::uintptr_t info, std::uint32_t code) {
+[[noreturn]] void ThrowSceneObject(const msvc6::ThrowInfo* info, std::uint32_t code) {
     scene::Put32(kExceptionOffset, scene::ThisVtableAddress());
     scene::Put32(kExceptionOffset + 0x18, code);
     void* thrown = scene::ScenePtr(kExceptionOffset);

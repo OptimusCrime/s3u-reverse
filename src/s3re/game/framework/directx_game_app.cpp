@@ -83,6 +83,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
 #include "watcom/error_hook.h"
 #include "watcom/value_slist_iter.h"
@@ -321,7 +322,7 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CG
 
 // 0x5b57ab..0x5b5822: one thread's wait for its end under the try block;
 // true when a CTimeout* was caught (it is returned in `caught`).
-int StopThreadsTimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
+int StopThreadsTimeoutFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer,
                                                              kTimeoutPointerName);
     if (!match.matched) {
@@ -331,7 +332,7 @@ int StopThreadsTimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
-bool WaitForThreadGuarded(ThreadIter* iterator, void** caught) {
+bool WaitForThreadGuarded(ThreadIter* iterator, framework::CException** caught) {
     __try {
         framework::CGameThread* const thread = iterator->Current();
         const std::uint32_t timeout = S3RE_CALL(kGetTimeout, DirectX_GetTimeout)(kStopTimeoutKind);
@@ -358,7 +359,7 @@ std::uint32_t __fastcall DirectX_CGameApp_StopThreads(framework::CGameApp* self,
         }
         iterator.Reset();
         while (iterator.Advance(1) != nullptr) {
-            void* caught = nullptr;
+            framework::CException* caught = nullptr;
             if (WaitForThreadGuarded(&iterator, &caught)) {
                 GameDebugLog(texts::kSuppressingTimeout);
                 if (caught != nullptr) {

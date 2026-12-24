@@ -137,7 +137,7 @@ struct UnwindMapEntry {
 };
 struct HandlerType {
     std::uint32_t adjectives;      // 8: the clause takes a reference
-    std::uint32_t typeDescriptor;  // 0: catch (...)
+    const msvc6::rtti::TypeDescriptor* type;  // null: catch (...)
     std::int32_t catchObject;      // EBP-relative slot of the caught object, 0: none
     void (*handler)();             // the catch block
 };
@@ -250,7 +250,7 @@ const HandlerType kHandlers[] = {
     {kByReference, type_descriptor::kCStructuredException, -0x20, &ThreadExecute_CatchStructuredBlock},
     {kByReference, type_descriptor::kStdException, -0x24, &ThreadExecute_CatchStdExceptionBlock},
     {0, type_descriptor::kUnsignedInt, 0, &ThreadExecute_CatchUnsignedIntBlock},
-    {0, 0, 0, &ThreadExecute_CatchAllBlock},
+    {0, nullptr, 0, &ThreadExecute_CatchAllBlock},
 };
 constinit const TryBlockMapEntry kTryBlocks[] = {
     {kEhStateTry, kEhStateTry, kEhStateCopyingMessage, 5, kHandlers},

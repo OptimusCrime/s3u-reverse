@@ -87,7 +87,7 @@ std::uint32_t __fastcall StringVector_InsertAt(PtrVector* self, void*, std::int3
 std::uint32_t __fastcall StringVector_Resize(PtrVector* self, void*, std::uint32_t n);
 // watcom/vector_insert.cpp
 std::uint32_t __fastcall ChunkDescriptionBareResize(VectorBase* self, void*, std::uint32_t n);
-std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);
+std::uint32_t __fastcall ChunkDescriptionInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -260,7 +260,7 @@ void ReadSave(CLoadGameDialog* self, fileformats::CMapFile* mapFile, const Strin
             auto* headers = self->chunks.Plain();
             S3RE_CALL(kHeadersInsert, watcom::ChunkDescriptionInsertAt)(
                 headers, nullptr,
-                static_cast<std::int32_t>(headers->length), reinterpret_cast<std::uint32_t>(chunk));
+                static_cast<std::int32_t>(headers->length), chunk);
             auto* names = self->names.Plain();
             WithInlineString(fileName, msg::HeldBy::kConstruct, msg::CopyBy::kConstruct, [&](String* name) {
                 S3RE_CALL(kNamesInsert, watcom::StringVector_InsertAt)(names, nullptr,

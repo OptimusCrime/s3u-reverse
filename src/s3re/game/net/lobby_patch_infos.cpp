@@ -48,6 +48,7 @@
 
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
@@ -199,7 +200,7 @@ void ResolveAddresses(Cleanups& c, LobbySession* session) {
     }
 }
 
-int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
+int SocketErrorFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, ".PAVCSocketError@Lobby@@");
     if (!match.matched) {
@@ -210,7 +211,7 @@ int SocketErrorFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // The try block; true with *caught when its catch (CSocketError*) runs.
-bool TryResolveAddresses(Cleanups& c, LobbySession* session, void** caught) {
+bool TryResolveAddresses(Cleanups& c, LobbySession* session, framework::CException** caught) {
     const int depth = c.Depth();
     __try {
         ResolveAddresses(c, session);
@@ -312,12 +313,12 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_GetPatchInfos(LobbySession* s
             session->patchDword = 0;
             session->protocolPending = 1;
             session->answerReceived = 0;
-            void* caught = nullptr;
+            framework::CException* caught = nullptr;
             if (TryResolveAddresses(cleanups, session, &caught)) {
                 // The catch (CSocketError* e) block.
-                const std::uint32_t code = static_cast<framework::CException*>(caught)->GetCode();
+                const std::uint32_t code = caught->GetCode();
                 const bool unresolved =
-                    code == kHostNotFound || static_cast<framework::CException*>(caught)->GetCode() == kTryAgain;
+                    code == kHostNotFound || caught->GetCode() == kTryAgain;
                 if (caught != nullptr) {
                     msvc6::DeleteCaughtException(caught);
                 }

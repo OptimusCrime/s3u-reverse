@@ -75,11 +75,6 @@
 #include <memory>
 #include <vector>
 
-namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h; ai/ai_constant_slots.cpp, naked).
-void NoOp();
-}  // namespace s3re::game
-
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_random.cpp).
 std::uint32_t __cdecl Crt_rand();

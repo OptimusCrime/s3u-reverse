@@ -95,6 +95,7 @@
 #include "test/fake_win32.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
@@ -236,7 +237,7 @@ void PushScreenPoint(const CSiedlerMainWindowFields* self, std::uint8_t type, HW
     Push(self, message);
 }
 
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
+int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -248,7 +249,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 
 // try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
 void MoveSoftwareCursor(CSiedlerMainWindowFields* self, HWND__* hwnd, std::uint32_t x, std::uint32_t y) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         self->mouse_surface->SetPosition(x, y);
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {

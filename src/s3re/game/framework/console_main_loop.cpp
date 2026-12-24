@@ -59,6 +59,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/main_window_layout.h"
 #include "msvc6/throw.h"
 
@@ -119,9 +120,9 @@ bool AlOf(std::uint32_t eax) { return (eax & 0xff) != 0; }
 // A caught CDirectInputException*: the adjusted pointer for the handler,
 // and the thrown pointer and throw info for the rethrow.
 struct CaughtInput {
-    void* object = nullptr;
+    framework::CException* object = nullptr;
     void* thrown = nullptr;
-    std::uintptr_t info = 0;
+    const msvc6::ThrowInfo* info = nullptr;
 };
 
 int CatchInputException(const EXCEPTION_RECORD* record, CaughtInput* caught) {
@@ -131,8 +132,8 @@ int CatchInputException(const EXCEPTION_RECORD* record, CaughtInput* caught) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
     caught->object = match.object;
-    caught->thrown = *reinterpret_cast<void* const*>(record->ExceptionInformation[1]);
-    caught->info = record->ExceptionInformation[2];
+    caught->thrown = match.thrown;
+    caught->info = match.info;
     return EXCEPTION_EXECUTE_HANDLER;
 }
 
@@ -156,7 +157,7 @@ void TryAcquire(ConsoleThreadFields* thread) {
 
 // The catch blocks 0x404909 / 0x404a4e.
 void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
-    auto* const exception = static_cast<framework::CException*>(caught.object);
+    auto* const exception = caught.object;
     if (exception->GetCode() == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
         S3RE_CALL(kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(thread->main_window, nullptr);
@@ -302,7 +303,7 @@ void ThrowFromFake(int which) {
     scene::Put32(at, scene::ThisVtableAddress());
     scene::Put32(at + 0x18, g_mainCase.throwCode[which]);
     void* thrown = scene::ScenePtr(at);
-    const std::uintptr_t info =
+    const msvc6::ThrowInfo* info =
         g_mainCase.foreign[which] ? throw_info::kCHResultPointer : throw_info::kDirectInputException;
     msvc6::ThrowObject(&thrown, info);
 }

@@ -69,6 +69,7 @@
 #include "game/net/ftp_thread_layout.h"
 #include "game/debug_log.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -410,7 +411,7 @@ void Download(Frame& f, std::uint32_t index) {
     Tidy(&f.copy);
 }
 
-int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
+int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -423,7 +424,7 @@ int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
 // 0x465df8..0x465e2a: the patches' last id, 1 when it can't be read.
 std::int32_t ReadPatchId(Frame& f) {
     std::int32_t id = 1;
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     f.state = 46;
     __try {
         id = static_cast<std::int32_t>(
@@ -567,7 +568,7 @@ void OnError(Frame& f, framework::CException* caught) {
 
 // The try block with its catch (states 4..54).
 void TryBody(Frame& f) {
-    void* caught = nullptr;  // a Win32::CHResult*
+    framework::CException* caught = nullptr;  // a Win32::CHResult*
     __try {
         __try {
             Body(f);
@@ -577,7 +578,7 @@ void TryBody(Frame& f) {
             }
         }
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
-        OnError(f, static_cast<framework::CException*>(caught));
+        OnError(f, caught);
     }
 }
 
@@ -724,7 +725,7 @@ std::uint32_t KeyBits(HKEY key) { return static_cast<std::uint32_t>(reinterpret_
 std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
 std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
 
-[[noreturn]] void ThrowSceneObject(std::uintptr_t info, std::uint32_t code) {
+[[noreturn]] void ThrowSceneObject(const msvc6::ThrowInfo* info, std::uint32_t code) {
     scene::Put32(kException, scene::SceneAt(kExceptionVtable));
     scene::Put32(kException + 0x18, code);
     void* thrown = scene::ScenePtr(kException);

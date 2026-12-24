@@ -24,7 +24,7 @@ PART = re.compile(r"^S3RE_GLOBAL_PART\((\w+),\s*(0x[0-9a-fA-F]+),\s*(\w+),\s*([^
 IMPORT = re.compile(r"^S3RE_IMPORT\(g_import(\w+),\s*(0x[0-9a-fA-F]+),\s*([^;]+)\);", re.M)
 CONSTANT = re.compile(r"^S3RE_CONSTANT\((\w+),\s*(0x[0-9a-fA-F]+),\s*([^;]+)\);", re.M)
 # Any other declaration with an address: where the object before it ends.
-OTHER = re.compile(r"^S3RE_(?:\w*TEXT\w*|VTABLE|DATA_CONSTANT)\((?:std::\w+, )?(\w+),\s*(0x[0-9a-fA-F]+)", re.M)
+OTHER = re.compile(r"^S3RE_(?:\w*TEXT\w*|VTABLE|DATA_CONSTANT|CLASS_RECORD)\((?:[\w:]+, )?(\w+),\s*(0x[0-9a-fA-F]+)", re.M)
 CLOSE_NAMESPACE = re.compile(r"^\}  // namespace ([\w:]+)", re.M)
 
 # The headers with the types globals.h only declares.

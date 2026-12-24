@@ -61,6 +61,7 @@
 #include "test/fake_win32.h"
 #include "test/unwind_marker.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
@@ -110,7 +111,7 @@ constexpr std::uint32_t kDrawerSlotInitialize = 7;   // CGameDrawer (window)
 constexpr std::uint32_t kDrawerSlotShutdown = 8;     // CGameDrawer
 
 constexpr char kAppNotActiveName[] = ".PAVCAppNotActiveException@DirectX@@";
-const std::uintptr_t kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
+const msvc6::rtti::TypeDescriptor* const kAppNotActiveDescriptor = type_descriptor::kCAppNotActiveExceptionPointer;
 
 using framework::CGameDrawThread;
 
@@ -148,7 +149,7 @@ std::uint32_t CreateAndInitializeDrawer(CGameDrawThread* thread) {
     return result;
 }
 
-int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
+int AppNotActiveFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, kAppNotActiveDescriptor, kAppNotActiveName);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -158,7 +159,7 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // 0x5b66d7..0x5b66da, Step's try block: true when it ended normally.
-bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, void** caught) {
+bool DrawFrameGuarded(CGameDrawThread* thread, std::uint32_t* result, framework::CException** caught) {
     __try {
         *result = thread->Draw(thread->full_redraw);
         thread->full_redraw = 0;
@@ -300,7 +301,7 @@ std::uint32_t __fastcall DirectX_CGameDrawThread_Step(framework::CGameDrawThread
 std::uint32_t framework::CGameDrawThread::Step() {
     ++frames;
     std::uint32_t result = 0;
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     if (DrawFrameGuarded(this, &result, &caught)) {
         return result;
     }
@@ -340,7 +341,7 @@ struct Script {
     std::vector<std::uint32_t> log;
     std::uint32_t base = 0;
     std::uint32_t throwSlot = 0xffffffffu;  // vtable slot (12 or 13) that throws
-    std::uintptr_t throwInfo = 0;
+    const msvc6::ThrowInfo* throwInfo = nullptr;
     bool createSetsDrawer = true;
     bool shutdownClearsDrawer = false;
     void* thrownObject = nullptr;
@@ -579,7 +580,7 @@ Case MakeCase(test::Rng& rng, Target target) {
     if (rng.Chance(1, 3)) {
         c.plan.throwSlot = target == Target::Step ? kSlotDraw
                                                   : (rng.Chance(1, 2) ? kSlotCreateDrawer : 0x100 + kDrawerSlotInitialize);
-        static const std::uintptr_t kInfos[] = {throw_info::kAppNotActiveException, throw_info::kCTimeoutPointer,
+        static const msvc6::ThrowInfo* const kInfos[] = {throw_info::kAppNotActiveException, throw_info::kCTimeoutPointer,
                                                     throw_info::kCHResultPointer};
         c.plan.throwInfo = kInfos[rng.Below(3)];
     }

@@ -67,6 +67,7 @@
 #include "game/call.h"
 #include "game/replacements.h"
 #include "game/framework/directx_draw.h"
+#include "game/framework/exceptions.h"
 #include "msvc6/throw.h"
 
 #include <windows.h>
@@ -131,7 +132,7 @@ void ThrowIfDDFailed(std::int32_t hr, const GameText& where) {
     S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where.c_str());
 }
 
-int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
+int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCDirectDrawExceptionPointer, kDirectDrawExceptionName);
     if (!match.matched) {
@@ -143,7 +144,7 @@ int DirectDrawExceptionFilter(const EXCEPTION_RECORD* record, void** caught) {
 
 // 0x405b7a..0x405b9a: try { DDRestoreDisplayMode } catch (CDirectDrawException* e) { delete e; }
 void RestoreDisplayMode(framework::CDirectDraw* directDraw) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         directDraw->DDRestoreDisplayMode();
     } __except (DirectDrawExceptionFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {

@@ -66,7 +66,7 @@
 namespace s3re::watcom {
 struct SkipListIterBase;
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            std::uint32_t value);  // watcom/vector_insert.cpp
+                                            const void* value);  // watcom/vector_insert.cpp
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);  // watcom/list_iterators.cpp
 std::uint32_t __fastcall Record8Vector_FixIndex(::s3re::watcom::VectorBase* self, void*,
                                                 std::uint32_t index);  // watcom/record8_vector.cpp

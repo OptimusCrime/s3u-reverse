@@ -52,6 +52,7 @@
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/net/menu_shared_layout.h"
@@ -183,7 +184,7 @@ int CatchDirectPlay(const EXCEPTION_RECORD* record, framework::CException** caug
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    *caught = static_cast<framework::CException*>(match.object);  // a CDirectPlayException*
+    *caught = match.object;  // a CDirectPlayException*
     return EXCEPTION_EXECUTE_HANDLER;
 }
 

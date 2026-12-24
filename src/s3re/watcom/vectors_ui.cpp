@@ -33,8 +33,6 @@
 
 namespace s3re::watcom {
 
-namespace vt = game::vtables;
-
 // Purpose: Destructors of the vectors of screen elements, map chunk
 // descriptions and numbers: free the element block.
 std::uint32_t __fastcall VectorDestructor_427e40(VectorBase* self, void*) {

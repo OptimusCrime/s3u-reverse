@@ -498,13 +498,13 @@ enum class CaughtKind { None, DataError, SyncError, Reparse };
 
 struct Caught {
     CaughtKind kind = CaughtKind::None;
-    void* object = nullptr;
+    framework::CException* object = nullptr;
 };
 
 // The try block's catch clauses, in the original's order (FuncInfo 0x68d4d0).
 int CatchProtocolError(const EXCEPTION_RECORD* record, Caught* caught) {
     struct Clause {
-        std::uintptr_t descriptor;
+        const msvc6::rtti::TypeDescriptor* descriptor;
         const char* name;
         CaughtKind kind;
     };
@@ -1052,7 +1052,7 @@ void ThrowFake(ThrowKind kind) {
     vtable[0] = reinterpret_cast<std::uintptr_t>(&LoggedDelete);
     object[0] = reinterpret_cast<std::uintptr_t>(vtable);
     void* thrown = kind == ThrowKind::NullDataError ? nullptr : object;
-    std::uintptr_t info = throw_info::kCDataError;
+    const msvc6::ThrowInfo* info = throw_info::kCDataError;
     switch (kind) {
     case ThrowKind::SyncError: info = throw_info::kCSyncError; break;
     case ThrowKind::Reparse: info = throw_info::kCReparseErrorPointer; break;

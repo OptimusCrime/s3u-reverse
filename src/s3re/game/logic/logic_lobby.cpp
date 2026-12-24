@@ -195,7 +195,7 @@ s3re::game::lobby::ChatMessage* __fastcall ChatMessageVector_Index(VectorBase* s
 std::uint32_t __fastcall LobbyChatMessageVector_Resize(VectorBase* self, void*, std::uint32_t n);  // watcom/lobby_record_vectors.cpp
 void* __fastcall LobbyChatMessageVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // watcom/lobby_record_vectors.cpp
 std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void*, std::uint32_t index);  // watcom/lobby_record_vectors.cpp
-std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, std::uint32_t value);  // watcom/vector_insert.cpp
+std::uint32_t __fastcall GamePlayerStatusInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game::ui {
@@ -489,7 +489,7 @@ bool CollectPlayers(CLogicThread* self, VectorBase* v, PlayerStatus* record) {
         if (v->length > 0) {
             v->Find(record, kFindMode, &index);
         }
-        S3RE_CALL(kStatusInsertAt, watcom::GamePlayerStatusInsertAt)(v, nullptr, index, Address(record));
+        S3RE_CALL(kStatusInsertAt, watcom::GamePlayerStatusInsertAt)(v, nullptr, index, record);
     }
     return invalid;
 }

@@ -50,7 +50,6 @@ namespace s3re::game {
 
 namespace {
 
-const std::uintptr_t kWindowDict = g_cdAudioWindows.address();  // WCValSkipListDict<HWND, CCDAudio*>
 constexpr std::uintptr_t kDictFind = 0x0060bab0;        // WCSkipNonTempBase::base_find
 constexpr std::uintptr_t kDictInsertDefault = 0x0060bbe0;  // WCSkipNonTempBase::base_insert
 constexpr std::uintptr_t kDictRemove = 0x0060be20;      // WCSkipNonTempBase::base_remove
@@ -70,7 +69,7 @@ constexpr std::uint32_t kTrackCountMessage = 0x602;
 framework::CCDAudio* AudioOf(std::uint32_t hwnd) {
     g_cdAudioWindowKey = hwnd;
     return *watcom::ValueOfNode<framework::CCDAudio*>(
-        watcom::SkipListOf(kWindowDict)->FindOrInsert(&g_cdAudioWindowKey));
+        watcom::SkipListOf(&g_cdAudioWindows.get())->FindOrInsert(&g_cdAudioWindowKey));
 }
 
 }  // namespace
@@ -84,12 +83,12 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
     case WM_CREATE: {
         const std::uint32_t key = hwnd;
         const std::uint32_t audio = *framework::MessagePointer<const std::uint32_t>(lParam);
-        S3RE_CALL(kDictInsert, watcom::SkipDictInsert_6160b0)(watcom::SkipListOf(kWindowDict), nullptr, &key, &audio);
+        S3RE_CALL(kDictInsert, watcom::SkipDictInsert_6160b0)(watcom::SkipListOf(&g_cdAudioWindows.get()), nullptr, &key, &audio);
         return 0;
     }
     case WM_DESTROY:
         g_cdAudioWindowKey = hwnd;
-        watcom::SkipListOf(kWindowDict)->BaseRemove(&g_cdAudioWindowKey);
+        watcom::SkipListOf(&g_cdAudioWindows.get())->BaseRemove(&g_cdAudioWindowKey);
         return 0;
     case kMciNotify:
         AudioOf(hwnd)->notified = wParam;

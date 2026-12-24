@@ -112,7 +112,7 @@ std::uint32_t __fastcall StringVectorDestructor_40a280(::s3re::watcom::VectorBas
                                                                 std::uint32_t capacity,
                                                                 std::uint32_t grow);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall WordVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                            std::uint32_t value);  // watcom/vector_insert.cpp
+                                            const void* value);  // watcom/vector_insert.cpp
 ::s3re::watcom::VectorBase* __fastcall VectorCopy_5f3e40(
     ::s3re::watcom::VectorBase* self, void*, const ::s3re::watcom::VectorBase* from);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_44caa0(::s3re::watcom::VectorBase* self,

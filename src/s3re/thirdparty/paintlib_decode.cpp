@@ -533,10 +533,10 @@ void ThrowUnwinding(std::uint32_t id) {
             CallAt<ExceptionConstructFn>(kCTextExceptionConstruct)(&g_thrownText, nullptr, static_cast<std::int32_t>(id),
                                                               "stub");
             CallAt<ThrowFn>(kCxxThrowException)(&g_thrownText,
-                                            reinterpret_cast<const void*>(game::throw_info::kCTextException));
+                                            game::throw_info::kCTextException);
         }
         g_thrownInt = static_cast<std::int32_t>(0x1000 + id);
-        CallAt<ThrowFn>(kCxxThrowException)(&g_thrownInt, reinterpret_cast<const void*>(game::throw_info::kInt));
+        CallAt<ThrowFn>(kCxxThrowException)(&g_thrownInt, game::throw_info::kInt);
     } __finally {
         if (AbnormalTermination()) {
             Record(kUnwound, id);
@@ -560,9 +560,9 @@ int CaptureOutcome(const EXCEPTION_POINTERS* pointers, Outcome* out) {
     if (record->ExceptionCode == kCxxExceptionCode && record->NumberParameters >= 3) {
         out->throwInfo = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
         const void* const object = reinterpret_cast<const void*>(record->ExceptionInformation[1]);
-        if (out->throwInfo == game::throw_info::kInt) {
+        if (out->throwInfo == reinterpret_cast<std::uintptr_t>(game::throw_info::kInt)) {
             out->thrownInt = *static_cast<const std::int32_t*>(object);
-        } else if (out->throwInfo == game::throw_info::kCTextException) {
+        } else if (out->throwInfo == reinterpret_cast<std::uintptr_t>(game::throw_info::kCTextException)) {
             const auto* const exception = static_cast<const TextExceptionObject*>(object);
             out->exceptionVtable = exception->vtable;
             out->exceptionCode = exception->code;

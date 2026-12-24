@@ -632,7 +632,7 @@ int Capture(EXCEPTION_POINTERS* info, Thrown* out) {
     if (object != nullptr) {
         std::memcpy(&out->vtable, object, 4);
         const auto* message = reinterpret_cast<const String*>(object + 8);
-        if (out->info == throw_info::kCSocketError) {
+        if (out->info == reinterpret_cast<std::uintptr_t>(throw_info::kCSocketError)) {
             std::memcpy(&out->code, object + 0x18, 4);
         }
         if (message->ptr != nullptr) {

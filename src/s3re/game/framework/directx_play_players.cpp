@@ -637,9 +637,10 @@ int CatchFilter(const EXCEPTION_POINTERS* info, Caught* out) {
     }
     out->threw = true;
     out->info = static_cast<std::uint32_t>(record->ExceptionInformation[2]);
-    void* const object = *reinterpret_cast<void* const*>(record->ExceptionInformation[1]);
+    framework::CException* const object =
+        *reinterpret_cast<framework::CException* const*>(record->ExceptionInformation[1]);
     if (object != nullptr) {
-        const auto* bytes = static_cast<const std::uint8_t*>(object);
+        const auto* bytes = reinterpret_cast<const std::uint8_t*>(object);
         std::memcpy(&out->vtable, bytes, 4);
         std::memcpy(&out->code, bytes + 0x18, 4);
         const auto* message = reinterpret_cast<const msvc6::String*>(bytes + 8);

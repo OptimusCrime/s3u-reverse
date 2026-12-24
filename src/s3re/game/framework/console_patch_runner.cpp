@@ -74,6 +74,7 @@
 #include "test/scene.h"
 #include "game/call.h"
 #include "game/fileformats/map_file_test_support.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/throw.h"
 #include "msvc6/format.h"
@@ -188,7 +189,7 @@ void SetText(framework::CRegistryKey* key, const String& name, const char* text)
     SetString(key, name, value);
 }
 
-int CatchCHResult(const EXCEPTION_RECORD* record, void** caught) {
+int CatchCHResult(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (!match.matched) {
@@ -317,7 +318,7 @@ void ConsiderSubKey(Runner* r, std::uint32_t number, const char* name) {
 
 template <typename Body>
 bool TryCHResult(Body body) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         body();
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
@@ -634,7 +635,7 @@ std::uint32_t KeyBits(HKEY key) { return static_cast<std::uint32_t>(reinterpret_
 std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
 std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
 
-[[noreturn]] void ThrowSceneObject(std::uintptr_t info, std::uint32_t code) {
+[[noreturn]] void ThrowSceneObject(const msvc6::ThrowInfo* info, std::uint32_t code) {
     using ThrowFn = void(__stdcall*)(void* object, const void* throwInfo);
     scene::Put32(kExceptionOffset, scene::ThisVtableAddress());
     scene::Put32(kExceptionOffset + 0x18, code);

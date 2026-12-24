@@ -396,7 +396,6 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CSoundEffectBuffer": "s3re::game::framework::CSoundEffectBuffer",
          "CStructuredException": "s3re::game::framework::CStructuredException",
          "LobbyIdObject": "s3re::game::framework::LobbyIdObject",
-         "PtrSList": "s3re::game::framework::PtrSList",
          "SessionDescription": "s3re::game::framework::SessionDescription",
          "CMouseSurface": "s3re::game::gfx::CMouseSurface",
          "ChatMessage": "s3re::game::lobby::ChatMessage",

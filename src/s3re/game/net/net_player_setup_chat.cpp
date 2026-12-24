@@ -77,7 +77,7 @@ std::uint32_t __fastcall UShortVector_CopyPart(
 std::uint32_t __fastcall UShortVectorBareResize(::s3re::watcom::VectorBase* self, void*,
                                                 std::uint32_t n);  // watcom/vector_insert.cpp
 std::uint32_t __fastcall UShortVectorInsertAt(::s3re::watcom::VectorBase* self, void*, std::int32_t index,
-                                              std::uint32_t value);  // watcom/vector_insert.cpp
+                                              const void* value);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 namespace s3re::game {
 framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flag, std::uint32_t v1,
@@ -112,9 +112,11 @@ constexpr std::uint16_t kKeyClear = 0;
 constexpr std::uint16_t kKeyBackspace = 8;
 constexpr std::uint32_t kMaxChatChars = 100;
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
+#endif  // S3RE_WITH_TESTS
 
 // assign(x, pos, n) on a 16-bit string.
 void Assign(WString* self, const WString* x, std::uint32_t pos, std::uint32_t n) {
@@ -225,7 +227,6 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
     VectorBase* const keys = Keys(setup);
     const auto key = static_cast<std::uint16_t>(ch);
     const auto localAllocator = static_cast<std::uint8_t>(ch);  // the reused stack slot of the key
-    const std::uint32_t keyAddress = Word(&ch);
     if (key == kKeyClear) {
         const std::uint16_t* const text = g_setupWideText.get();
         const std::uint32_t length = static_cast<std::uint32_t>(
@@ -236,7 +237,7 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
                                                                        nullptr, 0);
             keys->length = 0;
             S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, 0, keyAddress);
+                                                                   nullptr, 0, &ch);
         }
     } else if (key == kKeyBackspace) {
         const std::uint32_t length = line.len;
@@ -250,7 +251,7 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
         }
         if (setup->IsLocal() != 0) {
             S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, keys->length, keyAddress);
+                                                                   nullptr, keys->length, &ch);
         }
     } else {
         WString longer;
@@ -259,7 +260,7 @@ void __fastcall DirkPlayer_TypeChatKey(DirkPlayer* self, void*, std::uint32_t ch
         Release(&longer);
         if (setup->IsLocal() != 0) {
             S3RE_CALL(kKeysInsertAt, watcom::UShortVectorInsertAt)(keys,
-                                                                   nullptr, keys->length, keyAddress);
+                                                                   nullptr, keys->length, &ch);
         }
     }
     // 0x49f88c: the last 100 characters at most.

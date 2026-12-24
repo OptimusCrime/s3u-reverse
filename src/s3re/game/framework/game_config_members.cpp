@@ -62,7 +62,7 @@ VectorBase* __fastcall VectorConstructor_414410(VectorBase* self, void*, std::ui
 std::uint32_t __fastcall VectorDestructor_4145f0(VectorBase* self, void*);        // ../watcom/vectors_values.cpp
 std::uint32_t __fastcall StringVectorDestructor_414770(VectorBase* self, void*);  // ../watcom/string_vector.cpp
 std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index,
-                                            std::uint32_t value);  // ../watcom/vector_insert.cpp
+                                            const void* value);  // ../watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {

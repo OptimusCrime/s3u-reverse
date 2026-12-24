@@ -245,7 +245,7 @@ Exception* ConstructDataError(Exception*(__fastcall* construct)(Exception* self,
 template <class Exception>
 [[noreturn]] void ThrowWithLocation(const String* text, const String* file, std::int32_t line,
                                     Exception*(__fastcall* construct)(Exception* self, void* edx, const String* msg, std::uint32_t mostDerived),
-                                    std::uintptr_t throwInfo) {
+                                    const msvc6::ThrowInfo* throwInfo) {
     String first[4];
     BuildMessage(first, text, file, line);
     for (const int k : {3, 2, 1, 0}) {

@@ -30,6 +30,7 @@
 #include "game/net/lobby_udp_session_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -112,7 +113,7 @@ std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
 std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 #endif  // S3RE_WITH_TESTS
 
-int CatchCHResult(const EXCEPTION_POINTERS* info, void** caught) {
+int CatchCHResult(const EXCEPTION_POINTERS* info, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCHResultPointer, ".PAVCHResult@Win32@@");
     if (!match.matched) {
@@ -269,7 +270,7 @@ S3RE_HOOK(0x005c4f30, LobbyClient_CLobbySession_StopHelperThread,decltype(&Lobby
 void __fastcall LobbyClient_CLobbySession_StopHelperThread(lobby::LobbySession* self, void* /*edx*/) {
     LobbySession* const session = self;
     if (session->helperThread != nullptr) {
-        void* error = nullptr;
+        framework::CException* error = nullptr;
         __try {
             QuitAndWait(session->helperThread);
         } __except (CatchCHResult(GetExceptionInformation(), &error)) {
@@ -338,7 +339,7 @@ constexpr std::uint32_t kConnectionAt = 0x540;
 struct Case {
     std::uint32_t results[2];
     std::uint32_t throwAt;
-    std::uintptr_t throwInfo;
+    const msvc6::ThrowInfo* throwInfo;
 };
 
 Case g_case;
@@ -356,7 +357,7 @@ std::uint32_t Relative(std::uint32_t value) {
 
 void* __fastcall DummyDelete(void* self, void*, std::uint32_t) { return self; }
 
-void ThrowTestException(std::uintptr_t info) {
+void ThrowTestException(const msvc6::ThrowInfo* info) {
     static std::uintptr_t vtable[1] = {};
     static std::uintptr_t object[2] = {};
     vtable[0] = reinterpret_cast<std::uintptr_t>(&DummyDelete);

@@ -87,9 +87,9 @@ constexpr std::uintptr_t kMessageQueueRun = 0x0060d6b0;   // Win32::CMessageQueu
 constexpr std::uintptr_t kChecksumModuleCode = 0x0061b6e0;  // Win32::ChecksumModuleCode (ECX = HMODULE)
 
 // ThrowInfo of the rethrown objects.
-const std::uintptr_t kThrowExceptionPointer = throw_info::kCExceptionPointer;
-const std::uintptr_t kThrowInt = throw_info::kInt;
-const std::uintptr_t kThrowChar = throw_info::kChar;
+const msvc6::ThrowInfo* const kThrowExceptionPointer = throw_info::kCExceptionPointer;
+const msvc6::ThrowInfo* const kThrowInt = throw_info::kInt;
+const msvc6::ThrowInfo* const kThrowChar = throw_info::kChar;
 
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE
@@ -115,7 +115,7 @@ std::uint32_t CreateMessageQueue() {
 
 // Throws the value `thrown` points at.
 template <typename Value>
-[[noreturn]] void Throw(Value* thrown, std::uintptr_t info) {
+[[noreturn]] void Throw(Value* thrown, const msvc6::ThrowInfo* info) {
     msvc6::ThrowObject(thrown, info);
     __assume(0);
 }

@@ -171,7 +171,7 @@ void UndoOnUnwind(Body body, Undo undo) {
 }
 
 // The game's throw (_CxxThrowException 0x61f027) of a pointer.
-[[noreturn]] inline void ThrowPointer(void* object, std::uintptr_t info) {
+[[noreturn]] inline void ThrowPointer(void* object, const msvc6::ThrowInfo* info) {
     msvc6::ThrowObject(&object, info);
     __assume(0);
 }
@@ -182,7 +182,7 @@ void UndoOnUnwind(Body body, Undo undo) {
 // their local message string is destroyed (~string 0x401b60, EH state 3 of
 // each), after a failed constructor's block is freed.
 template <typename Construct>
-[[noreturn]] void ThrowWithMessage(String* message, std::uint32_t bytes, Construct construct, std::uintptr_t info) {
+[[noreturn]] void ThrowWithMessage(String* message, std::uint32_t bytes, Construct construct, const msvc6::ThrowInfo* info) {
     __try {
         ThrowPointer(ConstructThrownObject(bytes, construct), info);
     } __finally {

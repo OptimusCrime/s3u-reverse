@@ -60,6 +60,7 @@
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
+#include "watcom/except.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -93,7 +94,7 @@ String* __fastcall String_ConcatString(String* self, const String* left, const S
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_437570(VectorBase* self, void*);
 }  // namespace s3re::watcom
@@ -183,7 +184,7 @@ void UndoSlot(Frame& f, const FrameUnwind& entry) {
     switch (entry.slot) {
         case kFirst: destroyVector(f.first->Plain(), nullptr); break;
         case kBareFirst:  // only its empty base is left
-            S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(&f.first->Plain()->vtable, nullptr);
+            S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(f.first.get(), nullptr);
             break;
         case kSecond: destroyVector(f.second->Plain(), nullptr); break;
         case kT20: Undo(f.t20, entry.undo); break;

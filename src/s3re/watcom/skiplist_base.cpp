@@ -40,16 +40,12 @@
 
 namespace s3re::watcom {
 
-namespace vt = game::vtables;
-
 
 using SkipBaseConstructFn = SkipNonTempBase*(__fastcall*)(SkipNonTempBase* self, void* edx, std::uint32_t a,
                                                           std::uint32_t b, std::uint32_t c);
 using SkipInsertFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, const SkipLinks* node);
 using SkipInsertPairFn = std::uint32_t(__fastcall*)(SkipNonTempBase* self, void* edx, const std::uint32_t* key,
                                                     const std::uint32_t* value);
-
-// Our replacements called here (S3RE_CALL, game/call.h).
 
 namespace {
 

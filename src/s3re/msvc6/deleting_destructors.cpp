@@ -245,8 +245,8 @@
 
 // Shared code called here under the names of our aliases (S3RE_FOLDED).
 namespace s3re::watcom {
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);       // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
+void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);       // watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::msvc6 {
@@ -332,11 +332,9 @@ void __fastcall CAnimatedButton_Destroy(game::ui::ElementThis<game::ui::CAnimate
 S3RE_FOLDED(0x0041b630, AdjustorThunk_41b630, CImageButton_Destroy);
 S3RE_FOLDED(0x0042a280, AdjustorThunk_42a280, CAnimatedButton_Destroy);
 
-// The library's exception bases, whose destructors (typed as words where they
-// are defined, watcom/list_iterators.cpp) only store the vtables.
-void __fastcall WCIterExcept_Destroy(watcom::WCIterExcept* self, void*) { watcom::DestroyInPlace(self); }
+// The skip lists' base: its destructor (watcom/list_iterators.cpp, shared
+// with every container's base WCExcept) only stores the vtable.
 void __fastcall WCSkipNonTempBase_Destroy(watcom::WCSkipNonTempBase* self, void*) { watcom::DestroyInPlace(self); }
-S3RE_FOLDED(0x00499620, watcom::WCIterExcept_Destroy, WCIterExcept_Destroy);
 S3RE_FOLDED(0x00423a10, watcom::WCSkipNonTempBase_Destroy, WCSkipNonTempBase_Destroy);
 
 }  // namespace
@@ -359,7 +357,7 @@ s3re::game::ui::CStaticControl* __fastcall ScalarDeletingDestructor_41d990(s3re:
     return DeletingDestructor(S3RE_CALL(0x0041d9b0, game::CScreenElement_Destroy), self, flags);
 }
 s3re::watcom::WCIterExcept* __fastcall ScalarDeletingDestructor_4993d0(s3re::watcom::WCIterExcept* self, void*, std::uint32_t flags) {
-    return DeletingDestructor(S3RE_CALL(0x00499620, WCIterExcept_Destroy), self, flags);
+    return DeletingDestructor(S3RE_CALL(0x00499620, watcom::WCIterExcept_Destroy), self, flags);
 }
 s3re::game::framework::CLMGeneric* __fastcall ScalarDeletingDestructor_49cb50(s3re::game::framework::CLMGeneric* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00434680, game::Lobby_CLMGeneric_Destroy), self, flags);

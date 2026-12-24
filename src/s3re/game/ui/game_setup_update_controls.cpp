@@ -54,6 +54,7 @@
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
 #include "watcom/dictionary_lifetime.h"
+#include "watcom/except.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -78,8 +79,8 @@ VectorBase* __fastcall VectorConstructor_414510(VectorBase* self, void*, std::ui
 // watcom/list_iterators.cpp
 SkipListIterBase* __fastcall SkipListIterConstructor_499600(SkipListIterBase* self, void*, s3re::watcom::SkipNonTempBase* dictionary);
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void*);
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);
+void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
 }  // namespace s3re::watcom
@@ -172,9 +173,9 @@ void UndoSlot(Frame& f, const FrameUnwind& entry) {
             S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(f.items->Plain(), nullptr);
             break;
         case kBareItems:  // only its empty base is left
-            S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(&f.items->Plain()->vtable, nullptr);
+            S3RE_CALL(kBareVectorDestroy, watcom::WCSkipNonTempBase_Destroy)(f.items.get(), nullptr);
             break;
-        case kIter: S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(&f.iter.vtable, nullptr); break;
+        case kIter: S3RE_CALL(kIterDestroy, watcom::WCIterExcept_Destroy)(watcom::IteratorOf<int, String>(&f.iter), nullptr); break;
         case kT1c: Undo(f.t1c, entry.undo); break;
         case kT2c: Undo(f.t2c, entry.undo); break;
         case kT3c: Undo(f.t3c, entry.undo); break;

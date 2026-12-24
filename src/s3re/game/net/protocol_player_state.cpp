@@ -455,8 +455,7 @@ void __fastcall Lobby_CPlayerProtocol_ReceivedOpenConnection(lobby_protocol::Pla
         error = S3RE_CALL(kReparseErrorConstruct, Lobby_CReparseError_Construct)(block, nullptr, &message, 1);
         msvc6::String_Destroy(&message, nullptr);  // ~string 0x401b60, as the original's unwinding
     }
-    using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
-    msvc6::ThrowObject(&error, static_cast<std::uintptr_t>(throw_info::kCReparseErrorPointer));
+    msvc6::ThrowObject(&error, throw_info::kCReparseErrorPointer);
 }
 
 // CPlayerProtocol::ReceivedCloseConnection (0x00606050, session-r17, our

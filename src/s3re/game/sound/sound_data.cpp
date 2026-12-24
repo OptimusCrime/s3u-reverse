@@ -122,6 +122,7 @@
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/framework/exception_strings.h"
+#include "game/framework/exceptions.h"
 #include "game/replacements.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
@@ -282,11 +283,11 @@ void ThrowWin32Error(const char* expression, std::uint32_t line) {
 struct DSCatch {
     const std::int32_t* codes;
     std::size_t count;
-    void* caught;
+    framework::CException* caught;
 };
 
-std::int32_t ExceptionCode(void* exception) {
-    return static_cast<std::int32_t>(static_cast<framework::CException*>(exception)->GetCode());
+std::int32_t ExceptionCode(framework::CException* exception) {
+    return static_cast<std::int32_t>(exception->GetCode());
 }
 
 int CatchDSException(const EXCEPTION_POINTERS* info, DSCatch* clause) {
@@ -311,7 +312,7 @@ int CatchDSException(const EXCEPTION_POINTERS* info, DSCatch* clause) {
 
 // The handler's start: the code is read (a null pointer faults here, as in
 // the original), then the exception deleted.
-void DeleteCaught(void* exception) {
+void DeleteCaught(framework::CException* exception) {
     if (exception == nullptr) {
         ExceptionCode(exception);
     }

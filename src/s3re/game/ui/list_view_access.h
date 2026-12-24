@@ -230,7 +230,7 @@ inline CScreenElement* LookUpCell(CListView* view, std::uint32_t key) {
 
 // The cell as a control of type `type`, whose class is Control.
 template <typename Control>
-Control* CellAs(CListView* view, std::uint32_t key, std::uintptr_t type) {
+Control* CellAs(CListView* view, std::uint32_t key, const msvc6::rtti::TypeDescriptor* type) {
     return msvc6::DynamicCast<Control>(LookUpCell(view, key), type_descriptor::kCScreenElement, type);
 }
 

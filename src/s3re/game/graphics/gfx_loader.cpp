@@ -87,6 +87,7 @@
 #include "game/debug_log.h"
 #include "game/framework/framework_layout.h"
 #include "game/file_view.h"
+#include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/graphics/gfx_layout.h"
 #include "game/replacements.h"
@@ -267,7 +268,7 @@ void RestoreSavedDirectory(const char* saved) {
     }
 }
 
-int CatchHResult(const EXCEPTION_POINTERS* info, void** caught) {
+int CatchHResult(const EXCEPTION_POINTERS* info, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(info->ExceptionRecord, type_descriptor::kCHResultPointer,
                                                             ".PAVCHResult@Win32@@");
     if (!match.matched) {
@@ -280,7 +281,7 @@ int CatchHResult(const EXCEPTION_POINTERS* info, void** caught) {
 // try { RestoreSavedDirectory } catch (Win32::CHResult* e) { delete e; }
 // (no C++ objects in this frame, so __try is allowed).
 void RestoreSavedDirectoryGuarded(const char* saved) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         RestoreSavedDirectory(saved);
         return;

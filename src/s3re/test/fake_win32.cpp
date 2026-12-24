@@ -296,7 +296,7 @@ int CatchGameException(const EXCEPTION_POINTERS* info, CaughtException* out) {
         using GetCodeFn = std::uint32_t(__fastcall*)(void* self, void* edx);
         out->code = reinterpret_cast<GetCodeFn>(0x00613900)(match.object, nullptr);  // CHResult code (+0x18)
     }
-    msvc6::DeleteCaughtException(object);
+    msvc6::DeleteCaughtException(static_cast<game::framework::CException*>(object));
     return EXCEPTION_EXECUTE_HANDLER;
 }
 

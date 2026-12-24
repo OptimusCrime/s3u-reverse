@@ -20,10 +20,9 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::Ty
 // The object as a T when it is one, else null (also for null). `source` is
 // the type descriptor of the pointer's class, `target` T's.
 template <typename T>
-T* DynamicCast(const void* object, std::uintptr_t source, std::uintptr_t target) {
+T* DynamicCast(const void* object, const rtti::TypeDescriptor* source, const rtti::TypeDescriptor* target) {
     return static_cast<T*>(S3RE_CALL(0x0061f9f0, Rtti_DynamicCast)(
-        const_cast<void*>(object), 0, reinterpret_cast<const rtti::TypeDescriptor*>(source),
-        reinterpret_cast<const rtti::TypeDescriptor*>(target), 0));
+        const_cast<void*>(object), 0, source, target, 0));
 }
 
 }  // namespace s3re::msvc6

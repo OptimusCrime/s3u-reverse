@@ -29,6 +29,7 @@
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
 #include "watcom/error_hook.h"
+#include "watcom/except.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -45,7 +46,7 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);
 namespace s3re::watcom {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // watcom/list_iterators.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);
 // watcom/string_vector.cpp
 std::uint32_t __fastcall StringVectorDestructor_409d50(VectorBase* self, void*);
 }  // namespace s3re::watcom

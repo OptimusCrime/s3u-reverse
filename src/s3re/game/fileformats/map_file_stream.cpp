@@ -41,6 +41,7 @@
 #include "game/framework/virtuals.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
 
 #include "game/tables.h"
@@ -97,13 +98,13 @@ Caught MatchClauses(const EXCEPTION_RECORD* record, bool withFileNotFound) {
         const msvc6::CatchMatch match =
             msvc6::MatchPointerCatch(record, type_descriptor::kCFileNotFoundPointer, kCFileNotFoundPointerName);
         if (match.matched) {
-            return {CatchClause::FileNotFound, static_cast<framework::CException*>(match.object)};
+            return {CatchClause::FileNotFound, match.object};
         }
     }
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCHResultPointer, kCHResultPointerName);
     if (match.matched) {
-        return {CatchClause::HResult, static_cast<framework::CException*>(match.object)};
+        return {CatchClause::HResult, match.object};
     }
     return {};
 }

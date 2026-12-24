@@ -85,7 +85,7 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void* __cdecl Crt_OperatorNew(std::uint32_t size);
 // msvc6/crt_misc.cpp
-std::int32_t __fastcall TypeInfo_Equals(const void* self, void*, const void* other);
+std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void*, const rtti::TypeDescriptor* other);
 // msvc6/crt_rtti.cpp
 const msvc6::rtti::TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr);
 // msvc6/string.cpp
@@ -225,7 +225,7 @@ std::uint32_t __fastcall CListBox_FillBackground(ui::ElementThis<ui::CListBox>* 
     if (element->parent != 0) {
         const msvc6::rtti::TypeDescriptor* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(element->parent);
         inDropdown = S3RE_CALL(kTypeInfoEqual, msvc6::TypeInfo_Equals)(
-                         type, nullptr, reinterpret_cast<const void*>(type_descriptor::kCDropdown)) != 0;
+                         type, nullptr, type_descriptor::kCDropdown) != 0;
     }
     if (!inDropdown && element->flag1f != 0) {
         return static_cast<std::uint32_t>(ui::Vbtable(list)[1]);  // (EAX left over)
@@ -768,7 +768,7 @@ std::uint32_t __fastcall WrongListBoxFill(ui::ElementThis<ui::CListBox>* self, v
     if (element->parent != 0) {
         const msvc6::rtti::TypeDescriptor* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(element->parent);
         S3RE_CALL(kTypeInfoEqual, msvc6::TypeInfo_Equals)(type, nullptr,
-                                                          reinterpret_cast<const void*>(type_descriptor::kCDropdown));
+                                                          type_descriptor::kCDropdown);
     }
     if (element->flag1f != 0) {
         return static_cast<std::uint32_t>(ui::Vbtable(list)[1]);

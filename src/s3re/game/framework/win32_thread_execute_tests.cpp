@@ -35,6 +35,7 @@
 #include "game/vtables.h"
 #include "log.h"
 #include "msvc6/crt_thread_data.h"
+#include "msvc6/exception_data.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -87,29 +88,10 @@ enum LogTag : std::uint32_t {
     kTagOtherSlot = 0xbad,
 };
 
-// A throw info for `unsigned int` in MSVC 6.0's layout (no game code throws one).
-#pragma pack(push, 4)
-struct CatchableType {
-    std::uint32_t properties;  // 1: a simple type
-    std::uint32_t type;
-    std::int32_t mdisp, pdisp, vdisp;
-    std::int32_t size;
-    std::uint32_t copy;
-};
-struct CatchableTypeArray {
-    std::int32_t count;
-    const CatchableType* types[1];
-};
-struct ThrowInfo {
-    std::uint32_t attributes;
-    std::uint32_t unwind;
-    std::uint32_t forwardCompat;
-    const CatchableTypeArray* catchable;
-};
-#pragma pack(pop)
-const CatchableType kUnsignedIntType = {1, type_descriptor::kUnsignedInt, 0, -1, 0, 4, 0};
-const CatchableTypeArray kUnsignedIntTypes = {1, {&kUnsignedIntType}};
-const ThrowInfo kUnsignedIntThrowInfo = {0, 0, 0, &kUnsignedIntTypes};
+// A throw info for `unsigned int` (no game code throws one): a simple type.
+const msvc6::CatchableType kUnsignedIntType = {1, type_descriptor::kUnsignedInt, {0, -1, 0}, 4, nullptr};
+const msvc6::CatchableTypeArray kUnsignedIntTypes = {1, {&kUnsignedIntType}};
+const msvc6::ThrowInfo kUnsignedIntThrowInfo = {0, nullptr, nullptr, &kUnsignedIntTypes};
 
 enum class Thrown {
     kPointer,
@@ -123,7 +105,7 @@ enum class Thrown {
     kCount,
 };
 
-const std::uintptr_t kPointerThrowInfos[] = {
+const msvc6::ThrowInfo* const kPointerThrowInfos[] = {
     throw_info::kCHResultPointer,         throw_info::kCExceptionPointer,  throw_info::kCTimeoutPointer,
     throw_info::kAppNotActiveException,   throw_info::kCSocketErrorPointer, throw_info::kCMCIExceptionPointer,
 };
@@ -139,7 +121,7 @@ struct Plan {
     std::uint32_t mainResult = 0;
     std::uint32_t throwSlot = kNoSlot;  // 4, 5 or 6
     Thrown thrown = Thrown::kPointer;
-    std::uintptr_t pointerThrowInfo = 0;
+    const msvc6::ThrowInfo* pointerThrowInfo = nullptr;
     std::uint32_t pointer = 0;
     std::uint32_t code = 0;  // the Windows exception's / the CStructuredException's
     std::uint32_t value = 0;  // the thrown unsigned int / int / char
@@ -218,7 +200,7 @@ void Throw() {
         }
         case Thrown::kUnsignedInt: {
             std::uint32_t value = plan.value;
-            msvc6::ThrowObject(&value, reinterpret_cast<std::uintptr_t>(&kUnsignedIntThrowInfo));
+            msvc6::ThrowObject(&value, &kUnsignedIntThrowInfo);
             break;
         }
         case Thrown::kInt: {

@@ -46,7 +46,7 @@ std::int32_t __cdecl Crt_atoi(const char* text);
 std::size_t __cdecl Crt_wcslen(const std::uint16_t* text);
 std::uint16_t* __cdecl Crt_wcscpy(std::uint16_t* to, const std::uint16_t* from);
 char* __cdecl Crt_strcpy(char* to, const char* from);
-std::int32_t __fastcall TypeInfo_Equals(const void* self, void* edx, const void* other);
+std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* edx, const rtti::TypeDescriptor* other);
 void* __cdecl Crt_set_se_translator(void* translator);
 
 S3RE_HOOK(0x0061f824, Crt_isdigit, decltype(&Crt_isdigit), Original_Crt_isdigit, Crt_isdigit);
@@ -146,10 +146,8 @@ char* __cdecl Crt_strcpy(char* to, const char* from) {
 }
 
 // Purpose: Compares two run-time type descriptors (typeid(a) == typeid(b)).
-std::int32_t __fastcall TypeInfo_Equals(const void* self, void* /*edx*/, const void* other) {
-    const auto* a = static_cast<const rtti::TypeDescriptor*>(self);
-    const auto* b = static_cast<const rtti::TypeDescriptor*>(other);
-    return CrtStrcmp(b->name + 1, a->name + 1) == 0 ? 1 : 0;
+std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* /*edx*/, const rtti::TypeDescriptor* other) {
+    return CrtStrcmp(other->name + 1, self->name + 1) == 0 ? 1 : 0;
 }
 
 // Purpose: Installs the function that turns Win32 structured exceptions
@@ -252,7 +250,8 @@ void CompareMisc(test::Context& ctx, const MiscOps& candidate, int cases) {
                 break;
             case 6: r = static_cast<std::uint32_t>(ops.strcpy(text[k] + offset, from) - text[k]); break;
             default:
-                r = static_cast<std::uint32_t>(ops.typeEquals(typeA, nullptr, typeB));
+                r = static_cast<std::uint32_t>(ops.typeEquals(reinterpret_cast<const rtti::TypeDescriptor*>(typeA), nullptr,
+                                                              reinterpret_cast<const rtti::TypeDescriptor*>(typeB)));
                 {
                     void* first = ops.setTranslator(translator);
                     void* back = ops.setTranslator(first);

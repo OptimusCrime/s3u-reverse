@@ -1,4 +1,4 @@
-#include "game/framework/virtuals.h"
+#include "game/framework/exceptions.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/exception_data.h"
 #include "msvc6/exception_record.h"
@@ -20,46 +20,46 @@ const ThrowInfo* ThrowInfoOf(const EXCEPTION_RECORD* record) {
     return ExceptionPointer<const ThrowInfo>(record->ExceptionInformation[2]);
 }
 
-bool IsType(const CatchableType* type, std::uintptr_t descriptor, const char* name) {
-    if (reinterpret_cast<std::uintptr_t>(type->type) == descriptor) {
+bool IsType(const CatchableType* type, const rtti::TypeDescriptor* descriptor, const char* name) {
+    if (type->type == descriptor) {
         return true;
     }
     return std::strcmp(type->type->name, name) == 0;
 }
 
-void* AdjustedPointer(const EXCEPTION_RECORD* record, const CatchableType* type) {
-    auto* thrown = *static_cast<std::uint8_t**>(ThrownObject(record));
+// The thrown pointer as the clause's type.
+game::framework::CException* AdjustedPointer(void* thrown, const CatchableType* type) {
     if (thrown == nullptr) {
         return nullptr;
     }
-    std::uint8_t* adjusted = thrown + type->where.mdisp;
+    auto* const object = static_cast<std::uint8_t*>(thrown);
+    std::uint8_t* adjusted = object + type->where.mdisp;
     if (type->where.pdisp >= 0) {
-        adjusted += rtti::VirtualBaseOffset(thrown, type->where);
+        adjusted += rtti::VirtualBaseOffset(object, type->where);
     }
-    return adjusted;
+    return static_cast<game::framework::CException*>(static_cast<void*>(adjusted));
 }
 
 }  // namespace
 
-CatchMatch MatchPointerCatch(const EXCEPTION_RECORD* record, std::uintptr_t descriptor, const char* decoratedName) {
+CatchMatch MatchPointerCatch(const EXCEPTION_RECORD* record, const rtti::TypeDescriptor* descriptor, const char* decoratedName) {
     if (record->ExceptionCode != kCxxExceptionCode || record->NumberParameters < 3 ||
         record->ExceptionInformation[0] != kCxxMagic || record->ExceptionInformation[2] == 0) {
         return {};
     }
-    const CatchableTypeArray* types = ThrowInfoOf(record)->catchable;
+    const ThrowInfo* const info = ThrowInfoOf(record);
+    const CatchableTypeArray* types = info->catchable;
     for (std::int32_t i = 0; i < types->count; ++i) {
         if (IsType(types->types[i], descriptor, decoratedName)) {
-            return {true, AdjustedPointer(record, types->types[i])};
+            void* const thrown = *static_cast<void**>(ThrownObject(record));
+            return {true, AdjustedPointer(thrown, types->types[i]), thrown, info};
         }
     }
     return {};
 }
 
-void DeleteCaughtException(void* object) {
-    if (object == nullptr) {
-        return;
-    }
-    game::framework::DestructorOf(object).DeletingDestructor(1);
+void DeleteCaughtException(game::framework::CException* object) {
+    delete object;
 }
 
 bool SaveForRethrow(const EXCEPTION_POINTERS* info, SavedException* out) {

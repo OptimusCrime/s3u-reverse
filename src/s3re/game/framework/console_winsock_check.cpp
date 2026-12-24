@@ -25,6 +25,7 @@
 // the inline destroy (String_Destroy of the host name at +0x14).
 
 #include "game/call.h"
+#include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/net/lobby_client_layout.h"
 #include "game/net/socket_address.h"
@@ -71,7 +72,7 @@ constexpr std::size_t kWsaDataBytes = 0x190;      // sizeof(WSADATA)
 constexpr char kCSocketErrorPointerName[] = ".PAVCSocketError@Lobby@@";
 
 
-int CatchSocketError(const EXCEPTION_RECORD* record, void** caught) {
+int CatchSocketError(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCSocketErrorPointer, kCSocketErrorPointerName);
     if (!match.matched) {
@@ -129,7 +130,7 @@ void OpenTestSocket(GameConfig* config, SocketAddress* local) {
 }
 
 void TryOpenTestSocket(GameConfig* config, SocketAddress* local) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         OpenTestSocket(config, local);
     } __except (CatchSocketError(GetExceptionInformation()->ExceptionRecord, &caught)) {

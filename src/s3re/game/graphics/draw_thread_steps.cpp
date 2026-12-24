@@ -51,6 +51,7 @@
 #include "msvc6/leftover_register.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
 #include "game/globals.h"
 #include "game/graphics/drawer_layout.h"
@@ -118,7 +119,7 @@ CDrawThread* AsThread(gfx::CDrawThread* self) { return self; }
 
 void LogNoDrawData() { GameDebugLog(texts::kDrawNoData, g_unk7dfd28.get(), g_pathPhase.get()); }
 
-int TimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
+int TimeoutFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, kTimeoutName);
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
@@ -128,7 +129,7 @@ int TimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // 0x42c7a0..0x42c7cc, FetchDrawData's try block: true when it ended normally.
-bool FetchGuarded(CDrawThread* thread, void** caught) {
+bool FetchGuarded(CDrawThread* thread, framework::CException** caught) {
     __try {
         const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kDrawDataWaitKind);
         thread->producer->Wait(timeout, 1);
@@ -278,7 +279,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
 // Purpose: waits (with a timeout) for the logic thread's next draw data
 // and takes it, leaving the old one in the shared slot for refilling.
 void __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* /*edx*/) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     if (FetchGuarded(self, &caught)) {
         return;
     }
@@ -308,7 +309,7 @@ struct Script {
     std::vector<std::uint32_t> log;
     std::uint32_t base = 0;
     std::uint32_t block = 0;  // the heap block of this run
-    std::uintptr_t throwInfo = 0;  // thrown by the producer's Wait / the drawer's constructor
+    const msvc6::ThrowInfo* throwInfo = nullptr;  // thrown by the producer's Wait / the drawer's constructor
     void* thrownObject = nullptr;
 };
 Script* g_script = nullptr;
@@ -321,7 +322,7 @@ std::uint32_t Rel(std::uint32_t address) {
 }
 
 void MaybeThrow() {
-    if (g_script->throwInfo == 0) {
+    if (g_script->throwInfo == nullptr) {
         return;
     }
     void* object = g_script->thrownObject;
@@ -376,7 +377,7 @@ struct Case {
     std::uint64_t seed;
     std::uint32_t args[7];
     bool hasData;
-    std::uintptr_t throwInfo;
+    const msvc6::ThrowInfo* throwInfo;
 };
 
 struct Outcome {
@@ -544,9 +545,9 @@ Case MakeCase(test::Rng& rng, Target target) {
     c.hasData = rng.Chance(2, 3);
     c.fixture.thread->no_drawer = static_cast<std::uint8_t>(rng.Chance(2, 3) ? 0 : rng.Below(256));
     c.fixture.thread->initialized = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 1 : rng.Below(2));
-    c.throwInfo = 0;
+    c.throwInfo = nullptr;
     if ((target == Target::FetchDrawData || target == Target::CreateDrawer) && rng.Chance(1, 3)) {
-        static const std::uintptr_t kInfos[] = {throw_info::kCTimeoutPointer, throw_info::kCTimeoutPointer,
+        static const msvc6::ThrowInfo* const kInfos[] = {throw_info::kCTimeoutPointer, throw_info::kCTimeoutPointer,
                                                     throw_info::kCHResultPointer, throw_info::kAppNotActiveException};
         c.throwInfo = kInfos[rng.Below(4)];
     }
@@ -591,7 +592,7 @@ void Compare(test::Context& ctx, Target target, const Functions& f, int cases) {
 
 // Wrong: the timeout's DebugLog is skipped.
 std::uint32_t __fastcall WrongFetchDrawData(void* self, void* /*edx*/) {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     if (FetchGuarded(AsThread(reinterpret_cast<gfx::CDrawThread*>(self)), &caught)) {
         return 0;
     }

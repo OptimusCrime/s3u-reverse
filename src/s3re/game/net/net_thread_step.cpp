@@ -61,6 +61,7 @@
 #include "game/call.h"
 #include "game/framework/local_player.h"
 #include "game/debug_log.h"
+#include "game/framework/exceptions.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "game/logic/message_queue.h"
@@ -214,7 +215,7 @@ std::uint32_t LocalStep(const NetThread* thread) {
     return thread->player_steps[thread->local_index];
 }
 
-int TimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
+int TimeoutFilter(const EXCEPTION_RECORD* record, framework::CException** caught) {
     const msvc6::CatchMatch match =
         msvc6::MatchPointerCatch(record, type_descriptor::kCTimeoutPointer, ".PAVCTimeout@Win32@@");
     if (!match.matched) {
@@ -247,7 +248,7 @@ std::uint32_t __fastcall CNetThread_Step(net::NetThread* self, void*) {
 }
 
 std::uint32_t net::NetThread::Step() {
-    void* caught = nullptr;
+    framework::CException* caught = nullptr;
     __try {
         StepBody(this);
     } __except (TimeoutFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {

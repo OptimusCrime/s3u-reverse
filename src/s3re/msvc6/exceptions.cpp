@@ -44,7 +44,7 @@ void CopyMessage(String* message, const String* source) {
     String_AssignSubstr(message, nullptr, source, 0, detail::Npos());
 }
 
-[[noreturn]] void ThrowByValue(LogicError* object, std::uintptr_t throwInfo) {
+[[noreturn]] void ThrowByValue(LogicError* object, const ThrowInfo* throwInfo) {
     msvc6::ThrowObject(object, throwInfo);
     __assume(false);  // _CxxThrowException never returns
 }

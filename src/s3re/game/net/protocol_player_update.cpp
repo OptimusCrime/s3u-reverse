@@ -61,6 +61,7 @@
 #include "watcom/skip_list.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "watcom/except.h"
 #include "watcom/value_skip_list.h"
 #include "watcom/value_vector.h"
 
@@ -73,12 +74,12 @@
 // The functions called here.
 // The destructors pushed on the unwind stack here.
 namespace s3re::watcom {
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // 0x423a10
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // 0x423a10
 }  // namespace s3re::watcom
 
 namespace s3re::watcom {
 struct VectorBase;
-void __fastcall WCIterExcept_Destroy(std::uint32_t* self, void*);  // 0x499620
+void __fastcall WCIterExcept_Destroy(::s3re::watcom::WCIterExcept* self, void*);  // 0x499620
 std::uint32_t __fastcall ElementVectorDestructor_609d10(s3re::watcom::VectorBase* self, void*);  // 0x609d10
 }  // namespace s3re::watcom
 

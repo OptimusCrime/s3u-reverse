@@ -59,11 +59,6 @@
 #include <cstring>
 #include <vector>
 
-namespace s3re::game {
-// Our replacement called here (S3RE_CALL, game/call.h; net/lobby_socket_address.cpp).
-s3re::game::lobby::SocketAddress* __fastcall Lobby_CSocketAddress_Copy(lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* other);
-}  // namespace s3re::game
-
 namespace s3re::watcom {
 
 using msvc6::String;
@@ -83,7 +78,6 @@ constexpr std::uint32_t kPairBytes = sizeof(ServerData);        // two strings
 constexpr std::uint32_t kAddressBytes = sizeof(SocketAddress);  // Lobby::CSocketAddress
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;  // the copies pass a literal -1
 constexpr std::uintptr_t kDebugLog = 0x00428720;     // DebugLog (a bare `ret` in this build)
-constexpr std::uintptr_t kAddressCopy = 0x005ecd50;  // CSocketAddress(const CSocketAddress&)
 
 // The element at index of a vector's block.
 template <typename T>

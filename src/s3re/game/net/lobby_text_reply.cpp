@@ -57,6 +57,7 @@
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
+#include "watcom/except.h"
 #include "watcom/vector_lifetime.h"
 
 #include <windows.h>
@@ -91,7 +92,7 @@ std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(::s3re::watcom::VectorBa
 void __fastcall VectorAssignFull_5df2b0(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // watcom/lobby_containers.cpp
 std::uint32_t __fastcall DwordVector_AssignFull_5de1a0(s3re::watcom::VectorBase* self, void*,
                                                        const s3re::watcom::VectorBase* other);  // watcom/lobby_vector_members.cpp
-void __fastcall WCSkipNonTempBase_Destroy(std::uint32_t* self, void*);  // watcom/list_iterators.cpp
+void __fastcall WCSkipNonTempBase_Destroy(::s3re::watcom::WCExcept* self, void*);  // watcom/list_iterators.cpp
 std::uint32_t __fastcall VectorDestructor_457a10(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_values.cpp
 std::uint32_t __fastcall VectorDestructor_44caa0(s3re::watcom::VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // watcom/vectors_lobby.cpp
@@ -1623,7 +1624,7 @@ void LogChat(s3re::game::framework::CLMGeneric* message, std::uint32_t i) {
     } __finally {
         if (AbnormalTermination() && stage >= 12) {
             if (stage == 13) {
-                S3RE_CALL(0x00423a10, watcom::WCSkipNonTempBase_Destroy)(&texts.vtable, nullptr);  // the EH map's action
+                S3RE_CALL(0x00423a10, watcom::WCSkipNonTempBase_Destroy)(watcom::VectorOf<watcom::WCExcept>(&texts), nullptr);  // the EH map's action
             } else {
                 S3RE_CALL(kStringVectorDestroy, watcom::StringVectorDestructor_409d50)(&texts, nullptr);
             }

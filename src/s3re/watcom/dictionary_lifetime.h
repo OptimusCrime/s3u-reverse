@@ -40,8 +40,12 @@ SkipListIterBase* ConstructIteratorBaseOf(SkipListIterBase* self, SkipNonTempBas
     return (::new (static_cast<void*>(self)) WCSkipListIterBase<K, V>(*DictionaryOf<K, V>(dictionary)))->Plain();
 }
 template <typename K, typename V>
+WCValSkipListDictIter<K, V>* IteratorOf(SkipListIterBase* self) {
+    return reinterpret_cast<WCValSkipListDictIter<K, V>*>(self);  // raw-ok: as DictionaryOf
+}
+template <typename K, typename V>
 void DestroyIteratorOf(SkipListIterBase* self) {
-    DestroyInPlace(reinterpret_cast<WCValSkipListDictIter<K, V>*>(self));  // raw-ok: as DictionaryOf
+    DestroyInPlace(IteratorOf<K, V>(self));
 }
 
 }  // namespace s3re::watcom
