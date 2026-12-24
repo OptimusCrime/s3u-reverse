@@ -40,7 +40,7 @@ struct CTextSurface : framework::CObject {
     void Create(std::int32_t width, std::int32_t height);
     void Destroy();
     void DestroyBitmapAndFonts();
-    std::uint32_t Lock();
+    std::uint8_t* Lock();
     void Unlock();
     std::uint32_t GetPitch() const;
     // </generated methods>
@@ -53,7 +53,7 @@ static_assert(offsetof(CTextSurface, pitch) == 0x8c);
 static_assert(offsetof(CTextSurface, busy) == 0x90);
 
 
-std::uint32_t __fastcall CTextSurface_Lock(CTextSurface* self, void* edx);
+std::uint8_t* __fastcall CTextSurface_Lock(CTextSurface* self, void* edx);
 void __fastcall CTextSurface_Unlock(CTextSurface* self, void* edx);
 TextRect* __fastcall CTextSurface_DrawText(CTextSurface* self, void* edx, TextRect* result, std::int32_t font,
                                            const TextRect* rect, std::uint32_t flags, const msvc6::String* text);

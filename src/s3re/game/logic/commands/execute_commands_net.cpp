@@ -20,6 +20,7 @@
 #include "game/logic/commands/execute_commands.h"
 
 #include "game/debug_log.h"
+#include "msvc6/leftover_register.h"
 #include "game/globals.h"
 #include "game/texts.h"
 #include "game/typed_fields.h"
@@ -222,10 +223,14 @@ bool IsBigTemple(BuildingType type) {
 }
 
 // 0xfe, 0xff: a computer takes over a player that dropped out or left.
-// `upperBits`: the original pushes the bool flag as a whole register whose
-// upper bytes hold an unrelated value (the constructor reads only the low
-// byte); reproduced for the emulator's call comparison.
-void HandOverToComputer(Run& run, std::uint32_t player, std::uint32_t upperBits, std::uint32_t assertLine) {
+// The original pushes the constructor's bool flag as a whole register whose
+// upper bytes hold what was there before (the constructor reads only the low
+// byte): EDX = player * 41 for a dropped player, ECX = the world pointer for
+// one that left; reproduced for the emulator's call comparison.
+enum class Departure { Dropped, Left };
+
+void HandOverToComputer(Run& run, std::uint32_t player, Departure departure) {
+    const std::uint32_t assertLine = departure == Departure::Dropped ? kDropAssertLine : kLeftAssertLine;
     CGameData* world = run.world();
     Player& p = PlayerAt(world, player);
     if (p.active != kPlayerActive) {
@@ -241,8 +246,10 @@ void HandOverToComputer(Run& run, std::uint32_t player, std::uint32_t upperBits,
     if (block != nullptr) {
         world = run.world();
         const std::uint32_t firstComputer = world->flag15394b0 == 0 ? 1 : 0;
-        computer = static_cast<ai::ComputerPlayer*>(block)->Construct(world, run.thread->toNet, player,
-                                                                      (upperBits & ~0xffu) | firstComputer);
+        const std::uint32_t flag = departure == Departure::Dropped
+                                       ? (player * 41 & ~0xffu) | firstComputer
+                                       : msvc6::ByteOverLeftover(world, static_cast<std::uint8_t>(firstComputer));
+        computer = static_cast<ai::ComputerPlayer*>(block)->Construct(world, run.thread->toNet, player, flag);
     }
     run.thread->computer_players[player] = computer;
     GameDebugLog(texts::kNewComputer, player, g_gameTick.get());
@@ -299,6 +306,8 @@ std::uint32_t BigEndian32(Run& run, std::size_t at) {
 }
 
 void ReportDesync(Run& run, std::uint32_t kind) {
+    constexpr std::int32_t kDumpedRowTiles = 770;
+    static_assert(kDumpedRowTiles * sizeof(layout::Tile) == 0x4830);
     struct Part {
         const GameWideText* wide;
         const GameText* log;
@@ -320,9 +329,9 @@ void ReportDesync(Run& run, std::uint32_t kind) {
     const void* start = nullptr;
     const void* end = nullptr;
     switch (kind) {
-    case 0:  // the tile rows of the map (0x4830 bytes per row as the original computes it)
+    case 0:  // the tile rows of the map (0x4830 bytes per row as the original computes it: two tiles more than a row has)
         start = &world->tiles[0][0];
-        end = reinterpret_cast<const std::uint8_t*>(&world->tiles[0][0]) + world->map_size * 0x4830;
+        end = &world->tiles[0][0] + world->map_size * kDumpedRowTiles;
         break;
     case 1: start = world->areas; end = world->areas + world->area_high_water + 1; break;
     case 2: start = world->trades; end = world->trades + world->trade_high_water + 1; break;
@@ -486,7 +495,7 @@ void DropPlayer(Run& run) {
     if (PlayerAt(run.world(), player).active != kPlayerActive) {
         return;
     }
-    HandOverToComputer(run, player, player * 41, kDropAssertLine);  // upper bits: the original's EDX (player * 41)
+    HandOverToComputer(run, player, Departure::Dropped);
     ShowPlayerText(run, kTextPlayerDropped, run.Byte(0), run.Byte(0));
     std::uint8_t* kill = run.frame->kill_message;
     kill[1] = static_cast<std::uint8_t>(PlayerAt(run.world(), run.Byte(0)).net_slot);
@@ -500,9 +509,7 @@ void PlayerLeft(Run& run) {
     if (PlayerAt(run.world(), player).active != kPlayerActive) {
         return;
     }
-    // Upper bits: the original's ECX (the world pointer).
-    HandOverToComputer(run, player, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(run.world())),
-                       kLeftAssertLine);
+    HandOverToComputer(run, player, Departure::Left);
     ShowPlayerText(run, kTextPlayerLeft, run.Byte(0), run.Byte(0));
     run.thread->player_flags[run.Byte(0)] = 0;
     run.thread->CheckLobbyConnections();
@@ -549,7 +556,7 @@ void NetInGameChat(Run& run) {
     if (player >= kPlayers) {
         return;
     }
-    ShowWideText(run, reinterpret_cast<const std::uint16_t*>(&run.frame->message.bytes[12]), player);
+    ShowWideText(run, run.frame->message.chat.text, player);
 }
 
 // 8 (0x53b59a): another machine's checksums differ (network id byte 4).

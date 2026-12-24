@@ -60,6 +60,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
+void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void*);  // framework/directx_com_start.cpp
+void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void*);  // framework/directx_draw_thread.cpp
 std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // framework/win32_exception_copies.cpp
 
 namespace {
@@ -84,7 +86,11 @@ using DeleteFn = void*(__fastcall*)(void* self, void* edx, std::uint32_t flags);
 
 // The try block (0x42c3ba..0x42c3fa).
 void StartDrawing(CDrawThread* self) {
-    reinterpret_cast<MemberFn>(self->no_drawer != 0 ? kGameThreadOnStart : kGameDrawThreadOnStart)(self, nullptr);
+    if (self->no_drawer != 0) {
+        S3RE_CALL(0x005b6160, DirectX_CGameThread_OnStart)(self, nullptr);
+    } else {
+        S3RE_CALL(0x005b65d0, DirectX_CGameDrawThread_OnStart)(self, nullptr);
+    }
     framework::AppMessagedThread()->Post(kMessageThreadStarted, self->start_wparam, 0);
     self->SignalFrameDone();
     GameDebugLog(texts::kDrawInitDone);
@@ -143,7 +149,7 @@ int StartFilter(const EXCEPTION_POINTERS* info, Catch* out, msvc6::SavedExceptio
         return EXCEPTION_EXECUTE_HANDLER;
     case Handled::kDirectDraw:
         LogDescription(out->object);
-        return reinterpret_cast<framework::CException*>(out->object)->GetCode() == kDDErrNoExclusiveMode
+        return static_cast<framework::CException*>(out->object)->GetCode() == kDDErrNoExclusiveMode
                    ? EXCEPTION_EXECUTE_HANDLER
                    : EXCEPTION_CONTINUE_SEARCH;
     case Handled::kWin32:
@@ -165,7 +171,7 @@ void HandleStartException(const Catch& caught, msvc6::SavedException* saved) {
     case Handled::kDirectDraw:
         if (saved->saved) {
             LogDescription(caught.object);
-            if (reinterpret_cast<framework::CException*>(caught.object)->GetCode() != kDDErrNoExclusiveMode) {
+            if (static_cast<framework::CException*>(caught.object)->GetCode() != kDDErrNoExclusiveMode) {
                 msvc6::Rethrow(saved);
             }
         }

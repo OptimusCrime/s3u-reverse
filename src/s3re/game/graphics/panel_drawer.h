@@ -153,7 +153,7 @@ public:
     std::int32_t Value(std::uint32_t offset) const;
     std::int32_t Race() const { return data_->unk094; }
     // The drawer's panel area +0x5f654 (the clip of some sprites).
-    const Rect* PanelArea() const { return reinterpret_cast<const Rect*>(&self_->panel_left); }
+    const Rect* PanelArea() const { return &self_->panel; }
 
     CDrawer* self_;
     DrawDataView* data_;

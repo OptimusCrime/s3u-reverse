@@ -1292,19 +1292,13 @@ void PublishPanelValues(const Frame& f) {
 
 // ---------------------------------------------------------------- 8. the cells
 
-// Byte offsets in a cell of the byte runs that can run on into the next
-// cells (the original writes them without a bound).
-constexpr std::int32_t kCellPassengerTypes = 0x0f;   // a ferry's passengers
-constexpr std::int32_t kCellSoldierBase = 0x0c;      // garrison swordsmen/pikemen at +0x0c + 6.. (+0x12..+0x17)
-constexpr std::int32_t kCellBowmanBase = 0x0d;       // garrison bowmen at +0x0d + 11.. (+0x18..+0x1b)
+// The garrison's slot counters as the original keeps them: the types of a
+// ferry's passengers, of the swordsmen and pikemen (6) and of the bowmen (4)
+// are written without a bound, on into the next bytes and cells.
 constexpr std::int32_t kSoldierSlotsFirst = 5;
 constexpr std::int32_t kSoldierSlotsEnd = 11;
 constexpr std::int32_t kBowmanSlotsFirst = 11;
 constexpr std::int32_t kBowmanSlotsEnd = 15;
-
-inline std::uint8_t* BytesOf(DrawCell& cell) {
-    return reinterpret_cast<std::uint8_t*>(&cell);
-}
 
 // 0x522f60: a cell outside the map.
 void FillOutsideCell(DrawCell& cell) {
@@ -1318,7 +1312,7 @@ void FillOutsideCell(DrawCell& cell) {
     cell.marker = 0;
     cell.unk06 = 0;
     cell.seen_object = 0;
-    cell.animation = 0;
+    cell.pile_or_building = 0;
     cell.unk2e = 0;
 }
 
@@ -1425,9 +1419,9 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     if (type == S::Ferry) {
         cell.building_type = 0;
         const std::uint8_t passengers = settler.passengers;
-        cell.pile_amounts[0] = passengers;
+        cell.cargo[0] = passengers;
         std::uint16_t next = settler.next;
-        std::uint8_t* const types = BytesOf(cell) + kCellPassengerTypes;
+        std::uint8_t* const types = &cell.cargo[1];
         for (std::uint32_t i = 0; i < passengers; ++i) {
             types[i] = world->settlers[next].art;
             next = world->settlers[next].next;
@@ -1436,14 +1430,14 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
     }
     if (type == S::TradeShip) {
         cell.building_type = 0;
-        cell.pile_amounts[0] = static_cast<std::uint8_t>(settler.saved_animation);
-        cell.pile_amounts[1] = static_cast<std::uint8_t>(settler.cargo_amounts01 & 0x0f);
-        cell.building_progress = static_cast<std::uint8_t>(settler.saved_animation >> 8);
-        cell.unk11 = static_cast<std::uint8_t>(settler.cargo_amounts01 >> 4);
-        cell.unk12 = static_cast<std::uint8_t>(settler.saved_counter);
-        cell.unk13 = static_cast<std::uint8_t>(settler.cargo_amounts23 & 0x0f);
-        cell.unk14 = static_cast<std::uint8_t>(settler.saved_counter >> 8);
-        cell.unk15 = static_cast<std::uint8_t>(settler.cargo_amounts23 >> 4);
+        cell.cargo[0] = static_cast<std::uint8_t>(settler.saved_animation);
+        cell.cargo[1] = static_cast<std::uint8_t>(settler.cargo_amounts01 & 0x0f);
+        cell.cargo[2] = static_cast<std::uint8_t>(settler.saved_animation >> 8);
+        cell.cargo[3] = static_cast<std::uint8_t>(settler.cargo_amounts01 >> 4);
+        cell.cargo[4] = static_cast<std::uint8_t>(settler.saved_counter);
+        cell.cargo[5] = static_cast<std::uint8_t>(settler.cargo_amounts23 & 0x0f);
+        cell.cargo[6] = static_cast<std::uint8_t>(settler.saved_counter >> 8);
+        cell.cargo[7] = static_cast<std::uint8_t>(settler.cargo_amounts23 >> 4);
     }
 }
 
@@ -1453,7 +1447,8 @@ void DescribeSettler(const Frame& f, DrawCell& cell, std::uint16_t number) {
 // logged and run on into the next bytes.
 void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) {
     CGameData* world = f.world;
-    std::uint8_t* const bytes = BytesOf(cell);
+    std::uint8_t* const soldiers = cell.workers;
+    std::uint8_t* const archers = cell.bowmen;
     std::uint32_t others = kSoldierSlotsFirst;
     std::uint32_t bowmen = kBowmanSlotsFirst;
     std::uint16_t s = building.garrison;
@@ -1463,11 +1458,11 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
             if (soldier.job != SettlerJob::GuardBuilding) {
                 const S type = TypeOf(soldier);
                 if (IsBowman(type)) {
-                    bytes[kCellBowmanBase + bowmen] = soldier.art;
+                    archers[bowmen - kBowmanSlotsFirst] = soldier.art;
                     ++bowmen;
                 } else {
                     ++others;
-                    bytes[kCellSoldierBase + others] = soldier.art;
+                    soldiers[others - kSoldierSlotsFirst - 1] = soldier.art;
                 }
             }
             s = world->settlers[s].next;
@@ -1482,10 +1477,10 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
     }
     while (others < static_cast<std::uint32_t>(kSoldierSlotsEnd)) {
         ++others;
-        bytes[kCellSoldierBase + others] = 0;
+        soldiers[others - kSoldierSlotsFirst - 1] = 0;
     }
     while (bowmen < static_cast<std::uint32_t>(kBowmanSlotsEnd)) {
-        bytes[kCellBowmanBase + bowmen] = 0;
+        archers[bowmen - kBowmanSlotsFirst] = 0;
         ++bowmen;
     }
 }
@@ -1499,15 +1494,15 @@ void DescribeGarrison(const Frame& f, DrawCell& cell, const Building& building) 
 void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
     CGameData* world = f.world;
     const Building& b = world->buildings[number];
-    cell.animation = number;
-    cell.unk0c = b.race;
+    cell.pile_or_building = number;
+    cell.race_or_resources = b.race;
     cell.building_flags = b.request_flags;
     cell.building_type = b.art;
     cell.pile_amounts[0] = PileAmount(world, b.piles[0]);
     cell.pile_amounts[1] = PileAmount(world, b.piles[1]);
     const B type = TypeOf(b);
     if (type == B::PigFarm || type == B::DonkeyFarm) {
-        cell.unk11 = b.kind_bytes[4];
+        cell.sequences = b.kind_bytes[4];
     }
     if (b.buildup == 0) {
         if (type == B::SmallTower || type == B::LargeTower || type == B::Castle) {
@@ -1517,9 +1512,9 @@ void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
             cell.health_level = static_cast<std::uint8_t>(static_cast<std::int32_t>(b.hit_points) * 255 / full);
             DescribeGarrison(f, cell, b);
         } else {
-            cell.unk12 = b.kind_bytes[0];
+            cell.workers[0] = b.kind_bytes[0];
             if (type == B::CatapultWorkshop || type == B::BallistaWorkshop || type == B::CannonWorkshop) {
-                cell.unk13 = b.unk36;
+                cell.workers[1] = b.unk36;
             }
         }
     }
@@ -1540,16 +1535,16 @@ void DescribeBuilding(const Frame& f, DrawCell& cell, std::uint16_t number) {
 // the amount (0 when empty); no pile: 0, and the tile's resources in +0x0c.
 void DescribePile(CGameData* world, DrawCell& cell, const Tile& tile, std::uint16_t pile) {
     if (pile == 0) {
-        cell.animation = 0;
-        cell.unk0c = tile.resources;
+        cell.pile_or_building = 0;
+        cell.race_or_resources = tile.resources;
         return;
     }
     const std::uint8_t amount = PileAmount(world, pile);
     if (amount == 0) {
-        cell.animation = 0;
+        cell.pile_or_building = 0;
         return;
     }
-    cell.animation = static_cast<std::uint16_t>(((world->piles[pile].good + 256) << 7) + amount);
+    cell.pile_or_building = static_cast<std::uint16_t>(((world->piles[pile].good + 256) << 7) + amount);
 }
 
 // 0x522219..0x523020: one cell on the map.

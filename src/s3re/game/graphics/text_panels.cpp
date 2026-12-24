@@ -179,18 +179,11 @@ constexpr std::uint32_t kCaptionFlags = 0x4a;            // single line, vertica
 constexpr std::size_t kHundredthsBuffer = 12;
 constexpr float kHundredth = 0.01f;                      // 0x658ad8
 
-using DrawTextFFn = TextRect*(__cdecl*)(void* self, TextRect* result, std::int32_t font, const TextRect* rect,
-                                        std::uint32_t flags, const char* format, ...);
-
-std::uint8_t* At(std::uint32_t address) {
-    return reinterpret_cast<std::uint8_t*>(static_cast<std::uintptr_t>(address));
-}
-
 // The surface's pitch and locked bits (the surface pointer is read for
 // each call, as the original does).
 struct LockedSurface {
     std::uint32_t pitch;
-    std::uint32_t bits;
+    std::uint8_t* bits;
 };
 
 LockedSurface LockTextSurface(CDrawer* drawer) {
@@ -210,39 +203,35 @@ void GlyphRow(CDrawer* drawer, std::uint32_t column, std::uint32_t row, std::uin
 
 // The panel rect at +0x5f684.
 TextRect* PanelRect(CDrawer* drawer) {
-    return reinterpret_cast<TextRect*>(&drawer->panel_text_left);
+    return &drawer->panel_text;
 }
 
 // (The rect arithmetic is done in 32-bit unsigned, wrapping like the
 // original's.)
 void SetPanelRect(CDrawer* drawer, std::uint32_t left, std::uint32_t top, std::uint32_t right,
                   std::uint32_t bottom) {
-    drawer->panel_text_top = static_cast<std::int32_t>(top);
-    drawer->panel_text_bottom = static_cast<std::int32_t>(bottom);
-    drawer->panel_text_left = static_cast<std::int32_t>(left);
-    drawer->panel_text_right = static_cast<std::int32_t>(right);
+    drawer->panel_text.top = static_cast<std::int32_t>(top);
+    drawer->panel_text.bottom = static_cast<std::int32_t>(bottom);
+    drawer->panel_text.left = static_cast<std::int32_t>(left);
+    drawer->panel_text.right = static_cast<std::int32_t>(right);
 }
 
 void ClearPanelRect(CDrawer* drawer) {
-    const auto left = static_cast<std::uint32_t>(drawer->panel_text_left);
-    const auto top = static_cast<std::uint32_t>(drawer->panel_text_top);
-    drawer->ClearTextRect(left, top, static_cast<std::uint32_t>(drawer->panel_text_right) - left,
-                          static_cast<std::uint32_t>(drawer->panel_text_bottom) - top);
+    const auto left = static_cast<std::uint32_t>(drawer->panel_text.left);
+    const auto top = static_cast<std::uint32_t>(drawer->panel_text.top);
+    drawer->ClearTextRect(left, top, static_cast<std::uint32_t>(drawer->panel_text.right) - left,
+                          static_cast<std::uint32_t>(drawer->panel_text.bottom) - top);
 }
 
 void BlitPanelRect(CDrawer* drawer) {
-    const auto top = static_cast<std::uint32_t>(drawer->panel_text_top);
-    const auto left = static_cast<std::uint32_t>(drawer->panel_text_left);
-    drawer->BlitTextRect(left, top, static_cast<std::uint32_t>(drawer->panel_text_right) - left,
-                         static_cast<std::uint32_t>(drawer->panel_text_bottom) - top);
+    const auto top = static_cast<std::uint32_t>(drawer->panel_text.top);
+    const auto left = static_cast<std::uint32_t>(drawer->panel_text.left);
+    drawer->BlitTextRect(left, top, static_cast<std::uint32_t>(drawer->panel_text.right) - left,
+                         static_cast<std::uint32_t>(drawer->panel_text.bottom) - top);
 }
 
 const char* GameText(CDrawer* drawer, std::uint32_t id) {
     return drawer->graphics->TextAddress(id, kAnyLanguage);
-}
-
-DrawTextFFn DrawTextF() {
-    return reinterpret_cast<DrawTextFFn>(kDrawTextF);
 }
 
 std::uint32_t CellSize() {
@@ -276,7 +265,7 @@ void DrawGameText(CDrawer* drawer, std::uint32_t id, std::uint32_t font, std::ui
     ClearPanelRect(drawer);
     const char* const format = GameText(drawer, id);
     TextRect drawn;
-    DrawTextF()(drawer->text_surface, &drawn, font, PanelRect(drawer), flags, format);
+    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(drawer->text_surface, &drawn, font, PanelRect(drawer), flags, format);
     BlitPanelRect(drawer);
 }
 
@@ -285,7 +274,8 @@ void DrawGameTextWith(CDrawer* drawer, std::uint32_t id, std::uint32_t argument,
     ClearPanelRect(drawer);
     const char* const format = GameText(drawer, id);
     TextRect drawn;
-    DrawTextF()(drawer->text_surface, &drawn, font, PanelRect(drawer), flags, format, argument);
+    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(drawer->text_surface, &drawn, font, PanelRect(drawer), flags, format,
+                                                  argument);
     BlitPanelRect(drawer);
 }
 
@@ -299,7 +289,8 @@ void SetNumberRect(CDrawer* drawer, std::int32_t column, std::int32_t row, std::
 void DrawFormatted(CDrawer* drawer, const char* format, std::uint32_t value) {
     ClearPanelRect(drawer);
     TextRect drawn;
-    DrawTextF()(drawer->text_surface, &drawn, kFont1, PanelRect(drawer), kCentered, format, value);
+    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(drawer->text_surface, &drawn, kFont1, PanelRect(drawer), kCentered,
+                                                  format, value);
     BlitPanelRect(drawer);
 }
 
@@ -385,11 +376,11 @@ void __fastcall CDrawer_InitPanelFonts(CDrawer* self, void* /*edx*/) {
         (self->text_surface)->AddFont(kSmallFont, &face, kSmallFontHeight, 0, 0);
         msvc6::String_Destroy(&face, nullptr);
     }
-    self->panel_top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
-    self->panel_bottom = static_cast<std::int32_t>(OriginY() + 90 * CellSize());
-    self->panel_left = static_cast<std::int32_t>(OriginX());
+    self->panel.top = static_cast<std::int32_t>(OriginY() + 24 * CellSize());
+    self->panel.bottom = static_cast<std::int32_t>(OriginY() + 90 * CellSize());
+    self->panel.left = static_cast<std::int32_t>(OriginX());
     self->unk05f668 = 0;
-    self->panel_right = static_cast<std::int32_t>(OriginX() + Cells(kPanelCells));
+    self->panel.right = static_cast<std::int32_t>(OriginX() + Cells(kPanelCells));
     self->unk05f670 = g_displayHeight;
     self->unk05f664 = g_sidebarWidth;
     self->unk05f66c = g_displayWidth;
@@ -567,7 +558,7 @@ S3RE_HOOK(0x004d65e0, CDrawer_ClearTextRect, TextRectFn, Original_CDrawer_ClearT
 void __fastcall CDrawer_ClearTextRect(CDrawer* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                       std::uint32_t width, std::uint32_t height) {
     const LockedSurface surface = LockTextSurface(self);
-    std::uint32_t rowStart = surface.bits + surface.pitch * y;
+    std::uint8_t* rowStart = surface.bits + surface.pitch * y;
     const std::uint32_t first = x >> 3;
     const std::uint32_t last = (x + width - 1) >> 3;
     // Masks of the pixels to keep: those left of x, those right of the end.
@@ -577,16 +568,16 @@ void __fastcall CDrawer_ClearTextRect(CDrawer* self, void* /*edx*/, std::uint32_
     if (y < end) {
         for (std::uint32_t rows = end - y; rows != 0; --rows, rowStart += surface.pitch) {
             if (first == last) {
-                *At(rowStart + first) &= keepLeft & keepRight;
+                rowStart[first] &= keepLeft & keepRight;
             } else if (first + 1 == last) {
-                *At(rowStart + first) &= keepLeft;
-                *At(rowStart + last) &= keepRight;
+                rowStart[first] &= keepLeft;
+                rowStart[last] &= keepRight;
             } else {
-                *At(rowStart + first) &= keepLeft;
+                rowStart[first] &= keepLeft;
                 if (first + 1 < last) {
-                    std::memset(At(rowStart + first + 1), 0, last - (first + 1));
+                    std::memset(rowStart + first + 1, 0, last - (first + 1));
                 }
-                *At(rowStart + last) &= keepRight;
+                rowStart[last] &= keepRight;
             }
         }
     }
@@ -600,7 +591,7 @@ S3RE_HOOK(0x004d6740, CDrawer_BlitTextRect, TextRectFn, Original_CDrawer_BlitTex
 void __fastcall CDrawer_BlitTextRect(CDrawer* self, void* /*edx*/, std::uint32_t x, std::uint32_t y,
                                      std::uint32_t width, std::uint32_t height) {
     const LockedSurface surface = LockTextSurface(self);
-    std::uint32_t rowStart = surface.bits + surface.pitch * y;
+    std::uint8_t* rowStart = surface.bits + surface.pitch * y;
     const std::uint32_t first = x >> 3;
     const std::uint32_t last = (x + width - 1) >> 3;
     // Masks of the pixels inside the span.
@@ -609,25 +600,25 @@ void __fastcall CDrawer_BlitTextRect(CDrawer* self, void* /*edx*/, std::uint32_t
     const std::uint32_t end = y + height;
     for (std::uint32_t row = y; row < end; ++row, rowStart += surface.pitch) {
         if (first == last) {
-            const std::uint32_t bits = *At(rowStart + first) & inLeft & inRight;
+            const std::uint32_t bits = rowStart[first] & inLeft & inRight;
             if (bits != 0) {
                 GlyphRow(self, first, row, bits);
             }
             continue;
         }
-        const std::uint32_t leftBits = *At(rowStart + first) & inLeft;
+        const std::uint32_t leftBits = rowStart[first] & inLeft;
         if (leftBits != 0) {
             GlyphRow(self, first, row, leftBits);
         }
         if (first + 1 != last) {
             for (std::uint32_t column = first + 1; column < last; ++column) {
-                const std::uint32_t bits = *At(rowStart + column);
+                const std::uint32_t bits = rowStart[column];
                 if (bits != 0) {
                     GlyphRow(self, column, row, bits);
                 }
             }
         }
-        const std::uint32_t rightBits = *At(rowStart + last) & inRight;
+        const std::uint32_t rightBits = rowStart[last] & inRight;
         if (rightBits != 0) {
             GlyphRow(self, last, row, rightBits);
         }
@@ -796,7 +787,7 @@ std::uint32_t __fastcall CDrawer_PanelHundredths(CDrawer* self, void* /*edx*/, s
     SetPanelRect(self, OriginX() + across - 20, top, OriginX() + across + 19, top + 4 * CellSize());
     ClearPanelRect(self);
     TextRect drawn;
-    DrawTextF()(self->text_surface, &drawn, font, PanelRect(self), kCentered, buffer);
+    S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(self->text_surface, &drawn, font, PanelRect(self), kCentered, buffer);
     BlitPanelRect(self);
     return static_cast<std::uint32_t>(count);
 }

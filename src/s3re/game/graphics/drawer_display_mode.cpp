@@ -31,6 +31,7 @@
 //   caller tests AL); ours are 0.
 
 #include "game/graphics/direct_draw.h"
+#include "game/graphics/draw_data_layout.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_draw.h"
@@ -130,8 +131,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
     if (hadSurfaces) {
         result = self->CreateSurfaces(1);
         if (g_drawThread.get() != nullptr) {
-            result = reinterpret_cast<framework::CGameDrawThread *>(g_drawThread.get())
-                         ->RequestFullRedraw();
+            result = static_cast<framework::CGameDrawThread*>(g_drawThread.get())->RequestFullRedraw();
         }
     }
     return result;
@@ -139,14 +139,14 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
 
 // Purpose: Applies the display resolution chosen in the in-game options:
 // sets the screen layout for it and switches the display mode.
-std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DisplayOptions* options) {
-    const std::int32_t chosen = options->display_mode;
+std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DrawDataView* data) {
+    const std::int32_t chosen = static_cast<std::int32_t>(data->logic_start_state);
     const bool known = (chosen >= 1 && chosen <= 3) || chosen == kAnyMode;  // (1..3 compared unsigned)
     if (!known && g_fastForwarding == 0) {
         return 0;
     }
     for (const ModeLayout& layout : kModeLayouts) {
-        if (options->display_mode == layout.mode && g_displayMode != layout.mode) {
+        if (static_cast<std::int32_t>(data->logic_start_state) == layout.mode && g_displayMode != layout.mode) {
             ApplyModeLayout(layout);
             self->SetDisplayMode(static_cast<std::uint32_t>(layout.width), static_cast<std::uint32_t>(layout.height),
                                  kBitsPerPixel, 0, 0);
@@ -220,7 +220,7 @@ struct Case {
     std::uint64_t seed;
     std::uint32_t args[5];
     bool drawThread;
-    DisplayOptions options;
+    std::uint8_t options[offsetof(DrawDataView, unk0a4)];  // the start of the draw data, all that is read
     std::vector<std::uint8_t> layout;
     std::int32_t extra;
     std::uint32_t startState;
@@ -264,7 +264,7 @@ Outcome Run(const Case& c, bool change, SetDisplayModeFn set, ChangeDisplayModeF
         stubs.Install<0, kRequestFullRedraw>(
             [&script](CGameData*, std::uint32_t, const std::uint32_t*) { return script.rng.Next32(); });
         DebugLogRecorder logs;
-        const auto* options = &c.options;
+        const auto* const options = reinterpret_cast<const DrawDataView*>(c.options);
         out.eax = change ? changeMode(drawer, nullptr, options)
                          : set(drawer, nullptr, c.args[0], c.args[1], c.args[2], c.args[3], c.args[4]);
         out.calls = stubs.Take();
@@ -318,9 +318,11 @@ void CompareDisplayMode(test::Context& ctx, bool change, SetDisplayModeFn set, C
         c.args[3] = ctx.rng().Chance(1, 2) ? 0 : 60 + ctx.rng().Below(3) * 10;
         c.args[4] = ctx.rng().Next32();
         c.drawThread = ctx.rng().Chance(2, 3);
-        ctx.rng().Fill(&c.options, sizeof(c.options));
-        c.options.display_mode = ctx.rng().Chance(1, 6) ? static_cast<std::int32_t>(ctx.rng().Next32())
-                                                        : (ctx.rng().Chance(1, 8) ? kAnyMode : ctx.rng().Range(0, 4));
+        ctx.rng().Fill(c.options, sizeof(c.options));
+        reinterpret_cast<DrawDataView*>(c.options)->logic_start_state =
+            ctx.rng().Chance(1, 6)
+                ? ctx.rng().Next32()
+                : static_cast<std::uint32_t>(ctx.rng().Chance(1, 8) ? kAnyMode : ctx.rng().Range(0, 4));
         c.layout.resize(kLayoutBytes);
         ctx.rng().Fill(c.layout.data(), kLayoutBytes);
         std::int32_t current = ctx.rng().Range(0, 4);
@@ -357,9 +359,9 @@ std::uint32_t __fastcall WrongSetDisplayMode(CDrawer* self, void* edx, std::uint
 }
 
 // Wrong: 640x480 gets SetScreenLayout's minimapLeft (5).
-std::uint32_t __fastcall WrongChangeDisplayMode(CDrawer* self, void* edx, const DisplayOptions* options) {
+std::uint32_t __fastcall WrongChangeDisplayMode(CDrawer* self, void* edx, const DrawDataView* data) {
     const std::int32_t before = g_displayMode;
-    const std::uint32_t result = CDrawer_ChangeDisplayMode(self, edx, options);
+    const std::uint32_t result = CDrawer_ChangeDisplayMode(self, edx, data);
     if (before != 1 && g_displayMode == 1) {
         g_minimapLeft = 5;
     }

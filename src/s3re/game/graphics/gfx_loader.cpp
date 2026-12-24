@@ -97,6 +97,7 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
 #include <windows.h>
@@ -108,7 +109,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);  // msvc6/crt_support.cpp
+char* __cdecl Crt_ltoa(std::uint32_t value, char* buffer, std::uint32_t radix);  // msvc6/crt_convert.cpp
 std::int32_t __fastcall String_CompareText(const String* self, void*, const char* s);  // msvc6/string.cpp
 std::uint32_t __fastcall String_NotEqualText(const String* self, const char* text);  // msvc6/string_search.cpp
 }  // namespace s3re::msvc6
@@ -146,18 +147,21 @@ namespace {
 using gfx::CGraphicsData;
 using msvc6::String;
 
+// The colour masks of the two 16-bit pixel formats (blue is the same).
+constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0;
+constexpr std::uint32_t kRed555 = 0x7c00, kGreen555 = 0x3e0;
+constexpr std::uint32_t kBlueMask = 0x1f;
+
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kThrowHResult = 0x00611050;
 constexpr std::uintptr_t kCFileNotFoundConstruct = 0x00611db0;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uintptr_t kStringVectorConstruct = 0x005fda00;  // WCValOrderedVector<string>(capacity, grow)
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // insertAt(index, const string&)
 constexpr std::uintptr_t kStringVectorDestroy = 0x00409d50;
 constexpr std::uintptr_t kStringDefault = 0x00523540;          // string() (allocator from the stack)
 constexpr std::uintptr_t kStringNotEqualText = 0x00413ad0;     // fastcall (string*, text): *s != text
-S3RE_CODE_CONSTANT std::uintptr_t kItoa = S3RE_CODE(0x006212f7, Crt_ltoa);
 S3RE_CODE_CONSTANT std::uintptr_t kStringCompareText = S3RE_CODE(0x0040a0e0, String_CompareText);          // compare(const char*)                   // CRT _itoa
 constexpr std::uintptr_t kIsPathOnRemovableDrive = 0x005fa750;
 constexpr std::uintptr_t kDetachMemory = 0x0061ab60;
@@ -218,13 +222,11 @@ using ThrowHResultFn = void(__fastcall*)(const char* expression, const char* fil
                                          std::uint32_t result, const String* message);
 using CFileNotFoundConstructFn = void*(__fastcall*)(void* self, void* edx, const char* name,
                                                     std::uint32_t mostDerived);
-using CxxThrowExceptionFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
 using IndexFn = std::uint32_t(__fastcall*)(void* vector, void* edx, std::uint32_t index);
 using VectorConstructFn = void*(__fastcall*)(void* vector, void* edx, std::uint32_t capacity, std::uint32_t grow);
 using InsertAtFn = std::uint32_t(__fastcall*)(void* vector, void* edx, std::uint32_t index, const String* value);
 using NotEqualTextFn = bool(__fastcall*)(const String* self, const char* text);
 using CompareTextFn = std::int32_t(__fastcall*)(const String* self, void* edx, const char* text);
-using ItoaFn = char*(__cdecl*)(std::uint32_t value, char* buffer, std::int32_t radix);
 using RemovableFn = std::uint32_t(__fastcall*)(void* self, void* edx, const String* path, std::uint32_t otherwise);
 using DetachMemoryFn = std::int32_t(__fastcall*)(std::uint32_t start, std::uint32_t size);
 using FileOpenFn = std::uint32_t(__fastcall*)(void* self, void* edx, const char* name, std::uint32_t access,
@@ -236,11 +238,6 @@ using MappingMapViewFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::
                                                     std::uint32_t size);
 using SetShadowSpanFn = void(__fastcall*)(std::uint32_t halfMask16, std::uint32_t halfMask32, std::uint32_t mask18,
                                           std::uint32_t mask1c, std::uint32_t method);
-
-template <typename Fn>
-Fn CallAt(std::uintptr_t address) {
-    return reinterpret_cast<Fn>(address);
-}
 
 const char* CStr(const String* s) {
     return msvc6::detail::CStr(s);
@@ -299,7 +296,7 @@ void ThrowFileNotFound(const char* name) {
     if (object != nullptr) {
         thrown = S3RE_CALL(kCFileNotFoundConstruct, Win32_CFileNotFound_Construct)(object, nullptr, name, 1);
     }
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(&thrown, reinterpret_cast<const void*>(throw_info::kCFileNotFoundPointer));
+    msvc6::ThrowObject(&thrown, throw_info::kCFileNotFoundPointer);
 }
 
 // ---------------------------------------------------------------------------
@@ -338,7 +335,7 @@ const char* GroupNameText(std::size_t group) {
 
 // x = itoa(value, 16) as a temporary string (string(const char*, npos)).
 void HexString(String* out, std::uint32_t value, char* buffer) {
-    CallAt<ItoaFn>(kItoa)(value, buffer, 16);
+    S3RE_CALL(0x006212f7, msvc6::Crt_ltoa)(value, buffer, 16);
     msvc6::String_FromChars(out, nullptr, buffer, 0xffffffff);
 }
 
@@ -575,17 +572,16 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, cons
     }
 
     // The pixel format and its name (the R, G and B masks in hex).
-    std::memcpy(gfx->pixelFormat, format, sizeof(gfx->pixelFormat));
-    const auto* const masks = reinterpret_cast<const std::uint32_t*>(gfx->pixelFormat + 0x10);  // dwRBitMask..
+    std::memcpy(&gfx->pixelFormat, format, sizeof(gfx->pixelFormat));
     char digits[3][36];
     String hex;
-    HexString(&hex, masks[0], digits[0]);
+    HexString(&hex, gfx->pixelFormat.red_mask, digits[0]);
     msvc6::String_AssignSubstr(&formatName, nullptr, &hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
-    HexString(&hex, masks[1], digits[1]);
+    HexString(&hex, gfx->pixelFormat.green_mask, digits[1]);
     formatName.AppendSubstr(&hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
-    HexString(&hex, masks[2], digits[2]);
+    HexString(&hex, gfx->pixelFormat.blue_mask, digits[2]);
     formatName.AppendSubstr(&hex, 0, Npos());
     msvc6::String_Destroy(&hex, nullptr);
 
@@ -689,7 +685,8 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, cons
     }
 
     // The shading masks of the pixel format.
-    if (masks[0] == 0xf800 && masks[1] == 0x7e0 && masks[2] == 0x1f) {  // RGB565; noqa-style: pixel masks
+    if (gfx->pixelFormat.red_mask == kRed565 && gfx->pixelFormat.green_mask == kGreen565 &&
+        gfx->pixelFormat.blue_mask == kBlueMask) {
         g_shadeMasks->pixel[0] = 0x7bef;
         g_shadeMasks->pixel[1] = 0x39e7;
         g_shadeMasks->pixel[2] = 0x18e3;
@@ -702,7 +699,8 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void* /*edx*/, cons
         g_shadeMasks->pair[4] = 0x200020;
         g_shadeMasks->shadow[0] = 0x7bef7bef;
         g_shadeMasks->shadow[1] = 0x7bef7bef;
-    } else if (masks[0] == 0x7c00 && masks[1] == 0x3e0 && masks[2] == 0x1f) {  // RGB555; noqa-style: pixel masks
+    } else if (gfx->pixelFormat.red_mask == kRed555 && gfx->pixelFormat.green_mask == kGreen555 &&
+               gfx->pixelFormat.blue_mask == kBlueMask) {
         g_shadeMasks->pixel[0] = 0x3def;
         g_shadeMasks->pixel[1] = 0x1ce7;
         g_shadeMasks->pixel[2] = 0xc63;

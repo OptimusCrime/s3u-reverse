@@ -5257,9 +5257,9 @@ SPECS += [
     # Ghidra's list).
     Spec("AI_LoadState", 0x00596380, "fastcall", [scratch(1), anything], callees=AI_STATE_CALLEES, max_cases=300,
          exempt_blocks=(0x005963db, 0x00596411, 0x005964c1, 0x005964f7), cover_until=0x00596540),
-    Spec("AI_LoadGlobals", 0x00551210, "stdcall", [scratch(1)], callees=AI_STATE_CALLEES, max_cases=100),
+    Spec("AI_LoadGlobals", 0x00551210, "fastcall", [anything, anything, scratch(1)], callees=AI_STATE_CALLEES, max_cases=100),
     # EAX: SaveState's leftover (not used by the savegame writer).
-    Spec("AI_SaveGlobals", 0x00551220, "stdcall", [scratch(1)], eax_mask=0,
+    Spec("AI_SaveGlobals", 0x00551220, "fastcall", [anything, anything, scratch(1)], eax_mask=0,
          callees={0x004a66d0: (4, "thiscall", "probe")}, max_cases=100),
 ]
 

@@ -15,7 +15,7 @@ s3re::game::CTextSurface* __fastcall CTextSurface_Construct(s3re::game::CTextSur
 void __fastcall CTextSurface_Create(s3re::game::CTextSurface* self, void* edx, std::int32_t width, std::int32_t height);
 void __fastcall CTextSurface_Destroy(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_DestroyBitmapAndFonts(s3re::game::CTextSurface* self, void* edx);
-std::uint32_t __fastcall CTextSurface_Lock(s3re::game::CTextSurface* self, void* edx);
+std::uint8_t* __fastcall CTextSurface_Lock(s3re::game::CTextSurface* self, void* edx);
 void __fastcall CTextSurface_Unlock(s3re::game::CTextSurface* self, void* edx);
 std::uint32_t __fastcall GetMemberDword8C(const void* self, void* edx);
 
@@ -38,7 +38,7 @@ __forceinline void CTextSurface::Destroy() {
 __forceinline void CTextSurface::DestroyBitmapAndFonts() {
     return S3RE_CALL(0x004a7d30, CTextSurface_DestroyBitmapAndFonts)(this, nullptr);
 }
-__forceinline std::uint32_t CTextSurface::Lock() {
+__forceinline std::uint8_t* CTextSurface::Lock() {
     return S3RE_CALL(0x004a8bd0, CTextSurface_Lock)(this, nullptr);
 }
 __forceinline void CTextSurface::Unlock() {

@@ -16,6 +16,7 @@ void __fastcall CDrawer_ApplyScreenLayout(s3re::game::CDrawer* self, void* edx);
 void __fastcall CDrawer_BlitMessageTexts(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data);
 void __fastcall CDrawer_BlitTextRect(s3re::game::CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
 std::uint32_t __fastcall CDrawer_BuildingAnimationSlot(s3re::game::CDrawer* self, void* edx, std::uint32_t type);
+std::uint32_t __fastcall CDrawer_ChangeDisplayMode(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data);
 void __fastcall CDrawer_ClearTextRect(s3re::game::CDrawer* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
 void* __fastcall CDrawer_Construct(s3re::game::CDrawer* self, void* edx, s3re::game::gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
 void __fastcall CDrawer_Destroy(s3re::game::CDrawer* self, void* edx);
@@ -38,6 +39,7 @@ void __fastcall CDrawer_PanelTextFont1(s3re::game::CDrawer* self, void* edx, std
 void __fastcall CDrawer_PanelTextIndentedArg(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);
 void __fastcall CDrawer_PanelTextLeftHalf(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::int32_t lines, std::uint32_t id);
 void __fastcall CDrawer_PanelTextRightHalf(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::int32_t lines, std::uint32_t id);
+std::uint32_t __fastcall CDrawer_PlayAmbientSounds(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data);
 void __fastcall CDrawer_QueueBuilding(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
 void __fastcall CDrawer_QueueCellObject(s3re::game::CDrawer* self, void* edx, const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CDrawer_QueueColourLayer(s3re::game::CDrawer* self, void* edx, std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, const std::uint16_t* palette);
@@ -74,6 +76,9 @@ __forceinline void CDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::
 }
 __forceinline std::uint32_t CDrawer::BuildingAnimationSlot(std::uint32_t type) {
     return S3RE_CALL(0x004b1a00, CDrawer_BuildingAnimationSlot)(this, nullptr, type);
+}
+__forceinline std::uint32_t CDrawer::ChangeDisplayMode(const s3re::game::DrawDataView* data) {
+    return S3RE_CALL(0x004c7490, CDrawer_ChangeDisplayMode)(this, nullptr, data);
 }
 __forceinline void CDrawer::ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height) {
     return S3RE_CALL(0x004d65e0, CDrawer_ClearTextRect)(this, nullptr, x, y, width, height);
@@ -140,6 +145,9 @@ __forceinline void CDrawer::PanelTextLeftHalf(std::int32_t row, std::int32_t lin
 }
 __forceinline void CDrawer::PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id) {
     return S3RE_CALL(0x004d7070, CDrawer_PanelTextRightHalf)(this, nullptr, row, lines, id);
+}
+__forceinline std::uint32_t CDrawer::PlayAmbientSounds(const s3re::game::DrawDataView* data) {
+    return S3RE_CALL(0x004c7730, CDrawer_PlayAmbientSounds)(this, nullptr, data);
 }
 __forceinline void CDrawer::QueueBuilding(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     return S3RE_CALL(0x004a9960, CDrawer_QueueBuilding)(this, nullptr, data, column, row, x, y);

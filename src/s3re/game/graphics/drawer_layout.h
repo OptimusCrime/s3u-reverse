@@ -102,10 +102,9 @@ struct CDrawer : framework::CGameDrawer {
     std::int32_t ambient_left[kAmbientKinds];         // +0x05f588
     std::int32_t ambient_right[kAmbientKinds];        // +0x05f5cc
     std::int32_t ambient_count[kAmbientKinds];        // +0x05f610
-    std::int32_t panel_left;                          // +0x05f654 the panel area (CDrawer::InitPanelFonts
-    std::int32_t panel_top;                           // +0x05f658  0x4c6f60: X, Y + 24 C, X + 40 C, Y + 90 C;
-    std::int32_t panel_right;                         // +0x05f65c  C = g_uiCellSize, (X, Y) = the drawing
-    std::int32_t panel_bottom;                        // +0x05f660  origin)
+    gfx::ClipRect panel;                              // +0x05f654 the panel area (CDrawer::InitPanelFonts
+                                                      //   0x4c6f60: X, Y + 24 C, X + 40 C, Y + 90 C;
+                                                      //   C = g_uiCellSize, (X, Y) = the drawing origin)
     std::int32_t unk05f664;                           // +0x05f664 set to g_sidebarWidth by InitPanelFonts
     std::int32_t unk05f668;                           // +0x05f668 set to 0 by InitPanelFonts
     std::int32_t unk05f66c;                           // +0x05f66c set to g_displayWidth by InitPanelFonts
@@ -113,10 +112,9 @@ struct CDrawer : framework::CGameDrawer {
     gfx::ClipRect number_label;                       // +0x05f674 the rect of a settler's number label (catapult
                                                       //   stones; CDrawer::QueueSettler 0x4c85a0 sets
                                                       //   it, passes it to DrawTextF and re-reads it)
-    std::int32_t panel_text_left;                     // +0x05f684 the rect of the panel text being drawn (left,
-    std::int32_t panel_text_top;                      // +0x05f688  top, right, bottom; the text helpers
-    std::int32_t panel_text_right;                    // +0x05f68c  0x4d6a30..0x4d78d0 set it, pass it to
-    std::int32_t panel_text_bottom;                   // +0x05f690  DrawTextF and re-read it; text_panels.cpp)
+    gfx::ClipRect panel_text;                         // +0x05f684 the rect of the panel text being drawn (the
+                                                      //   text helpers 0x4d6a30..0x4d78d0 set it, pass
+                                                      //   it to DrawTextF and re-read it; text_panels.cpp)
     std::int32_t unk05f694[8];                        // +0x05f694 cleared by InitPanelFonts; the frame drawer's
                                                       //   minimap view rect (x, y, width, height) and at
                                                       //   [4..7] the one of the previous frame
@@ -155,6 +153,7 @@ struct CDrawer : framework::CGameDrawer {
     void BlitMessageTexts(const s3re::game::DrawDataView* data);
     void BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     std::uint32_t BuildingAnimationSlot(std::uint32_t type);
+    std::uint32_t ChangeDisplayMode(const s3re::game::DrawDataView* data);
     void ClearTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t width, std::uint32_t height);
     void* Construct(s3re::game::gfx::CDrawThread* thread, const s3re::game::framework::CDirectDraw* directDraw, std::uint32_t lobby);
     void Destroy();
@@ -177,6 +176,7 @@ struct CDrawer : framework::CGameDrawer {
     void PanelTextIndentedArg(std::int32_t row, std::int32_t lines, std::uint32_t id, std::uint32_t argument);
     void PanelTextLeftHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
     void PanelTextRightHalf(std::int32_t row, std::int32_t lines, std::uint32_t id);
+    std::uint32_t PlayAmbientSounds(const s3re::game::DrawDataView* data);
     void QueueBuilding(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
     void QueueCellObject(const s3re::game::DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y);
     std::uint32_t QueueColourLayer(std::int32_t row, std::uint32_t x, std::uint32_t y, s3re::game::gfx::GfxDword sprite, const std::uint16_t* palette);
@@ -226,11 +226,10 @@ static_assert(offsetof(CDrawer, ambient_count) == 0x5f610);
 static_assert(offsetof(CDrawer, graphics) == 0x5f6b8);
 static_assert(offsetof(CDrawer, sound) == 0x5f6bc);
 static_assert(offsetof(CDrawer, number_label) == 0x5f674);
-static_assert(offsetof(CDrawer, panel_text_left) == 0x5f684);
-static_assert(offsetof(CDrawer, panel_left) == 0x5f654);
+static_assert(offsetof(CDrawer, panel_text) == 0x5f684);
+static_assert(offsetof(CDrawer, panel) == 0x5f654);
 static_assert(offsetof(CDrawer, unk05f670) == 0x5f670);
 static_assert(offsetof(CDrawer, unk05f694) == 0x5f694);
-static_assert(offsetof(CDrawer, panel_text_bottom) == 0x5f690);
 static_assert(offsetof(CDrawer, text_surface) == 0x5f6e0);
 static_assert(offsetof(CDrawer, primary_surface) == 0x5f6c0);
 static_assert(offsetof(CDrawer, surface_5f6cc) == 0x5f6cc);
@@ -245,17 +244,6 @@ static_assert(offsetof(CDrawer, flipping) == 0x5f6e4);
 static_assert(offsetof(CDrawer, landscape_view) == 0x5f6e8);
 static_assert(offsetof(CDrawer, landscape_blit) == 0x5f6fc);
 static_assert(sizeof(CDrawer) == 0x5f700);
-
-// The in-game options object CDrawer::ChangeDisplayMode (0x4c7490) reads
-// (the frame's draw data, draw_data_layout.h); in a header so that the
-// callers can declare ChangeDisplayMode (S3RE_CALL).
-#pragma pack(push, 1)
-struct DisplayOptions {
-    std::uint8_t unk00[0xa0];
-    std::int32_t display_mode;  // +0xa0 1..3 (g_displayMode values)
-};
-#pragma pack(pop)
-static_assert(offsetof(DisplayOptions, display_mode) == 0xa0);
 
 #if S3RE_WITH_TESTS
 template <typename T>

@@ -69,21 +69,48 @@ constexpr std::uint8_t kModAlt = 4;
 
 #pragma pack(push, 1)
 // One event as popped (5 dwords, [esp+0x12c] in the original's frame).
-struct UiEvent {
-    UiEventType type;        // +0x00
-    std::uint8_t modifiers;  // +0x01 kMod* bits (keys and clicks)
-    std::uint8_t arg2;       // +0x02 (Music: 1 = track ended)
-    std::uint8_t arg3;       // +0x03
-    std::int8_t key;         // +0x04 KeyDown: the virtual key code
-    std::uint8_t arg5;       // +0x05
-    std::uint8_t char_lo[2]; // +0x06 Char: the dword at +6 (overlaps x) is ChatInputChar's argument
-    std::uint16_t x;         // +0x08 MouseMove: position; RightDrag: signed delta
-    std::uint16_t y;         // +0x0a
-    std::uint8_t rest[8];    // +0x0c
+#pragma warning(push)
+#pragma warning(disable : 4201)  // nameless structs in a union
+union UiEvent {
+    struct {
+        UiEventType type;        // +0x00
+        std::uint8_t modifiers;  // +0x01 kMod* bits (keys and clicks)
+        std::uint8_t arg2;       // +0x02 (Music: 1 = track ended)
+        std::uint8_t arg3;       // +0x03
+        std::int8_t key;         // +0x04 KeyDown: the virtual key code
+        std::uint8_t arg5;       // +0x05
+        std::uint8_t char_lo[2]; // +0x06 (Char: the low half of `character`)
+        std::uint16_t x;         // +0x08 MouseMove: position; RightDrag: signed delta
+        std::uint16_t y;         // +0x0a
+        std::uint8_t rest[8];    // +0x0c
+    };
+    struct {
+        std::uint8_t unk00[6];
+        std::uint32_t character;  // +0x06 Char: ChatInputChar's argument
+    };
+    std::uint32_t dwords[5];  // as the input event queue carries it
 };
+#pragma warning(pop)
 #pragma pack(pop)
 static_assert(sizeof(UiEvent) == 20);
 static_assert(offsetof(UiEvent, x) == 8);
+static_assert(offsetof(UiEvent, character) == 6);
+
+// The chat line message to the network (type 6); 0x400 bytes on the frame.
+struct ChatLine {
+    std::uint8_t type;            // +0x00 6
+    std::uint8_t unk01;           // +0x01 0
+    std::uint8_t size;            // +0x02 in bytes, a multiple of 4
+    std::uint8_t unk03;           // +0x03 0
+    std::uint8_t sender;          // +0x04 the player's network id
+    std::uint8_t length;          // +0x05 characters
+    std::uint8_t unk06[2];        // never written
+    std::uint32_t recipients;     // +0x08 a bit per network id
+    std::uint16_t text[0x1fa];    // +0x0c
+};
+static_assert(sizeof(ChatLine) == 0x400);
+static_assert(offsetof(ChatLine, recipients) == 8);
+static_assert(offsetof(ChatLine, text) == 12);
 
 // CLogicThread+0x78: what the current event is.
 constexpr std::int32_t kHoverNone = 0;     // a real event
@@ -117,7 +144,7 @@ struct FrameLocals {
     std::uint8_t command[0x100];
     // The chat line sent by Enter ([F+0x320]: {6, 0, size, 0, slot, length,
     // ?, ?, recipients, wide text}; bytes 6 and 7 are never written).
-    std::uint8_t chat_message[0x400];
+    ChatLine chat_message;
     // The sprintf buffer of the texts ([F+0x720]).
     char text[0x400];
     // The work-area search of MapClick ([F+0x16c], [F+0x168]): the last

@@ -6,7 +6,7 @@
 //   frame of 0x7c8 bytes; the 52 `ret 14h` are the epilogues of its switch
 //   cases; jump tables at 0x4b1800 (construction slots, types 2..0x38) and
 //   0x4b18dc (types 1..0x38)). The cell is data->cells[column][row], read
-//   as a BuildingCell below; sprites go to (x, y - lift) with param =
+//   as a DrawCell below; sprites go to (x, y - lift) with param =
 //   4 * (direction & 0x3f), queue row 2 * row unless said otherwise.
 //   Animation ids come from g_raceAnimations[slot][race] (race = the cell's
 //   +0xc); "shadow" = CGraphicsData::ShadowAnimationPointer 0x5fabb0 and
@@ -65,35 +65,6 @@ s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx:
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImage(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 
 namespace {
-
-#pragma pack(push, 1)
-// A draw cell as the building drawer reads it (the same 48 bytes as
-// DrawCell).
-struct BuildingCell {
-    std::uint8_t lift;           // +0x00
-    std::uint8_t unk01[3];
-    std::uint8_t owner;          // +0x04 player (the colour layers' palette, Render::Entry204)
-    std::uint8_t direction;      // +0x05 low 6 bits: param / 4
-    std::uint8_t unk06[4];
-    std::uint16_t building;      // +0x0a the building's number (compared with g_selectedBuilding)
-    std::uint8_t race;           // +0x0c 0..3, the column of g_raceAnimations
-    std::uint8_t type;           // +0x0d the building type 1..0x38
-    std::uint8_t extraFrame;     // +0x0e the frame of the extra sprite (types 0x2a, 0x2c, 0x2e, 0x36)
-    std::uint8_t unk0f;
-    std::uint8_t progress;       // +0x10 construction: 0 finished, 1 nothing drawn, 2.. the visible part
-    std::uint8_t sequences;      // +0x11 number of sequence animations (types 0x17, 0x31)
-    std::uint8_t working[6];     // +0x12 worker animations on (types 0x10 / 0x12 read 3 / 6 flags);
-                                 //       +0x13 is also the stock of types 0x1f, 0x2f, 0x30
-    std::uint8_t unk18[4];
-    std::uint8_t smoke;          // +0x1c 255 - smoke amount
-    std::uint8_t flags;          // +0x1d bit 2: type 0x11 hides its sprite
-    std::uint8_t unk1e[0x30 - 0x1e];
-};
-#pragma pack(pop)
-static_assert(sizeof(BuildingCell) == 0x30);
-static_assert(offsetof(BuildingCell, building) == 0x0a);
-static_assert(offsetof(BuildingCell, progress) == 0x10);
-static_assert(offsetof(BuildingCell, smoke) == 0x1c);
 
 constexpr std::uintptr_t kEntry204 = 0x004c7ab0;
 constexpr std::uintptr_t kShadowAnimationPointer = 0x005fabb0;
@@ -171,13 +142,13 @@ constexpr std::uint32_t kPileMax = 6;
 struct Drawing {
     CDrawer* self;
     const DrawDataView* data;
-    const BuildingCell* cell;
+    const DrawCell* cell;
     std::uint32_t column, row, x, y;
     std::uint32_t param;
 
     std::uint32_t ScreenY() const { return y - cell->lift; }
     std::uint32_t Row2() const { return 2 * row; }
-    std::uint32_t Race() const { return cell->race; }
+    std::uint32_t Race() const { return cell->race_or_resources; }
     std::uint32_t RaceAnimation(std::uint32_t slot) const { return g_raceAnimations[slot][Race()]; }
 
     gfx::GfxDword ShadowAnimation(std::uint32_t id) const { return gfx::ShadowAnimation(self->graphics, id); }
@@ -227,7 +198,7 @@ struct Drawing {
 
 // --- 2. a building under construction (0x4a9bd4..0x4aa34e).
 void QueueConstruction(const Drawing& d, std::uint32_t progress) {
-    const std::uint32_t type = d.cell->type;
+    const std::uint32_t type = d.cell->building_type;
     if (type == 1) {
         const std::uint32_t fraction = progress * kSmallPartScale;
         d.QueueShadowPart(d.Row2(), d.Shadow(0, 0), fraction);
@@ -271,7 +242,7 @@ void QueueConstruction(const Drawing& d, std::uint32_t progress) {
 // The worker animation with the owner's colour (flag +0x12): frame
 // p(1) % 12 at the type's work offset.
 void QueueWorker(const Drawing& d) {
-    if (d.cell->working[0] == 0) {
+    if (d.cell->workers[0] == 0) {
         return;
     }
     const DrawDataView& data = *d.data;
@@ -279,7 +250,7 @@ void QueueWorker(const Drawing& d) {
         ((data.clock >> 1) + data.origin_row + data.origin_column + d.column + d.row) % 12;
     const std::uint16_t* const palette = d.Palette();
     const gfx::GfxDword colourImage = Drawing::ImageAt(d.ColourAnimation(d.RaceAnimation(kWorkerColourSlot)), frame);
-    const auto& offset = g_buildingWorkOffsets[d.Race() + d.cell->type * 4u];
+    const auto& offset = g_buildingWorkOffsets[d.Race() + d.cell->building_type * 4u];
     const std::uint32_t sx = d.x + static_cast<std::uint32_t>(offset[0]);
     const std::uint32_t sy = (static_cast<std::uint32_t>(offset[1]) - d.cell->lift) + d.y;
     // (the colour layer is queued before the sprite's image is looked up)
@@ -294,7 +265,7 @@ void QueueWorker(const Drawing& d) {
 void QueueExtraWorkers(const Drawing& d, std::uint32_t first, std::uint32_t count) {
     const std::uint32_t owner = d.cell->owner;
     for (std::uint32_t i = 0; i < count; ++i) {
-        if (d.cell->working[i] == 0) {
+        if (d.cell->workers[i] == 0) {
             continue;
         }
         const auto& entry = g_buildingWorkerSprites[d.Race()][first + i];
@@ -320,7 +291,7 @@ void QueueSmoke(const Drawing& d, std::int32_t scale, const std::int32_t (*posit
         return;
     }
     const gfx::GfxDword animation = d.Animation(kSmoke);
-    auto puffs = [&] { return ((255 - static_cast<std::int32_t>(d.cell->smoke)) * scale) / 256; };
+    auto puffs = [&] { return ((255 - static_cast<std::int32_t>(d.cell->health_level)) * scale) / 256; };
     std::uint32_t offset = 0;
     for (std::int32_t i = 0; i < puffs(); ++i) {
         const std::uint32_t frame = d.PositionPhase(3, offset) % kSmokeFrames;
@@ -344,7 +315,7 @@ void QueueWorkshop(const Drawing& d, std::uint32_t slot, std::uint32_t firstWork
 
 // Stock piles (+0x13): up to five piles of up to six units.
 void QueueStock(const Drawing& d, const StockLayout& layout) {
-    std::uint32_t left = d.cell->working[1];
+    std::uint32_t left = d.cell->workers[1];
     if (left == 0) {
         return;
     }
@@ -393,15 +364,16 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
 // The extra sprite (frame +0xe) of types 0x2a, 0x2c, 0x2e, 0x36 at the
 // type's position (0x36: 8 right and 0x2f lower).
 void QueueExtraSprite(const Drawing& d, std::int32_t dx, std::int32_t dy) {
-    const gfx::GfxDword sprite = Drawing::FrameOf(d.Animation(d.RaceAnimation(kExtraSpriteSlot)), d.cell->extraFrame);
-    const auto& position = g_buildingExtraSpritePositions[d.cell->type + d.Race() * 57u];
+    const gfx::GfxDword sprite =
+        Drawing::FrameOf(d.Animation(d.RaceAnimation(kExtraSpriteSlot)), d.cell->pile_amounts[0]);
+    const auto& position = g_buildingExtraSpritePositions[d.cell->building_type + d.Race() * 57u];
     d.QueueSprite(d.Row2() + 1, static_cast<std::uint32_t>(position[0]) + dx + d.x,
                   (static_cast<std::uint32_t>(position[1]) - d.cell->lift) + static_cast<std::uint32_t>(dy) + d.y,
                   sprite);
 }
 
 void QueueFinished(const Drawing& d) {
-    const std::uint32_t type = d.cell->type;
+    const std::uint32_t type = d.cell->building_type;
     if (type < Value(BuildingType::Storehouse) || type > Value(BuildingType::AmazonSulfurMine)) {
         return;
     }
@@ -433,7 +405,7 @@ void QueueFinished(const Drawing& d) {
     }
     // The shadow and the sprite.
     d.QueueShadow(d.Row2(), d.Shadow(slot, 0));
-    if (type != Value(BuildingType::Mill) || (d.cell->flags & 2) == 0) {
+    if (type != Value(BuildingType::Mill) || (d.cell->building_flags & 2) == 0) {
         d.QueueSprite(d.Row2(), Drawing::FrameOf(d.Animation(d.RaceAnimation(slot + 1)), 0));
     }
     switch (type) {
@@ -475,20 +447,19 @@ S3RE_HOOK(0x004a9960, CDrawer_QueueBuilding, QueueBuildingFn, Original_CDrawer_Q
 // drawing in the frame.
 void __fastcall CDrawer_QueueBuilding(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
                                       std::uint32_t row, std::uint32_t x, std::uint32_t y) {
-    const auto* cell = reinterpret_cast<const BuildingCell*>(reinterpret_cast<std::uintptr_t>(data) +
-                                                             offsetof(DrawDataView, cells) +
-                                                             (column * kDrawCellRows + row) * sizeof(BuildingCell));
+    const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
     const Drawing d{self, data, cell, column, row, x, y, static_cast<std::uint32_t>(cell->direction & kParamMask) * 4};
-    if (cell->building == static_cast<std::uint32_t>(g_selectedBuilding)) {
+    if (cell->pile_or_building == static_cast<std::uint32_t>(g_selectedBuilding)) {
         self->QueueSprite(kRowMenuMarker, x, d.ScreenY(), Drawing::FrameOf(d.Animation(kMenuMarker), 0),
                           kParamMenuMarker);
     }
     if (static_cast<std::int32_t>(d.param) > kDetailParam) {
         for (const auto& area : kHitAreas) {
-            S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(kHitAreaKind, x + area[0], d.ScreenY() + area[1], cell->building, 0);
+            S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(kHitAreaKind, x + area[0], d.ScreenY() + area[1],
+                                                       cell->pile_or_building, 0);
         }
     }
-    const std::uint32_t progress = cell->progress;
+    const std::uint32_t progress = cell->building_progress;
     if (progress >= 2) {
         QueueConstruction(d, progress);
     }
@@ -608,12 +579,12 @@ void CompareQueueBuilding(test::Context& ctx, QueueBuildingFn candidate, int cas
         }
         const std::uint32_t column = rng.Below(kDrawCellRows);
         const std::uint32_t row = rng.Below(kDrawCellRows);
-        auto& cell = *reinterpret_cast<BuildingCell*>(&data->cells[column][row]);
+        auto& cell = data->cells[column][row];
         rng.Fill(&cell, sizeof(cell));
-        cell.race = static_cast<std::uint8_t>(rng.Below(4));
-        cell.type = static_cast<std::uint8_t>(1 + rng.Below(0x38));
+        cell.race_or_resources = static_cast<std::uint8_t>(rng.Below(4));
+        cell.building_type = static_cast<std::uint8_t>(1 + rng.Below(0x38));
         const std::uint32_t r = rng.Below(4);
-        cell.progress = static_cast<std::uint8_t>(r == 0 ? 0 : r == 1 ? rng.Below(3) : rng.Below(256));
+        cell.building_progress = static_cast<std::uint8_t>(r == 0 ? 0 : r == 1 ? rng.Below(3) : rng.Below(256));
         if (rng.Chance(1, 2)) {
             cell.direction = static_cast<std::uint8_t>(19 + rng.Below(45));
         }
@@ -621,13 +592,13 @@ void CompareQueueBuilding(test::Context& ctx, QueueBuildingFn candidate, int cas
             cell.sequences = static_cast<std::uint8_t>(rng.Below(4));
         }
         if (rng.Chance(1, 3)) {
-            cell.working[1] = static_cast<std::uint8_t>(rng.Below(40));
+            cell.workers[1] = static_cast<std::uint8_t>(rng.Below(40));
         }
         cell.owner = static_cast<std::uint8_t>(rng.Below(20));
         data->clock = rng.Next32();
         data->origin_column = static_cast<std::int32_t>(rng.Below(1024));
         data->origin_row = static_cast<std::int32_t>(rng.Below(1024));
-        g_selectedBuilding = rng.Chance(1, 4) ? cell.building : static_cast<std::int32_t>(rng.Next32());
+        g_selectedBuilding = rng.Chance(1, 4) ? cell.pile_or_building : static_cast<std::int32_t>(rng.Next32());
         rng.Fill(list, sizeof(list));
         list[7] = static_cast<std::uint8_t>(rng.Chance(1, 4) ? rng.Below(8) : rng.Below(256));
         for (std::uint32_t k = 0; k < 256; ++k) {
@@ -648,7 +619,7 @@ void CompareQueueBuilding(test::Context& ctx, QueueBuildingFn candidate, int cas
                 ++k;
             }
             ctx.Fail(__FILE__, __LINE__, "  case %d, type 0x%x, progress %u, sizes %zu / %zu, first difference %zu",
-                     i, cell.type, cell.progress, a.values.size(), b.values.size(), k);
+                     i, cell.building_type, cell.building_progress, a.values.size(), b.values.size(), k);
             break;
         }
     }

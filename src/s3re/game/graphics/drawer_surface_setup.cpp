@@ -89,9 +89,11 @@
 
 #include "game/graphics/draw_thread_layout.h"
 #include "msvc6/leftover_register.h"
+#include "msvc6/allocator_byte.h"
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/graphics/direct_draw.h"
 #include "game/call.h"
@@ -154,7 +156,7 @@ std::uint32_t __fastcall GetMemberDword2C(void* self, void*);  // net/net_help_t
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);  // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
 fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
-void __fastcall CSoundData_Open(sound::CSoundData* self, void*, std::uint32_t window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
+void __fastcall CSoundData_Open(sound::CSoundData* self, void*, void* window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
 std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
 framework::SurfaceCopyFn __fastcall CLandscapeSurface_SetBlitFunction(framework::CLandscapeSurface* self, void*, framework::SurfaceCopyFn fn);  // graphics/landscape_surface.cpp
@@ -535,7 +537,7 @@ void ReleaseGraphicsLock(const void* textAllocation) {
     if (g_importReleaseSemaphore.get()(handle, 1, nullptr) != 0) {
         return;
     }
-    const auto allocator = static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(textAllocation) >> 24);
+    const std::uint8_t allocator = msvc6::AllocatorByteFrom(textAllocation, msvc6::LeftoverByte::High);
     String location{allocator, nullptr, 0, 0};
     {
         String text{allocator, nullptr, 0, 0};
@@ -589,7 +591,7 @@ void BuildSurfaces(Setup& s) {
     self->graphics->SetShadowMethod(ConfigByte(S3RE_CALL(kConfigByte5D, GameConfig_Byte5D)) != 0 ? 0 : 1);
     CreateMouseSurface(s);
     g_importPostMessageA.get()(self->window, kMessageSurfacesChanged, 0,
-                               self->software_cursor != 0 ? reinterpret_cast<LPARAM>(self->mouse_surface) : 0);
+                               self->software_cursor != 0 ? framework::MessageParameterOf(self->mouse_surface) : 0);
     g_mouseTypeChanged.get()->Wait(kLockTimeout, 1);
     self->SetMouseCursor(kCursorWait);
     self->landscape_view[1] = g_layout7dfd58.get();

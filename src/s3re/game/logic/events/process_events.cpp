@@ -43,7 +43,6 @@ namespace events {
 namespace {
 
 constexpr std::uint32_t kHoverDelay = 10;     // calls without a mouse move until the tooltip
-constexpr std::uint32_t kEventDwords = 5;
 constexpr std::uint8_t kMusicTrackEnded = 1;  // UiEvent::arg2 of a Music event
 
 // Pops the next event into frame->event (0x524ffe..0x525054). False when the
@@ -59,9 +58,8 @@ bool NextEvent(Run& run) {
         thread->hover_state = kHoverEvent;
         return true;
     }
-    auto* dwords = reinterpret_cast<std::uint32_t*>(&run.frame->event);
-    for (std::uint32_t i = 0; i < kEventDwords; ++i) {
-        dwords[i] = *S3RE_CALL(callee::kPopMessage, MessageQueue_Pop)(thread->ui_events, nullptr);
+    for (std::uint32_t& dword : run.frame->event.dwords) {
+        dword = *S3RE_CALL(callee::kPopMessage, MessageQueue_Pop)(thread->ui_events, nullptr);
     }
     return true;
 }
@@ -76,9 +74,7 @@ void MusicAndChatCharacter(Run& run) {
         return;
     }
     if (run.type() == UiEventType::Char && run.thread->chat_open != 0) {
-        std::uint32_t character;
-        std::memcpy(&character, reinterpret_cast<const std::uint8_t*>(&event) + 6, 4);
-        run.thread->ChatInputChar(character);
+        run.thread->ChatInputChar(event.character);
     }
 }
 

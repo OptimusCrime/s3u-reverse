@@ -178,9 +178,6 @@ constexpr std::uint32_t kCaps4000 = 0x4000;
 constexpr std::uint32_t kCapsAlignment = 0x1e;     // DDCAPS_ALIGNBOUNDARYDEST .. ALIGNSIZESRC
 constexpr std::uint32_t kColourKey2000 = 0x2000;
 
-using UpdateOverlayFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* source, void* target,
-                                                   const void* destination, std::uint32_t flags, void* fx);
-
 
 int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
     const msvc6::CatchMatch match = msvc6::MatchPointerCatch(
@@ -193,11 +190,10 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // 0x46929e..0x4692cc: the overlay update inside its try.
-void UpdateOverlay(CMouseSurface* surface, const RECT* source, const RECT* clip) {
+void UpdateOverlay(CMouseSurface* surface, RECT* source, RECT* clip) {
     void* caught = nullptr;
     __try {
-        S3RE_CALL_AS(kOverlayUpdate, DirectX_COverlaySurface_DDUpdateOverlay, UpdateOverlayFn)(
-            surface, nullptr, source, static_cast<CSurface*>(surface->target), clip, kOverlayShow, surface->overlay_fx);
+        surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, surface->overlay_fx);
     } __except (AppNotActiveFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::GameOperatorDelete(caught);
     }

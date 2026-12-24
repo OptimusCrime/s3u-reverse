@@ -5,7 +5,7 @@
 //   data, column, row, x, y) thiscall, ret 0x14. One function (one stack
 //   frame of 0xafc bytes; jump tables at 0x4d1ae0 (settler types 0..0x2f)
 //   and 0x4d1ba0 (a carrier's good 0..0x23), 77 cases built from one
-//   template). The cell is data->cells[column][row], read as a SettlerCell
+//   template). The cell is data->cells[column][row], read as a DrawCell
 //   below; sprites go to (x, y - lift), param = 4 * (direction & 0x3f),
 //   queue row 2 * row (one less when walking in directions 1 and 2, one
 //   more in 4 and 5). "Race" is Render::Entry204 0x4c7ab0 of the owner; an
@@ -81,41 +81,6 @@ s3re::game::gfx::GfxDword* __fastcall SequenceFrame_ColorIndexedImage(s3re::game
 s3re::game::gfx::GfxDword* __fastcall SequenceFrame_BodyImage(s3re::game::gfx::SequenceFrame* self, void*, s3re::game::gfx::GfxDword* out);  // graphics/gfx_images.cpp
 
 namespace {
-
-#pragma pack(push, 1)
-// A draw cell as the settler drawer reads it (the same 48 bytes as
-// DrawCell; the settler fields are +0x1e..+0x2d).
-struct SettlerCell {
-    std::uint8_t lift;           // +0x00 drawn this many pixels higher
-    std::uint8_t unk01[3];
-    std::uint8_t owner;          // +0x04 the cell's player (0xff: none); a disguised thief's colour
-    std::uint8_t direction;      // +0x05 low 6 bits: param / 4
-    std::uint8_t unk06[7];
-    std::uint8_t ship_build;     // +0x0d a ship under construction: its progress (0: finished)
-    std::uint8_t cargo[8];       // +0x0e ferry: passenger count, then their types; trade ship: 4 x
-                                 //       (good, units)
-    std::uint8_t unk16[8];
-    std::uint16_t id;            // +0x1e the settler's number (hit areas, settler groups)
-    std::uint32_t action;        // +0x20 0..5: walking/standing direction; else a sequence id;
-                                 //       catapult 0x8000..0x8005: shooting in a direction
-    std::uint8_t good;           // +0x24 the carried good; the catapult's stones; the tower place (flag 0x40)
-    std::uint8_t step;           // +0x25 walking: the step 1..12 (catapult 1..36); 0 standing
-    std::uint16_t steps;         // +0x26 the todo count (the frame of a sequence)
-    std::uint8_t step_total;     // +0x28 walking: steps of the whole move (divisor)
-    std::uint8_t player;         // +0x29 the owner
-    std::uint8_t type;           // +0x2a the settler type
-    std::uint8_t health;         // +0x2b
-    std::uint8_t flags;          // +0x2c status markers 1, 2, 4, 8, 0x10, 0x80; 0x40 in a tower
-    std::uint8_t max_health;     // +0x2d
-    std::uint8_t unk2e[2];
-};
-#pragma pack(pop)
-static_assert(sizeof(SettlerCell) == 0x30);
-static_assert(offsetof(SettlerCell, ship_build) == 0x0d);
-static_assert(offsetof(SettlerCell, id) == 0x1e);
-static_assert(offsetof(SettlerCell, action) == 0x20);
-static_assert(offsetof(SettlerCell, player) == 0x29);
-static_assert(offsetof(SettlerCell, max_health) == 0x2d);
 
 constexpr std::uintptr_t kEntry204 = 0x004c7ab0;
 constexpr std::uintptr_t kShadowAnimationPointer = 0x005fabb0;
@@ -315,7 +280,7 @@ gfx::GfxDword InlineFrame(gfx::GfxDword list, std::int32_t frame) {
 struct Drawing {
     CDrawer* self;
     const DrawDataView* data;
-    const SettlerCell* cell;
+    const DrawCell* cell;
     std::uint32_t row;      // the queue row (2 * row, +-1 when walking)
     std::int32_t x, y;
     std::uint32_t param;
@@ -355,7 +320,7 @@ struct Drawing {
         self->QueueSpriteWithColour(queueRow, sx, sy, image, param, layer);
     }
     void AddHitArea(std::uint32_t kind, std::int32_t hx) const {
-        S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(kind, hx, y, cell->id, 0);
+        S3RE_CALL(kAddHitArea, CDrawer_AddHitArea)(kind, hx, y, cell->settler, 0);
     }
     // The hit areas are only for the local player's settlers, and not in
     // UI mode 1 with a group and item chosen.
@@ -370,27 +335,27 @@ struct Drawing {
 // 0x4c889c..0x4c89d0 (four copies): a walking settler's position between
 // its tile and the next one in its direction (the neighbour's lift).
 void ApplyWalkOffset(Drawing& d) {
-    const SettlerCell* const cell = d.cell;
+    const DrawCell* const cell = d.cell;
     constexpr std::int32_t kColumn = static_cast<std::int32_t>(kDrawCellRows);
     std::int32_t dx = 0;
     std::int32_t dl = 0;
     auto lift = [cell](std::int32_t delta) { return static_cast<std::int32_t>(cell[delta].lift); };
     const std::int32_t own = cell->lift;
-    if (cell->action == 0) { dx = -16; dl = own - lift(-kColumn); }
-    if (cell->action == 1) { dx = -8; dl = own - lift(-kColumn - 1) - 9; }
-    if (cell->action == 2) { dx = 8; dl = own - lift(-1) - 9; }
-    if (cell->action == 3) { dx = 16; dl = own - lift(kColumn); }
-    if (cell->action == 4) { dx = 8; dl = own - lift(kColumn + 1) + 9; }
-    if (cell->action == 5) { dx = -8; dl = own - lift(1) + 9; }
-    const std::int32_t steps = cell->steps;
-    const std::int32_t total = cell->step_total;
+    if (cell->settler_animation == 0) { dx = -16; dl = own - lift(-kColumn); }
+    if (cell->settler_animation == 1) { dx = -8; dl = own - lift(-kColumn - 1) - 9; }
+    if (cell->settler_animation == 2) { dx = 8; dl = own - lift(-1) - 9; }
+    if (cell->settler_animation == 3) { dx = 16; dl = own - lift(kColumn); }
+    if (cell->settler_animation == 4) { dx = 8; dl = own - lift(kColumn + 1) + 9; }
+    if (cell->settler_animation == 5) { dx = -8; dl = own - lift(1) + 9; }
+    const std::int32_t steps = cell->settler_counter;
+    const std::int32_t total = cell->settler_step_time;
     d.x += steps * dx / total;
     d.y += steps * dl / total;
 }
 
 void LogIllegalAnimation(const Drawing& d) {
     S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kIllegalAnimationLog, d.frame);
-    S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kSettlerTypeTodoLog, d.cell->type, d.cell->steps);
+    S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kSettlerTypeTodoLog, d.cell->settler_type, d.cell->settler_counter);
 }
 
 // The group marker (0x4c96e8..0x4c983b and copies): if the settler is in
@@ -408,14 +373,14 @@ bool QueueGroupMarker(const Drawing& d, std::int32_t raise) {
     }
     bool found = false;
     for (std::uint32_t i = 0; i < count; ++i) {
-        if (groups.lists[group][i] == d.cell->id) {
+        if (groups.lists[group][i] == d.cell->settler) {
             found = true;
         }
     }
     if (!found) {
         return false;
     }
-    std::int32_t level = static_cast<std::int32_t>(d.cell->health * 8u) / (d.cell->max_health + 1);
+    std::int32_t level = static_cast<std::int32_t>(d.cell->settler_health * 8u) / (d.cell->settler_start_health + 1);
     if (level > static_cast<std::int32_t>(kGroupBarFrames)) {
         level = kGroupBarFrames;
     }
@@ -449,7 +414,7 @@ void QueueNumberLabel(const Drawing& d, bool checkRace) {
     TextRect result;
     S3RE_CALL(kDrawTextF, CTextSurface_DrawTextF)(drawer.text_surface, &result, kLabelFont,
                                               &drawer.number_label,
-                                              kLabelFlags, texts::kFormatUnsigned, d.cell->good);
+                                              kLabelFlags, texts::kFormatUnsigned, d.cell->settler_slot);
     // (the rect is read back after the drawing)
     d.self->BlitTextRect(drawer.number_label.left, drawer.number_label.top,
                          drawer.number_label.right - drawer.number_label.left,
@@ -460,11 +425,11 @@ void QueueNumberLabel(const Drawing& d, bool checkRace) {
 // (not the thief): walking (0x4c9483..0x4c96e4) or in a sequence animation
 // (0x4d0179..0x4d03cc).
 void QueueStatusMarkers(const Drawing& d, bool sequence) {
-    const std::uint32_t flags = d.cell->flags;
+    const std::uint32_t flags = d.cell->settler_flags;
     if (flags == 0) {
         return;
     }
-    const std::uint32_t type = d.cell->type;
+    const std::uint32_t type = d.cell->settler_type;
     for (const StatusMarker& marker : kStatusMarkers) {
         if ((flags & marker.flag) == 0) {
             continue;
@@ -563,22 +528,22 @@ void QueueCargo(const Drawing& d, std::uint32_t firstOrder, std::uint32_t queueR
 }
 
 void QueueShip(Drawing& d) {
-    const bool trade = d.cell->type == Value(T::TradeShip);
+    const bool trade = d.cell->settler_type == Value(T::TradeShip);
     const std::uint32_t slot = trade ? kTradeShipSlot : kFerrySlot;
     const std::uint32_t shadowSlot = trade ? kTradeShipShadowSlot : kFerryShadowSlot;
-    const SettlerCell& cell = *d.cell;
-    if (cell.action > 5) {
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kStandsOnLog, cell.action);
+    const DrawCell& cell = *d.cell;
+    if (cell.settler_animation > 5) {
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kStandsOnLog, cell.settler_animation);
         return;
     }
-    d.frame = static_cast<std::int32_t>((cell.action + 4) % kDirections);
+    d.frame = static_cast<std::int32_t>((cell.settler_animation + 4) % kDirections);
     const std::uint32_t frame = static_cast<std::uint32_t>(d.frame);
-    if (cell.step >= 1 && cell.step <= 12) {
+    if (cell.settler_frame >= 1 && cell.settler_frame <= 12) {
         ApplyWalkOffset(d);
     }
     QueueGroupMarker(d, d.raise);
-    if (cell.ship_build != 0) {  // under construction (0x4d09a6..0x4d0b1e)
-        const std::uint32_t scaled = (cell.ship_build + 10u) * 0xffffu;
+    if (cell.building_type != 0) {  // under construction (0x4d09a6..0x4d0b1e)
+        const std::uint32_t scaled = (cell.building_type + 10u) * 0xffffu;
         // (the original divides by an uninitialized stack value for any
         // other type; only ships get here)
         const std::uint32_t time = trade ? static_cast<std::uint32_t>(g_shipyardInputs[d.Race()][0].unkc)
@@ -642,14 +607,14 @@ void QueueCatapultHitAreas(const Drawing& d, bool walking) {
 }
 
 void QueueCatapult(Drawing& d) {
-    const SettlerCell& cell = *d.cell;
-    if (cell.action <= 5) {
+    const DrawCell& cell = *d.cell;
+    if (cell.settler_animation <= 5) {
         // 36 frames per direction (race 3: 12).
         const std::uint32_t perDirection = d.Race() == kRace3 ? 3 : 9;
-        d.frame = static_cast<std::int32_t>(((cell.action + 4) % kDirections) * perDirection * 4);
-        if (cell.step >= 1 && cell.step <= 36) {
+        d.frame = static_cast<std::int32_t>(((cell.settler_animation + 4) % kDirections) * perDirection * 4);
+        if (cell.settler_frame >= 1 && cell.settler_frame <= 36) {
             const bool race3 = d.Race() == kRace3;
-            const std::int32_t phase = static_cast<std::int32_t>(cell.step) - cell.steps + (race3 ? 39 : 119);
+            const std::int32_t phase = static_cast<std::int32_t>(cell.settler_frame) - cell.settler_counter + (race3 ? 39 : 119);
             d.frame += phase % (race3 ? 12 : 36);
             if (d.frame > static_cast<std::int32_t>(kLastCatapultFrame) || d.frame < 0) {
                 LogIllegalAnimation(d);
@@ -675,7 +640,7 @@ void QueueCatapult(Drawing& d) {
         QueueCatapultHitAreas(d, true);
         return;
     }
-    if (cell.action < kShotFirst || cell.action > kShotLast) {
+    if (cell.settler_animation < kShotFirst || cell.settler_animation > kShotLast) {
         return;
     }
     // Shooting (0x4c8e91..0x4c9212): the shot animation counts down.
@@ -683,10 +648,10 @@ void QueueCatapult(Drawing& d) {
         QueueNumberLabel(d, false);
     }
     const std::uint32_t row = d.row + 3;
-    const gfx::GfxDword animation = d.Animation(d.RaceAnimation(cell.action - kCatapultShotOffset));
-    const std::uint32_t frame = static_cast<std::uint32_t>(g_raceShotTime[d.Race()]) - cell.steps - 1;
+    const gfx::GfxDword animation = d.Animation(d.RaceAnimation(cell.settler_animation - kCatapultShotOffset));
+    const std::uint32_t frame = static_cast<std::uint32_t>(g_raceShotTime[d.Race()]) - cell.settler_counter - 1;
     d.QueueSprite(row, d.x, d.y, Drawing::FrameOf(animation, frame), d.param);
-    const gfx::GfxDword shadow = d.ShadowAnimation(d.RaceAnimation(cell.action - kCatapultShotShadowOffset));
+    const gfx::GfxDword shadow = d.ShadowAnimation(d.RaceAnimation(cell.settler_animation - kCatapultShotShadowOffset));
     d.QueueShadow(row, d.x, d.y, Drawing::ImageChecked(shadow, frame));
     QueueCatapultHitAreas(d, false);
 }
@@ -694,9 +659,9 @@ void QueueCatapult(Drawing& d) {
 // --- 3. a sequence animation (0x4d007c..0x4d06a5).
 
 void QueueSequence(Drawing& d) {
-    const SettlerCell& cell = *d.cell;
+    const DrawCell& cell = *d.cell;
     gfx::SequenceFrame slot;
-    gfx::SequenceFrame frame = *d.self->graphics->GetSequenceFrame(&slot, cell.action, cell.steps);
+    gfx::SequenceFrame frame = *d.self->graphics->GetSequenceFrame(&slot, cell.settler_animation, cell.settler_counter);
     d.x += static_cast<std::int16_t>(frame.OffsetX());
     d.y += static_cast<std::int16_t>(frame.OffsetY());
     if (d.data->sound_level != -1) {
@@ -712,15 +677,15 @@ void QueueSequence(Drawing& d) {
     const std::uint32_t row = d.row + static_cast<std::uint32_t>(static_cast<std::int16_t>(frame.OffsetY()) / 4);
     QueueStatusMarkers(d, true);
     QueueGroupMarker(d, d.raise);
-    if (HasSequenceHitArea(cell.type) && d.GetsHitAreas()) {
-        d.AddHitArea(static_cast<std::uint16_t>(g_settlerTypeClass[cell.type]), d.x);
+    if (HasSequenceHitArea(cell.settler_type) && d.GetsHitAreas()) {
+        d.AddHitArea(static_cast<std::uint16_t>(g_settlerTypeClass[cell.settler_type]), d.x);
     }
     gfx::GfxDword shadowSlot{};
     gfx::GfxDword shadow = *frame.ShadowImage(&shadowSlot);
     if ((shadow.IsValid() & 0xff) != 0) {
         d.QueueShadow(row, d.x, d.y, shadow);
     }
-    const std::uint16_t* const palette = d.Palette(cell.player);
+    const std::uint16_t* const palette = d.Palette(cell.settler_owner);
     gfx::GfxDword colourSlot{};
     gfx::GfxDword colour = *frame.ColorIndexedImage(&colourSlot);
     std::uint32_t layer = 0;
@@ -754,12 +719,12 @@ std::uint32_t TripleSlot(std::uint32_t type, std::uint32_t good) {
 }
 
 void QueueWalking(Drawing& d) {
-    const SettlerCell& cell = *d.cell;
-    const std::uint32_t type = cell.type;
-    const std::uint32_t direction = (cell.action + 4) % kDirections;
+    const DrawCell& cell = *d.cell;
+    const std::uint32_t type = cell.settler_type;
+    const std::uint32_t direction = (cell.settler_animation + 4) % kDirections;
     d.frame = static_cast<std::int32_t>(direction * 12);
-    if (cell.step >= 1 && cell.step <= 12) {
-        d.frame += (static_cast<std::int32_t>(cell.step) - cell.steps + 119) % 12;
+    if (cell.settler_frame >= 1 && cell.settler_frame <= 12) {
+        d.frame += (static_cast<std::int32_t>(cell.settler_frame) - cell.settler_counter + 119) % 12;
         if (d.frame > static_cast<std::int32_t>(kLastWalkFrame) || d.frame < 0) {
             LogIllegalAnimation(d);
         }
@@ -768,7 +733,7 @@ void QueueWalking(Drawing& d) {
         if (type == Value(T::Donkey)) {
             d.frame = static_cast<std::int32_t>(direction + kStandingFrame);
         }
-        if (d.Race() == kRace3 && StandsInOwnFrame(type, cell.good)) {
+        if (d.Race() == kRace3 && StandsInOwnFrame(type, cell.settler_slot)) {
             d.frame = static_cast<std::int32_t>(direction + kStandingFrame);
         }
     }
@@ -779,7 +744,8 @@ void QueueWalking(Drawing& d) {
     if (type == Value(T::Thief)) {
         // 0x4c9848: a thief of another team is drawn as a standing carrier
         // of the cell owner (the local player on unowned land).
-        if (d.data->player_team[d.owner] != d.data->player_team[d.data->local_player] && (cell.flags & kFlagUncovered) == 0) {
+        if (d.data->player_team[d.owner] != d.data->player_team[d.data->local_player] &&
+            (cell.settler_flags & kFlagUncovered) == 0) {
             drawnType = Value(T::Carrier);
             if (d.frame >= static_cast<std::int32_t>(kStandingFrame)) {
                 d.frame = (d.frame * 3 - 216) * 4;
@@ -789,7 +755,7 @@ void QueueWalking(Drawing& d) {
     } else if (type >= kSettlerTypeCount) {
         return;
     }
-    const std::uint32_t slot = TripleSlot(drawnType, cell.good);
+    const std::uint32_t slot = TripleSlot(drawnType, cell.settler_slot);
     if (slot == 0) {
         return;
     }
@@ -814,39 +780,38 @@ S3RE_HOOK(0x004c85a0, CDrawer_QueueSettler, QueueSettlerFn, Original_CDrawer_Que
 // that let the player click it.
 void __fastcall CDrawer_QueueSettler(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column,
                                      std::uint32_t row, std::int32_t x, std::int32_t y) {
-    const auto* cell = reinterpret_cast<const SettlerCell*>(reinterpret_cast<std::uintptr_t>(data) +
-                                                            offsetof(DrawDataView, cells) +
-                                                            (column * kDrawCellRows + row) * sizeof(SettlerCell));
-    if (cell->steps > kMaxSteps) {
+    const DrawCell* const cell = &data->cells[0][0] + (column * kDrawCellRows + row);
+    if (cell->settler_counter > kMaxSteps) {
         S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kSuspiciousTodoCountLog);
-        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kSettlerTodoLog, cell->type, cell->player, cell->action,
-                                                cell->steps);
+        S3RE_CALL(kDebugLog, Hooked_DebugLog)(texts::kSettlerTodoLog, cell->settler_type, cell->settler_owner,
+                                              cell->settler_animation, cell->settler_counter);
     }
-    Drawing d{self, data, cell, 2 * row, x, y - cell->lift, (cell->direction & kParamMask) * 4u, 0, cell->player, 0};
+    Drawing d{self, data, cell, 2 * row, x, y - cell->lift, (cell->direction & kParamMask) * 4u, 0, cell->settler_owner,
+              0};
     if (d.Race() == kRace3) {
         d.raise = kRace3Raise;
     }
-    if (cell->flags & kInTower) {  // 0x4c86f1: at its place in a tower
-        const std::uint32_t place = cell->good;
+    if (cell->settler_flags & kInTower) {  // 0x4c86f1: at its place in a tower
+        const std::uint32_t place = cell->settler_slot;
         const std::uint32_t low = place & 7;
         const TowerSlotOffset& offset = g_towerSlotOffsets[low + (((place >> 3) & 3) + (place >> 5) * 3) * 12];
         d.x = offset.x - static_cast<std::int32_t>((low + 1) * 16) + x;
         d.y += offset.y;
     }
-    if (cell->action == 1 || cell->action == 2) {
+    if (cell->settler_animation == 1 || cell->settler_animation == 2) {
         --d.row;
     }
-    if (cell->action == 4 || cell->action == 5) {
+    if (cell->settler_animation == 4 || cell->settler_animation == 5) {
         ++d.row;
     }
-    switch (cell->type) {
+    switch (cell->settler_type) {
     case Value(T::TradeShip): case Value(T::Ferry): QueueShip(d);
     return;
     case Value(T::Catapult): QueueCatapult(d);
     return;
     default: break;
     }
-    if (cell->action > 5) {
+    if (cell->settler_animation > 5) {
         QueueSequence(d);
         return;
     }
@@ -1001,44 +966,44 @@ std::uint8_t RandomType(test::Rng& rng) {
     return static_cast<std::uint8_t>(rng.Next32());
 }
 
-void RandomCell(test::Rng& rng, SettlerCell& cell, std::uint32_t player) {
+void RandomCell(test::Rng& rng, DrawCell& cell, std::uint32_t player) {
     rng.Fill(&cell, sizeof(cell));
-    cell.type = RandomType(rng);
-    cell.player = static_cast<std::uint8_t>(player);
+    cell.settler_type = RandomType(rng);
+    cell.settler_owner = static_cast<std::uint8_t>(player);
     const std::uint32_t r = rng.Below(10);
     if (r < 6) {
-        cell.action = rng.Below(6);
+        cell.settler_animation = rng.Below(6);
     } else if (r < 8) {
-        cell.action = cell.type == Value(T::Catapult) ? kShotFirst + rng.Below(7) : 6 + rng.Below(1000);
+        cell.settler_animation = cell.settler_type == Value(T::Catapult) ? kShotFirst + rng.Below(7) : 6 + rng.Below(1000);
     } else {
-        cell.action = r < 9 ? rng.Below(16) : rng.Next32();
+        cell.settler_animation = r < 9 ? rng.Below(16) : rng.Next32();
     }
     const std::uint32_t s = rng.Below(4);
     if (s == 0) {
-        cell.step = 0;
+        cell.settler_frame = 0;
     } else if (s == 1) {
-        cell.step = static_cast<std::uint8_t>(1 + rng.Below(12));
+        cell.settler_frame = static_cast<std::uint8_t>(1 + rng.Below(12));
     } else if (s == 2) {
-        cell.step = static_cast<std::uint8_t>(rng.Below(40));
+        cell.settler_frame = static_cast<std::uint8_t>(rng.Below(40));
     }
-    cell.steps = static_cast<std::uint16_t>(rng.Chance(1, 20) ? 50000 + rng.Below(15536) : rng.Below(80));
-    if (cell.step_total == 0) {
-        cell.step_total = 1;
+    cell.settler_counter = static_cast<std::uint16_t>(rng.Chance(1, 20) ? 50000 + rng.Below(15536) : rng.Below(80));
+    if (cell.settler_step_time == 0) {
+        cell.settler_step_time = 1;
     }
     if (rng.Chance(3, 4)) {
-        cell.good = static_cast<std::uint8_t>(rng.Chance(1, 2) ? rng.Below(3) : rng.Below(0x24));
+        cell.settler_slot = static_cast<std::uint8_t>(rng.Chance(1, 2) ? rng.Below(3) : rng.Below(0x24));
     }
     if (rng.Chance(1, 3)) {
-        cell.flags &= static_cast<std::uint8_t>(~kInTower);
+        cell.settler_flags &= static_cast<std::uint8_t>(~kInTower);
     }
     if (rng.Chance(1, 4)) {
-        cell.flags = 0;
+        cell.settler_flags = 0;
     }
     if (rng.Chance(1, 3)) {
         cell.owner = 0xff;
     }
     if (rng.Chance(1, 2)) {
-        cell.ship_build = 0;
+        cell.building_type = 0;
     }
     if (rng.Chance(1, 2)) {
         cell.cargo[0] = static_cast<std::uint8_t>(rng.Below(8));
@@ -1046,7 +1011,7 @@ void RandomCell(test::Rng& rng, SettlerCell& cell, std::uint32_t player) {
             cell.cargo[i] = static_cast<std::uint8_t>(rng.Below(48));
         }
     }
-    if (cell.type == Value(T::TradeShip) && rng.Chance(1, 2)) {
+    if (cell.settler_type == Value(T::TradeShip) && rng.Chance(1, 2)) {
         for (std::uint32_t i = 0; i < 4; ++i) {
             cell.cargo[2 * i] = static_cast<std::uint8_t>(rng.Chance(1, 3) ? 0 : rng.Below(35));
             cell.cargo[2 * i + 1] = static_cast<std::uint8_t>(rng.Below(9));
@@ -1079,7 +1044,7 @@ void CompareQueueSettler(test::Context& ctx, QueueSettlerFn candidate, int cases
         const std::uint32_t column = 1 + rng.Below(kDrawCellRows - 2);
         const std::uint32_t row = 1 + rng.Below(kDrawCellRows - 2);
         const std::uint32_t player = rng.Below(20);
-        auto& cell = *reinterpret_cast<SettlerCell*>(&data->cells[column][row]);
+        auto& cell = data->cells[column][row];
         RandomCell(rng, cell, player);
         data->unk060 = rng.Chance(1, 2) ? 1 : static_cast<std::int32_t>(rng.Below(3));
         data->unk064 = static_cast<std::int32_t>(rng.Below(2));
@@ -1094,7 +1059,7 @@ void CompareQueueSettler(test::Context& ctx, QueueSettlerFn candidate, int cases
         for (std::uint32_t g = 0; g < SettlerGroups::kGroups; ++g) {
             groups.counts[g] = static_cast<std::uint16_t>(rng.Chance(1, 4) ? 0 : rng.Below(SettlerGroups::kWords));
             for (std::uint16_t& id : groups.lists[g]) {
-                id = static_cast<std::uint16_t>(rng.Chance(1, 30) ? cell.id : rng.Next32());
+                id = static_cast<std::uint16_t>(rng.Chance(1, 30) ? cell.settler : rng.Next32());
             }
         }
         rng.Fill(list, sizeof(list));
@@ -1128,7 +1093,7 @@ void CompareQueueSettler(test::Context& ctx, QueueSettlerFn candidate, int cases
             ctx.Fail(__FILE__, __LINE__,
                      "  case %d, type 0x%x, action 0x%x, step %u, good %u, flags 0x%x, sizes %zu / %zu, first "
                      "difference %zu (%u / %u)",
-                     i, cell.type, cell.action, cell.step, cell.good, cell.flags, a.values.size(), b.values.size(), k,
+                     i, cell.settler_type, cell.settler_animation, cell.settler_frame, cell.settler_slot, cell.settler_flags, a.values.size(), b.values.size(), k,
                      k < a.values.size() ? a.values[k] : 0, k < b.values.size() ? b.values[k] : 0);
             break;
         }

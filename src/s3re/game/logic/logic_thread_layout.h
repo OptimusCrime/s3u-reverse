@@ -153,8 +153,8 @@ struct CLogicThread : framework::CGameThread {
     void CheckLobbyConnections();
     std::int32_t CheckVictoryConditions();
     void ClearMessages();
-    std::uint32_t ClearPendingUiRefresh();
-    std::uint32_t ClearSelection();
+    s3re::game::CGameData* ClearPendingUiRefresh();
+    s3re::game::CGameData* ClearSelection();
     std::uint32_t CommitMultiplayerSave();
     void CountMilitaryBuildings(std::int32_t* out);
     std::uint32_t CountTilesOwnedBy(std::uint32_t player, const std::int32_t* points, std::int32_t count);
@@ -179,18 +179,18 @@ struct CLogicThread : framework::CGameThread {
     void RemoveSettlerFromGroups(std::uint32_t settler, std::uint32_t group);
     bool SaveGame(const s3re::msvc6::String* name);
     std::uint32_t SaveGameToSlot(std::uint32_t multiplayer, std::int32_t slot);
-    std::uint32_t SelectSettlerGroup(std::uint32_t group);
+    void SelectSettlerGroup(std::uint32_t group);
     void SelectSettlersOfType(std::uint32_t type, std::uint32_t mode);
     void SendGameStatusToLobby(std::uint32_t force);
     void Setup(s3re::game::MessageQueue* a1, s3re::game::MessageQueue* a2, s3re::game::MessageQueue* a3, std::uint32_t a4, void* a5, s3re::game::framework::CEvent* a6, s3re::game::framework::CEvent* a7, std::uint32_t a8, s3re::game::lobby::LobbyClient* a9, s3re::game::CLobbyManager* a10);
     void ShowTutorialText(const s3re::msvc6::WString* text, std::int32_t kind);
     void StartMusic(std::int32_t playlist);
     void StopMusic();
-    std::uint32_t StoreSettlerGroup(std::uint32_t slot);
+    s3re::game::CGameData* StoreSettlerGroup(std::uint32_t slot);
     void SumGoldPerPlayer(std::int32_t* out);
     std::uint32_t SumGoodsNear(std::uint32_t x, std::uint32_t y, std::uint32_t radius, std::uint32_t good, std::int32_t player);
     std::uint32_t TakeDrawRequest();
-    std::uint32_t UpdateGroupMenu(std::uint32_t group);
+    s3re::game::CGameData* UpdateGroupMenu(std::uint32_t group);
     void UpdateLobby();
     void UpdateTutorial();
     // </generated methods>

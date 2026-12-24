@@ -416,7 +416,7 @@ S3RE_HOOK(0x005fa730, CGraphicsData_GetPixelFormat, decltype(&CGraphicsData_GetP
 
 // Purpose: the pixel format the graphics files were loaded for.
 ddraw::PixelFormat* __fastcall CGraphicsData_GetPixelFormat(gfx::CGraphicsData* self, void* /*edx*/, ddraw::PixelFormat* out) {
-    std::memcpy(out, self->pixelFormat, sizeof(CGraphicsData::pixelFormat));
+    *out = self->pixelFormat;
     return out;
 }
 

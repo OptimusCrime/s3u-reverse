@@ -84,10 +84,6 @@ constexpr std::uint32_t kSaveSlotCaptions = 16;
 // Offsets relative to self (= the object + 4).
 
 
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
     using Fn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uintptr_t);
     S3RE_CALL_AS(kVectorDestructorIterator, msvc6::EhVector_Destroy, Fn)(first, size, count, destructor);
@@ -185,6 +181,10 @@ std::uint8_t* At(void* self, std::uint32_t offset) {
 }
 std::uint32_t& Dword(void* self, std::uint32_t offset) {
     return *reinterpret_cast<std::uint32_t*>(At(self, offset));
+}
+
+std::uint32_t AddressOf(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
 constexpr std::size_t kImageBytes = 0x740;

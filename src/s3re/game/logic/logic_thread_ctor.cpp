@@ -89,6 +89,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
+void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self, void* edx);  // framework/win32_app_destructors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 s3re::game::framework::CObject* __fastcall Win32_CObject_Construct(s3re::game::framework::CObject* self, void*);  // framework/win32_classes.cpp
 void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // framework/win32_thread_destructors.cpp
@@ -108,7 +109,6 @@ constexpr std::uint32_t kStatusStrings = 16;
 constexpr std::uint32_t kMessageLines = 20;
 constexpr std::uint32_t kStringBytes = 0x10;
 
-using MemberFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using VectorConstructFn = void(__stdcall*)(void* first, std::uint32_t size, std::uint32_t count,
                                            std::uintptr_t constructor, std::uintptr_t destructor);
 
@@ -204,7 +204,7 @@ void ConstructMembers(CLogicThread* self) {
         }
     } __finally {
         if (AbnormalTermination()) {  // state 3 (state 2, its CObject part alone: nothing in it can throw)
-            reinterpret_cast<MemberFn>(kWaitableBagDestroy)(bag, nullptr);
+            S3RE_CALL(kWaitableBagDestroy, Win32_CWin32WaitableBag_Waitable_Destructor)(bag, nullptr);
         }
     }
 }

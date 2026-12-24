@@ -84,7 +84,7 @@ constexpr std::int32_t kFont1 = 1;
 
 PanelDrawer::PanelDrawer(CDrawer* self, DrawDataView* data) : self_(self), data_(data) {
     screen_ = {0, 0, g_displayWidth, g_displayHeight};
-    textRect_ = {self->panel_left, self->panel_top, self->panel_right, self->panel_bottom};
+    textRect_ = self->panel;
 }
 
 std::int32_t PanelDrawer::Value(std::uint32_t offset) const {
@@ -127,10 +127,10 @@ void PanelDrawer::BlitTextRect(std::uint32_t x, std::uint32_t y, std::uint32_t w
 }
 
 void PanelDrawer::ClearPanelText() {
-    const auto left = static_cast<std::uint32_t>(self_->panel_left);
-    const auto top = static_cast<std::uint32_t>(self_->panel_top);
-    ClearTextRect(left, top, static_cast<std::uint32_t>(self_->panel_right) - left,
-                  static_cast<std::uint32_t>(self_->panel_bottom) - top);
+    const auto left = static_cast<std::uint32_t>(self_->panel.left);
+    const auto top = static_cast<std::uint32_t>(self_->panel.top);
+    ClearTextRect(left, top, static_cast<std::uint32_t>(self_->panel.right) - left,
+                  static_cast<std::uint32_t>(self_->panel.bottom) - top);
 }
 
 void PanelDrawer::DrawTextFormat(const Rect& rect, const char* format, std::uint32_t value) {
@@ -284,13 +284,6 @@ constexpr std::uint32_t kWholeString = 0xffffffff;  // the n of a substring, pus
 constexpr std::uintptr_t kStringDestroy = 0x00401b60;       // ~string
 constexpr std::uintptr_t kStringCompareText = 0x0040a0e0;    // compare(const char*)
 
-struct PlayerRow {  // data +0xa4 + 12 i
-    std::int32_t shown;   // 0: no row; 1: the name without parentheses
-    std::int32_t icon;    // the icon's image / 2
-    std::int32_t ticked;  // 1: image 0 of kTicks, 0: image 7
-};
-static_assert(sizeof(PlayerRow) == 12);
-
 }  // namespace
 
 void PanelDrawer::DrawPlayers() {
@@ -303,10 +296,9 @@ void PanelDrawer::DrawPlayers() {
     const std::uint32_t divisor = g_activePlayerCount;
     const std::uint32_t step = divisor <= 12 ? 5 : divisor <= 15 ? 4 : 3;
 
-    const auto* rows = reinterpret_cast<const PlayerRow*>(&data_->unk0a4);
     std::uint32_t row = 0;
     for (std::int32_t player = 0; player < kPlayers; ++player) {
-        const PlayerRow& entry = rows[player];
+        const DrawPlayerRow& entry = data_->player_rows[player];
         if (entry.shown == 0) {
             continue;
         }

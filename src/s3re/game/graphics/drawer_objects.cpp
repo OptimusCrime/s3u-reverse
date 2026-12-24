@@ -84,7 +84,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView
                                         std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     // The draw data's cell (32-bit index, as the original).
     const DrawCell& cell = (&data->cells[0][0])[column * kDrawCellRows + row];
-    const std::uint32_t frames = cell.animation & kFrameMask;
+    const std::uint32_t frames = cell.pile_or_building & kFrameMask;
     if (frames == 0) {
         return;
     }
@@ -92,7 +92,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView
     if (owner == kNoOwner) {
         owner = 0;
     }
-    const std::uint32_t typeBase = ((cell.animation >> 7) & 0xff) * kAnimationsPerType;
+    const std::uint32_t typeBase = ((cell.pile_or_building >> 7) & 0xff) * kAnimationsPerType;
     const std::uint32_t param = static_cast<std::uint32_t>(cell.direction & 0x3f) * 4;
     const std::int32_t frame = static_cast<std::int32_t>(frames) - 1;
     const std::uint32_t screenY = y - cell.lift;

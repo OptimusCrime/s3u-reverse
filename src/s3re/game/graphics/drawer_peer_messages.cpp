@@ -138,9 +138,9 @@ void AppendPlayerName(String* message, std::uint32_t index) {
     const SortedPlayerIds ids(Settings());
     const std::uint32_t at = ids->Plain()->Index(static_cast<std::int32_t>(index));
     const auto id = static_cast<std::uint32_t>((*ids.get())[at]);
-    auto* setup = reinterpret_cast<lobby::Group*>(Settings()->PlayerSetupById(id));
+    const DirkPlayer* const setup = Settings()->PlayerSetupById(id);
     String name;
-    (setup)->GetText(&name);
+    setup->Name(&name);
     String line;
     msvc6::String_ConcatChars(&line, &name, texts::kNewline.c_str());
     msvc6::String_AppendSubstr(message, nullptr, &line, 0, msvc6::detail::Npos());

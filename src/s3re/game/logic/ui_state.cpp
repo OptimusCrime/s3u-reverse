@@ -274,7 +274,7 @@ namespace {
 
 }  // namespace
 
-std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* edx, std::uint32_t group);
+CGameData* __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* edx, std::uint32_t group);
 
 using GroupMenuFn = decltype(&CLogicThread_UpdateGroupMenu);
 S3RE_HOOK(0x00542990, CLogicThread_UpdateGroupMenu, GroupMenuFn, Original_CLogicThread_UpdateGroupMenu,
@@ -283,7 +283,7 @@ S3RE_HOOK(0x00542990, CLogicThread_UpdateGroupMenu, GroupMenuFn, Original_CLogic
 // Purpose: Chooses which special command menu the game shows for a group of
 // settlers (e.g. ships or other units with their own commands), probably
 // after the group changed or was selected.
-std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* /*edx*/, std::uint32_t group) {
+CGameData* __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* /*edx*/, std::uint32_t group) {
     CGameData* world = self->world;
     // The group number is not checked (32-bit address arithmetic, as in the
     // original).
@@ -298,7 +298,7 @@ std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* 
             world->ui_special_menu = 1;
             world->ui_2d29c = 0;
             world->refresh_ui = 1;
-            return reinterpret_cast<std::uint32_t>(world);
+            return world;
         }
     }
     if (count != 0) {
@@ -323,7 +323,7 @@ std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* 
             if (menu != 0) {
                 world->ui_special_menu = static_cast<std::int32_t>(menu);
                 world->refresh_ui = 1;
-                return reinterpret_cast<std::uint32_t>(world);
+                return world;
             }
         }
         changed = 1;
@@ -332,7 +332,7 @@ std::uint32_t __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* 
         world->ui_special_menu = 0;
         world->refresh_ui = static_cast<std::int32_t>(changed);
     }
-    return reinterpret_cast<std::uint32_t>(world);
+    return world;
 }
 
 // ---------------------------------------------------------------------------
@@ -639,13 +639,12 @@ void CompareGroupMenu(test::Context& ctx, GroupMenuFn candidate, int cases) {
             w->refresh_ui = static_cast<std::int32_t>(refresh);
             w->ui_2d29c = static_cast<std::int32_t>(field29c);
         });
-        const std::uint32_t expected = Original_CLogicThread_UpdateGroupMenu(threads.original(), nullptr, group);
-        const std::uint32_t actual = candidate(threads.ours(), nullptr, group);
-        const auto base = [](CGameData* w) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(w)); };
+        CGameData* const expected = Original_CLogicThread_UpdateGroupMenu(threads.original(), nullptr, group);
+        CGameData* const actual = candidate(threads.ours(), nullptr, group);
         // refresh_ui (+0x2d27c) .. ui_2d29c (+0x2d29c)
         const std::size_t first = offsetof(CGameData, refresh_ui);
         const std::size_t end = offsetof(CGameData, ui_2d29c) + 4;
-        if (!S3RE_EXPECT_EQ(expected - base(worlds.original()), actual - base(worlds.ours())) ||
+        if (!S3RE_EXPECT(expected == worlds.original() && actual == worlds.ours()) ||
             !worlds.Same(ctx, first, end - first)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: group %u, count %u, type %#x", i, group, count, type);
             return;
@@ -655,8 +654,8 @@ void CompareGroupMenu(test::Context& ctx, GroupMenuFn candidate, int cases) {
 }
 
 // Wrong: type 0x17 gets menu 6 like 0x16.
-std::uint32_t __fastcall WrongGroupMenu(CLogicThread* self, void* edx, std::uint32_t group) {
-    const std::uint32_t result = CLogicThread_UpdateGroupMenu(self, edx, group);
+CGameData* __fastcall WrongGroupMenu(CLogicThread* self, void* edx, std::uint32_t group) {
+    CGameData* const result = CLogicThread_UpdateGroupMenu(self, edx, group);
     CGameData* world = self->world;
     if (world->ui_special_menu == 7) {
         world->ui_special_menu = 6;
@@ -684,7 +683,7 @@ S3RE_TEST(CLogicThread_UpdateGroupMenu_ComparisonDetectsWrongImplementation) {
 //   the flag was set (callers ignore it). Called eight times by
 //   ProcessEvents.
 
-std::uint32_t __fastcall CLogicThread_ClearPendingUiRefresh(CLogicThread* self, void* edx);
+CGameData* __fastcall CLogicThread_ClearPendingUiRefresh(CLogicThread* self, void* edx);
 
 using LogicThreadFn = decltype(&CLogicThread_ClearPendingUiRefresh);
 S3RE_HOOK(0x0053f530, CLogicThread_ClearPendingUiRefresh, LogicThreadFn, Original_CLogicThread_ClearPendingUiRefresh,
@@ -692,16 +691,16 @@ S3RE_HOOK(0x0053f530, CLogicThread_ClearPendingUiRefresh, LogicThreadFn, Origina
 
 // Purpose: Turns a pending UI request of the logic thread (+0x84) into a
 // redraw of the menus (probably after an input event was handled).
-std::uint32_t __fastcall CLogicThread_ClearPendingUiRefresh(CLogicThread* self, void* /*edx*/) {
+CGameData* __fastcall CLogicThread_ClearPendingUiRefresh(CLogicThread* self, void* /*edx*/) {
     CLogicThread* thread = self;
     thread->idle_steps = 0;
     if (thread->pending_ui_refresh == 0) {
-        return 0;
+        return nullptr;
     }
     thread->pending_ui_refresh = 0;
     CGameData* world = thread->world;
     world->refresh_ui = 1;
-    return reinterpret_cast<std::uint32_t>(world);
+    return world;
 }
 
 #if S3RE_WITH_TESTS
@@ -720,11 +719,9 @@ void CompareClearPendingUiRefresh(test::Context& ctx, LogicThreadFn candidate, i
         LogicThreadOf(threadB)->world = worlds.ours();
         const std::uint32_t refresh = ctx.rng().Next32();
         worlds.Both([&](CGameData* w) { w->refresh_ui = static_cast<std::int32_t>(refresh); });
-        const std::uint32_t ra = Original_CLogicThread_ClearPendingUiRefresh(reinterpret_cast<CLogicThread*>(threadA), nullptr);
-        const std::uint32_t rb = candidate(reinterpret_cast<CLogicThread*>(threadB), nullptr);
-        const std::uint32_t expected = ra == reinterpret_cast<std::uint32_t>(worlds.original()) ? 1 : ra;
-        const std::uint32_t actual = rb == reinterpret_cast<std::uint32_t>(worlds.ours()) ? 1 : rb;
-        bool same = S3RE_EXPECT_EQ(expected, actual);
+        CGameData* const ra = Original_CLogicThread_ClearPendingUiRefresh(reinterpret_cast<CLogicThread*>(threadA), nullptr);
+        CGameData* const rb = candidate(reinterpret_cast<CLogicThread*>(threadB), nullptr);
+        bool same = S3RE_EXPECT(ra == nullptr ? rb == nullptr : ra == worlds.original() && rb == worlds.ours());
         same &= S3RE_EXPECT_MEM_EQ(threadA, threadB, offsetof(CLogicThread, world));
         same &= worlds.SameField(ctx, [](CGameData* w) -> auto& { return w->refresh_ui; });
         if (!same) {
@@ -735,8 +732,8 @@ void CompareClearPendingUiRefresh(test::Context& ctx, LogicThreadFn candidate, i
     worlds.Checkpoint(ctx);
 }
 
-std::uint32_t __fastcall WrongClearPendingUiRefresh(CLogicThread* self, void* edx) {
-    const std::uint32_t r = CLogicThread_ClearPendingUiRefresh(self, edx);
+CGameData* __fastcall WrongClearPendingUiRefresh(CLogicThread* self, void* edx) {
+    CGameData* const r = CLogicThread_ClearPendingUiRefresh(self, edx);
     self->idle_steps = 1;  // wrong: +0x74 not cleared
     return r;
 }

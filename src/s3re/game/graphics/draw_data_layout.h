@@ -34,36 +34,56 @@ struct DrawCell {
     std::uint8_t unk06;
     std::uint8_t marker;          // +0x07 1..0x20: a marker drawn on the cell (QueueLandscapeObject's tail)
     std::uint16_t seen_object;    // +0x08 (0xf800 bits 0x1800: an object seen under the fog, low byte)
-    std::uint16_t animation;      // +0x0a low 7 bits: the frame + 1 (0 = nothing), bits 7..14: the object type
-    std::uint8_t unk0c;           // +0x0c low nibble: a level 0..15 (QueueLandscapeObject's water animation)
+    std::uint16_t pile_or_building;  // +0x0a a pile: low 7 bits the frame + 1 (0 = nothing), bits 7..14 the object
+                                     //       type; a building's cell: its number (compared with g_selectedBuilding)
+    std::uint8_t race_or_resources;  // +0x0c a building's race 0..3; else the tile's resources (the low nibble picks
+                                     //       QueueLandscapeObject's water animation)
     std::uint8_t building_type;   // +0x0d a building's type 1..0x38 (re/structs.md; the frame drawer 0x4b26c0
-                                  //       sets it from a building seen under the fog)
-    std::uint8_t pile_amounts[2]; // +0x0e a building: the amounts of its piles 0 and 1; a ferry: its passenger count, then
-                                  //       their types from +0x0f; a trade ship: cargo (PrepareDrawData 0x522b23 / 0x522875)
-    std::uint8_t building_progress;  // +0x10 construction progress (a fog-seen building: bits 8..9 times 60)
-    std::uint8_t unk11;
-    std::uint8_t unk12;           // +0x12 worker animation flags (cleared for a fog-seen building)
-    std::uint8_t unk13;           // +0x13 workshops 0x1f, 0x2f, 0x30: the building's +0x36; a trade ship: cargo
-    std::uint8_t unk14;           // +0x14 a trade ship: cargo
-    std::uint8_t unk15;           // +0x15 a trade ship: cargo
-    std::uint8_t unk16[0x1c - 0x16];  // +0x16 military: soldier types (from +0x12 / +0x18)
-    std::uint8_t health_level;    // +0x1c military: hit points * 255 / the full hit points (PrepareDrawData 0x522cbf)
-    std::uint8_t building_flags;  // +0x1d building flags (bit 1 cleared for a fog-seen building)
+                                  //       sets it from a building seen under the fog); a ship under
+                                  //       construction: its progress + 1 (0: finished)
+#pragma warning(push)
+#pragma warning(disable : 4201)  // nameless struct in a union
+    union {
+        struct {  // a building's cell
+            std::uint8_t pile_amounts[2];  // +0x0e the amounts of its piles 0 and 1 (the first is also the frame of
+                                           //       the extra sprite of the types 0x2a, 0x2c, 0x2e, 0x36)
+            std::uint8_t building_progress;  // +0x10 construction: 0 finished, 1 nothing drawn, 2.. the visible
+                                             //       part (a fog-seen building: bits 8..9 times 60)
+            std::uint8_t sequences;        // +0x11 number of sequence animations (types 0x17, 0x31)
+            std::uint8_t workers[6];       // +0x12 worker animations on (types 0x10 / 0x12 read 3 / 6 flags; the
+                                           //       first is cleared for a fog-seen building), +0x13 also the stock
+                                           //       of the types 0x1f, 0x2f, 0x30 (the building's +0x36); military:
+                                           //       the types of the swordsmen and pikemen
+            std::uint8_t bowmen[4];        // +0x18 military: the types of the bowmen
+        };
+        std::uint8_t cargo[14];  // +0x0e a ship's cell: a ferry's passenger count, then their types; a trade
+                                 //       ship: 4 x (good, units) (PrepareDrawData 0x522b23 / 0x522875)
+    };
+#pragma warning(pop)
+    std::uint8_t health_level;    // +0x1c military: hit points * 255 / the full hit points (PrepareDrawData 0x522cbf);
+                                  //       the smoke is 255 - this
+    std::uint8_t building_flags;  // +0x1d building flags (bit 1 cleared for a fog-seen building; it hides the
+                                  //       sprite of type 0x11)
     std::uint16_t settler;        // +0x1e not 0: a settler stands on the cell (CDrawer::QueueSettler)
     // +0x20..+0x2d: that settler's fields (PrepareDrawData 0x522637).
-    std::uint32_t settler_animation;  // +0x20 Settler +0x08
-    std::uint8_t settler_slot;        // +0x24 Settler +0x15
-    std::uint8_t settler_frame;       // +0x25 Settler +0x16
-    std::uint16_t settler_counter;    // +0x26 Settler +0x0c
-    std::uint8_t settler_step_time;   // +0x28 Settler +0x19
+    std::uint32_t settler_animation;  // +0x20 Settler +0x08: 0..5 walking/standing in a direction, else a sequence
+                                      //       id; a catapult 0x8000..0x8005: shooting in a direction
+    std::uint8_t settler_slot;        // +0x24 Settler +0x15: the carried good; the catapult's stones; the tower
+                                      //       place (settler_flags 0x40)
+    std::uint8_t settler_frame;       // +0x25 Settler +0x16: walking: the step 1..12 (catapult 1..36), 0 standing
+    std::uint16_t settler_counter;    // +0x26 Settler +0x0c: the todo count (the frame of a sequence)
+    std::uint8_t settler_step_time;   // +0x28 Settler +0x19: walking: steps of the whole move (divisor)
     std::uint8_t settler_owner;       // +0x29
     std::uint8_t settler_type;        // +0x2a
     std::uint8_t settler_health;      // +0x2b
-    std::uint8_t settler_flags;       // +0x2c Settler +0x14
+    std::uint8_t settler_flags;       // +0x2c Settler +0x14: status markers 1, 2, 4, 8, 0x10, 0x80; 0x40 in a tower
     std::uint8_t settler_start_health;  // +0x2d CGameData::SettlerStartHealth 0x510470
     std::uint16_t unk2e;              // +0x2e set to 0 only for cells outside the map
 };
+static_assert(offsetof(DrawCell, pile_or_building) == 0x0a);
 static_assert(offsetof(DrawCell, pile_amounts) == 0x0e);
+static_assert(offsetof(DrawCell, cargo) == 0x0e);
+static_assert(offsetof(DrawCell, bowmen) == 0x18);
 static_assert(offsetof(DrawCell, health_level) == 0x1c);
 static_assert(offsetof(DrawCell, settler_animation) == 0x20);
 static_assert(offsetof(DrawCell, settler_start_health) == 0x2d);
@@ -71,6 +91,14 @@ static_assert(offsetof(DrawCell, settler) == 0x1e);
 static_assert(sizeof(DrawCell) == 0x30);
 
 constexpr std::uint32_t kDrawCellRows = 130;
+
+// One row of the side panel's list of players.
+struct DrawPlayerRow {
+    std::int32_t shown;   // +0x00 0: no row; 1: the name without parentheses
+    std::int32_t icon;    // +0x04 the icon's image / 2
+    std::int32_t ticked;  // +0x08 1: ticked
+};
+static_assert(sizeof(DrawPlayerRow) == 12);
 
 // The message texts of the draw data (filled by PrepareDrawData 0x51f110
 // from the logic thread; drawn by CDrawer::RenderMessageTexts 0x4d82b0).
@@ -162,6 +190,10 @@ struct DrawDataView {
             std::uint32_t ui_feedback[10];  // +0x238 the world's ui_feedback (+0x1539484), copied by PrepareDrawData
             std::uint32_t ui_feedback_count;  // +0x260
         };
+        struct {
+            std::uint8_t unk088_players[0xa4 - 0x88];
+            DrawPlayerRow player_rows[20];  // +0x0a4 in the players' menu (DrawPanel)
+        };
     };
 #pragma warning(pop)
     std::int32_t selected_column; // +0x264 the cell (column, row) the selection sprites are drawn at
@@ -205,6 +237,7 @@ static_assert(offsetof(DrawDataView, player_team) == 0x294);
 static_assert(offsetof(DrawDataView, unk074) == 0x74);
 static_assert(offsetof(DrawDataView, unk094) == 0x94);
 static_assert(offsetof(DrawDataView, unk0a4) == 0xa4);
+static_assert(offsetof(DrawDataView, player_rows) == 0xa4);
 static_assert(offsetof(DrawDataView, selected_column) == 0x264);
 static_assert(offsetof(DrawDataView, redraw_panel) == 0x40);
 static_assert(offsetof(DrawDataView, unk06c) == 0x6c);

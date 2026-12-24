@@ -301,8 +301,8 @@ struct Raster {
 struct Frame {
     CLandscapeSurface* self;
     const DrawDataView* data;
-    std::uint8_t* pixels;
-    std::int32_t pitch;
+    std::uint16_t* pixels;
+    std::int32_t pitch;  // in bytes
     std::uint32_t wrappedGridY;
 };
 
@@ -413,11 +413,11 @@ void SetUpLower(Raster& r, const Frame& f, const DrawCell& p, const DrawCell& q,
 }
 
 // Moves a destination row that left the wrapped surface back into it.
-void WrapRow(const Frame& f, const Raster& r, std::int32_t& surfaceRow, std::uint8_t*& line) {
+void WrapRow(const Frame& f, const Raster& r, std::int32_t& surfaceRow, std::uint16_t*& line) {
     const std::int32_t rows = f.self->height - kHiddenBand;
     if (surfaceRow == rows || surfaceRow == -1) {
         surfaceRow -= rows * r.direction;
-        line -= rows * r.rowStep * 2;
+        line -= rows * r.rowStep;
     }
 }
 
@@ -436,10 +436,9 @@ void FillTriangle(const Frame& f, Raster& r, const Texture& texture, std::int32_
         r.bendVStep <<= 2;
     }
     std::int32_t lines = r.restLines + r.firstLines;
-    const std::int32_t lineBytes = r.rowStep * 2;
-    std::uint8_t* line =
-        f.pixels + (static_cast<std::uint32_t>(f.pitch / 2) * apexRow + static_cast<std::uint32_t>(f.data->grid_x)) * 2 +
-        lineBytes;
+    std::uint16_t* line =
+        f.pixels + (static_cast<std::uint32_t>(f.pitch / 2) * apexRow + static_cast<std::uint32_t>(f.data->grid_x)) +
+        r.rowStep;
     std::int32_t surfaceRow = static_cast<std::int32_t>(apexRow) + r.direction;
     r.rightShade = r.leftShade;
     r.rightX = r.leftX;
@@ -462,7 +461,7 @@ void FillTriangle(const Frame& f, Raster& r, const Texture& texture, std::int32_
             std::int32_t u = r.leftU;
             std::int32_t v = r.leftV;
             std::int32_t shade = r.leftShade;
-            auto* out = reinterpret_cast<std::uint16_t*>(line + (r.leftX >> 8) * 2);
+            std::uint16_t* out = line + (r.leftX >> 8);
             for (; count > 0; --count) {
                 const std::uint8_t texel = texture.texels[u / 256 + (v / 256) * 16];
                 *out++ = shades[texel * 128 + shade / 256];
@@ -471,7 +470,7 @@ void FillTriangle(const Frame& f, Raster& r, const Texture& texture, std::int32_
                 shade += shadeStep;
             }
         }
-        line += lineBytes;
+        line += r.rowStep;
         surfaceRow += r.direction;
         WrapRow(f, r, surfaceRow, line);
         if (--r.firstLines == 0) {
@@ -658,7 +657,7 @@ void __fastcall CLandscapeSurface_RenderTerrain(CLandscapeSurface* self, void* /
     ddraw::SurfaceDesc desc;
     desc.size = sizeof(desc);
     self->Lock(nullptr, &desc, kLockFlags);
-    Frame f{self, data, static_cast<std::uint8_t*>(desc.surface), desc.pitch, 0};
+    Frame f{self, data, static_cast<std::uint16_t*>(desc.surface), desc.pitch, 0};
     const auto rows = static_cast<std::uint32_t>(self->height - kHiddenBand);
     std::uint32_t gridY = static_cast<std::uint32_t>(data->grid_y);
     if (data->grid_y < 0) {

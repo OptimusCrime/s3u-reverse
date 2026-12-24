@@ -42,6 +42,7 @@
 #include "game/call.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/globals.h"
+#include "game/graphics/draw_data_layout.h"
 #include "game/graphics/drawer_layout.h"
 #include "game/sound/sound_layout.h"
 #include "hooks.h"
@@ -166,20 +167,6 @@ std::int32_t __fastcall CDrawer_AmbientSoundVolume(CDrawer* self, void*, std::ui
     return volume > 0 ? 0 : volume;
 }
 
-#pragma pack(push, 1)
-// The fields of the draw data (DrawData, draw_data.cpp) PlayAmbientSounds reads.
-struct DrawDataSounds {
-    std::uint8_t unk000[0x5c];
-    std::int32_t ticks;           // +0x5c ticks since the last fill (-1: nothing new)
-    std::uint8_t unk060[0x238 - 0x60];
-    std::uint32_t effects[10];    // +0x238 sound effect ids queued by the logic
-    std::uint32_t effect_count;   // +0x260
-};
-#pragma pack(pop)
-static_assert(offsetof(DrawDataSounds, ticks) == 0x5c);
-static_assert(offsetof(DrawDataSounds, effects) == 0x238);
-static_assert(offsetof(DrawDataSounds, effect_count) == 0x260);
-
 namespace {
 
 constexpr std::uintptr_t kSoundIsEnabled = 0x005ff4d0;  // CSoundData::IsEnabled
@@ -225,8 +212,8 @@ void PlayEffect(const CDrawer* drawer, std::uint32_t id, std::int32_t volume, st
 // Purpose: Plays the sounds of the surroundings (birds, sea, ...) now and
 // then, louder the more of their sources are on the screen, and the sound
 // effects the game logic queued for this frame.
-std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataSounds* data) {
-    if (data->ticks != -1 && SoundOn(self)) {
+std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataView* data) {
+    if (data->sound_level != -1 && SoundOn(self)) {
         for (const AmbientSound& sound : kAmbientSounds) {
             if (self->ambient_count[sound.kind] <= sound.minimum) {
                 continue;
@@ -239,9 +226,9 @@ std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const D
             PlayEffect(self, sound.effect, volume, pan);
         }
     }
-    if (SoundOn(self) && data->effect_count != 0) {
-        for (std::uint32_t i = 0; i < data->effect_count; ++i) {
-            PlayEffect(self, data->effects[i], 0, 0);
+    if (SoundOn(self) && data->ui_feedback_count != 0) {
+        for (std::uint32_t i = 0; i < data->ui_feedback_count; ++i) {
+            PlayEffect(self, data->ui_feedback[i], 0, 0);
         }
     }
     return 0;
@@ -398,13 +385,13 @@ void ComparePlayAmbient(test::Context& ctx, PlayAmbientFn candidate, int cases) 
     std::uint32_t& randState = msvc6::CrtGetPtd()->holdrand;  // _getptd: rand()'s state
     const std::uint32_t savedRand = randState;
     test::WorldPair drawers(ctx, sizeof(CDrawer));
-    std::vector<std::uint8_t> data(sizeof(DrawDataSounds));
+    std::vector<std::uint8_t> data(offsetof(DrawDataView, selected_column));  // (what the function reads)
     static const std::int32_t kCounts[] = {0, 199, 200, 201, 400, 401, 800, 801, 2000, 2001, 8000, 8001, 30000};
     for (int i = 0; i < cases; ++i) {
         ctx.rng().Fill(data.data(), data.size());
-        auto* d = reinterpret_cast<DrawDataSounds*>(data.data());
-        d->ticks = ctx.rng().Chance(1, 4) ? -1 : ctx.rng().Range(0, 10);
-        d->effect_count = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(11);
+        auto* d = reinterpret_cast<DrawDataView*>(data.data());
+        d->sound_level = ctx.rng().Chance(1, 4) ? -1 : ctx.rng().Range(0, 10);
+        d->ui_feedback_count = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Below(11);
         drawers.Both([&](CGameData* w) { DrawerOf(w)->sound = reinterpret_cast<game::sound::CSoundData*>(0x1234); });
         for (std::size_t k = 0; k < kAmbientKinds; ++k) {
             const std::int32_t count = kCounts[ctx.rng().Below(13)];
@@ -447,7 +434,7 @@ void ComparePlayAmbient(test::Context& ctx, PlayAmbientFn candidate, int cases) 
 }
 
 // Wrong: the birds (kind 4) already play at exactly 400 sources.
-std::uint32_t __fastcall WrongPlayAmbient(CDrawer* self, void* edx, const DrawDataSounds* data) {
+std::uint32_t __fastcall WrongPlayAmbient(CDrawer* self, void* edx, const DrawDataView* data) {
     const std::int32_t count = self->ambient_count[4];
     if (count == 400) {
         self->ambient_count[4] = 401;

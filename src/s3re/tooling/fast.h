@@ -2,11 +2,16 @@
 
 // --fast (S3RE_FAST) for our CLogicThread::Step (fast.cpp).
 
+namespace s3re::game::framework {
+struct CWin32Waitable;
+template <typename T>
+struct CWin32WaitableBag;
+}  // namespace s3re::game::framework
+
 namespace s3re::tooling {
 
-// Win32::CWin32WaitableBag<Win32::CWin32Waitable> (opaque): the wait set at
-// CLogicThread+0x3dc.
-struct CWin32WaitableBag;
+// The wait set at CLogicThread+0x3dc.
+using CWin32WaitableBag = game::framework::CWin32WaitableBag<game::framework::CWin32Waitable>;
 
 // True when --fast is on (read once when the DLL loads).
 extern const bool g_fastLogicTicks;

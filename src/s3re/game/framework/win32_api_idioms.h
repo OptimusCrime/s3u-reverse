@@ -58,4 +58,10 @@ __forceinline T* MessagePointer(std::uintptr_t value) noexcept {
     return reinterpret_cast<T*>(value);
 }
 
+// Purpose: the LPARAM (or WPARAM) that carries such a pointer in a message
+// the game posts (see MessagePointer).
+__forceinline std::intptr_t MessageParameterOf(const void* object) noexcept {
+    return reinterpret_cast<std::intptr_t>(object);
+}
+
 }  // namespace s3re::game::framework

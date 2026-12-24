@@ -103,11 +103,6 @@
 #include <cstdint>
 #include <cstring>
 
-namespace s3re::game {
-// Types of the declarations below.
-struct DrawDataSounds;
-}  // namespace s3re::game
-
 namespace s3re::game::framework {
 // Types of the declarations below.
 struct CLandscapeSurface;
@@ -128,7 +123,7 @@ void __cdecl Std_Xlen();  // msvc6/std_xthrow.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DisplayOptions* options);  // graphics/drawer_display_mode.cpp
+std::uint32_t __fastcall CDrawer_ChangeDisplayMode(CDrawer* self, void*, const DrawDataView* data);  // graphics/drawer_display_mode.cpp
 void __fastcall CDrawer_QueueLandscapeObject(CDrawer* self, void*, const DrawDataView* data, std::uint32_t column, std::uint32_t row, std::uint32_t x, std::uint32_t y, std::uint32_t object);  // graphics/drawer_landscape.cpp
 void __fastcall GfxDword_DrawShadow(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, std::int32_t shift, std::uint32_t fraction);  // graphics/gfx_draw.cpp
 void __fastcall GfxDword_DrawColorIndexed(s3re::game::gfx::GfxDword* self, void*, const gfx::SurfaceDesc* desc, const s3re::game::gfx::Point16* pos, const gfx::ClipRect* clip, const std::uint16_t* palette);  // graphics/gfx_draw.cpp
@@ -136,7 +131,7 @@ void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, cons
 std::int32_t __fastcall DirectX_CSimpleSurface_CheckResult(framework::CSimpleSurface* self, void*, std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 void __fastcall CDrawer_RenderMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
 void __fastcall CDrawer_DrawPanel(CDrawer* self, void*, DrawDataView* data);  // graphics/panel_drawer.cpp
-std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataSounds* data);  // graphics/screen_layout.cpp
+std::uint32_t __fastcall CDrawer_PlayAmbientSounds(CDrawer* self, void*, const DrawDataView* data);  // graphics/screen_layout.cpp
 void __fastcall CDrawer_BlitMessageTexts(CDrawer* self, void*, const DrawDataView* data);  // graphics/text_panels.cpp
 void __fastcall CLandscapeSurface_RenderTerrain(framework::CLandscapeSurface* self, void*, const DrawDataView* data);  // graphics/landscape_render.cpp
 void __fastcall CLandscapeSurface_BlitVisibleArea(framework::CLandscapeSurface* self, void*);  // graphics/landscape_blit.cpp
@@ -295,7 +290,7 @@ void ReleaseString(msvc6::String* s) {
 }
 
 void DrawCaption(CDrawer* self, const DrawDataView* data, std::uint8_t allocator) {
-    const TextRect rect{self->panel_left, self->panel_top, self->panel_right, self->panel_bottom};
+    const TextRect rect = self->panel;
     ClearTextRect(self, rect);
     TextRect result;
     if (data->caption_format != 0) {
@@ -451,10 +446,10 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
         }
         p.self->QueueLandscapeObject(p.data, column, row, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y),
                                      object);
-        if (cell.animation != 0 && cell.animation >= 0x8000) {  // noqa-style: a flag bit
+        if (cell.pile_or_building != 0 && cell.pile_or_building >= 0x8000) {  // noqa-style: a flag bit
             p.self->QueueCellObject(p.data, column, row, screenX, screenY);
         }
-        if (cell.animation != 0 && cell.animation < 0x8000) {  // noqa-style: a flag bit
+        if (cell.pile_or_building != 0 && cell.pile_or_building < 0x8000) {  // noqa-style: a flag bit
             p.self->QueueBuilding(p.data, column, row, screenX, screenY);
         }
         if (cell.settler != 0 && light > kDarkLight && column != p.firstColumn && row != 0 &&
@@ -473,14 +468,14 @@ void QueueCellContents(const CellPass& p, DrawCell& cell, std::uint32_t column, 
     }
     p.self->QueueLandscapeObject(p.data, column, row, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), 0);
     if (kind == 0x1000) {  // noqa-style: masked kind bits
-        cell.animation = static_cast<std::uint16_t>(((seen & 0x3f) << 7) + ((seen >> 6) & 0xf));
+        cell.pile_or_building = static_cast<std::uint16_t>(((seen & 0x3f) << 7) + ((seen >> 6) & 0xf));
         p.self->QueueCellObject(p.data, column, row, screenX, screenY);
     } else if (kind == 0x800) {  // noqa-style: masked kind bits
-        cell.animation = 0xffff;
+        cell.pile_or_building = 0xffff;
         cell.building_type = static_cast<std::uint8_t>(seen & 0x3f);
-        cell.unk12 = 0;
+        cell.workers[0] = 0;
         cell.building_flags &= 0xfd;
-        cell.unk0c = static_cast<std::uint8_t>(static_cast<std::uint8_t>(seen) >> 6);
+        cell.race_or_resources = static_cast<std::uint8_t>(static_cast<std::uint8_t>(seen) >> 6);
         cell.building_progress = static_cast<std::uint8_t>(((seen >> 8) & 3) * 60);
         p.self->QueueBuilding(p.data, column, row, screenX, screenY);
     }
@@ -873,7 +868,7 @@ void DrawLocked(CDrawer* self, DrawDataView* data, std::uint8_t allocator) {
     for (std::int32_t i = 0; i < kSoundKindObjects; ++i) {
         self->ambient_count[i] = self->ambient_right[i] + self->ambient_left[i];
     }
-    S3RE_CALL(kPlayAmbientSounds, CDrawer_PlayAmbientSounds)(self, nullptr, reinterpret_cast<const DrawDataSounds*>(data));
+    S3RE_CALL(kPlayAmbientSounds, CDrawer_PlayAmbientSounds)(self, nullptr, data);
     if (g_victoryProtectActive != 0) {
         DrawPlayTime(self);
     }
@@ -914,7 +909,7 @@ std::uint32_t __fastcall CDrawer_DrawFrame(CDrawer* self, void* /*edx*/, DrawDat
         data->drawn_view_y = kFullRedrawPosition;
     }
     const std::uint32_t changed = S3RE_CALL(kChangeDisplayMode, CDrawer_ChangeDisplayMode)(
-        self, nullptr, reinterpret_cast<const DisplayOptions*>(data));
+        self, nullptr, data);
     if (static_cast<std::uint8_t>(changed) != 0) {
         return changed;
     }

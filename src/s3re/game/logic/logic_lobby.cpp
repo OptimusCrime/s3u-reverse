@@ -115,6 +115,7 @@
 
 #include "game/framework/virtuals.h"
 #include "game/call.h"
+#include "msvc6/allocator_byte.h"
 #include "game/framework/exception_strings.h"
 #include "game/debug_log.h"
 #include "game/enums/buildings.h"
@@ -219,6 +220,8 @@ std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/fold
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // framework/framework_helpers.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
+
+msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void* edx, msvc6::String* result);  // net/lobby_player_records.cpp
 
 namespace {
 
@@ -342,13 +345,22 @@ void FreeWide(WString* wide) {
     wide->res = 0;
 }
 
+// The linker folded this copy of a chat message's text with CPlayer::GetName
+// (both strings are at +0x0c).
+String* __fastcall ChatMessage_GetText(const lobby::ChatMessage* self, void* /*edx*/, String* result) {
+    result->allocator = msvc6::AllocatorByteFrom(result);
+    result->Tidy(0);
+    result->AssignSubstr(&self->text, 0, msvc6::detail::Npos());
+    return result;
+}
+S3RE_FOLDED(0x005da3b0, LobbyClient_CPlayer_GetName, ChatMessage_GetText);
+
 // The server message at `index` of `messages`, shown in `colour`.
 void ShowServerMessage(Cleanups& c, CLogicThread* self, VectorBase* messages, std::uint32_t index,
                        std::uint32_t colour) {
     String text{};
-    reinterpret_cast<lobby::Player*>(
-        S3RE_CALL(kChatIndex, watcom::ChatMessageVector_Index)(messages, nullptr, index))
-        ->GetName(&text);
+    S3RE_CALL(kMessageText, ChatMessage_GetText)(
+        S3RE_CALL(kChatIndex, watcom::ChatMessageVector_Index)(messages, nullptr, index), nullptr, &text);
     c.Push(S3RE_CALL(lobby_frames::kStringDestroy, msvc6::String_Destroy), &text);
     WString wide;
     S3RE_CALL(kWiden, NarrowToWideString)(&wide, &text);

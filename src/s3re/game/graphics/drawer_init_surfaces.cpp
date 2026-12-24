@@ -64,19 +64,19 @@ constexpr std::uint8_t kRefCountFrozen = 0xff;
 
 // The by-value parameter's destructor as inlined at the end (0x42dda0..):
 // split and erase(0, npos), then the buffer released without clearing the
-// fields. Returns the EAX it leaves.
-std::uint32_t DestroyParameter(String* text) {
+// fields.
+void DestroyParameter(String* text) {
     msvc6::detail::Erase(text, 0, msvc6::detail::Npos());
     char* const ptr = text->ptr;
     if (ptr == nullptr) {
-        return 0;
+        return;
     }
-    auto& count = reinterpret_cast<std::uint8_t&>(ptr[-1]);
+    const auto count = static_cast<std::uint8_t>(ptr[-1]);
     if (count != 0 && count != kRefCountFrozen) {
-        --count;
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ptr));
+        ptr[-1] = static_cast<char>(count - 1);
+        return;
     }
-    return msvc6::GameOperatorDelete(ptr - 1);
+    msvc6::GameOperatorDelete(ptr - 1);
 }
 
 }  // namespace
