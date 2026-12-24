@@ -104,7 +104,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 s3re::msvc6::String* __fastcall Win32_CRegistryKey_QueryString(framework::CRegistryKey* self, void* /*edx*/, s3re::msvc6::String* result,
                                                         const s3re::msvc6::String* name);  // framework/win32_registry.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);        // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CRegistryKey_SetString(framework::CRegistryKey* self, void* /*edx*/, const s3re::msvc6::String* name,
                                                       msvc6::String value,
                                                       std::uint32_t expand);  // framework/win32_registry.cpp

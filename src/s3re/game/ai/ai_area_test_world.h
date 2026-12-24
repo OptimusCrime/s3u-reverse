@@ -69,7 +69,7 @@ inline void SetUpMap(test::Rng& rng, CGameData* world, std::vector<AiGridCell>& 
         }
         for (auto& bits : cell.building_types) {
             const std::uint32_t density = rng.Below(4);
-            for (std::uint32_t& word : bits) {
+            for (std::uint32_t& word : bits.words) {
                 word = density == 0 ? 0 : rng.Next32() & (density == 1 ? rng.Next32() & rng.Next32() : ~0u);
             }
         }

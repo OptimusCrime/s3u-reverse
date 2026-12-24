@@ -158,7 +158,7 @@ void CountSettler(AiAgentData* census, std::uint32_t id) {
 }  // namespace
 
 std::uint32_t __fastcall AI_Census_CountSettlers(AiAgentData* self, void* edx);
-std::uint32_t __stdcall AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value);
+std::uint32_t* __stdcall AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value);
 
 using CountSettlersFn = decltype(&AI_Census_CountSettlers);
 S3RE_HOOK(0x0055b880, AI_Census_CountSettlers, CountSettlersFn, Original_AI_Census_CountSettlers,
@@ -226,16 +226,16 @@ std::uint32_t __fastcall AI_Census_CountSettlers(AiAgentData* self, void* /*edx*
 
 // Purpose: std::uninitialized_fill_n for 4-byte elements, used by the
 // computer players' vector code.
-std::uint32_t __stdcall AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value) {
+std::uint32_t* __stdcall AI_UninitializedFillPtrs(std::uint32_t* first, std::uint32_t n, const std::uint32_t* value) {
     if (n == 0) {
-        return 0;  // EAX = n
+        return nullptr;  // EAX = n
     }
     // The null check is made per element on the advancing address (so only
     // the first store of a null range is skipped, like the original).
-    auto at = reinterpret_cast<std::uint32_t>(first);
-    for (std::uint32_t k = 0; k < n; ++k, at += 4) {
-        if (at != 0) {
-            *reinterpret_cast<std::uint32_t*>(at) = *value;
+    std::uint32_t* at = first;
+    for (std::uint32_t k = 0; k < n; ++k, ++at) {
+        if (at != nullptr) {
+            *at = *value;
         }
     }
     return at;
@@ -397,11 +397,14 @@ S3RE_TEST(AiCensusSettlers_MatchOriginal) {
         const std::uint32_t value = ctx.rng().Next32();
         const std::uint32_t n = ctx.rng().Below(9);
         const bool null = ctx.rng().Chance(1, 5) && n <= 1;  // (a longer null range writes to address 4)
-        const std::uint32_t ra = Original_AI_UninitializedFillPtrs(null ? nullptr : a + 1, n, &value);
-        const std::uint32_t rb = AI_UninitializedFillPtrs(null ? nullptr : b + 1, n, &value);
+        const std::uint32_t* const ra = Original_AI_UninitializedFillPtrs(null ? nullptr : a + 1, n, &value);
+        const std::uint32_t* const rb = AI_UninitializedFillPtrs(null ? nullptr : b + 1, n, &value);
         bool same = S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
-        same &= S3RE_EXPECT_EQ(null || n == 0 ? ra : ra - reinterpret_cast<std::uint32_t>(a),
-                               null || n == 0 ? rb : rb - reinterpret_cast<std::uint32_t>(b));
+        if (null || n == 0) {
+            same &= S3RE_EXPECT_EQ(ra, rb);
+        } else {
+            same &= S3RE_EXPECT_EQ(ra - a, rb - b);
+        }
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  fill case %d", i);
         }

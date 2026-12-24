@@ -415,11 +415,24 @@ std::uint32_t __fastcall CAnnounceType_Resends(s3re::game::net::CAnnounceType* s
     return (player & 0xffffff00u) | self->resends[player];
 }
 
-// Purpose: The folded getter of the dword at +0x2c (the configuration's
-// detach flag, a pending packet's sent time, ...).
-std::uint32_t __fastcall GetMemberDword2C(void* self, void*) {
-    return static_cast<const CAnnounceType*>(self)->sent_time;
+// Purpose: The folded getter of the dword at +0x2c: a pending packet's sent
+// time.
+std::uint32_t __fastcall GetMemberDword2C(const CAnnounceType* self, void*) {
+    return self->sent_time;
 }
+
+// The same function under its other callers' types (S3RE_FOLDED, game/call.h):
+// Purpose: The configuration's detach flags.
+std::uint32_t __fastcall GameConfig_DetachFlags(const GameConfig* self, void*) {
+    return self->dword2c;
+}
+S3RE_FOLDED(0x0049d8f0, GetMemberDword2C, GameConfig_DetachFlags);
+
+// Purpose: A lobby group's flags.
+std::uint32_t __fastcall LobbyGroup_GetFlags(const lobby::Group* self, void*) {
+    return self->flags;
+}
+S3RE_FOLDED(0x0049d8f0, GetMemberDword2C, LobbyGroup_GetFlags);
 
 // ---------------------------------------------------------------------------
 // CEventFile

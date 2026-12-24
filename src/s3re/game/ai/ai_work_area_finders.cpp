@@ -198,7 +198,7 @@ FieldScore RiceFarmScore(const FieldCell& cell) {
     std::uint32_t goods = Value(Good::Rice);
     using Fn = std::uint32_t(__fastcall*)(const std::uint32_t*, const std::uint32_t*, const std::uint32_t*,
                                           const std::uint32_t*);
-    const std::uint32_t rice = S3RE_CALL(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround)(ai::LowWord(&x), ai::LowWord(&y), ai::LowWord(&player), ai::LowWord(&goods));
+    const std::uint32_t rice = S3RE_CALL(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround)(ai::LowWord(x), ai::LowWord(y), ai::LowWord(player), ai::LowWord(goods));
     return {(rice & 0xffff) != 0, static_cast<std::uint8_t>(rice)};
 }
 
@@ -287,7 +287,7 @@ std::uint32_t FindCutterWorkArea(const layout::Building* building, std::uint16_t
     const std::uint32_t area = S3RE_CALL(kBuildingRecordArea, AI_BuildingRecordArea)(building);
     const auto stockGoods = static_cast<std::uint8_t>(Value(goods));
     using StockFn = std::uint32_t(__fastcall*)(const std::uint8_t*, const std::uint32_t*);
-    const bool plenty = S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&stockGoods, ai::LowWord(&area)) > kPlentyOfGoods;
+    const bool plenty = S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&stockGoods, ai::LowWord(area)) > kPlentyOfGoods;
     bool firstFound = false;
     WalkRings(building->x >> kCellShift, building->y >> kCellShift, kCutterRings,
               [&](std::int32_t cx, std::int32_t cy, int /*ring*/) {

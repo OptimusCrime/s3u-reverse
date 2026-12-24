@@ -31,12 +31,6 @@ inline std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
 
-// A 32-bit constructor argument that is a pointer.
-template <typename T>
-inline T* As(std::uintptr_t argument) {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(argument)));
-}
-
 // A picture of the menus' graphics file.
 inline gfx::GfxDword GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {
     return gfx::GuiImage(graphics, id);

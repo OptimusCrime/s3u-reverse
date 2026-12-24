@@ -127,7 +127,6 @@ std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void* /*
 std::uint32_t __fastcall DirectX_GetTimeout(std::uint32_t kind);                      // framework/win32_app_members.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                   // framework/win32_errors.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // framework/folded_getters.cpp
 
 namespace {
 

@@ -643,7 +643,7 @@ void UpdateBarracks(CGameData* world, std::uint32_t n) {
         const std::uint32_t amount = pile.amount;
         const std::uint32_t coming = pile.coming;
         // The flag is read again for the second and third weapon, as in the original.
-        if (amount + coming != g_smithInputFull && (slot == 0 || (barracks.request_flags & kRequestInputs) != 0)) {
+        if (amount + coming != g_ruleNumbers.get().smith_input_full && (slot == 0 || (barracks.request_flags & kRequestInputs) != 0)) {
             AddRequest(world, n, kWeapons[slot], Priority(world, amount, coming), 0);
         }
     }
@@ -883,8 +883,8 @@ void UpdateOffering(CGameData* world, std::uint32_t n, Good drink, bool twice) {
     world->SubtractPlayerCounter(temple.owner, PileAt(world, temple.piles[0]).good, 1u);
     const int offerings = twice ? 2 : 1;
     for (int k = 0; k < offerings; ++k) {
-        PlayerAt(world, temple.owner).mana += static_cast<std::int32_t>(g_manaPerOffering.get());
-        PlayerAt(world, temple.owner).mana_total += static_cast<std::int32_t>(g_manaPerOffering.get());
+        PlayerAt(world, temple.owner).mana += static_cast<std::int32_t>(g_ruleNumbers.get().mana_per_offering);
+        PlayerAt(world, temple.owner).mana_total += static_cast<std::int32_t>(g_ruleNumbers.get().mana_per_offering);
     }
     g_playerInfo[std::uint32_t{temple.owner}].stats.offerings += offerings;
 }

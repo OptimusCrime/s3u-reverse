@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Folded_GetMember4(void* self, void* edx);
+std::uint32_t __fastcall Folded_GetMember4(const s3re::game::framework::LobbyIdObject* self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline std::uint32_t LobbyIdObject::GetId() const {
-    return S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(const_cast<LobbyIdObject*>(this), nullptr);
+    return S3RE_CALL(0x00618250, s3re::game::Folded_GetMember4)(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

@@ -27,7 +27,7 @@
 //   OnTeamCountChanged's, game_setup_team_count.cpp);
 // - byte +0x31c4 = IsChecked(+0x11f0) || IsChecked(+0x1284) (the second
 //   only read when the first is clear), byte +0x31c5 = IsChecked(+0x1284).
-//   EAX: that last IsChecked's.
+//   No result: no caller reads EAX.
 // Unwinding (funcinfo 0x679188, 2 states): only the local string, mirrored
 // in a __finally (ReadGameName). The inlined erase is msvc6::detail::Erase
 // (same effect).
@@ -190,7 +190,7 @@ std::uint32_t CellValue(CGameSetupDialog* self, std::int32_t team, std::uint32_t
 
 }  // namespace
 
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void* edx);
+void __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void* edx);
 using ReadControlsFn = decltype(&CGameSetupDialog_ReadControls);
 
 S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CGameSetupDialog_ReadControls,
@@ -199,7 +199,7 @@ S3RE_HOOK(0x00488ac0, CGameSetupDialog_ReadControls, ReadControlsFn, Original_CG
 // Purpose: reads everything the player set in the game setup dialog
 // (dropdowns, check boxes, up-downs, the game name and the per-team list)
 // into the dialog's settings, before they are checked or used.
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
+void __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, void*) {
     auto* dialog = self;
     dialog->goods_choice = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->goods_dropdown, nullptr);
     dialog->timeout_choice = S3RE_CALL(kGetSelectionThunk, CDropdown_GetSelection)(&self->timeout_dropdown, nullptr);
@@ -230,10 +230,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, v
     const bool either = static_cast<std::uint8_t>(self->duel_button.IsChecked()) != 0 ||
                         static_cast<std::uint8_t>(self->clan_button.IsChecked()) != 0;
     dialog->ladder = either ? 1 : 0;
-    // (the whole register: it is this function's EAX)
-    const std::uint32_t result = CallThis(S3RE_CALL(kIsChecked, CButton_IsChecked), &self->clan_button);
-    dialog->by_clan = static_cast<std::uint8_t>(result);
-    return result;
+    dialog->by_clan = self->clan_button.IsChecked();
 }
 
 #if S3RE_WITH_TESTS
@@ -243,7 +240,7 @@ std::uint32_t __fastcall CGameSetupDialog_ReadControls(CGameSetupDialog* self, v
 // recording stubs (hash results), GetText fills its result with a scene
 // text (empty, or letters with reference count 0, 1..3 or frozen); resize,
 // insertAt and the string functions run for real on the fake heap.
-// Compared: EAX, the scene, the heap and the calls.
+// Compared: the scene, the heap and the calls.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -321,9 +318,10 @@ void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
         options.failAllocation = fill.Chance(1, 5) ? static_cast<int>(fill.Below(4)) : -1;
         const int throwAt = fill.Chance(1, 8) ? static_cast<int>(fill.Below(30)) : -1;
         const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] {
-            return Original_CGameSetupDialog_ReadControls(self, nullptr);
+            Original_CGameSetupDialog_ReadControls(self, nullptr);
+            return 0u;
         });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { ours(self, nullptr); return 0u; });
         if (!scene::Same(ctx, r1, r2, 0xffffffffu, "ReadControls", i)) {
             dt::ReportLogDifference(ctx, r1, r2);
             break;
@@ -334,11 +332,10 @@ void Compare(test::Context& ctx, ReadControlsFn ours, int cases) {
 }
 
 // Wrong: +0x31c4 from the second check box only.
-std::uint32_t __fastcall WrongReadControls(CGameSetupDialog* self, void* edx) {
-    const std::uint32_t result = CGameSetupDialog_ReadControls(self, edx);
+void __fastcall WrongReadControls(CGameSetupDialog* self, void* edx) {
+    CGameSetupDialog_ReadControls(self, edx);
     auto* dialog = self;
     dialog->ladder = dialog->by_clan;
-    return result;
 }
 
 }  // namespace
@@ -349,7 +346,7 @@ S3RE_TEST(GameSetupReadControls_MatchOriginal) {
 
 S3RE_TEST(GameSetupReadControls_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<ReadControlsFn>(&WrongReadControls), 400);
+    Compare(probe, &WrongReadControls, 400);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

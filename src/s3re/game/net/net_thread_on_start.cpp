@@ -76,7 +76,6 @@ void NoOp();                                                               // ga
 s3re::watcom::SLink* __fastcall Net_LinkInit(s3re::watcom::SLink* self, void*, void* const* source);  // game/net/net_small.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
-std::uint32_t __fastcall GetMemberDword70(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 std::uint32_t __cdecl StaticInit_7a7a18_470e00();  // msvc6/static_stub_others.cpp

@@ -456,7 +456,7 @@ void __stdcall WCIsvSListBase_ListDelete(watcom::SLink* link) {
     if (link == nullptr) {
         return;
     }
-    S3RE_CALL_FOLDED_RET(void(__fastcall*)(watcom::SLink*, void*))(link, nullptr);
+    S3RE_CALL(0x00428720, EmptyDestructor)(link, nullptr);
     msvc6::GameOperatorDelete(link);
 }
 

@@ -60,7 +60,7 @@ void __fastcall GfxDword_DrawSprite(s3re::game::gfx::GfxDword* self, void*, cons
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
+std::uint32_t __fastcall GetMemberDword90(const GameConfig* self, void*);
 // graphics/gfx_images.cpp
 s3re::game::gfx::Point16* __fastcall Point16_Negate(s3re::game::gfx::Point16* self, void*, s3re::game::gfx::Point16* out);
 

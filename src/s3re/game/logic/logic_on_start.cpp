@@ -116,19 +116,13 @@ namespace s3re::game {
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CLogicThread_ShowMessage(CLogicThread* self, void*, msvc6::WString text, std::int32_t kind);  // logic/message_lines.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);  // framework/wait_times.cpp
-std::uint32_t __fastcall GetMemberDword64(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword5C(void* self, void*);  // framework/folded_getters.cpp
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall CLogicThread_LoadSaveGame(CLogicThread* self, void*, fileformats::CMapFile* file);  // logic/load_save_game.cpp
-fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);  // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
-std::uint32_t __fastcall GetMemberDword10(void* self, void*);  // framework/folded_getters.cpp
 std::uint32_t __fastcall AI_LoadGlobals(ai::ComputerPlayer* self, void*, fileformats::CMapFile* file);  // ai/ai_state.cpp
 std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
 void __fastcall CGameData_SeedRandom(CGameData* world, void* edx, std::uint32_t seed);  // world/random.cpp
 std::uint16_t __fastcall GameSettings_GetRandomSeed(const GameSettings* self, void*);  // ui/game_settings_access.cpp
 void __fastcall CGameData_LoadMap(CGameData* world, void*, fileformats::CMapFile* file, const std::uint32_t* slotToPlayer);  // map/load_map.cpp
@@ -395,10 +389,11 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
         PlayerOf(self->world, i).race = race;
         CGameData* world = self->world;
         world->player_races[i] = world->players[i].race;
-        std::uint32_t slot = 0;  // (written by SavedValues)
+        std::uint32_t slot = 0, startX = 0, startY = 0;  // (written by SavedValues)
         Player& player = PlayerOf(self->world, i);
-        setup->SavedValues(&slot, reinterpret_cast<std::uint32_t*>(&player.start_x),
-                           reinterpret_cast<std::uint32_t*>(&player.start_y));
+        setup->SavedValues(&slot, &startX, &startY);
+        player.start_x = static_cast<std::int32_t>(startX);
+        player.start_y = static_cast<std::int32_t>(startY);
         if (slot < kStartSlots) {
             slotToPlayer[slot] = i;
         }
@@ -585,7 +580,7 @@ void LogGameSetup(CLogicThread* self) {
 // 5. 0x53d72e..0x53d836.
 void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(static_cast<sound::CSoundData*>(g_soundData.get())->GetVolume()));
+        static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
     self->SetPriority(1);
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);

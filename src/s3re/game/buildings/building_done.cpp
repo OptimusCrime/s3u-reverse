@@ -253,7 +253,7 @@ void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building
     case B::GoldSmelter: building.pile_ring = DoorPile(world, building, G::Gold); break;
     // The iron smelter's good comes from a global (S3.EXE 0x730ef0, 11 = iron).
     case B::IronSmelter:
-        building.pile_ring = DoorPile(world, building, static_cast<std::uint32_t>(g_goodType0B));
+        building.pile_ring = DoorPile(world, building, g_ruleNumbers.get().smelter_good);
         break;
     case B::PigFarm: building.pile_ring = DoorPile(world, building, G::Pig); break;
     case B::Slaughterhouse: building.pile_ring = DoorPile(world, building, G::Meat); break;
@@ -320,9 +320,9 @@ void FinishByType(CGameData* world, std::uint32_t buildingId, Building& building
     }
 
     // Residences: births = the global unit (S3.EXE 0x730f00, 10) times 1, 3 or 10, in a byte.
-    case B::SmallResidence: building.residence.births = static_cast<std::uint8_t>(g_residenceUnit); break;
-    case B::MediumResidence: building.residence.births = static_cast<std::uint8_t>(g_residenceUnit * 3); break;
-    case B::LargeResidence: building.residence.births = static_cast<std::uint8_t>(g_residenceUnit * 10); break;
+    case B::SmallResidence: building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit); break;
+    case B::MediumResidence: building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit * 3); break;
+    case B::LargeResidence: building.residence.births = static_cast<std::uint8_t>(g_ruleNumbers.get().residence_unit * 10); break;
 
     case B::SmallPagoda:
     case B::SmallTemple:

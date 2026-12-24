@@ -58,6 +58,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/ui/inline_message_kit.h"
 #include "hooks.h"
+#include "msvc6/host_crt_files.h"
 #include "msvc6/string.h"
 #include "watcom/vector_base.h"
 #include "game/ui/dialog_test_kit.h"
@@ -94,8 +95,6 @@ namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // msvc6/crt_format.cpp
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...);
-// msvc6/host_crt_files.cpp
-std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle);
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 void __fastcall String_Tidy(String* self, void*, std::uint32_t built);
@@ -131,11 +130,9 @@ constexpr std::uintptr_t kFindClose = 0x00621273;        // the CRT's _findclose
 S3RE_CODE_CONSTANT std::uintptr_t kLocalTime = S3RE_CODE(0x0061f547, HostCrt_Localtime);        // the CRT's localtime
 S3RE_CODE_CONSTANT std::uintptr_t kStrftime = S3RE_CODE(0x0062082c, Crt_strftime);         // the CRT's strftime
 
-constexpr std::uint32_t kFindDataBytes = 0x118; // sizeof(_finddata_t)
-constexpr std::size_t kFindDataName = 0x14;     // _finddata_t::name
 constexpr std::uint32_t kTextBytes = 0x800;
 constexpr std::uint32_t kOpenMode = 5;
-constexpr std::int32_t kNoHandle = -1;
+constexpr std::intptr_t kNoHandle = -1;
 constexpr std::uint32_t kHeaderChunk = 0;
 constexpr std::int32_t kMinimumVersion = 150;
 
@@ -337,7 +334,7 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
     String joinedFolder{};
     String joinedPattern{};
     msvc6::ObjectBytes<fileformats::CMapFile> mapFile;  // built and destroyed explicitly, as the original
-    alignas(4) std::uint8_t findData[kFindDataBytes];
+    msvc6::Msvc6FindData findData;
     char buffer[kTextBytes];
     fileformats::CMapFile* const mapFileAt = mapFile.get();
     // The EH map 0x6777c8 (handler 0x63c7f9) for the locals: the folder is
@@ -359,12 +356,11 @@ void __fastcall CLoadGameDialog_FillSaveGameList(CLoadGameDialog* self, void*) {
                 S3RE_CALL(kHeadersResize, watcom::ChunkDescriptionBareResize)(headers, nullptr, 0u);
                 headers->length = 0;
                 const char* patternText = pattern.ptr != nullptr ? pattern.ptr : g_stringNullBuffer.get();
-                const auto handle = static_cast<std::int32_t>(CallCdecl(kFindFirst, patternText, findData));
+                const auto handle = S3RE_CALL(kFindFirst, msvc6::HostCrt_FindFirst)(patternText, &findData);
                 if (handle != kNoHandle) {
-                    const char* fileName = reinterpret_cast<const char*>(findData + kFindDataName);
                     do {
-                        ReadSave(self, mapFileAt, &folder, fileName);
-                    } while (CallCdecl(kFindNext, handle, findData) == 0);
+                        ReadSave(self, mapFileAt, &folder, findData.name);
+                    } while (S3RE_CALL(kFindNext, msvc6::HostCrt_FindNext)(handle, &findData) == 0);
                     S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose)(handle);
                 }
                 auto* list = &self->list;
@@ -454,7 +450,7 @@ void WriteFileName(std::uint32_t findData) {
     test::Rng& rng = scene::Current().rng;
     char name[16];
     std::snprintf(name, sizeof(name), "s%u.sav", rng.Below(1000));
-    std::memcpy(reinterpret_cast<char*>(static_cast<std::uintptr_t>(findData) + kFindDataName), name,
+    std::memcpy(reinterpret_cast<char*>(static_cast<std::uintptr_t>(findData) + offsetof(msvc6::Msvc6FindData, name)), name,
                 std::strlen(name) + 1);
 }
 

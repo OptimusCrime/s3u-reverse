@@ -35,6 +35,7 @@ void __fastcall CLobbyManager_JoinStateGroup(s3re::game::CLobbyManager* self, vo
 void __fastcall CLobbyManager_LeaveState(s3re::game::CLobbyManager* self, void* edx, std::uint32_t state);
 s3re::game::lobby::GroupVector* __fastcall CLobbyManager_MergeGroupLists(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* result);
 void __fastcall CLobbyManager_MoveSelection(s3re::game::CLobbyManager* self, void* edx, std::uint32_t direction);
+std::uint32_t __fastcall CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);
 void __fastcall CLobbyManager_ReleaseGroup(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::Group* group);
 void __fastcall CLobbyManager_SendGameStatus(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* a, s3re::watcom::VectorBase* b, std::uint32_t c, std::uint32_t d, std::uint32_t e);
 void __fastcall CLobbyManager_SendGroupChat(s3re::game::CLobbyManager* self, void* edx, const s3re::msvc6::String* text);
@@ -111,6 +112,9 @@ __forceinline s3re::game::lobby::GroupVector* CLobbyManager::MergeGroupLists(s3r
 }
 __forceinline void CLobbyManager::MoveSelection(std::uint32_t direction) {
     return S3RE_CALL(0x00457330, s3re::game::ui::CLobbyManager_MoveSelection)(this, nullptr, direction);
+}
+__forceinline std::uint32_t CLobbyManager::RefreshGroupFromVector(s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group) {
+    return S3RE_CALL(0x004524c0, s3re::game::ui::CLobbyManager_RefreshGroupFromVector)(this, nullptr, groups, group);
 }
 __forceinline void CLobbyManager::ReleaseGroup(s3re::game::lobby::Group* group) {
     return S3RE_CALL(0x00451eb0, s3re::game::ui::CLobbyManager_ReleaseGroup)(this, nullptr, group);

@@ -63,7 +63,7 @@ constexpr std::uint8_t kObjectFirstFelledTreeGone = 0xd0;
 constexpr std::uint8_t kObjectLastFelledTreeGone = 0xd7;
 
 // Young trees: a sapling becomes 0xe0..0xe6, which steps down by 8; from
-// g_objectAgeStart..0xdf it grows into a tree.
+// g_ruleNumbers.object_age_start..0xdf it grows into a tree.
 constexpr std::uint8_t kObjectLastGrowingTree = 0xdf;
 constexpr std::uint8_t kObjectFirstYoungTree = 0xe0;
 constexpr std::uint8_t kObjectLastYoungTree = 0xe7;

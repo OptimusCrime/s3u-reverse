@@ -157,9 +157,7 @@ s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAddGroupToGroup2_Construc
 void __cdecl Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetTextMessage_Construct(s3re::game::framework::CLMGeneric* self, void*,
                                                    std::uint32_t id);  // game/net/lobby_messages.cpp
-std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Lobby_CLMMessageBlock_GetSize(framework::CLMMessageBlock* self, void* edx);  // game/net/protocol_lifetime.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);               // game/framework/folded_getters.cpp
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMAddPlayerToGroup_Construct(
     s3re::game::framework::CLMGeneric* self, void*, std::uint32_t a, std::uint32_t b, const ::s3re::msvc6::String* text1, const s3re::game::lobby::SocketAddress* address,
     const ::s3re::msvc6::String* text2);  // game/net/lobby_messages.cpp

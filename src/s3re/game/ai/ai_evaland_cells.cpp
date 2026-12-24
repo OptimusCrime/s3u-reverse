@@ -114,7 +114,7 @@ using namespace ai;
 using layout::kMapRowTiles;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_StoneAmountAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_IsTreeAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_ResourceKindAt(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_map_queries.cpp
@@ -144,7 +144,7 @@ constexpr std::uint16_t kNoOwner16 = 0xffff;    // CellCentreOwner off the map
 // pointers to dword copies on its stack.
 std::uint32_t AskTile(TileQuery query, std::uint32_t x, std::uint32_t y) {
     const std::uint32_t copyX = x, copyY = y;
-    return query(ai::LowWord(&copyX), ai::LowWord(&copyY));
+    return query(ai::LowWord(copyX), ai::LowWord(copyY));
 }
 
 // What EvaluateCell counts over a cell's 64 tiles.
@@ -576,7 +576,7 @@ std::uint32_t __cdecl AI_MarkBuildingTypesInLandGrid() {
         auto* cell = g_aiLandEvaluation
                                                        ->GridCellOfTile(building->x, building->y);
         // the owner's bitset (any owner byte below 0xff indexes on, as in the original)
-        std::uint32_t* bits = &cell->building_types[0][0] + building->owner * 2;
+        std::uint32_t* bits = (&cell->building_types[0])[building->owner].words;
         if (type >= kBuildingTypeBits) {
             S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);  // throws out_of_range
         }

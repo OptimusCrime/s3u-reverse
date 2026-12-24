@@ -44,6 +44,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/thread_test_parts.h"
 #include "test/callee_stub.h"
@@ -75,8 +76,6 @@ struct IsvListBase;
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*), void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
 void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
@@ -88,6 +87,7 @@ IsvListBase* __fastcall IsvListConstructor_53ea60(IsvListBase* self, void*);  //
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
+msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);  // logic/draw_data.cpp
 framework::CTimer* __fastcall Win32_CTimer_Construct(framework::CTimer* self, void*, std::uint32_t resolution);  // framework/win32_timer.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(framework::CWin32WaitableBag<framework::CWin32Waitable>* self, void* edx);  // framework/win32_app_destructors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
@@ -96,26 +96,22 @@ void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle*
 
 namespace {
 
-constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;      // CRT `eh vector constructor iterator' (stdcall)
-S3RE_CODE_CONSTANT std::uintptr_t kStringConstruct = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);          // std::string::string()
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);            // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);       // the message line's destructor
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;           // Win32::CTimer::CTimer(int)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kTimerBytes = 0x30;
 constexpr std::uint32_t kTimerCheckLine = 31;  // the out-of-memory check's line in LogicInit.cpp
-constexpr std::uint32_t kStatusStrings = 16;
-constexpr std::uint32_t kMessageLines = 20;
+constexpr std::int32_t kStatusStrings = 16;
+constexpr std::int32_t kMessageLines = 20;
 constexpr std::uint32_t kStringBytes = 0x10;
 
-using VectorConstructFn = void(__stdcall*)(void* first, std::uint32_t size, std::uint32_t count,
-                                           std::uintptr_t constructor, std::uintptr_t destructor);
-
-void ConstructArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t constructor,
-                    std::uintptr_t destructor) {
-    S3RE_CALL_AS(kEhVectorConstructor, msvc6::EhVector_Construct, VectorConstructFn)(first, size, count, constructor, destructor);
-}
+// The strings' constructor and destructors as the array iterators take them.
+void __fastcall ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
+void __fastcall DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
+void __fastcall DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
+S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, ConstructString);  // std::string::string()
+S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);            // std::string::~string
+S3RE_FOLDED(0x00409a50, msvc6::WString_Destroy, DestroyMessageLine);
 
 }  // namespace
 
@@ -127,17 +123,9 @@ S3RE_HOOK(0x0053c5e0, CLogicThread_Construct, LogicThreadConstructFn, Original_C
 
 namespace {
 
-constexpr std::uintptr_t kEhVectorDestructor = 0x0061f18a;  // CRT `eh vector destructor iterator' (stdcall)
 S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);       // Win32::CObject::~CObject
 S3RE_CODE_CONSTANT std::uintptr_t kWaitableBagDestroy = S3RE_CODE(0x00463020, Win32_CWin32WaitableBag_Waitable_Destructor);  // ~CWin32WaitableBag<CWin32Waitable>
 S3RE_CODE_CONSTANT std::uintptr_t kWStringDestroy = S3RE_CODE(0x00409a50, WString_Destroy);      // the chat wstring's / a message line's destructor
-
-using VectorDestructFn = void(__stdcall*)(void* first, std::uint32_t size, std::uint32_t count,
-                                          std::uintptr_t destructor);
-
-void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
-    S3RE_CALL_AS(kEhVectorDestructor, msvc6::EhVector_Destroy, VectorDestructFn)(first, size, count, destructor);
-}
 
 // 0x53c6bf..0x53c6fb: the chat wstring empty in place, the chat state.
 void ConstructChat(CLogicThread* self) {
@@ -189,12 +177,15 @@ void ConstructMembers(CLogicThread* self) {
     __try {
         ConstructChat(self);
         __try {
-            ConstructArray(self->messages, sizeof(MessageLine), kMessageLines, kStringConstruct, kMessageLineDestroy);
+            msvc6::EhConstructObjects(self->messages, sizeof(MessageLine), kMessageLines,
+                                      S3RE_CALL(0x00523540, ConstructString),
+                                      S3RE_CALL(0x00409a50, DestroyMessageLine));
             __try {
                 ConstructRest(self);
             } __finally {
                 if (AbnormalTermination()) {  // state 5
-                    DestroyArray(self->messages, sizeof(MessageLine), kMessageLines, kMessageLineDestroy);
+                    msvc6::EhDestroyObjects(self->messages, sizeof(MessageLine), kMessageLines,
+                                            S3RE_CALL(0x00409a50, DestroyMessageLine));
                 }
             }
         } __finally {
@@ -213,7 +204,8 @@ void ConstructMembers(CLogicThread* self) {
 void ConstructParts(CLogicThread* self) {
     self->group_selection_changed = 0xffffffffu;  // (+0x4c; ProcessEvents' selection state, -1 before the first)
     self->last_game_end_check = 0;
-    ConstructArray(self->save_slot_captions, kStringBytes, kStatusStrings, kStringConstruct, kStringDestroy);
+    msvc6::EhConstructObjects(self->save_slot_captions, kStringBytes, kStatusStrings,
+                              S3RE_CALL(0x00523540, ConstructString), S3RE_CALL(0x00401b60, DestroyString));
     __try {
         self->world = nullptr;
         self->start_state = 1;
@@ -229,7 +221,8 @@ void ConstructParts(CLogicThread* self) {
         ConstructMembers(self);
     } __finally {
         if (AbnormalTermination()) {  // state 1
-            DestroyArray(self->save_slot_captions, kStringBytes, kStatusStrings, kStringDestroy);
+            msvc6::EhDestroyObjects(self->save_slot_captions, kStringBytes, kStatusStrings,
+                                    S3RE_CALL(0x00401b60, DestroyString));
         }
     }
 }
@@ -259,6 +252,9 @@ CLogicThread::CLogicThread() { ConstructParts(this); }
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;  // the CRT's iterators (msvc6/crt_eh_vector.h)
+constexpr std::uintptr_t kEhVectorDestructor = 0x0061f18a;
 
 using framework::thread_parts::kEventConstruct;
 using framework::thread_parts::kEventCreate;

@@ -55,7 +55,7 @@ void __fastcall CSoundData_PurgeEffects(sound::CSoundData* self, void* edx, std:
                                         std::uint32_t keep);
 s3re::game::sound::CSoundData* __fastcall CSoundData_Construct(s3re::game::sound::CSoundData* self, void* edx);
 sound::CSoundData* __fastcall CSoundData_DeletingDestroy(s3re::game::sound::CSoundData* self, void* edx, std::uint32_t flags);
-void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, std::uint32_t window, const msvc6::String* basePath,
+void __fastcall CSoundData_Open(sound::CSoundData* self, void* edx, HWND window, const msvc6::String* basePath,
                                 std::uint32_t detachMode, std::uint32_t format);
 
 using SndGetEffectFn = decltype(&CSoundData_GetEffect);
@@ -231,7 +231,7 @@ CSoundData* OpenSound(std::uint64_t seed) {
     msvc6::StoreVtableWord(sound, msvc6::VtableWord(FakeDSound::Game(1)));
     msvc6::String basePath{};
     fake.Install();
-    Original_CSoundData_Open(reinterpret_cast<sound::CSoundData*>(sound), nullptr, 0x1234, &basePath, 0, 2);
+    Original_CSoundData_Open(reinterpret_cast<sound::CSoundData*>(sound), nullptr, reinterpret_cast<HWND>(0x1234), &basePath, 0, 2);
     fake.Uninstall();
     return sound;
 }

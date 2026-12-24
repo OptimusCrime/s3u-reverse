@@ -47,8 +47,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword10(void* self, void*);
-std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // framework/framework_small.cpp
 watcom::IntVector* __fastcall WCIntVector_Construct(watcom::IntVector* self, void*, std::uint32_t capacity, std::uint32_t b);
 watcom::VectorBase* __fastcall WCIntVector_ConstructBare(watcom::VectorBase* self, void*, std::uint32_t capacity);

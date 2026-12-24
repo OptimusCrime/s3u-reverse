@@ -37,6 +37,8 @@
 
 #include "game/framework/main_window_layout.h"
 #include "game/globals.h"
+#include "game/graphics/text_surface.h"
+#include "game/net/ftp_thread_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
 #include "test/callee_stub.h"
@@ -53,20 +55,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 
 using ConfigFieldGetFn = std::uint32_t(__fastcall*)(const GameConfig* self, void* edx);
-using FoldedGetFn = std::uint32_t(__fastcall*)(const void* self, void* edx);
-
-namespace {
-
-// Reads the dword at `kOffset` of an object (the folded getters' only work).
-template <std::size_t kOffset>
-std::uint32_t DwordAt(const void* self) {
-    std::uint32_t value;
-    std::memcpy(&value, static_cast<const std::uint8_t*>(self) + kOffset, sizeof(value));  // raw-ok: folded getter
-    return value;
-}
-
-}  // namespace
-
 
 // Purpose: Reads a dword setting of the game's configuration (meaning not known yet).
 std::uint32_t __fastcall GameConfig_Dword28(const GameConfig* self, void*) {
@@ -95,8 +83,8 @@ std::uint32_t __fastcall GameConfig_Dword94(const GameConfig* self, void*) {
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*) {
-    return DwordAt<0x84>(self);
+std::uint32_t __fastcall GetMemberDword84(const GameConfig* self, void*) {
+    return self->dwords74[4];  // +0x84
 }
 
 // The same function (0x412340) under the types of two of its callers
@@ -116,15 +104,28 @@ S3RE_FOLDED(0x00412340, GetMemberDword84, GameSettings_MapFile);
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
-std::uint32_t __fastcall GetMemberDword8C(const void* self, void*) {
-    return DwordAt<0x8c>(self);
+std::uint32_t __fastcall GetMemberDword8C(const GameConfig* self, void*) {
+    return self->dwords74[6];  // +0x8c
 }
 
 // Purpose: Reads a dword field of an object (the same code serves the configuration, the game
 // settings and menu objects).
-std::uint32_t __fastcall GetMemberDword90(const void* self, void*) {
-    return DwordAt<0x90>(self);
+std::uint32_t __fastcall GetMemberDword90(const GameConfig* self, void*) {
+    return self->dwords74[7];  // +0x90
 }
+
+// 0x412350 and 0x412360 under the types of their other callers:
+// Purpose: The bytes per row of a text surface.
+std::uint32_t __fastcall CTextSurface_GetPitch(const CTextSurface* self, void*) {
+    return self->pitch;
+}
+S3RE_FOLDED(0x00412350, GetMemberDword8C, CTextSurface_GetPitch);
+
+// Purpose: The code of the error an FTP thread caught.
+std::uint32_t __fastcall CFTPThread_GetError(const menus::CFTPThread* self, void*) {
+    return self->error;
+}
+S3RE_FOLDED(0x00412360, GetMemberDword90, CFTPThread_GetError);
 
 // Purpose: Stores a dword setting of the game's configuration (meaning not known yet).
 void __fastcall GameConfig_SetDword28(GameConfig* self, void*, std::uint32_t value) {
@@ -247,8 +248,8 @@ const watcom::VectorBase* __fastcall GameConfig_Object3C(const GameConfig* self,
 }
 
 // Purpose: Gives the address of the configuration's string at +0x14.
-std::uint32_t __fastcall GameConfig_String14(const GameConfig* self, void*) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->player_name));
+const msvc6::String* __fastcall GameConfig_String14(const GameConfig* self, void*) {
+    return &self->player_name;
 }
 
 // Purpose: Whether DirectPlay (needed for multiplayer) was found at startup.
@@ -374,6 +375,8 @@ std::vector<Accessor> Accessors() {
         {"GameConfig_FontSize", Kind::Get32, Fn(Original_GameConfig_FontSize), Fn(&GameConfig_FontSize)},
     };
 }
+
+using FoldedGetFn = std::uint32_t(__fastcall*)(const void* self, void* edx);
 
 // Every accessor on random objects (getters compare EAX, AL for the byte
 // ones; setters also the object afterwards).

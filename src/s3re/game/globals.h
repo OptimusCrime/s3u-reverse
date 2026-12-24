@@ -222,7 +222,7 @@ struct GameConfig {
     std::uint32_t LobbyValue68() const;
     const s3re::watcom::VectorBase* Object3C() const;
     void ParseCommandLine(const s3re::msvc6::String* line);
-    std::int32_t PathIndexForFileKind(std::int32_t kind);
+    std::int32_t PathIndexForFileKind(std::int32_t kind) const;
     s3re::msvc6::String* PathString(s3re::msvc6::String* out, std::uint32_t index) const;
     void ReadCampaigns();
     void ReadSerial();
@@ -240,7 +240,7 @@ struct GameConfig {
     void SetLobbyValue68(std::uint32_t value);
     void SetSerial(const s3re::msvc6::String* serial);
     s3re::msvc6::String* StartMap(s3re::msvc6::String* out) const;
-    std::uint32_t String14() const;
+    const s3re::msvc6::String* String14() const;
     void WriteCampaigns();
     void WriteSerial();
     void WriteSettings();
@@ -402,18 +402,26 @@ S3RE_GLOBAL(g_gameOutcome, 0x730f64, std::int32_t);
 // chunk 1); UpdateEnvironment divides the soldier strength 0x600 by value + 4.
 // Was g_strengthDivisor.
 S3RE_GLOBAL(g_activePlayerCount, 0x7acfa4, std::uint32_t);
-// First landscape object that ages (0xd8 in the image), see UpdateEnvironment.
-S3RE_GLOBAL(g_objectAgeStart, 0x730efc, std::uint32_t);
-// Divisor of soldier damage (256 in the image), UpdateSoldier.
-S3RE_GLOBAL(g_damageDivisor, 0x730eec, std::uint32_t);
+// Seven numbers of the game's rules side by side in .data. CDrawer's
+// CreateSurfaces 0x42ed60 logs them together, some readers take only the
+// low byte. Were g_damageDivisor, g_goodType0B, g_manaPerOffering,
+// g_byte730ef8, g_objectAgeStart, g_residenceUnit and g_smithInputFull.
+struct RuleNumbers {
+    std::uint32_t damage_divisor;     // +0x00 of soldier damage (256 in the image), UpdateSoldier
+    std::uint32_t smelter_good;       // +0x04 the output good of building type 0xb (11)
+    std::uint32_t mana_per_offering;  // +0x08 (1)
+    std::uint32_t field0c;            // +0x0c its low byte is added to a pile (UpdateSettlers, carrier job 0x4f); to be named
+    std::uint32_t object_age_start;   // +0x10 the first landscape object that ages (0xd8), UpdateEnvironment
+    std::uint32_t residence_unit;     // +0x14 the residence capacity unit (10)
+    std::uint32_t smith_input_full;   // +0x18 the smith's full input amount (8)
+};
+static_assert(sizeof(RuleNumbers) == 0x1c);
+S3RE_GLOBAL(g_ruleNumbers, 0x730eec, RuleNumbers);
 // The building whose menu the UI shows (ExecuteCommands refreshes the
 // building menu, 4, when a command changes it; DestroyBuilding clears it);
 // also read by UpdateSettlers (job 0x50) and 0x4a99e8, 0x520415. Was
 // g_global7dfd6c.
 S3RE_GLOBAL(g_selectedBuilding, 0x7dfd6c, std::int32_t);
-// A byte in .data read by UpdateSettlers (carrier job 0x4f) and 0x42f7a1;
-// meaning still to be named.
-S3RE_CONSTANT(g_byte730ef8, 0x730ef8, const std::uint8_t);
 // The player info table (names, ranks and the statistics shown after a game;
 // the savegame's chunk 1). Was also declared as g_playerTallies 0x7acfd4 (+0x2c
 // into it, now PlayerStatistics::meals on).
@@ -477,7 +485,7 @@ S3RE_GLOBAL(g_config, 0x7a7af0, GameConfig);
 S3RE_GLOBAL_PART(g_installedCd, 0x7a7c18, g_config, std::int32_t);
 // The game's draw thread (DirectX::CGameDrawThread; RequestFullRedraw
 // 0x5b6730); null before it exists.
-S3RE_GLOBAL(g_drawThread, 0x7e8bec, void*);
+S3RE_GLOBAL(g_drawThread, 0x7e8bec, framework::CGameDrawThread*);
 // The CD audio player (Win32::CCDAudio, Play 0x615ea0 / Stop 0x615f70).
 S3RE_GLOBAL(g_cdAudio, 0x7a7a00, framework::CCDAudio);
 // The folder the game's files are found in (a prefix of "Save\" and
@@ -1080,7 +1088,7 @@ S3RE_IMPORT(g_importMoveFileA, 0x6550c0, MoveFileAImport);      // KERNEL32.dll
 // CLogicThread::OnStart (0x53c9e0).
 S3RE_GLOBAL(g_configDword80, 0x7acf80, std::int32_t);  // GameConfig::Dword80 at game start (read by PrepareDrawData 0x52233d)
 S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);     // 1 at game start (no other use found)
-S3RE_GLOBAL(g_soundData, 0x7a8014, void*);             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
+S3RE_GLOBAL(g_soundData, 0x7a8014, sound::CSoundData*);             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
 // CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
 S3RE_GLOBAL_PART(g_cdTriedFirst, 0x7a7c10, g_config, std::int32_t);   // OnStart waits up to 5 s for this CD
 S3RE_GLOBAL_PART(g_cdUnk14, 0x7a7c14, g_config, std::int32_t);        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
@@ -1150,7 +1158,10 @@ S3RE_GLOBAL(g_gfxGroupSet, 0x7a7ff8, std::uint32_t);          // CGraphicsData::
 // Win32::CTimer (win32_timer.cpp), CMessageQueue::ProcessMessage, CCDAudio::
 // CreateCallbackWindow, DetachModule.
 using TimePeriodImport = std::uint32_t(__stdcall*)(std::uint32_t period);
-using TimeSetEventImport = std::uint32_t(__stdcall*)(std::uint32_t delay, std::uint32_t resolution, void* proc,
+// timeSetEvent's callback (LPTIMECALLBACK).
+using TimerProcedure = std::uint32_t(__stdcall*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
+                                                 std::uintptr_t reserved1, std::uintptr_t reserved2);
+using TimeSetEventImport = std::uint32_t(__stdcall*)(std::uint32_t delay, std::uint32_t resolution, TimerProcedure proc,
                                                      std::uint32_t user, std::uint32_t flags);
 using TimeKillEventImport = std::uint32_t(__stdcall*)(std::uint32_t id);
 using GetMessageAImport = int(__stdcall*)(void* message, void* window, std::uint32_t first, std::uint32_t last);
@@ -1359,7 +1370,7 @@ S3RE_GLOBAL(g_appMutexName, 0x7a7870, msvc6::String);
 // libs-r12: the printf engine's (msvc6/crt_output.cpp). The CRT's floating
 // point conversion pointers (set at start-up to _cfltcvt 0x62498c,
 // _cropzeros 0x624636, _forcdecpt 0x6245dc) and its "(null)" texts.
-using CrtFloatConvertFn = void(__cdecl*)(double* value, char* buffer, std::int32_t format, std::int32_t precision,
+using CrtFloatConvertFn = char*(__cdecl*)(double* value, char* buffer, std::int32_t format, std::int32_t precision,
                                          std::int32_t capitalExponent);
 using CrtTextFixFn = void(__cdecl*)(char* buffer);
 S3RE_GLOBAL(g_crtFloatConvert, 0x7a5d24, CrtFloatConvertFn);

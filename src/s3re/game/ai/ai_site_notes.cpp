@@ -66,7 +66,7 @@ std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x,
         const bool sameType = note->building_type == buildingType;
         const bool candidate = (note->type == kBuildHouseNote && sameType) ||
                                (note->type == kGroundRequestNote && !sameType);
-        if (candidate && static_cast<std::uint16_t>(position.Distance(note->x, note->y)) <= limit) {
+        if (candidate && position.Distance(note->x, note->y) <= limit) {
             return 1;
         }
     }

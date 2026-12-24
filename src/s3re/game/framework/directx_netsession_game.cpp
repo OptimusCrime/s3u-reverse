@@ -282,7 +282,6 @@ void __cdecl JmpThunk_5bd9e0();                                             // .
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/);            // framework/win32_exception_copies.cpp
 void __fastcall DirectX_CConnectionShortcut_Destroy(s3re::game::framework::CConnectionShortcut* self, void*);  // framework/directx_netsession.cpp
 void __fastcall DirectX_CDirectPlay_Destroy(s3re::game::framework::CDirectPlay* self, void* /*edx*/);  // framework/directx_play.cpp
 std::uint32_t __fastcall DirectX_CGameNetSession_Close(framework::CGameNetSession* self, void*);  // framework/directx_netsession_game.cpp

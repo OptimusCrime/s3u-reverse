@@ -181,7 +181,7 @@ struct CVScrollBar : ui::CGroupControl {
     s3re::game::CVScrollBar* Construct(const RECT* rect, std::uint32_t unused, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t GetPosition() const;
-    std::uint32_t OnButtonClicked(const s3re::game::ui::CScreenElement* sender);
+    void OnButtonClicked(const s3re::game::ui::CScreenElement* sender);
     std::uint32_t ScrollBy(std::int32_t delta);
     void SetPosition(std::int32_t position);
     void SetRange(std::int32_t position, std::int32_t range, std::int32_t page);

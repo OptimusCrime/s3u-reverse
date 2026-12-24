@@ -79,7 +79,6 @@ std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
 s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void*);        // game/framework/framework_small.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 s3re::game::lobby::StatusMessageLink* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self, void*,

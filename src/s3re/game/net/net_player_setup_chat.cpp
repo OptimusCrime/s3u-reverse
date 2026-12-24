@@ -84,7 +84,6 @@ framework::CLMGeneric* __fastcall CLMPlayerdata_Construct(s3re::game::framework:
                                                  std::uint32_t v2, std::uint32_t v3, std::uint32_t v4,
                                                  std::uint32_t v5, std::uint32_t clanPack,
                                                  const msvc6::String* text);  // game/net/net_help_types.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

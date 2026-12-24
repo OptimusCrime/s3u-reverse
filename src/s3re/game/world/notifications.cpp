@@ -36,7 +36,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 layout::MapEffectTable* __fastcall MapEffects_Construct(layout::MapEffectTable* self, void*);  // environment/map_effect_queries.cpp
 
-std::uint32_t __fastcall GetMemberDword64(void* self, void* edx);
+std::uint32_t __fastcall GameConfig_NotificationLevel(const GameConfig* self, void* edx);
 
 namespace {
 
@@ -56,7 +56,7 @@ std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void*, st
         return 0;
     }
     const NotificationKind& kind = g_notificationKinds[type];
-    const auto setting = static_cast<std::int32_t>(GetMemberDword64(&g_config, nullptr));
+    const auto setting = static_cast<std::int32_t>(GameConfig_NotificationLevel(&g_config, nullptr));
     if (kind.level < 9 - setting) {
         return 0;
     }

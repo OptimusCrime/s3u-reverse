@@ -65,7 +65,7 @@ std::uint32_t __fastcall String_NotEqualText(const String* self, const char* tex
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*,
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(const GameConfig*, void*,
                                                         std::int32_t kind);  // framework/game_config.cpp
 
 namespace {
@@ -80,7 +80,6 @@ constexpr std::int32_t kAccessFailed = -1;
 constexpr std::uint32_t kAccessExists = 0;
 constexpr std::uint32_t kAccessWrite = 2;
 
-constexpr std::uintptr_t kPathIndexForFileKind = 0x00414050;  // GameConfig::PathIndexForFileKind
 constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
@@ -90,7 +89,6 @@ constexpr std::int32_t kKindVideoQuota = 5;
 constexpr std::uint32_t kLineInvalidVideo = 1407;  // Dirk\DGlobals.cpp
 constexpr std::uint32_t kStringNposLiteral = 0xFFFFFFFFu;
 constexpr std::uintptr_t kFolderBelowReturnAddress = 0xc0;  // GetCDVideoDirectory's folder (esp+0x10 in its frame)
-
 
 const char* TextOf(const String& s) {
     return s.ptr != nullptr ? s.ptr : g_stringNullBuffer.get();
@@ -296,7 +294,7 @@ using AssertFn = void(__fastcall*)(const char* expression, const char* file, std
 void AssignPathPlus(const GameConfig* config, String* folder, std::int32_t kind, const char* suffix,
                     bool callErase) {
     const std::int32_t index =
-        S3RE_CALL_AS(kPathIndexForFileKind, GameConfig_PathIndexForFileKind, PathIndexFn)(config, nullptr, kind);
+        config->PathIndexForFileKind(kind);
     String path;
     config->PathString(&path, index);
     String joined;
@@ -661,7 +659,6 @@ constexpr std::int32_t kMissionCD = 2;
 constexpr std::int32_t kAmazonsCD = 3;
 constexpr std::int32_t kGoldCD1 = 4;
 constexpr std::int32_t kGoldCD2 = 5;
-
 
 bool FindByValue(GameConfig* config, std::int32_t which) {
     return static_cast<std::uint8_t>(

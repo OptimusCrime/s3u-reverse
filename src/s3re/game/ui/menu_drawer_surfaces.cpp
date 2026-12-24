@@ -54,6 +54,7 @@
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -97,7 +98,6 @@ std::uint32_t __fastcall SetMemberByte7CToOne(s3re::game::framework::CGameDrawer
 // framework/framework_small.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword84(const void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // framework/win32_throwers.cpp
@@ -112,7 +112,6 @@ void __fastcall CGraphicsData_Open(gfx::CGraphicsData* self, void*, const void* 
                                    std::uint32_t detachMode, std::uint32_t groupSet);
 // graphics/graphics_helpers.cpp
 // net/net_help_types.cpp
-std::uint32_t __fastcall GetMemberDword2C(void* self, void*);
 // sound/sound_data.cpp
 // ui/menu_drawer_cursor.cpp
 
@@ -236,8 +235,8 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
                          g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
-    self->sound->Open(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->window)), &g_gameFolder.get(),
-                      g_config.get().GetDetachFlags(), soundFormat);
+    self->sound->Open(static_cast<HWND>(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
+                      soundFormat);
     std::uint32_t language = self->sound->GetSetNumber();
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >=
@@ -366,7 +365,7 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
         // 0x4985e9..: the mouse surface announced to the window.
         AddSurface(mouse_surface);
         g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0,
-                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(mouse_surface)));
+                                   static_cast<std::uint32_t>(framework::MessageParameterOf(mouse_surface)));
     } else {
         // 0x4985a7..: no software cursor.
         g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0, 0);

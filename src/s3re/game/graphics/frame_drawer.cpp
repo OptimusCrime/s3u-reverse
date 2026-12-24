@@ -110,7 +110,6 @@ struct CLandscapeSurface;
 
 namespace s3re::game::gfx {
 // Types of the declarations below.
-struct ClipRect;
 using ddraw::SurfaceDesc;
 }  // namespace s3re::game::gfx
 

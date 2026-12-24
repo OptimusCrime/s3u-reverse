@@ -234,8 +234,8 @@ std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void* /*edx*/, st
 
 // Purpose: puts a chunk that exists only in memory into the cache (the
 // random map dialog adds its parameters this way).
-std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t type,
-                                           std::uint32_t subIndex, const ChunkHeader* data) {
+void __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t type, std::uint32_t subIndex,
+                                  const ChunkHeader* data) {
     const std::uint32_t size = data->size;
     std::uint32_t key = fileformats::ChunkKey(type, subIndex);
     void* const buffer = msvc6::GameOperatorNew(size);
@@ -250,15 +250,13 @@ std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::u
         S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(
             self->references->Plain(), nullptr, &key, &one);
         const std::uint32_t value = BufferValue(buffer);
-        return S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(
-            self->chunks->Plain(), nullptr, &key, &value);
+        S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(self->chunks->Plain(), nullptr, &key, &value);
+        return;
     }
     // 0x4a6472: replace the cached buffer and add a reference.
     msvc6::GameOperatorDelete(*self->chunks->ValueOf(key));
     ++*self->references->ValueOf(key);
-    void** const slot = self->chunks->ValueOf(key);
-    *slot = buffer;
-    return BufferValue(slot);
+    *self->chunks->ValueOf(key) = buffer;
 }
 
 using StreamHasErrorHookFn = decltype(&CMapFileStream_HasError);

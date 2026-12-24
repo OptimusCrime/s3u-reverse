@@ -194,13 +194,6 @@ std::uint32_t RemoveFromList(std::uint32_t id, std::uint16_t* list, std::size_t 
     return removed;
 }
 
-// The id of an note as 0x5515c0 / 0x551610 push it: `mov dx, [note+8]`
-// keeps the caller's EDX in the upper half.
-std::uint32_t NoteIdWithCallerEdx(const BlackBoardNote* note, void* edx) {
-    const std::uint16_t id = note->id;
-    return (reinterpret_cast<std::uint32_t>(edx) & 0xffff0000u) | id;
-}
-
 }  // namespace
 
 // ---------------------------------------------------------------- id lists
@@ -289,8 +282,8 @@ S3RE_HOOK(0x005515c0, CComputerPlayer_ActivateNoteOf, decltype(&CComputerPlayer_
           CComputerPlayer_ActivateNoteOf);
 
 // Purpose: ActivateNote for an note given by pointer.
-std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note) {
-    return CComputerPlayer_ActivateNote(self, nullptr, NoteIdWithCallerEdx(note, edx));
+std::uint32_t __fastcall CComputerPlayer_ActivateNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note) {
+    return CComputerPlayer_ActivateNote(self, nullptr, note->id);
 }
 
 S3RE_HOOK(0x00551630, CComputerPlayer_DeactivateNote,decltype(&CComputerPlayer_DeactivateNote), Original_CComputerPlayer_DeactivateNote,
@@ -311,8 +304,8 @@ S3RE_HOOK(0x00551610, CComputerPlayer_DeactivateNoteOf,decltype(&CComputerPlayer
           CComputerPlayer_DeactivateNoteOf);
 
 // Purpose: DeactivateNote for an note given by pointer.
-void __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note) {
-    CComputerPlayer_DeactivateNote(self, nullptr, NoteIdWithCallerEdx(note, edx));
+void __fastcall CComputerPlayer_DeactivateNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note) {
+    CComputerPlayer_DeactivateNote(self, nullptr, note->id);
 }
 
 // ---------------------------------------------------------------- build priorities
@@ -575,7 +568,7 @@ void __fastcall CComputerPlayer_AddAgent(ai::ComputerPlayer* self, void* /*edx*/
     // Only the first `count` entries are written by the agent (the original
     // would read its own stack beyond 50; real agents return 1 or so).
     std::uint16_t types[kMaxAgentNoteTypes];
-    const auto count = static_cast<std::uint16_t>(agent->GetNoteTypes(types));
+    const std::uint16_t count = agent->GetNoteTypes(types);
     for (std::uint16_t k = 0; k < count; ++k) {
         // One handler per type (the original loops over one slot).
         std::uint16_t& handler = player->handlers[types[k]];
@@ -785,7 +778,7 @@ void __fastcall CComputerPlayer_StartBestBuilding(ai::ComputerPlayer* self, void
     // The original's upper half of this dword is the caller's EAX; 0x59dbb0
     // compares only the low word.
     const std::uint32_t area = player->area & 0xffff;
-    const auto sites = S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerNumber, ai::LowWord(&area));
+    const auto sites = S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerNumber, ai::LowWord(area));
     if (static_cast<std::uint16_t>(sites) >= kMaxConstructionSites) {
         return;
     }
@@ -1781,7 +1774,7 @@ void __fastcall WrongStartBestBuilding(ai::ComputerPlayer* self, void* /*edx*/) 
     const ComputerPlayer* player = AsPlayer(self);
     const auto playerNumber = static_cast<std::uint8_t>(player->player);
     const std::uint32_t area = player->area & 0xffff;
-    if (static_cast<std::uint16_t>(S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerNumber, ai::LowWord(&area))) >=
+    if (static_cast<std::uint16_t>(S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerNumber, ai::LowWord(area))) >=
         kMaxConstructionSites) {
         return;
     }

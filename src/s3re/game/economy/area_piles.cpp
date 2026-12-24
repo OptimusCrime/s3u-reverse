@@ -106,10 +106,6 @@ static_assert(offsetof(CGameData, piles) % sizeof(Pile) == 0);
 
 constexpr std::uint8_t kPileCapacity = 8;  // more than this on one pile is logged as an error
 
-std::uint32_t Address(CGameData* p) {
-    return reinterpret_cast<std::uintptr_t>(p);
-}
-
 // The tile a pile lies on (its x/y words, so always a real tile index).
 Tile& TileOf(CGameData* world, const Pile& pile) {
     return world->tiles[pile.x][pile.y];
@@ -192,17 +188,16 @@ namespace {
 
 // 0x5058c0..: PileIncAmountLeaving's error report when a pile already has
 // a full pile's worth of units leaving: the pile, and the first building
-// that refers to it. Returns the original's EAX after the report.
-std::uint32_t LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
+// that refers to it.
+void LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
     const Pile& p = world->piles[pile];
     GameDebugLog(texts::kPileIncAmountLeaving, static_cast<std::uint32_t>(p.art), pile,
                  static_cast<std::uint32_t>(p.amount), static_cast<std::uint32_t>(p.good),
                  static_cast<std::uint32_t>(p.leaving), static_cast<std::uint32_t>(p.x),
                  static_cast<std::uint32_t>(p.y));
-    std::uint32_t eax = p.amount;
     const std::uint32_t count = world->building_high_water;
     if (count < 1) {
-        return eax;
+        return;
     }
     // The building index is kept in 16 bits (compared with the count after
     // `& 0xffff`), as in the original.
@@ -214,12 +209,11 @@ std::uint32_t LogOverfullLeaving(CGameData* world, std::uint32_t pile) {
             const Building& found = world->buildings[i & 0xffffu];
             GameDebugLog(texts::kPileIncAmountLeavingBuilding, static_cast<std::uint32_t>(found.art),
                          static_cast<std::uint32_t>(found.buildup));
-            return Address(world) + (i & 0xffffu) * static_cast<std::uint32_t>(sizeof(Building));
+            return;
         }
         ++i;
-        eax = i & 0xffffu;
-        if (eax > count) {
-            return eax;
+        if ((i & 0xffffu) > count) {
+            return;
         }
     }
 }
@@ -425,6 +419,8 @@ namespace {
 constexpr std::uint32_t kTestPiles = 0x1000;
 constexpr std::uint32_t kTestAreas = 0x400;
 constexpr std::size_t kTestWorld = offsetof(CGameData, piles) + (kTestPiles + 1) * sizeof(Pile);
+
+std::uint32_t Address(CGameData* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
 std::uint32_t Relative(std::uint32_t value, CGameData* world, std::uint32_t areaWords) {
     if (value == 0) {  // a function that returns nothing (test::AnyFunction)

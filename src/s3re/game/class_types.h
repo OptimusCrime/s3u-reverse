@@ -11,6 +11,8 @@ struct HWND__;
 struct HDC__;
 // SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
 struct _SECURITY_ATTRIBUTES;
+// RECT (<windows.h>'s struct tag).
+struct tagRECT;
 
 namespace s3re::msvc6 {
 struct String;
@@ -205,10 +207,10 @@ namespace gfx {
 struct CDrawThread;
 struct CGraphicsData;
 struct CMouseSurface;
-struct ClipRect;
 struct GfxDword;
 struct Point16;
 struct SequenceFrame;
+using ClipRect = ::tagRECT;  // (graphics/gfx_records.h)
 }  // namespace gfx
 namespace layout {
 struct Building;

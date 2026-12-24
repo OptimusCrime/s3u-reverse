@@ -369,7 +369,7 @@ stage, so constants rather than an enum.
 | 112, 113, 114 | kObjectSiteCentre, kObjectStake, kObjectDockLine | high | AddBuildingSite / CheckBuildingSite / PlaceDockLine |
 | 0x73..0x7e, 0x7f | kObjectFirstStone..kObjectLastStone, kObjectStoneUsedUp | high | StonecutterCut counts up; 0x7f frees the stone's tiles; CreateStones places 0x73..0x7d |
 | 0x80, 0xb8..0xcf, 0xd0..0xd7 | kObjectFirstFelledTree, kObjectFirst/LastRottingTree, kObjectFirst/LastFelledTreeGone | high | WoodcutterCut: (tree - 0x44) / 2 + 0x80, + 8 per step; the landscape pass adds 8 to 0xb8..0xcf and clears 0xd0..0xd7 |
-| 0xd8..0xdf, 0xe0..0xe7 | kObjectLastGrowingTree, kObjectFirst/LastYoungTree | high | young trees: 0xe0..0xe7 step down by 8; from g_objectAgeStart..0xdf they become trees |
+| 0xd8..0xdf, 0xe0..0xe7 | kObjectLastGrowingTree, kObjectFirst/LastYoungTree | high | young trees: 0xe0..0xe7 step down by 8; from g_ruleNumbers.object_age_start..0xdf they become trees |
 | 0xe8, 0xe9..0xf2 | kObjectSignNothing, kObjectLastSign | high | GeologistWork: nothing found, or one sign per resource kind and size; the landscape pass removes them by chance |
 | 0xf3..0xf6 | kObjectFireStart, kObjectFireBurning, kObjectFireLast, kObjectFireOut | high | BurnTrees / fire spread set 0xf3; 0xf4 calls SpellOnArea kind 32; 0xf6 is cleared and unblocked |
 | 247, 250..253 | kObjectHive, kObjectHiveFirstHarvest, kObjectHiveFull | high | BeekeeperHivePlaced sets 247; with trees near the landscape pass fills it up to 253, else it empties and vanishes; the beekeeper harvests 250..253 (minus 3) |

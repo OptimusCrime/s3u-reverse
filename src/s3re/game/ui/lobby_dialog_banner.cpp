@@ -47,6 +47,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "msvc6/exception_record.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -135,7 +136,7 @@ int CopyTextException(const EXCEPTION_POINTERS* info, CaughtText* out) {
         out->matched = true;
         S3RE_CALL(fn::kTextExceptionCopy, thirdparty::CTextException_CopyConstruct)(
             out->copy.get(), nullptr,
-            reinterpret_cast<const thirdparty::CTextException*>(record->ExceptionInformation[1]));
+            msvc6::ExceptionPointer<const thirdparty::CTextException>(record->ExceptionInformation[1]));
     }
     return EXCEPTION_CONTINUE_SEARCH;
 }

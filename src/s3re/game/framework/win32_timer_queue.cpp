@@ -38,7 +38,6 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);     // framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CTimer_Start(framework::CTimer* self, void*, const std::int64_t* due,
                                             std::uint32_t period, std::uint32_t resume);  // framework/win32_timer.cpp
 

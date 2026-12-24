@@ -71,7 +71,6 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // fileformats/map_file.cpp
 // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword14(void* self, void*);
 
 // Purpose: The random seed of the game being started (CLogicThread::OnStart
 // seeds the simulation's random generator with it).
@@ -331,8 +330,8 @@ namespace {
 // without chunk 5 (random values), built twice from the same random state:
 // the five outputs (pre-filled alike) and the files afterwards must match.
 void CompareRandomMapParams(test::Context& ctx, RandomMapParamsFn candidate, int cases) {
-    using AddChunkFn = std::uint32_t(__fastcall*)(fileformats::CMapFile* self, void* edx, std::uint32_t type,
-                                                  std::uint32_t subIndex, const void* data);
+    using AddChunkFn = void(__fastcall*)(fileformats::CMapFile* self, void* edx, std::uint32_t type,
+                                         std::uint32_t subIndex, const void* data);
     using SetMemoryOnlyFn = void(__fastcall*)(fileformats::CMapFile* self, void* edx);
     const auto addChunk = reinterpret_cast<AddChunkFn>(0x004a63f0);            // Dirk::CMapFile::AddChunk
     const auto setMemoryOnly = reinterpret_cast<SetMemoryOnlyFn>(0x004a60c0);  // Dirk::CMapFile::SetMemoryOnly

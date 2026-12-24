@@ -62,7 +62,6 @@ namespace s3re::game {
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
 void __fastcall DirectX_CGameThread_OnStart(framework::CGameThread* self, void*);  // framework/directx_com_start.cpp
 void __fastcall DirectX_CGameDrawThread_OnStart(framework::CGameDrawThread* self, void*);  // framework/directx_draw_thread.cpp
-std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // framework/win32_exception_copies.cpp
 
 namespace {
 

@@ -108,7 +108,6 @@ void NoOp();
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*, s3re::watcom::SLink* node);
 // framework/game_config.cpp
 // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword90(const void* self, void*);
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);
 // graphics/gfx_loader.cpp

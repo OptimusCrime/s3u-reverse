@@ -25,8 +25,8 @@
 //   End: cd erased (0x407b10) and its buffer released inline (the
 //   reference count byte before the characters: 0 or 0xff -> operator
 //   delete 0x61e4ef, otherwise decremented; the fields are not cleared).
-//   EAX: delete's result, or erase's (this, its low byte replaced by the
-//   decremented count), or erase's for an empty string.
+//   No result: the buttons' click functor is the only caller (0x41a9e5,
+//   CButton::Click), and it writes EAX before it reads it.
 // The allocator byte of the substr copies is an uninitialized stack byte
 // in the original (0 in ours); it never leaves the function
 // (docs/reimplementation_notes.md, "Uninitialized stack data in general").
@@ -221,17 +221,17 @@ void HandleButton(CMainMenu* self, const ui::CScreenElement* sender, String* cd)
 }
 
 // The end of `cd`: erase, then the inlined release of its buffer.
-std::uint32_t ReleaseCd(String* cd) {
-    const String* erased = cd->Erase(0, g_stringNpos.get());
+void ReleaseCd(String* cd) {
+    cd->Erase(0, g_stringNpos.get());
     if (cd->ptr == nullptr) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(erased));
+        return;
     }
     auto* count = &cd->ReferenceCount();
     if (*count == kSharedCount || *count == kFrozenCount) {
-        return msvc6::GameOperatorDelete(count);
+        msvc6::GameOperatorDelete(count);
+        return;
     }
     *count = static_cast<std::uint8_t>(*count - 1);
-    return msvc6::ByteOverLeftover(erased, *count);
 }
 
 }  // namespace
@@ -239,7 +239,7 @@ std::uint32_t ReleaseCd(String* cd) {
 // Purpose: Starts a campaign (the original, the mission CD's or the
 // Amazons') from the main menu after the CD and serial number checks, or
 // says that the mission CD is needed.
-std::uint32_t __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx*/, ui::CScreenElement* sender) {
+void __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx*/, ui::CScreenElement* sender) {
     String cd;
     cd.allocator = msvc6::AllocatorByteFrom(sender);  // the original's allocator byte is the argument slot's
     cd.Tidy(0);
@@ -250,7 +250,7 @@ std::uint32_t __fastcall CMainMenu_OnCampaignButton(CMainMenu* self, void* /*edx
             cd.Destroy();
         }
     }
-    return ReleaseCd(&cd);
+    ReleaseCd(&cd);
 }
 
 using OnCampaignButtonFn = decltype(&CMainMenu_OnCampaignButton);
@@ -265,7 +265,7 @@ S3RE_HOOK(0x00475a20, CMainMenu_OnCampaignButton, decltype(&CMainMenu_OnCampaign
 // code from a random text, empty in a third of the runs), CheckSerialNumber
 // and HasMissionCD (random), TextAddress (a scene text or null), ShowMessageBox
 // (logs the string), PostCommand. The string functions are the real ones
-// over the scene's heap. Compared: EAX, the scene, the heap and all calls.
+// over the scene's heap. Compared: the scene, the heap and all calls.
 // ---------------------------------------------------------------------------
 
 namespace {
@@ -349,7 +349,7 @@ void Compare(test::Context& ctx, OnCampaignButtonFn ours, int cases) {
             stubs.Install<2, kShowMessageBox>(log);
             stubs.Install<2, kPostCommand>();
             return scene::Run(
-                initial, options, [&] { return scene::Norm(f(reinterpret_cast<CMainMenu*>(self), nullptr, test::AnyPointer(sender))); }, &stubs);
+                initial, options, [&] { f(reinterpret_cast<CMainMenu*>(self), nullptr, test::AnyPointer(sender)); return 0u; }, &stubs);
         };
         const scene::Result a = run(Original_CMainMenu_OnCampaignButton);
         const scene::Result b = run(ours);
@@ -360,16 +360,17 @@ void Compare(test::Context& ctx, OnCampaignButtonFn ours, int cases) {
 }
 
 // Wrong: the Amazon campaign posts the mission CD's command.
-std::uint32_t __fastcall WrongOnCampaignButton(CMainMenu* self, void*, ui::CScreenElement* sender) {
+void __fastcall WrongOnCampaignButton(CMainMenu* self, void*, ui::CScreenElement* sender) {
     const CMainMenu* menu = self;
     if (sender != ElementOf(menu->amazon_campaign_button)) {
-        return CMainMenu_OnCampaignButton(self, nullptr, sender);
+        CMainMenu_OnCampaignButton(self, nullptr, sender);
+        return;
     }
     String cd;
     cd.allocator = msvc6::AllocatorByteFrom(sender);
     cd.Tidy(0);
     StartWithCd(self, &cd, kCdAmazons, kCommandMissionCd);
-    return ReleaseCd(&cd);
+    ReleaseCd(&cd);
 }
 
 }  // namespace

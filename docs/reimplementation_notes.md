@@ -97,7 +97,10 @@ on 2026-11-24.
     `framework::TimerUserValueOf(object)` /
     `framework::TimerUserObject<T>(value)` (timeSetEvent declares the user
     value its callback gets back as a number: CTimer::Start 0x60d0a0 passes
-    the timer, CTimer::TimeProc 0x60d640 reads it). protect_cd's export
+    the timer, CTimer::TimeProc 0x60d640 reads it), and
+    `framework::WindowOfMciAnswer(number)` (MCI answers `status <alias>
+    window handle` with the handle as a decimal text, which the menus'
+    PlayVideo 0x4988d0 reads with atoi). protect_cd's export
     (the loaded module plus a stored offset, instead of GetProcAddress)
     goes through `ProcedureAs`. Where a real type removes the cast, no helper: our
     DirectDraw wrappers take typed out parameters

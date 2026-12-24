@@ -75,7 +75,6 @@ namespace s3re::msvc6 {
 }  // namespace s3re::msvc6
 
 namespace s3re::game {
-std::uint32_t __fastcall GetMemberDword18(void* self, void*);         // game/framework/win32_exception_copies.cpp
 std::uint32_t __fastcall Win32_CMessagedThread_Start(s3re::game::framework::CMessagedThread* self, void*,
                                                      void* parent);  // game/framework/win32_thread_members.cpp
 }  // namespace s3re::game

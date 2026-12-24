@@ -149,10 +149,10 @@ std::int32_t __fastcall AI_CountEnemySoldiersNear(void*, void*, std::uint32_t x,
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);  // ai/ai_site_queries.cpp
 std::uint32_t __stdcall AI_FreeTileArea(std::int32_t x, std::int32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);  // ai/ai_census.cpp
-std::uint32_t __fastcall AI_NextSparseMapOffset(std::int32_t* index, void*, std::int32_t* dx, std::int32_t* dy);  // ai/ai_land_queries.cpp
-std::uint32_t __fastcall AI_SendMoveSettler(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_SendMoveGroup(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
-std::uint32_t __fastcall AI_SendPatrolSettler(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
+void __fastcall AI_NextSparseMapOffset(std::int32_t* index, void*, std::int32_t* dx, std::int32_t* dy);  // ai/ai_land_queries.cpp
+void __fastcall AI_SendMoveSettler(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
+void __fastcall AI_SendMoveGroup(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t group, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
+void __fastcall AI_SendPatrolSettler(ai::AiCommandSender* self, void*, std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y);  // ai/ai_commands.cpp
 
 namespace {
 

@@ -20,6 +20,7 @@
 //   (4 bytes, hooked through the padding after it).
 
 #include "game/framework/exceptions.h"
+#include "game/net/lobby_client_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
@@ -38,17 +39,6 @@ namespace {
 
 using framework::CException;
 using msvc6::String;
-
-#pragma pack(push, 1)
-// An object with a string at +0x1c and a dword at +0x18 (the getters'
-// view; e.g. Win32::CHResult: +0x18 the code, +0x1c the location).
-struct GetterView {
-    std::uint8_t unk00[0x18];
-    std::uint32_t dword18;  // +0x18
-    String string1c;        // +0x1c
-};
-#pragma pack(pop)
-static_assert(offsetof(GetterView, string1c) == 0x1c);
 
 std::uint8_t LowByte(std::uintptr_t value) { return static_cast<std::uint8_t>(value); }
 
@@ -69,8 +59,8 @@ using ExceptionCopyFn = void*(__fastcall*)(void* self, void* edx, const s3re::ga
 framework::CException* __fastcall Win32_CException_CopyConstruct(s3re::game::framework::CException* self, void* edx, const s3re::game::framework::CException* other, std::uint32_t mostDerived);
 s3re::game::framework::CRunTimeError* __fastcall Win32_CRunTimeError_CopyConstruct(s3re::game::framework::CRunTimeError* self, void* edx, const s3re::game::framework::CRunTimeError* other,
                                                    std::uint32_t mostDerived);
-String* __fastcall GetMemberString1c(void* self, void* edx, String* result);
-std::uint32_t __fastcall GetMemberDword18(void* self, void* edx);
+String* __fastcall GetMemberString1c(const framework::CHResult* self, void* edx, String* result);
+std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void* edx);
 
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
@@ -117,16 +107,32 @@ framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
 
 // Purpose: returns a copy of an object's string member at +0x1c (a getter
 // shared by several classes).
-String* __fastcall GetMemberString1c(void* self, void* /*edx*/, String* result) {
-    CopyString(result, msvc6::AllocatorByteFrom(result), &static_cast<GetterView*>(self)->string1c);
+String* __fastcall GetMemberString1c(const framework::CHResult* self, void* /*edx*/, String* result) {
+    CopyString(result, msvc6::AllocatorByteFrom(result), &self->location);
     return result;
 }
 
+// The same function under a lobby player's type (S3RE_FOLDED, game/call.h):
+// Purpose: returns a copy of a lobby player's second text.
+String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, String* result) {
+    CopyString(result, msvc6::AllocatorByteFrom(result), &self->text1c);
+    return result;
+}
+S3RE_FOLDED(0x00613910, GetMemberString1c, LobbyPlayer_GetText1c);
+
 // Purpose: returns an object's dword member at +0x18 (a getter shared by
 // several classes).
-std::uint32_t __fastcall GetMemberDword18(void* self, void* /*edx*/) {
-    return static_cast<const GetterView*>(self)->dword18;
+std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void* /*edx*/) {
+    return self->code;
 }
+
+// The same function for the callers that hold the exception's base class (the
+// caught object is a CHResult, or another class with its code there).
+// Purpose: returns the error code of a caught exception.
+std::uint32_t __fastcall CException_GetCode(const framework::CException* self, void*) {
+    return static_cast<const framework::CHResult*>(self)->code;
+}
+S3RE_FOLDED(0x00613900, GetMemberDword18, CException_GetCode);
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------
@@ -208,14 +214,14 @@ bool CompareOnce(test::Context& ctx, ExceptionCopyFn exceptionCopy, ExceptionCop
         }
         case 2:
             eaxA = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                                                  Original_GetMemberString1c(sa.bytes, nullptr, resultA)) -
+                                                  Original_GetMemberString1c(test::AnyPointer(sa.bytes), nullptr, resultA)) -
                                               reinterpret_cast<std::uintptr_t>(ta));
-            eaxB = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stringGetter(sb.bytes, nullptr, resultB)) -
+            eaxB = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(stringGetter(test::AnyPointer(sb.bytes), nullptr, resultB)) -
                                               reinterpret_cast<std::uintptr_t>(tb));
             break;
         default:
-            eaxA = Original_GetMemberDword18(sa.bytes, nullptr);
-            eaxB = dwordGetter(sb.bytes, nullptr);
+            eaxA = Original_GetMemberDword18(test::AnyPointer(sa.bytes), nullptr);
+            eaxB = dwordGetter(test::AnyPointer(sb.bytes), nullptr);
             resultA = nullptr;
             break;
     }
@@ -263,8 +269,8 @@ framework::CException* __fastcall WrongRunTimeCopy(s3re::game::framework::CExcep
     return Win32_CException_CopyConstruct(self, edx, other, mostDerived);  // wrong: CException's vtables
 }
 
-String* __fastcall WrongStringGetter(void* self, void* /*edx*/, String* result) {
-    CopyString(result, 0, &static_cast<GetterView*>(self)->string1c);  // wrong: allocator byte 0
+String* __fastcall WrongStringGetter(const framework::CHResult* self, void* /*edx*/, String* result) {
+    CopyString(result, 0, &self->location);  // wrong: allocator byte 0
     return result;
 }
 
@@ -284,7 +290,7 @@ S3RE_TEST(Win32ExceptionCopies_ComparisonDetectsWrongImplementation) {
     }
     {
         test::Context probe(ctx.name(), 1, /*quiet=*/true);
-        Compare(probe, test::AnyFunction(&Win32_CException_CopyConstruct), test::AnyFunction(&Win32_CRunTimeError_CopyConstruct), test::AnyFunction(&WrongStringGetter),
+        Compare(probe, test::AnyFunction(&Win32_CException_CopyConstruct), test::AnyFunction(&Win32_CRunTimeError_CopyConstruct), &WrongStringGetter,
                 &GetMemberDword18, 2000);
         S3RE_EXPECT(probe.failures() > 0);
     }

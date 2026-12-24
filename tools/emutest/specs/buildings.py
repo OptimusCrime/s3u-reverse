@@ -104,11 +104,12 @@ SPECS += [
     Spec("CGameData_SetBuildingInputWord2A", 0x004df2f0, "thiscall",
          [below(4096), below(36, 0.1), anything], presets=input_goods),
     Spec("CGameData_SetBuildingInputWord24", 0x004df3c0, "thiscall",
-         [below(4096), below(36, 0.1), anything], presets=input_goods),
+         [below(4096), below(36, 0.1), anything], presets=input_goods, eax_mask=0),
     Spec("CGameData_AddBuildingGoodsRequest", 0x004ddf30, "thiscall",
-         [below(2000), below(36, 0.1), one_of(0, 1, 7, 0xFFFFFFFF), below(64)], presets=goods_request),
+         [below(2000), below(36, 0.1), one_of(0, 1, 7, 0xFFFFFFFF), below(64)], presets=goods_request,
+         eax_mask=0),
     Spec("CGameData_RemoveBuildingFromAreaRequests", 0x004def80, "thiscall", [between(1, 63)],
-         presets=request_lists, max_cases=300),
+         presets=request_lists, max_cases=300, eax_mask=0),
 ]
 
 SPECS += [

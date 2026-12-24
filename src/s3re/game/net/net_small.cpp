@@ -194,9 +194,9 @@ namespace s3re::msvc6::rtti {
 struct TypeDescriptor;
 }  // namespace s3re::msvc6::rtti
 namespace s3re::game {
+std::uint32_t __fastcall CFTPSession_BytesReceived(const framework::CFTPSession* self, void*);  // game/framework/folded_getters.cpp
 void __fastcall DirectX_CGameThread_OnExit(framework::CGameThread* self, void*);   // game/framework/win32_synchronize.cpp
 s3re::game::framework::CPlayer* __stdcall NetPlayerOfId(std::uint32_t id);                   // game/net/net_small.cpp
-std::uint32_t __fastcall GetMemberDword5C(void* self, void*);         // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 }  // namespace s3re::watcom
@@ -636,7 +636,7 @@ std::uint32_t __fastcall RunningSessionVector_Resize(s3re::watcom::VectorBase* s
 // Purpose: The FTP transfer's position (its stream's +0x10 plus the start
 // offset; probably).
 std::uint32_t __fastcall Menu_FtpPosition(s3re::game::menus::CFTPThread* self, void*) {
-    return S3RE_CALL(kGetMemberDword10, GetMemberDword10)(&self->session, nullptr) + self->progress;
+    return S3RE_CALL(kGetMemberDword10, CFTPSession_BytesReceived)(&self->session, nullptr) + self->progress;
 }
 
 // Purpose: A flag of the FTP transfer (AL only).

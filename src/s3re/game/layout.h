@@ -796,7 +796,7 @@ struct CGameData : layout::CGameDataFields {
     virtual ~CGameData() noexcept(false);  // 0x4fce80; slot 0: 0x4fce60
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount, std::uint32_t condition);
+    void AddBuildingGoodsRequest(std::uint32_t building, std::uint32_t goods, std::uint32_t amount, std::uint32_t condition);
     std::uint32_t AddBuildingSite(std::uint32_t x, std::uint32_t y, std::uint32_t player, std::uint32_t type);
     void AddGoodsToPile(std::uint32_t pile);
     void AddPileClaim(std::uint32_t settler, std::uint32_t pile);
@@ -810,7 +810,7 @@ struct CGameData : layout::CGameDataFields {
     std::uint32_t AllocBuildingExtra(std::uint32_t value);
     std::uint32_t AreOffsetTilesClear(std::uint32_t x, std::uint32_t y, std::uint32_t count);
     std::uint32_t AssignTileToArea(std::uint32_t x, std::uint32_t y, std::uint32_t area);
-    std::uint32_t AssignWord16RegionsAround(std::uint32_t x, std::uint32_t y);
+    void AssignWord16RegionsAround(std::uint32_t x, std::uint32_t y);
     void BlockBuildingLine(std::uint32_t number);
     void BlockTile(std::uint32_t x, std::uint32_t y);
     void BlockTileAndMoveSettler(std::uint32_t x, std::uint32_t y);
@@ -976,7 +976,7 @@ struct CGameData : layout::CGameDataFields {
     void ReleaseBuildingExtraTiles(std::uint32_t building);
     void ReleaseSiteWorkers(std::uint32_t number);
     void ReleaseSpellTarget(std::uint32_t settler);
-    std::uint32_t RemoveBuildingFromAreaRequests(std::uint32_t building);
+    void RemoveBuildingFromAreaRequests(std::uint32_t building);
     void RemoveBuildingFromTiles(std::uint32_t buildingId);
     void RemoveBuildingGoods(std::uint32_t number);
     void RemovePileFromTile(std::uint32_t pile);
@@ -1008,13 +1008,13 @@ struct CGameData : layout::CGameDataFields {
     void SetBuildingFlag04(std::uint32_t b);
     void SetBuildingFlag08(std::uint32_t b);
     void SetBuildingFlag10(std::uint32_t b);
-    std::uint32_t SetBuildingInputWord24(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
+    void SetBuildingInputWord24(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
     void SetBuildingInputWord2A(std::uint32_t building, std::uint32_t goods, std::uint32_t value);
     void SetDiagonalTileByteB(std::uint32_t flags);
     void SetOwnerOfFreeTile(std::uint32_t x, std::uint32_t y, std::uint32_t owner);
     void SetPileGood(std::uint32_t pile, std::uint32_t good);
     void SetPromotionCost(std::uint32_t player);
-    std::uint32_t SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind);
+    void SetSettlerAnimation(std::uint32_t settler, std::uint32_t kind);
     void SetSettlerSavedAnimation(std::uint32_t settler, std::uint32_t kind);
     void SetSettlerTarget(std::uint32_t settler, std::uint32_t x, std::uint32_t y);
     void SetSoldierAnimationInBuilding(std::uint32_t settler);

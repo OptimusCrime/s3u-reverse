@@ -61,7 +61,6 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword5C(void* self, void*);
 // ui/game_settings_vectors.cpp
 std::uint32_t __fastcall PlayerVector_InsertAt(PlayerSetupVector* self, void*, std::int32_t index, const DirkPlayer* value);
 

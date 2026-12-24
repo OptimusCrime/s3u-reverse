@@ -152,10 +152,8 @@ std::uint32_t __fastcall GameConfig_Byte5D(const GameConfig* self, void*);  // f
 std::uint32_t __fastcall GameConfig_Byte5C(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Byte5A(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 std::uint32_t __fastcall GameConfig_Byte5B(const GameConfig* self, void*);  // framework/game_config_fields.cpp
-std::uint32_t __fastcall GetMemberDword2C(void* self, void*);  // net/net_help_types.cpp
 std::uint32_t __fastcall GameConfig_HasAmazons(const GameConfig* self, void*);  // framework/game_config.cpp
 std::uint32_t __fastcall GameConfig_GfxGroup61(const GameConfig* self, void*);  // framework/game_config.cpp
-fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  // framework/game_config_fields.cpp
 void __fastcall CSoundData_Open(sound::CSoundData* self, void*, void* window, const msvc6::String* basePath, std::uint32_t detachMode, std::uint32_t format);  // sound/sound_data.cpp
 std::uint32_t __fastcall GameConfig_Byte59(const GameConfig* self, void*);  // framework/game_config_fields.cpp
 s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_Construct(s3re::game::framework::CLandscapeSurface* self, void*, s3re::game::gfx::CGraphicsData* graphics);  // graphics/directx_surface.cpp
@@ -412,8 +410,8 @@ void OpenSound(Setup& s) {
     }
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
     const std::uint32_t detach = g_config.get().GetDetachFlags();
-    self->sound->Open(reinterpret_cast<std::uint32_t>(self->window), &g_gameFolder.get(),
-                      static_cast<std::uint32_t>(detach), soundFormat);
+    self->sound->Open(static_cast<HWND>(self->window), &g_gameFolder.get(), static_cast<std::uint32_t>(detach),
+                      soundFormat);
     if (g_config.get().GetDetachFlags() != kDetachNever) {
         const std::uint32_t flag = g_config.get().GetDetachFlags();
         self->sound
@@ -690,12 +688,10 @@ std::uint32_t CDrawer::InitSurfaces(std::uint32_t keepGraphics) {
         AddSurface(mouse_surface);
     }
     InitPanelFonts();
-    // The seven dwords 0x730eec..0x730f04 (declared under other names by
-    // their other readers), read as dwords like the original's pushes.
-    const auto* const protection = reinterpret_cast<const std::uint32_t*>(g_damageDivisor.address());  // raw-ok
-    GameDebugLog(texts::kProtectionLog, protection[0], protection[1], protection[2], protection[3], protection[4],
-                 protection[5], protection[6]);
-    return protection[1];
+    const RuleNumbers& rules = g_ruleNumbers.get();
+    GameDebugLog(texts::kProtectionLog, rules.damage_divisor, rules.smelter_good, rules.mana_per_offering,
+                 rules.field0c, rules.object_age_start, rules.residence_unit, rules.smith_input_full);
+    return rules.smelter_good;
 }
 
 }  // namespace s3re::game

@@ -194,7 +194,7 @@ SPECS += [
     # call already found or inserted (dead).
     Spec("CMapFile_AddChunk", 0x004a63f0, "thiscall", [_mf_type, _mf_sub, one_of(WORLD_BASE + SCRATCH)],
          presets=mapfile_add_world, globals=mapfile_globals, new_fails=0.03,
-         exempt_blocks=(0x004a64b9, 0x004a64e2, 0x004a64ee)),
+         exempt_blocks=(0x004a64b9, 0x004a64e2, 0x004a64ee), eax_mask=0),
 ]
 
 

@@ -88,6 +88,9 @@
 #include <cstring>
 
 // The functions called here.
+namespace s3re::game::ui {
+std::uint32_t __fastcall CLobbyManager_IsSuspended(const CLobbyManager* self, void*);  // 0x451100
+}  // namespace s3re::game::ui
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_Init_5ebfb0(void* self, void*);  // 0x5ebfb0
 std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // 0x5ec1e0
@@ -377,7 +380,7 @@ void TakeManagerState(CLobbyDialog* self, Locals& l) {
     Lock lock;
     TakeLock(self, lock);
     __try {
-        l.error = S3RE_CALL(fn::kGetMember8, Folded_GetMember8)(Manager(self), nullptr);
+        l.error = S3RE_CALL(fn::kGetMember8, CLobbyManager_IsSuspended)(Manager(self), nullptr);
         l.state = Manager(self)->GetState();
         switch (l.state) {
         case oi::kStateServer: TakeServerState(self, l); break;

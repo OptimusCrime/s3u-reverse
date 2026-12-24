@@ -460,8 +460,8 @@ S3RE_TEST(MapFileClose_MatchOriginal) {
 // chunks (not open: the chunk buffers are not freed, as in the original).
 // Compared: the objects afterwards (vtables, dictionaries, stream, path),
 // the random state, the written files.
-using AddChunkFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                              const std::uint8_t* data);
+using AddChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
+                                     const std::uint8_t* data);
 using MemoryOnlyFn = void(__fastcall*)(CMapFile* self, void* edx);
 const auto kAddChunk = reinterpret_cast<AddChunkFn>(0x004a63f0);
 const auto kSetMemoryOnly = reinterpret_cast<MemoryOnlyFn>(0x004a60c0);

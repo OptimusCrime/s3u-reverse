@@ -338,8 +338,8 @@ void Recruit(std::uint32_t player, std::int32_t& count, std::uint32_t kind) {
     }
 }
 
-std::uint32_t SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return g_aiCommandSender->SendMoveSettler(player, settler, x, y);
+void SendMoveSettler(std::uint32_t player, std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
+    g_aiCommandSender->SendMoveSettler(player, settler, x, y);
 }
 
 // The soldier types SendHunter takes from a group (0x593840..0x593862).

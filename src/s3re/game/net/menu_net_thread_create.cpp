@@ -78,7 +78,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* __fastcall GetMemberString1c(void* self, void*, s3re::msvc6::String* result);  // 0x613910
+s3re::msvc6::String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -106,7 +106,6 @@ using msvc6::String;
 using watcom::VectorBase;
 
 S3RE_CODE_CONSTANT std::uintptr_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);       // LobbyClient::CLobbyClient::GetOwnPlayer(result*)
-S3RE_CODE_CONSTANT std::uintptr_t kPlayerId = S3RE_CODE(0x00451100, Folded_GetMember8);           // Folded_GetMember8
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerName = S3RE_CODE(0x00613910, GetMemberString1c);         // GetMemberString1c(result*)
 S3RE_CODE_CONSTANT std::uintptr_t kCreateLocalPlayer = S3RE_CODE(0x00470250, CNetSession_CreateLocalPlayer);  // CNetSession::CreateLocalPlayer(name*, id, lobbyName*)
 S3RE_CODE_CONSTANT std::uintptr_t kNewLink = S3RE_CODE(0x00463b50, WCPtrListBase_NewLink);            // WCPtrListBase::base_new_link
@@ -217,11 +216,11 @@ std::int32_t OpenGame(const menus::CNetThread* thread) {
 std::uint32_t OwnLobbyPlayer(MenuSharedData* shared, String* name) {
     msvc6::ObjectBytes<lobby::Player> player{};
     const std::uint32_t id =
-        S3RE_CALL(kPlayerId, ui::Folded_GetMember8)(shared->lobby_client->GetOwnPlayer(player.get()), nullptr);
+        shared->lobby_client->GetOwnPlayer(player.get())->GetClan();
     player->Destroy();
     String text{};
     lobby::Player* const owner = shared->lobby_client->GetOwnPlayer(player.get());
-    Assign(name, S3RE_CALL(kPlayerName, GetMemberString1c)(owner, nullptr, &text));
+    Assign(name, S3RE_CALL(kPlayerName, LobbyPlayer_GetText1c)(owner, nullptr, &text));
     DestroyString(&text);
     player->Destroy();
     GameDebugLog(texts::kNetClanCreate, id, TextOrEmpty(name));

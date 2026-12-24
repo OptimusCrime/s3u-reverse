@@ -21,6 +21,8 @@ void* __cdecl Crt_OperatorNew(std::uint32_t size);
 
 namespace s3re::game::ui::dialog {
 
+#if S3RE_WITH_TESTS
+
 template <typename T>
 inline std::uint32_t Arg(T value) {
     if constexpr (std::is_pointer_v<T>) {
@@ -38,13 +40,7 @@ inline std::uint32_t CallThis(F fn, S self, A... args) {
     return reinterpret_cast<Fn>(fn)(Arg(self), nullptr, Arg(args)...);
 }
 
-// A cdecl function. Still used by the map and savegame lists for _findfirst
-// and _findnext, whose record type host_crt_files.cpp keeps to itself.
-template <typename F, typename... A>
-inline std::uint32_t CallCdecl(F fn, A... args) {
-    using Fn = std::uint32_t(__cdecl*)(decltype(Arg(args))...);
-    return reinterpret_cast<Fn>(fn)(Arg(args)...);
-}
+#endif  // S3RE_WITH_TESTS
 
 // What an exception does with a local string, by the state the function was
 // in (its EH map): ~string 0x401b60 while the string is in use, _Tidy(true)

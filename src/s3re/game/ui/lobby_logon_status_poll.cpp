@@ -90,7 +90,7 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/wait_times.cpp
 std::uint32_t __fastcall App_WaitTime(std::uint32_t kind);
-std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // framework/win32_exception_copies.cpp
+std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void*);  // framework/win32_exception_copies.cpp
 // net/lobby_client.cpp
 std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void*, std::uint32_t a0, std::uint32_t a1,
                                                                 std::uint32_t a2, std::uint32_t a3, std::uint32_t a4,

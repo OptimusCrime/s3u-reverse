@@ -92,7 +92,7 @@ constexpr std::uint32_t kTitleFormat = 0x25;
 constexpr std::uint32_t kTitleFont = 7;
 
 // The user name of the last log-on.
-const msvc6::String* StoredLoginName() { return ui::build::As<const msvc6::String>(g_config.get().String14()); }
+const msvc6::String* StoredLoginName() { return g_config.get().String14(); }
 
 }  // namespace
 

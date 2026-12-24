@@ -699,7 +699,7 @@ SPECS += [
          presets=clear_around_world, eax_mask=0),
     Spec("CGameData_SetSettlerAnimation", 0x0050e2c0, "thiscall", [below(0x8000), below(40)],
          presets=settler_animation_world,
-         globals=lambda rng, pool, args: [(0x007a8010, WORLD_BASE + GFX_OBJECT, 4)]),
+         globals=lambda rng, pool, args: [(0x007a8010, WORLD_BASE + GFX_OBJECT, 4)], eax_mask=0),
     Spec("CLogicThread_RemoveSettlerFromGroups", 0x005428e0, "fastcall",
          [anything, anything, id_with_noise(6), one_of(0, 1, 2, 5, 9, 10, 0x10001)], eax_mask=0,
          globals=remove_from_groups_globals, max_cases=500),

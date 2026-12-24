@@ -25,6 +25,7 @@
 #include "game/texts.h"
 #include "game/ui/member_test_kit.h"
 #include "hooks.h"
+#include "msvc6/crt_eh_vector.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
 
@@ -36,16 +37,12 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 // framework/win32_errors.cpp
 void __fastcall Win32_ThrowAssertmentFailed(const char* expression, const char* file, std::int32_t line);
+// logic/draw_data.cpp
+msvc6::String* __fastcall String_EmptyHighByteAllocator(msvc6::String* self, void* edx);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_eh_vector.cpp
-void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count,
-                                  void(__fastcall* ctor)(void* self, void* edx),
-                                  void(__fastcall* dtor)(void* self, void* edx));
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count,
-                                void(__fastcall* dtor)(void* self, void* edx));
 // msvc6/crt_heap.cpp
 std::uint32_t __cdecl Crt_OperatorDelete(void* block);
 }  // namespace s3re::msvc6
@@ -58,14 +55,16 @@ namespace pc {
 constexpr std::uint32_t kFree = 0xffffffffu;
 constexpr std::int32_t kNoFreeSlotLine = 0x908;
 constexpr std::uint32_t kStringBytes = 16;
-constexpr std::uint32_t kStringCount = 2;
-constexpr std::uint32_t kVectorConstruct = 0x0061ff7f;  // eh_vector_constructor_iterator (stdcall)
-constexpr std::uint32_t kVectorDestroy = 0x0061f18a;    // eh_vector_destructor_iterator (stdcall)
-S3RE_CODE_CONSTANT std::uint32_t kStringEmpty = S3RE_CODE(0x00523540, String_EmptyHighByteAllocator);      // std::string::string_empty
-S3RE_CODE_CONSTANT std::uint32_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // std::string::~string
+constexpr std::int32_t kStringCount = 2;
 constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmentFailed
 constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 }  // namespace pc
+
+// The strings' constructor and destructor as the array iterators take them.
+void __fastcall ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
+void __fastcall DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
+S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, ConstructString);  // std::string::string()
+S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);            // std::string::~string
 
 // The inlined assign(const char* s, n): _Grow(n, true), copy, _Eos.
 void AssignInline(msvc6::String* s, const char* text) {
@@ -91,11 +90,9 @@ void Temporary(msvc6::String* s, std::uint8_t allocator, const char* text) {
 // answer) when `waiting` is set, else nothing.
 void __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uint32_t player,
                                                      std::uint32_t waiting) {
-    using VectorConstructFn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uint32_t, std::uint32_t);
-    using VectorDestroyFn = std::uint32_t(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uint32_t);
     msvc6::String texts[pc::kStringCount];
-    S3RE_CALL_AS(pc::kVectorConstruct, msvc6::EhVector_Construct, VectorConstructFn)(
-        texts, pc::kStringBytes, pc::kStringCount, pc::kStringEmpty, pc::kStringDestroy);
+    msvc6::EhConstructObjects(texts, pc::kStringBytes, pc::kStringCount, S3RE_CALL(0x00523540, ConstructString),
+                              S3RE_CALL(0x00401b60, DestroyString));
     const auto allocator = static_cast<std::uint8_t>(player);
     {
         // 0x44abd6..0x44ac88: texts[0] = "" (the temporary released inline).
@@ -134,8 +131,7 @@ void __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uin
         S3RE_CALL(pc::kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kNoFreePrivateChat, texts::kLobbyDialogsFile,
                                                                  pc::kNoFreeSlotLine);
     }
-    S3RE_CALL_AS(pc::kVectorDestroy, msvc6::EhVector_Destroy, VectorDestroyFn)(
-        texts, pc::kStringBytes, pc::kStringCount, pc::kStringDestroy);
+    msvc6::EhDestroyObjects(texts, pc::kStringBytes, pc::kStringCount, S3RE_CALL(0x00401b60, DestroyString));
 }
 
 using OpenPrivateChatFn = std::uint32_t(__fastcall*)(CLobbyDialog* self, void* edx, std::uint32_t player,

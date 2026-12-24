@@ -10,14 +10,14 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall GetMemberDword18(void* self, void* edx);
+std::uint32_t __fastcall CException_GetCode(const s3re::game::framework::CException* self, void* edx);
 
 }  // namespace s3re::game
 
 namespace s3re::game::framework {
 
 __forceinline std::uint32_t CException::GetCode() const {
-    return S3RE_CALL(0x00613900, s3re::game::GetMemberDword18)(const_cast<CException*>(this), nullptr);
+    return S3RE_CALL(0x00613900, s3re::game::CException_GetCode)(this, nullptr);
 }
 
 }  // namespace s3re::game::framework

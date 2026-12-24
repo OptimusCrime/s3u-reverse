@@ -131,7 +131,7 @@ std::uint32_t __fastcall CDrawer_SetDisplayMode(CDrawer* self, void*, std::uint3
     if (hadSurfaces) {
         result = self->CreateSurfaces(1);
         if (g_drawThread.get() != nullptr) {
-            result = static_cast<framework::CGameDrawThread*>(g_drawThread.get())->RequestFullRedraw();
+            result = g_drawThread.get()->RequestFullRedraw();
         }
     }
     return result;
@@ -241,7 +241,7 @@ Outcome Run(const Case& c, bool change, SetDisplayModeFn set, ChangeDisplayModeF
     vtable[kSlotCreateSurfaces] = reinterpret_cast<void*>(&FakeSlot11);
     msvc6::StoreVtableWord(drawer, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(vtable)));
     static std::uint8_t drawThread[0x60];
-    g_drawThread = c.drawThread ? static_cast<void*>(drawThread) : nullptr;
+    g_drawThread = c.drawThread ? reinterpret_cast<framework::CGameDrawThread*>(drawThread) : nullptr;
     std::memcpy(&g_displayMode.get(), c.layout.data(), kLayoutBytes);
     g_layout7dfd58 = c.extra;
     g_logicStartState = c.startState;
@@ -304,7 +304,7 @@ void CompareDisplayMode(test::Context& ctx, bool change, SetDisplayModeFn set, C
     const std::int32_t savedExtra = g_layout7dfd58;
     const std::uint32_t savedStart = g_logicStartState;
     const std::int32_t savedFast = g_fastForwarding;
-    void* const savedThread = g_drawThread;
+    framework::CGameDrawThread* const savedThread = g_drawThread;
     for (int i = 0; i < cases; ++i) {
         Case c;
         c.drawer.resize(sizeof(CDrawer));

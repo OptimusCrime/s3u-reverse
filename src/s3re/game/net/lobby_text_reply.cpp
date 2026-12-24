@@ -127,7 +127,6 @@ std::uint32_t __fastcall Lobby_CLMMessage33_GetCount(framework::CLMGeneric* self
 const void* __fastcall Lobby_CLMUpdateGroup_GetUserDescriptionData(framework::CLMGeneric* self, void*);  // game/net/lobby_user_description_data.cpp
 const void* __fastcall Lobby_CLMMessage33_GetUserDescriptionData(framework::CLMGeneric* self, void*);
 void NoOp();                                                            // game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall GetMemberDword2C(void* self, void*);  // game/net/net_help_types.cpp
 void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* self, void*, void* result);  // game/net/lobby_socket_address.cpp
 void __fastcall DestroyStringMember14_450ae0(s3re::game::lobby::GroupRecord* self, void*);               // game/framework/string_members.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);               // game/net/lobby_socket_address.cpp

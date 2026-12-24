@@ -76,8 +76,8 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
-std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+std::uint16_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
+void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 
 namespace {
@@ -296,8 +296,8 @@ void __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std:
     Settler& record = world->settlers[settler];
     // The original reads the table twice.
     record.saved_animation = g_settlerAnimations[record.race + kind * kAnimationRaces];
-    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[record.race + kind * kAnimationRaces]) - 1;
-    record.saved_counter = static_cast<std::uint16_t>(frames);
+    record.saved_counter = static_cast<std::uint16_t>(
+        CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[record.race + kind * kAnimationRaces]) - 1);
 }
 
 S3RE_HOOK(0x0050cb20, CGameData_SpawnSettlersAround, decltype(&CGameData_SpawnSettlersAround), Original_CGameData_SpawnSettlersAround,

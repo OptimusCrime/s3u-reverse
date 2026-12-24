@@ -18,7 +18,7 @@ void __fastcall CAnnounceType_FreeData(s3re::game::net::CAnnounceType* self, voi
 std::uint32_t __fastcall CAnnounceType_IsAcknowledged(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
 std::uint32_t __fastcall CAnnounceType_Less(s3re::game::net::CAnnounceType* self, void* edx, s3re::game::net::CAnnounceType* other);
 std::uint32_t __fastcall CAnnounceType_Resends(s3re::game::net::CAnnounceType* self, void* edx, std::uint32_t player);
-std::uint32_t __fastcall GetMemberDword2C(void* self, void* edx);
+std::uint32_t __fastcall GetMemberDword2C(const s3re::game::net::CAnnounceType* self, void* edx);
 
 }  // namespace s3re::game
 
@@ -49,7 +49,7 @@ __forceinline std::uint32_t CAnnounceType::Resends(std::uint32_t player) {
     return S3RE_CALL(0x0049d8e0, s3re::game::CAnnounceType_Resends)(this, nullptr, player);
 }
 __forceinline std::uint32_t CAnnounceType::GetSentTime() const {
-    return S3RE_CALL(0x0049d8f0, s3re::game::GetMemberDword2C)(const_cast<CAnnounceType*>(this), nullptr);
+    return S3RE_CALL(0x0049d8f0, s3re::game::GetMemberDword2C)(this, nullptr);
 }
 
 }  // namespace s3re::game::net

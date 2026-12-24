@@ -18,11 +18,8 @@
 //     chunk 1 (+0x2658) is added. Then *isType1 = (+0x2660 == 1), *map =
 //     +0x2650, which is cleared.
 //   The combo selections come from 0x422110 (an adjustor thunk: +0x1c8,
-//   then 0x41f3a0). EAX: the `map` argument on the main path; with +0x2690
-//   set, AL = that flag and the rest of EAX the upper bytes of the SEH
-//   chain head the prologue loaded (a stack address); ours returns the
-//   flag zero-extended there. The callers (CGameSetupDialog 0x487988,
-//   0x487cb9) do not use EAX.
+//   then 0x41f3a0). No result: the callers (CGameSetupDialog 0x487988,
+//   0x487cb9) write EAX before they read it.
 
 #include "game/ui/controls_layout.h"
 #include "game/call.h"
@@ -85,13 +82,13 @@ std::int32_t Selection(CDropdown* combo) {
 // Purpose: Hands the map chosen in the map selection dialog (directory,
 // name, its type and the map file, with the random-map settings added for
 // a random map) back to the game setup dialog.
-std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
-                                                        std::uint8_t* isType1, fileformats::CMapFile** map) {
+void __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
+                                                std::uint8_t* isType1, fileformats::CMapFile** map) {
     auto* dialog = self;
     if (dialog->use_map2654 != 0) {
         *map = dialog->map2654;
         dialog->map2654 = nullptr;
-        return dialog->use_map2654;  // AL as the original's (header)
+        return;
     }
     msvc6::String_AssignSubstr(directory, nullptr, &dialog->directory, 0, msvc6::detail::Npos());
     msvc6::String_AssignSubstr(name, nullptr, &dialog->map_name, 0, msvc6::detail::Npos());
@@ -117,7 +114,6 @@ std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(CMapSelectDialog* self,
     *isType1 = dialog->map_info.kind == kMapTypeTyped1 ? 1 : 0;
     *map = dialog->map_file;
     dialog->map_file = nullptr;
-    return reinterpret_cast<std::uintptr_t>(map);
 }
 
 using GetSelectedMapFn = decltype(&CMapSelectDialog_GetSelectedMap);
@@ -206,14 +202,13 @@ void Compare(test::Context& ctx, GetSelectedMapFn ours, int cases) {
         auto* map = reinterpret_cast<fileformats::CMapFile**>(scene::SceneAt(kMapOut));
         scene::RunOptions options;
         options.seed = fill.Next64();
-        // With +0x2690 set only AL is defined (header).
-        const bool onlyAl = initial[kThis + 0x2690] != 0;
-        auto Eax = [&](std::uint32_t eax) { return onlyAl ? eax & 0xffu : scene::Norm(eax); };
         const scene::Result a = scene::Run(initial, options, [&] {
-            return Eax(Original_CMapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map));
+            Original_CMapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map);
+            return 0u;  // (no result)
         });
         const scene::Result b = scene::Run(initial, options, [&] {
-            return Eax(ours(self, nullptr, directory, name, isType1, map));
+            ours(self, nullptr, directory, name, isType1, map);
+            return 0u;
         });
         if (!scene::Same(ctx, a, b, 0xffffffffu, "CMapSelectDialog_GetSelectedMap", i)) {
             return;
@@ -222,14 +217,13 @@ void Compare(test::Context& ctx, GetSelectedMapFn ours, int cases) {
 }
 
 // Wrong: the limit of +0x2664 at 19.
-std::uint32_t __fastcall WrongGetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
-                                             std::uint8_t* isType1, fileformats::CMapFile** map) {
-    const std::uint32_t eax = CMapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map);
+void __fastcall WrongGetSelectedMap(CMapSelectDialog* self, void*, String* directory, String* name,
+                                    std::uint8_t* isType1, fileformats::CMapFile** map) {
+    CMapSelectDialog_GetSelectedMap(self, nullptr, directory, name, isType1, map);
     auto* dialog = self;
     if (dialog->map_info.slot_count == kMaxSlots) {
         dialog->map_info.slot_count = kMaxSlots - 1;
     }
-    return eax;
 }
 
 }  // namespace

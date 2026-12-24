@@ -142,7 +142,7 @@ void __fastcall GameSettings_Reset(GameSettings* self, void*) {
     netIds.capacity = 0;
     netIds.length = 0;
     self->local_net_id = kNoPlayer;
-    std::memcpy(self->game_guid, g_guidNull.get(), sizeof(self->game_guid));
+    std::memcpy(self->game_guid, &g_guidNull.get(), sizeof(self->game_guid));
     self->saved_tick = 0;
     self->saved_seed = 0;
     self->valueC8 = 0;

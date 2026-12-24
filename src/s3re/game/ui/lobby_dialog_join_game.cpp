@@ -95,7 +95,7 @@ void ShowTextMessage(CLobbyDialog* self, Dword id) {
 bool OwnPlayerHasNoId(CLobbyDialog* self) {
     msvc6::ObjectBytes<Player> player;
     const Player* const own = self->shared->lobby_client->GetOwnPlayer(player.get());
-    const bool none = S3RE_CALL(fn::kGetMember8, Folded_GetMember8)(own, nullptr) == 0;
+    const bool none = own->GetClan() == 0;
     player->Destroy();
     return none;
 }

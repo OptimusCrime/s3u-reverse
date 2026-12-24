@@ -150,7 +150,7 @@ void __fastcall AI_SetForestersWorking(const std::uint16_t* area, const std::uin
         if (building == nullptr || building->buildup != 0 || TypeOf(*building) != BuildingType::Forester) {
             continue;
         }
-        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&buildingId))) != *area) {
+        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(buildingId))) != *area) {
             continue;
         }
         const auto owner = static_cast<std::uint8_t>(*player);

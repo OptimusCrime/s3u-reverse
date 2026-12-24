@@ -116,7 +116,7 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
         }
         const std::uint32_t number = id;
         using BuildingAreaFn = std::uint32_t(__fastcall*)(const std::uint32_t* building);
-        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&number))) != area) {
+        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number))) != area) {
             continue;
         }
         switch (building->art) {  // jump tables 0x58e4e8 / 0x58e4d4

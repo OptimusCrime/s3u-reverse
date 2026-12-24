@@ -85,8 +85,7 @@
 //   BlockTile: if bit 0 of tile byte +0xa is set: clears it;
 //   CGameData::MergeTileByte10Regions if byte +0x10 is 0; JoinAreasAtTile
 //   if the area word is 0 and the owner byte +0x8 is not 0xff; then
-//   CGameData::AssignWord16RegionsAround. EAX = its EAX, or, if the tile was
-//   not blocked, x * 0x300 + the flag byte. ret 8.
+//   CGameData::AssignWord16RegionsAround. No caller reads EAX. ret 8.
 // CGameData::SetOwnerOfFreeTile (0x0051b5d0): (x, y, owner): only for a
 //   tile without owner (byte +0x8 == 0xff): owner byte = owner (low byte);
 //   then if the tile has no area, is not blocked and owner (32-bit) is not

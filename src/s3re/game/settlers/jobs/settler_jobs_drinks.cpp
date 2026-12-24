@@ -59,8 +59,8 @@ constexpr std::uint32_t kRingSize = 10000;      // tile_ring2
 
 // ------------------------------------------------------------------ helpers
 
-std::uint32_t Anim(SettlerContext& ctx, std::uint32_t animation) {
-    return ctx.world->SetSettlerAnimation(ctx.number, animation);
+void Anim(SettlerContext& ctx, std::uint32_t animation) {
+    ctx.world->SetSettlerAnimation(ctx.number, animation);
 }
 
 std::uint32_t CurrentTick() {

@@ -61,7 +61,7 @@ ui::CAnimatedButton::CAnimatedButton(const RECT* place, std::uint32_t isToggle, 
         return;
     }
     auto* const graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
-    frame = (graphics->SequenceFrameCount(sequence) & 0xffff) - 1;
+    frame = graphics->SequenceFrameCount(sequence) - 1;
 }
 
 extern "C" ui::CAnimatedButton* __fastcall CAnimatedButton_ConstructPart(

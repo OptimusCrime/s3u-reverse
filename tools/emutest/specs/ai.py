@@ -257,12 +257,12 @@ SPECS += [
     Spec("CComputerPlayer_DoomNoteId", 0x00551780, "thiscall", [anything], presets=list32_world),
     Spec("CComputerPlayer_DoomNoteOf", 0x00551760, "thiscall", [scratch(0)], presets=word8_record, eax_mask=0),
     Spec("AI_CEvaLand_ResetGrid", 0x00554070, "thiscall", [], eax_mask=0),
-    Spec("AI_TileCentre_554880", 0x00554880, "stdcall", [anything, anything, scratch(0), scratch(1)]),
+    Spec("AI_TileCentre_554880", 0x00554880, "fastcall", [anything, anything, anything, anything, scratch(0), scratch(1)]),
     # Callers use AX; off the map the upper half is the caller's EAX.
     Spec("AI_TileOwner", 0x00599570, "fastcall", [scratch(0), scratch(1)], eax_mask=0xFFFF,
          presets=tile_words, globals=ai_small_map),
-    Spec("AI_CellCentreOwner", 0x00554850, "stdcall",
-         [small_with_noise(0, 9), small_with_noise(0, 9)], globals=ai_small_map),
+    Spec("AI_CellCentreOwner", 0x00554850, "fastcall",
+         [anything, anything, small_with_noise(0, 9), small_with_noise(0, 9)], globals=ai_small_map),
     Spec("AI_CEvaLand_GridCellOfTile", 0x00554770, "thiscall", [anything, anything], presets=grid_world),
     Spec("AI_BuildingIfUsed_58e1c0", 0x0058e1c0, "fastcall", [small_with_noise(0, 64)],
          presets=building_count, globals=ai_world),
@@ -1123,7 +1123,7 @@ SPECS += [
          presets=near_buildings, globals=ai_world, max_cases=600),
     Spec("AI_NextGarrisonedMilitaryBuilding", 0x00571ee0, "fastcall",
          [lambda rng, pool: 0xFFFF if rng.random() < 0.1 else rng.randrange(45), with_noise(below(3))],
-         presets=near_buildings, globals=ai_world, max_cases=600),
+         presets=near_buildings, globals=ai_world, max_cases=600, eax_mask=0xFFFF),
     Spec("AI_CheckBasicEconomy", 0x005720c0, "fastcall", [scratch(0), anything, scratch(1)],
          presets=basic_economy, globals=ai_world),
     Spec("AI_ResetUnitGroup", 0x005930f0, "stdcall", [below(20), below(10)], eax_mask=0),
@@ -1225,7 +1225,8 @@ SPECS += [
     # elements from end to end (cmp edx, edx; je), i.e. never.
     Spec("AI_Army_Reset", 0x00591e00, "thiscall", [], globals=army_hunter_vectors, exempt_blocks=(0x591e6e,),
          max_cases=200),
-    Spec("AI_CountNodeBuildingsByType", 0x00572420, "fastcall", [scratch(0), scratch(1)],
+    # EAX is left over (its two callers, 0x554b56 and 0x555805, overwrite it).
+    Spec("AI_CountNodeBuildingsByType", 0x00572420, "fastcall", [scratch(0), scratch(1)], eax_mask=0,
          presets=node_buildings, globals=node_buildings_globals, max_cases=600),
     Spec("AI_WrappedPos_Construct", 0x00597070, "thiscall", [], presets=wrapped_pos),
     Spec("AI_WrappedPos_ConstructXywh", 0x00597090, "thiscall",
@@ -1236,7 +1237,7 @@ SPECS += [
     # EAX is left over from the step's arithmetic; the callers don't use it.
     Spec("AI_WrappedPos_Step", 0x00597110, "thiscall", [with_noise(below(8))], presets=wrapped_pos, eax_mask=0),
     Spec("AI_WrappedPos_Distance", 0x005971f0, "thiscall", [grid_coordinate, grid_coordinate],
-         presets=wrapped_pos),
+         presets=wrapped_pos, eax_mask=0xFFFF),
     Spec("AI_WrappedPos_Wrap", 0x00597250, "thiscall", [], presets=wrapped_pos),
     Spec("AI_WrappedPos_WrapCoords", 0x00597260, "thiscall", [scratch(0), scratch(1)], presets=wrapped_pos),
     Spec("AI_WrappedPos_Advance", 0x00597300, "thiscall", [with_noise(below(8)), with_noise(below(40))],
@@ -1505,7 +1506,8 @@ SPECS += [
          presets=resource_ring_tiles, globals=ai_small_map_world, max_cases=600),
     Spec("AI_IsFarmLand", 0x0059a720, "fastcall", [scratch(0), scratch(1), scratch(2)], presets=farm_land,
          globals=farm_land_globals),
-    Spec("AI_NextSparseMapOffset", 0x0058a250, "fastcall", [scratch(0), anything, scratch(1), scratch(2)],
+    # EAX is left over (its one caller, 0x595179, overwrites it).
+    Spec("AI_NextSparseMapOffset", 0x0058a250, "fastcall", [scratch(0), anything, scratch(1), scratch(2)], eax_mask=0,
          presets=sparse_index, globals=ai_map_world),
     Spec("AI_Army_GroupFightingShareAbove", 0x00593040, "thiscall", [below(20), below(10), fighting_percent],
          presets=fighting_group, globals=ai_map_world, max_cases=1000),
@@ -1644,16 +1646,18 @@ SPECS += [
     # The military senders (`this` = the world's first bytes as the sender).
     Spec("AI_SendCastSpell", 0x00590990, "thiscall", [anything, below(32000), below(12, 0.1), anything, anything],
          globals=command_globals, callees=command_callees(with_address=True), eax_mask=0),
+    # (the callers of the next three and of 0x58e510 overwrite or pass on EAX; none reads it)
     Spec("AI_SendMoveSettler", 0x00590a30, "thiscall", [anything, anything, anything, anything],
-         globals=command_globals, callees=command_callees(with_address=True)),
+         globals=command_globals, callees=command_callees(with_address=True), eax_mask=0),
     Spec("AI_SendPatrolSettler", 0x00590af0, "thiscall", [anything, anything, anything, anything],
-         globals=command_globals, callees=command_callees(with_address=True)),
+         globals=command_globals, callees=command_callees(with_address=True), eax_mask=0),
     Spec("AI_QueueChangeGarrison", 0x00590bb0, "thiscall", [anything, anything, anything],
          globals=command_globals, callees=command_callees(with_address=True), eax_mask=0),
     Spec("AI_SendConvertCarriers", 0x00590c10, "thiscall", [anything, anything, anything, anything, anything],
          globals=command_globals, callees=command_callees(with_address=True), eax_mask=0),
     Spec("AI_SendMoveGroup", 0x00590c80, "thiscall", [below(20), below(10), anything, anything],
-         presets=move_group_world, globals=move_group_globals, callees=command_callees(with_address=True)),
+         presets=move_group_world, globals=move_group_globals, callees=command_callees(with_address=True),
+         eax_mask=0),
 ]
 
 # -- session 53: the battle-spell casters (ai_battle_spells.cpp) -----------
@@ -1665,14 +1669,14 @@ PLAYER_LISTS = 0x118A47C
 
 
 def spell_caster_world(rng, pool, args):
-    """A small map (size 40..80); the mage (args[1]) inside it; the first
+    """A small map (size 40..80); the mage (args[3]) inside it; the first
     500 map offsets small (+-12); the tiles around the mage hold settlers
     1..63 (or none) of the players 0..3 (or nobody) and of soldier, bowman
     and other types; the player's unit groups 1..9 (0..5 members, sometimes
     an empty or negative length) of those settlers, with health near a third
     of the soldiers' start health in half the cases."""
     size = rng.randint(40, 80)
-    player, mage = args[0], args[1]
+    player, mage = args[2], args[3]
     x, y = rng.randrange(size), rng.randrange(size)
     record = SETTLERS + mage * SETTLER_BYTES
     fields = [(MAP_SIZE, size, 4), (record + 4, x, 2), (record + 6, y, 2)]
@@ -1710,8 +1714,8 @@ def spell_caster_globals(rng, pool, args):
 def spell_caster(name, address):
     # mage ids 0..63 and sometimes beyond (then the mage is not on the tiles'
     # list); SendCastSpell runs for real, with IsHost and Push probed.
-    return Spec(name, address, "stdcall",
-                [below(4), below(SPELL_TEST_SETTLERS + 40), between(-1, 9), between(-1, 6)],
+    return Spec(name, address, "fastcall",
+                [anything, anything, below(4), below(SPELL_TEST_SETTLERS + 40), between(-1, 9), between(-1, 6)],
                 eax_mask=0, presets=spell_caster_world, globals=spell_caster_globals,
                 callees=command_callees(with_address=True), max_cases=600)
 
@@ -3358,7 +3362,7 @@ def prioritize_site_globals(rng, pool, args):
 
 SPECS += [
     Spec("AI_SendPrioritizeSite", 0x0058e510, "fastcall", [scratch(0), scratch(1)],
-         presets=prioritize_site_world, globals=prioritize_site_globals, callees=command_callees(())),
+         presets=prioritize_site_world, globals=prioritize_site_globals, callees=command_callees(()), eax_mask=0),
 ]
 
 
@@ -3571,7 +3575,7 @@ SPECS += [
 # The agent / note at world +0 (ECX = the world).
 
 SPECS += [
-    Spec(name, address, "thiscall", [scratch(0)])
+    Spec(name, address, "thiscall", [scratch(0)], eax_mask=0xFFFF)
     for name, address in (("T_DO_BUILD_HOUSE_AGENT_GetNoteTypes", 0x005654c0),
                           ("HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes", 0x00576500),
                           ("HOUSE_REQUEST_AGENT_GetNoteTypes", 0x005787b0),

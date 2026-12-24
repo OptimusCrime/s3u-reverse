@@ -56,10 +56,10 @@ using gfx::CGraphicsData;
 
 }  // namespace
 
-using SequenceFrameCountFn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
+using SequenceFrameCountFn = std::uint16_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 
 std::uint32_t __stdcall Render_PackColour(std::uint32_t c1, std::uint32_t c2, std::uint32_t c3);
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
+std::uint16_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 s3re::game::gfx::GfxDword* __fastcall GfxDword_Construct(s3re::game::gfx::GfxDword* self, void* edx, const std::uint8_t* value);
 s3re::game::gfx::Point16* __fastcall Point16_Construct(s3re::game::gfx::Point16* self, void* edx, std::uint32_t x, std::uint32_t y);
 DrawExtraSprite* __fastcall LogicRecord24_Construct(DrawExtraSprite* self, void* edx);
@@ -81,14 +81,14 @@ S3RE_HOOK(0x005fad20, CGraphicsData_SequenceFrameCount, decltype(&CGraphicsData_
 
 // Purpose: The number of frames of an animation (group and index) in the
 // loaded graphics, e.g. how long a settler's animation runs.
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id) {
+std::uint16_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* /*edx*/, std::uint32_t id) {
     const std::uint32_t group = id >> 16;
     const std::uint32_t index = id & 0xffff;
     const CGraphicsData* const gfx = self;
     const std::uint8_t* const view = gfx->views[group];
     const std::uint32_t entry = gfx->sequenceTables[group]->sequences[index];
-    // (EAX: the view's upper half stays above the 16-bit count)
-    return (reinterpret_cast<std::uintptr_t>(view) & 0xffff0000u) | *AtFileOffset<std::uint16_t>(view, entry);
+    // (AX: none of the six callers reads the upper half)
+    return *AtFileOffset<std::uint16_t>(view, entry);
 }
 
 using SetDwordFn = decltype(&GfxDword_Construct);
@@ -244,7 +244,7 @@ void CompareGraphics(test::Context& ctx, const GraphicsFunctions& candidate, int
             static_assert(sizeof(object) >= offsetof(CGraphicsData, sequenceTables) + 0xb0 * 4);
             auto* const table = reinterpret_cast<gfx::SequenceTable*>(data);
             reinterpret_cast<CGraphicsData*>(object)->sequenceTables[group] = table;
-            // Any offset (its upper half shows in EAX); the entry points so
+            // Any offset; the entry points so
             // that entry + offset lands in the buffer.
             const std::uint32_t offset = ctx.rng().Next32();
             reinterpret_cast<CGraphicsData*>(object)->views[group] =

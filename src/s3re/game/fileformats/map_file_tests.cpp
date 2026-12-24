@@ -31,8 +31,8 @@ std::uint32_t __fastcall CMapFile_GetError(CMapFile* self, void* edx);
 std::uint32_t __fastcall CMapFile_GetChecksum(CMapFile* self, void* edx);
 ChunkHeader* __fastcall CMapFile_GetChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
 std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
-std::uint32_t __fastcall CMapFile_AddChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                           const ChunkHeader* data);
+void __fastcall CMapFile_AddChunk(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
+                                  const ChunkHeader* data);
 
 using StreamHasErrorHookFn = bool(__fastcall*)(CMapFileStream* self, void* edx);
 using MapFileVoidFn = void(__fastcall*)(CMapFile* self, void* edx);
@@ -40,8 +40,8 @@ using MapFileGetterFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx);
 using GetChunkFn = ChunkHeader*(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex);
 using ReleaseChunkFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type,
                                                   std::uint32_t subIndex);
-using AddChunkFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                              const ChunkHeader* data);
+using AddChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
+                                     const ChunkHeader* data);
 extern StreamHasErrorHookFn Original_CMapFileStream_HasError;
 extern MapFileVoidFn Original_CMapFile_SetMemoryOnly;
 extern MapFileGetterFn Original_CMapFile_GetError;
@@ -171,12 +171,10 @@ void CompareOperation(test::Context& ctx, CMapFile* a, CMapFile* b, const ChunkF
         S3RE_EXPECT(afterA == RandomState::Save());
     } else if (op < 19) {
         const std::vector<std::uint8_t> data = RandomChunkData(rng);
-        const std::uint32_t eaxA = original.addChunk(a, nullptr, type, sub, reinterpret_cast<const ChunkHeader*>(data.data()));
-        resultA = DescribeResult(a, eaxA);
+        original.addChunk(a, nullptr, type, sub, reinterpret_cast<const ChunkHeader*>(data.data()));
         const RandomState afterA = RandomState::Save();
         before.Restore();
-        const std::uint32_t eaxB = ours.addChunk(b, nullptr, type, sub, reinterpret_cast<const ChunkHeader*>(data.data()));
-        resultB = DescribeResult(b, eaxB);
+        ours.addChunk(b, nullptr, type, sub, reinterpret_cast<const ChunkHeader*>(data.data()));
         S3RE_EXPECT(afterA == RandomState::Save());
     } else {
         original.setMemoryOnly(a, nullptr);

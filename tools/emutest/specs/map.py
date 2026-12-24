@@ -306,7 +306,7 @@ SPECS += [
          max_cases=400),
     # batch 15
     Spec("CGameData_AssignWord16RegionsAround", 0x0051c0f0, "thiscall", [between(3, 12), between(3, 12)],
-         presets=region_assignment, max_cases=400),
+         presets=region_assignment, max_cases=400, eax_mask=0),
     Spec("CGameData_SplitTileWord16Region", 0x0051c1f0, "thiscall", [below(12), below(12)], eax_mask=0,
          presets=split_regions(0x16, 2, 0xe125e4, 0xe125e8, 0x2000, 0.1)),
     Spec("CGameData_SplitTileByte10Region", 0x0051caf0, "thiscall", [below(12), below(12)], eax_mask=0,
@@ -541,7 +541,7 @@ def free_tile_owner(rng, pool, args):
 
 SPECS += [
     Spec("CGameData_UnblockTile", 0x0051b770, "thiscall", [between(3, 8), between(3, 8)], presets=unblock_tile,
-         max_cases=300),
+         max_cases=300, eax_mask=0),
     Spec("CGameData_SetOwnerOfFreeTile", 0x0051b5d0, "thiscall",
          [between(1, 8), between(1, 8), lambda rng, pool: rng.choice([0, 1, 2, 0xff, 0x100, rng.getrandbits(32)])],
          presets=free_tile_owner, max_cases=400, eax_mask=0),

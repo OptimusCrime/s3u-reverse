@@ -22,6 +22,7 @@
 //   15. a tile without walk region is logged;
 //   16. the job becomes SeekOwnArea (172, 0xac), with a valid direction.
 
+#include "msvc6/leftover_register.h"
 #include "game/debug_log.h"
 #include "game/enums/settler_types.h"
 #include "game/enums/goods.h"
@@ -225,8 +226,9 @@ void LeaveWorkplace(CGameData* world, Settler& settler) {
 }
 
 // Step 11: jobs 76..79 drop their good and release the pile in word +0x22.
-// `savedGoods` is the original's frame dword for the pile's goods byte.
-void ReleasePileOfJobs76To79(CGameData* world, Settler& settler, std::uint32_t& savedGoods) {
+// The original keeps the pile's goods byte in a dword of its frame whose
+// upper bytes are ECX's (the world pointer) at entry.
+void ReleasePileOfJobs76To79(CGameData* world, Settler& settler) {
     if (CarriedGood(settler) != Value(Good::Nothing)) {
         CGameData_DropGoodNear(world, nullptr, CarriedGood(settler), 1, settler.x, settler.y);
         CGameData_SubtractPlayerCounter(world, nullptr, settler.owner, CarriedGood(settler), 1);
@@ -244,7 +246,7 @@ void ReleasePileOfJobs76To79(CGameData* world, Settler& settler, std::uint32_t& 
     // The pile is empty and nothing comes: it is freed, then gets the goods
     // type of its building's pile again (unless that has none).
     const std::uint32_t buildingGood = CGameData_PileNeighbourBuildingByteE(world, nullptr, pileNumber);
-    savedGoods = (savedGoods & 0xffffff00u) | (buildingGood & 0xff);
+    const std::uint32_t savedGoods = msvc6::ByteOverLeftover(world, static_cast<std::uint8_t>(buildingGood));
     CGameData_MakePileEmpty(world, nullptr, pileNumber);
     if ((buildingGood & 0xff) != Value(Good::Empty)) {
         CGameData_SetPileGood(world, nullptr, pileNumber, savedGoods);
@@ -285,9 +287,6 @@ using SettlerFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::u
 // dropped, and the settler becomes idle.
 void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint32_t settlerNumber) {
     Settler& settler = world->settlers[settlerNumber];
-    // The original keeps one dword of its frame for the goods byte of
-    // step 11; its upper bytes are ECX's (the world pointer) at entry.
-    std::uint32_t savedGoods = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
 
     // 1. Units waiting in their player's idle list (head per settler type;
     // for owner 0xff past the players, as the original's arithmetic does).
@@ -366,7 +365,7 @@ void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint3
     // 11.
     if (IsOneOf(settler.job, {Job::CarrierWalkToSourcePile, Job::CarrierAtSourcePile,
                               Job::CarrierWalkToTargetPile, Job::CarrierAtTargetPile})) {
-        ReleasePileOfJobs76To79(world, settler, savedGoods);
+        ReleasePileOfJobs76To79(world, settler);
     }
     // 12. Before the pick-up the good is the ordered one (+0x1a), after it
     // the carried one (+0x15).

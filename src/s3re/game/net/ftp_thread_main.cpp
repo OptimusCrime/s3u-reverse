@@ -106,15 +106,13 @@ framework::CFTPSession* __fastcall Win32_CInternetConnection_FTPConnect(s3re::ga
                                                       std::uint32_t flags);  // game/framework/win32_internet.cpp
 std::uint32_t __fastcall WCValOrderedVector_String_IndexCheck(::s3re::watcom::VectorBase* self, void*,
                                                               std::int32_t index);  // game/ui/ui_list_vectors.cpp
-std::uint32_t __fastcall Folded_GetMember4(void* self, void*);              // game/framework/folded_getters.cpp
 std::uint32_t __fastcall Win32_CInternetConnection_Open(s3re::game::framework::CInternetHandle* self, void*, const char* agent,
                                                         std::uint32_t accessType, const char* proxy,
                                                         const char* proxyBypass,
                                                         std::uint32_t flags);  // game/framework/win32_internet.cpp
-std::uint32_t __fastcall GetMemberDword10(void* self, void*);                  // game/framework/folded_getters.cpp
-std::uint32_t __fastcall GetMemberDword18(void* self, void*);  // game/framework/win32_exception_copies.cpp
+std::uint32_t __fastcall CFTPSession_BytesReceived(const framework::CFTPSession* self, void*);                  // game/framework/folded_getters.cpp
 ::s3re::msvc6::String* __fastcall GetMemberString1c(
-    void* self, void*, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
+    const framework::CHResult* self, void*, ::s3re::msvc6::String* result);  // game/framework/win32_exception_copies.cpp
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 const char* __fastcall String_CStr(const ::s3re::msvc6::String* self, void*);  // msvc6/string_search.cpp
@@ -503,7 +501,7 @@ void Body(Frame& f) {
     GameDebugLog(texts::kFtpSessionOpened);
 
     for (std::uint32_t i = 0; i < t->files.length; ++i) {
-        t->progress += S3RE_CALL(kSessionDword10, GetMemberDword10)(&t->session, nullptr);
+        t->progress += S3RE_CALL(kSessionDword10, CFTPSession_BytesReceived)(&t->session, nullptr);
         if (t->owner == 0) {
             Assign(&f.file, FileName(t, i));
         } else {
@@ -527,7 +525,7 @@ void Body(Frame& f) {
 
 // 0x465fee..0x46610c: the catch block (states 48..54); the message
 // temporary is `copy`.
-void OnError(Frame& f, framework::CException* caught) {
+void OnError(Frame& f, framework::CHResult* caught) {
     CFTPThread* const t = f.thread;
     String* const message = &f.copy;
     int state = 48;
@@ -577,7 +575,7 @@ void TryBody(Frame& f) {
             }
         }
     } __except (CatchCHResult(GetExceptionInformation()->ExceptionRecord, &caught)) {
-        OnError(f, static_cast<framework::CException*>(caught));
+        OnError(f, static_cast<framework::CHResult*>(caught));
     }
 }
 

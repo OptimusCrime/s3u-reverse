@@ -49,7 +49,7 @@
 
 // The functions called here.
 namespace s3re::game {
-s3re::msvc6::String* __fastcall GetMemberString1c(void* self, void*, s3re::msvc6::String* result);  // 0x613910
+s3re::msvc6::String* __fastcall LobbyPlayer_GetText1c(const lobby::Player* self, void*, s3re::msvc6::String* result);  // 0x613910
 }  // namespace s3re::game
 namespace s3re::msvc6 {
 struct String;
@@ -158,7 +158,7 @@ void FillPlayers(CLobbyDialog* self) {
         }
         {
             String extra;
-            list.SetCellText(i, 1, S3RE_CALL(rf::kPlayerString1c, GetMemberString1c)(PlayerAt(self, i), nullptr, &extra));
+            list.SetCellText(i, 1, S3RE_CALL(rf::kPlayerString1c, LobbyPlayer_GetText1c)(PlayerAt(self, i), nullptr, &extra));
             EraseAndTidy(&extra);
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
@@ -167,7 +167,7 @@ void FillPlayers(CLobbyDialog* self) {
         }
         if ((PlayerAt(self, i)->GetUnk50() & 1) != 0) {
             String extra;
-            const String* const got = S3RE_CALL(rf::kPlayerString1c, GetMemberString1c)(PlayerAt(self, i), nullptr, &extra);
+            const String* const got = S3RE_CALL(rf::kPlayerString1c, LobbyPlayer_GetText1c)(PlayerAt(self, i), nullptr, &extra);
             const bool bb = S3RE_CALL(rf::kCompareText, msvc6::String_CompareText)(got, nullptr, texts::kBb.c_str()) == 0;
             EraseAndTidy(&extra);
             if (bb) {

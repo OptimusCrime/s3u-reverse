@@ -20,7 +20,7 @@
 //   ret 8.
 // CGameData::SetBuildingInputWord2A (0x004df2f0): (building, goods, value):
 //   sets the slot's word 2A to the low word of value; nothing if no slot.
-//   EAX (one caller tail-returns it) = world + building*0x3a. ret 0xc.
+//   ret 0xc (EAX = world + building*0x3a, which no caller reads).
 // CGameData::SetBuildingInputWord24 (0x004df3c0): the same for word 24.
 //   ret 0xc.
 //
@@ -35,15 +35,14 @@
 //   condition is 0, or amount is 0: puts the building at the head of the
 //   area's list for the goods (SetBuildingInputWord2A(building, goods, old
 //   head); head = building) and sets the amount (SetBuildingInputWord24).
-//   EAX (some callers use AL/the value) reproduced: the area number on the
-//   early returns, else SetBuildingInputWord24's EAX. ret 0x10.
+//   No caller reads EAX. ret 0x10.
 // CGameData::RemoveBuildingFromAreaRequests (0x004def80): (building): for
 //   finished harbours (0x21) and marketplaces (0x22), clears the 2 x 36 words at
 //   area +0x9a and +0xe2 that equal the building; for all others, unlinks
 //   the building from the area's 36 request lists (head or via the word 2A
 //   of its predecessor, BuildingInputWord2A/SetBuildingInputWord2A; the
-//   whole list is walked). EAX (two callers tail-return it) reproduced from
-//   the last step. ret 4.
+//   whole list is walked). EAX is a leftover: two callers (0x4dee20,
+//   0x4deec0) tail-return it, and none of theirs reads it. ret 4.
 // All thiscall (ECX = world).
 
 #include "game/debug_log.h"
@@ -105,8 +104,8 @@ std::uint32_t GetWord(CGameData* world, std::uint32_t building, std::uint32_t go
     return (record.*words)[slot];
 }
 
-std::uint32_t SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std::uint32_t value,
-                      InputWords words, const GameText& trouble) {
+void SetWord(CGameData* world, std::uint32_t building, std::uint32_t goods, std::uint32_t value, InputWords words,
+             const GameText& trouble) {
     Building& record = world->buildings[building];
     const int slot = InputSlot(record, goods);
     if (slot == kNoSlot) {
@@ -114,9 +113,6 @@ std::uint32_t SetWord(CGameData* world, std::uint32_t building, std::uint32_t go
     } else {
         (record.*words)[slot] = static_cast<std::uint16_t>(value);
     }
-    // world + building * 0x3a, computed in 32 bits as the original does.
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world)) +
-           building * static_cast<std::uint32_t>(sizeof(Building));
 }
 
 }  // namespace
@@ -146,9 +142,9 @@ void __fastcall CGameData_SetBuildingInputWord2A(CGameData* world, void*, std::u
 }
 
 // Purpose: Sets how many of one kind of goods a building has asked for.
-std::uint32_t __fastcall CGameData_SetBuildingInputWord24(CGameData* world, void*, std::uint32_t building,
-                                                          std::uint32_t goods, std::uint32_t value) {
-    return SetWord(world, building, goods, value, kWord24, texts::kIllegalGoodCheck4);
+void __fastcall CGameData_SetBuildingInputWord24(CGameData* world, void*, std::uint32_t building,
+                                                 std::uint32_t goods, std::uint32_t value) {
+    SetWord(world, building, goods, value, kWord24, texts::kIllegalGoodCheck4);
 }
 
 S3RE_HOOK(0x004df150, CGameData_BuildingInputWord2A, decltype(&CGameData_BuildingInputWord2A), Original_CGameData_BuildingInputWord2A,
@@ -179,33 +175,28 @@ std::uint16_t& RequestHead(CGameData* world, std::uint32_t area, std::uint32_t g
     return world->areas[area].requests_by_goods[goods];
 }
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 }  // namespace
 
 // Purpose: A building asks for goods: it is added to its area's list of buildings that want that kind of
 // goods, together with the amount. Carriers serve these lists.
-std::uint32_t __fastcall CGameData_AddBuildingGoodsRequest(CGameData* world, void*, std::uint32_t building,
-                                                           std::uint32_t goods, std::uint32_t amount,
-                                                           std::uint32_t condition) {
+void __fastcall CGameData_AddBuildingGoodsRequest(CGameData* world, void*, std::uint32_t building,
+                                                  std::uint32_t goods, std::uint32_t amount, std::uint32_t condition) {
     const std::uint32_t area = BuildingArea(world, building);
     if (condition != 0 && world->areas[area].condition_enabled[condition] == 0) {
-        return area;
+        return;
     }
     if (amount == 0) {
-        return area;
+        return;
     }
     std::uint16_t& head = RequestHead(world, area, goods);
     CGameData_SetBuildingInputWord2A(world, nullptr, building, goods, head);
     head = static_cast<std::uint16_t>(building);
-    return CGameData_SetBuildingInputWord24(world, nullptr, building, goods, amount);
+    CGameData_SetBuildingInputWord24(world, nullptr, building, goods, amount);
 }
 
 // Purpose: Takes a building off all of its area's 'wants goods' lists (a finished harbour or marketplace
 // off the area's two trade lists instead). Used when a building no longer needs goods or is removed.
-std::uint32_t __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void*, std::uint32_t building) {
+void __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void*, std::uint32_t building) {
     const std::uint32_t area = BuildingArea(world, building);
     const Building& record = world->buildings[building];
     const BuildingType type = TypeOf(record);
@@ -219,19 +210,14 @@ std::uint32_t __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* wor
                 }
             }
         }
-        // The address just past buildings_b (the original's last pointer).
-        return Address(areaRecord.buildings_b + kGoodsTypes);
+        return;
     }
-    std::uint32_t last = 0;
     for (std::uint32_t goods = 0; goods < kGoodsTypes; ++goods) {
         std::uint16_t& head = RequestHead(world, area, goods);
         std::uint32_t other = head;
         if (other == building) {
-            last = CGameData_BuildingInputWord2A(world, nullptr, building, goods);
-            head = static_cast<std::uint16_t>(last);
-        } else if (other == 0) {
-            last = Address(&head);
-        } else {
+            head = static_cast<std::uint16_t>(CGameData_BuildingInputWord2A(world, nullptr, building, goods));
+        } else if (other != 0) {
             do {
                 if (CGameData_BuildingInputWord2A(world, nullptr, other, goods) == building) {
                     CGameData_SetBuildingInputWord2A(world, nullptr, other, goods,
@@ -239,10 +225,8 @@ std::uint32_t __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* wor
                 }
                 other = CGameData_BuildingInputWord2A(world, nullptr, other, goods);
             } while (other != 0);
-            last = 0;
         }
     }
-    return last;
 }
 
 using AddRequestFn = decltype(&CGameData_AddBuildingGoodsRequest);
@@ -315,23 +299,15 @@ void CompareGet(test::Context& ctx, GetInputFn original, GetInputFn candidate, i
     worlds.Checkpoint(ctx);
 }
 
-std::uint32_t Relative(std::uint32_t value, CGameData* world) {
-    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
-        return 0;
-    }
-    return value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-}
-
 void CompareSet(test::Context& ctx, SetInputFn original, SetInputFn candidate, int cases) {
     test::WorldPair worlds(ctx, kTestWorld);
     for (int i = 0; i < cases; ++i) {
         std::uint32_t goods = 0;
         const std::uint32_t building = SetUpBuilding(ctx, worlds, goods);
         const std::uint32_t value = ctx.rng().Next32();
-        const std::uint32_t expected = Relative(original(worlds.original(), nullptr, building, goods, value), worlds.original());
-        const std::uint32_t actual = Relative(candidate(worlds.ours(), nullptr, building, goods, value), worlds.ours());
-        if (!S3RE_EXPECT_EQ(expected, actual) ||
-            !worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->buildings[building]; }) ||
+        original(worlds.original(), nullptr, building, goods, value);
+        candidate(worlds.ours(), nullptr, building, goods, value);
+        if (!worlds.SameField(ctx, [&](CGameData* w) -> auto& { return w->buildings[building]; }) ||
             ((i % 512 == 511) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: building %u, goods %u", i, building, goods);
             return;
@@ -354,7 +330,7 @@ S3RE_TEST(CGameData_BuildingInputWord24_MatchesOriginal) {
     CompareGet(ctx, Original_CGameData_BuildingInputWord24, &CGameData_BuildingInputWord24, 20000);
 }
 S3RE_TEST(CGameData_SetBuildingInputWord2A_MatchesOriginal) {
-    CompareSet(ctx, test::AnyFunction(Original_CGameData_SetBuildingInputWord2A), test::AnyFunction(&CGameData_SetBuildingInputWord2A), 20000);
+    CompareSet(ctx, Original_CGameData_SetBuildingInputWord2A, &CGameData_SetBuildingInputWord2A, 20000);
 }
 S3RE_TEST(CGameData_SetBuildingInputWord24_MatchesOriginal) {
     CompareSet(ctx, Original_CGameData_SetBuildingInputWord24, &CGameData_SetBuildingInputWord24, 20000);
@@ -411,20 +387,13 @@ void SetUpRequests(test::Context& ctx, test::WorldPair& worlds) {
     }
 }
 
-std::uint32_t RelativeToWorld(std::uint32_t value, CGameData* world) {
-    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
-        return 0;
-    }
-    const auto base = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-    return value >= base && value - base < kTestWorld ? value - base : value;
-}
-
 // Wrong: stops at the first match instead of walking the whole list.
-std::uint32_t __fastcall WrongRemoveBuildingFromAreaRequests(CGameData* world, void* edx, std::uint32_t building) {
+void __fastcall WrongRemoveBuildingFromAreaRequests(CGameData* world, void* edx, std::uint32_t building) {
     const Building& record = world->buildings[building];
     if ((TypeOf(record) == BuildingType::Marketplace || TypeOf(record) == BuildingType::Harbour) &&
         record.buildup == 0) {
-        return CGameData_RemoveBuildingFromAreaRequests(world, edx, building);
+        CGameData_RemoveBuildingFromAreaRequests(world, edx, building);
+        return;
     }
     // Clears the building's own link first: later predecessors keep pointing at it.
     for (std::uint32_t goods = 0; goods < kGoodsTypes; ++goods) {
@@ -432,7 +401,7 @@ std::uint32_t __fastcall WrongRemoveBuildingFromAreaRequests(CGameData* world, v
             CGameData_SetBuildingInputWord2A(world, edx, building, goods, 0);
         }
     }
-    return CGameData_RemoveBuildingFromAreaRequests(world, edx, building);
+    CGameData_RemoveBuildingFromAreaRequests(world, edx, building);
 }
 
 void CompareRemoveRequests(test::Context& ctx, RemoveRequestsFn candidate, int cases) {
@@ -442,12 +411,9 @@ void CompareRemoveRequests(test::Context& ctx, RemoveRequestsFn candidate, int c
             SetUpRequests(ctx, worlds);
         }
         const std::uint32_t building = 1 + ctx.rng().Below(kRequestBuildings - 1);
-        const std::uint32_t expected =
-            RelativeToWorld(Original_CGameData_RemoveBuildingFromAreaRequests(worlds.original(), nullptr, building),
-                            worlds.original());
-        const std::uint32_t actual = RelativeToWorld(candidate(worlds.ours(), nullptr, building), worlds.ours());
-        if (!S3RE_EXPECT_EQ(expected, actual) ||
-            !worlds.Same(ctx, offsetof(CGameData, areas), kRequestAreas * sizeof(Area)) ||
+        Original_CGameData_RemoveBuildingFromAreaRequests(worlds.original(), nullptr, building);
+        candidate(worlds.ours(), nullptr, building);
+        if (!worlds.Same(ctx, offsetof(CGameData, areas), kRequestAreas * sizeof(Area)) ||
             !worlds.Same(ctx, offsetof(CGameData, buildings), kRequestBuildings * sizeof(Building)) ||
             ((i % 16 == 15 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: building %u", i, building);
@@ -471,12 +437,9 @@ S3RE_TEST(CGameData_AddBuildingGoodsRequest_MatchesOriginal) {
         const std::uint32_t area = BuildingArea(worlds.original(), building);
         const auto enabled = static_cast<std::uint8_t>(ctx.rng().Below(2));
         worlds.Both([&](CGameData* w) { w->areas[area].condition_enabled[condition] = enabled; });
-        const std::uint32_t expected = RelativeToWorld(
-            Original_CGameData_AddBuildingGoodsRequest(worlds.original(), nullptr, building, goods, amount, condition),
-            worlds.original());
-        const std::uint32_t actual = RelativeToWorld(
-            CGameData_AddBuildingGoodsRequest(worlds.ours(), nullptr, building, goods, amount, condition), worlds.ours());
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 64 == 63) && !worlds.Checkpoint(ctx))) {
+        Original_CGameData_AddBuildingGoodsRequest(worlds.original(), nullptr, building, goods, amount, condition);
+        CGameData_AddBuildingGoodsRequest(worlds.ours(), nullptr, building, goods, amount, condition);
+        if ((i % 64 == 63) && !worlds.Checkpoint(ctx)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 63 before it)", i);
             return;
         }

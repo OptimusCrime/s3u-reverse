@@ -32,6 +32,7 @@
 #include "game/call.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
 #include "watcom/slist_test_stubs.h"
@@ -47,7 +48,7 @@
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
+void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 }  // namespace s3re::msvc6
 
 namespace s3re::watcom {
@@ -72,22 +73,20 @@ void __fastcall DirectX_CGameThread_Destroy(s3re::game::framework::CWin32Handle*
 
 namespace {
 
-constexpr std::uintptr_t kVectorDestructorIterator = 0x0061f18a;  // CRT `eh vector destructor iterator` (stdcall)
-S3RE_CODE_CONSTANT std::uintptr_t kMessageLineDestroy = S3RE_CODE(0x00409a50, WString_Destroy);
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);              // std::string::~string
 constexpr std::uintptr_t kLogicThreadDestroy = 0x0053c7d0;
 constexpr std::uintptr_t kOperatorDelete = 0x0061e4ef;
 
-constexpr std::uint32_t kMessageLines = 20;
-constexpr std::uint32_t kSaveSlotCaptions = 16;
+constexpr std::int32_t kMessageLines = 20;
+constexpr std::int32_t kSaveSlotCaptions = 16;
 
 // Offsets relative to self (= the object + 4).
 
 
-void DestroyArray(void* first, std::uint32_t size, std::uint32_t count, std::uintptr_t destructor) {
-    using Fn = void(__stdcall*)(void*, std::uint32_t, std::uint32_t, std::uintptr_t);
-    S3RE_CALL_AS(kVectorDestructorIterator, msvc6::EhVector_Destroy, Fn)(first, size, count, destructor);
-}
+// The strings' destructors as the array iterator takes them.
+void __fastcall DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
+void __fastcall DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
+S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);  // std::string::~string
+S3RE_FOLDED(0x00409a50, msvc6::WString_Destroy, DestroyMessageLine);
 
 // The chat input's std::wstring, destroyed as the original inlines it.
 void DestroyChatText(msvc6::WString& text) {
@@ -123,10 +122,10 @@ CLogicThread::~CLogicThread() noexcept(false) {
     if (world != nullptr) {
         framework::DestructorOf(world).DeletingDestructor(1);
     }
-    DestroyArray(messages, sizeof(MessageLine), kMessageLines, kMessageLineDestroy);
+    msvc6::EhDestroyObjects(messages, sizeof(MessageLine), kMessageLines, S3RE_CALL(0x00409a50, DestroyMessageLine));
     DestroyChatText(chat_text);
     watcom::DestroyInPlace(wait_set.get());
-    DestroyArray(save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, kStringDestroy);
+    msvc6::EhDestroyObjects(save_slot_captions, sizeof(msvc6::String), kSaveSlotCaptions, S3RE_CALL(0x00401b60, DestroyString));
 }
 
 // Purpose: The logic thread's deleting destructor (delete through the
@@ -159,6 +158,8 @@ S3RE_HOOK(0x0053c7a0, CLogicThread_DeletingDestroy, DeletingDestroyFn, Original_
 // ---------------------------------------------------------------------------
 
 namespace {
+
+constexpr std::uintptr_t kVectorDestructorIterator = 0x0061f18a;  // the CRT's iterator (msvc6/crt_eh_vector.h)
 
 constexpr std::uint32_t kChatText = 0x3f4;     // the std::wstring (allocator byte, then ptr, length, capacity)
 
