@@ -79,7 +79,7 @@ SkipLinks* NewStringNode(const SkipNonTempBase* self, const StringKeyVal* pair, 
     copy.len = 0;
     copy.res = 0;
     msvc6::String_AssignSubstr(&copy, nullptr, &pair->value, 0, kWholeString);
-    return &node->links;
+    return node->Links();
 }
 
 }  // namespace

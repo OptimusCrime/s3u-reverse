@@ -1562,7 +1562,7 @@ std::uint32_t __stdcall MessageListEquivalent(const void* a, const void* b);  //
 std::uint32_t __fastcall LobbyCFunctor1_Invoke(s3re::game::ui::CFunctor1<s3re::game::ui::CScreenElement*, s3re::game::CLobbyDialog>* self, void*, s3re::game::ui::CScreenElement* sender);  // 0x44cd00 watcom/lobby_record_vectors.cpp
 std::uint32_t __stdcall SkipDictKeyEqual_4a6b00(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x4a6b00 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall SkipDictKeyLess_428100(const s3re::watcom::SkipLinks* node, const std::int32_t* key);  // 0x428100 watcom/vector_callbacks.cpp
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<std::uint32_t>* pair, std::int32_t level);  // 0x4a6d40 watcom/skiplist_nodes2.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_4a6d40(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<std::uint32_t>* pair, std::int32_t level);  // 0x4a6d40 watcom/skiplist_nodes2.cpp
 void __fastcall InitUpTo_4293d0(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x4293d0 watcom/vector_init.cpp
 void __fastcall InitUpTo_429040(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x429040 watcom/vector_init.cpp
 std::uint32_t __fastcall VectorFind_5df740(s3re::watcom::VectorBase* self, void*, const void* value, std::uint32_t, std::int32_t* index);  // 0x5df740 watcom/lobby_containers.cpp
@@ -1608,13 +1608,13 @@ std::uint32_t __stdcall VectorCallback_472340(s3re::game::net::CAcknowledgeType*
 std::uint32_t __stdcall VectorCallback_4722a0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);  // 0x4722a0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_4722c0(s3re::game::net::CAnnounceType* const* a, s3re::game::net::CAnnounceType* const* b);  // 0x4722c0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_472220(s3re::game::net::CRequestType* const* a, s3re::game::net::CRequestType* const* b);  // 0x472220 watcom/vector_callbacks.cpp
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level);  // 0x472c70 watcom/skiplist_nodes2.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_472c70(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::watcom::VectorBase>* pair, std::int32_t level);  // 0x472c70 watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall SkipDestroyNode_472dc0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x472dc0 watcom/skiplist_nodes.cpp
 std::uint32_t __stdcall VectorCallback_472180(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b);  // 0x472180 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall VectorCallback_4721a0(s3re::game::net::CExecuteType* const* a, s3re::game::net::CExecuteType* const* b);  // 0x4721a0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall SkipDictKeyEqual_4723c0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x4723c0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall SkipDictKeyLess_4723e0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x4723e0 watcom/vector_callbacks.cpp
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level);  // 0x472e60 watcom/skiplist_nodes2.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level);  // 0x472e60 watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x472eb0 watcom/skiplist_nodes.cpp
 std::uint32_t __fastcall SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node);  // 0x472400 watcom/skiplist_base.cpp
 std::uint32_t __stdcall ChunkDescriptionEquivalent(const s3re::watcom::GameChunkDescription* left, const s3re::watcom::GameChunkDescription* right);  // 0x499050 watcom/vector_callbacks.cpp
@@ -1654,7 +1654,7 @@ void __fastcall InitUpTo_60a0f0(s3re::watcom::VectorBase* self, void*, std::int3
 std::uint32_t __stdcall VectorCallback_609920(s3re::game::framework::CLMGeneric* a, const s3re::game::framework::CLMGeneric* b);  // 0x609920 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall SkipDictKeyEqual_6099e0(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x6099e0 watcom/vector_callbacks.cpp
 std::uint32_t __stdcall SkipDictKeyLess_609a00(const s3re::watcom::SkipLinks* node, const std::uint32_t* key);  // 0x609a00 watcom/vector_callbacks.cpp
-s3re::watcom::SkipLinks* __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, void* edx, const s3re::watcom::KeyValue<s3re::msvc6::ObjectBytes<s3re::game::framework::CLMMessageBlock>>* pair, std::int32_t level);  // 0x60a6d0 watcom/skiplist_nodes2.cpp
+s3re::watcom::SkipLinks* __fastcall SkipNewNode_60a6d0(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::msvc6::ObjectBytes<s3re::game::framework::CLMMessageBlock>>* pair, std::int32_t level);  // 0x60a6d0 watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall SkipDestroyNode_60a760(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x60a760 watcom/skiplist_nodes.cpp
 std::uint32_t __fastcall SkipInsert_609b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node);  // 0x609b90 watcom/skiplist_base.cpp
 void __fastcall InitUpTo_60ad90(s3re::watcom::VectorBase* self, void*, std::int32_t n);  // 0x60ad90 watcom/vector_init.cpp

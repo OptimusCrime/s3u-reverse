@@ -107,16 +107,19 @@ template <typename K, typename V>
 struct WCSkipListBase : WCSkipNonTempBase {
     using Pair = WCSkipListDictKeyVal<K, V>;
 
-    // A whole node: the pair, then the links.
-    struct Node {
-        Pair pair;
-        SkipLinks links;  // its level + 1 next pointers
-
-        // The node whose links these are (not null).
-        static Node* Of(SkipLinks* links) {
-            return reinterpret_cast<Node*>(reinterpret_cast<std::uint8_t*>(links) - offsetof(Node, links));
+    // A whole node: the pair, then the links (its level + 1 next pointers).
+    struct Node : SkipNodePair<Pair>, SkipLinks {
+        // The node whose links these are (not null: told to the compiler, which
+        // otherwise tests every cast to a derived class at another offset).
+        static const Node* Of(const SkipLinks* links) {
+            __assume(links != nullptr);
+            return static_cast<const Node*>(links);
         }
-        static const Node* Of(const SkipLinks* links) { return Of(const_cast<SkipLinks*>(links)); }
+        static Node* Of(SkipLinks* links) {
+            __assume(links != nullptr);
+            return static_cast<Node*>(links);
+        }
+        SkipLinks* Links() { return this; }
         static std::uint32_t Bytes(std::uint32_t nodeLevel) {
             return nodeLevel * sizeof(SkipLinks) + static_cast<std::uint32_t>(sizeof(Node));
         }
@@ -233,7 +236,7 @@ SkipLinks* WCSkipListBase<K, V>::NewNode(const void* pair, std::int32_t nodeLeve
     const auto* const from = static_cast<const Pair*>(pair);
     node->pair.key = from->key;
     DictionaryValue<V>::CopyIntoNode(node->pair.Value(), *from->Value(), node);
-    return &node->links;
+    return node->Links();
 }
 
 template <typename K, typename V>

@@ -10,9 +10,17 @@
 
 namespace s3re::watcom {
 
+struct SLink;
+
+// What every link starts with, whatever its value is. (Not packed: a link of a
+// bool is 8 bytes.)
+struct SLinkBase {
+    SLink* next;  // +0x00
+};
+
 #pragma pack(push, 1)
-struct SLink {
-    SLink* next;      // +0x00
+// A link with a value of four bytes; as SLink* any link of a list.
+struct SLink : SLinkBase {
     union {
         std::uint32_t data;  // +0x04 a value list's element
         void* element;       //       a pointer list's (WCPtrSList<T>)
