@@ -231,8 +231,8 @@ using SoundFileConstructFn = decltype(&DirectX_CSoundFile_Construct);
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_ConstructPart(framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
-framework::CAppNotActiveException* __fastcall DirectX_CAppNotActiveException_ConstructPart(framework::CAppNotActiveException* self, void* edx, const String* msg, std::uint32_t mostDerived) noexcept(false);
+framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_ConstructPart(framework::CDirectSoundException* self, S3RE_PART_EDX(void* edx) std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
+framework::CAppNotActiveException* __fastcall DirectX_CAppNotActiveException_ConstructPart(framework::CAppNotActiveException* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
 }
 
 S3RE_HOOK(0x005c2270, DirectX_CSoundFile_Construct, SoundFileConstructFn, Original_DirectX_CSoundFile_Construct,
@@ -345,13 +345,13 @@ S3RE_HOOK(0x005c15d0, DirectX_CDirectSoundException_Construct, DSExceptionConstr
 // Purpose: constructor of the exception a failed DirectSound call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectSoundException* __fastcall DirectX_CDirectSoundException_Construct(framework::CDirectSoundException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectSoundException_ConstructPart(self, edx, hr, where, mostDerived);
+    return DirectX_CDirectSoundException_ConstructPart(self, S3RE_PART_EDX(edx) hr, where, mostDerived);
 }
 
 framework::CDirectSoundException::CDirectSoundException(std::int32_t result_, const char* where_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectSoundException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
-    S3RE_PART_FUNCTION("@DirectX_CDirectSoundException_ConstructPart@20");
+    S3RE_PART_FUNCTION(DirectX_CDirectSoundException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCDirectSoundException);
     framework::DropDescription(this, S3RE_CALL(kExceptionDescribe, DirectX_CDirectSoundException_Describe));
 }
@@ -425,12 +425,12 @@ S3RE_HOOK(0x005b8890, DirectX_CAppNotActiveException_Construct, AppNotActiveCons
 // Purpose: constructor of the exception thrown when lost sound or surface
 // memory is to be restored while the game is not the active application.
 framework::CAppNotActiveException* __fastcall DirectX_CAppNotActiveException_Construct(framework::CAppNotActiveException* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return DirectX_CAppNotActiveException_ConstructPart(self, edx, msg, mostDerived);
+    return DirectX_CAppNotActiveException_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
 }
 
 framework::CAppNotActiveException::CAppNotActiveException(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCAppNotActiveException)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION("@DirectX_CAppNotActiveException_ConstructPart@16");
+    S3RE_PART_FUNCTION(DirectX_CAppNotActiveException_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(this, kCAppNotActiveException);
 }
 

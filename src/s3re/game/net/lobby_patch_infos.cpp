@@ -54,6 +54,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/net/lobby_frames.h"
 #include "game/net/lobby_handlers_test.h"
+#include "game/net/lobby_errors_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/net/socket_address.h"
 #include "game/texts.h"

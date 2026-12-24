@@ -166,7 +166,7 @@ CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
       title(Place{Scaled(0, 6, 200, 14)}, &kNoCaption, kTitleFont),
       list(Place{Scaled(4, 21, 196, 145)}, kListFlags, LineHeight(Element())),
       close_button(Scaled(0, 0, 800, 600), 0) {
-    S3RE_PART_FUNCTION("@CGameStatsDialog_ConstructPart@16");
+    S3RE_PART_FUNCTION(CGameStatsDialog_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameStatsDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCGameStatsDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCGameStatsDialog_element);
@@ -189,7 +189,7 @@ CGameStatsDialog::CGameStatsDialog(gfx::CGraphicsData* graphicsData)
     SetCancelButton(&close_button);
 }
 
-extern "C" CGameStatsDialog* __fastcall CGameStatsDialog_ConstructPart(CGameStatsDialog* self, void* edx,
+extern "C" CGameStatsDialog* __fastcall CGameStatsDialog_ConstructPart(CGameStatsDialog* self, S3RE_PART_EDX(void* edx)
                                                                        gfx::CGraphicsData* graphicsData,
                                                                        std::uint32_t mostDerived) noexcept(false);
 
@@ -200,7 +200,7 @@ extern "C" CGameStatsDialog* __fastcall CGameStatsDialog_ConstructPart(CGameStat
 CGameStatsDialog* __fastcall CGameStatsDialog_Construct(CGameStatsDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                         std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameStatsDialog_ConstructPart(dialog, nullptr, graphicsData, mostDerived);
+        return CGameStatsDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, mostDerived);
     });
 }
 

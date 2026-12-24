@@ -115,7 +115,7 @@ using ddraw::SurfaceDesc;
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-void* __cdecl Crt_memmove(void* to, const void* from, std::uint32_t n);  // msvc6/crt_strings.cpp
+void* __cdecl Crt_memmove(void* to, const void* from, std::size_t n);  // msvc6/crt_strings.cpp
 void __cdecl Std_Xlen();  // msvc6/std_xthrow.cpp
 }  // namespace s3re::msvc6
 

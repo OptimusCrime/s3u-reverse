@@ -139,7 +139,7 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
       search_functor(this, S3RE_CALL(0x0047df70, CConnectionDialog_OnSearchGames)),
       new_game_functor(this, S3RE_CALL(0x0047efd0, CConnectionDialog_OnNewGame)),
       join_functor(this, S3RE_CALL(0x0047f480, CConnectionDialog_OnJoinGame)) {
-    S3RE_PART_FUNCTION("@CConnectionDialog_ConstructPart@24");
+    S3RE_PART_FUNCTION(CConnectionDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCConnectionDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCConnectionDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCConnectionDialog_element);
@@ -196,7 +196,7 @@ CConnectionDialog::CConnectionDialog(gfx::CGraphicsData* graphicsData, menus::CD
     WakeNetThread(this);
 }
 
-extern "C" CConnectionDialog* __fastcall CConnectionDialog_ConstructPart(CConnectionDialog* self, void* edx,
+extern "C" CConnectionDialog* __fastcall CConnectionDialog_ConstructPart(CConnectionDialog* self, S3RE_PART_EDX(void* edx)
                                                                          gfx::CGraphicsData* graphicsData,
                                                                          menus::CDrawThread* drawThread,
                                                                          MenuSharedData* sharedData,
@@ -210,7 +210,7 @@ CConnectionDialog* __fastcall CConnectionDialog_Construct(CConnectionDialog* dia
                                                           menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                           std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CConnectionDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, sharedData, mostDerived);
+        return CConnectionDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, mostDerived);
     });
 }
 

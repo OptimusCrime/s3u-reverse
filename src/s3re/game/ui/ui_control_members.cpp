@@ -387,7 +387,7 @@ std::uint32_t __fastcall CUpDown_OnResized(ui::ElementThis<CUpDown>* self, void*
 
 // Releases the text; ~CControl follows.
 ui::CEditControl::~CEditControl() noexcept(false) {
-    S3RE_PART_FUNCTION("@CEditControl_DestroyPart@4");
+    S3RE_PART_FUNCTION(CEditControl_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(this, kCEditControl);
     S3RE_ORIGINAL_VTABLE(Element(), kCEditControl_element);
     if (text.ptr != nullptr) {

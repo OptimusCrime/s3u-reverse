@@ -57,9 +57,15 @@ inline void StoreVtableWord(void* memory, std::uint32_t vtable) {
 // or compare it as plain data (a T there would run T's constructor and
 // destructor itself; docs/virtual_classes_plan.md, "Tests and
 // devirtualization").
+// The bytes are 4-aligned as the original's; in 64 bits more when T needs it
+// (CStructuredException holds a CONTEXT, which is copied in 16-byte steps).
 template <typename T>
 struct ObjectBytes {
+#ifdef _WIN64
+    alignas(alignof(T) > 4 ? alignof(T) : 4) std::uint8_t bytes[sizeof(T)];
+#else
     alignas(4) std::uint8_t bytes[sizeof(T)];
+#endif
 
     T* get() { return reinterpret_cast<T*>(bytes); }
     const T* get() const { return reinterpret_cast<const T*>(bytes); }

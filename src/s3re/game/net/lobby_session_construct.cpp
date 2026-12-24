@@ -247,8 +247,14 @@ struct SessionConstructArgs {};
 
 LobbySession* __fastcall SessionConstructBody(LobbySession* self, std::uint8_t* frame, const SessionConstructArgs* args);
 
+#ifdef _WIN64
+LobbySession* __fastcall LobbyClient_CLobbySession_Construct(LobbySession* self, void*) {
+    return RunInFrame<0x34>(&SessionConstructBody, self, SessionConstructArgs{});
+}
+#else
 __declspec(naked) LobbySession* __fastcall LobbyClient_CLobbySession_Construct(LobbySession* /*self*/, void* /*edx*/)
     S3RE_FRAME_THUNK(SessionConstructBody, 0x34, 0)
+#endif  // _WIN64
 
 using SessionConstructFn = decltype(&LobbyClient_CLobbySession_Construct);
 

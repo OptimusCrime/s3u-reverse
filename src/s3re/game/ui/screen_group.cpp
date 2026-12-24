@@ -67,7 +67,7 @@ void ConstructStack(msvc6::ObjectBytes<Stack>& member, void (*destroy)(watcom::I
 // part is destroyed again when a later one throws (EH states 1..4).
 ui::CScreenGroup::CScreenGroup(const RECT* place)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreenGroup), place) {
-    S3RE_PART_FUNCTION("@CScreenGroup_ConstructPart@16");
+    S3RE_PART_FUNCTION(CScreenGroup_ConstructPart, 16);
     only_inside = 1;
     ::new (children.get()) ui::ChildVector();
     focus = nullptr;
@@ -92,7 +92,7 @@ ui::CScreenGroup::CScreenGroup(const RECT* place)
     children->exceptions = kGroupExceptions;
 }
 
-extern "C" ui::CScreenGroup* __fastcall CScreenGroup_ConstructPart(ui::CScreenGroup* self, void* edx, const RECT* place,
+extern "C" ui::CScreenGroup* __fastcall CScreenGroup_ConstructPart(ui::CScreenGroup* self, S3RE_PART_EDX(void* edx) const RECT* place,
                                                                    std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a group of UI elements (dialogs, list rows): no children
@@ -100,7 +100,7 @@ extern "C" ui::CScreenGroup* __fastcall CScreenGroup_ConstructPart(ui::CScreenGr
 s3re::game::ui::CScreenGroup* __fastcall CScreenGroup_Construct(ui::CScreenGroup* group, void*, const RECT* rect,
                                                  std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(group, mostDerived, KeptWords::kAll, [&] {
-        return CScreenGroup_ConstructPart(group, nullptr, rect, mostDerived);
+        return CScreenGroup_ConstructPart(group, S3RE_PART_EDX(nullptr) rect, mostDerived);
     });
 }
 

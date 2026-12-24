@@ -221,8 +221,8 @@ using TrivialCopyFn = decltype(&CTrace_CopyConstruct);
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CStructuredException* __fastcall Win32_CStructuredException_ConstructPart(framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived) noexcept(false);
-framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstructPart(framework::CStructuredException* self, void* edx, const framework::CStructuredException* other, std::uint32_t mostDerived) noexcept(false);
+framework::CStructuredException* __fastcall Win32_CStructuredException_ConstructPart(framework::CStructuredException* self, S3RE_PART_EDX(void* edx) std::uint32_t code, const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived) noexcept(false);
+framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstructPart(framework::CStructuredException* self, S3RE_PART_EDX(void* edx) const framework::CStructuredException* other, std::uint32_t mostDerived) noexcept(false);
 }
 
 S3RE_HOOK(0x00610380, Win32_TranslateStructuredException, TranslatorFn, Original_Win32_TranslateStructuredException,
@@ -253,13 +253,13 @@ void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_PO
 // "could not be specified", the code, copies of the record and the context;
 // also writes the crash report (errorlog.txt).
 framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived) {
-    return Win32_CStructuredException_ConstructPart(self, edx, code, pointers, mostDerived);
+    return Win32_CStructuredException_ConstructPart(self, S3RE_PART_EDX(edx) code, pointers, mostDerived);
 }
 
 framework::CStructuredException::CStructuredException(std::uint32_t code_, const EXCEPTION_POINTERS* pointers)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCStructuredException)), CRunTimeError(framework::TextMessage(texts::kCouldNotBeSpecified.c_str()).get()),
       code(code_), record(*pointers->ExceptionRecord), context(*pointers->ContextRecord) {
-    S3RE_PART_FUNCTION("@Win32_CStructuredException_ConstructPart@20");
+    S3RE_PART_FUNCTION(Win32_CStructuredException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCStructuredException);
     S3RE_CALL(kRecordExceptionInfo, thirdparty::Win32_RecordExceptionInfo)(pointers, texts::kStructuredExceptionTitle.c_str());
     framework::DropDescription(this, S3RE_CALL(kCStructuredExceptionDescribe, Win32_CStructuredException_Describe));
@@ -268,14 +268,14 @@ framework::CStructuredException::CStructuredException(std::uint32_t code_, const
 // Purpose: copies a structured exception (the compiler's copy for a catch
 // by value: the message, the code, the record and the context).
 framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(framework::CStructuredException* self, void* edx, const framework::CStructuredException* other, std::uint32_t mostDerived) {
-    Win32_CStructuredException_CopyConstructPart(self, edx, other, mostDerived);
+    Win32_CStructuredException_CopyConstructPart(self, S3RE_PART_EDX(edx) other, mostDerived);
     self->message.allocator = msvc6::AllocatorByteFrom(other);  // (the original reads the argument's slot)
     return self;
 }
 
 framework::CStructuredException::CStructuredException(const CStructuredException& other)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCStructuredException)), CRunTimeError(other), code(other.code), record(other.record), context(other.context) {
-    S3RE_PART_FUNCTION("@Win32_CStructuredException_CopyConstructPart@16");
+    S3RE_PART_FUNCTION(Win32_CStructuredException_CopyConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(this, kCStructuredException);
 }
 

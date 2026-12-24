@@ -492,7 +492,7 @@ void __cdecl png_set_pCAL(PngStruct* png, PngInfo* info, char* purpose, std::int
     info->pcal_X1 = x1;
     CopyStringTo(png, &info->pcal_units, units);
     info->pcal_params =
-        static_cast<char**>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, static_cast<std::uint32_t>(nparams) * 4 + 4));
+        static_cast<char**>(S3RE_CALL(calls::kPngMalloc, png_malloc)(png, (static_cast<std::uint32_t>(nparams) + 1) * sizeof(char*)));
     info->pcal_params[nparams] = nullptr;
     for (std::int32_t i = 0; i < nparams; ++i) {
         CopyStringTo(png, &info->pcal_params[i], params[i]);

@@ -22,16 +22,27 @@
 
 namespace s3re::msvc6 {
 
+// Purpose: an address as the 32-bit number the original has there. In 64
+// bits the low half without its top bit: in the original's address space
+// (2 GB) such a number is never negative, and a few places compare it.
+__forceinline std::uint32_t AddressBits(const void* address) noexcept {
+#ifdef _WIN64
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address)) & 0x7fffffffu;
+#else
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address));
+#endif
+}
+
 // Purpose: the register value the original leaves when it writes a byte
 // result into the low byte of a register that still holds `leftover`.
 __forceinline std::uint32_t ByteOverLeftover(const void* leftover, std::uint8_t low) noexcept {
-    return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(leftover)) & 0xffffff00u) | low;
+    return (AddressBits(leftover) & 0xffffff00u) | low;
 }
 
 // Purpose: the same for a 16-bit result (`mov ax, [x]`): printf's wide
 // character argument, read through the pointer that EAX still holds.
 __forceinline std::uint32_t WordOverLeftover(const void* leftover, std::uint16_t low) noexcept {
-    return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(leftover)) & 0xffff0000u) | low;
+    return (AddressBits(leftover) & 0xffff0000u) | low;
 }
 
 // Purpose: a whole register (or a stack slot the original reuses) that still
@@ -39,7 +50,7 @@ __forceinline std::uint32_t WordOverLeftover(const void* leftover, std::uint16_t
 // EAX not set, an out argument's local in the slot of `this` or an argument
 // (what an API that fails without writing it leaves there).
 __forceinline std::uint32_t PointerLeftover(const void* leftover) noexcept {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(leftover));
+    return AddressBits(leftover);
 }
 
 // Purpose: the other way round: a pointer variable that starts in a slot or
@@ -54,9 +65,15 @@ __forceinline T* LeftoverAs(std::uint32_t leftover) noexcept {
 }
 
 // Purpose: an address the original calculates with as a number: whether it
-// is aligned (the pixel loops), or below 0x80000000 (`(int)module > 0`).
+// is aligned (the pixel loops).
 __forceinline std::uint32_t AddressNumber(const void* address) noexcept {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address));
+    return AddressBits(address);
+}
+
+// Purpose: `(int)module > 0`: a module handle that is neither null nor
+// above 2 GB (in 64 bits no address is negative).
+__forceinline bool IsPositiveAddress(const void* address) noexcept {
+    return static_cast<std::intptr_t>(reinterpret_cast<std::uintptr_t>(address)) > 0;
 }
 
 }  // namespace s3re::msvc6

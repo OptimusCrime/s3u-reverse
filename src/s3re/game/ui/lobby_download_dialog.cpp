@@ -247,7 +247,7 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       button(nullptr),
       poll_functor(this, S3RE_CALL(0x0043d1e0, CDownloadDialog_OnPoll)),
       cancel_functor(this, S3RE_CALL(0x0043d1a0, ui::CDownloadDialog_Cancel)) {
-    S3RE_PART_FUNCTION("@CDownloadDialog_ConstructPart@24");
+    S3RE_PART_FUNCTION(CDownloadDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDownloadDialog_ScreenGroup);
     S3RE_ORIGINAL_VTABLE(this, kCDownloadDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCDownloadDialog_ScreenElement);
@@ -266,7 +266,7 @@ CDownloadDialog::CDownloadDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
 
 namespace s3re::game::ui {
 
-extern "C" CDownloadDialog* __fastcall CDownloadDialog_ConstructPart(CDownloadDialog* self, void* edx,
+extern "C" CDownloadDialog* __fastcall CDownloadDialog_ConstructPart(CDownloadDialog* self, S3RE_PART_EDX(void* edx)
                                                                      gfx::CGraphicsData* graphics,
                                                                      menus::CDrawThread* drawThread,
                                                                      MenuSharedData* sharedData,
@@ -280,7 +280,7 @@ s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(CDownloadDialo
                                                                   MenuSharedData* sharedData,
                                                                   std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CDownloadDialog_ConstructPart(dialog, nullptr, graphics, drawThread, sharedData, mostDerived);
+        return CDownloadDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, mostDerived);
     });
 }
 

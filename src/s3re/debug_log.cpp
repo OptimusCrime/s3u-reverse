@@ -109,22 +109,22 @@ bool Format(char* buffer, std::size_t size, const char* format, va_list args) {
 // Return-address candidates above our frame (dword before is a call rel32).
 // Stops at the end of the committed stack (a new thread's stack is short).
 // The direct build has no original code, so no such callers either.
-void LogCallers([[maybe_unused]] const std::uint32_t* stack) {
+void LogCallers([[maybe_unused]] const std::uintptr_t* stack) {
 #if !(defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS)
     MEMORY_BASIC_INFORMATION info{};
     if (VirtualQuery(stack, &info, sizeof(info)) == 0) {
         return;
     }
-    const auto end = reinterpret_cast<const std::uint32_t*>(
+    const auto end = reinterpret_cast<const std::uintptr_t*>(
         static_cast<const std::uint8_t*>(info.BaseAddress) + info.RegionSize);
     char text[160];
     int length = 0;
     int found = 0;
-    for (const std::uint32_t* slot = stack; slot < end && slot < stack + 64 && found < 4; ++slot) {
-        const std::uint32_t value = *slot;
+    for (const std::uintptr_t* slot = stack; slot < end && slot < stack + 64 && found < 4; ++slot) {
+        const std::uintptr_t value = *slot;
         if (value >= kGameCodeBegin + 5 && value < kGameCodeEnd &&
             *reinterpret_cast<const std::uint8_t*>(value - 5) == 0xE8) {  // noqa-style: x86 opcode bytes
-            length += std::snprintf(text + length, sizeof(text) - length, " %08x", value);
+            length += std::snprintf(text + length, sizeof(text) - length, " %08x", static_cast<unsigned>(value));
             ++found;
         }
     }
@@ -182,18 +182,18 @@ bool IsFoldedDestructorCall(std::uintptr_t site) {
     return false;
 }
 
-void LogMessageGuarded(const std::uint32_t* stack);
+void LogMessageGuarded(const std::uintptr_t* stack);
 
 // `stack` is ESP at entry: [0] return address, [1] format, [2...] arguments.
 // The original changes nothing, so the thread's last error (which the file
 // writes of the log could change) is kept as well.
-void __stdcall LogMessage(const std::uint32_t* stack) {
+void __stdcall LogMessage(const std::uintptr_t* stack) {
     const DWORD lastError = GetLastError();
     LogMessageGuarded(stack);
     SetLastError(lastError);
 }
 
-void LogMessageGuarded(const std::uint32_t* stack) {
+void LogMessageGuarded(const std::uintptr_t* stack) {
     const std::uintptr_t site = stack[0];
     const std::uintptr_t formatAddress = stack[1];
     if (IsFoldedDestructorCall(site)) {
@@ -207,7 +207,7 @@ void LogMessageGuarded(const std::uint32_t* stack) {
             call.count = kDebugLogCaptureArgs;
         }
         for (std::uint32_t i = 0; i < call.count; ++i) {
-            call.args[i] = stack[2 + i];
+            call.args[i] = static_cast<std::uint32_t>(stack[2 + i]);
         }
         g_capture->push_back(call);
     }
@@ -228,7 +228,7 @@ void LogMessageGuarded(const std::uint32_t* stack) {
     const char* format = reinterpret_cast<const char*>(formatAddress);
     char message[512];
     const bool ok = Format(message, sizeof(message), format,
-                           reinterpret_cast<va_list>(const_cast<std::uint32_t*>(stack + 2)));
+                           reinterpret_cast<va_list>(const_cast<std::uintptr_t*>(stack + 2)));
     if (fromGame) {
         S3RE_LOG("DebugLog from %08x: %s%s", static_cast<unsigned>(site),
                  ok ? message : "(could not format) ", ok ? "" : format);
@@ -254,6 +254,18 @@ void LogMessageGuarded(const std::uint32_t* stack) {
 // error), so no caller can notice it, whatever it assumes. It stays
 // installed in original mode (S3RE_HOOK_ALWAYS) for the log; since the
 // original's whole effect is returning, ours needs no call of it there.
+#ifdef _WIN64
+// (In 64 bits a variadic function keeps its first four arguments in the slots
+// its caller leaves above the return address, so the stack reads the same.)
+void __cdecl Hooked_DebugLog(const char* format, ...) {
+    va_list arguments;
+    va_start(arguments, format);
+    std::uintptr_t* const stack = reinterpret_cast<std::uintptr_t*>(arguments) - 2;
+    stack[1] = reinterpret_cast<std::uintptr_t>(format);
+    LogMessage(stack);
+    va_end(arguments);
+}
+#else
 __declspec(naked) void __cdecl Hooked_DebugLog(const char* /*format*/, ...) {
     __asm {
         pushfd
@@ -267,6 +279,7 @@ __declspec(naked) void __cdecl Hooked_DebugLog(const char* /*format*/, ...) {
         ret
     }
 }
+#endif
 
 S3RE_HOOK_ALWAYS(0x00428720, DebugLog, DebugLogFn, Original_DebugLog, Hooked_DebugLog);
 

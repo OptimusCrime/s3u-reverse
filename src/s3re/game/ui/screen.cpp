@@ -66,20 +66,20 @@ constexpr RECT kWholeScreen{0, 0, kScreenWidth, kScreenHeight};
 // Builds a screen: an 800 x 600 group with an empty message queue.
 ui::CScreen::CScreen()
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCScreen)), CScreenGroup(&kWholeScreen) {
-    S3RE_PART_FUNCTION("@CScreen_ConstructPart@12");
+    S3RE_PART_FUNCTION(CScreen_ConstructPart, 12);
     auto* const queue = ::new (messages.get()) watcom::WCQueue<Message>();
     S3RE_ORIGINAL_VTABLE(this, kCScreen);
     S3RE_ORIGINAL_VTABLE(Element(), kCScreen_element);
     queue->exceptions = kAllExceptions;
 }
 
-extern "C" ui::CScreen* __fastcall CScreen_ConstructPart(ui::CScreen* self, void* edx, std::uint32_t mostDerived) noexcept(false);
+extern "C" ui::CScreen* __fastcall CScreen_ConstructPart(ui::CScreen* self, S3RE_PART_EDX(void* edx) std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a screen (a whole menu page): an 800 x 600 group with an
 // empty message queue.
 s3re::game::ui::CScreen* __fastcall CScreen_Construct(ui::CScreen* screen, void*, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(screen, mostDerived, KeptWords::kAll,
-                                      [&] { return CScreen_ConstructPart(screen, nullptr, mostDerived); });
+                                      [&] { return CScreen_ConstructPart(screen, S3RE_PART_EDX(nullptr) mostDerived); });
 }
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of

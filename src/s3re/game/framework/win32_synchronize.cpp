@@ -395,6 +395,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_HasPendingMessage(const framework::
 
 // Purpose: constructor of the framework's critical section wrapper.
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/) {
+    static_assert(sizeof(*self) == sizeof(CRITICAL_SECTION));
     g_importInitializeCriticalSection.get()(self);
     return self;
 }

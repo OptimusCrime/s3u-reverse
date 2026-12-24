@@ -173,10 +173,17 @@ static_assert(sizeof(void*) != 4 || sizeof(LogonToServerArgs) == 0xc);
 
 std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
 
+#ifdef _WIN64
+std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, void*, const String* server,
+                                                                std::uint32_t a, std::uint32_t b) {
+    return RunInFrame(&LogonToServerBody, self, LogonToServerArgs{server, a, b});
+}
+#else
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(LobbyClient* /*self*/, void* /*edx*/,
                                                                                 const String* /*server*/,
                                                                                 std::uint32_t /*a*/, std::uint32_t /*b*/)
     S3RE_FRAME_THUNK(LogonToServerBody, 0x4c, 0xc)
+#endif  // _WIN64
 
 using LogonToServerFn = decltype(&LobbyClient_CLobbyClient_LogonToServer);
 S3RE_HOOK_NAKED(0x005dd090, LobbyClient_CLobbyClient_LogonToServer, LogonToServerFn,

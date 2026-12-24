@@ -103,7 +103,7 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
       third_button(Place{Scaled(55, 79, 80, 85)}, kThirdText, 0, kButtonGfx),
       ok_functor(this, S3RE_CALL(0x0043e510, CCreateGroupDialog_OnConfirm)),
       third_functor(this, S3RE_CALL(0x0043e770, CCreateGroupDialog_OnThirdButton)) {
-    S3RE_PART_FUNCTION("@CCreateGroupDialog_ConstructPart@20");
+    S3RE_PART_FUNCTION(CCreateGroupDialog_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreateGroupDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCreateGroupDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCreateGroupDialog_element);
@@ -132,7 +132,7 @@ CCreateGroupDialog::CCreateGroupDialog(gfx::CGraphicsData* graphicsData, menus::
 
 namespace s3re::game::ui {
 
-extern "C" CCreateGroupDialog* __fastcall CCreateGroupDialog_ConstructPart(CCreateGroupDialog* self, void* edx,
+extern "C" CCreateGroupDialog* __fastcall CCreateGroupDialog_ConstructPart(CCreateGroupDialog* self, S3RE_PART_EDX(void* edx)
                                                                            gfx::CGraphicsData* graphics,
                                                                            menus::CDrawThread* owner,
                                                                            std::uint32_t mostDerived) noexcept(false);
@@ -145,7 +145,7 @@ s3re::game::CCreateGroupDialog* __fastcall CCreateGroupDialog_Construct(CCreateG
                                                                         s3re::game::menus::CDrawThread* owner,
                                                                         std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCreateGroupDialog_ConstructPart(dialog, nullptr, graphics, owner, mostDerived);
+        return CCreateGroupDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, mostDerived);
     });
 }
 

@@ -280,7 +280,7 @@ void __fastcall CStaticSurface_Destroy(ui::CStaticSurface* control, void*) {
 // The cursor stands behind the start text; no length limit.
 ui::CEditControl::CEditControl(RECT place, const String* startText)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCEditControl), &place), CControl(place) {
-    S3RE_PART_FUNCTION("@CEditControl_ConstructPart@32");
+    S3RE_PART_FUNCTION(CEditControl_ConstructPart, 32);
     S3RE_ORIGINAL_VTABLE(this, kCEditControl);
     S3RE_ORIGINAL_VTABLE(Element(), kCEditControl_element);
     change_functor = nullptr;
@@ -297,7 +297,7 @@ ui::CEditControl::CEditControl(RECT place, const String* startText)
     max_length = kNone;
 }
 
-extern "C" ui::CEditControl* __fastcall CEditControl_ConstructPart(ui::CEditControl* self, void* edx, RECT place,
+extern "C" ui::CEditControl* __fastcall CEditControl_ConstructPart(ui::CEditControl* self, S3RE_PART_EDX(void* edx) RECT place,
                                                                    const String* startText,
                                                                    std::uint32_t mostDerived) noexcept(false);
 
@@ -306,7 +306,7 @@ extern "C" ui::CEditControl* __fastcall CEditControl_ConstructPart(ui::CEditCont
 // length limit.
 s3re::game::ui::CEditControl* __fastcall CEditControl_Construct(ui::CEditControl* control, void*, RECT rect, String text,
                                                  std::uint32_t mostDerived) {
-    framework::UndoOnUnwind([&] { CEditControl_ConstructPart(control, nullptr, rect, &text, mostDerived); },
+    framework::UndoOnUnwind([&] { CEditControl_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, &text, mostDerived); },
                             [&] { text.Destroy(); });  // state 0
     // The argument's inlined destructor, in state 3 (a throwing operator
     // delete frees it once more through _Tidy_free; the control stays built).
@@ -333,7 +333,7 @@ ui::CTextView::CTextView(const RECT* place, std::uint32_t flags)
       line_height(0),
       max_lines(kNone),
       word_wrap(static_cast<std::uint8_t>(~flags & 1)) {
-    S3RE_PART_FUNCTION("@CTextView_ConstructPart@20");
+    S3RE_PART_FUNCTION(CTextView_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCTextView_group);
     S3RE_ORIGINAL_VTABLE(this, kCTextView);
     S3RE_ORIGINAL_VTABLE(Element(), kCTextView_element);
@@ -353,7 +353,7 @@ ui::CTextView::CTextView(const RECT* place, std::uint32_t flags)
         [&] { text.Destroy(); });
 }
 
-extern "C" ui::CTextView* __fastcall CTextView_ConstructPart(ui::CTextView* self, void* edx, const RECT* place,
+extern "C" ui::CTextView* __fastcall CTextView_ConstructPart(ui::CTextView* self, S3RE_PART_EDX(void* edx) const RECT* place,
                                                              std::uint32_t flags,
                                                              std::uint32_t mostDerived) noexcept(false);
 
@@ -363,7 +363,7 @@ s3re::game::ui::CTextView* __fastcall CTextView_Construct(ui::CTextView* control
                                               std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
         return WithAllocatorByte(control, mostDerived,
-                                 [&] { CTextView_ConstructPart(control, nullptr, rect, flags, mostDerived); });
+                                 [&] { CTextView_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, flags, mostDerived); });
     });
 }
 
@@ -385,7 +385,7 @@ ui::CListBox::CListBox(RECT place, std::uint32_t flags)
       visible(0),
       selection(kNoSelection),
       max_items(kNone) {
-    S3RE_PART_FUNCTION("@CListBox_ConstructPart@32");
+    S3RE_PART_FUNCTION(CListBox_ConstructPart, 32);
     using namespace ui::gdi;  // NOLINT
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCListBox_group);
     S3RE_ORIGINAL_VTABLE(this, kCListBox);
@@ -415,7 +415,7 @@ ui::CListBox::CListBox(RECT place, std::uint32_t flags)
     UpdateLayout();
 }
 
-extern "C" ui::CListBox* __fastcall CListBox_ConstructPart(ui::CListBox* self, void* edx, RECT place,
+extern "C" ui::CListBox* __fastcall CListBox_ConstructPart(ui::CListBox* self, S3RE_PART_EDX(void* edx) RECT place,
                                                            std::uint32_t flags,
                                                            std::uint32_t mostDerived) noexcept(false);
 
@@ -424,7 +424,7 @@ extern "C" ui::CListBox* __fastcall CListBox_ConstructPart(ui::CListBox* self, v
 s3re::game::ui::CListBox* __fastcall CListBox_Construct(ui::CListBox* control, void*, RECT rect, std::uint32_t flags,
                                              std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CListBox_ConstructPart(control, nullptr, rect, flags, mostDerived);
+        return CListBox_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, flags, mostDerived);
     });
 }
 
@@ -442,7 +442,7 @@ CDropdown::CDropdown(const RECT* place)
       list_callback(this, S3RE_CALL(0x00422670, CDropdown_OnListSelect)),
       open(0),
       list_height(0) {
-    S3RE_PART_FUNCTION("@CDropdown_ConstructPart@16");
+    S3RE_PART_FUNCTION(CDropdown_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCDropdown_group);
     S3RE_ORIGINAL_VTABLE(this, kCDropdown);
     S3RE_ORIGINAL_VTABLE(Element(), kCDropdown_element);
@@ -457,7 +457,7 @@ CDropdown::CDropdown(const RECT* place)
     CScreenGroup::AddChild(arrow.Element());
 }
 
-extern "C" CDropdown* __fastcall CDropdown_ConstructPart(CDropdown* self, void* edx, const RECT* place,
+extern "C" CDropdown* __fastcall CDropdown_ConstructPart(CDropdown* self, S3RE_PART_EDX(void* edx) const RECT* place,
                                                          std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds a drop-down list (a read-only field, an arrow button and
@@ -465,7 +465,7 @@ extern "C" CDropdown* __fastcall CDropdown_ConstructPart(CDropdown* self, void* 
 s3re::game::CDropdown* __fastcall CDropdown_Construct(CDropdown* control, void*, const RECT* rect,
                                               std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(control, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CDropdown_ConstructPart(control, nullptr, rect, mostDerived);
+        return CDropdown_ConstructPart(control, S3RE_PART_EDX(nullptr) rect, mostDerived);
     });
 }
 

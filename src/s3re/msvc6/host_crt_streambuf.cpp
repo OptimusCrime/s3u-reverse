@@ -56,9 +56,9 @@ std::vector<HostEntry>& HostEntries() {
 
 namespace {
 
-static_assert(sizeof(void*) != 4 || sizeof(CRITICAL_SECTION) == kCriticalSectionSize);
+static_assert(sizeof(CRITICAL_SECTION) == kCriticalSectionSize);
 
-constexpr std::int32_t kDefaultBufferSize = 0x200;  // streambuf::doallocate's and filebuf::open's buffer
+constexpr std::int32_t kDefaultBufferSize = 0x200;  // streambuf::doallocate's and filebuf::open's buffer (x64-ok)
 constexpr std::int32_t kFileMode = _S_IREAD | _S_IWRITE;  // 0x180: filebuf::open's pmode (prot is not used)
 
 // MSVC 6 _open flags (the same values today).

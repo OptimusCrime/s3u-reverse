@@ -272,6 +272,20 @@ VectorBase* __fastcall GetEntryTextsBody(s3re::game::framework::CLMGeneric* mess
 VectorBase* __fastcall GetEntryIdsBody(s3re::game::framework::CLMGeneric* message, EntryIdsFrame* frame,
                                        const ReaderArgs* args);
 
+#ifdef _WIN64
+VectorBase* __fastcall Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* message, void*,
+                                                         VectorBase* result) {
+    return RunInFrame(&GetSortedTextsBody, message, ReaderArgs{result});
+}
+VectorBase* __fastcall Lobby_CLMMessage18_GetEntryTexts(s3re::game::framework::CLMGeneric* message, void*,
+                                                        VectorBase* result) {
+    return RunInFrame(&GetEntryTextsBody, message, ReaderArgs{result});
+}
+VectorBase* __fastcall Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* message, void*,
+                                                      VectorBase* result) {
+    return RunInFrame(&GetEntryIdsBody, message, ReaderArgs{result});
+}
+#else
 __declspec(naked) VectorBase* __fastcall Lobby_CLMMessage18_GetSortedTexts(s3re::game::framework::CLMGeneric* /*message*/,
                                                                          void* /*edx*/, VectorBase* /*result*/)
     S3RE_FRAME_THUNK(GetSortedTextsBody, 0xbc, 4)
@@ -281,6 +295,7 @@ __declspec(naked) VectorBase* __fastcall Lobby_CLMMessage18_GetEntryTexts(s3re::
 __declspec(naked) VectorBase* __fastcall Lobby_CLMMessage18_GetEntryIds(s3re::game::framework::CLMGeneric* /*message*/,
                                                                       void* /*edx*/, VectorBase* /*result*/)
     S3RE_FRAME_THUNK(GetEntryIdsBody, 0xf0, 4)
+#endif  // _WIN64
 
 using ReaderFn = decltype(&Lobby_CLMMessage18_GetSortedTexts);
 

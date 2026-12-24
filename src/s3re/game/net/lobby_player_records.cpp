@@ -334,7 +334,7 @@ using PlayerFullFn = decltype(&LobbyClient_CPlayer_ConstructFull);
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_ConstructPart(lobby::CLobbyClientError* self, void* edx, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
+lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_ConstructPart(lobby::CLobbyClientError* self, S3RE_PART_EDX(void* edx) msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
 }
 
 S3RE_HOOK(0x005d9f40, LobbyClient_CPlayer_ConstructFull, PlayerFullFn, Original_LobbyClient_CPlayer_ConstructFull,
@@ -437,12 +437,12 @@ S3RE_HOOK(0x005d9a30, LobbyClient_CLobbyClientError_Construct, Record3Fn, Origin
 // Purpose: constructor of the lobby client's exception (a runtime error
 // with a code).
 lobby::CLobbyClientError* __fastcall LobbyClient_CLobbyClientError_Construct(lobby::CLobbyClientError* self, void* edx, msvc6::String* text, std::uint32_t code, std::uint32_t mostDerived) {
-    return LobbyClient_CLobbyClientError_ConstructPart(self, edx, text, code, mostDerived);
+    return LobbyClient_CLobbyClientError_ConstructPart(self, S3RE_PART_EDX(edx) text, code, mostDerived);
 }
 
 lobby::CLobbyClientError::CLobbyClientError(const String* text, std::uint32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCLobbyClientError)), CRunTimeError(text), code(code_) {
-    S3RE_PART_FUNCTION("@LobbyClient_CLobbyClientError_ConstructPart@20");
+    S3RE_PART_FUNCTION(LobbyClient_CLobbyClientError_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCLobbyClientError);
     DescribeAndDrop(this);
 }

@@ -162,7 +162,7 @@ CFTPThread::CFTPThread(const String* url, const VectorBase* filesToLoad, const V
       done(0),
       error(0),
       status(msvc6::AllocatorByteFrom(url)) {
-    S3RE_PART_FUNCTION("@FTPThread_ConstructFilesPart@28");
+    S3RE_PART_FUNCTION(FTPThread_ConstructFilesPart, 28);
     const auto allocator = msvc6::AllocatorByteFrom(url);
     watcom::IntVectorOf(&versions)->Assign(sizes);
     SetStatusText(this, std::uint8_t{1}, static_cast<std::uint8_t>(threadOwner));
@@ -198,7 +198,7 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
       done(0),
       error(0),
       status(std::uint8_t{1}) {  // (the original's allocator byte: the "most derived" argument)
-    S3RE_PART_FUNCTION("@FTPThread_ConstructFilePart@24");
+    S3RE_PART_FUNCTION(FTPThread_ConstructFilePart, 24);
     const auto allocator = msvc6::AllocatorByteFrom(url);
     const std::uint8_t uninitialized[2] = {};  // the temporaries' allocators (uninitialized in the original)
     SetStatusText(this, static_cast<std::uint8_t>(threadOwner), uninitialized[0]);
@@ -246,10 +246,10 @@ CFTPThread::CFTPThread(const String* url, std::uint32_t value, std::uint32_t thr
 // The constructors under their second names (S3RE_PART_FUNCTION), with the
 // hidden last argument.
 extern "C" {
-CFTPThread* __fastcall FTPThread_ConstructFilesPart(CFTPThread* self, void* edx, const String* url,
+CFTPThread* __fastcall FTPThread_ConstructFilesPart(CFTPThread* self, S3RE_PART_EDX(void* edx) const String* url,
                                                     const VectorBase* files, const VectorBase* sizes,
                                                     std::uint32_t owner, std::uint32_t mostDerived) noexcept(false);
-CFTPThread* __fastcall FTPThread_ConstructFilePart(CFTPThread* self, void* edx, const String* url,
+CFTPThread* __fastcall FTPThread_ConstructFilePart(CFTPThread* self, S3RE_PART_EDX(void* edx) const String* url,
                                                    std::uint32_t value, std::uint32_t owner,
                                                    std::uint32_t mostDerived) noexcept(false);
 }
@@ -260,7 +260,7 @@ CFTPThread* __fastcall FTPThread_ConstructFilePart(CFTPThread* self, void* edx, 
 CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const String* url, const VectorBase* files,
                                                  const VectorBase* sizes, std::uint32_t owner,
                                                  std::uint32_t mostDerived) {
-    return FTPThread_ConstructFilesPart(ftp, nullptr, url, files, sizes, owner, mostDerived);
+    return FTPThread_ConstructFilesPart(ftp, S3RE_PART_EDX(nullptr) url, files, sizes, owner, mostDerived);
 }
 
 // Purpose: Sets up the lobby's FTP download thread for one file given by
@@ -268,7 +268,7 @@ CFTPThread* __fastcall CFTPThread_ConstructFiles(CFTPThread* ftp, void*, const S
 // name are split off the address.
 CFTPThread* __fastcall CFTPThread_ConstructFile(CFTPThread* ftp, void*, const String* url, std::uint32_t value,
                                                 std::uint32_t owner, std::uint32_t mostDerived) {
-    CFTPThread* const self = FTPThread_ConstructFilePart(ftp, nullptr, url, value, owner, mostDerived);
+    CFTPThread* const self = FTPThread_ConstructFilePart(ftp, S3RE_PART_EDX(nullptr) url, value, owner, mostDerived);
     self->status.allocator = static_cast<std::uint8_t>(mostDerived);  // (the argument's slot)
     return self;
 }

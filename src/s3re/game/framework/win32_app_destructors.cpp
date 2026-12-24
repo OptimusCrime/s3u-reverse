@@ -183,7 +183,7 @@ constexpr bool kWithQueue = true;
 namespace framework {
 
 CMessagedThread::~CMessagedThread() noexcept(false) {
-    S3RE_PART_FUNCTION("@MessagedThread_DestroyPart@4");
+    S3RE_PART_FUNCTION(MessagedThread_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCMessagedThread_thread);
     S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCMessagedThread_handle);
     S3RE_ORIGINAL_VTABLE(static_cast<CMessageQueue*>(this), kCMessagedThread_queue);
@@ -191,7 +191,7 @@ CMessagedThread::~CMessagedThread() noexcept(false) {
 }
 
 CWindowedApp::~CWindowedApp() noexcept(false) {
-    S3RE_PART_FUNCTION("@WindowedApp_DestroyPart@4");
+    S3RE_PART_FUNCTION(WindowedApp_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(this, kCWindowedApp);
     S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCWindowedApp_thread);
     S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCWindowedApp_handle);
@@ -200,7 +200,7 @@ CWindowedApp::~CWindowedApp() noexcept(false) {
 
 // (The thread bag deletes the threads still in it.)
 CGameApp::~CGameApp() noexcept(false) {
-    S3RE_PART_FUNCTION("@GameApp_DestroyPart@4");
+    S3RE_PART_FUNCTION(GameApp_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(this, kCGameApp);
     S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameApp_thread);
     S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameApp_handle);
@@ -208,7 +208,7 @@ CGameApp::~CGameApp() noexcept(false) {
 }
 
 CGameAppDraw::~CGameAppDraw() noexcept(false) {
-    S3RE_PART_FUNCTION("@GameAppDraw_DestroyPart@4");
+    S3RE_PART_FUNCTION(GameAppDraw_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(this, kCGameAppDraw);
     S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCGameAppDraw_thread);
     S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCGameAppDraw_handle);

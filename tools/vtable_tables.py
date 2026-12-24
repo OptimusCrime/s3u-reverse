@@ -84,7 +84,8 @@ def generate():
            "// original's RTTI complete object locator (msvc6/class_data.h), then the slots in the",
            "// original's order, each named through S3RE_CALL. In the injected build each S3RE_CALL is",
            "// the original address (test VtableTables_MatchImage); with S3RE_DIRECT_CALLS our function,",
-           "// and vtables.h's constants point here.",
+           "// and vtables.h's constants point here. The 64-bit build has none of them (every class",
+           "// is a real C++ class there; vtables.h's constants are the original addresses).",
            "",
            '#include "game/call.h"',
            '#include "msvc6/class_data.h"',
@@ -95,6 +96,8 @@ def generate():
            "#include <iterator>",
            "",
            "namespace s3re::game::vtables {",
+           "",
+           "#ifndef _WIN64",
            ""]
     index = []
     slots_total = 0
@@ -133,6 +136,14 @@ def generate():
         "    }",
         "    return vtable;",
         "}", "",
+        "#else",
+        "",
+        "void ForEachOurVtable(void (*)(const OurVtable&)) {}",
+        "",
+        "std::uint32_t OriginalVtableOf(std::uint32_t vtable) {",
+        "    return vtable;",
+        "}", "",
+        "#endif  // !_WIN64", "",
         "}  // namespace s3re::game::vtables", ""]
     return "\n".join(out), len(named), slots_total
 

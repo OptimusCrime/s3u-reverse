@@ -88,8 +88,8 @@ constexpr std::uint32_t kPrintBufferSize = 2000;  // hprintf's buffer
 constexpr std::uint32_t kTimeTextSize = 100;
 constexpr std::uint32_t kUserNameSize = 200;
 constexpr std::uint32_t kAccessViolationTextSize = 1000;
-constexpr std::uint32_t kMemoryInfoSize = 28;     // sizeof(MEMORY_BASIC_INFORMATION)
-constexpr std::uint32_t kMemoryStatusSize = 32;   // sizeof(MEMORYSTATUS)
+constexpr std::uint32_t kMemoryInfoSize = sizeof(MEMORY_BASIC_INFORMATION);  // 28
+constexpr std::uint32_t kMemoryStatusSize = sizeof(MEMORYSTATUS);            // 32
 constexpr std::uint32_t kAddressSpacePages = 0x40000000;  // times 4 pages of 1 byte: the whole 4 GB
 constexpr std::uint32_t kSkipWhenUnknown = 0x10000;  // bytes skipped where VirtualQuery fails
 constexpr std::uint16_t kMzSignature = 0x5A4D;
@@ -121,17 +121,40 @@ std::uint32_t DosHour(std::uint32_t time) { return time >> 11; }
 std::uint32_t DosMinute(std::uint32_t time) { return (time >> 5) & 63; }
 std::uint32_t DosSecond(std::uint32_t time) { return (time & 31) * 2; }
 
+#ifdef _WIN64
+std::uintptr_t CodeAddress(const CONTEXT* context) { return context->Rip; }
+std::uintptr_t StackAddress(const CONTEXT* context) { return context->Rsp; }
+std::uintptr_t StackBase() {
+    return msvc6::ExceptionParameterOf(reinterpret_cast<const NT_TIB*>(NtCurrentTeb())->StackBase);
+}
+#else
+std::uintptr_t CodeAddress(const CONTEXT* context) { return context->Eip; }
+std::uintptr_t StackAddress(const CONTEXT* context) { return context->Esp; }
+std::uintptr_t StackBase() { return __readfsdword(4); }  // NT_TIB::StackBase
+#endif
+
 // The module file names of the exception line: "Unknown" unless EIP lies in
 // a region whose allocation base has a file name.
 const char* CrashModuleName(const CONTEXT* context, char* path) {
     MEMORY_BASIC_INFORMATION info;
-    if (g_importVirtualQuery.get()(msvc6::ContextPointer(context->Eip), &info, kMemoryInfoSize) != 0 &&
+    if (g_importVirtualQuery.get()(msvc6::ContextPointer(CodeAddress(context)), &info, kMemoryInfoSize) != 0 &&
         g_importGetModuleFileNameA.get()(info.AllocationBase, path, kPathSize) > 0) {
         return Win32_GetFilePart(path, nullptr);
     }
     return t::kCrashUnknown.c_str();
 }
 
+#ifdef _WIN64
+// (The report's format has eight digits: the low half of each register.
+// s3re.log has them whole, crash_log.cpp.)
+void PrintRegisters(void* file, const CONTEXT* c) {
+    Win32_hprintf(file, t::kCrashRegisters.c_str());
+    Win32_hprintf(file, t::kCrashRegistersEax.c_str(), c->Rax, c->SegCs, c->Rip, c->EFlags);
+    Win32_hprintf(file, t::kCrashRegistersEbx.c_str(), c->Rbx, c->SegSs, c->Rsp, c->Rbp);
+    Win32_hprintf(file, t::kCrashRegistersEcx.c_str(), c->Rcx, c->SegDs, c->Rsi, c->SegFs);
+    Win32_hprintf(file, t::kCrashRegistersEdx.c_str(), c->Rdx, c->SegEs, c->Rdi, c->SegGs);
+}
+#else
 void PrintRegisters(void* file, const CONTEXT* c) {
     Win32_hprintf(file, t::kCrashRegisters.c_str());
     Win32_hprintf(file, t::kCrashRegistersEax.c_str(), c->Eax, c->SegCs, c->Eip, c->EFlags);
@@ -139,6 +162,7 @@ void PrintRegisters(void* file, const CONTEXT* c) {
     Win32_hprintf(file, t::kCrashRegistersEcx.c_str(), c->Ecx, c->SegDs, c->Esi, c->SegFs);
     Win32_hprintf(file, t::kCrashRegistersEdx.c_str(), c->Edx, c->SegEs, c->Edi, c->SegGs);
 }
+#endif
 
 // The 16 bytes at EIP, each read under SEH ("?? " for an unreadable one).
 void PrintCodeBytes(void* file, const std::uint8_t* code) {
@@ -157,7 +181,7 @@ void PrintCodeBytes(void* file, const std::uint8_t* code) {
 void PrintStackDump(void* file, std::uintptr_t esp) {
     const std::uint8_t* const dump = msvc6::ContextPointer(esp);
     std::uintptr_t stack = esp;
-    std::uintptr_t top = __readfsdword(4);  // NT_TIB::StackBase
+    std::uintptr_t top = StackBase();
     if (top > stack + kMaxStackDump * 4) {
         top = stack + kMaxStackDump * 4;
     }
@@ -276,6 +300,29 @@ void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module) {
 
 // Purpose: The crash report's module list: every module found by walking
 // the address space.
+#ifdef _WIN64
+// (In 64 bits up to the program's highest address, region by region.)
+void __fastcall Win32_RecordModuleList(void* file) {
+    Win32_hprintf(file, t::kCrashModuleList.c_str());
+    SYSTEM_INFO system;
+    g_importGetSystemInfo.get()(&system);
+    const auto* address = static_cast<const std::uint8_t*>(nullptr);
+    const auto* const end = static_cast<const std::uint8_t*>(system.lpMaximumApplicationAddress);
+    const void* lastAllocationBase = nullptr;
+    while (address < end) {
+        MEMORY_BASIC_INFORMATION info;
+        if (g_importVirtualQuery.get()(address, &info, kMemoryInfoSize) == 0 || info.RegionSize == 0) {
+            address += kSkipWhenUnknown;
+            continue;
+        }
+        address = static_cast<const std::uint8_t*>(info.BaseAddress) + info.RegionSize;
+        if (info.State == MEM_COMMIT && info.AllocationBase > lastAllocationBase) {
+            lastAllocationBase = info.AllocationBase;
+            Win32_ShowModuleInfo(file, static_cast<const std::uint8_t*>(info.AllocationBase));
+        }
+    }
+}
+#else
 void __fastcall Win32_RecordModuleList(void* file) {
     Win32_hprintf(file, t::kCrashModuleList.c_str());
     SYSTEM_INFO system;
@@ -298,6 +345,7 @@ void __fastcall Win32_RecordModuleList(void* file) {
         }
     }
 }
+#endif
 
 // Purpose: The crash report's system part: when, which program and user,
 // the processors and the memory.
@@ -324,7 +372,7 @@ void __fastcall Win32_RecordSystemInformation(void* file) {
     memory.dwLength = kMemoryStatusSize;
     g_importGlobalMemoryStatus.get()(&memory);
     Win32_hprintf(file, t::kCrashMemory.c_str(),
-                  (static_cast<std::uint32_t>(memory.dwTotalPhys) + kBytesPerMegabyte - 1) / kBytesPerMegabyte);
+                  (memory.dwTotalPhys + kBytesPerMegabyte - 1) / kBytesPerMegabyte);
 }
 
 // Purpose: Writes the crash report errorlog.txt next to the game's
@@ -365,7 +413,7 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char
     const char* const crashModule = CrashModuleName(context, crashModulePath);
     Win32_hprintf(file, t::kCrashCaused.c_str(), fileName,
                   Win32_GetExceptionDescription(exception->ExceptionCode, nullptr), crashModule, context->SegCs,
-                  context->Eip);
+                  CodeAddress(context));
     Win32_hprintf(file, t::kCrashHandlerCalledIn.c_str(), message);
     Win32_RecordSystemInformation(file);
     if (exception->ExceptionCode == kAccessViolation && exception->NumberParameters >= 2) {
@@ -377,8 +425,8 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char
     }
     Win32_hprintf(file, t::kCrashNewLine.c_str());
     PrintRegisters(file, context);
-    PrintCodeBytes(file, msvc6::ContextPointer(context->Eip));
-    PrintStackDumpGuarded(file, context->Esp);
+    PrintCodeBytes(file, msvc6::ContextPointer(CodeAddress(context)));
+    PrintStackDumpGuarded(file, StackAddress(context));
     Win32_RecordModuleList(file);
     g_importCloseHandle.get()(file);
     return EXCEPTION_CONTINUE_SEARCH;

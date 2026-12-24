@@ -244,7 +244,7 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_file(nullptr),
       map2654(nullptr),
       use_map2654(0) {
-    S3RE_PART_FUNCTION("@CMapSelectDialog_ConstructPart@24");
+    S3RE_PART_FUNCTION(CMapSelectDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMapSelectDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCMapSelectDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCMapSelectDialog_element);
@@ -269,7 +269,7 @@ CMapSelectDialog::CMapSelectDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     UpdateMapTypeTabs();
 }
 
-extern "C" CMapSelectDialog* __fastcall CMapSelectDialog_ConstructPart(CMapSelectDialog* self, void* edx,
+extern "C" CMapSelectDialog* __fastcall CMapSelectDialog_ConstructPart(CMapSelectDialog* self, S3RE_PART_EDX(void* edx)
                                                                        gfx::CGraphicsData* graphics,
                                                                        menus::CDrawThread* owner,
                                                                        std::uint32_t showSavedTab,
@@ -283,7 +283,7 @@ CMapSelectDialog* __fastcall CMapSelectDialog_Construct(CMapSelectDialog* dialog
                                                         menus::CDrawThread* owner, std::uint32_t showSavedTab,
                                                         std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMapSelectDialog_ConstructPart(dialog, nullptr, graphics, owner, showSavedTab, mostDerived);
+        return CMapSelectDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, owner, showSavedTab, mostDerived);
     });
 }
 

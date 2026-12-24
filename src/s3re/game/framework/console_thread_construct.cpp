@@ -98,7 +98,7 @@ void AssignThroughCopies(String* target, const char* text) {
     String copy;
     std::uint8_t allocator = 0;
     NewString(&built);
-    built.AssignChars(text, std::strlen(text));
+    built.AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
     std::memset(&copy, 0, sizeof(copy));
     const msvc6::String* const made =
         copy.FromSubstr(&built, 0u, kWholeString, &allocator);
@@ -116,7 +116,7 @@ static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's
 
 void* __fastcall CConsoleThread_ConstructBody(ConsoleThreadFields* self, void* edx, void* instance, const char* cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived);
-void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void* edx, std::uint32_t instance, std::uint32_t cmdLine,
+void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void* edx, std::uintptr_t instance, std::uintptr_t cmdLine,
                                           std::uint32_t showCmd, std::uint32_t mostDerived);
 using ConsoleThreadConstructFn = decltype(&CConsoleThread_Construct);
 
@@ -125,7 +125,16 @@ S3RE_HOOK(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
 
 // Purpose: the entry: saves the stack leftover the original reads as its
 // folder text (see the header), then runs the constructor.
-__declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*, void*, std::uint32_t, std::uint32_t,
+// In 64 bits there is no such leftover: the text stays empty, what it is in
+// practice.
+#ifdef _WIN64
+void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void*, std::uintptr_t instance, std::uintptr_t cmdLine,
+                                          std::uint32_t showCmd, std::uint32_t mostDerived) {
+    return CConsoleThread_ConstructBody(self, nullptr, reinterpret_cast<void*>(instance),
+                                        reinterpret_cast<const char*>(cmdLine), showCmd, mostDerived);
+}
+#else
+__declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*, void*, std::uintptr_t, std::uintptr_t,
                                                             std::uint32_t, std::uint32_t) {
     __asm {
         push esi
@@ -142,6 +151,7 @@ __declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*
         jmp CConsoleThread_ConstructBody
     }
 }
+#endif  // _WIN64
 
 // The game folder's text (0x404569): set, then cut to what the leftover
 // stack text gives.
@@ -196,7 +206,7 @@ ConsoleThreadFields::ConsoleThreadFields(void* programInstance, const char* prog
       winsock_b3(0),
       steps_b4(kStateB4),
       step_key_b8(0) {
-    S3RE_PART_FUNCTION("@ConsoleThread_ConstructPart@24");
+    S3RE_PART_FUNCTION(ConsoleThread_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(this, kCConsoleThread);
     S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCConsoleThread_thread);
     S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kCConsoleThread_handle);
@@ -207,7 +217,7 @@ ConsoleThreadFields::ConsoleThreadFields(void* programInstance, const char* prog
 
 // The constructor under its second name (S3RE_PART_FUNCTION), with the hidden
 // last argument.
-extern "C" ConsoleThreadFields* __fastcall ConsoleThread_ConstructPart(ConsoleThreadFields* self, void* edx,
+extern "C" ConsoleThreadFields* __fastcall ConsoleThread_ConstructPart(ConsoleThreadFields* self, S3RE_PART_EDX(void* edx)
                                                                        void* instance, const char* cmdLine,
                                                                        std::uint32_t showCmd,
                                                                        std::uint32_t mostDerived) noexcept(false);
@@ -216,7 +226,7 @@ extern "C" ConsoleThreadFields* __fastcall ConsoleThread_ConstructPart(ConsoleTh
 // framework bases, its events, mutex and state, and the game folder.
 void* __fastcall CConsoleThread_ConstructBody(ConsoleThreadFields* self, void*, void* instance, const char* cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived) {
-    return ConsoleThread_ConstructPart(self, nullptr, instance, cmdLine, showCmd, mostDerived);
+    return ConsoleThread_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, cmdLine, showCmd, mostDerived);
 }
 
 #if S3RE_WITH_TESTS

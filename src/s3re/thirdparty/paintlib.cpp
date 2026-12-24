@@ -74,8 +74,8 @@ using msvc6::GameOperatorNew;
 namespace {
 
 constexpr std::uint32_t kDeleteSelf = 1;            // scalar deleting destructor flag
-constexpr std::uint32_t kPaletteBytes = 0x400;      // 256 RGBA entries
-constexpr std::uint32_t kDefaultBitsBytes = 0x100;  // CAnyBmp's constructor
+constexpr std::uint32_t kPaletteBytes = 0x400;      // 256 RGBA entries (x64-ok)
+constexpr std::uint32_t kDefaultBitsBytes = 0x100;  // CAnyBmp's constructor (x64-ok)
 constexpr std::int32_t kDefaultSize = 16;
 constexpr std::uint16_t kDefaultBpp = 8;
 constexpr std::uint16_t kPalettedLimit = 16;        // a palette below 16 bits per pixel
@@ -397,7 +397,7 @@ void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* /*
 
 // Purpose: Builds the array of row pointers into the pixels.
 std::uint32_t CAnyBmp::InitLineArray() {
-    lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(height) << 2));
+    lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(height) * sizeof(*lines)));
     const std::uint32_t bytesPerLine = GetBytesPerLine();
     std::uint32_t offset = 0;
     for (std::int32_t row = 0; row < height; ++row) {  // height, bits and lines re-read per row

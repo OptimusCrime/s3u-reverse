@@ -93,7 +93,7 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       campaigns_button(Place{Scaled(160, 35, 185, 41)}, kCampaignsText, 1, kButtonStyle),
       select_functor(this, S3RE_CALL(0x0047a860, CLoadGameDialog_OnEntryChosen)),
       tab_functor(this, S3RE_CALL(0x0047a7d0, CLoadGameDialog_OnTabButton)) {
-    S3RE_PART_FUNCTION("@CLoadGameDialog_ConstructPart@20");
+    S3RE_PART_FUNCTION(CLoadGameDialog_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLoadGameDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCLoadGameDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCLoadGameDialog_element);
@@ -117,7 +117,7 @@ CLoadGameDialog::CLoadGameDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     FillList();
 }
 
-extern "C" CLoadGameDialog* __fastcall CLoadGameDialog_ConstructPart(CLoadGameDialog* self, void* edx,
+extern "C" CLoadGameDialog* __fastcall CLoadGameDialog_ConstructPart(CLoadGameDialog* self, S3RE_PART_EDX(void* edx)
                                                                      gfx::CGraphicsData* graphicsData,
                                                                      menus::CDrawThread* drawThread,
                                                                      std::uint32_t mostDerived) noexcept(false);
@@ -127,7 +127,7 @@ extern "C" CLoadGameDialog* __fastcall CLoadGameDialog_ConstructPart(CLoadGameDi
 CLoadGameDialog* __fastcall CLoadGameDialog_Construct(CLoadGameDialog* dialog, void*, gfx::CGraphicsData* graphicsData,
                                                       menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLoadGameDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, mostDerived);
+        return CLoadGameDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, mostDerived);
     });
 }
 

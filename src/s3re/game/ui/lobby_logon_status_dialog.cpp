@@ -104,7 +104,7 @@ CLogonStatusDialog::CLogonStatusDialog(gfx::CGraphicsData* graphicsData, menus::
       cancel_button(Place{Scaled(120, 79, 145, 85)}, kCancelText, 0, kButtonGfx),
       poll_functor(this, S3RE_CALL(0x0043adb0, ui::CLogonStatusDialog_OnPoll)),
       cancel_functor(this, S3RE_CALL(0x0043ada0, CLogonStatusDialog_OnCancel)) {
-    S3RE_PART_FUNCTION("@CLogonStatusDialog_ConstructPart@40");
+    S3RE_PART_FUNCTION(CLogonStatusDialog_ConstructPart, 40);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLogonStatusDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCLogonStatusDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCLogonStatusDialog_element);
@@ -131,7 +131,7 @@ namespace s3re::game::ui {
 using msvc6::String;
 
 extern "C" CLogonStatusDialog* __fastcall CLogonStatusDialog_ConstructPart(
-    CLogonStatusDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
+    CLogonStatusDialog* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
     const String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) noexcept(false);
 
 // Purpose: Builds the dialog shown while the game logs on to the internet
@@ -141,7 +141,7 @@ s3re::game::CLogonStatusDialog* __fastcall CLogonStatusDialog_Construct(
     CLogonStatusDialog* dialog, void*, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, const String* name,
     const String* password, std::uint32_t newPlayer, std::uint32_t remember, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLogonStatusDialog_ConstructPart(dialog, nullptr, graphics, drawThread, sharedData, name, password,
+        return CLogonStatusDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, name, password,
                                                 newPlayer, remember, mostDerived);
     });
 }

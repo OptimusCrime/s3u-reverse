@@ -49,9 +49,8 @@ namespace s3re::thirdparty {
 
 namespace {
 
-constexpr std::int32_t kPngStructPng = 1;        // png_create_struct's PNG_STRUCT_PNG
 constexpr std::uint32_t kZbufSize = 8192;        // PNG_ZBUF_SIZE
-constexpr std::int32_t kZStreamSize = 0x38;      // sizeof(z_stream), inflateInit_'s check
+constexpr std::int32_t kZStreamSize = sizeof(ZStream);  // 0x38; inflateInit_'s check
 constexpr char kOldMajorVersion = '0';
 constexpr char kLowestOldMinor = '9';             // "0.9" and later 0.x versions are compatible
 
@@ -110,11 +109,29 @@ S3RE_HOOK(0x005a5030, png_create_read_struct, CreateReadStructFn, Original_png_c
           png_create_read_struct);
 
 static S3RE_CODE_CONSTANT std::uintptr_t kCreateStruct = S3RE_CODE(0x005aa000, png_create_struct);
+#ifndef _WIN64
 static S3RE_CODE_CONSTANT std::uintptr_t kSetjmp3 = S3RE_CODE(0x00621d18, Crt_setjmp3);
+#endif
 
 // Purpose: Creates libpng's read state for one PNG decode (PaintLib's PNG
 // decoder, the lobby's banner), with the recovery point png_error jumps
 // back to.
+#ifdef _WIN64
+PngStruct* __cdecl png_create_read_struct(const char* version, void* errorPtr, PngMessageFn errorFn,
+                                          PngMessageFn warnFn) {
+    auto* const png = static_cast<PngStruct*>(S3RE_CALL(kCreateStruct, png_create_struct)(kPngStructPng));
+    if (png == nullptr) {
+        return nullptr;
+    }
+    // (C4611: no frame between here and png_error's longjmp has a destructor.)
+#pragma warning(suppress : 4611)
+    if (setjmp(png->jmpbuf) != 0) {  // png_error came back here
+        FreeAfterError(png);
+        return nullptr;
+    }
+    return SetUpReadStruct(png, version, errorPtr, errorFn, warnFn);
+}
+#else
 __declspec(naked) PngStruct* __cdecl png_create_read_struct(const char* /*version*/, void* /*errorPtr*/,
                                                             PngMessageFn /*errorFn*/, PngMessageFn /*warnFn*/) {
     __asm {
@@ -159,6 +176,7 @@ __declspec(naked) PngStruct* __cdecl png_create_read_struct(const char* /*versio
         ret
     }
 }
+#endif
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

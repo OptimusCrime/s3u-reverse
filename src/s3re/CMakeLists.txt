@@ -967,6 +967,8 @@ if(S3RE_DIRECT_CALLS)
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "_tests(_safeseh\\.asm|\\.cpp)$")
     if(NOT CMAKE_SIZEOF_VOID_P EQUAL 4)
         list(FILTER S3RE_SOURCES EXCLUDE REGEX "_safeseh\\.asm$")
+        # The test harness is 32-bit code (thiscall, code patches).
+        list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
     endif()
     add_executable(s3re ${S3RE_SOURCES} ../host/host_main.cpp ../host/cd_audio.cpp ../host/cd_audio.h)
     target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1)
@@ -987,6 +989,9 @@ if(S3RE_DIRECT_CALLS)
         else()
             target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /LARGEADDRESSAWARE:NO /MANIFESTUAC:NO)
         endif()
+        # Win32::CThread::Execute catches Windows exceptions too (its
+        # translator, catch (...)): the file says why.
+        set_source_files_properties(game/framework/win32_thread_execute.cpp PROPERTIES COMPILE_OPTIONS /EHa)
         # A pointer cut to 32 bits, or made from them, is an error.
         target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)
     endif()

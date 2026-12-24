@@ -140,7 +140,7 @@ S3RE_HOOK(0x0061b6e0, Win32_ChecksumModuleCode, ChecksumModuleCodeFn, Original_W
 // different builds).
 std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
-    if (static_cast<std::int32_t>(msvc6::AddressNumber(module)) <= 0) {
+    if (!msvc6::IsPositiveAddress(module)) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);

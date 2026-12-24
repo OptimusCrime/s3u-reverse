@@ -118,8 +118,13 @@ extern "C" void NTAPI S3reOnProcessEnd(void*, DWORD reason, void*) {
         Shutdown();
     }
 }
+#ifdef _WIN64  // (C names have no underscore in front there)
+#pragma comment(linker, "/INCLUDE:_tls_used")
+#pragma comment(linker, "/INCLUDE:s3re_tls_callback")
+#else
 #pragma comment(linker, "/INCLUDE:__tls_used")
 #pragma comment(linker, "/INCLUDE:_s3re_tls_callback")
+#endif
 #pragma const_seg(".CRT$XLY")
 extern "C" extern const PIMAGE_TLS_CALLBACK s3re_tls_callback = &S3reOnProcessEnd;
 #pragma const_seg()
