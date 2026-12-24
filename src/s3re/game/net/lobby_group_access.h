@@ -13,14 +13,20 @@
 #include <cstdint>
 
 namespace s3re::game {
-struct DirkPlayer;
-struct GameSettings;
-std::uint8_t __fastcall GameSettings_IsSavegame(const GameSettings* self, void* edx);  // the same code as a byte +0x28 getter
-// net/net_player_setup.cpp (the same code as DirkPlayer::NetPlayer)
-s3re::game::framework::CPlayer* __fastcall DirkPlayer_NetPlayer(DirkPlayer* self, void* edx);
+// Getters whose code the linker shared with another class's (S3RE_FOLDED;
+// net/lobby_client_records.cpp).
+s3re::game::lobby::SocketAddress* __fastcall Lobby_CLMMessageBlock_GetAddress(
+    const s3re::game::framework::CLMMessageBlock* self, void* edx);
+const std::uint8_t* __fastcall Lobby_CLMMessageBlock_GetBytes(const s3re::game::framework::CLMMessageBlock* self, void* edx);
+s3re::game::lobby::Group* __fastcall LobbyClient_CPrivateChat_GetGroup(s3re::game::lobby::PrivateChat* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CGroup_IsValid(const s3re::game::lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CPlayer_IsValid(const s3re::game::lobby::Player* self, void* edx);
+std::uint8_t __fastcall LobbyClient_CGroup_IsJoined(const s3re::game::lobby::Group* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CStatusMessage_GetKind(const s3re::game::lobby::StatusMessage* self, void* edx);
+msvc6::String* __fastcall LobbyClient_CChatMessage_GetText(const s3re::game::lobby::ChatMessage* self, void* edx,
+                                                          msvc6::String* result);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void* edx);
 std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
 // The same function as the comparison of the records that compare by their
 // id (S3RE_FOLDED; net/lobby_client_records.cpp). Only AL is defined.
@@ -33,10 +39,6 @@ std::uint32_t __fastcall GetMemberDword2C(void* self, void* edx);
 // net/lobby_socket_address.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void* edx);
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupInfo_Construct(s3re::game::lobby::GroupRecord* self, void* edx);
-}  // namespace s3re::game
-
-namespace s3re::game {
-std::uint32_t __fastcall GetMemberDword14(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -67,15 +69,14 @@ std::uint32_t __fastcall LobbyChatMessageVector_FixIndex(VectorBase* self, void*
 
 // A message block's address (its +0x14; a shared getter).
 __forceinline s3re::game::lobby::SocketAddress* s3re::game::framework::CLMMessageBlock::GetAddress() {
-    return reinterpret_cast<s3re::game::lobby::SocketAddress*>(
-        S3RE_CALL(0x0049f590, s3re::game::GetMemberDword14)(this, nullptr));
+    return S3RE_CALL(0x0049f590, s3re::game::Lobby_CLMMessageBlock_GetAddress)(this, nullptr);
 }
 
 namespace s3re::game::lobby {
 
 // The address of +0x4 (the same code as CConnectionShortcut's getter).
 __forceinline Group* PrivateChat::GetGroup() {
-    return reinterpret_cast<Group*>(reinterpret_cast<framework::CConnectionShortcut*>(this)->GetServiceProvider());
+    return S3RE_CALL(0x005bac80, LobbyClient_CPrivateChat_GetGroup)(this, nullptr);
 }
 
 __forceinline const GroupRecord* GroupRecord::ConstructEntry() {
@@ -93,7 +94,7 @@ __forceinline const Group* Group::ConstructDefault() {
     return Construct();
 }
 __forceinline std::uint32_t Group::IsValidEax() const {
-    return S3RE_CALL(0x005da3a0, Lobby_HasField4_5da3a0)(reinterpret_cast<s3re::game::framework::LobbyIdObject*>(const_cast<Group*>(this)), nullptr);
+    return S3RE_CALL(0x005da3a0, LobbyClient_CGroup_IsValid)(this, nullptr);
 }
 __forceinline bool Group::IsValid() const { return (IsValidEax() & 0xff) != 0; }
 
@@ -113,9 +114,7 @@ __forceinline std::uint32_t Group::GetFlags() const {
 // --- CStatusMessage
 
 __forceinline std::uint32_t StatusMessage::GetKind() const {
-    // Dirk::CPlayer::NetPlayer's code reads the first dword of either class.
-    using KindFn = std::uint32_t(__fastcall*)(const StatusMessage* self, void* edx);
-    return S3RE_CALL_AS(0x0049fbb0, DirkPlayer_NetPlayer, KindFn)(this, nullptr);
+    return S3RE_CALL(0x0049fbb0, LobbyClient_CStatusMessage_GetKind)(this, nullptr);
 }
 __forceinline std::uint32_t StatusMessage::GetValue() const {
     return S3RE_CALL(0x00618250, Folded_GetMember4)(const_cast<StatusMessage*>(this), nullptr);
@@ -187,7 +186,7 @@ __forceinline void* PlayerVector::Assign(const PlayerVector* from) {
 }
 
 __forceinline bool Group::IsJoined() const {
-    return S3RE_CALL(0x004373c0, GameSettings_IsSavegame)(reinterpret_cast<const GameSettings*>(this), nullptr) != 0;
+    return S3RE_CALL(0x004373c0, LobbyClient_CGroup_IsJoined)(this, nullptr) != 0;
 }
 
 // --- CPlayer and CLobbyClient with typed arguments

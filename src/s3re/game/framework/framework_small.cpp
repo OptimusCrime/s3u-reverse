@@ -72,7 +72,7 @@ s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_Construct
 // framework_helpers.cpp
 void __fastcall Lobby_FreeBlock_601250(s3re::game::framework::CMemoryBlock* self, void* edx);
 // lobby_memory_block.cpp
-void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
+void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
 s3re::game::framework::CMemoryBlock* __fastcall Lobby_MemoryBlock_Copy(framework::CMemoryBlock* self, void* edx, const s3re::game::framework::CMemoryBlock* other);
 
 namespace {

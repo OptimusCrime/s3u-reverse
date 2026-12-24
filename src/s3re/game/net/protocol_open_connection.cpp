@@ -54,7 +54,7 @@ void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, vo
 lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Copy(lobby_protocol::PlayerIndex* selfPtr, void*,
                                          const s3re::game::lobby_protocol::PlayerIndex* otherPtr);  // game/net/protocol_player_index_copy.cpp
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*);          // game/net/lobby_socket_address.cpp
-void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
@@ -172,7 +172,7 @@ void __fastcall Lobby_CLobbyProtocol_OnOpenConnection(lobby_protocol::LobbyProto
         PlayerIndex* const entry = &(*players)[index];
         const std::uint32_t value = message->FirstDword();
         S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(entry, nullptr,
-                                                                        p->listener, p->unk40,
+                                                                        p->listener, p->localAddress,
                                                                         p->unk44, kAnswerAccept, value);
         return;
     }

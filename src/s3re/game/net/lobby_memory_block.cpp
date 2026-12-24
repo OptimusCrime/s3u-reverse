@@ -107,7 +107,7 @@ using AtFn = std::uint8_t*(__fastcall*)(framework::CMemoryBlock* self, void* edx
 
 std::uint32_t __fastcall Lobby_MemoryBlock_Size(framework::CMemoryBlock* self, void* edx);
 std::uint32_t __fastcall Lobby_MemoryBlock_Reserve(framework::CMemoryBlock* self, void* edx, std::uint32_t n);
-void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const void* other);
+void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
 std::uint32_t __fastcall Lobby_MemoryBlock_AppendBytes(framework::CMemoryBlock* self, void* edx, const void* p, std::uint32_t n);
 std::uint8_t* __fastcall Lobby_MemoryBlock_At(framework::CMemoryBlock* self, void* edx, std::uint32_t index);
 std::uint32_t __fastcall Lobby_MemoryBlock_Equal(framework::CMemoryBlock* self, void* edx, const framework::CMemoryBlock* other);
@@ -188,12 +188,11 @@ S3RE_HOOK(0x00601170, Lobby_MemoryBlock_Append,decltype(&Lobby_MemoryBlock_Appen
           Lobby_MemoryBlock_Append);
 
 // Purpose: Appends the bytes of another protocol buffer.
-void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, const void* other) {
-    const auto* const from = static_cast<const CMemoryBlock*>(other);
-    const std::uint32_t n = from->used;
+void __fastcall Lobby_MemoryBlock_Append(framework::CMemoryBlock* self, void* /*edx*/, const framework::CMemoryBlock* other) {
+    const std::uint32_t n = other->used;
     if (n != 0) {
         Lobby_MemoryBlock_Reserve(self, nullptr, self->used + n);
-        std::memcpy(self->data + self->used, from->data, n);
+        std::memcpy(self->data + self->used, other->data, n);
         self->used += n;
     }
 }

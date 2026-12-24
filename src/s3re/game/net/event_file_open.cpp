@@ -153,8 +153,7 @@ void OpenInGameFolder(CEventFile* file, const msvc6::String* path) {
 // 0x49dca5..0x49dd31: the header, then the rest of the file into a buffer.
 void ReadWholeFile(CEventFile* file) {
     Fstream* const stream = file->stream.get();
-    S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(stream, nullptr, reinterpret_cast<char*>(file->header),
-                                                               kHeaderBytes);
+    msvc6::old_ios::ReadBlock(stream, file->header, kHeaderBytes);
     const std::uint32_t start =
         static_cast<std::uint32_t>(S3RE_CALL(kIstreamTellg, msvc6::old_ios::Host_Istream_Tellg)(stream, nullptr));
     S3RE_CALL(kIstreamSeekgDir, msvc6::old_ios::Host_Istream_SeekgOff)(stream, nullptr, 0, kSeekEnd);
@@ -167,8 +166,7 @@ void ReadWholeFile(CEventFile* file) {
         S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(texts::kFilebufText.c_str(),
                                                              texts::kNetHelpSourceFile.c_str(), kOutOfMemoryLine);
     }
-    S3RE_CALL(kIstreamRead, msvc6::old_ios::Host_Istream_Read)(stream, nullptr, reinterpret_cast<char*>(file->buffer),
-                                                               file->size);
+    msvc6::old_ios::ReadBlock(stream, file->buffer, file->size);
     GameDebugLog(texts::kEventFileSizesLog, stream->gcount, file->size);
     S3RE_CALL(kFstreamClose, msvc6::old_ios::Host_Fstream_Close)(stream, nullptr);
     file->position = 0;
@@ -193,8 +191,7 @@ std::uint32_t __fastcall CEventFile_Open(s3re::game::net::CEventFile* self, void
         ReadWholeFile(file);
     } else if (mode == kWriteMode) {
         Open(file, msvc6::detail::CStr(path), kOpenWrite);
-        S3RE_CALL(kOstreamWrite, msvc6::old_ios::Host_Ostream_Write)(
-            file->stream.get(), nullptr, reinterpret_cast<const char*>(file->header), kHeaderBytes);
+        msvc6::old_ios::WriteBlock(file->stream.get(), file->header, kHeaderBytes);
     } else {
         S3RE_CALL(kThrowAssertmentFailed, Win32_ThrowAssertmentFailed)(
             texts::kWrongEventFileMode.c_str(), texts::kNetHelpSourceFile.c_str(), kWrongModeLine);

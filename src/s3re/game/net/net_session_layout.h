@@ -34,19 +34,9 @@ struct SyncInfo {
 using SyncInfoDictionary = watcom::WCValSkipListDict<unsigned long, SyncInfo>;
 static_assert(sizeof(SyncInfoDictionary) == 0x84);
 using SyncInfoIterator = watcom::WCValSkipListDictIter<unsigned long, SyncInfo>;
-// A node; the links lead from `next` to `next`.
-struct SyncInfoNode {
-    std::uint32_t key;
-    SyncInfo info;
-    watcom::SkipLinks links;  // to the next node's links (null: the last)
-
-    static const SyncInfoNode* FromLink(const watcom::SkipLinks* link) {
-        return link == nullptr ? nullptr
-                               : reinterpret_cast<const SyncInfoNode*>(reinterpret_cast<const std::uint8_t*>(link) -
-                                                                       offsetof(SyncInfoNode, links));
-    }
-    const SyncInfoNode* Next() const { return FromLink(links.next[0]); }
-};
+// A node: the player's key and its flags.
+using SyncInfoNode = watcom::SkipNode<watcom::KeyValue<SyncInfo>>;
+static_assert(sizeof(watcom::SkipNodePair<watcom::KeyValue<SyncInfo>>) == 0x0c);  // the links' place
 struct NetSession : framework::CGameNetSession {
     NetSession();                                 // 0x46f9c0
     ~NetSession() noexcept(false) override;       // slot 0: 0x46fab0; 0x46fad0

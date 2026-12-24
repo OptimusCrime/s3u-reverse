@@ -83,9 +83,9 @@ s3re::game::lobby_protocol::PlayerIndex* __fastcall Lobby_CPlayerIndex_Construct
 void __fastcall Lobby_CPlayerProtocol_Destroy(lobby_protocol::PlayerProtocol* self, void*);  // game/net/protocol_lifetime.cpp
 void __fastcall Lobby_CLobbyProtocol_Destroy(lobby_protocol::LobbyProtocol* self, void*);    // game/net/protocol_lifetime.cpp
 void __fastcall Lobby_CPlayerIndex_Destroy(lobby_protocol::PlayerIndex* self, void*);  // game/net/protocol_players.cpp
-void __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Open(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                  std::uint32_t c);  // game/net/protocol_lifetime.cpp
-void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, std::uint32_t b,
+void __fastcall Lobby_CPlayerIndex_Answer(s3re::game::lobby_protocol::PlayerIndex* self, void* edx, lobby::CLMMessageHandler* a, lobby::SocketAddress* b,
                                                    std::uint32_t c, std::uint32_t accept,
                                                    std::uint32_t value);  // game/net/protocol_lifetime.cpp
 }  // namespace s3re::game
@@ -295,7 +295,8 @@ PlayerIndex* AddOrFindEntry(lobby_protocol::LobbyProtocol* self, lobby::SocketAd
 void __fastcall Lobby_CLobbyProtocol_OpenPlayer(lobby_protocol::LobbyProtocol* self, void* /*edx*/, s3re::game::lobby::SocketAddress* key) {
     const LobbyProtocol* const lobby = self;
     PlayerIndex* const entry = AddOrFindEntry(self, key);
-    S3RE_CALL(kPlayerIndexOpen, Lobby_CPlayerIndex_Open)(entry, nullptr, lobby->listener, lobby->unk40, lobby->unk44);
+    S3RE_CALL(kPlayerIndexOpen, Lobby_CPlayerIndex_Open)(entry, nullptr, lobby->listener, lobby->localAddress,
+                                                         lobby->unk44);
 }
 
 // Purpose: Answers the connection request of the player with this key
@@ -304,7 +305,7 @@ void __fastcall Lobby_CLobbyProtocol_AnswerPlayer(lobby_protocol::LobbyProtocol*
     const LobbyProtocol* const lobby = self;
     PlayerIndex* const entry = AddOrFindEntry(self, key);
     S3RE_CALL(kPlayerIndexAnswer, Lobby_CPlayerIndex_Answer)(
-        entry, nullptr, lobby->listener, lobby->unk40, lobby->unk44, kAnswerArg4, kAnswerArg5);
+        entry, nullptr, lobby->listener, lobby->localAddress, lobby->unk44, kAnswerArg4, kAnswerArg5);
 }
 
 // Purpose: Takes an acknowledgement up to `value`: the ids below it leave

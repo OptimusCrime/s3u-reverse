@@ -102,15 +102,15 @@ constexpr std::uint32_t kPrivateChatBytes = 0x17c;
 constexpr std::int32_t kFromServerLine = 1978;
 constexpr std::int32_t kIndexFoundLine = 1981;
 
-VectorBase* ChatsOf(LobbySession* session) { return &session->privateChats; }
+lobby::PrivateChatVector* ChatsOf(LobbySession* session) { return &session->privateChats; }
 
 // The chat `i` after the vector's index check (0x44db00).
-lobby::PrivateChat* ChatAt(VectorBase* chats, std::uint32_t i) {
+lobby::PrivateChat* ChatAt(lobby::PrivateChatVector* chats, std::uint32_t i) {
     const std::uint32_t at = S3RE_CALL(kChatIndexCheck, watcom::LobbyPrivateChatVector_FixIndex)(chats, nullptr, i);
-    return reinterpret_cast<lobby::PrivateChat*>(chats->Bytes() + at * kPrivateChatBytes);
+    return &(*chats)[at];
 }
 
-bool ChatOfGroup(LobbySession* session, VectorBase* chats, std::uint32_t index, std::uint32_t i) {
+bool ChatOfGroup(LobbySession* session, lobby::PrivateChatVector* chats, std::uint32_t index, std::uint32_t i) {
     lobby::Group* const group = GroupAt(session, index);
     lobby::PrivateChat* const chat = ChatAt(chats, i);
     return (S3RE_CALL(kEqualId, LobbyClient_CGroup_IsSame)(chat->GetGroup(), nullptr, group) & 0xff) != 0;
@@ -124,7 +124,7 @@ struct Options {
 // closed.
 void ClosePartnerChats(Cleanups& c, LobbySession* session, s3re::game::framework::CLMGeneric* message, std::uint32_t index,
                        const Options& options) {
-    VectorBase* const chats = ChatsOf(session);
+    lobby::PrivateChatVector* const chats = ChatsOf(session);
     msvc6::ObjectBytes<lobby::Player> partner{};
     std::uint32_t i = 0;
     while (i < chats->length) {
@@ -166,7 +166,7 @@ std::uint32_t DropOwnGroup(LobbySession* session, std::uint32_t index) {
     } else {
         S3RE_CALL(kGroupRemoveAt, watcom::GroupVector_RemoveAt)(groups, nullptr, S3RE_CALL(kGroupIndexCheck, watcom::LobbyGroupVector_FixIndex)(groups, nullptr, index));
     }
-    VectorBase* const chats = ChatsOf(session);
+    lobby::PrivateChatVector* const chats = ChatsOf(session);
     std::uint32_t j = 0;
     while (j < chats->length) {
         if (ChatOfGroup(session, chats, index, j)) {

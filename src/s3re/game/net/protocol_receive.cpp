@@ -146,11 +146,11 @@ struct TypeDescriptor;
 }  // namespace rtti
 }  // namespace s3re::msvc6
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
+void* __fastcall Lobby_MessageVector_Assign_60a2f0(s3re::watcom::VectorBase* self, void*,
                                                            const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 std::uint32_t __fastcall Lobby_MessageVector_Resize_60b1c0(s3re::watcom::VectorBase* self, void*,
                                                            std::uint32_t x);  // game/net/protocol_players.cpp
-std::uint32_t __fastcall Lobby_MessageVector_CopyContents_60a350(
+void* __fastcall Lobby_MessageVector_CopyContents_60a350(
     s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* other);  // game/net/protocol_lists.cpp
 void __fastcall Lobby_CLobbyProtocol_AcknowledgeMessageIds(
     lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message);  // game/net/protocol_lifetime.cpp

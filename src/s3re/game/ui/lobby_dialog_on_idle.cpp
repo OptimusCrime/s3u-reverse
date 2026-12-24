@@ -99,7 +99,7 @@ namespace s3re::watcom {
 struct VectorBase;
 s3re::watcom::VectorBase* __fastcall StringVector_CopyConstruct(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x409c40
 s3re::watcom::VectorBase* __fastcall VectorConstructor_414510(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x414510
-std::uint32_t __fastcall LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, void*, std::uint32_t result);  // 0x44c620
+s3re::game::lobby::ImageDescription* __fastcall LobbyImageDescriptionVector_Last(s3re::watcom::VectorBase* self, void*, s3re::game::lobby::ImageDescription* result);  // 0x44c620
 s3re::watcom::VectorBase* __fastcall VectorConstructor_44ce90(s3re::watcom::VectorBase* self, void*, std::uint32_t capacity, std::uint32_t grow);  // 0x44ce90
 void* __fastcall LobbyStringVector_Assign_44cf10(s3re::watcom::VectorBase* self, void*, const s3re::watcom::VectorBase* from);  // 0x44cf10
 std::uint32_t __fastcall StringVectorDestructor_44cf50(s3re::watcom::VectorBase* self, void*);  // 0x44cf50
@@ -313,14 +313,13 @@ void TakeServerState(CLobbyDialog* self, Locals& l) {  // 0x446744
     TakeSelectedStrings(self, l);
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Dword block[6];
-        const auto* numbers = reinterpret_cast<const Dword*>(
-            static_cast<std::uintptr_t>(group->GetServerNumbers(reinterpret_cast<std::uintptr_t>(block))));
+        const Dword* const numbers = group->GetServerNumbers(block);
         std::memcpy(l.stats, numbers, sizeof(l.stats));
     });
     WithStateGroup(self, oi::kGroupMain, [&](Group* group) {
         Banner record;
-        const auto* last = reinterpret_cast<const Banner*>(
-            static_cast<std::uintptr_t>(S3RE_CALL(oi::kRecordLast, watcom::LobbyImageDescriptionVector_Last)(group->GetImages(), nullptr, reinterpret_cast<std::uint32_t>(&record))));
+        const Banner* const last =
+            S3RE_CALL(oi::kRecordLast, watcom::LobbyImageDescriptionVector_Last)(group->GetImages(), nullptr, &record);
         l.banner.id = last->id;
         l.banner.second = last->second;
         l.banner.name.AssignSubstr(&last->name, 0, msvc6::detail::Npos());

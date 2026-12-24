@@ -95,9 +95,6 @@ using lobby::ImageVector;
 using TextVector = watcom::WCValOrderedVector<String>;
 
 
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {

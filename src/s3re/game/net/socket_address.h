@@ -25,6 +25,12 @@ struct HostEnt {
 };
 static_assert(sizeof(HostEnt) == 0x10);
 
+// Lobby::CWinsockLoader: an empty object whose constructor (0x5ec550) loads
+// wsock32.dll the first time. The second base of CSocketAddress and
+// CUDPSession: their constructors call it (0x5ec550 is hooked), at +0x04,
+// where their first member lies too.
+struct CWinsockLoader {};
+
 // Lobby::CAddress (vtable 0x65d388): a network address of the lobby's
 // protocol. Its only slot is pure; CSocketAddress is the only class below it,
 // so the slot takes that class.
@@ -42,7 +48,7 @@ static_assert(sizeof(CAddress) == 4);
 // virtual) only destroys `host`, which the code that owns an address does
 // itself. Code that builds one explicitly through the hooked functions holds
 // msvc6::ObjectBytes<SocketAddress>.
-struct SocketAddress : CAddress {
+struct SocketAddress : CAddress, CWinsockLoader {
     S3RE_GAME_HEAP_OPERATORS
     SocketAddress(std::uint32_t address, std::uint32_t port);  // 0x5ec9f0 (host order)
     explicit SocketAddress(const void* sockaddr);              // 0x5ecd00

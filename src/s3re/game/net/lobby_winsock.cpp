@@ -81,7 +81,7 @@ void MarkFailed() {
 
 // Purpose: Loads wsock32.dll and its functions the first time a lobby
 // socket object is made (the lobby talks UDP through them).
-void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void*) {
+lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void*) {
     if (g_winsockLoadTried.get() != 0) {
         return self;
     }
@@ -342,7 +342,7 @@ LoaderRun RunLoader(ConstructFn fn, const LoaderState& start, std::uint32_t obje
     WriteState(start);
     g_winsockLog = &run.log;
     g_winsockCalls = 0;
-    void* const self = reinterpret_cast<void*>(static_cast<std::uintptr_t>(object));
+    auto* const self = reinterpret_cast<lobby::CWinsockLoader*>(static_cast<std::uintptr_t>(object));
     run.eax = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(fn(self, nullptr)));
     g_winsockLog = nullptr;
     run.after = ReadState();
@@ -380,7 +380,7 @@ int CompareLoader(test::Context& ctx, ConstructFn candidate, int cases) {
 }
 
 // Wrong: a missing module doesn't set the failed flag.
-void* __fastcall WrongLoader(void* self, void* edx) {
+lobby::CWinsockLoader* __fastcall WrongLoader(lobby::CWinsockLoader* self, void* edx) {
     const std::uint8_t tried = g_winsockLoadTried.get();
     const std::uint8_t failed = g_winsockLoadFailed.get();
     Lobby_CWinsockLoader_Construct(self, edx);

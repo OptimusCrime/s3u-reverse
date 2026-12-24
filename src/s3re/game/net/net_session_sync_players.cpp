@@ -155,11 +155,11 @@ void ClearSyncList(net::NetSession* session) {
     while (++iterator != 0) {
         std::uint32_t flags = 0;
         if (iterator.current != 0) {
-            flags = S3RE_CALL(kIterElement, Net_IsvListFirst0c)(iterator.Plain(), nullptr)->info.flags;
+            flags = S3RE_CALL(kIterElement, Net_IsvListFirst0c)(iterator.Plain(), nullptr)->pair.value.flags;
         }
         std::uint32_t key = 0;
         if (iterator.current != 0) {
-            key = S3RE_CALL(kIterElement, Net_IsvListFirst0c)(iterator.Plain(), nullptr)->key;
+            key = S3RE_CALL(kIterElement, Net_IsvListFirst0c)(iterator.Plain(), nullptr)->pair.key;
         }
         GameDebugLog(texts::kNetClearingSyncEntry, key, flags);
     }

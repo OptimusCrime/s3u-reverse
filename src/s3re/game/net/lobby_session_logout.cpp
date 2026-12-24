@@ -297,9 +297,6 @@ constexpr std::uint32_t kSendLast = 0;
 constexpr std::uint32_t kGroupBytes = 0x11c;
 constexpr std::uint32_t kChatMessageBytes = 0x20;
 
-// The message block\'s bytes (a forwarding thunk).
-using GetBytesFn = const void*(__fastcall*)(framework::CLMMessageBlock* self, void* edx);
-
 void SendLogout(LobbySession* session) {
     msvc6::ObjectBytes<framework::CLMGeneric> message;
     framework::CLMGeneric* const built = S3RE_CALL(kLogoutConstruct, Lobby_CLMLogout_Construct)(message.get(), nullptr);
@@ -338,12 +335,11 @@ void ClearName(msvc6::String* name, std::uint8_t allocator) {
 
 // A Watcom value vector's clear, inlined: the elements' virtual
 // destructors, the block freed.
-void ClearInline(watcom::VectorBase* vector, std::uint32_t elementBytes) {
+template <typename Element>
+void ClearInline(watcom::ValueVector<Element>* vector) {
     const std::int32_t kept = vector->filled >= 0 ? 0 : vector->filled;
     for (std::int32_t i = 0; i < vector->filled; ++i) {
-        framework::DestructorOf(
-            reinterpret_cast<std::uintptr_t>(vector->BytesAt(static_cast<std::uint32_t>(i), elementBytes)))
-            .DeletingDestructor(0);
+        framework::DestructorOf(&(*vector)[static_cast<std::uint32_t>(i)]).DeletingDestructor(0);
     }
     msvc6::GameOperatorDelete(vector->data);
     vector->filled = kept;
@@ -373,8 +369,8 @@ void LogoutUnderSection(LobbySession* session) {
     S3RE_CALL(kAddressesResize, watcom::SocketAddressVector_BareResize)(
         session->serverAddresses->Plain(), nullptr, 0);
     session->serverAddresses->length = 0;
-    ClearInline(&session->groups, kGroupBytes);
-    ClearInline(&session->chatMessages, kChatMessageBytes);
+    ClearInline(&session->groups);
+    ClearInline(&session->chatMessages);
 }
 
 }  // namespace
@@ -782,7 +778,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_vf00_sub48(s3re::game::lobby:
         return LogDropped(message);
     }
     const std::uint32_t size = S3RE_CALL(kMessageSize, Lobby_CLMMessageBlock_GetSize)(message, nullptr);
-    const void* const bytes = S3RE_CALL_AS(kMessageTargetId, Lobby_GetMemberOfPartAt4, GetBytesFn)(message, nullptr);
+    const void* const bytes = S3RE_CALL(kMessageTargetId, Lobby_CLMMessageBlock_GetBytes)(message, nullptr);
     lobby::SocketAddress* const to = message->GetAddress();
     return self->Session()->SendTo(to, bytes, size);
 }

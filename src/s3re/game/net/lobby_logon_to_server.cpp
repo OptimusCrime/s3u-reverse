@@ -105,7 +105,12 @@ constexpr std::uint32_t kLoginArgFlagged = 1;
 constexpr std::uint32_t kLogonDone = 0;
 constexpr std::uint32_t kLogonPending = 3;
 
-constexpr std::size_t kLocalAt = 0x1c;  // the local CSocketAddress in the original's frame
+// The original's frame, as far as it matters here.
+struct LogonToServerFrame {
+    std::uint8_t unk00[0x1c];
+    msvc6::ObjectBytes<SocketAddress> local;  // +0x1c
+};
+static_assert(offsetof(LogonToServerFrame, local) == 0x1c);
 
 bool SameText(const String& a, const String& b) {
     const char* const bText = b.ptr != nullptr ? b.ptr : g_stringNullBuffer.get();
@@ -166,7 +171,7 @@ struct LogonToServerArgs {
 };
 static_assert(sizeof(LogonToServerArgs) == 0xc);
 
-std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, std::uint8_t* frame, const LogonToServerArgs* args);
+std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
 
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(LobbyClient* /*self*/, void* /*edx*/,
                                                                                 const String* /*server*/,
@@ -180,7 +185,7 @@ S3RE_HOOK_NAKED(0x005dd090, LobbyClient_CLobbyClient_LogonToServer, LogonToServe
 // Purpose: logs on to the lobby server the player chose in the lobby menu:
 // collects the addresses of the servers with that name and lets the
 // session log on to them.
-std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, std::uint8_t* frame, const LogonToServerArgs* args) {
+std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args) {
     LobbyClient* const client = self;
     const String* const server = args->server;
     std::uint32_t flags = 0;
@@ -203,10 +208,9 @@ std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, std::uint8_t* fram
         for (std::uint32_t i = 0; i < servers->length; ++i) {
             const std::uint32_t at =
                 S3RE_CALL(kServerIndexCheck, watcom::LobbyVector_CheckIndex_5e00e0)(servers->Plain(), nullptr, i);
-            const auto* const name = static_cast<const String*>(
-                Pointer((*servers)[at].GetSecond()));
+            const String* const name = (*servers)[at].GetSecond();
             if (SameText(*name, *server)) {
-                AppendAddress(addresses, ServerAt(servers, i), FrameAt<SocketAddress>(frame, kLocalAt));
+                AppendAddress(addresses, ServerAt(servers, i), frame->local.get());
             }
         }
     }

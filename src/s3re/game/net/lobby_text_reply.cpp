@@ -47,6 +47,7 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -352,9 +353,6 @@ void AssertFailed(const AssertSite& site, std::uint8_t allocator) {
     }
 }
 
-// A pointer argument's low byte: what the original passes on as a string's allocator.
-std::uint8_t LowByte(const void* p) { return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(p)); }
-
 // ASSERT(lpFrom == lpServer) of the handler.
 void AssertFromServer(std::uint8_t allocator) {
     AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::FromText, Thrower::DataError, kAssertLine}, allocator);
@@ -428,7 +426,7 @@ void __fastcall LobbyClient_CLobbySession_vf34_sub48(s3re::game::lobby::CLMMessa
     auto* const session =
         self->Session();
     if (sender != session->server) {
-        AssertFromServer(LowByte(sender));
+        AssertFromServer(msvc6::AllocatorByteFrom(sender));
     }
     const std::uint32_t id = message->FirstDword();
     if (id != session->textId) {
@@ -467,7 +465,7 @@ void __fastcall LobbyClient_CGroup_AddVisibleGroup(lobby::Group* self, void* /*e
         std::uint32_t found = 0;
         if (Find(groups, group, kFindExact, &found) != 0) {
             AssertFailed({texts::kNotVisibleGroup.c_str(), ConditionTemp::TidyAssign, Thrower::SyncError, kNotVisibleLine},
-                         LowByte(group));
+                         msvc6::AllocatorByteFrom(group));
         }
     }
     std::uint32_t position = 0;
@@ -544,7 +542,7 @@ void __fastcall LobbyClient_CLobbySession_vf31_sub48(s3re::game::lobby::CLMMessa
         self->Session();
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, Thrower::DataError, kGroupStatusLine},
-                     LowByte(sender));
+                     msvc6::AllocatorByteFrom(sender));
     }
     lobby::GroupVector* const groups = &session->groups;
     if (groups->length == 0) {
@@ -2014,7 +2012,7 @@ std::uint32_t __fastcall WrongGroupStatus(s3re::game::lobby::CLMMessageHandler* 
     if (sender != session->server) {
         AssertFailed({texts::kLpFromIsServer.c_str(), ConditionTemp::TidyAssign, Thrower::DataError,
                       kGroupStatusLine + 1},
-                     LowByte(sender));
+                     msvc6::AllocatorByteFrom(sender));
     }
     LobbyClient_CLobbySession_vf31_sub48(self, edx, sender, message);
     return 0;

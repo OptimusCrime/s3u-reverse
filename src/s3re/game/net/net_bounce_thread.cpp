@@ -134,7 +134,7 @@ void CopyBytes(std::uint8_t* to, const std::uint8_t* from, std::uint32_t count) 
 }
 // The bytes of the message that starts at dword `at` of the buffer.
 std::uint8_t* MessageBytes(BounceThread* thread, std::uint32_t at) {
-    return reinterpret_cast<std::uint8_t*>(&thread->messages[at]);
+    return &thread->messageBytes[at * 4];
 }
 std::uint32_t QueueCount(const BounceThread* thread) {
     return static_cast<std::uint32_t>(thread->to_net_queue->count);

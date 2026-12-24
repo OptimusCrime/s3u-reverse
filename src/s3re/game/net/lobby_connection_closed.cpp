@@ -78,7 +78,6 @@ std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           s3re::watcom::SLink* node);  // game/framework/framework_small.cpp
 s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(
     s3re::game::lobby::StatusMessage* self, void*, std::uint32_t a, std::uint32_t b, std::uint32_t c);  // game/net/lobby_client_records.cpp
-std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdObject* self, void*);        // game/framework/framework_small.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
@@ -236,7 +235,7 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
     f.player->Assign(partner);
     f.stage = kPlayer;
     f.partner->Destroy();
-    if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, Lobby_HasField4_5da3a0)(reinterpret_cast<framework::LobbyIdObject*>(f.player.get()), nullptr)) == 0) {
+    if (static_cast<std::uint8_t>(S3RE_CALL(kPlayerIsSet, LobbyClient_CPlayer_IsValid)(f.player.get(), nullptr)) == 0) {
         return;
     }
     if (static_cast<std::uint8_t>(byLocal) == 0) {

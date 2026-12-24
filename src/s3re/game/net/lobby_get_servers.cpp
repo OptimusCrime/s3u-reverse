@@ -113,11 +113,20 @@ void ReadText(Cleanups& c, String* target, const char* text, const std::uint8_t*
 }
 
 // The original's frame (F = return address slot - 0xe4).
-constexpr std::size_t kPairAt = 0x3c;            // the CServerData local
-constexpr std::size_t kListAt = 0x5c;            // the vector local
-constexpr std::size_t kNameAllocatorAt = 0x12;   // the name's allocator byte (uninitialized)
-constexpr std::size_t kNameTempAllocatorAt = 0x0e;     // the name's temporary's
-constexpr std::size_t kAddressTempAllocatorAt = 0x11;  // the address's temporary's
+#pragma pack(push, 1)
+struct GetServersFrame {
+    std::uint8_t unk00[0x0e];
+    std::uint8_t nameTempAllocator;             // +0x0e the name's temporary's
+    std::uint8_t unk0f[2];
+    std::uint8_t addressTempAllocator;          // +0x11 the address's temporary's
+    std::uint8_t nameAllocator;                 // +0x12 the name's allocator byte (uninitialized)
+    std::uint8_t unk13[0x29];
+    ServerData pair;                            // +0x3c
+    msvc6::ObjectBytes<ServerDataVector> list;  // +0x5c
+};
+#pragma pack(pop)
+static_assert(offsetof(GetServersFrame, nameAllocator) == 0x12);
+static_assert(offsetof(GetServersFrame, pair) == 0x3c && offsetof(GetServersFrame, list) == 0x5c);
 
 }  // namespace
 
@@ -126,7 +135,7 @@ struct GetServersArgs {
     VectorBase* result;
 };
 
-VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame,
+VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
                                       const GetServersArgs* args);
 
 __declspec(naked) VectorBase* __fastcall Lobby_CLMLobbyServerList_GetServers(s3re::game::framework::CLMGeneric* /*message*/,
@@ -140,17 +149,17 @@ S3RE_HOOK_NAKED(0x005e1710, Lobby_CLMLobbyServerList_GetServers, GetServersFn,
 
 // Purpose: reads the lobby server list (pairs of texts, probably name and
 // address of each server) out of the lobby server's answer to the logon.
-VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, std::uint8_t* frame,
+VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message, GetServersFrame* frame,
                                       const GetServersArgs* args) {
     ServerDataVector* const result = watcom::VectorOf<ServerDataVector>(args->result);
-    ServerData& pair = *FrameAt<ServerData>(frame, kPairAt);
-    ServerDataVector& list = *FrameAt<ServerDataVector>(frame, kListAt);
+    ServerData& pair = frame->pair;
+    ServerDataVector& list = *frame->list.get();
     Cleanups c;
     volatile std::uint32_t resultConstructed = 0;
     Guarded(c, [&] {
         c.PushIf(S3RE_CALL(kServersUnwind, watcom::ElementVectorDestructor_5dd9c0), result->Plain(),
                  &resultConstructed);
-        pair.name.Default(frame + kNameAllocatorAt);
+        pair.name.Default(&frame->nameAllocator);
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &pair.name);
         S3RE_CALL(kStringEmpty, String_EmptyHighByteAllocator)(&pair.address, nullptr);
         c.Retarget(S3RE_CALL(kServerDataDestroy, DestroyStringMembers10And00_5e1b10));
@@ -161,13 +170,13 @@ VectorBase* __fastcall GetServersBody(s3re::game::framework::CLMGeneric* message
         const auto size = static_cast<std::int32_t>(MessageSize(message));
         if (size > static_cast<std::int32_t>(offset)) {
             do {
-                ReadText(c, &pair.name, MessageText(message, offset), frame + kNameTempAllocatorAt);
+                ReadText(c, &pair.name, MessageText(message, offset), &frame->nameTempAllocator);
                 offset += pair.name.len + 1;
                 if (!(static_cast<std::int32_t>(offset) < size)) {
                     AssertFailed({texts::kLobbyFile.c_str(), kTidyTemps, texts::kIBelowLength.c_str(), kTidyTemps,
                                   S3RE_CALL(kThrowDataError, Lobby_ThrowDataError), kInsideLine});
                 }
-                ReadText(c, &pair.address, MessageText(message, offset), frame + kAddressTempAllocatorAt);
+                ReadText(c, &pair.address, MessageText(message, offset), &frame->addressTempAllocator);
                 offset += pair.address.len + 1;
                 S3RE_CALL(kServersInsertAt, watcom::ServerDataVector_InsertAt)(list.Plain(), nullptr, list.length, &pair);
             } while (static_cast<std::int32_t>(offset) < size);

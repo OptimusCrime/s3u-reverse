@@ -508,7 +508,7 @@ net::ExecuteTypesPair* __fastcall Net_IsvListFirst20(const s3re::watcom::SkipLis
 
 // Purpose: The record of a list's link (its link at +0xc), or none.
 const s3re::game::net::SyncInfoNode* __fastcall Net_IsvListFirst0c(const s3re::watcom::SkipListIterBase* self, void*) {
-    return net::SyncInfoNode::FromLink(self->current);
+    return self->current == nullptr ? nullptr : net::SyncInfoNode::Of(self->current);
 }
 
 // Purpose: Initializes a two-dword link from a value (probably a list

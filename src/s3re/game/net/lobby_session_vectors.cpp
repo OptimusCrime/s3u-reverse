@@ -170,8 +170,7 @@ void Unwind(const VectorKind& kind, Stage stage, watcom::VectorBase* local, watc
         kind.destroy(local, nullptr);
         break;
     case Stage::LocalDestroying:
-        S3RE_CALL(kSkipBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(reinterpret_cast<std::uint32_t*>(local),
-                                                                       nullptr);
+        S3RE_CALL(kSkipBaseDestroy, watcom::WCSkipNonTempBase_Destroy)(&local->vtable, nullptr);
         kind.destroy(result, nullptr);
         break;
     }

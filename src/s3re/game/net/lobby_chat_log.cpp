@@ -99,8 +99,8 @@ void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name,
                                    std::int32_t mode, std::int32_t prot);  // msvc6/host_crt_iostream.cpp
 }  // namespace s3re::msvc6::old_ios
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self,
-                                                            void*);  // game/net/lobby_client_records.cpp
+msvc6::old_ios::Filebuf* __fastcall Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self,
+                                                   void*);  // game/net/lobby_client_records.cpp
 s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Construct(s3re::game::lobby::GroupRecord* self, void*);     // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);       // game/framework/folded_getters.cpp
 msvc6::String* __fastcall LobbyClient_CPlayer_GetName(lobby::Player* self, void*,
@@ -162,7 +162,9 @@ constexpr std::uintptr_t kApplyManipulator = 0x004063f0; // ostream_ApplyManipul
 
 constexpr std::uint32_t kPlayerBytes = 0x54;
 constexpr std::uint32_t kChatBytes = 0x20;
-constexpr std::uint32_t kFileNoneAt = 0x4c;  // filebuf: the file descriptor (-1: no file)
+#if S3RE_WITH_TESTS
+constexpr std::uint32_t kFileNoneAt = offsetof(msvc6::old_ios::Filebuf, fd);
+#endif  // S3RE_WITH_TESTS
 constexpr std::int32_t kNoFile = -1;
 constexpr std::uint32_t kOpenAppend = 0x0a;  // ios::out | ios::app
 constexpr std::uint32_t kStampChars = 24;    // asctime's text without its '\n'
@@ -196,8 +198,7 @@ void EndLine(Ostream* stream) { game::EndLine(stream); }
 
 // The stream opened (with the session header) unless it has a file.
 void OpenIfClosed(Ofstream* stream) {
-    const std::uint32_t buffer = S3RE_CALL(kStreamBuffer, Lobby_GetVirtualBaseMember4_5c9e10)(stream, nullptr);
-    if (*static_cast<const std::int32_t*>(Pointer(buffer + kFileNoneAt)) != kNoFile) {
+    if (S3RE_CALL(kStreamBuffer, Ofstream_Rdbuf)(stream, nullptr)->fd != kNoFile) {
         return;
     }
     S3RE_CALL(kStreamOpen, msvc6::old_ios::Host_Ofstream_Open)(stream, nullptr, texts::kChatLogFile.c_str(), kOpenAppend, g_filebufOpenprot.get());
@@ -224,7 +225,7 @@ std::uint32_t FindMessageGroup(Cleanups& c, LobbySession* session, ReadId readId
     BuildString(c, &second, empty, kDefaultTemps);
     const lobby::GroupRecord* const entryAddress = entry.ConstructEntry();
     c.Push(S3RE_CALL(kEntryDestroy, DestroyStringMember14_450ae0), &entry);
-    const std::uint32_t id = reinterpret_cast<framework::LobbyIdObject*>(readId())->GetId();
+    const std::uint32_t id = readId()->GetMember4();
     group->ConstructFull(id, 0, &second, &first, 0, entryAddress, 0, 0);
     c.Push(S3RE_CALL(kGroupDestroy, LobbyClient_CGroup_Destroy), group.get());
     VectorBase* const groups = GroupsOf(session);
@@ -338,7 +339,7 @@ void WriteLine(Cleanups& c, Ostream* stream, Message message, const std::int32_t
     }
     c.Retarget(S3RE_CALL(kStringDestroy, msvc6::String_Destroy));
     String text{};
-    const auto* const textMade = reinterpret_cast<lobby::Player*>(message())->GetName(&text);
+    const auto* const textMade = S3RE_CALL(0x005da3b0, LobbyClient_CChatMessage_GetText)(message(), nullptr, &text);
     c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &text);
     String clock{};
     clock.FromSubstr(&stamp, 0, kStampChars, &allocator);

@@ -117,8 +117,8 @@ std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const game::lobby::GamePl
                                                        const game::lobby::GamePlayerStatus* other);  // net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const game::lobby::GamePlayerStatus* self, void*,
                                                       const game::lobby::GamePlayerStatus* other);  // net/lobby_socket_address.cpp
-std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*,
-                                                       const void* other);              // net/lobby_socket_address.cpp
+std::uint32_t __fastcall Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, void*,
+                                                       const lobby::ImageDescription* other);              // net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_CLMGeneric_Equal(game::framework::CLMGeneric* self, void*, const game::framework::CLMGeneric* other);  // net/lobby_memory_block.cpp
 std::uint32_t __fastcall Lobby_CSocketAddress_Equal(game::lobby::SocketAddress* self, void*,
                                                     const s3re::game::lobby::SocketAddress* other);  // net/lobby_address_compare.cpp
@@ -360,20 +360,11 @@ std::uint32_t __stdcall IntVectorLessThan(const std::int32_t* a, const std::int3
     return *a < *b ? 1 : 0;
 }
 
-namespace {
-// The adjustor thunk 0x601500 (the dword at +4 of the part at +4) under the
-// message block's type (S3RE_FOLDED, game/call.h): its memory block's data.
-std::uint8_t* __fastcall MessageBlockData(game::framework::CLMMessageBlock* self, void*) {
-    return self->block->data;
-}
-S3RE_FOLDED(0x00601500, game::Lobby_GetMemberOfPartAt4, MessageBlockData);
-}  // namespace
-
 // Purpose: Equality callback of the lobby's vector of message blocks.
 std::uint32_t __stdcall MessageBlockVectorEquivalent(s3re::game::framework::CLMMessageBlock* a,
                                                      s3re::game::framework::CLMMessageBlock* b) {
-    const std::uint8_t* const dataA = S3RE_CALL(0x00601500, MessageBlockData)(a, nullptr);
-    return dataA == S3RE_CALL(0x00601500, MessageBlockData)(b, nullptr) ? 1 : 0;
+    const std::uint8_t* const dataA = S3RE_CALL(0x00601500, game::Lobby_CLMMessageBlock_GetBytes)(a, nullptr);
+    return dataA == S3RE_CALL(0x00601500, game::Lobby_CLMMessageBlock_GetBytes)(b, nullptr) ? 1 : 0;
 }
 
 S3RE_HOOK(0x00462850, UShortVectorEquivalent, decltype(&UShortVectorEquivalent), Original_UShortVectorEquivalent,
@@ -474,7 +465,7 @@ VectorCallbackFn AsCallback(Callback callback) {
     return static_cast<VectorCallbackFn>(test::AnyFunction(callback));
 }
 
-constexpr std::uintptr_t kMessageBlockKey = 0x00601500;  // the forwarder that MessageBlockData names
+constexpr std::uintptr_t kMessageBlockKey = 0x00601500;  // the forwarder that Lobby_CLMMessageBlock_GetBytes names
 
 std::uint32_t g_stubResult = 0;
 

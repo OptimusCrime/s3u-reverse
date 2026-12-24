@@ -501,8 +501,7 @@ std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void*, std:
 // Purpose: Searches a vector of 12-byte records for an equivalent one from a
 // start index (a vtable slot of the vector).
 std::uint32_t __fastcall LobbyStatusMessageVector_Find(VectorBase* self, void*, const s3re::game::lobby::StatusMessage* value, std::uint32_t /*unused*/,
-                                             std::uint32_t indexOut) {
-    auto* const index = reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(indexOut));
+                                             std::int32_t* index) {
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
         if (self->Virtual().Equals(ElementOf<StatusMessage>(self, i), value) != 0) {
             *index = i;
@@ -577,17 +576,16 @@ s3re::game::lobby::ImageDescription* __fastcall LobbyImageDescription_Copy(s3re:
 
 // Purpose: Returns a copy of the last image description of a vector (the
 // banner the lobby dialog shows).
-std::uint32_t __fastcall LobbyImageDescriptionVector_Last(VectorBase* self, void*, std::uint32_t result) {
+ImageDescription* __fastcall LobbyImageDescriptionVector_Last(VectorBase* self, void*, ImageDescription* result) {
     const std::uint32_t index = FixIndexInline<ImageDescription>(self, self->length - 1);
     const auto* const element = ElementOf<const ImageDescription>(self, static_cast<std::int32_t>(index));
-    auto* const out = reinterpret_cast<ImageDescription*>(static_cast<std::uintptr_t>(result));
-    out->id = element->id;
-    out->second = element->second;
-    out->name.allocator = static_cast<std::uint8_t>(result);
-    out->name.ptr = nullptr;
-    out->name.len = 0;
-    out->name.res = 0;
-    out->name.AssignSubstr(&element->name, 0, kWholeString);
+    result->id = element->id;
+    result->second = element->second;
+    result->name.allocator = msvc6::AllocatorByteFrom(result);
+    result->name.ptr = nullptr;
+    result->name.len = 0;
+    result->name.res = 0;
+    result->name.AssignSubstr(&element->name, 0, kWholeString);
     return result;
 }
 
@@ -966,12 +964,12 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t value = static_cast<std::uint32_t>(base + kFromBlock + 4 * r.Below(8));
                 return Original_LobbyStatusMessageVector_Find(reinterpret_cast<VectorBase*>(base + kThis), nullptr, reinterpret_cast<const s3re::game::lobby::StatusMessage*>(value),
-                                                    r.Next32(), static_cast<std::uint32_t>(base + kIndexCell));
+                                                    r.Next32(), reinterpret_cast<std::int32_t*>(base + kIndexCell));
             },
             [&](std::uintptr_t base, test::Rng& r) {
                 const std::uint32_t value = static_cast<std::uint32_t>(base + kFromBlock + 4 * r.Below(8));
                 return LobbyStatusMessageVector_Find(reinterpret_cast<VectorBase*>(base + kThis), nullptr, reinterpret_cast<const s3re::game::lobby::StatusMessage*>(value), r.Next32(),
-                                           static_cast<std::uint32_t>(base + kIndexCell));
+                                           reinterpret_cast<std::int32_t*>(base + kIndexCell));
             },
             0xffffffffu, &Effect);
     }
@@ -1066,12 +1064,12 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
         ok &= kit::Compare(
             ctx, "Record18Last", cases, records,
             [&](std::uintptr_t base, test::Rng&) {
-                return Original_LobbyImageDescriptionVector_Last(reinterpret_cast<VectorBase*>(base + kThis), nullptr,
-                                                    static_cast<std::uint32_t>(base + kResult + 1));
+                return Word(Original_LobbyImageDescriptionVector_Last(reinterpret_cast<VectorBase*>(base + kThis), nullptr,
+                                                    reinterpret_cast<ImageDescription*>(base + kResult + 1)));
             },
             [&](std::uintptr_t base, test::Rng&) {
-                return LobbyImageDescriptionVector_Last(reinterpret_cast<VectorBase*>(base + kThis), nullptr,
-                                           static_cast<std::uint32_t>(base + kResult + 1));
+                return Word(LobbyImageDescriptionVector_Last(reinterpret_cast<VectorBase*>(base + kThis), nullptr,
+                                                    reinterpret_cast<ImageDescription*>(base + kResult + 1)));
             },
             0xffffffffu, &Effect);
         ok &= kit::Compare(

@@ -682,7 +682,7 @@ struct CLobbyServer {
     void* Construct();
     s3re::game::framework::CLobbyServer* ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second);
     void Destroy();
-    std::uint32_t GetSecond();
+    s3re::msvc6::String* GetSecond();
     std::uint32_t Less(const s3re::game::framework::CLobbyServer* other);
     // </generated methods>
 };
@@ -706,7 +706,7 @@ struct CMemoryBlock {
     std::uint32_t used;      // +0x0c
 
     // <generated methods: python tools/class_methods.py gen>
-    void Append(const void* other);
+    void Append(const s3re::game::framework::CMemoryBlock* other);
     std::uint32_t AppendBytes(const void* p, std::uint32_t n);
     s3re::game::framework::CMemoryBlock* Assign(const s3re::game::framework::CMemoryBlock* other);
     std::uint8_t* At(std::uint32_t index);

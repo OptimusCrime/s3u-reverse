@@ -10,10 +10,10 @@
 //   bytes before ECX; ~CHelperThread (0x5c44a0) on the base, the member at
 //   object + 0x44 destroyed (0x5befd0), ~CThread (0x60dff0) on the base,
 //   operator delete on the object when flags & 1. EAX = the object.
-// CLobbySession::SendLocked (0x005cba60) (message) ret 4: under the
+// CLobbySession::AdjustConnectionTimeout (0x005cba60) (timeout) ret 4: under the
 //   session's lock (Win32::CLock on +0x4c, a local; unlocked on unwind too),
-//   unless IsConnectionLost (0x5cb7d0), the message handed to the server
-//   connection (+0x54: 0x6091c0 (+0x58, message)). EAX: ~CLock's.
+//   unless IsConnectionLost (0x5cb7d0), the timeout handed to the protocol
+//   (+0x54: AdjustPlayerTimeout 0x6091c0 (+0x58, timeout)). EAX: ~CLock's.
 // CPlayer::CPlayer() (0x005d9e20) and CPlayer(id) (0x005d9ec0) ret 4: id
 //   (+4; 0 for the first), +8 = 0, two empty strings (+0xc, +0x1c), the
 //   address record (+0x2c: 0x5ec9f0 (0, 0); the strings are destroyed on
@@ -90,7 +90,7 @@ using lobby::Player;
 
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
 lobby::HelperThread* __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::HelperThread>* self, void* edx, std::uint32_t flags);
-void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, std::uint32_t timeout);
+void __fastcall LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession* self, void* edx, std::uint32_t timeout);
 s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
 lobby::Player* __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, lobby::Player* value);
@@ -204,12 +204,12 @@ lobby::HelperThread* __fastcall LobbyClient_CHelperThread_DeletingDestructor(fra
     return object;
 }
 
-S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked,decltype(&LobbyClient_CLobbySession_SendLocked), Original_LobbyClient_CLobbySession_SendLocked,
-          LobbyClient_CLobbySession_SendLocked);
+S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_AdjustConnectionTimeout,decltype(&LobbyClient_CLobbySession_AdjustConnectionTimeout), Original_LobbyClient_CLobbySession_AdjustConnectionTimeout,
+          LobbyClient_CLobbySession_AdjustConnectionTimeout);
 
 // Purpose: changes the connection timeout of the lobby server (the lobby
 // manager sets 60 seconds or 10 minutes), unless the connection is lost (CLobbyClient::Forward_5cba60 0x5dd730).
-void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, std::uint32_t timeout) {
+void __fastcall LobbyClient_CLobbySession_AdjustConnectionTimeout(game::lobby::LobbySession* self, void* /*edx*/, std::uint32_t timeout) {
     LobbySession* const session = self;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
@@ -335,7 +335,7 @@ constexpr std::uint32_t kVtableAt = 0x700;
 using Obj0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t arg);
 
-enum : int { kServerList, kHelperDelete, kSendLocked, kPlayer, kPlayerId, kInsert9c, kChatEqual, kNewSession, kOps };
+enum : int { kServerList, kHelperDelete, kAdjustTimeout, kPlayer, kPlayerId, kInsert9c, kChatEqual, kNewSession, kOps };
 
 std::uint32_t g_results[4];
 std::uint8_t* g_world = nullptr;
@@ -396,7 +396,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
     case kInsert9c:
         At(object, kGroupVector9c) = vtable;
         break;
-    case kSendLocked:
+    case kAdjustTimeout:
         At(object, 0x54) = Word(base + kOtherAt);  // the connection (ECX of its call): in the world
         break;
     case kChatEqual: {
@@ -492,7 +492,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
     if (op == kNewSession) {
         At(base + kOtherAt, 0) = 0;
     }
-    if (op == kSendLocked) {
+    if (op == kAdjustTimeout) {
         At(object, 0x54) = 0;  // absolute (set above)
     }
     if (op == kChatEqual) {
@@ -566,7 +566,7 @@ std::uint32_t __fastcall WrongChatEqual(lobby::ChatMessage* a, void* /*edx*/, co
 S3RE_TEST(LobbyClientObjects_MatchOriginal) {
     const Op ops[kOps] = {S3RE_OP(Lobby_CLMGetLobbyServerList_Construct),
                           S3RE_OP(LobbyClient_CHelperThread_DeletingDestructor),
-                          S3RE_OP(LobbyClient_CLobbySession_SendLocked),
+                          S3RE_OP(LobbyClient_CLobbySession_AdjustConnectionTimeout),
                           S3RE_OP(LobbyClient_CPlayer_Construct),
                           S3RE_OP(LobbyClient_CPlayer_ConstructWithId),
                           S3RE_OP(LobbyClient_CGroup_InsertVector9c),

@@ -47,7 +47,7 @@ namespace s3re::game {
 void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void* edx, std::uint32_t address, std::uint32_t port);
 lobby::SocketAddress* __fastcall Lobby_CSocketAddress_ConstructFromSockAddr(s3re::game::lobby::SocketAddress* self, void* edx, const void* sockaddr);
 void* __fastcall Lobby_CSocketAddress_GetSockAddr(lobby::SocketAddress* self, void* edx);
-void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
+lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
 s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::game::lobby::SocketAddress* self, void* edx, const s3re::game::lobby::SocketAddress* x);
 std::uint32_t __fastcall Lobby_Winsock_WSAStartup(std::uint32_t version, void* data);
 std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t family, std::uint32_t type, std::uint32_t protocol);
@@ -148,7 +148,7 @@ void __fastcall GameConfig_CheckWinsock(GameConfig* self, void*) {
     msvc6::ObjectBytes<SocketAddress> local;
     Lobby_CSocketAddress_Construct(local.get(), nullptr, 0, 0);
     __try {
-        std::uint32_t loader = 0;  // the CWinsockLoader (an empty object)
+        lobby::CWinsockLoader loader;  // (an empty object)
         Lobby_CWinsockLoader_Construct(&loader, nullptr);
         config->winsock_works = 1;
         std::uint8_t data[kWsaDataBytes];

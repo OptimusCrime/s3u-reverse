@@ -78,7 +78,7 @@ std::uint32_t __fastcall Lobby_ZeroSixDwords_5ec1e0(void* self, void*);  // game
 
 namespace s3re::game {
 
-void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
+lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
 std::uint32_t __fastcall Lobby_Winsock_htonl(std::uint32_t value);
 std::uint32_t __fastcall Lobby_Winsock_htons(std::uint32_t value);
 
@@ -119,7 +119,7 @@ lobby::CAddress::CAddress() {
 
 lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_) {
     S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
-    Lobby_CWinsockLoader_Construct(&family, nullptr);
+    Lobby_CWinsockLoader_Construct(this, nullptr);
     EmptyHost(&host, LowByte(port_));
     family = kAfInet;
     port = static_cast<std::uint16_t>(Lobby_Winsock_htons(port_));
@@ -128,14 +128,14 @@ lobby::SocketAddress::SocketAddress(std::uint32_t address_, std::uint32_t port_)
 
 lobby::SocketAddress::SocketAddress(const void* sockaddr) {
     S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
-    Lobby_CWinsockLoader_Construct(&family, nullptr);
+    Lobby_CWinsockLoader_Construct(this, nullptr);
     std::memcpy(&family, sockaddr, kSockAddrBytes);
     EmptyHost(&host, msvc6::AllocatorByteFrom(sockaddr));
 }
 
 lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
     S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
-    Lobby_CWinsockLoader_Construct(&family, nullptr);
+    Lobby_CWinsockLoader_Construct(this, nullptr);
     std::memcpy(&family, &other.family, kSockAddrBytes);
     const std::uint8_t allocator = msvc6::AllocatorByteFrom(&other);
     msvc6::String_FromSubstr(&host, nullptr, &other.host, 0, g_stringNpos.get(), &allocator);
@@ -262,10 +262,8 @@ void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* s
 }
 
 // Purpose: Compares two lobby image descriptions (their two ids).
-std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*, const void* other) {
-    const auto* const a = static_cast<const lobby::ImageDescription*>(self);
-    const auto* const b = static_cast<const lobby::ImageDescription*>(other);
-    return a->id == b->id && a->second == b->second ? 1 : 0;
+std::uint32_t __fastcall Lobby_CImageDescription_Equal(const lobby::ImageDescription* self, void*, const lobby::ImageDescription* other) {
+    return self->id == other->id && self->second == other->second ? 1 : 0;
 }
 
 // Purpose: Compares two lobby game-player status records (all six values).
@@ -568,7 +566,7 @@ std::uint32_t CallImageEqual(bool o, void* obj, const void* other, std::uint32_t
         p[1] = static_cast<const std::uint32_t*>(obj)[1];
     }
     return Pick<decltype(&Lobby_CImageDescription_Equal)>(o, Original_Lobby_CImageDescription_Equal, &Lobby_CImageDescription_Equal)(
-        obj, nullptr, other);
+        static_cast<const lobby::ImageDescription*>(obj), nullptr, static_cast<const lobby::ImageDescription*>(other));
 }
 
 // The status comparisons: the other's six dwords partly copied from the

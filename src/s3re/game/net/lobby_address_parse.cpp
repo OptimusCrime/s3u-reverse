@@ -46,7 +46,7 @@ std::int32_t __cdecl Crt_atoi(const char* text);       // ../msvc6/crt_misc.cpp
 
 namespace s3re::game {
 
-void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void* edx);
+lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void* edx);
 std::uint32_t __fastcall Lobby_Winsock_htons(std::uint32_t value);
 std::uint32_t __fastcall Lobby_Winsock_inet_addr(const char* text);
 
@@ -103,7 +103,7 @@ void AssignPart(String* to, const String* text, std::uint32_t pos, std::uint32_t
 lobby::SocketAddress::SocketAddress(const String* text) {
     S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
     const auto textByte = msvc6::AllocatorByteFrom(text);  // (the argument's stack slot)
-    Lobby_CWinsockLoader_Construct(&family, nullptr);
+    Lobby_CWinsockLoader_Construct(this, nullptr);
     MakeEmpty(&host, textByte);
     String hostText;
     WithStringLive(&host, [&] {  // state 0

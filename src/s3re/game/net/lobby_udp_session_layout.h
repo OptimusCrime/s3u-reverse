@@ -19,7 +19,7 @@ namespace s3re::game::lobby {
 // original's second base Lobby::CWinsockLoader (+0x04) is empty: its
 // constructor is called in ours. The lists and the address are built and
 // destroyed in place, where the original does.
-struct CUDPSession : framework::CWaitable {
+struct CUDPSession : framework::CWaitable, CWinsockLoader {
     S3RE_GAME_HEAP_OPERATORS
     CUDPSession();  // 0x5edfd0
     std::uint32_t Wait(std::uint32_t milliseconds, std::uint32_t throwOnTimeout) override;  // slot 0: 0x5eeb60

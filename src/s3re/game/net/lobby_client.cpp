@@ -136,8 +136,8 @@ constexpr std::uint32_t kLogoutStatusKind = 6;  // the status message kind that 
 using D = std::uint32_t;
 using msvc6::String;
 
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void* edx, D a0, D a1, D a2, D a3, D a4,
-                                                                 D a5, D a6);
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void* edx, D a0, D a1, D a2, watcom::VectorBase* files,
+                                                                 watcom::VectorBase* versions, watcom::VectorBase* ids, std::uint32_t* dword);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_Logout(lobby::LobbyClient* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbyClient_IsLoggedIn(lobby::LobbyClient* self, void* edx);
 s3re::game::lobby::Player* __fastcall LobbyClient_CLobbyClient_GetOwnPlayer(lobby::LobbyClient* self, void* edx, s3re::game::lobby::Player* result);
@@ -166,10 +166,10 @@ S3RE_HOOK(0x005dcc70, LobbyClient_CLobbyClient_GetPatchInfos, decltype(&LobbyCli
 // Purpose: asks the lobby's index servers for the patch infos of this
 // game version (CheckFileVersion), and collects their answer on a later
 // call; remembers the second argument.
-std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void* /*edx*/, D a0, D a1, D a2, D a3, D a4,
-                                                                 D a5, D a6) {
+std::uint32_t __fastcall LobbyClient_CLobbyClient_GetPatchInfos(lobby::LobbyClient* self, void* /*edx*/, D a0, D a1, D a2, watcom::VectorBase* files,
+                                                                 watcom::VectorBase* versions, watcom::VectorBase* ids, std::uint32_t* dword) {
     self->loginArg = a1;
-    return Session(self)->GetPatchInfos(a0, a1, a2, a3, a4, a5, a6);
+    return Session(self)->GetPatchInfos(a0, a1, a2, files, versions, ids, dword);
 }
 
 S3RE_HOOK(0x005dd380, LobbyClient_CLobbyClient_Logout, decltype(&LobbyClient_CLobbyClient_Logout), Original_LobbyClient_CLobbyClient_Logout,
@@ -355,11 +355,11 @@ void __fastcall LobbyClient_CLobbyClient_SendGameStatus(lobby::LobbyClient* self
 S3RE_HOOK(0x005dd730, LobbyClient_CLobbyClient_Forward_5cba60,decltype(&LobbyClient_CLobbyClient_Forward_5cba60),
           Original_LobbyClient_CLobbyClient_Forward_5cba60, LobbyClient_CLobbyClient_Forward_5cba60);
 
-// Purpose: passes a value to the session's protocol object (meaning
-// unknown).
+// Purpose: changes the connection timeout of the lobby server, in
+// milliseconds (the lobby manager sets one or ten minutes).
 void __fastcall LobbyClient_CLobbyClient_Forward_5cba60(lobby::LobbyClient* self, void* /*edx*/, std::uint32_t a0) {
     (Session(self))
-        ->SendLocked(a0);
+        ->AdjustConnectionTimeout(a0);
 }
 
 using CallCompareFn = decltype(&Lobby_CallCompare_5ddb60);

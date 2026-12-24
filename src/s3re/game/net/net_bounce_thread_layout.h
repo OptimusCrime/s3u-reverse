@@ -32,7 +32,10 @@ struct BounceThread : NetThreadBase {
     std::uint32_t command_at;      // +0x68 the recorded command's index in the buffer
     std::uint32_t execute_step;    // +0x6c the step the logic thread reported last
     std::uint32_t count;           // +0x70 dwords in the buffer
-    std::uint32_t messages[1];     // +0x74 the message buffer (for the net -> logic queue)
+    union {                        // +0x74 the message buffer (for the net -> logic queue)
+        std::uint32_t messages[1];
+        std::uint8_t messageBytes[4];
+    };
 };
 #pragma pack(pop)
 static_assert(offsetof(BounceThread, event_file) == 0x54);

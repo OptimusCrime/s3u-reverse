@@ -94,7 +94,7 @@ std::uint32_t __stdcall Lobby_Winsock_WSACleanup();                     // game/
 std::uint32_t __fastcall Lobby_Winsock_select(std::uint32_t count, void* read, void* write,
                                               void* except,
                                               const void* timeout);  // game/net/lobby_winsock.cpp
-void* __fastcall Lobby_CWinsockLoader_Construct(void* self, void*);    // game/net/lobby_winsock.cpp
+lobby::CWinsockLoader* __fastcall Lobby_CWinsockLoader_Construct(lobby::CWinsockLoader* self, void*);    // game/net/lobby_winsock.cpp
 void* __fastcall Lobby_CSocketAddress_Construct(s3re::game::lobby::SocketAddress* self, void*, std::uint32_t address,
                                                 std::uint32_t port);  // game/net/lobby_socket_address.cpp
 std::uint32_t __fastcall Lobby_Winsock_socket(std::uint32_t af, std::uint32_t type,
@@ -187,7 +187,6 @@ CUDPSession* AsSession(lobby::CUDPSession* self) {
     return self;
 }
 
-using WrapperFn = std::int32_t(__fastcall*)(std::uint32_t, std::uint32_t);
 
 #if S3RE_WITH_TESTS
 std::uint32_t Ptr(const void* p) {
@@ -311,7 +310,7 @@ void* __fastcall Lobby_CUDPSession_Construct(s3re::game::lobby::CUDPSession* sel
 
 lobby::CUDPSession::CUDPSession() {
     S3RE_ORIGINAL_VTABLE(this, kCWaitable);
-    S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(&local, nullptr);
+    S3RE_CALL(kWinsockLoaderConstruct, Lobby_CWinsockLoader_Construct)(this, nullptr);
     local->Construct(0, 0);
     socket = kInvalidSocket;
     ::new (watcom::VectorOf<SenderVector>(&senders)) SenderVector();
@@ -393,7 +392,7 @@ std::int32_t __fastcall Lobby_CUDPSession_Close(s3re::game::lobby::CUDPSession* 
         ThrowSocketError(texts::kRetvalZero, kLineShutdown, LastError());
     }
     const std::int32_t result =
-        S3RE_CALL_AS(kCloseSocket, Lobby_Winsock_closesocket, WrapperFn)(session->socket, 0);
+        static_cast<std::int32_t>(S3RE_CALL(kCloseSocket, Lobby_Winsock_closesocket)(session->socket));
     if (result != 0) {
         ThrowSocketError(texts::kRetvalZero, kLineCloseSocket, LastError());
     }

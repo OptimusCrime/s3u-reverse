@@ -77,6 +77,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/lobby_client_layout.h"
+#include "game/net/lobby_frames.h"
 #include "game/net/lobby_group_access.h"
 #include "game/net/lobby_message_fields.h"
 #include "game/tables.h"
@@ -157,7 +158,7 @@ std::uint32_t DwordField(framework::CLMGeneric* self, const SizeCheck& check, st
 
 String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& check, std::uint32_t offset) {
     AssertSize(self, check);
-    const char* chars = reinterpret_cast<const char*>(FieldAt(self, offset));
+    const char* chars = lobby_frames::MessageText(self, offset);
     String text{};
     text.allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String_Tidy(&text, nullptr, 0);
