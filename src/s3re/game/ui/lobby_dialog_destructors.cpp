@@ -409,7 +409,7 @@ void CompareDownloadDialog(test::Context& ctx, const Members& ours, int cases) {
             ui::StoreVbptr(dialog, vbtables::kCDownloadDialog);
             ui::StoreVbptr(static_cast<ui::CScreenGroup*>(dialog), vbtables::kCDownloadDialog_group);
             dialog->Element()->Construct();
-            dialog->ui::CDialog::Construct(RECT{200, 160, 600, 360}, 0, 0);
+            dialog->ui::CDialog::Construct(RECT{200, 160, 600, 360}, gfx::GfxDword{}, 0);
         },
         [](kit::MadeUp&, test::Rng& rng, CDownloadDialog* dialog) {
             static std::uint32_t stopVtable[1];

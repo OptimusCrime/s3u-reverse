@@ -50,7 +50,7 @@ CCampaignEndDialog::CCampaignEndDialog(gfx::CGraphicsData* /*graphicsData*/, men
                                        std::int32_t pictureNumber)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), ui::kVbptrOffset, kCCampaignEndDialog_group),
                       S3RE_ORIGINAL_VBTABLE(this, ui::kVbptrOffset, kCCampaignEndDialog))),
-      CDialog(kScreen, 0),
+      CDialog(kScreen, gfx::GfxDword{}),
       picture(&kScreen, static_cast<std::uint32_t>(g_campaignEndPictures.get()[pictureNumber / kPictureStep])),
       close_button(kScreen, 0) {
     S3RE_PART_FUNCTION("@CCampaignEndDialog_ConstructPart@24");

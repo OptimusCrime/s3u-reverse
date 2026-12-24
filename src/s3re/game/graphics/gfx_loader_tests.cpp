@@ -461,7 +461,7 @@ bool SameOpen(test::Context& ctx, const CGraphicsData* a, const CGraphicsData* b
     same &= S3RE_EXPECT(sa.logs == sb.logs);
     same &= S3RE_EXPECT_MEM_EQ(&sa.masks, &sb.masks, sizeof(sa.masks));
     same &= S3RE_EXPECT_MEM_EQ(&sa.shadow, &sb.shadow, sizeof(sa.shadow));
-    same &= S3RE_EXPECT_MEM_EQ(a->pixelFormat, b->pixelFormat, sizeof(a->pixelFormat));
+    same &= S3RE_EXPECT_MEM_EQ(&a->pixelFormat, &b->pixelFormat, sizeof(a->pixelFormat));
     same &= S3RE_EXPECT(Text(a->name) == Text(b->name));
     same &= S3RE_EXPECT_EQ(a->languageCount, b->languageCount);
     same &= S3RE_EXPECT_EQ(a->language, b->language);

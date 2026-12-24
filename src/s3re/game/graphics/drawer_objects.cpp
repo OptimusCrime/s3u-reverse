@@ -47,7 +47,7 @@
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __fastcall Render_Entry204(void* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
+std::uint32_t __fastcall Render_Entry204(CDrawer* self, void*, std::uint32_t i);  // graphics/graphics_helpers.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_ShadowAnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // graphics/gfx_images.cpp
 s3re::game::gfx::GfxDword* __fastcall GfxDword_ListImageChecked(s3re::game::gfx::GfxDword* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t index);  // graphics/gfx_images.cpp
 s3re::game::gfx::GfxDword* __fastcall CGraphicsData_AnimationPointer(gfx::CGraphicsData* self, void*, s3re::game::gfx::GfxDword* out, std::uint32_t id);  // framework/framework_small.cpp
@@ -84,7 +84,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView
                                         std::uint32_t row, std::uint32_t x, std::uint32_t y) {
     // The draw data's cell (32-bit index, as the original).
     const DrawCell& cell = (&data->cells[0][0])[column * kDrawCellRows + row];
-    const std::uint32_t frames = cell.animation & kFrameMask;
+    const std::uint32_t frames = cell.pile_or_building & kFrameMask;
     if (frames == 0) {
         return;
     }
@@ -92,7 +92,7 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView
     if (owner == kNoOwner) {
         owner = 0;
     }
-    const std::uint32_t typeBase = ((cell.animation >> 7) & 0xff) * kAnimationsPerType;
+    const std::uint32_t typeBase = ((cell.pile_or_building >> 7) & 0xff) * kAnimationsPerType;
     const std::uint32_t param = static_cast<std::uint32_t>(cell.direction & 0x3f) * 4;
     const std::int32_t frame = static_cast<std::int32_t>(frames) - 1;
     const std::uint32_t screenY = y - cell.lift;
@@ -101,13 +101,13 @@ void __fastcall CDrawer_QueueCellObject(CDrawer* self, void*, const DrawDataView
     const std::uint32_t k = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
     const gfx::GfxDword shadows = gfx::ShadowAnimation(self->graphics, AnimationId(typeBase + k));
     const gfx::GfxDword shadow = gfx::ListImageChecked(shadows, static_cast<std::uint32_t>(frame));
-    self->QueueShadow(2 * row, x, screenY, shadow.image);
+    self->QueueShadow(2 * row, x, screenY, shadow);
 
     // The sprite (the frame's image inlined).
     const std::uint32_t k2 = S3RE_CALL(kEntry204, Render_Entry204)(self, nullptr, owner);
     const gfx::GfxDword sprites =
         gfx::Animation(self->graphics, AnimationId(typeBase + kSpriteAnimations + k2));
-    self->QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame).image, param);
+    self->QueueSprite(2 * row - 1, x, screenY, gfx::FrameOf(sprites, frame), param);
 }
 
 #if S3RE_WITH_TESTS

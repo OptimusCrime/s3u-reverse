@@ -90,7 +90,9 @@ on 2026-11-24.
     text_surface) and `framework::MessagePointer<T>(lParam)` (a pointer
     carried in a window message's WPARAM/LPARAM: main_window's message
     0x803 with the CMouseSurface, win32_cdaudio_proc's WM_CREATE
-    CREATESTRUCT). Where a real type removes the cast, no helper: our
+    CREATESTRUCT) with its other half `framework::MessageParameterOf(p)`
+    (2026-12-23: drawer_surface_setup posts the CMouseSurface in message
+    0x803). Where a real type removes the cast, no helper: our
     DirectDraw wrappers take typed out parameters
     (`CDirectDraw::DDCreateSurface(desc, ddraw::Surface**)`,
     `IDirectDrawSurface::GetDC(ddraw::DeviceContext*)` and
@@ -118,6 +120,12 @@ on 2026-11-24.
     leave in EAX after they looked up the element. C++ has no expression for
     these conversions: a `static_cast` to the virtual base goes through the
     vbtable, one from it doesn't exist.
+  - `ExchangeDrawData(slot, next)` (`game/graphics/draw_data_slot.h`,
+    2026-12-23): **InterlockedExchange on a slot that holds a pointer.**
+    The API declares the slot and both values as LONG. The logic thread
+    (PublishDrawData 0x51f0e0) and the draw thread (FetchDrawData
+    0x42c780) swap their draw data through one shared pointer with it; the
+    helper calls it on the typed slot. Used in those two functions.
 - **Uninitialized stack data in general** (user decision 2026-12-04,
   extends the allocator rule above to every case). When the original
   copies, stores, sends or branches on bytes of its own frame it never

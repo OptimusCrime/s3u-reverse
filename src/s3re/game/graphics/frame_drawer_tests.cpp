@@ -205,10 +205,10 @@ void FillWorld(test::Rng& rng, Fixture& fx) {
     data->label_y = rng.Range(0, 600);
     drawer->label_text = rng.Range(0, 3);
     drawer->surface_descriptor.pitch = 2 * rng.Range(800, 900);
-    drawer->panel_left = rng.Range(0, 100);
-    drawer->panel_top = rng.Range(0, 100);
-    drawer->panel_right = drawer->panel_left + rng.Range(0, 100);
-    drawer->panel_bottom = drawer->panel_top + rng.Range(0, 100);
+    drawer->panel.left = rng.Range(0, 100);
+    drawer->panel.top = rng.Range(0, 100);
+    drawer->panel.right = drawer->panel.left + rng.Range(0, 100);
+    drawer->panel.bottom = drawer->panel.top + rng.Range(0, 100);
     for (std::int32_t i = 0; i < 8; ++i) {
         drawer->unk05f694[i] = rng.Range(-5, 40);
     }
@@ -219,7 +219,7 @@ void FillWorld(test::Rng& rng, Fixture& fx) {
             cell.object = static_cast<std::uint8_t>(rng.Chance(1, 2) ? 0 : (rng.Chance(1, 2) ? 0xf8 + rng.Below(6) : rng.Next32()));
             cell.direction = static_cast<std::uint8_t>(rng.Next32());
             cell.marker = static_cast<std::uint8_t>(rng.Next32());
-            cell.animation = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
+            cell.pile_or_building = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
             cell.seen_object = static_cast<std::uint16_t>(rng.Next32());
             cell.settler = static_cast<std::uint16_t>(rng.Chance(1, 2) ? 0 : rng.Next32());
         }

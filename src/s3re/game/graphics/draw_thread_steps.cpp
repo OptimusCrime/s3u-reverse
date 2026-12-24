@@ -47,6 +47,7 @@
 // unwinding, as the original's).
 
 #include "game/graphics/draw_thread_layout.h"
+#include "game/graphics/draw_data_slot.h"
 #include "msvc6/leftover_register.h"
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -127,14 +128,11 @@ int TimeoutFilter(const EXCEPTION_RECORD* record, void** caught) {
 }
 
 // 0x42c7a0..0x42c7cc, FetchDrawData's try block: true when it ended normally.
-bool FetchGuarded(CDrawThread* thread, std::uint32_t* result, void** caught) {
+bool FetchGuarded(CDrawThread* thread, void** caught) {
     __try {
         const std::uint32_t timeout = S3RE_CALL(kWaitTime, App_WaitTime)(kDrawDataWaitKind);
         thread->producer->Wait(timeout, 1);
-        const std::int32_t previous = g_importInterlockedExchange.get()(
-            thread->shared_slot, static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(thread->draw_data)));
-        thread->draw_data = reinterpret_cast<void*>(static_cast<std::uintptr_t>(previous));
-        *result = static_cast<std::uint32_t>(previous);
+        thread->draw_data = ExchangeDrawData(thread->shared_slot, thread->draw_data);
         return true;
     } __except (TimeoutFilter(GetExceptionInformation()->ExceptionRecord, caught)) {
         return false;
@@ -211,7 +209,7 @@ gfx::CDrawThread::CDrawThread()
 std::uint32_t __fastcall CDrawThread_Setup(gfx::CDrawThread* self, void* /*edx*/, void* slot, s3re::game::framework::CEvent* producer, s3re::game::framework::CEvent* frameDone,
                                            s3re::game::framework::CDirectDraw* drawerArg, std::uint32_t noDrawer,
                                            std::uint32_t startWParam, std::uint32_t lobby) {
-    self->shared_slot = static_cast<volatile std::int32_t*>(slot);
+    self->shared_slot = static_cast<DrawDataView**>(slot);
     self->producer = producer;
     self->frame_done = frameDone;
     self->drawer_arg = drawerArg;
@@ -228,9 +226,9 @@ void __fastcall CDrawThread_OnExit(gfx::CDrawThread* self, void* /*edx*/) {
 }
 
 void gfx::CDrawThread::OnExit() {
-    void* const data = draw_data;
+    DrawDataView* const data = draw_data;
     if (data != nullptr) {
-        S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)(static_cast<DrawDataView*>(data), nullptr);
+        S3RE_CALL(kDrawDataDestroy, DrawData_Destroy)(data, nullptr);
         msvc6::GameOperatorDelete(data);
     }
     draw_data = nullptr;
@@ -271,7 +269,7 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
     FetchDrawData();
     if (draw_data != nullptr) {
         return static_cast<CDrawer *>(drawer)
-            ->DrawFrame(static_cast<DrawDataView*>(draw_data), fullRedraw);
+            ->DrawFrame(draw_data, fullRedraw);
     }
     LogNoDrawData();
     return 0;
@@ -280,9 +278,8 @@ std::uint32_t gfx::CDrawThread::Draw(std::uint32_t fullRedraw) {
 // Purpose: waits (with a timeout) for the logic thread's next draw data
 // and takes it, leaving the old one in the shared slot for refilling.
 void __fastcall CDrawThread_FetchDrawData(gfx::CDrawThread* self, void* /*edx*/) {
-    std::uint32_t result = 0;
     void* caught = nullptr;
-    if (FetchGuarded(self, &result, &caught)) {
+    if (FetchGuarded(self, &caught)) {
         return;
     }
     LogNoDrawData();
@@ -439,9 +436,9 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     fx.producerVtable = producerVtable;
     fx.exceptionVtable = exceptionVtable;
     fx.thread->producer = reinterpret_cast<framework::CEvent*>(&fx.producerVtable);
-    fx.thread->shared_slot = &fx.slot;
+    fx.thread->shared_slot = test::AnyPointer(&fx.slot);
     if (target == Target::OnExit) {
-        fx.thread->draw_data = c.hasData ? msvc6::GameOperatorNew(16) : nullptr;
+        fx.thread->draw_data = c.hasData ? static_cast<DrawDataView*>(msvc6::GameOperatorNew(16)) : nullptr;
         script.block = reinterpret_cast<std::uint32_t>(fx.thread->draw_data);
     }
 
@@ -472,7 +469,7 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
         if (target == Target::Draw) {
             stubs.Install<0, kFetchDrawData>([&](CGameData*, std::uint32_t, const std::uint32_t*) {
                 // (FetchDrawData's effect: sometimes no draw data)
-                fx.thread->draw_data = script.rng.Chance(1, 4) ? nullptr : reinterpret_cast<void*>(0xda7a);
+                fx.thread->draw_data = script.rng.Chance(1, 4) ? nullptr : reinterpret_cast<DrawDataView*>(0xda7a);
                 return script.rng.Next32();
             });
         }
@@ -594,10 +591,9 @@ void Compare(test::Context& ctx, Target target, const Functions& f, int cases) {
 
 // Wrong: the timeout's DebugLog is skipped.
 std::uint32_t __fastcall WrongFetchDrawData(void* self, void* /*edx*/) {
-    std::uint32_t result = 0;
     void* caught = nullptr;
-    if (FetchGuarded(AsThread(reinterpret_cast<gfx::CDrawThread*>(self)), &result, &caught)) {
-        return result;
+    if (FetchGuarded(AsThread(reinterpret_cast<gfx::CDrawThread*>(self)), &caught)) {
+        return 0;
     }
     if (caught != nullptr) {
         msvc6::DeleteCaughtException(caught);

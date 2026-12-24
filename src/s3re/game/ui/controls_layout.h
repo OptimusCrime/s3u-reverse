@@ -37,7 +37,7 @@ struct CEditControl;
 
 // CDialog: the base of the menu dialogs.
 struct CDialog : CGroupControl {
-    CDialog(RECT place, std::uint32_t image);           // 0x427850
+    CDialog(RECT place, gfx::GfxDword image);           // 0x427850
     virtual ~CDialog() noexcept(false);                 // 0x42a0a0
     std::uint32_t SetParent(CScreenGroup* newParent) override;                            // slot 1: 0x427d20
     std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) override;  // slot 11: 0x427b80
@@ -48,7 +48,7 @@ struct CDialog : CGroupControl {
     s3re::game::CButton* cancel_button;   // 0xbc clicked by Escape
 
     // <generated methods: python tools/class_methods.py gen>
-    s3re::game::ui::CDialog* Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived);
+    s3re::game::ui::CDialog* Construct(RECT rect, s3re::game::gfx::GfxDword background, std::uint32_t mostDerived);
     void Destroy();
     void SetCancelButton(s3re::game::CButton* button);
     s3re::game::CButton* SetDefaultButton(s3re::game::CButton* button);

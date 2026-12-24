@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void* edx, RECT rect, std::uint32_t background, std::uint32_t mostDerived);
+s3re::game::ui::CDialog* __fastcall CDialog_Construct(s3re::game::ui::CDialog* self, void* edx, RECT rect, s3re::game::gfx::GfxDword background, std::uint32_t mostDerived);
 void __fastcall CDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx);
 std::uint32_t __fastcall CDialog_FillBackground(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* clip);
 std::uint32_t __fastcall CDialog_OnKeyDown(s3re::game::ui::ElementThis<s3re::game::ui::CDialog>* self, void* edx, s3re::game::ui::Message message);
@@ -22,7 +22,7 @@ std::uint32_t __fastcall CDialog_SetParent(s3re::game::ui::ElementThis<s3re::gam
 
 namespace s3re::game::ui {
 
-__forceinline s3re::game::ui::CDialog* CDialog::Construct(RECT rect, std::uint32_t background, std::uint32_t mostDerived) {
+__forceinline s3re::game::ui::CDialog* CDialog::Construct(RECT rect, s3re::game::gfx::GfxDword background, std::uint32_t mostDerived) {
     return S3RE_CALL(0x00427850, s3re::game::CDialog_Construct)(this, nullptr, rect, background, mostDerived);
 }
 __forceinline void CDialog::Destroy() {

@@ -125,7 +125,7 @@ fileformats::CMapFile* __fastcall GetMemberDword84(const void* self, void*);  //
 DirkPlayer* __fastcall DirkPlayer_Assign(DirkPlayer* self, void*, const DirkPlayer* from);  // ui/game_settings_players.cpp
 DirkPlayer* __fastcall GameSettings_PlayerSetup(GameSettings* self, void*, std::int32_t index);  // ui/game_settings_players.cpp
 std::uint32_t __fastcall GetMemberDword10(void* self, void*);  // framework/folded_getters.cpp
-std::uint32_t __stdcall AI_LoadGlobals(void* file);  // ai/ai_state.cpp
+std::uint32_t __fastcall AI_LoadGlobals(ai::ComputerPlayer* self, void*, fileformats::CMapFile* file);  // ai/ai_state.cpp
 std::uint32_t __fastcall DirkPlayer_SavedValues(DirkPlayer* self, void*, std::uint32_t* a, std::uint32_t* b, std::uint32_t* c);  // framework/folded_getters.cpp
 void __cdecl NoOp();  // ai/ai_constant_slots.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // framework/folded_getters.cpp
@@ -149,7 +149,6 @@ constexpr std::uintptr_t kWaitTime = 0x0040d0e0;              // App::WaitTime (
 constexpr std::uintptr_t kSeedRandom = 0x004feb40;            // CGameData::SeedRandom
 constexpr std::uintptr_t kAiLoadGlobals = 0x00551210;         // AI::LoadGlobals(map file)
 // As the callers use it: a member of the computer player that ignores `this`.
-using AiLoadFn = std::uint32_t(__fastcall*)(ai::ComputerPlayer* computerPlayer, void* edx, fileformats::CMapFile* file);
 constexpr std::uintptr_t kShowMessage = 0x0051e440;           // CLogicThread::ShowMessage(wstring, kind)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerCreate = S3RE_CODE(0x0060d040, Win32_CTimer_Create);           // Win32::CTimer::Create(0, 0, 0)
 S3RE_CODE_CONSTANT std::uintptr_t kTimerStartPeriodic = S3RE_CODE(0x0060d3a0, Win32_CTimer_StartPeriodic);    // Win32::CTimer::StartPeriodic(ms)
@@ -360,7 +359,7 @@ void StartFromSavegame(CLogicThread* self, DirkPlayer* setup) {
             continue;  // (computer_players[i] is left as it is)
         }
         ai::ComputerPlayer* const computer = NewComputerPlayer(self, i, kSavedComputerCheckLine);
-        S3RE_CALL_AS(kAiLoadGlobals, AI_LoadGlobals, AiLoadFn)(computer, nullptr, Settings()->GetMapFile());
+        S3RE_CALL(kAiLoadGlobals, AI_LoadGlobals)(computer, nullptr, Settings()->GetMapFile());
         self->world->flag15394b0 = 1;
     }
     self->world->search_generation = kSearchGenerationReset;
@@ -586,7 +585,7 @@ void LogGameSetup(CLogicThread* self) {
 // 5. 0x53d72e..0x53d836.
 void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(reinterpret_cast<sound::CSoundData*>(g_soundData.get())->GetVolume()));
+        static_cast<std::uint32_t>(static_cast<sound::CSoundData*>(g_soundData.get())->GetVolume()));
     self->SetPriority(1);
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);

@@ -123,19 +123,15 @@ constexpr std::uintptr_t kWcscpy = 0x00621582;
 constexpr std::uintptr_t kWcslen = 0x0061fe1b;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
 
-std::uint16_t* GroupWords() {
-    return reinterpret_cast<std::uint16_t*>(&g_settlerGroups.get());
-}
-
 }  // namespace
 
 std::uint16_t& GroupCount(std::int32_t group) {
-    return GroupWords()[group];  // group -1 reads before the table, as the original does
+    return *(GlobalSettlerGroups().counts + group);  // group -1 reads before the table, as the original does
 }
 
 std::uint16_t& GroupEntry(std::int32_t group, std::int32_t index) {
-    return GroupWords()[static_cast<std::int32_t>(SettlerGroups::kGroups) +
-                        group * static_cast<std::int32_t>(SettlerGroups::kWords) + index];
+    return *(GlobalSettlerGroups().counts + static_cast<std::int32_t>(SettlerGroups::kGroups) +
+             group * static_cast<std::int32_t>(SettlerGroups::kWords) + index);
 }
 
 void ShowWideMessage(Run& run, const msvc6::WString& text) {
@@ -200,25 +196,25 @@ void ChatEnter(Run& run) {
         // 0x5255d6: send the line: {6, 0, size, 0, slot, length, ?, ?,
         // recipients mask, the wide text}; size = (length + 7) * 2 bytes
         // (in a byte) rounded up to dwords.
-        std::uint8_t* message = run.frame->chat_message;
-        message[0] = kChatMessageType;
-        message[1] = 0;
-        message[3] = 0;
+        ChatLine& message = run.frame->chat_message;
+        message.type = kChatMessageType;
+        message.unk01 = 0;
+        message.unk03 = 0;
         const auto size = static_cast<std::uint8_t>((chat->len + 7) * 2);
-        message[2] = static_cast<std::uint8_t>(((size + 3) / 4) << 2);
-        message[4] = thread->setup_3b8;
+        message.size = static_cast<std::uint8_t>(((size + 3) / 4) << 2);
+        message.sender = thread->setup_3b8;
         std::uint32_t recipients = 0;
         for (const auto& player : run.world()->players) {
             if (player.chat_recipient != 0) {
                 recipients |= 1u << (static_cast<std::uint32_t>(player.net_slot) & 31);
             }
         }
-        std::memcpy(message + 8, &recipients, 4);
-        message[5] = static_cast<std::uint8_t>(chat->len);
+        message.recipients = recipients;
+        message.length = static_cast<std::uint8_t>(chat->len);
         const std::uint16_t* const text = chat->ptr != nullptr ? chat->ptr : g_wstringNullBuffer.get();
-        S3RE_CALL(kWcscpy, msvc6::Crt_wcscpy)(reinterpret_cast<std::uint16_t*>(message + 12), text);
-        S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, message,
-                                                                          message[2] >> 2, 1);
+        S3RE_CALL(kWcscpy, msvc6::Crt_wcscpy)(message.text, text);
+        S3RE_CALL(callee::kPushMessage, replay::Hooked_MessageQueue_Push)(thread->toNet, nullptr, &message,
+                                                                          message.size >> 2, 1);
         // 0x5256bd: show it here too.
         WString copy;
         copy.CopyConstruct(chat);

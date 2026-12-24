@@ -7,6 +7,7 @@
 
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
+#include "game/graphics/draw_data_slot.h"
 #include "game/globals.h"
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
@@ -32,11 +33,7 @@ constexpr std::uintptr_t kEventSet = 0x0042cf80;  // Win32::CEvent::Set (thiscal
 // Purpose: Hands the draw data the logic thread just filled to the draw
 // thread (swapping buffers with it) and wakes the draw thread up.
 std::uint32_t __fastcall CLogicThread_PublishDrawData(CLogicThread* self, void*) {
-    const std::int32_t previous = g_importInterlockedExchange.get()(
-        static_cast<volatile std::int32_t*>(self->draw_slot),
-        static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(self->draw_data)));
-    self->draw_data =
-        reinterpret_cast<DrawDataView*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(previous)));
+    self->draw_data = ExchangeDrawData(static_cast<DrawDataView**>(self->draw_slot), self->draw_data);
     return self->draw_event->Set();
 }
 

@@ -99,13 +99,13 @@ using DrawerPixelsFn = std::uint32_t(__fastcall*)(CDrawer* self, void* edx, std:
 // Purpose: Queues the shadow of an object for drawing in its screen row
 // (drawn before the objects themselves).
 void __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
-                                             std::uint32_t y, std::uint32_t sprite) {
+                                             std::uint32_t y, gfx::GfxDword sprite) {
     auto& queue = self->shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
             r.y = static_cast<std::int32_t>(y);
-            r.sprite = {sprite};
+            r.sprite = sprite;
             r.fraction = kFullFraction;
         });
     }
@@ -114,13 +114,13 @@ void __fastcall CDrawer_QueueShadow(CDrawer* self, void*, std::int32_t row, std:
 // Purpose: Queues a partly visible shadow (e.g. of a building under
 // construction).
 void __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t sprite, std::uint32_t fraction) {
+                                                 std::uint32_t y, gfx::GfxDword sprite, std::uint32_t fraction) {
     auto& queue = self->shadows;
     if (IsDrawRow(row) && HasRoom(queue, 4000)) {
         Append(queue, row, [&](ShadowRecord& r) {
             r.x = static_cast<std::int32_t>(x);
             r.y = static_cast<std::int32_t>(y);
-            r.sprite = {sprite};
+            r.sprite = sprite;
             r.fraction = fraction;
         });
     }
@@ -129,7 +129,7 @@ void __fastcall CDrawer_QueueShadowPart(CDrawer* self, void*, std::int32_t row, 
 namespace {
 
 std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x, std::uint32_t y,
-                                std::uint32_t sprite, std::uint32_t param, std::uint32_t fraction,
+                                gfx::GfxDword sprite, std::uint32_t param, std::uint32_t fraction,
                                 std::uint32_t colourLayer) {
     auto& queue = self->sprites;
     if (IsDrawRow(row) && HasRoom(queue, 8000)) {
@@ -137,7 +137,7 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
             r.x = static_cast<std::int32_t>(x);
             r.y = static_cast<std::int32_t>(y);
             r.param = param;
-            r.sprite = {sprite};
+            r.sprite = sprite;
             r.fraction = fraction;
             r.colour_layer = colourLayer;
         });
@@ -150,14 +150,14 @@ std::uint32_t QueueSpriteRecord(CDrawer* self, std::int32_t row, std::uint32_t x
 // Purpose: Queues an object's image (a settler, building, tree, ...) for
 // drawing in its screen row.
 void __fastcall CDrawer_QueueSprite(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
-                                             std::uint32_t y, std::uint32_t sprite, std::uint32_t param) {
+                                             std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param) {
     QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, 0);
 }
 
 // Purpose: Queues a partly visible image (probably a building growing out of
 // its construction site).
 void __fastcall CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
-                                                 std::uint32_t y, std::uint32_t sprite, std::uint32_t param,
+                                                 std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                                                  std::uint32_t fraction) {
     QueueSpriteRecord(self, row, x, y, sprite, param, fraction, 0);
 }
@@ -165,7 +165,7 @@ void __fastcall CDrawer_QueueSpritePart(CDrawer* self, void*, std::int32_t row, 
 // Purpose: Queues an image together with its player-colour layer (queued
 // before with QueueColourLayer), drawn right after it.
 void __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
-                                                       std::uint32_t y, std::uint32_t sprite, std::uint32_t param,
+                                                       std::uint32_t y, gfx::GfxDword sprite, std::uint32_t param,
                                                        std::uint32_t colourLayer) {
     QueueSpriteRecord(self, row, x, y, sprite, param, kFullFraction, colourLayer);
 }
@@ -173,7 +173,7 @@ void __fastcall CDrawer_QueueSpriteWithColour(CDrawer* self, void*, std::int32_t
 // Purpose: Queues the player-colour layer of an image and returns its record,
 // which the image's queue entry then refers to.
 std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int32_t row, std::uint32_t x,
-                                                  std::uint32_t y, std::uint32_t sprite, const std::uint16_t* palette) {
+                                                  std::uint32_t y, gfx::GfxDword sprite, const std::uint16_t* palette) {
     auto& queue = self->colour_layers;
     // (Read before the row check, as in the original.)
     const std::uint32_t record = queue.tails[row];
@@ -182,7 +182,7 @@ std::uint32_t __fastcall CDrawer_QueueColourLayer(CDrawer* self, void*, std::int
             r.x = static_cast<std::int32_t>(x);
             r.y = static_cast<std::int32_t>(y);
             r.palette = palette;
-            r.sprite = {sprite};
+            r.sprite = sprite;
         });
     }
     return record;
@@ -215,7 +215,7 @@ void __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t co
                                                    std::uint32_t length) {
     CDrawer* drawer = self;
     const std::uint32_t cell = static_cast<std::uint32_t>(g_uiCellSize.get());
-    const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch) >> 1;
+    const std::uint32_t halfPitch = static_cast<std::uint32_t>(drawer->surface_descriptor.pitch) >> 1;  // in pixels
     const std::uint32_t first = cell * column + g_drawOriginX + (cell * row + g_drawOriginY) * halfPitch;
     std::uint16_t* pixel = static_cast<std::uint16_t*>(drawer->surface_descriptor.surface) + first;
     const std::uint32_t colour = PackColour(0, 200, 200);
@@ -226,7 +226,7 @@ void __fastcall CDrawer_DrawStatisticsBar(CDrawer* self, void*, std::uint32_t co
             std::uint16_t* p = pixel;
             for (std::uint32_t r = 0; r < 2 * static_cast<std::uint32_t>(g_uiCellSize.get()); ++r) {
                 *p = static_cast<std::uint16_t>(colour);
-                p = reinterpret_cast<std::uint16_t*>(reinterpret_cast<std::uint8_t*>(p) + halfPitch * 2);
+                p += halfPitch;
             }
             ++pixel;
         }
@@ -296,6 +296,9 @@ std::int32_t PrepareQueue(test::Context& ctx, test::WorldPair& drawers, Queue CD
     return row;
 }
 
+// A random image reference (stored, never read).
+gfx::GfxDword Image(std::uint32_t address) { return {test::AnyPointer(address)}; }
+
 using QueueCall = std::uint32_t (*)(CDrawer* drawer, std::int32_t row, const std::uint32_t* a, bool original);
 
 template <typename Queue>
@@ -326,12 +329,12 @@ void CompareQueue(test::Context& ctx, Queue CDrawer::*queue, std::uint32_t capac
 // Wrong: the record links to itself instead of the fresh empty record.
 std::uint32_t WrongQueueSprite(CDrawer* d, std::int32_t row, const std::uint32_t* a, bool original) {
     if (original) {
-        Original_CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], a[2], a[3]);
+        Original_CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], Image(a[2]), a[3]);
         return 0;
     }
     const std::uint32_t tail = IsDrawRow(row) ? d->sprites.tails[row] : 0;
     const std::uint32_t used = d->sprites.used;
-    CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], a[2], a[3]);
+    CDrawer_QueueSprite(d, nullptr, row, a[0], a[1], Image(a[2]), a[3]);
     const std::uint32_t result = 0;
     if (IsDrawRow(row) && used != 8000) {
         d->sprites.records[tail].next = tail;
@@ -342,13 +345,13 @@ std::uint32_t WrongQueueSprite(CDrawer* d, std::int32_t row, const std::uint32_t
 }  // namespace
 
 S3RE_TEST(CDrawer_QueueShadow_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::shadows, 4000, S3RE_QUEUE_CALL(CDrawer_QueueShadow, a[0], a[1], a[2]), 3000);
+    CompareQueue(ctx, &CDrawer::shadows, 4000, S3RE_QUEUE_CALL(CDrawer_QueueShadow, a[0], a[1], Image(a[2])), 3000);
 }
 S3RE_TEST(CDrawer_QueueShadowPart_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::shadows, 4000, S3RE_QUEUE_CALL(CDrawer_QueueShadowPart, a[0], a[1], a[2], a[3]), 3000);
+    CompareQueue(ctx, &CDrawer::shadows, 4000, S3RE_QUEUE_CALL(CDrawer_QueueShadowPart, a[0], a[1], Image(a[2]), a[3]), 3000);
 }
 S3RE_TEST(CDrawer_QueueSprite_MatchesOriginal) {
-    CompareQueue(ctx, &CDrawer::sprites, 8000, S3RE_QUEUE_CALL(CDrawer_QueueSprite, a[0], a[1], a[2], a[3]), 3000);
+    CompareQueue(ctx, &CDrawer::sprites, 8000, S3RE_QUEUE_CALL(CDrawer_QueueSprite, a[0], a[1], Image(a[2]), a[3]), 3000);
 }
 S3RE_TEST(CDrawer_QueueSprite_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
@@ -357,15 +360,15 @@ S3RE_TEST(CDrawer_QueueSprite_ComparisonDetectsWrongImplementation) {
 }
 S3RE_TEST(CDrawer_QueueSpritePart_MatchesOriginal) {
     CompareQueue(ctx, &CDrawer::sprites, 8000,
-                 S3RE_QUEUE_CALL(CDrawer_QueueSpritePart, a[0], a[1], a[2], a[3], a[4]), 3000);
+                 S3RE_QUEUE_CALL(CDrawer_QueueSpritePart, a[0], a[1], Image(a[2]), a[3], a[4]), 3000);
 }
 S3RE_TEST(CDrawer_QueueSpriteWithColour_MatchesOriginal) {
     CompareQueue(ctx, &CDrawer::sprites, 8000,
-                 S3RE_QUEUE_CALL(CDrawer_QueueSpriteWithColour, a[0], a[1], a[2], a[3], a[4]), 3000);
+                 S3RE_QUEUE_CALL(CDrawer_QueueSpriteWithColour, a[0], a[1], Image(a[2]), a[3], a[4]), 3000);
 }
 S3RE_TEST(CDrawer_QueueColourLayer_MatchesOriginal) {
     CompareQueue(ctx, &CDrawer::colour_layers, 4000,
-                 S3RE_QUEUE_CALL(CDrawer_QueueColourLayer, a[0], a[1], a[2], test::AnyPointer(a[3])), 3000);
+                 S3RE_QUEUE_CALL(CDrawer_QueueColourLayer, a[0], a[1], Image(a[2]), test::AnyPointer(a[3])), 3000);
 }
 
 #undef S3RE_QUEUE_CALL

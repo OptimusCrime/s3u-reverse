@@ -156,9 +156,9 @@ void EmptyMilitaryVectors() {
 }  // namespace
 
 std::uint32_t __fastcall AI_LoadState(CMapFile* file, void* edx);
-std::uint32_t __stdcall AI_LoadGlobals(void* file);
-std::uint32_t __stdcall AI_SaveGlobals(void* file);
-using GlobalsFn = std::uint32_t(__stdcall*)(void* file);
+std::uint32_t __fastcall AI_LoadGlobals(ComputerPlayer* self, void* edx, CMapFile* file);
+std::uint32_t __fastcall AI_SaveGlobals(ComputerPlayer* self, void* edx, CMapFile* file);
+using GlobalsFn = decltype(&AI_LoadGlobals);
 
 S3RE_HOOK(0x00596380, AI_LoadState, decltype(&AI_LoadState), Original_AI_LoadState, AI_LoadState);
 S3RE_HOOK(0x00551210, AI_LoadGlobals, decltype(&AI_LoadGlobals), Original_AI_LoadGlobals, AI_LoadGlobals);
@@ -194,14 +194,14 @@ std::uint32_t __fastcall AI_LoadState(CMapFile* file, void* /*edx*/) {
 
 // Purpose: Loads the computer players' global state at a game's start
 // (wrapper).
-std::uint32_t __stdcall AI_LoadGlobals(void* file) {
-    return S3RE_CALL(kLoadState, AI_LoadState)(static_cast<CMapFile*>(file), nullptr);
+std::uint32_t __fastcall AI_LoadGlobals(ComputerPlayer* /*self*/, void* /*edx*/, CMapFile* file) {
+    return S3RE_CALL(kLoadState, AI_LoadState)(file, nullptr);
 }
 
 // Purpose: Saves the computer players' global state into a savegame
 // (wrapper).
-std::uint32_t __stdcall AI_SaveGlobals(void* file) {
-    return S3RE_CALL(kSaveState, AI_SaveState)(static_cast<CMapFile*>(file), nullptr);
+std::uint32_t __fastcall AI_SaveGlobals(ComputerPlayer* /*self*/, void* /*edx*/, CMapFile* file) {
+    return S3RE_CALL(kSaveState, AI_SaveState)(file, nullptr);
 }
 
 #if S3RE_WITH_TESTS
@@ -289,9 +289,9 @@ void CompareState(test::Context& ctx, ThisFn init, decltype(&AI_SaveState) save,
             stubs.Install<4, kWriteChunkData>();
             CMapFile* file = test::AnyPointer((0x10000 + rng.Below(0x10000)) * 16);
             const bool wrapper = rng.Chance(1, 4);  // AI::SaveGlobals 0x551220
-            wrapper ? Original_AI_SaveGlobals(file) : Original_AI_SaveState(file, nullptr);
+            wrapper ? Original_AI_SaveGlobals(nullptr, nullptr, file) : Original_AI_SaveState(file, nullptr);
             const std::vector<test::StubCall> callsA = stubs.Take();
-            wrapper ? AI_SaveGlobals(file) : save(file, nullptr);
+            wrapper ? AI_SaveGlobals(nullptr, nullptr, file) : save(file, nullptr);
             const std::vector<test::StubCall> callsB = stubs.Take();
             same &= S3RE_EXPECT(callsA == callsB);
             same &= S3RE_EXPECT_EQ(callsA.size(), static_cast<std::size_t>(3));
@@ -387,11 +387,11 @@ void CompareLoadState(test::Context& ctx, decltype(&AI_LoadState) load, GlobalsF
         CMapFile* file = test::AnyPointer((0x10000 + rng.Below(0x10000)) * 16);
         const bool wrapper = rng.Chance(1, 4);
         WriteStateGlobals(*start);
-        const std::uint32_t ra = wrapper ? Original_AI_LoadGlobals(file) : Original_AI_LoadState(file, nullptr);
+        const std::uint32_t ra = wrapper ? Original_AI_LoadGlobals(nullptr, nullptr, file) : Original_AI_LoadState(file, nullptr);
         ReadStateGlobals(*a);
         const std::vector<test::StubCall> callsA = stubs.Take();
         WriteStateGlobals(*start);
-        const std::uint32_t rb = wrapper ? loadWrapper(file) : load(file, nullptr);
+        const std::uint32_t rb = wrapper ? loadWrapper(nullptr, nullptr, file) : load(file, nullptr);
         ReadStateGlobals(*b);
         const std::vector<test::StubCall> callsB = stubs.Take();
         bool same = S3RE_EXPECT_EQ(ra, rb);

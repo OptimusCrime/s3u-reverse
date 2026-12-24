@@ -426,12 +426,12 @@ S3RE_HOOK(0x004a8bd0, CTextSurface_Lock, LockFn, Original_CTextSurface_Lock, CTe
 
 // Purpose: gives the panel text code the surface's pixels after GDI has
 // finished drawing into them (GdiFlush), and marks the surface busy.
-std::uint32_t __fastcall CTextSurface_Lock(CTextSurface* self, void* /*edx*/) {
+std::uint8_t* __fastcall CTextSurface_Lock(CTextSurface* self, void* /*edx*/) {
     if (g_importGdiFlush.get()() == 0) {
         ThrowVerify(texts::kGdiFlush, kLineGdiFlush, 0);
     }
     CTextSurface* const surface = self;
-    const auto bits = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(surface->bits));
+    std::uint8_t* const bits = surface->bits;
     surface->busy = 1;
     return bits;
 }

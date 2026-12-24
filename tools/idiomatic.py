@@ -113,6 +113,8 @@ EXCEPTION_HELPERS = {
     "ObjectFromElement": "src/s3re/game/ui/screen_element_layout.h",  # the object from the CScreenElement place
     "CompleteElement": "src/s3re/game/ui/screen_element_layout.h",  # the virtual base of an object known to be complete
     "Vbtable": "src/s3re/game/ui/screen_element_layout.h",  # the vbtable pointer of a control or group
+    "MessageParameterOf": "src/s3re/game/framework/win32_api_idioms.h",  # the WPARAM/LPARAM made from such a pointer
+    "ExchangeDrawData": "src/s3re/game/graphics/draw_data_slot.h",  # InterlockedExchange on a slot holding a pointer
 }
 EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:\w+::)*(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*(?:<[^;{}]*?>)?\s*\(")
 EXCEPTION_DEFINITION = re.compile(r"^[^;{}()]*\b(" + "|".join(EXCEPTION_HELPERS) + r")\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{",

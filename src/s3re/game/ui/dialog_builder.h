@@ -38,8 +38,8 @@ inline T* As(std::uintptr_t argument) {
 }
 
 // A picture of the menus' graphics file.
-inline std::uint32_t GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {
-    return gfx::GuiImage(graphics, id).image;
+inline gfx::GfxDword GuiImage(gfx::CGraphicsData* graphics, std::uint32_t id) {
+    return gfx::GuiImage(graphics, id);
 }
 
 }  // namespace s3re::game::ui::build

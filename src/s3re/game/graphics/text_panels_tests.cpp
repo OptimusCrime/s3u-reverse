@@ -284,7 +284,7 @@ struct PanelCall {
 
 void RunPanel(const PanelFunctions& f, const PanelCall& c, PanelSide& side, const std::uint8_t* drawerFields) {
     CDrawer* const drawer = SharedDrawer();
-    std::memcpy(&drawer->panel_text_left, drawerFields, 16);
+    std::memcpy(&drawer->panel_text, drawerFields, 16);
     drawer->graphics = reinterpret_cast<gfx::CGraphicsData*>(0x6a000);
     drawer->text_surface = reinterpret_cast<CTextSurface*>(0x75000);
     test::CalleeStubs stubs;
@@ -345,7 +345,7 @@ void RunPanel(const PanelFunctions& f, const PanelCall& c, PanelSide& side, cons
     case Helper::Caption: f.caption(drawer, nullptr, i(c.a0), c.caption); break;
     case Helper::Count: break;
     }
-    std::memcpy(side.rect, &drawer->panel_text_left, 16);
+    std::memcpy(side.rect, &drawer->panel_text, 16);
     g_panelLog = nullptr;
 }
 
@@ -404,7 +404,7 @@ void ComparePanels(test::Context& ctx, const PanelFunctions& candidate, int case
 
 constexpr std::uintptr_t kSoundSetNumber = 0x005ff4e0;
 constexpr std::uintptr_t kAddFont = 0x004a7df0;
-constexpr std::size_t kPanelFieldsBegin = offsetof(CDrawer, panel_left);
+constexpr std::size_t kPanelFieldsBegin = offsetof(CDrawer, panel);
 constexpr std::size_t kPanelFieldsEnd = offsetof(CDrawer, unk05f6b4);
 
 struct FontsSide {
@@ -465,7 +465,7 @@ void CompareInitFonts(test::Context& ctx, InitPanelFontsFn candidate, int cases)
 // Wrong: the panel one cell narrower.
 void __fastcall WrongInitPanelFonts(CDrawer* self, void* edx) {
     CDrawer_InitPanelFonts(self, edx);
-    self->panel_right -= g_uiCellSize;
+    self->panel.right -= g_uiCellSize;
 }
 
 // ---------------------------------------------------------------------------

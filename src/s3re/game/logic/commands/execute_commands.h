@@ -38,6 +38,10 @@ struct FrameLocals {
     union {
         std::uint32_t dwords[kMessageDwords];
         std::uint8_t bytes[kMessageDwords * 4];
+        struct {
+            std::uint8_t header[12];
+            std::uint16_t text[(kMessageDwords * 4 - 12) / 2];  // +0x0c the wide text
+        } chat;  // the chat line message (network message 6)
     } message;
     // The 0x20 step message pushed at the end ([ebp-0x98]): {0x20, 0, 8, 0, step}.
     std::uint8_t step_message[8];

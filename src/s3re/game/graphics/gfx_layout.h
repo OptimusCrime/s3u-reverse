@@ -94,7 +94,7 @@ struct CGraphicsData : framework::CObject {
     virtual ~CGraphicsData() noexcept(false);    // 0x5f68b0; slot 0: 0x5f6890
 
     // vptr +0x000 (CObject's; vtable 0x65d3e4)
-    std::uint8_t pixelFormat[0x20];              // +0x004 the DDPIXELFORMAT the files were opened for (GetPixelFormat 0x5fa730)
+    ddraw::PixelFormat pixelFormat;              // +0x004 the DDPIXELFORMAT the files were opened for (GetPixelFormat 0x5fa730)
     msvc6::String name;                          // +0x024 probably the GFX folder or file name
     std::uint32_t fileSizes[kGroups];            // +0x034 size of each group's file (CFile::GetSize); not cleared by Close
     framework::CFileMapping* mappings[kGroups];  // +0x14c Win32::CFileMapping* per group (new 0x2c, ctor 0x61a3a0)
@@ -136,10 +136,10 @@ struct CGraphicsData : framework::CObject {
     // </generated methods>
 };
 
-// The address of the image or list `offset` bytes into a mapped file, as
-// GfxDword::image and the drawing records keep it (a number).
-inline std::uint32_t ImageAddress(const std::uint8_t* view, std::uint32_t offset) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(view)) + offset;
+// The image or list `offset` bytes into a mapped file, as GfxDword::image
+// refers to it.
+inline const std::uint8_t* ImageAddress(const std::uint8_t* view, std::uint32_t offset) {
+    return view + offset;
 }
 
 static_assert(offsetof(CGraphicsData, name) == 0x024);

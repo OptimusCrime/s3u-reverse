@@ -21,8 +21,8 @@ struct CDrawThread : framework::CGameDrawThread {
     std::uint32_t Draw(std::uint32_t fullRedraw) override;    // slot 13: 0x42c710
 
     framework::CDirectDraw* drawer_arg;  // +0x54 a CDirectDraw for the drawer (CDrawer::CDrawer passes it to CGameDrawer)
-    volatile std::int32_t* shared_slot;  // +0x58 where the logic thread puts the next draw data
-    void* draw_data;                     // +0x5c the draw data being drawn
+    DrawDataView** shared_slot;          // +0x58 where the logic thread puts the next draw data
+    DrawDataView* draw_data;             // +0x5c the draw data being drawn
     framework::CEvent* producer;         // +0x60 signalled when new draw data is there
     framework::CEvent* frame_done;       // +0x64 set when a frame's draw data was taken
     std::uint8_t no_drawer;              // +0x68 OnStart makes no drawer (CGameThread's OnStart)
