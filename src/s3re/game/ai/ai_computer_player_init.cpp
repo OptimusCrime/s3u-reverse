@@ -44,6 +44,7 @@
 #include "test/world_buffer.h"
 #include "game/ai/ai_area_test_world.h"
 #include "msvc6/virtual_class.h"
+#include "msvc6/leftover_register.h"
 
 #include <algorithm>
 #include <array>
@@ -201,7 +202,7 @@ void __fastcall CComputerPlayer_Init(ComputerPlayer* self, void* /*edx*/) {
     std::uint32_t upper = static_cast<std::uint32_t>(g_aiAgentKinds[1]) << 16;
     for (std::uint32_t k = 0; g_aiAgentKinds[k] != kEndOfKinds; k = (k + 1) & 0xffff) {
         ai::BlackBoardAgent* const agent = S3RE_CALL(kCreateAgent, AI_CreateAgent)(upper | g_aiAgentKinds[k]);
-        upper = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self)) & 0xffff0000u;
+        upper = msvc6::WordOverLeftover(self, 0);
         self->AddAgent(agent);
     }
     self->land_evaluation = static_cast<ai::AiLandEvaluation*>(S3RE_CALL(kAcquire, AI_CEvaLand_Acquire)());

@@ -27,6 +27,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/win32_timer.h"
 #include "game/framework/thread_layout.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -52,6 +53,10 @@ constexpr std::uint32_t kQuit = 1;                      // ProcessMessage's resu
 constexpr std::uint32_t kHundredNsPerMs = 10000;
 
 #if S3RE_WITH_TESTS
+std::uint32_t AddressOf(const void* p) {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
+}
+
 template <typename Target, typename... Args>
 std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
     using Fn = std::uint32_t(__fastcall*)(std::uint32_t, void*, decltype(static_cast<std::uint32_t>(args))...);
@@ -59,16 +64,12 @@ std::uint32_t CallThis(Target address, std::uint32_t self, Args... args) {
 }
 #endif  // S3RE_WITH_TESTS
 
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 }  // namespace
 
 // Purpose: The message loop: handles messages until the quit message
 // comes; returns its exit code.
 std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessageQueue* self, void*) {
-    std::uint32_t result = AddressOf(self);
+    std::uint32_t result = msvc6::PointerLeftover(self);
     while (self->ProcessMessage(&result) != kQuit) {
     }
     return result;

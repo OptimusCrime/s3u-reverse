@@ -242,6 +242,7 @@
 #include "msvc6/virtual_class.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -1103,7 +1104,7 @@ std::uint8_t __fastcall DirectX_CGameLocalPlayer_Receive(s3re::game::framework::
 }
 
 std::uint8_t framework::CGameLocalPlayer::ReceiveFrom(void* data, std::uint32_t* size, CPlayer** from) {
-    std::uint32_t sender = reinterpret_cast<std::uintptr_t>(size);  // the stack slot of `size` (see the file comment)
+    std::uint32_t sender = msvc6::PointerLeftover(size);  // the stack slot of `size` (see the file comment)
     const auto received = static_cast<std::uint8_t>(
         S3RE_CALL(kLocalReceive, DirectX_CLocalPlayer_Receive)(this, nullptr, data, size, &sender));
     if (received != 1) {
@@ -1477,7 +1478,7 @@ int UnwindRunningSessions(VectorBase* temp, VectorBase* result) {
 void EnumInto(CGameNetSession* session, VectorBase* temp, const framework::SessionDescription* desc, std::uint32_t flags) {
     // The original reads the interface's vtable before its EH state says
     // the temporary is alive: a fault there (no interface) unwinds nothing.
-    const volatile std::uint32_t vtable = *reinterpret_cast<const volatile std::uint32_t*>(session->play);
+    const volatile std::uint32_t vtable = RawAt<const volatile std::uint32_t>(session->play, 0);
     static_cast<void>(vtable);
     __try {
         const std::int32_t hr =

@@ -94,6 +94,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -313,7 +314,7 @@ S3RE_HOOK(0x005c0af0, DirectX_CDirectPlay_DPLConnectApplication, decltype(&Direc
 std::uint32_t __fastcall DirectX_CDirectPlay_DPLConnectApplication(framework::CDirectPlay* self, void* /*edx*/, std::uint32_t flags) {
     CDirectPlay* const play = self;
     // The original receives the IDirectPlay2 in the argument's own slot.
-    auto* connection = reinterpret_cast<framework::IUnknownVirtuals*>(static_cast<std::uintptr_t>(flags));
+    auto* connection = msvc6::LeftoverAs<framework::IUnknownVirtuals>(flags);
     ThrowIfFailed(play->lobby->Connect(flags, &connection, nullptr), texts::kDPLConnect1.c_str());
     void* local = self;
     ThrowIfFailed(connection->QueryInterface(g_iidDirectPlay4A.get(), &local), texts::kDPLConnect2.c_str());

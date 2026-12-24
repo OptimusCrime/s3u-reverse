@@ -33,6 +33,7 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/dictionary_lifetime.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstdint>
 #include <cstring>
@@ -64,7 +65,7 @@ std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const 
     const DwordKeyVal pair{*key, *value};
     // EDX as the original leaves it (the value; base_new_node passes it on
     // to a dictionary allocator), so not the method, which passes nothing.
-    void* const edx = reinterpret_cast<void*>(static_cast<std::uintptr_t>(pair.value));
+    void* const edx = msvc6::LeftoverAs<void>(pair.value);
     return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(self, edx, &pair) != nullptr ? 1 : 0;
 }
 

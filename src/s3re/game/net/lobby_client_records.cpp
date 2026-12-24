@@ -55,7 +55,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void*,
+std::uint32_t __fastcall Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void*,
                                            const s3re::game::framework::LobbyIdObject* other);  // game/framework/misc_helpers.cpp
 }  // namespace s3re::game
 

@@ -115,6 +115,7 @@
 #include "test/difftest.h"
 #include "test/world_buffer.h"
 #include "msvc6/format.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -470,7 +471,7 @@ void __fastcall T_ECONOMY_AGENT_ConsiderForester(Agent* agent, void* /*edx*/) {
     default:
         // Quirk: past the jump table the original reads its stack slot that
         // holds the pushed ECX, i.e. it grades the agent's address.
-        surplus = static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(agent));
+        surplus = static_cast<std::int32_t>(msvc6::PointerLeftover(agent));
         break;
     }
     if (static_cast<std::uint32_t>(agent->race) <= 3) {

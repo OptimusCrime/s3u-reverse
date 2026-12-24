@@ -45,8 +45,8 @@ using CopyRectFn = void*(__fastcall*)(GameSettings* self, void* edx, std::uint32
 
 void* __fastcall GameSettings_GameGuid(GameSettings* self, void* edx, std::uint32_t* out);
 const void* __cdecl Watcom_CopyByte(std::uint8_t* dst, const std::uint8_t* src);
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
-std::uint32_t __cdecl png_free(const void* a, void* b);
+std::uint32_t __fastcall Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
+void __cdecl png_free(const void* a, void* b);
 
 S3RE_HOOK(0x00437400, GameSettings_GameGuid, decltype(&GameSettings_GameGuid), Original_GameSettings_GameGuid, GameSettings_GameGuid);
 
@@ -76,8 +76,8 @@ S3RE_HOOK(0x00606ac0, Lobby_EqualField4, EqualFn, Original_Lobby_EqualField4, Lo
 
 // Purpose: Whether two lobby objects have the same id (the dword at +4);
 // probably an operator== of the online protocol code.
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* /*edx*/, const s3re::game::framework::LobbyIdObject* other) {
-    const std::uint32_t mine = static_cast<const framework::LobbyIdObject*>(self)->id;
+std::uint32_t __fastcall Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* /*edx*/, const s3re::game::framework::LobbyIdObject* other) {
+    const std::uint32_t mine = self->id;
     const bool same = mine == other->id;
     return (mine & 0xffffff00u) | (same ? 1u : 0u);
 }
@@ -88,11 +88,11 @@ S3RE_HOOK(0x005aa0a0, png_free, PngFreeFn, Original_png_free, png_free);
 // Purpose: libpng's png_free: frees a block of the PNG decoder's memory
 // (used only for the online lobby's banner image; nothing happens without a
 // png_ptr or a block).
-std::uint32_t __cdecl png_free(const void* a, void* b) {
+void __cdecl png_free(const void* a, void* b) {
     if (a == nullptr || b == nullptr) {
-        return 0;
+        return;
     }
-    return S3RE_CALL_AS(kCrtFree, msvc6::HostCrt_Free, std::uint32_t(__cdecl*)(void*))(b);
+    S3RE_CALL(kCrtFree, msvc6::HostCrt_Free)(b);
 }
 
 #if S3RE_WITH_TESTS
@@ -131,15 +131,15 @@ void CompareMisc(test::Context& ctx, const MiscFunctions& candidate, int cases) 
                 rb = static_cast<std::uint32_t>(static_cast<const std::uint8_t*>(candidate.copyByte(b.data() + 3, b.data() + 0x40)) - b.data());
                 break;
             case 2:
-                ra = original.equal(a.data(), nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(a.data() + 0x80));
-                rb = candidate.equal(b.data(), nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(b.data() + 0x80));
+                ra = original.equal(reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(a.data()), nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(a.data() + 0x80));
+                rb = candidate.equal(reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(b.data()), nullptr, reinterpret_cast<const s3re::game::framework::LobbyIdObject*>(b.data() + 0x80));
                 break;
             default: {
                 // Only the null cases: the block case frees memory, which
                 // the emulator spec covers (free is probed there).
                 const bool first = ctx.rng().Chance(1, 2);
-                ra = original.pngFree(first ? nullptr : a.data(), first ? a.data() : nullptr);
-                rb = candidate.pngFree(first ? nullptr : b.data(), first ? b.data() : nullptr);
+                original.pngFree(first ? nullptr : a.data(), first ? a.data() : nullptr);
+                candidate.pngFree(first ? nullptr : b.data(), first ? b.data() : nullptr);
                 break;
             }
         }
@@ -153,9 +153,9 @@ void CompareMisc(test::Context& ctx, const MiscFunctions& candidate, int cases) 
 }
 
 // Wrong: compares only the low byte of the ids.
-std::uint32_t __fastcall WrongEqual(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other) {
+std::uint32_t __fastcall WrongEqual(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other) {
     const std::uint32_t r = Lobby_EqualField4(self, edx, other);
-    const bool lowSame = static_cast<const std::uint8_t*>(self)[4] == reinterpret_cast<const std::uint8_t*>(other)[4];
+    const bool lowSame = reinterpret_cast<const std::uint8_t*>(self)[4] == reinterpret_cast<const std::uint8_t*>(other)[4];
     return (r & ~0xffu) | (lowSame ? 1u : 0u);
 }
 

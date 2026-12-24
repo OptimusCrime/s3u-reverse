@@ -36,6 +36,7 @@
 #include "test/fake_win32.h"
 #include "game/call.h"
 #include "game/debug_log.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -144,7 +145,7 @@ S3RE_HOOK(0x0061b190, Win32_DetachModule, DetachModuleFn, Original_Win32_DetachM
 // Purpose: copies a loaded module's pages into memory, so that the game
 // keeps running when its CD is taken out ("detach from medium").
 std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
-    if (static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(module)) <= 0) {
+    if (static_cast<std::int32_t>(msvc6::AddressNumber(module)) <= 0) {
         return kInvalidArg;
     }
     char root[kRootSize];

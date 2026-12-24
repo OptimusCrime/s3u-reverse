@@ -89,6 +89,7 @@
 #include "game/framework/directx_draw.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/surface_copy.h"
+#include "msvc6/leftover_register.h"
 
 #include <intrin.h>
 #include <mmintrin.h>
@@ -240,7 +241,7 @@ void CopyRowsMovs(const RectCopy& copy, std::int32_t srcPitch, std::int32_t dstP
 // (0x5c3dce.., 0x5c3f6e..). The loops test CX only (jcxz).
 void CopyRowsBlocks(const RectCopy& copy, std::int32_t srcPitch, std::int32_t dstPitch, std::uint32_t block) {
     const auto rowBytes = static_cast<std::int32_t>(copy.rowBytes);
-    const std::int32_t misalignment = static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(copy.dst)) % kAlignment;
+    const std::int32_t misalignment = static_cast<std::int32_t>(msvc6::AddressNumber(copy.dst)) % kAlignment;
     std::int32_t head = (kAlignment - misalignment) % kAlignment;
     if (head > rowBytes) {
         head = rowBytes;

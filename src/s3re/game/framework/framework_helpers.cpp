@@ -53,6 +53,7 @@
 #include "watcom/vector_lifetime.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/wstring.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -268,7 +269,7 @@ std::uint32_t framework::CPlayer::Clear() {
     id = 0;
     const char* empty = texts::kEmpty;
     msvc6::String_AssignTextOrEmpty(&name1c, nullptr, empty);
-    return reinterpret_cast<std::uintptr_t>(msvc6::String_AssignTextOrEmpty(&name0c, nullptr, empty));
+    return msvc6::PointerLeftover(msvc6::String_AssignTextOrEmpty(&name0c, nullptr, empty));
 }
 
 // Purpose: Resets a network player record: two ids to 0 and both names
@@ -287,7 +288,7 @@ std::uint32_t __fastcall Win32_CWin32Handle_Close(framework::CWin32Handle* self,
 
 std::uint32_t framework::CWin32Handle::Close() {
     // EAX: the handle itself when nothing is closed, else CloseHandle's result.
-    std::uint32_t result = reinterpret_cast<std::uint32_t>(handle);
+    std::uint32_t result = msvc6::PointerLeftover(handle);
     if (handle != nullptr && owned == 1) {
         result = static_cast<std::uint32_t>(g_importCloseHandle.get()(handle));
     }

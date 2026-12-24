@@ -62,6 +62,7 @@
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -316,7 +317,7 @@ void __fastcall CListView_CreateCell(ui::CListView* self, void*, std::uint32_t l
         cell = MakeStatic<ui::CStaticColorIndexedFrame>(kIndexedFrameBytes, kIndexedFrameLine, &rect, kNone, kNone, 0u);
         break;
     default:
-        cell = reinterpret_cast<ui::CScreenElement*>(column);  // no control: the original stores its `col` argument
+        cell = msvc6::LeftoverAs<ui::CScreenElement>(column);  // no control: the original stores its `col` argument
         break;
     }
 

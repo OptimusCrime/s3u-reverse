@@ -66,6 +66,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -275,7 +276,7 @@ std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type) {
     const CGameData* world = g_aiWorld;
     // AX: the distance's low word; the upper half is the world pointer's.
     const auto distance = static_cast<std::uint16_t>(world->offsets[offset].distance);
-    return (reinterpret_cast<std::uint32_t>(world) & 0xffff0000u) | distance;
+    return msvc6::WordOverLeftover(world, distance);
 }
 
 // Purpose: What kind of building site a building type needs (a mine, a

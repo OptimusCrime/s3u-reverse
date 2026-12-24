@@ -106,6 +106,7 @@
 #include "watcom/dictionary_lifetime.h"
 #include "watcom/except.h"
 #include "watcom/value_vector.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstdint>
 #include <cstring>
@@ -423,7 +424,7 @@ void __fastcall DirectX_CSoundEffect_Load(framework::CSoundEffect* self, void* /
     effect->master.Create(&effect->format, effect->bytes);
     // Lock's out values are uninitialized locals in the original; the first
     // size shares the `file` argument's slot (deliberate).
-    LockedParts parts{nullptr, reinterpret_cast<std::uint32_t>(file), nullptr, 0};
+    LockedParts parts{nullptr, msvc6::PointerLeftover(file), nullptr, 0};
     LockBuffer(&effect->master, effect->bytes, &parts);
     CopyIntoParts(parts, block);
     UnlockBuffer(&effect->master, parts);

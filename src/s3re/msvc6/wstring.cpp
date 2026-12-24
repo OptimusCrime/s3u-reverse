@@ -128,6 +128,7 @@
 #include "test/difftest.h"
 #include "test/raw_call.h"
 #include "test/scene.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstdint>
 #include <cstring>
@@ -389,7 +390,7 @@ void __fastcall WString_Copy(WString* self, void* /*edx*/, std::uint32_t n) {
         // The catch (...): the failed block's address (0) is the new
         // capacity (header comment). Then the code after the try block,
         // outside it: a second fault goes on to the caller.
-        capacity = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+        capacity = PointerLeftover(block);
         block = static_cast<std::uint16_t*>(GameOperatorNew(CopyBytes(capacity)));
         MoveInto(self, block, capacity);
     }

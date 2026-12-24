@@ -123,8 +123,9 @@ SPECS += [
     Spec("Watcom_CopyByte", 0x004584f0, "stdcall", [scratch(0), scratch(1)]),
     Spec("Lobby_EqualField4", 0x00606ac0, "thiscall", [scratch(0)], presets=equal_ids),
     # The C runtime's free (0x621b7e) locks the heap and calls HeapFree: probed.
+    # EAX is left over: none of its 44 callers reads it.
     Spec("png_free", 0x005aa0a0, "stdcall", [one_of(0, WORLD_BASE + SCRATCH), one_of(0, WORLD_BASE + SCRATCH + 0x100)],
-         callees={0x00621b7e: (1, "cdecl", "probe")}),
+         callees={0x00621b7e: (1, "cdecl", "probe")}, eax_mask=0),
 ]
 
 

@@ -42,6 +42,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -104,7 +105,7 @@ std::uint32_t __fastcall AI_HasSameTypeWorkAreaNear(std::uint32_t skip, const st
     }
     const CGameData* world = g_aiWorld;
     // The radius register starts as the x pointer (see the header).
-    auto radius = static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(x));
+    auto radius = static_cast<std::int32_t>(msvc6::PointerLeftover(x));
     std::uint32_t error = 0;
     std::uint32_t id = 0;
     do {

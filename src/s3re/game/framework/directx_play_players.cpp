@@ -77,6 +77,7 @@
 #include "game/framework/local_player.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/virtual_class.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -329,7 +330,7 @@ std::uint32_t __fastcall DirectX_CLocalPlayer_GetMessageCount(s3re::game::framew
 }
 
 std::uint32_t framework::CLocalPlayer::GetMessageCount() {
-    std::uint32_t count = reinterpret_cast<std::uintptr_t>(this);  // the original's local is the slot of the saved ECX
+    std::uint32_t count = msvc6::PointerLeftover(this);  // the original's local is the slot of the saved ECX
     const std::int32_t hr = Play(this)->GetMessageCount(id, &count);
     ThrowIfFailed(hr, texts::kDPGetMessageCount);
     return count;

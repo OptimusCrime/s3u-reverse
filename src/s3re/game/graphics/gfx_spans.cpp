@@ -58,6 +58,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "test/difftest.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -425,11 +426,11 @@ void __fastcall ShadowSpan_Halve(std::uint16_t** dstCell, std::uint16_t* dstEnd,
     if (dst >= dstEnd) {
         return;
     }
-    if ((reinterpret_cast<std::uintptr_t>(dst) & 2) != 0) {  // one pixel up to a 4-byte boundary
+    if ((msvc6::AddressNumber(dst) & 2) != 0) {  // one pixel up to a 4-byte boundary
         *dst = static_cast<std::uint16_t>((*dst >> 1) & g_shadeMasks->pixel[0]);
         ++dst;
     }
-    std::uint16_t* const alignedEnd = dstEnd - ((reinterpret_cast<std::uintptr_t>(dstEnd) & 2) != 0 ? 1 : 0);
+    std::uint16_t* const alignedEnd = dstEnd - ((msvc6::AddressNumber(dstEnd) & 2) != 0 ? 1 : 0);
     for (; dst != alignedEnd; dst += 2) {
         StorePair(dst, (LoadPair(dst) >> 1) & g_shadeMasks->pair[0]);
     }

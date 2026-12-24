@@ -39,6 +39,7 @@
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/call.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -139,7 +140,7 @@ S3RE_HOOK(0x0061b6e0, Win32_ChecksumModuleCode, ChecksumModuleCodeFn, Original_W
 // different builds).
 std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
     std::uint64_t checksum = 0;
-    if (static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(module)) <= 0) {
+    if (static_cast<std::int32_t>(msvc6::AddressNumber(module)) <= 0) {
         String location;
         framework::MakeEmpty(&location, 0);
         framework::AssignThroughAssigns(&location, texts::kEmpty.c_str(), 0);

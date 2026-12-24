@@ -128,9 +128,27 @@ on 2026-11-24.
     `rtti::ConstructionDisplacement(object, cdOffset)` (the vtordisp).
     Used by crt_rtti (dynamic_cast, typeid) and catch_match.
   - `msvc6::WordOverLeftover(leftover, low)` (`msvc6/leftover_register.h`,
-    2026-12-23): ByteOverLeftover for a 16-bit result in AX. Only printf's
+    2026-12-23): ByteOverLeftover for a 16-bit result in AX: printf's
     fetch of a wide character argument (0x6254ac), whose EAX still holds
-    the advanced argument pointer.
+    the advanced argument pointer; AI_TerritoryRadius's distance over the
+    world pointer; the agent kinds AI_CreateAgent takes, over `this`.
+  - `msvc6::PointerLeftover(leftover)` and `msvc6::LeftoverAs<T>(leftover)`
+    (`msvc6/leftover_register.h`, 2026-12-24): a whole register or stack
+    slot that still holds a pointer (or, the other way round, a pointer
+    variable that starts in a slot holding something else). Two cases:
+    functions that return without setting EAX where a caller may read it
+    (SetParent, the controls' OnShow, CWin32Handle::Close, the list
+    insert 0x60b430, ...), and out arguments whose local shares the slot
+    of `this` or of an argument, so that an API that fails without
+    writing it leaves that value (DDCreateSurface, DPLConnectApplication,
+    GetMessageCount, DSGetStatus, CRegistryKey's GetDword, ...). Also the
+    originals' own mix-ups: an unknown race grades the agent's address,
+    an unknown column kind stores the column as the cell, a string's
+    failed block becomes its capacity.
+  - `msvc6::AddressNumber(address)` (`msvc6/leftover_register.h`,
+    2026-12-24): the original calculates with an address: is it aligned
+    to 4 or 16 bytes (the shading and surface copy loops), is a module's
+    address positive as an int (ChecksumModuleCode, DetachModule).
   - Win32 handles that the C runtime hands on as numbers
     (`msvc6/crt_api_idioms.h`, 2026-12-23): `msvc6::CrtHandleNumber(handle)`
     and `msvc6::HandleOfCrtNumber(number)`, for _findfirst / _findnext /

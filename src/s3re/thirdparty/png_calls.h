@@ -28,7 +28,7 @@ std::uint32_t __cdecl HostCrt_Fread(void* buffer, std::uint32_t size, std::uint3
 namespace s3re::game {
 // png_free shares its code with another function and is registered in
 // game/framework/misc_helpers.cpp with that function's type (returns EAX).
-std::uint32_t __cdecl png_free(const void* a, void* b);
+void __cdecl png_free(const void* a, void* b);
 }  // namespace s3re::game
 
 namespace s3re::thirdparty {

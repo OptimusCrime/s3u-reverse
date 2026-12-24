@@ -43,6 +43,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "watcom/skip_list.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -114,11 +115,6 @@ template <typename Dict>
 std::uint32_t RemoveKey(Dict& dict, std::uint32_t key) {
     dict.last.key = key;
     return dict.Plain()->BaseRemove(&dict.last);
-}
-
-// An address as the EAX some members leave.
-std::uint32_t BufferValue(const void* buffer) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer));
 }
 
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;  // never returns
@@ -225,7 +221,7 @@ std::uint32_t __fastcall CMapFile_ReleaseChunk(CMapFile* self, void* /*edx*/, st
     --*self->references->ValueOf(key);
     const int* const count = self->references->ValueOf(key);
     if (*count != 0) {
-        return BufferValue(count);
+        return msvc6::PointerLeftover(count);
     }
     msvc6::GameOperatorDelete(*self->chunks->ValueOf(key));
     RemoveKey(*self->chunks, key);
@@ -249,7 +245,7 @@ void __fastcall CMapFile_AddChunk(CMapFile* self, void* /*edx*/, std::uint32_t t
         const std::uint32_t one = 1;
         S3RE_CALL(kReferenceDictInsert, watcom::SkipInsertPair_4a6aa0)(
             self->references->Plain(), nullptr, &key, &one);
-        const std::uint32_t value = BufferValue(buffer);
+        const std::uint32_t value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(buffer));
         S3RE_CALL(kChunkDictInsert, watcom::SkipInsertPair_4a6ba0)(self->chunks->Plain(), nullptr, &key, &value);
         return;
     }

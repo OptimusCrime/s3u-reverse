@@ -38,6 +38,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,8 +62,6 @@ constexpr std::uint32_t kStateGameList = 4;
 constexpr std::uint32_t kStateLeave = 0xffffffffu;  // OnLeaveButton's -1
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace zb
-
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
 
 void ReleaseInline(msvc6::String* s) {
     if (s->ptr != nullptr) {
@@ -119,7 +118,7 @@ void ChangeStateWithEmptyText(CLobbyDialog* self, std::uint32_t state) {
 // the lobby rooms, groups, game list and game setup tabs).
 void __fastcall CLobbyDialog_OnZoneButton(CLobbyDialog* self, void*, s3re::game::ui::CScreenElement* button) {
     WithSharedLock(self->shared, [&](const framework::CLock& lock) {
-        std::uint32_t state = Address(lock.section);  // the original's leftover register value
+        std::uint32_t state = msvc6::PointerLeftover(lock.section);  // the original's leftover register value
         for (std::size_t k = 0; k < 4; ++k) {
             if (button == self->zone_buttons[k].Element()) {
                 state = zb::kStates[k];

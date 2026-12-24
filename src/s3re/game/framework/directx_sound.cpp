@@ -93,6 +93,7 @@
 #include "msvc6/game_heap.h"
 #include "game/call.h"
 #include "msvc6/throw.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstdint>
 
@@ -397,7 +398,7 @@ S3RE_HOOK(0x005c20b0, DirectX_CDirectSoundBuffer_DSGetStatus, decltype(&DirectX_
 // Purpose: whether the buffer is playing.
 std::uint32_t __fastcall DirectX_CDirectSoundBuffer_DSGetStatus(framework::CDirectSoundBuffer* self, void* /*edx*/) {
     // The original's local is the stack slot that held ECX (deliberate).
-    std::uint32_t status = reinterpret_cast<std::uint32_t>(self);
+    std::uint32_t status = msvc6::PointerLeftover(self);
     const std::int32_t hr = self->buffer->GetStatus(&status);
     DirectX_CDirectSoundBuffer_CheckResult(self, nullptr, hr, texts::kDSGetStatus);
     return (status & kStatusPlaying) != 0 ? 1 : 0;

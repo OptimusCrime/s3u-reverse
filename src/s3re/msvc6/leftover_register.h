@@ -34,4 +34,29 @@ __forceinline std::uint32_t WordOverLeftover(const void* leftover, std::uint16_t
     return (static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(leftover)) & 0xffff0000u) | low;
 }
 
+// Purpose: a whole register (or a stack slot the original reuses) that still
+// holds a pointer where a number is returned, stored or read: `return` with
+// EAX not set, an out argument's local in the slot of `this` or an argument
+// (what an API that fails without writing it leaves there).
+__forceinline std::uint32_t PointerLeftover(const void* leftover) noexcept {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(leftover));
+}
+
+// Purpose: the other way round: a pointer variable that starts in a slot or
+// register which still holds something else, another pointer or a number.
+template <typename T>
+__forceinline T* LeftoverAs(const void* leftover) noexcept {
+    return static_cast<T*>(const_cast<void*>(leftover));
+}
+template <typename T>
+__forceinline T* LeftoverAs(std::uint32_t leftover) noexcept {
+    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(leftover));
+}
+
+// Purpose: an address the original calculates with as a number: whether it
+// is aligned (the pixel loops), or below 0x80000000 (`(int)module > 0`).
+__forceinline std::uint32_t AddressNumber(const void* address) noexcept {
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address));
+}
+
 }  // namespace s3re::msvc6

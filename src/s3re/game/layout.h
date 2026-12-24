@@ -24,6 +24,7 @@
 
 #pragma once
 
+#include "game/raw.h"
 #include "game/class_types.h"
 #include "game/framework/object.h"
 #include <cstddef>
@@ -1175,7 +1176,7 @@ inline std::uint32_t TileOffset(std::uint32_t x, std::uint32_t y) {
 // steps). The offset need not be a real tile of the map: the original reads
 // whatever lies there.
 inline layout::Tile& TileAtOffset(CGameData* world, std::uint32_t offset) {
-    return *reinterpret_cast<layout::Tile*>(reinterpret_cast<std::uint8_t*>(world) + offset);
+    return RawAt<layout::Tile>(world, offset);
 }
 
 namespace layout {

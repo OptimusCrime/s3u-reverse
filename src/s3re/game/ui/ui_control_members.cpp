@@ -107,6 +107,7 @@
 #include "test/difftest.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/virtual_class.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -435,7 +436,7 @@ std::uint32_t __fastcall CListView_Draw(ui::ElementThis<ui::CListView>* self, vo
 std::uint32_t __fastcall CListView_FillBackground(ui::ElementThis<ui::CListView>* self, void*, framework::CSurface* surface, const RECT* rect) {
     auto* const view = ObjectFromElement<ui::CListView>(self);
     if (view->Element()->flag1f != 0) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(ui::Vbtable(view)));  // (EAX left over)
+        return msvc6::PointerLeftover(ui::Vbtable(view));  // (EAX left over)
     }
     RECT client;
     const RECT area = *view->Element()->IntersectRects(&client, &view->client, rect);

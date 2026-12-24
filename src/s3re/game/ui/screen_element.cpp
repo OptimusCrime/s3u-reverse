@@ -321,7 +321,7 @@ S3RE_HOOK(0x004157d0, CScreenElement_SetParent, decltype(&CScreenElement_SetPare
 // and tells it.
 std::uint32_t __fastcall CScreenElement_SetParent(ui::CScreenElement* self, void* /*edx*/, ui::CScreenGroup* parent) {
     if (self->parent == parent) {
-        return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(parent));  // (what EAX held)
+        return msvc6::PointerLeftover(parent);  // (what EAX held)
     }
     self->parent = parent;
     return self->OnParentChanged(static_cast<std::uint32_t>(parent != 0 ? 1 : 0));
@@ -900,7 +900,7 @@ std::uint32_t BaseHandlerResult(const void* eax) {
 
 // EAX left over in the control's handlers: its vbtable pointer.
 std::uint32_t ControlVbptr(const CControl* control) {
-    return reinterpret_cast<std::uint32_t>(ui::Vbtable(control));
+    return msvc6::PointerLeftover(ui::Vbtable(control));
 }
 
 
@@ -1034,7 +1034,7 @@ std::uint32_t __fastcall CScreenGroup_OnShow(ui::ElementThis<ui::CScreenGroup>* 
     for (std::uint32_t i = 0; i < group->children->length; ++i) {
         Child(group, i)->OnShow(shown);
     }
-    return reinterpret_cast<std::uint32_t>(ui::Vbtable(group));
+    return msvc6::PointerLeftover(ui::Vbtable(group));
 }
 
 S3RE_HOOK(0x00418520, CControl_OnShow, decltype(&CControl_OnShow), Original_CControl_OnShow, CControl_OnShow);

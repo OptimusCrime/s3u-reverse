@@ -427,7 +427,7 @@ std::uint32_t __fastcall Win32_CRegistryKey_QueryDword(framework::CRegistryKey* 
     std::uint32_t size = kDwordSize;
     std::uint32_t type;  // not read
     // The value is read into the stack slot of the `name` argument.
-    std::uint32_t value = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(name));
+    std::uint32_t value = msvc6::PointerLeftover(name);
     self->QueryValue(CStrOf(text), &type, &value, &size);
     return value;
 }

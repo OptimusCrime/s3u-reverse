@@ -27,7 +27,7 @@ msvc6::String* __fastcall LobbyClient_CChatMessage_GetText(const s3re::game::lob
                                                           msvc6::String* result);
 // framework/framework_small.cpp, framework/misc_helpers.cpp, framework/folded_getters.cpp,
 // net/net_help_types.cpp, ui/game_settings_members.cpp, ui/lobby_manager_members.cpp
-std::uint32_t __fastcall Lobby_EqualField4(const void* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
+std::uint32_t __fastcall Lobby_EqualField4(const s3re::game::framework::LobbyIdObject* self, void* edx, const s3re::game::framework::LobbyIdObject* other);
 // The same function as the comparison of the records that compare by their
 // id (S3RE_FOLDED; net/lobby_client_records.cpp). Only AL is defined.
 std::uint32_t __fastcall LobbyClient_CGroup_IsSame(const s3re::game::lobby::Group* self, void* edx,

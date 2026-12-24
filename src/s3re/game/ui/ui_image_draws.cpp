@@ -63,6 +63,7 @@
 #include "hooks.h"
 #include "test/difftest.h"
 #include "game/graphics/gfx_lookup.h"
+#include "msvc6/leftover_register.h"
 
 #include <windows.h>
 
@@ -120,10 +121,6 @@ using ui::CStaticFrame;
 using ui::CStaticImage;
 using ui::ElementPlace;
 using ui::ObjectFromElement;
-
-std::uint32_t AddressOf(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
 
 // One Draw call's state: what the drawing inside the try block needs.
 struct DrawState {
@@ -204,7 +201,7 @@ std::uint32_t EndButton(DrawState& state, CButton* button, const RECT* b) {
         return result & 0xffffff00u;
     }
     S3RE_CALL(kEmptyFallback, CButton_DrawNothing)(ElementPlace(button), nullptr, state.surface, state.clip, b);
-    return AddressOf(state.clip);
+    return msvc6::PointerLeftover(state.clip);
 }
 
 void StaticImageBody(ControlDrawState<CStaticImage>& state) {

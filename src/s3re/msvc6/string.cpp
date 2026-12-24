@@ -281,7 +281,7 @@ void __fastcall String_Copy(String* self, void* /*edx*/, std::uint32_t n) {
         // address: 0 after a failed allocation, and the string is cut to
         // an empty one of capacity 0. Then the code after the try block,
         // outside it (header comment): a second fault goes on.
-        capacity = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(block));
+        capacity = PointerLeftover(block);
         block = static_cast<char*>(GameNew(CopyBytes(capacity)));
         MoveInto(self, block, capacity);
     }

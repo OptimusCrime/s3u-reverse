@@ -67,6 +67,7 @@
 #include "test/difftest.h"
 #include "watcom/skip_list.h"
 #include "watcom/error_hook.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -382,7 +383,7 @@ std::uint32_t __fastcall WCSkipNonTempBase_BaseAssign(SkipNonTempBase* self, voi
     list->maxLevels = other->maxLevels;
     list->probability = other->probability;
     list->unk04 = other->unk04;
-    auto result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(other));
+    auto result = msvc6::PointerLeftover(other);
     for (const SkipLinks* node = other->header->next[0]; node != nullptr; node = node->next[0]) {
         result = VirtualOf(list).Insert(node);
         if (result == 0) {

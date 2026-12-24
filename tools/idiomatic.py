@@ -124,6 +124,9 @@ EXCEPTION_HELPERS = {
     "ObjectFromQueue": "src/s3re/game/framework/thread_layout.h",  # the object from the CMessageQueue place
     "FromSurfacePart": "src/s3re/game/framework/directx_draw.cpp",  # the object from the CSurface virtual base's place
     "WordOverLeftover": "src/s3re/msvc6/leftover_register.h",  # a 16-bit result in AX over a leftover pointer
+    "PointerLeftover": "src/s3re/msvc6/leftover_register.h",  # a whole register or stack slot that still holds a pointer
+    "LeftoverAs": "src/s3re/msvc6/leftover_register.h",  # a pointer variable starting in a slot that holds something else
+    "AddressNumber": "src/s3re/msvc6/leftover_register.h",  # alignment and sign tests of an address
     "CrtHandleNumber": "src/s3re/msvc6/crt_api_idioms.h",  # a Win32 handle as the C runtime's number
     "HandleOfCrtNumber": "src/s3re/msvc6/crt_api_idioms.h",  # the Win32 handle behind the C runtime's number
     "StreamAt": "src/s3re/msvc6/host_crt_iostream.h",  # the stream around the place of its virtual base

@@ -285,8 +285,9 @@ std::uint32_t __fastcall DirectX_CGameApp_SetActive(framework::CGameApp* self, v
 // application's list, so that activation and shutdown reach it.
 std::uint32_t __fastcall DirectX_CGameApp_AddThread(framework::CGameApp* self, void* /*edx*/, s3re::game::framework::CGameThread* thread) {
     watcom::IsvSList* const list = &self->threads;
+    void* const element = thread;
     Link* const link = S3RE_CALL(kListNewLink, watcom::WCPtrListBase_NewLink)(
-        list, nullptr, reinterpret_cast<void* const*>(&thread));  // (the argument's own slot, as a void*)
+        list, nullptr, &element);
     if (link != nullptr) {
         list->Insert(link);
         list->last = link;  // (insert puts it first; the new last link makes it an append)

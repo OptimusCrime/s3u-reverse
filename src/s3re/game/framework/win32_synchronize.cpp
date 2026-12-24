@@ -54,6 +54,7 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/crt_api_idioms.h"
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
@@ -369,7 +370,7 @@ std::uint32_t __fastcall Win32_CThread_Start(framework::CThread* self, void* /*e
     auto* thread = self;
     thread->unk24 = parameter;
     // (_beginthreadex returns the thread's handle as a number)
-    void* const handle = reinterpret_cast<void*>(S3RE_CALL(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx)(
+    void* const handle = msvc6::HandleOfCrtNumber(S3RE_CALL(kBeginThreadEx, msvc6::HostCrt_BeginThreadEx)(
         nullptr, kThreadStackSize, reinterpret_cast<void*>(kThreadProcedure), self, kCreateSuspended,
         &thread->threadId));
     if (handle == nullptr) {

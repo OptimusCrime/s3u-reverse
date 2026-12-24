@@ -104,6 +104,7 @@
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
+#include "msvc6/leftover_register.h"
 
 #include <cstdint>
 #include <cstring>
@@ -355,7 +356,7 @@ S3RE_HOOK(0x005bec80, DirectX_CDirectDraw_DDCreateSurface, decltype(&DirectX_CDi
 std::uint32_t __fastcall DirectX_CDirectDraw_DDCreateSurface(framework::CDirectDraw* self, void* /*edx*/, ddraw::SurfaceDesc* desc, ddraw::Surface** out) {
     auto* const directDraw = self->directDraw;
     // Out locals as the original's stack slots start (file comment).
-    auto* created = reinterpret_cast<ddraw::Surface*>(desc);
+    auto* created = msvc6::LeftoverAs<ddraw::Surface>(desc);
     void* surface = self;
     std::int32_t hr = directDraw->CreateSurface(desc, &created, nullptr);
     ThrowIfDDFailed(hr, texts::kDDCreateSurface1.c_str());
