@@ -173,7 +173,7 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
       start_button(Place{Scaled(170, 139, 195, 145)}, kStartText, 0, kButtonStyle),
       back_button(Place{Scaled(140, 139, 165, 145)}, kBackText, 0, kButtonStyle),
       start_functor(this, S3RE_CALL(0x00479a30, CCampaignDialog_OnStartMission)) {
-    S3RE_PART_FUNCTION("@CCampaignDialog_ConstructPart@24");
+    S3RE_PART_FUNCTION(CCampaignDialog_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCampaignDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCampaignDialog_element);
@@ -198,7 +198,7 @@ CCampaignDialog::CCampaignDialog(gfx::CGraphicsData* graphicsData, menus::CDrawT
     AddCampaignMissions(this);
 }
 
-extern "C" CCampaignDialog* __fastcall CCampaignDialog_ConstructPart(CCampaignDialog* self, void* edx,
+extern "C" CCampaignDialog* __fastcall CCampaignDialog_ConstructPart(CCampaignDialog* self, S3RE_PART_EDX(void* edx)
                                                                      gfx::CGraphicsData* graphicsData,
                                                                      menus::CDrawThread* drawThread,
                                                                      std::int32_t mission,
@@ -212,7 +212,7 @@ s3re::game::CCampaignDialog* __fastcall CCampaignDialog_Construct(CCampaignDialo
                                                     menus::CDrawThread* drawThread, std::int32_t mission,
                                                     std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CCampaignDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, mission, mostDerived);
+        return CCampaignDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, mission, mostDerived);
     });
 }
 

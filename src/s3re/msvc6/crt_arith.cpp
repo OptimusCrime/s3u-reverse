@@ -21,6 +21,7 @@
 // no caller in the game divides by zero (not tested).
 
 #include "hooks.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -84,6 +85,7 @@ std::uint64_t __stdcall Crt_aullrem(std::uint64_t a, std::uint64_t b) {
 
 namespace {
 
+#ifndef _WIN64
 // _allshl's work: `value` << the count's low byte; `count` gets the CL the
 // original leaves behind (count & 31 when it shifted by 32..63).
 std::uint64_t __stdcall ShiftLeft(std::uint64_t value, std::uint32_t* count) {
@@ -126,11 +128,17 @@ std::uint64_t __cdecl TruncateExtended(const std::uint8_t* extended) {
     }
     return negative ? 0 - magnitude : magnitude;
 }
+#endif
 
 }  // namespace
 
 // Purpose: Shifts a 64-bit value left for compiled code (EDX:EAX << CL).
 // The thunk passes the registers to ShiftLeft and takes the CL it computes.
+#ifdef _WIN64
+void __cdecl Crt_allshl() {
+    NotIn64Bit("Crt_allshl");
+}
+#else
 __declspec(naked) void __cdecl Crt_allshl() {
     __asm {
         push ecx            // the count, ShiftLeft's in/out slot
@@ -143,10 +151,18 @@ __declspec(naked) void __cdecl Crt_allshl() {
         ret
     }
 }
+#endif
 
 // Purpose: Converts a floating-point value to an integer for compiled
 // code (every (int) cast; truncation toward zero). The thunk pops ST(0)
 // exactly and keeps every register but EDX:EAX, like the original.
+#ifdef _WIN64
+// (Compiled code uses SSE2 conversions in 64 bits, whose result out of range
+// is the same integer indefinite; png_gamma.cpp has the only call by name.)
+void __cdecl Crt_ftol() {
+    NotIn64Bit("Crt_ftol");
+}
+#else
 __declspec(naked) void __cdecl Crt_ftol() {
     __asm {
         push ecx
@@ -159,6 +175,7 @@ __declspec(naked) void __cdecl Crt_ftol() {
         ret
     }
 }
+#endif
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

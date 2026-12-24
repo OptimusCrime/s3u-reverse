@@ -17,6 +17,12 @@ namespace s3re::game::framework { struct CSurface; }
 
 namespace s3re::game::credits {
 
+// What the credits code throws, by value: cmy::exceptions::Exception, one
+// byte that is never written.
+struct CreditsError {
+    std::uint8_t unused;
+};
+
 #pragma pack(push, 1)
 
 // A font description; also the element of the font cache (a list at

@@ -139,9 +139,9 @@ void Win32_BuildPlaceMessage(String* message, const char* text, const char* file
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CProgrammingError* __fastcall Win32_CProgrammingError_ConstructPart(framework::CProgrammingError* self, void* edx, const String* msg, std::uint32_t mostDerived) noexcept(false);
-framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_ConstructPart(framework::CAssertmentFailed* self, void* edx, const char* expression, const char* file, std::uint32_t line, std::uint32_t mostDerived) noexcept(false);
-framework::COutOfMemory* __fastcall Win32_COutOfMemory_ConstructPart(framework::COutOfMemory* self, void* edx, const String* msg, std::uint32_t mostDerived) noexcept(false);
+framework::CProgrammingError* __fastcall Win32_CProgrammingError_ConstructPart(framework::CProgrammingError* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
+framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_ConstructPart(framework::CAssertmentFailed* self, S3RE_PART_EDX(void* edx) const char* expression, const char* file, std::uint32_t line, std::uint32_t mostDerived) noexcept(false);
+framework::COutOfMemory* __fastcall Win32_COutOfMemory_ConstructPart(framework::COutOfMemory* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
 }
 
 S3RE_HOOK(0x00614eb0, Win32_CProgrammingError_Construct, decltype(&Win32_CProgrammingError_Construct), Original_Win32_CProgrammingError_Construct,
@@ -150,12 +150,12 @@ S3RE_HOOK(0x00614eb0, Win32_CProgrammingError_Construct, decltype(&Win32_CProgra
 // Purpose: Constructor of the framework's "programming error" exception
 // (the base of failed assertions).
 framework::CProgrammingError* __fastcall Win32_CProgrammingError_Construct(framework::CProgrammingError* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Win32_CProgrammingError_ConstructPart(self, edx, msg, mostDerived);
+    return Win32_CProgrammingError_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
 }
 
 framework::CProgrammingError::CProgrammingError(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCProgrammingError)), CException(text) {
-    S3RE_PART_FUNCTION("@Win32_CProgrammingError_ConstructPart@16");
+    S3RE_PART_FUNCTION(Win32_CProgrammingError_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(this, kCProgrammingError);
 }
 
@@ -206,13 +206,13 @@ S3RE_HOOK(0x00612a20, Win32_CAssertmentFailed_Construct, AssertCtorFn, Original_
 // Purpose: Constructor of the exception thrown by a failed assertion in the
 // framework: keeps the expression, source file and line for the report.
 framework::CAssertmentFailed* __fastcall Win32_CAssertmentFailed_Construct(framework::CAssertmentFailed* self, void* edx, const char* expression, const char* file, std::uint32_t line, std::uint32_t mostDerived) {
-    return Win32_CAssertmentFailed_ConstructPart(self, edx, expression, file, line, mostDerived);
+    return Win32_CAssertmentFailed_ConstructPart(self, S3RE_PART_EDX(edx) expression, file, line, mostDerived);
 }
 
 framework::CAssertmentFailed::CAssertmentFailed(const char* expression_, const char* file_, std::uint32_t line_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCAssertmentFailed)), CProgrammingError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       expression(expression_), file(file_), line(line_) {
-    S3RE_PART_FUNCTION("@Win32_CAssertmentFailed_ConstructPart@24");
+    S3RE_PART_FUNCTION(Win32_CAssertmentFailed_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(this, kCAssertmentFailed);
     framework::DropDescription(this, &Win32_CAssertmentFailed_Describe);
 }
@@ -238,12 +238,12 @@ S3RE_HOOK(0x006124a0, Win32_COutOfMemory_Construct, decltype(&Win32_COutOfMemory
 // Purpose: Constructor of the framework's out-of-memory exception (its
 // message names where the allocation failed).
 framework::COutOfMemory* __fastcall Win32_COutOfMemory_Construct(framework::COutOfMemory* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Win32_COutOfMemory_ConstructPart(self, edx, msg, mostDerived);
+    return Win32_COutOfMemory_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
 }
 
 framework::COutOfMemory::COutOfMemory(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCOutOfMemory)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION("@Win32_COutOfMemory_ConstructPart@16");
+    S3RE_PART_FUNCTION(Win32_COutOfMemory_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(this, kCOutOfMemory);
     const std::uint8_t allocator = 0;  // the original's are uninitialized (freed temporaries)
     String fullStop;

@@ -34,6 +34,7 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 
 #include <cmath>
@@ -118,6 +119,11 @@ void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text) {
 }
 
 // Purpose: Rounds a value to an integer (the C runtime's pow helpers).
+#ifdef _WIN64
+double __cdecl Crt_frnd(double value) {
+    return std::nearbyint(value);
+}
+#else
 double __cdecl Crt_frnd(double value) {
     double rounded;
     __asm {
@@ -127,6 +133,7 @@ double __cdecl Crt_frnd(double value) {
     }
     return rounded;
 }
+#endif
 
 // Purpose: Adds two 96-bit numbers (the long double arithmetic of the
 // floating point conversion code).
@@ -142,6 +149,11 @@ std::int32_t __cdecl Crt_add_12(std::uint32_t* x, const std::uint32_t* y) {
 
 // Purpose: Loads pow's argument onto the x87 stack, an infinity or NaN as
 // an 80-bit value that keeps its payload (C runtime's math helpers).
+#ifdef _WIN64
+void Crt_fload_withFB() {
+    NotIn64Bit("Crt_fload_withFB");
+}
+#else
 __declspec(naked) void Crt_fload_withFB() {
     __asm {
         mov eax, dword ptr [edx + 4]
@@ -168,6 +180,7 @@ __declspec(naked) void Crt_fload_withFB() {
         ret
     }
 }
+#endif
 
 // Purpose: Compares the first bytes of two texts ignoring case, by the
 // multi-byte code page's collation (C runtime _mbsnbicoll).

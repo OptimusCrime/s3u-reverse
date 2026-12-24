@@ -241,9 +241,9 @@ std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CDirectInputException* __fastcall DirectX_CDirectInputException_ConstructPart(framework::CDirectInputException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
-framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_ConstructPart(framework::CDirectPlayException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
-framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_ConstructPart(framework::CDirectDrawException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
+framework::CDirectInputException* __fastcall DirectX_CDirectInputException_ConstructPart(framework::CDirectInputException* self, S3RE_PART_EDX(void* edx) std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
+framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_ConstructPart(framework::CDirectPlayException* self, S3RE_PART_EDX(void* edx) std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
+framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_ConstructPart(framework::CDirectDrawException* self, S3RE_PART_EDX(void* edx) std::int32_t hr, const char* where, std::uint32_t mostDerived) noexcept(false);
 }
 
 S3RE_HOOK(0x005b9160, DirectX_CDirectInputException_Construct, decltype(&DirectX_CDirectInputException_Construct),
@@ -252,13 +252,13 @@ S3RE_HOOK(0x005b9160, DirectX_CDirectInputException_Construct, decltype(&DirectX
 // Purpose: constructor of the exception a failed DirectInput call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectInputException* __fastcall DirectX_CDirectInputException_Construct(framework::CDirectInputException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectInputException_ConstructPart(self, edx, hr, where, mostDerived);
+    return DirectX_CDirectInputException_ConstructPart(self, S3RE_PART_EDX(edx) hr, where, mostDerived);
 }
 
 framework::CDirectInputException::CDirectInputException(std::int32_t result_, const char* where_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectInputException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
-    S3RE_PART_FUNCTION("@DirectX_CDirectInputException_ConstructPart@20");
+    S3RE_PART_FUNCTION(DirectX_CDirectInputException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCDirectInputException);
     framework::DropDescription(this, S3RE_CALL(kGetDescription, DirectX_CDirectInputException_GetDescription));
 }
@@ -314,13 +314,13 @@ S3RE_HOOK(0x005bfdb0, DirectX_CDirectPlayException_Construct, decltype(&DirectX_
 // (network; keeps the result code and the call's name for the error
 // report).
 framework::CDirectPlayException* __fastcall DirectX_CDirectPlayException_Construct(framework::CDirectPlayException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectPlayException_ConstructPart(self, edx, hr, where, mostDerived);
+    return DirectX_CDirectPlayException_ConstructPart(self, S3RE_PART_EDX(edx) hr, where, mostDerived);
 }
 
 framework::CDirectPlayException::CDirectPlayException(std::int32_t result_, const char* where_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectPlayException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
-    S3RE_PART_FUNCTION("@DirectX_CDirectPlayException_ConstructPart@20");
+    S3RE_PART_FUNCTION(DirectX_CDirectPlayException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCDirectPlayException);
     framework::DropDescription(this, S3RE_CALL(kPlayGetDescription, DirectX_CDirectPlayException_GetDescription));
 }
@@ -345,13 +345,13 @@ S3RE_HOOK(0x005be180, DirectX_CDirectDrawException_Construct, decltype(&DirectX_
 // Purpose: constructor of the exception a failed DirectDraw call throws
 // (keeps the result code and the call's name for the error report).
 framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(framework::CDirectDrawException* self, void* edx, std::int32_t hr, const char* where, std::uint32_t mostDerived) {
-    return DirectX_CDirectDrawException_ConstructPart(self, edx, hr, where, mostDerived);
+    return DirectX_CDirectDrawException_ConstructPart(self, S3RE_PART_EDX(edx) hr, where, mostDerived);
 }
 
 framework::CDirectDrawException::CDirectDrawException(std::int32_t result_, const char* where_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCDirectDrawException)), CRunTimeError(framework::TextMessage(texts::kEmpty.c_str()).get()),
       result(result_), where(where_) {
-    S3RE_PART_FUNCTION("@DirectX_CDirectDrawException_ConstructPart@20");
+    S3RE_PART_FUNCTION(DirectX_CDirectDrawException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCDirectDrawException);
     framework::DropDescription(this, S3RE_CALL(kDrawGetDescription, DirectX_CDirectDrawException_GetDescription));
 }

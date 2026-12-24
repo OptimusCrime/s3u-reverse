@@ -289,11 +289,19 @@ static_assert(sizeof(void*) != 4 || sizeof(IgnorePlayerArgs) == 0xc);
 
 void __fastcall IgnorePlayerBody(LobbySession* self, IgnorePlayerFrame* frame, const IgnorePlayerArgs* args);
 
+#ifdef _WIN64
+std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* self, void*, const String* name,
+                                                                const lobby::Group* group, std::uint32_t ignore) {
+    RunInFrame(&IgnorePlayerBody, self, IgnorePlayerArgs{name, group, ignore});
+    return 0;  // (left over in the original, no caller reads it)
+}
+#else
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(LobbySession* /*self*/, void* /*edx*/,
                                                                                 const String* /*name*/,
                                                                                 const lobby::Group* /*group*/,
                                                                                 std::uint32_t /*ignore*/)
     S3RE_FRAME_THUNK(IgnorePlayerBody, 0xdc, 0xc)
+#endif  // _WIN64
 
 using IgnorePlayerFn = decltype(&LobbyClient_CLobbySession_IgnorePlayer);
 S3RE_HOOK_NAKED(0x005c8630, LobbyClient_CLobbySession_IgnorePlayer, IgnorePlayerFn,

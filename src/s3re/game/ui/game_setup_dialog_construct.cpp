@@ -306,7 +306,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       game_name(g_config.get().String14(), 0),
       updating(0),
       team_setups(3, 8) {
-    S3RE_PART_FUNCTION("@CGameSetupDialog_ConstructPart@28");
+    S3RE_PART_FUNCTION(CGameSetupDialog_ConstructPart, 28);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameSetupDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCGameSetupDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCGameSetupDialog_element);
@@ -339,7 +339,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
     UpdateControls();
 }
 
-extern "C" CGameSetupDialog* __fastcall CGameSetupDialog_ConstructPart(CGameSetupDialog* self, void* edx,
+extern "C" CGameSetupDialog* __fastcall CGameSetupDialog_ConstructPart(CGameSetupDialog* self, S3RE_PART_EDX(void* edx)
                                                                        gfx::CGraphicsData* graphicsData,
                                                                        menus::CDrawThread* drawThread,
                                                                        MenuSharedData* sharedData,
@@ -354,7 +354,7 @@ CGameSetupDialog* __fastcall CGameSetupDialog_Construct(CGameSetupDialog* dialog
                                                         menus::CDrawThread* drawThread, MenuSharedData* sharedData,
                                                         std::uint32_t singlePlayer, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CGameSetupDialog_ConstructPart(dialog, nullptr, graphicsData, drawThread, sharedData, singlePlayer,
+        return CGameSetupDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, sharedData, singlePlayer,
                                               mostDerived);
     });
 }

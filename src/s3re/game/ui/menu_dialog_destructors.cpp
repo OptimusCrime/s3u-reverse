@@ -146,7 +146,7 @@ void GameDelete(void* block) {
 }  // namespace
 
 CMessageBox::~CMessageBox() noexcept(false) {
-    S3RE_PART_FUNCTION("@CMessageBox_DestroyPart@4");
+    S3RE_PART_FUNCTION(CMessageBox_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMessageBox_group);
     S3RE_ORIGINAL_VTABLE(this, kCMessageBox);
     S3RE_ORIGINAL_VTABLE(Element(), kCMessageBox_element);
@@ -163,7 +163,7 @@ void __fastcall CMessageBox_Destroy(ui::ElementThis<CMessageBox>* self, void*) {
 }
 
 CCreditsDialog::~CCreditsDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CCreditsDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CCreditsDialog_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCreditsDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCreditsDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCreditsDialog_element);
@@ -197,7 +197,7 @@ void __fastcall CreditsView_Destroy(credits::CreditsView* self, void*) {
 }
 
 CGameStatsDialog::~CGameStatsDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CGameStatsDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CGameStatsDialog_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameStatsDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCGameStatsDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCGameStatsDialog_element);
@@ -211,7 +211,7 @@ void __fastcall CGameStatsDialog_Destroy(ui::ElementThis<CGameStatsDialog>* self
 }
 
 CCampaignEndDialog::~CCampaignEndDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CCampaignEndDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CCampaignEndDialog_DestroyPart, 4);
 }
 
 extern "C" void __fastcall CCampaignEndDialog_DestroyPart(ui::ElementThis<CCampaignEndDialog>* self) noexcept(false);
@@ -222,7 +222,7 @@ void __fastcall CCampaignEndDialog_Destroy(ui::ElementThis<CCampaignEndDialog>* 
 }
 
 CBriefingDialog::~CBriefingDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CBriefingDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CBriefingDialog_DestroyPart, 4);
 }
 
 extern "C" void __fastcall CBriefingDialog_DestroyPart(ui::ElementThis<CBriefingDialog>* self) noexcept(false);
@@ -233,7 +233,7 @@ void __fastcall CBriefingDialog_Destroy(ui::ElementThis<CBriefingDialog>* self, 
 }
 
 CLoadGameDialog::~CLoadGameDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CLoadGameDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CLoadGameDialog_DestroyPart, 4);
 }
 
 extern "C" void __fastcall CLoadGameDialog_DestroyPart(ui::ElementThis<CLoadGameDialog>* self) noexcept(false);

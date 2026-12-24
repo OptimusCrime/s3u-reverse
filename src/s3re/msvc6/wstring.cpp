@@ -116,6 +116,7 @@
 
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/not_in_64bit.h"
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "game/framework/framework_layout.h"
@@ -308,12 +309,16 @@ using WStringMaxSizeFn = void (*)();
 // Purpose: Standard wide-string helper: the longest possible text length
 // (kMaxSize). The original's instructions, naked (fix wip/l3: a C++ body
 // may change ECX, EDX or the flags, which the `mov` leaves).
+#ifdef _WIN64
+[[noreturn]] void WString_MaxSize() { NotIn64Bit("WString_MaxSize"); }
+#else
 __declspec(naked) void WString_MaxSize() {
     __asm {
         mov eax, 0x7FFFFFFD  // kMaxSize
         ret
     }
 }
+#endif
 static_assert(kMaxSize == 0x7FFFFFFDu);
 
 S3RE_HOOK_NAKED(0x004289d0, WString_MaxSize, WStringMaxSizeFn, Original_WString_MaxSize, WString_MaxSize);

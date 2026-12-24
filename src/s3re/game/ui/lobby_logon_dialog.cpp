@@ -122,7 +122,7 @@ CLogonDialog::CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread*
       cancel_functor(this, S3RE_CALL(0x00439f30, CLogonDialog_OnCancel)),
       edit_functor(this, S3RE_CALL(0x00439f40, Lobby_ShowMessage90159)),
       poll_functor(this, S3RE_CALL(0x00439c20, CLogonDialog_OnPoll)) {
-    S3RE_PART_FUNCTION("@CLogonDialog_ConstructPart@44");
+    S3RE_PART_FUNCTION(CLogonDialog_ConstructPart, 44);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCLogonDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCLogonDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCLogonDialog_element);
@@ -180,7 +180,7 @@ namespace s3re::game::ui {
 using msvc6::String;
 
 extern "C" CLogonDialog* __fastcall CLogonDialog_ConstructPart(
-    CLogonDialog* self, void* edx, gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
+    CLogonDialog* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphics, menus::CDrawThread* drawThread, MenuSharedData* sharedData, std::uint32_t unkCC,
     std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
     std::uint32_t mostDerived) noexcept(false);
 
@@ -192,7 +192,7 @@ s3re::game::CLogonDialog* __fastcall CLogonDialog_Construct(
     std::uint32_t prefill, const String* name, const String* password, std::uint32_t remember,
     std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CLogonDialog_ConstructPart(dialog, nullptr, graphics, drawThread, sharedData, unkCC, prefill, name,
+        return CLogonDialog_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, drawThread, sharedData, unkCC, prefill, name,
                                           password, remember, mostDerived);
     });
 }

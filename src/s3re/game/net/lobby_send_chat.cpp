@@ -213,10 +213,18 @@ struct SendChatMessageArgs {
 
 void __fastcall SendChatMessageBody(LobbySession* self, SendChatFrame* frame, const SendChatMessageArgs* args);
 
+#ifdef _WIN64
+std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(LobbySession* self, void*, const lobby::Group* group,
+                                                                   const String* text) {
+    RunInFrame(&SendChatMessageBody, self, SendChatMessageArgs{group, text});
+    return 0;  // (left over in the original, no caller reads it)
+}
+#else
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_SendChatMessage(LobbySession* /*self*/, void* /*edx*/,
                                                                                    const lobby::Group* /*group*/,
                                                                                    const String* /*text*/)
     S3RE_FRAME_THUNK(SendChatMessageBody, 0x19c, 8)
+#endif  // _WIN64
 
 using SendChatMessageFn = decltype(&LobbyClient_CLobbySession_SendChatMessage);
 S3RE_HOOK_NAKED(0x005c62b0, LobbyClient_CLobbySession_SendChatMessage, SendChatMessageFn,

@@ -397,7 +397,7 @@ void __fastcall CAnyBmp_internalCreate(s3re::thirdparty::CAnyBmp* self, void* /*
 
 // Purpose: Builds the array of row pointers into the pixels.
 std::uint32_t CAnyBmp::InitLineArray() {
-    lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(height) << 2));
+    lines = static_cast<std::uint8_t**>(GameOperatorNew(static_cast<std::uint32_t>(height) * sizeof(*lines)));
     const std::uint32_t bytesPerLine = GetBytesPerLine();
     std::uint32_t offset = 0;
     for (std::int32_t row = 0; row < height; ++row) {  // height, bits and lines re-read per row

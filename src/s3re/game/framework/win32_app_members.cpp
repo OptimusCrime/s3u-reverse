@@ -204,7 +204,7 @@ void __fastcall Win32_CApplication_Destroy(s3re::game::framework::ThreadThis<s3r
 }
 
 framework::CApplication::~CApplication() noexcept(false) {
-    S3RE_PART_FUNCTION("@Application_DestroyPart@4");
+    S3RE_PART_FUNCTION(Application_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(this, kCApplication);
     S3RE_ORIGINAL_VTABLE(static_cast<CThread*>(this), kCApplication_vbase);
     S3RE_ORIGINAL_VTABLE(static_cast<CWin32Handle*>(this), kCApplication_vbase4);

@@ -67,7 +67,7 @@ inline constexpr std::int32_t kSeekBeg = 0;
 inline constexpr std::int32_t kSeekCur = 1;
 inline constexpr std::int32_t kSeekEnd = 2;
 
-inline constexpr std::size_t kCriticalSectionSize = 0x18;  // a 32-bit CRITICAL_SECTION
+inline constexpr std::size_t kCriticalSectionSize = sizeof(void*) == 4 ? 0x18 : 40;  // a CRITICAL_SECTION
 
 #pragma pack(push, 1)
 

@@ -117,14 +117,14 @@ void __cdecl JmpThunk_54be60();  // ../msvc6/thunks_adjustor.cpp
 namespace s3re::game {
 
 // The surfaces' constructors and destructors as functions (msvc6/virtual_base.h).
-extern "C" framework::CPrimarySurface* __fastcall CPrimarySurface_ConstructPart(framework::CPrimarySurface* self, void* edx,
+extern "C" framework::CPrimarySurface* __fastcall CPrimarySurface_ConstructPart(framework::CPrimarySurface* self, S3RE_PART_EDX(void* edx)
                                                                                 std::uint32_t mostDerived) noexcept(false);
-extern "C" framework::CFlipSurface* __fastcall CFlipSurface_ConstructPart(framework::CFlipSurface* self, void* edx,
+extern "C" framework::CFlipSurface* __fastcall CFlipSurface_ConstructPart(framework::CFlipSurface* self, S3RE_PART_EDX(void* edx)
                                                                           std::uint32_t backBuffers,
                                                                           std::uint32_t mostDerived) noexcept(false);
 extern "C" void __fastcall CFlipSurface_DestroyPart(void* self) noexcept(false);
 extern "C" framework::CPrimaryFlipSurface* __fastcall CPrimaryFlipSurface_ConstructPart(
-    framework::CPrimaryFlipSurface* self, void* edx, std::uint32_t backBuffers, std::uint32_t mostDerived) noexcept(false);
+    framework::CPrimaryFlipSurface* self, S3RE_PART_EDX(void* edx) std::uint32_t backBuffers, std::uint32_t mostDerived) noexcept(false);
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
@@ -649,7 +649,7 @@ S3RE_HOOK(0x005bf5c0, DirectX_CFlipSurface_Construct, decltype(&DirectX_CFlipSur
 // back buffers); the most derived object also builds the CSurface base.
 framework::CFlipSurface* __fastcall DirectX_CFlipSurface_Construct(s3re::game::framework::CFlipSurface* self, void* /*edx*/, std::uint32_t backBuffers,
                                                 std::uint32_t mostDerived) {
-    return CFlipSurface_ConstructPart(self, nullptr, backBuffers, mostDerived);
+    return CFlipSurface_ConstructPart(self, S3RE_PART_EDX(nullptr) backBuffers, mostDerived);
 }
 
 framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
@@ -657,7 +657,7 @@ framework::CFlipSurface::CFlipSurface(std::uint32_t backBuffers)
       backBufferCount(backBuffers),
       unk08(nullptr),
       backBuffer(nullptr) {
-    S3RE_PART_FUNCTION("@CFlipSurface_ConstructPart@16");
+    S3RE_PART_FUNCTION(CFlipSurface_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<CSurface*>(this), kCFlipSurface_base);
 }
 
@@ -672,7 +672,7 @@ void __fastcall DirectX_CFlipSurface_Destroy(void* base, void* /*edx*/) {
 }
 
 framework::CFlipSurface::~CFlipSurface() noexcept(false) {
-    S3RE_PART_FUNCTION("@CFlipSurface_DestroyPart@4");
+    S3RE_PART_FUNCTION(CFlipSurface_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CSurface*>(this), kCFlipSurface_base);
     if (unk08 != nullptr) {
         framework::DestructorOf(unk08).DeletingDestructor(1);
@@ -753,11 +753,11 @@ S3RE_HOOK(0x005bf790, DirectX_CPrimarySurface_Construct, decltype(&DirectX_CPrim
 
 // Purpose: Constructor of the primary (visible screen) surface wrapper.
 s3re::game::framework::CPrimarySurface* __fastcall DirectX_CPrimarySurface_Construct(framework::CPrimarySurface* primary, void* /*edx*/, std::uint32_t mostDerived) {
-    return CPrimarySurface_ConstructPart(primary, nullptr, mostDerived);
+    return CPrimarySurface_ConstructPart(primary, S3RE_PART_EDX(nullptr) mostDerived);
 }
 
 framework::CPrimarySurface::CPrimarySurface() : CSurface(S3RE_ORIGINAL_VBTABLE(this, 0, kCPrimarySurface)) {
-    S3RE_PART_FUNCTION("@CPrimarySurface_ConstructPart@12");
+    S3RE_PART_FUNCTION(CPrimarySurface_ConstructPart, 12);
     S3RE_ORIGINAL_VTABLE(static_cast<CSurface*>(this), kCPrimarySurface_base);
 }
 
@@ -798,14 +798,14 @@ S3RE_HOOK(0x005bf890, DirectX_CPrimaryFlipSurface_Construct, decltype(&DirectX_C
 // attached back buffers).
 s3re::game::framework::CPrimaryFlipSurface* __fastcall DirectX_CPrimaryFlipSurface_Construct(framework::CPrimaryFlipSurface* object, void* /*edx*/, std::uint32_t backBuffers,
                                                        std::uint32_t mostDerived) {
-    return CPrimaryFlipSurface_ConstructPart(object, nullptr, backBuffers, mostDerived);
+    return CPrimaryFlipSurface_ConstructPart(object, S3RE_PART_EDX(nullptr) backBuffers, mostDerived);
 }
 
 framework::CPrimaryFlipSurface::CPrimaryFlipSurface(std::uint32_t backBuffers)
     : CSurface((S3RE_ORIGINAL_VBTABLE(this, 0, kCPrimaryFlipSurface),
                 S3RE_ORIGINAL_VBTABLE(this, 4, kCPrimaryFlipSurface_flip))),
       CFlipSurface(backBuffers) {
-    S3RE_PART_FUNCTION("@CPrimaryFlipSurface_ConstructPart@16");
+    S3RE_PART_FUNCTION(CPrimaryFlipSurface_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<CSurface*>(this), kCPrimaryFlipSurface_base);
 }
 

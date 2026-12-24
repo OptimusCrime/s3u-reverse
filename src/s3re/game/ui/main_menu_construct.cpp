@@ -179,7 +179,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
       lan_functor(this, S3RE_CALL(0x00475e70, CMainMenu_OnLanButton)),
       internet_functor(this, S3RE_CALL(0x004760b0, CMainMenu_OnInternetButton)),
       quit_functor(this, S3RE_CALL(0x00582530, CMainMenu_OnQuitButton)) {
-    S3RE_PART_FUNCTION("@CMainMenu_ConstructPart@20");
+    S3RE_PART_FUNCTION(CMainMenu_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMainMenu_group);
     S3RE_ORIGINAL_VTABLE(this, kCMainMenu);
     S3RE_ORIGINAL_VTABLE(Element(), kCMainMenu_element);
@@ -255,7 +255,7 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
     SetLabel(version_text, version);
 }
 
-extern "C" CMainMenu* __fastcall CMainMenu_ConstructPart(CMainMenu* self, void* edx, gfx::CGraphicsData* graphicsData,
+extern "C" CMainMenu* __fastcall CMainMenu_ConstructPart(CMainMenu* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphicsData,
                                                          menus::CDrawThread* drawThread,
                                                          std::uint32_t mostDerived) noexcept(false);
 
@@ -266,7 +266,7 @@ extern "C" CMainMenu* __fastcall CMainMenu_ConstructPart(CMainMenu* self, void* 
 s3re::game::CMainMenu* __fastcall CMainMenu_Construct(CMainMenu* dialog, void*, gfx::CGraphicsData* graphicsData,
                                               menus::CDrawThread* drawThread, std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMainMenu_ConstructPart(dialog, nullptr, graphicsData, drawThread, mostDerived);
+        return CMainMenu_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphicsData, drawThread, mostDerived);
     });
 }
 

@@ -65,8 +65,8 @@ std::uint32_t __fastcall GetMemberDword18(const framework::CHResult* self, void*
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CException* __fastcall Win32_CException_CopyConstructPart(framework::CException* self, void* edx, const framework::CException* other, std::uint32_t mostDerived) noexcept(false);
-framework::CRunTimeError* __fastcall Win32_CRunTimeError_CopyConstructPart(framework::CRunTimeError* self, void* edx, const framework::CRunTimeError* other, std::uint32_t mostDerived) noexcept(false);
+framework::CException* __fastcall Win32_CException_CopyConstructPart(framework::CException* self, S3RE_PART_EDX(void* edx) const framework::CException* other, std::uint32_t mostDerived) noexcept(false);
+framework::CRunTimeError* __fastcall Win32_CRunTimeError_CopyConstructPart(framework::CRunTimeError* self, S3RE_PART_EDX(void* edx) const framework::CRunTimeError* other, std::uint32_t mostDerived) noexcept(false);
 }
 
 S3RE_HOOK(0x00610690, Win32_CException_CopyConstruct, decltype(&Win32_CException_CopyConstruct), Original_Win32_CException_CopyConstruct,
@@ -80,28 +80,28 @@ S3RE_HOOK(0x00613900, GetMemberDword18, DwordGetterFn, Original_GetMemberDword18
 
 // Purpose: copies a framework exception (its message).
 framework::CException* __fastcall Win32_CException_CopyConstruct(framework::CException* self, void* edx, const framework::CException* other, std::uint32_t mostDerived) {
-    Win32_CException_CopyConstructPart(self, edx, other, mostDerived);
+    Win32_CException_CopyConstructPart(self, S3RE_PART_EDX(edx) other, mostDerived);
     self->message.allocator = LowByte(mostDerived);
     return self;
 }
 
 framework::CException::CException(const CException& other)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCException)), CObject(other) {
-    S3RE_PART_FUNCTION("@Win32_CException_CopyConstructPart@16");
+    S3RE_PART_FUNCTION(Win32_CException_CopyConstructPart, 16);
     CopyString(&message, 0, &other.message);
     S3RE_ORIGINAL_VTABLE(this, kCException);
 }
 
 // Purpose: copies a run-time error exception (its message).
 framework::CRunTimeError* __fastcall Win32_CRunTimeError_CopyConstruct(framework::CRunTimeError* self, void* edx, const framework::CRunTimeError* other, std::uint32_t mostDerived) {
-    Win32_CRunTimeError_CopyConstructPart(self, edx, other, mostDerived);
+    Win32_CRunTimeError_CopyConstructPart(self, S3RE_PART_EDX(edx) other, mostDerived);
     self->message.allocator = LowByte(mostDerived);
     return self;
 }
 
 framework::CRunTimeError::CRunTimeError(const CRunTimeError& other)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCRunTimeError)), CException(other) {
-    S3RE_PART_FUNCTION("@Win32_CRunTimeError_CopyConstructPart@16");
+    S3RE_PART_FUNCTION(Win32_CRunTimeError_CopyConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(this, kCRunTimeError);
 }
 

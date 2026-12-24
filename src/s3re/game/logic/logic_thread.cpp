@@ -31,6 +31,7 @@
 #include "tooling/trace/determinism.h"
 #include "tooling/windowed.h"
 
+#include <intrin.h>
 #include <windows.h>
 
 #include <atomic>
@@ -108,19 +109,30 @@ void RequestShutdown() {
 // The x87 control word of the logic thread (fnstcw only reads it). The
 // floating-point rule (docs/reimplementation_notes.md) assumes 0x27f (53-bit
 // precision, round to nearest, all exceptions masked): logged at the first
-// step and whenever it changes, in original mode too.
+// step and whenever it changes, in original mode too. The 64-bit build
+// calculates with SSE2, always at 53 bits: there it is MXCSR's control bits
+// (0x1f80: round to nearest, all exceptions masked).
+#ifdef _WIN64
+#define S3RE_CONTROL_WORD "SSE"
+std::uint16_t X87ControlWord() {
+    constexpr unsigned kStatusFlags = 0x3f;  // (set by calculations)
+    return static_cast<std::uint16_t>(_mm_getcsr() & ~kStatusFlags);
+}
+#else
+#define S3RE_CONTROL_WORD "x87"
 std::uint16_t X87ControlWord() {
     std::uint16_t control = 0;
     __asm fnstcw control
     return control;
 }
+#endif
 
 std::uint16_t g_loggedControlWord = 0;  // only touched by the logic thread
 
 void LogX87ControlWord(bool first) {
     const std::uint16_t word = X87ControlWord();
     if (first || word != g_loggedControlWord) {
-        S3RE_LOG("x87 control word of the logic thread at tick %lu: 0x%04x", static_cast<unsigned long>(g_gameTick),
+        S3RE_LOG(S3RE_CONTROL_WORD " control word of the logic thread at tick %lu: 0x%04x", static_cast<unsigned long>(g_gameTick),
                  static_cast<unsigned>(word));
         g_loggedControlWord = word;
     }

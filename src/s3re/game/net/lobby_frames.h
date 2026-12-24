@@ -289,12 +289,25 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
 // body: R __fastcall NameBody(Self* self (ECX, passed through),
 // a pointer to a packed struct of the frame (EDX), const NameArgs* args), NameArgs a struct of the
 // stack arguments in their order (argBytes of them).
+//
+// In 64 bits there is no original frame to mirror: the replacement is an
+// ordinary function that gives the body a frame of zeros (RunInFrame), so
+// every byte the original reads without having written it is 0.
+#ifdef _WIN64
+template <std::size_t kFrameBytes = 0, class R, class Self, class Frame, class Args>
+R RunInFrame(R(__fastcall* body)(Self*, Frame*, const Args*), Self* self, std::type_identity_t<Args> args) {
+    static_assert(sizeof(Frame) > 1 || kFrameBytes > 1, "a frame of bytes: say how many");
+    alignas(16) std::uint8_t bytes[kFrameBytes != 0 ? kFrameBytes : sizeof(Frame)] = {};
+    return body(self, reinterpret_cast<Frame*>(bytes), &args);
+}
+#else
 #define S3RE_FRAME_THUNK(body, below, argBytes)                                                    \
     {                                                                                              \
         __asm push ebp __asm mov ebp, esp __asm lea edx, [ebp + 4 - (below)]                       \
         __asm sub esp, (below) __asm lea eax, [ebp + 8] __asm push eax __asm call body             \
         __asm mov esp, ebp __asm pop ebp __asm ret argBytes                                        \
     }
+#endif
 
 // --- lobby messages (Lobby::CLMGeneric) ---------------------------------------------
 

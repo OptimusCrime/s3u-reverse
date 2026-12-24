@@ -544,10 +544,18 @@ struct RunChatCommandArgs {
 
 void __fastcall RunChatCommandBody(LobbySession* self, RunChatCommandFrame* frame, const RunChatCommandArgs* args);
 
+#ifdef _WIN64
+std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* self, void*, const lobby::Group* group,
+                                                                  const String* text) {
+    RunInFrame(&RunChatCommandBody, self, RunChatCommandArgs{group, text});
+    return 0;  // (left over in the original, no caller reads it)
+}
+#else
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_RunChatCommand(LobbySession* /*self*/, void* /*edx*/,
                                                                                   const lobby::Group* /*group*/,
                                                                                   const String* /*text*/)
     S3RE_FRAME_THUNK(RunChatCommandBody, 0x31c, 8)
+#endif  // _WIN64
 
 using RunChatCommandFn = decltype(&LobbyClient_CLobbySession_RunChatCommand);
 S3RE_HOOK_NAKED(0x005c67a0, LobbyClient_CLobbySession_RunChatCommand, RunChatCommandFn,

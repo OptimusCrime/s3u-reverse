@@ -67,7 +67,7 @@ using OverflowConstructFn = decltype(&CEventQueueOverflow_Construct);
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-CEventQueueOverflow* __fastcall CEventQueueOverflow_ConstructPart(CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived) noexcept(false);
+CEventQueueOverflow* __fastcall CEventQueueOverflow_ConstructPart(CEventQueueOverflow* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
 }
 
 S3RE_HOOK(0x00430410, CEventQueueOverflow_Construct, OverflowConstructFn, Original_CEventQueueOverflow_Construct,
@@ -81,12 +81,12 @@ S3RE_HOOK(0x00430560, CEventQueueOverflow_Describe, OverflowDescribeFn, Original
 // Purpose: Constructor of the exception thrown when the message queue
 // between the logic and the network thread overflows.
 CEventQueueOverflow* __fastcall CEventQueueOverflow_Construct(CEventQueueOverflow* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return CEventQueueOverflow_ConstructPart(self, edx, msg, mostDerived);
+    return CEventQueueOverflow_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
 }
 
 CEventQueueOverflow::CEventQueueOverflow(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCEventQueueOverflow)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION("@CEventQueueOverflow_ConstructPart@16");
+    S3RE_PART_FUNCTION(CEventQueueOverflow_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(this, kCEventQueueOverflow);
 }
 

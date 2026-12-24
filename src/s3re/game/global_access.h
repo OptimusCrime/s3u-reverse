@@ -204,7 +204,8 @@ public:
 
 private:
     struct Storage {
-        alignas(8) std::uint8_t bytes[sizeof(T) + kRedZoneBytes];
+        // (more than 8 only in 64 bits: a CONTEXT is copied in 16-byte steps)
+        alignas(alignof(T) > 8 ? alignof(T) : 8) std::uint8_t bytes[sizeof(T) + kRedZoneBytes];
     };
     mutable Storage storage_{};
     std::uintptr_t address_;

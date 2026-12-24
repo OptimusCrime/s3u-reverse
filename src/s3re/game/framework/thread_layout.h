@@ -53,7 +53,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CFile) == 0xc);
 
 // Win32::CCriticalSection: a Windows CRITICAL_SECTION.
 struct CCriticalSection {
-    std::uint8_t section[0x18];  // +0x00
+    std::uint8_t section[sizeof(void*) == 4 ? 0x18 : 40];  // +0x00
 
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
@@ -62,7 +62,7 @@ struct CCriticalSection {
     std::uint32_t Leave();
     // </generated methods>
 };
-static_assert(sizeof(CCriticalSection) == 0x18);
+static_assert(sizeof(CCriticalSection) == (sizeof(void*) == 4 ? 0x18 : 40));
 
 // Win32::CLock: a scoped lock on the stack. Lock is the original's
 // constructor and Unlock its destructor; our code calls them itself where

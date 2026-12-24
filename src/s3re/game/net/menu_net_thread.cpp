@@ -293,7 +293,7 @@ s3re::game::framework::CRunningSession* __fastcall DirectX_CRunningSession_CopyC
 
 // The FTP thread's destructor (its members' and the messaged thread's).
 menus::CFTPThread::~CFTPThread() noexcept(false) {
-    S3RE_PART_FUNCTION("@FTPThread_DestroyPart@4");
+    S3RE_PART_FUNCTION(FTPThread_DestroyPart, 4);
 }
 
 // The destructor under its second name (S3RE_PART_FUNCTION): it gets the

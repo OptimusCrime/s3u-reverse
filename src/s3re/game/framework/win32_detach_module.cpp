@@ -145,7 +145,7 @@ S3RE_HOOK(0x0061b190, Win32_DetachModule, DetachModuleFn, Original_Win32_DetachM
 // Purpose: copies a loaded module's pages into memory, so that the game
 // keeps running when its CD is taken out ("detach from medium").
 std::uint32_t __stdcall Win32_DetachModule(void* module, std::uint32_t flags) {
-    if (static_cast<std::int32_t>(msvc6::AddressNumber(module)) <= 0) {
+    if (!msvc6::IsPositiveAddress(module)) {
         return kInvalidArg;
     }
     char root[kRootSize];

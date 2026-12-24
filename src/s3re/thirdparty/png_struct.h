@@ -12,6 +12,9 @@
 
 #include <cstddef>
 #include <cstdint>
+#ifdef _WIN64
+#include <csetjmp>
+#endif
 
 namespace s3re::thirdparty {
 
@@ -94,7 +97,11 @@ using PngRowCallbackFn = void(__cdecl*)(PngStruct* png, std::uint32_t rowNumber,
 
 // png_struct (png.h 1.0.2), 0x20c bytes (png_create_struct 0x5aa000).
 struct PngStruct {
+#ifdef _WIN64
+    jmp_buf jmpbuf;                     // the compiler's own
+#else
     std::uint8_t jmpbuf[0x40];          // 0x000 MSVC 6 jmp_buf (png_error longjmps here)
+#endif
     PngMessageFn error_fn;              // 0x040 png_error 0x5a9e20
     PngMessageFn warning_fn;            // 0x044 png_warning 0x5a9e60
     void* error_ptr;                    // 0x048 png_set_error_fn 0x5a9fe0
@@ -178,7 +185,7 @@ struct PngStruct {
     std::uint8_t unk1f0[0x208 - 0x1f0]; // 0x1f0
     std::uint8_t* time_buffer;          // 0x208 the RFC 1123 text (png_read_destroy 0x5a5b90)
 };
-static_assert(offsetof(PngStruct, error_fn) == 0x40);
+static_assert(sizeof(void*) != 4 || offsetof(PngStruct, error_fn) == 0x40);
 static_assert(sizeof(void*) != 4 || offsetof(PngStruct, io_ptr) == 0x5c);
 static_assert(sizeof(void*) != 4 || offsetof(PngStruct, zstream) == 0x6c);
 static_assert(sizeof(void*) != 4 || offsetof(PngStruct, zbuf) == 0xa4);

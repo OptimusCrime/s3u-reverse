@@ -111,6 +111,13 @@ void __cdecl HostCrt_FreeBlock(void* block) {
 // Purpose: The C runtime's free: gives a block back to the heap; a null
 // block returns at once with EAX unchanged (operator delete hands that
 // EAX to its callers), so this is a naked thunk.
+#ifdef _WIN64
+void __cdecl HostCrt_Free(void* block) {
+    if (block != nullptr) {
+        HostCrt_FreeBlock(block);
+    }
+}
+#else
 __declspec(naked) void __cdecl HostCrt_Free(void* /*block*/) {
     __asm {
         cmp dword ptr [esp + 4], 0
@@ -122,6 +129,7 @@ __declspec(naked) void __cdecl HostCrt_Free(void* /*block*/) {
         ret
     }
 }
+#endif
 
 // Purpose: The C runtime's calloc: a zero-filled block of count * size
 // bytes (the product wraps at 32 bits as in the original); used by libpng,

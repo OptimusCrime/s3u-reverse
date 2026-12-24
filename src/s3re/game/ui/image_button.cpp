@@ -29,7 +29,7 @@ namespace s3re::game {
 ui::CImageButton::CImageButton(const RECT* place, std::uint32_t isToggle, std::uint32_t gfxFile,
                                std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame)
     : CScreenElement(S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCImageButton)), CButton(*place, isToggle) {
-    S3RE_PART_FUNCTION("@CImageButton_ConstructPart@36");
+    S3RE_PART_FUNCTION(CImageButton_ConstructPart, 36);
     S3RE_ORIGINAL_VTABLE(this, kCImageButton);
     S3RE_ORIGINAL_VTABLE(Element(), kCImageButton_element);
     file = gfxFile;
@@ -39,7 +39,7 @@ ui::CImageButton::CImageButton(const RECT* place, std::uint32_t isToggle, std::u
 }
 
 extern "C" ui::CImageButton* __fastcall CImageButton_ConstructPart(
-    ui::CImageButton* self, void* edx, const RECT* place, std::uint32_t isToggle, std::uint32_t gfxFile,
+    ui::CImageButton* self, S3RE_PART_EDX(void* edx) const RECT* place, std::uint32_t isToggle, std::uint32_t gfxFile,
     std::uint32_t normalFrame, std::uint32_t pressedFrame, std::uint32_t hoverFrame,
     std::uint32_t mostDerived) noexcept(false);
 
@@ -47,7 +47,7 @@ extern "C" ui::CImageButton* __fastcall CImageButton_ConstructPart(
 s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton* button, void*, const RECT* rect, std::uint32_t toggle,
                                                  std::uint32_t file, std::uint32_t normal, std::uint32_t pressed,
                                                  std::uint32_t hover, std::uint32_t mostDerived) {
-    return CImageButton_ConstructPart(button, nullptr, rect, toggle, file, normal, pressed, hover, mostDerived);
+    return CImageButton_ConstructPart(button, S3RE_PART_EDX(nullptr) rect, toggle, file, normal, pressed, hover, mostDerived);
 }
 
 using ImageButtonConstructFn = decltype(&CImageButton_Construct);

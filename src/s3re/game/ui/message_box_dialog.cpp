@@ -98,7 +98,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
       cancel_button(nullptr),
       input_field(nullptr),
       ok_functor(this, S3RE_CALL(0x00492d40, CMessageBox_OnOk)) {
-    S3RE_PART_FUNCTION("@CMessageBox_ConstructPart@28");
+    S3RE_PART_FUNCTION(CMessageBox_ConstructPart, 28);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMessageBox_group);
     S3RE_ORIGINAL_VTABLE(this, kCMessageBox);
     S3RE_ORIGINAL_VTABLE(Element(), kCMessageBox_element);
@@ -142,7 +142,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
     }
 }
 
-extern "C" CMessageBox* __fastcall CMessageBox_ConstructPart(CMessageBox* self, void* edx, gfx::CGraphicsData* graphics,
+extern "C" CMessageBox* __fastcall CMessageBox_ConstructPart(CMessageBox* self, S3RE_PART_EDX(void* edx) gfx::CGraphicsData* graphics,
                                                              const msvc6::String* title, msvc6::String* text,
                                                              std::uint32_t flags,
                                                              std::uint32_t mostDerived) noexcept(false);
@@ -154,7 +154,7 @@ s3re::game::CMessageBox* __fastcall CMessageBox_Construct(CMessageBox* dialog, v
                                                 const msvc6::String* title, msvc6::String* text, std::uint32_t flags,
                                                 std::uint32_t mostDerived) {
     return ConstructKeepingGroupWords(dialog, mostDerived, KeptWords::kGroupVtable, [&] {
-        return CMessageBox_ConstructPart(dialog, nullptr, graphics, title, text, flags, mostDerived);
+        return CMessageBox_ConstructPart(dialog, S3RE_PART_EDX(nullptr) graphics, title, text, flags, mostDerived);
     });
 }
 

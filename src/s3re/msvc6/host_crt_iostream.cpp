@@ -482,26 +482,26 @@ Ostream* __fastcall Host_Ostream_SeekpOff(Ostream* self, void*, std::int32_t off
 // The constructors and destructors under their second names
 // (S3RE_PART_FUNCTION): with the flag, and of the own part alone.
 extern "C" {
-Ostream* __fastcall OldOstream_ConstructPart(Ostream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
+Ostream* __fastcall OldOstream_ConstructPart(Ostream* self, S3RE_PART_EDX(void* edx) Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
 void __fastcall OldOstream_DestroyPart(IosPlaceOf<Ostream>* self) noexcept(false);
 }
 
 Ostream::Ostream(Streambuf* buffer) : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstream)) {
-    S3RE_PART_FUNCTION("@OldOstream_ConstructPart@16");
+    S3RE_PART_FUNCTION(OldOstream_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstream);
     S3RE_CALL(addr::kIosInit, Host_Ios_Init)(this, nullptr, buffer);
     floatUsed = 0;
 }
 
 Ostream::~Ostream() noexcept(false) {
-    S3RE_PART_FUNCTION("@OldOstream_DestroyPart@4");
+    S3RE_PART_FUNCTION(OldOstream_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstream);
 }
 
 // Purpose: Old iostream: constructs an ostream on a stream buffer (the most
 // derived class also builds the ios base).
 Ostream* __fastcall Host_Ostream_Ctor(Ostream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
-    return OldOstream_ConstructPart(self, edx, buffer, mostDerived);
+    return OldOstream_ConstructPart(self, S3RE_PART_EDX(edx) buffer, mostDerived);
 }
 
 // Purpose: Old iostream: ostream's destructor (without the ios base).
@@ -661,12 +661,12 @@ std::int32_t __fastcall Host_Istream_Tellg(Istream* self, void*) {
 }
 
 extern "C" {
-Istream* __fastcall OldIstream_ConstructPart(Istream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
+Istream* __fastcall OldIstream_ConstructPart(Istream* self, S3RE_PART_EDX(void* edx) Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
 void __fastcall OldIstream_DestroyPart(IosPlaceOf<Istream>* self) noexcept(false);
 }
 
 Istream::Istream(Streambuf* buffer) : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldIstream)) {
-    S3RE_PART_FUNCTION("@OldIstream_ConstructPart@16");
+    S3RE_PART_FUNCTION(OldIstream_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldIstream);
     S3RE_CALL(addr::kIosInit, Host_Ios_Init)(this, nullptr, buffer);
     flags |= kSkipws;
@@ -675,14 +675,14 @@ Istream::Istream(Streambuf* buffer) : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldIst
 }
 
 Istream::~Istream() noexcept(false) {
-    S3RE_PART_FUNCTION("@OldIstream_DestroyPart@4");
+    S3RE_PART_FUNCTION(OldIstream_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldIstream);
 }
 
 // Purpose: Old iostream: constructs an istream on a stream buffer (skipws
 // on).
 Istream* __fastcall Host_Istream_Ctor(Istream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
-    return OldIstream_ConstructPart(self, edx, buffer, mostDerived);
+    return OldIstream_ConstructPart(self, S3RE_PART_EDX(edx) buffer, mostDerived);
 }
 
 // Purpose: Old iostream: istream's destructor (without the ios base).
@@ -711,9 +711,9 @@ S3RE_HOST_IOS(0x0061e2e5, istream_deleting_dtor, Host_Istream_DeletingDtor);
 // ---------------------------------------------------------------------------
 
 extern "C" {
-Iostream* __fastcall OldIostream_ConstructPart(Iostream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
+Iostream* __fastcall OldIostream_ConstructPart(Iostream* self, S3RE_PART_EDX(void* edx) Streambuf* buffer, std::int32_t mostDerived) noexcept(false);
 void __fastcall OldIostream_DestroyPart(IosPlaceOf<Iostream>* self) noexcept(false);
-Fstream* __fastcall OldFstream_ConstructPart(Fstream* self, void* edx, std::int32_t mostDerived) noexcept(false);
+Fstream* __fastcall OldFstream_ConstructPart(Fstream* self, S3RE_PART_EDX(void* edx) std::int32_t mostDerived) noexcept(false);
 void __fastcall OldFstream_DestroyPart(IosPlaceOf<Fstream>* self) noexcept(false);
 }
 
@@ -722,19 +722,19 @@ Iostream::Iostream(Streambuf* buffer)
            S3RE_ORIGINAL_VBTABLE(this, kIostreamOstreamPart, kOldIostream_ostream))),
       Istream(buffer),
       Ostream(buffer) {
-    S3RE_PART_FUNCTION("@OldIostream_ConstructPart@16");
+    S3RE_PART_FUNCTION(OldIostream_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldIostream);
 }
 
 Iostream::~Iostream() noexcept(false) {
-    S3RE_PART_FUNCTION("@OldIostream_DestroyPart@4");
+    S3RE_PART_FUNCTION(OldIostream_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldIostream);
 }
 
 // Purpose: Old iostream: constructs an iostream (istream and ostream parts
 // over one buffer).
 Iostream* __fastcall Host_Iostream_Ctor(Iostream* self, void* edx, Streambuf* buffer, std::int32_t mostDerived) {
-    return OldIostream_ConstructPart(self, edx, buffer, mostDerived);
+    return OldIostream_ConstructPart(self, S3RE_PART_EDX(edx) buffer, mostDerived);
 }
 
 // Purpose: Old iostream: iostream's destructor (without the ios base).
@@ -751,20 +751,20 @@ Fstream::Fstream()
     : Ios((S3RE_ORIGINAL_VBTABLE(this, 0, kOldFstream),
            S3RE_ORIGINAL_VBTABLE(this, kIostreamOstreamPart, kOldFstream_ostream))),
       Iostream(NewFilebuf()) {
-    S3RE_PART_FUNCTION("@OldFstream_ConstructPart@12");
+    S3RE_PART_FUNCTION(OldFstream_ConstructPart, 12);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldFstream);
     deleteBuffer = 1;  // (stored twice by the original)
 }
 
 Fstream::~Fstream() noexcept(false) {
-    S3RE_PART_FUNCTION("@OldFstream_DestroyPart@4");
+    S3RE_PART_FUNCTION(OldFstream_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldFstream);
 }
 
 // Purpose: Old iostream: constructs a closed fstream (CEventFile's
 // -record / -play file) with its own filebuf.
 Fstream* __fastcall Host_Fstream_Ctor(Fstream* self, void* edx, std::int32_t mostDerived) {
-    return OldFstream_ConstructPart(self, edx, mostDerived);
+    return OldFstream_ConstructPart(self, S3RE_PART_EDX(edx) mostDerived);
 }
 
 // Purpose: Old iostream: fstream's destructor (without the ios base).
@@ -826,31 +826,31 @@ S3RE_HOST_IOS(0x0061d2f2, fstream_close, Host_Fstream_Close);
 // ---------------------------------------------------------------------------
 
 extern "C" {
-Ofstream* __fastcall OldOfstream_ConstructPart(Ofstream* self, void* edx, std::int32_t mostDerived) noexcept(false);
+Ofstream* __fastcall OldOfstream_ConstructPart(Ofstream* self, S3RE_PART_EDX(void* edx) std::int32_t mostDerived) noexcept(false);
 void __fastcall OldOfstream_DestroyPart(IosPlaceOf<Ofstream>* self) noexcept(false);
-Ostrstream* __fastcall OldOstrstream_ConstructPart(Ostrstream* self, void* edx, char* text, std::int32_t size,
+Ostrstream* __fastcall OldOstrstream_ConstructPart(Ostrstream* self, S3RE_PART_EDX(void* edx) char* text, std::int32_t size,
                                                    std::int32_t mode, std::int32_t mostDerived) noexcept(false);
 void __fastcall OldOstrstream_DestroyPart(IosPlaceOf<Ostrstream>* self) noexcept(false);
-OstreamWithassign* __fastcall OldOstreamWithassign_ConstructPart(OstreamWithassign* self, void* edx, Streambuf* buffer,
+OstreamWithassign* __fastcall OldOstreamWithassign_ConstructPart(OstreamWithassign* self, S3RE_PART_EDX(void* edx) Streambuf* buffer,
                                                                  std::int32_t mostDerived) noexcept(false);
 void __fastcall OldOstreamWithassign_DestroyPart(IosPlaceOf<OstreamWithassign>* self) noexcept(false);
 }
 
 Ofstream::Ofstream() : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOfstream)), Ostream(NewFilebuf()) {
-    S3RE_PART_FUNCTION("@OldOfstream_ConstructPart@12");
+    S3RE_PART_FUNCTION(OldOfstream_ConstructPart, 12);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOfstream);
     deleteBuffer = 1;
 }
 
 Ofstream::~Ofstream() noexcept(false) {
-    S3RE_PART_FUNCTION("@OldOfstream_DestroyPart@4");
+    S3RE_PART_FUNCTION(OldOfstream_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOfstream);
 }
 
 // Purpose: Old iostream: constructs a closed ofstream (the config writer's)
 // with its own filebuf.
 Ofstream* __fastcall Host_Ofstream_Ctor(Ofstream* self, void* edx, std::int32_t mostDerived) {
-    return OldOfstream_ConstructPart(self, edx, mostDerived);
+    return OldOfstream_ConstructPart(self, S3RE_PART_EDX(edx) mostDerived);
 }
 
 // Purpose: Old iostream: ofstream's destructor (without the ios base).
@@ -877,7 +877,7 @@ void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name, std:
 
 Ostrstream::Ostrstream(char* text, std::int32_t size, std::int32_t mode)
     : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstrstream)), Ostream(NewStrstreambuf(text, size)) {
-    S3RE_PART_FUNCTION("@OldOstrstream_ConstructPart@24");
+    S3RE_PART_FUNCTION(OldOstrstream_ConstructPart, 24);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstrstream);
     deleteBuffer = 1;
     if ((mode & (kModeAte | kModeApp)) != 0) {
@@ -887,7 +887,7 @@ Ostrstream::Ostrstream(char* text, std::int32_t size, std::int32_t mode)
 }
 
 Ostrstream::~Ostrstream() noexcept(false) {
-    S3RE_PART_FUNCTION("@OldOstrstream_DestroyPart@4");
+    S3RE_PART_FUNCTION(OldOstrstream_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstrstream);
 }
 
@@ -895,7 +895,7 @@ Ostrstream::~Ostrstream() noexcept(false) {
 // (ate / app: writing starts at its NUL), e.g. the crash report's text.
 Ostrstream* __fastcall Host_Ostrstream_Ctor(Ostrstream* self, void* edx, char* text, std::int32_t size,
                                             std::int32_t mode, std::int32_t mostDerived) {
-    return OldOstrstream_ConstructPart(self, edx, text, size, mode, mostDerived);
+    return OldOstrstream_ConstructPart(self, S3RE_PART_EDX(edx) text, size, mode, mostDerived);
 }
 
 // Purpose: Old iostream: ostrstream's destructor (without the ios base).
@@ -910,12 +910,12 @@ Ostrstream* __fastcall Host_Ostrstream_DeletingDtor(IosPlaceOf<Ostrstream>* self
 
 OstreamWithassign::OstreamWithassign(Streambuf* buffer)
     : Ios(S3RE_ORIGINAL_VBTABLE(this, 0, kOldOstreamWithassign)), Ostream(buffer) {
-    S3RE_PART_FUNCTION("@OldOstreamWithassign_ConstructPart@16");
+    S3RE_PART_FUNCTION(OldOstreamWithassign_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstreamWithassign);
 }
 
 OstreamWithassign::~OstreamWithassign() noexcept(false) {
-    S3RE_PART_FUNCTION("@OldOstreamWithassign_DestroyPart@4");
+    S3RE_PART_FUNCTION(OldOstreamWithassign_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstreamWithassign);
 }
 
@@ -923,7 +923,7 @@ OstreamWithassign::~OstreamWithassign() noexcept(false) {
 // stream buffer.
 OstreamWithassign* __fastcall Host_OstreamWithassign_Ctor(OstreamWithassign* self, void* edx, Streambuf* buffer,
                                                           std::int32_t mostDerived) {
-    return OldOstreamWithassign_ConstructPart(self, edx, buffer, mostDerived);
+    return OldOstreamWithassign_ConstructPart(self, S3RE_PART_EDX(edx) buffer, mostDerived);
 }
 
 // Purpose: Old iostream: ostream_withassign's destructor (cout's and

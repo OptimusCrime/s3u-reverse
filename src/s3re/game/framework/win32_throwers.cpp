@@ -194,10 +194,10 @@ void __fastcall Lobby_CReparseError_Destroy(s3re::game::lobby::CReparseError* se
 // The constructors under their second names, with the most-derived flag
 // (S3RE_PART_FUNCTION).
 extern "C" {
-framework::CHResult* __fastcall Win32_CHResult_ConstructPart(framework::CHResult* self, void* edx, const String* msg, std::uint32_t code, const String* location, std::uint32_t mostDerived) noexcept(false);
-framework::CTimeout* __fastcall Win32_CTimeout_ConstructPart(framework::CTimeout* self, void* edx, const String* msg, std::uint32_t mostDerived) noexcept(false);
-framework::CMMException* __fastcall Win32_CMMException_ConstructPart(framework::CMMException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
-framework::CMCIException* __fastcall Win32_CMCIException_ConstructPart(framework::CMCIException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
+framework::CHResult* __fastcall Win32_CHResult_ConstructPart(framework::CHResult* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t code, const String* location, std::uint32_t mostDerived) noexcept(false);
+framework::CTimeout* __fastcall Win32_CTimeout_ConstructPart(framework::CTimeout* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t mostDerived) noexcept(false);
+framework::CMMException* __fastcall Win32_CMMException_ConstructPart(framework::CMMException* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
+framework::CMCIException* __fastcall Win32_CMCIException_ConstructPart(framework::CMCIException* self, S3RE_PART_EDX(void* edx) const String* msg, std::uint32_t code, std::uint32_t mostDerived) noexcept(false);
 }
 
 S3RE_HOOK(0x00613220, Win32_CHResult_Construct, decltype(&Win32_CHResult_Construct), Original_Win32_CHResult_Construct,
@@ -206,14 +206,14 @@ S3RE_HOOK(0x00613220, Win32_CHResult_Construct, decltype(&Win32_CHResult_Constru
 // Purpose: constructor of the exception for a failed Windows call (the
 // error code as an HRESULT, for the game's error report).
 framework::CHResult* __fastcall Win32_CHResult_Construct(framework::CHResult* self, void* edx, const String* msg, std::uint32_t code, const String* location, std::uint32_t mostDerived) {
-    Win32_CHResult_ConstructPart(self, edx, msg, code, location, mostDerived);
+    Win32_CHResult_ConstructPart(self, S3RE_PART_EDX(edx) msg, code, location, mostDerived);
     self->location.allocator = static_cast<std::uint8_t>(mostDerived);
     return self;
 }
 
 framework::CHResult::CHResult(const String* text, std::uint32_t code_, const String* place)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCHResult)), CRunTimeError(text), code(code_) {
-    S3RE_PART_FUNCTION("@Win32_CHResult_ConstructPart@24");
+    S3RE_PART_FUNCTION(Win32_CHResult_ConstructPart, 24);
     framework::MakeEmpty(&location, 0);  // (the hooked constructor's allocator byte is its flag's low byte)
     msvc6::String_AssignSubstr(&location, nullptr, place, 0, 0xFFFFFFFFu);
     S3RE_ORIGINAL_VTABLE(this, kCHResult);
@@ -359,12 +359,12 @@ S3RE_HOOK(0x00615120, Win32_CTimeout_Construct, decltype(&Win32_CTimeout_Constru
 // Purpose: constructor of the exception thrown when a wait for a thread or
 // event takes too long.
 framework::CTimeout* __fastcall Win32_CTimeout_Construct(framework::CTimeout* self, void* edx, const String* msg, std::uint32_t mostDerived) {
-    return Win32_CTimeout_ConstructPart(self, edx, msg, mostDerived);
+    return Win32_CTimeout_ConstructPart(self, S3RE_PART_EDX(edx) msg, mostDerived);
 }
 
 framework::CTimeout::CTimeout(const String* text)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCTimeout)), CRunTimeError(text) {
-    S3RE_PART_FUNCTION("@Win32_CTimeout_ConstructPart@16");
+    S3RE_PART_FUNCTION(Win32_CTimeout_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(this, kCTimeout);
 }
 
@@ -393,12 +393,12 @@ S3RE_HOOK(0x00613a40, Win32_CMMException_Construct, decltype(&Win32_CMMException
 // Purpose: constructor of the exception for a failed multimedia (winmm)
 // timer call.
 framework::CMMException* __fastcall Win32_CMMException_Construct(framework::CMMException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) {
-    return Win32_CMMException_ConstructPart(self, edx, msg, code, mostDerived);
+    return Win32_CMMException_ConstructPart(self, S3RE_PART_EDX(edx) msg, code, mostDerived);
 }
 
 framework::CMMException::CMMException(const String* text, std::uint32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCMMException)), CRunTimeError(text), code(code_) {
-    S3RE_PART_FUNCTION("@Win32_CMMException_ConstructPart@20");
+    S3RE_PART_FUNCTION(Win32_CMMException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCMMException);
     framework::DropDescription(this, S3RE_CALL(0x00613cd0, Win32_CMMException_Describe));
 }
@@ -454,12 +454,12 @@ S3RE_HOOK(0x00613fc0, Win32_CMCIException_Construct, decltype(&Win32_CMCIExcepti
 // Purpose: constructor of the exception for a failed MCI command (the CD
 // music).
 framework::CMCIException* __fastcall Win32_CMCIException_Construct(framework::CMCIException* self, void* edx, const String* msg, std::uint32_t code, std::uint32_t mostDerived) {
-    return Win32_CMCIException_ConstructPart(self, edx, msg, code, mostDerived);
+    return Win32_CMCIException_ConstructPart(self, S3RE_PART_EDX(edx) msg, code, mostDerived);
 }
 
 framework::CMCIException::CMCIException(const String* text, std::uint32_t code_)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCMCIException)), CRunTimeError(text), code(code_) {
-    S3RE_PART_FUNCTION("@Win32_CMCIException_ConstructPart@20");
+    S3RE_PART_FUNCTION(Win32_CMCIException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCMCIException);
     framework::DropDescription(this, S3RE_CALL(0x00614250, Win32_CMCIException_Describe));
 }

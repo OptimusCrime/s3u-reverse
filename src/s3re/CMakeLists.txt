@@ -987,6 +987,9 @@ if(S3RE_DIRECT_CALLS)
         else()
             target_link_options(s3re PRIVATE /BASE:0x10000000 /DYNAMICBASE:NO /LARGEADDRESSAWARE:NO /MANIFESTUAC:NO)
         endif()
+        # Win32::CThread::Execute catches Windows exceptions too (its
+        # translator, catch (...)): the file says why.
+        set_source_files_properties(game/framework/win32_thread_execute.cpp PROPERTIES COMPILE_OPTIONS /EHa)
         # A pointer cut to 32 bits, or made from them, is an error.
         target_compile_options(s3re PRIVATE $<$<COMPILE_LANGUAGE:CXX>:/we4302 /we4311 /we4312 /we4244 /we4267>)
     endif()

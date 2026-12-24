@@ -636,7 +636,7 @@ void framework::CWindowedApp::HandleUnhandledException(std::uint32_t kind, void*
 }
 
 // (Its mutex and events and the application base go by themselves.)
-ConsoleThreadFields::~ConsoleThreadFields() noexcept(false) { S3RE_PART_FUNCTION("@ConsoleThread_DestroyPart@4"); }
+ConsoleThreadFields::~ConsoleThreadFields() noexcept(false) { S3RE_PART_FUNCTION(ConsoleThread_DestroyPart, 4); }
 
 // The destructor under its second name (S3RE_PART_FUNCTION): it gets the
 // CThread, the hooked function its CWin32Handle part.

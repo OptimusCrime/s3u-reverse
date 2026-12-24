@@ -296,7 +296,7 @@ static_assert(sizeof(void*) != 4 || offsetof(GameSettings, player_setups) + offs
 static_assert(sizeof(void*) != 4 || offsetof(GameSettings, start_goods) == 0x74);
 static_assert(sizeof(void*) != 4 || offsetof(GameSettings, local_player_id) == 0x78);
 static_assert(sizeof(void*) != 4 || offsetof(GameSettings, map_file) == 0x84);
-static_assert(offsetof(GameSettings, string18) == 0x18);
+static_assert(sizeof(void*) != 4 || offsetof(GameSettings, string18) == 0x18);
 static_assert(sizeof(void*) != 4 || offsetof(GameSettings, value80) == 0x80);
 static_assert(sizeof(void*) != 4 || offsetof(GameSettings, slot_infos_requested) == 0x8c);
 static_assert(sizeof(void*) != 4 || offsetof(GameSettings, seed) == 0x88);

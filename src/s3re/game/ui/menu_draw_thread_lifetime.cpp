@@ -125,7 +125,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
       exiting(0),
       unk144(g_campaignMission.get() - 1),
       unk148(0) {
-    S3RE_PART_FUNCTION("@MenusDrawThread_ConstructPart@32");
+    S3RE_PART_FUNCTION(MenusDrawThread_ConstructPart, 32);
     S3RE_ORIGINAL_VTABLE(this, kMenusCDrawThread);
     S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kMenusCDrawThread_handle);
     S3RE_ORIGINAL_VTABLE(static_cast<ui::CScreen*>(this), kMenusCDrawThread_screen);
@@ -147,7 +147,7 @@ menus::CDrawThread::CDrawThread(MessageQueue* eventQueue, framework::CDirectDraw
 // Then the list of objects it waits for, its screen's parts and the game
 // draw thread; the virtual base only with the complete object.
 menus::CDrawThread::~CDrawThread() noexcept(false) {
-    S3RE_PART_FUNCTION("@MenusDrawThread_DestroyPart@4");
+    S3RE_PART_FUNCTION(MenusDrawThread_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(this, kMenusCDrawThread);
     S3RE_ORIGINAL_VTABLE(static_cast<framework::CWin32Handle*>(this), kMenusCDrawThread_handle);
     S3RE_ORIGINAL_VTABLE(static_cast<ui::CScreen*>(this), kMenusCDrawThread_screen);
@@ -158,7 +158,7 @@ menus::CDrawThread::~CDrawThread() noexcept(false) {
 // The two under their second names (S3RE_PART_FUNCTION): the constructor with
 // its hidden last argument, the destructor of the own part.
 extern "C" {
-CDrawThread* __fastcall MenusDrawThread_ConstructPart(CDrawThread* self, void* edx, MessageQueue* eventQueue,
+CDrawThread* __fastcall MenusDrawThread_ConstructPart(CDrawThread* self, S3RE_PART_EDX(void* edx) MessageQueue* eventQueue,
                                                       framework::CDirectDraw* directDraw, MenuSharedData* shared,
                                                       std::uint32_t startInSetup, std::uint32_t menuState,
                                                       std::uint32_t mostDerived) noexcept(false);
@@ -170,7 +170,7 @@ void __fastcall MenusDrawThread_DestroyPart(CDrawThread* self) noexcept(false);
 s3re::game::menus::CDrawThread* __fastcall MenusDrawThread_Construct(CDrawThread* self, void*, s3re::game::MessageQueue* eventQueue,
                                                    s3re::game::framework::CDirectDraw* a2, s3re::game::MenuSharedData* a3, std::uint32_t startInSetup,
                                                    std::uint32_t menuState, std::uint32_t mostDerived) {
-    return MenusDrawThread_ConstructPart(self, nullptr, eventQueue, a2, a3, startInSetup, menuState, mostDerived);
+    return MenusDrawThread_ConstructPart(self, S3RE_PART_EDX(nullptr) eventQueue, a2, a3, startInSetup, menuState, mostDerived);
 }
 
 // Purpose: Destroys the menu thread: its timer, the list of objects

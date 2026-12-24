@@ -69,6 +69,7 @@
 #include "msvc6/crt_thread_data.h"
 #include "msvc6/exception.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/not_in_64bit.h"
 #include "msvc6/rtti.h"
 
 #include <windows.h>
@@ -78,6 +79,7 @@
 #include <cstdint>
 #include <mutex>
 
+#ifndef _WIN64
 // vcruntime's frame handler for x86 (EAX = funcinfo).
 extern "C" void __cdecl __CxxFrameHandler();
 
@@ -87,9 +89,19 @@ void HostGlobalUnwind2();
 void HostLocalUnwind2();
 void HostNlgNotify();
 }
+#endif
 
 namespace s3re::msvc6 {
 
+#ifdef _WIN64
+// Only frames with the original's tables and MSVC 6.0's longjmp need these.
+extern "C" {
+void HostCxxFrameHandler() { NotIn64Bit("HostCxxFrameHandler"); }
+void HostGlobalUnwind2() { NotIn64Bit("HostGlobalUnwind2"); }
+void HostLocalUnwind2() { NotIn64Bit("HostLocalUnwind2"); }
+void HostNlgNotify() { NotIn64Bit("HostNlgNotify"); }
+}
+#else
 // Purpose: Hands the game's SE translator (set through the game's
 // _set_se_translator) to today's C++ runtime before it handles an
 // exception for a frame with the original's tables.
@@ -111,6 +123,7 @@ extern "C" __declspec(naked) void HostCxxFrameHandler() {
         jmp __CxxFrameHandler
     }
 }
+#endif
 
 // Purpose: Tells whether a pointer can be read (the C runtime's check of a
 // jump buffer before longjmp trusts it).
@@ -134,7 +147,9 @@ void __fastcall Exception_Destroy(Exception* self, void* edx);  // msvc6/excepti
 namespace {
 
 constexpr std::uintptr_t kFree = 0x00621b7e;  // free (heap; the host's own in host mode)
+#ifndef _WIN64
 const std::uint32_t kUnknownExceptionText = static_cast<std::uint32_t>(game::texts::kCrtUnknownException.address());
+#endif
 constexpr std::uint32_t kDeleteSelf = 1;       // the deleting destructors' flag: free the memory too
 
 std::mutex& TypeInfoLock() {
@@ -230,6 +245,11 @@ Exception* __fastcall HostExceptionDeletingDestructor(Exception* self, void* /*e
 // exception" when it has none. Exception::What with the original's
 // registers: ECX and EDX are kept and the flags are those of `test`, which
 // the test compares.
+#ifdef _WIN64
+const char* __fastcall HostExceptionWhat(const Exception* self, void* /*edx*/) {
+    return self->Exception::What();
+}
+#else
 __declspec(naked) const char* __fastcall HostExceptionWhat(const Exception* /*self*/, void* /*edx*/) {
     __asm {
         mov eax, dword ptr [ecx]Exception.what
@@ -240,6 +260,7 @@ __declspec(naked) const char* __fastcall HostExceptionWhat(const Exception* /*se
         ret
     }
 }
+#endif
 
 S3RE_HOST_CRT(0x0061ec26, __CxxFrameHandler, HostCxxFrameHandler);
 S3RE_HOST_CRT(0x0061ee7c, __global_unwind2, HostGlobalUnwind2);

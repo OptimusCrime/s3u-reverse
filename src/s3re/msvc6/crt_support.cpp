@@ -39,6 +39,7 @@
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/exception_record.h"
+#include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -57,11 +58,13 @@ namespace {
 const auto CrtOnexit = S3RE_CALL(0x0061e794, HostOnexit);  // _onexit
 const auto Atexit = S3RE_CALL(0x0061e812, Crt_atexit);
 
+#ifndef _WIN64
 // The SEH runtime's routines _longjmp calls (platform), by address.
 const std::uint32_t kGlobalUnwind2 = S3RE_CODE(0x0061ee7c, HostGlobalUnwind2);    // __global_unwind2(registration)
 const std::uint32_t kCheckJumpCookie = S3RE_CODE(0x0062a9c1, HostIsReadable);  // checks the buffer's 'VC20' cookie is readable
 const std::uint32_t kLocalUnwind2 = S3RE_CODE(0x0061eebe, HostLocalUnwind2);     // __local_unwind2(registration, try level)
 const std::uint32_t kNlgNotify = S3RE_CODE(0x0061ef52, HostNlgNotify);        // _NLG_Notify (EAX = target)
+#endif
 
 S3RE_CODE_CONSTANT std::uintptr_t kDebugLogReturn = S3RE_CODE(0x00428720, Hooked_DebugLog);  // DebugLog: a bare `ret`
 S3RE_CODE_CONSTANT std::uintptr_t kEmptyReturn = S3RE_CODE(0x0061e6e2, HostEmptyDestructor);  // a bare `ret` after 0x61e6d6
@@ -109,6 +112,13 @@ std::int32_t __cdecl AtexitReg_61e6d6() {
 
 // Purpose: Throws a C++ exception (`throw object;` compiles to this): raises
 // the Microsoft C++ exception with the object and its type information.
+#ifdef _WIN64
+// (The 64-bit throw infos are the compiler's, relative to the program's base
+// address, which its runtime adds as a fourth parameter.)
+void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
+    _CxxThrowException(object, static_cast<_ThrowInfo*>(const_cast<void*>(throwInfo)));
+}
+#else
 void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
     game::CxxExceptionRecordTemplate record;
     std::memcpy(&record, &game::g_cxxExceptionTemplate.get(), sizeof(record));
@@ -116,9 +126,15 @@ void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo) {
     record.parameters[2] = static_cast<std::uint32_t>(ExceptionParameterOf(throwInfo));
     game::g_importRaiseException.get()(record.code, record.flags, record.parameterCount, record.parameters);
 }
+#endif
 
 // Purpose: Sets up the exception-handling frame of a function with C++
 // objects to unwind (the compiler's prologue helper).
+#ifdef _WIN64
+void Crt_EH_prolog() {
+    NotIn64Bit("Crt_EH_prolog");
+}
+#else
 __declspec(naked) void Crt_EH_prolog() {
     __asm {
         push -1                          // [EBP-4] the state: no object constructed yet
@@ -133,9 +149,15 @@ __declspec(naked) void Crt_EH_prolog() {
         ret
     }
 }
+#endif
 
 // Purpose: Reserves a function's large stack frame page by page (the
 // compiler's stack probe), so that the stack's guard page grows it.
+#ifdef _WIN64
+void Crt_chkstk() {
+    NotIn64Bit("Crt_chkstk");
+}
+#else
 __declspec(naked) void Crt_chkstk() {
     __asm {
         push ecx
@@ -159,12 +181,20 @@ __declspec(naked) void Crt_chkstk() {
         ret
     }
 }
+#endif
 
 // Purpose: longjmp (libpng's png_error): unwinds to the frame of the
 // setjmp that filled the buffer and returns there once more with a value.
 // Buffer: +0x00 EBP, +0x04 EBX, +0x08 EDI, +0x0c ESI, +0x10 ESP, +0x14 the
 // return address, +0x18 the SEH registration, +0x1c the try level, +0x20
 // the cookie 'VC20', +0x24 the unwind function (crt_setjmp.cpp).
+#ifdef _WIN64
+// (libpng uses the compiler's own setjmp and longjmp in 64 bits:
+// thirdparty/png_create_read.cpp, png_error.cpp.)
+void __cdecl Crt_longjmp(void* /*buffer*/, std::int32_t /*value*/) {
+    NotIn64Bit("Crt_longjmp");
+}
+#else
 __declspec(naked) void __cdecl Crt_longjmp(void* /*buffer*/, std::int32_t /*value*/) {
     __asm {
         mov ebx, dword ptr [esp + 4]     // the buffer
@@ -214,6 +244,7 @@ __declspec(naked) void __cdecl Crt_longjmp(void* /*buffer*/, std::int32_t /*valu
         jmp dword ptr [edx + 20]
     }
 }
+#endif
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

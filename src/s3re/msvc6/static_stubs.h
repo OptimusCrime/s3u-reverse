@@ -54,7 +54,7 @@ std::uint32_t JumpWithThis(std::uintptr_t function, std::uintptr_t self);
 // init: `push args (last first); mov ecx, self; call function; ret`, a
 // constructor call with constant arguments; returns the constructor's EAX.
 std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self);
-std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self, std::uint32_t a1, std::uint32_t a2);
+std::uint32_t CallWithThis(std::uintptr_t function, std::uintptr_t self, std::uintptr_t a1, std::uint32_t a2);
 
 // init: `static std::string g = "text";` (the push -1; push text; mov ecx,
 // g; call string(const char*, n) stub).

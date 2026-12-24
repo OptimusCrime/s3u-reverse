@@ -110,7 +110,7 @@ constexpr std::uintptr_t kListNewLink = 0x00463b50;
 S3RE_CODE_CONSTANT std::uintptr_t kEnumDevicesCallback = S3RE_CODE(0x005b7430, DirectX_CGameDrawer_EnumDevicesCallback);
 
 
-constexpr std::uint32_t kDisplayModeBytes = 0x6c;  // a DDSURFACEDESC
+constexpr std::uint32_t kDisplayModeBytes = sizeof(ddraw::SurfaceDesc);
 
 // DirectX::CGameDrawThread's flag (re/directx_framework.md): Step passes it
 // to slot 13 (draw a frame) as "full redraw".

@@ -245,9 +245,16 @@ struct GetLobbyServerArgs {
 
 LobbyServerVector* __fastcall GetLobbyServerBody(LobbySession* self, GetLobbyServerFrame* frame, const GetLobbyServerArgs* args);
 
+#ifdef _WIN64
+LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* self, void*,
+                                                                       LobbyServerVector* result) {
+    return RunInFrame(&GetLobbyServerBody, self, GetLobbyServerArgs{result});
+}
+#else
 __declspec(naked) LobbyServerVector* __fastcall LobbyClient_CLobbySession_GetLobbyServer(LobbySession* /*self*/, void* /*edx*/,
                                                                                 LobbyServerVector* /*result*/)
     S3RE_FRAME_THUNK(GetLobbyServerBody, 0xa0, 4)
+#endif  // _WIN64
 
 using GetLobbyServerFn = decltype(&LobbyClient_CLobbySession_GetLobbyServer);
 S3RE_HOOK_NAKED(0x005c5730, LobbyClient_CLobbySession_GetLobbyServer, GetLobbyServerFn,

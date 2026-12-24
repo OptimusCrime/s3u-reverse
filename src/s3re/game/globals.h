@@ -1485,7 +1485,7 @@ S3RE_GLOBAL(g_crtTerminators, 0x695998, CrtInitFn[2]);        // __xt_a..__xt_z
 
 // host-ios: the old iostream library's statics (MSVCIRT; msvc6/host_crt_iostream.cpp).
 struct CrtCriticalSection {
-    std::uint8_t opaque[0x18];  // a 32-bit CRITICAL_SECTION
+    std::uint8_t opaque[sizeof(void*) == 4 ? 0x18 : 40];  // a CRITICAL_SECTION
 };
 S3RE_GLOBAL(g_crtStdout, 0x7a5a70, CrtFile);                 // &_iob[1]
 S3RE_GLOBAL(g_coutIostreamInit, 0x7e9228, std::uint8_t);     // cout's Iostream_init object

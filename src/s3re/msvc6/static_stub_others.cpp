@@ -18,11 +18,13 @@
 // stores. Every line: the stub's address in the hook; the operands are its
 // instructions' (raw-ok: S3.EXE data and code addresses of the stub).
 
+#include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/host_crt_iostream.h"
+#include "msvc6/not_in_64bit.h"
 #include "msvc6/static_stub_callees.h"
 #include "msvc6/static_stubs.h"
 #include "msvc6/string.h"
@@ -149,33 +151,33 @@ S3RE_HOOK(0x00615bb0, StaticDtor_at_615bb0, VoidStubFn, Original_StaticDtor_at_6
 // Purpose: Constructs the 20 player info records (g_playerInfo 0x7acfa8,
 // 0x44 bytes each: ctor 0x5469a0, dtor PlayerInfo::~PlayerInfo 0x5469c0).
 std::uint32_t __cdecl StaticInit_7acfa8() {
-    return EhVectorConstruct(S3RE_DATA(0x7acfa8), 0x44, kPlayerCount, CallAddress(S3RE_CALL(0x005469a0, PlayerInfo_Construct)),  // raw-ok
+    return EhVectorConstruct(S3RE_DATA(0x7acfa8), sizeof(game::PlayerInfo), kPlayerCount, CallAddress(S3RE_CALL(0x005469a0, PlayerInfo_Construct)),  // raw-ok
                              CallAddress(S3RE_CALL(0x005469c0, PlayerInfo_Destroy)));  // raw-ok
 }
 S3RE_HOOK(0x00546950, StaticInit_7acfa8, StubFn, Original_StaticInit_7acfa8, StaticInit_7acfa8);
 // Purpose: Destroys the 20 player info records at program exit.
-std::uint32_t __cdecl StaticDtor_at_546980() { return EhVectorDestroy(S3RE_DATA(0x7acfa8), 0x44, kPlayerCount, CallAddress(S3RE_CALL(0x005469c0, PlayerInfo_Destroy))); }  // raw-ok
+std::uint32_t __cdecl StaticDtor_at_546980() { return EhVectorDestroy(S3RE_DATA(0x7acfa8), sizeof(game::PlayerInfo), kPlayerCount, CallAddress(S3RE_CALL(0x005469c0, PlayerInfo_Destroy))); }  // raw-ok
 S3RE_HOOK(0x00546980, StaticDtor_at_546980, StubFn, Original_StaticDtor_at_546980, StaticDtor_at_546980);
 
 // Purpose: Constructs the AI's 20 per-player hunter vectors (0x7e3688, 16
 // bytes each: ctor 0x58f910, dtor 0x596540).
 std::uint32_t __cdecl StaticInit_7e3688() {
-    return EhVectorConstruct(S3RE_DATA(0x7e3688), 16, kPlayerCount, CallAddress(S3RE_CALL(0x0058f910, AiPairVector_Construct)),  // raw-ok
+    return EhVectorConstruct(S3RE_DATA(0x7e3688), sizeof(game::ai::AiHunterVector), kPlayerCount, CallAddress(S3RE_CALL(0x0058f910, AiPairVector_Construct)),  // raw-ok
                              CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy)));  // raw-ok
 }
 S3RE_HOOK(0x0058f8c0, StaticInit_7e3688, StubFn, Original_StaticInit_7e3688, StaticInit_7e3688);
 // Purpose: Destroys the hunter vectors at program exit.
-std::uint32_t __cdecl StaticDtor_at_58f8f0() { return EhVectorDestroy(S3RE_DATA(0x7e3688), 16, kPlayerCount, CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy))); }  // raw-ok
+std::uint32_t __cdecl StaticDtor_at_58f8f0() { return EhVectorDestroy(S3RE_DATA(0x7e3688), sizeof(game::ai::AiHunterVector), kPlayerCount, CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy))); }  // raw-ok
 S3RE_HOOK(0x0058f8f0, StaticDtor_at_58f8f0, StubFn, Original_StaticDtor_at_58f8f0, StaticDtor_at_58f8f0);
 
 // Purpose: Constructs the AI's 20 per-player catapult vectors (0x7e7a20).
 std::uint32_t __cdecl StaticInit_7e7a20() {
-    return EhVectorConstruct(S3RE_DATA(0x7e7a20), 16, kPlayerCount, CallAddress(S3RE_CALL(0x0058f910, AiPairVector_Construct)),  // raw-ok
+    return EhVectorConstruct(S3RE_DATA(0x7e7a20), sizeof(game::ai::AiCatapultVector), kPlayerCount, CallAddress(S3RE_CALL(0x0058f910, AiPairVector_Construct)),  // raw-ok
                              CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy)));  // raw-ok
 }
 S3RE_HOOK(0x0058f940, StaticInit_7e7a20, StubFn, Original_StaticInit_7e7a20, StaticInit_7e7a20);
 // Purpose: Destroys the catapult vectors at program exit.
-std::uint32_t __cdecl StaticDtor_at_58f970() { return EhVectorDestroy(S3RE_DATA(0x7e7a20), 16, kPlayerCount, CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy))); }  // raw-ok
+std::uint32_t __cdecl StaticDtor_at_58f970() { return EhVectorDestroy(S3RE_DATA(0x7e7a20), sizeof(game::ai::AiCatapultVector), kPlayerCount, CallAddress(S3RE_CALL(0x00596540, AiPairVector_Destroy))); }  // raw-ok
 S3RE_HOOK(0x0058f970, StaticDtor_at_58f970, StubFn, Original_StaticDtor_at_58f970, StaticDtor_at_58f970);
 
 // --- PlayerInfo::~PlayerInfo (0x5469c0) -------------------------------------
@@ -256,10 +258,14 @@ S3RE_HOOK(0x0061e6a0, StaticInitEntry_at_61e6a0, StubFn, Original_StaticInitEntr
 // Purpose: Runs a thread object's Win32::CThread::Execute 0x60e2d0 from a
 // pointer to its derived part: this - 12 holds the vbtable, whose second
 // entry is the offset of the CThread virtual base (WinMain calls it).
-std::uint32_t __fastcall CThread_ExecuteVbase(std::uint8_t* self, void* /*edx*/) {
+std::uint32_t __fastcall CThread_ExecuteVbase([[maybe_unused]] std::uint8_t* self, void* /*edx*/) {
+#ifdef _WIN64
+    NotIn64Bit("CThread_ExecuteVbase");  // (WinMain's 64-bit version calls Execute itself)
+#else
     std::uint8_t* const vbtableHolder = self - 12;
     const auto* const vbtable = *reinterpret_cast<const std::int32_t* const*>(vbtableHolder);
     return JumpWithThis(CallAddress(S3RE_CALL(0x0060e2d0, game::Win32_CThread_Execute)), reinterpret_cast<std::uintptr_t>(vbtableHolder + vbtable[1]));
+#endif
 }
 using VbaseExecuteFn = decltype(&CThread_ExecuteVbase);
 S3RE_HOOK(0x0060f000, CThread_ExecuteVbase, VbaseExecuteFn, Original_CThread_ExecuteVbase, CThread_ExecuteVbase);

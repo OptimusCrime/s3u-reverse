@@ -109,7 +109,7 @@ constexpr std::int32_t kSecondCampaignStart = 48;
 }  // namespace
 
 CCampaignDialog::~CCampaignDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CCampaignDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CCampaignDialog_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCCampaignDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCCampaignDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCCampaignDialog_element);
@@ -130,7 +130,7 @@ void __fastcall CCampaignDialog_Destroy(ui::ElementThis<CCampaignDialog>* self, 
 }
 
 CMapSelectDialog::~CMapSelectDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CMapSelectDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CMapSelectDialog_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCMapSelectDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCMapSelectDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCMapSelectDialog_element);
@@ -147,7 +147,7 @@ void __fastcall CMapSelectDialog_Destroy(ui::ElementThis<CMapSelectDialog>* self
 }
 
 CGameSetupDialog::~CGameSetupDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CGameSetupDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CGameSetupDialog_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCGameSetupDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCGameSetupDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCGameSetupDialog_element);
@@ -164,7 +164,7 @@ void __fastcall CGameSetupDialog_Destroy(ui::ElementThis<CGameSetupDialog>* self
 }
 
 CMainMenu::~CMainMenu() noexcept(false) {
-    S3RE_PART_FUNCTION("@CMainMenu_DestroyPart@4");
+    S3RE_PART_FUNCTION(CMainMenu_DestroyPart, 4);
 }
 
 extern "C" void __fastcall CMainMenu_DestroyPart(ui::ElementThis<CMainMenu>* self) noexcept(false);
@@ -175,7 +175,7 @@ void __fastcall CMainMenu_Destroy(ui::ElementThis<CMainMenu>* self, void*) {
 }
 
 CNationSelectDialog::~CNationSelectDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CNationSelectDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CNationSelectDialog_DestroyPart, 4);
 }
 
 extern "C" void __fastcall CNationSelectDialog_DestroyPart(ui::ElementThis<CNationSelectDialog>* self) noexcept(false);
@@ -186,7 +186,7 @@ void __fastcall CNationSelectDialog_Destroy(ui::ElementThis<CNationSelectDialog>
 }
 
 CGameLaunchDialog::~CGameLaunchDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CGameLaunchDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CGameLaunchDialog_DestroyPart, 4);
 }
 
 extern "C" void __fastcall CGameLaunchDialog_DestroyPart(ui::ElementThis<CGameLaunchDialog>* self) noexcept(false);
@@ -213,7 +213,7 @@ void ReleaseNetThread(MenuSharedData& shared) {
 }  // namespace
 
 CConnectionDialog::~CConnectionDialog() noexcept(false) {
-    S3RE_PART_FUNCTION("@CConnectionDialog_DestroyPart@4");
+    S3RE_PART_FUNCTION(CConnectionDialog_DestroyPart, 4);
     S3RE_ORIGINAL_VTABLE(static_cast<CScreenGroup*>(this), kCConnectionDialog_group);
     S3RE_ORIGINAL_VTABLE(this, kCConnectionDialog);
     S3RE_ORIGINAL_VTABLE(Element(), kCConnectionDialog_element);
