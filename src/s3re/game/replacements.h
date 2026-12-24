@@ -32,8 +32,8 @@ std::uint32_t __fastcall CGameData_BuildingInputWord2A(CGameData* world, void* e
                                                        std::uint32_t goods);
 void __fastcall CGameData_SetBuildingInputWord2A(CGameData* world, void* edx, std::uint32_t building,
                                                           std::uint32_t goods, std::uint32_t value);
-std::uint32_t __fastcall CGameData_SetBuildingInputWord24(CGameData* world, void* edx, std::uint32_t building,
-                                                          std::uint32_t goods, std::uint32_t value);
+void __fastcall CGameData_SetBuildingInputWord24(CGameData* world, void* edx, std::uint32_t building,
+                                                 std::uint32_t goods, std::uint32_t value);
 
 // game_end.cpp (the counting helpers of CLogicThread::CheckGameEnd)
 void __fastcall CLogicThread_CountMilitaryBuildings(CLogicThread* self, void* edx, std::int32_t* out);
@@ -78,8 +78,7 @@ void __fastcall CGameData_FloodFillTileByte10(CGameData* world, void* edx, std::
                                                        std::uint32_t y, std::uint32_t value);
 void __fastcall CGameData_MergeTileByte10Regions(CGameData* world, void* edx, std::uint32_t x,
                                                           std::uint32_t y);
-std::uint32_t __fastcall CGameData_AssignWord16RegionsAround(CGameData* world, void* edx, std::uint32_t x,
-                                                             std::uint32_t y);
+void __fastcall CGameData_AssignWord16RegionsAround(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_MergeTileWord16Regions(CGameData* world, void* edx, std::uint32_t x,
                                                           std::uint32_t y);
 

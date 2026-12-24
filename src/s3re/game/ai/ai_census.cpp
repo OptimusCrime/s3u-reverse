@@ -80,7 +80,7 @@ std::uint32_t __fastcall AI_Census_CountBuildings(s3re::game::ai::AiAgentData* s
 ai::AiAgentData* __fastcall AI_Census_ComputeTeamStrength(s3re::game::ai::AiAgentData* self, void* edx);
 std::uint32_t __stdcall AI_StartPositionWalkRegion(std::uint32_t player);
 std::uint32_t __fastcall AI_PtrVector_Size(PtrVector* self, void* edx);
-std::uint32_t __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
+std::uint32_t* __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
                                                  std::uint32_t* dest);
 void __fastcall AI_CEvaLand_SumAllCells(ai::AiLandEvaluation* self, void* edx);
 
@@ -193,14 +193,14 @@ S3RE_HOOK(0x0055bff0, AI_UninitializedCopyPtrs, CopyFn, Original_AI_Uninitialize
 
 // Purpose: std::uninitialized_copy for pointers (library code used when a
 // vector of pointers grows).
-std::uint32_t __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
+std::uint32_t* __stdcall AI_UninitializedCopyPtrs(const std::uint32_t* first, const std::uint32_t* last,
                                                  std::uint32_t* dest) {
     for (; first != last; ++first, ++dest) {
         if (dest != nullptr) {
             *dest = *first;
         }
     }
-    return reinterpret_cast<std::uint32_t>(dest);
+    return dest;
 }
 
 S3RE_HOOK(0x005546c0, AI_CEvaLand_SumAllCells,decltype(&AI_CEvaLand_SumAllCells), Original_AI_CEvaLand_SumAllCells, AI_CEvaLand_SumAllCells);
@@ -383,9 +383,9 @@ void CompareCensus(test::Context& ctx, const CensusFunctions& candidate, int cas
                 }
                 case 5: {
                     std::uint32_t* dest = nullDest ? nullptr : reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + destOffset);
-                    const std::uint32_t r =
+                    const auto r = reinterpret_cast<std::uint32_t>(
                         f.copy(reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + firstOffset),
-                               reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + lastOffset), dest);
+                               reinterpret_cast<std::uint32_t*>(reinterpret_cast<std::uint8_t*>(p) + lastOffset), dest));
                     return nullDest ? r : r - base;
                 }
                 default:

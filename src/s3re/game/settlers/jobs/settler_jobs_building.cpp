@@ -84,10 +84,8 @@ bool ClearHighestBit(std::uint8_t& bits) {
 
 // The site cache entry of a construction site (its levelling grid), as the
 // original indexes it: (slot + owner * 30) entries of 0x3c2 bytes.
-std::uint8_t* SiteEntry(CGameData* world, std::uint32_t slot, std::uint32_t owner) {
-    const std::uint32_t index = slot + owner * 30;
-    return reinterpret_cast<std::uint8_t*>(reinterpret_cast<std::uintptr_t>(&world->site_cache[0][0]) +  // raw-ok: computed record index, as the original
-                                           index * static_cast<std::uint32_t>(sizeof(PlayerSiteCache)));
+PlayerSiteCache* SiteEntry(CGameData* world, std::uint32_t slot, std::uint32_t owner) {
+    return &world->site_cache[0][0] + (slot + owner * 30);
 }
 
 
@@ -156,7 +154,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
     std::uint32_t row = (r1 * 31) >> 16;
     const std::uint32_t r2 = world->Random() & 0xffff;
     std::uint32_t column = (r2 * 31) >> 16;
-    const std::uint8_t* entry = SiteEntry(world, BuildingAt(world, b).levelling_slot, settler.owner);
+    const std::uint8_t* entry = SiteEntry(world, BuildingAt(world, b).levelling_slot, settler.owner)->grid;
     std::uint32_t tries = 0;
     std::uint32_t tx = 0;
     std::uint32_t ty = 0;
@@ -170,7 +168,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
                 column = 0;
             }
         }
-        const std::uint8_t wanted = entry[1 + row * kSiteGridSide + column];
+        const std::uint8_t wanted = entry[row * kSiteGridSide + column];
         if (wanted != 0) {
             const Building& building = BuildingAt(world, b);
             tx = building.x + row - kSiteGridCentre;
@@ -208,12 +206,13 @@ JobResult DiggerDig(SettlerContext& ctx) {
         world->SetSettlerTarget(ctx.number, tx, ty);
         settler.job = J::DiggerWalkToSpot;
         settler.counter = 0;
-        const std::uint8_t* now = SiteEntry(world, BuildingAt(world, settler.building).levelling_slot, settler.owner);
-        settler.food = now[1 + row * kSiteGridSide + column];  // +0x17: the wanted height
+        const std::uint8_t* now =
+            SiteEntry(world, BuildingAt(world, settler.building).levelling_slot, settler.owner)->grid;
+        settler.food = now[row * kSiteGridSide + column];  // +0x17: the wanted height
         return JobResult::Next;
     }
     // 0x4eb64b: nothing found. An empty grid means the site is levelled.
-    const std::uint8_t* grid = SiteEntry(world, BuildingAt(world, b).levelling_slot, settler.owner) + 1;
+    const std::uint8_t* grid = SiteEntry(world, BuildingAt(world, b).levelling_slot, settler.owner)->grid;
     bool any = false;
     for (std::uint32_t k = 0; k < kSiteGridCells; ++k) {
         any = any || grid[k] != 0;
@@ -221,7 +220,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
     if (!any && BuildingAt(world, b).buildup == 1) {
         BuildingAt(world, b).buildup = 2;
         world->ClearBuildingFlag10(settler.building);
-        SiteEntry(world, BuildingAt(world, settler.building).levelling_slot, settler.owner)[0] = 0;
+        SiteEntry(world, BuildingAt(world, settler.building).levelling_slot, settler.owner)->valid = 0;
     }
     const std::uint32_t site = settler.building;
     settler.building = 0;
@@ -245,10 +244,10 @@ JobResult DiggerLevel(SettlerContext& ctx) {
     if (height == wanted) {
         // 0x4eba36: mark the grid cell done.
         const Building& building = BuildingAt(world, settler.building);
-        std::uint8_t* entry = SiteEntry(world, building.levelling_slot, settler.owner);
-        const std::uint32_t cell =
-            1 + kSiteGridCentre * kSiteGridSide + kSiteGridCentre + (x - building.x) * kSiteGridSide + (y - building.y);
-        *reinterpret_cast<std::uint8_t*>(reinterpret_cast<std::uintptr_t>(entry) + cell) = 0;  // raw-ok: unchecked cell, as the original
+        std::uint8_t* const grid = SiteEntry(world, building.levelling_slot, settler.owner)->grid;
+        const std::uint32_t cell =  // (not range-checked)
+            kSiteGridCentre * kSiteGridSide + kSiteGridCentre + (x - building.x) * kSiteGridSide + (y - building.y);
+        grid[static_cast<std::int32_t>(cell)] = 0;
         tile.flags &= 0xf9;
         settler.job = J::DiggerDig;
         settler.counter = 0;

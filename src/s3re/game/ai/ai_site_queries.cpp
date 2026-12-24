@@ -117,9 +117,9 @@ std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x,
                                             std::uint32_t distance, std::uint32_t player);
 std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y,
                                                std::uint32_t distance, std::uint32_t player);
-std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, std::uint32_t player);
+std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t start, std::uint32_t player);
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void* edx, AiAreaNode* data);
-std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
+void __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);
 std::uint32_t __stdcall AI_ResetUnitGroup(std::uint32_t player, std::uint32_t group);
 s3re::game::ai::AiArmyState* __fastcall AI_ArmyState_Reset(AiArmyState* self, void* edx);
 
@@ -203,7 +203,7 @@ std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t
 // Purpose: The player's next military building with soldiers inside,
 // going round the building ids (probably to pick the next one to take
 // soldiers from or to check).
-std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg) {
+std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg) {
     using LookupFn = std::uint32_t(__fastcall*)(std::uint32_t id);
     const auto player = static_cast<std::uint8_t>(playerArg);
     const auto last = static_cast<std::uint16_t>(g_aiWorld.get()->building_high_water);
@@ -217,21 +217,20 @@ std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startAr
             start = 0;
         }
     }
+    // (AX: both callers, 0x56cd46 and 0x57e3ce, read the low word only)
     std::uint16_t id = start;
-    std::uint32_t result = 0;
     for (;;) {
         const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
-        result = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(building));
         if (building != nullptr && building->owner == player && building->garrison != 0 &&
             IsMilitary(building->art)) {
-            return (result & 0xffff0000u) | id;  // the upper half is the record pointer's
+            return id;
         }
         ++id;
         if (static_cast<std::int32_t>(id) >= static_cast<std::int32_t>(last) + 1) {
             id = 0;
         }
         if (id == start) {
-            return (result & 0xffff0000u) | kNone;
+            return kNone;
         }
     }
 }
@@ -265,7 +264,7 @@ std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*
 // Purpose: Recounts the player's buildings per type in one of its economy
 // areas (the T_ECONOMY_AGENT's build decisions read these counts), when
 // the land evaluation adds or updates the area.
-std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
+void __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area) {
     const auto* land = g_aiLandEvaluation.get();
     const AiAreaNode* head = land->lists[*player].head;
     AiAreaNode* node = nullptr;
@@ -276,7 +275,7 @@ std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player
         }
     }
     if (node == nullptr) {
-        return reinterpret_cast<std::uint32_t>(head);
+        return;
     }
     for (std::uint16_t& count : node->value.building_counts) {
         count = 0;
@@ -288,11 +287,10 @@ std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player
         const auto* building = ai::BuildingOf(id, &error);
         if (building != nullptr && *player == building->owner &&
             *area == static_cast<std::uint16_t>(
-                         S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&id)))) {
+                         S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(id)))) {
             ++(&node->value.building_counts[0])[building->art];  // not range-checked, as in the original
         }
     } while (error == 0);
-    return error;
 }
 
 // Purpose: Forgets what the computer players planned for one of a player's
@@ -484,16 +482,10 @@ void CompareSiteQueries(test::Context& ctx, const SiteQueries& candidate, int ca
         case 3: {
             const std::uint32_t start = ctx.rng().Chance(1, 8) ? 0xffff : ctx.rng().Below(45);
             const std::uint32_t who = ctx.rng().Below(3) | (ctx.rng().Next32() & 0xffffff00u);
-            // The upper half is that of a record pointer (the worlds are
-            // 64 KB aligned, so it is the world's plus the record offset's)
-            // or 0 after a null lookup.
-            const auto relative = [](std::uint32_t value, const CGameData* world) {
-                return (value >> 16) == 0 ? value : value - (reinterpret_cast<std::uint32_t>(world) & 0xffff0000u);
-            };
             g_aiWorld = worlds.original();
-            ra = relative(original.nextMilitary(start, who), worlds.original());
+            ra = original.nextMilitary(start, who);
             g_aiWorld = worlds.ours();
-            rb = relative(candidate.nextMilitary(start, who), worlds.ours());
+            rb = candidate.nextMilitary(start, who);
             break;
         }
         case 4: {
@@ -665,13 +657,12 @@ void CompareCountNodeBuildings(test::Context& ctx, CountNodeBuildingsFn candidat
         const auto area = static_cast<std::uint16_t>(ctx.rng().Below(5));
         std::memcpy(before.data(), setup, sizeof(NodeSetup));
         g_aiWorld = worlds.original();
-        const std::uint32_t ra = Original_AI_CountNodeBuildingsByType(&player, &area);
+        Original_AI_CountNodeBuildingsByType(&player, &area);
         std::memcpy(afterOriginal.data(), setup, sizeof(NodeSetup));
         std::memcpy(setup, before.data(), sizeof(NodeSetup));
         g_aiWorld = worlds.ours();
-        const std::uint32_t rb = candidate(&player, &area);
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT_MEM_EQ(afterOriginal.data(), setup, sizeof(NodeSetup));
+        candidate(&player, &area);
+        const bool same = S3RE_EXPECT_MEM_EQ(afterOriginal.data(), setup, sizeof(NodeSetup));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);
         }
@@ -680,11 +671,10 @@ void CompareCountNodeBuildings(test::Context& ctx, CountNodeBuildingsFn candidat
     g_aiLandEvaluation = savedLand;
 }
 
-std::uint32_t __fastcall WrongCountNodeBuildings(const std::uint16_t* player, const std::uint16_t* area) {
+void __fastcall WrongCountNodeBuildings(const std::uint16_t* player, const std::uint16_t* area) {
     // Wrong: ignores the owner.
     const std::uint16_t anyone = 0;
-    const std::uint32_t result = AI_CountNodeBuildingsByType(player, area);
-    return *player == 1 ? AI_CountNodeBuildingsByType(&anyone, area) : result;
+    AI_CountNodeBuildingsByType(*player == 1 ? &anyone : player, area);
 }
 
 }  // namespace

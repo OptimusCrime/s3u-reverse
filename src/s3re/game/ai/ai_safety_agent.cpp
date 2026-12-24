@@ -61,7 +61,7 @@ using namespace ai;
 using layout::kPlayers;
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountBuildingsNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance, std::uint32_t player);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
@@ -189,7 +189,7 @@ void __fastcall T_SAFETY_AGENT_CheckNextGridCell(SafetyAgent* self, void* /*edx*
             }
             const AiGridCell* cell = g_aiLandEvaluation->GridCell(x, y);
             const std::uint8_t p = g_aiPlayerNumber;
-            AddCellDanger(cell->building_types[p][0], cell->building_types[p][1], race, sum);
+            AddCellDanger(cell->building_types[p].words[0], cell->building_types[p].words[1], race, sum);
         }
     }
     if (sum < kDangerous) {
@@ -260,8 +260,8 @@ void SetUpSafety(test::Rng& rng, CGameData* world, SafetyBuffers& b) {
     b.land.cells = b.cells.data();
     for (AiGridCell& cell : b.cells) {
         for (auto& bits : cell.building_types) {
-            bits[0] = rng.Chance(1, 3) ? 0 : rng.Next32() & rng.Next32();
-            bits[1] = rng.Chance(1, 3) ? 0 : rng.Next32() & rng.Next32();
+            bits.words[0] = rng.Chance(1, 3) ? 0 : rng.Next32() & rng.Next32();
+            bits.words[1] = rng.Chance(1, 3) ? 0 : rng.Next32() & rng.Next32();
         }
     }
     rng.Fill(&b.setup, sizeof(b.setup));
@@ -378,15 +378,15 @@ void __fastcall WrongCheck(SafetyAgent* self, void* edx) {
     std::vector<std::uint32_t> saved;
     for (std::uint32_t k = 0; k < land.width * land.height; ++k) {
         for (auto& bits : land.cells[k].building_types) {
-            saved.push_back(bits[0]);
-            bits[0] &= ~(1u << Value(BuildingType::Castle));
+            saved.push_back(bits.words[0]);
+            bits.words[0] &= ~(1u << Value(BuildingType::Castle));
         }
     }
     T_SAFETY_AGENT_CheckNextGridCell(self, edx);
     std::size_t n = 0;
     for (std::uint32_t k = 0; k < land.width * land.height; ++k) {
         for (auto& bits : land.cells[k].building_types) {
-            bits[0] = saved[n++];
+            bits.words[0] = saved[n++];
         }
     }
 }

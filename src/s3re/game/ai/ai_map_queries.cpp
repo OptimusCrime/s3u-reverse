@@ -330,7 +330,7 @@ std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const s
         const layout::Building* building = ai::BuildingOf(id, &error);
         if (building != nullptr && building->owner == *player && building->buildup != 0) {
             const std::uint32_t number = id;
-            if (*area == static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&number)))) {
+            if (*area == static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number)))) {
                 ++count;
             }
         }

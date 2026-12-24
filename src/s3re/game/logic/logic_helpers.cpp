@@ -84,14 +84,14 @@ Tile& TileNear(CGameData* world, std::uint32_t centre, std::int32_t delta) {
 
 }  // namespace
 
-std::uint32_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
+std::uint16_t __fastcall CGraphicsData_SequenceFrameCount(gfx::CGraphicsData* self, void* edx, std::uint32_t id);
 
 using PositionFn = std::uint32_t(__fastcall*)(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 
 void __fastcall CGameData_WearPath(CGameData* world, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall CGameData_QueueMarkedTileWithRoom(CGameData* world, void* edx, std::uint32_t x,
                                                                   std::uint32_t y);
-std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 void __fastcall CLogicThread_RemoveSettlerFromGroups(void* self, void* edx, std::uint32_t settler,
                                                      std::uint32_t group);
@@ -168,15 +168,14 @@ S3RE_HOOK(0x0050e2c0, CGameData_SetSettlerAnimation, SettlerAnimationFn, Origina
 
 // Purpose: Gives a settler the animation of a kind of activity for its race
 // (graphics id and frame count, probably walking, carrying, working...).
-std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* /*edx*/, std::uint32_t settler,
+void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* /*edx*/, std::uint32_t settler,
                                                        std::uint32_t kind) {
     Settler& record = world->settlers[settler];
     const std::uint32_t entry = record.race + kind * kRaces;  // one id per kind and race
     // The animation id goes into the dword +0x8 (Settler::direction).
     record.animation = g_settlerAnimations[entry];
-    const std::uint32_t frames = CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[entry]) - 1;
-    record.counter = static_cast<std::uint16_t>(frames);
-    return frames;
+    record.counter =
+        static_cast<std::uint16_t>(CGraphicsData_SequenceFrameCount(g_gfxData.get(), nullptr, g_settlerAnimations[entry]) - 1);
 }
 
 using RemoveFromGroupsFn = decltype(&CLogicThread_RemoveSettlerFromGroups);
@@ -292,21 +291,20 @@ void CompareSetSettlerAnimation(test::Context& ctx, SettlerAnimationFn candidate
         const std::uint32_t race = ctx.rng().Below(4);
         const std::uint32_t kind = ctx.rng().Below(40);
         worlds.Both([&](CGameData* w) { w->settlers[settler].race = static_cast<std::uint8_t>(race); });
+        expected = actual = 0;
         if (!gfx.PrepareSprite(ctx, g_settlerAnimations[kind * 4 + race])) {
-            expected = actual = 0;
             return;  // not a graphics id (the table holds other data there)
         }
-        expected = Original_CGameData_SetSettlerAnimation(worlds.original(), nullptr, settler, kind);
-        actual = candidate(worlds.ours(), nullptr, settler, kind);
+        Original_CGameData_SetSettlerAnimation(worlds.original(), nullptr, settler, kind);
+        candidate(worlds.ours(), nullptr, settler, kind);
     });
 }
 
 // Wrong: stores the frame count without the -1.
-std::uint32_t __fastcall WrongSetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+void __fastcall WrongSetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                   std::uint32_t kind) {
-    const std::uint32_t result = CGameData_SetSettlerAnimation(world, edx, settler, kind);
+    CGameData_SetSettlerAnimation(world, edx, settler, kind);
     ++world->settlers[settler].counter;
-    return result;
 }
 
 void CompareRemoveFromGroups(test::Context& ctx, RemoveFromGroupsFn candidate, int cases) {

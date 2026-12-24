@@ -95,7 +95,7 @@ std::uint32_t __fastcall AI_HasBuildingNear(std::uint32_t type, std::uint32_t x,
 std::uint32_t __fastcall AI_CEvaLand_HasBuildingTypeNear(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y, std::uint32_t type, std::uint32_t radius);  // below
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 std::uint32_t __fastcall AI_IsAllowedBeforeBasicEconomy(std::uint32_t type, std::uint32_t edx);  // ai/ai_request_execute.cpp
-std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
+std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
 s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 
@@ -388,9 +388,9 @@ void OrderAtMilitary(const BuildOrderRule& rule, MapWorkerAgent* self) {
     if (!PassesAll(rule, Site{0, 0})) {
         return;
     }
-    const std::uint32_t id =
+    const std::uint16_t id =
         S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(self->residence_cursor, g_aiPlayerNumber);
-    self->residence_cursor = static_cast<std::uint16_t>(id);
+    self->residence_cursor = id;
     using BuildingFn = const layout::Building*(__fastcall*)(std::uint32_t id);
     const layout::Building* building = S3RE_CALL(kBuildingIfUsed, AI_BuildingIfUsed_58e1c0)(id);
     if (building == nullptr) {
@@ -441,7 +441,7 @@ bool CellHasType(AiLandEvaluation* land, std::int16_t cellX, std::int16_t cellY,
         return false;
     }
     AiGridCell* cell = land->GridCell(cellX, cellY);
-    std::uint32_t* bits = cell->building_types[g_aiPlayerNumber];
+    std::uint32_t* bits = cell->building_types[g_aiPlayerNumber].words;
     if (type >= kBuildingTypeCount) {
         S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);
     }
@@ -897,7 +897,7 @@ void CompareHasBuildingTypeNear(test::Context& ctx, HasTypeNearFn candidate, int
         land.cells = cells.data();
         const std::uint32_t type = rng.Below(57) | (rng.Chance(1, 5) ? rng.Next32() & 0xffff0000u : 0);
         for (AiGridCell& cell : cells) {
-            std::uint32_t* bits = cell.building_types[g_aiPlayerNumber];
+            std::uint32_t* bits = cell.building_types[g_aiPlayerNumber].words;
             bits[0] = rng.Chance(1, 50) ? rng.Next32() : 0;
             bits[1] = rng.Chance(1, 50) ? rng.Next32() : 0;
             if (rng.Chance(1, 15)) {  // (about 14 % of the cases find one; at 1 in 30 it was 10.2 %, on the check below)

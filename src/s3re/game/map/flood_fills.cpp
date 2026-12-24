@@ -429,8 +429,7 @@ S3RE_HOOK(0x0051ca00, CGameData_MergeTileByte10Regions, decltype(&CGameData_Merg
 
 // Purpose: After something changed near a tile, gives region numbers to the nearby tiles that should have
 // one now (no blocked tile or mountain within two steps) but don't yet.
-std::uint32_t __fastcall CGameData_AssignWord16RegionsAround(CGameData* world, void*, std::uint32_t x,
-                                                              std::uint32_t y) {
+void __fastcall CGameData_AssignWord16RegionsAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     constexpr std::uint32_t kEntries = kTwoRingEntries;
     for (std::uint32_t k = 0; k < kEntries; ++k) {
         const std::uint32_t size = MapSize(world);
@@ -455,8 +454,8 @@ std::uint32_t __fastcall CGameData_AssignWord16RegionsAround(CGameData* world, v
             CGameData_MergeTileWord16Regions(world, nullptr, nx, ny);
         }
     }
-    // EAX: the loop's table pointer, &offsets[19].dy.
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&world->offsets[kEntries].dy));
+    // The original leaves the loop's table pointer in EAX; its only caller, UnblockTile 0x51b770, passes it
+    // on, and none of UnblockTile's reads it.
 }
 
 S3RE_HOOK(0x0051c0f0, CGameData_AssignWord16RegionsAround, decltype(&CGameData_AssignWord16RegionsAround), Original_CGameData_AssignWord16RegionsAround,
@@ -1106,15 +1105,8 @@ S3RE_TEST(CGameData_FloodAssignMarkedTiles_ComparisonDetectsWrongImplementation)
 
 namespace {
 
-std::uint32_t RelativeToWorld(std::uint32_t value, CGameData* world) {
-    if (value == 0) {  // a function that returns nothing (test::AnyFunction)
-        return 0;
-    }
-    return value - static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(world));
-}
-
 // Wrong: ignores the terrain check.
-std::uint32_t __fastcall WrongAssignWord16RegionsAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
+void __fastcall WrongAssignWord16RegionsAround(CGameData* world, void*, std::uint32_t x, std::uint32_t y) {
     for (std::uint32_t k = 0; k < 19; ++k) {
         const std::uint32_t size = MapSize(world);
         const std::uint32_t nx = OffsetNeighbourX(world, x, k);
@@ -1134,10 +1126,9 @@ std::uint32_t __fastcall WrongAssignWord16RegionsAround(CGameData* world, void*,
             CGameData_MergeTileWord16Regions(world, nullptr, nx, ny);
         }
     }
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&world->offsets[19].dy));
 }
 
-void CompareAssignRegions(test::Context& ctx, MergeFn candidate, int cases) {
+void CompareAssignRegions(test::Context& ctx, decltype(&CGameData_AssignWord16RegionsAround) candidate, int cases) {
     test::WorldPair worlds(ctx, kMergeTestWorld);
     SetUpNeighbourOffsets(worlds);
     // Entries 7..18: the second ring (any order).
@@ -1170,10 +1161,9 @@ void CompareAssignRegions(test::Context& ctx, MergeFn candidate, int cases) {
             }
         }
         SetUpIds(ctx, worlds, RegionField::kWord16);
-        const std::uint32_t expected =
-            RelativeToWorld(Original_CGameData_AssignWord16RegionsAround(worlds.original(), nullptr, x, y), worlds.original());
-        const std::uint32_t actual = RelativeToWorld(candidate(worlds.ours(), nullptr, x, y), worlds.ours());
-        if (!S3RE_EXPECT_EQ(expected, actual) || ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx))) {
+        Original_CGameData_AssignWord16RegionsAround(worlds.original(), nullptr, x, y);
+        candidate(worlds.ours(), nullptr, x, y);
+        if ((i % 32 == 31 || i == cases - 1) && !worlds.Checkpoint(ctx)) {
             ctx.Fail(__FILE__, __LINE__, "  case %d (or one of the 31 before it): (%u, %u) map %u", i, x, y, size);
             return;
         }

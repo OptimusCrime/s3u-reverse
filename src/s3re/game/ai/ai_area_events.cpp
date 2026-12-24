@@ -114,7 +114,7 @@ void __fastcall AI_SendSetAreaCondition(const void* player, const void* area, co
 std::uint32_t __fastcall AI_AreaGoodsAmount(const std::uint8_t* goods, const std::uint16_t* area);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_CountSitesInArea(const std::uint8_t* player, const std::uint16_t* area);  // ai/ai_map_queries.cpp
 ai::AiAreaNode** __fastcall AI_AreaList_insert(ai::AiList* self, void*, ai::AiAreaNode** out, ai::AiAreaNode* where, const ai::AiArea* value);  // ai/ai_area_records.cpp
-std::uint32_t __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
+void __fastcall AI_CountNodeBuildingsByType(const std::uint16_t* player, const std::uint16_t* area);  // ai/ai_site_queries.cpp
 std::uint32_t __fastcall AI_CheckBasicEconomy(const std::uint16_t* player, void*, ai::AiAreaNode* data);  // ai/ai_site_queries.cpp
 void __fastcall AI_CEvaLand_Area_Destruct(ai::AiArea* self, void*);  // ai/ai_area_records.cpp
 s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
@@ -402,9 +402,9 @@ void InitRecordFields(AiArea& record, std::uint32_t area) {
 void SetUpNewNode(AiArea& value, std::uint32_t* area, std::uint32_t* player) {
     const auto playerByte = static_cast<std::uint8_t>(*player);
     using CountSitesFn = std::uint32_t(__fastcall*)(const std::uint8_t* player, const void* area);
-    value.sites = static_cast<std::uint16_t>(S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerByte, ai::LowWord(area)));
+    value.sites = static_cast<std::uint16_t>(S3RE_CALL(kCountSitesInArea, AI_CountSitesInArea)(&playerByte, ai::LowWord(*area)));
     using FoodFn = void(__fastcall*)(const void* player, const void* area);
-    S3RE_CALL(kFoodForMines, COMP_FoodForMinesOptimum)(ai::LowWord(player), ai::LowWord(area));
+    S3RE_CALL(kFoodForMines, COMP_FoodForMinesOptimum)(ai::LowWord(*player), ai::LowWord(*area));
     for (std::uint32_t type = 0; type < kBuildingTypeCount; ++type) {
         if (kSiteTreeOfType[type] >= 0) {
             value.site_tree_of_type[type] = &value.site_trees[kSiteTreeOfType[type]];
@@ -435,11 +435,11 @@ void __fastcall AI_CEvaLand_AddArea(AiLandEvaluation* self, void* /*edx*/, std::
     AiAreaNode* inserted;
     S3RE_CALL(kAreaListInsert, AI_AreaList_insert)(&list, nullptr, &inserted, list.head, record);
     using CountFn = std::uint32_t(__fastcall*)(const void* player, const void* area);
-    S3RE_CALL(kCountNodeBuildings, AI_CountNodeBuildingsByType)(ai::LowWord(&player), ai::LowWord(&area));
+    S3RE_CALL(kCountNodeBuildings, AI_CountNodeBuildingsByType)(ai::LowWord(player), ai::LowWord(area));
 
     // The new node is the list's last (re-read from the list).
     AiAreaNode* node = self->lists[player & 0xffff].head->prev;
-    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), nullptr, node) == 0) {
+    if (S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(player), nullptr, node) == 0) {
         node->value.candidate_values[Value(B::IronSmelter)] = kIronCountdown;
         node->value.candidate_values[Value(B::CoalMine)] = kCoalMineCountdown;
         node->value.candidate_values[Value(B::IronMine)] = kIronCountdown;
@@ -503,7 +503,7 @@ AiGridCell* GridCellOfTile(AiLandEvaluation* land, std::uint32_t x, std::uint32_
 // The cell's std::bitset<57> of the player's building types; a type above
 // 56 throws std::out_of_range (_Xran 0x559550, called with the bitset).
 std::uint32_t& BuildingTypeWord(AiGridCell* cell, std::uint32_t player, std::uint32_t type) {
-    std::uint32_t* bits = &cell->building_types[0][0] + 2 * player;  // (player not range-checked)
+    std::uint32_t* bits = (&cell->building_types[0])[player].words;  // (player not range-checked)
     if (type >= kBuildingTypeCount) {
         S3RE_CALL(kBitsetXran, msvc6::Bitset_Xran)(bits, nullptr);
     }
@@ -512,7 +512,7 @@ std::uint32_t& BuildingTypeWord(AiGridCell* cell, std::uint32_t player, std::uin
 
 std::uint32_t BuildingAreaOf(const std::uint32_t* building) {
     using Fn = std::uint32_t(__fastcall*)(const void* building);
-    return S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(building));
+    return S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(*building));
 }
 
 AiAreaNode* FindAreaNode(AiList& list, std::uint16_t area) {
@@ -547,12 +547,12 @@ void DestroyBuilding(std::uint32_t id, std::uint8_t owner) {
 void EnsureGoodsSupply(Good goods, std::uint8_t owner, const std::uint32_t* area) {
     const auto kind = static_cast<std::uint8_t>(Value(goods));
     using Fn = std::uint32_t(__fastcall*)(const void* goods, const void* player, const void* area);
-    S3RE_CALL(kEnsureGoodsSupply, AI_EnsureGoodsSupply)(&kind, &owner, ai::LowWord(area));
+    S3RE_CALL(kEnsureGoodsSupply, AI_EnsureGoodsSupply)(&kind, &owner, ai::LowWord(*area));
 }
 
 std::uint32_t AreaPopulation(const std::uint32_t* area) {
     using Fn = std::uint32_t(__fastcall*)(const void* area);
-    return S3RE_CALL(kAreaPopulation, AI_AreaPopulation)(ai::LowWord(area));
+    return S3RE_CALL(kAreaPopulation, AI_AreaPopulation)(ai::LowWord(*area));
 }
 
 void RemoveArea(AiLandEvaluation* land, std::uint32_t area, std::uint32_t player) {
@@ -649,7 +649,7 @@ void OnAreaChanged(AiLandEvaluation* self, std::uint32_t area) {
         if (AreaPopulation(&area) != 0) {
             self->FillAreaSiteLists(&node->value, owner);
             using CountFn = std::uint32_t(__fastcall*)(const void* player, const void* area);
-            S3RE_CALL(kCountNodeBuildings, AI_CountNodeBuildingsByType)(ai::LowWord(&owner), ai::LowWord(&area));
+            S3RE_CALL(kCountNodeBuildings, AI_CountNodeBuildingsByType)(ai::LowWord(owner), ai::LowWord(area));
         } else {
             RemoveArea(self, area, owner);
         }

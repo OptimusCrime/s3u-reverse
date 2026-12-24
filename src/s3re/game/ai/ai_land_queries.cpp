@@ -94,7 +94,7 @@ using AmountOfKindFn = std::uint32_t(__fastcall*)(std::uint32_t x, std::uint32_t
 std::uint32_t __fastcall AI_ResourceAmountOfKindAt(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 std::uint32_t __fastcall AI_ResourceAmountNear(std::uint32_t x, std::uint32_t y, std::uint32_t kind);
 std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __fastcall AI_NextSparseMapOffset(std::int32_t* index, void* edx, std::int32_t* dx, std::int32_t* dy);
+void __fastcall AI_NextSparseMapOffset(std::int32_t* index, void* edx, std::int32_t* dx, std::int32_t* dy);
 
 S3RE_HOOK(0x00571f60, AI_ResourceAmountOfKindAt, decltype(&AI_ResourceAmountOfKindAt), Original_AI_ResourceAmountOfKindAt,
           AI_ResourceAmountOfKindAt);
@@ -159,18 +159,17 @@ std::uint32_t __fastcall AI_IsFarmLand(const std::uint8_t* player, const std::ui
 // Purpose: The next map offset of a search around a point that takes
 // fewer offsets the farther it gets, for the computer players' choice of
 // a random point near a settler.
-std::uint32_t __fastcall AI_NextSparseMapOffset(std::int32_t* index, void* /*edx*/, std::int32_t* dx,
+void __fastcall AI_NextSparseMapOffset(std::int32_t* index, void* /*edx*/, std::int32_t* dx,
                                                 std::int32_t* dy) {
     if (*index >= kSparseOffsets) {
         *dx = 0;
         *dy = 0;
-        return reinterpret_cast<std::uint32_t>(dx);
+        return;
     }
     *dx = g_aiMapWorld.get()->offsets[*index].dx;
     *dy = g_aiMapWorld.get()->offsets[*index].dy;  // index re-read: dx may alias it
     const std::int32_t current = *index;
     *index = current + current / kSparseGrowth;
-    return static_cast<std::uint32_t>(*index);
 }
 
 #if S3RE_WITH_TESTS
@@ -298,8 +297,8 @@ void CompareLandQueries(test::Context& ctx, const LandQueries& candidate, int ca
             std::int32_t* dyA = alias == 2 ? &outA[0] : &outA[2];
             std::int32_t* dxB = &outB[1];
             std::int32_t* dyB = alias == 2 ? &outB[0] : &outB[2];
-            ra = original.sparse(&outA[0], nullptr, dxA, dyA);
-            rb = candidate.sparse(&outB[0], nullptr, dxB, dyB);
+            original.sparse(&outA[0], nullptr, dxA, dyA);
+            candidate.sparse(&outB[0], nullptr, dxB, dyB);
             if (ra == reinterpret_cast<std::uint32_t>(dxA)) {  // the dx pointer
                 ra = 1;
                 rb = rb == reinterpret_cast<std::uint32_t>(dxB) ? 1 : 0;
@@ -342,14 +341,13 @@ std::uint32_t __fastcall WrongFarmLand(const std::uint8_t* player, const std::ui
     return AI_IsFarmLand(player, x, y);
 }
 
-std::uint32_t __fastcall WrongSparse(std::int32_t* index, void* edx, std::int32_t* dx, std::int32_t* dy) {
+void __fastcall WrongSparse(std::int32_t* index, void* edx, std::int32_t* dx, std::int32_t* dy) {
     // Wrong: rounds a negative growth down (an arithmetic shift).
     const std::int32_t start = *index;
-    const std::uint32_t result = AI_NextSparseMapOffset(index, edx, dx, dy);
+    AI_NextSparseMapOffset(index, edx, dx, dy);
     if (start < kSparseOffsets && *index == start + start / kSparseGrowth) {
         *index = start + (start >> 5);
     }
-    return result;
 }
 
 std::uint32_t __fastcall WrongAmountOfKind(std::uint32_t x, std::uint32_t y, std::uint32_t kind) {

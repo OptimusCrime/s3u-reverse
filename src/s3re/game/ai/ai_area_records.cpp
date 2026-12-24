@@ -66,6 +66,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
+#include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 #include "test/world_buffer.h"
@@ -76,11 +77,6 @@
 #include <cstring>
 #include <iterator>
 #include <vector>
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall EhVector_Construct(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*), void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
-}  // namespace s3re::msvc6
 
 namespace s3re::game {
 
@@ -99,18 +95,12 @@ constexpr std::uintptr_t kAreaCopy = 0x0055a440;               // CEvaLand::Area
 constexpr std::uintptr_t kAreaDestruct = 0x00556080;           // CEvaLand::Area::~Area
 constexpr std::uintptr_t kAreaConstruct = 0x0055a3d0;          // AreaList::_Construct (fastcall)
 constexpr std::uintptr_t kVectorConstructor = 0x0042c9d0;      // `vector constructor iterator' (stdcall)
-constexpr std::uintptr_t kEhVectorConstructor = 0x0061ff7f;    // CRT `eh vector constructor iterator' (stdcall)
-S3RE_CODE_CONSTANT std::uintptr_t kListConstruct = S3RE_CODE(0x00553e70, AI_AreaList_Construct_List);          // std::list<Area>::list (thiscall)
-S3RE_CODE_CONSTANT std::uintptr_t kListDestruct = S3RE_CODE(0x005591e0, AI_AreaList_Destruct);           // std::list<Area>::~list (thiscall)
-S3RE_CODE_CONSTANT std::uintptr_t kBitsetConstruct = S3RE_CODE(0x00559240, BuildingTypeBits_Construct);        // std::bitset<57>::bitset (thiscall)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;       // Win32::ThrowOutOfMemory (never returns)
 
 constexpr std::uint32_t kTilesPerCell = 64;
 constexpr std::int32_t kCellSide = 8;
 constexpr std::uint32_t kAcquireLine = 70;    // the line numbers of the out-of-memory texts
 constexpr std::uint32_t kGridLine = 141;
-
-using ThisFn = void(__fastcall*)(void* self, void* edx);
 
 void ThrowOutOfMemory(const GameText& text, std::uint32_t line) {
     S3RE_CALL(kThrowOutOfMemory, Win32_ThrowOutOfMemory)(text.c_str(), texts::kEvaLandSourceFile.c_str(), line);
@@ -149,7 +139,7 @@ AiLandEvaluation* __cdecl AI_CEvaLand_Acquire();
 AiLandEvaluation* __fastcall AI_CEvaLand_Construct(AiLandEvaluation* self, void* edx);
 void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* edx);
 void __stdcall VectorConstructorIterator(void* array, std::uint32_t size, std::int32_t count,
-                                         std::uintptr_t constructor);
+                                         msvc6::EhElementFn constructor);
 
 using AreaCopyFn = decltype(&AI_CEvaLand_Area_Copy);
 S3RE_HOOK(0x0055a440, AI_CEvaLand_Area_Copy, AreaCopyFn, Original_AI_CEvaLand_Area_Copy, AI_CEvaLand_Area_Copy);
@@ -176,7 +166,19 @@ using ListDestructFn = std::uint32_t(__fastcall*)(AiList* self, void* edx);
 
 AiAreaNode* __fastcall AI_AreaList_Construct_List(AiList* self, void* edx);
 void __fastcall AI_AreaList_Destruct(AiList* self, void* edx);
-std::uint32_t* __fastcall BuildingTypeBits_Construct(std::uint32_t* self, void* edx);
+BuildingTypeBits* __fastcall BuildingTypeBits_Construct(BuildingTypeBits* self, void* edx);
+
+namespace {
+
+// The elements' constructors and destructor as the array iterators take them.
+void __fastcall ConstructList(void* self, void* /*edx*/) { AI_AreaList_Construct_List(static_cast<AiList*>(self), nullptr); }
+void __fastcall DestroyList(void* self, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(self), nullptr); }
+void __fastcall ConstructBits(void* self, void* /*edx*/) { BuildingTypeBits_Construct(static_cast<BuildingTypeBits*>(self), nullptr); }
+S3RE_FOLDED(0x00553e70, AI_AreaList_Construct_List, ConstructList);  // std::list<Area>::list
+S3RE_FOLDED(0x005591e0, AI_AreaList_Destruct, DestroyList);          // std::list<Area>::~list
+S3RE_FOLDED(0x00559240, BuildingTypeBits_Construct, ConstructBits);  // std::bitset<57>::bitset
+
+}  // namespace
 
 using ListConstructFn = decltype(&AI_AreaList_Construct_List);
 S3RE_HOOK(0x00553e70, AI_AreaList_Construct_List, ListConstructFn, Original_AI_AreaList_Construct_List,
@@ -219,9 +221,9 @@ void __fastcall AI_AreaList_Destruct(AiList* self, void* /*edx*/) {
 
 // Purpose: Clears a grid cell's per-player set of building types
 // (std::bitset<57>'s constructor).
-std::uint32_t* __fastcall BuildingTypeBits_Construct(std::uint32_t* self, void* /*edx*/) {
-    self[1] = 0;
-    self[0] = 0;
+BuildingTypeBits* __fastcall BuildingTypeBits_Construct(BuildingTypeBits* self, void* /*edx*/) {
+    self->words[1] = 0;
+    self->words[0] = 0;
     return self;
 }
 
@@ -308,11 +310,8 @@ AiLandEvaluation* __cdecl AI_CEvaLand_Acquire() {
 // Purpose: Constructs the land evaluation object: its 20 per-player area
 // lists and the evaluated grid.
 AiLandEvaluation* __fastcall AI_CEvaLand_Construct(AiLandEvaluation* self, void* /*edx*/) {
-    using EhVectorFn = void(__stdcall*)(void* array, std::uint32_t size, std::uint32_t count, std::uintptr_t ctor,
-                                        std::uintptr_t dtor);
-    S3RE_CALL_AS(kEhVectorConstructor, msvc6::EhVector_Construct, EhVectorFn)(self->lists, sizeof(AiList),
-                                                       sizeof(self->lists) / sizeof(AiList), kListConstruct,
-                                                       kListDestruct);
+    msvc6::EhConstructObjects(self->lists, sizeof(AiList), static_cast<std::int32_t>(std::size(self->lists)),
+                              S3RE_CALL(0x00553e70, ConstructList), S3RE_CALL(0x005591e0, DestroyList));
     self->ResetGrid();
     self->Init();
     return self;
@@ -336,7 +335,7 @@ void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* /*edx*/) {
             AiGridCell& cell = cells[k];
             S3RE_CALL(kVectorConstructor, VectorConstructorIterator)(
                 cell.building_types, sizeof(cell.building_types[0]),
-                static_cast<std::int32_t>(std::size(cell.building_types)), kBitsetConstruct);
+                static_cast<std::int32_t>(std::size(cell.building_types)), S3RE_CALL(0x00559240, ConstructBits));
         }
     }
     self->cells = cells;
@@ -353,7 +352,7 @@ void __fastcall AI_CEvaLand_Init(AiLandEvaluation* self, void* /*edx*/) {
 // Purpose: Compiler helper: runs a constructor on every element of an
 // array (the land grid cells' bitsets).
 void __stdcall VectorConstructorIterator(void* array, std::uint32_t size, std::int32_t count,
-                                         std::uintptr_t constructor) {
+                                         msvc6::EhElementFn constructor) {
     auto* element = static_cast<std::uint8_t*>(array);
     // 0x42c9d4: dec / js on count, so INT_MIN counts as 0x80000000 elements.
     const auto last = static_cast<std::int32_t>(static_cast<std::uint32_t>(count) - 1);
@@ -361,7 +360,7 @@ void __stdcall VectorConstructorIterator(void* array, std::uint32_t size, std::i
         return;
     }
     for (std::uint32_t k = 0; k <= static_cast<std::uint32_t>(last); ++k) {
-        reinterpret_cast<ThisFn>(constructor)(element, nullptr);
+        constructor(element, nullptr);
         element += size;
     }
 }
@@ -744,9 +743,8 @@ void CompareVectorConstructor(test::Context& ctx, VectorConstructorFn ours) {
         for (std::uint32_t size : {1u, 3u, 8u}) {
             std::uint8_t a[128] = {};
             std::uint8_t b[128] = {};
-            Original_VectorConstructorIterator(a + 4, size, count,
-                                               reinterpret_cast<std::uintptr_t>(&CountingConstructor));
-            ours(b + 4, size, count, reinterpret_cast<std::uintptr_t>(&CountingConstructor));
+            Original_VectorConstructorIterator(a + 4, size, count, &CountingConstructor);
+            ours(b + 4, size, count, &CountingConstructor);
             if (!S3RE_EXPECT_MEM_EQ(a, b, sizeof(a))) {
                 ctx.Fail(__FILE__, __LINE__, "  count %d, size %u", count, size);
                 return;
@@ -755,7 +753,7 @@ void CompareVectorConstructor(test::Context& ctx, VectorConstructorFn ours) {
     }
 }
 
-void __stdcall WrongVectorConstructor(void* array, std::uint32_t size, std::int32_t count, std::uintptr_t ctor) {
+void __stdcall WrongVectorConstructor(void* array, std::uint32_t size, std::int32_t count, msvc6::EhElementFn ctor) {
     // Wrong: one element too few.
     VectorConstructorIterator(array, size, count - 1, ctor);
 }
@@ -819,12 +817,15 @@ void CompareListObjects(test::Context& ctx, const ListFns& ours, int cases) {
             same &= S3RE_EXPECT(list.unk0 == before && list.head == nullptr && list.count == 0);
             same &= S3RE_EXPECT_EQ(g_aiSiteTreeNilRefs.get(), refs);
         }
-        std::uint32_t bits[2][3];
-        rng.Fill(bits[0], sizeof(bits[0]));
-        std::memcpy(bits[1], bits[0], sizeof(bits[0]));
-        same &= S3RE_EXPECT_EQ(original.bits(bits[0], nullptr), &bits[0][0]);
-        same &= S3RE_EXPECT_EQ(ours.bits(bits[1], nullptr), &bits[1][0]);
-        same &= S3RE_EXPECT_MEM_EQ(bits[0], bits[1], sizeof(bits[0]));
+        struct {
+            ai::BuildingTypeBits bits;
+            std::uint32_t guard;
+        } bits[2];
+        rng.Fill(&bits[0], sizeof(bits[0]));
+        std::memcpy(&bits[1], &bits[0], sizeof(bits[0]));
+        same &= S3RE_EXPECT_EQ(original.bits(&bits[0].bits, nullptr), &bits[0].bits);
+        same &= S3RE_EXPECT_EQ(ours.bits(&bits[1].bits, nullptr), &bits[1].bits);
+        same &= S3RE_EXPECT_MEM_EQ(&bits[0], &bits[1], sizeof(bits[0]));
         msvc6::GameOperatorDelete(lists);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d", i);

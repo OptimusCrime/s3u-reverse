@@ -199,7 +199,7 @@ SELF_TEST += [
     # message from zeros instead of the bytes below its entry ESP, so byte 6
     # (the player the handler checks) and bytes 3 / 7 differ.
     Spec("WrongSendPrioritizeSite", 0x0058e510, "fastcall", [scratch(0), scratch(1)],
-         presets=prioritize_site_world, globals=prioritize_site_globals, callees=command_callees(())),
+         presets=prioritize_site_world, globals=prioritize_site_globals, callees=command_callees(()), eax_mask=0),
 ]
 
 SELF_TEST += [

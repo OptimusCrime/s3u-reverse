@@ -10,7 +10,7 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CMapFile_AddChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
+void __fastcall CMapFile_AddChunk(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
 void __fastcall CMapFile_Close(s3re::game::fileformats::CMapFile* self, void* edx);
 s3re::game::fileformats::CMapFile* __fastcall CMapFile_Construct(s3re::game::fileformats::CMapFile* self, void* edx, std::uint32_t rethrow);
 void __fastcall CMapFile_Destruct(s3re::game::fileformats::CMapFile* self, void* edx);
@@ -29,7 +29,7 @@ void __fastcall CMapFile_WriteChunkWithTail(s3re::game::fileformats::CMapFile* s
 
 namespace s3re::game::fileformats {
 
-__forceinline std::uint32_t CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data) {
+__forceinline void CMapFile::AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data) {
     return S3RE_CALL(0x004a63f0, s3re::game::CMapFile_AddChunk)(this, nullptr, type, subIndex, data);
 }
 __forceinline void CMapFile::Close() {

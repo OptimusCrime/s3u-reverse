@@ -71,7 +71,7 @@ struct CMapFile {
     std::uint32_t checksum;      // +0x130 stored checksum (read mode) or the one written
 
     // <generated methods: python tools/class_methods.py gen>
-    std::uint32_t AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
+    void AddChunk(std::uint32_t type, std::uint32_t subIndex, const s3re::game::fileformats::ChunkHeader* data);
     void Close();
     s3re::game::fileformats::CMapFile* Construct(std::uint32_t rethrow);
     void Destruct();

@@ -99,7 +99,7 @@ struct Position {
     std::uint16_t x, y;
 };
 
-const void* PlayerNumber() { return &g_aiPlayerNumber.get(); }
+const std::uint8_t* PlayerNumber() { return &g_aiPlayerNumber.get(); }
 
 void Reevaluate(const Position& at) {
     g_aiLandEvaluation->ReevaluateAroundTile(at.x, at.y);
@@ -136,11 +136,11 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
     at = Position{building->x, building->y};
     const std::uint32_t area = S3RE_CALL(kBuildingRecordArea, AI_BuildingRecordArea)(building);
     const std::uint8_t goods = woodcutter ? kLogs : kStones;
-    if (S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, ai::LowWord(&area)) > kPlentyInStock) {
+    if (S3RE_CALL(kAreaGoodsAmount, AI_AreaGoodsAmount)(&goods, ai::LowWord(area)) > kPlentyInStock) {
         if (FindNearOwnFields(woodcutter, at) != 0) {
             const std::uint8_t type = woodcutter ? Value(BuildingType::Woodcutter) : Value(BuildingType::Stonecutter);
             const std::uint32_t taken =
-                S3RE_CALL(kHasSameTypeWorkAreaNear, AI_HasSameTypeWorkAreaNear)(id, &type, ai::LowByte(PlayerNumber()), &at.x, &at.y);
+                S3RE_CALL(kHasSameTypeWorkAreaNear, AI_HasSameTypeWorkAreaNear)(id, &type, PlayerNumber(), &at.x, &at.y);
             if ((taken & 0xff) == 0) {  // (the original tests AL)
                 SendWorkArea(id, at);
                 return;
@@ -155,7 +155,7 @@ void CheckCutter(const layout::Building* building, std::uint32_t id, bool woodcu
         return;
     }
     if (woodcutter) {
-        if (S3RE_CALL(kIsFarmLand, AI_IsFarmLand)(ai::LowByte(PlayerNumber()), &at.x, &at.y) == 0) {
+        if (S3RE_CALL(kIsFarmLand, AI_IsFarmLand)(PlayerNumber(), &at.x, &at.y) == 0) {
             return;
         }
         if (S3RE_CALL(kHasBuildingNear, AI_HasBuildingNear)(Value(BuildingType::Forester), at.x, at.y, kForesterDistance,
@@ -222,7 +222,7 @@ void CentrumCheckAgent::Run() {
         case Value(B::GemMine): {
             const std::uint32_t building16 = id;
             const auto percent = static_cast<std::int32_t>(
-                S3RE_CALL(kMineSuccessPercent, AI_MineSuccessPercent)(ai::LowWord(&building16)));
+                S3RE_CALL(kMineSuccessPercent, AI_MineSuccessPercent)(ai::LowWord(building16)));
             if (percent > 0 && percent <= kWorstMinePercent) {
                 Destroy(id);
             }

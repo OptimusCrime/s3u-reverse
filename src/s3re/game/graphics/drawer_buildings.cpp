@@ -342,7 +342,7 @@ void QueueSequences(const Drawing& d, std::uint32_t sequence, int shift, const s
     for (std::uint32_t i = 0; i < d.cell->sequences; ++i) {
         const std::uint32_t phase = d.PositionPhase(shift, offset);
         const std::uint32_t frames =
-            d.self->graphics->SequenceFrameCount(sequence) & 0xffff;
+            d.self->graphics->SequenceFrameCount(sequence);
         gfx::SequenceFrame slot;
         gfx::SequenceFrame frame = *d.self->graphics->GetSequenceFrame(&slot, sequence, phase % frames);
         gfx::GfxDword out{};

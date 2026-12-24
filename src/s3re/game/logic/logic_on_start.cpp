@@ -395,10 +395,11 @@ void ReadMapPlayers(CLogicThread* self, DirkPlayer* setup, std::uint32_t* slotTo
         PlayerOf(self->world, i).race = race;
         CGameData* world = self->world;
         world->player_races[i] = world->players[i].race;
-        std::uint32_t slot = 0;  // (written by SavedValues)
+        std::uint32_t slot = 0, startX = 0, startY = 0;  // (written by SavedValues)
         Player& player = PlayerOf(self->world, i);
-        setup->SavedValues(&slot, reinterpret_cast<std::uint32_t*>(&player.start_x),
-                           reinterpret_cast<std::uint32_t*>(&player.start_y));
+        setup->SavedValues(&slot, &startX, &startY);
+        player.start_x = static_cast<std::int32_t>(startX);
+        player.start_y = static_cast<std::int32_t>(startY);
         if (slot < kStartSlots) {
             slotToPlayer[slot] = i;
         }

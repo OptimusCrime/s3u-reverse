@@ -170,7 +170,7 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         S3RE_CALL(kDiscountExploited, AI_DiscountExploitedResources)(ecx);
         const std::uint32_t area = WordSlot(self->area);
         const std::uint32_t player = WordSlot(self->player);
-        S3RE_CALL(kSetForestersWorking, AI_SetForestersWorking)(ai::LowWord(&area), ai::LowWord(&player));
+        S3RE_CALL(kSetForestersWorking, AI_SetForestersWorking)(ai::LowWord(area), ai::LowWord(player));
         return;
     }
     self->UpdateBlackboard();
@@ -181,9 +181,9 @@ void __fastcall CComputerPlayer_Step(ComputerPlayer* self, void* /*edx*/) {
         self->timer27c = static_cast<std::uint16_t>(self->player + kEconomyStart);
         const std::uint32_t player = WordSlot(self->player);
         const std::uint32_t area = WordSlot(self->area);
-        S3RE_CALL(kOrderMissingTools, AI_OrderMissingTools)(ai::LowWord(&player), ai::LowWord(&area));
-        S3RE_CALL(kFoodForMines, COMP_FoodForMines)(ai::LowWord(&player), ai::LowWord(&area));
-        S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(&player), nullptr, self->data);
+        S3RE_CALL(kOrderMissingTools, AI_OrderMissingTools)(ai::LowWord(player), ai::LowWord(area));
+        S3RE_CALL(kFoodForMines, COMP_FoodForMines)(ai::LowWord(player), ai::LowWord(area));
+        S3RE_CALL(kCheckBasicEconomy, AI_CheckBasicEconomy)(ai::LowWord(player), nullptr, self->data);
     }
     self->RaiseBuildPriorities();
     ++self->data->value.steps_since_expansion;

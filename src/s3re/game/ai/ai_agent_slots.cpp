@@ -53,14 +53,9 @@ constexpr std::uintptr_t kActivateNoteOf = 0x005515c0;  // CComputerPlayer::Acti
 constexpr std::uintptr_t kAgentDestructor = 0x0056fac0; // BLACK_BOARD_AGENT::~BLACK_BOARD_AGENT
 
 // GetNoteTypes: one type.
-std::uint32_t WriteOneType(std::uint16_t* types, NoteType type) {
+std::uint16_t WriteOneType(std::uint16_t* types, NoteType type) {
     *types = Value(type);
     return 1;
-}
-
-// What the originals leave in EAX: the count in AX, the pointer's upper half.
-std::uint32_t CountInAx(const std::uint16_t* types, std::uint32_t count) {
-    return (reinterpret_cast<std::uint32_t>(types) & 0xffff0000u) | count;
 }
 
 // A request agent takes a note: it becomes the note's handler, the note is
@@ -72,18 +67,18 @@ std::uint32_t TakeAsHandler(const BlackBoardAgent& agent, BlackBoardNote* note) 
 
 }  // namespace
 
-using TypesFn = std::uint32_t(__fastcall*)(ai::BlackBoardAgent* self, void* edx, std::uint16_t* types);
+using TypesFn = std::uint16_t(__fastcall*)(ai::BlackBoardAgent* self, void* edx, std::uint16_t* types);
 using ArgFn = std::uint32_t(__fastcall*)(ai::BlackBoardAgent* self, void* edx, std::uint32_t arg);
 
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* edx, std::uint16_t* types);
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* edx, std::uint16_t* types);
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* edx, std::uint16_t* types);
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* edx, std::uint16_t* types);
+std::uint16_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* edx, std::uint16_t* types);
+std::uint16_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* edx, std::uint16_t* types);
+std::uint16_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* edx, std::uint16_t* types);
+std::uint16_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* edx, std::uint16_t* types);
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void* edx, BlackBoardNote* note);
 std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self, void* edx, std::uint32_t arg);
 void __fastcall BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* edx);
-std::uint32_t __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
-std::uint32_t __fastcall BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
+ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
+ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* edx, std::uint32_t flags);
 
 S3RE_HOOK(0x005654c0, T_DO_BUILD_HOUSE_AGENT_GetNoteTypes, decltype(&T_DO_BUILD_HOUSE_AGENT_GetNoteTypes), Original_T_DO_BUILD_HOUSE_AGENT_GetNoteTypes,
           T_DO_BUILD_HOUSE_AGENT_GetNoteTypes);
@@ -125,10 +120,10 @@ std::uint32_t BlackBoardAgent::Execute(BlackBoardNote* /*note*/) { return 0; }
 void BlackBoardAgent::Unknown11(std::uint32_t /*value*/) {}
 void BlackBoardAgent::Unknown12(std::uint32_t /*value*/) {}
 
-std::uint32_t DoBuildHouseAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::DoBuildHouse); }
-std::uint32_t HouseGroundRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::HouseGroundRequest); }
-std::uint32_t HouseRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::HouseRequest); }
-std::uint32_t LocalWareRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::LocalWareRequest); }
+std::uint16_t DoBuildHouseAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::DoBuildHouse); }
+std::uint16_t HouseGroundRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::HouseGroundRequest); }
+std::uint16_t HouseRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::HouseRequest); }
+std::uint16_t LocalWareRequestAgent::GetNoteTypes(std::uint16_t* types) { return WriteOneType(types, NoteType::LocalWareRequest); }
 
 std::uint32_t HouseGroundRequestAgent::TakeNote(BlackBoardNote* note) { return TakeAsHandler(*this, note); }
 std::uint32_t LocalWareRequestAgent::TakeNote(BlackBoardNote* note) { return TakeAsHandler(*this, note); }
@@ -142,25 +137,25 @@ void EconomyAgent::Unknown11(std::uint32_t value) {
 
 // Purpose: Tells the computer player which notes the build agent handles
 // (T_DO_BUILD_HOUSE_NOTE).
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* /*edx*/, std::uint16_t* types) {
-    return CountInAx(types, self->DoBuildHouseAgent::GetNoteTypes(types));
+std::uint16_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(ai::DoBuildHouseAgent* self, void* /*edx*/, std::uint16_t* types) {
+    return self->DoBuildHouseAgent::GetNoteTypes(types);
 }
 
 // Purpose: The same for the ground request agent (HOUSE_GROUND_REQUEST_NOTE).
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* /*edx*/,
+std::uint16_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(ai::HouseGroundRequestAgent* self, void* /*edx*/,
                                                                  std::uint16_t* types) {
-    return CountInAx(types, self->HouseGroundRequestAgent::GetNoteTypes(types));
+    return self->HouseGroundRequestAgent::GetNoteTypes(types);
 }
 
 // Purpose: The same for the house request agent (HOUSE_REQUEST_NOTE).
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* /*edx*/, std::uint16_t* types) {
-    return CountInAx(types, self->HouseRequestAgent::GetNoteTypes(types));
+std::uint16_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(ai::HouseRequestAgent* self, void* /*edx*/, std::uint16_t* types) {
+    return self->HouseRequestAgent::GetNoteTypes(types);
 }
 
 // Purpose: The same for the local ware request agent (LOCAL_WARE_REQUEST_NOTE).
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* /*edx*/,
+std::uint16_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(ai::LocalWareRequestAgent* self, void* /*edx*/,
                                                                std::uint16_t* types) {
-    return CountInAx(types, self->LocalWareRequestAgent::GetNoteTypes(types));
+    return self->LocalWareRequestAgent::GetNoteTypes(types);
 }
 
 // Purpose: A request agent takes a new note: records itself as the note's
@@ -184,22 +179,22 @@ void __fastcall BLACK_BOARD_AGENT_Destructor(ai::BlackBoardAgent* self, void* /*
 }
 
 // Purpose: "Delete this agent" of the ten derived agents.
-std::uint32_t __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/,
+ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/,
                                                                       std::uint32_t flags) {
     S3RE_CALL(kAgentDestructor, BLACK_BOARD_AGENT_Destructor)(self, nullptr);
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 // Purpose: "Delete this agent" of the base class itself.
-std::uint32_t __fastcall BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t flags) {
+ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_DeletingDestructor(ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t flags) {
     self->BlackBoardAgent::~BlackBoardAgent();
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 #if S3RE_WITH_TESTS
@@ -237,8 +232,8 @@ SlotFunctions OriginalSlots() {
             Original_HOUSE_GROUND_REQUEST_AGENT_TakeNote,
             test::AnyFunction(Original_T_ECONOMY_AGENT_vf11),
             Original_BLACK_BOARD_AGENT_Destructor,
-            Original_BLACK_BOARD_AGENT_SubclassDeletingDestructor,
-            Original_BLACK_BOARD_AGENT_DeletingDestructor};
+            test::AnyFunction(Original_BLACK_BOARD_AGENT_SubclassDeletingDestructor),
+            test::AnyFunction(Original_BLACK_BOARD_AGENT_DeletingDestructor)};
 }
 
 SlotFunctions OurSlots() {
@@ -249,8 +244,8 @@ SlotFunctions OurSlots() {
             &HOUSE_GROUND_REQUEST_AGENT_TakeNote,
             test::AnyFunction(&T_ECONOMY_AGENT_vf11),
             &BLACK_BOARD_AGENT_Destructor,
-            &BLACK_BOARD_AGENT_SubclassDeletingDestructor,
-            &BLACK_BOARD_AGENT_DeletingDestructor};
+            test::AnyFunction(&BLACK_BOARD_AGENT_SubclassDeletingDestructor),
+            test::AnyFunction(&BLACK_BOARD_AGENT_DeletingDestructor)};
 }
 
 void CompareSlots(test::Context& ctx, const SlotFunctions& candidate, int cases) {
@@ -304,13 +299,9 @@ void CompareSlots(test::Context& ctx, const SlotFunctions& candidate, int cases)
             continue;
         }
         log = &logA;
-        std::uint32_t ra = run(original, a);
+        const std::uint32_t ra = run(original, a);
         log = &logB;
-        std::uint32_t rb = run(candidate, b);
-        if (op <= 3) {  // the pointer's upper half
-            ra -= reinterpret_cast<std::uint32_t>(a) & 0xffff0000u;
-            rb -= reinterpret_cast<std::uint32_t>(b) & 0xffff0000u;
-        }
+        const std::uint32_t rb = run(candidate, b);
         for (StubCall& call : logA) {  // the buffers' addresses differ
             call.arg -= call.arg >= reinterpret_cast<std::uint32_t>(a) &&
                                 call.arg < reinterpret_cast<std::uint32_t>(a) + kBytes
@@ -334,17 +325,17 @@ void CompareSlots(test::Context& ctx, const SlotFunctions& candidate, int cases)
     g_aiPlayer = savedPlayer;
 }
 
-std::uint32_t __fastcall WrongTypes(BlackBoardAgent* /*self*/, void* /*edx*/, std::uint16_t* types) {
+std::uint16_t __fastcall WrongTypes(BlackBoardAgent* /*self*/, void* /*edx*/, std::uint16_t* types) {
     // Wrong: the house request's type.
-    return CountInAx(types, WriteOneType(types, NoteType::HouseRequest));
+    return WriteOneType(types, NoteType::HouseRequest);
 }
 
-std::uint32_t __fastcall WrongBaseDelete(BlackBoardAgent* self, void* /*edx*/, std::uint32_t flags) {
+BlackBoardAgent* __fastcall WrongBaseDelete(BlackBoardAgent* self, void* /*edx*/, std::uint32_t flags) {
     // Wrong: keeps the subclass vtable.
     if ((flags & 1) != 0) {
         msvc6::GameOperatorDelete(self);
     }
-    return reinterpret_cast<std::uint32_t>(self);
+    return self;
 }
 
 }  // namespace
@@ -357,7 +348,7 @@ S3RE_TEST(AiAgentSlots_ComparisonDetectsWrongImplementation) {
     SlotFunctions wrong = OurSlots();
     wrong.types[0] = &WrongTypes;
     SlotFunctions wrong2 = OurSlots();
-    wrong2.baseDelete = &WrongBaseDelete;
+    wrong2.baseDelete = test::AnyFunction(&WrongBaseDelete);
     for (const SlotFunctions& w : {wrong, wrong2}) {
         test::Context quiet(ctx.name(), 1, /*quiet=*/true);
         CompareSlots(quiet, w, 3000);

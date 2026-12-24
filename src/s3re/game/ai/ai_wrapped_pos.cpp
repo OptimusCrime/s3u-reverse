@@ -97,13 +97,12 @@ void StepDown(std::int16_t& value, std::uint16_t size) {
     }
 }
 
-// |delta| of one axis, folded at half the size (0x5971f2..0x597218); `high`
-// is the upper half the original's register holds for the folded value.
-std::uint32_t FoldedDelta(std::int16_t delta, std::uint16_t size, std::uint32_t high) {
+// |delta| of one axis, folded at half the size (0x5971f2..0x597218).
+std::uint32_t FoldedDelta(std::int16_t delta, std::uint16_t size) {
     const auto magnitude = static_cast<std::uint32_t>(delta < 0 ? -static_cast<std::int32_t>(delta) : delta);
     const auto half = static_cast<std::uint16_t>(size >> 1);
     if (static_cast<std::int16_t>(magnitude) > static_cast<std::int16_t>(half)) {
-        return ((high & 0xffff0000u) | size) - magnitude;
+        return size - magnitude;
     }
     return magnitude;
 }
@@ -117,7 +116,7 @@ void __fastcall AI_WrappedPos_SetPosition(WrappedPos* self, void* edx, std::uint
 void __fastcall AI_WrappedPos_SetSize(WrappedPos* self, void* edx, std::uint32_t width,
                                                std::uint32_t height);
 void __fastcall AI_WrappedPos_Step(WrappedPos* self, void* edx, std::uint32_t direction);
-std::uint32_t __fastcall AI_WrappedPos_Distance(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
+std::uint16_t __fastcall AI_WrappedPos_Distance(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y);
 void __fastcall AI_WrappedPos_Wrap(WrappedPos* self, void* edx);
 std::uint32_t __fastcall AI_WrappedPos_WrapCoords(WrappedPos* self, void* edx, std::int16_t* x, std::int16_t* y);
 std::uint32_t __fastcall AI_WrappedPos_Advance(WrappedPos* self, void* edx, std::uint32_t direction,
@@ -198,14 +197,11 @@ void __fastcall AI_WrappedPos_Step(WrappedPos* self, void* /*edx*/, std::uint32_
 
 // Purpose: The walking distance (in grid steps, around the edges where that
 // is shorter) from a wrapping position to a point.
-std::uint32_t __fastcall AI_WrappedPos_Distance(WrappedPos* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
+std::uint16_t __fastcall AI_WrappedPos_Distance(WrappedPos* self, void* /*edx*/, std::uint32_t x, std::uint32_t y) {
     const auto dx = static_cast<std::int16_t>(static_cast<std::uint16_t>(x) - self->x);
     const auto dy = static_cast<std::int16_t>(static_cast<std::uint16_t>(y) - self->y);
-    // The folded x delta keeps dx's sign extension in its upper half, the
-    // folded y delta that of `this` (left over in the original's registers).
-    const std::uint32_t across = FoldedDelta(dx, self->width, static_cast<std::uint32_t>(static_cast<std::int32_t>(dx)));
-    const std::uint32_t along = FoldedDelta(dy, self->height, reinterpret_cast<std::uint32_t>(self));
-    return across + along;
+    // (AX: the site search, 0x571ca5 and 0x571ccb, compares the low word only)
+    return static_cast<std::uint16_t>(FoldedDelta(dx, self->width) + FoldedDelta(dy, self->height));
 }
 
 // Purpose: Wraps the position onto its grid.
@@ -265,7 +261,7 @@ struct WrappedPosFns {
     ConstructXywhFn constructXywh;
     PairFn setPosition, setSize;
     StepFn step;
-    PairFn distance;
+    decltype(&AI_WrappedPos_Distance) distance;
     WrapFn wrap;
     WrapCoordsFn wrapCoords;
     PairFn advance;
@@ -400,12 +396,12 @@ void __fastcall WrongStep(WrappedPos* self, void* edx, std::uint32_t direction) 
     AI_WrappedPos_Step(self, edx, direction);
 }
 
-std::uint32_t __fastcall WrongDistance(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y) {
+std::uint16_t __fastcall WrongDistance(WrappedPos* self, void* edx, std::uint32_t x, std::uint32_t y) {
     // Wrong: folds at the full size.
-    const std::uint32_t result = AI_WrappedPos_Distance(self, edx, x, y);
+    const std::uint16_t result = AI_WrappedPos_Distance(self, edx, x, y);
     const auto dx = static_cast<std::int16_t>(static_cast<std::uint16_t>(x) - self->x);
     return dx > static_cast<std::int16_t>(self->width >> 1) && dx < static_cast<std::int16_t>(self->width)
-               ? result + 1
+               ? static_cast<std::uint16_t>(result + 1)
                : result;
 }
 

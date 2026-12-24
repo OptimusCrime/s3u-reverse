@@ -71,7 +71,7 @@ const Building* GetBuilding(std::uint32_t id, std::uint32_t* error) {
 
 std::uint16_t BuildingArea(const std::uint32_t* id) {
     using Fn = std::uint32_t(__fastcall*)(const std::uint32_t* id);
-    return static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(id)));
+    return static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(*id)));
 }
 
 // The area word of a building's door tile, addressed like the original

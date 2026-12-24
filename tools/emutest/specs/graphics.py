@@ -62,7 +62,7 @@ SPECS += [
          globals=colour_format),
     Spec("CGraphicsData_SequenceFrameCount", 0x005fad20, "thiscall",
          [lambda rng, pool: (rng.randrange(0x100) << 16) | rng.randrange(0x100)],
-         presets=sprite_tables),
+         presets=sprite_tables, eax_mask=0xFFFF),
     Spec("GfxDword_Construct", 0x005fc540, "thiscall", [anything]),
     Spec("Point16_Construct", 0x005fdab0, "thiscall", [anything, anything]),
     Spec("LogicRecord24_Construct", 0x005437b0, "thiscall", []),

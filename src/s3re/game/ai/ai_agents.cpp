@@ -88,7 +88,7 @@ std::uint32_t __fastcall T_ATTACK_AGENT_Init(s3re::game::ai::AttackAgent* self, 
 std::uint32_t __fastcall T_ECONOMY_AGENT_Init(s3re::game::ai::EconomyAgent* self, void* edx);
 std::uint32_t __fastcall T_SAFETY_AGENT_Init(s3re::game::ai::SafetyAgent* self, void* edx);
 std::uint32_t __fastcall CCentrumCheckAgent_Init(s3re::game::ai::CentrumCheckAgent* self, void* edx);
-std::uint32_t __fastcall std_multimap_end_580220(const TreeHeader* self, void* edx, std::uint32_t* out);
+std::uint32_t* __fastcall std_multimap_end_580220(const TreeHeader* self, void* edx, std::uint32_t* out);
 std::uint32_t __fastcall std_multimap_empty_580230(const TreeHeader* self, void* edx);
 SiteTreeInsertResult* __fastcall AI_Pair5_Construct(SiteTreeInsertResult* self, void* edx, SiteTreeNode* const* where,
                                                     const std::uint8_t* inserted);
@@ -227,9 +227,9 @@ S3RE_HOOK(0x00580220, std_multimap_end_580220, ThisArgFn, Original_std_multimap_
 
 // Purpose: end() of the computer player's build-order tree (an iterator at
 // its head node, returned through a pointer; inlined container code).
-std::uint32_t __fastcall std_multimap_end_580220(const TreeHeader* self, void* /*edx*/, std::uint32_t* out) {
+std::uint32_t* __fastcall std_multimap_end_580220(const TreeHeader* self, void* /*edx*/, std::uint32_t* out) {
     *out = self->head;
-    return reinterpret_cast<std::uint32_t>(out);
+    return out;
 }
 
 S3RE_HOOK(0x00580230, std_multimap_empty_580230, decltype(&std_multimap_empty_580230), Original_std_multimap_empty_580230,
@@ -329,9 +329,9 @@ void CompareAgents(test::Context& ctx, const AgentFunctions& candidate, int case
             original.constructors[op](a.data(), nullptr);
             candidate.constructors[op](b.data(), nullptr);
         } else if (op == 7) {
-            ra = original.begin(reinterpret_cast<const TreeHeader*>(a.data()), nullptr, reinterpret_cast<std::uint32_t*>(a.data() + 0x21)) -
+            ra = reinterpret_cast<std::uint32_t>(original.begin(reinterpret_cast<const TreeHeader*>(a.data()), nullptr, reinterpret_cast<std::uint32_t*>(a.data() + 0x21))) -
                  reinterpret_cast<std::uint32_t>(a.data());
-            rb = candidate.begin(reinterpret_cast<const TreeHeader*>(b.data()), nullptr, reinterpret_cast<std::uint32_t*>(b.data() + 0x21)) -
+            rb = reinterpret_cast<std::uint32_t>(candidate.begin(reinterpret_cast<const TreeHeader*>(b.data()), nullptr, reinterpret_cast<std::uint32_t*>(b.data() + 0x21))) -
                  reinterpret_cast<std::uint32_t>(b.data());
         } else if (op == 8) {
             ra = original.empty(a.data(), nullptr);

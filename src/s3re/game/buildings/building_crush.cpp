@@ -545,7 +545,7 @@ void DropFinishedBuildingPiles(CGameData* world, const Building& b) {
 
 std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
                                                          std::uint32_t index, std::uint32_t amount);
-std::uint32_t __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void* edx, std::uint32_t building);
+void __fastcall CGameData_RemoveBuildingFromAreaRequests(CGameData* world, void* edx, std::uint32_t building);
 
 // Purpose: Empties a building that is being removed (or a construction
 // site): the goods in its piles go on the ground nearby, carriers and

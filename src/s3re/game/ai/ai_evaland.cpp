@@ -18,25 +18,25 @@
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 
 #include <cstdint>
 #include <cstring>
-
-namespace s3re::msvc6 {
-// Our replacements called here (S3RE_CALL, game/call.h).
-void __stdcall EhVector_Destroy(char* ptr, std::uint32_t size, std::int32_t count, void (__fastcall*)(void*,void*));  // msvc6/crt_eh_vector.cpp
-}  // namespace s3re::msvc6
+#include <iterator>
 
 namespace s3re::game {
 
 using namespace ai;
 
+void __fastcall AI_AreaList_Destruct(AiList* self, void* edx);  // ai/ai_area_records.cpp
+
 namespace {
 
-constexpr std::uintptr_t kEhVectorDestructor = 0x0061f18a;
-S3RE_CODE_CONSTANT std::uintptr_t kListDestructor = S3RE_CODE(0x005591e0, AI_AreaList_Destruct);
+// std::list<Area>::~list as the array iterator takes it.
+void __fastcall DestroyList(void* self, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(self), nullptr); }
+S3RE_FOLDED(0x005591e0, AI_AreaList_Destruct, DestroyList);
 
 }  // namespace
 
@@ -56,12 +56,8 @@ S3RE_HOOK(0x00553fe0, AI_CEvaLand_Destroy, decltype(&AI_CEvaLand_Destroy), Origi
 void __fastcall AI_CEvaLand_Destroy(s3re::game::ai::AiLandEvaluation* self, void* /*edx*/) {
     AI_CEvaLand_FreeGrid(self, nullptr);
     g_aiLandEvaluation = nullptr;
-    using EhVectorDestructorFn = void(__stdcall*)(void* array, std::uint32_t size, std::uint32_t count,
-                                                  std::uintptr_t destructor);
-    auto* evaluation = self;
-    S3RE_CALL_AS(kEhVectorDestructor, msvc6::EhVector_Destroy, EhVectorDestructorFn)(evaluation->lists, sizeof(AiList),
-                                                                 sizeof(evaluation->lists) / sizeof(AiList),
-                                                                 kListDestructor);
+    msvc6::EhDestroyObjects(self->lists, sizeof(AiList), static_cast<std::int32_t>(std::size(self->lists)),
+                            S3RE_CALL(0x005591e0, DestroyList));
 }
 
 S3RE_HOOK(0x00553dc0, AI_CEvaLand_Release,decltype(&AI_CEvaLand_Release), Original_AI_CEvaLand_Release, AI_CEvaLand_Release);

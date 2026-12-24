@@ -90,11 +90,11 @@ using namespace ai;
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall AI_WalkRegionAlongRow(std::uint32_t xArg, std::uint32_t yArg);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_AreaInDirection(const std::uint16_t* x, const std::uint16_t* y, const std::uint16_t* direction);  // ai/ai_map_queries.cpp
-std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCell(ai::AiLandEvaluation* self, void*, std::uint32_t x, std::uint32_t y);  // ai/ai_helpers.cpp
 std::uint32_t __fastcall AI_HasSiteNoteNear(std::uint32_t type, std::uint32_t x, std::uint32_t y, std::uint32_t distance);  // ai/ai_site_notes.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
-std::uint32_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
+std::uint16_t __fastcall AI_NextGarrisonedMilitaryBuilding(std::uint32_t startArg, std::uint32_t playerArg);  // ai/ai_site_queries.cpp
 s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);  // ai/ai_small_helpers.cpp
 std::uint32_t __fastcall AI_TerritoryRadius(const std::uint16_t* type);  // ai/ai_map_queries.cpp
 std::uint32_t __fastcall AI_FewUnownedTilesNear(const std::uint16_t* x, const std::uint16_t* y);  // ai/ai_evaland_cells.cpp
@@ -339,7 +339,7 @@ bool FindResourceCell(const WrappedPos& pos, const WantedResources& wanted, std:
                 continue;
             }
             const auto owner = static_cast<std::uint16_t>(
-                S3RE_CALL(kCellCentreOwner, AI_CellCentreOwner)(static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
+                S3RE_CALL(kCellCentreOwner, AI_CellCentreOwner)(g_aiLandEvaluation, nullptr, static_cast<std::uint32_t>(cx), static_cast<std::uint32_t>(cy)));
             if (BlockedByOtherOwner(owner, static_cast<std::uint16_t>(tileX), static_cast<std::uint16_t>(tileY))) {
                 continue;
             }
@@ -392,7 +392,7 @@ void ExpandEmpireAgent::Run() {
     }
     tower.score = 0;
     const std::uint32_t id =
-        S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(military_cursor, g_aiPlayerNumber) & 0xffff;
+        S3RE_CALL(kNextGarrisonedMilitaryBuilding, AI_NextGarrisonedMilitaryBuilding)(military_cursor, g_aiPlayerNumber);
     military_cursor = id;
     if (id == kNone) {
         return;

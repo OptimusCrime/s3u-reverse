@@ -110,7 +110,7 @@ std::uint32_t __fastcall CGameData_BuildingPileHasGoods(CGameData* world, void* 
 void __fastcall CGameData_TakeGoodFromPile(CGameData* world, void* edx, std::uint32_t pile);
 std::uint32_t __fastcall CGameData_SubtractPlayerCounter(CGameData* world, void* edx, std::uint32_t player,
                                                          std::uint32_t index, std::uint32_t amount);
-std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
+void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void* edx, std::uint32_t settler,
                                                        std::uint32_t kind);
 std::uint32_t __fastcall CGameData_NotifyLocalPlayer(CGameData* world, void* edx, std::uint32_t player,
                                                      std::uint32_t type, std::uint32_t x, std::uint32_t y);

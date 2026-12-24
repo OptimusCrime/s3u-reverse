@@ -124,7 +124,7 @@ using HasResourceFn = std::uint32_t(__fastcall*)(std::uint32_t cellX, std::uint3
 
 bool OwnedBy(std::int32_t x, std::int32_t y, std::uint16_t player) {
     const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
-    return static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(ai::LowWord(&copyX), ai::LowWord(&copyY))) == player;
+    return static_cast<std::uint16_t>(S3RE_CALL(kTileOwner, AI_TileOwner)(ai::LowWord(copyX), ai::LowWord(copyY))) == player;
 }
 
 // The resource test of one owned tile (0x599e5e..0x599f05).
@@ -133,10 +133,10 @@ bool TileHasResource(std::int32_t x, std::int32_t y, std::uint16_t player, std::
     switch (goods) {
     case kGoodsStone:
         // the stone pile reaches over (x+2, y+2): that tile must be the player's too
-        return static_cast<std::uint16_t>(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt)(ai::LowWord(&copyX), ai::LowWord(&copyY))) != 0 &&
+        return static_cast<std::uint16_t>(S3RE_CALL(kStoneAmountAt, AI_StoneAmountAt)(ai::LowWord(copyX), ai::LowWord(copyY))) != 0 &&
                OwnedBy(x + 2, y + 2, player);
     case kGoodsLog:
-        return S3RE_CALL(kIsTreeAt, AI_IsTreeAt)(ai::LowWord(&copyX), ai::LowWord(&copyY)) != 0 && OwnedBy(x + 1, y + 1, player);
+        return S3RE_CALL(kIsTreeAt, AI_IsTreeAt)(ai::LowWord(copyX), ai::LowWord(copyY)) != 0 && OwnedBy(x + 1, y + 1, player);
     case kGoodsWater: {
         const CGameData* world = g_aiWorld;
         return ((&world->tiles[0][0])[x * kMapRowTiles + y].terrain & kTerrainClassMask) == kTerrainClassStream;
@@ -267,7 +267,7 @@ constexpr std::uint8_t kTileNotFree = layout::kTileBlocked | layout::kTileBuildi
 
 std::uint32_t AskTile(TileQuery query, std::int32_t x, std::int32_t y) {
     const std::uint32_t copyX = static_cast<std::uint32_t>(x), copyY = static_cast<std::uint32_t>(y);
-    return query(ai::LowWord(&copyX), ai::LowWord(&copyY));
+    return query(ai::LowWord(copyX), ai::LowWord(copyY));
 }
 
 // The amount of a mine resource of the given kind on the tile, else 0.
@@ -827,7 +827,7 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
             continue;
         }
         const std::uint32_t number = id;
-        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&number))) != area) {
+        if (static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number))) != area) {
             continue;
         }
         const std::uint32_t distance =
@@ -843,8 +843,7 @@ std::uint32_t FindNearOwnFields(std::uint16_t* x, std::uint16_t* y, bool stones,
         }
         *x = building->work_x;
         *y = building->work_y;
-        const std::uint8_t owner = stones ? building->owner : g_aiPlayerNumber.get();
-        const std::uint32_t player = (reinterpret_cast<std::uint32_t>(cell) & 0xffff0000u) | owner;
+        const std::uint8_t player = stones ? building->owner : g_aiPlayerNumber.get();
         if (S3RE_CALL(kFindResourceCellAround, AI_FindResourceCellAround)(x, y, player,
                                                                     stones ? kGoodsStone : kGoodsLog) != 0) {
             return 1;

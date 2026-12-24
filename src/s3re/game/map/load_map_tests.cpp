@@ -49,8 +49,8 @@ void __fastcall CGameData_LoadMap(CGameData* world, void* edx, CMapFile* file, c
 using LoadMapFn = void(__fastcall*)(CGameData* world, void* edx, CMapFile* file, const std::uint32_t* slotToPlayer);
 extern LoadMapFn Original_CGameData_LoadMap;
 
-using AddChunkFn = std::uint32_t(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
-                                              const fileformats::ChunkHeader* data);
+using AddChunkFn = void(__fastcall*)(CMapFile* self, void* edx, std::uint32_t type, std::uint32_t subIndex,
+                                     const fileformats::ChunkHeader* data);
 using MapFileVoidFn = void(__fastcall*)(CMapFile* self, void* edx);
 extern AddChunkFn Original_CMapFile_AddChunk;
 extern MapFileVoidFn Original_CMapFile_SetMemoryOnly;

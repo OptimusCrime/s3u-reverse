@@ -72,24 +72,22 @@ std::uint32_t IsHost() {
     return g_gameSettings->IsHost();
 }
 
-std::uint32_t Push(MessageQueue* queue, const std::uint8_t* message) {
-    using Fn = std::uint32_t(__fastcall*)(MessageQueue* self, void* edx, const std::uint8_t* dwords,
-                                          std::uint32_t count, std::uint32_t signal);
-    return S3RE_CALL_AS(kPush, replay::Hooked_MessageQueue_Push, Fn)(queue, nullptr, message, message[2] >> 2, 1);
+void Push(MessageQueue* queue, const std::uint8_t* message) {
+    S3RE_CALL(kPush, replay::Hooked_MessageQueue_Push)(queue, nullptr, message, message[2] >> 2, 1);
 }
 
 }  // namespace
 
 // The body: `leftovers` holds the eight bytes the original's message buffer
 // starts with (see the file header).
-std::uint32_t __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, const std::uint8_t* player,
+void __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, const std::uint8_t* player,
                                                 const std::uint8_t* leftovers) {
     const std::uint32_t number = *building;
     CGameData* world = g_aiWorld;
     const layout::Building& site = (&world->buildings[0])[number];  // (not range-checked)
     if (site.buildup == 0 || (&world->players[0])[*player].settler_lists[kOpenRequests] >= kMaxOpenRequests ||
         (site.request_flags & kSiteRequested) == 0) {
-        return number;
+        return;
     }
     std::uint8_t message[kMessageBytes];
     std::memcpy(message, leftovers, kMessageBytes);  // bytes 3, 6 and 7 stay as the stack has them
@@ -98,16 +96,14 @@ std::uint32_t __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, c
     message[2] = static_cast<std::uint8_t>(kMessageBytes);
     message[4] = static_cast<std::uint8_t>(number >> 8);
     message[5] = static_cast<std::uint8_t>(number);
-    const std::uint32_t host = IsHost();
-    if (static_cast<std::uint8_t>(host) == 0) {
-        return host;
+    if (static_cast<std::uint8_t>(IsHost()) != 0) {
+        Push(g_aiPlayer.get()->message_queue, message);
     }
-    return Push(g_aiPlayer.get()->message_queue, message);
 }
 
 // Purpose: Lets a computer player give one of its construction sites
 // priority (its stonecutter sites during a stone emergency).
-__declspec(naked) std::uint32_t __fastcall AI_SendPrioritizeSite(const std::uint32_t* /*building*/,
+__declspec(naked) void __fastcall AI_SendPrioritizeSite(const std::uint32_t* /*building*/,
                                                                  const std::uint8_t* /*player*/) {
     __asm {
         push dword ptr [esp - 0xf8]  // message bytes 4..7 as the original finds them (entry ESP - 0xf8)
@@ -119,7 +115,7 @@ __declspec(naked) std::uint32_t __fastcall AI_SendPrioritizeSite(const std::uint
     }
 }
 
-using PrioritizeFn = std::uint32_t(__fastcall*)(const std::uint32_t* building, const std::uint8_t* player);
+using PrioritizeFn = void(__fastcall*)(const std::uint32_t* building, const std::uint8_t* player);
 
 S3RE_HOOK_NAKED(0x0058e510, AI_SendPrioritizeSite, PrioritizeFn, Original_AI_SendPrioritizeSite,
                 AI_SendPrioritizeSite);
@@ -138,7 +134,7 @@ constexpr std::uint32_t kQueue = 0x5153a000;  // a fake queue (never dereference
 
 // Calls fn(building, player) with the kStackBytes bytes below its entry ESP
 // (the return address) set to `bytes`.
-__declspec(naked) std::uint32_t __cdecl CallWithStackBytes(PrioritizeFn /*fn*/, const std::uint32_t* /*building*/,
+__declspec(naked) void __cdecl CallWithStackBytes(PrioritizeFn /*fn*/, const std::uint32_t* /*building*/,
                                                            const std::uint8_t* /*player*/,
                                                            const std::uint8_t* /*bytes*/) {
     __asm {
@@ -205,13 +201,12 @@ void ComparePrioritize(test::Context& ctx, PrioritizeFn candidate, int cases) {
 
         std::vector<PushRecord> logA, logB;
         log = &logA;
-        const std::uint32_t ra = CallWithStackBytes(Original_AI_SendPrioritizeSite, &number, &player, stack);
+        CallWithStackBytes(Original_AI_SendPrioritizeSite, &number, &player, stack);
         log = &logB;
-        const std::uint32_t rb = CallWithStackBytes(candidate, &number, &player, stack);
+        CallWithStackBytes(candidate, &number, &player, stack);
         stubs.Take();
         sent += logA.empty() ? 0 : 1;
-        bool same = S3RE_EXPECT_EQ(ra, rb);
-        same &= S3RE_EXPECT(logA == logB);
+        const bool same = S3RE_EXPECT(logA == logB);
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d: building %u, player %u, %u vs %u pushes", i, number, player,
                      static_cast<unsigned>(logA.size()), static_cast<unsigned>(logB.size()));
@@ -228,9 +223,9 @@ void ComparePrioritize(test::Context& ctx, PrioritizeFn candidate, int cases) {
 
 // Deliberately wrong (also the emulator's self-test pairing): starts the
 // message from zeros, as if the unwritten bytes were initialized.
-std::uint32_t __fastcall WrongSendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
+void __fastcall WrongSendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
     const std::uint8_t zeros[kMessageBytes] = {};
-    return SendPrioritizeSiteBody(building, player, zeros);
+    SendPrioritizeSiteBody(building, player, zeros);
 }
 
 S3RE_TEST(AiPrioritizeSite_MatchOriginal) { ComparePrioritize(ctx, &AI_SendPrioritizeSite, 4000); }

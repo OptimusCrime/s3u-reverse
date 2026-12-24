@@ -125,14 +125,14 @@ bool IsCarrierJob(Job job) {
 }
 
 // 0x4dee4f..0x4deeb2: carriers of the building go idle, then the building leaves the area's request lists.
-std::uint32_t RecallCarriers(CGameData* world, std::uint32_t building) {
+void RecallCarriers(CGameData* world, std::uint32_t building) {
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         const Settler& settler = world->settlers[n];
         if (settler.owner != kFree && settler.building == building && IsCarrierJob(settler.job)) {
             world->ResetSettlerToIdle(n);
         }
     }
-    return world->RemoveBuildingFromAreaRequests(building);
+    world->RemoveBuildingFromAreaRequests(building);
 }
 
 }  // namespace
@@ -477,7 +477,7 @@ void CompareRecall(test::Context& ctx, Fn original, Fn ours, int cases) {
 }
 
 // Wrong: job 0x50 (CarrierDeliver) is not recalled.
-std::uint32_t __fastcall WrongRecallBuildingCarriers(CGameData* world, void*, std::uint32_t building) {
+void __fastcall WrongRecallBuildingCarriers(CGameData* world, void*, std::uint32_t building) {
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         const Settler& settler = world->settlers[n];
         if (settler.owner != kFree && settler.building == building && IsCarrierJob(settler.job) &&
@@ -485,7 +485,7 @@ std::uint32_t __fastcall WrongRecallBuildingCarriers(CGameData* world, void*, st
             world->ResetSettlerToIdle(n);
         }
     }
-    return world->RemoveBuildingFromAreaRequests(building);
+    world->RemoveBuildingFromAreaRequests(building);
 }
 
 }  // namespace
@@ -499,7 +499,7 @@ S3RE_TEST(CGameData_RecallBuildingCarriers_MatchesOriginal) {
 }
 S3RE_TEST(CGameData_RecallBuildingCarriers_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    CompareRecall<OneArgFn>(probe, test::AnyFunction(Original_CGameData_RecallBuildingCarriers), &WrongRecallBuildingCarriers, 500);
+    CompareRecall<OneArgFn>(probe, test::AnyFunction(Original_CGameData_RecallBuildingCarriers), test::AnyFunction(&WrongRecallBuildingCarriers), 500);
     S3RE_EXPECT(probe.failures() > 0);
 }
 

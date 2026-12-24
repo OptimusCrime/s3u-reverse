@@ -91,10 +91,10 @@ using GridCellOfTileFn = ai::AiGridCell*(__fastcall*)(ai::AiLandEvaluation* self
 void __fastcall CComputerPlayer_DoomNoteId(ai::ComputerPlayer* self, void* edx, std::uint32_t value);
 void __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* record);
 void __fastcall AI_CEvaLand_ResetGrid(ai::AiLandEvaluation* self, void* edx);
-std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
+std::uint32_t __fastcall AI_TileCentre_554880(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
                                              std::uint16_t* outY);
 std::uint32_t __fastcall AI_TileOwner(const std::uint16_t* x, const std::uint16_t* y);
-std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);
+std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);
 s3re::game::ai::AiGridCell* __fastcall AI_CEvaLand_GridCellOfTile(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y);
 s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t id);
 
@@ -112,12 +112,8 @@ S3RE_HOOK(0x00551760, CComputerPlayer_DoomNoteOf,decltype(&CComputerPlayer_DoomN
 
 // Purpose: Marks a computer player's blackboard note for deletion (by the
 // note's id).
-void __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* edx, s3re::game::ai::BlackBoardNote* note) {
-    // The note's id (word +8); the original loads it with `mov dx`, so the
-    // upper half of the pushed dword is the caller's EDX.
-    const std::uint16_t id = note->id;
-    const std::uint32_t value = (reinterpret_cast<std::uint32_t>(edx) & 0xffff0000u) | id;
-    CComputerPlayer_DoomNoteId(self, nullptr, value);
+void __fastcall CComputerPlayer_DoomNoteOf(ai::ComputerPlayer* self, void* /*edx*/, s3re::game::ai::BlackBoardNote* note) {
+    CComputerPlayer_DoomNoteId(self, nullptr, note->id);
 }
 
 S3RE_HOOK(0x00554070, AI_CEvaLand_ResetGrid,decltype(&AI_CEvaLand_ResetGrid), Original_AI_CEvaLand_ResetGrid,
@@ -139,7 +135,7 @@ S3RE_HOOK(0x00554880, AI_TileCentre_554880, TileCentreFn, Original_AI_TileCentre
 
 // Purpose: The tile in the middle of an 8x8 block of the computer players'
 // coarse map grid.
-std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
+std::uint32_t __fastcall AI_TileCentre_554880(ai::AiLandEvaluation* /*self*/, void* /*edx*/, std::uint32_t x, std::uint32_t y, std::uint16_t* outX,
                                              std::uint16_t* outY) {
     *outX = static_cast<std::uint16_t>(x * 8 + 4);
     *outY = static_cast<std::uint16_t>(y * 8 + 4);
@@ -161,7 +157,7 @@ S3RE_HOOK(0x00554850, AI_CellCentreOwner, CellOwnerFn, Original_AI_CellCentreOwn
 
 // Purpose: The owner of the ground at the centre of a cell (8x8 tiles) of
 // the computer players' land grid. Was AI_BlockCentreByte8_554850.
-std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by) {
+std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* /*self*/, void* /*edx*/, std::uint32_t bx, std::uint32_t by) {
     const std::uint32_t x = bx * 8 + 4;
     const std::uint32_t y = by * 8 + 4;
     return TileOwnerOrNone(static_cast<std::uint16_t>(x), static_cast<std::uint16_t>(y), x & 0xffff0000u);
@@ -193,7 +189,7 @@ s3re::game::layout::Building* __fastcall AI_BuildingIfUsed_58e1c0(std::uint32_t 
 
 constexpr std::uintptr_t kNoOpRet4 = 0x00582530;  // NoOp_ret4 (ret 4)
 
-std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(void* self, void* edx, std::uint32_t value);
+std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(ai::BlackBoardAgent* self, void* edx, std::uint32_t value);
 
 using ThisValueFn = decltype(&AI_BlackBoardEmptyVirtual);
 S3RE_HOOK(0x0055ec00, AI_BlackBoardEmptyVirtual, ThisValueFn, Original_AI_BlackBoardEmptyVirtual,
@@ -206,12 +202,12 @@ S3RE_FOLDED(0x00582530, NoOp_ret4, BlackBoard_EmptyBaseSlot);
 
 // Purpose: A virtual of the AI notes and agents that does nothing (none of
 // the computer player's code calls those slots, as far as seen).
-std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(void* self, void* /*edx*/, std::uint32_t value) {
+std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(ai::BlackBoardAgent* self, void* /*edx*/, std::uint32_t value) {
     S3RE_CALL(kNoOpRet4, BlackBoard_EmptyBaseSlot)(self, nullptr, value);
     return value;
 }
 
-std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(void* self, void* edx);
+std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(ai::BlackBoardAgent* self, void* edx);
 
 using ThisFn = decltype(&BLACK_BOARD_AGENT_DeleteThis);
 S3RE_HOOK(0x0056faf0, BLACK_BOARD_AGENT_DeleteThis, ThisFn, Original_BLACK_BOARD_AGENT_DeleteThis,
@@ -219,7 +215,7 @@ S3RE_HOOK(0x0056faf0, BLACK_BOARD_AGENT_DeleteThis, ThisFn, Original_BLACK_BOARD
 
 // Purpose: Deletes an AI agent or note through its own destructor (a
 // "delete this" helper; none of the AI code calls it, as far as seen).
-std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(void* self, void* /*edx*/) {
+std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(ai::BlackBoardAgent* self, void* /*edx*/) {
     if (self == nullptr) {
         return 0;
     }
@@ -238,10 +234,13 @@ std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(void* self, void* /*edx*/)
 
 namespace {
 
+using ObjectValueFn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t value);
+using ObjectFn = std::uint32_t(__fastcall*)(void* self, void* edx);
+
 struct AiSmallFunctions {
-    ThisValueFn addValue;
-    ThisValueFn addWord8;
-    ThisFn resetGrid;
+    ObjectValueFn addValue;
+    ObjectValueFn addWord8;
+    ObjectFn resetGrid;
     TileCentreFn tileCentre;
     TileOwnerFn tileByte;
     CellOwnerFn blockByte;
@@ -250,14 +249,14 @@ struct AiSmallFunctions {
 };
 
 AiSmallFunctions OriginalAiSmall() {
-    return {static_cast<ThisValueFn>(test::AnyFunction(Original_CComputerPlayer_DoomNoteId)), static_cast<ThisValueFn>(test::AnyFunction(Original_CComputerPlayer_DoomNoteOf)),
-            static_cast<ThisFn>(test::AnyFunction(Original_AI_CEvaLand_ResetGrid)), Original_AI_TileCentre_554880,
+    return {static_cast<ObjectValueFn>(test::AnyFunction(Original_CComputerPlayer_DoomNoteId)), static_cast<ObjectValueFn>(test::AnyFunction(Original_CComputerPlayer_DoomNoteOf)),
+            static_cast<ObjectFn>(test::AnyFunction(Original_AI_CEvaLand_ResetGrid)), Original_AI_TileCentre_554880,
             Original_AI_TileOwner,      Original_AI_CellCentreOwner,
             Original_AI_CEvaLand_GridCellOfTile, Original_AI_BuildingIfUsed_58e1c0};
 }
 
 AiSmallFunctions OurAiSmall() {
-    return {static_cast<ThisValueFn>(test::AnyFunction(&CComputerPlayer_DoomNoteId)), static_cast<ThisValueFn>(test::AnyFunction(&CComputerPlayer_DoomNoteOf)), static_cast<ThisFn>(test::AnyFunction(&AI_CEvaLand_ResetGrid)),
+    return {static_cast<ObjectValueFn>(test::AnyFunction(&CComputerPlayer_DoomNoteId)), static_cast<ObjectValueFn>(test::AnyFunction(&CComputerPlayer_DoomNoteOf)), static_cast<ObjectFn>(test::AnyFunction(&AI_CEvaLand_ResetGrid)),
             &AI_TileCentre_554880,      &AI_TileOwner,      &AI_CellCentreOwner,
             &AI_CEvaLand_GridCellOfTile, &AI_BuildingIfUsed_58e1c0};
 }
@@ -308,9 +307,9 @@ void CompareObjects(test::Context& ctx, const AiSmallFunctions& candidate, int c
                 rb = candidate.resetGrid(b.data(), nullptr);
                 break;
             case 3:
-                ra = original.tileCentre(x, y, reinterpret_cast<std::uint16_t*>(a.data() + 0x10),
+                ra = original.tileCentre(nullptr, nullptr, x, y, reinterpret_cast<std::uint16_t*>(a.data() + 0x10),
                                          reinterpret_cast<std::uint16_t*>(a.data() + 0x13));
-                rb = candidate.tileCentre(x, y, reinterpret_cast<std::uint16_t*>(b.data() + 0x10),
+                rb = candidate.tileCentre(nullptr, nullptr, x, y, reinterpret_cast<std::uint16_t*>(b.data() + 0x10),
                                           reinterpret_cast<std::uint16_t*>(b.data() + 0x13));
                 break;
             default:
@@ -358,9 +357,9 @@ void CompareWorld(test::Context& ctx, const AiSmallFunctions& candidate, int cas
             const std::uint16_t cy = static_cast<std::uint16_t>(by * 8 + 4);
             if (cx < sizeX && cy < sizeY || ctx.rng().Chance(1, 2)) {
                 g_aiWorld = worlds.original();
-                ra = original.blockByte(bx, by);
+                ra = original.blockByte(nullptr, nullptr, bx, by);
                 g_aiWorld = worlds.ours();
-                rb = candidate.blockByte(bx, by);
+                rb = candidate.blockByte(nullptr, nullptr, bx, by);
                 // Callers compare AX only. In-process the original calls our
                 // 0x599570 (hooked), whose upper half differs off the map.
                 ra &= 0xffff;
@@ -432,7 +431,7 @@ namespace {
 void CompareEmptyVirtual(test::Context& ctx, ThisValueFn ours, int cases) {
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
         const std::uint32_t value = ctx.rng().Next32();
-        void* self = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));  // never dereferenced
+        auto* self = reinterpret_cast<ai::BlackBoardAgent*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));  // never dereferenced
         const std::uint32_t a = Original_AI_BlackBoardEmptyVirtual(self, nullptr, value);
         const std::uint32_t b = ours(self, nullptr, value);
         if (!S3RE_EXPECT_EQ(a, b)) {
@@ -441,7 +440,7 @@ void CompareEmptyVirtual(test::Context& ctx, ThisValueFn ours, int cases) {
     }
 }
 
-ai::AiLandEvaluation* __fastcall WrongEmptyVirtual(ai::AiLandEvaluation* self, void* edx, std::uint32_t value) {
+ai::BlackBoardAgent* __fastcall WrongEmptyVirtual(ai::BlackBoardAgent* self, void* edx, std::uint32_t value) {
     AI_BlackBoardEmptyVirtual(self, edx, value);
     return self;  // Wrong: EAX = this
 }
@@ -471,7 +470,7 @@ struct DeleteCall {
 DeleteCall g_deleteCall;
 std::uint32_t g_deleteAnswer = 0;
 
-std::uint32_t __fastcall RecordDelete(ai::AiLandEvaluation* self, void*, std::uint32_t flags) {
+std::uint32_t __fastcall RecordDelete(ai::BlackBoardAgent* self, void*, std::uint32_t flags) {
     g_deleteCall = {self, flags, g_deleteCall.count + 1};
     return g_deleteAnswer;
 }
@@ -483,7 +482,7 @@ void CompareDeleteThis(test::Context& ctx, ThisFn ours, int cases) {
         std::uint32_t data;
     } object{vtable, 0};
     for (int i = 0; i < cases && ctx.failures() == 0; ++i) {
-        void* self = ctx.rng().Chance(1, 4) ? nullptr : &object;
+        auto* self = ctx.rng().Chance(1, 4) ? nullptr : reinterpret_cast<ai::BlackBoardAgent*>(&object);
         g_deleteAnswer = ctx.rng().Next32();
         DeleteCall calls[2];
         std::uint32_t results[2];
@@ -505,7 +504,7 @@ void CompareDeleteThis(test::Context& ctx, ThisFn ours, int cases) {
     }
 }
 
-std::uint32_t __fastcall WrongDeleteThis(ai::AiLandEvaluation* self, void*) {
+std::uint32_t __fastcall WrongDeleteThis(ai::BlackBoardAgent* self, void*) {
     if (self == nullptr) {
         return 0;
     }

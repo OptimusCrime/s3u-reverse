@@ -65,8 +65,8 @@ ai::SiteTreeNode** __fastcall AI_SiteTree_begin(ai::SiteTree* self, void*, ai::S
 ai::SiteTreeInsertResult* __fastcall AI_SiteTree_insert(ai::SiteTree* self, void*, ai::SiteTreeInsertResult* out, const ai::SiteValue* value);  // ai/ai_site_tree.cpp
 std::uint32_t __fastcall AI_CountResourceInOwnersLand(std::uint32_t cellX, std::uint32_t cellY, std::uint32_t player, std::uint32_t goods);  // ai/ai_cell_resources.cpp
 std::uint32_t __fastcall AI_CountPlayersResourcesAround(const std::uint16_t* cellX, const std::uint16_t* cellY, const std::uint16_t* player, const std::uint16_t* goods);  // ai/ai_cell_resources.cpp
-std::uint32_t __stdcall AI_CellCentreOwner(std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
-std::uint32_t __stdcall AI_TileCentre_554880(std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_CellCentreOwner(ai::AiLandEvaluation* self, void* edx, std::uint32_t bx, std::uint32_t by);  // ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_TileCentre_554880(ai::AiLandEvaluation* self, void* edx, std::uint32_t x, std::uint32_t y, std::uint16_t* outX, std::uint16_t* outY);  // ai/ai_small_helpers.cpp
 
 namespace {
 
@@ -129,7 +129,7 @@ std::uint32_t CountAround(const CellScan& scan, Good goods) {
     const auto x = static_cast<std::uint32_t>(scan.cellX);
     const auto y = static_cast<std::uint32_t>(scan.cellY);
     const auto kind = static_cast<std::uint32_t>(Value(goods));
-    return S3RE_CALL(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround)(ai::LowWord(&x), ai::LowWord(&y), ai::LowWord(&scan.player), ai::LowWord(&kind));
+    return S3RE_CALL(kCountPlayersResourcesAround, AI_CountPlayersResourcesAround)(ai::LowWord(x), ai::LowWord(y), ai::LowWord(scan.player), ai::LowWord(kind));
 }
 
 // A count (the callees' low word) that isn't 0 goes in with its low byte.
@@ -169,7 +169,7 @@ NearbyBuildings CountNearbyBuildings(const CellScan& scan) {
             }
             const AiGridCell* cell = scan.land->GridCell(x, y);
             // The player's bitset<57> (not range-checked: player & 0xffff).
-            const std::uint32_t* bits = &cell->building_types[0][0] + 2 * (scan.player & 0xffff);
+            const std::uint32_t* bits = (&cell->building_types[0])[scan.player & 0xffff].words;
             for (std::uint32_t type = 0; type < 64; ++type) {
                 if ((bits[type / 32] >> (type % 32)) & 1) {
                     ++nearby.count[type];
@@ -355,14 +355,14 @@ void ForEachAreaCell(AiLandEvaluation* land, std::uint32_t player, std::uint16_t
     const auto height = static_cast<std::int32_t>(land->height);
     for (std::int32_t cellX = 0; cellX < width; ++cellX) {
         for (std::int32_t cellY = 0; cellY < height; ++cellY) {
-            const auto owner = S3RE_CALL(kCellCentreOwner, AI_CellCentreOwner)(static_cast<std::uint32_t>(cellX),
+            const auto owner = S3RE_CALL(kCellCentreOwner, AI_CellCentreOwner)(land, nullptr, static_cast<std::uint32_t>(cellX),
                                                                                static_cast<std::uint32_t>(cellY));
             if (static_cast<std::uint16_t>(owner) != static_cast<std::uint16_t>(player)) {
                 continue;
             }
             std::uint16_t x;
             std::uint16_t y;
-            S3RE_CALL(kTileCentre, AI_TileCentre_554880)(static_cast<std::uint32_t>(cellX),
+            S3RE_CALL(kTileCentre, AI_TileCentre_554880)(land, nullptr, static_cast<std::uint32_t>(cellX),
                                                         static_cast<std::uint32_t>(cellY), &x, &y);
             if (static_cast<std::uint16_t>(ai::AreaAlongRow(x, y)) != area) {
                 continue;

@@ -108,7 +108,7 @@ void SendWorkArea(WorkAreaFinder finder, const layout::Building* building, std::
 
 void EnsureSupply(std::uint8_t goods, std::uint8_t owner, const std::uint32_t* area) {
     using Fn = std::uint32_t(__fastcall*)(const std::uint8_t*, const std::uint8_t*, const void*);
-    S3RE_CALL(kEnsureGoodsSupply, AI_EnsureGoodsSupply)(&goods, &owner, ai::LowWord(area));
+    S3RE_CALL(kEnsureGoodsSupply, AI_EnsureGoodsSupply)(&goods, &owner, ai::LowWord(*area));
 }
 
 // 0x573b38..0x573b83: the gem mine replaces the owner's gold industry.
@@ -154,7 +154,7 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     const std::uint32_t area = [&] {
         const std::uint32_t building32 = id;
         using AreaFn = std::uint32_t(__fastcall*)(const void*);
-        return S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&building32));
+        return S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(building32));
     }();
     UnblockType(owner, static_cast<std::uint16_t>(area), type);
     using B = BuildingType;
@@ -166,7 +166,7 @@ void __fastcall AI_OnBuildingFinished(std::uint32_t id) {
     case Value(B::Vineyard): SendWorkArea(S3RE_CALL(kFindVineyardWorkArea, AI_FindVineyardWorkArea), building, id, owner, x, y); break;
     case Value(B::Toolsmith): {
         const std::uint32_t building32 = id;
-        S3RE_CALL(kClearToolGoodsSettings, AI_ClearToolGoodsSettings)(ai::LowWord(&building32));
+        S3RE_CALL(kClearToolGoodsSettings, AI_ClearToolGoodsSettings)(ai::LowWord(building32));
         break;
     }
     case Value(B::MediumResidence): EnsureSupply(kGoods13, owner, &area); break;

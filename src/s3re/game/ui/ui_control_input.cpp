@@ -167,9 +167,7 @@ std::uint32_t __fastcall CAnimatedButton_OnTimer(ui::ElementThis<ui::CAnimatedBu
         } else {
             using GraphicsDataFn = std::uint32_t(__stdcall*)();
             auto* graphics = S3RE_CALL(kGraphicsData, Dialog_GraphicsData)();
-            const std::uint32_t frames = (graphics)
-                                             ->SequenceFrameCount(static_cast<std::uint32_t>(sequence));
-            countdown = static_cast<std::int32_t>((frames & 0xffff) - 1);
+            countdown = graphics->SequenceFrameCount(static_cast<std::uint32_t>(sequence)) - 1;
         }
     }
     return WithAlOne(button->Element()->Invalidate());

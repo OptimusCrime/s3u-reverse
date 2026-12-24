@@ -113,7 +113,7 @@ void __fastcall CGameData_ResetSettlerToIdle(CGameData* world, void*, std::uint3
 void __fastcall CGameData_RestoreSettlerAnimation(CGameData* world, void*, std::uint32_t settler);
 void __fastcall CGameData_SetOwnerOfFreeTile(CGameData* world, void*, std::uint32_t x, std::uint32_t y,
                                                       std::uint32_t owner);  // map/area_split.cpp
-std::uint32_t __fastcall CGameData_SetSettlerAnimation(CGameData* world, void*, std::uint32_t settler,
+void __fastcall CGameData_SetSettlerAnimation(CGameData* world, void*, std::uint32_t settler,
                                                        std::uint32_t kind);  // logic/logic_helpers.cpp
 void __fastcall CGameData_SetSettlerSavedAnimation(CGameData* world, void*, std::uint32_t settler,
                                                             std::uint32_t kind);  // settlers/settler_spawn.cpp

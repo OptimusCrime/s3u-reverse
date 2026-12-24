@@ -447,10 +447,10 @@ s3re::game::framework::CLandscapeSurface* __fastcall CLandscapeSurface_DeletingD
 void __cdecl CLandscapeSurface_RestoreIfLost();  // 0x54cbc0 game/framework/forwarding_thunks.cpp
 s3re::game::ai::ComputerPlayer* __fastcall CComputerPlayer_DeletingDestroy(s3re::game::ai::ComputerPlayer* self, void*, std::uint32_t flags);  // 0x5509b0 game/ai/ai_computer_player.cpp
 s3re::game::ai::BlackBoardNote* __fastcall RequestNote_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t flags);  // 0x56f6b0 game/ai/ai_request_notes.cpp
-std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(void* self, void*);  // 0x56faf0 game/ai/ai_small_helpers.cpp
-std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(void* self, void*, std::uint32_t value);  // 0x55ec00 game/ai/ai_small_helpers.cpp
+std::uint32_t __fastcall BLACK_BOARD_AGENT_DeleteThis(s3re::game::ai::BlackBoardAgent* self, void*);  // 0x56faf0 game/ai/ai_small_helpers.cpp
+std::uint32_t __fastcall AI_BlackBoardEmptyVirtual(s3re::game::ai::BlackBoardAgent* self, void*, std::uint32_t value);  // 0x55ec00 game/ai/ai_small_helpers.cpp
 s3re::game::ai::BlackBoardNote* __fastcall BLACK_BOARD_NOTE_DeletingDestroy(s3re::game::ai::BlackBoardNote* self, void*, std::uint32_t flags);  // 0x5655a0 game/ai/ai_request_notes.cpp
-std::uint32_t __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(s3re::game::ai::BlackBoardAgent* self, void*, std::uint32_t flags);  // 0x56fad0 game/ai/ai_agent_slots.cpp
+s3re::game::ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_SubclassDeletingDestructor(s3re::game::ai::BlackBoardAgent* self, void*, std::uint32_t flags);  // 0x56fad0 game/ai/ai_agent_slots.cpp
 void __cdecl BLACK_BOARD_AGENT_DefaultNoteSlot();  // 0x57cdc0 game/ai/ai_constant_slots.cpp
 void __cdecl BLACK_BOARD_AGENT_IsBusy();  // 0x55ca80 game/ai/ai_constant_slots.cpp
 void __cdecl BLACK_BOARD_AGENT_AlwaysWantsToRun();  // 0x57cdd0 game/ai/ai_constant_slots.cpp
@@ -462,24 +462,24 @@ std::uint32_t __fastcall T_ECONOMY_AGENT_vf11(s3re::game::ai::EconomyAgent* self
 void __fastcall T_ATTACK_AGENT_Run(s3re::game::ai::AttackAgent* self, void*);  // 0x55ec10 game/ai/ai_military.cpp
 void __fastcall T_MAP_WORKER_AGENT_Run(s3re::game::ai::MapWorkerAgent* self, void*);  // 0x57cde0 game/ai/ai_map_worker_agent.cpp
 void __fastcall COMPUTER_PLAYER_AGENT_Run(s3re::game::ai::ComputerPlayerAgent* self, void*);  // 0x5846a0 game/ai/ai_request_agents.cpp
-std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(s3re::game::ai::DoBuildHouseAgent* self, void*, std::uint16_t* types);  // 0x5654c0 game/ai/ai_agent_slots.cpp
+std::uint16_t __fastcall T_DO_BUILD_HOUSE_AGENT_GetNoteTypes(s3re::game::ai::DoBuildHouseAgent* self, void*, std::uint16_t* types);  // 0x5654c0 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_TakeNote(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::DoBuildHouseNote* note);  // 0x5654d0 game/ai/ai_request_agents.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_WorkOnNote(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::DoBuildHouseNote* note);  // 0x5655c0 game/ai/ai_request_agents.cpp
 void __cdecl NoOp();  // 0x59f200 game/ai/ai_constant_slots.cpp
 void __fastcall T_DO_BUILD_HOUSE_AGENT_NoteReported(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::DoBuildHouseNote* parent, s3re::game::ai::BlackBoardNote* child, std::uint32_t result, std::uint32_t value);  // 0x5656a0 game/ai/ai_request_agents.cpp
 std::uint32_t __fastcall T_DO_BUILD_HOUSE_AGENT_Execute(s3re::game::ai::DoBuildHouseAgent* self, void*, s3re::game::ai::BlackBoardNote* note);  // 0x5656e0 game/ai/ai_request_execute.cpp
 void __fastcall GLOBAL_EXPAND_EMPIRE_AGENT_Run(s3re::game::ai::ExpandEmpireAgent* self, void*);  // 0x56cd20 game/ai/ai_expand_empire_agent.cpp
-std::uint32_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::HouseRequestAgent* self, void*, std::uint16_t* types);  // 0x5787b0 game/ai/ai_agent_slots.cpp
+std::uint16_t __fastcall HOUSE_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::HouseRequestAgent* self, void*, std::uint16_t* types);  // 0x5787b0 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_TakeNote(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::HouseRequestNote* note);  // 0x5787c0 game/ai/ai_request_agents.cpp
 void __fastcall HOUSE_REQUEST_AGENT_NoteReported(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::HouseRequestNote* parent, s3re::game::ai::BlackBoardNote* child, std::uint32_t result, std::uint32_t value);  // 0x578920 game/ai/ai_request_agents.cpp
 std::uint32_t __fastcall HOUSE_REQUEST_AGENT_Execute(s3re::game::ai::HouseRequestAgent* self, void*, s3re::game::ai::BlackBoardNote* note);  // 0x5789b0 game/ai/ai_request_execute.cpp
-std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::HouseGroundRequestAgent* self, void*, std::uint16_t* types);  // 0x576500 game/ai/ai_agent_slots.cpp
+std::uint16_t __fastcall HOUSE_GROUND_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::HouseGroundRequestAgent* self, void*, std::uint16_t* types);  // 0x576500 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_TakeNote(s3re::game::ai::BlackBoardAgent* self, void*, s3re::game::ai::BlackBoardNote* note);  // 0x576510 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_WorkOnNote(s3re::game::ai::HouseGroundRequestAgent* self, void*, s3re::game::ai::HouseGroundRequestNote* note);  // 0x576530 game/ai/ai_request_agents.cpp
 std::uint32_t __fastcall HOUSE_GROUND_REQUEST_AGENT_Execute(s3re::game::ai::HouseGroundRequestAgent* self, void*, s3re::game::ai::BlackBoardNote* note);  // 0x576610 game/ai/ai_request_execute.cpp
-std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::LocalWareRequestAgent* self, void*, std::uint16_t* types);  // 0x57ab60 game/ai/ai_agent_slots.cpp
+std::uint16_t __fastcall LOCAL_WARE_REQUEST_AGENT_GetNoteTypes(s3re::game::ai::LocalWareRequestAgent* self, void*, std::uint16_t* types);  // 0x57ab60 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall LOCAL_WARE_REQUEST_AGENT_WorkOnNote(s3re::game::ai::LocalWareRequestAgent* self, void*, s3re::game::ai::RequestNote* note);  // 0x57ab70 game/ai/ai_force_production.cpp
-std::uint32_t __fastcall BLACK_BOARD_AGENT_DeletingDestructor(s3re::game::ai::BlackBoardAgent* self, void*, std::uint32_t flags);  // 0x56faa0 game/ai/ai_agent_slots.cpp
+s3re::game::ai::BlackBoardAgent* __fastcall BLACK_BOARD_AGENT_DeletingDestructor(s3re::game::ai::BlackBoardAgent* self, void*, std::uint32_t flags);  // 0x56faa0 game/ai/ai_agent_slots.cpp
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // 0x618250 game/framework/folded_getters.cpp
 void __cdecl CGameApp_DeletingDestructorThunk();  // 0x5b8750 game/framework/forwarding_thunks.cpp
 std::uint32_t __fastcall DirectX_CGameApp_Initialize(s3re::game::framework::CGameApp* self, void*);  // 0x5b5550 game/framework/directx_game_app.cpp

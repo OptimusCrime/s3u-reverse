@@ -175,33 +175,27 @@ std::uint32_t IsHost() {
     return g_gameSettings->IsHost();
 }
 
-std::uint32_t Push(MessageQueue* queue, const std::uint8_t* message) {
-    using Fn = std::uint32_t(__fastcall*)(MessageQueue* self, void* edx, const std::uint8_t* dwords,
-                                          std::uint32_t count, std::uint32_t signal);
-    return S3RE_CALL_AS(kPush, replay::Hooked_MessageQueue_Push, Fn)(queue, nullptr, message, message[kSizeByte] >> 2, 1);
+void Push(MessageQueue* queue, const std::uint8_t* message) {
+    S3RE_CALL(kPush, replay::Hooked_MessageQueue_Push)(queue, nullptr, message, message[kSizeByte] >> 2, 1);
 }
 
 // Sends a finished message on the current computer player's queue (if this
-// machine is the host). EAX: IsHost's or Push's.
-std::uint32_t SendFromPlayer(const std::uint8_t* message) {
-    const std::uint32_t host = IsHost();
-    if (Low(host) == 0) {
-        return host;
+// machine is the host).
+void SendFromPlayer(const std::uint8_t* message) {
+    if (Low(IsHost()) != 0) {
+        Push(g_aiPlayer.get()->message_queue, message);
     }
-    return Push(g_aiPlayer.get()->message_queue, message);
 }
 
 // The same for the military senders' buffer and queue.
-std::uint32_t SendFromSender(AiCommandSender* sender) {
-    const std::uint32_t host = IsHost();
-    if (Low(host) == 0) {
-        return host;
+void SendFromSender(AiCommandSender* sender) {
+    if (Low(IsHost()) != 0) {
+        Push(g_aiMilitaryQueue, sender->message);
     }
-    return Push(g_aiMilitaryQueue, sender->message);
 }
 
 // The economy senders' area commands: two payload bytes, player, area.
-std::uint32_t SendAreaCommand(CommandId id, std::uint8_t first, std::uint8_t second, std::uint8_t player,
+void SendAreaCommand(CommandId id, std::uint8_t first, std::uint8_t second, std::uint8_t player,
                               std::uint16_t area) {
     Message message{};
     Header(message, id, kLongCommand);
@@ -209,7 +203,7 @@ std::uint32_t SendAreaCommand(CommandId id, std::uint8_t first, std::uint8_t sec
     message[5] = second;
     message[6] = player;
     PutWord(&message[7], area);
-    return SendFromPlayer(message);
+    SendFromPlayer(message);
 }
 
 }  // namespace
@@ -243,16 +237,16 @@ void __fastcall AI_SendChangeTransportOrder(const void* player, const void* area
                                                      const void* op);
 void __fastcall AI_SendCastSpell(AiCommandSender* self, void* edx, std::uint32_t player,
                                           std::uint32_t priest, std::uint32_t slot, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_SendMoveSettler(AiCommandSender* self, void* edx, std::uint32_t player,
+void __fastcall AI_SendMoveSettler(AiCommandSender* self, void* edx, std::uint32_t player,
                                             std::uint32_t settler, std::uint32_t x, std::uint32_t y);
-std::uint32_t __fastcall AI_SendPatrolSettler(AiCommandSender* self, void* edx, std::uint32_t player,
+void __fastcall AI_SendPatrolSettler(AiCommandSender* self, void* edx, std::uint32_t player,
                                               std::uint32_t settler, std::uint32_t x, std::uint32_t y);
 void __fastcall AI_QueueChangeGarrison(AiCommandSender* self, void* edx, std::uint32_t player,
                                                 std::uint32_t building, std::uint32_t op);
 void __fastcall AI_SendConvertCarriers(AiCommandSender* self, void* edx, std::uint32_t player,
                                                 std::uint32_t kind, std::uint32_t count, std::uint32_t x,
                                                 std::uint32_t y);
-std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t group,
+void __fastcall AI_SendMoveGroup(AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t group,
                                           std::uint32_t x, std::uint32_t y);
 
 S3RE_HOOK(0x0058e220, AI_SendSetWorkArea, decltype(&AI_SendSetWorkArea), Original_AI_SendSetWorkArea, AI_SendSetWorkArea);
@@ -296,8 +290,8 @@ void __fastcall AI_SendSetWorkArea(const void* building, const void* player, con
     std::uint32_t y = Word(yPtr);
     const std::uint32_t number = Word(building);
     using AreaFn = std::uint32_t(__fastcall*)(const void* a, const void* b);
-    const auto buildingArea = static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(&number)));
-    const auto tileArea = static_cast<std::uint16_t>(S3RE_CALL(kAreaAt, AI_AreaAt)(ai::LowWord(xPtr), ai::LowWord(yPtr)));
+    const auto buildingArea = static_cast<std::uint16_t>(S3RE_CALL(kBuildingArea, AI_BuildingArea)(ai::LowWord(number)));
+    const auto tileArea = static_cast<std::uint16_t>(S3RE_CALL(kAreaAt, AI_AreaAt)(&Word(xPtr), &Word(yPtr)));
     if (tileArea != buildingArea) {
         // 0x58e26f..0x58e2f7: the nearest tile of the building's area.
         const CGameData* world = g_aiWorld;
@@ -441,7 +435,7 @@ namespace {
 // 0x590a30 / 0x590af0: puts one settler into the player's scratch unit
 // group 0 (SetSettlerGroup), then moves the group (`move`: MoveUnits or a
 // variant). Bytes 10 and 11 keep their earlier values.
-std::uint32_t MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_t player, std::uint32_t settler,
+void MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_t player, std::uint32_t settler,
                              std::uint32_t x, std::uint32_t y) {
     constexpr std::uint8_t kScratchGroup = 0;
     std::uint8_t* message = self->message;
@@ -456,23 +450,23 @@ std::uint32_t MoveOneSettler(AiCommandSender* self, CommandId move, std::uint32_
     message[5] = kScratchGroup;
     PutWord(&message[6], x);
     PutWord(&message[8], y);
-    return SendFromSender(self);
+    SendFromSender(self);
 }
 
 }  // namespace
 
 // Purpose: Sends a single settler of a computer player (e.g. a hunter
 // after an enemy thief) to a place.
-std::uint32_t __fastcall AI_SendMoveSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void __fastcall AI_SendMoveSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                             std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return MoveOneSettler(self, CommandId::MoveUnits, player, settler, x, y);
+    MoveOneSettler(self, CommandId::MoveUnits, player, settler, x, y);
 }
 
 // Purpose: The same with the second movement mode (probably patrolling or
 // a forced march).
-std::uint32_t __fastcall AI_SendPatrolSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void __fastcall AI_SendPatrolSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                               std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
-    return MoveOneSettler(self, CommandId::MoveUnitsMode2, player, settler, x, y);
+    MoveOneSettler(self, CommandId::MoveUnitsMode2, player, settler, x, y);
 }
 
 // Purpose: Changes the soldiers a computer player wants in a tower or
@@ -505,12 +499,12 @@ void __fastcall AI_SendConvertCarriers(AiCommandSender* self, void* /*edx*/, std
 // Purpose: Sends a computer player's unit group to a place, attacking on
 // the way when it goes for a building (or defends); a defending group stays
 // while enemy bowmen are near.
-std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                           std::uint32_t group, std::uint32_t x, std::uint32_t y) {
     const CGameData* world = g_aiMapWorld;
     const std::uint32_t index = player * kUnitGroups + group;  // (not range-checked)
     if ((&world->active_settler_counts[0][0])[index] == 0) {
-        return index;
+        return;
     }
     const AiGroupOrders& orders = g_aiGroupOrders.get();
     const AiAgentData& census = g_aiCensus.get();
@@ -525,7 +519,7 @@ std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, 
         const std::int32_t bowmen = S3RE_CALL(kCountEnemyBowmen, AI_CountEnemyBowmenOnTerritoryNear)(
             &g_aiEnemySearch.get(), nullptr, first.x, first.y, kGuardDistance, player);
         if (bowmen > 0) {
-            return static_cast<std::uint32_t>(bowmen);
+            return;
         }
     }
     std::uint8_t* message = self->message;
@@ -534,7 +528,7 @@ std::uint32_t __fastcall AI_SendMoveGroup(AiCommandSender* self, void* /*edx*/, 
     message[5] = Low(group);
     PutWord(&message[6], x);
     PutWord(&message[8], y);
-    return SendFromSender(self);
+    SendFromSender(self);
 }
 
 #if S3RE_WITH_TESTS
@@ -634,8 +628,8 @@ Senders OriginalSenders() {
             test::AnyFunction(Original_AI_SendSetAreaCondition), test::AnyFunction(Original_AI_SendChangeTransportOrder), test::AnyFunction(Original_AI_SendDestroyBuilding),
             test::AnyFunction(Original_AI_SendPromoteSoldiers), test::AnyFunction(Original_AI_SendChangeGarrison),     test::AnyFunction(Original_AI_SendRaiseGoodsPriority),
             test::AnyFunction(Original_AI_SendClearGoodsSetting), test::AnyFunction(Original_AI_SendSetBuildingWorking), test::AnyFunction(Original_AI_SendToolSetting10),
-            test::AnyFunction(Original_AI_SendCastSpell),       test::AnyFunction(Original_AI_SendConvertCarriers),    Original_AI_SendMoveSettler,
-            Original_AI_SendPatrolSettler,   Original_AI_SendMoveGroup,          test::AnyFunction(Original_AI_QueueChangeGarrison)};
+            test::AnyFunction(Original_AI_SendCastSpell),       test::AnyFunction(Original_AI_SendConvertCarriers),    test::AnyFunction(Original_AI_SendMoveSettler),
+            test::AnyFunction(Original_AI_SendPatrolSettler), test::AnyFunction(Original_AI_SendMoveGroup),          test::AnyFunction(Original_AI_QueueChangeGarrison)};
 }
 
 Senders OurSenders() {
@@ -643,8 +637,8 @@ Senders OurSenders() {
             test::AnyFunction(&AI_SendSetAreaCondition), test::AnyFunction(&AI_SendChangeTransportOrder), test::AnyFunction(&AI_SendDestroyBuilding),
             test::AnyFunction(&AI_SendPromoteSoldiers),  test::AnyFunction(&AI_SendChangeGarrison),    test::AnyFunction(&AI_SendRaiseGoodsPriority),
             test::AnyFunction(&AI_SendClearGoodsSetting), test::AnyFunction(&AI_SendSetBuildingWorking), test::AnyFunction(&AI_SendToolSetting10),
-            test::AnyFunction(&AI_SendCastSpell),        test::AnyFunction(&AI_SendConvertCarriers),   &AI_SendMoveSettler,
-            &AI_SendPatrolSettler,    &AI_SendMoveGroup,         test::AnyFunction(&AI_QueueChangeGarrison)};
+            test::AnyFunction(&AI_SendCastSpell),        test::AnyFunction(&AI_SendConvertCarriers),   test::AnyFunction(&AI_SendMoveSettler),
+            test::AnyFunction(&AI_SendPatrolSettler), test::AnyFunction(&AI_SendMoveGroup),         test::AnyFunction(&AI_QueueChangeGarrison)};
 }
 
 constexpr int kOps = 18;
@@ -798,7 +792,7 @@ void CompareSenders(test::Context& ctx, const Senders& candidate, int cases) {
     g_aiMapSizeY = sizeY;
 }
 
-std::uint32_t __fastcall WrongPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
+void __fastcall WrongPlaceBuilding(const void* x, const void* y, const void* type, const void* player) {
     // Wrong: the type's high byte is sent.
     Message message{};
     Header(message, CommandId::PlaceBuilding, kLongCommand);
@@ -807,32 +801,30 @@ std::uint32_t __fastcall WrongPlaceBuilding(const void* x, const void* y, const 
     PutWord(&message[8], Word(type));
     message[10] = Byte(player);
     SendFromPlayer(message);
-    return 1;
 }
 
-std::uint32_t __fastcall WrongMoveSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
+void __fastcall WrongMoveSettler(AiCommandSender* self, void* /*edx*/, std::uint32_t player,
                                           std::uint32_t settler, std::uint32_t x, std::uint32_t y) {
     // Wrong: clears bytes 10 and 11 of the buffer.
     self->message[10] = 0;
     self->message[11] = 0;
-    return MoveOneSettler(self, CommandId::MoveUnits, player, settler, x, y);
+    MoveOneSettler(self, CommandId::MoveUnits, player, settler, x, y);
 }
 
-std::uint32_t __fastcall WrongMoveGroup(AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t group,
+void __fastcall WrongMoveGroup(AiCommandSender* self, void* edx, std::uint32_t player, std::uint32_t group,
                                         std::uint32_t x, std::uint32_t y) {
     // Wrong: the steal flag doesn't make the group attack-move (the buffer
     // shows it after the call).
-    const std::uint32_t result = AI_SendMoveGroup(self, edx, player, group, x, y);
+    AI_SendMoveGroup(self, edx, player, group, x, y);
     const std::uint32_t index = player * kUnitGroups + group;
     const AiAgentData& census = g_aiCensus.get();
     if ((&g_aiGroupOrders.get().group_flags[0][0])[index] != 0 &&
         (&census.group_target_buildings[0][0])[index] != 0 && (&census.group_defending[0][0])[index] == 0) {
         self->message[1] = Value(CommandId::MoveUnits);
     }
-    return result;
 }
 
-std::uint32_t __fastcall WrongSetWorkArea(const void* building, const void* player, const void* x, const void* y) {
+void __fastcall WrongSetWorkArea(const void* building, const void* player, const void* x, const void* y) {
     // Wrong: never moves the tile into the building's area.
     Message message{};
     Header(message, CommandId::SetWorkArea, kLongCommand);
@@ -840,7 +832,7 @@ std::uint32_t __fastcall WrongSetWorkArea(const void* building, const void* play
     PutWord(&message[6], Word(y));
     PutWord(&message[8], Word(building));
     message[10] = Byte(player);
-    return SendFromPlayer(message);
+    SendFromPlayer(message);
 }
 
 }  // namespace
@@ -857,10 +849,10 @@ S3RE_TEST(AiCommandSenders_ComparisonDetectsWrongImplementation) {
         CompareSenders(quiet, wrong, 3000);
         S3RE_EXPECT(quiet.failures() > 0);
     };
-    probe([](Senders& f) { f.placeBuilding = &WrongPlaceBuilding; });
-    probe([](Senders& f) { f.moveSettler = &WrongMoveSettler; });
-    probe([](Senders& f) { f.moveGroup = &WrongMoveGroup; });
-    probe([](Senders& f) { f.setWorkArea = &WrongSetWorkArea; });
+    probe([](Senders& f) { f.placeBuilding = test::AnyFunction(&WrongPlaceBuilding); });
+    probe([](Senders& f) { f.moveSettler = test::AnyFunction(&WrongMoveSettler); });
+    probe([](Senders& f) { f.moveGroup = test::AnyFunction(&WrongMoveGroup); });
+    probe([](Senders& f) { f.setWorkArea = test::AnyFunction(&WrongSetWorkArea); });
 }
 #endif  // S3RE_WITH_TESTS
 
