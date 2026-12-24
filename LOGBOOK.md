@@ -168,6 +168,32 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-24 (91): the ordinary C++ tail, round 7
+
+User: go on until done, but keep the parallel work down: six agents took the CPU to
+nearly 100%. At most three heavy jobs at once, over all worktrees together.
+
+| Merge | Content | Tests of the merged tree |
+|---|---|---|
+| 6f108f17 | s9/net, s9/watcom, s9/ui, s9/graphics | 1349 in-process, 16 specs re-run |
+| b63f0242 | s9/framework, s9/msvc6 | 1583 in-process, 1 spec re-run |
+
+0 mismatches, vtable_order 0 FAIL, direct_objects 0 failed. Hand-written code:
+93.2% -> 94.3% ordinary C++, documented exceptions 130 -> 356, unfinished about 600
+-> 260. Most new exceptions are one idiom: MSVC passes overrides and destructors of
+classes with a virtual base the place of that base instead of the object
+(`docs/reimplementation_notes.md`). Whole-game checks and the full emulator suite
+have not run on these merges yet.
+
+Tools: `tools/compare_builds.py <dirA> <dirB>` compares every function of two direct
+builds by instructions in about 6 s (2026-12-23's checked build against b63f0242: 212
+functions with other instructions). Deleting an incomplete class (C4150) is an
+error now.
+
+**Running:** round 8, two agents (`build/setup/brief8.md`): wt-c3 s10/net (net,
+watcom, msvc6, framework), wt-c7 s10/game (ui, graphics, ai, simulation, shared
+headers). Then: merge, full emulator suite, all whole-game checks.
+
 ### 2026-12-23 (90): the last classes, 472 of 472
 
 User: six agents allowed until stage 4 is done; the virtual classes come before
@@ -223,63 +249,3 @@ Fixed on the way: CScreenElement's delegating constructors stored the compiler's
 vtable again (injected build, only when a constructor throws); HostFpInit stored
 two S3.EXE addresses in s3re.exe's CRT table; HostCrtFiles_MatchOriginal's test
 date was on a clock-change day, where the original reads uninitialized memory.
-
-### 2026-12-23 (88): round 2 confirmed, parallel round 3
-
-**Round 2 is confirmed by the whole-game checks**, after two fixes: 13 of the
-14 passed on bc66e51f, `menus` on the next fix.
-
-- **bc66e51f, the comparison tool:** the direct build's CGameData now has the
-  compiler's vtable, which the determinism trace did not recognize (header
-  hash different at tick 32; faultmci, faultsound, focusloss). Not a game bug.
-- **"Fix the menus' missing pictures":** round 2 had left out the Draw
-  overrides of CStaticImage, CStaticFrame and CStaticColorIndexedFrame, so
-  the direct build drew nothing there (`menus`: 9 of 11 scripts). In-process
-  tests and specs can't see this: they run the injected build, with the
-  original's vtables. `vtable_order.py` now fails on a slot whose function
-  is only the base's ("no override?").
-
-**Round 3, merged** (virtual classes 226 -> 308 of 472, ordinary C++ 92.09% -> 92.40%):
-
-| Branch | Content |
-|---|---|
-| s6/sessions | session vectors, CMapFile, CSoundData, CFileMapping dictionaries |
-| s6/surfaces | CPrimarySurface, CFlipSurface, CPrimaryFlipSurface (vb5); both waitable bags |
-| s6/lobby | the lobby's vectors, queues and sessions |
-| s6/windows | 12 classes: windows, input, message queue, local players |
-| s6/netproto | protocol, net thread and CSyncInfo containers; `net::ThreadWaits` |
-| s6/uilists | list view, screen group, game settings (teams, players) |
-
-Merged tree (7401db79): 1814/1814 in-process tests; every changed spec 0
-mismatches (29 on the merged tree, the rest on the branches, same compiled
-code); `vtable_order` 308 classes, 0 FAIL, 61 undecided; `direct_objects` 38
-classes, 0 failed; `ctor_refs` read through, nothing unexpected; **all 14
-whole-game checks passed** (05:44-06:38). `CNetThread_OnPingTimeReceived` hits
-the 60 s spec budget (229 cases, all blocks, no mismatch).
-
-**The full emulator suite (`--full`) of this round is done** (2026-12-23,
-11:40-13:38, 8 workers, round 3's code): 16,620 specs, 0 mismatches; 3 with
-incomplete coverage (CDrawer_DrawPanel, CLogicThread_ProcessEvents, CLandscapeSurface_RenderTerrain).
-Passes are now recorded while a run goes on: a stopped full run continues with
-`--full --resume`. The `OnParentChanged` rename (round 2, below) is done.
-
-Rounds 4 and 5: next entry.
-
-**Then (user, 2026-12-23: go on round after round without asking; 2-3 agents):**
-per round: merge the branches one by one, build, changed in-process tests and
-specs, `vtable_order.py --strict`, `ctor_refs.py`, `direct_objects.py`, all 14
-whole-game checks (`menus` matters most after UI classes), full emulator suite
-(8 workers), progress, push, next round.
-
-- **Round 5:** the 19 dialogs (vb12a, b, c; first "Tooling that knows an object
-  by its vtable word" in `docs/virtual_classes_plan.md`); sound and internet
-  (CSoundData, the DirectSound and sound file classes, CCDAudio,
-  CInternetHandle, CInternetConnection, CFTPSession).
-- **Round 6:** lobby leftovers (CLobbySession, CLMMessageHandler, CUDPSession,
-  what round 4 leaves), the C++ runtime classes (exception, bad_cast,
-  streambuf, type_info, ...).
-- **After that:** the ordinary C++ tail (811 of 10,673 functions on
-  2026-12-23, most in framework, ui, net, msvc6); document the places that
-  must stay raw. Then 64-bit.
-- Loose: `UnmapView`'s find mode 1 has no FindMode name; `/EHa`
-  (docs/todo/known-differences.md).

@@ -7418,8 +7418,8 @@
 <rect x="1149.6" y="972.5" width="1.9" height="4" fill="#3d9a50"><title>Win32::CLock::~CLock @ 0x0060da20
 16 bytes — Verified, and identical in a whole-game check</title></rect>
 </g>
-<g><title>ifstream: 1 functions</title><rect x="1152" y="972" width="4.4" height="5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="1152.5" y="972.5" width="3.4" height="4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ifstream::vbase_destructor @ 0x00411520
+<g><title>ofstream: 1 functions</title><rect x="1152" y="972" width="4.4" height="5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
+<rect x="1152.5" y="972.5" width="3.4" height="4" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>ofstream::vbase_destructor @ 0x00411520
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>Lobby::CLMGetLobbyServerList: 1 functions</title><rect x="1156.4" y="972" width="4.4" height="5" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
