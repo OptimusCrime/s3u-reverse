@@ -307,8 +307,10 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
     const auto free = S3RE_CALL(calls::kPngFree, game::png_free);
-    char* key = static_cast<char*>(malloc(png, length + 1));
-    CrcRead(png, reinterpret_cast<std::uint8_t*>(key), length);
+    void* const chunk = malloc(png, length + 1);  // the keyword's characters, then compressed bytes
+    const auto* const chunkBytes = static_cast<std::uint8_t*>(chunk);
+    CrcRead(png, static_cast<std::uint8_t*>(chunk), length);
+    char* key = static_cast<char*>(chunk);
     if (CrcFinish(png, 0)) {
         free(png, key);
         return;
@@ -322,8 +324,7 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
     // (also when `to` is another block, as in the original), at most 26.
     const char* const keyBlock = key;
     const auto messageBytes = [keyBlock, length](const char* to) {
-        const auto room = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(keyBlock) + length - 1 -
-                                                     reinterpret_cast<std::uintptr_t>(to));
+        const std::uint32_t room = static_cast<std::uint32_t>(keyBlock - to) + length - 1;
         return room > kZtxtMessageSize - 1 ? kZtxtMessageSize : room;
     };
 
@@ -340,7 +341,7 @@ void __cdecl png_handle_zTXt(PngStruct* png, PngInfo* info, std::uint32_t length
         } else {
             ++text;
             ZStream& z = png->zstream;
-            z.next_in = reinterpret_cast<const std::uint8_t*>(text);
+            z.next_in = chunkBytes + (text - key);
             z.avail_in = static_cast<std::uint32_t>(key + length - text);
             z.next_out = png->zbuf;
             z.avail_out = png->zbuf_size;
@@ -417,8 +418,10 @@ void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
     const auto free = S3RE_CALL(calls::kPngFree, game::png_free);
-    char* const purpose = static_cast<char*>(malloc(png, length + 1));
-    CrcRead(png, reinterpret_cast<std::uint8_t*>(purpose), length);
+    void* const chunk = malloc(png, length + 1);  // texts and binary fields
+    const auto* const chunkBytes = static_cast<std::uint8_t*>(chunk);
+    CrcRead(png, static_cast<std::uint8_t*>(chunk), length);
+    char* const purpose = static_cast<char*>(chunk);
     if (CrcFinish(png, 0)) {
         free(png, purpose);
         return;
@@ -434,7 +437,7 @@ void __cdecl png_handle_pCAL(PngStruct* png, PngInfo* info, std::uint32_t length
         free(png, purpose);
         return;
     }
-    const auto* const fixed = reinterpret_cast<const std::uint8_t*>(buf);
+    const std::uint8_t* const fixed = chunkBytes + (buf - purpose);
     const std::uint32_t x0 = Uint32(fixed + 1);
     const std::uint32_t x1 = Uint32(fixed + 5);
     const std::uint8_t type = fixed[9];

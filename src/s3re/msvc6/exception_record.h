@@ -3,8 +3,8 @@
 // Documented exceptions (docs/reimplementation_notes.md, "Documented
 // exceptions"): EXCEPTION_RECORD::ExceptionInformation is an array of
 // numbers, in which a C++ throw passes two pointers (the thrown object and
-// its throw info). Each helper does one of the two conversions and nothing
-// else; tools/idiomatic.py counts their calls as "documented exception".
+// its throw info), and the registers of a CONTEXT are numbers, also those
+// that hold an address. Each helper does one conversion and nothing else; tools/idiomatic.py counts their calls as "documented exception".
 
 #include <cstdint>
 
@@ -19,6 +19,11 @@ __forceinline T* ExceptionPointer(std::uintptr_t parameter) noexcept {
 // Purpose: a pointer as a parameter of an exception record.
 __forceinline std::uintptr_t ExceptionParameterOf(const void* pointer) noexcept {
     return reinterpret_cast<std::uintptr_t>(pointer);
+}
+
+// Purpose: the memory a register of a CONTEXT points at (Eip, Esp).
+__forceinline const std::uint8_t* ContextPointer(std::uint32_t registerValue) noexcept {
+    return reinterpret_cast<const std::uint8_t*>(static_cast<std::uintptr_t>(registerValue));
 }
 
 }  // namespace s3re::msvc6

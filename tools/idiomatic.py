@@ -116,6 +116,7 @@ EXCEPTION_HELPERS = {
     "IosPlace": "src/s3re/msvc6/host_crt_iostream.h",  # the place of a stream's virtual base, a destructor's `this`
     "IosOfWhole": "src/s3re/msvc6/host_crt_iostream.h",  # the virtual base of a stream known to be complete
     "ExceptionPointer": "src/s3re/msvc6/exception_record.h",  # a pointer read back from ExceptionInformation
+    "ContextPointer": "src/s3re/msvc6/exception_record.h",  # the memory a CONTEXT register points at
     "ExceptionParameterOf": "src/s3re/msvc6/exception_record.h",  # a pointer as an ExceptionInformation number
     "CompleteObjectLocatorOf": "src/s3re/msvc6/rtti.h",  # the RTTI record before an object's vtable
     "VirtualBaseOffset": "src/s3re/msvc6/rtti.h",  # a virtual base's offset, from RTTI displacements

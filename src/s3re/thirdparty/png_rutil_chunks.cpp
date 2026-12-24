@@ -565,8 +565,9 @@ void __cdecl png_handle_tEXt(PngStruct* png, PngInfo* info, std::uint32_t length
     }
     const auto malloc = S3RE_CALL(calls::kPngMalloc, png_malloc);
     const auto free = S3RE_CALL(calls::kPngFree, game::png_free);
-    auto* const key = static_cast<char*>(malloc(png, length + 1));
-    CrcRead(png, reinterpret_cast<std::uint8_t*>(key), length);
+    void* const block = malloc(png, length + 1);  // read as bytes, used as text
+    CrcRead(png, static_cast<std::uint8_t*>(block), length);
+    auto* const key = static_cast<char*>(block);
     if (CrcFinish(png, 0)) {
         free(png, key);
         return;

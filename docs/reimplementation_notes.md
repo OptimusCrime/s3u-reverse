@@ -129,6 +129,10 @@ on 2026-11-24.
     `old_ios::IosOfWhole(stream)`. MSVC passes a stream's destructors the
     address of the `ios` virtual base instead of the object's, and finds
     the base of a complete object at its fixed place.
+  - `msvc6::ContextPointer(registerValue)` (`msvc6/exception_record.h`,
+    2026-12-23): the memory a register of a CONTEXT (Eip, Esp: numbers)
+    points at, for the crash report's code bytes and stack dump
+    (thirdparty/exception_report).
 - **Uninitialized stack data in general** (user decision 2026-12-04,
   extends the allocator rule above to every case). When the original
   copies, stores, sends or branches on bytes of its own frame it never
