@@ -114,6 +114,11 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Open questions and loose ends
 
+- `check_menus.py`'s `input-single-player` failed once in our build (2026-12-24, entry
+  92) and never again. Possible cause, not shown: DrawFrame flips g_hitAreaReadHalf
+  before it stores g_hitAreaReadCount (as the original does), and the input script's
+  SyncDrawThread goes on at the flip, so a click could use the old count. If it comes
+  back, start from the kept `menu-check/failed-*` folder.
 - Original source files: refine the code ranges (they run from the first
   to the last voting function; unnamed files sit in the gaps and maybe
   inside ranges, e.g. `WinMain` lands in LobbyManager.cpp). Does the
@@ -168,6 +173,32 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-24 (92): round 8, the last of the ordinary C++
+
+| Merge | Content | Tests of the merged tree |
+|---|---|---|
+| 75fb4b12 | s10/game, s10/net, four constructors named | 2166 in-process, 8 specs re-run |
+| cb3708b0 | s10/tail: leftover registers, reused stack slots, address tests | 476 in-process, 48 specs in full |
+
+Hand-written code (10,771 functions): 95.6% ordinary C++, 408 documented exceptions,
+66 unfinished (81 casts, 14 untyped, 11 called; about 20 of them the shared headers
+that turn addresses into variables and calls).
+- Full emulator suite on cb3708b0's code: 16,636 specs, 0 mismatches; without full
+  coverage only RenderTerrain, ProcessEvents, DrawPanel. Self-test 61/61.
+- Results no longer compared (`eax_mask`): every direct call in S3.EXE followed until
+  the register is read or overwritten, also through functions that return it: nobody
+  reads one. Calls through vtables judged by class.
+- Whole-game checks on cb3708b0: 13 of 14 passed at once. **`menus` failed on
+  `input-single-player`** (10 of 11 scripts passed): screens same, trace different
+  from the first hash (tick 32) in our run; the original's was the usual one. Not
+  reproduced: the script passed twice right after, and its in-game part on a `-map`
+  game (150 ticks) was identical in 13 of 13 runs of the original, this build and the
+  build of 2026-12-23. Cause unproven, see "Open questions".
+- `tools/compare_builds.py` also compares functions whose signature changed.
+  `check_menus.py` keeps the logs and traces of a failed script.
+
+**Next:** the user looks at the list of documented exceptions; then the 64-bit build.
+
 ### 2026-12-24 (91): the ordinary C++ tail, round 7
 
 User: go on until done, but keep the parallel work down: six agents took the CPU to
@@ -189,10 +220,6 @@ Tools: `tools/compare_builds.py <dirA> <dirB>` compares every function of two di
 builds by instructions in about 6 s (2026-12-23's checked build against b63f0242: 212
 functions with other instructions). Deleting an incomplete class (C4150) is an
 error now.
-
-**Running:** round 8, two agents (`build/setup/brief8.md`): wt-c3 s10/net (net,
-watcom, msvc6, framework), wt-c7 s10/game (ui, graphics, ai, simulation, shared
-headers). Then: merge, full emulator suite, all whole-game checks.
 
 ### 2026-12-23 (90): the last classes, 472 of 472
 
@@ -228,24 +255,3 @@ addresses moved.
 
 **Next:** the ordinary C++ tail (about 610 functions; agents' plans in
 `build/setup/tail-plans.md`, rules in `build/setup/brief6.md`), then 64-bit.
-
-### 2026-12-23 (89): rounds 4 and 5
-
-User: at most 2-3 agents and low load (the computer must not get hot; six agents
-only until 17:00 that day), go on round after round, the screen is free.
-
-| Merge | Content | Tests of the merged tree |
-|---|---|---|
-| 72e4148f | s7/controls: buttons, edit field, lists, scroll bar, CDialog (vb9-vb11) | branch: 772 in-process, specs 0 mismatches |
-| 0cabb89a | s7/apps: application, threads, menu draw thread (vb6, vb7, vb13); CWaitable names | 1761 in-process, 19 specs |
-| 4e5f948b | s7/sound, s7/runtime: sound, internet, CD audio; exceptions, stream buffers, type_info | 789 in-process |
-| 677ac106 | s7/containers, s7/lobbysess (addresses, message handler), s8/dialogs-a (7 dialogs) | 777 in-process, 31 specs |
-
-Virtual classes 308 -> 420 of 472, ordinary C++ 92.40% -> 93.1%. No mismatches,
-vtable_order 0 FAIL, direct_objects 0 failed after every merge.
-**All 14 whole-game checks passed on 4e5f948b** (17:29-18:23).
-
-Fixed on the way: CScreenElement's delegating constructors stored the compiler's
-vtable again (injected build, only when a constructor throws); HostFpInit stored
-two S3.EXE addresses in s3re.exe's CRT table; HostCrtFiles_MatchOriginal's test
-date was on a clock-change day, where the original reads uninitialized memory.

@@ -907,6 +907,8 @@ don't share a `.cpp` file, except as noted:
 - C++ unwinding skips Windows exceptions: a constructor that destroyed its base
   on any fault needs `DestroyingBaseOnFault`. A `static_cast` from a second base
   checks a pointer for null; cast a reference where the original doesn't.
+  (2026-12-24: MSVC was seen to emit the test for a reference cast to a base at a
+  non-zero offset too, e.g. CGroupInfo's constructor; harmless, only an extra test.)
 - When a real base destructor starts running in a spec, probes on string
   functions may have to become running code.
 - `new_fails` fails every allocation of a case; `new_fails_size=(size, None)`

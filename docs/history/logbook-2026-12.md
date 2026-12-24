@@ -3,6 +3,27 @@
 Session entries moved out of `LOGBOOK.md`, newest first. Nothing here is
 current: the plan is in `LOGBOOK.md`. Search it (`grep`), don't read it whole.
 
+### 2026-12-23 (89): rounds 4 and 5
+
+User: at most 2-3 agents and low load (the computer must not get hot; six agents
+only until 17:00 that day), go on round after round, the screen is free.
+
+| Merge | Content | Tests of the merged tree |
+|---|---|---|
+| 72e4148f | s7/controls: buttons, edit field, lists, scroll bar, CDialog (vb9-vb11) | branch: 772 in-process, specs 0 mismatches |
+| 0cabb89a | s7/apps: application, threads, menu draw thread (vb6, vb7, vb13); CWaitable names | 1761 in-process, 19 specs |
+| 4e5f948b | s7/sound, s7/runtime: sound, internet, CD audio; exceptions, stream buffers, type_info | 789 in-process |
+| 677ac106 | s7/containers, s7/lobbysess (addresses, message handler), s8/dialogs-a (7 dialogs) | 777 in-process, 31 specs |
+
+Virtual classes 308 -> 420 of 472, ordinary C++ 92.40% -> 93.1%. No mismatches,
+vtable_order 0 FAIL, direct_objects 0 failed after every merge.
+**All 14 whole-game checks passed on 4e5f948b** (17:29-18:23).
+
+Fixed on the way: CScreenElement's delegating constructors stored the compiler's
+vtable again (injected build, only when a constructor throws); HostFpInit stored
+two S3.EXE addresses in s3re.exe's CRT table; HostCrtFiles_MatchOriginal's test
+date was on a clock-change day, where the original reads uninitialized memory.
+
 ### 2026-12-23 (88): round 2 confirmed, parallel round 3
 
 **Round 2 is confirmed by the whole-game checks**, after two fixes: 13 of the

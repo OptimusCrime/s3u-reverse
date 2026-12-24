@@ -237,6 +237,14 @@ def check(launcher, bin_dir, work, name, args):
                 ok = False
             if first is None:
                 ok = False
+    if not ok:
+        # The next run overwrites the files: keep this one's for the search.
+        kept = os.path.join(work, time.strftime(f"failed-%Y%m%d-%H%M%S-{name}"))
+        os.makedirs(kept)
+        for path in glob.glob(os.path.join(work, f"{glob.escape(name)}-*")):
+            if os.path.isfile(path):
+                shutil.copy2(path, kept)
+        print(f"    logs and traces kept in {kept}")
     return ok, runs
 
 
