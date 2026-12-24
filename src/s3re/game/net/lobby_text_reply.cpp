@@ -499,13 +499,8 @@ constexpr std::uintptr_t kReadPlayerStatus = 0x005ebf10;  // Lobby::ReadGamePlay
 constexpr std::uintptr_t kGroupSetBlock84 = 0x005dc1c0;   // LobbyClient::CGroup::SetBlock84
 constexpr std::uint32_t kGroupBytes = 0x11c;
 constexpr std::uint32_t kGroupPublishedFlag = 0x80;   // bit 7 of the group's +0x2c (raw-ok: a flag)
-#ifdef _WIN64
+// (The original's frame has 0x14 bytes for it, 4 fewer than the callee writes.)
 constexpr std::uint32_t kStatusBytes = sizeof(lobby::GamePlayerStatus);
-#else
-// The status local's frame room (+0x68..+0x7c): the callee writes a whole
-// GamePlayerStatus, 4 bytes more.
-constexpr std::uint32_t kStatusBytes = 0x14;
-#endif
 
 // WCValVector<CGroup>::operator[] (i), inlined: the index used.
 std::uint32_t GroupIndex(watcom::VectorBase* groups, std::int32_t i) {

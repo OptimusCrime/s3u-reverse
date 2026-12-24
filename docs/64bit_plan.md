@@ -20,8 +20,10 @@ full list in `build/x64-survey.txt`.
 2. **Runs with low addresses.** The program is linked `/LARGEADDRESSAWARE:NO`: every
    address is below 2 GB, so a pointer still kept in 32 bits somewhere works. This
    separates layout errors (sizes, offsets) from cut pointers. Done when the replays,
-   savegames, random maps and menus are identical to the original. First identical
-   replay: 2026-12-24 (vulcan8-seed555-ai, 600 ticks).
+   savegames, random maps and menus are identical to the original. Reached
+   2026-12-24: the replay with computer players (6000 ticks), savegames, a random map,
+   the Roman spells, the menus, focus loss and the CD and sound faults. The lobby and
+   timer checks wait for a replacement of DirectPlay (below).
 3. **Runs with high addresses** (`S3RE_HIGH_ADDRESSES`): the default base and heap are
    above 4 GB, so every pointer kept in 32 bits faults. Same checks again.
 4. **No packed pointers.** Structs that are only in memory lose `#pragma pack(1)` where
@@ -43,7 +45,8 @@ full list in `build/x64-survey.txt`.
 | Assembler (`__asm`, naked) | plain C++ for the 64-bit build; the 32-bit version stays for the tests where it models registers |
 | An unsigned 32-bit offset that stands for a negative number, added to a pointer (`p + (row - 1) * pitch`): it wraps in 32-bit, points 4 GB away in 64-bit | signed (`std::ptrdiff_t`) before it meets the pointer; `python tools/x64_offsets.py [filter]` lists the candidates |
 | Our own copy of a Windows struct | check it against `<windows.h>` in `game/framework/windows_layouts.cpp`. Most are naturally aligned; the MCI ones are packed |
-| A second description of the same object in another file | use the first one: the copy keeps the 32-bit offsets |
+| A second description of the same object in another file | use the first one: the copy keeps the 32-bit offsets, or is packed differently (the AI's vectors: 28 bytes in one file, 32 in another); at least assert that the two agree |
+| An unsigned number used as an array index that can be -1 (`counts[group]`) | a signed index: unsigned it reads 4 G elements further on |
 | `long`, `LONG` for pointers in Windows calls | the `Ptr` functions (`SetWindowLongPtr`), `UINT_PTR`, `LPARAM` |
 | Data from S3.EXE (tables, variables) | 32-bit words in the data file; widened to our types at start (host/) |
 | SEH frames, throw infos, MSVC 6 class data | real C++ `throw` / `catch` on the real classes |
@@ -57,7 +60,9 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
 - **DirectPlay.** `dplayx.dll` and `dpwsockx.dll` exist only in `SysWOW64`, and the
   class is registered only for 32-bit programs. Multiplayer games (LAN and lobby
   games) cannot run in the 64-bit build until we have our own network layer, which
-  macOS needs anyway; the `lan` and lobby-game checks stay 32-bit until then.
+  macOS needs anyway. Without DirectPlay the game starts no network thread in the
+  menus and does not open the lobby either, so the `lan`, lobby and timer-fault checks
+  stay 32-bit until then.
 - **ProtectCD.** `ProtectCD_RunEmbeddedCheck` (0x5b2f70) loads a 32-bit DLL embedded in
   S3.EXE. In a 64-bit program the load fails and the check answers "failed", as the
   original does when it cannot load it. It stays that way: never bypassed.
@@ -99,6 +104,7 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
   makes the game end with an error at exit, when it saves its settings.
 - `S3RE_GUARD_HEAP=1` (64-bit only): every heap block ends at a page nobody may touch
   and freed pages are never used again, so an overrun or a use after free faults at the
-  instruction that does it. New blocks are filled with 0xcd.
+  instruction that does it. New blocks are filled with 0xcd. (`x64_try.py` with
+  `S3RE_TRY_WRITES=1` lets the settings be saved, so that the exit handlers run too.)
 - `python tools/x64_sizes.py`: blocks still allocated with the original's literal size.
 - Per batch both injected builds (debug, release) still compile.

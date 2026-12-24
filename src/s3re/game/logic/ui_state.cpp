@@ -285,10 +285,12 @@ S3RE_HOOK(0x00542990, CLogicThread_UpdateGroupMenu, GroupMenuFn, Original_CLogic
 // after the group changed or was selected.
 CGameData* __fastcall CLogicThread_UpdateGroupMenu(CLogicThread* self, void* /*edx*/, std::uint32_t group) {
     CGameData* world = self->world;
-    // The group number is not checked (32-bit address arithmetic, as in the
-    // original).
-    const std::uint32_t count = GlobalSettlerGroups().counts[group];
-    const std::uint16_t* settlers = GlobalSettlerGroups().lists[group];
+    // The group number is not checked: -1 (no group) reads the word before the
+    // counts, the high half of the last g_settlerGroupChanged flag (0), as in
+    // the original. So the index is signed.
+    const auto index = static_cast<std::int32_t>(group);
+    const std::uint32_t count = GlobalSettlerGroups().counts[index];
+    const std::uint16_t* settlers = GlobalSettlerGroups().lists[index];
     auto owner = [&](std::uint32_t settler) { return static_cast<std::uint32_t>(world->settlers[settler].owner); };
     auto type = [&](std::uint32_t settler) { return static_cast<std::uint32_t>(world->settlers[settler].art); };
     std::uint32_t changed = 1;

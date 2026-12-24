@@ -19,12 +19,14 @@
 // object the compiler never initializes) and read its byte 3 back, so the
 // byte written is the top byte of `this` (kept).
 
+#include "game/ai/ai_layout.h"
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "test/difftest.h"
 
+#include <cstddef>
 #include <cstdint>
 #include <cstring>
 
@@ -32,6 +34,7 @@ namespace s3re::msvc6 {
 
 // One of the computer players' per-player vectors (ai::AiHunterVector,
 // ai::AiCatapultVector: the original merged their functions).
+#pragma pack(push, 1)
 struct EmptyVector {
     std::uint8_t allocator;
     std::uint8_t padding[3];
@@ -39,7 +42,11 @@ struct EmptyVector {
     void* end;
     void* capacity;  // the end of the room
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(EmptyVector) == 16, "the MSVC 6.0 vector layout");
+static_assert(sizeof(EmptyVector) == sizeof(game::ai::AiHunterVector) &&
+                  offsetof(EmptyVector, begin) == offsetof(game::ai::AiHunterVector, begin),
+              "another description of the AI's vectors");
 
 using AiPairVectorConstructFn = std::uint32_t(__fastcall*)(EmptyVector* self, void* edx);
 

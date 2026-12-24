@@ -123,8 +123,9 @@ CGameData* __fastcall CLogicThread_ClearSelection(CLogicThread* self, void*) {
 // other groups, and shows that group.
 CGameData* __fastcall CLogicThread_StoreSettlerGroup(CLogicThread* self, void*, std::uint32_t slot) {
     SettlerGroups& groups = GlobalSettlerGroups();
-    const std::uint32_t current = static_cast<std::uint32_t>(g_currentSettlerGroup.get());
-    // (32-bit index arithmetic for both group numbers, as in the original.)
+    const std::int32_t current = g_currentSettlerGroup.get();
+    // (Neither group number is checked, as in the original; the current one is
+    // -1 without a selection, so it is a signed index.)
     const std::uint16_t count = groups.counts[current];
     if (count == 0) {
         return nullptr;  // (the original leaves the caller's EAX; no caller uses it)

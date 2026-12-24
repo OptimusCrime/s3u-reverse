@@ -19,74 +19,77 @@
     {
       "name": "ai",
       "what": "a recorded game with computer players, replayed",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "save",
       "what": "a savegame loaded and continued",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "saveduring",
       "what": "a savegame written while the game runs",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "random",
       "what": "random maps",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "spells",
       "what": "the spells",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "menus",
       "what": "the menus, clicked through by scripts",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "focusloss",
       "what": "losing and regaining the window focus",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "faultmci",
       "what": "a failing CD audio device",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "faultsound",
       "what": "a failing sound device",
-      "low": null,
+      "low": "2026-12-24",
       "high": null
     },
     {
       "name": "faulttimer",
       "what": "a failing multimedia timer",
       "low": null,
-      "high": null
+      "high": null,
+      "blocked": "the menus' network thread needs DirectPlay, which 64-bit Windows does not have; the rest of the log is the same"
     },
     {
       "name": "lobby",
       "what": "the lobby dialogs against our lobby server",
       "low": null,
-      "high": null
+      "high": null,
+      "blocked": "the game opens the lobby only when DirectPlay is there"
     },
     {
       "name": "lobbypatch",
       "what": "the lobby's patch download",
       "low": null,
-      "high": null
+      "high": null,
+      "blocked": "the game opens the lobby only when DirectPlay is there"
     },
     {
       "name": "lobbygame",
