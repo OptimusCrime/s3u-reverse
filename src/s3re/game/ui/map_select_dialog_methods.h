@@ -14,7 +14,7 @@ s3re::game::CMapSelectDialog* __fastcall CMapSelectDialog_Construct(s3re::game::
 void __fastcall CMapSelectDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void* edx);
 std::uint32_t __fastcall CMapSelectDialog_Draw(s3re::game::ui::ElementThis<s3re::game::CMapSelectDialog>* self, void* edx, s3re::game::framework::CSurface* surface, const RECT* a, const RECT* b);
 void __fastcall CMapSelectDialog_FillMapList(s3re::game::CMapSelectDialog* self, void* edx);
-std::uint32_t __fastcall CMapSelectDialog_GetSelectedMap(s3re::game::CMapSelectDialog* self, void* edx, s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map);
+void __fastcall CMapSelectDialog_GetSelectedMap(s3re::game::CMapSelectDialog* self, void* edx, s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map);
 void __fastcall CMapSelectDialog_OnCancel(s3re::game::CMapSelectDialog* self, void* edx, std::uint32_t arg2);
 void __fastcall CMapSelectDialog_OnMapSelected(s3re::game::CMapSelectDialog* self, void* edx, std::uint32_t arg2, std::uint32_t index);
 void __fastcall CMapSelectDialog_OnOk(s3re::game::CMapSelectDialog* self, void* edx, std::uint32_t arg2);
@@ -39,7 +39,7 @@ __forceinline std::uint32_t CMapSelectDialog::Draw(s3re::game::framework::CSurfa
 __forceinline void CMapSelectDialog::FillMapList() {
     return S3RE_CALL(0x004821a0, CMapSelectDialog_FillMapList)(this, nullptr);
 }
-__forceinline std::uint32_t CMapSelectDialog::GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map) {
+__forceinline void CMapSelectDialog::GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map) {
     return S3RE_CALL(0x00481e90, CMapSelectDialog_GetSelectedMap)(this, nullptr, directory, name, isType1, map);
 }
 __forceinline void CMapSelectDialog::OnCancel(std::uint32_t arg2) {

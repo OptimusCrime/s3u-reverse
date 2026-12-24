@@ -332,7 +332,7 @@ void Attack(CGameData* world, std::uint32_t settler, std::uint32_t t, const MapO
             damage >>= 1;
         }
         damage = (static_cast<std::uint32_t>(world->players[s.owner].soldier_strength) * damage + kStrengthRounding) /
-                 g_damageDivisor;
+                 g_ruleNumbers.get().damage_divisor;
     }
     // Pikemen and the parts of seven-tile units take half.
     const SettlerClass targetClass = ClassOf(world->settlers[t]);

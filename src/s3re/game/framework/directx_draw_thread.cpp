@@ -496,9 +496,9 @@ Outcome Run(const Case& c, Target target, const Functions& f) {
     std::memcpy(fx.app + 4, &vbtable, 4);
 
     framework::CApplication* const savedApp = g_app.get();
-    void* const savedDrawThread = g_drawThread;
+    framework::CGameDrawThread* const savedDrawThread = g_drawThread;
     g_app = test::AnyPointer(c.hasApp ? fx.app : nullptr);
-    g_drawThread = reinterpret_cast<void*>(0x0d7a3d00);
+    g_drawThread = reinterpret_cast<framework::CGameDrawThread*>(0x0d7a3d00);
     {
         test::CalleeStubs stubs;
         stubs.SetWorld(reinterpret_cast<CGameData*>(&fx));

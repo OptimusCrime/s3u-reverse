@@ -20,6 +20,9 @@
 // the struct tags of <guiddef.h> and <dinput.h>).
 struct _GUID;
 struct _DIDATAFORMAT;
+namespace s3re::game::framework {
+struct Guid;  // framework/guid.h
+}  // namespace s3re::game::framework
 
 namespace s3re::game {
 
@@ -157,13 +160,6 @@ S3RE_CONSTANT(g_towerSlotOffsets, 0x659738, const TowerSlotOffset[]);
 S3RE_CONSTANT(g_tradeMenuGoods, 0x659414, const std::int32_t[]);
 // The building type whose goods a consumer type wants (UpdateEconomy).
 S3RE_CONSTANT(g_consumerBuildingType, 0x659264, const std::uint32_t[]);
-// Single constants in .data: the output good of building type 0xb (11),
-// mana per offering (1), the residence capacity unit (10) and the smith's
-// full input amount (8).
-S3RE_CONSTANT(g_goodType0B, 0x730ef0, const std::int32_t);
-S3RE_CONSTANT(g_manaPerOffering, 0x730ef4, const std::uint32_t);
-S3RE_CONSTANT(g_residenceUnit, 0x730f00, const std::int8_t);
-S3RE_CONSTANT(g_smithInputFull, 0x730f04, const std::uint32_t);
 
 // The axis scales of the statistics chart (CGameData::BuildStatisticsChart
 // 0x4ff550): 14 entries of five 16.16 values (times 100: the top of the
@@ -351,7 +347,7 @@ S3RE_CONSTANT(g_wstringNpos, 0x655dcc, const volatile std::uint32_t);
 S3RE_CONSTANT(g_win32Timeouts, 0x7a42b4, const std::uint32_t[2][2]);
 S3RE_CONSTANT(g_directXTimeouts, 0x79e6f0, const std::uint32_t[2][2]);
 // GUID_NULL (16 zero bytes).
-S3RE_CONSTANT(g_guidNull, 0x65c0b8, const std::uint32_t[4]);
+S3RE_CONSTANT(g_guidNull, 0x65c0b8, const framework::Guid);
 // The 16-bit span functions by brightness (SelectBrightnessSpans 0x5fb4c0):
 // 32 shade spans (index brightness >> 3; level i scales a pixel by about
 // (i + 1) / 32, level 0 writes black) and 8 masked "dissolve" spans (index

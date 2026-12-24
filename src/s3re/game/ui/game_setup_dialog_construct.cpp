@@ -303,7 +303,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       ngo_minutes(kDefaultNgoMinutes),
       map_folder(0),
       map_name(0),
-      game_name(build::As<const msvc6::String>(g_config.get().String14()), 0),
+      game_name(g_config.get().String14(), 0),
       updating(0),
       team_setups(3, 8) {
     S3RE_PART_FUNCTION("@CGameSetupDialog_ConstructPart@28");

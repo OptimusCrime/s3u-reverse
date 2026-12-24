@@ -74,7 +74,7 @@ struct Group;
 struct GroupVector;
 }  // namespace s3re::game::lobby
 namespace s3re::game::ui {
-std::uint32_t __fastcall Lobby_RefreshGroupFromVector(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
+std::uint32_t __fastcall CLobbyManager_RefreshGroupFromVector(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
 struct String;
@@ -112,7 +112,7 @@ S3RE_CODE_CONSTANT std::uint32_t kGroupsResize = S3RE_CODE(0x0044e400, LobbyGrou
 S3RE_CODE_CONSTANT std::uint32_t kGroupsAssign = S3RE_CODE(0x0044e3c0, LobbyGroupVector_Assign);
 S3RE_CODE_CONSTANT std::uint32_t kMessagesResize = S3RE_CODE(0x0044e4c0, LobbyChatMessageVector_Resize);
 S3RE_CODE_CONSTANT std::uint32_t kMessagesAssign = S3RE_CODE(0x0044e480, LobbyChatMessageVector_Assign);
-S3RE_CODE_CONSTANT std::uint32_t kRefresh = S3RE_CODE(0x004524c0, Lobby_RefreshGroupFromVector);   // Lobby_RefreshGroupFromVector(groups, group)
+S3RE_CODE_CONSTANT std::uint32_t kRefresh = S3RE_CODE(0x004524c0, CLobbyManager_RefreshGroupFromVector);   // CLobbyManager_RefreshGroupFromVector(groups, group)
 S3RE_CODE_CONSTANT std::uint32_t kIsSavegame = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);
 S3RE_CODE_CONSTANT std::uint32_t kGetVectorD4 = S3RE_CODE(0x005db550, LobbyClient_CGroup_GetTextIds);
 S3RE_CODE_CONSTANT std::uint32_t kGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetGroups);
@@ -146,7 +146,7 @@ struct KeyedLines {
 static_assert(offsetof(KeyedLines, lines) == 4);
 
 void Refresh(CLobbyManager* self, GroupVector& groups, Group* group) {
-    S3RE_CALL(up::kRefresh, Lobby_RefreshGroupFromVector)(self, nullptr, &groups, group);
+    self->RefreshGroupFromVector(&groups, group);
 }
 
 Group* GroupAt(GroupVector& groups, Dword index) {

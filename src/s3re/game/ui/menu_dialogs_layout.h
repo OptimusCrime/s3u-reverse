@@ -145,7 +145,7 @@ struct CGameSetupDialog : ui::CDialog {
     std::uint32_t OnTeamCountChanged(std::uint32_t arg2);
     std::uint32_t OnTeamListChanged(std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4);
     std::uint32_t OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t arg3);
-    std::uint32_t ReadControls();
+    void ReadControls();
     std::uint32_t TeamRow(std::uint32_t team);
     std::uint32_t UpdateControls();
     void UpdateGameTypeOptions();
@@ -234,7 +234,7 @@ struct CMapSelectDialog : ui::CDialog {
     s3re::game::CMapSelectDialog* Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, std::uint32_t showSavedTab, std::uint32_t mostDerived);
     void Destroy();
     void FillMapList();
-    std::uint32_t GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map);
+    void GetSelectedMap(s3re::msvc6::String* directory, s3re::msvc6::String* name, std::uint8_t* isType1, s3re::game::fileformats::CMapFile** map);
     void OnCancel(std::uint32_t arg2);
     void OnMapSelected(std::uint32_t arg2, std::uint32_t index);
     void OnOk(std::uint32_t arg2);
@@ -406,11 +406,11 @@ struct CLoadGameDialog : ui::CDialog {
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::CLoadGameDialog* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t FillCampaignList();
-    std::uint32_t FillList();
+    void FillCampaignList();
+    void FillList();
     void FillSaveGameList();
     std::uint32_t OnEntryChosen(std::uint32_t arg2, std::int32_t index);
-    std::uint32_t OnTabButton(s3re::game::ui::CScreenElement* sender);
+    void OnTabButton(s3re::game::ui::CScreenElement* sender);
     // </generated methods>
 };
 static_assert(offsetof(CLoadGameDialog, list) == 0x120);

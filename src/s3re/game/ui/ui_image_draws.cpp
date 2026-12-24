@@ -121,9 +121,6 @@ using ui::CStaticImage;
 using ui::ElementPlace;
 using ui::ObjectFromElement;
 
-// The drawing code's own rect type, made of the UI's.
-gfx::ClipRect ClipOf(const RECT& rect) { return {rect.left, rect.top, rect.right, rect.bottom}; }
-
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -183,7 +180,7 @@ gfx::CGraphicsData& GraphicsData() {
 void DrawAnimationFrame(DrawState& state, std::uint32_t file, std::int32_t frame) {
     gfx::GfxDword slot{};
     state.sprite = gfx::FrameOf(*GraphicsData().AnimationPointer(&slot, file), frame);
-    state.sprite.DrawSprite(&state.desc, &state.point, reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque, kSpriteScale);
+    state.sprite.DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
 
 std::uint32_t EndStatic(DrawState& state, ui::CScreenElement* element, const RECT* b) {
@@ -219,7 +216,7 @@ void StaticImageBody(ControlDrawState<CStaticImage>& state) {
     gfx::GfxDword slot{};
     gfx::GfxDword* const picture =
         GraphicsData().GuiImagePointer(&slot, static_cast<std::uint32_t>(image));
-    picture->DrawGuiImage(&state.desc, state.point, ClipOf(*state.clip), kOpaque);
+    picture->DrawGuiImage(&state.desc, state.point, *state.clip, kOpaque);
 }
 
 void StaticFrameBody(ControlDrawState<CStaticFrame>& state) {
@@ -254,7 +251,7 @@ void AnimatedButtonBody(ControlDrawState<CAnimatedButton>& state) {
     GraphicsData()
         .GetSequenceFrame(&slot, sequence, frame)
         ->BodyImage(&image)
-        ->DrawSprite(&state.desc, &state.point, reinterpret_cast<const gfx::ClipRect*>(state.clip), kOpaque, kSpriteScale);
+        ->DrawSprite(&state.desc, &state.point, state.clip, kOpaque, kSpriteScale);
 }
 
 bool PressedOrChecked(CButton& button) {

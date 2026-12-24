@@ -456,7 +456,7 @@ void UpdateLandscapeTile(CGameData* world) {
     }
     // A young tree old enough becomes a tree: (stage + 0x4a) * 2 + a random
     // bit wraps into 0x44..0x53.
-    if (object() >= g_objectAgeStart && object() <= kObjectLastGrowingTree) {
+    if (object() >= g_ruleNumbers.get().object_age_start && object() <= kObjectLastGrowingTree) {
         std::uint8_t& o = object();
         const U r = random(world, nullptr);
         o = static_cast<std::uint8_t>((r & 1) + ((o + 0x4a) << 1));

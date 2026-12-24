@@ -268,16 +268,6 @@ std::uint8_t g_musicTracksGold2_storage[kConstantMargin + sizeof(decltype(g_musi
 static_assert(sizeof(decltype(g_musicTracksGold2.get())) <= 48, "g_musicTracksGold2 overlaps what follows it");
 std::uint8_t g_musicListLengths_storage[kConstantMargin + sizeof(decltype(g_musicListLengths.get())) + 256];
 static_assert(sizeof(decltype(g_musicListLengths.get())) <= 64, "g_musicListLengths overlaps what follows it");
-std::uint8_t g_goodType0B_storage[kConstantMargin + sizeof(decltype(g_goodType0B.get())) + 256];
-static_assert(sizeof(decltype(g_goodType0B.get())) <= 4, "g_goodType0B overlaps what follows it");
-std::uint8_t g_manaPerOffering_storage[kConstantMargin + sizeof(decltype(g_manaPerOffering.get())) + 256];
-static_assert(sizeof(decltype(g_manaPerOffering.get())) <= 4, "g_manaPerOffering overlaps what follows it");
-std::uint8_t g_byte730ef8_storage[kConstantMargin + sizeof(decltype(g_byte730ef8.get())) + 256];
-static_assert(sizeof(decltype(g_byte730ef8.get())) <= 4, "g_byte730ef8 overlaps what follows it");
-std::uint8_t g_residenceUnit_storage[kConstantMargin + sizeof(decltype(g_residenceUnit.get())) + 256];
-static_assert(sizeof(decltype(g_residenceUnit.get())) <= 4, "g_residenceUnit overlaps what follows it");
-std::uint8_t g_smithInputFull_storage[kConstantMargin + sizeof(decltype(g_smithInputFull.get())) + 256];
-static_assert(sizeof(decltype(g_smithInputFull.get())) <= 4, "g_smithInputFull overlaps what follows it");
 std::uint8_t g_aiAgentKinds_storage[kConstantMargin + 56 + 256];
 std::uint8_t g_aiSameTypeDistance_storage[kConstantMargin + 188 + 256];
 std::uint8_t g_aiBuildingToolAndWorker_storage[kConstantMargin + sizeof(decltype(g_aiBuildingToolAndWorker.get())) + 256];
@@ -543,11 +533,6 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_musicTracksGold1.original(), g_musicTracksGold1_storage, sizeof(decltype(g_musicTracksGold1.get())), sizeof(g_musicTracksGold1_storage)},
         {g_musicTracksGold2.original(), g_musicTracksGold2_storage, sizeof(decltype(g_musicTracksGold2.get())), sizeof(g_musicTracksGold2_storage)},
         {g_musicListLengths.original(), g_musicListLengths_storage, sizeof(decltype(g_musicListLengths.get())), sizeof(g_musicListLengths_storage)},
-        {g_goodType0B.original(), g_goodType0B_storage, sizeof(decltype(g_goodType0B.get())), sizeof(g_goodType0B_storage)},
-        {g_manaPerOffering.original(), g_manaPerOffering_storage, sizeof(decltype(g_manaPerOffering.get())), sizeof(g_manaPerOffering_storage)},
-        {g_byte730ef8.original(), g_byte730ef8_storage, sizeof(decltype(g_byte730ef8.get())), sizeof(g_byte730ef8_storage)},
-        {g_residenceUnit.original(), g_residenceUnit_storage, sizeof(decltype(g_residenceUnit.get())), sizeof(g_residenceUnit_storage)},
-        {g_smithInputFull.original(), g_smithInputFull_storage, sizeof(decltype(g_smithInputFull.get())), sizeof(g_smithInputFull_storage)},
         {g_aiAgentKinds.original(), g_aiAgentKinds_storage, 56, sizeof(g_aiAgentKinds_storage)},
         {g_aiSameTypeDistance.original(), g_aiSameTypeDistance_storage, 188, sizeof(g_aiSameTypeDistance_storage)},
         {g_aiBuildingToolAndWorker.original(), g_aiBuildingToolAndWorker_storage, sizeof(decltype(g_aiBuildingToolAndWorker.get())), sizeof(g_aiBuildingToolAndWorker_storage)},

@@ -146,7 +146,7 @@ void AddMission(CLoadGameDialog* self, std::int32_t row, std::int32_t* mission) 
 
 }  // namespace
 
-std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void* edx);
+void __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void* edx);
 using FillCampaignListFn = decltype(&CLoadGameDialog_FillCampaignList);
 
 S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
@@ -154,7 +154,7 @@ S3RE_HOOK(0x0047ad90, CLoadGameDialog_FillCampaignList, FillCampaignListFn,
 
 // Purpose: Fills the load dialog's list with the campaign missions the
 // player has unlocked, labelled "number. campaign".
-std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void*) {
+void __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self, void*) {
     std::int32_t missions = kMissionsBase;
     self->list.Clear();
     self->list.AddColumnWithTextId(kColumnTitle, 0u, kColumnWidth, kColumnHeight, 0u);
@@ -173,7 +173,6 @@ std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self,
             AddMission(self, row, &mission);
         }
     }
-    return static_cast<std::uint32_t>(mission);
 }
 
 #if S3RE_WITH_TESTS
@@ -183,7 +182,7 @@ std::uint32_t __fastcall CLoadGameDialog_FillCampaignList(CLoadGameDialog* self,
 // list view calls (the cell's string by contents), the configuration's
 // three questions, the vector insert (its value read), TextAddress (a
 // scene text), operator delete; any stub may throw a game exception. The
-// string code and sprintf run. Compared: EAX, the scene, the heap and the
+// string code and sprintf run. Compared: the scene, the heap and the
 // calls.
 // ---------------------------------------------------------------------------
 
@@ -255,8 +254,8 @@ void Compare(test::Context& ctx, FillCampaignListFn ours, FillCampaignListFn ori
         options.seed = fill.Next64();
         options.failAllocation = fill.Chance(1, 8) ? static_cast<int>(fill.Below(20)) : -1;
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(60)) : -1;
-        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] { return original(self, nullptr); });
-        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { return ours(self, nullptr); });
+        const scene::Result r1 = dt::RunCase(initial, options, throwAt, [&] { original(self, nullptr); return 0u; });
+        const scene::Result r2 = dt::RunCase(initial, options, throwAt, [&] { ours(self, nullptr); return 0u; });
         if (options.failAllocation >= 0 &&
             (r1.caught.code == kAccessViolation || r2.caught.code == kAccessViolation)) {
             continue;  // a failed fake allocation inside the MSVC 6 string code (see connection_search_new_game.cpp)
@@ -272,10 +271,9 @@ void Compare(test::Context& ctx, FillCampaignListFn ours, FillCampaignListFn ori
 }
 
 // Wrong: an extra logged step after the original work.
-std::uint32_t __fastcall WrongFillCampaignList(CLoadGameDialog* self, void* edx) {
-    const std::uint32_t result = CLoadGameDialog_FillCampaignList(self, edx);
+void __fastcall WrongFillCampaignList(CLoadGameDialog* self, void* edx) {
+    CLoadGameDialog_FillCampaignList(self, edx);
     scene::Log({0xbadu});
-    return result;
 }
 
 }  // namespace
@@ -286,7 +284,7 @@ S3RE_TEST(LoadGameCampaignList_MatchOriginal) {
 
 S3RE_TEST(LoadGameCampaignList_ComparisonDetectsWrongImplementation) {
     test::Context probe(ctx.name(), 1, /*quiet=*/true);
-    Compare(probe, reinterpret_cast<FillCampaignListFn>(&WrongFillCampaignList), reinterpret_cast<FillCampaignListFn>(Original_CLoadGameDialog_FillCampaignList), 100);
+    Compare(probe, &WrongFillCampaignList, Original_CLoadGameDialog_FillCampaignList, 100);
     S3RE_EXPECT(probe.failures() > 0);
 }
 #endif  // S3RE_WITH_TESTS

@@ -4471,7 +4471,8 @@ SPECS += [
     Spec("CVScrollBar_OnButtonClicked", 0x0041e410, "fastcall",
          [one_of(WORLD_BASE + DLG_THIS), anything,
           one_of(WORLD_BASE + DLG_THIS + 0x1bc, WORLD_BASE + DLG_THIS + 0x23c, 0, WORLD_BASE + DLG_OTHER)],
-         presets=lambda rng, pool, args: dlg_vb(0xbc) + dlg_vb(0x13c), callees=SCB_CALLEES),
+         presets=lambda rng, pool, args: dlg_vb(0xbc) + dlg_vb(0x13c), callees=SCB_CALLEES,
+         eax_mask=0),
     Spec("CListBox_OnScrollBarMoved", 0x0041f6b0, "fastcall", [one_of(WORLD_BASE + DLG_THIS), anything, anything,
                                                                 scb_value],
          presets=scb_listener_presets(0xb8, 0x410), virtuals=SCB_VIRTUALS, eax_mask=0,
@@ -6756,7 +6757,7 @@ SPECS += [
          presets=lvf_presets, callees={0x0041abd0: (3, "thiscall", "probe")}),
     Spec("CLoadGameDialog_FillList", 0x0047a7b0, "fastcall", [one_of(WORLD_BASE), anything],
          presets=lambda rng, pool, args: [(0x11c, rng.choice([0, 1, rng.randrange(256)]), 1)],
-         callees={0x0047ad90: (0, "thiscall", "probe"), 0x0047b1d0: (0, "thiscall", "probe")}),
+         callees={0x0047ad90: (0, "thiscall", "probe"), 0x0047b1d0: (0, "thiscall", "probe")}, eax_mask=0),
 ]
 
 
@@ -9524,7 +9525,7 @@ GSRC_CALLEES = {
 RC_DEAD_BLOCKS = (0x00488bef, 0x00488cbb, 0x00488cf2, 0x00488d0e, 0x00488d15, 0x00488d1a, 0x00488d24, 0x00488d34)
 
 SPECS += [
-    Spec("CGameSetupDialog_ReadControls", 0x00488ac0, "thiscall", [], presets=rc_world, callees=GSRC_CALLEES,
+    Spec("CGameSetupDialog_ReadControls", 0x00488ac0, "thiscall", [], presets=rc_world, callees=GSRC_CALLEES, eax_mask=0,
          exempt_blocks=RC_DEAD_BLOCKS),
 ]
 
@@ -9668,7 +9669,7 @@ def p3c_world(rng, pool, args):
 
 SPECS += [
     Spec("CLoadGameDialog_FillCampaignList", 0x0047ad90, "thiscall", [], presets=p3c_world,
-         globals=null_string_count, callees=P3C_CALLEES,
+         globals=null_string_count, callees=P3C_CALLEES, eax_mask=0,
          exempt_blocks=(0x0047b0c1, 0x0047b113, 0x0047b117, 0x0047b174)),
 ]
 

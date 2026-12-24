@@ -171,9 +171,9 @@ BuildingTypeBits* __fastcall BuildingTypeBits_Construct(BuildingTypeBits* self, 
 namespace {
 
 // The elements' constructors and destructor as the array iterators take them.
-void __fastcall ConstructList(void* self, void* /*edx*/) { AI_AreaList_Construct_List(static_cast<AiList*>(self), nullptr); }
-void __fastcall DestroyList(void* self, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(self), nullptr); }
-void __fastcall ConstructBits(void* self, void* /*edx*/) { BuildingTypeBits_Construct(static_cast<BuildingTypeBits*>(self), nullptr); }
+void __fastcall ConstructList(void* element, void* /*edx*/) { AI_AreaList_Construct_List(static_cast<AiList*>(element), nullptr); }
+void __fastcall DestroyList(void* element, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(element), nullptr); }
+void __fastcall ConstructBits(void* element, void* /*edx*/) { BuildingTypeBits_Construct(static_cast<BuildingTypeBits*>(element), nullptr); }
 S3RE_FOLDED(0x00553e70, AI_AreaList_Construct_List, ConstructList);  // std::list<Area>::list
 S3RE_FOLDED(0x005591e0, AI_AreaList_Destruct, DestroyList);          // std::list<Area>::~list
 S3RE_FOLDED(0x00559240, BuildingTypeBits_Construct, ConstructBits);  // std::bitset<57>::bitset

@@ -148,7 +148,7 @@ void __fastcall CLobbyManager_CreateChatGroup(CLobbyManager* self, void* /*edx*/
         msvc6::String_AssignSubstr(&title, nullptr, description, 0, g_stringNpos.get());
     }
     self->client->CreateGameGroup(self->group258.get(), name, &title, flags, password, kAllChars,
-                                  reinterpret_cast<const framework::Guid*>(&g_guidNull.get()), 0, 0, 0, 0, 0, 0, 0);
+                                  &g_guidNull.get(), 0, 0, 0, 0, 0, 0, 0);
     msvc6::String empty;
     msvc6::String_FromChars(&empty, nullptr, texts::kEmpty.c_str(), kAllChars);
     msvc6::ObjectBytes<lobby::Group> group;

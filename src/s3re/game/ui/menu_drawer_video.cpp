@@ -34,6 +34,7 @@
 // memory); ours frees only the location and the alias then.
 
 #include "game/framework/virtuals.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -141,7 +142,7 @@ bool Failed(std::uint32_t result) { return (result & kMciErrorMask) != 0; }
 // 0x498aa9..0x498c1c: the video window placed over the menu window.
 void PlaceVideoWindow(CDrawer* self, const char* answer) {
     void* const videoWindow =
-        reinterpret_cast<void*>(static_cast<std::intptr_t>(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(answer)));
+        framework::WindowOfMciAnswer(S3RE_CALL(kAtoi, msvc6::Crt_atoi)(answer));
     RECT client;
     g_importGetClientRect.get()(WindowOf(self), &client);
     POINT point{0, 0};

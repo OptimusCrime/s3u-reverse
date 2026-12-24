@@ -4,18 +4,16 @@
 
 #include "game/class_types.h"
 
+#include <windows.h>
+
 #include <cstddef>
 #include <cstdint>
 
 namespace s3re::game::gfx {
 
-// A clip rectangle (left/top inclusive, right/bottom exclusive).
-struct ClipRect {
-    std::int32_t left;
-    std::int32_t top;
-    std::int32_t right;
-    std::int32_t bottom;
-};
+// A clip rectangle (left/top inclusive, right/bottom exclusive): the RECT of
+// the menus' controls, which hand theirs to the drawing code as they are.
+using ClipRect = RECT;
 
 #pragma pack(push, 1)
 

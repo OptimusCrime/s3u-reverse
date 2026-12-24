@@ -262,7 +262,7 @@ struct Globals {
     std::uint8_t worldUpdateDisabled, victoryProtect, showBuildCosts, flag7deb48;
     std::uint16_t paused;
     framework::CWin32Waitable* lock;
-    void* sound;
+    game::sound::CSoundData* sound;
     framework::CApplication* app;
 
     static Globals Read() {
@@ -368,7 +368,7 @@ Outcome RunOnStart(const Case& c, OnStartFn onStart, std::uint8_t* buffer) {
     objects[kLobby + 0xb0] = c.lobbyOnline ? 1 : 0;
     *reinterpret_cast<void* const**>(objects + kLock) = g_fakeWaitVtable;
     g_graphicsDataLock = reinterpret_cast<framework::CWin32Waitable*>(objects + kLock);
-    g_soundData = objects + kSound;
+    g_soundData = reinterpret_cast<game::sound::CSoundData*>(objects + kSound);
     g_app = test::AnyPointer(objects + kApp);
     g_campaignMission = c.campaignMission;
     g_cdTriedFirst = c.cdTriedFirst;

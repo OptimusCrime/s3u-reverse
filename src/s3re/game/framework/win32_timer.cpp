@@ -86,6 +86,8 @@ void __fastcall Win32_CWin32Waitable_Destroy(s3re::game::framework::CWin32Handle
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);                   // framework/win32_errors.cpp
 std::uint32_t __fastcall Win32_CTimer_Stop(framework::CTimer* self, void*);  // framework/win32_timer.cpp
+std::uint32_t __stdcall Win32_CTimer_TimeProc(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
+                                              std::uintptr_t reserved1, std::uintptr_t reserved2);  // framework/win32_timer_proc.cpp
 
 namespace {
 
@@ -296,7 +298,7 @@ std::uint32_t __fastcall Win32_CTimer_Start(CTimer* self, void*, const std::int6
         }
     }
     self->timer_id =
-        g_importTimeSetEvent.get()(delay, 0, reinterpret_cast<void*>(kTimeProc), framework::TimerUserValueOf(self),
+        g_importTimeSetEvent.get()(delay, 0, S3RE_CALL(kTimeProc, Win32_CTimer_TimeProc), framework::TimerUserValueOf(self),
                                      flags);
     GameDebugLog(texts::kTimeSetEventLog, self->timer_id, delay, flags);
     if (self->timer_id == 0) {
@@ -397,9 +399,11 @@ std::uint32_t __stdcall FakeTimeEndPeriod(std::uint32_t period) {
     g_script->log.insert(g_script->log.end(), {0xe9u, period});
     return g_script->rng.Next32() % 8 == 0 ? 97u : 0u;
 }
-std::uint32_t __stdcall FakeTimeSetEvent(std::uint32_t delay, std::uint32_t resolution, void* proc,
+std::uint32_t __stdcall FakeTimeSetEvent(std::uint32_t delay, std::uint32_t resolution, TimerProcedure proc,
                                          std::uint32_t user, std::uint32_t flags) {
-    g_script->log.insert(g_script->log.end(), {0x5e7u, delay, resolution, AddressOf(proc), user != 0, flags});
+    g_script->log.insert(g_script->log.end(),
+                         {0x5e7u, delay, resolution, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(proc)),
+                          user != 0, flags});
     return Draw(6, 0);
 }
 std::uint32_t __stdcall FakeTimeKillEvent(std::uint32_t id) {
@@ -665,7 +669,7 @@ std::uint32_t __fastcall WrongStart(CTimer* self, void* edx, const std::int64_t*
         const auto delay = static_cast<std::uint32_t>(*due / kHundredNsPerMs);
         const std::uint32_t flags = period != 0 ? kTimeOneShot : kTimePeriodic;
         self->timer_id =
-            g_importTimeSetEvent.get()(delay, 0, reinterpret_cast<void*>(kTimeProc), AddressOf(self), flags);
+            g_importTimeSetEvent.get()(delay, 0, S3RE_CALL(kTimeProc, Win32_CTimer_TimeProc), AddressOf(self), flags);
         return self->timer_id;
     }
     return Win32_CTimer_Start(self, edx, due, period, resume);

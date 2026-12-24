@@ -106,9 +106,9 @@ constexpr std::int32_t kMessageLines = 20;
 constexpr std::uint32_t kStringBytes = 0x10;
 
 // The strings' constructor and destructors as the array iterators take them.
-void __fastcall ConstructString(void* self, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(self), nullptr); }
-void __fastcall DestroyString(void* self, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(self), nullptr); }
-void __fastcall DestroyMessageLine(void* self, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(self), nullptr); }
+void __fastcall ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }
+void __fastcall DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
+void __fastcall DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
 S3RE_FOLDED(0x00523540, String_EmptyHighByteAllocator, ConstructString);  // std::string::string()
 S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);            // std::string::~string
 S3RE_FOLDED(0x00409a50, msvc6::WString_Destroy, DestroyMessageLine);

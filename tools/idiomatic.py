@@ -114,6 +114,7 @@ EXCEPTION_HELPERS = {
     "CompleteElement": "src/s3re/game/ui/screen_element_layout.h",  # the virtual base of an object known to be complete
     "Vbtable": "src/s3re/game/ui/screen_element_layout.h",  # the vbtable pointer of a control or group
     "MessageParameterOf": "src/s3re/game/framework/win32_api_idioms.h",  # the WPARAM/LPARAM made from such a pointer
+    "WindowOfMciAnswer": "src/s3re/game/framework/win32_api_idioms.h",  # the window handle MCI answers with as a decimal text
     "ExchangeDrawData": "src/s3re/game/graphics/draw_data_slot.h",  # InterlockedExchange on a slot holding a pointer
     "TimerUserValueOf": "src/s3re/game/framework/win32_api_idioms.h",  # a pointer as timeSetEvent's user value
     "TimerUserObject": "src/s3re/game/framework/win32_api_idioms.h",  # the pointer a timeSetEvent callback gets back

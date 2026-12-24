@@ -61,6 +61,7 @@
 #include "game/ui/dialog_construct_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/host_crt_files.h"
 #include "msvc6/string.h"
 #include "game/ui/dialog_test_kit.h"
 #include "game/ui/menu_dialogs_layout.h"
@@ -84,8 +85,6 @@ std::uint32_t __cdecl Crt_strftime(char* buffer, std::uint32_t max, const char* 
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/host_crt_files.cpp
-std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle);
 // msvc6/string.cpp
 String* __fastcall String_ConcatChars(String* self, const String* left, const char* right);
 String* __fastcall String_ConcatString(String* self, const String* left, const String* right);
@@ -138,15 +137,7 @@ constexpr std::uint32_t kDateBytes = 0x800;
 constexpr std::uint32_t kAll = 0xffffffffu;
 constexpr std::intptr_t kFindFailed = -1;
 
-struct FindData {  // _finddata_t
-    std::uint32_t attrib;
-    std::uint32_t timeCreate;
-    std::uint32_t timeAccess;
-    std::uint32_t timeWrite;
-    std::uint32_t size;
-    char name[260];
-};
-static_assert(sizeof(FindData) == 0x118);
+using FindData = msvc6::Msvc6FindData;
 
 struct Locals {
     String pattern;
@@ -272,13 +263,13 @@ void AddFound(Locals& l, const char* name) {
 
 void FindFiles(Locals& l) {
     const char* pattern = l.pattern.ptr != nullptr ? l.pattern.ptr : g_stringNullBuffer.get();
-    const std::intptr_t handle = static_cast<std::int32_t>(CallCdecl(kFindFirst, pattern, &l.find));
+    const std::intptr_t handle = S3RE_CALL(kFindFirst, msvc6::HostCrt_FindFirst)(pattern, &l.find);
     if (handle == kFindFailed) {
         return;
     }
     do {
         AddFound(l, l.find.name);
-    } while (CallCdecl(kFindNext, handle, &l.find) == 0);
+    } while (S3RE_CALL(kFindNext, msvc6::HostCrt_FindNext)(handle, &l.find) == 0);
     S3RE_CALL(kFindClose, msvc6::HostCrt_FindClose)(handle);
 }
 

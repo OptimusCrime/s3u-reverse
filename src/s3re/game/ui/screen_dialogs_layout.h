@@ -63,7 +63,7 @@ struct CMainMenu : ui::CDialog {
     std::uint32_t CheckSerialNumber();
     s3re::game::CMainMenu* Construct(s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, std::uint32_t mostDerived);
     void Destroy();
-    std::uint32_t OnCampaignButton(s3re::game::ui::CScreenElement* sender);
+    void OnCampaignButton(s3re::game::ui::CScreenElement* sender);
     std::uint32_t OnCredits(std::uint32_t arg2);
     void OnHelpButton(s3re::game::ui::CScreenElement* sender);
     void OnInternetButton(std::uint32_t sender);

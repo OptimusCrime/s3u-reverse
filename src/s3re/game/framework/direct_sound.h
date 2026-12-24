@@ -54,7 +54,7 @@ struct DirectSound : IUnknownVirtuals {
     virtual std::int32_t __stdcall GetCaps() = 0;                                                   // +0x10
     virtual std::int32_t __stdcall DuplicateSoundBuffer(DirectSoundBuffer* original,
                                                         DirectSoundBuffer** copy) = 0;              // +0x14
-    virtual std::int32_t __stdcall SetCooperativeLevel(std::uint32_t window, std::uint32_t level) = 0;  // +0x18
+    virtual std::int32_t __stdcall SetCooperativeLevel(HWND__* window, std::uint32_t level) = 0;  // +0x18
 };
 
 }  // namespace s3re::game::framework

@@ -28,8 +28,7 @@ constinit const GameVariable<CrtInitFn[5]> g_crtCInitializers{0x695974};  // raw
 constinit const GameVariable<CrtInitFn[2]> g_crtPreTerminators{0x69598c};  // raw-ok
 constinit const GameVariable<CrtInitFn[2]> g_crtTerminators{0x695998};  // raw-ok
 constinit const GameVariable<std::int32_t> g_versionNumber{0x6970f0};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_damageDivisor{0x730eec};  // raw-ok
-constinit const GameVariable<std::uint32_t> g_objectAgeStart{0x730efc};  // raw-ok
+constinit const GameVariable<RuleNumbers> g_ruleNumbers{0x730eec};  // raw-ok
 constinit const GameVariable<std::int32_t> g_displayMode{0x730f08};  // raw-ok
 constinit const GameVariable<std::int32_t> g_displayWidth{0x730f0c};  // raw-ok
 constinit const GameVariable<std::int32_t> g_displayHeight{0x730f10};  // raw-ok
@@ -154,7 +153,7 @@ constinit const GameVariable<std::uint8_t> g_optionRecord{0x7a800a};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionPlay{0x7a800b};  // raw-ok
 constinit const GameVariable<framework::CWin32Waitable*> g_graphicsDataLock{0x7a800c};  // raw-ok
 constinit const GameVariable<gfx::CGraphicsData*> g_gfxData{0x7a8010};  // raw-ok
-constinit const GameVariable<void*> g_soundData{0x7a8014};  // raw-ok
+constinit const GameVariable<sound::CSoundData*> g_soundData{0x7a8014};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionDemo{0x7a8018};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_optionNoPatch{0x7a8019};  // raw-ok
 constinit const GameVariable<std::uint32_t[8]> g_dialogPixelFormat{0x7a8020};  // raw-ok
@@ -278,7 +277,7 @@ constinit const GameVariable<std::int32_t> g_paintlibTraceLevel{0x7e8bb8};  // r
 constinit const GameVariable<char*> g_paintlibTraceFile{0x7e8bbc};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_isWindowsNT{0x7e8bc0};  // raw-ok
 constinit const GameVariable<framework::CGameMainWindow*> g_gameMainWindow{0x7e8be8};  // raw-ok
-constinit const GameVariable<void*> g_drawThread{0x7e8bec};  // raw-ok
+constinit const GameVariable<framework::CGameDrawThread*> g_drawThread{0x7e8bec};  // raw-ok
 constinit const GameVariable<void*> g_drawer{0x7e8bf0};  // raw-ok
 constinit const GameVariable<std::int32_t[4]> g_primarySurfaceRect{0x7e8bf8};  // raw-ok
 constinit const GameVariable<std::uint8_t> g_stoppingThreads{0x7e8c08};  // raw-ok
@@ -357,8 +356,7 @@ static_assert(0x695974 + sizeof(decltype(g_crtCInitializers.get())) <= 0x69598c,
 static_assert(0x69598c + sizeof(decltype(g_crtPreTerminators.get())) <= 0x695998, "g_crtPreTerminators overlaps g_crtTerminators");  // raw-ok
 static_assert(0x695998 + sizeof(decltype(g_crtTerminators.get())) <= 0x6970f0, "g_crtTerminators overlaps g_versionNumber");  // raw-ok
 static_assert(0x6970f0 + sizeof(decltype(g_versionNumber.get())) <= 0x6970f8, "g_versionNumber overlaps g_applicationGuid");  // raw-ok
-static_assert(0x730eec + sizeof(decltype(g_damageDivisor.get())) <= 0x730ef0, "g_damageDivisor overlaps g_goodType0B");  // raw-ok
-static_assert(0x730efc + sizeof(decltype(g_objectAgeStart.get())) <= 0x730f00, "g_objectAgeStart overlaps g_residenceUnit");  // raw-ok
+static_assert(0x730eec + sizeof(decltype(g_ruleNumbers.get())) <= 0x730f08, "g_ruleNumbers overlaps g_displayMode");  // raw-ok
 static_assert(0x730f08 + sizeof(decltype(g_displayMode.get())) <= 0x730f0c, "g_displayMode overlaps g_displayWidth");  // raw-ok
 static_assert(0x730f0c + sizeof(decltype(g_displayWidth.get())) <= 0x730f10, "g_displayWidth overlaps g_displayHeight");  // raw-ok
 static_assert(0x730f10 + sizeof(decltype(g_displayHeight.get())) <= 0x730f14, "g_displayHeight overlaps g_displayBitsPerPixel");  // raw-ok
@@ -693,8 +691,7 @@ const GameVariableRow* GameVariables(std::size_t* count) {
         RowOf("g_crtPreTerminators", g_crtPreTerminators),
         RowOf("g_crtTerminators", g_crtTerminators),
         RowOf("g_versionNumber", g_versionNumber),
-        RowOf("g_damageDivisor", g_damageDivisor),
-        RowOf("g_objectAgeStart", g_objectAgeStart),
+        RowOf("g_ruleNumbers", g_ruleNumbers),
         RowOf("g_displayMode", g_displayMode),
         RowOf("g_displayWidth", g_displayWidth),
         RowOf("g_displayHeight", g_displayHeight),

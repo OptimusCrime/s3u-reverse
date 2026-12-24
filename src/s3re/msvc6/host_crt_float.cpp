@@ -72,6 +72,7 @@
 namespace s3re::msvc6 {
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/crt_float.cpp).
 void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text);
+char* __cdecl Crt_cfltcvt(double* value, char* buffer, std::int32_t format, std::int32_t precision, std::int32_t capitals);
 
 // Our replacement called here (S3RE_CALL, game/call.h; msvc6/host_crt_locale.cpp).
 std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask);
@@ -1357,12 +1358,12 @@ std::int32_t AdjustFdiv() {
 // Purpose: The C runtime's floating point start-up: the printf / scanf
 // conversion functions, the FDIV-bug flag and 53-bit x87 precision.
 void __cdecl HostFpInit() {
-    game::g_crtFloatConvert = reinterpret_cast<game::CrtFloatConvertFn>(kCfltcvt);
+    game::g_crtFloatConvert = S3RE_CALL(kCfltcvt, Crt_cfltcvt);
     game::g_crtCropZeros = S3RE_CALL(0x00624636, HostCropZeros);
     game::g_crtFloatAssign = S3RE_CALL(0x0062469c, Crt_fassign);
     game::g_crtForceDecimalPoint = S3RE_CALL(0x006245dc, HostForceDecimalPoint);
     game::g_crtPositive = S3RE_CALL(0x00624684, HostPositive);
-    game::g_crtLongDoubleConvert = reinterpret_cast<game::CrtFloatConvertFn>(kCfltcvt);
+    game::g_crtLongDoubleConvert = S3RE_CALL(kCfltcvt, Crt_cfltcvt);
     game::g_crtAdjustFdiv = AdjustFdiv();
     // _controlfp(_PC_53, _MCW_PC): the control word rebuilt from the fields
     // _control87 knows, with 53-bit precision.

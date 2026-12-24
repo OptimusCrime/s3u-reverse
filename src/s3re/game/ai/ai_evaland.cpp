@@ -35,7 +35,7 @@ void __fastcall AI_AreaList_Destruct(AiList* self, void* edx);  // ai/ai_area_re
 namespace {
 
 // std::list<Area>::~list as the array iterator takes it.
-void __fastcall DestroyList(void* self, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(self), nullptr); }
+void __fastcall DestroyList(void* element, void* /*edx*/) { AI_AreaList_Destruct(static_cast<AiList*>(element), nullptr); }
 S3RE_FOLDED(0x005591e0, AI_AreaList_Destruct, DestroyList);
 
 }  // namespace

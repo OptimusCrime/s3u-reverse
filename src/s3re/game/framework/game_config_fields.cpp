@@ -247,8 +247,8 @@ const watcom::VectorBase* __fastcall GameConfig_Object3C(const GameConfig* self,
 }
 
 // Purpose: Gives the address of the configuration's string at +0x14.
-std::uint32_t __fastcall GameConfig_String14(const GameConfig* self, void*) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&self->player_name));
+const msvc6::String* __fastcall GameConfig_String14(const GameConfig* self, void*) {
+    return &self->player_name;
 }
 
 // Purpose: Whether DirectPlay (needed for multiplayer) was found at startup.

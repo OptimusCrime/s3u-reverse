@@ -85,7 +85,7 @@ using ConfigSetPairFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, 
 using ConfigMissionCDFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t mission);
 using ConfigStartMapFn = msvc6::String*(__fastcall*)(const GameConfig* self, void* edx, msvc6::String* out);
 using ConfigClearFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx);
-using ConfigPathIndexFn = std::int32_t(__fastcall*)(GameConfig* self, void* edx, std::int32_t kind);
+using ConfigPathIndexFn = std::int32_t(__fastcall*)(const GameConfig* self, void* edx, std::int32_t kind);
 using ConfigCheckDigitFn = std::uint32_t(__fastcall*)(GameConfig* self, void* edx, const char* text);
 
 // Purpose: Reads a configuration value the lobby dialogs use.
@@ -162,7 +162,7 @@ void __fastcall GameConfig_ClearStartMap(GameConfig* self, void*) {
 
 // Purpose: Which of the configured data paths holds the files of a kind
 // (maps, savegames, ...); negative values are special slots.
-std::int32_t __fastcall GameConfig_PathIndexForFileKind(GameConfig*, void*, std::int32_t kind) {
+std::int32_t __fastcall GameConfig_PathIndexForFileKind(const GameConfig*, void*, std::int32_t kind) {
     const bool group61 = static_cast<std::uint8_t>(
                              g_config->GfxGroup61()) != 0;
     const std::uint32_t index = static_cast<std::uint32_t>(kind - 1);
@@ -539,7 +539,7 @@ msvc6::String* __fastcall WrongStartMap(const GameConfig* self, void* edx, msvc6
     out->allocator = 0;
     return out;
 }
-std::int32_t __fastcall WrongPathIndex(GameConfig* self, void* edx, std::int32_t kind) {
+std::int32_t __fastcall WrongPathIndex(const GameConfig* self, void* edx, std::int32_t kind) {
     return kind == 11 ? -1 : GameConfig_PathIndexForFileKind(self, edx, kind);
 }
 msvc6::String* __fastcall WrongPathString(const GameConfig* self, void* edx, msvc6::String* out, std::uint32_t index) {

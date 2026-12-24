@@ -83,8 +83,8 @@ constexpr std::int32_t kSaveSlotCaptions = 16;
 
 
 // The strings' destructors as the array iterator takes them.
-void __fastcall DestroyString(void* self, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(self), nullptr); }
-void __fastcall DestroyMessageLine(void* self, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(self), nullptr); }
+void __fastcall DestroyString(void* element, void* /*edx*/) { msvc6::String_Destroy(static_cast<msvc6::String*>(element), nullptr); }
+void __fastcall DestroyMessageLine(void* element, void* /*edx*/) { msvc6::WString_Destroy(static_cast<msvc6::WString*>(element), nullptr); }
 S3RE_FOLDED(0x00401b60, msvc6::String_Destroy, DestroyString);  // std::string::~string
 S3RE_FOLDED(0x00409a50, msvc6::WString_Destroy, DestroyMessageLine);
 

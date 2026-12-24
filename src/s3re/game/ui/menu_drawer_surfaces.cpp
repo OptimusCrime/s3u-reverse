@@ -54,6 +54,7 @@
 #include "game/graphics/gfx_lookup.h"
 #include "game/graphics/gfx_records.h"
 #include "game/framework/surface_access.h"
+#include "game/framework/win32_api_idioms.h"
 #include "game/graphics/mouse_surface_layout.h"
 #include "game/call.h"
 #include "game/framework/exception_strings.h"
@@ -236,8 +237,8 @@ void OpenData(CDrawer* self, const ddraw::SurfaceDesc* desc) {
     self->graphics->Open(&desc->pixel_format, &g_gameFolder.get(),
                          g_config.get().GetDetachFlags(), g_gfxGroupSet.get());
     const std::uint32_t soundFormat = g_config.get().GetSoundFormat();
-    self->sound->Open(static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(self->window)), &g_gameFolder.get(),
-                      g_config.get().GetDetachFlags(), soundFormat);
+    self->sound->Open(static_cast<HWND>(self->window), &g_gameFolder.get(), g_config.get().GetDetachFlags(),
+                      soundFormat);
     std::uint32_t language = self->sound->GetSetNumber();
     if (language == kNoLanguage ||
         static_cast<std::int32_t>(language) >=
@@ -366,7 +367,7 @@ std::uint32_t CDrawer::CreateSurfaces(std::uint32_t keepGraphics) {
         // 0x4985e9..: the mouse surface announced to the window.
         AddSurface(mouse_surface);
         g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0,
-                                   static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(mouse_surface)));
+                                   static_cast<std::uint32_t>(framework::MessageParameterOf(mouse_surface)));
     } else {
         // 0x4985a7..: no software cursor.
         g_importPostMessageA.get()(window, kMessageSurfacesChanged, 0, 0);

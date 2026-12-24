@@ -586,7 +586,7 @@ void LogGameSetup(CLogicThread* self) {
 // 5. 0x53d72e..0x53d836.
 void StartTimers(CLogicThread* self) {
     self->volume = static_cast<std::int32_t>(
-        static_cast<std::uint32_t>(static_cast<sound::CSoundData*>(g_soundData.get())->GetVolume()));
+        static_cast<std::uint32_t>(g_soundData.get()->GetVolume()));
     self->SetPriority(1);
     S3RE_CALL(kTimerCreate, Win32_CTimer_Create)(self->timer, nullptr, 0, 0, 0);
     S3RE_CALL(kTimerStartPeriodic, Win32_CTimer_StartPeriodic)(self->timer, nullptr, kTimerPeriodMs);

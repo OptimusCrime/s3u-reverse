@@ -22,7 +22,7 @@ std::uint32_t __fastcall CGameSetupDialog_OnPlayersPerTeamChanged(s3re::game::CG
 std::uint32_t __fastcall CGameSetupDialog_OnTeamCountChanged(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t arg2);
 std::uint32_t __fastcall CGameSetupDialog_OnTeamListChanged(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t arg2, std::uint32_t arg3, std::uint32_t arg4);
 std::uint32_t __fastcall CGameSetupDialog_OnTeamSetupSelected(s3re::game::CGameSetupDialog* self, void* edx, s3re::game::ui::CScreenElement* element, std::uint32_t arg3);
-std::uint32_t __fastcall CGameSetupDialog_ReadControls(s3re::game::CGameSetupDialog* self, void* edx);
+void __fastcall CGameSetupDialog_ReadControls(s3re::game::CGameSetupDialog* self, void* edx);
 std::uint32_t __fastcall CGameSetupDialog_TeamRow(s3re::game::CGameSetupDialog* self, void* edx, std::uint32_t team);
 std::uint32_t __fastcall CGameSetupDialog_UpdateControls(s3re::game::CGameSetupDialog* self, void* edx);
 void __fastcall CGameSetupDialog_UpdateGameTypeOptions(s3re::game::CGameSetupDialog* self, void* edx);
@@ -68,7 +68,7 @@ __forceinline std::uint32_t CGameSetupDialog::OnTeamListChanged(std::uint32_t ar
 __forceinline std::uint32_t CGameSetupDialog::OnTeamSetupSelected(s3re::game::ui::CScreenElement* element, std::uint32_t arg3) {
     return S3RE_CALL(0x00486ea0, CGameSetupDialog_OnTeamSetupSelected)(this, nullptr, element, arg3);
 }
-__forceinline std::uint32_t CGameSetupDialog::ReadControls() {
+__forceinline void CGameSetupDialog::ReadControls() {
     return S3RE_CALL(0x00488ac0, CGameSetupDialog_ReadControls)(this, nullptr);
 }
 __forceinline std::uint32_t CGameSetupDialog::TeamRow(std::uint32_t team) {

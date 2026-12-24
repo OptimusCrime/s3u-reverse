@@ -236,7 +236,7 @@ void* __stdcall FaultGetProcAddress(void* module, const char* name) {
     return result;
 }
 
-std::uint32_t __stdcall FaultTimeSetEvent(std::uint32_t delay, std::uint32_t resolution, void* proc,
+std::uint32_t __stdcall FaultTimeSetEvent(std::uint32_t delay, std::uint32_t resolution, game::TimerProcedure proc,
                                           std::uint32_t user, std::uint32_t flags) {
     if (delay == g_mmTimerDelay && !g_mmTimerFailed.exchange(true)) {
         if (g_sehTimer) {

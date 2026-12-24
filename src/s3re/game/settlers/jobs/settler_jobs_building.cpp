@@ -527,7 +527,7 @@ JobResult CarrierAtTargetPile(SettlerContext& ctx) {
     std::uint8_t* const coming = &trade.coming[0];
     if (ordered[settler.slot] != 0) {
         pile.leaving = static_cast<std::uint8_t>(pile.leaving + 0xf0);  // high nibble: units coming
-        pile.amount = static_cast<std::uint8_t>(pile.amount + g_byte730ef8);
+        pile.amount = static_cast<std::uint8_t>(pile.amount + g_ruleNumbers.get().field0c);
         if (ordered[settler.slot] != 100) {
             --ordered[settler.slot];
         }
