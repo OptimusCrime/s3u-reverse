@@ -70,14 +70,13 @@ S3RE_CODE_CONSTANT std::uint32_t kChangeState = S3RE_CODE(0x004520e0, CLobbyMana
 S3RE_CODE_CONSTANT std::uint32_t kLeaveGroup = S3RE_CODE(0x005dd520, LobbyClient_CLobbyClient_LeaveGroup);       // CLobbyClient::LeaveGroup
 }  // namespace fn
 
+#if S3RE_WITH_TESTS
 inline Dword Addr(const void* p) { return static_cast<Dword>(reinterpret_cast<std::uintptr_t>(p)); }
 
-#if S3RE_WITH_TESTS
 template <typename T>
 T& Field(std::uintptr_t self, std::uint32_t offset) {
     return *reinterpret_cast<T*>(self + offset);  // raw-ok: lobby object fields (offsets above)
 }
-#endif
 
 // A thiscall callee of S3.EXE (every argument as a dword).
 template <typename... Args>
@@ -85,6 +84,7 @@ Dword CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
     using Fn = Dword(__fastcall*)(std::uintptr_t, void*, decltype(static_cast<Dword>(args))...);
     return reinterpret_cast<Fn>(address)(self, nullptr, static_cast<Dword>(args)...);
 }
+#endif
 
 // How an inlined `string s = string(string(""), 0, -1)` starts: _Tidy(false)
 // on the uninitialized object, or string(const allocator&) 0x407880. The
@@ -154,10 +154,10 @@ inline void EraseAndTidy(String* s) {
 
 // string(""): the out-of-line constructor 0x401a10 with n = -1.
 inline void FromEmptyText(String* s) {
-    CallThis(fn::kStringFromChars, reinterpret_cast<std::uintptr_t>(s), texts::kEmpty.address(), kAllChars);
+    s->FromChars(texts::kEmpty.c_str(), kAllChars);
 }
 
-inline void Destroy(String* s) { CallThis(fn::kStringDestroy, reinterpret_cast<std::uintptr_t>(s)); }
+inline void Destroy(String* s) { s->Destroy(); }
 
 // How the compiler made and destroyed an empty string at one place.
 enum class Make { kTidy, kDefault, kFromChars };

@@ -254,12 +254,12 @@ void Close(CLogonStatusDialog* self) { self->Close(poll::kCloseCommand); }
 // --- the catch blocks ---
 
 struct Caught {
-    void* error = nullptr;  // the CLobbyClientError
+    framework::CException* error = nullptr;  // the CLobbyClientError
     std::uint32_t code = 0;
 };
 
-std::uint32_t ErrorCode(void* error) {
-    return reinterpret_cast<framework::CException*>(error)->GetCode();
+std::uint32_t ErrorCode(framework::CException* error) {
+    return error->GetCode();
 }
 
 // catch (CLobbyClientError*). The error's code is read in the catch block
@@ -273,7 +273,7 @@ int CatchLobbyError(const EXCEPTION_POINTERS* info, Caught* caught, msvc6::Saved
     if (!match.matched) {
         return EXCEPTION_CONTINUE_SEARCH;
     }
-    caught->error = match.object;
+    caught->error = static_cast<framework::CException*>(match.object);
     if (saved != nullptr && !msvc6::SaveForRethrow(info, saved)) {
         return EXCEPTION_CONTINUE_SEARCH;  // never: a pointer is thrown
     }
@@ -429,7 +429,7 @@ using LogonToServerFn = std::uint32_t(__fastcall*)(lobby::LobbyClient*, void*, c
 void Connect(CLogonStatusDialog* self) {
     const std::uint32_t index = S3RE_CALL(callee::kIndexCheck, WCValOrderedVector_String_IndexCheck)(
         self->servers.Plain(), nullptr, 0);
-    const String* const server = reinterpret_cast<const String*>(self->servers.data) + index;
+    const String* const server = static_cast<const String*>(self->servers.Plain()->data) + index;
     const std::uint8_t newPlayer = self->new_player;
     const std::uint32_t result = reinterpret_cast<LogonToServerFn>(callee::kConnect)(Client(self), nullptr, server, newPlayer,
                                                                              self->remember);

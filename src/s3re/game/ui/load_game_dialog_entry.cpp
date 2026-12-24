@@ -91,8 +91,6 @@ using msvc6::String;
 using namespace ui::dialog;
 
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;      // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);       // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);      // std::string::_Tidy(true)
 
 constexpr std::int32_t kNoEntry = -1;
 constexpr std::int32_t kCampaignsPerCD = 24;
@@ -114,15 +112,16 @@ struct Frame {
 };
 
 enum Slot : std::uint8_t { kChosen, kTemp, kA, kB, kNone };
-enum Kind : std::uint8_t { kDestroy, kTidy };
 
 struct FrameUnwind {
     int toState;
     Slot slot;
-    Kind kind;
+    StringUndo undo;
 };
 
 // funcinfo 0x6776a0 (states 0..23).
+constexpr StringUndo kDestroy = StringUndo::kDestroy;
+constexpr StringUndo kTidy = StringUndo::kTidyFree;
 constexpr FrameUnwind kUnwindMap[] = {
     {-1, kChosen, kDestroy},  // 0
     {0, kTemp, kDestroy},     // 1  PromptForCD(3) returned
@@ -154,7 +153,7 @@ void UnwindFrame(Frame& frame, int state) {
     String* const slots[] = {&frame.chosen, &frame.temp, &frame.a, &frame.b};
     while (state >= 0 && state < static_cast<int>(sizeof(kUnwindMap) / sizeof(kUnwindMap[0]))) {
         const FrameUnwind& entry = kUnwindMap[state];
-        CallThis(entry.kind == kDestroy ? kStringDestroy : kStringTidyFree, slots[entry.slot]);
+        Undo(*slots[entry.slot], entry.undo);
         state = entry.toState;
     }
 }

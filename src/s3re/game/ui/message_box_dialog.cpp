@@ -79,8 +79,8 @@ enum : std::uint32_t {
 namespace build = ui::build;
 
 // ASSERT(object): operator new gave no memory.
-void CheckMemory(const void* object, const GameText& expression, std::uint32_t line) {
-    if (object == nullptr) {
+void CheckMemory(bool allocated, const GameText& expression, std::uint32_t line) {
+    if (!allocated) {
         S3RE_CALL(0x00610960, Win32_ThrowOutOfMemory)(expression, texts::kNetdialogsFile, line);
     }
 }
@@ -117,9 +117,9 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
     Place label{Scaled(55, 45, 145, 75)};
     if ((flags & kFlagInput) != 0) {  // 0x492a32
         input_field = new ui::CEditControl(Scaled(55, 69, 145, 75), StringCopy(callersText).get());
-        CheckMemory(input_field, texts::kLpInput, kLpInputLine);
+        CheckMemory(input_field != nullptr, texts::kLpInput, kLpInputLine);
         CScreenGroup::AddChild(input_field->Element());
-        background = build::GuiImage(graphics, kInputImage);
+        background = gfx::GuiImage(graphics, kInputImage);
         if ((flags & kFlagAsciiOnly) != 0) {
             input_field->ascii_only = 1;
         }
@@ -133,7 +133,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
         label = Place{Scaled(55, 45, 145, 65)};  // above the input field
     }
     text_control = new ui::CStaticText(label, title, kTextFont);
-    CheckMemory(text_control, texts::kLpText, kLpTextLine);
+    CheckMemory(text_control != nullptr, texts::kLpText, kLpTextLine);
     text_control->SetFormat(kTextFormat);
     text_control->SetFlag1F(1);
     CScreenGroup::AddChild(text_control);

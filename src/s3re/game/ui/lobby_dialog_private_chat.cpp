@@ -103,7 +103,7 @@ void __fastcall CLobbyDialog_OpenPrivateChat(CLobbyDialog* self, void*, std::uin
         Temporary(&temporary, allocator, texts::kEmpty);
         msvc6::String_AssignSubstr(&texts[0], nullptr, &temporary, 0, g_stringNpos.get());
         if (temporary.ptr != nullptr) {
-            auto* count = reinterpret_cast<std::uint8_t*>(temporary.ptr - 1);
+            auto* count = &temporary.ReferenceCount();
             if (*count == 0 || *count == 0xff) {
                 msvc6::GameOperatorDelete(count);
             } else {

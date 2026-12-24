@@ -370,7 +370,8 @@ inline std::uint32_t DirkPlayer::RequestedParty() const { return S3RE_CALL(0x004
 inline msvc6::String* DirkPlayer::Name(msvc6::String* result) const {
     return S3RE_CALL(0x005db260, DirkPlayer_GetName)(this, nullptr, result);
 }
-inline std::uint32_t GameSettings::PlayerCount() { return reinterpret_cast<DirkPlayer*>(this)->RequestedRace(); }
+std::uint32_t __fastcall GameSettings_PlayerCount(const GameSettings* self, void* edx);  // game_settings_players.cpp
+inline std::uint32_t GameSettings::PlayerCount() { return S3RE_CALL(0x0049f540, GameSettings_PlayerCount)(this, nullptr); }
 
 }  // namespace s3re::game
 

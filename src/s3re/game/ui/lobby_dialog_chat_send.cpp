@@ -53,7 +53,7 @@ constexpr std::uint32_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertmen
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void* edx, Dword sender);
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
 using OnChatSendFn = decltype(&CLobbyDialog_OnPrivateChatSend);
 
 S3RE_HOOK(0x00445700, CLobbyDialog_OnPrivateChatSend, OnChatSendFn, Original_CLobbyDialog_OnPrivateChatSend,
@@ -61,11 +61,11 @@ S3RE_HOOK(0x00445700, CLobbyDialog_OnPrivateChatSend, OnChatSendFn, Original_CLo
 
 // Purpose: Sends the line typed into one of the three private chat windows
 // to that chat's partner and empties the line.
-std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void*, Dword sender) {
+std::uint32_t __fastcall CLobbyDialog_OnPrivateChatSend(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
     String text;
     StartEmpty(&text);
     int slot = 0;
-    while (slot < 3 && Addr(self->private_send_buttons[slot].Element()) != sender) {
+    while (slot < 3 && self->private_send_buttons[slot].Element() != sender) {
         ++slot;
     }
     if (slot == 3) {
@@ -194,7 +194,7 @@ int Compare(test::Context& ctx, OnChatSendFn ours, int cases) {
         const auto run = [&](OnChatSendFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             return scene::Run(initial, options, [&] {
-                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, sender);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, reinterpret_cast<ui::CScreenElement*>(sender));
                 return 0u;
             });
         };
@@ -210,9 +210,9 @@ int Compare(test::Context& ctx, OnChatSendFn ours, int cases) {
 }  // namespace
 
 // Wrong: the first and second slots swapped.
-std::uint32_t __fastcall WrongOnPrivateChatSend(CLobbyDialog* self, void* edx, Dword sender) {
-    const std::uintptr_t first = Addr(self->private_send_buttons[0].Element());
-    const std::uintptr_t second = Addr(self->private_send_buttons[1].Element());
+std::uint32_t __fastcall WrongOnPrivateChatSend(CLobbyDialog* self, void* edx, ui::CScreenElement* sender) {
+    ui::CScreenElement* const first = self->private_send_buttons[0].Element();
+    ui::CScreenElement* const second = self->private_send_buttons[1].Element();
     return CLobbyDialog_OnPrivateChatSend(self, edx,
                                           sender == first ? second : sender == second ? first : sender);
 }

@@ -7,7 +7,7 @@
 // operator new gives blocks of a fixed arena, the same for both runs, and
 // operator delete is recorded.
 
-#include "game/ui/group_control_construction.h"
+#include "game/ui/controls_layout.h"
 #include "game/ui/member_test_kit.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/vtables.h"
@@ -71,7 +71,9 @@ inline const RECT* StartBuilding(test::Rng& r, std::uint8_t* buffer) {
 // whose constructor needs a drawing surface).
 template <typename Control>
 void BuildBases(Control* control, const RECT* place, std::uint32_t vbtable, std::uint32_t groupVbtable) {
-    BuildVirtualBase(control, vbtable, groupVbtable);
+    StoreVbptr(control, vbtable);
+    StoreVbptr(static_cast<CScreenGroup*>(control), groupVbtable);
+    CompleteElement(*control).Construct();
     control->CGroupControl::Construct(*place, 0);
 }
 

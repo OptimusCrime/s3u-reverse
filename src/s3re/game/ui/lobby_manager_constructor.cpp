@@ -101,14 +101,6 @@ S3RE_CODE_CONSTANT std::uint32_t kTextListsConstruct = S3RE_CODE(0x00457c10, Ski
 
 }  // namespace ctor
 
-template <typename... Args>
-std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args) {
-    using Fn = std::uint32_t(__fastcall*)(std::uintptr_t, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
-
-std::uintptr_t Address(const void* p) { return reinterpret_cast<std::uintptr_t>(p); }
-
 // An empty string member or local (_Tidy(false)); the allocator byte is an
 // uninitialized frame byte in the original (see the header).
 void TidyEmpty(msvc6::String* string) {

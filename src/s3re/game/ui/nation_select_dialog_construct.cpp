@@ -100,7 +100,7 @@ void SetText(CStaticText& label, const char* text) {
 
 // 0x4780e1: mode 0.
 void SetUpRaces(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
-    dialog->background = build::GuiImage(graphics, 0x20007);
+    dialog->background = gfx::GuiImage(graphics, 0x20007);
     dialog->race_picture0.command_id = 14;
     dialog->race_picture1.command_id = 15;
     dialog->race_button1.command_id = 15;
@@ -119,7 +119,7 @@ void SetUpRaces(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 // 0x4782c7: mode 1.
 void SetUpMissionCd(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
-    dialog->background = build::GuiImage(graphics, 0x3c0004);
+    dialog->background = gfx::GuiImage(graphics, 0x3c0004);
     dialog->campaign_button1.command_id = 18;
     dialog->mission_cd_picture1.command_id = 18;
     dialog->campaign_button0.command_id = 17;
@@ -139,7 +139,7 @@ void SetUpMissionCd(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
 
 // 0x4787f7: mode 2.
 void SetUpAmazons(CNationSelectDialog* dialog, gfx::CGraphicsData* graphics) {
-    dialog->background = build::GuiImage(graphics, 0x300001);
+    dialog->background = gfx::GuiImage(graphics, 0x300001);
     dialog->campaign_button3.command_id = 20;
     dialog->amazon_picture0.command_id = 20;
     dialog->campaign_button4.command_id = 21;

@@ -100,9 +100,6 @@ using namespace ui::dialog;
 S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);      // LobbyClient::CGroup::~CGroup
 S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);       // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kSetupDestroy = S3RE_CODE(0x0049ec80, DirkPlayer_Destruct);      // Dirk::CPlayer::~CPlayer
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);     // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);    // std::string::_Tidy(true)
-
 
 constexpr std::int32_t kNetStateLaunch = 4;
 constexpr std::int32_t kNetStateLaunchReady = 5;
@@ -120,7 +117,6 @@ constexpr std::uint32_t kButtonsOk = 1;
 constexpr std::uint32_t kButtonsYesNo = 3;
 constexpr std::uint32_t kAnswerYes = 1;
 
-
 // The original's locals: the CGroup (+0x158), the lock (+0x28 / +0x18), the
 // temporary group or the setup (+0x3c), the strings (+0x4, +0x14 / +0x1c,
 // +0x2c).
@@ -136,54 +132,57 @@ struct Frame {
     String copy;
 };
 
-enum Slot : std::uint8_t { kGroup, kLock, kLocal, kText, kChars, kCopy };
+enum Slot : std::uint8_t { kGroup, kLock, kCurrent, kSetup, kText, kChars, kCopy };
 struct FrameUnwind {
     int toState;
     Slot slot;
-    std::uintptr_t destroy;
+    StringUndo undo;  // for the strings
 };
 
-void* SlotAddress(Frame& frame, Slot slot) {
-    switch (slot) {
-        case kGroup: return frame.group.get();
-        case kLock: return &frame.lock;
-        case kLocal: return &frame.setup;
-        case kText: return &frame.text;
-        case kChars: return &frame.chars;
-        default: return &frame.copy;
+void UndoSlot(Frame& frame, const FrameUnwind& entry) {
+    switch (entry.slot) {
+        case kGroup: frame.group->Destroy(); break;
+        case kLock: frame.lock.Unlock(); break;
+        case kCurrent: frame.current->Destroy(); break;
+        case kSetup: frame.setup.Destruct(); break;
+        case kText: Undo(frame.text, entry.undo); break;
+        case kChars: Undo(frame.chars, entry.undo); break;
+        case kCopy: Undo(frame.copy, entry.undo); break;
     }
 }
 
 template <std::size_t N>
 void UnwindFrame(Frame& frame, int state, const FrameUnwind (&map)[N]) {
     while (state >= 0) {
-        CallThis(map[state].destroy, SlotAddress(frame, map[state].slot));
+        UndoSlot(frame, map[state]);
         state = map[state].toState;
     }
 }
 
 // The common part of the two maps (states 0..18 / 0..23 differ only after 3).
-S3RE_CODE_CONSTANT FrameUnwind kRemoveUnwind[] = {
-    {-1, kGroup, kGroupDestroy}, {0, kLock, kLockDestroy}, {1, kLocal, kGroupDestroy}, {0, kLocal, kSetupDestroy},
-    {3, kText, kStringTidyFree}, {4, kChars, kStringTidyFree}, {5, kCopy, kStringTidyFree},          // 4..6
-    {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 7, 8
-    {3, kText, kStringTidyFree}, {9, kChars, kStringTidyFree}, {10, kCopy, kStringTidyFree},         // 9..11
-    {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 12, 13
-    {3, kText, kStringTidyFree}, {14, kChars, kStringTidyFree}, {15, kCopy, kStringTidyFree},        // 14..16
-    {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 17, 18
-    {3, kText, kStringTidyFree}, {19, kChars, kStringTidyFree}, {20, kCopy, kStringTidyFree},        // 19..21
-    {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 22, 23
-    {3, kLock, kLockDestroy}, {24, kChars, kStringDestroy}, {24, kChars, kStringTidyFree},           // 24..26
+constexpr StringUndo kDestroy = StringUndo::kDestroy;
+constexpr StringUndo kTidyFree = StringUndo::kTidyFree;
+constexpr FrameUnwind kRemoveUnwind[] = {
+    {-1, kGroup}, {0, kLock}, {1, kCurrent}, {0, kSetup},
+    {3, kText, kTidyFree}, {4, kChars, kTidyFree}, {5, kCopy, kTidyFree},          // 4..6
+    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 7, 8
+    {3, kText, kTidyFree}, {9, kChars, kTidyFree}, {10, kCopy, kTidyFree},         // 9..11
+    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 12, 13
+    {3, kText, kTidyFree}, {14, kChars, kTidyFree}, {15, kCopy, kTidyFree},        // 14..16
+    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 17, 18
+    {3, kText, kTidyFree}, {19, kChars, kTidyFree}, {20, kCopy, kTidyFree},        // 19..21
+    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 22, 23
+    {3, kLock}, {24, kChars, kDestroy}, {24, kChars, kTidyFree},           // 24..26
 };
-S3RE_CODE_CONSTANT FrameUnwind kCloseUnwind[] = {
-    {-1, kGroup, kGroupDestroy}, {0, kLock, kLockDestroy}, {1, kLocal, kGroupDestroy}, {0, kLocal, kSetupDestroy},
-    {3, kText, kStringTidyFree}, {4, kChars, kStringTidyFree}, {5, kCopy, kStringTidyFree},          // 4..6
-    {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 7, 8
-    {3, kText, kStringTidyFree}, {9, kChars, kStringTidyFree}, {10, kCopy, kStringTidyFree},         // 9..11
-    {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 12, 13
-    {3, kText, kStringTidyFree}, {14, kChars, kStringTidyFree}, {15, kCopy, kStringTidyFree},        // 14..16
-    {3, kText, kStringDestroy}, {3, kText, kStringTidyFree},                                         // 17, 18
-    {3, kLock, kLockDestroy}, {19, kText, kStringDestroy}, {19, kText, kStringTidyFree},             // 19..21
+constexpr FrameUnwind kCloseUnwind[] = {
+    {-1, kGroup}, {0, kLock}, {1, kCurrent}, {0, kSetup},
+    {3, kText, kTidyFree}, {4, kChars, kTidyFree}, {5, kCopy, kTidyFree},          // 4..6
+    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 7, 8
+    {3, kText, kTidyFree}, {9, kChars, kTidyFree}, {10, kCopy, kTidyFree},         // 9..11
+    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 12, 13
+    {3, kText, kTidyFree}, {14, kChars, kTidyFree}, {15, kCopy, kTidyFree},        // 14..16
+    {3, kText, kDestroy}, {3, kText, kTidyFree},                                         // 17, 18
+    {3, kLock}, {19, kText, kDestroy}, {19, kText, kTidyFree},             // 19..21
 };
 
 void TidyInline(String* s) {

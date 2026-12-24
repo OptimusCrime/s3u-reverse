@@ -48,7 +48,7 @@ S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String
 constexpr std::uint32_t kAllChars = 0xffffffffu;        // the literal -1 of the inlined copy
 constexpr std::uint8_t kFrozen = 0xff;                  // a buffer's reference count: not shared
 
-inline void TidyFree(String* s) { dialog::CallThis(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), s); }
+inline void TidyFree(String* s) { s->TidyFree(); }
 
 inline void StartEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;
@@ -157,7 +157,7 @@ inline void ShowTextMessage(gfx::CGraphicsData* graphics, menus::CDrawThread* dr
         }
     } __finally {
         if (AbnormalTermination()) {
-            dialog::CallThis(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), &message);
+            message.Destroy();
         }
     }
     __try {

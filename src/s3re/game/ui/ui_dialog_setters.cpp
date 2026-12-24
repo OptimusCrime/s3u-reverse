@@ -467,28 +467,16 @@ std::uint32_t __fastcall WCValOrderedVector_CLine_resize(LineVector* self, void*
     return ResizeAndClamp(self, S3RE_CALL(kLineBareResize, WCBareVectorBase_CLine_resize), size);
 }
 
-// A WCValSList<bool> and its links.
-struct BoolList {
-    std::uint8_t unk00[0x10];
-    void*(__fastcall* allocate)(std::uint32_t size);  // 0x10 the link allocator (0: operator new)
-};
-struct BoolLink {
-    std::uint32_t next;
-    std::uint8_t value;
-};
-
 // Purpose: Allocates a link of a list of bools.
-BoolLink* __fastcall WCValSList_bool_NewLink(const BoolList* self, void*, const std::uint8_t* value) {
-    const auto allocator = self->allocate;
-    auto* const link =
-        allocator != nullptr
-            ? static_cast<BoolLink*>(allocator(kLinkBytes))
-            : static_cast<BoolLink*>(S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLinkBytes));
-    if (link != nullptr) {
-        link->next = 0;
+watcom::SLink* __fastcall WCValSList_bool_NewLink(watcom::IsvSList* self, void*, const std::uint8_t* value) {
+    void* const block = self->allocator != nullptr ? self->allocator(kLinkBytes)
+                                                   : S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(kLinkBytes);
+    if (block != nullptr) {
+        auto* const link = static_cast<watcom::ValueLink<std::uint8_t>*>(block);
+        link->next = nullptr;
         link->value = *value;
     }
-    return link;
+    return static_cast<watcom::SLink*>(block);
 }
 
 // Purpose: Gets a GDI device context for a DirectDraw surface (text drawing).
@@ -838,11 +826,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
             }
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return reinterpret_cast<std::uintptr_t>(Original_WCValSList_bool_NewLink(reinterpret_cast<const game::BoolList*>(base + kThis), nullptr,
+            return reinterpret_cast<std::uintptr_t>(Original_WCValSList_bool_NewLink(reinterpret_cast<watcom::IsvSList*>(base + kThis), nullptr,
                                                     reinterpret_cast<const std::uint8_t*>(base + 0x100 + r.Below(8))));
         },
         [&](std::uintptr_t base, test::Rng& r) {
-            return reinterpret_cast<std::uintptr_t>(WCValSList_bool_NewLink(reinterpret_cast<const game::BoolList*>(base + kThis), nullptr,
+            return reinterpret_cast<std::uintptr_t>(WCValSList_bool_NewLink(reinterpret_cast<watcom::IsvSList*>(base + kThis), nullptr,
                                            reinterpret_cast<const std::uint8_t*>(base + 0x100 + r.Below(8))));
         },
         0xffffffffu, [](const kit::Call& call, const std::uint32_t* raw) -> std::uint32_t {

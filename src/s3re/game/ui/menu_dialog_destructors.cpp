@@ -248,7 +248,7 @@ CConnectionDialog* __fastcall CConnectionDialog_ScalarDeletingDestructor(ui::Ele
                                                                    std::uint32_t flags) {
     auto* const dialog = ObjectFromElement<CConnectionDialog>(element);
     dialog->Destroy();
-    reinterpret_cast<ui::CScreenElement*>(element)->Destroy();
+    ui::CompleteElement(*dialog).Destroy();
     if ((flags & 1) != 0) {
         GameDelete(dialog);
     }

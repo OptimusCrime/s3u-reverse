@@ -247,7 +247,7 @@ CGameSetupDialog::CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDra
       map_label(Place{Scaled(5, 34, 95, 40)}, 0x900e0, kFont),
       choose_map_button(Place{Scaled(80, 42, 95, 49)}, 0, kChooseMapPicture, 0, 1, kNoFrame),
       folder_label(Place{Scaled(5, 42, 35, 48)}, 0x90036, kFont),
-      map_folder_text(Place{Scaled(37, 42, 80, 48)}, build::As<const msvc6::String>(g_randomMapFolder.address()), kFont),
+      map_folder_text(Place{Scaled(37, 42, 80, 48)}, &g_randomMapFolder.get(), kFont),
       map_name_label(Place{Scaled(5, 50, 35, 56)}, 0x90037, kFont),
       map_name_text(Place{Scaled(37, 50, 95, 56)}, TextCopy(texts::kKarte.c_str()).get(), kFont),
       goods_label(Place{Scaled(5, 58, 35, 64)}, 0x90039, kFont),

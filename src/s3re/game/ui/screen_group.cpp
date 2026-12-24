@@ -35,23 +35,29 @@
 #include <cstddef>
 #include <cstdint>
 
+namespace s3re::watcom {
+// watcom/slist_destructors.cpp
+std::uint32_t __fastcall SListDestructor_427ea0(IsvSList* self, void*);
+std::uint32_t __fastcall SListDestructor_427f10(IsvSList* self, void*);
+}  // namespace s3re::watcom
+
 namespace s3re::game {
 
 namespace {
 
 constexpr std::int32_t kGroupExceptions = 110;  // which errors of the children vector would throw; set last
-S3RE_CODE_CONSTANT std::uintptr_t kElementStackDestroy = S3RE_CODE(0x00427ea0, SListDestructor_427ea0);   // ~WCStack<CScreenElement*> (ours)
-S3RE_CODE_CONSTANT std::uintptr_t kBoolStackDestroy = S3RE_CODE(0x00427f10, SListDestructor_427f10);      // ~WCStack<bool> (ours)
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
+// The stacks' destructors: ~WCStack<CScreenElement*>, ~WCStack<bool>.
+void DestroyElementStack(watcom::IsvSList* stack) { S3RE_CALL(0x00427ea0, watcom::SListDestructor_427ea0)(stack, nullptr); }
+void DestroyBoolStack(watcom::IsvSList* stack) { S3RE_CALL(0x00427f10, watcom::SListDestructor_427f10)(stack, nullptr); }
 
 // One of the group's stacks, then the parts after it; destroyed again when
 // one of those throws (EH states 2..4).
 template <typename Stack, typename Rest>
-void ConstructStack(msvc6::ObjectBytes<Stack>& member, std::uintptr_t destroy, Rest rest) {
+void ConstructStack(msvc6::ObjectBytes<Stack>& member, void (*destroy)(watcom::IsvSList*), Rest rest) {
     Stack* const stack = ::new (member.get()) Stack();
     framework::UndoOnUnwind(rest, [&] {
-        reinterpret_cast<Thiscall0>(destroy)(reinterpret_cast<std::uintptr_t>(stack), nullptr);
+        destroy(stack);
     });
 }
 
@@ -74,9 +80,9 @@ ui::CScreenGroup::CScreenGroup(const RECT* place)
     };
     framework::UndoOnUnwind(
         [&] {
-            ConstructStack(saved_captured, kElementStackDestroy, [&] {
-                ConstructStack(saved_focus, kElementStackDestroy, [&] {
-                    ConstructStack(saved_added, kBoolStackDestroy, placeGroup);
+            ConstructStack(saved_captured, &DestroyElementStack, [&] {
+                ConstructStack(saved_focus, &DestroyElementStack, [&] {
+                    ConstructStack(saved_added, &DestroyBoolStack, placeGroup);
                 });
             });
         },

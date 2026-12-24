@@ -100,8 +100,6 @@ constexpr std::uintptr_t kEqualText = 0x00444710;        // std::string::equal_c
 constexpr std::uintptr_t kNotEqualText = 0x00413ad0;     // std::string::not_equal_cstr (fastcall)
 constexpr std::uintptr_t kShowMessageBox = 0x00496d50;   // Menus::CDrawThread::ShowMessageBox
 constexpr std::uintptr_t kProtectCD = 0x005b2f70;        // ProtectCD_RunEmbeddedCheck (stdcall)
-S3RE_CODE_CONSTANT std::uintptr_t kStringDestroy = S3RE_CODE(0x00401b60, String_Destroy);    // std::string::~string
-S3RE_CODE_CONSTANT std::uintptr_t kStringTidyFree = S3RE_CODE(0x00401d20, String_TidyFree);   // std::string::_Tidy(true)
 
 constexpr std::uint32_t kAssertLine = 6254;
 constexpr std::uint32_t kAnyVariant = 0xffffffffu;
@@ -138,31 +136,34 @@ struct Frame {
 struct FrameUnwind {
     int toState;
     String Frame::*slot;  // null: the result (state 0)
-    std::uintptr_t destroy;
+    StringUndo undo;
 };
 
-const FrameUnwind kUnwindMap[] = {
-    {-1, nullptr, kStringDestroy},                // 0: the result, when constructed
-    {0, &Frame::a, kStringDestroy},               // 1
-    {1, &Frame::b, kStringDestroy},               // 2
-    {2, &Frame::marker, kStringDestroy},          // 3
-    {3, &Frame::marker2, kStringDestroy},         // 4
-    {4, &Frame::drive, kStringDestroy},           // 5
-    {5, &Frame::found, kStringDestroy},           // 6
-    {5, &Frame::found2, kStringDestroy},          // 7
-    {2, &Frame::message, kStringTidyFree},        // 8
-    {8, &Frame::text, kStringTidyFree},           // 9
-    {9, &Frame::copy, kStringTidyFree},           // 10
-    {2, &Frame::message, kStringDestroy},         // 11
-    {2, &Frame::message, kStringTidyFree},        // 12
-    {2, &Frame::message2, kStringTidyFree},       // 13
-    {13, &Frame::text2, kStringTidyFree},         // 14
-    {14, &Frame::copy2, kStringTidyFree},         // 15
-    {2, &Frame::message2, kStringDestroy},        // 16
-    {2, &Frame::message2, kStringTidyFree},       // 17
-    {2, &Frame::message2, kStringDestroy},        // 18 (the path)
-    {2, &Frame::message2, kStringTidyFree},       // 19
-    {1, &Frame::b, kStringTidyFree},              // 20
+constexpr StringUndo kDestroy = StringUndo::kDestroy;
+constexpr StringUndo kTidyFree = StringUndo::kTidyFree;
+
+constexpr FrameUnwind kUnwindMap[] = {
+    {-1, nullptr, kDestroy},                // 0: the result, when constructed
+    {0, &Frame::a, kDestroy},               // 1
+    {1, &Frame::b, kDestroy},               // 2
+    {2, &Frame::marker, kDestroy},          // 3
+    {3, &Frame::marker2, kDestroy},         // 4
+    {4, &Frame::drive, kDestroy},           // 5
+    {5, &Frame::found, kDestroy},           // 6
+    {5, &Frame::found2, kDestroy},          // 7
+    {2, &Frame::message, kTidyFree},        // 8
+    {8, &Frame::text, kTidyFree},           // 9
+    {9, &Frame::copy, kTidyFree},           // 10
+    {2, &Frame::message, kDestroy},         // 11
+    {2, &Frame::message, kTidyFree},        // 12
+    {2, &Frame::message2, kTidyFree},       // 13
+    {13, &Frame::text2, kTidyFree},         // 14
+    {14, &Frame::copy2, kTidyFree},         // 15
+    {2, &Frame::message2, kDestroy},        // 16
+    {2, &Frame::message2, kTidyFree},       // 17
+    {2, &Frame::message2, kDestroy},        // 18 (the path)
+    {2, &Frame::message2, kTidyFree},       // 19
+    {1, &Frame::b, kTidyFree},              // 20
 };
 
 void UnwindFrame(Frame& frame, String* result, bool resultBuilt, int state) {
@@ -170,10 +171,10 @@ void UnwindFrame(Frame& frame, String* result, bool resultBuilt, int state) {
         const FrameUnwind& entry = kUnwindMap[state];
         if (entry.slot == nullptr) {
             if (resultBuilt) {
-                CallThis(entry.destroy, result);
+                Undo(*result, entry.undo);
             }
         } else {
-            CallThis(entry.destroy, &(frame.*entry.slot));
+            Undo(frame.*entry.slot, entry.undo);
         }
         state = entry.toState;
     }

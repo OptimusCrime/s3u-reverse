@@ -65,7 +65,7 @@ s3re::game::ui::CImageButton* __fastcall CImageButton_Construct(ui::CImageButton
                                                  std::uint32_t hover, std::uint32_t mostDerived);
 using ImageButtonConstructFn = decltype(&CImageButton_Construct);
 extern decltype(&CImageButton_Construct) Original_CImageButton_Construct;
-ui::MessageLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const ui::Message* message);
+watcom::SLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const ui::Message* message);
 using NewLinkFn = decltype(&MsgConsoleList_NewLink);
 extern decltype(&MsgConsoleList_NewLink) Original_MsgConsoleList_NewLink;
 std::uint32_t __fastcall CScreen_PostMessage(ui::ElementThis<ui::CScreen>* self, void*, ui::Message message);
@@ -651,24 +651,24 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
                   rng.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&FakeAllocator)));
         },
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            MessageLink* link = Original_MsgConsoleList_NewLink(reinterpret_cast<watcom::IsvSList*>(b + kObject), nullptr,
+            watcom::SLink* const link = Original_MsgConsoleList_NewLink(reinterpret_cast<watcom::IsvSList*>(b + kObject), nullptr,
                                                                 reinterpret_cast<const Message*>(b + 0x100));
             return Normalize(reinterpret_cast<std::uint32_t>(link)) == reinterpret_cast<std::uint32_t>(link) &&
                            link != nullptr
                        ? [&] {
-                             std::memcpy(b + 0x1b00, link, sizeof(*link));
+                             std::memcpy(b + 0x1b00, link, sizeof(MessageLink));
                              msvc6::GameOperatorDelete(link);
                              return 0x12345678u;
                          }()
                        : reinterpret_cast<std::uint32_t>(link);
         }},
         CallFn{[](std::uint8_t* b, std::uint64_t) {
-            MessageLink* link = g_members->newLink(reinterpret_cast<watcom::IsvSList*>(b + kObject), nullptr,
-                                                   reinterpret_cast<const Message*>(b + 0x100));
+            watcom::SLink* const link = g_members->newLink(reinterpret_cast<watcom::IsvSList*>(b + kObject), nullptr,
+                                                           reinterpret_cast<const Message*>(b + 0x100));
             return Normalize(reinterpret_cast<std::uint32_t>(link)) == reinterpret_cast<std::uint32_t>(link) &&
                            link != nullptr
                        ? [&] {
-                             std::memcpy(b + 0x1b00, link, sizeof(*link));
+                             std::memcpy(b + 0x1b00, link, sizeof(MessageLink));
                              msvc6::GameOperatorDelete(link);
                              return 0x12345678u;
                          }()

@@ -74,6 +74,7 @@ enum ColumnType : std::uint32_t {
     kColorIndexedFrameColumn = 8,
 };
 
+#if S3RE_WITH_TESTS
 inline std::uint32_t Address(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
 }
@@ -88,6 +89,7 @@ template <typename Fn = Thiscall1>
 Fn CallAt(std::uintptr_t address) {
     return reinterpret_cast<Fn>(address);
 }
+#endif
 
 enum class Resize { kBare, kOrdered };
 

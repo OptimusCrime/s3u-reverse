@@ -715,7 +715,7 @@ class ElementProgram(Program):
         for i, name in enumerate(("?g_importSelectObject@", "?g_importGetTextMetricsA@")):
             self.uc.mem_write(self.one(name), struct.pack("<I", GDI + 0x10 * i))
         self.uc.mem_write(self.one("?g_dialogSurface@"), struct.pack("<I", SURFACE))
-        self.uc.mem_write(SURFACE, struct.pack("<4I", 0, 0, SURFACE + 0x10, SURFACE + 0x10))
+        self.uc.mem_write(SURFACE, struct.pack("<4I", 0, 0, SURFACE + 0x10, 0))  # (no owner: no game drawer)
         self.uc.mem_write(SURFACE + 0x10, struct.pack("<I", SURFACE + 0x20))
         self.uc.mem_write(self.one("?g_importDrawTextA@"), struct.pack("<I", GDI + 0x40))
         for slot, i in ((0x44, 2), (0x68, 3)):  # IDirectDrawSurface's GetDC and ReleaseDC

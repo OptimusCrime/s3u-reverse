@@ -45,14 +45,14 @@ S3RE_CODE_CONSTANT std::uint32_t kComparePosChars = S3RE_CODE(0x0040a140, String
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, Dword unused);
+void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void* edx, ui::CScreenElement* unused);
 using OnSendChatFn = decltype(&CLobbyDialog_OnSendChat);
 
 S3RE_HOOK(0x00443de0, CLobbyDialog_OnSendChat, decltype(&CLobbyDialog_OnSendChat), Original_CLobbyDialog_OnSendChat, CLobbyDialog_OnSendChat);
 
 // Purpose: Sends the text typed into the lobby's chat line to the current
 // group (when the lobby is in a group) and empties the chat line.
-void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, Dword) {
+void __fastcall CLobbyDialog_OnSendChat(CLobbyDialog* self, void*, ui::CScreenElement*) {
     String text;
     StartEmpty(&text);
     WithSharedLock(self->shared, [&] {
@@ -180,7 +180,7 @@ int Compare(test::Context& ctx, OnSendChatFn ours, int cases) {
         const auto run = [&](OnSendChatFn f) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
             return scene::Run(initial, options, [&] {
-                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, 3);
+                f(reinterpret_cast<CLobbyDialog*>(Addr(g_dialog)), nullptr, reinterpret_cast<ui::CScreenElement*>(3));
                 return 0u;
             });
         };

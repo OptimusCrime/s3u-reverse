@@ -36,6 +36,7 @@
 #include "game/globals.h"
 #include "game/tables.h"
 #include "game/texts.h"
+#include "game/ui/lobby_server_info.h"
 #include "game/ui/lobby_dialog_layout.h"
 #include "game/ui/lobby_kit.h"
 #include "hooks.h"
@@ -108,19 +109,6 @@ struct Cell {  // SetCellText(line, column, text)
 constexpr Cell kCells[6] = {{2, 2}, {4, 2}, {5, 2}, {2, 1}, {4, 1}, {5, 1}};
 }  // namespace si
 
-#pragma pack(push, 1)
-struct ServerInfoArgs {
-    Dword received;  // a bool (low byte)
-    Dword showMotd;  // a bool (low byte)
-    const String* title;
-    watcom::VectorBase lines;  // WCValOrderedVector<string>
-    std::int32_t stats[6];
-    game::lobby::ImageDescription banner;
-};
-#pragma pack(pop)
-static_assert(sizeof(ServerInfoArgs) == 0x58);
-static_assert(offsetof(ServerInfoArgs, banner) == 0x34 + 0xc);
-
 void SetCells(CLobbyDialog* self, const ServerInfoArgs& a) {
     const bool known = a.stats[0] != 0;
     char buffer[256];
@@ -192,7 +180,6 @@ void StartBannerDownload(CLobbyDialog* self, ServerInfoArgs& a) {
 
 }  // namespace
 
-std::uint32_t __fastcall CLobbyDialog_ShowServerInfo(CLobbyDialog* self, void* edx, ServerInfoArgs args);
 using ShowServerInfoFn = decltype(&CLobbyDialog_ShowServerInfo);
 
 S3RE_HOOK(0x00448d20, CLobbyDialog_ShowServerInfo, ShowServerInfoFn, Original_CLobbyDialog_ShowServerInfo,

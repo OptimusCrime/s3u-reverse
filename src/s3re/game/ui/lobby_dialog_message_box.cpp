@@ -70,7 +70,7 @@ constexpr std::uint32_t kMemmove = 0x0061e860;
 // else decremented), then the string emptied.
 void ReleaseInline(msvc6::String* s) {
     if (s->ptr != nullptr) {
-        auto* count = reinterpret_cast<std::uint8_t*>(s->ptr - 1);
+        auto* count = &s->ReferenceCount();
         if (*count == 0 || *count == 0xff) {
             msvc6::GameOperatorDelete(count);
         } else {

@@ -112,13 +112,7 @@ constexpr std::uint32_t kCancelCommand = 1;  // PostCommand(1, 0)
 constexpr std::uint8_t kAllocator = 0;       // uninitialized stack bytes in the original
 const std::uint8_t kAllocatorByte = kAllocator;
 
-const GameConfig* Config() { return &g_config.get(); }
-
-template <typename R, typename F, typename... Args>
-R CallThis(F address, const void* self, Args... args) {
-    using Fn = R(__fastcall*)(const void*, void*, Args...);
-    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
-}
+GameConfig* Config() { return &g_config.get(); }
 
 void Tidy(String* s, std::uint32_t built) { s->Tidy(built); }
 
@@ -156,34 +150,30 @@ void LoadText(const CLogonDialog* owner, std::uint32_t id, String* out) {
 // Asks for the serial until a valid one is entered (stored) or the prompt
 // is cancelled (the stored serial cleared, `serial` set to "").
 void PromptForSerial(CLogonDialog* owner, String* serial) {
-    const GameConfig* config = Config();
-    const menus::CDrawThread* drawThread = owner->draw_thread;
+    GameConfig* const config = Config();
+    menus::CDrawThread* const drawThread = owner->draw_thread;
     for (;;) {
         String prompt;
         LoadText(owner, kPromptText, &prompt);
-        const bool ok = CallThis<std::uint32_t>(S3RE_CALL(kShowInputBox, MenuDrawThread_ShowMessageBox3), drawThread,
-                                                static_cast<const String*>(&prompt), serial, kInputFlags) == kInputOk;
+        const bool ok = drawThread->ShowMessageBox3(&prompt, serial, kInputFlags) == kInputOk;
         EraseAndTidy(&prompt);
         if (!ok) {
             break;
         }
-        if (static_cast<std::uint8_t>(CallThis<std::uint32_t>(S3RE_CALL(kIsValidSerial, GameConfig_IsValidSerial),
-                                                              config, static_cast<const String*>(serial))) != 0) {
-            CallThis<std::uint32_t>(S3RE_CALL(kSetSerial, GameConfig_SetSerial), config,
-                                    static_cast<const String*>(serial));
+        if (static_cast<std::uint8_t>(config->IsValidSerial(serial)) != 0) {
+            config->SetSerial(serial);
             return;
         }
         String message;
         LoadText(owner, kInvalidText, &message);
-        CallThis<std::uint32_t>(S3RE_CALL(kShowMessageBox, MenuDrawThread_ShowMessageBox), drawThread,
-                                static_cast<const String*>(&message), kShowFlag);
+        drawThread->ShowMessageBox(&message, kShowFlag);
         EraseAndTidy(&message);
     }
     owner->Element()->PostCommand(kCancelCommand, 0u);
     String cleared;
     cleared.Default(&kAllocatorByte);
     CopyTextInto(&cleared, texts::kEmpty.c_str());
-    CallThis<std::uint32_t>(S3RE_CALL(kSetSerial, GameConfig_SetSerial), config, static_cast<const String*>(&cleared));
+    config->SetSerial(&cleared);
     EraseAndTidy(&cleared);
     String empty;
     empty.FromText(texts::kEmpty.c_str(),
@@ -249,8 +239,7 @@ void __fastcall Lobby_ForgetLogin(CLogonDialog* self, void*, std::uint32_t close
     CopyEmptyText(&second);
     String first;
     CopyEmptyText(&first);
-    CallThis<std::uint32_t>(S3RE_CALL(kSetLobbyLogin, GameConfig_SetLobbyLogin), Config(), 0u,
-                            static_cast<const String*>(&first), static_cast<const String*>(&second), 0u);
+    Config()->SetLobbyLogin(0u, &first, &second, 0u);
     first.Erase(0u, msvc6::detail::Npos());
     msvc6::detail::TidyFreeReturningEax(&first);
     second.Erase(0u, msvc6::detail::Npos());
@@ -276,6 +265,12 @@ S3RE_HOOK(0x004399d0, Lobby_ForgetLogin, decltype(&Lobby_ForgetLogin), Original_
 // ---------------------------------------------------------------------------
 
 namespace {
+
+template <typename R, typename F, typename... Args>
+R CallThis(F address, const void* self, Args... args) {
+    using Fn = R(__fastcall*)(const void*, void*, Args...);
+    return reinterpret_cast<Fn>(address)(self, nullptr, args...);
+}
 
 namespace scene = test::scene;
 

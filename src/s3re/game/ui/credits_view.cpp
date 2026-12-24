@@ -50,6 +50,7 @@
 #include "game/ui/credits_text.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/throw.h"
 #include "msvc6/crt_file.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
@@ -91,7 +92,6 @@ namespace s3re::msvc6 {
 // msvc6/crt_heap.cpp
 void* __cdecl Crt_Malloc(std::uint32_t size);
 // msvc6/crt_support.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 // msvc6/host_crt_heap.cpp
 void __cdecl HostCrt_Free(void* block);
 // msvc6/host_crt_stdio.cpp
@@ -166,7 +166,6 @@ constexpr std::uintptr_t kFclose = 0x00621459;
 constexpr std::uintptr_t kFree = 0x00621b7e;
 constexpr std::uintptr_t kReportCreatingException = 0x0059e7d0;
 constexpr std::uintptr_t kReportCaughtException = 0x0059e790;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 constexpr std::uintptr_t kFileDataConstruct = 0x0059fcd0;
 constexpr std::uintptr_t kScannerConstruct = 0x0059fee0;
 constexpr std::uintptr_t kNextToken = 0x0059fe00;
@@ -183,12 +182,10 @@ constexpr std::uint32_t kLineReadError = 0x1c;
 constexpr std::uint32_t kLineTokenize = 0x1ad;
 constexpr DWORD kCppException = 0xE06D7363;  // MSVC's C++ exception code
 
-
 [[noreturn]] void ThrowCmyException(const char* message, const char* file, std::uint32_t line) {
     S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, file, line);
     volatile std::uint8_t exception;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
-        const_cast<std::uint8_t*>(&exception), reinterpret_cast<const void*>(throw_info::kCmyException));
+    msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
     __assume(0);
 }
 

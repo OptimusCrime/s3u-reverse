@@ -84,27 +84,26 @@ s3re::game::ui::CScreen* __fastcall CScreen_Construct(ui::CScreen* screen, void*
 
 // Purpose: Allocates a link of a screen's message queue holding a copy of
 // the message.
-MessageLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const Message* message) {
-    MessageLink* link = self->allocator != nullptr
-                            ? static_cast<MessageLink*>(self->allocator(kLinkBytes))
-                            : static_cast<MessageLink*>(msvc6::GameOperatorNew(kLinkBytes));
-    if (link != nullptr) {
+watcom::SLink* __fastcall MsgConsoleList_NewLink(watcom::IsvSList* self, void*, const Message* message) {
+    void* const block =
+        self->allocator != nullptr ? self->allocator(kLinkBytes) : msvc6::GameOperatorNew(kLinkBytes);
+    if (block != nullptr) {
+        auto* const link = static_cast<MessageLink*>(block);
         link->next = nullptr;
         std::memcpy(link->message, message, sizeof(link->message));
     }
-    return link;
+    return static_cast<watcom::SLink*>(block);
 }
 
 // Purpose: Queues a UI message on a screen (handled on its next update).
 std::uint32_t __fastcall CScreen_PostMessage(ui::ElementThis<ui::CScreen>* self, void*, Message message) {
     auto* const screen = ui::ObjectFromElement<ui::CScreen>(self);
     watcom::IsvSList* const queue = screen->messages.get();
-    MessageLink* const added = S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(queue, nullptr, &message);
-    if (added == nullptr) {
+    watcom::SLink* const link = S3RE_CALL(kNewLink, MsgConsoleList_NewLink)(queue, nullptr, &message);
+    if (link == nullptr) {
         watcom::ErrorHook(queue);
         return 0;
     }
-    auto* const link = reinterpret_cast<watcom::SLink*>(added);  // (its next is a link's)
     const std::uint32_t result = queue->Insert(link);
     queue->last = link;
     return result;

@@ -129,7 +129,6 @@ void LiveThenDestroy(String* s, F&& body) {
     }
 }
 
-msvc6::String* Address(msvc6::String* p) { return p; }
 
 // The edit gets its text + ": " (parts 2..4).
 void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
@@ -156,7 +155,7 @@ void AppendColon(CLobbyDialog* self, bool inlineDestroy) {
 void AppendName(CLobbyDialog* self, std::uint32_t index) {
     const std::uint32_t at = ListOf(self->players).FixIndex(index);
     String name;
-    self->players.Elements()[at].GetName(Address(&name));
+    self->players.Elements()[at].GetName(&name);
     LiveThenInline(&name, [&] {
         String text;
         self->chat_edit.GetText(&text);
@@ -184,7 +183,7 @@ bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
             String upper;
             S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(&head, nullptr, &upper);
             LiveThenInline(&upper, [&] {
-                equal = static_cast<std::uint32_t>(S3RE_CALL(kCompareChars, msvc6::String_CompareText)(&upper, nullptr, reinterpret_cast<const char*>(texts::kWhisperCommandSpace.address()))) == 0;
+                equal = static_cast<std::uint32_t>(S3RE_CALL(kCompareChars, msvc6::String_CompareText)(&upper, nullptr, texts::kWhisperCommandSpace.c_str())) == 0;
             });
         });
     });
@@ -192,7 +191,7 @@ bool StartsWithWhisper(CLobbyDialog* self, const std::uint8_t* allocator) {
 }
 
 // Parts 3 and 4: the first `length` characters upper-cased equal `prefix`.
-bool StartsWith(CLobbyDialog* self, std::uint32_t length, std::uintptr_t prefix) {
+bool StartsWith(CLobbyDialog* self, std::uint32_t length, const char* prefix) {
     std::uint8_t equal = 0;
     String text;
     self->chat_edit.GetText(&text);
@@ -209,7 +208,7 @@ bool StartsWith(CLobbyDialog* self, std::uint32_t length, std::uintptr_t prefix)
             S3RE_CALL(kToUpperCopy, game::ui::Lobby_ToUpperCopy)(&head, nullptr, &upper);
             LiveThenDestroy(&upper, [&] {
                 equal = static_cast<std::uint8_t>(
-                    S3RE_CALL(kEqualChars, msvc6::String_EqualsText)(&upper, reinterpret_cast<const char*>(prefix)));
+                    S3RE_CALL(kEqualChars, msvc6::String_EqualsText)(&upper, prefix));
             });
         });
     });
@@ -234,14 +233,14 @@ std::uint32_t __fastcall CLobbyDialog_OnChatPlayerCell(CLobbyDialog* self, void*
         return index;
     }
     AppendName(self, index);
-    const std::uint32_t argumentSlot = a;  // the copy's allocator byte is the low byte of `a`
-    if (StartsWithWhisper(self, reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
+    const auto allocator = static_cast<std::uint8_t>(a);  // the copy's allocator byte is the low byte of `a`
+    if (StartsWithWhisper(self, &allocator)) {
         AppendColon(self, true);
     }
-    if (StartsWith(self, kWLength, texts::kWCommand.address())) {
+    if (StartsWith(self, kWLength, texts::kWCommand.c_str())) {
         AppendColon(self, false);
     }
-    if (StartsWith(self, kMsgLength, texts::kMsgCommand.address())) {
+    if (StartsWith(self, kMsgLength, texts::kMsgCommand.c_str())) {
         AppendColon(self, false);
     }
     self->player_list.SelectLine(kNoLine, 1u);
@@ -393,7 +392,7 @@ std::uint32_t __fastcall WrongOnChatPlayerCell(CLobbyDialog* self, void*, std::u
     if (StartsWithWhisper(self, reinterpret_cast<const std::uint8_t*>(&argumentSlot))) {
         AppendColon(self, true);
     }
-    if (StartsWith(self, kMsgLength, texts::kMsgCommand.address())) {
+    if (StartsWith(self, kMsgLength, texts::kMsgCommand.c_str())) {
         AppendColon(self, false);
     }
     CallThis(kSelectLine, reinterpret_cast<std::uintptr_t>(self) + kPlayerList, kNoLine, 1u);

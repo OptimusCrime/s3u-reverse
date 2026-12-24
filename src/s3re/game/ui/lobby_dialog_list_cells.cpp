@@ -44,6 +44,7 @@
 #include "msvc6/string.h"
 #include "test/difftest.h"
 #include "watcom/error_hook.h"
+#include "msvc6/allocator_byte.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -184,7 +185,7 @@ void OnListCell(CLobbyDialog* self, lobby::GroupVector* groups, std::uint32_t ki
     WithSharedLock(self->shared, [&](const framework::CLock& lock) {
         // (the string's allocator byte: the low byte of the lock's section)
         JoinUnderLock(self, groups, kind, index,
-                      static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(lock.section)));
+                      msvc6::AllocatorByteFrom(lock.section));
     });
 }
 

@@ -63,7 +63,7 @@ constexpr std::uint32_t kSetFlagBits = 0x00444b00;    // Lobby_SetFlagBits (stdc
 
 void CheckAll(CLobbyDialog* self, std::uint32_t check) {
     for (auto& box : self->filter_buttons) {
-        reinterpret_cast<CButton*>(&box)->SetChecked(check);
+        box.SetChecked(check);
     }
 }
 

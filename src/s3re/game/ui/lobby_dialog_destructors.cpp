@@ -406,7 +406,9 @@ void CompareDownloadDialog(test::Context& ctx, const Members& ours, int cases) {
     kit::CompareDialogDestructors<CDownloadDialog>(
         ctx, "~CDownloadDialog", cases, Original_CDownloadDialog_Destroy, ours.download,
         [](test::Rng&, CDownloadDialog* dialog) {
-            ui::build::StartMostDerived(dialog, vbtables::kCDownloadDialog, vbtables::kCDownloadDialog_group);
+            ui::StoreVbptr(dialog, vbtables::kCDownloadDialog);
+            ui::StoreVbptr(static_cast<ui::CScreenGroup*>(dialog), vbtables::kCDownloadDialog_group);
+            dialog->Element()->Construct();
             dialog->ui::CDialog::Construct(RECT{200, 160, 600, 360}, 0, 0);
         },
         [](kit::MadeUp&, test::Rng& rng, CDownloadDialog* dialog) {

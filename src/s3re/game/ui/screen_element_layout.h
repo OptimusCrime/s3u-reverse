@@ -334,20 +334,6 @@ static_assert(sizeof(CGroupControl) == 0xd8);
 template <typename Control>
 using WithElement = Control;
 
-// What a derived object that keeps its virtual base elsewhere holds of an
-// Object: everything but the displacement correction and the element
-// (Menus::CDrawThread's CScreen, menus_layout.h).
-template <typename Object>
-struct OwnPart {
-    std::uint8_t bytes[sizeof(Object) - sizeof(std::int32_t) - sizeof(CScreenElement)];
-
-    Object* get() { return reinterpret_cast<Object*>(bytes); }
-    const Object* get() const { return reinterpret_cast<const Object*>(bytes); }
-    Object* operator->() { return get(); }
-    const Object* operator->() const { return get(); }
-};
-static_assert(sizeof(OwnPart<CScreen>) == 0x94);
-
 // The element of a dialog or control that may be null.
 template <typename Control>
 CScreenElement* ElementOrNull(const Control* control) {
@@ -419,9 +405,11 @@ inline constexpr std::uint8_t kCommand = 0x40;
 constexpr std::ptrdiff_t kGroupThis = 0x80;  // the part and its vtordisp
 constexpr std::ptrdiff_t kControlThis = 0x3c;
 
+#if S3RE_WITH_TESTS
 inline CScreenElement* AsElement(void* self) {
     return static_cast<CScreenElement*>(self);
 }
+#endif
 
 // The "this" of a class's destructor and of its functions that override one
 // of CScreenElement's: MSVC passes them not the object but the place where
@@ -458,13 +446,8 @@ const std::int32_t* Vbtable(const Object* object) {
     return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(
         msvc6::VtableWord(reinterpret_cast<const std::uint8_t*>(object) + kVbptrOffset)));
 }
-// The displacement correction in front of an object's element: how far the
-// element lies from its place in a complete object of this class (0 there).
-template <typename Object>
-std::int32_t VtordispOf(const Object* object) {
-    return Vbtable(object)[1] - static_cast<std::int32_t>(sizeof(Object) - sizeof(CScreenElement) - kVbptrOffset);
-}
-// The objects that are still built by hand: the vbtable pointer stored.
+#if S3RE_WITH_TESTS
+// The objects the tests build by hand: the vbtable pointer stored.
 template <typename Object>
 void StoreVbptr(Object* object, std::uint32_t vbtable) {
     msvc6::StoreVtableWord(reinterpret_cast<std::uint8_t*>(object) + kVbptrOffset, vbtable);
@@ -473,6 +456,7 @@ template <typename Object>
 void StoreVbptr(Object* object, const std::int32_t* vbtable) {
     StoreVbptr(object, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(vbtable)));
 }
+#endif
 
 }  // namespace s3re::game::ui
 

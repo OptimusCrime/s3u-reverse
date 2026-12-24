@@ -34,6 +34,7 @@
 #include "game/ui/credits_text.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/throw.h"
 #include "msvc6/game_heap.h"
 
 #include <cstddef>
@@ -61,8 +62,6 @@ std::uint32_t __fastcall Credits_TextStyle_SameFont(const TextStyle* self, void*
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h).
-// msvc6/crt_support.cpp
-void __stdcall Crt_CxxThrowException(void* object, const void* throwInfo);
 }  // namespace s3re::msvc6
 
 namespace s3re::game::credits {
@@ -75,7 +74,6 @@ constexpr std::uintptr_t kSameFont = 0x005a1dc0;
 constexpr std::uintptr_t kPieceDraw = 0x005a1930;
 constexpr std::uintptr_t kStyleConstruct = 0x005a0960;
 constexpr std::uintptr_t kReportCreatingException = 0x0059e7d0;
-constexpr std::uintptr_t kCxxThrowException = 0x0061f027;
 
 constexpr std::uint32_t kLineFontTaken = 0x123;
 constexpr std::uint32_t kLineNoFont = 0x133;
@@ -93,8 +91,7 @@ constexpr std::int32_t kObjFont = 6;          // GetCurrentObject
     S3RE_CALL(kReportCreatingException, Credits_ReportCreatingException)(message, texts::kCreditsTextSource.c_str(),
                                                                          line);
     volatile std::uint8_t exception;
-    S3RE_CALL(kCxxThrowException, msvc6::Crt_CxxThrowException)(
-        const_cast<std::uint8_t*>(&exception), reinterpret_cast<const void*>(throw_info::kCmyException));
+    msvc6::ThrowObject(const_cast<std::uint8_t*>(&exception), throw_info::kCmyException);
     __assume(0);
 }
 

@@ -40,6 +40,7 @@
 #include "hooks.h"
 #include "msvc6/string.h"
 #include "test/difftest.h"
+#include "msvc6/allocator_byte.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -77,7 +78,7 @@ void ShowCantMove(CLobbyDialog* self, std::uint8_t allocator) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void* edx, ui::CScreenElement* sender);
 using OnMoveSelectionFn = decltype(&CLobbyDialog_OnMoveSelectionButton);
 
 S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, decltype(&CLobbyDialog_OnMoveSelectionButton),
@@ -87,22 +88,21 @@ S3RE_HOOK(0x00445f90, CLobbyDialog_OnMoveSelectionButton, decltype(&CLobbyDialog
 // selection (probably the player or group list's) was pressed: the lobby
 // manager makes the move when it is allowed, otherwise a message says it
 // can't be done.
-void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, std::uint32_t sender) {
-    const auto* const button = reinterpret_cast<const ui::CScreenElement*>(static_cast<std::uintptr_t>(sender));
-    std::uint32_t mask = button == self->previous_button.Element() ? 1u
-                         : button == self->next_button.Element()   ? 2u
-                         : button == self->last_button.Element()   ? 4u
+void __fastcall CLobbyDialog_OnMoveSelectionButton(CLobbyDialog* self, void*, ui::CScreenElement* sender) {
+    const std::uint32_t mask = sender == self->previous_button.Element() ? 1u
+                         : sender == self->next_button.Element()   ? 2u
+                         : sender == self->last_button.Element()   ? 4u
                                                                    : 0u;
     if (mask == 0) {
         S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kInvalidSender.c_str(),
                                                              texts::kLobbyDialogsFile.c_str(), kInvalidSenderLine);
-        mask = sender;  // not reached: the assert throws
+        return;  // not reached: the assert throws
     }
     if ((self->selection_position & mask) != 0) {
         WithSharedLock(self->shared, [&] { self->shared->lobby_manager->MoveSelection(mask); });
         return;
     }
-    ShowCantMove(self, static_cast<std::uint8_t>(sender));
+    ShowCantMove(self, msvc6::AllocatorByteFrom(sender));
 }
 
 #if S3RE_WITH_TESTS
@@ -196,7 +196,7 @@ int Compare(test::Context& ctx, OnMoveSelectionFn ours, int cases) {
         const int throwAt = fill.Chance(1, 6) ? static_cast<int>(fill.Below(5)) : -1;
         const auto run = [&](OnMoveSelectionFn f, std::vector<std::uint8_t>* out) {
             std::memcpy(g_dialog, g_dialogInitial, sizeof(g_dialog));
-            scene::Result r = dt::RunCase(initial, options, throwAt, [&] { return f(dialog, nullptr, sender); });
+            scene::Result r = dt::RunCase(initial, options, throwAt, [&] { return f(dialog, nullptr, reinterpret_cast<ui::CScreenElement*>(sender)); });
             out->assign(g_dialog, g_dialog + kDialogBytes);
             return r;
         };
@@ -223,7 +223,7 @@ std::uint32_t __fastcall WrongOnMoveSelection(std::uintptr_t self, void* edx, st
         WithSharedLock(dialog->shared, [&] { dialog->shared->lobby_manager->MoveSelection(4); });
         return 0;
     }
-    CLobbyDialog_OnMoveSelectionButton(reinterpret_cast<CLobbyDialog*>(self), edx, sender);
+    CLobbyDialog_OnMoveSelectionButton(reinterpret_cast<CLobbyDialog*>(self), edx, reinterpret_cast<ui::CScreenElement*>(sender));
     return 0;
 }
 

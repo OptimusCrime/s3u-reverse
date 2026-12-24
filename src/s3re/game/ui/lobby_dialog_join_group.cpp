@@ -119,7 +119,7 @@ std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(CLobbyDialog* self, void*, std
                 self->menu_thread->ShowMessageBox(&text, 1u);
                 msvc6::String_Erase(&text, nullptr, 0, g_stringNpos.get());
                 if (text.ptr != nullptr) {  // the inlined release
-                    auto* count = reinterpret_cast<std::uint8_t*>(text.ptr - 1);
+                    auto* count = &text.ReferenceCount();
                     if (*count == 0 || *count == 0xff) {
                         msvc6::GameOperatorDelete(count);
                     } else {

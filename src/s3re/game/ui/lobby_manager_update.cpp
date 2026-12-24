@@ -46,6 +46,7 @@
 
 #include "msvc6/string.h"
 #include "watcom/ptr_vector.h"
+#include "game/ui/lobby_keyed_text.h"
 #include "game/ui/game_settings_layout.h"
 #include "game/call.h"
 #include "game/texts.h"
@@ -65,15 +66,15 @@
 // The functions called here.
 namespace s3re::game {
 std::uint32_t __fastcall Lobby_ZeroThreeDwords_5dc810(void* self, void*);  // 0x5dc810
+std::uint32_t __fastcall ChatMessageVector_InsertAt(watcom::VectorBase* self, void* edx, std::int32_t index,
+                                                    const lobby::ChatMessage* value);  // 0x458ad0
 }  // namespace s3re::game
 namespace s3re::game::lobby {
 struct Group;
 struct GroupVector;
 }  // namespace s3re::game::lobby
 namespace s3re::game::ui {
-struct LobbyKeyedText;
-std::uint32_t __stdcall Lobby_RefreshGroupFromVector(s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
-s3re::game::ui::LobbyKeyedText* __fastcall LobbyKeyedText_Construct(s3re::game::ui::LobbyKeyedText* self, void*, const std::uint32_t* key, const s3re::msvc6::String* text);  // 0x458060
+std::uint32_t __fastcall Lobby_RefreshGroupFromVector(s3re::game::CLobbyManager* self, void* edx, s3re::game::lobby::GroupVector* groups, s3re::game::lobby::Group* group);  // 0x4524c0
 }  // namespace s3re::game::ui
 namespace s3re::msvc6 {
 struct String;
@@ -137,19 +138,15 @@ S3RE_CODE_CONSTANT std::uint32_t kChatLogInsertAt = S3RE_CODE(0x00458ad0, ChatMe
 // WCValOrderedVector<String>.
 using StringVector = watcom::VectorBase;
 
-// A dictionary entry as it is inserted: the key and its value.
-struct KeyedText {
-    Dword key;
-    String text;
-};
+// An entry of `text_lists` as it is inserted: the key and its value.
 struct KeyedLines {
     Dword key;
     StringVector lines;
 };
-static_assert(offsetof(KeyedText, text) == 4 && offsetof(KeyedLines, lines) == 4);
+static_assert(offsetof(KeyedLines, lines) == 4);
 
 void Refresh(CLobbyManager* self, GroupVector& groups, Group* group) {
-    CallThis(up::kRefresh, Addr(self), Addr(&groups), Addr(group));
+    S3RE_CALL(up::kRefresh, Lobby_RefreshGroupFromVector)(self, nullptr, &groups, group);
 }
 
 Group* GroupAt(GroupVector& groups, Dword index) {
@@ -188,7 +185,7 @@ Dword IdAt(CLobbyManager* self, std::int32_t index) {
 
 void TakeIds(CLobbyManager* self, Group* group) {
     const watcom::VectorBase* const source = group->GetTextIds();
-    if (Addr(&self->entries) != Addr(source)) {
+    if (&self->entries != source) {
         self->entries.ResizeClampLength(0);
         S3RE_CALL(up::kIdsAssign, watcom::DwordVector_Assign)(static_cast<s3re::watcom::VectorBase *>(&self->entries), nullptr, source);
     }
@@ -208,7 +205,7 @@ bool FetchText(CLobbyManager* self, Dword key, String* text, StringVector& lines
 void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text, StringVector& lines) {
     Group* const group = self->lobby_group.get();
     Refresh(self, groups, group);
-    if ((reinterpret_cast<const GameSettings*>(group)->IsSavegame() & 0xff) == 0) {
+    if (!group->IsJoined()) {
         return;
     }
     if (self->selected_index == -1) {
@@ -224,8 +221,8 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
     if (self->selected_index == -1 || !FetchText(self, key, text, lines)) {
         return;
     }
-    KeyedText keyedText;
-    S3RE_CALL(up::kKeyedText, LobbyKeyedText_Construct)(reinterpret_cast<ui::LobbyKeyedText*>(&keyedText), nullptr, &key, text);
+    LobbyKeyedText keyedText;
+    S3RE_CALL(up::kKeyedText, LobbyKeyedText_Construct)(&keyedText, nullptr, &key, text);
     watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
     EraseAndTidy(&keyedText.text);
     KeyedLines keyedLines;
@@ -237,8 +234,7 @@ void UpdateSavegameTexts(CLobbyManager* self, GroupVector& groups, String* text,
 
 bool NameIs(Group* group, const char* name) {
     String groupName;
-    const Dword got = reinterpret_cast<std::uintptr_t>(group->GetName(&groupName));
-    const bool same = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(got))->CompareText(name) == 0;
+    const bool same = group->GetName(&groupName)->CompareText(name) == 0;
     EraseAndTidy(&groupName);
     return same;
 }
@@ -300,7 +296,7 @@ void UpdateMessageThemes(CLobbyManager* self, GroupVector& groups, GroupVector& 
     if (self->selected_index == -1 || !FetchText(self, key, text, lines)) {
         return;
     }
-    KeyedText keyedText;
+    LobbyKeyedText keyedText;
     keyedText.key = key;
     keyedText.text.FromSubstrDefault(text, 0, kAllChars);
     watcom::SkipListOf(&self->texts)->BaseInsert(&keyedText);
@@ -338,7 +334,8 @@ void CollectChatMessages(CLobbyManager* self, ChatMessageVector& messages) {
         EraseAndTidy(&first);
         if (take) {
             const ChatMessage* const message = MessageAt(messages, i);
-            CallThis(up::kChatLogInsertAt, Addr(&self->chat_messages), self->chat_messages.length, Addr(message));
+            S3RE_CALL(up::kChatLogInsertAt, ChatMessageVector_InsertAt)(
+                &self->chat_messages, nullptr, static_cast<std::int32_t>(self->chat_messages.length), message);
         }
     }
 }

@@ -1,16 +1,13 @@
 #pragma once
 
 // Helpers for the reimplemented dialog constructors and handlers of
-// Dirk\netdialogs.cpp: thiscall calls of S3.EXE functions, the
-// virtual-base element of a control that may be null, the inlined Watcom
-// vector constructors and the exception unwinding of a constructor as its
-// EH map (funcinfo) describes it. The access by offset is for the tests'
-// scenes only.
+// Dirk\netdialogs.cpp: the virtual-base element of a control that may be
+// null and what the unwinding of a handler does with its strings. The calls
+// by address and the access by offset are for the tests' scenes only.
 
 #include "game/call.h"
 #include "game/ui/screen_element_layout.h"
-#include "msvc6/game_heap.h"
-#include "watcom/vector_base.h"
+#include "msvc6/string.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -41,12 +38,25 @@ inline std::uint32_t CallThis(F fn, S self, A... args) {
     return reinterpret_cast<Fn>(fn)(Arg(self), nullptr, Arg(args)...);
 }
 
-
-// A cdecl function.
+// A cdecl function. Still used by the map and savegame lists for _findfirst
+// and _findnext, whose record type host_crt_files.cpp keeps to itself.
 template <typename F, typename... A>
 inline std::uint32_t CallCdecl(F fn, A... args) {
     using Fn = std::uint32_t(__cdecl*)(decltype(Arg(args))...);
     return reinterpret_cast<Fn>(fn)(Arg(args)...);
+}
+
+// What an exception does with a local string, by the state the function was
+// in (its EH map): ~string 0x401b60 while the string is in use, _Tidy(true)
+// 0x401d20 once its destructor's inlined erase has begun.
+enum class StringUndo : std::uint8_t { kDestroy, kTidyFree };
+
+inline void Undo(msvc6::String& string, StringUndo how) {
+    if (how == StringUndo::kDestroy) {
+        string.Destroy();
+    } else {
+        string.TidyFree();
+    }
 }
 
 // The element of a control that may be null.
@@ -58,51 +68,6 @@ inline ui::CScreenElement* ElementOf(const Control* control) {
 // The game's operator new 0x61efb9 / operator delete 0x61e4ef.
 S3RE_CODE_CONSTANT std::uintptr_t kOperatorNew = S3RE_CODE(0x0061efb9, Crt_OperatorNew);
 S3RE_CODE_CONSTANT std::uintptr_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
-
-// An inlined Watcom vector constructor (WCBareVectorBase<T>(capacity) then
-// the derived class's length 0 / grow / vtable): +4 = 0, the bare vtable,
-// capacity, filled 0, a block of capacity * elementSize from operator new
-// (capacity 0 when it fails), length 0, grow, the class's vtable.
-// `inProgress` is called before the allocation (the EH state of a vector
-// under construction).
-inline void ConstructVectorAt(watcom::VectorBase& vector, std::uint32_t capacity, std::uint32_t elementSize,
-                              std::uint32_t grow, std::uint32_t bareVtable, std::uint32_t vtable) {
-    vector.unk04 = 0;
-    vector.vtable = bareVtable;
-    vector.capacity = capacity;
-    vector.filled = 0;
-    vector.data = S3RE_CALL(kOperatorNew, msvc6::Crt_OperatorNew)(capacity * elementSize);
-    if (vector.data == 0) {
-        vector.capacity = 0;
-    }
-    vector.length = 0;
-    vector.grow = grow;
-    vector.vtable = vtable;
-}
-
-// One entry of a constructor's unwind map (funcinfo): from this state the
-// unwinding goes to `toState` after calling `destroy` (thiscall, no
-// arguments) on self + offset; `ifBase` entries run only when the virtual
-// base was built (the most derived constructor's flag).
-struct UnwindEntry {
-    int toState;
-    std::uintptr_t destroy;
-    std::size_t offset;
-    bool ifBase;
-};
-
-// Runs the unwind actions from `state` down to -1, as __CxxFrameHandler
-// does for an exception thrown in that state.
-template <std::size_t N>
-inline void Unwind(std::uintptr_t self, int state, bool builtBase, const UnwindEntry (&map)[N]) {
-    while (state >= 0 && static_cast<std::size_t>(state) < N) {
-        const UnwindEntry& entry = map[state];
-        if (entry.destroy != 0 && (!entry.ifBase || builtBase)) {
-            CallThis(entry.destroy, self + entry.offset);
-        }
-        state = entry.toState;
-    }
-}
 
 #if S3RE_WITH_TESTS
 // Access by offset, for the test scenes.

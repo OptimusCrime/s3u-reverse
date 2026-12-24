@@ -176,9 +176,11 @@ using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using FindFn = std::uint32_t(__fastcall*)(void* self, void* edx, const void* value, std::uint32_t occurrence,
                                           std::int32_t* index);
 
+#if S3RE_WITH_TESTS
 std::uintptr_t Word(const void* p) {
     return reinterpret_cast<std::uintptr_t>(p);
 }
+#endif
 
 PlayerSetupVector* Setups(GameSettings* self) { return self->player_setups.get(); }
 
