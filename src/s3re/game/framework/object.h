@@ -12,8 +12,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 // Win32::CObject: the root class (vtable only), a real C++ virtual class
 // (docs/virtual_classes_plan.md). The classes below it are converted one by
 // one: until then they are created in raw memory through their hooked
@@ -36,8 +34,6 @@ struct CObject {
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CObject) == 4);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 

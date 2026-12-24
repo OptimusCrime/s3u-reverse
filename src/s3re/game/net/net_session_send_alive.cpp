@@ -59,7 +59,6 @@ constexpr std::uint32_t kMessageBytes = 12;
 constexpr std::uint8_t kNoPlayerByte = 0xff;
 constexpr std::uint32_t kSendFlags = 0;
 
-#pragma pack(push, 1)
 struct AliveMessage {
     std::uint8_t type;    // +0
     std::uint8_t unk1;    // never written
@@ -69,7 +68,6 @@ struct AliveMessage {
     std::uint8_t unk5[3];  // never written
     std::uint32_t time;   // +8 timeGetTime()
 };
-#pragma pack(pop)
 static_assert(sizeof(AliveMessage) == kMessageBytes);
 
 #if S3RE_WITH_TESTS

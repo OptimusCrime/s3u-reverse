@@ -94,8 +94,6 @@ using lobby::ImageDescription;
 using lobby::ImageVector;
 using TextVector = watcom::WCValOrderedVector<String>;
 
-
-
 // erase(0, npos) out of line, then _Tidy(true) inlined.
 void DestroyWithCall(String* s) {
     s->Erase(0, msvc6::detail::Npos());
@@ -238,7 +236,6 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
 
 namespace {
 
-#pragma pack(push, 1)
 struct MessageBlock {  // Lobby::CMemoryBlock as CLMGeneric holds it (+4)
     std::uint32_t vtable;
     std::uint8_t* data;
@@ -249,7 +246,6 @@ struct Message {
     std::uint32_t vtable;
     MessageBlock block;
 };
-#pragma pack(pop)
 
 void PutDword(std::vector<std::uint8_t>* bytes, std::uint32_t value) {
     for (int k = 0; k < 4; ++k) {

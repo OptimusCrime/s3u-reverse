@@ -25,8 +25,6 @@
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // A queued shadow (drawn with GfxDword::DrawShadow 0x5fcdc0).
 struct ShadowRecord {
     std::uint32_t next;      // +0x00 next record of the row
@@ -86,7 +84,6 @@ struct CDrawer : framework::CGameDrawer {
     std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;    // slot 11: 0x42ca90
     virtual std::uint32_t InitSurfaces(std::uint32_t keepGraphics);       // slot 12: 0x42e430
 
-    std::uint8_t unk07d[0x80 - 0x7d];
     ddraw::SurfaceDesc surface_descriptor;            // +0x080 of the locked draw surface; the GfxDword draw methods
                                                       //        get it, the rest uses its pitch and surface (pixels)
     std::uint16_t* pixels_ec;                         // +0x0ec another one (debug text glyphs)
@@ -196,8 +193,6 @@ struct CDrawer : framework::CGameDrawer {
     void ShowPeerConnectionMessages(void* surface, s3re::game::gfx::CGraphicsData* graphics);
     // </generated methods>
 };
-
-#pragma pack(pop)
 
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0xc);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, unk0f0) == 0xf0);

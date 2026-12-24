@@ -58,14 +58,12 @@ std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide);
 
 // Outside the anonymous namespace: other files call Crt_Output (S3RE_CALL).
 // The CRT's FILE (_iobuf).
-#pragma pack(push, 1)
 // The counted string of %Z (ANSI_STRING / UNICODE_STRING).
 struct CountedString {
     std::uint16_t length;         // +0x00 in bytes
     std::uint16_t maximumLength;  // +0x02
     char* buffer;                 // +0x04
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(CountedString) == 8);
 
 namespace {

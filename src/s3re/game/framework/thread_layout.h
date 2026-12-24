@@ -19,9 +19,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
-
 // A Windows HANDLE (<windows.h>: typedef void* HANDLE; this header is free
 // of <windows.h>, win32_classes.cpp checks that the types agree).
 using Win32Handle = void*;
@@ -492,8 +489,6 @@ template <typename Object>
 Object* ObjectFromQueue(QueueOverrideThis<Object>* self) {
     return reinterpret_cast<Object*>(reinterpret_cast<std::uint8_t*>(self) - kQueuePlace<Object>);
 }
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 

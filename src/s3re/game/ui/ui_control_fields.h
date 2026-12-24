@@ -22,8 +22,6 @@ struct CScreenElement;
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // CButton (vtables 0x655f00, the element's 0x655e7c): a control that can be
 // clicked.
 struct CButton : ui::CControl {
@@ -100,8 +98,6 @@ struct ListLine {  // CListView::CLine
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(ListLine) == 0x14);
-
-#pragma pack(pop)
 
 using ColumnVector = watcom::WCValOrderedVector<ListColumn>;
 using LineVector = watcom::WCValOrderedVector<ListLine>;

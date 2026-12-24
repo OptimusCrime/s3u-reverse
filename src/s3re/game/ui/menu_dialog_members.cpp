@@ -122,16 +122,12 @@ using Member2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::
 using Member3 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);
 
-#pragma pack(push, 1)
-
 // The CMenuSharedData field OnWarp reads.
 struct MenuSharedDataFields {
     std::uint8_t unk000[0x164];
     CLobbyManager* lobby_manager;  // +0x164
 };
-static_assert(offsetof(MenuSharedDataFields, lobby_manager) == 0x164);
-
-#pragma pack(pop)
+static_assert(sizeof(void*) != 4 || offsetof(MenuSharedDataFields, lobby_manager) == 0x164);
 
 }  // namespace
 

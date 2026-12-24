@@ -91,7 +91,6 @@ constexpr std::uintptr_t kDirectPlayExceptionCtor = 0x005bfdb0;
 using framework::CLandscapeSurface;
 using framework::CSimpleSurface;
 
-
 }  // namespace
 
 using ThrowIfFailedFn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
@@ -396,7 +395,6 @@ std::int32_t RandomResult(test::Rng& rng, bool allowFailure) {
 
 // The memory the calls see: the surface, a source surface, their fake COM
 // interfaces and owner, the rectangles and the DDBLTFX.
-#pragma pack(push, 1)
 struct SurfaceScene {
     msvc6::ObjectBytes<framework::CSurface> self;            // +0x000
     std::uint8_t unk04c[0x50 - 0x4c];
@@ -413,7 +411,6 @@ struct SurfaceScene {
     std::uint8_t unk230[0x280 - 0x230];
     std::uint8_t fx[0x400 - 0x280];      // +0x280
 };
-#pragma pack(pop)
 static_assert(offsetof(SurfaceScene, comVtable) == 0x100 && offsetof(SurfaceScene, dst) == 0x200 &&
               sizeof(SurfaceScene) == 0x400);
 
@@ -727,12 +724,10 @@ struct DestroyFunctions {
 constexpr std::size_t kSurfaceObject = 0xb0;
 
 // A landscape surface with guard bytes after it.
-#pragma pack(push, 1)
 struct GuardedLandscape {
     msvc6::ObjectBytes<CLandscapeSurface> surface;
     std::uint8_t after[kSurfaceObject - sizeof(CLandscapeSurface)];
 };
-#pragma pack(pop)
 static_assert(sizeof(GuardedLandscape) == kSurfaceObject);
 
 // Runs op on a surface object at `object` (heap memory when it is deleted).

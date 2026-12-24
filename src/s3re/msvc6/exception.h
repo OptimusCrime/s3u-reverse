@@ -28,7 +28,6 @@
 
 namespace s3re::msvc6 {
 
-#pragma pack(push, 1)
 // exception
 struct Exception {
     S3RE_GAME_HEAP_OPERATORS
@@ -89,7 +88,6 @@ struct OutOfRange : LogicError {
     virtual ~OutOfRange() noexcept(false);             // 0x5597e0; slot 0: 0x5597c0
     [[noreturn]] void Doraise() const override;        // slot 2: 0x559830
 };
-#pragma pack(pop)
 
 static_assert(sizeof(void*) != 4 || sizeof(Exception) == 0xc);
 static_assert(sizeof(void*) != 4 || offsetof(Exception, what) == 4);

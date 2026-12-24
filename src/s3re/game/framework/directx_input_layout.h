@@ -10,8 +10,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 // DirectX::CDirectInputException (0x20 bytes, vtable 0x65cc4c: 0 scalar
 // deleting destructor, 1 GetDescription; virtual base Win32::CRunTimeError
 // via the vbtable 0x65cc54).
@@ -100,8 +98,6 @@ struct CDIMouse : CDirectInputDevice {
 };
 static_assert(sizeof(void*) != 4 || offsetof(CDIMouse, event) == 0x20);
 static_assert(sizeof(void*) != 4 || sizeof(CDIMouse) == 0x24);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 

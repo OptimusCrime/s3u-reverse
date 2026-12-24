@@ -66,10 +66,6 @@ const std::uintptr_t kLogOwnMessage = texts::kNetOnLogicRequest.address();
 constexpr std::uint32_t kOutOfMemoryLine = 0x40f;
 constexpr std::uint32_t kPacketBytes = sizeof(net::CRequestType);  // 0x14
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
-
 using net::RequestVector;
 
 // The inlined insertAt(length) of a pointer vector.

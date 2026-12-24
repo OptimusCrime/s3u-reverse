@@ -22,8 +22,6 @@
 
 namespace s3re::game::fileformats {
 
-#pragma pack(push, 1)
-
 // CMapFile's dictionaries (Watcom container library).
 using ChunkDict = watcom::WCValSkipListDict<unsigned, void*>;    // vtable 0x658794
 using ReferenceDict = watcom::WCValSkipListDict<unsigned, int>;  // vtable 0x658778
@@ -45,7 +43,7 @@ struct CMapFileStream {
     std::int32_t Write(const void* buffer, std::uint32_t size);
     // </generated methods>
 };
-static_assert(offsetof(CMapFileStream, file) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, file) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CMapFileStream, error) == 0x10);
 static_assert(sizeof(void*) != 4 || sizeof(CMapFileStream) == 0x14);
 
@@ -113,40 +111,50 @@ struct MapInfoChunk : ChunkHeader {
 static_assert(sizeof(MapInfoChunk) == 0x20);
 
 // Chunk 2: the header, then one record per player slot.
+#pragma pack(push, 1)
 struct MapSlotRecord {
     std::uint32_t race;  // +0x00 probably; 0xff: any
     std::uint32_t start_x;
     std::uint32_t start_y;
     std::uint8_t unk0c[0x2d - 0x0c];
 };
+#pragma pack(pop)
 static_assert(sizeof(MapSlotRecord) == 0x2d);
+#pragma pack(push, 1)
 struct MapSlotsChunk : ChunkHeader {
     MapSlotRecord slots[1];  // +0x08 variable length
 };
+#pragma pack(pop)
 
 // Chunk 3 (one per sub index): a team setup made with the map.
 struct TeamSetupSlot {
     std::uint8_t party;  // 0xff: the slot is not used
     std::uint8_t type;   // 2: a computer player
 };
+#pragma pack(push, 1)
 struct MapTeamSetupChunk : ChunkHeader {
     char name[0x21];         // +0x08 zero-terminated
     TeamSetupSlot slots[1];  // +0x29 one per player slot (chunk 1's slot_count)
 };
+#pragma pack(pop)
 static_assert(offsetof(MapTeamSetupChunk, name) == 0x08);
 static_assert(offsetof(MapTeamSetupChunk, slots) == 0x29);
 
 // Chunks 11 and 12: the texts of a mission's briefing.
+#pragma pack(push, 1)
 struct MapTextChunk : ChunkHeader {
     char text[1];  // +0x08 variable length, zero-terminated
 };
+#pragma pack(pop)
 static_assert(offsetof(MapTextChunk, text) == 0x08);
 
 // Chunk 4: the map's preview picture.
+#pragma pack(push, 1)
 struct MapPreviewChunk : ChunkHeader {
     std::uint32_t width;      // +0x08 256
     std::uint16_t pixels[1];  // +0x0c variable length, RGB555
 };
+#pragma pack(pop)
 static_assert(offsetof(MapPreviewChunk, pixels) == 0x0c);
 
 // Chunk 5: what the random map generator starts from.
@@ -157,8 +165,6 @@ struct RandomMapChunk : ChunkHeader {
     std::uint32_t seed;      // +0x14
 };
 static_assert(sizeof(RandomMapChunk) == 0x18);
-
-#pragma pack(pop)
 
 // Open modes (CMapFile::Open, CMapFileStream::Open).
 inline constexpr std::uint32_t kOpenRead = 1;

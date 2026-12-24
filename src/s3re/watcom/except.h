@@ -13,7 +13,6 @@
 
 namespace s3re::watcom {
 
-#pragma pack(push, 1)
 // WCExcept (vtable 0x655438): the base of every container.
 struct WCExcept {
     S3RE_GAME_HEAP_OPERATORS
@@ -41,7 +40,6 @@ struct WCIterExcept {
 
     std::int32_t exceptions;  // +0x04
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || (sizeof(WCExcept) == 8 && sizeof(WCIterExcept) == 8));
 
 // S3RE_ORIGINAL_VTABLE for the container templates: their constructors and

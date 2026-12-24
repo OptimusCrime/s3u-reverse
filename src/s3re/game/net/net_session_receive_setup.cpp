@@ -113,12 +113,12 @@ enum Status : std::uint32_t {
     kStatusSaveRefused = 8,      // +0x107
 };
 
-#pragma pack(push, 1)
 struct DirectPlayPlayerView {
     std::uint8_t unk000[8];
     std::uint32_t id;  // +8
 };
 // Message 0x19 (CNetSession::OnCreatePlayer's GameSetupPacket).
+#pragma pack(push, 1)
 struct GameSetupView {
     std::uint8_t type;
     std::uint8_t unk01[3];
@@ -133,11 +133,11 @@ struct GameSetupView {
     std::uint32_t saved_tick;    // +0x133
     std::uint32_t saved_seed;    // +0x137 (a word; read as a dword with the next two bytes)
 };
+#pragma pack(pop)
 struct NetIdMessage {
     std::uint8_t header[4];
     std::uint32_t net_id;
 };
-#pragma pack(pop)
 static_assert(offsetof(GameSetupView, start_goods) == 0x106);
 static_assert(offsetof(GameSetupView, player_count) == 0x11b);
 static_assert(offsetof(GameSetupView, saved_seed) == 0x137);

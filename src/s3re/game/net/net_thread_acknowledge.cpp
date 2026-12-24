@@ -53,9 +53,7 @@ constexpr std::uintptr_t kPingReceived = 0x0046ec90;    // CNetThread::OnPingTim
 constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindExact = static_cast<watcom::FindMode>(1);
 
-#pragma pack(push, 1)
 // The members of CNetThread used here besides net_thread_layout.h's.
-#pragma pack(pop)
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);

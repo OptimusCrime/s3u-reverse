@@ -144,11 +144,9 @@ using ui::ObjectFromElement;
 
 namespace {
 
-#pragma pack(push, 1)
 // The parts of the controls these members use, each anchored where the
 // member's `this` points (the field offsets in the comments are from it;
 // the ones other files need are in game/ui/ui_control_fields.h).
-#pragma pack(pop)
 
 using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 
@@ -183,12 +181,8 @@ constexpr LONG kDropListRightInset = 10;
 constexpr LONG kDropListTop = 2;          // below the field
 constexpr LONG kDropListBottom = 40;
 
-
-#pragma pack(push, 1)
 using ddraw::BltFx;
-#pragma pack(pop)
 constexpr std::uint32_t kBltColourFill = 0x400;  // DDBLT_COLORFILL
-
 
 // SetRect on a member control's element.
 std::uint32_t PlaceMember(ui::CScreenElement* element, LONG left, LONG top, LONG right, LONG bottom) {

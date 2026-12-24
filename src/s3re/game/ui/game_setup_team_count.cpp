@@ -76,9 +76,6 @@ constexpr std::uintptr_t kUpdateGameTypeOptions = 0x004887d0;  // CGameSetupDial
 constexpr std::uintptr_t kUpdateControls = 0x00488dc0;         // CGameSetupDialog::UpdateControls
 constexpr std::uintptr_t kVectorError = 0x0059f200;            // NoOp (the library's error hook)
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 std::uint32_t* Entry(const PtrVector* v, std::int32_t index) { return v->Words() + index; }
 
 // resize(n) and the length clamped (0x48705a).

@@ -231,12 +231,10 @@ constexpr std::uint32_t kGuard = 8;
 
 // An error with guard bytes after it (an out_of_range: logic_error's
 // functions take it as their base).
-#pragma pack(push, 1)
 struct GuardedError {
     ObjectBytes<OutOfRange> error;
     std::uint8_t after[kGuard];
 };
-#pragma pack(pop)
 
 struct ErrorOps {
     WhatFn what;

@@ -47,9 +47,6 @@ constexpr std::uintptr_t kSortedIds = 0x00434cd0;           // GameSettings::Sor
 constexpr std::uint32_t kSilenceMs = 5000;   // a player silent this long is overdue
 constexpr std::uint32_t kRepeatMs = 30000;   // the check's own repeat interval
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 using Member1 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a);
 
 }  // namespace

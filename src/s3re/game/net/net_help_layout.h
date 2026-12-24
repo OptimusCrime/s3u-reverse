@@ -9,8 +9,6 @@
 
 namespace s3re::game::net {
 
-#pragma pack(push, 1)
-
 // A request to send (or our announce that has not come back yet). A real
 // C++ virtual class (docs/virtual_classes_plan.md): its vtable 0x658570
 // has one slot, the deleting destructor 0x49d790 (re/classes.json).
@@ -96,8 +94,6 @@ struct CAnnounceType {
 };
 static_assert(sizeof(void*) != 4 || offsetof(CAnnounceType, resends) == 0x18);
 static_assert(sizeof(void*) != 4 || sizeof(CAnnounceType) == 0x30);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::net
 

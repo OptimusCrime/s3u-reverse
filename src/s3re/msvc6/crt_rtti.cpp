@@ -805,12 +805,10 @@ S3RE_TEST(CrtRtti_CompilerDescriptorsInMixedHierarchy) {
 S3RE_TEST(BadTypeid_MatchOriginal) {
     const char* const texts[] = {"", "Attempted a typeid of NULL pointer!", "x"};
     // The object and a guard dword after it.
-#pragma pack(push, 1)
     struct Guarded {
         ObjectBytes<BadTypeid> error;
         std::uint32_t after;
     };
-#pragma pack(pop)
     for (int i = 0; i < 60; ++i) {
         Guarded a;
         Guarded b;

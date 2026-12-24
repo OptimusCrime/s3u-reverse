@@ -17,8 +17,6 @@
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // One visible map cell (48 bytes).
 struct DrawCell {
     std::uint8_t lift;            // +0x00 drawn this many pixels higher (the terrain height)
@@ -254,7 +252,7 @@ static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, message_header) == 0x
 static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, messages) == 0xc66d8);
 static_assert(offsetof(DrawDataView, map_size) == 0x2c);
 static_assert(offsetof(DrawDataView, redraw_minimap) == 0x3c);
-static_assert(offsetof(DrawDataView, minimap) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, minimap) == 0x4c);
 static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, cursor) == 0x26c);
 static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, caption_args) == 0x288);
 static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, player_team) == 0x294);
@@ -267,7 +265,5 @@ static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, ui_feedback) == 0x238
 static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, ui_feedback_count) == 0x260);
 static_assert(sizeof(void*) != 4 || offsetof(DrawDataView, extra_count) == 0xc771c);
 static_assert(sizeof(void*) != 4 || sizeof(DrawDataView) == 0xc7720);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game

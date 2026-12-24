@@ -17,8 +17,6 @@
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // WCValSkipListDict<unsigned, String>: the texts by their id.
 struct TextDictionary : watcom::SkipNonTempBase {
     std::uint32_t lookup_key;    // 0x78 the key a lookup is made with
@@ -121,8 +119,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, entries) == 0xde4);
 static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, selected_index) == 0xe00);
 static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, text_lists) == 0xe90);
 static_assert(sizeof(void*) != 4 || offsetof(CLobbyManager, selected_key) == 0xf28);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game
 

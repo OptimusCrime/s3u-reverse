@@ -117,7 +117,7 @@ void CheckMci(std::uint32_t error, std::uint32_t line) {
 
 // The MCI commands' parameter blocks (MCI_OPEN_PARMS, ...; Windows declares
 // them packed).
-#pragma pack(push, 1)
+#pragma pack(push, 1)  // as Windows declares them
 struct OpenParameters {
     void* callback;  // the window told of the command's end
     std::uint32_t device;

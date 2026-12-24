@@ -9,8 +9,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 // DirectX::CDirectDrawDevice (0x30 bytes): one DirectDraw device found by
 // CGameDrawer::EnumDevicesCallback (constructor 0x5b6790).
 struct DirectDrawDevice {
@@ -28,8 +26,6 @@ struct DirectDrawDevice {
 };
 static_assert(offsetof(DirectDrawDevice, description) == 0x10);
 static_assert(sizeof(void*) != 4 || offsetof(DirectDrawDevice, name) == 0x20);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 

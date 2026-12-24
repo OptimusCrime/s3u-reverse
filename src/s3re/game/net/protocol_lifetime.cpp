@@ -152,13 +152,11 @@ namespace s3re::game {
 
 namespace {
 
-#pragma pack(push, 1)
 using lobby_protocol::PlayerProtocol;
 
 using lobby_protocol::PlayerIndex;
 
 using lobby_protocol::LobbyProtocol;
-#pragma pack(pop)
 
 constexpr std::uintptr_t kMessageBlockConstruct = 0x00601370;    // CLMMessageBlock(a, b)
 constexpr std::uintptr_t kResetRecord = 0x00603ef0;              // Lobby_ResetRecord_603ef0

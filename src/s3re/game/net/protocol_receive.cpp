@@ -190,9 +190,7 @@ using watcom::VectorBase;
 using lobby_protocol::IdVector;
 using lobby_protocol::MessageVector;
 
-#pragma pack(push, 1)
 using lobby_protocol::LobbyProtocol;
-#pragma pack(pop)
 
 constexpr std::uintptr_t kHasPlayer = 0x00608ee0;          // CLobbyProtocol::HasPlayer(key) -> AL
 constexpr std::uintptr_t kGetPlayer = 0x00609010;          // CLobbyProtocol::GetPlayer(key) -> CPlayerProtocol*

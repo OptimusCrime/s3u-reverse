@@ -101,7 +101,6 @@ std::int32_t Ftol(double value) {
     return static_cast<std::int32_t>(static_cast<std::int64_t>(value));
 }
 
-#pragma pack(push, 1)
 struct Size {
     std::int32_t cx, cy;
 };
@@ -110,7 +109,6 @@ struct TextMetrics {  // TEXTMETRICA (only the start is read)
     std::int32_t ascent;  // +0x04
     std::uint8_t rest[0x38 - 8];
 };
-#pragma pack(pop)
 static_assert(sizeof(TextMetrics) == 0x38);
 
 }  // namespace

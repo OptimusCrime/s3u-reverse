@@ -119,13 +119,11 @@ constexpr std::uint32_t kCapsGuaranteedSupported = 0x40;  // DPCAPS_GUARANTEEDSU
 const std::uintptr_t kGuidModem = g_dpspGuidModem.address();   // DPSPGUID_MODEM (code constant of 0x46fd38)
 const std::uintptr_t kGuidSerial = g_dpspGuidSerial.address();  // DPSPGUID_SERIAL (code constant of 0x46fd66)
 
-#pragma pack(push, 1)
 struct DpCaps {  // DPCAPS
     std::uint32_t size;
     std::uint32_t flags;
     std::uint32_t rest[8];
 };
-#pragma pack(pop)
 static_assert(sizeof(DpCaps) == kCapsBytes);
 
 #if S3RE_WITH_TESTS

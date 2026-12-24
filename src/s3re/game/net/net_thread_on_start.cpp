@@ -102,9 +102,7 @@ constexpr std::uint32_t kTimeout1 = 60000;
 constexpr std::uint32_t kTimeout2 = 240000;
 constexpr std::size_t kClearedDwords = 13;       // +0x54..+0x87 zeroed
 
-#pragma pack(push, 1)
 // The CNetThread fields this function touches beyond net::NetThread's names.
-#pragma pack(pop)
 
 std::uint32_t PlayerNetId(const framework::CPlayer* player) {
     return g_gameSettings->NetIdOfPlayer(player->id);

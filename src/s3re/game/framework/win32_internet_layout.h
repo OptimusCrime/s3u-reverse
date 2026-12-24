@@ -12,8 +12,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 // Win32::priv::CWininetLoader: loads wininet.dll the first time one is made
 // (its members are the calls through the loaded functions).
 struct CWininetLoader {};
@@ -66,8 +64,6 @@ struct CFTPSession : CInternetHandle {
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || offsetof(CFTPSession, bytesReceived) == 0x10);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 

@@ -10,8 +10,6 @@
 
 namespace s3re::game::lobby {
 
-#pragma pack(push, 1)
-
 // Lobby::priv::CDataError: malformed data files or lobby messages.
 struct CDataError : framework::CRunTimeError {
     explicit CDataError(const msvc6::String* message);        // 0x6003b0
@@ -50,7 +48,5 @@ struct CSocketError : framework::CRunTimeError {
     std::int32_t code;  // +0x18 the WinSock error
 };
 static_assert(sizeof(void*) != 4 || sizeof(CSocketError) == 0x1c);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::lobby

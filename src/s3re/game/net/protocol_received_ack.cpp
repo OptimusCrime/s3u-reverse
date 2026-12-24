@@ -72,9 +72,7 @@ namespace {
 
 using watcom::VectorBase;
 
-#pragma pack(push, 1)
 using lobby_protocol::PlayerProtocol;
-#pragma pack(pop)
 
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;      // Lobby_DwordVector_RemoveAt_60b1e0
 constexpr std::uintptr_t kBaseFind = 0x0060bab0;      // WCSkipNonTempBase::base_find(&key) -> node

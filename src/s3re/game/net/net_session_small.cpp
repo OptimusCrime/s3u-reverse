@@ -123,7 +123,6 @@ constexpr std::uint32_t kLobbyMaxPlayers = 20;
 constexpr std::uint32_t kRemotePlayerBytes = sizeof(framework::CGameRemotePlayer);  // 0x2c
 constexpr std::uint32_t kLineRemotePlayer = 2722;
 
-#pragma pack(push, 1)
 static_assert(offsetof(framework::SessionDescription, max_players) == 0x28);
 // DPLCONNECTION (the part used).
 struct ConnectionSettings {
@@ -132,7 +131,6 @@ struct ConnectionSettings {
     framework::SessionDescription* session_desc;  // +0x08 a framework::SessionDescription
     const framework::DirectPlayName* player_name;  // +0x0c
 };
-#pragma pack(pop)
 
 // DirectPlay writes the record and the texts it points to into one buffer.
 union SessionDescBuffer {

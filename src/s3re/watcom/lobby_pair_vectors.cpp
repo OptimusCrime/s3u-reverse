@@ -608,7 +608,6 @@ namespace {
 
 constexpr std::uint32_t kRecordBytes = 0x20;
 
-#pragma pack(push, 1)
 struct LobbyRecord {
     std::uintptr_t vtable;
     std::uint32_t a;
@@ -616,7 +615,6 @@ struct LobbyRecord {
     String text;
     std::uint32_t c;
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(LobbyRecord) == kRecordBytes, "must match the game's layout");
 
 LobbyRecord* Record(const VectorBase* v, std::int32_t i) {

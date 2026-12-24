@@ -40,8 +40,7 @@ struct VectorVirtuals {
 
 inline void PtrVector::LengthChanged() { Virtual().LengthChanged(0); }
 
-#pragma pack(push, 1)
-struct VectorBase : PtrVector {
+struct alignas(sizeof(void*) == 8 ? 8 : 0) VectorBase : PtrVector {
     std::uint32_t grow;
 
     // The library's find: for an ordered vector the first element equal to
@@ -53,7 +52,6 @@ struct VectorBase : PtrVector {
     // The elements' ==, by their addresses.
     std::uint32_t EqualElements(const void* a, const void* b) { return Virtual().Equals(a, b); }
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(VectorBase) == 0x1c, "must match the game's layout");
 
 // watcom/vector_insert.cpp, watcom/vector_copies.cpp

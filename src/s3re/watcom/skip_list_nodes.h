@@ -12,7 +12,6 @@
 
 namespace s3re::watcom {
 
-#pragma pack(push, 1)
 // WCValSkipListDict<K, V>: the list and the pair of the last lookup.
 template <typename Value>
 struct SkipListDict : SkipNonTempBase {
@@ -26,7 +25,6 @@ struct SkipListDict : SkipNonTempBase {
 // 0x49a070, 0x4581a0, 0x499470 in game/framework/string_members.cpp).
 struct StringKeyVal : KeyValue<msvc6::String> {};
 static_assert(sizeof(void*) != 4 || sizeof(StringKeyVal) == 0x14);
-#pragma pack(pop)
 
 // A node's block from the dictionary's allocator (ECX = the size, EDX as the
 // original leaves it) or operator new; null when there is no memory.

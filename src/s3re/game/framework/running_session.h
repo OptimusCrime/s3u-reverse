@@ -18,8 +18,6 @@ namespace s3re::game::framework {
 
 struct DirectPlayName;
 
-#pragma pack(push, 1)
-
 // DirectX::CConnectionShortcut (0x40 bytes, vtable 0x65ccb0): one DirectPlay
 // connection (service provider) as EnumConnections reports it, with a copy
 // of its connection data (the DirectPlay address to InitializeConnection
@@ -123,8 +121,6 @@ struct CRunningSession {
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(CRunningSession) == 0x60);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 #include "game/framework/connection_shortcut_methods.h"

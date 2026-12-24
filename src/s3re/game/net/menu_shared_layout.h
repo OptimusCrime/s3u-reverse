@@ -41,7 +41,6 @@ enum class MenuNetState : std::int32_t {
     kConnected = 6,
 };
 
-#pragma pack(push, 1)
 struct MenuSharedData {
     s3re::game::framework::CEvent* net_to_event;        // +0x000 CEvent* lpNetToEvent
     s3re::game::framework::CEvent* net_from_event;      // +0x004 CEvent* lpNetFromEvent
@@ -95,7 +94,6 @@ struct MenuSharedData {
     std::uint32_t Unlock();
     // </generated methods>
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, shortcuts) == 0x18);
 static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, sessions) == 0x34);
 static_assert(sizeof(void*) != 4 || offsetof(MenuSharedData, players) == 0x50);

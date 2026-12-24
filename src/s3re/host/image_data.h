@@ -45,11 +45,11 @@ struct ImageDataHeader {
     std::uint32_t ranges;
     std::uint32_t contents;  // the direct build: ContentsStamp (host/our_data.h), otherwise 0
 };
+#pragma pack(pop)
 
 struct ImageDataRange {
     std::uint32_t address;  // absolute (S3.EXE at 0x400000)
     std::uint32_t bytes;
 };
-#pragma pack(pop)
 
 }  // namespace s3re::host

@@ -31,8 +31,6 @@
 
 namespace s3re::game::ui {
 
-#pragma pack(push, 1)
-
 // Where a control's or group's vbtable pointer is: after its own vtable.
 inline constexpr std::size_t kVbptrOffset = sizeof(void*);
 
@@ -179,8 +177,6 @@ struct CListViewFunctor : CFunctor3<CScreenElement*, std::int32_t, std::int32_t,
         S3RE_ORIGINAL_INSTANCE_VTABLE(this);
     }
 };
-
-#pragma pack(pop)
 
 static_assert(sizeof(void*) != 4 || sizeof(CDefaultFunctor<CListView>) == 0x18);
 static_assert(sizeof(void*) != 4 || sizeof(CScrollFunctor<CListView>) == 0x18);

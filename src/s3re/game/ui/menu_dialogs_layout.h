@@ -45,8 +45,6 @@ struct CTextButton;
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // CGameSetupDialog: a new game's map, teams and rules.
 struct CGameSetupDialog : ui::CDialog {
     CGameSetupDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
@@ -419,8 +417,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, title) == 0x770);
 static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, campaigns_button) == 0x848);
 static_assert(sizeof(void*) != 4 || offsetof(CLoadGameDialog, select_functor) == 0x8e0);
 static_assert(sizeof(void*) != 4 || sizeof(CLoadGameDialog) == 0x934);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game
 

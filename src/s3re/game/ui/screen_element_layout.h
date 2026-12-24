@@ -36,8 +36,6 @@ struct CStaticText;
 
 namespace s3re::game::ui {
 
-#pragma pack(push, 1)
-
 // CScreenElement (vtable 0x655a68, 32 slots), 0x20 bytes: a real C++ virtual
 // class (docs/virtual_bases_plan.md, vb8). Handlers return AL = handled, all
 // of them EAX. The virtual functions with a function of ours are defined by the
@@ -339,8 +337,6 @@ template <typename Control>
 CScreenElement* ElementOrNull(const Control* control) {
     return control == nullptr ? nullptr : control->Element();
 }
-
-#pragma pack(pop)
 
 // CScreenElement's virtual functions, as byte offsets into its vtable (slot
 // number * 4; re/ui_classes.md "Virtual slots").

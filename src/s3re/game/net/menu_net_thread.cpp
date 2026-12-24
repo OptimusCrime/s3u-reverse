@@ -103,7 +103,6 @@ struct VectorBase;
 
 namespace s3re::game {
 
-
 void NoOp();  // game/ai/ai_constant_slots.cpp
 std::uint32_t __fastcall WCIsvList_Insert(s3re::watcom::IsvSList* self, void*,
                                           s3re::watcom::SLink* node);       // game/framework/framework_small.cpp
@@ -145,9 +144,6 @@ constexpr std::int32_t kPollIntervalMs = 2500;
 constexpr std::uint32_t kRunningSessionPlainBytes = 0x50;  // CRunningSession: the bytes before its string
 static_assert(sizeof(void*) != 4 || framework::kThreadPlace<menus::CFTPThread> + sizeof(framework::CWaitable) == 0xac,
               "~CFTPThread's ECX: the object + 0xac");
-
-#pragma pack(push, 1)
-#pragma pack(pop)
 
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
 using Member1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);

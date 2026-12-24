@@ -20,8 +20,6 @@ namespace s3re::thirdparty {
 
 struct InflateState;
 
-#pragma pack(push, 1)
-
 // zlib's alloc_func, free_func and check_func (zlib.h, infutil.h 1.1.3).
 using ZAllocFunc = void*(__cdecl*)(void* opaque, std::uint32_t items, std::uint32_t size);
 using ZFreeFunc = void(__cdecl*)(void* opaque, void* block);
@@ -280,8 +278,6 @@ struct PngText {
     std::uint32_t text_length;  // 0x0c
 };
 static_assert(sizeof(void*) != 4 || sizeof(PngText) == 16);
-
-#pragma pack(pop)
 
 inline constexpr std::int32_t kPngTextCompressionNone = -1;
 inline constexpr std::int32_t kPngTextCompressionZtxt = 0;

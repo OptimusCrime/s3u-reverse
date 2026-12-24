@@ -12,7 +12,6 @@
 
 namespace s3re::game::gfx {
 
-#pragma pack(push, 1)
 struct CMouseSurface : framework::COverlaySurface {
     CMouseSurface();                            // 0x468fe0
     virtual ~CMouseSurface() noexcept(false);   // 0x469070; slot 0: 0x469050
@@ -39,7 +38,6 @@ struct CMouseSurface : framework::COverlaySurface {
     void Show();
     // </generated methods>
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, lock) == 0x4c);
 static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, target) == 0x64);
 static_assert(sizeof(void*) != 4 || offsetof(CMouseSurface, hotspot_x) == 0x68);

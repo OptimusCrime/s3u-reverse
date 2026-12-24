@@ -41,7 +41,6 @@ namespace s3re::watcom {
 // Our replacement called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall SkipListIter_Increment(SkipListIterBase* self, void* edx);  // list_iterators.cpp
 
-#pragma pack(push, 1)
 // A key and its value, in a node or in the dictionary. A class lies in it as
 // ObjectBytes: only the library's own functions build and destroy it.
 template <typename K, typename V>
@@ -214,7 +213,6 @@ struct WCValSkipListDictIter : WCSkipListIterBase<K, V> {
     // The entry it stands on (not before the first or past the last).
     WCSkipListDictKeyVal<K, V>& Entry() const { return WCSkipListBase<K, V>::Node::Of(this->current)->pair; }
 };
-#pragma pack(pop)
 
 template <typename K, typename V>
 WCSkipListBase<K, V>::~WCSkipListBase() noexcept(false) {

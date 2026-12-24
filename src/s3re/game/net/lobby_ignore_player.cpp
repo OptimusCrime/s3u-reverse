@@ -83,7 +83,6 @@ namespace s3re::game {
 
 namespace {
 
-
 using namespace lobby_handlers;
 
 constexpr std::uintptr_t kToUpperCopy = 0x00444580;       // Lobby_ToUpperCopy (hidden result)
@@ -102,7 +101,6 @@ constexpr char kSpace = ' ';
 
 // The original's frame (F = ESP after its prologue, entry - 0xdc).
 constexpr std::size_t kFrameBelow = 0xdc;
-#pragma pack(push, 1)
 struct IgnorePlayerFrame {
     std::uint8_t unk00[0x0c];
     std::uint32_t index;                                // +0x0c the ignore list's index (slot 3's out parameter)
@@ -125,7 +123,6 @@ struct IgnorePlayerFrame {
     msvc6::ObjectBytes<lobby::ChatMessage> noLongerChat;  // +0x90 also the "not found" chat line
     msvc6::ObjectBytes<lobby::ChatMessage> ignoringChat;  // +0xb0
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || (offsetof(IgnorePlayerFrame, partAllocator) == 0x13 && offsetof(IgnorePlayerFrame, copyAllocator) == 0x2b));
 static_assert(sizeof(void*) != 4 || (offsetof(IgnorePlayerFrame, playerName) == 0x80 && offsetof(IgnorePlayerFrame, ignoringChat) == 0xb0));
 

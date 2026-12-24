@@ -259,7 +259,6 @@ namespace {
 constexpr std::uintptr_t kStrncmp = 0x006213d0;  // the CRT's strncmp
 }  // namespace
 
-#pragma pack(push, 1)
 struct GameChunkDescription {  // 0x120 bytes (only the compared fields named)
     std::uint16_t word00;
     std::uint16_t word02;
@@ -270,7 +269,6 @@ struct GameChunkDescription {  // 0x120 bytes (only the compared fields named)
     std::uint32_t dword1c;
     char name[0x100];  // +0x20
 };
-#pragma pack(pop)
 static_assert(sizeof(GameChunkDescription) == 0x120);
 
 // Purpose: Equality callback of a vector of 16-bit values.
@@ -596,7 +594,6 @@ bool CompareInline(test::Context& ctx, const InlineCase& c, int cases) {
 std::uint32_t __stdcall WrongKeyLess(std::uint32_t node, std::uint32_t key) {
     return AsCallback(&SkipDictKeyLess_428100)(node, key);
 }
-
 
 // The other member callbacks: a and b point at two random words (the
 // pointer vectors' elements); the member replaced by a recording stub that

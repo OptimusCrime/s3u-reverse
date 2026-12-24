@@ -29,8 +29,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 // ---------------------------------------------------------------------------
 // Win32 framework (Win32\Classes.cpp and neighbours)
 // ---------------------------------------------------------------------------
@@ -828,8 +826,6 @@ struct LobbyIdObject {
 };
 static_assert(offsetof(LobbyIdObject, id) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyIdObject, unk18) == 0x18);
-
-#pragma pack(pop)
 
 // Win32::CTimer (0x30 bytes, Win32\Synchronize.cpp; console-r10,
 // win32_timer.cpp): a CWin32Waitable whose handle is a waitable timer, or, where

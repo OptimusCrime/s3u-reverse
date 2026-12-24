@@ -16,8 +16,6 @@ namespace s3re::thirdparty {
 struct InflateBlocks;
 struct InflateCodes;
 
-#pragma pack(push, 1)
-
 // inftrees.h's inflate_huft, 8 bytes: one Huffman table entry.
 struct InflateHuft {
     std::uint8_t exop;    // 0x00 extra bits or operation
@@ -82,8 +80,6 @@ struct InflateCodes {
     const InflateHuft* dtree;   // 0x18
 };
 static_assert(sizeof(void*) != 4 || sizeof(InflateCodes) == 0x1c);
-
-#pragma pack(pop)
 
 // zlib's return codes.
 inline constexpr std::int32_t kZOk = 0;

@@ -41,8 +41,6 @@ struct LobbyProtocol;
 
 namespace s3re::game::lobby {
 
-#pragma pack(push, 1)
-
 // Lobby::CGamePlayerStatus (the six dwords the game status message sends).
 struct GamePlayerStatus {
     std::uint32_t player;   // +0x00 the slot in the game (0..19); the sort key
@@ -75,7 +73,6 @@ using StatusMessageQueue = watcom::WCQueue<StatusMessage>;
 using StatusMessageLink = watcom::ValueLink<StatusMessage>;
 static_assert(sizeof(void*) != 4 || sizeof(StatusMessageQueue) == 0x18);
 static_assert(sizeof(void*) != 4 || (sizeof(StatusMessageLink) == 0x10 && offsetof(StatusMessageLink, value) == 4));
-
 
 // A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
 // lobby message constructors read it (net/lobby_messages.cpp; in this
@@ -601,8 +598,6 @@ static_assert(sizeof(void*) != 4 || offsetof(HelperThread, session) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(HelperThread, lock) == 0x10);
 static_assert(sizeof(void*) != 4 || sizeof(HelperThread) == 0x4c);
 static_assert(sizeof(void*) != 4 || (framework::kThreadPlace<HelperThread> == 0x18 && framework::kQueuePlace<HelperThread> == 0x44));
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::lobby
 

@@ -17,7 +17,6 @@
 
 namespace s3re::game::lobby_protocol {
 
-#pragma pack(push, 1)
 using MessageVector = watcom::WCValOrderedVector<framework::CLMGeneric>;
 using IdVector = watcom::WCValSortedVector<unsigned>;
 using CountDict = watcom::WCValSkipListDict<unsigned, int>;
@@ -219,8 +218,6 @@ static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, listener) == 0x3c);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, bytesById) == 0x4c);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyProtocol, countById) == 0x450);
 static_assert(sizeof(void*) != 4 || sizeof(LobbyProtocol) == 0x854);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::lobby_protocol
 

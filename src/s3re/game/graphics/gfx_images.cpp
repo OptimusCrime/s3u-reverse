@@ -112,26 +112,30 @@ constexpr std::uint32_t kNoSound = 0xffffffffu;
 constexpr std::uint32_t kPaletteLevelBytes = 0x200;
 
 #pragma pack(push, 1)
-
 struct SpriteHeader {
     std::uint32_t headerSize;  // +0x00 0x0c
     gfx::Point16 size;        // +0x04 width, height
     std::uint32_t offset;      // +0x08 Point16 x, y
     std::uint8_t extraCount;   // +0x0c
 };
+#pragma pack(pop)
 static_assert(offsetof(SpriteHeader, extraCount) == 0x0c);
 
+#pragma pack(push, 1)
 struct GuiImageHeader {
     gfx::Point16 size;        // +0x00 width, height
     std::uint32_t offset;      // +0x04 Point16 x, y
     std::uint8_t extraCount;   // +0x08
 };
+#pragma pack(pop)
 static_assert(offsetof(GuiImageHeader, extraCount) == 0x08);
 
+#pragma pack(push, 1)
 struct TextureHeader {
     gfx::Point16 size;        // +0x00 width, height
     std::uint8_t extraCount;   // +0x04
 };
+#pragma pack(pop)
 static_assert(offsetof(TextureHeader, extraCount) == 0x04);
 
 using gfx::ImageList;
@@ -143,8 +147,6 @@ constexpr std::uint32_t kSequenceRecordsOffset = 4;
 
 // Run-length rows start at even addresses.
 constexpr std::size_t kRowAlignment = 2;
-
-#pragma pack(pop)
 
 // An image's run-length rows: they follow its extra bytes, at an even address.
 const void* RleRows(const std::uint8_t* extraEnd) {
@@ -159,7 +161,6 @@ using Getter2Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_
 using Getter3Fn = std::uint32_t(__fastcall*)(gfx::CGraphicsData* self, void* edx, std::uint32_t a, std::uint32_t b,
                                              std::uint32_t c);
 
-
 // GfxDword::Construct (0x5fc540) on a temporary: the value it stores.
 const std::uint8_t* Construct(const std::uint8_t* value) {
     GfxDword temporary;
@@ -173,7 +174,6 @@ gfx::Point16 MakePoint16(std::uint32_t x, std::uint32_t y) {
     temporary.Construct(x, y);
     return temporary;
 }
-
 
 }  // namespace
 

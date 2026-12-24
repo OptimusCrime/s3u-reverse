@@ -31,8 +31,6 @@ struct Group;
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // One player's setup (0xcc bytes; the vector at GameSettings +0x58;
 // filled by Dirk::CPlayer::Set 0x49f120). Members: constructor 0x49e8f0,
 // copy constructor 0x49eaf0, operator= 0x49edf0, destructor 0x49ec80 (it
@@ -325,8 +323,6 @@ struct SlotInfo {
 };
 static_assert(sizeof(SlotInfo) == 24);
 static_assert(offsetof(SlotInfo, slot) == 5 && offsetof(SlotInfo, colour) == 0xa && offsetof(SlotInfo, a) == 0xc);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game
 

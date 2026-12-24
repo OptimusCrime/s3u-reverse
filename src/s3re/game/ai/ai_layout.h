@@ -28,8 +28,6 @@ namespace s3re::game::ai {
 // g_aiPlayerData, ... in game/globals.h.
 constexpr std::size_t kAgentVectorCount = 20;  // g_aiCatapultVectors
 
-#pragma pack(push, 1)
-
 // ---------------------------------------------------------------- player setup
 // An entry of the settings table g_aiPlayerSetups (contents mostly not known).
 struct AiPlayerSetup {
@@ -98,6 +96,7 @@ constexpr std::uint16_t kNoteDispatched = 0x0001;  // set before the note goes t
 constexpr std::uint16_t kNoteTaken = 0x0002;       // set by the agent that takes it, with BlackBoardNote::handler (slot 3: 0x5654d0, 0x5787c0)
 constexpr std::uint16_t kNoteActive = 0x0004;      // in ComputerPlayer::active_notes (0x5515e0 / 0x551630)
 
+#pragma pack(push, 1)
 struct BlackBoardNote {
     S3RE_GAME_HEAP_OPERATORS
     BlackBoardNote();                             // 0x5801b0
@@ -129,6 +128,7 @@ struct BlackBoardNote {
     std::uint32_t SetFlags(std::uint32_t bits);
     // </generated methods>
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, flags) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, id) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(BlackBoardNote, parent) == 0x10);
@@ -193,6 +193,7 @@ constexpr std::uint16_t kNoAgent = 0xffff;
 // their own in the original (all share the deleting destructor 0x56fad0,
 // which calls this one's). Slots whose original leaves something in the
 // upper half of EAX return it as a dword; the callers use AX.
+#pragma pack(push, 1)
 struct BlackBoardAgent {
     S3RE_GAME_HEAP_OPERATORS
     BlackBoardAgent();                                              // inlined in AI::CreateAgent 0x56f6d0
@@ -213,6 +214,7 @@ struct BlackBoardAgent {
 
     std::uint16_t kind;                                             // 0x04
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(BlackBoardAgent, kind) == 4);
 static_assert(sizeof(void*) != 4 || sizeof(BlackBoardAgent) == 6);
 
@@ -221,6 +223,7 @@ static_assert(sizeof(void*) != 4 || sizeof(BlackBoardAgent) == 6);
 // (building type, x, y, value) (0x56d510: type 15, small tower, value 32),
 // its HOUSE_REQUEST_NOTE gets the same four (0x56551c), a
 // LOCAL_WARE_REQUEST_NOTE the first three (0x5788aa).
+#pragma pack(push, 1)
 struct RequestNote : BlackBoardNote {  // (ours: what the four have in common)
     std::uint16_t unk1a;
     std::uint16_t building_type;  // 0x1c (G)
@@ -228,16 +231,20 @@ struct RequestNote : BlackBoardNote {  // (ours: what the four have in common)
     std::uint16_t y;              // 0x20 (G)
     std::uint16_t value22;        // 0x22 not in LOCAL_WARE_REQUEST_NOTE's init
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(RequestNote, building_type) == 0x1c);
 static_assert(sizeof(void*) != 4 || offsetof(RequestNote, value22) == 0x22);
 static_assert(sizeof(void*) != 4 || sizeof(RequestNote) == 0x24);
 
+#pragma pack(push, 1)
 struct LocalWareRequestNote : RequestNote {  // type 0, LOCAL_WARE_REQUEST_NOTE 0x65a5ac
     LocalWareRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y);
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(LocalWareRequestNote) == 0x24);
 
 // The three requests that keep track of an answer (ours too).
+#pragma pack(push, 1)
 struct TrackedRequestNote : RequestNote {
     // 0x24 0 after the init. T_DO_BUILD_HOUSE_NOTE: the request's state
     // (NoteReported 0x5656a0: 2 placed, 8 site found but not placed, 4 no
@@ -246,26 +253,32 @@ struct TrackedRequestNote : RequestNote {
     std::uint16_t state;
     std::uint16_t reports;        // 0x26 0 after the init; HOUSE_REQUEST_NOTE: its children's reports (0x578920)
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(TrackedRequestNote, state) == 0x24);
 static_assert(sizeof(void*) != 4 || offsetof(TrackedRequestNote, reports) == 0x26);
 
+#pragma pack(push, 1)
 struct DoBuildHouseNote : TrackedRequestNote {  // type 4, T_DO_BUILD_HOUSE_NOTE 0x65a584
     DoBuildHouseNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);  // 0x5801c0
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(DoBuildHouseNote) == 0x28);
 
 // HOUSE_REQUEST_NOTE: + the site its ground request found (x | y << 16,
 // HOUSE_REQUEST_AGENT::NoteReported 0x578920).
+#pragma pack(push, 1)
 struct HouseRequestNote : TrackedRequestNote {  // type 2, HOUSE_REQUEST_NOTE 0x65a558
     HouseRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t value);
 
     std::uint32_t site;   // 0x28
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(HouseRequestNote, site) == 0x28);
 static_assert(sizeof(void*) != 4 || sizeof(HouseRequestNote) == 0x2c);
 
 // The agents that answer notes (kinds 0, 1, 2, 4; 8 bytes, no fields of
 // their own).
+#pragma pack(push, 1)
 struct LocalWareRequestAgent : BlackBoardAgent {  // kind 0, LOCAL_WARE_REQUEST_AGENT 0x65a7f0
     LocalWareRequestAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x57ab60
@@ -274,8 +287,10 @@ struct LocalWareRequestAgent : BlackBoardAgent {  // kind 0, LOCAL_WARE_REQUEST_
 
     std::uint16_t unk06;
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(LocalWareRequestAgent) == 8);
 
+#pragma pack(push, 1)
 struct HouseGroundRequestAgent : BlackBoardAgent {  // kind 1, HOUSE_GROUND_REQUEST_AGENT 0x65a7b8
     HouseGroundRequestAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x576500
@@ -285,8 +300,10 @@ struct HouseGroundRequestAgent : BlackBoardAgent {  // kind 1, HOUSE_GROUND_REQU
 
     std::uint16_t unk06;
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(HouseGroundRequestAgent) == 8);
 
+#pragma pack(push, 1)
 struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT 0x65a780
     HouseRequestAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x5787b0
@@ -297,8 +314,10 @@ struct HouseRequestAgent : BlackBoardAgent {  // kind 2, HOUSE_REQUEST_AGENT 0x6
 
     std::uint16_t unk06;
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(HouseRequestAgent) == 8);
 
+#pragma pack(push, 1)
 struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT 0x65a710
     DoBuildHouseAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* types) override;  // 0x5654c0
@@ -310,12 +329,14 @@ struct DoBuildHouseAgent : BlackBoardAgent {  // kind 4, T_DO_BUILD_HOUSE_AGENT 
 
     std::uint16_t unk06;
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(DoBuildHouseAgent) == 8);
 
 // The seven agents that run by themselves handle no note types (slot 2:
 // 0x57cdc0) and always want to run (slot 7: 0x57cdd0).
 
 // COMPUTER_PLAYER_AGENT: + its run counter (0x5846a0).
+#pragma pack(push, 1)
 struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5, vtable 0x65a6d8
     ComputerPlayerAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
@@ -326,6 +347,7 @@ struct ComputerPlayerAgent : BlackBoardAgent {  // kind 5, vtable 0x65a6d8
     std::uint16_t runs;    // 0x08 runs since the last small tower request
     std::uint8_t unk0a[6];
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(ComputerPlayerAgent, runs) == 8);
 static_assert(sizeof(void*) != 4 || sizeof(ComputerPlayerAgent) == 16);
 
@@ -441,6 +463,7 @@ static_assert(sizeof(void*) != 4 || sizeof(ComputerPlayer) == 0x780);
 // ---------------------------------------------------------------- expand / map worker agents
 // GLOBAL_EXPAND_EMPIRE_AGENT (kind 3, 12 bytes; constructor 0x56cd00 clears
 // +8; ai_expand_empire_agent.cpp).
+#pragma pack(push, 1)
 struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3, vtable 0x65a748
     ExpandEmpireAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
@@ -450,11 +473,13 @@ struct ExpandEmpireAgent : BlackBoardAgent {  // kind 3, vtable 0x65a748
     std::uint16_t unk06;
     std::uint32_t military_cursor;  // 0x08 the garrisoned military building it expanded from last (Run 0x56cd20)
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(ExpandEmpireAgent, military_cursor) == 8);
 static_assert(sizeof(void*) != 4 || sizeof(ExpandEmpireAgent) == 12);
 
 // T_MAP_WORKER_AGENT (kind 6, 20 bytes; constructor 0x57cda0 clears
 // +0x08..+0x11; ai_map_worker_agent.cpp).
+#pragma pack(push, 1)
 struct MapWorkerAgent : BlackBoardAgent {  // kind 6, vtable 0x65a6a0
     MapWorkerAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
@@ -468,6 +493,7 @@ struct MapWorkerAgent : BlackBoardAgent {  // kind 6, vtable 0x65a6a0
     std::uint16_t unk10;
     std::uint16_t unk12;               // (not cleared by the constructor)
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(MapWorkerAgent, run_count) == 8);
 static_assert(sizeof(void*) != 4 || offsetof(MapWorkerAgent, residence_cursor) == 0xe);
 static_assert(sizeof(void*) != 4 || sizeof(MapWorkerAgent) == 0x14);
@@ -484,6 +510,7 @@ constexpr std::size_t kOrderedCandidates = kBuildingTypeCount;
 // Then 0x56a1a0 runs one condition per building type (0x568250..0x569d20,
 // ai_economy_conditions.cpp) that asks for the type with a priority
 // through AI::RecordBestCandidate (0x58ec50).
+#pragma pack(push, 1)
 struct EconomyAgent : BlackBoardAgent {  // kind 8
     EconomyAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
@@ -562,6 +589,7 @@ struct EconomyAgent : BlackBoardAgent {  // kind 8
     void UpdateMaterialShortages();
     // </generated methods>
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, race) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, area) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(EconomyAgent, run_count) == 0x10);
@@ -583,6 +611,7 @@ static_assert(sizeof(void*) != 4 || sizeof(EconomyAgent) == 0xa0);
 // ---------------------------------------------------------------- T_SAFETY_AGENT
 // The safety agent (kind 9; vtable 0x65a5f8, constructor 0x586830 clears the
 // five dwords from +8; ai_safety_agent.cpp).
+#pragma pack(push, 1)
 struct SafetyAgent : BlackBoardAgent {  // kind 9
     SafetyAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
@@ -595,6 +624,7 @@ struct SafetyAgent : BlackBoardAgent {  // kind 9
     std::uint16_t cell_y;      // 0x0c
     std::uint8_t unk0e[0x1c - 0x0e];
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(SafetyAgent, run_count) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(SafetyAgent, cell_y) == 0x0c);
 static_assert(sizeof(void*) != 4 || sizeof(SafetyAgent) == 0x1c);
@@ -753,7 +783,7 @@ struct AiList {
     std::uint32_t count;  // +8 probably the node count
 };
 static_assert(sizeof(void*) != 4 || sizeof(AiList) == 12);
-static_assert(offsetof(AiList, head) == 4);
+static_assert(sizeof(void*) != 4 || offsetof(AiList, head) == 4);
 
 // ---------------------------------------------------------------- land evaluation
 // A cell of the land evaluation grid (0xc4 bytes; one per 8x8 tiles).
@@ -923,6 +953,7 @@ static_assert(sizeof(WrappedPos) == 16);
 // ground for a building; its agent searches a spiral around (x, y)
 // (NextSpiralPosition 0x5763a0, CheckSite 0x5760d0). Set up by Init
 // 0x575d60.
+#pragma pack(push, 1)
 struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     HouseGroundRequestNote(std::uint32_t buildingType, std::uint32_t x, std::uint32_t y, std::uint32_t radius);
 
@@ -944,6 +975,7 @@ struct HouseGroundRequestNote : TrackedRequestNote {  // type 1
     std::uint32_t PlaceBuilding();
     // </generated methods>
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, spiral) == 0x2c);
 static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, spiral_ring) == 0x3c);
 static_assert(sizeof(void*) != 4 || offsetof(HouseGroundRequestNote, spiral_step) == 0x40);
@@ -967,6 +999,7 @@ static_assert(sizeof(AiToolAndWorker) == 4);
 // ---------------------------------------------------------------- T_ATTACK_AGENT
 // The attack agent (kind 7, 16 bytes; the constructor 0x55ebe0 clears +8 and
 // +0xc, meanings unknown).
+#pragma pack(push, 1)
 struct AttackAgent : BlackBoardAgent {  // kind 7, vtable 0x65a668
     AttackAgent();
     std::uint16_t GetNoteTypes(std::uint16_t* /*types*/) override { return 0; }
@@ -977,6 +1010,7 @@ struct AttackAgent : BlackBoardAgent {  // kind 7, vtable 0x65a668
     std::uint32_t unk08;
     std::uint32_t unk0c;
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(AttackAgent) == 16);
 
 // ---------------------------------------------------------------- site trees
@@ -1034,7 +1068,7 @@ struct SiteTree {
     s3re::game::ai::SiteTreeNode** erase_range(s3re::game::ai::SiteTreeNode** out, s3re::game::ai::SiteTreeNode* first, s3re::game::ai::SiteTreeNode* last);
     // </generated methods>
 };
-static_assert(offsetof(SiteTree, head) == 0x04);
+static_assert(sizeof(void*) != 4 || offsetof(SiteTree, head) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(SiteTree, multi) == 0x08);
 static_assert(sizeof(void*) != 4 || sizeof(SiteTree) == 0x10);
 
@@ -1133,8 +1167,6 @@ struct AiAreaNode {
     AiArea value;      // 0x8
 };
 static_assert(sizeof(void*) != 4 || sizeof(AiAreaNode) == 0x744);
-
-#pragma pack(pop)
 
 // CCentrumCheckAgent's counters (0x28 bytes; the constructor 0x560dd0 sets
 // +8 to 140 and clears the rest).

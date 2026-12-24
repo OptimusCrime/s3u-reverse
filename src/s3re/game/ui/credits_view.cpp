@@ -357,9 +357,6 @@ namespace {
 constexpr std::uintptr_t kLoad = 0x005a1f70;          // CreditsText::Load
 constexpr std::uintptr_t kTimerRestart = 0x0059f2a0;  // cmy::impuls::Timer::Restart
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 // Init's unwind states of the path string (unwind map 0x680e00).
 enum class PathState { None, Built, Erasing };
 

@@ -121,9 +121,6 @@ constexpr std::uint32_t kWholeString = 0xffffffffu;
 constexpr std::int32_t kNoTeamValue = -1;
 constexpr std::uint32_t kCommandClose = 2;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 constexpr std::size_t kSharedOnline = 0x15c;  // CMenuSharedData::online (menu_shared_layout.h)
 
 // The original's frame objects (funclet ebp offsets; the strings are reused
@@ -195,7 +192,6 @@ void StartEmpty(String* s) {
     std::memset(s, 0, sizeof(String));
     s->Tidy(0u);
 }
-
 
 // `target` (empty, state `targetState`) = text, through string(text) into
 // `made` and a substring copy into `copy` (states madeState, copyState).

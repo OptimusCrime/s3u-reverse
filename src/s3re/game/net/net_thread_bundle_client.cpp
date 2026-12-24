@@ -51,9 +51,6 @@ constexpr std::uint32_t kBundleDwords = 125;
 constexpr std::uint8_t kClientMessageType = 0x20;
 constexpr int kSendTimes = 2;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 using Member4 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c, std::uint32_t d);
 

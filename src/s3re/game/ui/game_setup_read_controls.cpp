@@ -99,9 +99,6 @@ constexpr std::uintptr_t kVectorError = 0x0059f200;        // NoOp (the library'
 constexpr std::uint32_t kColumnA = 1;
 constexpr std::uint32_t kColumnB = 2;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 std::uint32_t* Entry(const PtrVector* v, std::int32_t index) { return v->Words() + index; }
 
 // The inlined clear of B (0x488c1d).

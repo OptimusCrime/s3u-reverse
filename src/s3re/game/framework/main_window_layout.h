@@ -20,7 +20,6 @@ struct DIDEVICEOBJECTDATA;
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
 // A DirectX::CGameMainWindow (+0x00 the vtable 0x657238, +0x04 the window handle,
 // Folded_GetMember4).
 struct CSiedlerMainWindowFields : framework::CGameMainWindow {
@@ -93,7 +92,6 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     std::uint32_t IsRightButtonHeld() const;
     // </generated methods>
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, modifiers) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, active) == 0x1c);

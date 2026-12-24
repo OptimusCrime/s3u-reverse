@@ -20,8 +20,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 // DirectX::CGameNetSession::CPlayerIndex: an entry of the session's player
 // index, sorted by id. (Lobby::priv::CPlayerIndex is another class.)
 struct SessionPlayerIndex {
@@ -95,8 +93,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, findInstance) == 0
 static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, foundDesc) == 0xa4);
 static_assert(sizeof(void*) != 4 || offsetof(CGameNetSession, found) == 0xf4);
 static_assert(sizeof(void*) != 4 || sizeof(CGameNetSession) == 0xf8);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 #include "game/framework/game_net_session_methods.h"

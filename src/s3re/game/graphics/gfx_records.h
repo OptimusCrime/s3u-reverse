@@ -15,8 +15,6 @@ namespace s3re::game::gfx {
 // the menus' controls, which hand theirs to the drawing code as they are.
 using ClipRect = RECT;
 
-#pragma pack(push, 1)
-
 // One reference to an image or image list (the GfxDword object).
 struct GfxDword {
     const std::uint8_t* image;  // +0x00 its first byte in a mapped GFX file (null: none)
@@ -94,8 +92,6 @@ struct SequenceFrame {
     // </generated methods>
 };
 static_assert(sizeof(void*) != 4 || sizeof(SequenceFrame) == 0x14);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::gfx
 

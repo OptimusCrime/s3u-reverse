@@ -112,8 +112,8 @@ constexpr std::uint8_t kPacketGameSetup = 0x19;
 constexpr std::uint8_t kToEveryone = 0xff;
 constexpr std::size_t kMapNameBytes = 256;
 
-#pragma pack(push, 1)
 // The game setup the host sends a joining player (type 0x19).
+#pragma pack(push, 1)
 struct GameSetupPacket {
     std::uint8_t type;           // +0x00 0x19
     std::uint8_t unk01;          // uninitialized in the original
@@ -138,7 +138,6 @@ static_assert(offsetof(GameSetupPacket, player_count) == 0x11b);
 static_assert(offsetof(GameSetupPacket, game_guid) == 0x123);
 static_assert(offsetof(GameSetupPacket, flags) == 0x139);
 static_assert(sizeof(GameSetupPacket) == 0x13b);
-
 
 // The catch (...) blocks: log, then let the exception go on.
 int LogAndPass(const GameText& text) {

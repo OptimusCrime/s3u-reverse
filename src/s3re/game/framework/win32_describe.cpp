@@ -413,13 +413,11 @@ constexpr std::uint32_t kConstructOp = kDescribeOps;
 constexpr std::uint32_t kDestroyOp = kDescribeOps + 1;
 
 // The object between guard bytes.
-#pragma pack(push, 1)
 struct GuardedObject {
     std::uint8_t before[kGuard];
     msvc6::ObjectBytes<CFileNotFound> object;
     std::uint8_t after[kGuard];
 };
-#pragma pack(pop)
 
 // The two strings of the object set to their own copies (Build).
 void SetStrings(CFileNotFound& object, const String& message, const String& name) {

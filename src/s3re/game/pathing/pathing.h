@@ -13,8 +13,6 @@ namespace s3re::game {
 
 namespace layout {
 
-#pragma pack(push, 1)
-
 // The pathfinder's state: a 0x9c-byte local of Pathing::FindPath
 // (0x4a1ee0), cleared and filled there and passed by pointer to every helper.
 // One step of FindPath decides a single walking direction for one settler.
@@ -84,8 +82,6 @@ static_assert(offsetof(PathState, trace_x) == 0x7c);
 static_assert(offsetof(PathState, hit_direction) == 0x8c);
 static_assert(offsetof(PathState, angle_base) == 0x90);
 static_assert(offsetof(PathState, target_free) == 0x98);
-
-#pragma pack(pop)
 
 }  // namespace layout
 

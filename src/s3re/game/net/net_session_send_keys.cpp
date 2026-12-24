@@ -56,7 +56,6 @@ constexpr std::uint32_t kMaxKeys = 1022;  // the room in the original's frame
 constexpr framework::CPlayer* kSendTo = nullptr;      // everyone
 constexpr std::uint32_t kSendGuaranteed = 1;
 
-#pragma pack(push, 1)
 struct KeysMessage {
     watcom::WCValSortedVector<int> recipients{10, 5};  // +0x00 probably the recipients (unused here)
     std::uint8_t type;      // +0x1c
@@ -66,7 +65,6 @@ struct KeysMessage {
     std::uint16_t keys[kMaxKeys];  // +0x20
 };
 // The members of CNetSession used here.
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, type) == 0x1c);
 static_assert(sizeof(void*) != 4 || offsetof(KeysMessage, keys) == 0x20);
 static_assert(offsetof(KeysMessage, keys) == offsetof(KeysMessage, type) + kHeaderBytes);  // the sent part

@@ -33,8 +33,6 @@ struct NetSession;
 
 namespace s3re::game::menus {
 
-#pragma pack(push, 1)
-
 struct CNetThread : framework::CGameThread {
     // (fromSession: the thread starts with a session)
     CNetThread(net::NetSession* session, MenuSharedData* shared, std::uint32_t fromSession);  // 0x45eee0
@@ -75,8 +73,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CNetThread, chosen) == 0x70);
 static_assert(sizeof(void*) != 4 || offsetof(CNetThread, game_name) == 0xd0);
 static_assert(sizeof(void*) != 4 || offsetof(CNetThread, poll_countdown) == 0xf4);
 static_assert(sizeof(void*) != 4 || sizeof(CNetThread) == 0xfc);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::menus
 

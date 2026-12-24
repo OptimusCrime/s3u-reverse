@@ -70,10 +70,8 @@ namespace s3re::game {
 
 namespace {
 
-#pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::PlayerProtocol;
-#pragma pack(pop)
 
 constexpr std::uint32_t kProtocolSize = sizeof(PlayerProtocol);
 constexpr std::int32_t kLineProtocol = 1573;

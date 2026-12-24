@@ -139,7 +139,6 @@ void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t 
 #ifndef _WIN64
 namespace {
 
-#pragma pack(push, 1)
 // The constructor iterator's frame as its __finally reads it, from EBP - 0x20.
 struct ConstructIteratorFrame {
     std::int32_t done;                // ebp-20h: set once every element is built
@@ -159,7 +158,6 @@ struct DestroyIteratorFrame {
     std::int32_t left;                // ebp+10h: the elements before it
     ElementFn dtor;                   // ebp+14h
 };
-#pragma pack(pop)
 static_assert(offsetof(ConstructIteratorFrame, element) == 0x28);
 static_assert(sizeof(void*) != 4 || offsetof(ConstructIteratorFrame, dtor) == 0x38);
 static_assert(offsetof(DestroyIteratorFrame, element) == 0x24);

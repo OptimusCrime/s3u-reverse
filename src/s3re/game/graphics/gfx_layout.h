@@ -28,8 +28,6 @@ namespace s3re::game::gfx {
 
 constexpr std::size_t kGroups = 70;
 
-#pragma pack(push, 1)
-
 // A group's text table (CGraphicsData::textTables; read by
 // CGraphicsData::TextAddress 0x5faaa0; groups 07/08/09/99): texts per
 // language, the language count, then one offset (from the group's view) to
@@ -156,8 +154,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, sequenceTables) == 0
 static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, languageCount) == 0xc3c);
 static_assert(sizeof(void*) != 4 || offsetof(CGraphicsData, language) == 0xc40);
 static_assert(sizeof(void*) != 4 || sizeof(CGraphicsData) == 0xc44);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::gfx
 

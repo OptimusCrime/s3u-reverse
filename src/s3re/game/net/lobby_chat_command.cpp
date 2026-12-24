@@ -147,7 +147,6 @@ constexpr std::uint32_t kMsgLength = 5;        // "/MSG "
 constexpr char kSpaceChar = ' ';
 
 // The original's frame (F = ESP after its prologue).
-#pragma pack(push, 1)
 struct RunChatCommandFrame {
     std::uint8_t unk00[0x11];
     std::uint8_t match;                                   // +0x11 the match flag; also an allocator byte
@@ -172,7 +171,6 @@ struct RunChatCommandFrame {
     msvc6::ObjectBytes<lobby::Group> group;               // +0xd8
     msvc6::ObjectBytes<lobby::Group> emptyGroup;          // +0x1f4
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, byte27) == 0x27 && offsetof(RunChatCommandFrame, byte6b) == 0x6b));
 static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, chat) == 0x70 && offsetof(RunChatCommandFrame, stringB4) == 0xb4));
 static_assert(sizeof(void*) != 4 || (offsetof(RunChatCommandFrame, group) == 0xd8 && offsetof(RunChatCommandFrame, emptyGroup) == 0x1f4));

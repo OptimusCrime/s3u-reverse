@@ -48,8 +48,6 @@ namespace {
 constexpr int kPlayers = 20;
 constexpr std::size_t kFrameBuffer = 0x400;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 using net::NetMessageHead;
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);

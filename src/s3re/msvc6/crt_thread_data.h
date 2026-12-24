@@ -19,7 +19,6 @@ namespace s3re::msvc6 {
 // Turns a Windows exception into a C++ one (_set_se_translator).
 using SeTranslatorFn = void(__cdecl*)(std::uint32_t code, _EXCEPTION_POINTERS* pointers);
 
-#pragma pack(push, 1)
 struct ThreadData {
     std::uint32_t threadId;          // +0x00 _tid
     std::uint32_t threadHandle;      // +0x04 _thandle (-1: not known)
@@ -51,7 +50,6 @@ struct ThreadData {
     void* currentException;          // +0x6c
     void* currentContext;            // +0x70
 };
-#pragma pack(pop)
 static_assert(offsetof(ThreadData, holdrand) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(ThreadData, asctimeBuffer) == 0x38);
 static_assert(sizeof(void*) != 4 || offsetof(ThreadData, gmtimeBuffer) == 0x40);

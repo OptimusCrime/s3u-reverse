@@ -17,8 +17,6 @@
 
 namespace s3re::game::sound {
 
-#pragma pack(push, 1)
-
 inline constexpr std::size_t kFiles = 2;  // SND groups 00 and 01
 
 // The header of an SND file (0x1c bytes, checked in both files).
@@ -51,11 +49,13 @@ struct SndSound {
 };
 
 // A sample: its size (this field included), a WAVEFORMATEX, the PCM data.
+#pragma pack(push, 1)
 struct SndSample {
     std::uint32_t size;          // +0x00 bytes from here to the end of the data
     std::uint8_t format[0x12];   // +0x04 WAVEFORMATEX (cbSize 0)
     std::uint8_t data[1];        // +0x16 size - 0x16 bytes
 };
+#pragma pack(pop)
 static_assert(offsetof(SndSample, data) == 0x16);
 
 // CSoundData's dictionaries.
@@ -113,8 +113,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CSoundData, lastUse) == 0xc0);
 static_assert(sizeof(void*) != 4 || offsetof(CSoundData, primary) == 0x140);
 static_assert(sizeof(void*) != 4 || offsetof(CSoundData, unk148) == 0x148);
 static_assert(sizeof(void*) != 4 || sizeof(CSoundData) == 0x14c);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::sound
 #include "game/sound/sound_data_methods.h"

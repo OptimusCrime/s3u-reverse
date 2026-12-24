@@ -117,7 +117,6 @@ ui::CStaticText* __fastcall CStaticText_Construct(s3re::game::ui::CStaticText* s
 
 namespace {
 
-#pragma pack(push, 1)
 }  // namespace
 
 namespace {
@@ -136,7 +135,6 @@ static_assert(sizeof(ScreenPixelFormat) == 0x20);
 
 using ddraw::kSurfaceLost;
 using ddraw::kWasStillDrawing;
-#pragma pack(pop)
 
 constexpr std::uintptr_t kElementRect = 0x004156d0;         // CScreenElement::Rect (ours)
 S3RE_CODE_CONSTANT std::uintptr_t kSurfaceBlt = S3RE_CODE(0x005bf0c0, DirectX_CSimpleSurface_DDBlt);          // DirectX::CSurface::DDBlt (ours)
@@ -167,7 +165,6 @@ constexpr std::int32_t kTooltipLine = 0x42d;     // dialog.cpp line of the out-o
 // RGB565 (the masks of a 16-bit 5-6-5 screen); anything else is packed
 // as RGB555.
 constexpr std::uint32_t kRed565 = 0xf800, kGreen565 = 0x7e0, kBlue565 = 0x1f;
-
 
 // A COM method of the IDirectDrawSurface (`slot` is the byte offset).
 // The colour-fill blit both FillBackgrounds end with.

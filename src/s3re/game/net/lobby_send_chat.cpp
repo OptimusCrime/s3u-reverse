@@ -102,7 +102,6 @@ constexpr std::uint32_t kSendDirect = 1;      // SendMessage's last argument
 constexpr std::uint32_t kSpaceRun = 5;        // "     " (0x7a1a88)
 
 // The original's frame (F = ESP after its prologue).
-#pragma pack(push, 1)
 struct SendChatFrame {
     std::uint8_t unk00[9];
     std::uint8_t headAllocator;              // +0x09
@@ -121,7 +120,6 @@ struct SendChatFrame {
     };
     msvc6::ObjectBytes<lobby::Group> group;  // +0x74
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, partAllocator) == 0x0b && offsetof(SendChatFrame, index) == 0x20));
 static_assert(sizeof(void*) != 4 || (offsetof(SendChatFrame, joined) == 0x54 && offsetof(SendChatFrame, group) == 0x74));
 

@@ -16,7 +16,6 @@
 
 namespace s3re::msvc6 {
 
-#pragma pack(push, 1)
 // The heap block of a wide string's characters (WString::ptr points at
 // `text`): a whole character in front, whose second byte is the count.
 struct WStringBlock {
@@ -28,8 +27,6 @@ inline WStringBlock& WStringBlockOf(std::uint16_t* text) {
     void* const block = text - 1;
     return *static_cast<WStringBlock*>(block);
 }
-
-#pragma pack(pop)
 
 // (Laid out as String in 32 and 64 bits: some code treats both alike.)
 struct WString {

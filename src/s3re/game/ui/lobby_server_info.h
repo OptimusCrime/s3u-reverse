@@ -15,7 +15,6 @@ struct CLobbyDialog;
 
 namespace s3re::game::ui {
 
-#pragma pack(push, 1)
 struct ServerInfoArgs {
     std::uint32_t received;  // a bool (low byte)
     std::uint32_t showMotd;  // a bool (low byte)
@@ -24,7 +23,6 @@ struct ServerInfoArgs {
     std::int32_t stats[6];
     game::lobby::ImageDescription banner;  // by value too
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(ServerInfoArgs) == 0x58);
 static_assert(sizeof(void*) != 4 || offsetof(ServerInfoArgs, banner) == 0x34 + 0xc);
 

@@ -75,9 +75,7 @@ constexpr std::uint32_t kTrimHigh = 2;    // the two largest left out
 constexpr std::uint32_t kTrimShift = 3;   // the eight middle ones / 8
 constexpr std::uint32_t kMinMeasured = 2;
 
-#pragma pack(push, 1)
 // The ping members of CNetThread (besides net_thread_layout.h's).
-#pragma pack(pop)
 
 std::uint32_t At(VectorBase* vector, std::uint32_t i) {
     const std::uint32_t at =

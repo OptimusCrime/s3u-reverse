@@ -11,7 +11,6 @@ namespace s3re::game::net { struct CEventFile; }
 
 namespace s3re::game::net {
 
-#pragma pack(push, 1)
 // CNetThreadBase (+0x44 session, +0x48 logic -> net queue, +0x4c net ->
 // logic queue, +0x50 game counter), then its own fields.
 struct BounceThread : NetThreadBase {
@@ -37,7 +36,6 @@ struct BounceThread : NetThreadBase {
         std::uint8_t messageBytes[4];
     };
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event_file) == 0x54);
 static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event) == 0x5c);
 static_assert(sizeof(void*) != 4 || offsetof(BounceThread, event_serial) == 0x64);

@@ -333,14 +333,12 @@ void MultiplyTenPower12(std::uint8_t* x, std::int32_t power, std::int32_t mult12
 // ---------------------------------------------------------------------------
 // Output: $I10_OUTPUT and the cvt.c functions.
 
-#pragma pack(push, 1)
 struct Fos {  // _FloatOutStruct
     std::int16_t exponent;
     char sign;
     char manLen;
     char man[22];
 };
-#pragma pack(pop)
 
 struct StrFlt {  // _strflt
     std::int32_t sign;

@@ -17,8 +17,6 @@ namespace s3re::game {
 
 struct CGameData;  // layout.h
 
-#pragma pack(push, 1)
-
 // The ring buffer of dwords between the logic thread and the network thread
 // (Push 0x4309c0, Pop 0x430980). Only the fields those two functions and
 // ExecuteCommands use; the object is a Win32 waitable (vtable slot 3 waits
@@ -196,8 +194,6 @@ struct CLogicThread : framework::CGameThread {
     // </generated methods>
 };
 
-#pragma pack(pop)
-
 static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, group_selection_changed) == 0x4c);
 static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, tick) == 0x70);
 static_assert(sizeof(void*) != 4 || offsetof(CLogicThread, idle_steps) == 0x74);
@@ -260,7 +256,6 @@ CLogicThread* LogicThreadOf(T* thread) {
     return reinterpret_cast<CLogicThread*>(thread);
 }
 #endif  // S3RE_WITH_TESTS
-
 
 }  // namespace s3re::game
 

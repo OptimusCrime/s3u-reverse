@@ -599,13 +599,11 @@ S3RE_CODE_CONSTANT std::uintptr_t kOriginalBadCastCopy = S3RE_CODE(0x0061fb3b, H
 S3RE_CODE_CONSTANT std::uintptr_t kOriginalExceptionDeleting = S3RE_CODE(0x006215a7, HostExceptionDeletingDestructor);
 S3RE_CODE_CONSTANT std::uintptr_t kOriginalWhat = S3RE_CODE(0x00621660, HostExceptionWhat);
 
-#pragma pack(push, 1)
 struct ExceptionObject {
     std::uint32_t vtable;
     char* what;
     std::int32_t owned;
 };
-#pragma pack(pop)
 
 char* GameMalloc(std::uint32_t size) {
     return static_cast<char*>(S3RE_CALL(kMalloc, Crt_Malloc)(size));

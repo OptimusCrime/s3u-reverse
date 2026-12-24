@@ -26,8 +26,6 @@ struct CFTPThread;
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // The dialog's picture: built and destroyed inline by its constructor and
 // destructor.
 struct BannerImage : lobby::ImageDescription {
@@ -229,8 +227,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CLobbyDialog, chat_command_functor)
 static_assert(sizeof(void*) != 4 || offsetof(CLobbyDialog, option_mask) == 0x5e9c);
 static_assert(sizeof(void*) != 4 || offsetof(CLobbyDialog, leaving) == 0x5ea4);
 static_assert(sizeof(void*) != 4 || sizeof(CLobbyDialog) == 0x60dc);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game
 

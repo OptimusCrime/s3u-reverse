@@ -27,8 +27,6 @@ struct Guid;  // framework/guid.h
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // Per notification type (g_notificationKinds).
 struct NotificationKind {
     std::int32_t list;     // 0x00 1..4 (0 for unused types)
@@ -88,8 +86,6 @@ S3RE_CONSTANT(g_cursorResources, 0x656a58, const CursorResource[kCursorResourceC
 // Menus::priv::CDrawer::SetCursor (0x4986b0): the menus' copy of the same
 // table (same contents; the dword after it is 0x70001).
 S3RE_CONSTANT(g_menuCursorResources, 0x6577ac, const CursorResource[kCursorResourceCount]);
-
-#pragma pack(pop)
 
 // ------------------------------------------------------------ map and movement
 // Pathing cost per terrain type (signed).

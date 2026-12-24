@@ -24,7 +24,6 @@ struct HostEnt {
 };
 static_assert(offsetof(HostEnt, addresses) == 3 * sizeof(void*) && sizeof(HostEnt) == 4 * sizeof(void*));
 
-#pragma pack(push, 1)
 // Lobby::CWinsockLoader: an empty object whose constructor (0x5ec550) loads
 // wsock32.dll the first time. The second base of CSocketAddress and
 // CUDPSession: their constructors call it (0x5ec550 is hooked), at +0x04,
@@ -79,7 +78,6 @@ struct SocketAddress : CAddress, CWinsockLoader {
     void SetPort(std::uint32_t port);
     // </generated methods>
 };
-#pragma pack(pop)
 // The 16 bytes of the sockaddr_in are sent in lobby messages.
 static_assert(offsetof(SocketAddress, family) == sizeof(CAddress));
 static_assert(offsetof(SocketAddress, port) == offsetof(SocketAddress, family) + 2);

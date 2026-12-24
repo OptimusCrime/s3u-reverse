@@ -10,8 +10,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 struct CCDAudio {
     CCDAudio();                           // 0x6154c0
     CCDAudio(const CCDAudio&) = delete;
@@ -43,8 +41,6 @@ struct CCDAudio {
 };
 static_assert(sizeof(void*) != 4 || offsetof(CCDAudio, instance) == 0x04);
 static_assert(sizeof(void*) != 4 || sizeof(CCDAudio) == 0x18);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 

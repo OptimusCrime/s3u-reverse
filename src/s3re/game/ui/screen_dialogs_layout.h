@@ -26,8 +26,6 @@ struct CTextButton;
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // CMainMenu: the main menu.
 struct CMainMenu : ui::CDialog {
     CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread);  // 0x474010
@@ -277,8 +275,6 @@ struct CMessageBox : ui::CDialog {
 };
 static_assert(sizeof(void*) != 4 || offsetof(CMessageBox, ok_functor) == 0xd8);
 static_assert(sizeof(void*) != 4 || sizeof(CMessageBox) == 0x114);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game
 

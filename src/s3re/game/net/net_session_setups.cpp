@@ -73,7 +73,6 @@ constexpr std::uint32_t kEntryBytes = 24;
 constexpr std::uint32_t kSizeExtra = 5;         // the size sent: 5 + 24 * count
 constexpr std::uint32_t kPacketBytes = 0x14110; // the original's frame room behind the setup
 
-#pragma pack(push, 1)
 struct SetupEntry {
     std::uint32_t member4;  // +0x00
     std::uint8_t member10;  // +0x04
@@ -86,7 +85,6 @@ struct SetupEntry {
     std::uint8_t unused0b;  // +0x0b never written
     std::uint32_t saved[3];  // +0x0c SavedValues
 };
-#pragma pack(pop)
 static_assert(sizeof(SetupEntry) == kEntryBytes);
 // The message (the original's room for it: more entries than there are players).
 struct SetupsPacket {
@@ -95,7 +93,6 @@ struct SetupsPacket {
     std::uint8_t unused[(kPacketBytes - kHeaderBytes) % kEntryBytes];
 };
 static_assert(sizeof(SetupsPacket) == kPacketBytes);
-
 
 std::int32_t PlayerCount() {
     return static_cast<std::int32_t>(g_gameSettings->PlayerCount());

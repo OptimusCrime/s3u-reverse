@@ -14,10 +14,10 @@
 
 namespace s3re::msvc6 {
 
-#pragma pack(push, 1)
 // type_info, the class typeid gives a reference to. The game builds none: the
 // compiler's type descriptors (rtti::TypeDescriptor) have its layout and are
 // read as data, by address and by name, never through this class's vtable.
+#pragma pack(push, 1)
 struct TypeInfo {
     S3RE_GAME_HEAP_OPERATORS
     virtual ~TypeInfo() noexcept(false);  // 0x61efc7; slot 0: 0x61eff0
@@ -36,6 +36,7 @@ struct TypeDescriptor {
     std::uintptr_t spare;   // +0x04
     char name[1];           // +0x08 decorated name, null-terminated
 };
+#pragma pack(pop)
 struct Pmd {
     std::int32_t mdisp;  // +0x00 member displacement
     std::int32_t pdisp;  // +0x04 vbtable pointer's displacement (-1: no virtual base)
@@ -67,7 +68,6 @@ static_assert(sizeof(BaseClassDescriptor) == 0x18);
 static_assert(sizeof(ClassHierarchyDescriptor) == 0x10);
 static_assert(sizeof(CompleteObjectLocator) == 0x14);
 #endif
-#pragma pack(pop)
 static_assert(sizeof(Pmd) == 0xc);
 static_assert(offsetof(TypeDescriptor, name) == 2 * sizeof(void*));
 

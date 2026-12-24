@@ -22,8 +22,6 @@ struct CMessageBox;
 
 namespace s3re::game::menus {
 
-#pragma pack(push, 1)
-
 // Menus::CDrawThread, the menu thread (RTTI: bases DirectX::CGameDrawThread
 // -> DirectX::CGameThread -> Win32::CThread ... at +0, CScreen at +0x54, and
 // CScreen's virtual base CScreenElement at +0x150, where the vtable
@@ -124,7 +122,6 @@ struct CDrawer : framework::CGameDrawer {
     std::uint32_t SetConfiguredDisplayMode() override;                    // slot 10: 0x497ed0
     std::uint32_t CreateSurfaces(std::uint32_t keepGraphics) override;    // slot 11: 0x497ef0
 
-    std::uint8_t unk07d[0x80 - 0x7d];
     std::int32_t width;          // +0x80 the menu resolution (the config's, or 640 x 480)
     std::int32_t height;         // +0x84
     std::uint32_t depth;         // +0x88 the config's colour depth (GameConfig::Dword94)
@@ -148,8 +145,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CDrawer, window) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, width) == 0x80);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawer, graphics) == 0x98);
 static_assert(sizeof(void*) != 4 || sizeof(CDrawer) == 0xa4);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::menus
 #include "game/ui/menu_draw_thread_methods.h"

@@ -7,7 +7,6 @@
 
 namespace s3re::msvc6 {
 
-#pragma pack(push, 1)
 struct Msvc6File {
     char* ptr;            // +0x00 _ptr
     std::int32_t cnt;     // +0x04 _cnt
@@ -18,7 +17,6 @@ struct Msvc6File {
     std::int32_t bufsiz;  // +0x18 _bufsiz
     char* tmpfname;       // +0x1c _tmpfname
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(Msvc6File) == 0x20);
 
 }  // namespace s3re::msvc6

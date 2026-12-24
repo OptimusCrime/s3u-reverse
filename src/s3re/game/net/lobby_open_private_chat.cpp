@@ -122,7 +122,6 @@ constexpr std::uint32_t kChatOpened = 1;                 // CPrivateChat's last 
 // The original's frame (F = ESP after its prologue; EBP = F + 0x2f4). The
 // message's group info shares its bytes with the players: only its first
 // 0x40 bytes (CGroupInfo) are used, up to `player`.
-#pragma pack(push, 1)
 struct OpenPrivateChatLocals {
     std::uint8_t unk000[0x0c];
     msvc6::ObjectBytes<lobby::PrivateChat> chat;        // +0x00c
@@ -146,10 +145,9 @@ union OpenPrivateChatFrame {
     OpenPrivateChatLocals locals;
     OpenPrivateChatInfo place;
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || (offsetof(OpenPrivateChatLocals, temporaryPlayer) == 0x188 && offsetof(OpenPrivateChatLocals, player) == 0x1dc));
 static_assert(sizeof(void*) != 4 || (offsetof(OpenPrivateChatLocals, third) == 0x2a4 && offsetof(OpenPrivateChatLocals, first) == 0x2c4));
-static_assert(offsetof(OpenPrivateChatInfo, info) == 0x19c);
+static_assert(sizeof(void*) != 4 || offsetof(OpenPrivateChatInfo, info) == 0x19c);
 
 void EraseAndFree(Cleanups& c, String* s) {
     c.Retarget(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree));

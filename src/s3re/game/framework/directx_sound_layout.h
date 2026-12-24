@@ -17,9 +17,8 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 // WAVEFORMATEX as the game copies it (0x12 bytes, cbSize included).
+#pragma pack(push, 1)
 struct WaveFormat {
     std::uint16_t formatTag;       // +0x00 1 = PCM
     std::uint16_t channels;        // +0x02
@@ -29,6 +28,7 @@ struct WaveFormat {
     std::uint16_t bitsPerSample;   // +0x0e
     std::uint16_t extraSize;       // +0x10 cbSize
 };
+#pragma pack(pop)
 static_assert(sizeof(WaveFormat) == 0x12);
 
 // DirectX::CSoundFile (vtable 0x65cf08: 0 scalar deleting destructor,
@@ -54,6 +54,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CSoundFile) == 0x14);
 // DirectX::CMemorySoundFile (0x38 bytes, vtable 0x65cf20: 0 scalar deleting
 // destructor 0x5c2780, 1 Open and 2 Close 0x5c27b0 (rewind), 3 GetFormat
 // 0x5c27c0, 4 Read 0x5c2800): a sample in memory (the mapped SND file).
+#pragma pack(push, 1)
 struct CMemorySoundFile : CSoundFile {
     CMemorySoundFile(const void* sourceFormat, const void* samples, std::uint32_t sampleBytes,
                      std::uint32_t conversion);  // 0x5c24e0
@@ -75,6 +76,7 @@ struct CMemorySoundFile : CSoundFile {
     void Rewind();
     // </generated methods>
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CMemorySoundFile, format) == 0x14);
 static_assert(sizeof(void*) != 4 || offsetof(CMemorySoundFile, data) == 0x28);
 static_assert(sizeof(void*) != 4 || offsetof(CMemorySoundFile, mode) == 0x34);
@@ -87,6 +89,7 @@ static_assert(sizeof(void*) != 4 || sizeof(EffectBufferDict) == 0x8c);
 // DirectX::CSoundEffect (0xc0 bytes, vtable 0x65cf4c: 0 Unload 0x5c2ce0):
 // one sample in a secondary buffer, plus duplicates of it for playing it
 // several times at once.
+#pragma pack(push, 1)
 struct CSoundEffect {
     CSoundEffect();                                // 0x5c2aa0
     CSoundEffect(const CSoundEffect&) = delete;
@@ -113,6 +116,7 @@ struct CSoundEffect {
     std::uint32_t Restore();
     // </generated methods>
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, duplicates) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, master) == 0x90);
 static_assert(sizeof(void*) != 4 || offsetof(CSoundEffect, file) == 0xa0);
@@ -132,8 +136,6 @@ struct CDirectSoundException : CRunTimeError {
     const char* where;    // +0x1c the call's name ("CDirectSoundBuffer::DSPlay", ...)
 };
 static_assert(sizeof(void*) != 4 || sizeof(CDirectSoundException) == 0x20);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 #include "game/framework/sound_effect_methods.h"

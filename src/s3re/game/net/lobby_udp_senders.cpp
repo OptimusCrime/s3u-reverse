@@ -57,7 +57,6 @@ constexpr std::uint32_t kFindExact = 0;        // AddSender's lookups
 constexpr std::uint32_t kFindInsertPoint = 3;  // the insertion point
 constexpr std::uint32_t kLineAddSender = 2508;
 
-
 using Senders = watcom::PointerVector<lobby::SocketAddress>;
 
 int FreeAndPass(void* block) {
@@ -218,7 +217,6 @@ std::uint32_t __fastcall FakeFind(VectorBase* self, void*, const std::uint32_t* 
 
 const void* const kFakeVtable[4] = {nullptr, nullptr, nullptr, reinterpret_cast<const void*>(&FakeFind)};
 
-#pragma pack(push, 1)
 struct Session {
     std::uint8_t head[kSendersAt];
     VectorBase senders;
@@ -228,7 +226,6 @@ struct Address {
     std::uint8_t sockaddr[16];
     msvc6::String host;
 };
-#pragma pack(pop)
 static_assert(sizeof(Address) == kSocketAddressBytes);
 
 struct Outcome {

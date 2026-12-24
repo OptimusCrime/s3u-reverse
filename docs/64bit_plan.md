@@ -29,6 +29,10 @@ full list in `build/x64-survey.txt`.
    Reached 2026-12-24 with the same nine checks.
 4. **No packed pointers.** Structs that are only in memory lose `#pragma pack(1)` where
    that misaligns pointers; only structs in files and on the network keep it.
+   Done 2026-12-24: the original was compiled with natural alignment itself, so of about
+   19,000 class layouts only about 50 need the packing in 32-bit (files, network messages, the
+   world, the AI's agents and notes, a few others); it stays around those and is gone
+   everywhere else, in both builds.
 
 ## What differs, and the rule for each
 
@@ -111,5 +115,8 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
   and freed pages are never used again, so an overrun or a use after free faults at the
   instruction that does it. New blocks are filled with 0xcd. (`x64_try.py` with
   `S3RE_TRY_WRITES=1` lets the settings be saved, so that the exit handlers run too.)
+- `python tools/struct_layouts.py BEFORE AFTER [--x64] [--injected]`: every class whose
+  layout differs between two source trees, from the compiler's own listing. After a change
+  to a header with structs: 32-bit must show no difference.
 - `python tools/x64_sizes.py`: blocks still allocated with the original's literal size.
 - Per batch both injected builds (debug, release) still compile.

@@ -25,7 +25,6 @@ namespace s3re::game::net {
 
 inline constexpr std::size_t kSessionNameBytes = 0x400;
 
-#pragma pack(push, 1)
 // CNetSession::CSyncInfo
 struct SyncInfo {
     std::uint32_t flags;
@@ -47,7 +46,6 @@ struct NetSession : framework::CGameNetSession {
     void OnSetPlayerData(const std::uint32_t* message) override;  // slot 9: 0x470aa0 (CNetSession_SetPlayerData)
     void OnHost(const std::uint32_t* message) override;           // slot 11: 0x470b10 (CNetSession_vf11)
 
-    std::uint8_t unk0f5[3];
     s3re::game::framework::CLocalPlayer* local_player;  // +0xf8
     framework::CPlayer* remote_player;  // +0xfc a DirectX::CGameRemotePlayer: the host, 0 when we are the host
     std::uint8_t closed;          // +0x100 joining closed (the game starts); SetPlayerData then ignores players
@@ -95,7 +93,6 @@ struct NetSession : framework::CGameNetSession {
     void SyncPlayerList(const std::uint8_t* records);
     // </generated methods>
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, local_player) == 0xf8);
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, closed) == 0x100);
 static_assert(sizeof(void*) != 4 || offsetof(NetSession, save_refused) == 0x107);

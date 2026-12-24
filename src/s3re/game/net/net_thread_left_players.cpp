@@ -133,13 +133,11 @@ constexpr std::uint8_t kMessageNewHost = 0x16;       // net message {0x16, playe
 constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kNoPlayer = 0xffffffffu;
 
-#pragma pack(push, 1)
 // The CNetThread members used here.
 struct NetMessage {
     std::uint8_t header[4];
     std::uint32_t value;  // +4
 };
-#pragma pack(pop)
 static_assert(sizeof(NetMessage) == kMessageBytes);
 
 using Member0 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx);

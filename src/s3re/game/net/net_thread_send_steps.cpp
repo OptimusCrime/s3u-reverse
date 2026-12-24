@@ -66,11 +66,9 @@ constexpr std::uintptr_t kSendMessage46d370 = 0x0046d370;   // Net_sub_46d370(me
 constexpr std::uintptr_t kSendToPlayer = 0x0046b5d0;        // CNetThread::BundleNetDataServer(id, message, flag, buffer)
 constexpr std::uintptr_t kSendClient = 0x0046b940;          // CNetThread::BundleNetDataClient(0, buffer)
 
-#pragma pack(push, 1)
 struct StepMessage : net::ExecuteToMessage {  // header {0x11, 0, 8, 1}
     std::uint32_t flag;      // low byte only (see the known difference)
 };
-#pragma pack(pop)
 
 // The first pending entry's dword +6, through IndexCheck.
 std::uint32_t FirstPendingValue(net::NetThread* thread) {

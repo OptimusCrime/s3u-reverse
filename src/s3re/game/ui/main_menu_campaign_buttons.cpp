@@ -100,9 +100,6 @@ constexpr std::uint32_t kMessageBoxOk = 1;
 constexpr std::uint8_t kSharedCount = 0;    // reference count byte: not shared
 constexpr std::uint8_t kFrozenCount = 0xff;  // reference count byte: frozen
 
-#pragma pack(push, 1)
-
-
 // A button's CScreenElement (null for a null button), which the sender is
 // compared with.
 const ui::CScreenElement* ElementOf(const ui::WithElement<ui::CTextButton>& button) {

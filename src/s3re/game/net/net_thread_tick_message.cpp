@@ -78,8 +78,6 @@ constexpr std::uintptr_t kDeletePointee = 0x0049d980;  // ~CExecuteType
 constexpr std::uint32_t kNodeValue = 0x1c;             // a map node's value lies 0x1c before the returned pointer
 constexpr std::size_t kBlockSize = 2;  // a command block's size byte (bytes)
 
-#pragma pack(push, 1)
-#pragma pack(pop)
 using net::TickMessage;
 
 void Push(MessageQueue* queue, const void* data, std::uint32_t dwords, std::uint32_t flag) {

@@ -33,8 +33,6 @@ namespace s3re::game::ui {
 
 struct CEditControl;
 
-#pragma pack(push, 1)
-
 // CDialog: the base of the menu dialogs.
 struct CDialog : CGroupControl {
     CDialog(RECT place, gfx::GfxDword image);           // 0x427850
@@ -532,8 +530,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CDropdown, arrow) == 0x148);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list) == 0x1c8);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, open) == 0x660);
 static_assert(sizeof(void*) != 4 || offsetof(CDropdown, list_height) == 0x664);
-
-#pragma pack(pop)
 
 void __fastcall CVScrollBar_SetPosition(CVScrollBar* self, void*, std::int32_t position);
 void __fastcall CVScrollBar_SetRange(CVScrollBar* self, void*, std::int32_t position, std::int32_t range,

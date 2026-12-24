@@ -20,8 +20,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
-
 // CTrace (RTTI; probably the framework's debug tracing): the empty virtual
 // base of the exceptions, without a vtable. It lies at the object's end and
 // takes no room. Not copied with an object: a copy builds its own.
@@ -142,8 +140,6 @@ inline std::uint32_t VbtableWord(const CException* exception) {
     return msvc6::VtableWord(reinterpret_cast<const std::uint8_t*>(exception) + sizeof(CObject));
 }
 #endif  // S3RE_WITH_TESTS
-
-#pragma pack(pop)
 
 }  // namespace s3re::game::framework
 

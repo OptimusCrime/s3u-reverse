@@ -110,13 +110,11 @@ constexpr std::size_t kRecordBytes = 24;
 
 // (The tests' view of a dictionary entry.)
 #if S3RE_WITH_TESTS
-#pragma pack(push, 1)
 struct SyncInfo {
     std::uint32_t id;
     std::uint32_t flags;
     std::uint32_t time;
 };
-#pragma pack(pop)
 #endif  // S3RE_WITH_TESTS
 
 using IdVector = watcom::WCValSortedVector<unsigned long>;

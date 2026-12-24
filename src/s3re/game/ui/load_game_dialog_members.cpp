@@ -60,9 +60,6 @@ constexpr std::uintptr_t kButtonSetChecked = 0x0041aa20;  // CButton::SetChecked
 
 using Member1 = void(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t argument);
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 }  // namespace
 
 // Purpose: Fills the load game dialog's list with the campaigns or the
@@ -125,7 +122,6 @@ void __fastcall WrongFillList(std::uintptr_t self, void*) {
                                     : kFillSaveGameList;
     reinterpret_cast<Member0>(fill)(self, nullptr);
 }
-
 
 // OnTabButton: the dialog's Campaigns button with a vbptr leading into the
 // buffer; the sender that element, another buffer address or random.

@@ -10,8 +10,8 @@ struct Taktbar;
 
 namespace s3re::game::cmy {
 
-#pragma pack(push, 1)
 // cmy::impuls::Timer (our name; embedded at +0x18 of the credits' Taktbar).
+#pragma pack(push, 1)
 struct Timer {
     credits::Taktbar* owner;  // 0x0 its Tick(now) is called on each tick
     std::int32_t interval;  // 0x4

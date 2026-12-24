@@ -339,12 +339,10 @@ S3RE_HOOK(0x00459550, StringVectorDestructor_459550, decltype(&StringVectorDestr
 
 namespace {
 
-#pragma pack(push, 1)
 struct StringVectorGrow {  // the growth step after the PtrVector fields
     PtrVector vector;
     std::uint32_t grow;  // +0x18
 };
-#pragma pack(pop)
 
 void Build(PtrVector& vector, std::uint32_t count, const std::uint32_t* lengths, const std::uint8_t* counts,
            const int* shareWith, const char* text, std::int32_t filled) {

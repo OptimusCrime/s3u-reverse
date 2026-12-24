@@ -63,17 +63,13 @@ constexpr std::uint32_t kOpenJoin = 1;                        // DPOPEN_JOIN
 constexpr std::uint32_t kOpenCreate = 2;                      // DPOPEN_CREATE
 constexpr std::int32_t kProtocolVersion = 4;                  // IDirectPlay4
 
-#pragma pack(push, 1)
 struct DpCaps {  // DPCAPS
     std::uint32_t size;
     std::uint32_t flags;
     std::uint32_t rest[8];
 };
-#pragma pack(pop)
 static_assert(sizeof(DpCaps) == kCapsBytes);
 static_assert(sizeof(void*) != 4 || sizeof(framework::SessionDescription) == kDescBytes);
-
-
 
 // c_str() of a std::string: its buffer, or the static empty string.
 const char* TextOf(const msvc6::String* text) {

@@ -16,7 +16,6 @@
 
 namespace s3re::game::lobby {
 
-#pragma pack(push, 1)
 // --- the connection's own messages (Dirk\protocol.cpp)
 
 // Lobby::CLMMessageId: the number of the block it starts.
@@ -133,7 +132,6 @@ struct CLMPlayerdata : framework::CLMGeneric {
                   std::uint32_t v5, std::uint32_t clanPack, const msvc6::String* text);  // 0x49ca80
     CLMPlayerdata(const void* data, std::uint32_t size);  // 0x49cb70
 };
-#pragma pack(pop)
 
 static_assert(sizeof(CLMLogon) == sizeof(framework::CLMGeneric));
 static_assert(sizeof(CLMPlayerdata) == sizeof(framework::CLMGeneric));

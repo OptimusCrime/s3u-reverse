@@ -57,12 +57,10 @@ Fstream* __fastcall Host_Fstream_DeletingDtor(IosPlaceOf<Fstream>* self, void* e
 
 // The mistake docs/virtual_bases_plan.md warns of: the vbtable stored in the
 // constructor's body, where it also replaces a derived class's.
-#pragma pack(push, 1)
 struct WrongOstream : virtual Ios {
     explicit WrongOstream(Streambuf* buffer);
     std::int32_t floatUsed;
 };
-#pragma pack(pop)
 WrongOstream::WrongOstream(Streambuf* buffer) : Ios(FromMostDerived{}) {
     S3RE_PART_FUNCTION(WrongOstream_ConstructPart, 16);
     S3RE_ORIGINAL_VTABLE(static_cast<Ios*>(this), kOldOstream);

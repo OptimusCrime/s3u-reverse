@@ -105,15 +105,12 @@ namespace s3re::game {
 
 namespace {
 
-#pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::PlayerIndexVector;
 
 using lobby_protocol::LobbyProtocol;
 
 using lobby_protocol::PlayerProtocol;
-
-#pragma pack(pop)
 
 S3RE_CODE_CONSTANT std::uintptr_t kMemoryBlockDestroy = S3RE_CODE(0x00600e70, Lobby_MemoryBlock_Destroy);
 S3RE_CODE_CONSTANT std::uintptr_t kPlayerProtocolDestroy = S3RE_CODE(0x00604120, Lobby_CPlayerProtocol_Destroy);

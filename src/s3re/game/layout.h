@@ -40,8 +40,6 @@ namespace s3re::game {
 // (below), which derives from layout::CGameDataFields.
 namespace layout {
 
-#pragma pack(push, 1)
-
 constexpr std::size_t kGoodsTypes = 36;
 constexpr std::size_t kSettlerTypes = 48;
 constexpr std::size_t kPlayers = 20;
@@ -451,11 +449,13 @@ static_assert(offsetof(Trade, coming) == 0x36);
 // A timed event ("timer", the savegame label of chunk 14; was `Effect`):
 // shots, spells and other delayed effects that UpdateEnvironment fires
 // when the countdown runs out. Added by CGameData::AddTimer 0x4fefd0.
+#pragma pack(push, 1)
 struct Timer {  // table at world+0x36700
     std::uint16_t type;              // 0 = free
     std::uint16_t countdown;
     std::uint16_t params[8];
 };
+#pragma pack(pop)
 static_assert(sizeof(Timer) == 0x14);
 
 struct Event {  // ring at world+0x32878
@@ -487,11 +487,13 @@ static_assert(sizeof(MapOffset) == 0x10);
 // savegame, world+0x15394b1), checked by CLogicThread::CheckVictoryConditions
 // (0x5145c0). Player numbers are colour slots outside campaigns (mapped to a
 // player by CGameData::PlayerOfColour 0x4ffe00), else player numbers.
+#pragma pack(push, 1)
 struct VictoryPlace {  // a place the local player must own
     std::uint8_t active;             // 0x0
     std::uint16_t x;                 // 0x1
     std::uint16_t y;                 // 0x3
 };
+#pragma pack(pop)
 static_assert(sizeof(VictoryPlace) == 5);
 
 struct VictoryBuilding {  // a building that must be destroyed
@@ -500,12 +502,15 @@ struct VictoryBuilding {  // a building that must be destroyed
 };
 static_assert(sizeof(VictoryBuilding) == 2);
 
+#pragma pack(push, 1)
 struct VictoryGoods {  // goods the local player must have lying in its areas
     std::uint16_t amount;            // 0x0 0 = unused entry
     std::int8_t good;                // 0x2
 };
+#pragma pack(pop)
 static_assert(sizeof(VictoryGoods) == 3);
 
+#pragma pack(push, 1)
 struct VictoryConditions {
     std::uint8_t destroy_players;            // 0x00 on: the marked players must lose all military buildings
     std::uint8_t player_to_destroy[kPlayers];  // 0x01
@@ -518,6 +523,7 @@ struct VictoryConditions {
     std::uint8_t collect_goods;              // 0x6d on: the local player must collect the goods
     VictoryGoods goods[3];                   // 0x6e
 };
+#pragma pack(pop)
 static_assert(sizeof(VictoryConditions) == 0x77);
 static_assert(offsetof(VictoryConditions, destroy_buildings) == 0x15);
 static_assert(offsetof(VictoryConditions, hold_places) == 0x2a);
@@ -674,6 +680,7 @@ struct Ring1000Indices {
 // RTTI base: Win32::CObject (re/classes.json; the constructor 0x4fc990
 // calls CObject's 0x610320 first, the destructor 0x4fce80 CObject's
 // 0x610330 last).
+#pragma pack(push, 1)
 struct CGameDataFields : framework::CObject {
     // vptr                                                 // 0x0000000 (CObject's; CGameData's vtable 0x658c18)
     std::int32_t statistics_kernel[13];                     // 0x0000004

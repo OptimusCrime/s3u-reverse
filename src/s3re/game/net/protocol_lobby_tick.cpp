@@ -51,10 +51,8 @@ namespace {
 
 using watcom::VectorBase;
 
-#pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
-#pragma pack(pop)
 
 constexpr std::uintptr_t kIndexCheck = 0x0060a940;     // WCValOrderedVector<CPlayerIndex>::IndexCheck
 constexpr std::uintptr_t kUpdatePlayer = 0x006049c0;   // CPlayerProtocol member (now)

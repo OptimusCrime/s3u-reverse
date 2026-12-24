@@ -53,9 +53,6 @@ constexpr std::uint32_t kFirstPacketsAlways = 3;        // the first three pendi
 constexpr std::uint32_t kBundleDwords = 125;            // then only while the bundle is below this
 constexpr int kSendTimes = 2;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));

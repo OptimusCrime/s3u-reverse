@@ -15,7 +15,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
 struct CStructuredException : CRunTimeError {
     CStructuredException(std::uint32_t code, const EXCEPTION_POINTERS* pointers);  // 0x614610
     CStructuredException(const CStructuredException& other);                       // 0x6103c0
@@ -25,7 +24,6 @@ struct CStructuredException : CRunTimeError {
     EXCEPTION_RECORD record;  // +0x1c copy of the exception record
     CONTEXT context;          // +0x6c copy of the processor context
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(CStructuredException) == 0x338);
 
 }  // namespace s3re::game::framework

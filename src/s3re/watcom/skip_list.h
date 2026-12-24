@@ -11,7 +11,6 @@
 
 namespace s3re::watcom {
 
-#pragma pack(push, 1)
 // A node as the library passes it: its next pointers, one per level (as many
 // as its level + 1). Its key and value lie right before them (SkipNode).
 struct SkipLinks {
@@ -109,7 +108,6 @@ struct SkipListIterBase {
     SkipLinks* current;           // +0x0c the current node (null: before the first)
     std::uint32_t at_end;         // +0x10 set once the iteration ran past the end
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(SkipNode<KeyValue<std::uint32_t>>) == 0x0c);  // the links right behind the pair
 static_assert(sizeof(void*) != 4 || sizeof(SkipNonTempBase) == 0x78);
 static_assert(sizeof(void*) != 4 || sizeof(SkipListIterBase) == 0x14);

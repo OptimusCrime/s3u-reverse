@@ -60,7 +60,6 @@ struct ThreadWaits {
 
 // CNetThreadBase's own fields (net_thread_base.cpp; in this header so that
 // the derived threads' constructors can declare its constructor).
-#pragma pack(push, 1)
 struct NetThreadBase : framework::CGameThread {
     NetThreadBase();                             // 0x46a000
     ~NetThreadBase() noexcept(false) override;   // 0x46a050; the handle part's slot 0: 0x46a020
@@ -71,11 +70,9 @@ struct NetThreadBase : framework::CGameThread {
     s3re::game::MessageQueue* from_net_queue;  // +0x4c net -> logic messages
     std::uint32_t game_counter;    // +0x50 CConsoleThread +0xb8
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(NetThreadBase, session) == 0x44);
 static_assert(sizeof(void*) != 4 || offsetof(NetThreadBase, game_counter) == 0x50);
 
-#pragma pack(push, 1)
 // CNetThreadBase: +0x44 the session, +0x48 logic -> net messages (+0x24
 // the queue's count), +0x4c net -> logic messages, +0x50 the game counter.
 struct NetThread : NetThreadBase {
@@ -183,7 +180,6 @@ struct NetThread : NetThreadBase {
     void UpdatePlayerPresence();
     // </generated methods>
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, to_net_queue) == 0x48);
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, packets_received) == 0x54);
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, bad_packets) == 0x60);
@@ -223,13 +219,11 @@ static_assert(sizeof(void*) != 4 || offsetof(NetThread, bad_packet_times) == 0xe
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, last_status) == 0xe74);
 static_assert(sizeof(void*) != 4 || offsetof(NetThread, crc_table) == 0xe78);
 
-
 // Net messages as the CNetThread members that take them read them (in
 // this header so that their callers can declare those members):
 // CorrectExecuteTo 0x46d820 (net_thread_correct_execute.cpp), SendToPlayerMask
 // 0x46c6e0 (net_thread_send_mask.cpp), OnLogicCurrentStep 0x46c170
 // (net_thread_tick_message.cpp).
-#pragma pack(push, 1)
 // A player's "max execute to" message.
 struct MaxExecuteToMessage {
     std::uint8_t header[4];
@@ -278,7 +272,6 @@ static_assert(sizeof(PingInfoMessage) == 0x58);
 static_assert(sizeof(MaxExecuteToMessage) == 12 && offsetof(MaxExecuteToMessage, step) == 8);
 static_assert(sizeof(ExecuteToMessage) == 8 && sizeof(NewHostMessage) == 8 && sizeof(CurrentStepMessage) == 8);
 static_assert(sizeof(NetMessageHead) == 12 && sizeof(TickMessage) == 8 && offsetof(TickMessage, value) == 4);
-#pragma pack(pop)
 
 // A packet as the thread puts it together: its messages are copied in as
 // bytes, the checksum (the first dword) is made over the dwords behind it.

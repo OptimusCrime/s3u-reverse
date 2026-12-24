@@ -171,6 +171,19 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-24 (95): structures without packing (64-bit stage 4)
+
+- `#pragma pack(1)` is gone except around about 50 structures that need it in 32-bit too
+  (`docs/64bit_plan.md`, stage 4). The 32-bit direct build is the same instruction for
+  instruction (`compare_builds.py`), and no class of the injected build or its tests
+  changed its layout (`tools/struct_layouts.py`, new).
+- 64-bit: pointers are aligned now. One pair of descriptions would have drifted apart (the
+  plain and the template vector: `length` and `grow`); the CD audio's parameter blocks
+  stay packed, as Windows declares them.
+- Next: the pictures of more situations (buildings, zoom, other resolutions), the ~60
+  functions left of the ordinary C++, then our own network layer (needed for the lobby and
+  LAN in 64-bit and on macOS).
+
 ### 2026-12-24 (94): in-game pictures compared; fast mode in 64-bit
 
 - **`tools/check_screens.py`** (new; input script action `screen LABEL`): pictures of a

@@ -337,7 +337,6 @@ constexpr std::uint32_t kGroupBytes = 0x8000;      // 8 pages per group
 constexpr std::uint32_t kPageBytes = 0x1000;
 constexpr int kPagesPerGroup = 8;
 
-#pragma pack(push, 1)
 struct Header {  // tagHeader
     std::uint32_t entryHi, entryLo, commit;
     std::uint32_t data;    // pHeapData
@@ -357,7 +356,6 @@ struct Region {  // tagRegion
     std::uint32_t groupLo[kGroups];
     Group groups[kGroups];
 };
-#pragma pack(pop)
 
 std::uint32_t Dword(std::uint32_t address) {
     return *reinterpret_cast<const std::uint32_t*>(static_cast<std::uintptr_t>(address));

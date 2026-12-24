@@ -86,10 +86,8 @@ constexpr std::uint8_t kMessageBytes = 8;
 constexpr std::uint32_t kMessageDwords = 2;
 constexpr std::uint32_t kPendingGraceMs = 10000;  // an unacknowledged packet may be this much older
 
-#pragma pack(push, 1)
 // The CNetThread members used here (net_thread_layout.h's NetThread has most
 // of them; +0x198 and +0x308 are not there).
-#pragma pack(pop)
 
 // The element's address through the checked operator[].
 const int* At(watcom::WCValSortedVector<int>& vector, std::uint32_t i) {

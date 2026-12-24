@@ -372,13 +372,11 @@ struct Candidate {
 
 void CompareObjects(test::Context& ctx, const Candidate& candidate, int cases) {
     // The object between guard bytes.
-#pragma pack(push, 1)
     struct GuardedObject {
         std::uint8_t before[8];
         msvc6::ObjectBytes<CAssertmentFailed> object;
         std::uint8_t after[8];
     };
-#pragma pack(pop)
     GuardedObject a, b;
     CAssertmentFailed* const objectA = a.object.get();
     CAssertmentFailed* const objectB = b.object.get();

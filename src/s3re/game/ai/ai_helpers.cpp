@@ -907,13 +907,11 @@ void CompareAi(test::Context& ctx, const AiFunctions& candidate, int cases) {
                 break;
             }
             default: {
-#pragma pack(push, 1)
                 struct GuardedAgent {
                     std::uint8_t before[4];
                     msvc6::ObjectBytes<ai::BlackBoardAgent> agent;  // (and the two bytes after it)
                     std::uint8_t after[4];
                 };
-#pragma pack(pop)
                 static_assert(sizeof(GuardedAgent) == 16);
                 GuardedAgent oa, ob;
                 ctx.rng().Fill(&oa, sizeof(oa));

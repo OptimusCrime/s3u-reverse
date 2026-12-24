@@ -15,8 +15,6 @@
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 using TextRect = gfx::ClipRect;
 static_assert(sizeof(TextRect) == 16);
 
@@ -45,13 +43,11 @@ struct CTextSurface : framework::CObject {
     std::uint32_t GetPitch() const;
     // </generated methods>
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, fonts) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bitmap) == 0x84);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, bits) == 0x88);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, pitch) == 0x8c);
 static_assert(sizeof(void*) != 4 || offsetof(CTextSurface, busy) == 0x90);
-
 
 std::uint8_t* __fastcall CTextSurface_Lock(CTextSurface* self, void* edx);
 void __fastcall CTextSurface_Unlock(CTextSurface* self, void* edx);

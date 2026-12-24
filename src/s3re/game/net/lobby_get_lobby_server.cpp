@@ -121,7 +121,6 @@ constexpr std::uint32_t kResultBuilt = 1;  // flag bits
 constexpr std::uint32_t kTextBuilt = 2;
 
 // The original's frame (F = ESP after its prologue; EBP = F + 0x9c).
-#pragma pack(push, 1)
 struct RequestPlace {
     std::uint8_t unk00[0xc];
     msvc6::ObjectBytes<framework::CLMGeneric> message;
@@ -136,7 +135,6 @@ struct GetLobbyServerFrame {
     std::uint8_t unk54[0x10];
     String text;                                 // +0x64
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || (offsetof(GetLobbyServerFrame, server) == 0x34 && offsetof(GetLobbyServerFrame, text) == 0x64));
 static_assert(sizeof(void*) != 4 || offsetof(GetLobbyServerFrame, request) + offsetof(RequestPlace, message) == 0x40);
 
@@ -150,7 +148,6 @@ void EraseAndFree(Cleanups& c, String* s) {
     c.Pop();
     s->Tidy(1);
 }
-
 
 void RequestServerList(Cleanups& c, LobbySession* session, GetLobbyServerFrame* frame) {
     VectorBase* const servers = session->serverData->Plain();

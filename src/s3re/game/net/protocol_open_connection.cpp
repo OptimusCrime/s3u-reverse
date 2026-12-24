@@ -72,10 +72,8 @@ namespace {
 
 using lobby_protocol::PlayerIndexVector;
 
-#pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
-#pragma pack(pop)
 
 constexpr std::uintptr_t kPlayerIndexAnswer = 0x00606a10;    // CPlayerIndex::Answer(a, b, c, accept, value)
 constexpr std::uintptr_t kPlayerIndexInsertAt = 0x0060a9d0;  // insertAt(index, const CPlayerIndex*)
@@ -86,7 +84,6 @@ constexpr std::uint32_t kAnswerAccept = 1;
 
 using Fn1 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
 using Fn3 = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a, std::uint32_t b, std::uint32_t c);
-
 
 // The index of the player `key` (-1: none), through a probe CPlayerIndex.
 std::int32_t FindPlayer(PlayerIndexVector* players, lobby::SocketAddress* key) {

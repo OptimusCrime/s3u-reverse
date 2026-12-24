@@ -29,8 +29,6 @@ struct CTextButton;
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
-
 // CLogonDialog: name and password for the lobby.
 struct CLogonDialog : ui::CDialog {
     CLogonDialog(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawThread, MenuSharedData* sharedData,
@@ -210,8 +208,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, cancel_button) 
 static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, third_button) == 0x46c);
 static_assert(sizeof(void*) != 4 || offsetof(CCreateGroupDialog, ok_functor) == 0x500);
 static_assert(sizeof(void*) != 4 || sizeof(CCreateGroupDialog) == 0x554);
-
-#pragma pack(pop)
 
 }  // namespace s3re::game
 

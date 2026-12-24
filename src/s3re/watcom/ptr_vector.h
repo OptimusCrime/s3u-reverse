@@ -38,13 +38,19 @@ namespace s3re::watcom {
 
 struct VectorVirtuals;
 
-#pragma pack(push, 1)
 // The fields every Watcom vector has (VectorBase adds the growth step); as
 // it is, a vector of dwords. (A vector of pointers is one too in the original,
 // whose linker folded their functions; PointerVector, watcom/vector_base.h.)
+// The library's own class (value_vector.h) keeps `length` and `grow` together
+// in one derived class: in 64-bit no padding may come between them, hence
+// the 4-byte packing (`data` is aligned by hand).
+#pragma pack(push, 4)
 struct PtrVector {
     std::uintptr_t vtable;
     std::uint32_t unk04;
+#ifdef _WIN64
+    std::uint32_t pad0c;
+#endif
     void* data;  // the element block (null: none)
     std::uint32_t capacity;
     std::int32_t filled;

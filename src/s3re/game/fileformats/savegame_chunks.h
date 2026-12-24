@@ -54,8 +54,6 @@ inline constexpr std::int32_t kVersionPlayerUnk008 = 0x89;
 inline constexpr std::int32_t kVersionNewGameObjective = 0x96;
 inline constexpr std::int32_t kVersionObjectiveTimeout = 0x99;
 
-#pragma pack(push, 1)
-
 // Chunk 0 ("desc"). SaveGame copies the map name with strcpy into a heap
 // buffer it doesn't clear: the bytes after the name's terminating zero are
 // whatever the heap block held before.
@@ -131,11 +129,14 @@ static_assert(offsetof(SaveEventsChunk, records) == 0x10);
 // row, map_size * 24 bytes), 11 (the minimap), 0x18 (the victory
 // conditions), 0x19 (20 player colour indexes), 0x1c (the production
 // statistics).
+#pragma pack(push, 1)
 struct SaveDataChunk : ChunkHeader {
     std::uint8_t data[1];             // +0x08
 };
+#pragma pack(pop)
 static_assert(offsetof(SaveDataChunk, data) == 0x08);
 
+#pragma pack(push, 1)
 struct SaveSectorsChunk : ChunkHeader {             // chunk 4
     std::uint32_t walk_region_high_water;  // +0x08
     std::uint32_t area_high_water;         // +0x0c
@@ -146,6 +147,7 @@ struct SaveSectorsChunk : ChunkHeader {             // chunk 4
     std::uint8_t wide_region_used[8192];   // +0x1118
     std::uint8_t areas[1];                 // +0x3118 (area_high_water + 1) area records
 };
+#pragma pack(pop)
 static_assert(offsetof(SaveSectorsChunk, walk_region_used) == 0x18);
 static_assert(offsetof(SaveSectorsChunk, ids4096_used) == 0x118);
 static_assert(offsetof(SaveSectorsChunk, wide_region_used) == 0x1118);
@@ -161,16 +163,20 @@ static_assert(offsetof(SavePlayerChunk, players) == 0x5c);
 
 // Chunks 7, 8, 9, 13, 14: a table's high-water mark, then its records
 // 0..high water (high water + 1 records).
+#pragma pack(push, 1)
 struct SaveTableChunk : ChunkHeader {
     std::uint32_t high_water;         // +0x08
     std::uint8_t records[1];          // +0x0c
 };
+#pragma pack(pop)
 static_assert(offsetof(SaveTableChunk, records) == 0x0c);
 
+#pragma pack(push, 1)
 struct SaveDiggerTabChunk : ChunkHeader {           // chunk 10
     std::uint8_t digger_footprints[2][31 * 31];  // +0x08
     std::uint8_t site_cache[0x8ceb0];            // +0x78a
 };
+#pragma pack(pop)
 static_assert(offsetof(SaveDiggerTabChunk, site_cache) == 0x78a);
 
 struct SaveActiveSettlersChunk : ChunkHeader {      // chunk 12
@@ -239,12 +245,12 @@ struct SaveSetup1BChunk : ChunkHeader {             // chunk 0x1b, 0x10 bytes
 };
 static_assert(sizeof(SaveSetup1BChunk) == 0x10);
 
+#pragma pack(push, 1)
 struct SaveSetup1EChunk : ChunkHeader {             // chunk 0x1e, 0x0a bytes
     std::uint8_t random_race_amazons;  // +0x08 GameSettings +0xcc
     std::uint8_t goods_objective;      // +0x09 GameSettings +0xcd
 };
-static_assert(sizeof(SaveSetup1EChunk) == 0x0a);
-
 #pragma pack(pop)
+static_assert(sizeof(SaveSetup1EChunk) == 0x0a);
 
 }  // namespace s3re::game::fileformats

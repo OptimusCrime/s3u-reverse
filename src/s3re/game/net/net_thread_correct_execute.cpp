@@ -119,9 +119,7 @@ constexpr std::uint32_t kFindInsert = 3;  // the mode: the insertion index
 constexpr std::uint8_t kMessageExecuteTo = 0x11;
 constexpr std::uint8_t kMessageBytes = 8;
 
-#pragma pack(push, 1)
 // The CNetThread members used here.
-#pragma pack(pop)
 using net::ExecuteToMessage;
 
 #if S3RE_WITH_TESTS

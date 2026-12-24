@@ -9,8 +9,6 @@
 
 namespace s3re::thirdparty {
 
-#pragma pack(push, 1)
-
 struct CDataSource;
 
 // CBmp (vtable 0x65c124) and CAnyBmp (0x65c0dc): real C++ virtual classes
@@ -157,7 +155,5 @@ struct CFileSource : CDataSource {
 };
 static_assert(sizeof(void*) != 4 || sizeof(CFileSource) == 0x20);
 static_assert(sizeof(void*) != 4 || offsetof(CFileSource, file) == 0x18);
-
-#pragma pack(pop)
 
 }  // namespace s3re::thirdparty

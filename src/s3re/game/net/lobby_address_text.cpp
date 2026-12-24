@@ -63,16 +63,12 @@ S3RE_HOOK(0x005ecee0, Lobby_CSocketAddress_GetText, decltype(&Lobby_CSocketAddre
 
 namespace {
 
-#pragma pack(push, 1)
 using lobby::SocketAddress;
-
-#pragma pack(pop)
 
 constexpr std::uintptr_t kResolve = 0x005ed710;     // CSocketAddress::Resolve
 constexpr std::uintptr_t kLtoa = 0x006212f7;         // _ltoa
 constexpr std::uint32_t kLiteralNpos = 0xFFFFFFFFu;
 constexpr std::uint32_t kRadix = 10;
-
 
 void MakeEmpty(String* s, std::uint8_t allocator) {
     s->allocator = allocator;

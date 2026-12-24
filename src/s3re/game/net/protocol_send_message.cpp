@@ -64,10 +64,8 @@ namespace {
 
 using watcom::VectorBase;
 
-#pragma pack(push, 1)
 using lobby_protocol::PlayerIndex;
 using lobby_protocol::LobbyProtocol;
-#pragma pack(pop)
 
 constexpr std::uintptr_t kMessageBlockSize = 0x00601550;       // CLMMessageBlock::GetSize
 constexpr std::uintptr_t kPlayerIndexResize = 0x0060a820;      // bare_resize

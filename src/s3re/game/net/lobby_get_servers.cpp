@@ -113,7 +113,6 @@ void ReadText(Cleanups& c, String* target, const char* text, const std::uint8_t*
 }
 
 // The original's frame (F = return address slot - 0xe4).
-#pragma pack(push, 1)
 struct GetServersFrame {
     std::uint8_t unk00[0x0e];
     std::uint8_t nameTempAllocator;             // +0x0e the name's temporary's
@@ -124,7 +123,6 @@ struct GetServersFrame {
     ServerData pair;                            // +0x3c
     msvc6::ObjectBytes<ServerDataVector> list;  // +0x5c
 };
-#pragma pack(pop)
 static_assert(offsetof(GetServersFrame, nameAllocator) == 0x12);
 static_assert(sizeof(void*) != 4 || (offsetof(GetServersFrame, pair) == 0x3c && offsetof(GetServersFrame, list) == 0x5c));
 

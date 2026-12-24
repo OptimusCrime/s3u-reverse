@@ -164,9 +164,7 @@ namespace {
 
 using msvc6::String;
 
-#pragma pack(push, 1)
 using SetupRect = gfx::ClipRect;
-#pragma pack(pop)
 
 // GameConfig members (ECX = &g_config).
 constexpr std::uintptr_t kConfigByte59 = 0x004122a0;

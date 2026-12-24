@@ -23,8 +23,6 @@ struct CreditsError {
     std::uint8_t unused;
 };
 
-#pragma pack(push, 1)
-
 // A font description; also the element of the font cache (a list at
 // 0x7e8630, g_creditsFontCache) once it owns an HFONT.
 struct TextStyle {
@@ -106,6 +104,7 @@ struct Taktbar {
 
 // cpp::exo::text::_t_Scroller (RTTI; vtable 0x65a8f8): a Taktbar that
 // scrolls the layout; its timer calls Tick.
+#pragma pack(push, 1)
 struct Scroller : Taktbar {
     Scroller(TextLayout* textLayout, std::int32_t interval);  // 0x5a1b70
     void Tick(std::int32_t now) override;                     // slot 0: 0x5a1bb0
@@ -117,6 +116,7 @@ struct Scroller : Taktbar {
     cmy::Timer timer;     // +0x18 (interval at +0x1c)
     std::uint8_t pad26[2];
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(Scroller) == 0x28);
 static_assert(sizeof(void*) != 4 || offsetof(Scroller, timer) == 0x18);
 
@@ -143,8 +143,6 @@ struct CreditsView {
 };
 static_assert(sizeof(void*) != 4 || offsetof(CreditsView, width) == 0x6c);
 static_assert(sizeof(void*) != 4 || offsetof(CreditsView, height) == 0x70);
-
-#pragma pack(pop)
 
 // TextStyle::flags
 inline constexpr std::uint32_t kBold = 1;

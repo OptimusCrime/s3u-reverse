@@ -100,9 +100,7 @@ constexpr std::uint32_t kSkipListProbability = 3;
 constexpr std::uint32_t kSkipListLevels = 8;
 constexpr std::uint8_t kFrameAllocatorByte = 0;  // the original's uninitialized frame byte (see above)
 
-#pragma pack(push, 1)
 // The members of CNetSession the two functions touch.
-#pragma pack(pop)
 
 #if S3RE_WITH_TESTS
 using Member0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);

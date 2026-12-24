@@ -18,7 +18,6 @@ struct SLinkBase {
     SLink* next;  // +0x00
 };
 
-#pragma pack(push, 1)
 // A link with a value of four bytes; as SLink* any link of a list.
 struct SLink : SLinkBase {
     union {
@@ -92,7 +91,6 @@ struct IsvSListIter : WCIterExcept {
     // </generated methods>
 };
 inline IsvSListIter::~IsvSListIter() noexcept(false) {}
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(SLink) == 8);
 static_assert(sizeof(void*) != 4 || (sizeof(IsvListBase) == 0x10 && offsetof(IsvListBase, last) == 8));
 static_assert(sizeof(void*) != 4 || (sizeof(IsvSList) == 0x18 && offsetof(IsvSList, allocator) == 0x10));

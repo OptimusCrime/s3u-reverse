@@ -12,7 +12,6 @@
 
 namespace s3re::game::framework {
 
-#pragma pack(push, 1)
 // DirectX::CLocalPlayer: a player and, at +0x2c, the object a thread waits
 // for until a message came (its handle is the message event's).
 struct CLocalPlayer : CPlayer, CWin32Waitable {
@@ -71,7 +70,6 @@ struct CGameLocalPlayer : CLocalPlayer {
     std::uint8_t sessionLost;  // +0x44 GetMessageCount failed: Clear doesn't ask DirectPlay to destroy the player
     std::uint8_t pad45[3];
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(CGameLocalPlayer) == 0x48);
 static_assert(sizeof(void*) != 4 || offsetof(CLocalPlayer, handle) == 0x34);  // (the CWin32Waitable part is at +0x2c)
 static_assert(sizeof(void*) != 4 || offsetof(CLocalPlayer, messageEvent) == 0x40);

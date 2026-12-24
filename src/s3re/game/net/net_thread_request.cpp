@@ -73,9 +73,7 @@ constexpr std::uint32_t kPendingBytes = sizeof(net::CAnnounceType);  // 0x30
 constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kModeInsert = watcom::FindMode::AfterLast;
 
-#pragma pack(push, 1)
 // The members of CNetThread used here besides net_thread_layout.h's.
-#pragma pack(pop)
 
 using Member3 = std::uint32_t(__fastcall*)(std::uint32_t self, void* edx, std::uint32_t a, std::uint32_t b,
                                            std::uint32_t c);

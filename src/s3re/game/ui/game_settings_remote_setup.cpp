@@ -166,7 +166,6 @@ constexpr std::uint32_t kRandomMapKind = 2;    // chunk 1's kind of a random map
 constexpr std::uint32_t kMaxStartPositions = 20;
 constexpr std::uint32_t kRandomMapSizeBase = 32;
 
-#pragma pack(push, 1)
 // The savegame's chunk 0x1a as RemoteSetup reads it (SaveSetup1AChunk).
 using GameChunk = fileformats::SaveSetup1AChunk;
 

@@ -64,8 +64,6 @@ namespace gfx {
 struct CGraphicsData;
 }  // namespace gfx
 
-#pragma pack(push, 1)
-
 // The statistics part of a player info record (+0x18..+0x44): eleven dwords
 // that savegames copy as a block and the end-of-game screen shows. The
 // simulation counts into +0x24..+0x40 during the game, CLogicThread::
@@ -112,6 +110,7 @@ static_assert(sizeof(void*) != 4 || sizeof(PlayerInfo) == 0x44);
 
 // The configuration read from the registry at startup (g_config;
 // Dirk\DGlobals.cpp). Size not known.
+#pragma pack(push, 1)
 struct GameConfig {
     std::uint8_t serial_unencoded;     // +0x00 the serial was read without its seed (GameConfig::ReadSerial
                                        //       0x40fb40); GameConfig::WriteSerial 0x40ff70 then stores it
@@ -255,6 +254,7 @@ struct GameConfig {
     std::uint32_t GetDisplayHeight() const;
     // </generated methods>
 };
+#pragma pack(pop)
 static_assert(offsetof(GameConfig, serial) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(GameConfig, clan_flag) == 0x24);
 static_assert(sizeof(void*) != 4 || offsetof(GameConfig, directplay) == 0x34);
@@ -335,8 +335,6 @@ struct HitArea {
     std::uint16_t value2;  // +0x8
 };
 static_assert(sizeof(HitArea) == 10);
-
-#pragma pack(pop)
 
 // ------------------------------------------------------------ simulation
 // Simulation tick counter, copied from CLogicThread+0x70 at the end of each
@@ -1028,7 +1026,6 @@ S3RE_GLOBAL(g_paintlibTraceLevel, 0x7e8bb8, std::int32_t);
 S3RE_GLOBAL(g_onexitEnd, 0x7eaac0, std::uintptr_t*);
 S3RE_GLOBAL(g_onexitBegin, 0x7eaac4, std::uintptr_t*);
 
-
 // wip/events-r8 batch: CLogicThread::ProcessEvents (logic/events/).
 // The scroll mode from the game config (GameConfig::Dword78, OnStart
 // 0x53ca52): 0 = scroll by dragging with the right button, 1 = at the
@@ -1531,7 +1528,6 @@ S3RE_CONSTANT(g_crtFloatFormat, 0x7a6ca8, const CrtFloatFormat);
 // _NLG_Destination: the record _NLG_Notify 0x61ef52 fills for debuggers
 // (magic 0x19930520, the target, the frame, the code).
 S3RE_GLOBAL(g_crtNlgDestination, 0x7a5760, std::uint32_t[4]);
-
 
 // wip/host-crt: static data of the MSVC 6 C runtime that the host versions
 // of its functions (msvc6/host_crt_*.cpp) read and write the way the

@@ -99,7 +99,6 @@ namespace {
 struct CGameSettings;  // GameSettings at 0x7a7a18, opaque
 struct CMapFile;       // Dirk::CMapFile, opaque, 0x134 bytes
 
-#pragma pack(push, 1)
 // Watcom WCValVector<int> as WCIntVector_Construct 0x4376b0 builds it
 // (framework_small.cpp); NewGame reads `data` and `count`, the dialog's
 // insert (0x488c5d..0x488d49) increments `entries` and `count` together.
@@ -112,7 +111,6 @@ struct WCIntVector {
     std::uint32_t count;     // +0x14
     std::uint32_t grow;      // +0x18
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, data) == 0x08);
 static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, capacity) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(WCIntVector, count) == 0x14);
@@ -164,7 +162,6 @@ std::uint32_t EnvironmentNumber(const char* name, std::uint32_t fallback) {
 }
 constexpr std::uint32_t kMaxStartPositions = 20;
 
-#pragma pack(push, 1)
 struct RandomMapChunk {  // chunk 5
     std::uint16_t type = 5;
     std::uint16_t subIndex = 0;
@@ -182,7 +179,6 @@ struct MapInfoChunk {  // chunk 1
     std::uint32_t startPositions = 0;
     std::uint32_t unused[4] = {};
 };
-#pragma pack(pop)
 static_assert(sizeof(RandomMapChunk) == 0x18);
 static_assert(sizeof(MapInfoChunk) == 0x20);
 

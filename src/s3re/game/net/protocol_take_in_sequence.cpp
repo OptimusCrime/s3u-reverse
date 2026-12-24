@@ -59,15 +59,11 @@ namespace {
 using lobby_protocol::IdVector;
 using watcom::VectorBase;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 constexpr std::uint32_t kMaxId = 0xFFFFFFFFu;  // UINT_MAX
 constexpr std::int32_t kLineMsgId = 1430;
 constexpr std::uint32_t kSlotFind = 3;  // +0xc: (const T*, mode, int* at)
 
 constexpr std::uintptr_t kRemoveAt = 0x0060b1e0;     // Lobby_DwordVector_RemoveAt_60b1e0
-
 
 // The sorted insert: at = 0, the position from slot 3 when not empty.
 void InsertSorted(IdVector* v, const std::uint32_t* value) {

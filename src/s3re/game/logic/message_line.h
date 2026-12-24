@@ -13,7 +13,6 @@
 
 namespace s3re::game {
 
-#pragma pack(push, 1)
 struct MessageLine {
     msvc6::WString text;       // +0x00
     std::int32_t lifetime;     // +0x10 ticks left (AgeMessages counts it down to 0); the text is drawn only when not 0
@@ -21,7 +20,6 @@ struct MessageLine {
     std::uint8_t dirty;        // +0x18 1 = redraw the line (its rect is cleared)
     std::uint8_t pad19[3];
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(MessageLine) == 0x1c);
 static_assert(sizeof(void*) != 4 || offsetof(MessageLine, lifetime) == 0x10);
 static_assert(sizeof(void*) != 4 || offsetof(MessageLine, dirty) == 0x18);

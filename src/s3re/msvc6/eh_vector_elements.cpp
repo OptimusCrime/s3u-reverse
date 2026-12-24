@@ -34,7 +34,6 @@ namespace s3re::msvc6 {
 
 // One of the computer players' per-player vectors (ai::AiHunterVector,
 // ai::AiCatapultVector: the original merged their functions).
-#pragma pack(push, 1)
 struct EmptyVector {
     std::uint8_t allocator;
     std::uint8_t padding[3];
@@ -42,7 +41,6 @@ struct EmptyVector {
     void* end;
     void* capacity;  // the end of the room
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(EmptyVector) == 16, "the MSVC 6.0 vector layout");
 static_assert(sizeof(EmptyVector) == sizeof(game::ai::AiHunterVector) &&
                   offsetof(EmptyVector, begin) == offsetof(game::ai::AiHunterVector, begin),

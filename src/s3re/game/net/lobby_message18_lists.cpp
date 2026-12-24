@@ -230,7 +230,6 @@ bool BeyondEnd(s3re::game::framework::CLMGeneric* message, std::uint32_t offset)
 // their places there (the vector and string copies take allocator bytes
 // from their addresses), S's allocator byte read where the original reads
 // it.
-#pragma pack(push, 1)
 struct SortedTextsFrame {
     std::uint8_t unk00[0x13];
     std::uint8_t textAllocator;  // +0x13
@@ -255,7 +254,6 @@ struct EntryIdsFrame {
     std::uint8_t unk68[0x60];
     VectorBase list;             // +0xc8
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || (offsetof(SortedTextsFrame, text) == 0x34 && offsetof(SortedTextsFrame, list) == 0x54));
 static_assert(sizeof(void*) != 4 || (offsetof(EntryTextsFrame, text) == 0x54 && offsetof(EntryTextsFrame, list) == 0xc4));
 static_assert(sizeof(void*) != 4 || (offsetof(EntryIdsFrame, text) == 0x58 && offsetof(EntryIdsFrame, list) == 0xc8));

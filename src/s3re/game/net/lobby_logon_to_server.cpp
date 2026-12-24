@@ -96,7 +96,6 @@ constexpr std::uintptr_t kAddressFromText = 0x005eca70;    // Lobby::CSocketAddr
 S3RE_CODE_CONSTANT std::uintptr_t kAddressDestroy = S3RE_CODE(0x00411980, DestroyStringMember14_411980);     // ~CSocketAddress
 constexpr std::uintptr_t kSessionLogon = 0x005c5c10;       // CLobbySession::Logon
 
-
 constexpr std::uint32_t kFlagA = 1;
 constexpr std::uint32_t kFlagLoginArg = 2;
 constexpr std::uint32_t kFlagB = 4;
@@ -110,7 +109,7 @@ struct LogonToServerFrame {
     std::uint8_t unk00[0x1c];
     msvc6::ObjectBytes<SocketAddress> local;  // +0x1c
 };
-static_assert(offsetof(LogonToServerFrame, local) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(LogonToServerFrame, local) == 0x1c);
 
 bool SameText(const String& a, const String& b) {
     const char* const bText = b.ptr != nullptr ? b.ptr : g_stringNullBuffer.get();

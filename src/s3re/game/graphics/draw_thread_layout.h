@@ -12,7 +12,6 @@
 
 namespace s3re::game::gfx {
 
-#pragma pack(push, 1)
 struct CDrawThread : framework::CGameDrawThread {
     CDrawThread();                                            // 0x42c2d0
     void OnStart() override;                                  // slot 4: 0x42c390
@@ -39,7 +38,6 @@ struct CDrawThread : framework::CGameDrawThread {
     void SignalFrameDone();
     // </generated methods>
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, drawer_arg) == 0x54);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, frame_done) == 0x64);
 static_assert(sizeof(void*) != 4 || offsetof(CDrawThread, start_wparam) == 0x6c);

@@ -278,8 +278,10 @@ Moved here from `CLAUDE.md` on 2026-11-24 (a summary stays there).
   `re/structs.md`). Code that carries a tile as a 32-bit byte offset and
   steps it past the map (as the original does) uses `TileOffset` /
   `TileAtOffset`. Other objects (UI classes, CLogicThread, Watcom vectors,
-  ...) get small packed structs with `static_assert`s next to the code or
-  in a shared header. New field knowledge goes into the structs (and
+  ...) get small structs with `static_assert`s next to the code or in a
+  shared header. No `#pragma pack` unless the 32-bit layout needs it (since
+  2026-12-24; mostly file and network records): the original was compiled
+  with natural alignment too, and packing misaligns pointers in 64-bit. New field knowledge goes into the structs (and
   `re/structs.md`), never into new offset constants in `.cpp` files;
   unknown fields are named `unkXXXX`. The only raw helper is `RawAt` in
   `game/raw.h`, for genuinely unstructured bytes, with a comment. Tests use

@@ -69,8 +69,6 @@ inline constexpr std::int32_t kSeekEnd = 2;
 
 inline constexpr std::size_t kCriticalSectionSize = sizeof(void*) == 4 ? 0x18 : 40;  // a CRITICAL_SECTION
 
-#pragma pack(push, 1)
-
 // streambuf (abstract). Real C++ virtual classes: the hooked functions
 // (Host_Streambuf_Sync, ...) call the members. Calls between the members are
 // the original's direct calls (Filebuf::Overflow calls Filebuf::Sync), or
@@ -234,7 +232,6 @@ struct Fstream : Iostream {
     Fstream();                                 // 0x61d1cb
     virtual ~Fstream() noexcept(false);        // 0x61d28c; slot 0: 0x61d261
 };
-#pragma pack(pop)
 
 inline constexpr std::size_t kOstreamIos = 8;    // Ostream and the classes built on it
 inline constexpr std::size_t kIstreamIos = 0xc;  // Istream

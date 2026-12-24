@@ -355,13 +355,11 @@ void CompareCtors(test::Context& ctx, const CtorFunctions& candidate, int cases)
                                   test::AnyFunction(Original_Lobby_CDataError_Construct), test::AnyFunction(Original_Lobby_CSyncError_Construct),
                                   test::AnyFunction(Original_Lobby_CReparseError_Construct)}};
     // The object between guard bytes.
-#pragma pack(push, 1)
     struct GuardedObject {
         std::uint8_t before[8];
         msvc6::ObjectBytes<CException> object;
         std::uint8_t after[8];
     };
-#pragma pack(pop)
     GuardedObject a, b;
     char text[64];
     for (int i = 0; i < cases; ++i) {

@@ -50,7 +50,6 @@ enum class FindMode : std::int32_t {
     AfterLast = 3,  // behind the last equal one: where to insert the element
 };
 
-#pragma pack(push, 1)
 template <typename T>
 struct WCBareVectorBase : WCExcept {
     using Element = T;
@@ -229,7 +228,6 @@ struct WCPtrSortedVector : WCPtrVectorBase<T, WCSortedVectorBase<void*>> {
         return PointedElement<T>::Less(static_cast<T*>(*a), static_cast<T*>(*b));
     }
 };
-#pragma pack(pop)
 
 // A plain vector struct (a hooked function's `this`) as its class.
 template <typename Vector>

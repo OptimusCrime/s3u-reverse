@@ -78,9 +78,6 @@ constexpr std::uint32_t kExecuteStepAt = 6;  // the packet's ExecuteStep (unalig
 constexpr std::uint32_t kFindSlot = 3;
 constexpr auto kFindMode = watcom::FindMode::AfterLast;
 
-#pragma pack(push, 1)
-#pragma pack(pop)
-
 #if S3RE_WITH_TESTS
 std::uint32_t Address(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 #endif  // S3RE_WITH_TESTS
