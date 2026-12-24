@@ -106,7 +106,7 @@ s3re::game::lobby::SocketAddress* __fastcall LobbyRecord_Assign_5ed590(s3re::gam
 namespace s3re::game {
 
 [[noreturn]] void LobbyAssertFailed(const GameText& condition, std::int32_t line);  // lobby_message_handler.cpp
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 namespace {
@@ -141,13 +141,9 @@ void AssertSize(framework::CLMGeneric* message, const SizeCheck& check) {
     }
 }
 
-std::uint8_t LowByte(const msvc6::String* p) {
-    return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 // *result = a copy of `text` (allocator byte: the low byte of result).
 void CopyToResult(String* result, const String* text) {
-    result->allocator = LowByte(result);
+    result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String_Tidy(result, nullptr, 0);
     msvc6::String_AssignSubstr(result, nullptr, text, 0, kStringAll);
 }
@@ -163,7 +159,7 @@ String* TextField(framework::CLMGeneric* self, String* result, const SizeCheck& 
     AssertSize(self, check);
     const char* chars = reinterpret_cast<const char*>(FieldAt(self, offset));
     String text{};
-    text.allocator = LowByte(result);
+    text.allocator = msvc6::AllocatorByteFrom(result);
     msvc6::String_Tidy(&text, nullptr, 0);
     if (chars != nullptr) {
         const std::uint8_t allocator = 0;
@@ -842,7 +838,7 @@ int CompareGetters(test::Context& ctx, const std::vector<Getter>& getters, int r
                     // The allocator byte: the result's own address.
                     same &= S3RE_EXPECT_EQ(ra->allocator, static_cast<std::uint8_t>(oa.eax));
                     String copy = *rb;
-                    copy.allocator = static_cast<std::uint8_t>(copy.allocator - LowByte(rb) + LowByte(ra));
+                    copy.allocator = static_cast<std::uint8_t>(copy.allocator - msvc6::AllocatorByteFrom(rb) + msvc6::AllocatorByteFrom(ra));
                     same &= SameText(ctx, *ra, copy);
                     break;
                 }
@@ -968,7 +964,7 @@ S3RE_HOOK(0x005e2cf0, Lobby_CLMMessage35_GetTexts, decltype(&Lobby_CLMMessage35_
 // Purpose: Reads the list of texts of a lobby message (id 35; the texts
 // after its first dword), probably a list of names.
 s3re::watcom::StringVector* __fastcall Lobby_CLMMessage35_GetTexts(s3re::game::framework::CLMGeneric* self, void* /*edx*/, s3re::watcom::StringVector* result) {
-    std::uint32_t cursor = kTextsCursor;
+    std::int32_t cursor = kTextsCursor;
     self->ReadTextList(result, &cursor);
     return result;
 }
@@ -988,7 +984,7 @@ struct TextListCall {
 TextListCall g_textListCall;
 
 watcom::StringVector* __fastcall WrongTexts(framework::CLMGeneric* self, void*, watcom::StringVector* result) {
-    std::uint32_t cursor = 4;
+    std::int32_t cursor = 4;
     self->ReadTextList(result, &cursor);
     return result;
 }

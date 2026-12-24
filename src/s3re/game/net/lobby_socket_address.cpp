@@ -58,6 +58,7 @@
 #include "game/tables.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
@@ -110,10 +111,6 @@ std::uint8_t LowByte(std::uint32_t value) {
     return static_cast<std::uint8_t>(value);
 }
 
-std::uint8_t LowByte(const void* pointer) {
-    return static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(pointer));
-}
-
 }  // namespace
 
 lobby::CAddress::CAddress() {
@@ -133,14 +130,14 @@ lobby::SocketAddress::SocketAddress(const void* sockaddr) {
     S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
     Lobby_CWinsockLoader_Construct(&family, nullptr);
     std::memcpy(&family, sockaddr, kSockAddrBytes);
-    EmptyHost(&host, LowByte(sockaddr));
+    EmptyHost(&host, msvc6::AllocatorByteFrom(sockaddr));
 }
 
 lobby::SocketAddress::SocketAddress(const SocketAddress& other) : CAddress() {
     S3RE_ORIGINAL_VTABLE(this, kCSocketAddress);
     Lobby_CWinsockLoader_Construct(&family, nullptr);
     std::memcpy(&family, &other.family, kSockAddrBytes);
-    const std::uint8_t allocator = LowByte(&other);
+    const std::uint8_t allocator = msvc6::AllocatorByteFrom(&other);
     msvc6::String_FromSubstr(&host, nullptr, &other.host, 0, g_stringNpos.get(), &allocator);
 }
 
@@ -223,31 +220,27 @@ s3re::game::lobby::GroupRecord* __fastcall Lobby_CGroupEntry_Copy(s3re::game::lo
 
 namespace {
 
-std::uint32_t ReadDwordAt(framework::CLMGeneric* self, std::uint32_t* cursor) {
-    return (self)->ReadDword(reinterpret_cast<std::int32_t*>(cursor));
-}
-
-constexpr std::uint32_t kFirstField = 4;   // after the message header
-constexpr std::uint32_t kSecondField = 8;
-constexpr std::uint32_t kThirdField = 12;
+constexpr std::int32_t kFirstField = 4;   // after the message header
+constexpr std::int32_t kSecondField = 8;
+constexpr std::int32_t kThirdField = 12;
 
 }  // namespace
 
 // Purpose (the four readers): a dword field of a received lobby message.
 std::uint32_t __fastcall Lobby_ReadMessageDword(s3re::game::framework::CLMGeneric* self, void*) {
-    return ReadDwordAt(self, nullptr);
+    return self->ReadDword(nullptr);
 }
 std::uint32_t __fastcall Lobby_ReadMessageDword4(s3re::game::framework::CLMGeneric* self, void*) {
-    std::uint32_t cursor = kFirstField;
-    return ReadDwordAt(self, &cursor);
+    std::int32_t cursor = kFirstField;
+    return self->ReadDword(&cursor);
 }
 std::uint32_t __fastcall Lobby_ReadMessageDword8(s3re::game::framework::CLMGeneric* self, void*) {
-    std::uint32_t cursor = kSecondField;
-    return ReadDwordAt(self, &cursor);
+    std::int32_t cursor = kSecondField;
+    return self->ReadDword(&cursor);
 }
 std::uint32_t __fastcall Lobby_ReadMessageDword12(s3re::game::framework::CLMGeneric* self, void*) {
-    std::uint32_t cursor = kThirdField;
-    return ReadDwordAt(self, &cursor);
+    std::int32_t cursor = kThirdField;
+    return self->ReadDword(&cursor);
 }
 
 // Purpose: Appends a block of bytes with its size in front to a lobby
@@ -270,39 +263,34 @@ void* __fastcall Lobby_ReadGamePlayerStatus(s3re::game::framework::CLMGeneric* s
 
 // Purpose: Compares two lobby image descriptions (their two ids).
 std::uint32_t __fastcall Lobby_CImageDescription_Equal(const void* self, void*, const void* other) {
-    const auto* a = static_cast<const std::uint32_t*>(self);
-    const auto* b = static_cast<const std::uint32_t*>(other);
-    return a[0] == b[0] && a[1] == b[1] ? 1 : 0;
+    const auto* const a = static_cast<const lobby::ImageDescription*>(self);
+    const auto* const b = static_cast<const lobby::ImageDescription*>(other);
+    return a->id == b->id && a->second == b->second ? 1 : 0;
 }
 
 // Purpose: Compares two lobby game-player status records (all six values).
-std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const void* self, void*, const void* other) {
-    const auto* a = static_cast<const std::uint32_t*>(self);
-    const auto* b = static_cast<const std::uint32_t*>(other);
-    for (int k = 0; k < 6; ++k) {
-        if (a[k] != b[k]) {
-            return 0;
-        }
-    }
-    return 1;
+std::uint32_t __fastcall Lobby_CGamePlayerStatus_Equal(const lobby::GamePlayerStatus* self, void*,
+                                                       const lobby::GamePlayerStatus* other) {
+    return self->f00 == other->f00 && self->f04 == other->f04 && self->f08 == other->f08 && self->f0c == other->f0c &&
+                   self->f10 == other->f10 && self->f14 == other->f14
+               ? 1
+               : 0;
 }
 
 // Purpose: Orders lobby game-player status records (by the first value,
 // then the second; the sorted vector of statuses).
-std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const void* self, void*, const void* other) {
-    const auto* a = static_cast<const std::int32_t*>(self);
-    const auto* b = static_cast<const std::int32_t*>(other);
-    if (a[0] != b[0]) {
-        const std::uint32_t upper = static_cast<std::uint32_t>(a[0]) & 0xFFFFFF00u;  // EAX held this->+0
-        return upper | (a[0] < b[0] ? 1u : 0u);
+std::uint32_t __fastcall Lobby_CGamePlayerStatus_Less(const lobby::GamePlayerStatus* self, void*,
+                                                      const lobby::GamePlayerStatus* other) {
+    if (self->f00 != other->f00) {
+        const std::uint32_t upper = self->f00 & 0xFFFFFF00u;  // EAX held this->+0
+        return upper | (static_cast<std::int32_t>(self->f00) < static_cast<std::int32_t>(other->f00) ? 1u : 0u);
     }
-    return a[1] < b[1] ? 1u : 0u;
+    return static_cast<std::int32_t>(self->f04) < static_cast<std::int32_t>(other->f04) ? 1u : 0u;
 }
 
 using ThisFn = void*(__fastcall*)(void*, void*);
 using ReadFn = std::uint32_t(__fastcall*)(framework::CLMGeneric*, void*);
 using BlockFn = std::uint32_t(__fastcall*)(s3re::game::framework::CLMGeneric*, void*, const void*, std::uint32_t);
-using EqualFn = std::uint32_t(__fastcall*)(const void*, void*, const void*);
 
 using AddressFn = decltype(&Lobby_CSocketAddress_Construct);
 S3RE_HOOK(0x005ec9f0, Lobby_CSocketAddress_Construct, AddressFn, Original_Lobby_CSocketAddress_Construct,
@@ -579,8 +567,8 @@ std::uint32_t CallImageEqual(bool o, void* obj, const void* other, std::uint32_t
     if ((a & 5) != 0) {
         p[1] = static_cast<const std::uint32_t*>(obj)[1];
     }
-    return Pick<EqualFn>(o, Original_Lobby_CImageDescription_Equal, &Lobby_CImageDescription_Equal)(obj, nullptr,
-                                                                                                     other);
+    return Pick<decltype(&Lobby_CImageDescription_Equal)>(o, Original_Lobby_CImageDescription_Equal, &Lobby_CImageDescription_Equal)(
+        obj, nullptr, other);
 }
 
 // The status comparisons: the other's six dwords partly copied from the
@@ -595,13 +583,13 @@ void MakeSimilar(const void* obj, const void* other, std::uint32_t a) {
 }
 std::uint32_t CallStatusEqual(bool o, void* obj, const void* other, std::uint32_t a, std::uint32_t) {
     MakeSimilar(obj, other, a);
-    return Pick<EqualFn>(o, Original_Lobby_CGamePlayerStatus_Equal, &Lobby_CGamePlayerStatus_Equal)(obj, nullptr,
-                                                                                                     other);
+    return Pick<decltype(&Lobby_CGamePlayerStatus_Equal)>(o, Original_Lobby_CGamePlayerStatus_Equal, &Lobby_CGamePlayerStatus_Equal)(
+        static_cast<const lobby::GamePlayerStatus*>(obj), nullptr, static_cast<const lobby::GamePlayerStatus*>(other));
 }
 std::uint32_t CallStatusLess(bool o, void* obj, const void* other, std::uint32_t a, std::uint32_t) {
     MakeSimilar(obj, other, a);
-    return Pick<EqualFn>(o, Original_Lobby_CGamePlayerStatus_Less, &Lobby_CGamePlayerStatus_Less)(obj, nullptr,
-                                                                                                   other);
+    return Pick<decltype(&Lobby_CGamePlayerStatus_Less)>(o, Original_Lobby_CGamePlayerStatus_Less, &Lobby_CGamePlayerStatus_Less)(
+        static_cast<const lobby::GamePlayerStatus*>(obj), nullptr, static_cast<const lobby::GamePlayerStatus*>(other));
 }
 
 std::uint32_t CallCopySockAddr(bool o, void* obj, const void*, std::uint32_t, std::uint32_t) {

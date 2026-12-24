@@ -110,10 +110,12 @@ constexpr std::int32_t kSlowWaitMilliseconds = 2000;
 
 #if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
+std::uint32_t& At(void* p, std::int32_t offset) {
+    return *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(p) + offset);
+}
 #endif  // S3RE_WITH_TESTS
 lobby_protocol::LobbyProtocol* Pointer(lobby_protocol::LobbyProtocol* value) { return value; }
 std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
-std::uint32_t& At(void* p, std::int32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
 
 // The catch clauses' filter: a Lobby::CSocketError* (its pointer kept).
 int CatchSocketError(const EXCEPTION_POINTERS* info, void** caught) {
@@ -129,7 +131,7 @@ int CatchSocketError(const EXCEPTION_POINTERS* info, void** caught) {
 // The catch blocks' body: the error reported to the session and deleted,
 // the thread told to quit.
 void ReportSocketError(HelperThread* thread, void* error) {
-    thread->session->ReportConnectionError(reinterpret_cast<game::framework::CException *>(error));
+    thread->session->ReportConnectionError(static_cast<framework::CException*>(error));
     if (error != nullptr) {
         msvc6::DeleteCaughtException(error);
     }
@@ -254,7 +256,7 @@ S3RE_HOOK(0x005c4520, LobbyClient_CHelperThread_OnIdle, decltype(&LobbyClient_CH
 // socket error is reported to the session and ends the thread.
 void __fastcall LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<HelperThread>* self, void* /*edx*/) {
     HelperThread* const thread = framework::ObjectFromQueue(self);
-    std::uint8_t buffer[kFrameBytes];
+    char buffer[kFrameBytes];
     void* error = nullptr;
     __try {
         WaitForSession(thread);
@@ -263,7 +265,7 @@ void __fastcall LobbyClient_CHelperThread_OnIdle(framework::QueueOverrideThis<He
     }
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(thread->lock);
-    ReceiveFramesLocked(thread, &lock, reinterpret_cast<char*>(buffer));
+    ReceiveFramesLocked(thread, &lock, buffer);
     lock.Unlock();
 }
 

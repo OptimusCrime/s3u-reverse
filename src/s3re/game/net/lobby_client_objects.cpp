@@ -66,7 +66,7 @@ void __fastcall LobbyClient_CHelperThread_Destroy(framework::ThreadThis<lobby::H
                                                            void*);  // game/net/lobby_helper_thread_lifetime.cpp
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void*);  // game/framework/win32_thread_destructors.cpp
 void __fastcall Lobby_CLobbyProtocol_AdjustPlayerTimeout(
-    lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, framework::CLMMessageBlock* value);  // game/net/protocol_lifetime.cpp
+    lobby_protocol::LobbyProtocol* self, void* edx, s3re::game::lobby::SocketAddress* key, std::uint32_t timeout);  // game/net/protocol_lifetime.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file,
                                        std::int32_t line);  // game/framework/win32_errors.cpp
 lobby::LobbySession* __fastcall LobbyClient_CLobbySession_Construct(lobby::LobbySession* self,
@@ -88,15 +88,13 @@ using lobby::LobbyClient;
 using lobby::LobbySession;
 using lobby::Player;
 
-using Obj0Fn = std::uint32_t(__fastcall*)(s3re::game::lobby::Player* self, void* edx);
-
 s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGetLobbyServerList_Construct(s3re::game::framework::CLMGeneric* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::HelperThread>* self, void* edx, std::uint32_t flags);
-void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, s3re::game::framework::CLMMessageBlock* message);
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
+lobby::HelperThread* __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::HelperThread>* self, void* edx, std::uint32_t flags);
+void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* edx, std::uint32_t timeout);
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* edx);
 lobby::Player* __fastcall LobbyClient_CPlayer_ConstructWithId(s3re::game::lobby::Player* self, void* edx, std::uint32_t id);
 std::uint32_t __fastcall LobbyClient_CGroup_InsertVector9c(lobby::Group* self, void* edx, lobby::Player* value);
-std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* edx, const s3re::game::lobby::ChatMessage* other);
 void __fastcall LobbyClient_CLobbyClient_NewSession(lobby::LobbyClient* self, void* edx);
 
 namespace {
@@ -108,7 +106,7 @@ constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;        // Win32::CThread::
 constexpr std::uintptr_t kLockConstruct = 0x0060da00;        // Win32::CLock::CLock(section)
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;          // Win32::CLock::~CLock
 constexpr std::uintptr_t kIsConnectionLost = 0x005cb7d0;
-constexpr std::uintptr_t kConnectionSend = 0x006091c0;       // the server connection's send (not identified)
+constexpr std::uintptr_t kConnectionSend = 0x006091c0;       // CLobbyProtocol::AdjustPlayerTimeout
 constexpr std::uintptr_t kAddressConstruct = 0x005ec9f0;     // Lobby::CAddress (a, b)
 constexpr std::uintptr_t kVectorInsertAt = 0x005e04e0;       // the vector's insert-at (index, value)
 constexpr std::uint32_t kSlotFindWithIndex = 3;
@@ -123,10 +121,12 @@ constexpr std::uint32_t kNewSessionLine = 2730;
 constexpr std::uint32_t kSlotDeletingDestructor = 1;
 constexpr std::uint32_t kDeleteFlag = 1;
 
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-lobby::ChatMessage* Pointer(std::uint32_t value) { return reinterpret_cast<lobby::ChatMessage*>(value); }
-std::uint8_t* Bytes(void* p) { return static_cast<std::uint8_t*>(p); }
-std::uint32_t& At(void* p, std::uint32_t offset) { return *reinterpret_cast<std::uint32_t*>(Bytes(p) + offset); }
+std::uint32_t& At(void* p, std::uint32_t offset) {
+    return *reinterpret_cast<std::uint32_t*>(static_cast<std::uint8_t*>(p) + offset);
+}
+#endif  // S3RE_WITH_TESTS
 
 void EmptyString(msvc6::String& s, std::uint8_t allocator) {
     s.allocator = allocator;
@@ -139,7 +139,7 @@ void EmptyString(msvc6::String& s, std::uint8_t allocator) {
 // (strings destroyed when it throws), +0x50. (The original stores the vtable
 // last; the real class's constructor stores it first, docs/
 // virtual_classes_plan.md.)
-std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocator) {
+void BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocator) {
     player->id = id;
     player->clan = 0;
     EmptyString(player->name, allocator);
@@ -153,7 +153,6 @@ std::uint32_t BuildPlayer(Player* player, std::uint32_t id, std::uint8_t allocat
         }
     }
     player->unk50 = 0;
-    return Word(player);
 }
 
 // new CLobbySession, freed when its constructor throws.
@@ -188,14 +187,13 @@ lobby::CLMGetLobbyServerList::CLMGetLobbyServerList() : CLMGeneric(kGetLobbyServ
     S3RE_ORIGINAL_VTABLE(this, kCLMGetLobbyServerList);
 }
 
-using Obj1Fn = decltype(&LobbyClient_CHelperThread_DeletingDestructor);
-S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, Obj1Fn,
+S3RE_HOOK(0x005e1690, LobbyClient_CHelperThread_DeletingDestructor, decltype(&LobbyClient_CHelperThread_DeletingDestructor),
           Original_LobbyClient_CHelperThread_DeletingDestructor, LobbyClient_CHelperThread_DeletingDestructor);
 
 // Purpose: deletes the lobby client's helper thread object (called through
 // its thread base).
-std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::HelperThread>* self, void* /*edx*/,
-                                                                     std::uint32_t flags) {
+lobby::HelperThread* __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework::ThreadThis<lobby::HelperThread>* self, void* /*edx*/,
+                                                                             std::uint32_t flags) {
     lobby::HelperThread* const object = framework::ObjectFromThread(self);
     S3RE_CALL(kHelperThreadDestroy, LobbyClient_CHelperThread_Destroy)(self, nullptr);
     S3RE_CALL(kMember44Destroy, Win32_CObject_Destroy)(framework::QueueOverridePlace(object), nullptr);
@@ -203,15 +201,15 @@ std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(framework:
     if ((flags & kDeleteFlag) != 0) {
         msvc6::GameOperatorDelete(object);
     }
-    return Word(object);
+    return object;
 }
 
 S3RE_HOOK(0x005cba60, LobbyClient_CLobbySession_SendLocked,decltype(&LobbyClient_CLobbySession_SendLocked), Original_LobbyClient_CLobbySession_SendLocked,
           LobbyClient_CLobbySession_SendLocked);
 
-// Purpose: sends a message to the lobby server, unless the connection is
-// lost (CLobbyClient::Forward_5cba60 0x5dd730).
-void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, s3re::game::framework::CLMMessageBlock* message) {
+// Purpose: changes the connection timeout of the lobby server (the lobby
+// manager sets 60 seconds or 10 minutes), unless the connection is lost (CLobbyClient::Forward_5cba60 0x5dd730).
+void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* self, void* /*edx*/, std::uint32_t timeout) {
     LobbySession* const session = self;
     framework::CLock lock{};  // Win32::CLock (one dword)
     lock.Lock(session->lock);
@@ -220,7 +218,7 @@ void __fastcall LobbyClient_CLobbySession_SendLocked(game::lobby::LobbySession* 
                 self->IsConnectionLost()) == 0) {
             S3RE_CALL(kConnectionSend, Lobby_CLobbyProtocol_AdjustPlayerTimeout)(
                 session->connection, nullptr, session->server,
-                message);
+                timeout);
         }
     } __finally {
         if (AbnormalTermination()) {
@@ -234,9 +232,9 @@ S3RE_HOOK(0x005d9e20, LobbyClient_CPlayer_Construct, decltype(&LobbyClient_CPlay
           LobbyClient_CPlayer_Construct);
 
 // Purpose: constructor of an empty lobby player record.
-std::uint32_t __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* /*edx*/) {
+s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_Construct(s3re::game::lobby::Player* self, void* /*edx*/) {
     msvc6::ConstructKeepingVtableWordOnThrow(self, [self] { ::new (self) Player(); });
-    return Word(self);
+    return self;
 }
 
 lobby::Player::Player() {
@@ -278,9 +276,9 @@ S3RE_HOOK(0x005dc460, LobbyClient_CChatMessage_Equal, decltype(&LobbyClient_CCha
 
 // Purpose: whether two lobby chat messages are the same (sender, kind and
 // text).
-std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall LobbyClient_CChatMessage_Equal(lobby::ChatMessage* self, void* /*edx*/, const s3re::game::lobby::ChatMessage* other) {
     const auto* const a = self;
-    const auto* const b = Pointer(other);
+    const auto* const b = other;
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
         return 0;
     }
@@ -333,6 +331,9 @@ constexpr std::uint32_t kWorldBytes = 0x800;
 constexpr std::uint32_t kObjectAt = 0x40;
 constexpr std::uint32_t kOtherAt = 0x400;
 constexpr std::uint32_t kVtableAt = 0x700;
+
+using Obj0Fn = std::uint32_t(__fastcall*)(void* self, void* edx);
+using Obj1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t arg);
 
 enum : int { kServerList, kHelperDelete, kSendLocked, kPlayer, kPlayerId, kInsert9c, kChatEqual, kNewSession, kOps };
 
@@ -449,9 +450,9 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
         // (the real one throws); ECX (a text address) left out below.
         stubs.Install<1, kThrowOutOfMemory>(r0);
         if (op == kServerList || op == kPlayer || op == kNewSession) {
-            run.eax = reinterpret_cast<Obj0Fn>(fn)(static_cast<s3re::game::lobby::Player*>(self), nullptr);  // no stack arguments
+            run.eax = reinterpret_cast<Obj0Fn>(fn)(self, nullptr);  // no stack arguments
         } else {
-            run.eax = reinterpret_cast<Obj1Fn>(fn)(test::AnyPointer(self), nullptr, arg);
+            run.eax = reinterpret_cast<Obj1Fn>(fn)(self, nullptr, arg);
         }
         run.calls = stubs.Take();
     }
@@ -471,7 +472,7 @@ Run RunOne(void* fn, int op, const std::vector<std::uint8_t>& start, const Input
     if (op == kNewSession) {
         const std::uint32_t session = At(object, 4);
         if (session != 0 && session - Word(base) >= kWorldBytes) {
-            msvc6::GameOperatorDelete(Pointer(session));  // the stub constructor left it uninitialized
+            msvc6::GameOperatorDelete(reinterpret_cast<void*>(session));  // the stub constructor left it uninitialized
             At(object, 4) = 1;
         }
     }
@@ -551,8 +552,7 @@ void Compare(test::Context& ctx, const Op* ops, int cases, int onlyOp = -1) {
 #define S3RE_OP(fn) {#fn, reinterpret_cast<void*>(Original_##fn), reinterpret_cast<void*>(&fn)}
 
 // Wrong: the texts compared without the length check.
-std::uint32_t __fastcall WrongChatEqual(lobby::ChatMessage* a, void* /*edx*/, std::uint32_t other) {
-    const auto* const b = Pointer(other);
+std::uint32_t __fastcall WrongChatEqual(lobby::ChatMessage* a, void* /*edx*/, const lobby::ChatMessage* b) {
     if (a->unk04 != b->unk04 || a->unk08 != b->unk08) {
         return 0;
     }

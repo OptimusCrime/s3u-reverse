@@ -135,7 +135,6 @@ struct String;
 
 namespace s3re::watcom {
 struct IsvSList;
-struct SListObject;
 template <typename Value>
 struct SkipListDict;
 struct SkipNonTempBase;
@@ -338,7 +337,7 @@ std::uint32_t __fastcall VectorDestructor_5bdbd0(s3re::watcom::VectorBase* self,
 std::uint32_t __fastcall ElementVectorDestructor_5dd760(s3re::watcom::VectorBase* self, void*);  // 0x5dd760 watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5dd8a0(s3re::watcom::VectorBase* self, void*);  // 0x5dd8a0 watcom/vectors_lobby.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5dd9c0(s3re::watcom::VectorBase* self, void*);  // 0x5dd9c0 watcom/vectors_lobby.cpp
-std::uint32_t __fastcall SListDestructor_5ddaf0(s3re::watcom::SListObject* self, void*);  // 0x5ddaf0 watcom/slist_destructors.cpp
+std::uint32_t __fastcall SListDestructor_5ddaf0(s3re::watcom::IsvSList* self, void*);  // 0x5ddaf0 watcom/slist_destructors.cpp
 std::uint32_t __fastcall SListDestructor_5ddd70(s3re::watcom::IsvSList* self, void*);  // 0x5ddd70 watcom/slist_destructors.cpp
 std::uint32_t __fastcall ElementVectorDestructor_5ddba0(s3re::watcom::VectorBase* self, void*);  // 0x5ddba0 watcom/vectors_lobby.cpp
 std::uint32_t __fastcall VectorDestructor_5f3de0(s3re::watcom::VectorBase* self, void*);  // 0x5f3de0 watcom/vectors_lobby.cpp

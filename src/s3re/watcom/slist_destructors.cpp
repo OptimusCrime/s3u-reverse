@@ -61,9 +61,6 @@ std::uint32_t __fastcall WCIsvSListBase_ClearAndDestroy(IsvSList* self, void* ed
 
 namespace vt = game::vtables;
 
-// The lobby session's constructor (game/net/lobby_session_construct.cpp)
-// declares 0x5ddaf0 with this name for its plain queue.
-struct SListObject;
 namespace framework = game::framework;
 namespace lobby = game::lobby;
 namespace ui = game::ui;
@@ -131,8 +128,8 @@ std::uint32_t __fastcall SListDestructor_5b7d90(IsvSList* self, void*) {
 std::uint32_t __fastcall SListDestructor_5b7e50(IsvSList* self, void*) {
     return DestroyValueList<WCValSList<framework::CPalette*>>(self);
 }
-std::uint32_t __fastcall SListDestructor_5ddaf0(SListObject* self, void*) {
-    return DestroyValueList<WCQueue<lobby::StatusMessage>>(reinterpret_cast<IsvSList*>(self));
+std::uint32_t __fastcall SListDestructor_5ddaf0(IsvSList* self, void*) {
+    return DestroyValueList<WCQueue<lobby::StatusMessage>>(self);
 }
 std::uint32_t __fastcall SListDestructor_5ddd70(IsvSList* self, void*) {
     return DestroyValueList<WCValSList<lobby::StatusMessage>>(self);

@@ -88,7 +88,7 @@ constexpr std::uintptr_t kImageInit = 0x005ebfb0;             // Lobby::Init_5eb
 constexpr std::uintptr_t kStringVectorCopy = 0x0040a380;       // its base copy
 constexpr std::uintptr_t kStringVectorInsertAt = 0x004148a0;   // WCValOrderedVector<String>::insertAt
 
-constexpr std::uint32_t kFirstField = 4;  // the cursor's start (after the message header's id)
+constexpr std::int32_t kFirstField = 4;  // the cursor's start (after the message header's id)
 
 using lobby::ImageDescription;
 using lobby::ImageVector;
@@ -97,15 +97,6 @@ using TextVector = watcom::WCValOrderedVector<String>;
 
 std::uint32_t Word(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-std::uint32_t ReadDword(framework::CLMGeneric* message, std::uint32_t* cursor) {
-    return (message)->ReadDword(reinterpret_cast<std::int32_t*>(cursor));
-}
-
-String* ReadString(framework::CLMGeneric* message, String* result, std::uint32_t* cursor) {
-    return (message)
-                 ->ReadString(result, reinterpret_cast<std::int32_t*>(cursor));
 }
 
 // erase(0, npos) out of line, then _Tidy(true) inlined.
@@ -163,16 +154,16 @@ VectorBase* __fastcall Lobby_CLMImageList_GetImageList(s3re::game::framework::CL
     String temp;
     bool tempLive = false;
     bool resultBegun = false;
-    std::uint32_t cursor = kFirstField;
+    std::int32_t cursor = kFirstField;
     S3RE_CALL(kImageInit, Lobby_Init_5ebfb0)(&image, nullptr);
     framework::UndoOnUnwind(
         [&] {
-            const auto count = static_cast<std::int32_t>(ReadDword(self, &cursor));
+            const auto count = static_cast<std::int32_t>(self->ReadDword(&cursor));
             for (std::int32_t i = count; i > 0; --i) {
-                image.id = ReadDword(self, &cursor);
-                image.second = ReadDword(self, &cursor);
+                image.id = self->ReadDword(&cursor);
+                image.second = self->ReadDword(&cursor);
                 tempLive = true;
-                const String* read = ReadString(self, &temp, &cursor);
+                const String* read = self->ReadString(&temp, &cursor);
                 msvc6::String_AssignSubstr(&image.name, nullptr, read, 0, msvc6::detail::Npos());
                 tempLive = false;
                 DestroyWithCall(&temp);
@@ -207,16 +198,16 @@ VectorBase* __fastcall Lobby_CLMTextList_GetTextList(s3re::game::framework::CLMG
     bool resultBegun = false;
     framework::UndoOnUnwind(
         [&] {
-            std::uint32_t cursor = kFirstField;
+            std::int32_t cursor = kFirstField;
             tempLive = true;
             const String* first = S3RE_CALL(kGetText, Lobby_CLMMessage21_GetText)(self, nullptr, &temp);
             cursor += first->len + 1;
             tempLive = false;
             DestroyWithCall(&temp);
-            const auto count = static_cast<std::int32_t>(ReadDword(self, &cursor));
+            const auto count = static_cast<std::int32_t>(self->ReadDword(&cursor));
             for (std::int32_t i = count; i > 0; --i) {
                 tempLive = true;
-                const String* read = ReadString(self, &temp, &cursor);
+                const String* read = self->ReadString(&temp, &cursor);
                 S3RE_CALL(kStringVectorInsertAt, watcom::StringVector_InsertAt)(
                     list.Plain(), nullptr, static_cast<std::int32_t>(list.length), read);
                 tempLive = false;

@@ -77,11 +77,13 @@ namespace s3re::game {
 namespace s3re::watcom {
 std::uint32_t __fastcall GamePlayerStatusIndex(::s3re::watcom::VectorBase* self, void*,
                                                std::int32_t index);  // watcom/vector_insert.cpp
+std::uint32_t __fastcall GamePlayerStatusResize(::s3re::watcom::VectorBase* self, void*, std::uint32_t n);      // watcom/vector_insert.cpp
+std::uint32_t __fastcall GamePlayerStatusBareResize(::s3re::watcom::VectorBase* self, void*, std::uint32_t n);  // watcom/vector_insert.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
 
-std::uint32_t __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
+s3re::game::framework::CLMGeneric* __fastcall Lobby_CLMGeneric_Construct(s3re::game::framework::CLMGeneric* self, void* edx, std::uint32_t id);
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void* edx);
 
 using lobby::GroupRecord;
@@ -392,14 +394,14 @@ const GamePlayerStatus& PlayerAt(const VectorBase* players, std::uint32_t index)
 }
 
 std::uint32_t CalledIndex(VectorBase* players, std::uint32_t i) {
-    using Fn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
     return S3RE_CALL(kPlayerStatusIndex, watcom::GamePlayerStatusIndex)(players, nullptr, i);
 }
 
-std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, std::uintptr_t resize) {
-    using Fn = std::uint32_t(__fastcall*)(VectorBase*, void*, std::uint32_t);
+// (the original's two inlined copies call different resizes)
+using ResizeFn = decltype(&watcom::GamePlayerStatusResize);
+std::uint32_t InlinedIndex(VectorBase* players, std::uint32_t i, ResizeFn resize) {
     return watcom::CheckedIndex(players, static_cast<std::int32_t>(i),
-                                [&] { return reinterpret_cast<Fn>(resize)(players, nullptr, 1); });
+                                [&] { return resize(players, nullptr, 1); });
 }
 
 }  // namespace
@@ -428,13 +430,13 @@ lobby::CLMGameStatus::CLMGameStatus(std::uint32_t a, const String* text, VectorB
         AppendDword(this, PlayerAt(players, at).f14);
         at = CalledIndex(players, i);
         AppendDword(this, PlayerAt(players, at).f04);
-        at = InlinedIndex(players, i, kPlayerStatusResize);
+        at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusResize, watcom::GamePlayerStatusResize));
         AppendDword(this, PlayerAt(players, at).f0c);
-        at = InlinedIndex(players, i, kPlayerStatusResize);
+        at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusResize, watcom::GamePlayerStatusResize));
         AppendDword(this, PlayerAt(players, at).f10);
-        at = InlinedIndex(players, i, kPlayerStatusBareResize);
+        at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusBareResize, watcom::GamePlayerStatusBareResize));
         AppendDword(this, PlayerAt(players, at).f00);
-        at = InlinedIndex(players, i, kPlayerStatusBareResize);
+        at = InlinedIndex(players, i, S3RE_CALL(kPlayerStatusBareResize, watcom::GamePlayerStatusBareResize));
         AppendDword(this, PlayerAt(players, at).f08);
     }
 }

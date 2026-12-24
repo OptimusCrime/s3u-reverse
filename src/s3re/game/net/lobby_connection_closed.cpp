@@ -82,9 +82,9 @@ std::uint32_t __fastcall Lobby_HasField4_5da3a0(s3re::game::framework::LobbyIdOb
 std::uint32_t __fastcall Folded_GetMember4(void* self, void*);  // game/framework/folded_getters.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-s3re::game::lobby::StatusMessageNode* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageNode* self, void*,
+s3re::game::lobby::StatusMessageLink* __fastcall StatusLink_Construct(s3re::game::lobby::StatusMessageLink* self, void*,
                                               const s3re::game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
-s3re::game::lobby::StatusMessageNode* __fastcall StatusList_NewLink(s3re::game::framework::PtrSList* self, void*,
+SLink* __fastcall StatusList_NewLink(WCValSList<s3re::game::lobby::StatusMessage>* self, void*,
                                             const s3re::game::lobby::StatusMessage* value);  // watcom/lobby_containers.cpp
 }  // namespace s3re::watcom
 
@@ -151,7 +151,7 @@ enum Stage : int {
 };
 
 struct Frame {
-    lobby::StatusMessageNode* mem = nullptr;  // [esp+10] / [esp+14]: the link block
+    lobby::StatusMessageLink* mem = nullptr;  // [esp+10] / [esp+14]: the link block
     msvc6::String text;
     lobby::StatusMessage status;
     msvc6::ObjectBytes<lobby::Player> player;
@@ -163,14 +163,14 @@ struct Frame {
 // The inlined new link: the list's allocator or operator new(16); the link
 // constructed (EH state `linkStage`) and appended. Without a block only the
 // error hook.
-bool AppendInline(Frame& f, framework::PtrSList* list, const lobby::StatusMessage* message, int linkStage) {
+bool AppendInline(Frame& f, lobby::StatusMessageQueue* list, const lobby::StatusMessage* message, int linkStage) {
     void* block;
     if (list->allocator != nullptr) {
         block = list->allocator(kLinkBytes);
     } else {
         block = msvc6::GameOperatorNew(kLinkBytes);
     }
-    auto* const mem = static_cast<lobby::StatusMessageNode*>(block);
+    auto* const mem = static_cast<lobby::StatusMessageLink*>(block);
     f.mem = mem;
     if (mem == nullptr) {
         watcom::ErrorHook(list);
@@ -179,7 +179,7 @@ bool AppendInline(Frame& f, framework::PtrSList* list, const lobby::StatusMessag
     f.stage = linkStage;
     S3RE_CALL(kStatusLinkConstruct, watcom::StatusLink_Construct)(mem, nullptr, message);
     f.stage = kPlayer;
-    auto* const link = reinterpret_cast<watcom::SLink*>(mem);  // (its next is a link's)
+    auto* const link = static_cast<watcom::SLink*>(block);
     list->Insert(link);
     list->last = link;
     return true;
@@ -189,16 +189,15 @@ void ServerClosed(Frame& f, LobbySession* session, std::uint32_t byLocal, std::u
     if (static_cast<std::uint8_t>(byLocal) == 0) {
         session->Logout();
     }
-    framework::PtrSList* const list = &session->statusList;
+    lobby::StatusMessageQueue* const list = session->statusList.get();
     if (reason != 0) {
         const lobby::StatusMessage* const message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
             &f.status, nullptr, kServerCategory, reason == 1 ? 2 : 5, 0);
-        lobby::StatusMessageNode* const link =
+        watcom::SLink* const link =
             S3RE_CALL(kStatusNewLink, watcom::StatusList_NewLink)(list, nullptr, message);
         if (link != nullptr) {
-            auto* const added = reinterpret_cast<watcom::SLink*>(link);  // (its next is a link's)
-            list->Insert(added);
-            list->last = added;
+            list->Insert(link);
+            list->last = link;
         } else {
             watcom::ErrorHook(list);
         }
@@ -248,7 +247,7 @@ void ChatClosed(Frame& f, LobbySession* session, lobby::SocketAddress* address, 
         f.chat->Destroy();
         return;
     }
-    framework::PtrSList* const list = &session->statusList;
+    lobby::StatusMessageQueue* const list = session->statusList.get();
     const lobby::StatusMessage* const message = S3RE_CALL(kStatusConstruct, LobbyClient_CStatusMessage_Construct)(
         &f.status, nullptr, kChatCategory, reason == 0 ? 0 : 2,
         f.player->GetId());
@@ -476,7 +475,7 @@ void Compare(test::Context& ctx, ConnectionClosedFn original, ConnectionClosedFn
         chats->length = rng.Chance(1, 4) ? 0 : 1 + rng.Below(kElements);
         const std::uint32_t allocator =
             rng.Chance(1, 2) ? 0 : static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&TestAllocator));
-        std::memcpy(&session->statusList.allocator, &allocator, 4);
+        std::memcpy(&session->statusList->allocator, &allocator, 4);
         s3re::game::lobby::SocketAddress* const address =
             rng.Chance(1, 2) ? session->server : test::AnyPointer(rng.Next32());
         const std::uint32_t byLocal = rng.Chance(1, 2) ? (rng.Next32() & ~0xFFu) : rng.Next32();

@@ -14,6 +14,17 @@ namespace s3re::game::lobby {
 struct SocketAddress;
 
 #pragma pack(push, 1)
+// What gethostbyname returns (wsock32.dll's hostent; the lobby loads its
+// functions itself, lobby_winsock.cpp).
+struct HostEnt {
+    char* name;             // +0x00
+    char** aliases;         // +0x04
+    std::int16_t addressType;  // +0x08
+    std::int16_t length;    // +0x0a of one address
+    char** addresses;       // +0x0c
+};
+static_assert(sizeof(HostEnt) == 0x10);
+
 // Lobby::CAddress (vtable 0x65d388): a network address of the lobby's
 // protocol. Its only slot is pure; CSocketAddress is the only class below it,
 // so the slot takes that class.

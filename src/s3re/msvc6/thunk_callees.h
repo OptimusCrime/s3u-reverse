@@ -209,7 +209,7 @@ s3re::game::framework::CDirectXApplication* __fastcall DirectX_CApplication_Dele
 void __fastcall LobbyClient_CHelperThread_OnStart(s3re::game::framework::ThreadOverrideThis<s3re::game::lobby::HelperThread>* self, void*);  // 0x5c44f0 game/net/lobby_helper_thread.cpp
 std::uint32_t __fastcall LobbyClient_CHelperThread_Main(s3re::game::framework::ThreadOverrideThis<s3re::game::lobby::HelperThread>* self, void*);  // 0x5c4510 game/net/lobby_helper_thread.cpp
 void __cdecl NoOp();  // 0x59f200 game/ai/ai_constant_slots.cpp
-std::uint32_t __fastcall LobbyClient_CHelperThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::lobby::HelperThread>* self, void*, std::uint32_t flags);  // 0x5e1690 game/net/lobby_client_objects.cpp
+s3re::game::lobby::HelperThread* __fastcall LobbyClient_CHelperThread_DeletingDestructor(s3re::game::framework::ThreadThis<s3re::game::lobby::HelperThread>* self, void*, std::uint32_t flags);  // 0x5e1690 game/net/lobby_client_objects.cpp
 void __fastcall LobbyClient_CHelperThread_OnIdle(s3re::game::framework::QueueOverrideThis<s3re::game::lobby::HelperThread>* self, void*);  // 0x5c4520 game/net/lobby_helper_thread_lifetime.cpp
 void __cdecl Hooked_DebugLog(const char*, ...);  // 0x428720 debug_log.cpp
 void __fastcall Win32_CApplication_HandleUnhandledException(s3re::game::framework::ThreadOverrideThis<s3re::game::framework::CApplication>*, void*, std::uint32_t kind, void* exception);  // 0x60f010 game/framework/win32_unhandled.cpp

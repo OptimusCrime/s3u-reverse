@@ -69,14 +69,12 @@ struct StatusMessage {
 };
 static_assert(sizeof(StatusMessage) == 0x0c);
 
-// A node of the Watcom singly linked value list that holds status messages
-// (WCValSList; built by 0x5e0c80, constructor 0x5e1190): the link, then
-// the value.
-struct StatusMessageNode {
-    std::uint32_t next;  // +0x00
-    StatusMessage value;        // +0x04
-};
-static_assert(sizeof(StatusMessageNode) == 0x10);
+// The session's queue of them (vtable 0x65d0d0) and one of its links
+// (WCNIsvSLink<CStatusMessage>: built by 0x5e0c80, constructor 0x5e1190).
+using StatusMessageQueue = watcom::WCQueue<StatusMessage>;
+using StatusMessageLink = watcom::ValueLink<StatusMessage>;
+static_assert(sizeof(StatusMessageQueue) == 0x18);
+static_assert(sizeof(StatusMessageLink) == 0x10 && offsetof(StatusMessageLink, value) == 4);
 
 
 // A group record (CGroupInfo; CGroupEntry adds +0x40, +0x44), as far as the
@@ -115,7 +113,7 @@ struct Player {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::lobby::Player* Assign(const s3re::game::lobby::Player* other);
-    std::uint32_t Construct();
+    s3re::game::lobby::Player* Construct();
     s3re::game::lobby::Player* ConstructWithId(std::uint32_t id);
     s3re::game::lobby::Player* Copy(const s3re::game::lobby::Player* other);
     void Destroy();
@@ -326,7 +324,7 @@ struct ChatMessage {
     s3re::game::lobby::ChatMessage* Construct();
     s3re::game::lobby::ChatMessage* ConstructFull(std::uint32_t unk04, std::uint32_t unk08, const s3re::msvc6::String* text, std::uint32_t unk1c);
     void Destroy();
-    std::uint32_t Equal(std::uint32_t other);
+    std::uint32_t Equal(const s3re::game::lobby::ChatMessage* other);
     std::uint32_t GetUnk1c();
     // </generated methods>
 };
@@ -366,7 +364,7 @@ struct PrivateChat {
     s3re::game::lobby::PrivateChat* ConstructWithId(std::uint32_t id);
     s3re::game::lobby::PrivateChat* Copy(const s3re::game::lobby::PrivateChat* other);
     void Destroy();
-    std::uint32_t Equal(std::uint32_t other);
+    std::uint32_t Equal(const s3re::game::lobby::PrivateChat* other);
     s3re::game::lobby::SocketAddress** GetAddress();
     s3re::game::lobby::Player* GetPartner();
     std::uint32_t IsFlag174();
@@ -507,9 +505,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     PrivateChatVector privateChats;  // +0x138 WCValOrderedVector<CPrivateChat> (its slot 3 finds by key)
     ChatMessageVector chatMessages;  // +0x154 WCValOrderedVector<CChatMessage>
     watcom::IntVector ignoredPlayers;  // +0x170 WCValSortedVector<unsigned int>: ids of ignored players (IgnorePlayer 0x5c8630)
-    framework::PtrSList statusList;  // +0x18c WCQueue<CStatusMessage, WCValSList<..>> (vtable 0x65d0d0;
-                                    //        +4..+0xc the list base 0x5de110, +8 its last link;
-                                    //        +0x10/+0x14 0; the constructor 0x5c4930)
+    msvc6::ObjectBytes<StatusMessageQueue> statusList;  // +0x18c (the constructor 0x5c4930)
     std::uint32_t textId;           // +0x1a4 the id GetTextMessage asked for (-1: none)
     msvc6::String text;             // +0x1a8 its text ("" until it arrived)
     msvc6::ObjectBytes<TextVector> textArguments;  // +0x1b8 the text's arguments
@@ -539,7 +535,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void RemoveGroup(const s3re::game::lobby::Group* group, const s3re::game::lobby::Group* parent);
     void ReportConnectionError(s3re::game::framework::CException* error);
     void SendGameStatus(const s3re::game::lobby::Group* group, const s3re::msvc6::String* a2, s3re::watcom::VectorBase* a3, std::uint32_t a4, std::uint32_t a5, std::uint32_t a6);
-    void SendLocked(s3re::game::framework::CLMMessageBlock* message);
+    void SendLocked(std::uint32_t timeout);
     void SendPrivateChatMessage(const s3re::game::lobby::PrivateChat* key, const s3re::msvc6::String* text);
     void SetVector60(const s3re::watcom::VectorBase* other);
     void StopHelperThread();
@@ -615,3 +611,4 @@ static_assert(framework::kThreadPlace<HelperThread> == 0x18 && framework::kQueue
 #include "game/net/lobby_client_methods.h"
 #include "game/net/chat_message_methods.h"
 #include "game/net/lobby_group_access.h"
+#include "watcom/value_slist.h"

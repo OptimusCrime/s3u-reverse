@@ -23,6 +23,7 @@
 #include "game/net/lobby_client_layout.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
@@ -107,7 +108,7 @@ void __fastcall Lobby_HideGroup(s3re::game::lobby::Group* self, void* /*edx*/, l
     VectorBase* const groups = &self->groups;
     std::int32_t at = 0;
     if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {
-        FailContains(static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(group)));
+        FailContains(msvc6::AllocatorByteFrom(group));
     }
     std::int32_t index = 0;
     if (groups->length != 0 && Find(groups, group, kFindIndex, &index) != 0) {
@@ -177,7 +178,7 @@ void __fastcall WrongHideGroup(lobby::Group* self, void* /*edx*/, lobby::Group* 
     VectorBase* const groups = &self->groups;
     std::int32_t at = 0;
     if (groups->length == 0 || Find(groups, group, kFindContains, &at) == 0) {
-        FailContains(static_cast<std::uint8_t>(reinterpret_cast<std::uintptr_t>(group)));
+        FailContains(msvc6::AllocatorByteFrom(group));
     }
     std::int32_t index = 0;
     if (groups->length != 0 && Find(groups, group, kFindIndex, &index) != 0) {

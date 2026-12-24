@@ -98,7 +98,6 @@ lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(lobby::Helpe
                                                                     std::uint32_t mostDerived);  // game/net/lobby_helper_thread_lifetime.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
-struct SListObject;
 // The members' destructors, for the unwinding (watcom/vectors_*.cpp,
 // string_vector.cpp, slist_destructors.cpp).
 std::uint32_t __fastcall ElementVectorDestructor_5dd8a0(VectorBase* self, void*);
@@ -110,7 +109,7 @@ std::uint32_t __fastcall ElementVectorDestructor_44c580(VectorBase* self, void*)
 std::uint32_t __fastcall ElementVectorDestructor_44cb20(VectorBase* self, void*);
 std::uint32_t __fastcall ElementVectorDestructor_44cbe0(VectorBase* self, void*);
 std::uint32_t __fastcall VectorDestructor_457a10(VectorBase* self, void*);
-std::uint32_t __fastcall SListDestructor_5ddaf0(SListObject* self, void*);
+std::uint32_t __fastcall SListDestructor_5ddaf0(IsvSList* self, void*);
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -155,11 +154,10 @@ void ConstructMember(Cleanups& c, Vector* vector, VectorDestroyFn destroy) {
     c.Push(destroy, vector->Plain());
 }
 
-// The status message queue. Its destructor is declared with its file's own
-// view of a list (slist_destructors.cpp).
-void ConstructStatusQueue(Cleanups& c, framework::PtrSList& queue) {
-    ::new (&queue) watcom::WCQueue<lobby::StatusMessage>();
-    c.Push(S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0), reinterpret_cast<watcom::SListObject*>(&queue));
+// The status message queue.
+void ConstructStatusQueue(Cleanups& c, lobby::StatusMessageQueue* queue) {
+    ::new (queue) lobby::StatusMessageQueue();
+    c.Push(S3RE_CALL(0x005ddaf0, watcom::SListDestructor_5ddaf0), static_cast<watcom::IsvSList*>(queue));
 }
 
 std::uint32_t __fastcall FreeBlock(void* block, void*) {
@@ -212,7 +210,7 @@ void* OpenLoop(LobbySession* self) {
         if (TryOpen(self, port, &error)) {
             return nullptr;
         }
-        if (reinterpret_cast<framework::CException*>(error)->GetCode() != kAddressInUse) {
+        if (static_cast<framework::CException*>(error)->GetCode() != kAddressInUse) {
             return error;  // throw;
         }
         msvc6::DeleteCaughtException(error);
@@ -236,7 +234,7 @@ void OpenSocket(LobbySession* self) {
         rethrown = caught;
     }
     if (rethrown != nullptr) {
-        OnSocketInitFailed(self, reinterpret_cast<game::framework::CException*>(rethrown));  // the outer catch's body (outside its try)
+        OnSocketInitFailed(self, static_cast<framework::CException*>(rethrown));  // the outer catch's body (outside its try)
     }
 }
 
@@ -298,7 +296,7 @@ lobby::LobbySession::LobbySession(std::uint8_t textAllocator) {
                         S3RE_CALL(0x0044cbe0, watcom::ElementVectorDestructor_44cbe0));
         ConstructMember(c, watcom::VectorOf<watcom::WCValSortedVector<std::uint32_t>>(&session->ignoredPlayers),
                         S3RE_CALL(0x00457a10, watcom::VectorDestructor_457a10));
-        ConstructStatusQueue(c, session->statusList);
+        ConstructStatusQueue(c, session->statusList.get());
         session->textId = 0xFFFFFFFFu;
         String& text = session->text;
         text.allocator = textAllocator;

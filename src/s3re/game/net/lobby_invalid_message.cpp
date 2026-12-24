@@ -61,8 +61,8 @@ void FromText(String* s, const char* text, std::uint8_t allocator) {
 // Purpose: The lobby message handler's answer to a message of an unknown
 // kind: logs its id and throws the lobby's data error.
 void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(void* /*self*/, void* /*edx*/, const void* /*block*/,
-                                                         const void* message) {
-    const std::uint32_t id = (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(message)))->GetId() & 0xFF;
+                                                         framework::CLMGeneric* message) {
+    const std::uint32_t id = message->GetId() & 0xFF;
     GameDebugLog(texts::kInvalidMessage, id);
     // The original reuses the argument's stack slot for the allocators.
     std::uint8_t allocator = msvc6::AllocatorByteFrom(message);
@@ -131,7 +131,7 @@ void Compare(test::Context& ctx, InvalidMessageFn ours, int cases) {
                 initial.data(), test::scene::RunOptions{},
                 [&] {
                     f(test::scene::ScenePtr(0x10), nullptr, test::scene::ScenePtr(0x20),
-                      test::scene::ScenePtr(message));
+                      reinterpret_cast<framework::CLMGeneric*>(test::scene::ScenePtr(message)));
                     return 0u;
                 },
                 &stubs);
@@ -145,9 +145,8 @@ void Compare(test::Context& ctx, InvalidMessageFn ours, int cases) {
 }
 
 // Wrong: the id is not masked to its low byte.
-void __fastcall WrongInvalid(void* self, void* edx, const void* block, const void* message) {
-    GameDebugLog(texts::kInvalidMessage,
-                 (reinterpret_cast<framework::CLMGeneric*>(const_cast<void*>(message)))->GetId());
+void __fastcall WrongInvalid(void* self, void* edx, const void* block, framework::CLMGeneric* message) {
+    GameDebugLog(texts::kInvalidMessage, message->GetId());
     Lobby_CLMMessageHandler_OnInvalidMessage(self, edx, block, message);
 }
 

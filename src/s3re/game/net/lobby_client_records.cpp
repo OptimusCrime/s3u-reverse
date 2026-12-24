@@ -75,16 +75,6 @@ constexpr std::uintptr_t kEqualField4 = 0x00606ac0;  // Lobby::EqualField4 (othe
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
 #endif  // S3RE_WITH_TESTS
 
-template <typename T>
-T* As(void* self) {
-    return static_cast<T*>(self);
-}
-
-template <typename T>
-T* AsPointer(std::uint32_t value) {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(value));
-}
-
 }  // namespace
 
 // The replacements are declared here so that the tests below can name them.
@@ -108,10 +98,10 @@ std::uint32_t __fastcall LobbyClient_CPrivateChat_IsFlag174(lobby::PrivateChat* 
 lobby::Player* __fastcall LobbyClient_CPrivateChat_GetPartner(lobby::PrivateChat* self, void* edx);
 s3re::game::lobby::SocketAddress** __fastcall LobbyClient_CPrivateChat_GetAddress(lobby::PrivateChat* self, void* edx);
 void __fastcall LobbyClient_CPrivateChat_SetFlag174(lobby::PrivateChat* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
 s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construct(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t a,
                                                              std::uint32_t b, std::uint32_t c);
-std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, void* edx, const s3re::game::lobby::StatusMessage* other);
 s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbySession_GetMember11c(lobby::LobbySession* self, void* edx);
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self, void* edx);
 std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self, void* edx);
@@ -143,9 +133,8 @@ S3RE_HOOK(0x005db4c0, LobbyClient_CGroup_GetGuid, decltype(&LobbyClient_CGroup_G
 
 // Purpose: a copy of the GUID of the group's game (DirectPlay session).
 const framework::Guid* __fastcall LobbyClient_CGroup_GetGuid(lobby::Group* self, void* /*edx*/, framework::Guid* result) {
-    auto* const out = AsPointer<std::uint32_t>(reinterpret_cast<std::uintptr_t>(result));
     const Group* const group = self;
-    std::memcpy(out, group->entry.guid, sizeof(group->entry.guid));
+    std::memcpy(result, group->entry.guid, sizeof(group->entry.guid));
     return result;
 }
 
@@ -164,7 +153,7 @@ S3RE_HOOK(0x005db500, LobbyClient_CGroup_GetServerNumbers, decltype(&LobbyClient
 
 // Purpose: a copy of the server's six numbers shown on the lobby's first page.
 std::uint32_t __fastcall LobbyClient_CGroup_GetServerNumbers(lobby::Group* self, void* /*edx*/, std::uint32_t result) {
-    auto* const out = AsPointer<std::uint32_t>(result);
+    auto* const out = reinterpret_cast<std::uint32_t*>(static_cast<std::uintptr_t>(result));
     const Group* const group = self;
     for (int i = 0; i < 6; ++i) {
         out[i] = group->server_numbers[i];
@@ -301,9 +290,9 @@ S3RE_HOOK(0x005dc780, LobbyClient_CPrivateChat_Equal, decltype(&LobbyClient_CPri
 
 // Purpose: two private chats are the same when they are with the same
 // player.
-std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* /*edx*/, std::uint32_t other) {
+std::uint32_t __fastcall LobbyClient_CPrivateChat_Equal(lobby::PrivateChat* self, void* /*edx*/, const s3re::game::lobby::PrivateChat* other) {
     return S3RE_CALL(kEqualField4, LobbyClient_CPlayer_IsSame)(self->partner.get(), nullptr,
-                                                               AsPointer<PrivateChat>(other)->partner.get());
+                                                               other->partner.get());
 }
 
 // Lobby::EqualField4 (0x606ac0) under the record classes that compare by
@@ -338,13 +327,11 @@ s3re::game::lobby::StatusMessage* __fastcall LobbyClient_CStatusMessage_Construc
     return message;
 }
 
-using Get1Fn = decltype(&LobbyClient_CStatusMessage_Equal);
-S3RE_HOOK(0x005dc840, LobbyClient_CStatusMessage_Equal, Get1Fn, Original_LobbyClient_CStatusMessage_Equal,
+S3RE_HOOK(0x005dc840, LobbyClient_CStatusMessage_Equal, decltype(&LobbyClient_CStatusMessage_Equal), Original_LobbyClient_CStatusMessage_Equal,
           LobbyClient_CStatusMessage_Equal);
 
 // Purpose: two status messages are equal when all three values are.
-std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(StatusMessage* mine, void* /*edx*/, std::uint32_t other) {
-    const StatusMessage* const theirs = AsPointer<StatusMessage>(other);
+std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(StatusMessage* mine, void* /*edx*/, const s3re::game::lobby::StatusMessage* theirs) {
     return mine->kind == theirs->kind && mine->value == theirs->value && mine->id == theirs->id ? 1 : 0;
 }
 
@@ -395,6 +382,8 @@ std::uint32_t __fastcall Lobby_GetVirtualBaseMember4_5c9e10(void* self, void* /*
 
 namespace {
 
+using Get1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);
+
 enum class Arg : std::uint8_t { None, Value, Other };
 
 struct Case {
@@ -431,7 +420,7 @@ std::uint32_t Call(void* fn, int args, void* self, const std::uint32_t* a) {
         case 0:
             return reinterpret_cast<Get0Fn>(fn)(self, nullptr);
         case 1:
-            return reinterpret_cast<Get1Fn>(fn)(reinterpret_cast<s3re::game::lobby::StatusMessage*>(self), nullptr, a[0]);
+            return reinterpret_cast<Get1Fn>(fn)(self, nullptr, a[0]);
         default:
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(reinterpret_cast<Get3Fn>(fn)(reinterpret_cast<s3re::game::lobby::StatusMessage*>(self), nullptr, a[0], a[1], a[2])));
     }
@@ -520,17 +509,12 @@ const Case kCases[] = {
 #undef S3RE_RECORD_CASE
 
 // Wrong: compares the ids signed.
-std::uint32_t __fastcall WrongLess(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
-    return static_cast<std::int32_t>(As<Group>(self)->id) <
-                   static_cast<std::int32_t>(AsPointer<Group>(other)->id)
-               ? 1
-               : 0;
+std::uint32_t __fastcall WrongLess(lobby::Group* self, void* /*edx*/, const lobby::Group* other) {
+    return static_cast<std::int32_t>(self->id) < static_cast<std::int32_t>(other->id) ? 1 : 0;
 }
 
 // Wrong: ignores the third value.
-std::uint32_t __fastcall WrongStatusEqual(lobby::Group* self, void* /*edx*/, std::uint32_t other) {
-    const StatusMessage* const mine = As<StatusMessage>(self);
-    const StatusMessage* const theirs = AsPointer<StatusMessage>(other);
+std::uint32_t __fastcall WrongStatusEqual(StatusMessage* mine, void* /*edx*/, const StatusMessage* theirs) {
     return mine->kind == theirs->kind && mine->value == theirs->value ? 1 : 0;
 }
 

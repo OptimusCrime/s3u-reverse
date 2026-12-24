@@ -40,7 +40,7 @@
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
 void __fastcall Lobby_CLMMessageHandler_OnInvalidMessage(
-    void*, void*, const void*, const void* message);  // game/net/lobby_invalid_message.cpp
+    void*, void*, const void*, framework::CLMGeneric* message);  // game/net/lobby_invalid_message.cpp
 }  // namespace s3re::game
 
 namespace s3re::game {

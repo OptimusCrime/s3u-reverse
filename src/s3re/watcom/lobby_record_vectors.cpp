@@ -98,6 +98,7 @@
 #include "game/ui/member_test_kit.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "msvc6/allocator_byte.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "test/callee_stub.h"
@@ -118,7 +119,7 @@ void __fastcall LobbyClient_CGroup_Destroy(s3re::game::lobby::Group* self, void*
 s3re::game::lobby::Group* __fastcall LobbyClient_CGroup_Assign(game::lobby::Group* self, void* edx, const s3re::game::lobby::Group* other);
 std::uint32_t __fastcall LobbyClient_CGroup_Less(game::lobby::Group* self, void* edx, lobby::Group* other);
 s3re::game::lobby::PrivateChat* __fastcall LobbyClient_CPrivateChat_Copy(game::lobby::PrivateChat* self, void* edx, const s3re::game::lobby::PrivateChat* other);
-std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, void* edx, std::uint32_t other);
+std::uint32_t __fastcall LobbyClient_CStatusMessage_Equal(s3re::game::lobby::StatusMessage* self, void* edx, const s3re::game::lobby::StatusMessage* other);
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -186,14 +187,9 @@ struct GameChunk {
     std::uint32_t dwords[0x120 / 4];
 };
 
-using ResizeFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, std::uint32_t n);
-using CopyPartFn = std::uint32_t(__fastcall*)(VectorBase* self, void* edx, const VectorBase* from);
-
+#if S3RE_WITH_TESTS
 std::uint32_t Word(const void* p) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p)); }
-template <typename T>
-T* PointerTo(std::uint32_t address) {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(address));
-}
+#endif  // S3RE_WITH_TESTS
 template <typename T>
 T* ElementOf(const VectorBase* vector, std::int32_t index) {
     return static_cast<T*>(vector->data) + index;
@@ -201,8 +197,8 @@ T* ElementOf(const VectorBase* vector, std::int32_t index) {
 
 // The inlined string copy constructor: the allocator byte (the 3 bytes
 // after it untouched), empty fields, then assign(x, 0, npos).
-void CopyConstructString(msvc6::String* to, const msvc6::String* from, std::uint32_t allocator) {
-    to->allocator = static_cast<std::uint8_t>(allocator);
+void CopyConstructString(msvc6::String* to, const msvc6::String* from, std::uint8_t allocator) {
+    to->allocator = allocator;
     to->ptr = nullptr;
     to->len = 0;
     to->res = 0;
@@ -212,16 +208,16 @@ void CopyConstructString(msvc6::String* to, const msvc6::String* from, std::uint
 // The elements' copy constructors, their assignments and their destructors
 // as the vectors use them. `allocator` is the leftover value an inlined
 // string copy takes its allocator byte from.
-void CopyConstruct(Player* to, const Player* from, std::uint32_t /*allocator*/) { to->Copy(from); }
-void CopyConstruct(Group* to, const Group* from, std::uint32_t /*allocator*/) { to->Copy(from); }
-void CopyConstruct(PrivateChat* to, const PrivateChat* from, std::uint32_t /*allocator*/) { to->Copy(from); }
-void CopyConstruct(ChatMessage* to, const ChatMessage* from, std::uint32_t allocator) {
+void CopyConstruct(Player* to, const Player* from, std::uint8_t /*allocator*/) { to->Copy(from); }
+void CopyConstruct(Group* to, const Group* from, std::uint8_t /*allocator*/) { to->Copy(from); }
+void CopyConstruct(PrivateChat* to, const PrivateChat* from, std::uint8_t /*allocator*/) { to->Copy(from); }
+void CopyConstruct(ChatMessage* to, const ChatMessage* from, std::uint8_t allocator) {
     msvc6::ConstructKeepingVtableWordOnThrow(
-        to, [&] { ::new (to) ChatMessage(*from, static_cast<std::uint8_t>(allocator)); });
+        to, [&] { ::new (to) ChatMessage(*from, allocator); });
 }
-void CopyConstruct(StatusMessage* to, const StatusMessage* from, std::uint32_t /*allocator*/) { *to = *from; }
-void CopyConstruct(GameChunk* to, const GameChunk* from, std::uint32_t /*allocator*/) { *to = *from; }
-void CopyConstruct(ImageDescription* to, const ImageDescription* from, std::uint32_t /*allocator*/) {
+void CopyConstruct(StatusMessage* to, const StatusMessage* from, std::uint8_t /*allocator*/) { *to = *from; }
+void CopyConstruct(GameChunk* to, const GameChunk* from, std::uint8_t /*allocator*/) { *to = *from; }
+void CopyConstruct(ImageDescription* to, const ImageDescription* from, std::uint8_t /*allocator*/) {
     S3RE_CALL(kImageDescriptionCopy, LobbyImageDescription_Copy)(to, nullptr, from);
 }
 
@@ -242,7 +238,7 @@ void DestroyElement(ImageDescription* element) {
 // the old elements destroyed and the old block freed. 0 when operator new
 // fails (nothing changed).
 template <typename T>
-std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint32_t allocator) {
+std::uint32_t BareResize(VectorBase* self, std::uint32_t n, std::uint8_t allocator) {
     const std::int32_t keep = self->filled < static_cast<std::int32_t>(n) ? self->filled : static_cast<std::int32_t>(n);
     T* block = nullptr;
     if (n != 0) {
@@ -270,6 +266,7 @@ void ClampLength(VectorBase* self, std::uint32_t capacity) {
     }
 }
 
+template <typename ResizeFn>
 std::uint32_t Resize(ResizeFn bareResize, VectorBase* self, std::uint32_t n) {
     const std::uint32_t result = bareResize(self, nullptr, n);
     if (result != 0) {
@@ -296,11 +293,12 @@ std::uint32_t CopyPart(VectorBase* self, const VectorBase* from, EmptyCopyResult
         return 0;
     }
     for (std::int32_t i = 0; i < self->filled; ++i) {
-        CopyConstruct(ElementOf<T>(self, i), ElementOf<T>(from, i), Word(from));
+        CopyConstruct(ElementOf<T>(self, i), ElementOf<T>(from, i), msvc6::AllocatorByteFrom(from));
     }
     return static_cast<std::uint32_t>(self->filled);
 }
 
+template <typename CopyPartFn>
 void* Assign(CopyPartFn copyPart, VectorBase* self, const VectorBase* from) {
     copyPart(self, nullptr, from);
     self->grow = from->grow;
@@ -308,6 +306,7 @@ void* Assign(CopyPartFn copyPart, VectorBase* self, const VectorBase* from) {
     return self->data;
 }
 
+template <typename ResizeFn>
 std::uint32_t FixIndexWith(ResizeFn bareResize, VectorBase* self, std::uint32_t index) {
     return CheckedIndex(self, static_cast<std::int32_t>(index), [&] { return bareResize(self, nullptr, 1); });
 }
@@ -383,14 +382,14 @@ std::uint32_t __fastcall LobbyPrivateChatVector_BareResize(VectorBase* self, voi
 }
 // Purpose: Resizes the block of a vector of chat messages.
 std::uint32_t __fastcall LobbyChatMessageVector_BareResize(VectorBase* self, void*, std::uint32_t n) {
-    return BareResize<ChatMessage>(self, n, n);
+    return BareResize<ChatMessage>(self, n, static_cast<std::uint8_t>(n));  // (n's stack slot)
 }
 
 // --- resizes ----------------------------------------------------------------
 
 // Purpose: Resizes a vector of strings (the lobby screens' text lists).
 std::uint32_t __fastcall LobbyStringVector_Resize_44e340(VectorBase* self, void*, std::uint32_t n) {
-    return Resize(S3RE_CALL_AS(kStringBareResize, StringVector_Resize, ResizeFn), self, n);
+    return Resize(S3RE_CALL(kStringBareResize, StringVector_Resize), self, n);
 }
 // Purpose: Resizes a vector of lobby players.
 std::uint32_t __fastcall LobbyPlayerVector_Resize(VectorBase* self, void*, std::uint32_t n) {
@@ -430,7 +429,7 @@ std::uint32_t __fastcall LobbyChatMessageVector_CopyPart(VectorBase* self, void*
 
 // Purpose: Assignment of a vector of strings (the logon dialog's server lists).
 void* __fastcall LobbyStringVector_Assign_44cf10(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
-    return Assign(S3RE_CALL_AS(kStringCopyPart, StringVector_BaseCopy, CopyPartFn), self, from);
+    return Assign(S3RE_CALL(kStringCopyPart, StringVector_BaseCopy), self, from);
 }
 // Purpose: Assignment of a vector of lobby players.
 void* __fastcall LobbyPlayerVector_Assign(VectorBase* self, void*, const s3re::watcom::VectorBase* from) {
@@ -503,7 +502,7 @@ std::uint32_t __fastcall LobbyGroupVector_InsertAt(VectorBase* self, void*, std:
 // start index (a vtable slot of the vector).
 std::uint32_t __fastcall LobbyStatusMessageVector_Find(VectorBase* self, void*, const s3re::game::lobby::StatusMessage* value, std::uint32_t /*unused*/,
                                              std::uint32_t indexOut) {
-    auto* const index = PointerTo<std::int32_t>(indexOut);
+    auto* const index = reinterpret_cast<std::int32_t*>(static_cast<std::uintptr_t>(indexOut));
     for (std::int32_t i = *index; i < static_cast<std::int32_t>(self->length); ++i) {
         if (self->Virtual().Equals(ElementOf<StatusMessage>(self, i), value) != 0) {
             *index = i;
@@ -572,7 +571,7 @@ s3re::game::lobby::ImageDescription* __fastcall LobbyImageDescription_Copy(s3re:
     const auto* const from = other;
     to->id = from->id;
     to->second = from->second;
-    CopyConstructString(&to->name, &from->name, static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(other)));
+    CopyConstructString(&to->name, &from->name, msvc6::AllocatorByteFrom(other));
     return self;
 }
 
@@ -581,7 +580,7 @@ s3re::game::lobby::ImageDescription* __fastcall LobbyImageDescription_Copy(s3re:
 std::uint32_t __fastcall LobbyImageDescriptionVector_Last(VectorBase* self, void*, std::uint32_t result) {
     const std::uint32_t index = FixIndexInline<ImageDescription>(self, self->length - 1);
     const auto* const element = ElementOf<const ImageDescription>(self, static_cast<std::int32_t>(index));
-    auto* const out = PointerTo<ImageDescription>(result);
+    auto* const out = reinterpret_cast<ImageDescription*>(static_cast<std::uintptr_t>(result));
     out->id = element->id;
     out->second = element->second;
     out->name.allocator = static_cast<std::uint8_t>(result);
@@ -595,17 +594,17 @@ std::uint32_t __fastcall LobbyImageDescriptionVector_Last(VectorBase* self, void
 // --- equivalence functions and the functor ----------------------------------
 
 // Purpose: Compares two dwords (a sorted vector's equivalence function).
-std::uint32_t __stdcall LobbyDwordEquivalent(std::uint32_t a, std::uint32_t b) {
-    return *PointerTo<const std::uint32_t>(a) == *PointerTo<const std::uint32_t>(b) ? 1 : 0;
+std::uint32_t __stdcall LobbyDwordEquivalent(const std::uint32_t* a, const std::uint32_t* b) {
+    return *a == *b ? 1 : 0;
 }
 // Purpose: Orders two lobby groups or players by their id (the sorted
 // vectors' less-than function).
-std::uint32_t __stdcall LobbyGroupLess(std::uint32_t a, std::uint32_t b) {
-    return PointerTo<Group>(a)->Less(PointerTo<Group>(b)) & 0xff;
+std::uint32_t __stdcall LobbyGroupLess(s3re::game::lobby::Group* a, s3re::game::lobby::Group* b) {
+    return a->Less(b) & 0xff;
 }
 // Purpose: Compares two status messages (a vector's equivalence function).
-std::uint32_t __stdcall LobbyStatusMessageEquivalent(std::uint32_t a, std::uint32_t b) {
-    return S3RE_CALL(kStatusMessageEquals, game::LobbyClient_CStatusMessage_Equal)(PointerTo<StatusMessage>(a), nullptr, b) & 0xff;
+std::uint32_t __stdcall LobbyStatusMessageEquivalent(s3re::game::lobby::StatusMessage* a, const s3re::game::lobby::StatusMessage* b) {
+    return S3RE_CALL(kStatusMessageEquals, game::LobbyClient_CStatusMessage_Equal)(a, nullptr, b) & 0xff;
 }
 
 // The instances share this code; one stands for all.
@@ -1096,9 +1095,9 @@ bool CompareAll(test::Context& ctx, const Ours& ours, int cases) {
             EquivalentFn original;
             EquivalentFn ours;
         } equivalents[] = {
-            {"LobbyDwordEquivalent", Original_LobbyDwordEquivalent, &LobbyDwordEquivalent},
-            {"LobbyGroupLess", Original_LobbyGroupLess, &LobbyGroupLess},
-            {"LobbyStatusMessageEquivalent", Original_LobbyStatusMessageEquivalent, &LobbyStatusMessageEquivalent},
+            {"LobbyDwordEquivalent", test::AnyFunction(Original_LobbyDwordEquivalent), test::AnyFunction(&LobbyDwordEquivalent)},
+            {"LobbyGroupLess", test::AnyFunction(Original_LobbyGroupLess), test::AnyFunction(&LobbyGroupLess)},
+            {"LobbyStatusMessageEquivalent", test::AnyFunction(Original_LobbyStatusMessageEquivalent), test::AnyFunction(&LobbyStatusMessageEquivalent)},
         };
         for (const auto& e : equivalents) {
             auto pick = [](std::uintptr_t base, test::Rng& r) {
