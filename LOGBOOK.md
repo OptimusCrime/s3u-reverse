@@ -114,7 +114,9 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   92) and never again. Possible cause, not shown: DrawFrame flips g_hitAreaReadHalf
   before it stores g_hitAreaReadCount (as the original does), and the input script's
   SyncDrawThread goes on at the flip, so a click could use the old count. If it comes
-  back, start from the kept `menu-check/failed-*` folder.
+  back, start from the kept `menu-check/failed-*` folder. Another candidate since entry
+  93: the original's tooltip bug (`docs/todo/known-differences.md`), which corrupts the
+  drawing thread's stack in the same script; look for `crash:` lines in the log.
 - Original source files: refine the code ranges (they run from the first
   to the last voting function; unnamed files sit in the gaps and maybe
   inside ranges, e.g. `WinMain` lands in LobbyManager.cpp). Does the
@@ -177,6 +179,16 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   map, Roman spells, all menu scripts, focus loss, CD and sound faults. The two lobby
   checks and the timer fault need DirectPlay, which 64-bit Windows does not have
   (without it the game starts no network thread in the menus).
+- **High addresses (stage 3):** linked at 0x140000000 with everything above 4 GB
+  (`cmake --preset x64 -DS3RE_HIGH_ADDRESSES=ON`), one cut address was left; the same
+  nine checks are identical.
+- **A bug of the original found by it:** the first tooltip can be drawn with a text number
+  nobody set, which overruns a stack buffer with picture data when the drawing thread
+  skips one frame (`docs/todo/known-differences.md`). Fixed in the direct builds. The
+  check had passed all the same: now every whole-game check fails on an access violation
+  in our log (`tools/crash_lines.py`).
+- `tools/run_all_tests.py`: the whole in-process suite in parallel parts (one process
+  takes over 50 minutes). All 2294 tests passed on the merged tree.
 - New for it: our own DirectDraw objects (`host/display.cpp`; 64-bit Windows has no
   16-bit screen modes), the registry as 32-bit programs see it
   (`host/registry_view.cpp`), widened data tables, a guarded heap
@@ -191,6 +203,10 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   value in the user's own copy of the key. The machine's value was never touched; the
   empty one was removed and the cause fixed. New 64-bit code that has not finished a run
   yet is started with `--registry-guard`.
+
+**Next:** look at the 64-bit game's picture and compare it with the 32-bit one (also
+`S3RE_OWN_DISPLAY=1`), the other races' spells and recordings in 64-bit, then stage 4
+(no packed pointers); our own network layer instead of DirectPlay.
 
 ### 2026-12-24 (92): round 8, the last of the ordinary C++
 

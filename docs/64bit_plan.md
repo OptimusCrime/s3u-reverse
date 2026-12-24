@@ -26,6 +26,7 @@ full list in `build/x64-survey.txt`.
    timer checks wait for a replacement of DirectPlay (below).
 3. **Runs with high addresses** (`S3RE_HIGH_ADDRESSES`): the default base and heap are
    above 4 GB, so every pointer kept in 32 bits faults. Same checks again.
+   Reached 2026-12-24 with the same nine checks.
 4. **No packed pointers.** Structs that are only in memory lose `#pragma pack(1)` where
    that misaligns pointers; only structs in files and on the network keep it.
 

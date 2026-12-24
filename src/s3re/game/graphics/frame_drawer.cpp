@@ -759,6 +759,16 @@ void DrawLabel(CDrawer* self, const DrawDataView* data) {
     if (data->label_shown == 0) {
         return;
     }
+#ifdef S3RE_DIRECT_CALLS
+    // The text's number is in one frame's data only, "shown" in the later
+    // ones too. When the drawing thread skips that frame for the game's first
+    // tooltip, the original draws with a number nobody set: with 0 (fresh
+    // memory) that is a landscape picture's pixels as a format string, which
+    // overrun DrawTextF's 4096 bytes on the stack (seen 2026-12-24).
+    if (self->label_text == kNoLabelText) {
+        return;
+    }
+#endif
     const TextRect* const rect = &self->number_label;
     ClearTextRect(self, *rect);
     const char* const text = TextAddress(self->graphics, static_cast<std::uint32_t>(self->label_text));

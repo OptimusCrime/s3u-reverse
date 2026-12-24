@@ -41,6 +41,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import crash_lines  # noqa: E402
 import game_lock  # noqa: E402
 import registry_copy  # noqa: E402
 
@@ -218,6 +219,9 @@ def main():
                 if last is None or last < args.min_ticks:
                     print(f"  the trace ends before tick {args.min_ticks}")
                     ok = False
+    for line in crash_lines.crashes(runs["ours"]["log"]) if "ours" in runs else []:
+        print("  CRASH:", line)
+        ok = False
     if ok and not args.only and not args.host and not args.no_coverage_log:
         out_dir = os.path.join(ROOT, "build", "coverage-logs")
         os.makedirs(out_dir, exist_ok=True)

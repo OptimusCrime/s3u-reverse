@@ -159,6 +159,21 @@ bool InOwnCode(std::uintptr_t address) {
            info.AllocationBase == GetModuleHandleA(nullptr);
 }
 
+// 64 bytes at `address` as text (a dot for what is not printable).
+void LogText(const char* what, std::uintptr_t address) {
+    constexpr int kBytes = 64;
+    if (!Readable(address, kBytes)) {
+        return;
+    }
+    char text[kBytes + 1];
+    for (int i = 0; i < kBytes; ++i) {
+        const char c = reinterpret_cast<const char*>(address)[i];
+        text[i] = c >= ' ' && c <= '~' ? c : '.';
+    }
+    text[kBytes] = 0;
+    S3RE_LOG("crash:   [%s] '%s'", what, text);
+}
+
 // The 64-bit program has no original code: the accesses of our own code are
 // logged, and jumps to an address that isn't code.
 LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
@@ -179,6 +194,15 @@ LONG CALLBACK OnException(EXCEPTION_POINTERS* info) {
     S3RE_LOG("crash:   rsi %016llx rdi %016llx rbp %016llx rsp %016llx", c->Rsi, c->Rdi, c->Rbp, c->Rsp);
     S3RE_LOG("crash:   r8 %016llx r9 %016llx r10 %016llx r11 %016llx", c->R8, c->R9, c->R10, c->R11);
     S3RE_LOG("crash:   r12 %016llx r13 %016llx r14 %016llx r15 %016llx", c->R12, c->R13, c->R14, c->R15);
+    LogText("rsi", c->Rsi);
+    LogText("rdi", c->Rdi);
+    LogText("rbx", c->Rbx);
+    LogText("r13", c->R13);
+    LogText("r14", c->R14);
+    LogText("r15", c->R15);
+    if (kind == 1) {
+        LogText("written", target - 128);  // what a copy that ran too far was copying
+    }
     LogCallStack(*c);
     return EXCEPTION_CONTINUE_SEARCH;
 }

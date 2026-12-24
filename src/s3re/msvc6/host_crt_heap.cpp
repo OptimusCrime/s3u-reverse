@@ -135,6 +135,10 @@ void* HeapAllocate(std::uint32_t size, DWORD flags) {
         if ((flags & HEAP_ZERO_MEMORY) != 0) std::memset(block, 0, size);
         return block;
     }
+    // The game reads some fields it never writes (above), which are zero in the
+    // original's fresh heap. Here the blocks have other sizes and places, so
+    // that is no longer likely by itself.
+    flags |= HEAP_ZERO_MEMORY;
 #endif
     return HeapAlloc(CrtHeap(), flags, size == 0 ? 1 : size);
 }

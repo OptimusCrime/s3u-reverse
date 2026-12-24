@@ -74,6 +74,9 @@ constexpr std::size_t kAmbientKinds = 17;
 // A DirectX::CGameDrawer (+0x0c the game window, SetDisplayMode sends it
 // 0x804; +0x7c surfacesMade: SetDisplayMode releases and recreates the
 // surfaces when set).
+// CDrawer::label_text, DrawDataView::label_text: no (new) text.
+inline constexpr std::int32_t kNoLabelText = -1;
+
 struct CDrawer : framework::CGameDrawer {
     CDrawer(gfx::CDrawThread* thread, const framework::CDirectDraw* directDraw, std::uint32_t lobbyFlag);  // 0x42c820
     virtual ~CDrawer() noexcept(false);                                   // 0x42ca00; slot 0: 0x42c9b0

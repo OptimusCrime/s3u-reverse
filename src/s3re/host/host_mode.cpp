@@ -460,8 +460,8 @@ void StartWithoutImage() {
     const bool closed = ImageBase() != kPreferredBase &&
                         VirtualFree(reinterpret_cast<void*>(ImageBase() + (kCodeStart - kPreferredBase)),
                                     kImageBytes - (kCodeStart - kPreferredBase), MEM_DECOMMIT) != 0;
-    S3RE_LOG("host: direct build: %u functions, none at S3.EXE's addresses; its image block at 0x%08x %s",
-             static_cast<unsigned>(g_functions.size()), static_cast<unsigned>(ImageBase()),
+    S3RE_LOG("host: direct build: %u functions, none at S3.EXE's addresses; its image block at %p %s",
+             static_cast<unsigned>(g_functions.size()), reinterpret_cast<const void*>(ImageBase()),
              closed ? "freed (headers kept)" : "NOT freed");
 }
 

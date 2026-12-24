@@ -21,6 +21,7 @@ CUTS = [
     re.compile(r"reinterpret_cast<(?:std::)?u?int32_t>\("),
     re.compile(r"static_cast<(?:unsigned|int|DWORD|long|LONG)>\(\s*reinterpret_cast<std::uintptr_t>"),
     re.compile(r"\((?:DWORD|LONG|int|unsigned)\)\s*(?:self|this|&)"),
+    re.compile(r"static_cast<(?:(?:std::)?u?int32_t|unsigned|DWORD)>\(\s*(?:host::|game::)?(?:ImageBase|VariableAddress|CallAddress)\("),
     re.compile(r"std::bit_cast<(?:std::)?u?int32_t>"),
 ]
 

@@ -27,6 +27,7 @@ namespace s3re::msvc6 {
 // (2 GB) such a number is never negative, and a few places compare it.
 __forceinline std::uint32_t AddressBits(const void* address) noexcept {
 #ifdef _WIN64
+    // x64-ok: a number, never made a pointer again
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address)) & 0x7fffffffu;
 #else
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address));

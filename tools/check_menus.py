@@ -59,6 +59,7 @@ import time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
+import crash_lines  # noqa: E402
 import game_lock  # noqa: E402
 import screen_lines  # noqa: E402
 
@@ -191,6 +192,9 @@ def run(launcher, bin_dir, work, name, mode, label, args):
             if "menu-script:" in line:
                 last = line
         print("    last script line:", last.split("] ", 1)[-1] if "last" in locals() else "(none)")
+    for line in crash_lines.crashes(log):
+        print("    CRASH:", line)
+        done = False
     return {"log": log, "log_path": log_path, "trace": trace, "done": done, "calls": calls}
 
 

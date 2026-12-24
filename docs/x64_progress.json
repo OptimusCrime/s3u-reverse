@@ -10,9 +10,9 @@
     },
     {
       "date": "2026-12-24",
-      "compile": 710,
-      "files": 815,
-      "cuts": 7
+      "compile": 818,
+      "files": 818,
+      "cuts": 0
     }
   ],
   "checks": [
@@ -20,55 +20,55 @@
       "name": "ai",
       "what": "a recorded game with computer players, replayed",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "save",
       "what": "a savegame loaded and continued",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "saveduring",
       "what": "a savegame written while the game runs",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "random",
       "what": "random maps",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "spells",
       "what": "the spells",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "menus",
       "what": "the menus, clicked through by scripts",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "focusloss",
       "what": "losing and regaining the window focus",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "faultmci",
       "what": "a failing CD audio device",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "faultsound",
       "what": "a failing sound device",
       "low": "2026-12-24",
-      "high": null
+      "high": "2026-12-24"
     },
     {
       "name": "faulttimer",
