@@ -109,6 +109,10 @@ EXCEPTION_HELPERS = {
     "WindowLongObject": "src/s3re/game/framework/win32_api_idioms.h",  # the object pointer read back from a window long
     "UntypedOutArgument": "src/s3re/game/framework/win32_api_idioms.h",  # a typed pointer given to an API's void** out parameter
     "MessagePointer": "src/s3re/game/framework/win32_api_idioms.h",  # a pointer carried in a message's WPARAM/LPARAM
+    "ElementPlace": "src/s3re/game/ui/screen_element_layout.h",  # `this` at the place of the CScreenElement virtual base
+    "ObjectFromElement": "src/s3re/game/ui/screen_element_layout.h",  # the object from the CScreenElement place
+    "CompleteElement": "src/s3re/game/ui/screen_element_layout.h",  # the virtual base of an object known to be complete
+    "Vbtable": "src/s3re/game/ui/screen_element_layout.h",  # the vbtable pointer of a control or group
 }
 EXCEPTION_CALL = re.compile(r"(?<![\w.>])(?:\w+::)*(?:" + "|".join(EXCEPTION_HELPERS) + r")\s*(?:<[^;{}]*?>)?\s*\(")
 EXCEPTION_DEFINITION = re.compile(r"^[^;{}()]*\b(" + "|".join(EXCEPTION_HELPERS) + r")\s*\([^;{}]*\)\s*(?:noexcept\s*)?\{",

@@ -8,6 +8,7 @@
 // Draw, message handlers) stay functions (NOT_METHODS in
 // tools/class_methods.py).
 
+#include "game/graphics/gfx_records.h"
 #include "game/ui/functors.h"
 #include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
@@ -42,7 +43,7 @@ struct CDialog : CGroupControl {
     std::uint32_t FillBackground(framework::CSurface* surface, const RECT* rect) override;  // slot 11: 0x427b80
     std::uint32_t OnKeyDown(Message message) override;                                    // slot 17: 0x427940
 
-    std::uint32_t background;      // 0xb4 a GUI image, or a colour fill
+    gfx::GfxDword background;      // 0xb4 a GUI image, or a colour fill (no valid image)
     s3re::game::CButton* default_button;  // 0xb8 clicked by Enter
     s3re::game::CButton* cancel_button;   // 0xbc clicked by Escape
 
@@ -180,7 +181,7 @@ struct CVScrollBar : ui::CGroupControl {
     s3re::game::CVScrollBar* Construct(const RECT* rect, std::uint32_t unused, std::uint32_t mostDerived);
     void Destroy();
     std::uint32_t GetPosition() const;
-    std::uint32_t OnButtonClicked(std::uint32_t sender);
+    std::uint32_t OnButtonClicked(const s3re::game::ui::CScreenElement* sender);
     std::uint32_t ScrollBy(std::int32_t delta);
     void SetPosition(std::int32_t position);
     void SetRange(std::int32_t position, std::int32_t range, std::int32_t page);

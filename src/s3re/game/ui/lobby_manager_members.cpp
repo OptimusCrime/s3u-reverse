@@ -2168,7 +2168,7 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, ms
     local.allocator = self->allocator;
     msvc6::String_Tidy(&local, nullptr, 0);
     msvc6::String_AssignSubstr(&local, nullptr, self, 0, g_stringNpos.get());
-    char text[2];
+    unsigned char text[2];
     text[1] = 0;
     for (std::uint32_t i = 0; i < local.len; ++i) {
         // 0x4445e5: the read through _Freeze (operator[]).
@@ -2177,9 +2177,9 @@ msvc6::String* __fastcall Lobby_ToUpperCopy(const msvc6::String* self, void*, ms
             msvc6::String_Freeze(&local, nullptr);
             from = local.ptr + i;
         }
-        text[0] = *from;
-        S3RE_CALL(kMbsUpr, msvc6::HostCrt_Mbsupr)(reinterpret_cast<unsigned char*>(text));
-        *WritableAt(&local, i) = text[0];
+        text[0] = static_cast<unsigned char>(*from);
+        S3RE_CALL(kMbsUpr, msvc6::HostCrt_Mbsupr)(text);
+        *WritableAt(&local, i) = static_cast<char>(text[0]);
     }
     result->allocator = msvc6::AllocatorByteFrom(result);
     msvc6::detail::Clear(result);
@@ -2285,7 +2285,7 @@ S3RE_CODE_CONSTANT std::uint32_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValOr
 // Purpose: Refills one of the lobby dialog's list boxes with the names of a
 // group list (probably the channels or games), keeping the selected name
 // selected.
-void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t /*self*/, void*, CListBox* listBox,
+void __fastcall CLobbyDialog_FillGroupList(CLobbyDialog* /*self*/, void*, CListBox* listBox,
                                                     lobby::GroupVector* groups) {
     msvc6::String selected;
     selected.allocator = msvc6::AllocatorByteFrom(listBox);

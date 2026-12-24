@@ -81,11 +81,11 @@ void __fastcall CMapSelectDialog_UpdateMapTypeTabs(CMapSelectDialog* self, void*
         // 0x482df7
         auto* name = &self->map_name;
         msvc6::String_AssignSubstr(name, nullptr, &g_randomMapFolder.get(), 0, msvc6::detail::Npos());
-        self->background = self->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved)->image;
+        self->background = *self->graphics->GuiImagePointer(&picture, kPictureRandomOrSaved);
         return;
     }
     const std::uint32_t id = type == kTypeSavedMulti ? kPictureRandomOrSaved : kPictureMaps;
-    self->background = self->graphics->GuiImagePointer(&picture, id)->image;
+    self->background = *self->graphics->GuiImagePointer(&picture, id);
 }
 
 #if S3RE_WITH_TESTS

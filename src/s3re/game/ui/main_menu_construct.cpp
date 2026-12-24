@@ -191,14 +191,14 @@ CMainMenu::CMainMenu(gfx::CGraphicsData* graphicsData, menus::CDrawThread* drawT
 
     // 0x474c4a: the background and the button graphics.
     if (config.Dword28() == 0) {
-        background = build::GuiImage(graphics, kPlainBackground);
+        background = gfx::GuiImage(graphics, kPlainBackground);
     }
     if (Flag(config.HasAmazons())) {
-        background = build::GuiImage(graphics, config.Dword28() == 0 ? kAmazonBackground : kAmazonBackground2);
+        background = gfx::GuiImage(graphics, config.Dword28() == 0 ? kAmazonBackground : kAmazonBackground2);
         SetGraphics(this, kAmazonGfx);
     }
     if (Flag(config.GfxGroup61())) {
-        background = build::GuiImage(graphics, config.Dword28() == 0 ? kGroup61Background : kGroup61Background2);
+        background = gfx::GuiImage(graphics, config.Dword28() == 0 ? kGroup61Background : kGroup61Background2);
         SetGraphics(this, kGroup61Gfx);
     }
     for (CTextButton* const button : Buttons(this)) {

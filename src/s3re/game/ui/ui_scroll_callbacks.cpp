@@ -51,8 +51,8 @@ constexpr std::int32_t kLineUp = -1;
 constexpr std::int32_t kLineDown = 1;
 
 // The element of one of the scroll bar's buttons.
-std::uint32_t ButtonElement(CVScrollBar* bar, int button) {
-    return Address(bar->buttons[button].button.Element());
+const ui::CScreenElement* ButtonElement(CVScrollBar* bar, int button) {
+    return bar->buttons[button].button.Element();
 }
 constexpr int kUpButton = 0;
 constexpr int kDownButton = 1;
@@ -74,15 +74,15 @@ std::uint32_t OnScrolled(Control* control, std::int32_t& first, std::uint32_t va
 }  // namespace
 
 // Purpose: The scroll bar's up and down buttons scroll by one line.
-std::uint32_t __fastcall CVScrollBar_OnButtonClicked(CVScrollBar* bar, void*, std::uint32_t sender) {
+std::uint32_t __fastcall CVScrollBar_OnButtonClicked(CVScrollBar* bar, void*, const ui::CScreenElement* sender) {
     if (sender == ButtonElement(bar, kUpButton)) {
         return bar->ScrollBy(kLineUp);
     }
-    const std::uint32_t down = ButtonElement(bar, kDownButton);
+    const ui::CScreenElement* const down = ButtonElement(bar, kDownButton);
     if (sender == down) {
         return bar->ScrollBy(kLineDown);
     }
-    return down;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(down));  // (EAX left over)
 }
 
 // Purpose: A list box follows its scroll bar: the new first visible item,
@@ -198,9 +198,9 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
         return [fn](std::uintptr_t base, test::Rng& r) {
             const std::uintptr_t self = base + kThis;
             const std::uint32_t pick = r.Below(3);
-            const std::uint32_t sender = pick == 0   ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kUpButton)
+            const ui::CScreenElement* const sender = pick == 0   ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kUpButton)
                                          : pick == 1 ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kDownButton)
-                                                     : r.Next32();
+                                                     : reinterpret_cast<const ui::CScreenElement*>(r.Next32());
             return fn(reinterpret_cast<s3re::game::CVScrollBar*>(self), nullptr, sender);
         };
     };
@@ -223,7 +223,7 @@ void CompareAll(test::Context& ctx, const Members& ours, const Members& original
                  scrolled(ours.listView, false, 0));
 }
 
-std::uint32_t __fastcall WrongClicked(CVScrollBar* self, void*, std::uint32_t sender) {
+std::uint32_t __fastcall WrongClicked(CVScrollBar* self, void*, const ui::CScreenElement* sender) {
     return CVScrollBar_OnButtonClicked(self, nullptr, sender == ButtonElement(reinterpret_cast<CVScrollBar*>(self), kUpButton)
                                                           ? ButtonElement(reinterpret_cast<CVScrollBar*>(self), kDownButton)
                                                           : sender);

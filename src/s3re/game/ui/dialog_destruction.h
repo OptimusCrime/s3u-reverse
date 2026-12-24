@@ -7,7 +7,7 @@
 
 #include "game/call.h"
 #include "game/ui/controls_layout.h"
-#include "game/ui/dialog_vtables.h"
+#include "game/ui/screen_element_layout.h"
 #include "game/ui/ui_control_fields.h"
 #include "msvc6/string.h"
 

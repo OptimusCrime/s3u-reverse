@@ -119,7 +119,7 @@ CMessageBox::CMessageBox(gfx::CGraphicsData* graphics, const msvc6::String* titl
         input_field = new ui::CEditControl(Scaled(55, 69, 145, 75), StringCopy(callersText).get());
         CheckMemory(input_field != nullptr, texts::kLpInput, kLpInputLine);
         CScreenGroup::AddChild(input_field->Element());
-        background = build::GuiImage(graphics, kInputImage);
+        background = gfx::GuiImage(graphics, kInputImage);
         if ((flags & kFlagAsciiOnly) != 0) {
             input_field->ascii_only = 1;
         }

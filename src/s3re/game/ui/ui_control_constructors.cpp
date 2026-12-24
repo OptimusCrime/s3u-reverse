@@ -160,7 +160,7 @@ ui::CDialog::CDialog(RECT place, std::uint32_t image)
     : CScreenElement((S3RE_ORIGINAL_VBTABLE(static_cast<CScreenGroup*>(this), kVbptrOffset, kCDialog_group),
                       S3RE_ORIGINAL_VBTABLE(this, kVbptrOffset, kCDialog))),
       CGroupControl(place),
-      background(image),
+      background{image},
       default_button(nullptr),
       cancel_button(nullptr) {
     S3RE_PART_FUNCTION("@CDialog_ConstructPart@32");

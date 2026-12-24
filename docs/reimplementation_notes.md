@@ -103,6 +103,21 @@ on 2026-11-24.
     not an idiom), win32_cdaudio_proc's window procedure with number
     parameters, the HANDLEs of msvc6/host_crt_* (CRT `intptr_t` handles:
     the CRT's own API).
+  - The place of the CScreenElement virtual base (`game/ui/screen_element_layout.h`,
+    2026-12-24), four helpers. MSVC gives the destructor of a class with a
+    virtual base, and every function that overrides one of the base's, not
+    the object but the place where the base lies in a complete object of
+    exactly that class (its end). In an object of a derived class there is no
+    element at that place, so it has a type of its own that can't be
+    dereferenced, `ElementThis<Object>`. `ui::ElementPlace(object)` gives the
+    place, `ui::ObjectFromElement<Object>(self)` the object from it (the first
+    line of these functions), `ui::CompleteElement(object)` the element of an
+    object known to be complete, where the compiler too takes the place and
+    not the vbtable (members destroyed or built one by one), and
+    `ui::Vbtable(object)` the vbtable pointer, which the original's functions
+    leave in EAX after they looked up the element. C++ has no expression for
+    these conversions: a `static_cast` to the virtual base goes through the
+    vbtable, one from it doesn't exist.
 - **Uninitialized stack data in general** (user decision 2026-12-04,
   extends the allocator rule above to every case). When the original
   copies, stores, sends or branches on bytes of its own frame it never

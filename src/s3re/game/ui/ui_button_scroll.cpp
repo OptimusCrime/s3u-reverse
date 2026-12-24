@@ -512,7 +512,7 @@ void SetUpScrollBar(test::Rng& rng, std::uint8_t* buffer) {
 void SetUpDropdown(test::Rng& rng, std::uint8_t* buffer) {
     SetUpCommon(rng, buffer);
     Virtual(buffer, kObject + 4, 0, kObject + kDropdownElement);  // where the class puts it
-    Link(buffer, kObject + sizeof(ui::OwnPart<ui::CControl>), kGroupTable);
+    Link(buffer, kObject + sizeof(ui::CControl) - sizeof(std::int32_t) - sizeof(ui::CScreenElement), kGroupTable);
     Virtual(buffer, kObject + offsetof(CDropdown, list) + 4, 0x10, kElements);
     buffer[kObject + offsetof(CDropdown, open)] = SmallByte(rng);
     Put(buffer, kObject + offsetof(CDropdown, list_height), static_cast<std::uint32_t>(rng.Range(-5, 300)));

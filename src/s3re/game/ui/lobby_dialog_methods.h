@@ -29,7 +29,7 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(s3re::game::CLobbyDialog* self,
 s3re::game::CLobbyDialog* __fastcall CLobbyDialog_Construct(s3re::game::CLobbyDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* owner, s3re::game::MenuSharedData* shared, std::uint32_t mostDerived);
 void __fastcall CLobbyDialog_CreateGroup(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t unused);
 void __fastcall CLobbyDialog_FillGameList(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CListView* list);
-void __fastcall CLobbyDialog_FillGroupList(std::uintptr_t self, void* edx, s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
+void __fastcall CLobbyDialog_FillGroupList(s3re::game::CLobbyDialog* self, void* edx, s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups);
 std::uint32_t __fastcall CLobbyDialog_JoinGroupAt(s3re::game::CLobbyDialog* self, void* edx, std::uint32_t unused, std::uint32_t index);
 void __fastcall CLobbyDialog_LayoutChatZone(s3re::game::CLobbyDialog* self, void* edx);
 void __fastcall CLobbyDialog_LayoutColumns(s3re::game::CLobbyDialog* self, void* edx);
@@ -71,7 +71,7 @@ __forceinline void CLobbyDialog::FillGameList(s3re::game::ui::CListView* list) {
     return S3RE_CALL(0x0044aeb0, s3re::game::ui::CLobbyDialog_FillGameList)(this, nullptr, list);
 }
 __forceinline void CLobbyDialog::FillGroupList(s3re::game::ui::CListBox* listBox, s3re::game::lobby::GroupVector* groups) {
-    return S3RE_CALL(0x00447c80, s3re::game::ui::CLobbyDialog_FillGroupList)(static_cast<std::uintptr_t>(reinterpret_cast<std::uintptr_t>(this)), nullptr, listBox, groups);
+    return S3RE_CALL(0x00447c80, s3re::game::ui::CLobbyDialog_FillGroupList)(this, nullptr, listBox, groups);
 }
 __forceinline std::uint32_t CLobbyDialog::JoinGroupAt(std::uint32_t unused, std::uint32_t index) {
     return S3RE_CALL(0x00442c90, s3re::game::ui::CLobbyDialog_JoinGroupAt)(this, nullptr, unused, index);

@@ -64,7 +64,9 @@
 namespace s3re::game {
 
 using ui::CControl;
+#if S3RE_WITH_TESTS
 using ui::AsElement;
+#endif
 using ui::CScreenElement;
 using ui::CGroupControl;
 using ui::CScreen;
@@ -349,7 +351,7 @@ S3RE_HOOK(0x00415ba0, CScreenElement_SetFocus, decltype(&CScreenElement_SetFocus
 std::uint32_t __fastcall CScreenElement_SetFocus(ui::CScreenElement* self, void* /*edx*/, ui::CScreenElement* /*unused*/) {
     self->has_focus = 1;
     if (ui::CScreenGroup* const parent = self->parent; parent != nullptr) {
-        ParentBase(parent)->SetFocus(ui::AsElement(self));
+        ParentBase(parent)->SetFocus(self);
     }
     return self->OnFocusChanged(1u);
 }
