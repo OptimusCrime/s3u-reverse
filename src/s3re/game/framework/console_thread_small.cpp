@@ -408,9 +408,12 @@ constexpr std::uintptr_t kThreadStart = 0x005b6130;          // starts a game th
 constexpr std::uintptr_t kAppAddThread = 0x005b56e0;         // adds a thread to the application
 constexpr std::uintptr_t kAppMenusStarted = 0x005b5a40;      // DirectX::CGameAppDraw member
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;     // Win32::ThrowOutOfMemory (never returns)
-constexpr std::uint32_t kMenuSharedBytes = 0x2dc;
-constexpr std::uint32_t kMenuDrawBytes = 0x170;
-constexpr std::uint32_t kMenuNetBytes = 0xfc;
+constexpr std::uint32_t kMenuSharedBytes = sizeof(MenuSharedData);  // 0x2dc
+static_assert(sizeof(void*) != 4 || kMenuSharedBytes == 0x2dc);
+constexpr std::uint32_t kMenuDrawBytes = sizeof(menus::CDrawThread);  // 0x170
+static_assert(sizeof(void*) != 4 || kMenuDrawBytes == 0x170);
+constexpr std::uint32_t kMenuNetBytes = sizeof(menus::CNetThread);  // 0xfc
+static_assert(sizeof(void*) != 4 || kMenuNetBytes == 0xfc);
 constexpr std::int32_t kMenuSharedLine = 0x1c8;
 constexpr std::int32_t kMenuDrawLine = 0x1cc;
 constexpr std::int32_t kMenuNetLine = 0x1d2;
@@ -486,13 +489,20 @@ constexpr std::uintptr_t kLobbyQuery = 0x005dd3a0;           // Lobby_sub_5dd3a0
 constexpr std::uintptr_t kDrawThreadSetup = 0x0042c350;      // CDrawThread::Setup (verified)
 constexpr std::uintptr_t kLogicThreadConstruct = 0x0053c5e0;  // CLogicThread::CLogicThread
 constexpr std::uintptr_t kLogicThreadSetup = 0x0053c970;     // CLogicThread::Setup (verified)
-constexpr std::uint32_t kQueueBytes = 0x34;
+constexpr std::uint32_t kQueueBytes = sizeof(MessageQueue);  // 0x34
+static_assert(sizeof(void*) != 4 || kQueueBytes == 0x34);
 constexpr std::uint32_t kQueueSize = 0x1000;
-constexpr std::uint32_t kSemaphoreBytes = 0x14;
-constexpr std::uint32_t kNetThreadBytes = 0x1278;
-constexpr std::uint32_t kBounceThreadBytes = 0x4074;
-constexpr std::uint32_t kDrawThreadBytes = 0x74;
-constexpr std::uint32_t kLogicThreadBytes = 0x678;
+constexpr std::uint32_t kSemaphoreBytes = sizeof(framework::CSemaphore);  // 0x14
+static_assert(sizeof(void*) != 4 || kSemaphoreBytes == 0x14);
+constexpr std::uint32_t kNetThreadBytes = sizeof(net::NetThread);  // 0x1278
+static_assert(sizeof(void*) != 4 || kNetThreadBytes == 0x1278);
+constexpr std::uint32_t kBounceMessageBytes = 0x4000;  // the message buffer, from its last member on
+constexpr std::uint32_t kBounceThreadBytes = offsetof(net::BounceThread, messages) + kBounceMessageBytes;  // 0x4074
+static_assert(sizeof(void*) != 4 || kBounceThreadBytes == 0x4074);
+constexpr std::uint32_t kDrawThreadBytes = sizeof(gfx::CDrawThread);  // 0x74
+static_assert(sizeof(void*) != 4 || kDrawThreadBytes == 0x74);
+constexpr std::uint32_t kLogicThreadBytes = sizeof(CLogicThread);  // 0x678
+static_assert(sizeof(void*) != 4 || kLogicThreadBytes == 0x678);
 constexpr std::int32_t kToQueueLine = 0x1f5;
 constexpr std::int32_t kFromQueueLine = 0x1f6;
 constexpr std::int32_t kGraphicsLockLine = 0x200;

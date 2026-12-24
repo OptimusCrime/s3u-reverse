@@ -195,12 +195,18 @@ constexpr std::uintptr_t kOperatorNew = 0x0061efb9;
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 
-constexpr std::uint32_t kPrimaryBytes = 0x50;
-constexpr std::uint32_t kOffscreenBytes = 0x50;
-constexpr std::uint32_t kFlipBytes = 0x60;
-constexpr std::uint32_t kMouseBytes = 0xc4;
-constexpr std::uint32_t kLandscapeBytes = 0xa8;
-constexpr std::uint32_t kTextBytes = 0x94;
+constexpr std::uint32_t kPrimaryBytes = sizeof(framework::CPrimarySurface);  // 0x50
+static_assert(sizeof(void*) != 4 || kPrimaryBytes == 0x50);
+constexpr std::uint32_t kOffscreenBytes = sizeof(framework::COffscreenSurface);  // 0x50
+static_assert(sizeof(void*) != 4 || kOffscreenBytes == 0x50);
+constexpr std::uint32_t kFlipBytes = sizeof(framework::CPrimaryFlipSurface);  // 0x60
+static_assert(sizeof(void*) != 4 || kFlipBytes == 0x60);
+constexpr std::uint32_t kMouseBytes = sizeof(gfx::CMouseSurface);  // 0xc4
+static_assert(sizeof(void*) != 4 || kMouseBytes == 0xc4);
+constexpr std::uint32_t kLandscapeBytes = sizeof(framework::CLandscapeSurface);  // 0xa8
+static_assert(sizeof(void*) != 4 || kLandscapeBytes == 0xa8);
+constexpr std::uint32_t kTextBytes = sizeof(CTextSurface);  // 0x94
+static_assert(sizeof(void*) != 4 || kTextBytes == 0x94);
 // Source lines of the out-of-memory checks (DrawInitSurfaces.cpp).
 constexpr std::uint32_t kLinePrimary = 96;
 constexpr std::uint32_t kLineBack = 102;

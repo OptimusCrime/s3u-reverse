@@ -95,7 +95,7 @@ const msvc6::ThrowInfo* const kThrowChar = throw_info::kChar;
 
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE
-constexpr std::size_t kMessageBytes = 0x1c;  // MSG
+constexpr std::size_t kMessageBytes = sizeof(MSG);  // 0x1c
 constexpr std::uint32_t kExceptionKindInt = 2;
 constexpr std::uint32_t kExceptionKindChar = 3;
 constexpr char kThrownChar = 'a';
@@ -111,7 +111,7 @@ Fn CallAt(std::uintptr_t address) {
 #endif  // S3RE_WITH_TESTS
 
 std::uint32_t CreateMessageQueue() {
-    std::uint8_t message[kMessageBytes];
+    alignas(void*) std::uint8_t message[kMessageBytes];
     return static_cast<std::uint32_t>(g_importPeekMessageA.get()(message, nullptr, 0, 0, kPeekNoRemove));
 }
 

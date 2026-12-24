@@ -184,14 +184,21 @@ constexpr std::uintptr_t kThrowAssertmentFailed = 0x006119b0;  // Win32::ThrowAs
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;   // Win32::ThrowOutOfMemory (fastcall)
 constexpr std::uintptr_t kExit = 0x0061f097;               // exit (CRT)
 
-constexpr std::uint32_t kConsoleQueueBytes = 0x34;
+constexpr std::uint32_t kConsoleQueueBytes = sizeof(MessageQueue);  // 0x34
+static_assert(sizeof(void*) != 4 || kConsoleQueueBytes == 0x34);
 constexpr std::uint32_t kConsoleQueueSize = 0x2000;
-constexpr std::uint32_t kMainWindowBytes = 0xc8;
-constexpr std::uint32_t kDirectDrawBytes = 0xc;
-constexpr std::uint32_t kMouseBytes = 0x24;
-constexpr std::uint32_t kLobbyBytes = 0xb4;
-constexpr std::uint32_t kLobbyManagerBytes = 0xf30;
-constexpr std::uint32_t kNetSessionBytes = 0x9ac;
+constexpr std::uint32_t kMainWindowBytes = sizeof(CSiedlerMainWindowFields);  // 0xc8
+static_assert(sizeof(void*) != 4 || kMainWindowBytes == 0xc8);
+constexpr std::uint32_t kDirectDrawBytes = sizeof(framework::CDirectDraw);  // 0xc
+static_assert(sizeof(void*) != 4 || kDirectDrawBytes == 0xc);
+constexpr std::uint32_t kMouseBytes = sizeof(framework::CDIMouse);  // 0x24
+static_assert(sizeof(void*) != 4 || kMouseBytes == 0x24);
+constexpr std::uint32_t kLobbyBytes = sizeof(lobby::LobbyClient);  // 0xb4
+static_assert(sizeof(void*) != 4 || kLobbyBytes == 0xb4);
+constexpr std::uint32_t kLobbyManagerBytes = sizeof(CLobbyManager);  // 0xf30
+static_assert(sizeof(void*) != 4 || kLobbyManagerBytes == 0xf30);
+constexpr std::uint32_t kNetSessionBytes = sizeof(net::NetSession);  // 0x9ac
+static_assert(sizeof(void*) != 4 || kNetSessionBytes == 0x9ac);
 constexpr std::uint32_t kLineConsoleQueue = 0x132;  // Console.cpp lines
 constexpr std::uint32_t kLineMainWindow = 0x138;
 constexpr std::uint32_t kLineDirectDraw = 0x143;
