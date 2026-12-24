@@ -177,6 +177,7 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   (`docs/64bit_plan.md`, stage 4). The 32-bit direct build is the same instruction for
   instruction (`compare_builds.py`), and no class of the injected build or its tests
   changed its layout (`tools/struct_layouts.py`, new).
+- All 2294 in-process tests pass: 8 minutes with `tools/run_all_tests.py --jobs 8`.
 - 64-bit: pointers are aligned now. One pair of descriptions would have drifted apart (the
   plain and the template vector: `length` and `grow`); the CD audio's parameter blocks
   stay packed, as Windows declares them.
