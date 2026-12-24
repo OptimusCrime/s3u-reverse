@@ -880,8 +880,10 @@ framework::CLandscapeSurface::CLandscapeSurface(gfx::CGraphicsData* graphicsData
     graphics = graphicsData;
     table9c = nullptr;
     S3RE_ORIGINAL_VTABLE(this, kCLandscapeSurface);
+    constexpr std::uint32_t kTextureStartsBytes = 217 * sizeof(void*);
+    static_assert(sizeof(void*) != 4 || kTextureStartsBytes == 0x364);
     static constexpr LandscapeTable kTables[] = {
-        {offsetof(CLandscapeSurface, table94), 0x364, texts::kPatternPointer.original(), 31},
+        {offsetof(CLandscapeSurface, table94), kTextureStartsBytes, texts::kPatternPointer.original(), 31},
         {offsetof(CLandscapeSurface, table9c), 1000000, texts::kPatternData.original(), 33},
         {offsetof(CLandscapeSurface, colours), 0x202, texts::kPalette.original(), 35},
         {offsetof(CLandscapeSurface, tableA4), 0x10000, texts::kPalettenArray.original(), 37},

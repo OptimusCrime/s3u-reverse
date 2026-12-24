@@ -152,7 +152,7 @@ constexpr std::uint32_t kPacketHeaderBytes = 4;      // the CRC
 constexpr std::uint32_t kLogicMessageDwords = 100;   // ProcessLogicMessages' buffer
 constexpr std::uint32_t kAssertLine = 499;           // Net.cpp line of the invalid-message assertion
 constexpr std::int32_t kBadPacketIntervalMs = 30000;
-constexpr std::uint32_t kPingVectorBytes = 0x28;     // FillPingInfo's unused vector (10 ints)
+constexpr std::uint32_t kPingVectorBytes = 0x28;     // x64-ok: FillPingInfo's unused vector (10 ints)
 constexpr std::uint32_t kPingInfoBytes = 0x58;
 
 // Logic -> net message types (ProcessLogicMessages).

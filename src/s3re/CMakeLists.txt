@@ -15,6 +15,8 @@ set(S3RE_SOURCES
     host/our_data.cpp
     host/game_constants.cpp
     host/game_imports.cpp
+    host/registry_view.cpp
+    host/display.cpp
     host/game_texts.cpp
     host/game_variables.cpp
     host/data_relocation.cpp
@@ -913,6 +915,7 @@ set(S3RE_SOURCES
     game/framework/main_window_members.cpp
     game/framework/win32_describe.cpp
     game/framework/win32_windows.cpp
+    game/framework/windows_layouts.cpp
     game/framework/directx_game_app.cpp
     game/framework/win32_app_start.cpp
     game/framework/win32_app_destructors.cpp

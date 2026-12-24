@@ -179,8 +179,9 @@ std::uint32_t GuiSize(GfxDword* image) {
 
 // The sprite's top-left pixel (as gfx_rle.cpp's blitters).
 std::uint16_t* SpriteRowStart(const SurfaceDesc& desc, std::uint32_t pos) {
-    const std::uint32_t product = static_cast<std::uint32_t>(desc.pitch * PointY(pos));
-    return static_cast<std::uint16_t*>(desc.surface) + ((product >> 1) + static_cast<std::uint32_t>(PointX(pos)));
+    // (signed: a sprite may start above or to the left of the surface)
+    const std::ptrdiff_t row = (desc.pitch * PointY(pos)) >> 1;
+    return static_cast<std::uint16_t*>(desc.surface) + (row + PointX(pos));
 }
 
 // Pixels from one row to the next.
@@ -389,7 +390,7 @@ void BlitColorIndexed(const std::uint8_t* rle, const std::uint16_t* palette, con
                                                         clip.bottom);
     S3RE_CALL(kColorIndexedSkipRows, ColorIndexedSkipRows)(&desc, skipTop, &rle, &dstRow);
     const std::int32_t x = PointX(pos);
-    const std::uint32_t edgeOffset = static_cast<std::uint32_t>((side == Clip::Left ? clip.left : clip.right) - x);
+    const std::ptrdiff_t edgeOffset = (side == Clip::Left ? clip.left : clip.right) - x;
     const auto copy = [palette, &rle](std::uint16_t*& dst, std::uint32_t pixels) {
         for (std::uint32_t i = 0; i < pixels; ++i, ++dst, ++rle) {
             *dst = palette[*rle];
@@ -503,7 +504,7 @@ void BlitShadow(std::int32_t hidden, const std::uint8_t* rle, const SurfaceDesc&
     const std::uint32_t startPhase = static_cast<std::uint32_t>(PositiveMod32(PointX(origin)));
     std::int32_t parity = (rowPhase + skipTop) % 32;
     const std::int32_t x = PointX(pos);
-    const std::uint32_t edgeOffset = static_cast<std::uint32_t>((side == Clip::Left ? clip.left : clip.right) - x);
+    const std::ptrdiff_t edgeOffset = (side == Clip::Left ? clip.left : clip.right) - x;
     for (std::int32_t row = 0; row < rows; ++row) {
         std::uint16_t* dst = dstRow;
         std::uint32_t phase = startPhase;

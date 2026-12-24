@@ -179,6 +179,19 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
             S3RE_LOG("host:   the caller's return address: %p", reinterpret_cast<const void*>(stack[0]));
             TerminateProcess(GetCurrentProcess(), record->ExceptionCode);  // nothing can go on from here
         }
+#ifdef _WIN64
+        // The callers, as addresses in s3re.map.
+        void* frames[40] = {};
+        const unsigned count = CaptureStackBackTrace(0, 40, frames, nullptr);
+        std::string line;
+        for (unsigned k = 0; k < count; ++k) {
+            char text[24];
+            std::snprintf(text, sizeof(text), " %llx", reinterpret_cast<unsigned long long>(frames[k]));
+            line += text;
+        }
+        S3RE_LOG("host:   callers%s", line.c_str());
+        return EXCEPTION_CONTINUE_SEARCH;
+#endif
         const auto* stack = reinterpret_cast<const std::uintptr_t*>(StackPointer(*info->ContextRecord));
         for (int k = 0; k < 64; ++k) {
             if (InCode(stack[k]) || (stack[k] >= 0x10000000 && stack[k] < 0x70000000)) {

@@ -28,7 +28,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_stringNpos_storage[kConstantMargin + sizeof(
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_stringNpos.get())) <= 16, "g_stringNpos overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_stringNullBuffer_storage[kConstantMargin + sizeof(decltype(g_stringNullBuffer.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_stringNullBuffer.get())) <= 24, "g_stringNullBuffer overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_serialTables_storage[kConstantMargin + 1404 + 256];
+S3RE_TABLE_ALIGNMENT std::uint8_t g_serialTables_storage[kConstantMargin + sizeof(decltype(g_serialTables.get())) + 1404];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_serialTables.get())) <= 1404, "g_serialTables overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_wstringNullBuffer_storage[kConstantMargin + sizeof(decltype(g_wstringNullBuffer.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_wstringNullBuffer.get())) <= 4, "g_wstringNullBuffer overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_wstringNpos_storage[kConstantMargin + sizeof(decltype(g_wstringNpos.get())) + 256];
@@ -111,7 +112,8 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_raceShotTime_storage[kConstantMargin + sizeo
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_raceShotTime.get())) <= 16, "g_raceShotTime overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_notificationKinds_storage[kConstantMargin + 839 + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_chartGoods_storage[kConstantMargin + 1 + 256];
-S3RE_TABLE_ALIGNMENT std::uint8_t g_goodsChoiceGrid_storage[kConstantMargin + 40 + 256];
+S3RE_TABLE_ALIGNMENT std::uint8_t g_goodsChoiceGrid_storage[kConstantMargin + sizeof(decltype(g_goodsChoiceGrid.get())) + 256];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_goodsChoiceGrid.get())) <= 40, "g_goodsChoiceGrid overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_spawnOffsetsX_storage[kConstantMargin + sizeof(decltype(g_spawnOffsetsX.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_spawnOffsetsX.get())) <= 16, "g_spawnOffsetsX overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_spawnOffsetsY_storage[kConstantMargin + sizeof(decltype(g_spawnOffsetsY.get())) + 256];
@@ -269,8 +271,10 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_musicTracksGold2_storage[kConstantMargin + s
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_musicTracksGold2.get())) <= 48, "g_musicTracksGold2 overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_musicListLengths_storage[kConstantMargin + sizeof(decltype(g_musicListLengths.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_musicListLengths.get())) <= 64, "g_musicListLengths overlaps what follows it");
-S3RE_TABLE_ALIGNMENT std::uint8_t g_aiAgentKinds_storage[kConstantMargin + 56 + 256];
-S3RE_TABLE_ALIGNMENT std::uint8_t g_aiSameTypeDistance_storage[kConstantMargin + 188 + 256];
+S3RE_TABLE_ALIGNMENT std::uint8_t g_aiAgentKinds_storage[kConstantMargin + sizeof(decltype(g_aiAgentKinds.get())) + 256];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiAgentKinds.get())) <= 56, "g_aiAgentKinds overlaps what follows it");
+S3RE_TABLE_ALIGNMENT std::uint8_t g_aiSameTypeDistance_storage[kConstantMargin + sizeof(decltype(g_aiSameTypeDistance.get())) + 256];
+static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiSameTypeDistance.get())) <= 188, "g_aiSameTypeDistance overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_aiBuildingToolAndWorker_storage[kConstantMargin + sizeof(decltype(g_aiBuildingToolAndWorker.get())) + 256];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_aiBuildingToolAndWorker.get())) <= 228, "g_aiBuildingToolAndWorker overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_aiBuildPriorityCaps_storage[kConstantMargin + sizeof(decltype(g_aiBuildPriorityCaps.get())) + 256];
@@ -413,7 +417,7 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_mouseDataFormat.original(), g_mouseDataFormat_storage, sizeof(decltype(g_mouseDataFormat.get())), sizeof(g_mouseDataFormat_storage), 24, WidenOf<decltype(g_mouseDataFormat.get())>()},
         {g_stringNpos.original(), g_stringNpos_storage, sizeof(decltype(g_stringNpos.get())), sizeof(g_stringNpos_storage), sizeof(decltype(g_stringNpos.get())), nullptr},
         {g_stringNullBuffer.original(), g_stringNullBuffer_storage, sizeof(decltype(g_stringNullBuffer.get())), sizeof(g_stringNullBuffer_storage), sizeof(decltype(g_stringNullBuffer.get())), nullptr},
-        {g_serialTables.original(), g_serialTables_storage, 1404, sizeof(g_serialTables_storage), 1404, nullptr},
+        {g_serialTables.original(), g_serialTables_storage, sizeof(decltype(g_serialTables.get())), sizeof(g_serialTables_storage), sizeof(decltype(g_serialTables.get())), nullptr},
         {g_wstringNullBuffer.original(), g_wstringNullBuffer_storage, sizeof(decltype(g_wstringNullBuffer.get())), sizeof(g_wstringNullBuffer_storage), sizeof(decltype(g_wstringNullBuffer.get())), nullptr},
         {g_wstringNpos.original(), g_wstringNpos_storage, sizeof(decltype(g_wstringNpos.get())), sizeof(g_wstringNpos_storage), sizeof(decltype(g_wstringNpos.get())), nullptr},
         {g_cursorResources.original(), g_cursorResources_storage, sizeof(decltype(g_cursorResources.get())), sizeof(g_cursorResources_storage), sizeof(decltype(g_cursorResources.get())), nullptr},
@@ -462,7 +466,7 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_raceShotTime.original(), g_raceShotTime_storage, sizeof(decltype(g_raceShotTime.get())), sizeof(g_raceShotTime_storage), sizeof(decltype(g_raceShotTime.get())), nullptr},
         {g_notificationKinds.original(), g_notificationKinds_storage, 839, sizeof(g_notificationKinds_storage), 839, nullptr},
         {g_chartGoods.original(), g_chartGoods_storage, 1, sizeof(g_chartGoods_storage), 1, nullptr},
-        {g_goodsChoiceGrid.original(), g_goodsChoiceGrid_storage, 40, sizeof(g_goodsChoiceGrid_storage), 40, nullptr},
+        {g_goodsChoiceGrid.original(), g_goodsChoiceGrid_storage, sizeof(decltype(g_goodsChoiceGrid.get())), sizeof(g_goodsChoiceGrid_storage), sizeof(decltype(g_goodsChoiceGrid.get())), nullptr},
         {g_spawnOffsetsX.original(), g_spawnOffsetsX_storage, sizeof(decltype(g_spawnOffsetsX.get())), sizeof(g_spawnOffsetsX_storage), sizeof(decltype(g_spawnOffsetsX.get())), nullptr},
         {g_spawnOffsetsY.original(), g_spawnOffsetsY_storage, sizeof(decltype(g_spawnOffsetsY.get())), sizeof(g_spawnOffsetsY_storage), sizeof(decltype(g_spawnOffsetsY.get())), nullptr},
         {g_flightFactor05.original(), g_flightFactor05_storage, sizeof(decltype(g_flightFactor05.get())), sizeof(g_flightFactor05_storage), sizeof(decltype(g_flightFactor05.get())), nullptr},
@@ -550,8 +554,8 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_musicTracksGold1.original(), g_musicTracksGold1_storage, sizeof(decltype(g_musicTracksGold1.get())), sizeof(g_musicTracksGold1_storage), sizeof(decltype(g_musicTracksGold1.get())), nullptr},
         {g_musicTracksGold2.original(), g_musicTracksGold2_storage, sizeof(decltype(g_musicTracksGold2.get())), sizeof(g_musicTracksGold2_storage), sizeof(decltype(g_musicTracksGold2.get())), nullptr},
         {g_musicListLengths.original(), g_musicListLengths_storage, sizeof(decltype(g_musicListLengths.get())), sizeof(g_musicListLengths_storage), sizeof(decltype(g_musicListLengths.get())), nullptr},
-        {g_aiAgentKinds.original(), g_aiAgentKinds_storage, 56, sizeof(g_aiAgentKinds_storage), 56, nullptr},
-        {g_aiSameTypeDistance.original(), g_aiSameTypeDistance_storage, 188, sizeof(g_aiSameTypeDistance_storage), 188, nullptr},
+        {g_aiAgentKinds.original(), g_aiAgentKinds_storage, sizeof(decltype(g_aiAgentKinds.get())), sizeof(g_aiAgentKinds_storage), sizeof(decltype(g_aiAgentKinds.get())), nullptr},
+        {g_aiSameTypeDistance.original(), g_aiSameTypeDistance_storage, sizeof(decltype(g_aiSameTypeDistance.get())), sizeof(g_aiSameTypeDistance_storage), sizeof(decltype(g_aiSameTypeDistance.get())), nullptr},
         {g_aiBuildingToolAndWorker.original(), g_aiBuildingToolAndWorker_storage, sizeof(decltype(g_aiBuildingToolAndWorker.get())), sizeof(g_aiBuildingToolAndWorker_storage), sizeof(decltype(g_aiBuildingToolAndWorker.get())), nullptr},
         {g_aiBuildPriorityCaps.original(), g_aiBuildPriorityCaps_storage, sizeof(decltype(g_aiBuildPriorityCaps.get())), sizeof(g_aiBuildPriorityCaps_storage), sizeof(decltype(g_aiBuildPriorityCaps.get())), nullptr},
         {g_aiBuildPrioritySteps.original(), g_aiBuildPrioritySteps_storage, sizeof(decltype(g_aiBuildPrioritySteps.get())), sizeof(g_aiBuildPrioritySteps_storage), sizeof(decltype(g_aiBuildPrioritySteps.get())), nullptr},

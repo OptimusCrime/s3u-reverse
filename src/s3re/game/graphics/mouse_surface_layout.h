@@ -5,6 +5,7 @@
 
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
+#include "game/graphics/direct_draw.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -24,7 +25,7 @@ struct CMouseSurface : framework::COverlaySurface {
     std::int32_t y;                    // +0x74
     std::int32_t shown;                // +0x78 Show / Hide counter (1 at first; > 0: visible)
     std::int32_t target_rect[4];       // +0x7c the target's CSurface rect (the clip bounds)
-    std::uint32_t overlay_fx[14];      // +0x8c a DDOVERLAYFX (dwSize first)
+    ddraw::OverlayFx overlay_fx;       // +0x8c
 
     // <generated methods: python tools/class_methods.py gen>
     void Clear();

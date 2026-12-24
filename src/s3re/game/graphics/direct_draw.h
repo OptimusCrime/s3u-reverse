@@ -16,7 +16,9 @@ struct HDC__;
 
 namespace s3re::game::ddraw {
 
-#pragma pack(push, 1)
+// The structures have DirectDraw's own layout in 32 and 64 bits (not packed;
+// framework/windows_layouts.cpp compares them with the SDK's).
+
 // DDCOLORKEY
 struct ColorKey {
     std::uint32_t low;
@@ -55,6 +57,12 @@ struct SurfaceDesc {
     std::uint32_t caps;               // +0x68
 };
 
+// A constant, or the surface to take the values from.
+union ValueOrSurface {
+    std::uint32_t value;
+    void* surface;
+};
+
 // DDBLTFX
 struct BltFx {
     std::uint32_t size;                      // +0x00
@@ -62,18 +70,41 @@ struct BltFx {
     std::uint32_t rop;                       // +0x08
     std::uint32_t dd_rop;                    // +0x0c
     std::uint32_t rotation_angle;            // +0x10
-    std::uint32_t z_buffer[8];               // +0x14 operations, ranges and depths
-    std::uint32_t alpha[7];                  // +0x34 alpha depths and constants
-    std::uint32_t fill_colour;               // +0x50 (or the pattern surface)
+    std::uint32_t z_buffer[5];               // +0x14 operation, range, base and depth
+    ValueOrSurface z_dest;                   // +0x28
+    std::uint32_t z_src_depth;               // +0x2c
+    ValueOrSurface z_src;                    // +0x30
+    std::uint32_t alpha[4];                  // +0x34 edge blending, reserved, the destination's depth
+    ValueOrSurface alpha_dest;               // +0x44
+    std::uint32_t alpha_src_depth;           // +0x48
+    ValueOrSurface alpha_src;                // +0x4c
+    union {                                  // +0x50
+        std::uint32_t fill_colour;
+        void* pattern;                       // a surface
+    };
     ColorKey dest_key;                       // +0x54
     ColorKey src_key;                        // +0x5c
 };
-#pragma pack(pop)
-static_assert(offsetof(BltFx, alpha) == 0x34);
-static_assert(offsetof(BltFx, fill_colour) == 0x50);
-static_assert(sizeof(BltFx) == 0x64);
+
+// DDOVERLAYFX
+struct OverlayFx {
+    std::uint32_t size;             // +0x00
+    std::uint32_t alpha[4];         // +0x04 edge blending, reserved, the destination's depth
+    ValueOrSurface alpha_dest;      // +0x14
+    std::uint32_t alpha_src_depth;  // +0x18
+    ValueOrSurface alpha_src;       // +0x1c
+    ColorKey dest_key;              // +0x20
+    ColorKey src_key;               // +0x28
+    std::uint32_t ddfx;             // +0x30
+    std::uint32_t flags;            // +0x34
+};
+static_assert(sizeof(void*) != 4 || offsetof(BltFx, alpha) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(BltFx, fill_colour) == 0x50);
+static_assert(sizeof(void*) != 4 || sizeof(BltFx) == 0x64);
+static_assert(sizeof(void*) != 4 || offsetof(OverlayFx, src_key) == 0x28);
+static_assert(sizeof(void*) != 4 || sizeof(OverlayFx) == 0x38);
 static_assert(sizeof(PixelFormat) == 0x20);
-static_assert(offsetof(SurfaceDesc, surface) == 0x24);
+static_assert(sizeof(void*) != 4 || offsetof(SurfaceDesc, surface) == 0x24);
 static_assert(sizeof(void*) != 4 || offsetof(SurfaceDesc, pixel_format) == 0x48);
 static_assert(sizeof(void*) != 4 || sizeof(SurfaceDesc) == 0x6c);
 

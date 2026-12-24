@@ -16,11 +16,12 @@ full list in `build/x64-survey.txt`.
 ## Stages
 
 1. **Compiles.** Start (2026-12-24): after the layout checks and test headers were
-   made 32-bit only, 673 of 815 files.
+   made 32-bit only, 673 of 815 files. Done the same day.
 2. **Runs with low addresses.** The program is linked `/LARGEADDRESSAWARE:NO`: every
    address is below 2 GB, so a pointer still kept in 32 bits somewhere works. This
    separates layout errors (sizes, offsets) from cut pointers. Done when the replays,
-   savegames, random maps and menus are identical to the original.
+   savegames, random maps and menus are identical to the original. First identical
+   replay: 2026-12-24 (vulcan8-seed555-ai, 600 ticks).
 3. **Runs with high addresses** (`S3RE_HIGH_ADDRESSES`): the default base and heap are
    above 4 GB, so every pointer kept in 32 bits faults. Same checks again.
 4. **No packed pointers.** Structs that are only in memory lose `#pragma pack(1)` where
@@ -40,6 +41,9 @@ full list in `build/x64-survey.txt`.
 | An offset into such an object (`RawAt<T>(p, 0x14)`) | the member |
 | A structure or index computed by the original from the pointer size (`>> 2`, `/ 4`) | `sizeof(T)` / pointer difference |
 | Assembler (`__asm`, naked) | plain C++ for the 64-bit build; the 32-bit version stays for the tests where it models registers |
+| An unsigned 32-bit offset that stands for a negative number, added to a pointer (`p + (row - 1) * pitch`): it wraps in 32-bit, points 4 GB away in 64-bit | signed (`std::ptrdiff_t`) before it meets the pointer; `python tools/x64_offsets.py [filter]` lists the candidates |
+| Our own copy of a Windows struct | check it against `<windows.h>` in `game/framework/windows_layouts.cpp`. Most are naturally aligned; the MCI ones are packed |
+| A second description of the same object in another file | use the first one: the copy keeps the 32-bit offsets |
 | `long`, `LONG` for pointers in Windows calls | the `Ptr` functions (`SetWindowLongPtr`), `UINT_PTR`, `LPARAM` |
 | Data from S3.EXE (tables, variables) | 32-bit words in the data file; widened to our types at start (host/) |
 | SEH frames, throw infos, MSVC 6 class data | real C++ `throw` / `catch` on the real classes |
@@ -59,7 +63,20 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
   original does when it cannot load it. It stays that way: never bypassed.
 - **Indeo 5** (`ir50_32.dll`) is a 32-bit codec, so the videos probably do not play
   through MCI (not tried yet).
-- DirectDraw, DirectSound, DirectInput, WinINet and winmm exist in 64-bit.
+- **DirectDraw's 16-bit screen modes.** 64-bit `ddraw.dll` lists none and
+  `SetDisplayMode(..., 16)` fails (a 32-bit program gets 24 of them, emulated by a
+  compatibility layer that has no effect in 64-bit). The game draws in 16 bits only,
+  so the 64-bit build has its own DirectDraw objects (`host/display.cpp`): 16-bit
+  surfaces in memory, shown in the desktop's colour depth. `S3RE_OWN_DISPLAY=1` uses
+  them in the 32-bit direct build too, to compare with the real DirectDraw.
+- **The registry as 32-bit programs see it** (`WOW6432Node`, and the per-user copy
+  Windows keeps for programs that may not write the machine's keys). The game's
+  settings are there; `host/registry_view.cpp` does the same for the 64-bit build,
+  also below `HKEY_CLASSES_ROOT`. (Before that was included, a 64-bit run could not
+  open the key of the serial's seed, took the serial for invalid as the original
+  would, and stored an empty one in the user's copy. So: new 64-bit code that has not
+  finished a run yet is started with `--registry-guard`.)
+- DirectSound, DirectInput, WinINet and winmm exist in 64-bit.
 
 ## Checks
 
@@ -76,5 +93,12 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
   game window): exceptions, a thread's error handling, RTTI, number formatting and PNG
   decoding print the same from the 32-bit and the 64-bit objects. Its 64-bit heap is
   above 4 GB, so a cut pointer in that code faults.
+- `python tools/x64_try.py <seconds> <launcher options>`: one bounded start of the
+  64-bit game (takes the game lock, refuses registry writes, stops at a crash), then
+  the end of the log with the functions' names in the call stacks. The registry guard
+  makes the game end with an error at exit, when it saves its settings.
+- `S3RE_GUARD_HEAP=1` (64-bit only): every heap block ends at a page nobody may touch
+  and freed pages are never used again, so an overrun or a use after free faults at the
+  instruction that does it. New blocks are filled with 0xcd.
 - `python tools/x64_sizes.py`: blocks still allocated with the original's literal size.
 - Per batch both injected builds (debug, release) still compile.

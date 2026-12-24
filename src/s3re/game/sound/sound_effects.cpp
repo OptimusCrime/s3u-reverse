@@ -103,7 +103,7 @@ constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;
 
 constexpr std::uint32_t kEffectSize = sizeof(CSoundEffect);  // 0xc0
 static_assert(sizeof(void*) != 4 || kEffectSize == 0xc0);
-constexpr std::uint32_t kSoundFileSize = 0x38;   // sizeof(DirectX::CMemorySoundFile)
+constexpr std::uint32_t kSoundFileSize = sizeof(framework::CMemorySoundFile);  // 0x38
 constexpr std::uint32_t kLineNewEffect = 457;
 constexpr std::uint32_t kAnyVariant = 0xffffffff;
 constexpr std::uint32_t kPurgeInterval = 60000;       // ms between full purges

@@ -104,8 +104,9 @@ std::uint16_t PixelAt(const std::uint8_t* rle) {
 
 // lpSurface + ((pitch * y) >> 1 + x) * 2 (0x5fc168..0x5fc18f).
 std::uint16_t* SpriteRowStart(const SurfaceDesc& desc, std::uint32_t pos) {
-    const std::uint32_t product = static_cast<std::uint32_t>(desc.pitch * PointY(pos));
-    return static_cast<std::uint16_t*>(desc.surface) + ((product >> 1) + static_cast<std::uint32_t>(PointX(pos)));
+    // (signed: a sprite may start above or to the left of the surface)
+    const std::ptrdiff_t row = (desc.pitch * PointY(pos)) >> 1;
+    return static_cast<std::uint16_t*>(desc.surface) + (row + PointX(pos));
 }
 
 // Pixels from one row to the next.
@@ -403,8 +404,8 @@ void BlitClipped(std::int32_t visible, std::int32_t hidden, const SurfaceDesc& d
     std::uint16_t* dstRow = nullptr;
     const Rows rows = StartSprite(visible, hidden, desc, pos, size, clip, &rle, &dstRow);
     const std::int32_t x = PointX(pos);
-    const std::uint32_t leftOffset = static_cast<std::uint32_t>(clip.left - x);
-    const std::uint32_t rightOffset = static_cast<std::uint32_t>(clip.right - x);
+    const std::ptrdiff_t leftOffset = clip.left - x;  // (negative when the sprite starts inside)
+    const std::ptrdiff_t rightOffset = clip.right - x;
     for (std::int32_t row = 0; row < rows.masked; ++row) {
         std::uint16_t* dst = dstRow;
         std::uint32_t phase = 0;
@@ -543,7 +544,7 @@ void __fastcall Rle16SkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std::
             p += p[0] * 2 + 2;
         } while (!(flags & kLastRun));
     }
-    *dst += static_cast<std::uint32_t>(desc->pitch * rowsA) >> 1;
+    *dst += (desc->pitch * rowsA) >> 1;
     *rle = p;
 }
 
@@ -601,7 +602,7 @@ void __fastcall ColorIndexedSkipRows(const SurfaceDesc* desc, std::int32_t rows,
             p += p[0] + 2;
         } while (!(flags & kLastRun));
     }
-    *dst += static_cast<std::uint32_t>(desc->pitch * rows) >> 1;
+    *dst += (desc->pitch * rows) >> 1;
     *rle = p;
 }
 
@@ -618,7 +619,7 @@ void __fastcall ShadowSkipRows(const SurfaceDesc* desc, std::int32_t rowsA, std:
             p += 2;
         } while (!(flags & kLastRun));
     }
-    *dst += static_cast<std::uint32_t>(desc->pitch * rowsA) >> 1;
+    *dst += (desc->pitch * rowsA) >> 1;
     *rle = p;
 }
 

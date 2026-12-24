@@ -8,6 +8,7 @@
 #include "game/vtables.h"
 #include "msvc6/virtual_class.h"
 
+#include <type_traits>
 #include <cstdint>
 
 namespace s3re::watcom {
@@ -55,6 +56,8 @@ void StoreOriginalVtable(Container* self) = delete;
 // never a virtual one (docs/virtual_classes_plan.md, section 1).
 template <typename Container>
 void DestroyInPlace(Container* container) {
+    // (A ValueVector is only the bytes of a vector: DestroyVectorOf, watcom/vector_lifetime.h.)
+    static_assert(!std::is_trivially_destructible_v<Container>, "this destructor does nothing");
     container->Container::~Container();
 }
 

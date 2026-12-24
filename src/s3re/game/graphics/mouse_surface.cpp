@@ -52,13 +52,11 @@ constexpr std::uintptr_t kLockConstruct = 0x0060da00;  // Win32::CLock::CLock(se
 constexpr std::uintptr_t kLockDestroy = 0x0060da20;    // Win32::CLock::~CLock
 S3RE_CODE_CONSTANT std::uintptr_t kCheckResult = S3RE_CODE(0x005bf2e0, DirectX_CSimpleSurface_CheckResult);    // DirectX::CSurface::CheckResult(hr, where)
 constexpr std::uintptr_t kSurfaceLock = 0x005bf050;    // DirectX::CSurface::Lock(rect, desc, flags)
-constexpr std::uint32_t kOverlayFxSize = 0x38;         // sizeof(DDOVERLAYFX)
 
 using ddraw::SurfaceDesc;
 using framework::CSurface;
 using gfx::CMouseSurface;
 
-constexpr std::size_t kOverlayFxB4 = (0xb4 - 0x8c) / 4;  // two of its dwords Clear zeroes again
 
 }  // namespace
 
@@ -100,13 +98,9 @@ void __fastcall CMouseSurface_Clear(gfx::CMouseSurface* self, void* /*edx*/) {
             row += static_cast<std::uint32_t>(desc.pitch) >> 1;
         }
         ddraw::UnlockChecked(self, desc.surface);
-        for (std::uint32_t& value : self->overlay_fx) {
-            value = 0;
-        }
-        self->overlay_fx[0] = kOverlayFxSize;
-        // (+0xb4 and +0xb8, inside the structure just cleared, are zeroed again.)
-        self->overlay_fx[kOverlayFxB4] = 0;
-        self->overlay_fx[kOverlayFxB4 + 1] = 0;
+        // (The original zeroes src_key, +0xb4, a second time after setting the size.)
+        std::memset(&self->overlay_fx, 0, sizeof(self->overlay_fx));
+        self->overlay_fx.size = sizeof(self->overlay_fx);
     } __finally {
         if (AbnormalTermination()) {  // ~CLock on the unwind, as the original's EH state 0
             lock.Unlock();
@@ -194,7 +188,7 @@ int AppNotActiveFilter(const EXCEPTION_RECORD* record, framework::CException** c
 void UpdateOverlay(CMouseSurface* surface, RECT* source, RECT* clip) {
     framework::CException* caught = nullptr;
     __try {
-        surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, surface->overlay_fx);
+        surface->DDUpdateOverlay(source, surface->target, clip, kOverlayShow, &surface->overlay_fx);
     } __except (AppNotActiveFilter(GetExceptionInformation()->ExceptionRecord, &caught)) {
         msvc6::GameOperatorDelete(caught);
     }
@@ -504,7 +498,7 @@ std::uint32_t __fastcall WrongClear(CMouseSurface* self, void* edx) {
     auto* const surface = self;
     CMouseSurface_Clear(self, edx);
     const std::uint32_t eax = 0;
-    surface->overlay_fx[kOverlayFxB4] = 1;
+    surface->overlay_fx.src_key.low = 1;
     return eax;
 }
 

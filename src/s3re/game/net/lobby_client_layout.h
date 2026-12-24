@@ -398,6 +398,7 @@ struct LobbyClient : framework::CObject {
     msvc6::String serverName;      // +0xa0 the server LogonToServer was given
     std::uint8_t loggedIn;    // +0xb0 cleared by Logout (0x5dd380)
     std::uint8_t unkB1;       // +0xb1 cleared with it by NewSession (0x5dcbd0); set while LogonToServer runs
+    std::uint8_t unkB2[2];
 
     // <generated methods: python tools/class_methods.py gen>
     std::uint32_t AnswerPrivateChat(const s3re::game::lobby::PrivateChat* a0, std::uint32_t a1);
@@ -436,6 +437,7 @@ static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, serverName) == 0xa0);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, session) == 0x04);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, loginArg) == 0x7c);
 static_assert(sizeof(void*) != 4 || offsetof(LobbyClient, loggedIn) == 0xb0);
+static_assert(sizeof(void*) != 4 || sizeof(LobbyClient) == 0xb4);
 
 struct LobbySession;
 

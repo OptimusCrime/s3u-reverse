@@ -967,7 +967,7 @@ std::int32_t DisplayModeShift(std::int32_t mode) {
 // The height of the tile at row offset `rowOffset` (x * 0x300) and y; the
 // address is computed like the original's ([world + (rowOffset + y) * 24 + 0x67448]).
 std::uint8_t HeightAt(const CGameData* world, std::int32_t rowOffset, std::int32_t y) {
-    const std::uint32_t index = static_cast<std::uint32_t>(rowOffset) + static_cast<std::uint32_t>(y);
+    const std::int32_t index = rowOffset + y;
     return (&world->tiles[0][0] + index)->height;
 }
 

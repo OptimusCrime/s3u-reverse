@@ -103,7 +103,7 @@ constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kTimerCheckLine = 31;  // the out-of-memory check's line in LogicInit.cpp
 constexpr std::int32_t kStatusStrings = 16;
 constexpr std::int32_t kMessageLines = 20;
-constexpr std::uint32_t kStringBytes = 0x10;
+constexpr std::uint32_t kStringBytes = sizeof(msvc6::String);
 
 // The strings' constructor and destructors as the array iterators take them.
 void __fastcall ConstructString(void* element, void* /*edx*/) { String_EmptyHighByteAllocator(static_cast<msvc6::String*>(element), nullptr); }

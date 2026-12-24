@@ -9,6 +9,9 @@
 // Members are __thiscall in the original, written as __fastcall with a
 // dummy EDX (hooks.h). Implemented in wstring.cpp.
 
+#include "msvc6/string.h"
+
+#include <cstddef>
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -26,8 +29,11 @@ inline WStringBlock& WStringBlockOf(std::uint16_t* text) {
     return *static_cast<WStringBlock*>(block);
 }
 
+#pragma pack(pop)
+
+// (Laid out as String in 32 and 64 bits: some code treats both alike.)
 struct WString {
-    std::uint8_t allocator;  // empty allocator object, padded to 4 bytes
+    std::uint8_t allocator;  // empty allocator object, padded to a pointer's alignment
     std::uint8_t pad[3];
     std::uint16_t* ptr;      // _Ptr: characters, or null when empty
     std::uint32_t len;       // _Len
@@ -53,8 +59,9 @@ struct WString {
     void Tidy(std::uint32_t built);
     // </generated methods>
 };
-#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(WString) == 16);
+static_assert(sizeof(WString) == sizeof(String) && offsetof(WString, ptr) == offsetof(String, ptr));
+static_assert(offsetof(WString, len) == offsetof(String, len) && offsetof(WString, res) == offsetof(String, res));
 
 // _Copy(n) (0x004289e0, with its continuation 0x00428a62).
 using WStringCopyFn = void(__fastcall*)(WString* self, void* edx, std::uint32_t n);

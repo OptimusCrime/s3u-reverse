@@ -93,7 +93,6 @@ s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();          
 
 namespace {
 
-#pragma pack(push, 1)
 // Win32 CREATESTRUCTA (as the framework fills it on the stack).
 struct CreateStruct {
     void* param;            // +0x00 lpCreateParams
@@ -109,7 +108,6 @@ struct CreateStruct {
     const char* className;  // +0x28 (not read by CreateEx)
     std::uint32_t exStyle;  // +0x2c
 };
-#pragma pack(pop)
 // Win32 WNDCLASSA (Windows' own alignment, passed to RegisterClassA).
 struct WindowClass {
     std::uint32_t style;      // +0x00
@@ -124,6 +122,7 @@ struct WindowClass {
     const char* className;    // +0x24
 };
 static_assert(sizeof(WindowClass) == sizeof(WNDCLASSA));
+static_assert(sizeof(CreateStruct) == sizeof(CREATESTRUCTA) && offsetof(CreateStruct, exStyle) == offsetof(CREATESTRUCTA, dwExStyle));
 static_assert(sizeof(void*) != 4 || sizeof(CreateStruct) == 0x30);
 static_assert(sizeof(void*) != 4 || sizeof(WindowClass) == 0x28);
 

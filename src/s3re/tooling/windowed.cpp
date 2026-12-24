@@ -987,6 +987,12 @@ void FocusLossIfDue() {
     if (thread != nullptr) CloseHandle(thread);
 }
 
+void PatchDirectDraw(void* directDraw) {
+    if (g_trueClipCursor != nullptr) {  // --windowed is installed
+        EnsurePatched(directDraw, Kind::DirectDraw, GUID{});
+    }
+}
+
 void InstallWindowedMode() {
     char value[160] = {};
     if (GetEnvironmentVariableA("S3RE_WINDOWED", value, sizeof(value)) == 0 || std::strcmp(value, "1") != 0) {

@@ -34,6 +34,7 @@
 //   +0x1c = a, +0x18 = 1, +0x20 = b, +0x24 = 0, vtables +0 = 0x65d710 and
 //   +4 = 0x65d704; EAX = this. ret 8.
 
+#include "game/ui/credits_text.h"
 #include "game/framework/framework_layout.h"
 #include "game/net/protocol_layout.h"
 #include "game/globals.h"
@@ -85,32 +86,6 @@ T* As(void* self) {
     return static_cast<T*>(self);
 }
 
-#pragma pack(push, 1)
-// The credits screen's text record (0x5a0960).
-struct CreditsTextStyle {
-    const char* font;    // +0x00 probably a default font or palette (an address in .data)
-    std::uint32_t unk04;   // +0x04
-    std::uint32_t size;    // +0x08 probably the size (12)
-    std::uint32_t colour;  // +0x0c probably the colour (255)
-    std::uint32_t unk10;   // +0x10
-    std::uint32_t unk14;   // +0x14
-};
-static_assert(sizeof(void*) != 4 || offsetof(CreditsTextStyle, unk14) == 0x14);
-
-// The network helper record destroyed by 0x49ec80 (members only).
-struct NetHelpRecord {
-    std::uint8_t unk00[0x18];
-    msvc6::String text18;        // +0x18
-    msvc6::WString wide28;       // +0x28
-    msvc6::ObjectBytes<watcom::WCValOrderedVector<unsigned short>> vector38;  // +0x38
-    std::uint8_t unk54[0xbc - 0x54];
-    msvc6::String textBc;        // +0xbc
-};
-static_assert(offsetof(NetHelpRecord, text18) == 0x18);
-static_assert(sizeof(void*) != 4 || offsetof(NetHelpRecord, wide28) == 0x28);
-static_assert(sizeof(void*) != 4 || offsetof(NetHelpRecord, vector38) == 0x38);
-static_assert(sizeof(void*) != 4 || offsetof(NetHelpRecord, textBc) == 0xbc);
-#pragma pack(pop)
 
 }  // namespace
 
@@ -202,13 +177,12 @@ S3RE_HOOK(0x005a0960, Credits_TextStyle_Construct, decltype(&Credits_TextStyle_C
 // Purpose: Sets up a text record of the credits screen with its defaults
 // (face "Times New Roman", height 12, colour 255).
 credits::TextStyle* __fastcall Credits_TextStyle_Construct(s3re::game::credits::TextStyle* self, void* /*edx*/) {
-    CreditsTextStyle* const style = As<CreditsTextStyle>(self);
-    style->unk10 = 0;
-    style->unk14 = 0;
-    style->font = texts::kTimesNewRoman.c_str();
-    style->unk04 = 0;
-    style->size = 12;
-    style->colour = 255;
+    self->font = nullptr;
+    self->next = nullptr;
+    self->face = texts::kTimesNewRoman.c_str();
+    self->flags = 0;
+    self->height = 12;
+    self->color = 255;
     return self;
 }
 
@@ -546,10 +520,10 @@ S3RE_HOOK(0x0049ec80, DirkPlayer_Destruct, DestroyMembersFn, Original_DirkPlayer
 // Purpose: Destructor of a network helper record with three texts and a
 // list (probably a message or session description of the network code).
 void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* /*edx*/) {
-    NetHelpRecord* const record = As<NetHelpRecord>(self);
-    msvc6::String_Destroy(&record->textBc, nullptr);
-    watcom::DestroyInPlace(record->vector38.get());
-    msvc6::WString& wide = record->wide28;
+    DirkPlayer* const record = self;
+    msvc6::String_Destroy(&record->textBC, nullptr);
+    watcom::DestroyVectorOf<watcom::WCValOrderedVector<unsigned short>>(&record->keys);
+    msvc6::WString& wide = record->wtext28;
     if (wide.ptr != nullptr) {
         std::uint8_t& count = wide.ReferenceCount();
         if (count != 0 && count != 0xff) {
@@ -558,9 +532,9 @@ void __fastcall DirkPlayer_Destruct(s3re::game::DirkPlayer* self, void* /*edx*/)
             msvc6::GameOperatorDelete(wide.Block());
         }
     }
-    record->wide28.ptr = nullptr;
-    record->wide28.len = 0;
-    record->wide28.res = 0;
+    record->wtext28.ptr = nullptr;
+    record->wtext28.len = 0;
+    record->wtext28.res = 0;
     msvc6::String_Destroy(&record->text18, nullptr);
 }
 
@@ -578,8 +552,8 @@ struct NetBuffers {
 // `counts`), or none; the vector buffer; the wide string buffer.
 NetBuffers PrepareNet(std::uint8_t* object, std::uint32_t mode, const std::uint8_t* counts, std::uint32_t length) {
     NetBuffers buffers;
-    NetHelpRecord* const record = As<NetHelpRecord>(object);
-    msvc6::String* const strings[2] = {&record->textBc, &record->text18};
+    DirkPlayer* const record = As<DirkPlayer>(object);
+    msvc6::String* const strings[2] = {&record->textBC, &record->text18};
     for (int k = 0; k < 2; ++k) {
         auto& s = *strings[k];
         if ((mode >> k) & 1) {
@@ -599,14 +573,14 @@ NetBuffers PrepareNet(std::uint8_t* object, std::uint32_t mode, const std::uint8
         s.res = length;
         buffers.narrow[k] = s.ptr;
     }
-    record->vector38->Plain()->data = ((mode >> 2) & 1) != 0 ? nullptr : msvc6::GameOperatorNew(24);
+    record->keys.data = ((mode >> 2) & 1) != 0 ? nullptr : msvc6::GameOperatorNew(24);
     if (((mode >> 3) & 1) != 0) {
-        record->wide28.ptr = nullptr;
+        record->wtext28.ptr = nullptr;
     } else {
         auto* block = static_cast<std::uint8_t*>(msvc6::GameOperatorNew(16));
         block[1] = counts[2];
         buffers.wide = block + 2;
-        record->wide28.ptr = reinterpret_cast<std::uint16_t*>(buffers.wide);
+        record->wtext28.ptr = reinterpret_cast<std::uint16_t*>(buffers.wide);
     }
     return buffers;
 }
@@ -640,7 +614,7 @@ void CompareSetupDestruct(test::Context& ctx, DestroyMembersFn candidate, int ca
             same &= S3RE_EXPECT_EQ(ba.wide[-1], bb.wide[-1]);
         }
         // The freed vector buffers differ.
-        As<NetHelpRecord>(a)->vector38->data = As<NetHelpRecord>(b)->vector38->data = nullptr;
+        As<DirkPlayer>(a)->keys.data = As<DirkPlayer>(b)->keys.data = nullptr;
         same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
         if (!same) {
             ctx.Fail(__FILE__, __LINE__, "  case %d, mode %08x", i, mode);
@@ -651,7 +625,7 @@ void CompareSetupDestruct(test::Context& ctx, DestroyMembersFn candidate, int ca
 
 void __fastcall WrongNetDestroy(s3re::game::DirkPlayer* self, void* edx) {
     DirkPlayer_Destruct(self, edx);
-    As<NetHelpRecord>(self)->vector38->Plain()->vtable = 0;  // wrong: not the library base's vtable
+    As<DirkPlayer>(self)->keys.vtable = 0;  // wrong: not the library base's vtable
 }
 
 }  // namespace

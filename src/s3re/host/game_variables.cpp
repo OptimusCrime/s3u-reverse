@@ -674,6 +674,10 @@ static_assert(sizeof(void*) != 4 || (0x7e12b0 >= 0x7e1280 && 0x7e12b0 + sizeof(f
 static_assert(sizeof(void*) != 4 || (0x7e77dc >= 0x7e5ef8 && 0x7e77dc + sizeof(std::uint32_t[125]) <= 0x7e5ef8 + sizeof(decltype(g_aiCensus.get()))), "g_aiGarrisonedBuildings is not inside g_aiCensus");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x65a8c8 >= 0x65a8c8 && 0x65a8c8 + sizeof(const std::uint8_t[5]) <= 0x65a8c8 + sizeof(decltype(g_aiWantedStonecutters.get()))), "g_aiWantedGoldMines is not inside g_aiWantedStonecutters");  // raw-ok
 static_assert(sizeof(void*) != 4 || (0x65a8d2 >= 0x65a8c8 && 0x65a8d2 + sizeof(const std::uint8_t[5]) <= 0x65a8c8 + sizeof(decltype(g_aiWantedStonecutters.get()))), "g_aiWantedWeaponsmiths is not inside g_aiWantedStonecutters");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x65545c >= 0x65545c && 0x65545c + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialMultiply is not inside g_serialTables");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x655554 >= 0x65545c && 0x655554 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialPermute is not inside g_serialTables");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x6555ec >= 0x65545c && 0x6555ec + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialInverse is not inside g_serialTables");  // raw-ok
+static_assert(sizeof(void*) != 4 || (0x6557f4 >= 0x65545c && 0x6557f4 + sizeof(const std::int32_t) <= 0x65545c + sizeof(decltype(g_serialTables.get()))), "g_serialFinal is not inside g_serialTables");  // raw-ok
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtCppInitializers.get())) == 14704);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtCInitializers.get())) == 20);
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_crtPreTerminators.get())) == 8);

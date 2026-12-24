@@ -78,8 +78,64 @@ HANDLE CrtHeap() {
     return heap;
 }
 
+#ifdef _WIN64
+// S3RE_GUARD_HEAP=1, to find overruns and uses after free in the 64-bit build
+// (a size that was right for 32-bit pointers only): every block ends at a page
+// nobody may touch, and a freed block's pages are never used again, so the
+// faulting instruction is the bug. One gigabyte of addresses; when they are
+// used up, the ordinary heap again.
+class GuardHeap {
+public:
+    GuardHeap() {
+        char value[4] = {};
+        if (GetEnvironmentVariableA("S3RE_GUARD_HEAP", value, sizeof(value)) == 1 && value[0] == '1') {
+            base_ = static_cast<std::uint8_t*>(VirtualAlloc(nullptr, kBytes, MEM_RESERVE, PAGE_NOACCESS));
+        }
+    }
+    void* Allocate(std::uint32_t size) {
+        if (base_ == nullptr) return nullptr;
+        const std::uint32_t used = (size + kAlignment - 1) & ~(kAlignment - 1);
+        const LONG64 pages = (used + kPage - 1) / kPage;
+        const LONG64 first = InterlockedExchangeAdd64(&next_, (pages + 1) * kPage);
+        if (first + (pages + 1) * kPage > kBytes) return nullptr;
+        if (VirtualAlloc(base_ + first, pages * kPage, MEM_COMMIT, PAGE_READWRITE) == nullptr) return nullptr;
+        std::uint8_t* const block = base_ + first + pages * kPage - used;
+        std::memset(block, kFresh, used);
+        return block;
+    }
+    bool Release(void* block) {
+        auto* const byte = static_cast<std::uint8_t*>(block);
+        if (base_ == nullptr || byte < base_ || byte >= base_ + kBytes) return false;
+        MEMORY_BASIC_INFORMATION region;
+        VirtualQuery(byte, &region, sizeof(region));
+        if (region.State != MEM_COMMIT) DebugBreak();  // freed twice
+        VirtualFree(region.BaseAddress, region.RegionSize, MEM_DECOMMIT);
+        return true;
+    }
+
+private:
+    static constexpr LONG64 kBytes = 1024 * 1024 * 1024;
+    static constexpr std::uint32_t kPage = 4096;
+    static constexpr std::uint32_t kAlignment = 8;
+    static constexpr int kFresh = 0xcd;
+    std::uint8_t* base_ = nullptr;
+    LONG64 next_ = 0;
+};
+
+GuardHeap& Guarded() {
+    static GuardHeap s_guarded;
+    return s_guarded;
+}
+#endif
+
 // _heap_alloc 0x6217c2 on the C runtime's heap: at least one byte.
 void* HeapAllocate(std::uint32_t size, DWORD flags) {
+#ifdef _WIN64
+    if (void* const block = Guarded().Allocate(size == 0 ? 1 : size)) {
+        if ((flags & HEAP_ZERO_MEMORY) != 0) std::memset(block, 0, size);
+        return block;
+    }
+#endif
     return HeapAlloc(CrtHeap(), flags, size == 0 ? 1 : size);
 }
 
@@ -105,6 +161,9 @@ void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode) {
 
 // free's work for a real block.
 void __cdecl HostCrt_FreeBlock(void* block) {
+#ifdef _WIN64
+    if (Guarded().Release(block)) return;
+#endif
     HeapFree(CrtHeap(), 0, block);
 }
 
