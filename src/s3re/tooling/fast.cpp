@@ -41,6 +41,7 @@
 #include "hooks.h"
 #include "log.h"
 #include "game/framework/thread_layout.h"
+#include "game/logic/logic_thread_layout.h"
 
 #include <windows.h>
 
@@ -73,8 +74,6 @@ S3RE_HOOK_ALWAYS(0x00463100, CWin32WaitableBag_WaitFor, WaitFn, Original_CWin32W
                  Hooked_CWin32WaitableBag_WaitFor);
 
 constexpr std::uintptr_t kStepWaitReturn = 0x0053dc6d;  // after the call in Step
-constexpr std::uintptr_t kWaitSetOffset = 0x3dc;        // CLogicThread -> wait set
-constexpr std::uintptr_t kTimerOffset = 0x3bc;          // CLogicThread -> CTimer*
 
 // The wait itself: the original code in original mode, else ours
 // (Win32_CWin32WaitableBag_WaitFor, framework/win32_waitable_bag.cpp).
@@ -96,18 +95,18 @@ bool g_logged = false;  // only touched by the logic thread
 // The wait of the logic step in fast mode: poll, and report the timer when
 // nothing was signalled.
 void* FastLogicWait(CWin32WaitableBag* self, void* edx) {
-    const auto logic = reinterpret_cast<std::uintptr_t>(self) - kWaitSetOffset;
+    auto* const logic = CONTAINING_RECORD(self, game::CLogicThread, wait_set);
     if (!g_logged) {
         g_logged = true;
         S3RE_LOG("fast: logic thread %p ticks without waiting for its 64 ms timer",
-                 reinterpret_cast<void*>(logic));
+                 static_cast<void*>(logic));
     }
     // Poll; a timeout returns null (no throw with throwOnTimeout = 0).
     void* signalled = Wait(self, edx, 0, 0);
     if (signalled != nullptr) {
         return signalled;
     }
-    return *reinterpret_cast<void**>(logic + kTimerOffset);
+    return logic->timer;
 }
 
 void* __fastcall Hooked_CWin32WaitableBag_WaitFor(CWin32WaitableBag* self, void* edx, unsigned timeoutMs,

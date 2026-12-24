@@ -114,9 +114,9 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   92) and never again. Possible cause, not shown: DrawFrame flips g_hitAreaReadHalf
   before it stores g_hitAreaReadCount (as the original does), and the input script's
   SyncDrawThread goes on at the flip, so a click could use the old count. If it comes
-  back, start from the kept `menu-check/failed-*` folder. Another candidate since entry
-  93: the original's tooltip bug (`docs/todo/known-differences.md`), which corrupts the
-  drawing thread's stack in the same script; look for `crash:` lines in the log.
+  back, start from the kept `menu-check/failed-*` folder. Likelier since entry
+  94: the input script overwrote drawing data that was not drawn yet (fixed in tooling
+  version 39), which could corrupt the drawing thread's stack in the same script.
 - Original source files: refine the code ranges (they run from the first
   to the last voting function; unnamed files sit in the gaps and maybe
   inside ranges, e.g. `WinMain` lands in LobbyManager.cpp). Does the
@@ -171,6 +171,25 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-24 (94): in-game pictures compared; fast mode in 64-bit
+
+- **`tools/check_screens.py`** (new; input script action `screen LABEL`): pictures of a
+  running game, original against ours, pixel by pixel. `tools/input_scripts/panels.txt`
+  opens every tab and page of the side panel (30 pictures), `screens.txt` the view (8).
+  32-bit: all identical, also with our own DirectDraw (`screens.txt`). 64-bit: identical
+  but for at most a few pixels of the minimap's edge, which depend on the number of frames
+  drawn (explained in the script).
+- **Found by it, 64-bit only:** the side panel read its numbers from the wrong place
+  (`PanelDrawer::Value` used our offset for the original's), so the settlers' shares were
+  wrong on the screen. The simulation checks cannot see such an error.
+- **Two mistakes of our own tooling:** the input script gave the draw thread data it had
+  not asked for, which overwrote frames: greyed-out pages and a crash, also in the
+  original; and `--fast` had no effect in 64-bit (32-bit offsets of the timer), so every
+  64-bit check until now ran at the game's normal speed.
+- 64-bit, wider: the recordings fullgame-20261124, fun8, random768 and scripted-seed127
+  (3000 ticks each) and the spells of the other three races are identical too.
+  `check_spells.py` leaves out the bytes PlayerLost / PlayerWon never write.
+
 ### 2026-12-24 (93): the 64-bit game runs and simulates like the original
 
 - **All 815 files compile in 64-bit**, no known cut address, no literal allocation size.
@@ -182,9 +201,9 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - **High addresses (stage 3):** linked at 0x140000000 with everything above 4 GB
   (`cmake --preset x64 -DS3RE_HIGH_ADDRESSES=ON`), one cut address was left; the same
   nine checks are identical.
-- **A bug of the original found by it:** the first tooltip can be drawn with a text number
-  nobody set, which overruns a stack buffer with picture data when the drawing thread
-  skips one frame (`docs/todo/known-differences.md`). Fixed in the direct builds. The
+- **A crash found by it:** a tooltip drawn with a text number nobody set overruns a stack
+  buffer with picture data. First taken for a bug of the original; entry 94 found that our
+  input script lost the frame with the number (`docs/todo/known-differences.md`). The
   check had passed all the same: now every whole-game check fails on an access violation
   in our log (`tools/crash_lines.py`).
 - `tools/run_all_tests.py`: the whole in-process suite in parallel parts (one process

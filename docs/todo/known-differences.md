@@ -265,13 +265,16 @@ needs a decision.
 
 ## Accepted differences by rule
 
-- **The first tooltip of a game (direct builds only, 2026-12-24).** `DrawLabel`
-  (frame_drawer.cpp): the tooltip's text number is in one frame's drawing data only,
-  "label shown" in the later ones too. When the drawing thread skips that frame, the
+- **A tooltip whose text number was lost (direct builds only, 2026-12-24).**
+  `DrawLabel` (frame_drawer.cpp): the tooltip's text number is in one frame's drawing
+  data only, "label shown" in the later ones too. If that frame is never drawn, the
   original draws with `CDrawer::label_text` never set: text 0 is a landscape picture,
-  whose pixels go through vsprintf into a 4096-byte stack buffer. What follows is
-  undefined, so `s3re.exe` draws no label until a text number has come. The injected
-  build still does what the original does.
+  whose pixels go through vsprintf into a 4096-byte stack buffer (undefined from there),
+  so `s3re.exe` draws no label until a text number has come. We only saw this because of
+  our own tooling: until tooling version 39 the input script handed over drawing data
+  before the draw thread had asked for it, which overwrote frames. The game itself
+  prepares data only on request; there a frame can only be lost when `DrawFrame` returns
+  early for a display mode change.
 
 - **Uninitialized stack data** (rule "Uninitialized stack data in
   general", `docs/reimplementation_notes.md`): ours writes 0 where the

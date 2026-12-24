@@ -88,7 +88,10 @@ PanelDrawer::PanelDrawer(CDrawer* self, DrawDataView* data) : self_(self), data_
 }
 
 std::int32_t PanelDrawer::Value(std::uint32_t offset) const {
-    return data_->panel_values[(offset - offsetof(DrawDataView, panel_values)) / 4];
+    // `offset`: in the original's structure (the 64-bit one has bigger pointers
+    // before the values).
+    constexpr std::uint32_t kOriginalValuesOffset = 0x88;
+    return data_->panel_values[(offset - kOriginalValuesOffset) / 4];
 }
 
 void PanelDrawer::Gui(std::uint32_t id, std::uint32_t x, std::uint32_t y, std::uint32_t brightness) {

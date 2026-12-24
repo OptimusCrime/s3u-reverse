@@ -48,6 +48,7 @@ full list in `build/x64-survey.txt`.
 | Our own copy of a Windows struct | check it against `<windows.h>` in `game/framework/windows_layouts.cpp`. Most are naturally aligned; the MCI ones are packed |
 | A second description of the same object in another file | use the first one: the copy keeps the 32-bit offsets, or is packed differently (the AI's vectors: 28 bytes in one file, 32 in another); at least assert that the two agree |
 | An unsigned number used as an array index that can be -1 (`counts[group]`) | a signed index: unsigned it reads 4 G elements further on |
+| `offsetof(OurStruct, member)` mixed with an offset written down from the original (`Value(0xb0)`) | the original's offset of the member as a literal; ours moves with the pointers before it |
 | `long`, `LONG` for pointers in Windows calls | the `Ptr` functions (`SetWindowLongPtr`), `UINT_PTR`, `LPARAM` |
 | Data from S3.EXE (tables, variables) | 32-bit words in the data file; widened to our types at start (host/) |
 | SEH frames, throw infos, MSVC 6 class data | real C++ `throw` / `catch` on the real classes |
@@ -95,6 +96,9 @@ really differ; prefer one spelling that is right in both (`sizeof`, real types).
   `docs/progress.html` (`python tools/progress.py`).
 - 64-bit: the survey for the files touched, later the whole-game checks with
   `--build x64/Release`.
+- **What is on the screen:** `python tools/check_screens.py --host --build x64/Release
+  [--script tools/input_scripts/panels.txt --ticks 480]`: the other checks compare the
+  simulation, or the menus before a game, and miss an error in the game's own picture.
 - `python tools/runtime_check.py` (after both direct builds; a console program, no
   game window): exceptions, a thread's error handling, RTTI, number formatting and PNG
   decoding print the same from the 32-bit and the 64-bit objects. Its 64-bit heap is

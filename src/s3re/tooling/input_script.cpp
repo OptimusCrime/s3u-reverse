@@ -46,6 +46,9 @@
 //   keydown K, keyup K
 //   type TEXT       WM_CHAR for each character of the rest of the line
 //   note TEXT       a line in s3re.log
+//   screen LABEL    syncs with the draw thread as before a mouse action, then
+//                   logs the hash of the picture ("screen: LABEL ...") and with
+//                   --screen-dump writes it as LABEL.bmp (screen_hash.cpp)
 //   buildings       logs the local player's buildings: per type the count
 //                   (finished / under construction)
 //   view-building T[,T...] [N]  the camera on the N-th (default 0)
@@ -63,8 +66,8 @@
 // Mouse actions on the map are matched against the draw thread's hit areas
 // (g_hitAreas, filled while it draws a frame). Before the first mouse
 // action of a tick the script syncs with the draw thread: the logic thread
-// hands it the world as it is now (PrepareDrawData 0x51f110 with force, as
-// Step does), waits until the draw thread has taken that draw data and
+// hands it the world as it is now (PrepareDrawData 0x51f110, once the draw
+// thread asks for data), waits until the draw thread has taken that draw data and
 // until its next frame is done (g_hitAreaReadHalf flips when a frame's hit
 // areas become readable), at most 2 s. So the hit areas show this tick's
 // world, not whatever frame the draw thread last finished.
@@ -89,6 +92,7 @@
 #include "game/world.h"
 #include "log.h"
 #include "tooling/input_inject.h"
+#include "tooling/screen_hash.h"
 
 #include <windows.h>
 
@@ -302,9 +306,19 @@ constexpr DWORD kSyncTimeoutMs = 2000;
 void SyncDrawThread(game::CLogicThread* thread) {
     using PrepareFn = void(__fastcall*)(game::CLogicThread* self, void* edx, std::uint32_t force);
     auto* const slot = static_cast<void* volatile*>(thread->draw_slot);
-    reinterpret_cast<PrepareFn>(kPrepareDrawData)(thread, nullptr, 1);
-    void* const published = slot != nullptr ? *slot : nullptr;
     const DWORD start = GetTickCount();
+    // Only when the draw thread asks for data (force = 0), as in the game:
+    // data published over data that was not drawn yet would lose what is in
+    // one frame only (the panel's redraw flag and values, the tooltip's text
+    // number), which the game never does.
+    const auto* const before = thread->draw_data;
+    while (thread->draw_data == before && GetTickCount() - start < kSyncTimeoutMs) {
+        reinterpret_cast<PrepareFn>(kPrepareDrawData)(thread, nullptr, 0);
+        if (thread->draw_data == before) {
+            Sleep(1);
+        }
+    }
+    void* const published = slot != nullptr ? *slot : nullptr;
     while (slot != nullptr && *slot == published && GetTickCount() - start < kSyncTimeoutMs) {
         Sleep(1);
     }
@@ -457,6 +471,15 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         return true;
     };
     if (a == "note") {
+        return;
+    }
+    if (a == "screen") {
+        // The frame's picture is finished a little after its hit areas; the
+        // draw thread then waits for new draw data, which only this (the
+        // logic) thread makes.
+        constexpr DWORD kFrameEndMs = 150;
+        Sleep(kFrameEndMs);
+        LogGameScreen(line.args.empty() ? "game" : line.args[0].c_str());
         return;
     }
     if (a == "open-save-list") {

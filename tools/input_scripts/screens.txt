@@ -1,0 +1,15 @@
+# In-game pictures (s3re_launcher --input-script, --screen-dump DIR): the view,
+# menus and zoom of one game, for tools/check_screens.py. Ticks are relative.
++10 move map:0,0
++20 screen start
++30 key home
++32 screen home
++40 click panel:19,25
++44 screen panel-click
++50 key x
++54 screen menu-x
++60 click panel:2,64
++64 screen specialists
++100 screen later
++150 screen later2
++300 screen later3

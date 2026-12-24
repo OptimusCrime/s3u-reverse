@@ -682,6 +682,13 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   `--against-original --host-ticks 500 --ticks 540 --compare-guests
   --coverage-log lan:host-leaves-540` PASS (our guest = the original's
   over 540 ticks, with the leave and OnNetNewHost on the guest).
+- **Pictures of a running game** (2026-12-24): `python tools/check_screens.py [--host]
+  [--build x64/Release] [--script FILE] [--ticks N]` runs an input script with the
+  original and with ours and compares the pictures its `screen LABEL` lines take
+  (hash in the log, BMP in `<bin>/screens-<side>/`); `--original-twice` shows what
+  depends on the real time. Scripts: `tools/input_scripts/screens.txt` (default) and
+  `panels.txt` (every page of the side panel, `--ticks 480`). Move the mouse off the panel
+  in the tick of a click: when a tooltip appears depends on the real time.
 - **Menu script `cancels`** (`check_menus.py --scripts cancels --seconds
   120`; coverage round 2026-12-14): the single-player dialogs' Cancel
   buttons: the map selection's (back to the main menu: the setup dialog

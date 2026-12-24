@@ -32,4 +32,8 @@ bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath 
 // <dir>\<label>.bmp. Call it on the menu thread (between frames).
 void LogMenuScreen(const game::menus::CDrawThread* thread, const char* label);
 
+// The same for what the in-game drawer (g_drawer) drew last. Call it on the
+// logic thread when the draw thread has nothing to draw (input_script.cpp).
+void LogGameScreen(const char* label);
+
 }  // namespace s3re::tooling

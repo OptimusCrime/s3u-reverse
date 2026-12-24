@@ -17,6 +17,8 @@
 #include "tooling/screen_hash.h"
 
 #include "game/framework/framework_layout.h"
+#include "game/globals.h"
+#include "game/graphics/drawer_layout.h"
 #include "game/ui/menus_layout.h"
 #include "log.h"
 
@@ -121,14 +123,9 @@ bool HashDirectDrawSurface(void* surface, ScreenHash* out, const char* dumpPath)
     return true;
 }
 
-void LogMenuScreen(const game::menus::CDrawThread* thread, const char* label) {
-    const auto* menus = thread;
-    const auto* drawer = reinterpret_cast<const game::menus::CDrawer*>(menus->drawer);
-    void* surface = nullptr;
-    if (drawer != nullptr && drawer->back != 0) {
-        surface = drawer->back
-                      ->surface;
-    }
+namespace {
+
+void LogSurface(void* surface, const char* label) {
     char dir[MAX_PATH] = {};
     char path[MAX_PATH * 2] = {};
     const char* dump = nullptr;
@@ -145,6 +142,24 @@ void LogMenuScreen(const game::menus::CDrawThread* thread, const char* label) {
     S3RE_LOG("screen: %s %016llx %lux%lux%lu", label, static_cast<unsigned long long>(hash.hash),
              static_cast<unsigned long>(hash.width), static_cast<unsigned long>(hash.height),
              static_cast<unsigned long>(hash.bits));
+}
+
+}  // namespace
+
+void LogMenuScreen(const game::menus::CDrawThread* thread, const char* label) {
+    const auto* drawer = reinterpret_cast<const game::menus::CDrawer*>(thread->drawer);
+    LogSurface(drawer != nullptr && drawer->back != nullptr ? drawer->back->surface : nullptr, label);
+}
+
+void LogGameScreen(const char* label) {
+    const auto* const drawer = static_cast<const game::CDrawer*>(game::g_drawer.get());
+    void* surface = nullptr;
+    if (drawer != nullptr && drawer->flipping != 0 && drawer->primary_surface != nullptr) {
+        surface = drawer->primary_surface->surface;
+    } else if (drawer != nullptr && drawer->draw_surface != nullptr) {
+        surface = drawer->draw_surface->surface;
+    }
+    LogSurface(surface, label);
 }
 
 }  // namespace s3re::tooling

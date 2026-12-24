@@ -100,7 +100,9 @@ KNOWN_DIFFERENCES = {0xF5: (6, 7)}
 # never writes"): CLogicThread::Step's RevealMap (0xf1, sent when the
 # Amazons' RevealMap spell runs out; ExecuteCommands reads no byte of it):
 # bytes 4..7 seen as cc fc ea 07 in the original, zeros in ours.
-UNWRITTEN = {0xF1: (4, 5, 6, 7)}
+# PlayerLost / PlayerWon (0xfc / 0xfd): byte 4 is the player, 5..7 can hold an
+# older text in the original.
+UNWRITTEN = {0xF1: (4, 5, 6, 7), 0xFC: (5, 6, 7), 0xFD: (5, 6, 7)}
 
 
 def commands(path):
