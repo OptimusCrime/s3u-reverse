@@ -182,49 +182,49 @@ std::uint32_t CallThis(std::uint32_t address, std::uintptr_t self, Args... args)
 #endif
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uint32_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);        // CGroup::operator=
-S3RE_CODE_CONSTANT std::uint32_t kGroupCopy = S3RE_CODE(0x005daa50, LobbyClient_CGroup_Copy);          // CGroup::CGroup(const CGroup&)
-S3RE_CODE_CONSTANT std::uint32_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);       // CGroup::CGroup()
-S3RE_CODE_CONSTANT std::uint32_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);       // Lobby_HasField4
-S3RE_CODE_CONSTANT std::uint32_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);
-S3RE_CODE_CONSTANT std::uint32_t kGroupEquals = S3RE_CODE(0x00606ac0, Lobby_EqualField4);        // Lobby::EqualField4
-S3RE_CODE_CONSTANT std::uint32_t kGroupFlags = S3RE_CODE(0x0049d8f0, GetMemberDword2C);         // dword +0x2c
-S3RE_CODE_CONSTANT std::uint32_t kGroupFind = S3RE_CODE(0x00458810, LobbyGroupVector_Find);          // WCValSortedVector<CGroup>::find
-S3RE_CODE_CONSTANT std::uint32_t kGroupBareResize = S3RE_CODE(0x0044d4e0, LobbyGroupVector_BareResize);
-S3RE_CODE_CONSTANT std::uint32_t kJoinGroup = S3RE_CODE(0x005dd500, LobbyClient_CLobbyClient_JoinGroup);          // CLobbyClient::JoinGroup
-S3RE_CODE_CONSTANT std::uint32_t kLeaveGroup = S3RE_CODE(0x005dd520, LobbyClient_CLobbyClient_LeaveGroup);         // CLobbyClient::LeaveGroup
-S3RE_CODE_CONSTANT std::uint32_t kSendChatMessage = S3RE_CODE(0x005dd4e0, LobbyClient_CLobbyClient_SendChatMessage);    // CLobbyClient::SendChatMessage
-S3RE_CODE_CONSTANT std::uint32_t kSendGameStatus = S3RE_CODE(0x005dd700, LobbyClient_CLobbyClient_SendGameStatus);     // CLobbyClient::SendGameStatus
-S3RE_CODE_CONSTANT std::uint32_t kClientForward = S3RE_CODE(0x005dd730, LobbyClient_CLobbyClient_Forward_5cba60);      // CLobbyClient::Forward_5cba60
-S3RE_CODE_CONSTANT std::uint32_t kRemoveGroup = S3RE_CODE(0x005dd630, LobbyClient_CLobbyClient_RemoveGroup);        // CLobbyClient::RemoveGroup
-S3RE_CODE_CONSTANT std::uint32_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);         // Folded_GetMember4 (a group's id)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);        // CGroup::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kGroupCopy = S3RE_CODE(0x005daa50, LobbyClient_CGroup_Copy);          // CGroup::CGroup(const CGroup&)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDefault = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);       // CGroup::CGroup()
+S3RE_CODE_CONSTANT std::uintptr_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);       // Lobby_HasField4
+S3RE_CODE_CONSTANT std::uintptr_t kGroupClear = S3RE_CODE(0x005dadf0, LobbyClient_CGroup_Clear);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupEquals = S3RE_CODE(0x00606ac0, Lobby_EqualField4);        // Lobby::EqualField4
+S3RE_CODE_CONSTANT std::uintptr_t kGroupFlags = S3RE_CODE(0x0049d8f0, GetMemberDword2C);         // dword +0x2c
+S3RE_CODE_CONSTANT std::uintptr_t kGroupFind = S3RE_CODE(0x00458810, LobbyGroupVector_Find);          // WCValSortedVector<CGroup>::find
+S3RE_CODE_CONSTANT std::uintptr_t kGroupBareResize = S3RE_CODE(0x0044d4e0, LobbyGroupVector_BareResize);
+S3RE_CODE_CONSTANT std::uintptr_t kJoinGroup = S3RE_CODE(0x005dd500, LobbyClient_CLobbyClient_JoinGroup);          // CLobbyClient::JoinGroup
+S3RE_CODE_CONSTANT std::uintptr_t kLeaveGroup = S3RE_CODE(0x005dd520, LobbyClient_CLobbyClient_LeaveGroup);         // CLobbyClient::LeaveGroup
+S3RE_CODE_CONSTANT std::uintptr_t kSendChatMessage = S3RE_CODE(0x005dd4e0, LobbyClient_CLobbyClient_SendChatMessage);    // CLobbyClient::SendChatMessage
+S3RE_CODE_CONSTANT std::uintptr_t kSendGameStatus = S3RE_CODE(0x005dd700, LobbyClient_CLobbyClient_SendGameStatus);     // CLobbyClient::SendGameStatus
+S3RE_CODE_CONSTANT std::uintptr_t kClientForward = S3RE_CODE(0x005dd730, LobbyClient_CLobbyClient_Forward_5cba60);      // CLobbyClient::Forward_5cba60
+S3RE_CODE_CONSTANT std::uintptr_t kRemoveGroup = S3RE_CODE(0x005dd630, LobbyClient_CLobbyClient_RemoveGroup);        // CLobbyClient::RemoveGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGetMember4 = S3RE_CODE(0x00618250, Folded_GetMember4);         // Folded_GetMember4 (a group's id)
 constexpr std::uint32_t kDebugLog = 0x00428720;
-S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x00428ee0, PtrVector_Index);         // watcom::PtrVector::IndexCheck
-S3RE_CODE_CONSTANT std::uint32_t kNoOp = S3RE_CODE(0x0059f200, NoOp);
-S3RE_CODE_CONSTANT std::uint32_t kSwitchGroup = S3RE_CODE(0x00452120, CLobbyManager_SwitchGroup);
+S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x00428ee0, PtrVector_Index);         // watcom::PtrVector::IndexCheck
+S3RE_CODE_CONSTANT std::uintptr_t kNoOp = S3RE_CODE(0x0059f200, NoOp);
+S3RE_CODE_CONSTANT std::uintptr_t kSwitchGroup = S3RE_CODE(0x00452120, CLobbyManager_SwitchGroup);
 constexpr std::uint32_t kThrowAssert = 0x006119b0;        // Win32::ThrowAssertmentFailed
-S3RE_CODE_CONSTANT std::uint32_t kEnterState = S3RE_CODE(0x00451160, CLobbyManager_EnterState);
-S3RE_CODE_CONSTANT std::uint32_t kLeaveState = S3RE_CODE(0x00451ee0, CLobbyManager_LeaveState);
-S3RE_CODE_CONSTANT std::uint32_t kReleaseGroup = S3RE_CODE(0x00451eb0, CLobbyManager_ReleaseGroup);
-S3RE_CODE_CONSTANT std::uint32_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);
-S3RE_CODE_CONSTANT std::uint32_t kSetOption = S3RE_CODE(0x004564a0, CLobbyManager_SetOption);
-S3RE_CODE_CONSTANT std::uint32_t kIsSet = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);              // byte getter (GameSettings::IsSavegame)
-S3RE_CODE_CONSTANT std::uint32_t kChatCopyPart = S3RE_CODE(0x0044e750, LobbyChatMessageVector_CopyPart);
-S3RE_CODE_CONSTANT std::uint32_t kChatBareResize = S3RE_CODE(0x0044e980, LobbyChatMessageVector_BareResize);
-S3RE_CODE_CONSTANT std::uint32_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
+S3RE_CODE_CONSTANT std::uintptr_t kEnterState = S3RE_CODE(0x00451160, CLobbyManager_EnterState);
+S3RE_CODE_CONSTANT std::uintptr_t kLeaveState = S3RE_CODE(0x00451ee0, CLobbyManager_LeaveState);
+S3RE_CODE_CONSTANT std::uintptr_t kReleaseGroup = S3RE_CODE(0x00451eb0, CLobbyManager_ReleaseGroup);
+S3RE_CODE_CONSTANT std::uintptr_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);
+S3RE_CODE_CONSTANT std::uintptr_t kSetOption = S3RE_CODE(0x004564a0, CLobbyManager_SetOption);
+S3RE_CODE_CONSTANT std::uintptr_t kIsSet = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);              // byte getter (GameSettings::IsSavegame)
+S3RE_CODE_CONSTANT std::uintptr_t kChatCopyPart = S3RE_CODE(0x0044e750, LobbyChatMessageVector_CopyPart);
+S3RE_CODE_CONSTANT std::uintptr_t kChatBareResize = S3RE_CODE(0x0044e980, LobbyChatMessageVector_BareResize);
+S3RE_CODE_CONSTANT std::uintptr_t kOperatorDelete = S3RE_CODE(0x0061e4ef, Crt_OperatorDelete);
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-S3RE_CODE_CONSTANT std::uint32_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);    // the entries' bare resize
-S3RE_CODE_CONSTANT std::uint32_t kSkipListFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);       // WCSkipNonTempBase::base_find
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText
-S3RE_CODE_CONSTANT std::uint32_t kFtpIsClosed = S3RE_CODE(0x004653c0, Menu_FtpByte8C);        // Menu_FtpByte8C
-S3RE_CODE_CONSTANT std::uint32_t kFtpClose = S3RE_CODE(0x004653d0, Menu_FtpCloseHandle);           // Menu_FtpCloseHandle
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);        // CScreenElement::PostCommand
-S3RE_CODE_CONSTANT std::uint32_t kSetImages = S3RE_CODE(0x0041acc0, CImageButton_SetImages);          // CImageButton::SetImages
-S3RE_CODE_CONSTANT std::uint32_t kDownloadResult = S3RE_CODE(0x00412360, GetMemberDword90);     // GetMemberDword90
-S3RE_CODE_CONSTANT std::uint32_t kSetLobbyPair = S3RE_CODE(0x00413ba0, GameConfig_SetLobbyPair148);       // GameConfig::SetLobbyPair148
-S3RE_CODE_CONSTANT std::uint32_t kAfterDownload = S3RE_CODE(0x004489d0, CLobbyDialog_LoadBanner);
-S3RE_CODE_CONSTANT std::uint32_t kReleaseCursorClip = S3RE_CODE(0x0045d2a0, CSiedlerMainWindow_ReleaseCursorClip);  // CSiedlerMainWindow::ReleaseCursorClip
-S3RE_CODE_CONSTANT std::uint32_t kOnClose = S3RE_CODE(0x005b5dc0, DirectX_CGameMainWindow_OnClose);            // DirectX::CGameMainWindow::OnClose
+S3RE_CODE_CONSTANT std::uintptr_t kPtrVectorResize = S3RE_CODE(0x00429a00, PtrVector_Resize);    // the entries' bare resize
+S3RE_CODE_CONSTANT std::uintptr_t kSkipListFind = S3RE_CODE(0x0060bab0, WCSkipNonTempBase_BaseFind);       // WCSkipNonTempBase::base_find
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);        // CEditControl::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kFtpIsClosed = S3RE_CODE(0x004653c0, Menu_FtpByte8C);        // Menu_FtpByte8C
+S3RE_CODE_CONSTANT std::uintptr_t kFtpClose = S3RE_CODE(0x004653d0, Menu_FtpCloseHandle);           // Menu_FtpCloseHandle
+S3RE_CODE_CONSTANT std::uintptr_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);        // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uintptr_t kSetImages = S3RE_CODE(0x0041acc0, CImageButton_SetImages);          // CImageButton::SetImages
+S3RE_CODE_CONSTANT std::uintptr_t kDownloadResult = S3RE_CODE(0x00412360, GetMemberDword90);     // GetMemberDword90
+S3RE_CODE_CONSTANT std::uintptr_t kSetLobbyPair = S3RE_CODE(0x00413ba0, GameConfig_SetLobbyPair148);       // GameConfig::SetLobbyPair148
+S3RE_CODE_CONSTANT std::uintptr_t kAfterDownload = S3RE_CODE(0x004489d0, CLobbyDialog_LoadBanner);
+S3RE_CODE_CONSTANT std::uintptr_t kReleaseCursorClip = S3RE_CODE(0x0045d2a0, CSiedlerMainWindow_ReleaseCursorClip);  // CSiedlerMainWindow::ReleaseCursorClip
+S3RE_CODE_CONSTANT std::uintptr_t kOnClose = S3RE_CODE(0x005b5dc0, DirectX_CGameMainWindow_OnClose);            // DirectX::CGameMainWindow::OnClose
 }  // namespace callee
 
 enum LobbyState : std::uint32_t {
@@ -603,7 +603,7 @@ void __fastcall CCreatePlayerDialog_SetNameText(CCreatePlayerDialog* self, void*
 
 // Purpose: Cancels the download dialog: closes the FTP transfer if it is
 // still open and posts the cancel command to the dialog.
-std::uint32_t __fastcall CDownloadDialog_Cancel(CDownloadDialog* self, void*, std::uint32_t) {
+std::uint32_t __fastcall CDownloadDialog_Cancel(CDownloadDialog* self, void*, std::uintptr_t) {
     if (static_cast<std::uint8_t>(self->thread->IsDone()) == 0) {
         self->thread->CloseConnection();
     }
@@ -1566,7 +1566,7 @@ enum MoveDirection : std::uint32_t {
     kMoveToLast = 4,
 };
 constexpr std::int32_t kInvalidDirectionLine = 0x3b8;
-S3RE_CODE_CONSTANT std::uint32_t kEntriesBareResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);  // watcom::PtrVector::resize_437fe0
+S3RE_CODE_CONSTANT std::uintptr_t kEntriesBareResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);  // watcom::PtrVector::resize_437fe0
 
 std::uint32_t FindEntry(watcom::PtrVector& entries, const void* value, std::int32_t* index) {
     return entries.Virtual().Find(value, 1, index);
@@ -1785,15 +1785,15 @@ namespace s3re::game::ui {
 namespace {
 
 constexpr std::int32_t kStringsBeforeFound = 0x1c;
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);  // WCVectorBase<String>(capacity, grow)
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);     // WCValVector<String>::resize
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorCopy = S3RE_CODE(0x0040a380, StringVector_BaseCopy);       // WCBareVectorBase<String>::base_copy
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorBare = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);       // WCBareVectorBase<String>(capacity)
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorAssign = S3RE_CODE(0x0044cf10, LobbyStringVector_Assign_44cf10);     // WCValVector<String>::assign
-S3RE_CODE_CONSTANT std::uint32_t kStringDelete = S3RE_CODE(0x0044e300, ScalarDeletingDestructor_44e300);           // String scalar deleting destructor
-S3RE_CODE_CONSTANT std::uint32_t kOrderedStringsDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);  // ~WCValOrderedVector<String> (unwinding)
-S3RE_CODE_CONSTANT std::uint32_t kBareStringsDestroy = S3RE_CODE(0x0040a280, StringVectorDestructor_40a280);     // ~WCBareVectorBase<String> (unwinding)
-S3RE_CODE_CONSTANT std::uint32_t kVectorBaseDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // the vectors' empty base destructor (unwinding)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);  // WCVectorBase<String>(capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);     // WCValVector<String>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorCopy = S3RE_CODE(0x0040a380, StringVector_BaseCopy);       // WCBareVectorBase<String>::base_copy
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorBare = S3RE_CODE(0x00428c10, BareVectorConstructor_428c10);       // WCBareVectorBase<String>(capacity)
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorAssign = S3RE_CODE(0x0044cf10, LobbyStringVector_Assign_44cf10);     // WCValVector<String>::assign
+S3RE_CODE_CONSTANT std::uintptr_t kStringDelete = S3RE_CODE(0x0044e300, ScalarDeletingDestructor_44e300);           // String scalar deleting destructor
+S3RE_CODE_CONSTANT std::uintptr_t kOrderedStringsDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);  // ~WCValOrderedVector<String> (unwinding)
+S3RE_CODE_CONSTANT std::uintptr_t kBareStringsDestroy = S3RE_CODE(0x0040a280, StringVectorDestructor_40a280);     // ~WCBareVectorBase<String> (unwinding)
+S3RE_CODE_CONSTANT std::uintptr_t kVectorBaseDestroy = S3RE_CODE(0x00423a10, WCSkipNonTempBase_Destroy);      // the vectors' empty base destructor (unwinding)
 constexpr std::uint32_t kLocalCapacity = 10;
 constexpr std::uint32_t kLocalGrow = 5;
 
@@ -1970,15 +1970,15 @@ namespace s3re::game::ui {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uint32_t kGroupIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);       // WCValOrderedVector<CGroup>::base_index_check
-S3RE_CODE_CONSTANT std::uint32_t kGroupGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetGroups);      // CGroup::GetGroups
-S3RE_CODE_CONSTANT std::uint32_t kGroupResize = S3RE_CODE(0x0044e400, LobbyGroupVector_Resize);           // WCValVector<CGroup>::resize
-S3RE_CODE_CONSTANT std::uint32_t kGroupInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);         // WCValOrderedVector<CGroup>::insertAt
-S3RE_CODE_CONSTANT std::uint32_t kGroupCopyPart = S3RE_CODE(0x0044e5b0, LobbyGroupVector_CopyPart);         // WCValVector<CGroup>::base_construct
+S3RE_CODE_CONSTANT std::uintptr_t kGroupIndexCheck = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);       // WCValOrderedVector<CGroup>::base_index_check
+S3RE_CODE_CONSTANT std::uintptr_t kGroupGetVectorB8 = S3RE_CODE(0x005db540, LobbyClient_CGroup_GetGroups);      // CGroup::GetGroups
+S3RE_CODE_CONSTANT std::uintptr_t kGroupResize = S3RE_CODE(0x0044e400, LobbyGroupVector_Resize);           // WCValVector<CGroup>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kGroupInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);         // WCValOrderedVector<CGroup>::insertAt
+S3RE_CODE_CONSTANT std::uintptr_t kGroupCopyPart = S3RE_CODE(0x0044e5b0, LobbyGroupVector_CopyPart);         // WCValVector<CGroup>::base_construct
 constexpr std::uint32_t kGroupSortedFind = 0x0044d730;       // slot 3 of the sorted vector: base_find_with_index
 constexpr std::uint32_t kFindInsertPlace = 3;
-S3RE_CODE_CONSTANT std::uint32_t kSortedGroupsDestroy = S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580);  // ~WCValSortedVector<CGroup> (unwinding)
-S3RE_CODE_CONSTANT std::uint32_t kBareGroupsDestroy = S3RE_CODE(0x00458980, ElementVectorDestructor_458980);    // ~WCBareVectorBase<CGroup> (unwinding)
+S3RE_CODE_CONSTANT std::uintptr_t kSortedGroupsDestroy = S3RE_CODE(0x0044c580, ElementVectorDestructor_44c580);  // ~WCValSortedVector<CGroup> (unwinding)
+S3RE_CODE_CONSTANT std::uintptr_t kBareGroupsDestroy = S3RE_CODE(0x00458980, ElementVectorDestructor_458980);    // ~WCBareVectorBase<CGroup> (unwinding)
 
 // Group i's own group vector (+0xb8).
 lobby::GroupVector& GroupSubList(lobby::GroupVector& groups, std::uint32_t i) {
@@ -2288,13 +2288,13 @@ namespace s3re::game::ui {
 
 namespace {
 
-S3RE_CODE_CONSTANT std::uint32_t kListGetSelection = S3RE_CODE(0x0041f3a0, CListBox_GetSelection);  // CListBox::GetSelection
-S3RE_CODE_CONSTANT std::uint32_t kListGetItems = S3RE_CODE(0x0041f240, CListBox_GetItems);      // CListBox::GetItems
-S3RE_CODE_CONSTANT std::uint32_t kListClear = S3RE_CODE(0x0041f1e0, CListBox_Clear);         // CListBox::Clear
-S3RE_CODE_CONSTANT std::uint32_t kListAddItem = S3RE_CODE(0x0041f250, CListBox_AddItem);       // CListBox::AddItem(text, data)
-S3RE_CODE_CONSTANT std::uint32_t kListSetSelection = S3RE_CODE(0x0041f3b0, CListBox_SetSelection);  // CListBox::SetSelection(index, notify)
-S3RE_CODE_CONSTANT std::uint32_t kGroupGetName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);      // LobbyClient::CGroup::GetName(result)
-S3RE_CODE_CONSTANT std::uint32_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);    // WCValOrderedVector<String>::IndexCheck
+S3RE_CODE_CONSTANT std::uintptr_t kListGetSelection = S3RE_CODE(0x0041f3a0, CListBox_GetSelection);  // CListBox::GetSelection
+S3RE_CODE_CONSTANT std::uintptr_t kListGetItems = S3RE_CODE(0x0041f240, CListBox_GetItems);      // CListBox::GetItems
+S3RE_CODE_CONSTANT std::uintptr_t kListClear = S3RE_CODE(0x0041f1e0, CListBox_Clear);         // CListBox::Clear
+S3RE_CODE_CONSTANT std::uintptr_t kListAddItem = S3RE_CODE(0x0041f250, CListBox_AddItem);       // CListBox::AddItem(text, data)
+S3RE_CODE_CONSTANT std::uintptr_t kListSetSelection = S3RE_CODE(0x0041f3b0, CListBox_SetSelection);  // CListBox::SetSelection(index, notify)
+S3RE_CODE_CONSTANT std::uintptr_t kGroupGetName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);      // LobbyClient::CGroup::GetName(result)
+S3RE_CODE_CONSTANT std::uintptr_t kItemIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);    // WCValOrderedVector<String>::IndexCheck
 
 }  // namespace
 

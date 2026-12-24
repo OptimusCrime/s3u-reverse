@@ -91,7 +91,7 @@ constexpr std::uint32_t kOperatorDelete = 0x0061e4ef;
 // password in the create-group dialog and hands them to the lobby manager;
 // without a valid current group (probably: not in a lobby room) shows a
 // message instead.
-void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uint32_t /*unused*/) {
+void __fastcall CLobbyDialog_CreateGroup(CLobbyDialog* self, void*, std::uintptr_t /*unused*/) {
     msvc6::String name;
     msvc6::String description;
     msvc6::String password;
@@ -181,20 +181,20 @@ namespace {
 namespace cg {
 constexpr std::int32_t kSharedData = 0xc8;      // CMenuSharedData*
 constexpr std::int32_t kDialogVbPtr = 0x4;
-S3RE_CODE_CONSTANT std::uint32_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
-S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uint32_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);     // LobbyClient::CGroup::operator=
-S3RE_CODE_CONSTANT std::uint32_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);    // Lobby_HasField4_5da3a0
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);   // CLobbyManager::GetStateGroup
-S3RE_CODE_CONSTANT std::uint32_t kCreateGroup = S3RE_CODE(0x004542c0, CLobbyManager_CreateChatGroup);     // the lobby manager's 0x4542c0 (three strings)
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);         // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);   // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);     // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
-S3RE_CODE_CONSTANT std::uint32_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);        // Menus::CDrawThread::RunModalDialog
-S3RE_CODE_CONSTANT std::uint32_t kDialogConstruct = S3RE_CODE(0x0043d9a0, CCreateGroupDialog_Construct);  // CCreateGroupDialog::CCreateGroupDialog
-S3RE_CODE_CONSTANT std::uint32_t kDialogGetTexts = S3RE_CODE(0x0043e2c0, CCreateGroupDialog_GetTexts);   // CCreateGroupDialog::GetTexts
+S3RE_CODE_CONSTANT std::uintptr_t kGroupConstruct = S3RE_CODE(0x005da750, LobbyClient_CGroup_Construct);  // LobbyClient::CGroup::CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);    // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupAssign = S3RE_CODE(0x005db590, LobbyClient_CGroup_Assign);     // LobbyClient::CGroup::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kGroupIsValid = S3RE_CODE(0x005da3a0, Lobby_HasField4_5da3a0);    // Lobby_HasField4_5da3a0
+S3RE_CODE_CONSTANT std::uintptr_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);   // CLobbyManager::GetStateGroup
+S3RE_CODE_CONSTANT std::uintptr_t kCreateGroup = S3RE_CODE(0x004542c0, CLobbyManager_CreateChatGroup);     // the lobby manager's 0x4542c0 (three strings)
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);         // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);   // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);     // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);     // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kRunModal = S3RE_CODE(0x00496cd0, MenuDrawThread_RunModalDialog);        // Menus::CDrawThread::RunModalDialog
+S3RE_CODE_CONSTANT std::uintptr_t kDialogConstruct = S3RE_CODE(0x0043d9a0, CCreateGroupDialog_Construct);  // CCreateGroupDialog::CCreateGroupDialog
+S3RE_CODE_CONSTANT std::uintptr_t kDialogGetTexts = S3RE_CODE(0x0043e2c0, CCreateGroupDialog_GetTexts);   // CCreateGroupDialog::GetTexts
 }  // namespace cg
 
 template <typename T>

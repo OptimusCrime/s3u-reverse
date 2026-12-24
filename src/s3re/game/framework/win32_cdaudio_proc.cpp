@@ -40,8 +40,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               const std::uint32_t* value);  // ../watcom/skiplist_base.cpp
+std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
+                                               void* const* value);  // ../watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -81,8 +81,8 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
                                                           std::uint32_t wParam, std::uint32_t lParam) {
     switch (message) {
     case WM_CREATE: {
-        const std::uint32_t key = hwnd;
-        const std::uint32_t audio = *framework::MessagePointer<const std::uint32_t>(lParam);
+        void* const key = reinterpret_cast<void*>(static_cast<std::uintptr_t>(hwnd));
+        void* const audio = *framework::MessagePointer<void* const>(lParam);
         S3RE_CALL(kDictInsert, watcom::SkipDictInsert_6160b0)(watcom::SkipListOf(&g_cdAudioWindows.get()), nullptr, &key, &audio);
         return 0;
     }

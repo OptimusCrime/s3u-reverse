@@ -156,7 +156,7 @@ void __fastcall CEditControl_SetMaxLength(ui::CEditControl* self, void*, std::ui
     if (text.len <= n) {
         return;
     }
-    WString tail = EmptyLocal(n);
+    WString tail = EmptyLocal(static_cast<std::uint8_t>(n));
     AssignSubstr(&tail, &text, text.len - n, kWholeRest);
     AssignFromLocal(text, tail);
     DestroyLocal(tail);
@@ -267,7 +267,7 @@ void __fastcall WrongEditSetMaxLength(ui::CEditControl* self, void*, std::uint32
     maximum = n;
     WString& text = self->text;
     if (text.len > n) {
-        WString head = EmptyLocal(n);
+        WString head = EmptyLocal(static_cast<std::uint8_t>(n));
         AssignSubstr(&head, &text, 0, n);
         AssignFromLocal(text, head);
         DestroyLocal(head);

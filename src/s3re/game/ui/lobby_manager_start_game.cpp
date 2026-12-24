@@ -54,11 +54,11 @@ constexpr Dword kFirstOptionType = 30;
 constexpr Dword kUpdateKind = 12;
 constexpr Dword kFlagToClear = 0x1000;
 
-S3RE_CODE_CONSTANT std::uint32_t kCreateGroup = S3RE_CODE(0x005dd610, LobbyClient_CLobbyClient_CreateGroup);  // CLobbyClient::CreateGroup
-S3RE_CODE_CONSTANT std::uint32_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);  // CLobbyClient::UpdateGroup
-S3RE_CODE_CONSTANT std::uint32_t kGroupFlags = S3RE_CODE(0x0049d8f0, GetMemberDword2C);   // GetMemberDword2C
-S3RE_CODE_CONSTANT std::uint32_t kGroupInfo = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);    // Lobby::CGroupInfo::CGroupInfo
-S3RE_CODE_CONSTANT std::uint32_t kListInsert = S3RE_CODE(0x00458a20, LobbyGroupVector_Insert);   // WCValSortedVector<CGroup>::insert
+S3RE_CODE_CONSTANT std::uintptr_t kCreateGroup = S3RE_CODE(0x005dd610, LobbyClient_CLobbyClient_CreateGroup);  // CLobbyClient::CreateGroup
+S3RE_CODE_CONSTANT std::uintptr_t kUpdateGroup = S3RE_CODE(0x005dd5d0, LobbyClient_CLobbyClient_UpdateGroup);  // CLobbyClient::UpdateGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupFlags = S3RE_CODE(0x0049d8f0, GetMemberDword2C);   // GetMemberDword2C
+S3RE_CODE_CONSTANT std::uintptr_t kGroupInfo = S3RE_CODE(0x005e2d20, Lobby_CGroupInfo_Construct);    // Lobby::CGroupInfo::CGroupInfo
+S3RE_CODE_CONSTANT std::uintptr_t kListInsert = S3RE_CODE(0x00458a20, LobbyGroupVector_Insert);   // WCValSortedVector<CGroup>::insert
 }  // namespace sg
 
 struct OptionStrings {

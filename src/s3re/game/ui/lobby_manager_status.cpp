@@ -50,7 +50,7 @@ namespace {
 
 using namespace lobby;
 
-S3RE_CODE_CONSTANT std::uint32_t kTakeStatusMessage = S3RE_CODE(0x005dd530, LobbyClient_CLobbyClient_TakeStatusMessage);  // CLobbyClient::TakeStatusMessage
+S3RE_CODE_CONSTANT std::uintptr_t kTakeStatusMessage = S3RE_CODE(0x005dd530, LobbyClient_CLobbyClient_TakeStatusMessage);  // CLobbyClient::TakeStatusMessage
 
 constexpr std::uint32_t kStateChat = 3;  // CLobbyManager states
 constexpr std::uint32_t kStateGame = 5;

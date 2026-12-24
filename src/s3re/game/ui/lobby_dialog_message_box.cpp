@@ -87,7 +87,7 @@ void ReleaseInline(msvc6::String* s) {
 // Purpose: Shows the lobby's message box (text 0x900b3) from a lobby
 // dialog, unless the lobby manager's group check fails; offline the dialog
 // is closed instead (probably).
-void __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uint32_t /*unused*/) {
+void __fastcall CLobbyDialog_ShowLobbyMessage(CLobbyDialog* self, void*, std::uintptr_t /*unused*/) {
     WithSharedLock(self->shared, [&] {
         CLobbyManager* const manager = self->shared->lobby_manager;
         // (the getter is shared with other classes: Lobby_MemoryBlock_Size)
@@ -161,16 +161,16 @@ namespace mb {
 constexpr std::int32_t kVbPtr = 0x4;
 constexpr std::int32_t kSharedData = 0xc8;    // CMenuSharedData*
 constexpr std::int32_t kSharedOnline = 0x14;  // CMenuSharedData: byte
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kGetState = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);       // folded getter of +0xc (the manager's state)
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
-S3RE_CODE_CONSTANT std::uint32_t kGroupCheck = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);     // folded byte getter
-S3RE_CODE_CONSTANT std::uint32_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);   // LobbyClient::CGroup::~CGroup
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);    // CScreenElement::PostCommand
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kGetState = S3RE_CODE(0x00601270, Lobby_MemoryBlock_Size);       // folded getter of +0xc (the manager's state)
+S3RE_CODE_CONSTANT std::uintptr_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupCheck = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);     // folded byte getter
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDestroy = S3RE_CODE(0x005dac50, LobbyClient_CGroup_Destroy);   // LobbyClient::CGroup::~CGroup
+S3RE_CODE_CONSTANT std::uintptr_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);    // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);    // CGraphicsData::TextAddress
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);  // Menus::CDrawThread::ShowMessageBox
 }  // namespace mb
 
 template <typename T>

@@ -155,7 +155,7 @@ void DestroyString(String* s) {
 // _Tidy(false), assign(text, strlen)).
 void MakeFromText(String* s, std::uint8_t allocator, const char* text) {
     MakeString(s, allocator);
-    s->AssignChars(text, std::strlen(text));
+    s->AssignChars(text, static_cast<std::uint32_t>(std::strlen(text)));
 }
 const char* TextOrEmpty(const String* s) { return s->ptr != nullptr ? s->ptr : g_stringNullBuffer.get(); }
 

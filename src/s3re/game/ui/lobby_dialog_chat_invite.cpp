@@ -205,7 +205,7 @@ void Answer(CLobbyDialog* self, std::uint32_t id, bool yes) {
 
 }  // namespace
 
-void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uint32_t a);
+void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void* edx, std::uintptr_t a);
 using OnPrivateChatInviteFn = decltype(&CLobbyDialog_OnPrivateChatInvite);
 
 S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, decltype(&CLobbyDialog_OnPrivateChatInvite),
@@ -214,7 +214,7 @@ S3RE_HOOK(0x004453d0, CLobbyDialog_OnPrivateChatInvite, decltype(&CLobbyDialog_O
 // Purpose: Another player asked for a private chat: asks the player
 // ("<name> will mit Dir reden. Ok?"), sends the answer to the lobby server
 // and opens the chat when accepted.
-void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uint32_t) {
+void __fastcall CLobbyDialog_OnPrivateChatInvite(CLobbyDialog* self, void*, std::uintptr_t) {
     lobby::StatusMessage request;
     S3RE_CALL(kZeroRecord, LobbyClient_CStatusMessage_ConstructEmpty)(&request, nullptr);
     if (self->messages.length == 0) {

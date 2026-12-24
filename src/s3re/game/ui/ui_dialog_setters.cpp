@@ -168,7 +168,7 @@ constexpr std::uintptr_t kThrowAssert = 0x006119b0;      // Win32::ThrowAssertme
 
 constexpr std::int32_t kPostMessageLine = 434;  // dialog.cpp line of the "connected to a screen" assert
 constexpr std::uint32_t kNoTextVariant = 0xffffffffu;  // TextAddress's second argument
-constexpr std::uint32_t kLinkBytes = 8;         // WCValSList<bool> link: next, value
+constexpr std::uint32_t kLinkBytes = sizeof(watcom::ValueLink<std::uint8_t>);         // WCValSList<bool> link: next, value
 
 using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
 

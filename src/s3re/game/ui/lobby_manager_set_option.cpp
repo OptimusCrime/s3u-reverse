@@ -50,13 +50,13 @@ constexpr Dword kFindPosition = 1;
 constexpr Dword kFindInsertAt = 3;
 constexpr Dword kNotFound = 0xffffffffu;
 
-S3RE_CODE_CONSTANT std::uint32_t kContains = S3RE_CODE(0x005dfba0, SortedVector_Contains_5dfba0);  // WCValSortedVector::contains
-S3RE_CODE_CONSTANT std::uint32_t kIndexOf = S3RE_CODE(0x005dfca0, SortedVector_Index_5dfca0);   // WCValSortedVector::index
-S3RE_CODE_CONSTANT std::uint32_t kSlot = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // the element slot of an index
-S3RE_CODE_CONSTANT std::uint32_t kReleaseGroup = S3RE_CODE(0x00451eb0, CLobbyManager_ReleaseGroup);
-S3RE_CODE_CONSTANT std::uint32_t kRemoveAt = S3RE_CODE(0x004588d0, LobbyGroupVector_RemoveAt);
-S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);
-S3RE_CODE_CONSTANT std::uint32_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);
+S3RE_CODE_CONSTANT std::uintptr_t kContains = S3RE_CODE(0x005dfba0, SortedVector_Contains_5dfba0);  // WCValSortedVector::contains
+S3RE_CODE_CONSTANT std::uintptr_t kIndexOf = S3RE_CODE(0x005dfca0, SortedVector_Index_5dfca0);   // WCValSortedVector::index
+S3RE_CODE_CONSTANT std::uintptr_t kSlot = S3RE_CODE(0x0044d600, LobbyGroupVector_FixIndex);      // the element slot of an index
+S3RE_CODE_CONSTANT std::uintptr_t kReleaseGroup = S3RE_CODE(0x00451eb0, CLobbyManager_ReleaseGroup);
+S3RE_CODE_CONSTANT std::uintptr_t kRemoveAt = S3RE_CODE(0x004588d0, LobbyGroupVector_RemoveAt);
+S3RE_CODE_CONSTANT std::uintptr_t kInsertAt = S3RE_CODE(0x004591f0, LobbyGroupVector_InsertAt);
+S3RE_CODE_CONSTANT std::uintptr_t kSetGroup = S3RE_CODE(0x00451120, CLobbyManager_SetGroup);
 }  // namespace so
 
 enum class Strings { kBuilt, kFromChars };

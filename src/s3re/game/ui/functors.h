@@ -34,7 +34,7 @@ namespace s3re::game::ui {
 #pragma pack(push, 1)
 
 // Where a control's or group's vbtable pointer is: after its own vtable.
-inline constexpr std::size_t kVbptrOffset = 4;
+inline constexpr std::size_t kVbptrOffset = sizeof(void*);
 
 // A pointer to a member function of Owner, in the form the original's
 // compiler gave it for a class with a virtual base (every dialog and control:

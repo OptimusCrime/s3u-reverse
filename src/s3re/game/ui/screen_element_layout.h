@@ -442,9 +442,7 @@ CScreenElement& CompleteElement(Object& object) {
 // (entry 1). For CGroupControl and below, the control part's.
 template <typename Object>
 const std::int32_t* Vbtable(const Object* object) {
-    static_assert(sizeof(CScreenElement*) == 4);
-    return reinterpret_cast<const std::int32_t*>(static_cast<std::uintptr_t>(
-        msvc6::VtableWord(reinterpret_cast<const std::uint8_t*>(object) + kVbptrOffset)));
+    return RawAt<const std::int32_t*>(object, kVbptrOffset);
 }
 #if S3RE_WITH_TESTS
 // The objects the tests build by hand: the vbtable pointer stored.

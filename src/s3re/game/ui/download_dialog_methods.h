@@ -10,13 +10,13 @@
 
 namespace s3re::game {
 
-std::uint32_t __fastcall CDownloadDialog_OnPoll(s3re::game::CDownloadDialog* self, void* edx, std::uint32_t arg2);
+std::uint32_t __fastcall CDownloadDialog_OnPoll(s3re::game::CDownloadDialog* self, void* edx, std::uintptr_t arg2);
 
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
 
-std::uint32_t __fastcall CDownloadDialog_Cancel(s3re::game::CDownloadDialog* self, void* edx, std::uint32_t arg2);
+std::uint32_t __fastcall CDownloadDialog_Cancel(s3re::game::CDownloadDialog* self, void* edx, std::uintptr_t arg2);
 s3re::game::CDownloadDialog* __fastcall CDownloadDialog_Construct(s3re::game::CDownloadDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived);
 void __fastcall CDownloadDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CDownloadDialog>* self, void* edx);
 
@@ -24,7 +24,7 @@ void __fastcall CDownloadDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::
 
 namespace s3re::game {
 
-__forceinline std::uint32_t CDownloadDialog::Cancel(std::uint32_t arg2) {
+__forceinline std::uint32_t CDownloadDialog::Cancel(std::uintptr_t arg2) {
     return S3RE_CALL(0x0043d1a0, s3re::game::ui::CDownloadDialog_Cancel)(this, nullptr, arg2);
 }
 __forceinline s3re::game::CDownloadDialog* CDownloadDialog::Construct(s3re::game::gfx::CGraphicsData* graphics, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t mostDerived) {
@@ -33,7 +33,7 @@ __forceinline s3re::game::CDownloadDialog* CDownloadDialog::Construct(s3re::game
 __forceinline void CDownloadDialog::Destroy() {
     return S3RE_CALL(0x0043d090, s3re::game::ui::CDownloadDialog_Destroy)(s3re::game::ui::ElementPlace(this), nullptr);
 }
-__forceinline std::uint32_t CDownloadDialog::OnPoll(std::uint32_t arg2) {
+__forceinline std::uint32_t CDownloadDialog::OnPoll(std::uintptr_t arg2) {
     return S3RE_CALL(0x0043d1e0, CDownloadDialog_OnPoll)(this, nullptr, arg2);
 }
 

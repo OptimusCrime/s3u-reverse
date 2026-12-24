@@ -81,7 +81,7 @@ constexpr std::int32_t kBarWidth = 6;     // part 3's width (part 2 ends 6 befor
 constexpr std::int32_t kTop = 75;
 constexpr std::int32_t kBottom = 139;
 constexpr std::int32_t kBarBottom = 145;
-S3RE_CODE_CONSTANT std::uint32_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);  // Lobby_ScaleBy4_44c450(out, left, top, right, bottom)
+S3RE_CODE_CONSTANT std::uintptr_t kScaleRect = S3RE_CODE(0x0044c450, Lobby_ScaleBy4_44c450);  // Lobby_ScaleBy4_44c450(out, left, top, right, bottom)
 }  // namespace cols
 
 namespace chat {
@@ -236,10 +236,10 @@ constexpr std::int32_t kList = 0x1fb8;         // CListView
 constexpr std::int32_t kListCount = 0x5dd8;
 constexpr std::int32_t kCompact = 0x5e2c;      // nonzero: the chat ends higher
 constexpr std::int32_t kDefaultButton = 0x5ea0;
-S3RE_CODE_CONSTANT std::uint32_t kLineHeight = S3RE_CODE(0x004245b0, CListView_GetDefaultLineHeight);   // CListView::GetDefaultLineHeight
-S3RE_CODE_CONSTANT std::uint32_t kHeaderHeight = S3RE_CODE(0x00424590, CListView_GetHeaderHeight);  // CListView::GetHeaderHeight
-S3RE_CODE_CONSTANT std::uint32_t kLayoutColumns = S3RE_CODE(0x0044c020, CLobbyDialog_LayoutColumns);  // CLobbyDialog::LayoutColumns
-S3RE_CODE_CONSTANT std::uint32_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
+S3RE_CODE_CONSTANT std::uintptr_t kLineHeight = S3RE_CODE(0x004245b0, CListView_GetDefaultLineHeight);   // CListView::GetDefaultLineHeight
+S3RE_CODE_CONSTANT std::uintptr_t kHeaderHeight = S3RE_CODE(0x00424590, CListView_GetHeaderHeight);  // CListView::GetHeaderHeight
+S3RE_CODE_CONSTANT std::uintptr_t kLayoutColumns = S3RE_CODE(0x0044c020, CLobbyDialog_LayoutColumns);  // CLobbyDialog::LayoutColumns
+S3RE_CODE_CONSTANT std::uintptr_t kSetDefaultButton = S3RE_CODE(0x00427920, CDialog_SetDefaultButton);  // CDialog::SetDefaultButton
 }  // namespace chat
 
 namespace cols {
@@ -252,8 +252,8 @@ constexpr std::int32_t kParts[3][4] = {
     {0x3db0, 0x4324, 0x44b4, 0x4634},
 };
 constexpr std::int32_t kVbPtr = 4;
-S3RE_CODE_CONSTANT std::uint32_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);  // CScreenGroup::ShowChild(show, element)
-S3RE_CODE_CONSTANT std::uint32_t kSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);    // CScreenElement::SetRect(rect)
+S3RE_CODE_CONSTANT std::uintptr_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);  // CScreenGroup::ShowChild(show, element)
+S3RE_CODE_CONSTANT std::uintptr_t kSetRect = S3RE_CODE(0x004156e0, CScreenElement_SetRect);    // CScreenElement::SetRect(rect)
 }  // namespace cols
 
 template <typename T>

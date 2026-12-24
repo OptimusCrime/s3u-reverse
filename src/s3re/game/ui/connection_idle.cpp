@@ -441,7 +441,7 @@ void ReleaseInline(const String& s) {
 
 }  // namespace
 
-std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void* edx, std::uint32_t unused);
+std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void* edx, std::uintptr_t unused);
 using OnIdleFn = decltype(&CConnectionDialog_OnIdle);
 
 S3RE_HOOK(0x0047e270, CConnectionDialog_OnIdle, OnIdleFn, Original_CConnectionDialog_OnIdle, CConnectionDialog_OnIdle);
@@ -450,7 +450,7 @@ S3RE_HOOK(0x0047e270, CConnectionDialog_OnIdle, OnIdleFn, Original_CConnectionDi
 // open: reports a DirectPlay error, fills the list of connection types
 // once, and refreshes the lists of running games and players and the
 // status line from what the network thread found.
-std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void*, std::uint32_t) {
+std::uint32_t __fastcall CConnectionDialog_OnIdle(CConnectionDialog* self, void*, std::uintptr_t) {
     Frame f;
     std::memset(static_cast<void*>(&f), 0, sizeof(f));
     volatile int state = -1;

@@ -279,7 +279,7 @@ bool MatchSentRequest(net::NetThread* self, net::NetThread* view, const std::uin
     if (entry != nullptr) {
         const std::uint32_t sent = S3RE_CALL(kSendTime, CRequestType_GetValue)(entry, nullptr);
         self->OnPingTimeReceived(self->host_index, self->now - sent);
-        watcom::IntVectorOf(view->requests_sorted.Plain())->InsertAt(view->requests_sorted.length, &entry);
+        view->requests_sorted.Plain()->InsertAt(view->requests_sorted.length, &entry);
     } else {
         missed = true;
         ++view->misses;

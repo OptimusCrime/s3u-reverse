@@ -248,7 +248,7 @@ void BuildErrorMessage(CDownloadDialog* dialog, String* message) {
 // Purpose: Updates the lobby's update-download dialog: shows the progress
 // and, when the download has ended, closes the dialog (on an error after
 // showing a message for it).
-std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, std::uint32_t) {
+std::uint32_t __fastcall CDownloadDialog_OnPoll(CDownloadDialog* dialog, void*, std::uintptr_t) {
     String message;
     Empty(&message);
     framework::CLock lock{};

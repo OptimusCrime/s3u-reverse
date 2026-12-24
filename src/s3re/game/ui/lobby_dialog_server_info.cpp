@@ -92,16 +92,16 @@ constexpr std::uint32_t kThreadBytes = 0xd8;
 constexpr std::int32_t kOutOfMemoryLine = 2139;
 constexpr std::uint32_t kSprintf = 0x0061f27e;
 constexpr std::uint32_t kEqualsText = 0x00444710;  // fastcall (string*, const char*)
-S3RE_CODE_CONSTANT std::uint32_t kInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);    // WCValOrderedVector<string>::insertAt
-S3RE_CODE_CONSTANT std::uint32_t kIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);
-S3RE_CODE_CONSTANT std::uint32_t kVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);
-S3RE_CODE_CONSTANT std::uint32_t kImageEquals = S3RE_CODE(0x005ebfd0, Lobby_CImageDescription_Equal);
+S3RE_CODE_CONSTANT std::uintptr_t kInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);    // WCValOrderedVector<string>::insertAt
+S3RE_CODE_CONSTANT std::uintptr_t kIndexCheck = S3RE_CODE(0x00428c80, WCValOrderedVector_String_IndexCheck);
+S3RE_CODE_CONSTANT std::uintptr_t kVectorDestroy = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);
+S3RE_CODE_CONSTANT std::uintptr_t kImageEquals = S3RE_CODE(0x005ebfd0, Lobby_CImageDescription_Equal);
 constexpr std::uint32_t kDebugLog = 0x00428720;
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
-S3RE_CODE_CONSTANT std::uint32_t kFtpThread = S3RE_CODE(0x00464df0, CFTPThread_ConstructFile);  // CFTPThread::CFTPThread
+S3RE_CODE_CONSTANT std::uintptr_t kFtpThread = S3RE_CODE(0x00464df0, CFTPThread_ConstructFile);  // CFTPThread::CFTPThread
 constexpr std::uint32_t kThrowOutOfMemory = 0x00610960;
-S3RE_CODE_CONSTANT std::uint32_t kStartThread = S3RE_CODE(0x0060f390, Win32_CMessagedThread_Start);  // Win32::CMessagedThread::Start
-S3RE_CODE_CONSTANT std::uint32_t kAssignBanner = S3RE_CODE(0x004499e0, AssignTwoDwordsAndString_4499e0);
+S3RE_CODE_CONSTANT std::uintptr_t kStartThread = S3RE_CODE(0x0060f390, Win32_CMessagedThread_Start);  // Win32::CMessagedThread::Start
+S3RE_CODE_CONSTANT std::uintptr_t kAssignBanner = S3RE_CODE(0x004499e0, AssignTwoDwordsAndString_4499e0);
 struct Cell {  // SetCellText(line, column, text)
     Dword line;
     Dword column;
@@ -228,10 +228,10 @@ namespace si {
 constexpr std::uint32_t kBanner = 0x5e54;   // CImageDescription {id, second, string name}
 constexpr std::uint32_t kBannerName = 0x5e5c;
 constexpr std::uint32_t kDownload = 0x5e6c;  // CFTPThread* (the banner download)
-S3RE_CODE_CONSTANT std::uint32_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
-S3RE_CODE_CONSTANT std::uint32_t kClear = S3RE_CODE(0x00420730, CTextView_Clear);
-S3RE_CODE_CONSTANT std::uint32_t kAppendLine = S3RE_CODE(0x00420a40, CTextView_AppendLine);
-S3RE_CODE_CONSTANT std::uint32_t kScrollTo = S3RE_CODE(0x00420d60, CTextView_ScrollTo);
+S3RE_CODE_CONSTANT std::uintptr_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
+S3RE_CODE_CONSTANT std::uintptr_t kClear = S3RE_CODE(0x00420730, CTextView_Clear);
+S3RE_CODE_CONSTANT std::uintptr_t kAppendLine = S3RE_CODE(0x00420a40, CTextView_AppendLine);
+S3RE_CODE_CONSTANT std::uintptr_t kScrollTo = S3RE_CODE(0x00420d60, CTextView_ScrollTo);
 }  // namespace si
 
 constexpr std::uint32_t kVectorCount = 0x14;  // the length of a WCValOrderedVector

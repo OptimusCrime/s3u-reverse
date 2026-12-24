@@ -119,7 +119,7 @@ namespace {
 constexpr std::uintptr_t kStatusListNewLink = 0x005e0c80;
 constexpr std::uintptr_t kIsvListInsert = 0x0060b430;  // WCIsvList::insert(link)
 constexpr std::uintptr_t kErrorHook = 0x0059f200;      // the library's error hook (empty)
-constexpr std::uint32_t kStatusLinkBytes = 16;
+constexpr std::uint32_t kStatusLinkBytes = sizeof(StatusMessageLink);
 constexpr std::uint32_t kListLast = 0x08;
 constexpr std::uint32_t kListAllocator = 0x10;
 constexpr std::uint32_t kSlotFindWithIndex = 3;
@@ -236,7 +236,7 @@ S3RE_HOOK(0x005df140, VectorFind_5df140, decltype(&VectorFind_5df140), Original_
 // Purpose: finds a value in a vector of 0x24-byte elements, from *index on.
 std::uint32_t __fastcall VectorFind_5df140(VectorBase* self, void* /*edx*/, const void* value, std::uint32_t /*unused*/,
                                            std::int32_t* index) {
-    return Find(self, value, index, 0x24);
+    return Find(self, value, index, sizeof(game::lobby::SocketAddress));
 }
 
 S3RE_HOOK(0x005df740, VectorFind_5df740, decltype(&VectorFind_5df740), Original_VectorFind_5df740, VectorFind_5df740);
@@ -244,7 +244,7 @@ S3RE_HOOK(0x005df740, VectorFind_5df740, decltype(&VectorFind_5df740), Original_
 // Purpose: finds a value in a vector of 0x20-byte elements, from *index on.
 std::uint32_t __fastcall VectorFind_5df740(VectorBase* self, void* /*edx*/, const void* value, std::uint32_t /*unused*/,
                                            std::int32_t* index) {
-    return Find(self, value, index, 0x20);
+    return Find(self, value, index, sizeof(game::lobby::ServerData));
 }
 
 S3RE_HOOK(0x005e0c80, StatusList_NewLink, decltype(&StatusList_NewLink), Original_StatusList_NewLink, StatusList_NewLink);

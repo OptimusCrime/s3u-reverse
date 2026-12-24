@@ -40,7 +40,7 @@ namespace {
 using namespace lobby;
 
 namespace sc {
-S3RE_CODE_CONSTANT std::uint32_t kComparePosChars = S3RE_CODE(0x0040a140, String_CompareChars);  // compare(pos, n, const char*, count)
+S3RE_CODE_CONSTANT std::uintptr_t kComparePosChars = S3RE_CODE(0x0040a140, String_CompareChars);  // compare(pos, n, const char*, count)
 }  // namespace sc
 
 }  // namespace
@@ -92,14 +92,14 @@ namespace sc {
 constexpr std::uint32_t kSharedData = 0xc8;
 constexpr std::uint32_t kSharedManager = 0x164;
 constexpr std::uint32_t kChatEdit = 0x2a5c;  // CEditControl
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
-S3RE_CODE_CONSTANT std::uint32_t kGroupByte28 = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);    // folded getter: AL = byte +0x28
-S3RE_CODE_CONSTANT std::uint32_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
-S3RE_CODE_CONSTANT std::uint32_t kSendGroupChat = S3RE_CODE(0x00454140, CLobbyManager_SendGroupChat);    // CLobbyManager::SendGroupChat
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);  // CLobbyManager::GetStateGroup
+S3RE_CODE_CONSTANT std::uintptr_t kGroupByte28 = S3RE_CODE(0x004373c0, GameSettings_IsSavegame);    // folded getter: AL = byte +0x28
+S3RE_CODE_CONSTANT std::uintptr_t kEditGetText = S3RE_CODE(0x00418a10, CEditControl_GetText);
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);
+S3RE_CODE_CONSTANT std::uintptr_t kSendGroupChat = S3RE_CODE(0x00454140, CLobbyManager_SendGroupChat);    // CLobbyManager::SendGroupChat
 }  // namespace sc
 
 namespace scene = test::scene;

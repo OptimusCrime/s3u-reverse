@@ -15,17 +15,17 @@ void __fastcall CGameLaunchDialog_CheckLobbyConnection(s3re::game::CGameLaunchDi
 s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_Construct(s3re::game::CGameLaunchDialog* self, void* edx, s3re::game::gfx::CGraphicsData* graphicsData, s3re::game::menus::CDrawThread* drawThread, s3re::game::MenuSharedData* sharedData, std::uint32_t inLobby, std::uint32_t mostDerived);
 void __fastcall CGameLaunchDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CGameLaunchDialog>* self, void* edx);
 void __fastcall CGameLaunchDialog_OnCancel(s3re::game::CGameLaunchDialog* self, void* edx, s3re::game::ui::CScreenElement* arg2);
-std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t cell);
-std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4);
-s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOff(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
-s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOn(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
-void __fastcall CGameLaunchDialog_OnIdle(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
-void __fastcall CGameLaunchDialog_OnRaceButton(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t sender);
-void __fastcall CGameLaunchDialog_OnReadyCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4);
-std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4);
-void __fastcall CGameLaunchDialog_OnStartGame(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
-void __fastcall CGameLaunchDialog_OnTeamCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t column, std::uint32_t row, std::uint32_t c);
-void __fastcall CGameLaunchDialog_OnWarp(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t arg2);
+std::uint32_t __fastcall CGameLaunchDialog_OnChatCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t row, std::uint32_t cell);
+std::uint32_t __fastcall CGameLaunchDialog_OnCloseSlotCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4);
+s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOff(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2);
+s3re::game::CGameLaunchDialog* __fastcall CGameLaunchDialog_OnHoverOn(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2);
+void __fastcall CGameLaunchDialog_OnIdle(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2);
+void __fastcall CGameLaunchDialog_OnRaceButton(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t sender);
+void __fastcall CGameLaunchDialog_OnReadyCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4);
+std::uint32_t __fastcall CGameLaunchDialog_OnRemovePlayerCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4);
+void __fastcall CGameLaunchDialog_OnStartGame(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2);
+void __fastcall CGameLaunchDialog_OnTeamCell(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t column, std::uint32_t row, std::uint32_t c);
+void __fastcall CGameLaunchDialog_OnWarp(s3re::game::CGameLaunchDialog* self, void* edx, std::uintptr_t arg2);
 std::int32_t __fastcall CGameLaunchDialog_PlayerIdForRow(s3re::game::CGameLaunchDialog* self, void* edx, std::uint32_t row);
 void __fastcall CGameLaunchDialog_UpdatePlayerList(s3re::game::CGameLaunchDialog* self, void* edx);
 
@@ -48,37 +48,37 @@ __forceinline void CGameLaunchDialog::Destroy() {
 __forceinline void CGameLaunchDialog::OnCancel(s3re::game::ui::CScreenElement* arg2) {
     return S3RE_CALL(0x0048c550, CGameLaunchDialog_OnCancel)(this, nullptr, arg2);
 }
-__forceinline std::uint32_t CGameLaunchDialog::OnChatCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t cell) {
+__forceinline std::uint32_t CGameLaunchDialog::OnChatCell(std::uintptr_t arg2, std::uint32_t row, std::uint32_t cell) {
     return S3RE_CALL(0x0048d620, CGameLaunchDialog_OnChatCell)(this, nullptr, arg2, row, cell);
 }
-__forceinline std::uint32_t CGameLaunchDialog::OnCloseSlotCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4) {
+__forceinline std::uint32_t CGameLaunchDialog::OnCloseSlotCell(std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4) {
     return S3RE_CALL(0x0048cfd0, CGameLaunchDialog_OnCloseSlotCell)(this, nullptr, arg2, row, arg4);
 }
-__forceinline s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOff(std::uint32_t arg2) {
+__forceinline s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOff(std::uintptr_t arg2) {
     return S3RE_CALL(0x0048c540, CGameLaunchDialog_OnHoverOff)(this, nullptr, arg2);
 }
-__forceinline s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOn(std::uint32_t arg2) {
+__forceinline s3re::game::CGameLaunchDialog* CGameLaunchDialog::OnHoverOn(std::uintptr_t arg2) {
     return S3RE_CALL(0x0048c530, CGameLaunchDialog_OnHoverOn)(this, nullptr, arg2);
 }
-__forceinline void CGameLaunchDialog::OnIdle(std::uint32_t arg2) {
+__forceinline void CGameLaunchDialog::OnIdle(std::uintptr_t arg2) {
     return S3RE_CALL(0x0048e180, CGameLaunchDialog_OnIdle)(this, nullptr, arg2);
 }
-__forceinline void CGameLaunchDialog::OnRaceButton(std::uint32_t sender) {
+__forceinline void CGameLaunchDialog::OnRaceButton(std::uintptr_t sender) {
     return S3RE_CALL(0x0048ddf0, CGameLaunchDialog_OnRaceButton)(this, nullptr, sender);
 }
-__forceinline void CGameLaunchDialog::OnReadyCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4) {
+__forceinline void CGameLaunchDialog::OnReadyCell(std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4) {
     return S3RE_CALL(0x0048d930, CGameLaunchDialog_OnReadyCell)(this, nullptr, arg2, row, arg4);
 }
-__forceinline std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(std::uint32_t arg2, std::uint32_t row, std::uint32_t arg4) {
+__forceinline std::uint32_t CGameLaunchDialog::OnRemovePlayerCell(std::uintptr_t arg2, std::uint32_t row, std::uint32_t arg4) {
     return S3RE_CALL(0x0048c8b0, CGameLaunchDialog_OnRemovePlayerCell)(this, nullptr, arg2, row, arg4);
 }
-__forceinline void CGameLaunchDialog::OnStartGame(std::uint32_t arg2) {
+__forceinline void CGameLaunchDialog::OnStartGame(std::uintptr_t arg2) {
     return S3RE_CALL(0x0048c590, CGameLaunchDialog_OnStartGame)(this, nullptr, arg2);
 }
-__forceinline void CGameLaunchDialog::OnTeamCell(std::uint32_t column, std::uint32_t row, std::uint32_t c) {
+__forceinline void CGameLaunchDialog::OnTeamCell(std::uintptr_t column, std::uint32_t row, std::uint32_t c) {
     return S3RE_CALL(0x0048d9e0, CGameLaunchDialog_OnTeamCell)(this, nullptr, column, row, c);
 }
-__forceinline void CGameLaunchDialog::OnWarp(std::uint32_t arg2) {
+__forceinline void CGameLaunchDialog::OnWarp(std::uintptr_t arg2) {
     return S3RE_CALL(0x0048c820, CGameLaunchDialog_OnWarp)(this, nullptr, arg2);
 }
 __forceinline std::int32_t CGameLaunchDialog::PlayerIdForRow(std::uint32_t row) {

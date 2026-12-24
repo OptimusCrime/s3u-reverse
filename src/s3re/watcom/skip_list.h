@@ -52,7 +52,7 @@ struct SkipNode : SkipNodePair<Pair>, SkipLinks {
     }
     SkipLinks* Links() { return this; }
     static std::uint32_t Bytes(std::uint32_t level) {
-        return level * 4 + static_cast<std::uint32_t>(sizeof(SkipNode));
+        return static_cast<std::uint32_t>(level * sizeof(SkipLinks) + sizeof(SkipNode));
     }
 };
 
@@ -63,7 +63,7 @@ Value* ValueOfNode(SkipLinks* node) {
 }
 
 struct SkipNonTempBase {
-    std::uint32_t vtable;           // +0x00
+    std::uintptr_t vtable;          // +0x00
     std::uint32_t unk04;            // +0x04 copied by an assignment
     SkipLinks headerNode;           // +0x08 the header node: 20 next pointers,
     SkipLinks* headerNodeMore[19];  //       the first of them in headerNode
@@ -103,7 +103,7 @@ struct SkipNonTempBase {
 
 // WCSkipListDictIter and the like: a position in a skip list.
 struct SkipListIterBase {
-    std::uint32_t vtable;
+    std::uintptr_t vtable;
     std::uint32_t unk04;
     SkipNonTempBase* dictionary;  // +0x08 the container iterated over
     SkipLinks* current;           // +0x0c the current node (null: before the first)

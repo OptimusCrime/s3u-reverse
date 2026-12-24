@@ -18,6 +18,7 @@
 // 0x59f200 (`ret`) in this build, and the destructors call it before
 // freeing a block; we leave that call out.
 
+#include "game/call.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
 
@@ -39,6 +40,7 @@ struct VectorVirtuals {
 
 inline void PtrVector::LengthChanged() { Virtual().LengthChanged(0); }
 
+#pragma pack(push, 1)
 struct VectorBase : PtrVector {
     std::uint32_t grow;
 
@@ -51,14 +53,99 @@ struct VectorBase : PtrVector {
     // The elements' ==, by their addresses.
     std::uint32_t EqualElements(const void* a, const void* b) { return Virtual().Equals(a, b); }
 };
+#pragma pack(pop)
 static_assert(sizeof(void*) != 4 || sizeof(VectorBase) == 0x1c, "must match the game's layout");
+
+// watcom/vector_insert.cpp, watcom/vector_copies.cpp
+std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_t index, const void* value);
+std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
+void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
+
+#ifdef _WIN64
+// What the original does with the functions of a vector of dwords, for
+// elements of a pointer's size (watcom/vector_insert.cpp, vector_copies.cpp).
+std::uint32_t __fastcall ResizePointers(PtrVector* self, void*, std::uint32_t n);
+std::uint32_t InsertPointerAt(VectorBase* self, std::int32_t index, const void* value);
+std::uint32_t AssignPointers(VectorBase* self, const VectorBase* from);
+void CopyPointers(VectorBase* self, const VectorBase* from);
+std::uint32_t PointerIndex(VectorBase* self, std::int32_t index);
+#endif
+
+// The bare resize of a vector of pointers, for code that takes it as a
+// function.
+inline PtrVectorResizeFn PointerVectorResize() {
+#ifdef _WIN64
+    return &ResizePointers;
+#else
+    return S3RE_CALL(0x00429a00, PtrVector_Resize);
+#endif
+}
+
+// A vector of pointers to T (WCVal...Vector<T*>, WCPtr...Vector<T>). Its
+// functions hide VectorBase's, which are those of a vector of dwords: in
+// 32 bits they are the same.
+template <typename T>
+struct PointerVector : VectorBase {
+    T** Elements() const { return static_cast<T**>(data); }
+    // No check, unlike the library's operator[] (Index).
+    T*& operator[](std::uint32_t index) const { return Elements()[index]; }
+    // The library's find for the pointer itself (its address is passed).
+    std::uint32_t Find(const T* const* value, std::uint32_t mode, void* index) {
+        return VectorBase::Find(value, mode, index);
+    }
+    void Words() const = delete;  // (Elements)
+
+#ifdef _WIN64
+    std::uint32_t Resize(std::uint32_t n) { return ResizePointers(this, nullptr, n); }
+    std::uint32_t ResizeClampLength(std::uint32_t n) {
+        const std::uint32_t done = ResizePointers(this, nullptr, n);
+        if (done != 0 && length > n) {
+            length = n;
+        }
+        return done;
+    }
+    std::uint32_t Index(std::int32_t index) { return PointerIndex(this, index); }
+    template <typename U>
+    std::uint32_t InsertAt(std::uint32_t index, U* const* value) {
+        static_assert(std::is_same_v<U, T> || std::is_void_v<T>);  // (a WCPtr...Vector's elements are void*)
+        return InsertPointerAt(this, static_cast<std::int32_t>(index), value);
+    }
+    std::uint32_t Assign(const PointerVector* from) { return AssignPointers(this, from); }
+    void CopyPart(const PointerVector* from) { CopyPointers(this, from); }
+#else
+    std::uint32_t Resize(std::uint32_t n) { return VectorBase::Resize(n); }
+    std::uint32_t ResizeClampLength(std::uint32_t n) { return VectorBase::ResizeClampLength(n); }
+    std::uint32_t Index(std::int32_t index) { return VectorBase::Index(index); }
+    template <typename U>
+    std::uint32_t InsertAt(std::uint32_t index, U* const* value) {
+        static_assert(std::is_same_v<U, T> || std::is_void_v<T>);  // (a WCPtr...Vector's elements are void*)
+        return S3RE_CALL(0x00428d10, WordVectorInsertAt)(this, nullptr, static_cast<std::int32_t>(index), value);
+    }
+    std::uint32_t Assign(const PointerVector* from) {
+        return S3RE_CALL(0x00463ab0, DwordVector_Assign)(this, nullptr, from);
+    }
+    // Assign without the length and the growth step.
+    void CopyPart(const PointerVector* from) { S3RE_CALL(0x004732f0, VectorBaseCopy_4732f0)(this, nullptr, from); }
+#endif
+};
+static_assert(sizeof(PointerVector<void>) == sizeof(VectorBase));
+
+// The plain struct of a vector of T.
+template <typename T>
+struct PlainVectorOf {
+    using Type = VectorBase;
+};
+template <typename T>
+struct PlainVectorOf<T*> {
+    using Type = PointerVector<T>;
+};
 
 // A vector that knows its elements' class.
 template <typename T>
-struct ValueVector : VectorBase {
+struct ValueVector : PlainVectorOf<T>::Type {
     using Element = T;
-    T* Elements() const { return static_cast<T*>(data); }
-    void SetElements(T* elements) { data = elements; }
+    T* Elements() const { return static_cast<T*>(this->data); }
+    void SetElements(T* elements) { this->data = elements; }
     // No check, unlike the library's operator[] (CheckedIndex).
     T& operator[](std::uint32_t index) const { return Elements()[index]; }
 };
@@ -79,7 +166,7 @@ VectorVirtuals& VectorAt(const Vector& vector) {
 // a block, else 0. The original first zeroes the fields; all of them are
 // overwritten. EAX = self.
 template <typename CopyElement>
-VectorBase* CopyVector(VectorBase* self, const VectorBase* from, std::uint32_t vtable, std::uint32_t elementSize,
+VectorBase* CopyVector(VectorBase* self, const VectorBase* from, std::uintptr_t vtable, std::uint32_t elementSize,
                        CopyElement copyElement) {
     self->vtable = vtable;
     self->unk04 = from->unk04;

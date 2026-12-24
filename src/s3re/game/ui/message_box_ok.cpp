@@ -46,7 +46,7 @@ constexpr std::uint32_t kResultOk = 1;
 
 // Purpose: Closes the menu message box with "OK", handing the text typed
 // into its input field (if it has one) back to the caller.
-void __fastcall CMessageBox_OnOk(CMessageBox* self, void*, std::uint32_t) {
+void __fastcall CMessageBox_OnOk(CMessageBox* self, void*, std::uintptr_t) {
     if (self->input_field != nullptr) {
         String text;
         self->input_field->GetText(&text);

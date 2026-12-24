@@ -171,22 +171,22 @@ constexpr std::uint32_t kErrorCodeServerList = 0x1e;
 }  // namespace poll
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uint32_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);  // WCVectorBase<String>(capacity, grow)
-S3RE_CODE_CONSTANT std::uint32_t kUIntVectorConstruct = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);    // WCVectorBase<unsigned int>(capacity, grow)
-S3RE_CODE_CONSTANT std::uint32_t kUIntVectorDestruct = S3RE_CODE(0x0044caa0, VectorDestructor_44caa0);     // ~WCValOrderedVector<unsigned int>
-S3RE_CODE_CONSTANT std::uint32_t kFilesDestruct = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);          // ~WCValOrderedVector<String>
-S3RE_CODE_CONSTANT std::uint32_t kServersDestruct = S3RE_CODE(0x0044c980, StringVectorDestructor_44c980);        // ~WCValSortedVector<String>
+S3RE_CODE_CONSTANT std::uintptr_t kStringVectorConstruct = S3RE_CODE(0x00414510, VectorConstructor_414510);  // WCVectorBase<String>(capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorConstruct = S3RE_CODE(0x0044ce10, VectorConstructor_44ce10);    // WCVectorBase<unsigned int>(capacity, grow)
+S3RE_CODE_CONSTANT std::uintptr_t kUIntVectorDestruct = S3RE_CODE(0x0044caa0, VectorDestructor_44caa0);     // ~WCValOrderedVector<unsigned int>
+S3RE_CODE_CONSTANT std::uintptr_t kFilesDestruct = S3RE_CODE(0x00409d50, StringVectorDestructor_409d50);          // ~WCValOrderedVector<String>
+S3RE_CODE_CONSTANT std::uintptr_t kServersDestruct = S3RE_CODE(0x0044c980, StringVectorDestructor_44c980);        // ~WCValSortedVector<String>
 constexpr std::uint32_t kWaitTime = 0x0040d0e0;               // App::WaitTime (fastcall)
 constexpr std::uint32_t kStaticSetText = 0x0041c810;          // CStaticText::SetText(string by value)
-S3RE_CODE_CONSTANT std::uint32_t kStringsResize = S3RE_CODE(0x0044e340, LobbyStringVector_Resize_44e340);          // WCValVector<String>::resize
-S3RE_CODE_CONSTANT std::uint32_t kStringsAssign = S3RE_CODE(0x0044cf10, LobbyStringVector_Assign_44cf10);          // WCValVector<String>::operator=
-S3RE_CODE_CONSTANT std::uint32_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);              // DwordVector_Assign
+S3RE_CODE_CONSTANT std::uintptr_t kStringsResize = S3RE_CODE(0x0044e340, LobbyStringVector_Resize_44e340);          // WCValVector<String>::resize
+S3RE_CODE_CONSTANT std::uintptr_t kStringsAssign = S3RE_CODE(0x0044cf10, LobbyStringVector_Assign_44cf10);          // WCValVector<String>::operator=
+S3RE_CODE_CONSTANT std::uintptr_t kIdsAssign = S3RE_CODE(0x00463ab0, DwordVector_Assign);              // DwordVector_Assign
 constexpr std::uint32_t kGetServerNames = 0x005dccb0;         // CLobbyClient::GetLobbyServerNames(result, wait)
-S3RE_CODE_CONSTANT std::uint32_t kBareStringsDestruct = S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50);    // ~WCBareVectorBase<String>
+S3RE_CODE_CONSTANT std::uintptr_t kBareStringsDestruct = S3RE_CODE(0x0044cf50, StringVectorDestructor_44cf50);    // ~WCBareVectorBase<String>
 constexpr std::uint32_t kIndexCheck = 0x00428c80;             // WCValOrderedVector<String>::IndexCheck
-S3RE_CODE_CONSTANT std::uint32_t kConnect = S3RE_CODE(0x005dd090, LobbyClient_CLobbyClient_LogonToServer);                // Lobby_sub_5dd090(server, newPlayer, remember)
-S3RE_CODE_CONSTANT std::uint32_t kClearSerial = S3RE_CODE(0x0043abc0, Lobby_ClearSerial);            // Lobby_ClearSerial
-S3RE_CODE_CONSTANT std::uint32_t kErrorCode = S3RE_CODE(0x00613900, GetMemberDword18);              // GetMemberDword18 (the error's code)
+S3RE_CODE_CONSTANT std::uintptr_t kConnect = S3RE_CODE(0x005dd090, LobbyClient_CLobbyClient_LogonToServer);                // Lobby_sub_5dd090(server, newPlayer, remember)
+S3RE_CODE_CONSTANT std::uintptr_t kClearSerial = S3RE_CODE(0x0043abc0, Lobby_ClearSerial);            // Lobby_ClearSerial
+S3RE_CODE_CONSTANT std::uintptr_t kErrorCode = S3RE_CODE(0x00613900, GetMemberDword18);              // GetMemberDword18 (the error's code)
 }  // namespace callee
 
 constexpr char kCLobbyClientErrorPointerName[] = ".PAVCLobbyClientError@LobbyClient@@";
@@ -496,7 +496,7 @@ std::uint32_t DestroyLocals(Locals* locals) {
 // when the lobby has one), fetches the server list, connects to the first
 // server, and shows a message and closes the dialog on errors or when it
 // takes too long.
-std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, void*, std::uint32_t /*unused*/) {
+std::uint32_t __fastcall CLogonStatusDialog_OnPoll(CLogonStatusDialog* self, void*, std::uintptr_t /*unused*/) {
     Locals locals;
     watcom::ConstructVectorOf<watcom::WCValSortedVector<msvc6::String>>(&locals.servers, poll::kVectorCapacity, poll::kVectorGrow);
     watcom::ConstructVectorOf<watcom::WCValOrderedVector<msvc6::String>>(&locals.files, poll::kVectorCapacity, poll::kVectorGrow);
@@ -528,20 +528,20 @@ S3RE_HOOK(0x0043adb0, CLogonStatusDialog_OnPoll, decltype(&CLogonStatusDialog_On
 namespace {
 
 namespace callee {
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);                // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);          // Win32::CLock::CLock(section)
-S3RE_CODE_CONSTANT std::uint32_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);           // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);            // CGraphicsData::TextAddress(id, n)
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);         // CDrawThread::ShowMessageBox(&text, kind)
-S3RE_CODE_CONSTANT std::uint32_t kLogout = S3RE_CODE(0x005dd380, LobbyClient_CLobbyClient_Logout);                 // CLobbyClient::Logout
-S3RE_CODE_CONSTANT std::uint32_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);                  // CLogonStatusDialog::Close(command)
-S3RE_CODE_CONSTANT std::uint32_t kDword28 = S3RE_CODE(0x004120a0, GameConfig_Dword28);                // GameConfig::Dword28
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);                // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);          // Win32::CLock::CLock(section)
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestruct = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);           // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);            // CGraphicsData::TextAddress(id, n)
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);         // CDrawThread::ShowMessageBox(&text, kind)
+S3RE_CODE_CONSTANT std::uintptr_t kLogout = S3RE_CODE(0x005dd380, LobbyClient_CLobbyClient_Logout);                 // CLobbyClient::Logout
+S3RE_CODE_CONSTANT std::uintptr_t kClose = S3RE_CODE(0x0043aa30, CLogonStatusDialog_Close);                  // CLogonStatusDialog::Close(command)
+S3RE_CODE_CONSTANT std::uintptr_t kDword28 = S3RE_CODE(0x004120a0, GameConfig_Dword28);                // GameConfig::Dword28
 constexpr std::uint32_t kLogin = 0x005dcc70;                  // CLobbyClient::GetPatchInfos
-S3RE_CODE_CONSTANT std::uint32_t kIdsResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);              // PtrVector::resize
-S3RE_CODE_CONSTANT std::uint32_t kRunDownloadDialog = S3RE_CODE(0x0043bed0, CLogonStatusDialog_RunDownloadDialog);      // CLogonStatusDialog::RunDownloadDialog
-S3RE_CODE_CONSTANT std::uint32_t kSerialNumber = S3RE_CODE(0x00411a90, GameConfig_SerialNumber);           // GameConfig::SerialNumber(result)
-S3RE_CODE_CONSTANT std::uint32_t kSetTexts = S3RE_CODE(0x005dce50, LobbyClient_CLobbyClient_SetTexts);               // CLobbyClient::SetTexts(a, b, c)
-S3RE_CODE_CONSTANT std::uint32_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);            // CScreenElement::PostCommand
+S3RE_CODE_CONSTANT std::uintptr_t kIdsResize = S3RE_CODE(0x00437fe0, PtrVector_ResizeClampLength);              // PtrVector::resize
+S3RE_CODE_CONSTANT std::uintptr_t kRunDownloadDialog = S3RE_CODE(0x0043bed0, CLogonStatusDialog_RunDownloadDialog);      // CLogonStatusDialog::RunDownloadDialog
+S3RE_CODE_CONSTANT std::uintptr_t kSerialNumber = S3RE_CODE(0x00411a90, GameConfig_SerialNumber);           // GameConfig::SerialNumber(result)
+S3RE_CODE_CONSTANT std::uintptr_t kSetTexts = S3RE_CODE(0x005dce50, LobbyClient_CLobbyClient_SetTexts);               // CLobbyClient::SetTexts(a, b, c)
+S3RE_CODE_CONSTANT std::uintptr_t kPostCommand = S3RE_CODE(0x00416140, CScreenElement_PostCommand);            // CScreenElement::PostCommand
 }  // namespace callee
 
 namespace poll {

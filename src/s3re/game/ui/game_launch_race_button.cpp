@@ -111,7 +111,7 @@ void ShowRaceLocked(CGameLaunchDialog* self, std::uint8_t allocator) {
 
 }  // namespace
 
-void __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void* edx, std::uint32_t sender);
+void __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void* edx, std::uintptr_t sender);
 using OnRaceButtonFn = decltype(&CGameLaunchDialog_OnRaceButton);
 
 S3RE_HOOK(0x0048ddf0, CGameLaunchDialog_OnRaceButton, decltype(&CGameLaunchDialog_OnRaceButton), Original_CGameLaunchDialog_OnRaceButton,
@@ -120,7 +120,7 @@ S3RE_HOOK(0x0048ddf0, CGameLaunchDialog_OnRaceButton, decltype(&CGameLaunchDialo
 // Purpose: A race button of the game launch dialog: the local player asks
 // for that race (or a random one), unless the player's choice is locked;
 // then a message says so.
-void __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void*, std::uint32_t sender) {
+void __fastcall CGameLaunchDialog_OnRaceButton(CGameLaunchDialog* self, void*, std::uintptr_t sender) {
     const std::uint32_t party = Settings()->FirstSetupHasParty();
     if ((party & 0xff) == 0) {
         return;

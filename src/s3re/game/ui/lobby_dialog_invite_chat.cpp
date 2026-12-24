@@ -49,7 +49,7 @@ using namespace lobby;
 namespace pc {
 constexpr int kSlots = 3;
 constexpr Dword kNone = 0xffffffffu;
-S3RE_CODE_CONSTANT std::uint32_t kAddChatSlot = S3RE_CODE(0x0044aba0, CLobbyDialog_OpenPrivateChat);      // CLobbyDialog_OpenPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kAddChatSlot = S3RE_CODE(0x0044aba0, CLobbyDialog_OpenPrivateChat);      // CLobbyDialog_OpenPrivateChat
 constexpr Dword kBoxOk = 1;
 constexpr Dword kBoxQuestion = 2;  // probably a yes/no box
 }  // namespace pc
@@ -138,14 +138,14 @@ namespace pc {
 constexpr std::uint32_t kSharedData = 0xc8;
 constexpr std::uint32_t kSelectedPlayer = 0x5e48;
 constexpr std::uint32_t kSlotIds = 0x5e70;
-S3RE_CODE_CONSTANT std::uint32_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);   // CPlayer(id)
-S3RE_CODE_CONSTANT std::uint32_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);
-S3RE_CODE_CONSTANT std::uint32_t kOpenPrivateChat = S3RE_CODE(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat);  // CLobbyClient::OpenPrivateChat
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
-S3RE_CODE_CONSTANT std::uint32_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
+S3RE_CODE_CONSTANT std::uintptr_t kPlayerWithId = S3RE_CODE(0x005d9ec0, LobbyClient_CPlayer_ConstructWithId);   // CPlayer(id)
+S3RE_CODE_CONSTANT std::uintptr_t kGetOwnPlayer = S3RE_CODE(0x005dd3b0, LobbyClient_CLobbyClient_GetOwnPlayer);
+S3RE_CODE_CONSTANT std::uintptr_t kOpenPrivateChat = S3RE_CODE(0x005dd650, LobbyClient_CLobbyClient_OpenPrivateChat);  // CLobbyClient::OpenPrivateChat
+S3RE_CODE_CONSTANT std::uintptr_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kShowMessageBox = S3RE_CODE(0x00496d50, MenuDrawThread_ShowMessageBox);
 }  // namespace pc
 
 namespace scene = test::scene;

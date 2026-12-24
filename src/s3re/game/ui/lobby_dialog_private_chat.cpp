@@ -148,7 +148,7 @@ namespace {
 namespace pc {
 constexpr std::int32_t kSlots = 0x5e70;        // three dwords: the chat partners (-1 = free)
 constexpr std::int32_t kSlotWaiting = 0x5e7c;  // three bytes: no "waiting" text shown
-S3RE_CODE_CONSTANT std::uint32_t kSetText = S3RE_CODE(0x00420890, CTextView_SetText);          // CTextView::SetText
+S3RE_CODE_CONSTANT std::uintptr_t kSetText = S3RE_CODE(0x00420890, CTextView_SetText);          // CTextView::SetText
 constexpr std::uint32_t kOperatorNew = 0x0061efb9;
 }  // namespace pc
 

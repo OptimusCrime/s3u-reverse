@@ -610,7 +610,7 @@ constexpr std::uint32_t kRecordBytes = 0x20;
 
 #pragma pack(push, 1)
 struct LobbyRecord {
-    std::uint32_t vtable;
+    std::uintptr_t vtable;
     std::uint32_t a;
     std::uint32_t b;
     String text;

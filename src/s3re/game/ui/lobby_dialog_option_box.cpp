@@ -115,13 +115,13 @@ constexpr std::int32_t kNoneButton = 0x51a8;
 constexpr std::int32_t kAllButton = 0x5228;
 constexpr std::int32_t kMask = 0x5e9c;
 constexpr std::int32_t kVbPtr = 4;
-S3RE_CODE_CONSTANT std::uint32_t kIsChecked = S3RE_CODE(0x0041a9a0, CButton_IsChecked);      // CButton::IsChecked
-S3RE_CODE_CONSTANT std::uint32_t kSetCheck = S3RE_CODE(0x0041aa20, CButton_SetChecked);       // CButton::SetCheck
-S3RE_CODE_CONSTANT std::uint32_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
-S3RE_CODE_CONSTANT std::uint32_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
-S3RE_CODE_CONSTANT std::uint32_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
-S3RE_CODE_CONSTANT std::uint32_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);  // CLobbyManager::SetOptionMask
-S3RE_CODE_CONSTANT std::uint32_t kConfigSetOptions = S3RE_CODE(0x00413b70, GameConfig_SetLobbyValue68);  // the game config's lobby options
+S3RE_CODE_CONSTANT std::uintptr_t kIsChecked = S3RE_CODE(0x0041a9a0, CButton_IsChecked);      // CButton::IsChecked
+S3RE_CODE_CONSTANT std::uintptr_t kSetCheck = S3RE_CODE(0x0041aa20, CButton_SetChecked);       // CButton::SetCheck
+S3RE_CODE_CONSTANT std::uintptr_t kGetLock = S3RE_CODE(0x004672d0, CMenuSharedData_GetLock);        // CMenuSharedData::GetLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockConstruct = S3RE_CODE(0x0060da00, Win32_CLock_Construct);  // Win32::CLock::CLock
+S3RE_CODE_CONSTANT std::uintptr_t kLockDestroy = S3RE_CODE(0x0060da20, Win32_CLock_Destroy);    // Win32::CLock::~CLock
+S3RE_CODE_CONSTANT std::uintptr_t kSetOptionMask = S3RE_CODE(0x00457030, CLobbyManager_SetOptionMask);  // CLobbyManager::SetOptionMask
+S3RE_CODE_CONSTANT std::uintptr_t kConfigSetOptions = S3RE_CODE(0x00413b70, GameConfig_SetLobbyValue68);  // the game config's lobby options
 }  // namespace ob
 
 template <typename T>

@@ -78,13 +78,13 @@ constexpr Dword kTextNoSavedGames = 0x9001f;  // raw-ok: a text id; probably: th
 constexpr Dword kTextFull = 0x9016b;  // raw-ok: a text id; appended to the name (probably "full" / running)
 constexpr Dword kNoLine = 0xffffffffu;
 
-S3RE_CODE_CONSTANT std::uint32_t kTopLine = S3RE_CODE(0x00425140, AdjustorThunk_425140);
-S3RE_CODE_CONSTANT std::uint32_t kGroupDataSize = S3RE_CODE(0x005dc1a0, AdjustorThunk_5dc1a0);
-S3RE_CODE_CONSTANT std::uint32_t kGroupData = S3RE_CODE(0x005dc1b0, AdjustorThunk_5dc1b0);
-S3RE_CODE_CONSTANT std::uint32_t kDescriptionFromData = S3RE_CODE(0x00450560, CLMGameDescription_ConstructFromData);
-S3RE_CODE_CONSTANT std::uint32_t kDescriptionName = S3RE_CODE(0x00450590, CLMGameDescription_GetName);
-S3RE_CODE_CONSTANT std::uint32_t kDescriptionDword = S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword);
-S3RE_CODE_CONSTANT std::uint32_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
+S3RE_CODE_CONSTANT std::uintptr_t kTopLine = S3RE_CODE(0x00425140, AdjustorThunk_425140);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupDataSize = S3RE_CODE(0x005dc1a0, AdjustorThunk_5dc1a0);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupData = S3RE_CODE(0x005dc1b0, AdjustorThunk_5dc1b0);
+S3RE_CODE_CONSTANT std::uintptr_t kDescriptionFromData = S3RE_CODE(0x00450560, CLMGameDescription_ConstructFromData);
+S3RE_CODE_CONSTANT std::uintptr_t kDescriptionName = S3RE_CODE(0x00450590, CLMGameDescription_GetName);
+S3RE_CODE_CONSTANT std::uintptr_t kDescriptionDword = S3RE_CODE(0x005e9b60, Lobby_ReadMessageDword);
+S3RE_CODE_CONSTANT std::uintptr_t kSprintf = S3RE_CODE(0x0061f27e, Crt_sprintf);
 constexpr Dword kHighlight = 0xff;
 }  // namespace gl
 
@@ -254,51 +254,51 @@ constexpr std::uint32_t kGroupCount = 0x005db4f0;  // CGroup::GetPlayerCount
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupName = S3RE_CODE(0x005db130, LobbyClient_CGroup_GetName);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kGroupValue64 = S3RE_CODE(0x0049f510, GetMemberDword64);
+S3RE_CODE_CONSTANT std::uintptr_t kGroupValue64 = S3RE_CODE(0x0049f510, GetMemberDword64);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kDescriptionDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);
+S3RE_CODE_CONSTANT std::uintptr_t kDescriptionDestroy = S3RE_CODE(0x00602190, Lobby_CLMGeneric_Destroy);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
+S3RE_CODE_CONSTANT std::uintptr_t kGetStateGroup = S3RE_CODE(0x00452390, CLobbyManager_GetStateGroup);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
+S3RE_CODE_CONSTANT std::uintptr_t kTextAddress = S3RE_CODE(0x005faaa0, CGraphicsData_TextAddress);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kScrollTo = S3RE_CODE(0x00425110, CListView_ScrollTo);
+S3RE_CODE_CONSTANT std::uintptr_t kScrollTo = S3RE_CODE(0x00425110, CListView_ScrollTo);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kLineCount = S3RE_CODE(0x00424580, CListView_GetLineCount);
+S3RE_CODE_CONSTANT std::uintptr_t kLineCount = S3RE_CODE(0x00424580, CListView_GetLineCount);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kVisibleLines = S3RE_CODE(0x00424570, CListView_GetFullyVisibleLineCount);
+S3RE_CODE_CONSTANT std::uintptr_t kVisibleLines = S3RE_CODE(0x00424570, CListView_GetFullyVisibleLineCount);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kSetCellTextColor = S3RE_CODE(0x00424780, CListView_SetCellTextColor);
+S3RE_CODE_CONSTANT std::uintptr_t kSetCellTextColor = S3RE_CODE(0x00424780, CListView_SetCellTextColor);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
+S3RE_CODE_CONSTANT std::uintptr_t kSetCellText = S3RE_CODE(0x004245c0, CListView_SetCellText);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kAddLine = S3RE_CODE(0x004240f0, CListView_AddLine);
+S3RE_CODE_CONSTANT std::uintptr_t kAddLine = S3RE_CODE(0x004240f0, CListView_AddLine);
 }  // namespace gl
 
 namespace gl {
-S3RE_CODE_CONSTANT std::uint32_t kRemoveAllLines = S3RE_CODE(0x00423a70, CListView_RemoveAllLines);
+S3RE_CODE_CONSTANT std::uintptr_t kRemoveAllLines = S3RE_CODE(0x00423a70, CListView_RemoveAllLines);
 }  // namespace gl
 
 namespace gl {

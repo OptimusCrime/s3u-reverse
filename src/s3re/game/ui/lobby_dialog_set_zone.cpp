@@ -54,7 +54,7 @@ namespace {
 namespace sz {
 constexpr std::uint32_t kZoneChat = 3;
 constexpr std::uint32_t kZoneGroups = 2;
-S3RE_CODE_CONSTANT std::uint32_t kSetButtonPressed = S3RE_CODE(0x00447ec0, Lobby_SetButtonPressed);  // Lobby_SetButtonPressed (stdcall)
+S3RE_CODE_CONSTANT std::uintptr_t kSetButtonPressed = S3RE_CODE(0x00447ec0, Lobby_SetButtonPressed);  // Lobby_SetButtonPressed (stdcall)
 constexpr std::uint32_t kMemmove = 0x0061e860;
 }  // namespace sz
 
@@ -136,9 +136,9 @@ constexpr std::int32_t kAlwaysShown = 0x16c;
 constexpr std::int32_t kChatEdit = 0x2a5c;    // CEditControl (its vbptr at +4)
 constexpr std::int32_t kVbPtr = 4;
 constexpr std::int32_t kSlotFind = 3;         // the container's find (3 arguments)
-S3RE_CODE_CONSTANT std::uint32_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);    // CScreenGroup::ShowChild(show, element)
-S3RE_CODE_CONSTANT std::uint32_t kViewClear = S3RE_CODE(0x00420730, CTextView_Clear);    // CTextView::Clear
-S3RE_CODE_CONSTANT std::uint32_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);  // CEditControl::SetText(const string&)
+S3RE_CODE_CONSTANT std::uintptr_t kShowChild = S3RE_CODE(0x00417090, CScreenGroup_ShowChild);    // CScreenGroup::ShowChild(show, element)
+S3RE_CODE_CONSTANT std::uintptr_t kViewClear = S3RE_CODE(0x00420730, CTextView_Clear);    // CTextView::Clear
+S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);  // CEditControl::SetText(const string&)
 }  // namespace sz
 
 // The dialog lies outside the kit's buffer (fields up to +0x2a60); the
