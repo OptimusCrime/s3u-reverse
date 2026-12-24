@@ -37,6 +37,7 @@
 
 #include <cstdint>
 #include <cstring>
+#include <type_traits>
 #include <vector>
 
 namespace s3re::watcom {
@@ -61,11 +62,17 @@ std::uint32_t InsertNode(SkipNonTempBase* self, const SkipLinks* node) {
     return self->BaseInsert(&SkipNode<Pair>::Of(node)->pair) != nullptr ? 1 : 0;
 }
 
-std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const std::uint32_t* value) {
-    const DwordKeyVal pair{*key, *value};
+template <typename Value>
+std::uint32_t InsertPair(SkipNonTempBase* self, const std::uint32_t* key, const Value* value) {
+    const KeyValue<Value> pair{*key, *value};
     // EDX as the original leaves it (the value; base_new_node passes it on
     // to a dictionary allocator), so not the method, which passes nothing.
-    void* const edx = msvc6::LeftoverAs<void>(pair.value);
+    void* edx;
+    if constexpr (std::is_pointer_v<Value>) {
+        edx = pair.value;
+    } else {
+        edx = msvc6::LeftoverAs<void>(pair.value);
+    }
     return S3RE_CALL(kBaseInsert, WCSkipNonTempBase_BaseInsert)(self, edx, &pair) != nullptr ? 1 : 0;
 }
 
@@ -133,7 +140,7 @@ std::uint32_t __fastcall SkipInsertPair_4a6aa0(s3re::watcom::SkipNonTempBase* se
     return InsertPair(self, key, value);
 }
 std::uint32_t __fastcall SkipInsertPair_4a6ba0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               const std::uint32_t* value) {
+                                               void* const* value) {
     return InsertPair(self, key, value);
 }
 
@@ -341,7 +348,8 @@ S3RE_TEST(WatcomSkipListBase_MatchOriginal) {
         CompareInsert(ctx, Original_SkipInsert_472400, &SkipInsert_472400, 300) &&
         CompareInsert(ctx, Original_SkipInsert_499270, &SkipInsert_499270, 300) &&
         CompareInsertPair(ctx, Original_SkipInsertPair_4a6aa0, &SkipInsertPair_4a6aa0, 300) &&
-        CompareInsertPair(ctx, Original_SkipInsertPair_4a6ba0, &SkipInsertPair_4a6ba0, 300);
+        CompareInsertPair(ctx, reinterpret_cast<SkipInsertPairFn>(Original_SkipInsertPair_4a6ba0),
+                          reinterpret_cast<SkipInsertPairFn>(&SkipInsertPair_4a6ba0), 300);
 }
 
 S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
@@ -376,8 +384,8 @@ S3RE_TEST(WatcomSkipListBase_ComparisonDetectsWrongImplementation) {
 
 namespace {
 
-std::uint32_t InsertKeyValue(SkipNonTempBase* self, const std::uint32_t* key, const std::uint32_t* value) {
-    const DwordKeyVal pair{*key, *value};
+std::uint32_t InsertKeyValue(SkipNonTempBase* self, void* const* key, void* const* value) {
+    const WCSkipListDictKeyVal<void*, void*> pair{*key, *value};
     return self->BaseInsert(&pair) != nullptr ? 1 : 0;
 }
 
@@ -385,8 +393,8 @@ std::uint32_t InsertKeyValue(SkipNonTempBase* self, const std::uint32_t* key, co
 
 // Purpose: Inserts a window and its CD audio object into the CD audio's
 // dictionary of windows.
-std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               const std::uint32_t* value) {
+std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
+                                               void* const* value) {
     return InsertKeyValue(self, key, value);
 }
 
@@ -413,8 +421,8 @@ int ComparePairInsert(test::Context& ctx, KeyValueInsertFn original, KeyValueIns
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
         const std::uint32_t self = ctx.rng().Next32();
-        const std::uint32_t key = ctx.rng().Next32();
-        const std::uint32_t value = ctx.rng().Next32();
+        void* const key = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
+        void* const value = reinterpret_cast<void*>(static_cast<std::uintptr_t>(ctx.rng().Next32()));
         const std::uint32_t result = ctx.rng().Chance(1, 3) ? 0 : ctx.rng().Next32();
         std::uint32_t eax[2];
         std::vector<std::uint32_t> calls[2];
@@ -441,8 +449,7 @@ int ComparePairInsert(test::Context& ctx, KeyValueInsertFn original, KeyValueIns
 }
 
 // Wrong: key and value swapped in the pair.
-std::uint32_t __fastcall WrongPairInsert(SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                         const std::uint32_t* value) {
+std::uint32_t __fastcall WrongPairInsert(SkipNonTempBase* self, void*, void* const* key, void* const* value) {
     return InsertKeyValue(self, value, key);
 }
 

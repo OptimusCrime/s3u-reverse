@@ -168,8 +168,8 @@ constexpr std::uintptr_t kItoa = 0x006213aa;               // _itoa(value, buffe
 constexpr std::uintptr_t kGetApplication = 0x005b8c00;     // DirectX::GetApplication
 
 constexpr std::int32_t kNoInterface = static_cast<std::int32_t>(0x80004002);  // E_NOINTERFACE
-constexpr std::uint32_t kExceptionBytes = 0x20;
-constexpr std::uint32_t kEventBytes = 0x14;
+constexpr std::uint32_t kExceptionBytes = sizeof(framework::CDirectInputException);  // 0x20
+constexpr std::uint32_t kEventBytes = sizeof(framework::CEvent);  // 0x14
 constexpr std::uint32_t kEventLine = 257;  // dinput.cpp line of the lpEvent allocation
 constexpr DWORD kAllItems = INFINITE;  // as many events as there are
 constexpr std::int32_t kHexRadix = 16;

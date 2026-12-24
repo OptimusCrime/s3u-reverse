@@ -43,7 +43,7 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     void OnStart() override;                            // slot 4: 0x40b3f0
     std::uint32_t Main() override;                      // slot 5: 0x404860
     void OnExit() override;                             // slot 6: 0x404b10
-    std::uint32_t OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 2: 0x405c20
+    std::uint32_t OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 2: 0x405c20
 
     std::uint32_t game_state;     // +0x44 0, 1 or 2 (vf07, SetGameState; -demo sets 1)
     MessageQueue* console_queue;  // +0x48 "lpConsoleQueue": a CEventQueue(0x2000) made by vf04 (0x404bf3);

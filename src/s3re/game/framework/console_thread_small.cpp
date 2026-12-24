@@ -28,7 +28,7 @@
 // The state handling (the console thread's subobject at +0x104 receives
 // the thread messages):
 // CConsoleThread::OnThreadMessage (0x00405c20; ECX = the thread + 0x104):
-//   (message, wParam, lParam) ret 0xc: 0x800 -> CountStartupStep(wParam);
+//   (message, wParam, lParam) ret 0xc: 0x800 -> CountStartupStep(static_cast<std::uint32_t>(wParam));
 //   0x801 -> SetGameState(wParam, lParam != 0); other messages go to
 //   Win32::CWindowedApp::OnThreadMessage 0x60f940 on the thread + 0x4c.
 //   EAX: the handler's. Was App_sub_405c20.
@@ -176,8 +176,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self,
-                                                            void* /*edx*/, std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam);  // framework/win32_app_start.cpp
+                                                            void* /*edx*/, std::uint32_t message, std::uintptr_t wParam,
+                                                            std::uintptr_t lParam);  // framework/win32_app_start.cpp
 std::uint32_t __fastcall DirectX_CGameAppDraw_Shutdown(s3re::game::framework::CGameAppDraw* self, void* /*edx*/);  // framework/directx_game_app.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);                     // framework/console_thread_members.cpp
 void __fastcall CNetThreadBase_SetConnections(net::NetThreadBase* self, void*, net::NetSession* session,
@@ -329,25 +329,25 @@ std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, 
 // Purpose: The console thread's handler of its thread messages (startup
 // steps and state changes; the rest goes to the application base class).
 std::uint32_t __fastcall CConsoleThread_OnThreadMessage(framework::QueueOverrideThis<ConsoleThreadFields>* target,
-                                                        void*, std::uint32_t message, std::uint32_t wParam,
-                                                        std::uint32_t lParam) {
+                                                        void*, std::uint32_t message, std::uintptr_t wParam,
+                                                        std::uintptr_t lParam) {
     [[maybe_unused]] constexpr std::uintptr_t kCountStartupStep = 0x00405d90;  // ours, through its hook
     [[maybe_unused]] constexpr std::uintptr_t kSetGameState = 0x00405de0;      // ours, through its hook
     ConsoleThreadFields* const thread = framework::ObjectFromQueue(target);
     if (message == kMessageStartupStep) {
-        return thread->CountStartupStep(wParam);
+        return thread->CountStartupStep(static_cast<std::uint32_t>(wParam));
     }
     if (message == kMessageSetGameState) {
         // 0x405c49: `setne dl` on the loaded lParam, then the whole EDX is
         // pushed (the callee reads only the low byte).
-        const std::uint32_t flag = (lParam & 0xffffff00u) | (lParam != 0 ? 1u : 0u);
-        return thread->SetGameState(wParam, flag);
+        const std::uint32_t flag = (static_cast<std::uint32_t>(lParam) & 0xffffff00u) | (lParam != 0 ? 1u : 0u);
+        return thread->SetGameState(static_cast<std::uint32_t>(wParam), flag);
     }
     return S3RE_CALL(kAppOnThreadMessage, Win32_CWindowedApp_OnThreadMessage)(
         framework::QueueOverridePlace<framework::CWindowedApp>(thread), nullptr, message, wParam, lParam);
 }
 
-std::uint32_t ConsoleThreadFields::OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+std::uint32_t ConsoleThreadFields::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return CConsoleThread_OnThreadMessage(framework::QueueOverridePlace(this), nullptr, message, wParam, lParam);
 }
 

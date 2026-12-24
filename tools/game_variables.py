@@ -11,6 +11,7 @@ Usage:
 from __future__ import annotations
 import generated_file  # noqa: E402
 
+import json
 import os
 import re
 import sys
@@ -39,6 +40,19 @@ INCLUDES = [
     "game/ui/game_settings_layout.h",
     "watcom/value_vectors.h",
 ]
+
+
+# The bytes in S3.EXE of the variables and tables that hold pointers, which are
+# bigger in a 64-bit build. The 32-bit build checks each against its type; the
+# 64-bit one stops at start if another table with pointers is missing here.
+with open(os.path.join(ROOT, "tools", "original_sizes.json"), encoding="utf-8") as sizes_file:
+    ORIGINAL_SIZES = json.load(sizes_file)
+
+
+def size_checks(rows):
+    """static_asserts (32-bit): ORIGINAL_SIZES agrees with the types."""
+    return [f"static_assert(sizeof(void*) != 4 || sizeof(decltype({qualify(name, namespace)}.get())) == "
+            f"{ORIGINAL_SIZES[name]});" for _, name, _, namespace in rows if name in ORIGINAL_SIZES]
 
 
 def variables(declaration=DECLARATION, headers=("globals.h",)):
@@ -78,15 +92,15 @@ def layout_checks(rows):
     out = []
     for (address, name, kind), (following, next_name, _) in zip(places, places[1:]):
         if name in variables_only:
-            out.append(f"static_assert(0x{address:x} + sizeof({kind}) <= 0x{following:x},"
+            out.append(f"static_assert(sizeof(void*) != 4 || 0x{address:x} + sizeof({kind}) <= 0x{following:x},"
                        f' "{name} overlaps {next_name}");  // raw-ok')
     wholes = {name: (address, kind) for address, name, kind in places}
     for name, address, whole, kind in parts:
         start, whole_kind = wholes[whole]
         if whole_kind is None or "[]" in kind:
             continue  # a table of unknown length
-        out.append(f"static_assert({address} >= 0x{start:x} && {address} + sizeof({kind}) <= "
-                   f'0x{start:x} + sizeof({whole_kind}), "{name} is not inside {whole}");  // raw-ok')
+        out.append(f"static_assert(sizeof(void*) != 4 || ({address} >= 0x{start:x} && {address} + sizeof({kind}) <= "
+                   f'0x{start:x} + sizeof({whole_kind})), "{name} is not inside {whole}");  // raw-ok')
     return out
 
 
@@ -111,7 +125,7 @@ def generate_constants():
            "// game/tables.h: do not edit.",
            "// The direct build's constant tables (S3RE_CONSTANT, game/global_access.h).", ""]
     out += [f'#include "{name}"' for name in INCLUDES]
-    out += ['#include "game/tables.h"', '#include "host/our_data.h"', "",
+    out += ['#include "game/tables.h"', '#include "host/our_data.h"', '#include "host/widen.h"', "",
             "#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS", ""]
     sizes = {}
     by_namespace = {}
@@ -122,22 +136,24 @@ def generate_constants():
         size = str(room) if open_ended else f"sizeof(decltype({name}.get()))"
         tail = min(max(TAIL_LEAST, 0 if open_ended else room), TAIL_MOST)
         sizes[name] = size if open_ended else f"sizeof(decltype({qualify(name, namespace)}.get()))"
-        lines = [f"std::uint8_t {name}_storage[kConstantMargin + {size} + {tail}];"]
+        lines = [f"S3RE_TABLE_ALIGNMENT std::uint8_t {name}_storage[kConstantMargin + {size} + {tail}];"]
         if name in SHARES_WITH_NEXT:
             sizes[name] = str(room)
         elif not open_ended:
-            lines.append(f'static_assert({size} <= {room}, "{name} overlaps what follows it");')
+            lines.append(f'static_assert(sizeof(void*) != 4 || {size} <= {room}, "{name} overlaps what follows it");')
         by_namespace.setdefault(namespace, []).extend(lines)
         sizes[name] = (sizes[name], tail)
     for namespace, lines in sorted(by_namespace.items()):
         out += [f"namespace {namespace} {{", ""] + lines + ["", f"}}  // namespace {namespace}", ""]
-    out += ["namespace s3re::game {", "",
+    out += ["namespace s3re::game {", ""] + size_checks(rows) + ["",
             "const GameConstantRow* GameConstants(std::size_t* count) {",
             "    static const GameConstantRow rows[] = {"]
     for address, name, _, namespace in rows:
         size, _ = sizes[name]
         out.append(f"        {{{qualify(name, namespace)}.original(), {qualify(name + '_storage', namespace)}, {size}, "
-                   f"sizeof({qualify(name + '_storage', namespace)})}},")
+                   f"sizeof({qualify(name + '_storage', namespace)}), {ORIGINAL_SIZES.get(name, size)}, "
+                   + (f"WidenOf<decltype({qualify(name, namespace)}.get())>()" if name in ORIGINAL_SIZES else "nullptr")
+                   + "},")
     out += ["    };", "    *count = sizeof(rows) / sizeof(rows[0]);", "    return rows;", "}", "",
             "}  // namespace s3re::game", "", "#endif", ""]
     return "\n".join(out)
@@ -153,7 +169,7 @@ def generate():
            "// The direct build's variables (S3RE_GLOBAL, game/global_access.h).",
            ""]
     out += [f'#include "{name}"' for name in INCLUDES]
-    out += ['#include "game/tables.h"', '#include "host/our_data.h"', "",
+    out += ['#include "game/tables.h"', '#include "host/our_data.h"', '#include "host/widen.h"', "",
             "#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS", ""]
     by_namespace = {}
     for address, name, kind, namespace in rows:
@@ -165,12 +181,16 @@ def generate():
         out += ["", f"}}  // namespace {namespace}", ""]
     out += ["namespace s3re::game {", ""]
     out += layout_checks(rows)
+    out += size_checks(rows)
     out += ["",
             "const GameVariableRow* GameVariables(std::size_t* count) {",
             "    static const GameVariableRow rows[] = {"]
     for _, name, _, namespace in rows:
         qualified = qualify(name, namespace)
-        out.append(f'        RowOf("{name}", {qualified}),')
+        size = f"sizeof(decltype({qualified}.get()))"
+        out.append(f'        {{"{name}", {qualified}.original(), reinterpret_cast<std::uint8_t*>({qualified}.address()), '
+                   f"{size}, {ORIGINAL_SIZES.get(name, size)}, "
+                   + (f"WidenOf<decltype({qualified}.get())>()" if name in ORIGINAL_SIZES else "nullptr") + "},")
     out += ["    };",
             "    *count = sizeof(rows) / sizeof(rows[0]);",
             "    return rows;",
@@ -181,6 +201,9 @@ def generate():
 IMPORTS_OUT = os.path.join(ROOT, "src", "s3re", "host", "game_imports.cpp")
 # Functions of ours instead of the one of that name in Windows.
 OUR_IMPORTS = {
+    # (the same functions in 32-bit; these take a pointer in 64-bit)
+    "GetWindowLongA": "GetWindowLongPtrA",
+    "SetWindowLongA": "SetWindowLongPtrA",
     "MciSendCommandA": "s3re::host_exe::CdAudioLoggedSendCommand",  # host/cd_audio.cpp
     "InterlockedExchange": "s3re::host::ExchangeLong",  # a compiler intrinsic: no address
 }
@@ -212,7 +235,7 @@ def generate_imports():
            '#include "game/globals.h"', '#include "game/tables.h"', '#include "host/our_data.h"', "",
            "#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS", "",
            '#include "host/cd_audio.h"', "",
-           "#include <windows.h>", "",
+           '#include "host/import_check.h"', "", "#include <windows.h>", "",
            "#include <mmsystem.h>", "#include <objbase.h>", "#include <rpc.h>", "#include <shellapi.h>", ""]
     for namespace in sorted({row[3] for row in rows}):
         out += [f"namespace {namespace} {{", ""]
@@ -232,7 +255,7 @@ def generate_imports():
             "void FillGameImports() {"]
     for name, _, kind, namespace in rows:
         function = OUR_IMPORTS.get(name, windows_name(name))
-        out.append(f"    {namespace}::g_import{name} = reinterpret_cast<{qualified_type(kind, namespace)}>(&::{function});")
+        out.append(f"    {namespace}::g_import{name} = ImportAs<{qualified_type(kind, namespace)}>(&::{function});")
     out += ["}", "", "}  // namespace s3re::host", "", "#endif", ""]
     return "\n".join(out)
 

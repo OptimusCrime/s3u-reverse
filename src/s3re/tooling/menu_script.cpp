@@ -80,8 +80,13 @@
 #include "game/call.h"
 #include "tooling/menu_script.h"
 
+#include "game/ui/list_box_methods.h"
+#include "game/ui/load_game_dialog_methods.h"
+#include "game/ui/map_select_dialog_methods.h"
 #include "game/ui/menu_dialogs_layout.h"
+#include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menus_layout.h"
+#include "game/ui/screen_dialogs_layout.h"
 #include "log.h"
 #include "msvc6/string.h"
 #include "game/vtables.h"
@@ -89,6 +94,7 @@
 #include "test/difftest.h"
 #include "tooling/dialog_class.h"
 #include "tooling/input_inject.h"
+#include "tooling/menu_controls.h"
 #include "tooling/screen_hash.h"
 #include "watcom/vector_base.h"
 
@@ -96,6 +102,7 @@
 #include <shellapi.h>
 #include <detours.h>
 
+#include <cstddef>
 #include <cstdint>
 #include <cstdlib>
 #include <cstring>
@@ -106,13 +113,7 @@ namespace s3re::tooling {
 
 namespace {
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
 
-S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);     // CButton::Click
-S3RE_CODE_CONSTANT std::uintptr_t kVideoFinished = S3RE_CODE(0x00497c40, MenuDrawThread_OnVideoFinished);   // Menus::CDrawThread::OnVideoFinished
-S3RE_CODE_CONSTANT std::uintptr_t kOnEntryChosen = S3RE_CODE(0x0047a860, CLoadGameDialog_OnEntryChosen);   // CLoadGameDialog::OnEntryChosen(sender, index)
-S3RE_CODE_CONSTANT std::uintptr_t kSetActualScreen = S3RE_CODE(0x00494550, MenuDrawThread_SetActualScreen); // Menus::CDrawThread::SetActualScreen(state, screen)
 constexpr unsigned long kLastCampaignMission = 72;      // 3 x 8 + 3 x 8 (Mission CD) + 2 x 12 (Amazons)
 
 constexpr std::uint32_t kStateMainMenu = 0;
@@ -127,56 +128,47 @@ constexpr int kAnyState = -1;
 constexpr int kGameEndedStates = -2;  // 14 or 15
 
 // The main menu's buttons (CMainMenu 0x474010).
-constexpr std::uint32_t kMainTutorial = 0xc8;
-constexpr std::uint32_t kMainCampaign = 0x15c;
-constexpr std::uint32_t kMainOption = 0x318;
-constexpr std::uint32_t kMainHelp = 0x568;
-constexpr std::uint32_t kMainCredits = 0x690;
-constexpr std::uint32_t kMainQuit = 0x724;
-constexpr std::uint32_t kMainLoadGame = 0x7b8;
+constexpr std::uint32_t kMainTutorial = offsetof(game::CMainMenu, tutorial_button);
+constexpr std::uint32_t kMainCampaign = offsetof(game::CMainMenu, campaign_button);
+constexpr std::uint32_t kMainOption = offsetof(game::CMainMenu, option_button);
+constexpr std::uint32_t kMainHelp = offsetof(game::CMainMenu, help_button);
+constexpr std::uint32_t kMainCredits = offsetof(game::CMainMenu, credits_button);
+constexpr std::uint32_t kMainQuit = offsetof(game::CMainMenu, quit_button);
+constexpr std::uint32_t kMainLoadGame = offsetof(game::CMainMenu, load_game_button);
 // CLoadGameDialog 0x47a320.
-constexpr std::uint32_t kLoadNames = 0xc8;          // WCValOrderedVector<String>: the savegame names
-constexpr std::uint32_t kLoadBack = 0x6dc;          // result 1
-constexpr std::uint32_t kLoadSavesTab = 0x7b4;
-constexpr std::uint32_t kLoadCampaignsTab = 0x848;
+constexpr std::uint32_t kLoadBack = offsetof(game::CLoadGameDialog, load_button);          // result 1
+constexpr std::uint32_t kLoadSavesTab = offsetof(game::CLoadGameDialog, saved_games_button);
+constexpr std::uint32_t kLoadCampaignsTab = offsetof(game::CLoadGameDialog, campaigns_button);
 // CNationSelectDialog 0x476f10, mode 0: +0xc4 result 14 (the Romans).
-constexpr std::uint32_t kNationRomans = 0xc4;
+constexpr std::uint32_t kNationRomans = offsetof(game::CNationSelectDialog, race_picture0);
 // CCampaignDialog 0x478b90.
-constexpr std::uint32_t kCampaignStart = 0x9a4;     // OnStartMission
-constexpr std::uint32_t kCampaignBack = 0xa38;      // result 1
+constexpr std::uint32_t kCampaignStart = offsetof(game::CCampaignDialog, start_button);     // OnStartMission
+constexpr std::uint32_t kCampaignBack = offsetof(game::CCampaignDialog, back_button);      // result 1
 // CCreditsDialog 0x4923d0: one button over the whole screen, result 1.
-constexpr std::uint32_t kCreditsButton = 0x134;
+constexpr std::uint32_t kCreditsButton = offsetof(game::CCreditsDialog, close_button);
 // CGameStatsDialog 0x491820: one button over the whole screen, result 2.
-constexpr std::uint32_t kStatsButton = 0x6c4;
-// CMessageBox 0x4927e0: the OK button (a pointer; its functor OnOk 0x492d40),
-// the text (a CStaticText*, whose std::string is at +0x28).
-constexpr std::uint32_t kBoxOkButton = 0xc8;
-constexpr std::uint32_t kBoxText = 0xc4;
-constexpr std::uint32_t kStaticTextString = 0x28;
+constexpr std::uint32_t kStatsButton = offsetof(game::CGameStatsDialog, close_button);
 
 // The main menu's single player button (result 6: CGameSetupDialog).
-constexpr std::uint32_t kMainSinglePlayer = 0x3ac;
+constexpr std::uint32_t kMainSinglePlayer = offsetof(game::CMainMenu, single_player_button);
 // The map selection CGameSetupDialog opens by itself (OnChooseMap 0x4878b0 ->
 // RunModalDialog 0x496cd0, which pushes the dialog's element on the current
 // screen's group (+0x38) as its captured child (+0x30)); CMapSelectDialog
 // 0x47fea0: its element at +0x269c, the "Single" maps tab +0x15c, OK +0x440,
 // the list's names (WCValOrderedVector<String>) +0x257c.
-constexpr std::uint32_t kMapSelectSingleTab = 0x15c;
-constexpr std::uint32_t kMapSelectOk = 0x440;
-constexpr std::uint32_t kMapSelectNames = 0x257c;
-S3RE_CODE_CONSTANT std::uintptr_t kOnMapSelected = S3RE_CODE(0x004833a0, CMapSelectDialog_OnMapSelected);  // CMapSelectDialog::OnMapSelected(a, index)
+constexpr std::uint32_t kMapSelectSingleTab = offsetof(game::CMapSelectDialog, tab_single);
+constexpr std::uint32_t kMapSelectOk = offsetof(game::CMapSelectDialog, ok_button);
 // The map list (CListBox +0x4d8): a click sets its selection, then calls the
 // functor; OnOk 0x482c30 needs the selection.
-constexpr std::uint32_t kMapSelectList = 0x4d8;
-S3RE_CODE_CONSTANT std::uintptr_t kListBoxSetSelection = S3RE_CODE(0x0041f3b0, CListBox_SetSelection);  // CListBox::SetSelection(index, ensureVisible)
+constexpr std::uint32_t kMapSelectList = offsetof(game::CMapSelectDialog, map_list);
 // CGameSetupDialog 0x484410: OK +0x3058 (result 2: CGameLaunchDialog).
-constexpr std::uint32_t kSetupOk = 0x3058;
+constexpr std::uint32_t kSetupOk = offsetof(game::CGameSetupDialog, ok_button);
 // CGameLaunchDialog 0x48b8d0: the race buttons (+0x70c the Romans; their
 // functor OnRaceButton 0x48ddf0), the start button +0xa34 (OnStartGame).
-constexpr std::uint32_t kLaunchRaceRomans = 0x70c;
-constexpr std::uint32_t kLaunchStart = 0xa34;
+constexpr std::uint32_t kLaunchRaceRomans = offsetof(game::CGameLaunchDialog, race_button1);
+constexpr std::uint32_t kLaunchStart = offsetof(game::CGameLaunchDialog, start_button);
 // CBriefingDialog 0x479de0: the start button +0x974 (result 2).
-constexpr std::uint32_t kBriefingStart = 0x974;
+constexpr std::uint32_t kBriefingStart = offsetof(game::CBriefingDialog, ok_button);
 constexpr std::uint32_t kStateGameSetup = 9;
 constexpr std::uint32_t kStateGameLaunch = 3;
 constexpr std::uint32_t kStateBriefing = 21;
@@ -331,9 +323,9 @@ const std::vector<Step> kSinglePlayerScript = {
 // the main menu), CGameSetupDialog +0x2fc4 (OnCancel 0x4882e0: back to the
 // main menu), CGameLaunchDialog +0x90c (OnCancel 0x48c550). The script ends
 // after the last one (--exit-after-seconds ends the run).
-constexpr std::uint32_t kMapSelectCancel = 0x3ac;
-constexpr std::uint32_t kSetupCancel = 0x2fc4;
-constexpr std::uint32_t kLaunchCancel = 0x90c;
+constexpr std::uint32_t kMapSelectCancel = offsetof(game::CMapSelectDialog, cancel_button);
+constexpr std::uint32_t kSetupCancel = offsetof(game::CGameSetupDialog, cancel_button);
+constexpr std::uint32_t kLaunchCancel = offsetof(game::CGameLaunchDialog, cancel_button);
 
 const std::vector<Step> kCancelsScript = {
     {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
@@ -361,17 +353,17 @@ const std::vector<Step> kCancelsScript = {
 
 // CGameSetupDialog members (game_setup_dialog_construct.cpp): the game name
 // edit, the team setup dropdown, the team count up-down, the team list.
-constexpr std::uint32_t kSetupNameEdit = 0x154;
-constexpr std::uint32_t kSetupTeamSetup = 0x14c8;
-constexpr std::uint32_t kSetupTeamCount = 0x2270;
-constexpr std::uint32_t kSetupTeamList = 0x2a08;
+constexpr std::uint32_t kSetupNameEdit = offsetof(game::CGameSetupDialog, name_edit);
+constexpr std::uint32_t kSetupTeamSetup = offsetof(game::CGameSetupDialog, team_setup_dropdown);
+constexpr std::uint32_t kSetupTeamCount = offsetof(game::CGameSetupDialog, team_count_updown);
+constexpr std::uint32_t kSetupTeamList = offsetof(game::CGameSetupDialog, team_list);
 // CMapSelectDialog's player list (a CListView).
-constexpr std::uint32_t kMapSelectPlayerList = 0x2118;
+constexpr std::uint32_t kMapSelectPlayerList = offsetof(game::CMapSelectDialog, player_list);
 // CUpDown's buttons, CDropdown's arrow button and drop list.
-constexpr std::uint32_t kUpDownUp = 0xfc;
-constexpr std::uint32_t kUpDownDown = 0x17c;
-constexpr std::uint32_t kDropdownArrow = 0x148;
-constexpr std::uint32_t kDropdownList = 0x1c8;
+constexpr std::uint32_t kUpDownUp = offsetof(game::CUpDown, up);
+constexpr std::uint32_t kUpDownDown = offsetof(game::CUpDown, down);
+constexpr std::uint32_t kDropdownArrow = offsetof(game::CDropdown, arrow);
+constexpr std::uint32_t kDropdownList = offsetof(game::CDropdown, list);
 
 // single-player with real mouse clicks and keys instead of the button
 // functions (CButton::OnLButtonDown / OnLButtonUp, the edit, list box,
@@ -463,18 +455,6 @@ std::string EnvironmentText(const char* name) {
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
 }
 
-std::uint32_t At(std::uintptr_t address) {
-    return *reinterpret_cast<const std::uint32_t*>(address);
-}
-
-void Click(std::uintptr_t button) {
-    reinterpret_cast<Thiscall0>(kButtonClick)(button, nullptr);
-}
-
-std::string StringText(const msvc6::String* s) {
-    return (s != nullptr && s->ptr != nullptr) ? std::string(s->ptr, s->len) : std::string();
-}
-
 // --- ShellExecuteExA (the online help) ---------------------------------------
 
 using ShellExecuteExFn = BOOL(WINAPI*)(SHELLEXECUTEINFOA* info);
@@ -528,16 +508,16 @@ bool StateMatches(int wanted, std::uint32_t state) {
     return state == static_cast<std::uint32_t>(wanted);
 }
 
-void ChooseSave(std::uintptr_t dialog) {
+void ChooseSave(game::CLoadGameDialog* dialog) {
     std::string wanted = EnvironmentText("S3RE_MENU_SAVE");
     if (wanted.empty()) {
         wanted = "slot 1.sav";
     }
-    const auto* names = reinterpret_cast<const watcom::VectorBase*>(dialog + kLoadNames);
+    const auto* names = dialog->names.Plain();
     const auto* entries = static_cast<const msvc6::String*>(names->data);
     int index = -1;
     for (std::uint32_t i = 0; i < names->length; ++i) {
-        const std::string name = StringText(&entries[i]);
+        const std::string name = TextOf(entries[i]);
         S3RE_LOG("menu-script: savegame list entry %u: '%s'", i, name.c_str());
         if (index < 0 && _stricmp(name.c_str(), wanted.c_str()) == 0) {
             index = static_cast<int>(i);
@@ -548,31 +528,30 @@ void ChooseSave(std::uintptr_t dialog) {
         return;
     }
     S3RE_LOG("menu-script: choosing entry %d ('%s')", index, wanted.c_str());
-    reinterpret_cast<Thiscall2>(kOnEntryChosen)(dialog, nullptr, 0, static_cast<std::uint32_t>(index));
+    dialog->OnEntryChosen(0, index);
     S3RE_LOG("menu-script: the choice returned");
 }
 
-// The map selection running as a modal dialog over the current screen, or 0.
-std::uintptr_t ModalMapSelect(const game::menus::CDrawThread* thread) {
+// The map selection running as a modal dialog over the current screen, or null.
+game::CMapSelectDialog* ModalMapSelect(const game::menus::CDrawThread* thread) {
     if (thread->modal_depth == 0) {
-        return 0;
+        return nullptr;
     }
-    return reinterpret_cast<std::uintptr_t>(
-        ModalDialog<game::CMapSelectDialog>(thread->current_screen, "CMapSelectDialog"));
+    return ModalDialog<game::CMapSelectDialog>(thread->current_screen, "CMapSelectDialog");
 }
 
 // The map S3RE_MENU_MAP (default "Beginner I"; compared without case, and
 // without the extension) in the map selection's list.
-void ChooseMap(std::uintptr_t dialog) {
+void ChooseMap(game::CMapSelectDialog* dialog) {
     std::string wanted = EnvironmentText("S3RE_MENU_MAP");
     if (wanted.empty()) {
         wanted = "Beginner I";
     }
-    const auto* names = reinterpret_cast<const watcom::VectorBase*>(dialog + kMapSelectNames);
+    const auto* names = dialog->file_names.Plain();
     const auto* entries = static_cast<const msvc6::String*>(names->data);
     int index = -1;
     for (std::uint32_t i = 0; i < names->length; ++i) {
-        std::string name = StringText(&entries[i]);
+        std::string name = TextOf(entries[i]);
         S3RE_LOG("menu-script: map list entry %u: '%s'", i, name.c_str());
         const std::size_t dot = name.rfind('.');
         const std::string stem = dot == std::string::npos ? name : name.substr(0, dot);
@@ -585,9 +564,8 @@ void ChooseMap(std::uintptr_t dialog) {
         return;
     }
     S3RE_LOG("menu-script: choosing map %d ('%s')", index, wanted.c_str());
-    reinterpret_cast<Thiscall2>(kListBoxSetSelection)(dialog + kMapSelectList, nullptr,
-                                                      static_cast<std::uint32_t>(index), 1u);
-    reinterpret_cast<Thiscall2>(kOnMapSelected)(dialog, nullptr, 0, static_cast<std::uint32_t>(index));
+    dialog->map_list.SetSelection(static_cast<std::uint32_t>(index), 1);
+    dialog->OnMapSelected(0, static_cast<std::uint32_t>(index));
     S3RE_LOG("menu-script: the map choice returned");
 }
 
@@ -690,25 +668,26 @@ void ChooseMission(game::menus::CDrawThread* thread) {
         return;
     }
     thread->unk144 = static_cast<std::int32_t>(mission - 1);
-    using SetActualScreenFn = std::uint32_t(__fastcall*)(game::menus::CDrawThread*, void*, std::uint32_t, std::uint32_t);
-    reinterpret_cast<SetActualScreenFn>(kSetActualScreen)(thread, nullptr, kStateCampaign, 0);
+    thread->SetActualScreen(kStateCampaign, nullptr);
     S3RE_LOG("menu-script: mission %lu: campaign dialog of index %lu (menu state %u)", mission, mission - 1,
              thread->menuState);
 }
 
 void Act(game::menus::CDrawThread* thread, const Step& step) {
-    const std::uintptr_t screen = step.wait == Wait::Modal ? ModalMapSelect(thread) : reinterpret_cast<std::uintptr_t>(thread->current_screen);
+    // The dialog the step is for: the map selection run over the current screen, or that.
+    void* const screen = step.wait == Wait::Modal ? static_cast<void*>(ModalMapSelect(thread))
+                                                  : static_cast<void*>(thread->current_screen);
+    const auto control = reinterpret_cast<std::uintptr_t>(screen) + step.arg;
     switch (step.op) {
     case Op::Screen:
         LogMenuScreen(thread, step.label);
         break;
     case Op::Click:
-        Click(screen + step.arg);
+        Click(ControlAt<game::CButton>(screen, step.arg));
         S3RE_LOG("menu-script: the click returned (menu state %u)", thread->menuState);
         break;
     case Op::BoxOk: {
-        const std::uint32_t ok = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kBoxOkButton);
-        if (ok != 0) {
+        if (game::ui::CTextButton* const ok = thread->message_box->ok_button; ok != nullptr) {
             Click(ok);
         } else {
             S3RE_LOG("menu-script: the message box has no OK button");
@@ -716,10 +695,10 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
         break;
     }
     case Op::ChooseSave:
-        ChooseSave(screen);
+        ChooseSave(static_cast<game::CLoadGameDialog*>(screen));
         break;
     case Op::ChooseMap:
-        ChooseMap(screen);
+        ChooseMap(static_cast<game::CMapSelectDialog*>(screen));
         break;
     case Op::ChooseMission:
         ChooseMission(thread);
@@ -728,16 +707,16 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
     case Op::MouseRight:
         if (step.arg2 != 0) {
             // A member of a member (an up-down's button, a dropdown's arrow).
-            MouseClickControl(screen + step.arg + step.arg2, step.op == Op::MouseRight);
+            MouseClickControl(control + step.arg2, step.op == Op::MouseRight);
         } else {
-            MouseClickControl(screen + step.arg, step.op == Op::MouseRight);
+            MouseClickControl(control, step.op == Op::MouseRight);
         }
         break;
     case Op::ListBoxLine:
-        ClickListBoxLine(screen + step.arg, step.arg2);
+        ClickListBoxLine(control, step.arg2);
         break;
     case Op::ListViewLine:
-        ClickListViewLine(screen + step.arg, step.arg2);
+        ClickListViewLine(control, step.arg2);
         break;
     case Op::Keys:
         PressKeys(step.text);
@@ -784,12 +763,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
         S3RE_LOG("menu-script: menu state %u, screen %s%s", thread->menuState, screen.c_str(),
                  box ? ", a message box" : "");
         if (box && !s.lastBox) {
-            const std::uint32_t text = At(reinterpret_cast<std::uintptr_t>(thread->message_box) + kBoxText);
-            S3RE_LOG("menu-script: message box text '%s'",
-                     text != 0 ? StringText(reinterpret_cast<const msvc6::String*>(
-                                     static_cast<std::uintptr_t>(text + kStaticTextString)))
-                                     .c_str()
-                               : "");
+            S3RE_LOG("menu-script: message box text '%s'", MessageBoxText(thread->message_box).c_str());
         }
         s.lastState = thread->menuState;
         s.lastScreen = screen;
@@ -807,7 +781,7 @@ void DriveMenuScript(game::menus::CDrawThread* thread) {
     if (thread->menuState == kStateVideo && !StateMatches(step.state, kStateVideo)) {
         if (++s.frames == 2 * kSettleFrames) {
             S3RE_LOG("menu-script: skipping the video (as a key press does)");
-            reinterpret_cast<Thiscall0>(kVideoFinished)(reinterpret_cast<std::uintptr_t>(thread), nullptr);
+            thread->OnVideoFinished();
         }
         return;
     }

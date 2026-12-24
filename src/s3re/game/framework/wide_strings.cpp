@@ -230,7 +230,7 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
             S3RE_CALL(kMbstowcs, msvc6::HostCrt_Mbstowcs)(reinterpret_cast<wchar_t*>(buffer), characters + position, source->len + 1);
             characters = source->ptr != nullptr ? source->ptr : &g_stringNullBuffer[0];
             position += S3RE_CALL(kMbstrlen, msvc6::HostCrt_MbsCharacterBytes)(reinterpret_cast<const std::uint8_t*>(characters + position), source->len + 1);
-            const std::uint32_t n = S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(buffer);
+            const auto n = static_cast<std::uint32_t>(S3RE_CALL(kWcslen, msvc6::Crt_wcslen)(buffer));
             if (text.Grow(n, 1)) {
                 std::memcpy(text.ptr, buffer, n * 2);
                 text.len = n;

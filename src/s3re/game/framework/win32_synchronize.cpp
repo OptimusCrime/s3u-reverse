@@ -164,9 +164,9 @@ std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* se
                                                    std::uint32_t throwOnTimeout);
 std::uint32_t __fastcall Win32_CThread_SetPriority(framework::CThread* self, void* edx, std::uint32_t priority);
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* edx, std::uint32_t message,
-                                                                 std::uint32_t wParam, std::uint32_t lParam);
+                                                                 std::uintptr_t wParam, std::uintptr_t lParam);
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message,
-                                                       std::uint32_t wParam, std::uint32_t lParam);
+                                                       std::uintptr_t wParam, std::uintptr_t lParam);
 void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 
 S3RE_HOOK(0x0042cf80, Win32_CEvent_Set, decltype(&Win32_CEvent_Set), Original_Win32_CEvent_Set, Win32_CEvent_Set);
@@ -286,7 +286,7 @@ S3RE_HOOK(0x0060f480, Win32_CMessagedThread_PostThreadMessage, decltype(&Win32_C
 // Purpose: posts a message to a framework thread's message queue (e.g. the
 // unhandled-exception report to the parent thread).
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message,
-                                                                 std::uint32_t wParam, std::uint32_t lParam) {
+                                                                 std::uintptr_t wParam, std::uintptr_t lParam) {
     const int result = g_importPostThreadMessageA.get()(self->threadId, message, wParam, lParam);
     if (result == 0 && g_importGetLastError.get()() != 0) {
         ThrowLastError(texts::kVerifySuccess.c_str(), texts::kClassesFile.c_str(), kLinePostThreadMessage);
@@ -299,7 +299,7 @@ S3RE_HOOK(0x0060f9b0, Win32_CWindowBase_PostMessage, decltype(&Win32_CWindowBase
 
 // Purpose: posts a message to a framework window.
 std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* /*edx*/, std::uint32_t message,
-                                                       std::uint32_t wParam, std::uint32_t lParam) {
+                                                       std::uintptr_t wParam, std::uintptr_t lParam) {
     const auto result = static_cast<std::uint32_t>(g_importPostMessageA.get()(WindowOf(self), message, wParam, lParam));
     return Verify(result, texts::kVerifyRes.c_str(), texts::kClassesFile.c_str(), kLinePostMessage);
 }

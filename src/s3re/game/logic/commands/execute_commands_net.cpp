@@ -59,7 +59,7 @@ msvc6::WString* __fastcall NarrowToWideString(msvc6::WString* result, const msvc
 ai::ComputerPlayer* __fastcall CComputerPlayer_Construct(ai::ComputerPlayer* self, void*, s3re::game::CGameData* world, s3re::game::MessageQueue* queue, std::uint32_t player, std::uint32_t first);  // ai/ai_computer_player_init.cpp
 void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::int32_t line);  // framework/win32_errors.cpp
 void __fastcall CGameData_DumpTableToFile(CGameData* world, void*, const std::uint8_t* start, const std::uint8_t* end, std::uint32_t kind);  // logic/sync_dump.cpp
-std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // framework/win32_synchronize.cpp
+std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(s3re::game::framework::CMessagedThread* self, void*, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 }  // namespace s3re::game
 
 namespace s3re::msvc6 {
@@ -113,7 +113,7 @@ constexpr std::uint32_t kPlayers = 20;
 constexpr std::int32_t kPlayerActive = 1;
 constexpr std::int32_t kPlayerDropped = 2;
 constexpr std::uint32_t kWholeString = 0xffffffff;  // std::string(text, npos)
-constexpr std::uint32_t kComputerPlayerBytes = 0x780;
+constexpr std::uint32_t kComputerPlayerBytes = sizeof(ai::ComputerPlayer);  // 0x780
 constexpr std::uint32_t kLagLimit = 5000;            // ms, probably (0x22)
 constexpr std::uint32_t kSaveRequestTicks = 937;     // 0xfa: a new save only this long after the last
 constexpr std::uint32_t kQuitMessage = 0x12;         // posted to the application window (FilmEnd)

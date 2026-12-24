@@ -219,7 +219,7 @@ struct CMessageQueue : CObject {
     ~CMessageQueue() noexcept(false) override = default;  // slot 0: 0x5b9e20 (~CObject)
     virtual void OnIdle();  // slot 1: 0x60d720 (asserts: a class with idle work overrides it)
     // A message posted to the thread, not to a window: ignored.
-    virtual std::uint32_t OnThreadMessage(std::uint32_t /*message*/, std::uint32_t /*wParam*/, std::uint32_t /*lParam*/) { return 0; }  // slot 2: 0x41abd0
+    virtual std::uint32_t OnThreadMessage(std::uint32_t /*message*/, std::uintptr_t /*wParam*/, std::uintptr_t /*lParam*/) { return 0; }  // slot 2: 0x41abd0
 
     HWND__* window;  // +0x04 the window filter passed to GetMessageA (null = all windows)
 
@@ -249,7 +249,7 @@ struct CMessagedThread : virtual CThread, virtual CMessageQueue {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CMessagedThread* Construct(std::uint32_t a, std::uint32_t b, std::uint32_t mostDerived);
-    std::uint32_t Post(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+    std::uint32_t Post(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     std::uint32_t Start(void* parent);
     // </generated methods>
 };
@@ -358,7 +358,7 @@ struct CWindowedApp : CApplication, CMessagedThread {
     std::uint32_t Main() override { return CMessagedThread::Main(); }           // slot 5: 0x5b8710
     std::uint32_t Execute() override { return CApplication::Execute(); }        // slot 7: 0x40a7d0
     void HandleUnhandledException(std::uint32_t kind, void* exception) override;  // slot 8: 0x40a7f0
-    std::uint32_t OnThreadMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 2: 0x60f940
+    std::uint32_t OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 2: 0x60f940
 
     const char* commandLine;       // +0x14 the program's command line (CConsoleThread's ParseCommandLine reads it)
     std::uint32_t showCommand;     // +0x18 WinMain's nCmdShow

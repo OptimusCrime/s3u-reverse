@@ -126,7 +126,7 @@ std::uint32_t __fastcall CScreenElement_SetParent(ui::CScreenElement* self, void
 std::uint32_t __fastcall CScreenElement_ContainsPoint(ui::CScreenElement* self, void* edx, std::uint32_t x, std::uint32_t y);
 std::uint32_t __fastcall CScreenElement_NeedsRedraw(ui::CScreenElement* self, void* edx);
 std::uint32_t __fastcall CScreenElement_IsOffScreen(ui::CScreenElement* self, void* edx);
-std::uint32_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void* edx, Message message);
+std::uintptr_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void* edx, Message message);
 std::uint32_t __fastcall CScreenElement_WantsMessage(ui::CScreenElement* self, void* edx, const Message* message);
 std::uint32_t __fastcall CScreenElement_DispatchMessage(ui::CScreenElement* self, void* edx, Message message);
 void __fastcall CScreenElement_DrawClipped(ui::CScreenElement* self, void* edx, framework::CSurface* surface, const RECT* clip);
@@ -432,7 +432,7 @@ S3RE_HOOK(0x00415850, CScreenElement_OnMessage, decltype(&CScreenElement_OnMessa
 
 // Purpose: Entry point for an input message: the element takes it if its
 // "accepts" check agrees, then handles it.
-std::uint32_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void* /*edx*/, Message message) {
+std::uintptr_t __fastcall CScreenElement_OnMessage(ui::CScreenElement* self, void* /*edx*/, Message message) {
     self->has_focus = 1;
     const std::uint32_t accepted = self->WantsMessage(&message);
     if (static_cast<std::uint8_t>(accepted) == 0) {

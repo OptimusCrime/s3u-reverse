@@ -95,8 +95,8 @@ struct FakeObject {
     void* const* vtable;
 } g_event{g_eventVtable}, g_appObject{g_appVtable};
 
-std::uint32_t __stdcall FakeDefWindowProc(void* window, std::uint32_t message, std::uint32_t wParam,
-                                          std::uint32_t lParam) {
+std::uint32_t __stdcall FakeDefWindowProc(void* window, std::uint32_t message, std::uintptr_t wParam,
+                                          std::uintptr_t lParam) {
     g_log->insert(g_log->end(), {0xdef, Word(window), message, wParam, lParam});
     return 0xd0d0 + message;
 }

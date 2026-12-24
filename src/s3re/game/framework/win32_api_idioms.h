@@ -27,18 +27,18 @@ __forceinline char* AllocatedBufferArgument(char** text) noexcept {
 }
 
 // Purpose: an object pointer stored in a window's extra bytes
-// (SetWindowLongA takes a 32-bit LONG; the original keeps the window's C++
+// (SetWindowLongPtrA takes a LONG_PTR; the original keeps the window's C++
 // object there).
 template <typename T>
-__forceinline std::int32_t WindowLongOf(const T* object) noexcept {
-    return static_cast<std::int32_t>(reinterpret_cast<std::uintptr_t>(object));
+__forceinline std::intptr_t WindowLongOf(const T* object) noexcept {
+    return reinterpret_cast<std::intptr_t>(object);
 }
 
 // Purpose: the object pointer GetWindowLongA reads back from a window's
 // extra bytes (see WindowLongOf).
 template <typename T>
-__forceinline T* WindowLongObject(std::int32_t value) noexcept {
-    return reinterpret_cast<T*>(static_cast<std::uintptr_t>(static_cast<std::uint32_t>(value)));
+__forceinline T* WindowLongObject(std::intptr_t value) noexcept {
+    return reinterpret_cast<T*>(value);
 }
 
 // Purpose: a typed pointer variable given to an API out parameter that is
@@ -72,8 +72,8 @@ __forceinline void* WindowOfMciAnswer(std::int32_t number) noexcept {
 
 // Purpose: the object pointer given to timeSetEvent for its callback: the
 // API declares the user value as a number (DWORD_PTR).
-__forceinline std::uint32_t TimerUserValueOf(const void* object) noexcept {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(object));
+__forceinline std::uintptr_t TimerUserValueOf(const void* object) noexcept {
+    return reinterpret_cast<std::uintptr_t>(object);
 }
 
 // Purpose: the object pointer a timeSetEvent callback gets back as its user

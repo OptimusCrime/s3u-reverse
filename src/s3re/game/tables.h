@@ -20,6 +20,7 @@
 // the struct tags of <guiddef.h> and <dinput.h>).
 struct _GUID;
 struct _DIDATAFORMAT;
+struct _DIOBJECTDATAFORMAT;
 namespace s3re::game::framework {
 struct Guid;  // framework/guid.h
 }  // namespace s3re::game::framework
@@ -538,7 +539,7 @@ S3RE_CONSTANT(g_mouseDataFormat, 0x62ef60, const ::_DIDATAFORMAT);
 // Its seven DIOBJECTDATAFORMATs (GUID pointer, offset, type, flags: X, Y,
 // Z axes, four buttons), right before it in S3.EXE's code section (dinput.lib
 // data); the host keeps both when it fills the code with int 3.
-S3RE_CONSTANT(g_mouseObjectFormats, 0x62eef0, const std::uint32_t[7][4]);
+S3RE_CONSTANT(g_mouseObjectFormats, 0x62eef0, const ::_DIOBJECTDATAFORMAT[7]);
 // --- logic-r9 ---
 // CLogicThread::PrepareDrawData (0x51f110). The goods of the side panel
 // in its order (36 signed bytes; the last two 0): menus 2 and 3 show the

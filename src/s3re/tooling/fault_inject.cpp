@@ -134,9 +134,9 @@ std::uint32_t g_heapAllocBytes = 0x153a130;  // the world: 0x153a128 rounded up 
 std::atomic<bool> g_heapAllocFailed{false};
 game::HeapAllocImport g_realHeapAlloc = nullptr;
 
-void* __stdcall FaultHeapAlloc(void* heap, std::uint32_t flags, std::uint32_t bytes) {
+void* __stdcall FaultHeapAlloc(void* heap, std::uint32_t flags, std::uintptr_t bytes) {
     if (bytes == g_heapAllocBytes && !g_heapAllocFailed.exchange(true)) {
-        S3RE_LOG("fault: HeapAlloc(%u bytes) -> null", bytes);
+        S3RE_LOG("fault: HeapAlloc(%u bytes) -> null", static_cast<unsigned>(bytes));
         return nullptr;
     }
     return g_realHeapAlloc(heap, flags, bytes);
@@ -200,7 +200,7 @@ T SwapImport(T& slot, T value) {
     return previous;
 }
 
-std::uint32_t __stdcall FaultMciSendCommand(std::uint32_t device, std::uint32_t message, std::uint32_t flags,
+std::uint32_t __stdcall FaultMciSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags,
                                             void* parameters) {
     if (message == kMciOpen) {
         S3RE_LOG("fault: mciSendCommandA(MCI_OPEN, flags 0x%x) -> MCIERR_INVALID_DEVICE_NAME (%u)", flags,
@@ -237,7 +237,7 @@ void* __stdcall FaultGetProcAddress(void* module, const char* name) {
 }
 
 std::uint32_t __stdcall FaultTimeSetEvent(std::uint32_t delay, std::uint32_t resolution, game::TimerProcedure proc,
-                                          std::uint32_t user, std::uint32_t flags) {
+                                          std::uintptr_t user, std::uint32_t flags) {
     if (delay == g_mmTimerDelay && !g_mmTimerFailed.exchange(true)) {
         if (g_sehTimer) {
             S3RE_LOG("fault: timeSetEvent(%u ms, resolution %u, flags 0x%x) -> access violation (read from 0x10)",

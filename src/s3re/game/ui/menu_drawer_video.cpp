@@ -247,8 +247,8 @@ std::uint32_t __stdcall MciStub(const char* command, char* answer, std::uint32_t
     return rng.Chance(1, 6) ? (rng.Next32() & 0xffff0000u) | (1 + rng.Below(0x200)) : rng.Next32() & 0xffff0000u;
 }
 
-std::uint32_t __stdcall SendMessageStub(void* window, std::uint32_t message, std::uint32_t wParam,
-                                        std::uint32_t lParam) {
+std::uint32_t __stdcall SendMessageStub(void* window, std::uint32_t message, std::uintptr_t wParam,
+                                        std::uintptr_t lParam) {
     scene::Log({0x6552f4u, Word(window), message, wParam, lParam});
     return 0x5e0du;
 }

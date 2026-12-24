@@ -23,7 +23,7 @@ void __fastcall CSiedlerMainWindow_OnKey(s3re::game::CSiedlerMainWindowFields* s
 void __fastcall CSiedlerMainWindow_OnLButtonDown(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
 void __fastcall CSiedlerMainWindow_OnLButtonUp(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
 void __fastcall CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* arg2, std::uint32_t flags, std::uint32_t arg4);
-std::uint32_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 void __fastcall CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindowFields* self, void* edx, const DIDEVICEOBJECTDATA* data);
 void __fastcall CSiedlerMainWindow_OnMouseMove(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
 void __fastcall CSiedlerMainWindow_OnNcLButtonDown(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
@@ -39,7 +39,7 @@ void __fastcall CSiedlerMainWindow_PostMouseDelta(s3re::game::CSiedlerMainWindow
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindowFields* self, void* edx);
 void __fastcall CSiedlerMainWindow_SetGameCursor(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* arg2, std::uint32_t id);
 std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, s3re::game::gfx::CMouseSurface* surface);
-std::uint32_t __fastcall CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+std::uintptr_t __fastcall CSiedlerMainWindow_WindowProc(s3re::game::CSiedlerMainWindowFields* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 std::uint32_t __fastcall CSiedlerMainWindow_IsRightButtonHeld(const s3re::game::CSiedlerMainWindowFields* self, void* edx);
 
 }  // namespace s3re::game
@@ -91,7 +91,7 @@ __forceinline void CSiedlerMainWindowFields::OnLButtonUp(HWND__* hwnd, std::uint
 __forceinline void CSiedlerMainWindowFields::OnMciNotify(HWND__* arg2, std::uint32_t flags, std::uint32_t arg4) {
     return S3RE_CALL(0x0045c350, CSiedlerMainWindow_OnMciNotify)(this, nullptr, arg2, flags, arg4);
 }
-__forceinline std::uint32_t CSiedlerMainWindowFields::OnMessage(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+__forceinline std::uintptr_t CSiedlerMainWindowFields::OnMessage(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return S3RE_CALL(0x0045c860, CSiedlerMainWindow_OnMessage)(this, nullptr, hwnd, message, wParam, lParam);
 }
 __forceinline void CSiedlerMainWindowFields::OnMouseData(const DIDEVICEOBJECTDATA* data) {
@@ -142,7 +142,7 @@ __forceinline void CSiedlerMainWindowFields::SetGameCursor(HWND__* arg2, std::ui
 __forceinline std::uint32_t CSiedlerMainWindowFields::SetSoftwareCursor(HWND__* hwnd, s3re::game::gfx::CMouseSurface* surface) {
     return S3RE_CALL(0x0045c700, CSiedlerMainWindow_SetSoftwareCursor)(this, nullptr, hwnd, surface);
 }
-__forceinline std::uint32_t CSiedlerMainWindowFields::WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+__forceinline std::uintptr_t CSiedlerMainWindowFields::WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return S3RE_CALL(0x0045c820, CSiedlerMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
 }
 __forceinline std::uint32_t CSiedlerMainWindowFields::IsRightButtonHeld() const {

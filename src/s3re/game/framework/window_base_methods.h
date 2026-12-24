@@ -13,7 +13,7 @@ namespace s3re::game {
 s3re::game::framework::CWindowBase* __fastcall Win32_CWindowBase_Construct(s3re::game::framework::CWindowBase* self, void* edx);
 void __fastcall Win32_CWindowBase_Destroy(s3re::game::framework::CWindowBase* self, void* edx);
 void __fastcall Win32_CWindowBase_Destructor(s3re::game::framework::CWindowBase* self, void* edx);
-std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+std::uint32_t __fastcall Win32_CWindowBase_PostMessage(s3re::game::framework::CWindowBase* self, void* edx, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self, void* edx);
 HWND __fastcall CWindowBase_GetHandle(const s3re::game::framework::CWindowBase* self, void* edx);
 
@@ -30,7 +30,7 @@ __forceinline void CWindowBase::Destroy() {
 __forceinline void CWindowBase::Destructor() {
     return S3RE_CALL(0x0060f9a0, s3re::game::Win32_CWindowBase_Destructor)(this, nullptr);
 }
-__forceinline std::uint32_t CWindowBase::PostMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+__forceinline std::uint32_t CWindowBase::PostMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return S3RE_CALL(0x0060f9b0, s3re::game::Win32_CWindowBase_PostMessage)(this, nullptr, message, wParam, lParam);
 }
 __forceinline void CWindowBase::Show() {

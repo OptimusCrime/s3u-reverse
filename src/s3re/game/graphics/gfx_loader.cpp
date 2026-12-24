@@ -171,8 +171,8 @@ constexpr std::uintptr_t kCFileOpen = 0x00619610;
 constexpr std::uintptr_t kCFileGetSize = 0x0061a080;
 constexpr std::uintptr_t kSetShadowSpan = 0x005fcd30;
 
-constexpr std::uint32_t kMappingSize = 0x2c;       // sizeof(Win32::CFileMapping)
-constexpr std::uint32_t kCFileSize = 0xc;          // sizeof(Win32::CFile)
+constexpr std::uint32_t kMappingSize = sizeof(framework::CFileMapping);  // 0x2c
+constexpr std::uint32_t kCFileSize = sizeof(framework::CFile);  // 0xc
 constexpr std::uint32_t kPathBuffer = 0x400;       // the folder buffers (MAX_PATH would do)
 constexpr std::uint32_t kBadHeaderMagic = 0x1404;  // "Falsche Gfx-Datei" (wrong graphics file)
 constexpr std::uint32_t kFolderVectorCapacity = 10;

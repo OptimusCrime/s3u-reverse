@@ -196,7 +196,7 @@ constexpr std::uint32_t kLineRestoreBlock = 827;
 constexpr std::uint32_t kPurgeInterval = 2500;    // ms between duplicate purges
 constexpr std::uint32_t kKeyVectorCapacity = 10;
 constexpr std::uint32_t kKeyVectorGrowth = 5;
-constexpr std::uint32_t kExceptionBytes = 0x18;   // sizeof(DirectX::CAppNotActiveException)
+constexpr std::uint32_t kExceptionBytes = sizeof(framework::CAppNotActiveException);  // 0x18
 constexpr std::int32_t kNewKey = -1;
 std::int32_t CheckResult(framework::CDirectSoundBuffer* buffer, std::int32_t hr, const char* where) {
     return buffer->CheckResult(hr, where);

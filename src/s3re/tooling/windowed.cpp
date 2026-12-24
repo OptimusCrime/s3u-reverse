@@ -253,7 +253,7 @@ void SubclassWindow(HWND window) {
     }
     g_window = window;
     g_gameWindowProc = reinterpret_cast<WNDPROC>(
-        SetWindowLongA(window, GWL_WNDPROC, static_cast<LONG>(reinterpret_cast<std::uintptr_t>(&WindowedProc))));
+        SetWindowLongPtrA(window, GWLP_WNDPROC, reinterpret_cast<LONG_PTR>(&WindowedProc)));
     S3RE_LOG("windowed: the game window %p subclassed", static_cast<void*>(window));
     if (g_windowTitle[0] != 0) {
         SetWindowTextA(window, g_windowTitle);

@@ -252,7 +252,7 @@ template <class Exception>
         msvc6::String_Erase(&first[k], nullptr, 0, Npos());
         msvc6::String_Tidy(&first[k], nullptr, 1);
     }
-    auto* const error = static_cast<Exception*>(msvc6::GameOperatorNew(kDataErrorBytes));
+    auto* const error = static_cast<Exception*>(msvc6::GameOperatorNew(sizeof(Exception)));
     void* thrown = nullptr;
     String message[4];
     bool messageAlive = false;

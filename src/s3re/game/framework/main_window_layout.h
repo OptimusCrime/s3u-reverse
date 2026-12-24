@@ -28,7 +28,7 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     ~CSiedlerMainWindowFields() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40
     void Create(const msvc6::String* title) override;                        // slot 1: 0x45ade0
     WNDCLASSA* GetWindowClass(WNDCLASSA* result) override;                   // slot 2: 0x45aeb0
-    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x45c820
+    std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x45c820
     std::uint32_t OnDestroy(HWND__* hwnd) override;                          // slot 4: 0x45c300
     std::uint32_t OnActivateApp(HWND__* hwnd, std::uint32_t activate, std::uint32_t threadId) override;  // slot 5: 0x45c780
     std::uint32_t OnClose(HWND__* hwnd) override;                            // slot 6: 0x45c2c0
@@ -52,7 +52,7 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     virtual void OnMciNotify(HWND__* hwnd, std::uint32_t flags, std::uint32_t device);               // slot 27: 0x45c350
     virtual void SetGameCursor(HWND__* hwnd, std::uint32_t id);                          // slot 28: 0x45c3a0
     virtual std::uint32_t SetSoftwareCursor(HWND__* hwnd, gfx::CMouseSurface* surface);  // slot 29: 0x45c700
-    virtual std::uint32_t OnMessage(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // slot 30: 0x45c860
+    virtual std::uintptr_t OnMessage(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 30: 0x45c860
 
     ConsoleThreadFields* console_thread;  // +0x08 the CConsoleThread (constructor argument 1)
     MessageQueue* console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;

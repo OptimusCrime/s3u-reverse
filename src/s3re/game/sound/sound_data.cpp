@@ -196,8 +196,8 @@ constexpr std::uintptr_t kCFileOpen = 0x00619610;
 constexpr std::uintptr_t kCFileGetSize = 0x0061a080;
 constexpr std::uintptr_t kCheckDSResult = 0x005c1c40;
 
-constexpr std::uint32_t kMappingSize = 0x2c;       // sizeof(Win32::CFileMapping)
-constexpr std::uint32_t kCFileSize = 0xc;          // sizeof(Win32::CFile)
+constexpr std::uint32_t kMappingSize = sizeof(framework::CFileMapping);  // 0x2c
+constexpr std::uint32_t kCFileSize = sizeof(framework::CFile);  // 0xc
 constexpr std::uint32_t kPathBuffer = 0x400;
 constexpr std::uint32_t kFolderVectorCapacity = 10;
 constexpr std::uint32_t kFolderVectorGrowth = 5;

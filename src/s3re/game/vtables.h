@@ -22,7 +22,7 @@
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 #define S3RE_VTABLE(name, address)                       \
     extern const std::uintptr_t g_vtable_##address[]; \
-    inline const std::uint32_t name = static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(&g_vtable_##address[1]))
+    inline const std::uintptr_t name = reinterpret_cast<std::uintptr_t>(&g_vtable_##address[1])
 #else
 #define S3RE_VTABLE(name, address) inline constexpr std::uint32_t name = address
 #endif

@@ -40,8 +40,8 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::watcom {
-std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, const std::uint32_t* key,
-                                               const std::uint32_t* value);  // ../watcom/skiplist_base.cpp
+std::uint32_t __fastcall SkipDictInsert_6160b0(s3re::watcom::SkipNonTempBase* self, void*, void* const* key,
+                                               void* const* value);  // ../watcom/skiplist_base.cpp
 }  // namespace s3re::watcom
 
 namespace s3re::game {
@@ -78,11 +78,11 @@ framework::CCDAudio* AudioOf(std::uint32_t hwnd) {
 // stop requests that CCDAudio::Play and Stop post from other threads, and
 // the MCI's "finished" notification, which it passes on to the game window.
 std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, std::uint32_t message,
-                                                          std::uint32_t wParam, std::uint32_t lParam) {
+                                                          std::uintptr_t wParam, std::uintptr_t lParam) {
     switch (message) {
     case WM_CREATE: {
-        const std::uint32_t key = hwnd;
-        const std::uint32_t audio = *framework::MessagePointer<const std::uint32_t>(lParam);
+        void* const key = reinterpret_cast<void*>(static_cast<std::uintptr_t>(hwnd));
+        void* const audio = *framework::MessagePointer<void* const>(lParam);
         S3RE_CALL(kDictInsert, watcom::SkipDictInsert_6160b0)(watcom::SkipListOf(&g_cdAudioWindows.get()), nullptr, &key, &audio);
         return 0;
     }
@@ -91,13 +91,13 @@ std::uint32_t __stdcall Win32_CCDAudio_CallbackWindowProc(std::uint32_t hwnd, st
         watcom::SkipListOf(&g_cdAudioWindows.get())->BaseRemove(&g_cdAudioWindowKey);
         return 0;
     case kMciNotify:
-        AudioOf(hwnd)->notified = wParam;
+        AudioOf(hwnd)->notified = static_cast<std::uint32_t>(wParam);
         if (AudioOf(hwnd)->notifyWindow != nullptr) {
             g_importPostMessageA.get()(static_cast<HWND>(AudioOf(hwnd)->notifyWindow), kMciNotify, lParam, wParam);
         }
         return 0;
     case kPlayMessage: {
-        AudioOf(hwnd)->DoPlay(lParam & 0xFFFF, lParam >> 16);
+        AudioOf(hwnd)->DoPlay(lParam & 0xFFFF, static_cast<std::uint32_t>(lParam) >> 16);
         return 0;
     }
     case kStopMessage:
@@ -187,7 +187,7 @@ std::string AudioName(std::uint32_t self) {
 }
 
 CdRun RunWindowProc(WindowProcFn fn, std::uint32_t seed, const AudioBytes* audio, std::uint32_t hwnd,
-                    std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+                    std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     CdRun run;
     g_cdLog = &run.log;
     g_cdSeed = seed;
@@ -259,8 +259,8 @@ int CompareWindowProc(test::Context& ctx, WindowProcFn candidate, int cases) {
         const std::uint32_t seed = ctx.rng().Next32();
         const std::uint32_t hwnd = ctx.rng().Next32();
         const std::uint32_t message = ctx.rng().Chance(9, 10) ? kMessages[ctx.rng().Below(12)] : ctx.rng().Next32();
-        const std::uint32_t wParam = ctx.rng().Next32();
-        std::uint32_t lParam = ctx.rng().Next32();
+        const std::uintptr_t wParam = ctx.rng().Next32();
+        std::uintptr_t lParam = ctx.rng().Next32();
         std::uint32_t createParams[12] = {};  // a CREATESTRUCT: lpCreateParams first
         if (message == WM_CREATE) {
             createParams[0] = ctx.rng().Next32();
@@ -284,8 +284,8 @@ int CompareWindowProc(test::Context& ctx, WindowProcFn candidate, int cases) {
 }
 
 // Wrong: posts the notification with wParam and lParam in their usual order.
-std::uint32_t __stdcall WrongCallbackWindowProc(std::uint32_t hwnd, std::uint32_t message, std::uint32_t wParam,
-                                                std::uint32_t lParam) {
+std::uint32_t __stdcall WrongCallbackWindowProc(std::uint32_t hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                std::uintptr_t lParam) {
     if (message == kMciNotify) {
         return Win32_CCDAudio_CallbackWindowProc(hwnd, message, lParam, wParam);
     }

@@ -291,7 +291,7 @@ std::uint32_t __stdcall FakeUnlock(void*, void* pixels) {
     return ScriptedResult();
 }
 
-int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     g_script->log.insert(g_script->log.end(),
                          {0x9057u, reinterpret_cast<std::uint32_t>(window), message, wParam, lParam});
     return static_cast<int>(g_script->rng.Next32());

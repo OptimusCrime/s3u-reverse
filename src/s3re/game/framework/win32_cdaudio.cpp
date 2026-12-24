@@ -346,7 +346,7 @@ std::uint32_t __stdcall FakeMciSendCommand(std::uint32_t device, std::uint32_t m
     return g_mci->rng.Chance(1, 8) ? g_mci->rng.Next32() : kResults[g_mci->rng.Below(7)];
 }
 
-int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+int __stdcall FakePostMessage(void* window, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     g_mci->calls.insert(g_mci->calls.end(), {0x9057u, reinterpret_cast<std::uint32_t>(window), message, wParam, lParam});
     return static_cast<int>(g_mci->rng.Below(2));
 }

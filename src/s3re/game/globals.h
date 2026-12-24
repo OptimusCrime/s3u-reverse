@@ -20,6 +20,7 @@
 #include "msvc6/crt_file.h"
 #include "msvc6/host_crt_iostream.h"
 #include "msvc6/string.h"
+#include "watcom/skip_list.h"
 #include "watcom/vector_base.h"
 
 #include <cstddef>
@@ -482,7 +483,7 @@ S3RE_GLOBAL(g_config, 0x7a7af0, GameConfig);
 // The installed CD (3 the mission CD, 4 Gold Edition CD 1, 5 Gold CD 2,
 // anything else the original CD); written by 0x493af0 / 0x4976ad, chooses
 // the music track table (CLogicThread::PlayNextMusicTrack).
-S3RE_GLOBAL_PART(g_installedCd, 0x7a7c18, g_config, std::int32_t);
+S3RE_GLOBAL_MEMBER(g_installedCd, 0x7a7c18, g_config, offsetof(GameConfig, cd_found[2]), std::int32_t);
 // The game's draw thread (DirectX::CGameDrawThread; RequestFullRedraw
 // 0x5b6730); null before it exists.
 S3RE_GLOBAL(g_drawThread, 0x7e8bec, framework::CGameDrawThread*);
@@ -721,12 +722,12 @@ using CoCreateGuidImport = std::int32_t(__stdcall*)(void* guid);
 S3RE_IMPORT(g_importCoCreateGuid, 0x655378, CoCreateGuidImport);  // ole32.dll
 // The C runtime's _heap_alloc 0x6217c2 allocates blocks above the small-block
 // heap's threshold with it (tooling: --fault heap-alloc).
-using HeapAllocImport = void*(__stdcall*)(void* heap, std::uint32_t flags, std::uint32_t bytes);
+using HeapAllocImport = void*(__stdcall*)(void* heap, std::uint32_t flags, std::uintptr_t bytes);
 S3RE_IMPORT(g_importHeapAlloc, 0x655254, HeapAllocImport);  // KERNEL32.dll
 using MciSendCommandAImport = std::uint32_t(__stdcall*)(std::uint32_t device, std::uint32_t message,
-                                                         std::uint32_t flags, void* parameters);
-using PostMessageAImport = int(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,
-                                           std::uint32_t lParam);
+                                                         std::uintptr_t flags, void* parameters);
+using PostMessageAImport = int(__stdcall*)(void* window, std::uint32_t message, std::uintptr_t wParam,
+                                           std::uintptr_t lParam);
 S3RE_IMPORT(g_importMciSendCommandA, 0x65536c, MciSendCommandAImport);  // from _INMM.dll
 S3RE_IMPORT(g_importPostMessageA, 0x6552f0, PostMessageAImport);        // USER32.dll
 using InterlockedExchangeImport = std::int32_t(__stdcall*)(volatile std::int32_t* target, std::int32_t value);
@@ -756,8 +757,8 @@ using CreateSemaphoreAImport = void*(__stdcall*)(void* security, std::int32_t in
                                                  const char* name);
 using CreateMutexAImport = void*(__stdcall*)(void* security, std::uint32_t initialOwner, const char* name);
 using SetThreadPriorityImport = int(__stdcall*)(void* thread, std::int32_t priority);
-using PostThreadMessageAImport = int(__stdcall*)(std::uint32_t thread, std::uint32_t message, std::uint32_t wParam,
-                                                 std::uint32_t lParam);
+using PostThreadMessageAImport = int(__stdcall*)(std::uint32_t thread, std::uint32_t message, std::uintptr_t wParam,
+                                                 std::uintptr_t lParam);
 using WaitForSingleObjectImport = std::uint32_t(__stdcall*)(void* handle, std::uint32_t milliseconds);
 S3RE_IMPORT(g_importSetEvent, 0x6550e0, HandleCallImport);
 S3RE_IMPORT(g_importResetEvent, 0x6550bc, HandleCallImport);
@@ -834,12 +835,12 @@ using GetFileSizeImport = std::uint32_t(__stdcall*)(void* file, std::uint32_t* h
 using CreateFileMappingAImport = void*(__stdcall*)(void* file, void* security, std::uint32_t protect,
                                                    std::uint32_t sizeHigh, std::uint32_t sizeLow, const char* name);
 using MapViewOfFileImport = void*(__stdcall*)(void* mapping, std::uint32_t access, std::uint32_t offsetHigh,
-                                              std::uint32_t offsetLow, std::uint32_t size);
+                                              std::uint32_t offsetLow, std::uintptr_t size);
 using UnmapViewOfFileImport = int(__stdcall*)(const void* view);
 using GetLastErrorImport = std::uint32_t(__stdcall*)();
 using GetSystemInfoImport = void(__stdcall*)(void* info);
-using VirtualQueryImport = std::uint32_t(__stdcall*)(const void* address, void* info, std::uint32_t size);
-using VirtualProtectImport = int(__stdcall*)(void* address, std::uint32_t size, std::uint32_t protect,
+using VirtualQueryImport = std::uint32_t(__stdcall*)(const void* address, void* info, std::uintptr_t size);
+using VirtualProtectImport = int(__stdcall*)(void* address, std::uintptr_t size, std::uint32_t protect,
                                              std::uint32_t* old);
 using GetCurrentDirectoryAImport = std::uint32_t(__stdcall*)(std::uint32_t size, char* buffer);
 using SetCurrentDirectoryAImport = int(__stdcall*)(const char* path);
@@ -909,8 +910,8 @@ S3RE_GLOBAL(g_detachPageSize, 0x7e9220, std::uint32_t);
 // ---- wip/ddraw-render: the DirectDraw wrappers (game/framework/directx_draw*.cpp)
 using SetRectImport = int(__stdcall*)(void* rect, std::int32_t left, std::int32_t top, std::int32_t right,
                                       std::int32_t bottom);
-using SendMessageAImport = std::int32_t(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,
-                                                    std::uint32_t lParam);
+using SendMessageAImport = std::int32_t(__stdcall*)(void* window, std::uint32_t message, std::uintptr_t wParam,
+                                                    std::uintptr_t lParam);
 using CoCreateInstanceImport = std::int32_t(__stdcall*)(const void* clsid, void* outer, std::uint32_t context,
                                                         const void* iid, void** out);
 S3RE_IMPORT(g_importSetRect, 0x655330, SetRectImport);                    // USER32.dll
@@ -996,11 +997,12 @@ S3RE_IMPORT(g_importLineTo, 0x65502c, LineToImport);
 S3RE_IMPORT(g_importCreatePen, 0x655050, CreatePenImport);
 S3RE_IMPORT(g_importGetDeviceCaps, 0x655044, GetDeviceCapsImport);
 // DirectX::CGameMainWindow's handlers (Gamebase.cpp 0x5b5dc0..0x5b5e50; USER32).
-using DefWindowProcAImport = std::uint32_t(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,
-                                                       std::uint32_t lParam);
+using DefWindowProcAImport = std::uintptr_t(__stdcall*)(void* window, std::uint32_t message, std::uintptr_t wParam,
+                                                       std::uintptr_t lParam);
+using BeginPaintImport = void*(__stdcall*)(void* window, void* paint);
 using PaintImport = std::uint32_t(__stdcall*)(void* window, void* paint);
 S3RE_IMPORT(g_importDefWindowProcA, 0x655324, DefWindowProcAImport);  // USER32.dll
-S3RE_IMPORT(g_importBeginPaint, 0x65532c, PaintImport);               // USER32.dll
+S3RE_IMPORT(g_importBeginPaint, 0x65532c, BeginPaintImport);          // USER32.dll
 S3RE_IMPORT(g_importEndPaint, 0x655328, PaintImport);                 // USER32.dll
 // The critical-section imports (Win32::CCriticalSection::Enter / Leave
 // 0x60d670 / 0x60d680; they return void, EAX is passed on).
@@ -1090,10 +1092,10 @@ S3RE_GLOBAL(g_configDword80, 0x7acf80, std::int32_t);  // GameConfig::Dword80 at
 S3RE_GLOBAL(g_flag7deb48, 0x7deb48, std::uint8_t);     // 1 at game start (no other use found)
 S3RE_GLOBAL(g_soundData, 0x7a8014, sound::CSoundData*);             // the CSoundData (the drawer's +0x5f6bc, stored by 0x42edc2)
 // CD numbers (the menu's -map start sets all of them to -1, 0x493ae6):
-S3RE_GLOBAL_PART(g_cdTriedFirst, 0x7a7c10, g_config, std::int32_t);   // OnStart waits up to 5 s for this CD
-S3RE_GLOBAL_PART(g_cdUnk14, 0x7a7c14, g_config, std::int32_t);        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
-S3RE_GLOBAL_PART(g_cdUnk1c, 0x7a7c1c, g_config, std::int32_t);        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
-S3RE_GLOBAL_PART(g_cdUnk20, 0x7a7c20, g_config, std::int32_t);        // and-ed with g_installedCd: 0 "insert CD 1"
+S3RE_GLOBAL_MEMBER(g_cdTriedFirst, 0x7a7c10, g_config, offsetof(GameConfig, cd_found[0]), std::int32_t);   // OnStart waits up to 5 s for this CD
+S3RE_GLOBAL_MEMBER(g_cdUnk14, 0x7a7c14, g_config, offsetof(GameConfig, cd_found[1]), std::int32_t);        // OnMainMenuResult code 10: (this & g_cdUnk1c) | g_cdUnk20 is the CD asked for
+S3RE_GLOBAL_MEMBER(g_cdUnk1c, 0x7a7c1c, g_config, offsetof(GameConfig, cd_found[3]), std::int32_t);        // or-ed with g_cdTriedFirst: 1 "insert CD 2", 2 "the Mission CD"
+S3RE_GLOBAL_MEMBER(g_cdUnk20, 0x7a7c20, g_config, offsetof(GameConfig, cd_found[4]), std::int32_t);        // and-ed with g_installedCd: 0 "insert CD 1"
 // (end of logic-r9)
 
 // --- libs-r10 ---
@@ -1162,7 +1164,7 @@ using TimePeriodImport = std::uint32_t(__stdcall*)(std::uint32_t period);
 using TimerProcedure = std::uint32_t(__stdcall*)(std::uint32_t id, std::uint32_t message, std::uintptr_t user,
                                                  std::uintptr_t reserved1, std::uintptr_t reserved2);
 using TimeSetEventImport = std::uint32_t(__stdcall*)(std::uint32_t delay, std::uint32_t resolution, TimerProcedure proc,
-                                                     std::uint32_t user, std::uint32_t flags);
+                                                     std::uintptr_t user, std::uint32_t flags);
 using TimeKillEventImport = std::uint32_t(__stdcall*)(std::uint32_t id);
 using GetMessageAImport = int(__stdcall*)(void* message, void* window, std::uint32_t first, std::uint32_t last);
 using MessageCallImport = std::int32_t(__stdcall*)(const void* message);  // TranslateMessage / DispatchMessageA (MSG*)
@@ -1218,8 +1220,8 @@ using RegisterClassAImport = std::uint16_t(__stdcall*)(const void* windowClass);
 using LoadResourceIdImport = void*(__stdcall*)(void* instance, std::uintptr_t name);  // LoadIconA / LoadCursorA
 using GetSystemMetricsImport = std::int32_t(__stdcall*)(std::int32_t index);
 using PostQuitMessageImport = void(__stdcall*)(std::int32_t exitCode);
-using GetWindowLongAImport = std::int32_t(__stdcall*)(void* window, std::int32_t index);
-using SetWindowLongAImport = std::int32_t(__stdcall*)(void* window, std::int32_t index, std::int32_t value);
+using GetWindowLongAImport = std::intptr_t(__stdcall*)(void* window, std::int32_t index);
+using SetWindowLongAImport = std::intptr_t(__stdcall*)(void* window, std::int32_t index, std::intptr_t value);
 S3RE_IMPORT(g_importRegisterClassA, 0x65534c, RegisterClassAImport);      // USER32.dll
 S3RE_IMPORT(g_importLoadIconA, 0x65530c, LoadResourceIdImport);          // USER32.dll
 // g_importLoadCursorA (0x6552b8) is declared above (console-r11, a const char* name).
@@ -1315,10 +1317,10 @@ S3RE_GLOBAL(g_indexServerKeyPath, 0x7a7fa8, msvc6::String);
 S3RE_GLOBAL(g_defaultIndexServer, 0x7a7c98, msvc6::String);  // "siedler3svr.bluebyte.de:3344"
 // The key the CD callback window's procedure looks its CCDAudio up with
 // (an HWND; the skip-list dictionary 0x7e9180 takes it by address).
-S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, std::uint32_t);
+S3RE_GLOBAL(g_cdAudioWindowKey, 0x7e91f8, std::uintptr_t);
 // The CD audio players by their window: a WCValSkipListDict<HWND, CCDAudio*>
 // (watcom/skiplist_base.cpp; CCDAudio::CallbackWindowProc 0x615bd0).
-S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, std::uint8_t[0x78]);
+S3RE_GLOBAL(g_cdAudioWindows, 0x7e9180, msvc6::ObjectBytes<watcom::SkipNonTempBase>);
 // Static objects' "already constructed / destroyed" bits (bit 0; the
 // compiler stubs in msvc6/static_stub_*.cpp): of g_dialogFontHandles, of
 // g_cdAudioWindows, and of two statics with empty destructors.
@@ -1410,9 +1412,9 @@ using MciSendStringAImport = std::uint32_t(__stdcall*)(const char* command, char
                                                        std::uint32_t returnLength, void* callbackWindow);
 S3RE_IMPORT(g_importMciSendStringA, 0x655370, MciSendStringAImport);  // from _INMM.dll
 // Menus::priv::CDrawer::StopVideo's wait for the window thread.
-using SendMessageTimeoutAImport = std::uint32_t(__stdcall*)(void* window, std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam, std::uint32_t flags,
-                                                            std::uint32_t timeout, std::uint32_t* result);
+using SendMessageTimeoutAImport = std::uint32_t(__stdcall*)(void* window, std::uint32_t message, std::uintptr_t wParam,
+                                                            std::uintptr_t lParam, std::uint32_t flags,
+                                                            std::uint32_t timeout, std::uintptr_t* result);
 S3RE_IMPORT(g_importSendMessageTimeoutA, 0x6552d4, SendMessageTimeoutAImport);  // USER32.dll
 // CMainMenu::OnHelpButton's viewer start.
 using ShellExecuteExAImport = int(__stdcall*)(void* info);
@@ -1553,7 +1555,7 @@ S3RE_GLOBAL(g_crtLcId, 0x7e957c, CrtLocaleId[6]);              // __lc_id
 S3RE_GLOBAL(g_crtPwctype, 0x7a5f84, const std::uint16_t*);     // _pwctype
 S3RE_GLOBAL(g_crtDecimalPointLength, 0x7a5810, std::int32_t);  // __decimal_point_length
 S3RE_GLOBAL(g_crtLcTimeCurrent, 0x7a5978, void*);  // __lc_time_curr (initially the C names 0x7a5980)
-S3RE_GLOBAL(g_crtLcTimeC, 0x7a5980, std::uint8_t[0xac]);  // __lc_time_c: the C locale's names
+S3RE_GLOBAL(g_crtLcTimeC, 0x7a5980, const char* [43]);  // __lc_time_c: the C locale's names
 S3RE_GLOBAL(g_crtMbCtype, 0x7e9860, std::uint8_t[257]);     // _mbctype (entry 0 for EOF)
 S3RE_GLOBAL(g_crtMbCaseMap, 0x7e9760, std::uint8_t[256]);   // _mbcasemap
 S3RE_GLOBAL(g_crtIsMbCodePage, 0x7e975c, std::int32_t);     // __ismbcodepage

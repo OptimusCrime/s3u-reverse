@@ -81,8 +81,8 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall Win32_CMessagedThread_PostThreadMessage(
-    s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message, std::uint32_t wParam,
-    std::uint32_t lParam);  // framework/win32_synchronize.cpp
+    s3re::game::framework::CMessagedThread* self, void* /*edx*/, std::uint32_t message, std::uintptr_t wParam,
+    std::uintptr_t lParam);  // framework/win32_synchronize.cpp
 
 namespace {
 

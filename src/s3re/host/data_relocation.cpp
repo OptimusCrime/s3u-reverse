@@ -20,6 +20,7 @@
 
 #include "game/global_access.h"
 #include "host/our_data.h"
+#include "host/widen.h"
 #include "log.h"
 
 #include <cstring>
@@ -34,8 +35,8 @@ constexpr std::uintptr_t kCodeBegin = 0x00401000;
 constexpr std::uintptr_t kCodeEnd = 0x00655000;  // raw-ok: end of .text
 constexpr std::uintptr_t kDataEnd = 0x007eaac8;  // raw-ok: end of .data
 // dinput.lib's mouse format: seven object formats and the data format.
-constexpr std::uintptr_t kMouseFormatBegin = 0x0062eef0;  // raw-ok
-constexpr std::uintptr_t kMouseFormatEnd = 0x0062ef78;    // raw-ok
+[[maybe_unused]] constexpr std::uintptr_t kMouseFormatBegin = 0x0062eef0;  // raw-ok
+[[maybe_unused]] constexpr std::uintptr_t kMouseFormatEnd = 0x0062ef78;    // raw-ok
 constexpr std::uintptr_t kPreferredBase = 0x00400000;  // raw-ok: S3.EXE's image base
 
 bool InCode(std::uintptr_t address) {
@@ -56,38 +57,62 @@ const char* ImageString(std::uintptr_t address) {
 
 }  // namespace
 
-void RelocateOurData() {
-    std::size_t count = 0;
-    const std::uint32_t* const words = DataPointers(&count);
+namespace {
+
+struct RelocationCounts {
     unsigned toData = 0;
     unsigned toCode = 0;
     unsigned toStrings = 0;
     unsigned kept = 0;
-    const auto relocate = [&](std::uintptr_t original) {
+};
+RelocationCounts g_counts;
+
+}  // namespace
+
+std::uintptr_t RelocatedPointer(std::uint32_t value) {
+    // (Our data first: dinput.lib's mouse format is data in .text.)
+    if (const std::uintptr_t ours = game::VariableAddress(value); ours != value) {
+        ++g_counts.toData;
+        return ours;
+    }
+    if (InCode(value)) {
+        const std::uintptr_t target = CodeTarget(value);
+        ++(target != 0 ? g_counts.toCode : g_counts.kept);
+        return target != 0 ? target : value;
+    }
+    if (InImageData(value)) {
+        if (const char* const text = ImageString(value)) {
+            ++g_counts.toStrings;
+            return game::AddTableString(value, text);
+        }
+    }
+    return value;
+}
+
+bool RelocateOurData() {
+    bool ok = true;
+#ifdef _WIN64
+    // Every table with pointers is converted; a pointer in what was copied as it
+    // is sits in a 32-bit field of ours.
+    ok = WidenOurData();
+    std::size_t count = 0;
+    const std::uint32_t* const words = DataPointers(&count);
+    for (std::size_t k = 0; k < count; ++k) {
+        if (game::CopiedAsItIs(words[k])) {
+            S3RE_LOG("host: a pointer of S3.EXE at 0x%08x is in a 32-bit field of ours", words[k]);
+            ok = false;
+        }
+    }
+#else
+    std::size_t count = 0;
+    const std::uint32_t* const words = DataPointers(&count);
+    const auto relocate = [](std::uintptr_t original) {
         const std::uintptr_t place = game::VariableAddress(original);
         if (place == original) {
             return;  // not in anything of ours
         }
         auto* const word = reinterpret_cast<std::uint32_t*>(place);
-        const std::uint32_t value = *word;
-        // (Our data first: dinput.lib's mouse format is data in .text.)
-        if (const std::uintptr_t ours = game::VariableAddress(value); ours != value) {
-            *word = static_cast<std::uint32_t>(ours);
-            ++toData;
-        } else if (InCode(value)) {
-            const std::uintptr_t target = CodeTarget(value);
-            if (target != 0) {
-                *word = static_cast<std::uint32_t>(target);
-                ++toCode;
-            } else {
-                ++kept;
-            }
-        } else if (InImageData(value)) {
-            if (const char* const text = ImageString(value)) {
-                *word = static_cast<std::uint32_t>(game::AddTableString(value, text));
-                ++toStrings;
-            }
-        }
+        *word = static_cast<std::uint32_t>(RelocatedPointer(*word));  // (32-bit build)
     };
     for (std::size_t k = 0; k < count; ++k) {
         relocate(words[k]);
@@ -97,14 +122,18 @@ void RelocateOurData() {
     for (std::uintptr_t word = kMouseFormatBegin; word < kMouseFormatEnd; word += sizeof(std::uint32_t)) {
         relocate(word);
     }
+#endif
     S3RE_LOG("host: pointers in our data relocated: %u to data, %u to our functions (%u to functions we do not "
              "provide kept), %u strings added",
-             toData, toCode, kept, toStrings);
+             g_counts.toData, g_counts.toCode, g_counts.kept, g_counts.toStrings);
+    return ok;
 }
 
 #else
 
-void RelocateOurData() {}
+bool RelocateOurData() {
+    return true;
+}
 
 #endif
 

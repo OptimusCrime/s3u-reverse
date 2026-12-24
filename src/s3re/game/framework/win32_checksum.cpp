@@ -162,7 +162,8 @@ std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module) {
             continue;
         }
         const auto* code = reinterpret_cast<const std::uint32_t*>(base + Read<std::uint32_t>(section, kSectionAddress));
-        checksum = S3RE_CALL(kChecksumBlock, Win32_ChecksumBlockOfPristineCode)(code, static_cast<std::uint32_t>(size), checksum, checksum >> 32);
+        checksum = S3RE_CALL(kChecksumBlock, Win32_ChecksumBlockOfPristineCode)(code, static_cast<std::uint32_t>(size), static_cast<std::uint32_t>(checksum),
+                                                                                  static_cast<std::uint32_t>(checksum >> 32));
     }
     return checksum;
 }

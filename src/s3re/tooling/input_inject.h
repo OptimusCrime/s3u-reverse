@@ -36,18 +36,14 @@ bool InjectMessage(unsigned message, std::uintptr_t wParam, std::intptr_t lParam
 void InjectClick(int x, int y, bool right);
 
 // The screen rect of a UI object (a control or group of the CScreenElement
-// family: its vbptr at +4 leads to the CScreenElement virtual base, whose
-// rect is at +8).
+// family).
 RECT ControlRect(std::uintptr_t object);
 
-// The middle of cell (line, column) of a CListView (lines at +0xec, count
-// +0xf8, 0x14 bytes each: +4 height, +8 y; columns at +0xd0, count +0xdc,
-// 0x20 bytes each: +8 width, +0x14 x; screen coordinates). False when
-// there is no such cell.
+// The middle of cell (line, column) of a CListView (screen coordinates).
+// False when there is no such cell.
 bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t column, int* x, int* y);
 
-// The middle of visible line `line` of a CListBox (from its element: the
-// item rect at -0x48, line height -0x50, first visible line -0x34).
+// The middle of line `line` of a CListBox.
 void ListBoxLineCenter(std::uintptr_t listBox, std::uint32_t line, int* x, int* y);
 
 // The game's screen point of the last injected mouse message (GetMessagePos

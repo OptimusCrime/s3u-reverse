@@ -191,10 +191,6 @@ constexpr std::uint32_t kOverlayHide = 0x200;           // DDOVER_HIDE
 constexpr std::uint32_t kLineBackBuffer = 627;      // 0x273
 constexpr std::uint32_t kLineTripleBuffering = 734;  // 0x2de
 
-std::uint32_t Address(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
 void ThrowIfDDFailed(std::int32_t hr, const char* where) {
     using Fn = std::uint32_t(__stdcall*)(std::int32_t hr, const char* where);
     S3RE_CALL(kThrowIfDDFailed, DirectX_ThrowIfDDFailed)(hr, where);

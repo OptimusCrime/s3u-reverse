@@ -133,8 +133,8 @@ void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framewo
 std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CWindowedApp* self, void* edx, std::uint32_t kind,
                                                         std::uint32_t exception);
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* edx,
-                                                            std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam);
+                                                            std::uint32_t message, std::uintptr_t wParam,
+                                                            std::uintptr_t lParam);
 std::uint32_t __fastcall Win32_CThread_Equal(framework::CThread* self, void* edx, const void* other);
 std::uint64_t __fastcall Win32_CApplication_ChecksumCode(framework::CApplication* self, void* edx);
 std::uint32_t __stdcall Win32_CThread_ThreadProcedure(framework::CThread* thread);
@@ -242,16 +242,16 @@ std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uint
 // Purpose: the application thread's handling of thread messages: the
 // "exception in a thread" message is passed to OnException.
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* /*edx*/,
-                                                            std::uint32_t message, std::uint32_t wParam,
-                                                            std::uint32_t lParam) {
+                                                            std::uint32_t message, std::uintptr_t wParam,
+                                                            std::uintptr_t lParam) {
     if (message != kThreadExceptionMessage) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    return framework::ObjectFromQueue(self)->OnException(wParam, lParam);
+    return framework::ObjectFromQueue(self)->OnException(static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));
 }
 
-std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uint32_t wParam,
-                                                       std::uint32_t lParam) {
+std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,
+                                                       std::uintptr_t lParam) {
     return Win32_CWindowedApp_OnThreadMessage(QueueOverridePlace(this), nullptr, message, wParam, lParam);
 }
 

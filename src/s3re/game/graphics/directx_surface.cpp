@@ -39,6 +39,7 @@
 // __finally around the constructor call.
 
 #include "game/call.h"
+#include "game/framework/directx_input_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/globals.h"
 #include "game/raw.h"
@@ -137,7 +138,7 @@ Exception* ConstructGameException(ExceptionCtor<Exception> ctor, void* block, st
 // helpers do.
 template <typename Exception>
 void ThrowGameException(ExceptionCtor<Exception> ctor, const msvc6::ThrowInfo* throwInfo, std::int32_t hr, const char* where) {
-    void* const block = msvc6::GameOperatorNew(kGameExceptionBytes);
+    void* const block = msvc6::GameOperatorNew(sizeof(Exception));
     Exception* exception = nullptr;
     if (block != nullptr) {
         exception = ConstructGameException(ctor, block, hr, where);

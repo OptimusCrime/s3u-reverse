@@ -12,7 +12,7 @@ namespace s3re::game {
 
 s3re::game::framework::CDirectXMainWindow* __fastcall DirectX_CDirectXMainWindow_Construct(s3re::game::framework::CDirectXMainWindow* self, void* edx);
 std::uint32_t __fastcall DirectX_CDirectXMainWindow_OnActivateApp(s3re::game::framework::CDirectXMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t active, std::uint32_t threadId);
-std::uint32_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+std::uintptr_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::framework::CDirectXMainWindow* self, void* edx, HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
 
 }  // namespace s3re::game
 
@@ -24,7 +24,7 @@ __forceinline s3re::game::framework::CDirectXMainWindow* CDirectXMainWindow::Con
 __forceinline std::uint32_t CDirectXMainWindow::OnActivateApp(HWND__* hwnd, std::uint32_t active, std::uint32_t threadId) {
     return S3RE_CALL(0x005b9000, s3re::game::DirectX_CDirectXMainWindow_OnActivateApp)(this, nullptr, hwnd, active, threadId);
 }
-__forceinline std::uint32_t CDirectXMainWindow::WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) {
+__forceinline std::uintptr_t CDirectXMainWindow::WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return S3RE_CALL(0x005b9020, s3re::game::DirectX_CDirectXMainWindow_WindowProc)(this, nullptr, hwnd, message, wParam, lParam);
 }
 

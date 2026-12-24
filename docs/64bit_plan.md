@@ -32,7 +32,9 @@ full list in `build/x64-survey.txt`.
 |---|---|
 | A layout check (`static_assert(sizeof(X) == 0x18)`) of a struct with pointers | `sizeof(void*) != 4 \|\| ...`; one of a struct that goes into a file, a network message or the determinism trace must hold in 64-bit too: then the struct needs fixed-size fields, never the check loosened |
 | A pointer or handle in a `std::uint32_t` / `std::int32_t` | its real pointer type; if it is a number *or* a pointer (window LONG, message parameter), `std::uintptr_t` |
-| `static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p))` | silent in every warning level: search for it. Differences of two pointers are fine |
+| `static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p))` | silent in every warning level: `python tools/x64_cuts.py [filter]` lists them (a number, not an address: `x64-ok` in a comment). Differences of two pointers are fine |
+| A dictionary whose key or value is a pointer or handle | the pair *and* the key variable passed by address are pointer-sized (`g_cdAudioWindowKey`) |
+| A global declared as bytes that holds an object with pointers | `msvc6::ObjectBytes<Type>` |
 | `reinterpret_cast<std::uint32_t*>(x)` on something holding pointers | the real type |
 | A literal byte count for an object with pointers (`OperatorNew(0x58)`, `kNodeBytes = 0x10`, `memset(p, 0, 0x1c)`, `n * 4`) | `sizeof(Type)`, equal to the literal in 32-bit |
 | An offset into such an object (`RawAt<T>(p, 0x14)`) | the member |
@@ -45,6 +47,19 @@ full list in `build/x64-survey.txt`.
 
 A 64-bit difference in the source is `#ifdef _WIN64` only where the two builds must
 really differ; prefer one spelling that is right in both (`sizeof`, real types).
+
+## What 64-bit Windows does not have (checked 2026-12-24)
+
+- **DirectPlay.** `dplayx.dll` and `dpwsockx.dll` exist only in `SysWOW64`, and the
+  class is registered only for 32-bit programs. Multiplayer games (LAN and lobby
+  games) cannot run in the 64-bit build until we have our own network layer, which
+  macOS needs anyway; the `lan` and lobby-game checks stay 32-bit until then.
+- **ProtectCD.** `ProtectCD_RunEmbeddedCheck` (0x5b2f70) loads a 32-bit DLL embedded in
+  S3.EXE. In a 64-bit program the load fails and the check answers "failed", as the
+  original does when it cannot load it. It stays that way: never bypassed.
+- **Indeo 5** (`ir50_32.dll`) is a 32-bit codec, so the videos probably do not play
+  through MCI (not tried yet).
+- DirectDraw, DirectSound, DirectInput, WinINet and winmm exist in 64-bit.
 
 ## Checks
 

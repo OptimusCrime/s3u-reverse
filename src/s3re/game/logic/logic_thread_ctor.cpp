@@ -99,7 +99,7 @@ namespace {
 constexpr std::uintptr_t kTimerConstruct = 0x0060cc70;           // Win32::CTimer::CTimer(int)
 constexpr std::uintptr_t kThrowOutOfMemory = 0x00610960;         // Win32::ThrowOutOfMemory (never returns)
 
-constexpr std::uint32_t kTimerBytes = 0x30;
+constexpr std::uint32_t kTimerBytes = sizeof(framework::CTimer);  // 0x30
 constexpr std::uint32_t kTimerCheckLine = 31;  // the out-of-memory check's line in LogicInit.cpp
 constexpr std::int32_t kStatusStrings = 16;
 constexpr std::int32_t kMessageLines = 20;

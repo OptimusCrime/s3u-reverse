@@ -82,7 +82,7 @@ struct CWindowBase : CObject {
     s3re::game::framework::CWindowBase* Construct();
     void Destroy();
     void Destructor();
-    std::uint32_t PostMessage(std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);
+    std::uint32_t PostMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
     void Show();
     HWND GetHandle() const;
     // </generated methods>
@@ -96,7 +96,7 @@ struct CWindow : CWindowBase {
     ~CWindow() noexcept(false) override;  // 0x60fe90; slot 0: 0x60fe70
     virtual void Create(const msvc6::String* title);             // slot 1: 0x60fea0 (EAX, the window, is not used)
     virtual WNDCLASSA* GetWindowClass(WNDCLASSA* result);        // slot 2: 0x60ffa0
-    virtual std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam);  // slot 3: 0x610020
+    virtual std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 3: 0x610020
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CWindow* Construct();
@@ -109,7 +109,7 @@ struct CWindow : CWindowBase {
 struct CMainWindow : CWindow {
     CMainWindow();                                      // 0x6100a0
     ~CMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (calls ~CWindow through the jump 0x6100c0)
-    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x6100e0
+    std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x6100e0
     virtual std::uint32_t OnDestroy(HWND__* hwnd);      // slot 4: 0x6100d0
 
     // <generated methods: python tools/class_methods.py gen>
@@ -121,7 +121,7 @@ struct CMainWindow : CWindow {
 struct CDirectXMainWindow : CMainWindow {
     CDirectXMainWindow();                                      // 0x5b8fc0
     ~CDirectXMainWindow() noexcept(false) override = default;  // slot 0: 0x5b8fe0 (CMainWindow's)
-    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x5b9020
+    std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x5b9020
     virtual std::uint32_t OnActivateApp(HWND__* hwnd, std::uint32_t activate, std::uint32_t threadId);  // slot 5: 0x5b9000
 
     // <generated methods: python tools/class_methods.py gen>
@@ -134,7 +134,7 @@ struct CGameMainWindow : CDirectXMainWindow {
     CGameMainWindow();                            // 0x5b5cf0
     ~CGameMainWindow() noexcept(false) override;  // 0x5b5d30; slot 0: 0x5b5d10
     void Create(const msvc6::String* title) override;  // slot 1: 0x5b5d50
-    std::uint32_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uint32_t wParam, std::uint32_t lParam) override;  // slot 3: 0x5b5ea0
+    std::uintptr_t WindowProc(HWND__* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x5b5ea0
     virtual std::uint32_t OnClose(HWND__* hwnd);  // slot 6: 0x5b5dc0
     // WM_ERASEBKGND: 1, the background is never erased.
     virtual std::uint32_t OnEraseBackground(HWND__* /*hwnd*/, std::uint32_t /*dc*/) { return 1; }  // slot 7: 0x5b5de0
@@ -617,7 +617,7 @@ struct CDirectPlay {
     void* Construct();
     std::uint32_t DPConnect();
     std::uint32_t DPDestroyPlayer(std::uint32_t id);
-    std::uint32_t DPEnumConnections(const s3re::game::framework::Guid* application, std::uint32_t callback, s3re::game::framework::CGameNetSession* context, std::uint32_t flags);
+    std::uint32_t DPEnumConnections(const s3re::game::framework::Guid* application, std::uintptr_t callback, s3re::game::framework::CGameNetSession* context, std::uint32_t flags);
     std::uint32_t DPGetCaps(void* caps, std::uint32_t flags);
     std::uint32_t DPGetPlayerData(std::uint32_t player, void* data, std::uint32_t* size, std::uint32_t flags);
     std::uint32_t DPGetSessionDesc(s3re::game::framework::SessionDescription* description, std::uint32_t* size);

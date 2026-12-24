@@ -117,7 +117,7 @@ using framework::CSecondaryBuffer;
 using framework::CSoundEffectBuffer;
 
 constexpr std::uintptr_t kDirectSoundExceptionCtor = 0x005c15d0;
-constexpr std::uint32_t kExceptionBytes = 0x20;  // sizeof(DirectX::CDirectSoundException)
+constexpr std::uint32_t kExceptionBytes = sizeof(framework::CDirectSoundException);  // 0x20
 
 constexpr std::int32_t kNotImplemented = static_cast<std::int32_t>(0x80004001);  // E_NOTIMPL
 constexpr std::int32_t kBufferLost = static_cast<std::int32_t>(0x88780096);      // DSERR_BUFFERLOST

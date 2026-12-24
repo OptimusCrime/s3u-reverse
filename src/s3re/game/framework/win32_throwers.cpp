@@ -130,7 +130,7 @@ constexpr std::int32_t kDecimal = 10;  // _itoa's radix
 
 // Object sizes the throwers allocate.
 constexpr std::uint32_t kHResultBytes = 0x2c;
-constexpr std::uint32_t kTimeoutBytes = 0x18;
+constexpr std::uint32_t kTimeoutBytes = sizeof(framework::CTimeout);  // 0x18
 constexpr std::uint32_t kCodeExceptionBytes = 0x1c;
 
 // HRESULTs

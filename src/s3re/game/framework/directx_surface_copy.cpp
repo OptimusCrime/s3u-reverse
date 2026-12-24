@@ -397,11 +397,13 @@ std::uint32_t __cdecl Cpu_HasMmx() {
     if ((features & kMmxBit) == 0) {
         return 0;
     }
+#ifndef _WIN64  // (64-bit code has no MMX; every such processor passes)
     __try {
         _mm_empty();
     } __except (EXCEPTION_EXECUTE_HANDLER) {
         succeeded = 0;
     }
+#endif
     return succeeded;
 }
 
@@ -478,7 +480,9 @@ std::uint32_t __fastcall SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::in
                                                   const RECT* srcRects, const RECT* dstRects) {
     const std::uint32_t result =
         CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, kMmxBlock);
+#ifndef _WIN64
     _mm_empty();
+#endif
     return result;
 }
 

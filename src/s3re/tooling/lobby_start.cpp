@@ -147,10 +147,17 @@
 
 #include "tooling/dialog_class.h"
 #include "tooling/lobby_script.h"
+#include "tooling/menu_controls.h"
 
 #include "game/framework/game_config_registry.h"
 #include "game/globals.h"
+#include "game/net/menu_shared_layout.h"
+#include "game/ui/lobby_dialog_layout.h"
+#include "game/ui/lobby_dialog_methods.h"
+#include "game/ui/lobby_manager_layout.h"
 #include "game/ui/lobby_small_dialogs_layout.h"
+#include "game/ui/menu_dialogs_layout.h"
+#include "game/ui/menu_draw_thread_methods.h"
 #include "game/ui/menus_layout.h"
 #include "game/vtables.h"
 #include "hooks.h"
@@ -175,13 +182,9 @@ using msvc6::String;
 
 S3RE_CODE_CONSTANT std::uintptr_t kVectorResize = S3RE_CODE(0x0040a580, StringVector_Resize);    // WCValVector<String>::resize
 S3RE_CODE_CONSTANT std::uintptr_t kVectorInsertAt = S3RE_CODE(0x004148a0, StringVector_InsertAt);  // WCValOrderedVector<String>::insertAt
-S3RE_CODE_CONSTANT std::uintptr_t kButtonClick = S3RE_CODE(0x0041a9b0, CButton_Click);     // CButton::Click
-S3RE_CODE_CONSTANT std::uintptr_t kEditSetText = S3RE_CODE(0x00418b40, CEditControl_SetText);     // CEditControl::SetText(const string&)
-S3RE_CODE_CONSTANT std::uintptr_t kVideoFinished = S3RE_CODE(0x00497c40, MenuDrawThread_OnVideoFinished);   // Menus::CDrawThread::OnVideoFinished
 
-using Thiscall0 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx);
-using Thiscall1 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a);
-using Thiscall2 = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, std::uint32_t a, std::uint32_t b);
+using ResizeFn = void(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t capacity);
+using InsertAtFn = std::uint32_t(__fastcall*)(watcom::VectorBase* self, void* edx, std::uint32_t index, const String* text);
 
 // Menu states (Menus::CDrawThread +0x104).
 constexpr std::uint32_t kStateMainMenu = 0;
@@ -189,95 +192,20 @@ constexpr std::uint32_t kStateLogon = 6;
 constexpr std::uint32_t kStateVideo = 10;
 constexpr std::uint32_t kStateLobby = 7;
 
-// Offsets of the controls (constructors: CMainMenu 0x474010, CLogonDialog
-// 0x438d70, CMessageBox 0x4927e0).
-constexpr std::uint32_t kMainMenuInternetButton = 0x4d4;
-constexpr std::uint32_t kLogonNameEdit = 0x1bc;
-constexpr std::uint32_t kLogonPasswordEdit = 0x24c;
-constexpr std::uint32_t kLogonButton = 0x370;
-constexpr std::uint32_t kMessageBoxSecondButton = 0xcc;  // pointer; command 2
-constexpr std::uint32_t kMessageBoxFirstButton = 0xc8;   // pointer; OK / yes (command 1)
-constexpr std::uint32_t kMessageBoxText = 0xc4;          // CStaticText* (the shown text)
-constexpr std::uint32_t kStaticTextString = 0x28;        // its std::string
 
-// The lobby dialog (CLobbyDialog constructor 0x43e800, lobby_dialog_construct.cpp) and
-// its handlers.
-constexpr std::uint32_t kLobbyZonesButton = 0x1044;      // CButton: zone button for state 2
-constexpr std::uint32_t kLobbyRooms = 0x5d8c;            // WCValOrderedVector<CGroup>: the zones
-constexpr std::uint32_t kLobbyChannels = 0x5da8;         // WCValOrderedVector<CGroup>: the zone's channels
-constexpr std::uint32_t kLobbyGames = 0x5dc4;            // WCValOrderedVector<CGroup>: the channel's games
-constexpr std::uint32_t kLobbyPlayers = 0x5dfc;          // WCValOrderedVector<CPlayer>: the channel's members
-constexpr std::uint32_t kLobbyChatEdit = 0x2a5c;         // CEditControl
-constexpr std::uint32_t kLobbySharedData = 0xc8;         // CMenuSharedData*
-constexpr std::uint32_t kSharedLobbyManager = 0x164;     // CLobbyManager*
-constexpr std::uint32_t kManagerState = 0xc;             // 1..6
-S3RE_CODE_CONSTANT std::uintptr_t kOnRoomListCell = S3RE_CODE(0x00442a30, CLobbyDialog_OnRoomListCell);   // CLobbyDialog::OnRoomListCell(element, index)
-S3RE_CODE_CONSTANT std::uintptr_t kOnJoinGame = S3RE_CODE(0x004435f0, CLobbyDialog_OnJoinGame);       // CLobbyDialog::OnJoinGame(unused, index)
-S3RE_CODE_CONSTANT std::uintptr_t kJoinGroupAt = S3RE_CODE(0x00442c90, CLobbyDialog_JoinGroupAt);      // CLobbyDialog_JoinGroupAt(unused, index)
-S3RE_CODE_CONSTANT std::uintptr_t kOnSendChat = S3RE_CODE(0x00443de0, CLobbyDialog_OnSendChat);       // CLobbyDialog::OnSendChat(unused)
-S3RE_CODE_CONSTANT std::uintptr_t kOnNewGame = S3RE_CODE(0x00443340, CLobbyDialog_ShowLobbyMessage);        // CLobbyDialog::OnNewGame(unused): PostCommand(12) unless busy
+// CLobbyManager::state in a channel.
 constexpr std::uint32_t kManagerStateChat = 3;
 
 // Frames to wait on a screen before clicking (the menus are up and idle).
 constexpr int kSettleFrames = 20;
 
-// --lobby-logon-plan: the logon dialog's other buttons and edits, the
-// logon status dialog and the create-player dialog.
-constexpr std::uint32_t kLogonCreateButton = 0x2dc;  // LogOn with the create-player dialog first
-constexpr std::uint32_t kLogonCancelButton = 0x404;  // CLogonDialog::OnCancel
-constexpr std::uint32_t kStatusCancelButton = 0x158;  // CLogonStatusDialog's Cancel
-constexpr std::uint32_t kCreateNameEdit = 0xc8;       // CCreatePlayerDialog's edits
-constexpr std::uint32_t kCreatePasswordEdit = 0x158;
-constexpr std::uint32_t kCreateRepeatEdit = 0x1e8;
-constexpr std::uint32_t kCreateOkButton = 0x344;
-S3RE_CODE_CONSTANT std::uintptr_t kEditOnChar = S3RE_CODE(0x00419280, CEditControl_OnChar);    // CEditControl::OnChar (this = the edit + 0x70)
-constexpr std::uint32_t kEditCharThis = 0x70;
-constexpr std::uint32_t kCharMessageType = 3;
 constexpr unsigned char kRejectedChar = 0xe4;         // a non-ASCII letter: the logon edits refuse it
 constexpr DWORD kStatusCancelMillis = 3000;
-
-#pragma pack(push, 1)
-struct CharMessage {  // as lobby_script.cpp: the type, +4 the key byte, +6 the character
-    std::uint32_t type;
-    std::uint8_t key;
-    std::uint8_t pad05;
-    std::uint32_t character;
-    std::uint8_t rest[10];
-};
-#pragma pack(pop)
-static_assert(sizeof(CharMessage) == 0x14);
-using OnCharFn = std::uint32_t(__fastcall*)(std::uintptr_t self, void* edx, CharMessage message);
 
 std::string EnvironmentText(const char* name) {
     char value[256] = {};
     const DWORD length = GetEnvironmentVariableA(name, value, sizeof(value));
     return (length > 0 && length < sizeof(value)) ? std::string(value, length) : std::string();
-}
-
-std::uint32_t Word(const void* p) {
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
-}
-
-// A game string holding `text` (the game's _Tidy and assign).
-void MakeString(String* s, const char* text) {
-    *s = String{};
-    msvc6::Original_String_Tidy(s, nullptr, 0);
-    msvc6::Original_String_AssignChars(s, nullptr, text, static_cast<std::uint32_t>(std::strlen(text)));
-}
-
-void FreeString(String* s) {
-    msvc6::Original_String_Tidy(s, nullptr, 1);
-}
-
-void Click(std::uintptr_t button) {
-    reinterpret_cast<Thiscall0>(kButtonClick)(button, nullptr);
-}
-
-void SetEditText(std::uintptr_t edit, const std::string& text) {
-    String s;
-    MakeString(&s, text.c_str());
-    reinterpret_cast<Thiscall1>(kEditSetText)(edit, nullptr, Word(&s));
-    FreeString(&s);
 }
 
 // --- --lobby-server --------------------------------------------------------
@@ -287,13 +215,9 @@ void __fastcall GameConfig_ReadSettingsWithTooling(game::GameConfig* self, void*
 }  // namespace
 
 void ReplaceIndexServers(watcom::VectorBase* servers, const char* server) {
-    const auto vector = reinterpret_cast<std::uintptr_t>(servers);
-    reinterpret_cast<Thiscall1>(kVectorResize)(vector, nullptr, 0);
+    reinterpret_cast<ResizeFn>(kVectorResize)(servers, nullptr, 0);
     servers->length = 0;
-    String text;
-    MakeString(&text, server);
-    reinterpret_cast<Thiscall2>(kVectorInsertAt)(vector, nullptr, servers->length, Word(&text));
-    FreeString(&text);
+    reinterpret_cast<InsertAtFn>(kVectorInsertAt)(servers, nullptr, servers->length, GameText(server).get());
 }
 
 namespace {
@@ -344,32 +268,24 @@ struct LogonState {
 
 LogonState g_logon;  // only touched by the menu thread
 
-std::uint32_t At(std::uintptr_t address) {
-    return *reinterpret_cast<const std::uint32_t*>(address);
-}
-
-std::uint32_t VectorLength(std::uintptr_t vector) {
-    return reinterpret_cast<const watcom::VectorBase*>(vector)->length;
-}
-
 // --lobby-chat: steps 3..6 (header comment), on the lobby dialog.
 void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) {
     if (thread->menuState != kStateLobby || !idle) {
         s.frames = 0;
         return;
     }
-    const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
     if (const std::string screen = ClassNameOf(thread->current_screen); screen != "CLobbyDialog") {
         S3RE_LOG("lobby-chat: the screen in menu state %u is not the lobby dialog (%s); stopped",
                  thread->menuState, screen.c_str());
         s.step = Step::Done;
         return;
     }
-    const std::uintptr_t manager = At(At(dialog + kLobbySharedData) + kSharedLobbyManager);
-    const std::uint32_t rooms = VectorLength(dialog + kLobbyRooms);
-    const std::uint32_t channels = VectorLength(dialog + kLobbyChannels);
-    const std::uint32_t players = VectorLength(dialog + kLobbyPlayers);
-    const std::uint32_t managerState = At(manager + kManagerState);
+    auto* const dialog = static_cast<game::CLobbyDialog*>(thread->current_screen);
+    const std::uint32_t rooms = dialog->zones.Plain()->length;
+    const std::uint32_t channels = dialog->channels.Plain()->length;
+    const std::uint32_t games = dialog->games.Plain()->length;
+    const std::uint32_t players = dialog->players.Plain()->length;
+    const std::uint32_t managerState = dialog->shared->lobby_manager->state;
     bool ready = false;
     switch (s.step) {
     case Step::LobbyZones: ready = true; break;
@@ -377,7 +293,7 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
     case Step::LobbyChannel: ready = channels > 0; break;
     case Step::LobbyChat: ready = managerState == kManagerStateChat && players >= 2; break;
     case Step::LobbyNewGame: ready = managerState == kManagerStateChat; break;
-    case Step::LobbyJoinGame: ready = managerState == kManagerStateChat && VectorLength(dialog + kLobbyGames) > 0; break;
+    case Step::LobbyJoinGame: ready = managerState == kManagerStateChat && games > 0; break;
     default: return;
     }
     if (!ready || ++s.frames < kSettleFrames) {
@@ -388,17 +304,17 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
     case Step::LobbyZones:
         S3RE_LOG("lobby-chat: lobby (manager state %u): clicking the zones button", managerState);
         s.step = Step::LobbyZone;
-        Click(dialog + kLobbyZonesButton);
+        Click(&dialog->zone_buttons[1]);
         break;
     case Step::LobbyZone:
         S3RE_LOG("lobby-chat: %u zone(s) shown; choosing the first", rooms);
         s.step = Step::LobbyChannel;
-        reinterpret_cast<Thiscall2>(kOnRoomListCell)(dialog, nullptr, 0, 0);
+        dialog->OnRoomListCell(0, 0);
         break;
     case Step::LobbyChannel:
         S3RE_LOG("lobby-chat: %u channel(s) shown; joining the first", channels);
         s.step = Step::LobbyChat;
-        reinterpret_cast<Thiscall2>(kJoinGroupAt)(dialog, nullptr, 0, 0);
+        dialog->JoinGroupAt(0, 0);
         break;
     case Step::LobbyChat:
         s.step = LobbyScriptGiven() ? Step::LobbyScript
@@ -410,8 +326,8 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
             break;
         }
         S3RE_LOG("lobby-chat: in the channel with %u member(s); sending '%s'", players, s.chat.c_str());
-        SetEditText(dialog + kLobbyChatEdit, s.chat);
-        reinterpret_cast<Thiscall1>(kOnSendChat)(dialog, nullptr, 0);
+        SetEditText(&dialog->chat_edit, s.chat);
+        dialog->OnSendChat(nullptr);
         S3RE_LOG("lobby-chat: sent");
         break;
     case Step::LobbyNewGame:
@@ -419,13 +335,13 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
         // host's tooling (lan_start.cpp, role "lobbyhost").
         S3RE_LOG("lobby-host: in the channel (manager state %u): clicking New Game", managerState);
         s.step = Step::Done;
-        reinterpret_cast<Thiscall1>(kOnNewGame)(dialog, nullptr, 0);
+        dialog->ShowLobbyMessage(0);  // (posts the command that opens the game setup)
         S3RE_LOG("lobby-host: the New Game click returned (menu state %u)", thread->menuState);
         break;
     case Step::LobbyJoinGame:
-        S3RE_LOG("lobby-join: %u game(s) in the channel; joining the first", VectorLength(dialog + kLobbyGames));
+        S3RE_LOG("lobby-join: %u game(s) in the channel; joining the first", games);
         s.step = Step::Done;
-        reinterpret_cast<Thiscall2>(kOnJoinGame)(dialog, nullptr, 0, 0);
+        dialog->OnJoinGame(0, 0);
         S3RE_LOG("lobby-join: the join returned (menu state %u)", thread->menuState);
         break;
     default:
@@ -433,16 +349,9 @@ void DriveLobbyChat(LogonState& s, game::menus::CDrawThread* thread, bool idle) 
     }
 }
 
-std::string MessageBoxText(std::uintptr_t box) {
-    const std::uint32_t control = At(box + kMessageBoxText);
-    if (control == 0) {
-        return {};
-    }
-    const auto* text = reinterpret_cast<const String*>(static_cast<std::uintptr_t>(control) + kStaticTextString);
-    if (text->ptr == nullptr) {
-        return {};
-    }
-    std::string out(text->ptr, text->len);
+// A message box's text on one line.
+std::string BoxText(const game::CMessageBox* box) {
+    std::string out = MessageBoxText(box);
     for (char& c : out) {
         if (c == '\n' || c == '\r') {
             c = ' ';
@@ -470,13 +379,13 @@ void DrivePatchDownload(LogonState& s, game::menus::CDrawThread* thread, bool me
         return;
     }
     s.frames = 0;
-    const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
-    const std::uint32_t first = At(box + kMessageBoxFirstButton);
-    const std::uint32_t second = At(box + kMessageBoxSecondButton);
+    const game::CMessageBox* const box = thread->message_box;
+    game::CButton* const first = box->ok_button;
+    game::CButton* const second = box->cancel_button;
     ++s.boxes;
     S3RE_LOG("lobby-patch: message box %d in menu state %u (%s): '%s'; clicking its first button", s.boxes,
-             thread->menuState, second != 0 ? "two buttons" : "one button", MessageBoxText(box).c_str());
-    if (first != 0) {
+             thread->menuState, second != nullptr ? "two buttons" : "one button", BoxText(box).c_str());
+    if (first != nullptr) {
         Click(first);
     }
 }
@@ -499,7 +408,7 @@ std::vector<std::string> SplitList(const std::string& text) {
 }
 
 // The create-player dialog's next OK click (stages 0..3; see the header).
-void CreatePlayerStage(LogonState& s, std::uintptr_t created) {
+void CreatePlayerStage(LogonState& s, game::CCreatePlayerDialog* created) {
     const int stage = s.createStage++;
     switch (stage) {
     case 0:
@@ -507,19 +416,19 @@ void CreatePlayerStage(LogonState& s, std::uintptr_t created) {
         break;
     case 1:
         S3RE_LOG("lobby-plan: create: OK with the name only");
-        SetEditText(created + kCreateNameEdit, s.name);
+        SetEditText(&created->name_edit, s.name);
         break;
     case 2:
         S3RE_LOG("lobby-plan: create: OK with a repetition that differs");
-        SetEditText(created + kCreatePasswordEdit, s.password.empty() ? "secret" : s.password);
-        SetEditText(created + kCreateRepeatEdit, "different");
+        SetEditText(&created->password_edit, s.password.empty() ? "secret" : s.password);
+        SetEditText(&created->repeat_edit, "different");
         break;
     default:
         S3RE_LOG("lobby-plan: create: OK with the password repeated");
-        SetEditText(created + kCreateRepeatEdit, s.password.empty() ? "secret" : s.password);
+        SetEditText(&created->repeat_edit, s.password.empty() ? "secret" : s.password);
         break;
     }
-    Click(created + kCreateOkButton);
+    Click(&created->ok_button);
     S3RE_LOG("lobby-plan: create: the OK click returned");
 }
 
@@ -531,32 +440,30 @@ void DrivePlanAction(LogonState& s, game::menus::CDrawThread* thread, bool messa
             return;
         }
         s.planFrames = 0;
-        const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
-        const std::uint32_t first = At(box + kMessageBoxFirstButton);
-        const std::uint32_t second = At(box + kMessageBoxSecondButton);
+        const game::CMessageBox* const box = thread->message_box;
+        game::CButton* const first = box->ok_button;
+        game::CButton* const second = box->cancel_button;
         // A question is answered with its second button, as the logon
         // does (lobby-logon), a report confirmed.
         S3RE_LOG("lobby-plan: %s: message box in menu state %u (%s): '%s'; clicking its %s button", s.action.c_str(),
-                 thread->menuState, second != 0 ? "two buttons" : "one button", MessageBoxText(box).c_str(),
-                 second != 0 ? "second" : "first");
-        Click(second != 0 ? second : first);
+                 thread->menuState, second != nullptr ? "two buttons" : "one button", BoxText(box).c_str(),
+                 second != nullptr ? "second" : "first");
+        Click(second != nullptr ? second : first);
         return;
     }
     if (s.action == "status-cancel" && !s.statusCancelled) {
-        const auto status = reinterpret_cast<std::uintptr_t>(
-            ModalDialog<game::CLogonStatusDialog>(thread->current_screen, "CLogonStatusDialog"));
-        if (status != 0 && GetTickCount() - s.actionStart >= kStatusCancelMillis) {
+        auto* const status = ModalDialog<game::CLogonStatusDialog>(thread->current_screen, "CLogonStatusDialog");
+        if (status != nullptr && GetTickCount() - s.actionStart >= kStatusCancelMillis) {
             s.statusCancelled = true;
             S3RE_LOG("lobby-plan: status-cancel: clicking the logon status dialog's Cancel");
-            Click(status + kStatusCancelButton);
+            Click(&status->cancel_button);
             S3RE_LOG("lobby-plan: status-cancel: the Cancel click returned");
         }
         return;
     }
     if (s.action == "create" && s.createStage < 4) {
-        const auto created = reinterpret_cast<std::uintptr_t>(
-            ModalDialog<game::CCreatePlayerDialog>(thread->current_screen, "CCreatePlayerDialog"));
-        if (created == 0 || thread->modal_depth == 0) {
+        auto* const created = ModalDialog<game::CCreatePlayerDialog>(thread->current_screen, "CCreatePlayerDialog");
+        if (created == nullptr || thread->modal_depth == 0) {
             s.planFrames = 0;
             return;
         }
@@ -574,7 +481,7 @@ bool StartPlanStep(LogonState& s, game::menus::CDrawThread* thread) {
     if (s.planNext >= s.plan.size()) {
         return false;
     }
-    const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
+    auto* const dialog = static_cast<game::CLogonDialog*>(thread->current_screen);
     const std::string step = s.plan[s.planNext++];
     s.action = step;
     s.actionStart = GetTickCount();
@@ -583,27 +490,22 @@ bool StartPlanStep(LogonState& s, game::menus::CDrawThread* thread) {
     s.planFrames = 0;
     S3RE_LOG("lobby-plan: step %u: %s", static_cast<unsigned>(s.planNext), step.c_str());
     if (step == "reject-char") {
-        CharMessage message{};
-        message.type = kCharMessageType;
-        message.key = kRejectedChar;
-        message.character = kRejectedChar;
-        const std::uint32_t handled =
-            reinterpret_cast<OnCharFn>(kEditOnChar)(dialog + kLogonNameEdit + kEditCharThis, nullptr, message);
-        S3RE_LOG("lobby-plan: reject-char: OnChar returned %u", handled & 0xff);
+        const bool handled = TypeInto(&dialog->name_edit, kRejectedChar);
+        S3RE_LOG("lobby-plan: reject-char: OnChar returned %u", handled ? 1u : 0u);
     } else if (step == "cancel") {
-        Click(dialog + kLogonCancelButton);
+        Click(&dialog->cancel_button);
         S3RE_LOG("lobby-plan: cancel: the click returned (menu state %u)", thread->menuState);
     } else if (step == "status-cancel" || step == "error") {
-        SetEditText(dialog + kLogonNameEdit, s.name);
-        SetEditText(dialog + kLogonPasswordEdit, s.password);
-        Click(dialog + kLogonButton);
+        SetEditText(&dialog->name_edit, s.name);
+        SetEditText(&dialog->password_edit, s.password);
+        Click(&dialog->button370);
         S3RE_LOG("lobby-plan: %s: the log-on click returned (menu state %u)", step.c_str(), thread->menuState);
     } else if (step == "create") {
         // The logon the create-player dialog leads to is the run's own.
         s.step = s.patch ? Step::Patch
                  : s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done
                                                                                  : Step::LobbyZones;
-        Click(dialog + kLogonCreateButton);
+        Click(&dialog->log_on_button);
         S3RE_LOG("lobby-plan: create: the click returned (menu state %u, %d OK clicks)", thread->menuState,
                  s.createStage);
     } else {
@@ -646,7 +548,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
     if (thread->menuState == kStateVideo) {
         if (++s.frames == kSettleFrames) {
             S3RE_LOG("lobby-logon: skipping the video (as a key press does)");
-            reinterpret_cast<Thiscall0>(kVideoFinished)(reinterpret_cast<std::uintptr_t>(thread), nullptr);
+            thread->OnVideoFinished();
         }
         return;
     }
@@ -677,12 +579,12 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         if (messageBox && s.planNext > 0) {
             // A plan step's report, shown over the main menu: confirmed.
             if (++s.frames >= kSettleFrames) {
-                const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
+                const game::CMessageBox* const box = thread->message_box;
                 S3RE_LOG("lobby-plan: message box in the main menu: '%s'; clicking its first button",
-                         MessageBoxText(box).c_str());
+                         BoxText(box).c_str());
                 s.frames = 0;
-                const std::uint32_t first = At(box + kMessageBoxFirstButton);
-                Click(first != 0 ? first : At(box + kMessageBoxSecondButton));
+                game::CButton* const first = box->ok_button;
+                Click(first != nullptr ? first : box->cancel_button);
             }
             return;
         }
@@ -697,7 +599,7 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         S3RE_LOG("lobby-logon: main menu: clicking Internet");
         s.step = Step::LogonDialog;
         s.frames = 0;
-        Click(reinterpret_cast<std::uintptr_t>(thread->current_screen) + kMainMenuInternetButton);
+        Click(&static_cast<game::CMainMenu*>(thread->current_screen)->internet_button);
         return;
     }
 
@@ -720,20 +622,18 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
         return;
     }
     if (messageBox) {
-        const std::uint32_t second =
-            *reinterpret_cast<const std::uint32_t*>(reinterpret_cast<std::uintptr_t>(thread->message_box) + kMessageBoxSecondButton);
-        if (second != 0) {
+        if (game::CButton* const second = thread->message_box->cancel_button; second != nullptr) {
             S3RE_LOG("lobby-logon: logon dialog: a question (first logon?): answering with its "
                      "second button");
             s.frames = 0;
             Click(second);
         } else if (s.planNext > 0 && ++s.frames >= kSettleFrames) {
             // A box a plan step left (shown after its call returned).
-            const std::uintptr_t box = reinterpret_cast<std::uintptr_t>(thread->message_box);
+            const game::CMessageBox* const box = thread->message_box;
             S3RE_LOG("lobby-plan: message box in menu state %u (one button): '%s'; clicking it", thread->menuState,
-                     MessageBoxText(box).c_str());
+                     BoxText(box).c_str());
             s.frames = 0;
-            Click(At(box + kMessageBoxFirstButton));
+            Click(box->ok_button);
         }
         return;
     }
@@ -753,10 +653,10 @@ void DriveLobbyLogon(game::menus::CDrawThread* thread) {
              : s.chat.empty() && !s.host && !s.join && !LobbyScriptGiven() ? Step::Done
                                                                              : Step::LobbyZones;
     s.frames = 0;
-    const std::uintptr_t dialog = reinterpret_cast<std::uintptr_t>(thread->current_screen);
-    SetEditText(dialog + kLogonNameEdit, s.name);
-    SetEditText(dialog + kLogonPasswordEdit, s.password);
-    Click(dialog + kLogonButton);  // runs the logon status dialog modally
+    auto* const dialog = static_cast<game::CLogonDialog*>(thread->current_screen);
+    SetEditText(&dialog->name_edit, s.name);
+    SetEditText(&dialog->password_edit, s.password);
+    Click(&dialog->button370);  // runs the logon status dialog modally
     S3RE_LOG("lobby-logon: the log-on click returned (menu state %u)", thread->menuState);
 }
 
@@ -790,14 +690,11 @@ std::string EntryText(const watcom::VectorBase& v, std::uint32_t i) {
 
 S3RE_TEST(LobbyTooling_ReplaceIndexServers) {
     watcom::VectorBase servers{};
-    const auto vector = reinterpret_cast<std::uintptr_t>(&servers);
-    reinterpret_cast<Thiscall2>(kStringVectorConstruct)(vector, nullptr, 10, 5);
+    using ConstructFn = void*(__fastcall*)(watcom::VectorBase*, void*, std::uint32_t capacity, std::uint32_t grow);
+    reinterpret_cast<ConstructFn>(kStringVectorConstruct)(&servers, nullptr, 10, 5);
     servers.vtable = game::vtables::kWCValOrderedVector_String;
     for (const char* text : {"siedler3svr.bluebyte.de:3344", "10.0.0.1:1", "x:2"}) {
-        String s;
-        MakeString(&s, text);
-        reinterpret_cast<Thiscall2>(kVectorInsertAt)(vector, nullptr, servers.length, Word(&s));
-        FreeString(&s);
+        reinterpret_cast<InsertAtFn>(kVectorInsertAt)(&servers, nullptr, servers.length, GameText(text).get());
     }
     S3RE_EXPECT_EQ(servers.length, 3u);
     ReplaceIndexServers(&servers, "127.0.0.1:3344");
@@ -813,7 +710,8 @@ S3RE_TEST(LobbyTooling_ReplaceIndexServers) {
         S3RE_EXPECT(EntryText(servers, 0) == "lobby.example:4000");
     }
     servers.vtable = game::vtables::kWCVectorBase_String;
-    reinterpret_cast<Thiscall0>(kStringVectorDestruct)(vector, nullptr);
+    using DestructFn = void(__fastcall*)(watcom::VectorBase*, void*);
+    reinterpret_cast<DestructFn>(kStringVectorDestruct)(&servers, nullptr);
 }
 
 }  // namespace s3re::tooling
