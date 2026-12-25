@@ -181,6 +181,8 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   ends, the whole game, menus, intro and pictures. Five places found and fixed (`StrNCount`, `CreatePile`,
   `ClearBuildingFootprint` twice, settler group -1: `SettlersInGroup`), none of which changed a result (`docs/portable_plan.md`, step 4).
 - Argument lists of `Crt_Output` / `Crt_Input` no longer assume a pointer (`msvc6/argument_list.h`).
+- The same check over multiplayer games (LAN, lobby, three players, computers, the host leaving): one more
+  place (a null entry of a pointer list), fixed.
 
 ### 2026-12-25 (98): the films
 

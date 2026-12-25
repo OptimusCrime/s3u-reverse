@@ -2,7 +2,7 @@
 build/x86/bin/<config>; `--build x86-direct/Release` is
 build/x86-direct/bin/Release (the direct-call build of standalone stage 3,
 game/call.h; CMake preset x86-direct); `--build x64/Release` is the 64-bit
-one (docs/64bit_plan.md)."""
+one (docs/64bit_plan.md), `--build x64-clang-undefined/` one of tools/build_clang.py's."""
 
 import os
 import shutil
@@ -19,7 +19,7 @@ def bin_dir(build):
 
 def _folder(build):
     preset, _, config = build.rpartition("/")
-    return os.path.join(ROOT, "build", preset or "x86", "bin", config)
+    return os.path.normpath(os.path.join(ROOT, "build", preset or "x86", "bin", config))
 
 
 def original_bin_dir(build):
@@ -28,7 +28,7 @@ def original_bin_dir(build):
     the same configuration there."""
     preset, _, config = build.rpartition("/")
     own_only = preset.startswith(("x86-direct", "x64"))
-    return os.path.join(ROOT, "build", "x86" if own_only else preset or "x86", "bin", config)
+    return os.path.join(ROOT, "build", "x86" if own_only else preset or "x86", "bin", config or "Release")
 
 
 def _provide_launcher(build, folder):

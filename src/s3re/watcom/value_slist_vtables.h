@@ -175,8 +175,8 @@ inline void StoreOriginalVtable(WCPtrSList<game::framework::CPalette>* self) {
 // Threads are the same when their ids are (defined in
 // game/framework/thread_layout.h).
 template <>
-bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread& a,
-                                                      game::framework::CGameThread& b);
+bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread* a,
+                                                      game::framework::CGameThread* b);
 
 static_assert(sizeof(void*) != 4 || (sizeof(WCPtrSList<game::framework::CWin32Waitable>) == 0x18 && sizeof(WCStack<bool>) == 0x18));
 

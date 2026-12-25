@@ -518,9 +518,9 @@ inline void StoreOriginalVtable(game::framework::CGameThreadBag* self) {
     S3RE_ORIGINAL_VTABLE(list, kGameThreadPtrSList);
 }
 template <>
-inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread& a,
-                                                             game::framework::CGameThread& b) {
-    return a.Equal(&b) != 0;  // Win32::CThread::operator== 0x60ec00
+inline bool ListedObject<game::framework::CGameThread>::Same(game::framework::CGameThread* a,
+                                                             game::framework::CGameThread* b) {
+    return a->Equal(b) != 0;  // Win32::CThread::operator== 0x60ec00
 }
 }  // namespace s3re::watcom
 

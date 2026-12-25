@@ -39,7 +39,7 @@ struct ValueLink : SLinkBase {
 // one has a specialization next to it (CGameThread, thread_layout.h).
 template <typename T>
 struct ListedObject {
-    static bool Same(T& a, T& b) { return std::addressof(a) == std::addressof(b); }
+    static bool Same(T* a, T* b) { return a == b; }  // (an entry may be null)
 };
 
 // T: the element. (Watcom's parameter is the link class, WCNIsvSLink<T>.)
@@ -99,7 +99,7 @@ struct WCPtrSList : WCPtrListBase<T> {
     ~WCPtrSList() noexcept(false) override { StoreOriginalVtable(this); }
     // slot 2: 0x4628d0, 0x5b7930 (CGameThread: CThread::operator== 0x60ec00)
     std::uint32_t Equivalent(T* const* a, T* const* b) override {
-        return ListedObject<T>::Same(**a, **b) ? 1 : 0;
+        return ListedObject<T>::Same(*a, *b) ? 1 : 0;
     }
 };
 

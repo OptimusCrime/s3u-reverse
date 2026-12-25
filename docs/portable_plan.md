@@ -113,12 +113,21 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
    --check undefined|address|alignment` builds the portable program with clang's checks, `tools/simulate.py
    --program build/portable-undefined/bin/s3re.exe` (also with `--window`) runs it and prints what they
    find; the picture checks run it with `check_screens.py --portable`. Result for all cached traces up to their ends (the recorded game: 138,402 ticks), the whole
-   game with window, the menus, a savegame, the intro and the in-game pictures: five places, all fixed
+   game with window, the menus, a savegame, the intro and the in-game pictures: six places, all fixed
    (three indexes past an array whose address was right or not used, one byte read behind a text, the
-   settler group number -1, "no selection", which reads the word before the table: `SettlersInGroup`).
+   settler group number -1, "no selection", which reads the word before the table: `SettlersInGroup`, a
+   null entry of a pointer list compared as an object).
    Misaligned access: plain loads and stores only (packed records, file data), which ARM64 allows; no
    lock or atomic operation among them.
-   **Not looked at:** the order in which threads see each other's writes, which is weaker on ARM.
+   Multiplayer needs the ordinary program (the portable one has no serial number to pass the game's
+   question): `--check undefined` without `--portable`, then `tools/check_multiplayer.py --build
+   x64-clang-undefined/`.
+   **Threads (read, not measured):** ARM shows other threads' writes in a looser order than Intel. The
+   game's hand-overs are safe there: the draw data goes through one atomic exchange
+   (`draw_data_slot.h`), messages through a queue with a lock, the threads' quit, stop and activation
+   requests are read and written under a lock. Single values read without one (game speed, tick
+   counter for the display) can only be a moment old. clang's thread check, which would measure it,
+   doesn't exist for Windows: run it on the first other system.
 5. **Another system:** its file in `src/platform` (window, sound, fonts; `sockets.cpp` has an
    untried part for it), CMake without Windows' options. On the Windows machine
    this takes WSL (Linux) or a toolchain with that ABI (llvm-mingw), neither is installed; macOS
