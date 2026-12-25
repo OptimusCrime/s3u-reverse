@@ -30,8 +30,8 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
   Windows in it is what Microsoft's C and C++ library use. `src/portable/*.cpp` are the functions of our
   `windows.h`: files, events, threads and timers with the C++ library, texts in code page 1252,
   the registry as a text file (`s3re_settings.txt`), windows and messages, GDI texts, the mouse of
-  DirectInput; the crash report is left out. What has no replacement (`windows_not_provided.cpp`)
-  ends the program with the function's name, so nothing is skipped unseen. It reads the user's S3.EXE as data itself (checksum
+  DirectInput; the crash report is left out. The functions of
+  `src/s3re/system` are answered by `src/portable/system/` under their own names (`docs/windows_free_plan.md`, level 3). It reads the user's S3.EXE as data itself (checksum
   checked); no launcher, no data file. An exception nobody takes is written to `s3re.log` with the game's
   own error text; `S3RE_PORTABLE_TRACE=1` adds files, waits, settings and the game's debug texts.
 - **The simulation runs alone**, without window, threads, drawing or sound
@@ -85,7 +85,7 @@ of `docs/progress.html`). The parts of the system layer and their state are edit
      random texts, fonts and formats, every pixel; 9 of 12,000 differ (words wider than their
      rectangle). The letters' shapes come from this computer's fonts, so another system without these
      fonts will look different in the texts, and only there;
-   - `direct_input.cpp` (mouse), `libraries.cpp` (DirectX looked up by name), DirectDraw
+   - `direct_input.cpp` (mouse), `system/libraries.cpp` (DirectX looked up by name), DirectDraw
      (`host/display.cpp`) with its way to the screen in `display_screen.cpp`; DirectSound is
      `host/sound_mixer.cpp`; the CD music `host/cd_audio.cpp` with `cd_audio_tracks.cpp`;
      DirectPlay is `host/direct_play.cpp`, the same as on Windows.

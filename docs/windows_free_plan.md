@@ -100,6 +100,13 @@ compares the two.
 | B | `drawing`, `windowing`, the mouse and scripts | `windows_drawing.cpp`, `windows_window.cpp`, `direct_input.cpp`, `input_inject.cpp` |
 | C | `registry`, `languages`, `media`; `host/`'s stand-ins for DirectX, CD music, the import table | `windows_registry.cpp`, `windows_text.cpp`, `src/host/cd_audio.*`, `host/direct_play.cpp`, `host/display.cpp`, `host/game_imports.cpp` |
 
+**Part A is done (2026-12-25):** `system/{threads,clock,files,memory,program,environment,c_library}.cpp`, `libraries.cpp`
+(the other half of `program.h`: DirectX by name, S3.EXE as the game's own module), `text_format.cpp`, and the shared
+headers `objects.h`, `texts.h`, `times.h`, `numbers.h` (error numbers), `start.h` (what `main` tells them). Which imports
+the portable program answers itself: `ANSWERED_THERE` in `tools/game_variables.py`. Shims, to go with their users:
+`windows_shims.h`, `portable/objects.h`, `mouse_library.cpp`, `system/wait_for_input.cpp`, and `NewComponent`'s way
+through the import table. `tools/windows_names.txt` keeps the Windows names our headers no longer declare, for the check.
+
 Rules: behaviour stays exactly as it is (these files were compared with Windows, `docs/portable_plan.md`); the error
 numbers of `LastSystemError` stay, because the game reads and logs them. Shared pieces are in
 `src/portable/system/objects.h` (objects behind handles) and `texts.h`. The check programs of `src/platform/*_check*` compare our
