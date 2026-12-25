@@ -38,6 +38,7 @@
 #include "msvc6/virtual_base.h"
 #include "game/logic/event_queue_overflow.h"
 #include "test/difftest.h"
+#include "test/same_stack.h"
 
 #include <cstdint>
 #include <cstring>
@@ -260,8 +261,10 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
     const std::uint32_t resultOffset = rng.Below(9);
     const Functions originals{Original_CEventQueueOverflow_Construct, test::AnyFunction(Original_CEventQueueOverflow_Destroy),
                               Original_CEventQueueOverflow_Describe};
-    const Run a = RunOnce(originals, op, initial, spec, mostDerived, resultOffset);
-    const Run b = RunOnce(ours, op, initial, spec, mostDerived, resultOffset);
+    // (Describe's allocator bytes come from the address of the result, a local of RunOnce.)
+    const auto [a, b] = test::RunBothOnSameStack(originals, ours, [&](const Functions& f) {
+        return RunOnce(f, op, initial, spec, mostDerived, resultOffset);
+    });
     bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
     same &= S3RE_EXPECT_MEM_EQ(a.bytes, b.bytes, sizeof(a.bytes));
     same &= S3RE_EXPECT(a.message == b.message);

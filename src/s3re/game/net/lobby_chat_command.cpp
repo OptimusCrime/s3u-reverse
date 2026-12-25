@@ -87,11 +87,11 @@ std::uint32_t __fastcall Lobby_CLobbyProtocol_SendProtocolMessage(
     lobby_protocol::LobbyProtocol* self, void*, s3re::game::lobby::SocketAddress* key, s3re::game::framework::CLMGeneric* message,
     std::uint32_t direct);                                             // game/net/protocol_send_message.cpp
 void __fastcall Lobby_CLMGeneric_Destroy(s3re::game::framework::CLMGeneric* self, void*);  // game/net/lobby_memory_block.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_IgnorePlayer(lobby::LobbySession* self, void* edx, const msvc6::String* name,
-                                                                const lobby::Group* group,
-                                                                std::uint32_t ignore);  // game/net/lobby_ignore_player.cpp
-std::uint32_t __fastcall LobbyClient_CLobbySession_ToggleChatLog(lobby::LobbySession* self, void* edx,
-                                                                 const lobby::Group* group);  // game/net/lobby_chat_log.cpp
+void __fastcall LobbyClient_CLobbySession_IgnorePlayer(lobby::LobbySession* self, void* edx, const msvc6::String* name,
+                                                       const lobby::Group* group,
+                                                       std::uint32_t ignore);  // game/net/lobby_ignore_player.cpp
+void __fastcall LobbyClient_CLobbySession_ToggleChatLog(lobby::LobbySession* self, void* edx,
+                                                        const lobby::Group* group);  // game/net/lobby_chat_log.cpp
 }  // namespace s3re::game
 namespace s3re::watcom {
 std::uint32_t __fastcall LobbyPlayerVector_FixIndex(::s3re::watcom::VectorBase* self, void*,

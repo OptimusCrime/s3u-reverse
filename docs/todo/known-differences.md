@@ -598,12 +598,6 @@ The round converted 8,724 calls by address to `S3RE_CALL` /
     into `*_tests.cpp`;
   - not run on the direct build without the image yet: lobby
     games, the fault and focus-loss checks (`check_scripted.py --host`).
-- **Release-only test failures:** 34 in-process tests fail in the Release
-  build (before and after the round: HostEh, PngGamma, DirectDrawDevices,
-  SurfaceCopy, lobby readers, EventQueueOverflow, ...) and pass in Debug
-  (checked for 18 of them). Find out why (uninitialized stack/heap bytes
-  compared, optimizer-dependent EAX?) or document that --test is a Debug
-  check.
 
 - **Real classes and Windows exceptions (found 2026-12-22, s5/roots).** MSVC
   6's frames destroy bases and members on every exception that unwinds

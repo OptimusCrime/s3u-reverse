@@ -40,3 +40,8 @@ LOGBOOK session entry).
   slot, the game threads' Step and OnActivate; next: their Draw, slot 13): about 330 virtual functions still return a value that possibly nobody reads. A whole slot
   must change at once (every class's version, the interface struct and all
   callers through the table), so check the slot's callers first.
+- **Zeroed stack in the other tests:** about 20 test files still call
+  `test::ZeroStackBelow()` and work the arguments out afterwards
+  (`ScenePtr`, `SceneAt`), which writes over part of the zeroed stack. They
+  pass, but an allocator byte they compare can then be a leftover: use
+  `test::CallOnZeroedStack` when a file is touched.

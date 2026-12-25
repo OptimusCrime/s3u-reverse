@@ -451,8 +451,8 @@ void Compare(test::Context& ctx, SessionConstructFn original, SessionConstructFn
             test::CalleeStubs stubs;
             InstallStubs(stubs);
             return test::scene::Run(initial.data(), options, [&] {
-                test::ZeroStackBelow();
-                return Address(f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr));
+                return Address(
+                    test::CallOnZeroedStack(f, reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr));
             }, &stubs);
         };
         const test::scene::Result a = run(original);

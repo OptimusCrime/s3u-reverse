@@ -49,6 +49,7 @@
 #include "msvc6/string.h"
 #include "system/compiler.h"
 #include "test/difftest.h"
+#include "test/same_stack.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 
@@ -326,10 +327,11 @@ int Compare(test::Context& ctx, ReaderFn images, ReaderFn texts, int cases) {
     for (int i = 0; i < cases && failures < 3; ++i) {
         const bool imageCase = ctx.rng().Chance(1, 2);
         const std::vector<std::uint8_t> bytes = MakeBytes(ctx.rng(), imageCase);
-        const Outcome a = RunOne(imageCase ? static_cast<ReaderFn>(test::AnyFunction(Original_Lobby_CLMImageList_GetImageList))
-                                           : static_cast<ReaderFn>(test::AnyFunction(Original_Lobby_CLMTextList_GetTextList)),
-                                 bytes, imageCase);
-        const Outcome b = RunOne(imageCase ? images : texts, bytes, imageCase);
+        const ReaderFn original = imageCase ? static_cast<ReaderFn>(test::AnyFunction(Original_Lobby_CLMImageList_GetImageList))
+                                            : static_cast<ReaderFn>(test::AnyFunction(Original_Lobby_CLMTextList_GetTextList));
+        // (The texts' allocator bytes come from the address of the reader's local vector.)
+        const auto [a, b] = test::RunBothOnSameStack(original, imageCase ? images : texts,
+                                                     [&](ReaderFn f) { return RunOne(f, bytes, imageCase); });
         bool same = S3RE_EXPECT(a.sameEax && b.sameEax);
         same &= S3RE_EXPECT_MEM_EQ(&a.fields, &b.fields, sizeof(VectorBase));
         same &= S3RE_EXPECT(a.contents == b.contents);

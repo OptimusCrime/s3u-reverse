@@ -484,13 +484,14 @@ struct ToggleChatLogArgs {
 void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args);
 
 #if S3RE_64BIT()
-std::uint32_t __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* self, void*, const lobby::Group* group) {
+void __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* self, void*, const lobby::Group* group) {
     RunInFrame<kToggleFrameBelow>(&ToggleChatLogBody, self, ToggleChatLogArgs{group});
-    return 0;  // (left over in the original, no caller reads it)
 }
 #else
-__declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* /*self*/, void* /*edx*/,
-                                                                                 const lobby::Group* /*group*/)
+// (No result: EAX is what the frame's end leaves, and after the one call,
+// 0x5c6b4f, RunChatCommand goes on to its destructors at 0x5c85cc.)
+__declspec(naked) void __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* /*self*/, void* /*edx*/,
+                                                                        const lobby::Group* /*group*/)
     S3RE_FRAME_THUNK(ToggleChatLogBody, 0xbbc, 4)
 #endif  // S3RE_64BIT()
 
@@ -793,7 +794,6 @@ void Compare(test::Context& ctx, Fn original, Fn ours, int cases, bool toggle, c
             test::ScopedJump localtime(kLocaltime, reinterpret_cast<const void*>(&LocaltimeStub));
             test::ScopedJump asctime(kAsctime, reinterpret_cast<const void*>(&AsctimeStub));
             return test::scene::Run(initial.data(), options, [&] {
-                test::ZeroStackBelow();
                 return invoke(f);
             }, &stubs);
         };
@@ -806,12 +806,13 @@ void Compare(test::Context& ctx, Fn original, Fn ours, int cases, bool toggle, c
 }
 
 std::uint32_t InvokeAdd(AddChatMessageFn f) {
-    return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr, reinterpret_cast<s3re::game::lobby::ChatMessage*>(test::scene::SceneAt(kMessageAt)));
+    return test::CallOnZeroedStack(f, reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr, reinterpret_cast<s3re::game::lobby::ChatMessage*>(test::scene::SceneAt(kMessageAt)));
 }
 
 std::uint32_t InvokeToggle(ToggleChatLogFn f) {
-    return f(reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
-             reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgAt)));
+    test::CallOnZeroedStack(f, reinterpret_cast<LobbySession*>(test::scene::ScenePtr(0)), nullptr,
+                            reinterpret_cast<const lobby::Group*>(test::scene::ScenePtr(kGroupArgAt)));
+    return 0;  // (no result)
 }
 
 // Wrong: the whispered bit ignored (the message's +0x1c cleared first).
@@ -823,13 +824,13 @@ std::uint32_t __fastcall WrongAddChatMessage(LobbySession* self, void* edx, s3re
 }
 
 // Wrong: the backlog's first line skipped.
-std::uint32_t __fastcall WrongToggleChatLog(LobbySession* self, void* edx, const lobby::Group* group) {
+void __fastcall WrongToggleChatLog(LobbySession* self, void* edx, const lobby::Group* group) {
     auto* const backlog = BacklogOf(self);
     if (backlog->length > 1) {
         backlog->data = backlog->Bytes() + kChatBytes;
         backlog->length = backlog->length - 1;
     }
-    return LobbyClient_CLobbySession_ToggleChatLog(self, edx, group);
+    LobbyClient_CLobbySession_ToggleChatLog(self, edx, group);
 }
 
 }  // namespace

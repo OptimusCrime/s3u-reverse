@@ -25,6 +25,7 @@
 #include "hooks.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
+#include "test/same_stack.h"
 
 #include <windows.h>
 
@@ -241,10 +242,11 @@ void CompareCreate(test::Context& ctx, CreateFn candidate, int cases) {
         const std::int32_t args[7] = {rng.Range(1, 3000), rng.Range(41, 3000), static_cast<std::int32_t>(rng.Next32()),
                                       rng.Range(-50, 200), rng.Range(-50, 200), rng.Range(0, 2000), rng.Range(0, 2000)};
         const std::uint64_t seed = rng.Next64();
-        std::memcpy(&g_pixelMasks, saved, 12);
-        const CreateResult a = RunCreate(Original_CLandscapeSurface_Create, *fx, masks, seed, args);
-        std::memcpy(&g_pixelMasks, saved, 12);
-        const CreateResult b = RunCreate(candidate, *fx, masks, seed, args);
+        // (The stubs record ECX, for 0x5face0 a fixed address, relative to RunCreate's local object.)
+        const auto [a, b] = test::RunBothOnSameStack(Original_CLandscapeSurface_Create, candidate, [&](CreateFn fn) {
+            std::memcpy(&g_pixelMasks, saved, 12);
+            return RunCreate(fn, *fx, masks, seed, args);
+        });
         bool same = S3RE_EXPECT_EQ(a.eax, b.eax);
         same &= S3RE_EXPECT_MEM_EQ(a.object, b.object, sizeof(a.object));
         same &= S3RE_EXPECT(a.t94 == b.t94);

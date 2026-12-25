@@ -280,7 +280,18 @@ on 2026-11-24.
   stack contents. Three other traps found then: a stub that records more
   arguments than the call has (`kit::Stubs::DebugLog()` reads as many as
   the format names), comparing EAX of a function without a result, and a
-  record argument that overlaps an element of the vector partly.
+  record argument that overlaps an element of the vector partly. A fourth:
+  a helper called between `ZeroStackBelow` and the function leaves its
+  frame in the zeroed stack; `test::CallOnZeroedStack` works the arguments
+  out first.
+- **`call` inside an `__asm` block (2026-12-25).** The compiler sees which
+  registers the block's instructions name, not what the called function
+  changes: in a Release build it kept constants in xmm1..xmm3 across
+  `call pow` in png_gamma.cpp, and our pow (C++ code) changed them, so the
+  gamma tables were wrong (32-bit builds only; the game asks for no
+  gamma). Shipped code calls from assembly only in `__declspec(naked)`
+  functions, which are called like any other function. The emulator can't
+  see this: there the original's x87 pow runs, which leaves xmm alone.
 - **Test heap for code that allocates** (2026-12-04): use the scene kit
   (`test/scene.h`): it patches operator new / delete (0x61efb9 /
   0x61e4ef) with a bump allocator over a per-run arena, so both runs
