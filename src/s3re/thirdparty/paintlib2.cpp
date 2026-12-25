@@ -142,7 +142,6 @@ constexpr std::uint32_t kOpenExisting = 3;
 constexpr std::uint32_t kNormalSequential = 0x08000080;  // FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL
 constexpr std::uint32_t kPageReadonly = 2;
 constexpr std::uint32_t kFileMapRead = 4;
-void* const kInvalidHandle = NoFile();
 constexpr std::uint32_t kErrorPathNotFound = 3;
 constexpr std::uint32_t kErrorAccessDenied = 5;
 constexpr std::uint32_t kErrorSharingViolation = 32;
@@ -314,7 +313,7 @@ std::uint32_t CFileSource::Open(const char* path) {
     CFileSource* const source = this;
     source->file = game::g_importCreateFileA.get()(path, kGenericRead, kFileShareRead, nullptr, kOpenExisting,
                                                    kNormalSequential, nullptr);
-    if (source->file == kInvalidHandle) {
+    if (source->file == NoFile()) {
         switch (game::g_importGetLastError.get()()) {
             case kErrorPathNotFound: return kOpenPathNotFound;
             case kErrorAccessDenied:

@@ -6,8 +6,12 @@ built for Windows and compared with the original there; other systems come after
 about the game itself, `src/s3re` without `host/`, `test/` and `tooling/`.
 
 **Measured by `python tools/windows_names.py`** (`--groups`, `--imports`, `--files [folder]`;
-`--check` is part of `inventory.py check` and keeps finished folders free). Test code and the 32-bit
+`--check` is part of `inventory.py check`: only the files in its list `LEFT` may still use them).
+`python tools/windows_code.py` counts the headers and the calls (the progress page). Test code and the 32-bit
 halves (`#ifndef _WIN64`) don't count: they are compared with a Windows program.
+
+**State: level 1 (batches 1 to 5) is done.** `game/`, `watcom/`, `thirdparty/` (but the crash report) and `msvc6/`
+(but `host_crt_*.cpp`, `system_c.cpp`) name nothing of Windows. Next: level 2.
 
 ## Where it started (2026-12-25, 1168 files)
 
@@ -36,8 +40,9 @@ too, and its macros would replace them. For the same reason our own classes have
 |---|---|
 | `geometry.h` | `PixelRect`, `PixelPoint`, `PixelSize`; `IsEmpty`, `PointInside`, `Intersect` |
 | `handles.h` | `WindowHandle`, `DeviceContext`, `RegistryKeyHandle`, ...: pointers to types only declared |
-| `files.h`, `memory.h`, `clock.h`, `windowing.h`, `registry.h`, `fonts.h` | the few structures and constants of each subject |
+| `files.h`, `memory.h`, `clock.h`, `windowing.h`, `registry.h`, `fonts.h`, `version.h`, `cd_audio.h` | the few structures and constants of each subject |
 | `exceptions.h` | the record and numbers of the system's exceptions |
+| `threads.h`, `environment.h` | `PauseThread`, `RaiseSemaphore`; `LauncherOption`: what the game code called by Windows' name directly |
 | `compiler.h` | the compiler's own functions (`_ReturnAddress`, ...): the one place with `<intrin.h>` |
 
 - **Layouts are checked in one file**, `game/framework/windows_layouts.cpp`: `static_assert`s against
@@ -51,7 +56,8 @@ too, and its macros would replace them. For the same reason our own classes have
   that the rest doesn't need it.
 
 **Functions (level 2).** The same headers get functions named after what they do, and `system/*.cpp` defines
-them with one line each: `void PauseThread(std::uint32_t milliseconds) { g_importSleep.get()(milliseconds); }`.
+them with one line each: `std::uint32_t MillisecondsNow() { return g_importGetTickCount.get()(); }`. (`threads.cpp` and
+`environment.cpp` call Windows directly: those places did so before, past the import table.)
 No interface classes, no function tables: the import table is that already.
 
 | Build | what the import holds |

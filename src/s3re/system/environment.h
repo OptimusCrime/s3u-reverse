@@ -9,9 +9,9 @@ namespace s3re {
 
 // Purpose: copies an option's text; returns its length, 0 without it (or,
 // when it doesn't fit, the bytes needed).
-std::uint32_t LauncherOption(const char* name, char* text, std::uint32_t bytes);
+std::uint32_t LauncherOption(const char* name, char* text, std::uint32_t bytes) noexcept;
 
 // Purpose: whether an option is given at all.
-bool HasLauncherOption(const char* name);
+bool HasLauncherOption(const char* name) noexcept;
 
 }  // namespace s3re

@@ -4,8 +4,8 @@
 
 namespace s3re {
 
-void PauseThread(std::uint32_t milliseconds) { Sleep(milliseconds); }
+void PauseThread(std::uint32_t milliseconds) noexcept { Sleep(milliseconds); }
 
-bool RaiseSemaphore(void* semaphore) { return ReleaseSemaphore(semaphore, 1, nullptr) != 0; }
+bool RaiseSemaphore(void* semaphore) noexcept { return ReleaseSemaphore(semaphore, 1, nullptr) != 0; }
 
 }  // namespace s3re
