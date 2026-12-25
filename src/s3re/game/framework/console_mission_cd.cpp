@@ -82,7 +82,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+void __cdecl HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 // Our replacements called here (S3RE_CALL, game/call.h).

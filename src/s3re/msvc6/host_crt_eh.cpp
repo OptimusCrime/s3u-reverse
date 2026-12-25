@@ -128,6 +128,9 @@ extern "C" __declspec(naked) void HostCxxFrameHandler() {
 // Purpose: Tells whether a pointer can be read (the C runtime's check of a
 // jump buffer before longjmp trusts it).
 std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
+#ifdef S3RE_PORTABLE  // (nothing there jumps through such a buffer)
+    return pointer != nullptr ? 1 : 0;
+#else
     __try {
         static_cast<void>(*static_cast<const volatile std::uint32_t*>(pointer));
         return 1;
@@ -135,6 +138,7 @@ std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
                                                                      : EXCEPTION_CONTINUE_SEARCH) {
         return 0;
     }
+#endif
 }
 
 // ---------------------------------------------------------------------------

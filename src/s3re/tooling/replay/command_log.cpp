@@ -61,6 +61,9 @@ using recording::Command;  // .step = the slot: 0x20 messages pushed before it
 enum class Mode { Off, Record, Replay };
 
 std::atomic<void*> g_logicThread{nullptr};
+// Its queue to the network thread. (Kept apart: the thread object is freed at
+// the game's end, and queues are still pushed to after that.)
+std::atomic<const void*> g_logicQueue{nullptr};
 std::mutex g_mutex;
 Mode g_mode = Mode::Off;
 bool g_initialized = false;
@@ -382,8 +385,8 @@ std::vector<std::uint32_t> Process(const std::uint32_t* dwords, int count) {
 void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
                                          const void* data, int count, int signal) {
     const auto* const dwords = static_cast<const std::uint32_t*>(data);
-    void* const logic = g_logicThread.load(std::memory_order_acquire);
-    if (logic == nullptr || count <= 0 || self != static_cast<const game::CLogicThread*>(logic)->toNet) {
+    const void* const queue = g_logicQueue.load(std::memory_order_acquire);
+    if (queue == nullptr || count <= 0 || self != queue) {
         ForwardPush(self, edx, dwords, count, signal);
         return;
     }
@@ -407,6 +410,7 @@ void __fastcall Hooked_MessageQueue_Push(MessageQueue* self, void* edx,
 void SetLogicThread(game::CLogicThread* logicThread) {
     void* expected = nullptr;
     if (g_logicThread.compare_exchange_strong(expected, logicThread)) {
+        g_logicQueue.store(static_cast<const game::CLogicThread*>(logicThread)->toNet, std::memory_order_release);
         S3RE_LOG("command log: logic thread %p, logic->net queue %p", logicThread,
                  static_cast<void*>(static_cast<const game::CLogicThread*>(logicThread)->toNet));
     } else if (expected != logicThread) {

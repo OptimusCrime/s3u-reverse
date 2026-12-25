@@ -78,11 +78,15 @@ void FreeThreadData(ThreadData* data) {
 // signal actions leaves the decision to UnhandledExceptionFilter; an
 // executed handler ends the process with the exception code.
 std::uint32_t RunThreadBody(ThreadData* data) {
+#ifdef S3RE_PORTABLE  // (a fault ends the program by itself there)
+    return data->startAddress(data->startArgument);
+#else
     __try {
         return data->startAddress(data->startArgument);
     } __except (UnhandledExceptionFilter(GetExceptionInformation())) {
         host_crt::QuickExit(static_cast<std::int32_t>(GetExceptionCode()));
     }
+#endif
 }
 
 // _threadstartex 0x622805 and _endthreadex 0x6228a1.

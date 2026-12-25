@@ -67,9 +67,11 @@ bool OpenFile() {
     }
     char path[MAX_PATH] = {};
     HMODULE self = nullptr;
+#ifndef S3RE_PORTABLE  // (one program: null is its own module)
     GetModuleHandleExA(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
                            GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
                        reinterpret_cast<LPCSTR>(&OpenFile), &self);
+#endif
     const DWORD length = GetModuleFileNameA(self, path, MAX_PATH);
     char* slash = length > 0 ? std::strrchr(path, '\\') : nullptr;
     if (slash == nullptr) {

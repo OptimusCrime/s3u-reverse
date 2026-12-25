@@ -1472,7 +1472,7 @@ S3RE_IMPORT(g_importDuplicateHandle, 0x65509c, DuplicateHandleImport);
 S3RE_GLOBAL(g_caughtStructuredGuard, 0x7e8e28, std::uint8_t);
 S3RE_GLOBAL(g_caughtStructuredException, 0x7e8e30, msvc6::ObjectBytes<framework::CStructuredException>);
 
-// host (host/host_mode.cpp): the C runtime's start-up and exit tables,
+// host (host/game_start.cpp): the C runtime's start-up and exit tables,
 // which WinMainCRTStartup 0x621bc6 and doexit 0x61f0b9 walk with _initterm
 // 0x61f170 (s3re_host.exe walks them itself).
 using CrtInitFn = void(__cdecl*)();

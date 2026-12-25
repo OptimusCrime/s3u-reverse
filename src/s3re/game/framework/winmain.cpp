@@ -55,7 +55,7 @@
 
 namespace s3re::host {
 // Our replacement called here (S3RE_CALL, game/call.h).
-void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+void __cdecl HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 #ifdef _WIN64
 namespace s3re::msvc6 {

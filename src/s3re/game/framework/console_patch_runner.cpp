@@ -98,7 +98,7 @@ std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...);  /
 }  // namespace s3re::msvc6
 
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+void __cdecl HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {

@@ -51,7 +51,7 @@
 namespace s3re::msvc6 {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-std::uintptr_t __cdecl HostOnexit(std::uintptr_t function);  // host/host_mode.cpp (_onexit, the host's)
+std::uintptr_t __cdecl HostOnexit(std::uintptr_t function);  // host/game_start.cpp (_onexit, the host's)
 std::int32_t __cdecl Crt_atexit(std::uintptr_t function);    // below
 
 namespace {

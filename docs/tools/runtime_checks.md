@@ -1183,7 +1183,8 @@ All of them take about half a minute at the default of at most 20,000 ticks, in 
 without the screen and the game lock, so it belongs in every batch that touches the
 simulation. It starts at `CLogicThread::OnStart` (complete, the CD check included). It says
 nothing about menus, drawing, sound, the network or threads, and records no call counts.
-`--program build/x64-clang/bin/s3re.exe` checks the clang build.
+`--program build/x64-clang/bin/s3re.exe` checks the clang build, `--program
+build/portable/bin/s3re.exe` the one without Windows' functions (`docs/portable_plan.md`).
 
 ## Whole-game evidence
 

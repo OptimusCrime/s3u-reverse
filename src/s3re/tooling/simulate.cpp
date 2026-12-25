@@ -106,6 +106,7 @@ std::string ProgramSetting(const char* name) {
 // current one, which the launcher sets to the game's).
 void ReadSettings() {
     config_registry::GameConfig_ReadSettings(&g_config.get(), nullptr);
+    g_config->bytes58[6] = 0;  // no CD music
     char folder[MAX_PATH] = {};
     GetCurrentDirectoryA(sizeof(folder), folder);
     GameString(&g_gameFolder.get(), std::string(folder) + "\\");

@@ -84,10 +84,17 @@ using TerminateHandlerFn = void(__cdecl*)();
 
 // The handler call of terminate: whatever it raises is swallowed.
 void CallTerminateHandler(TerminateHandlerFn handler) {
+#ifdef S3RE_PORTABLE
+    try {
+        handler();
+    } catch (...) {
+    }
+#else
     __try {
         handler();
     } __except (EXCEPTION_EXECUTE_HANDLER) {
     }
+#endif
 }
 
 }  // namespace
@@ -126,9 +133,13 @@ void ReportRuntimeError(std::int32_t code) {
     }
     const std::int32_t appType = game::g_crtAppType;
     if (appType == kConsoleApp || (appType == kUnknownApp && game::g_crtErrorMode == kErrorToStderr)) {
+#ifdef S3RE_PORTABLE
+        std::fputs(entry->text, stderr);
+#else
         DWORD written = 0;
         WriteFile(GetStdHandle(STD_ERROR_HANDLE), entry->text, static_cast<DWORD>(std::strlen(entry->text)), &written,
                   nullptr);
+#endif
         return;
     }
     if (code == kNoMessageBoxCode) {

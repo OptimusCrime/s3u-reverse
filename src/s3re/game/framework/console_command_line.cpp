@@ -54,7 +54,7 @@ Ostream* __fastcall Host_Ostream_PutChar(Ostream* self, void*, std::uint32_t c);
 }  // namespace s3re::msvc6::old_ios
 
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+void __cdecl HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {

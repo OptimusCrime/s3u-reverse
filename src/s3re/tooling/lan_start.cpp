@@ -241,9 +241,16 @@ void LogSettings(const char* role) {
              map.c_str(), settings.seed, settings.is_host, Settings().LocalPlayerId(), PlayerCount());
 }
 
+// The local player's id before the session knows this computer; empty slots
+// have it too.
+constexpr std::uint32_t kNoLocalPlayer = 0xffffffff;
+
 // The local player's row in the waiting room's list, or -1.
 int LocalPlayerRow(game::CGameLaunchDialog* dialog) {
     const std::uint32_t local = Settings().LocalPlayerId();
+    if (local == kNoLocalPlayer) {
+        return -1;
+    }
     for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
         const std::int32_t player = dialog->PlayerIdForRow(row);
         if (player == kNoPlayer) {
@@ -270,6 +277,9 @@ std::vector<LanPlayerState> PlayerStates() {
 
 bool LocalPlayerReady() {
     const std::uint32_t local = Settings().LocalPlayerId();
+    if (local == kNoLocalPlayer) {
+        return false;
+    }
     const std::uint32_t count = PlayerCount();
     for (std::uint32_t i = 0; i < count && i < kLaunchRows; ++i) {
         game::DirkPlayer* const setup = Settings().PlayerSetup(static_cast<std::int32_t>(i));

@@ -11,6 +11,8 @@
 #include <cstddef>
 #include <cstdint>
 
+#define S3RE_PORTABLE 1  // for the few places that need another way without Windows
+
 #ifndef __fastcall
 #define __fastcall
 #define __stdcall
@@ -50,6 +52,11 @@ using LPSTR = char*;
 using LPCSTR = const char*;
 using LPDWORD = DWORD*;
 using LPBYTE = BYTE*;
+using LPWSTR = wchar_t*;
+using LPCWSTR = const wchar_t*;
+using LCID = DWORD;
+using LCTYPE = DWORD;
+using FARPROC = LONG_PTR (*)();
 
 constexpr BOOL FALSE = 0;
 constexpr BOOL TRUE = 1;
@@ -213,6 +220,36 @@ struct WIN32_FIND_DATAA {
 };
 
 // Memory.
+struct MEMORY_BASIC_INFORMATION {
+    void* BaseAddress;
+    void* AllocationBase;
+    DWORD AllocationProtect;
+    WORD PartitionId;
+    SIZE_T RegionSize;
+    DWORD State;
+    DWORD Protect;
+    DWORD Type;
+};
+struct SYSTEM_INFO {
+    DWORD dwOemId;
+    DWORD dwPageSize;
+    void* lpMinimumApplicationAddress;
+    void* lpMaximumApplicationAddress;
+    DWORD_PTR dwActiveProcessorMask;
+    DWORD dwNumberOfProcessors;
+    DWORD dwProcessorType;
+    DWORD dwAllocationGranularity;
+    WORD wProcessorLevel;
+    WORD wProcessorRevision;
+};
+constexpr DWORD PAGE_EXECUTE = 0x10;
+constexpr DWORD MEM_RELEASE = 0x8000;
+constexpr DWORD MEM_PRIVATE = 0x20000;
+constexpr DWORD HEAP_ZERO_MEMORY = 8;
+constexpr DWORD IMAGE_SCN_MEM_DISCARDABLE = 0x02000000;
+constexpr DWORD IMAGE_SCN_MEM_EXECUTE = 0x20000000;
+constexpr DWORD IMAGE_SCN_MEM_READ = 0x40000000;
+constexpr DWORD IMAGE_SCN_MEM_WRITE = 0x80000000;
 constexpr DWORD PAGE_NOACCESS = 1;
 constexpr DWORD PAGE_READONLY = 2;
 constexpr DWORD PAGE_READWRITE = 4;
@@ -232,6 +269,77 @@ constexpr DWORD ERROR_NOT_ENOUGH_MEMORY = 8;
 constexpr DWORD ERROR_NO_MORE_FILES = 18;
 constexpr DWORD ERROR_INSUFFICIENT_BUFFER = 122;
 constexpr DWORD INFINITE = 0xffffffff;
+constexpr DWORD ERROR_SUCCESS = 0;
+constexpr DWORD ERROR_INVALID_HANDLE = 6;
+constexpr DWORD ERROR_FILE_EXISTS = 80;
+constexpr DWORD ERROR_INVALID_PARAMETER = 87;
+constexpr DWORD ERROR_ALREADY_EXISTS = 183;
+constexpr DWORD ERROR_ENVVAR_NOT_FOUND = 203;
+constexpr DWORD ERROR_MORE_DATA = 234;
+constexpr DWORD ERROR_NO_MORE_ITEMS = 259;
+constexpr DWORD ERROR_NO_UNICODE_TRANSLATION = 1113;
+constexpr DWORD WAIT_OBJECT_0 = 0;
+constexpr DWORD WAIT_TIMEOUT = 258;
+constexpr DWORD WAIT_FAILED = 0xffffffff;
+constexpr DWORD CREATE_SUSPENDED = 4;
+constexpr DWORD EXCEPTION_ACCESS_VIOLATION = 0xc0000005;
+constexpr DWORD EXCEPTION_BREAKPOINT = 0x80000003;
+constexpr DWORD EXCEPTION_FLT_DENORMAL_OPERAND = 0xc000008d;
+constexpr DWORD EXCEPTION_FLT_DIVIDE_BY_ZERO = 0xc000008e;
+constexpr DWORD EXCEPTION_FLT_INEXACT_RESULT = 0xc000008f;
+constexpr DWORD EXCEPTION_FLT_INVALID_OPERATION = 0xc0000090;
+constexpr DWORD EXCEPTION_FLT_OVERFLOW = 0xc0000091;
+constexpr DWORD EXCEPTION_FLT_STACK_CHECK = 0xc0000092;
+constexpr DWORD EXCEPTION_FLT_UNDERFLOW = 0xc0000093;
+constexpr DWORD EXCEPTION_INT_DIVIDE_BY_ZERO = 0xc0000094;
+constexpr DWORD EXCEPTION_STACK_OVERFLOW = 0xc00000fd;
+
+// A lock: `LockSemaphore` holds ours (windows_objects.cpp).
+struct CRITICAL_SECTION {
+    void* DebugInfo;
+    LONG LockCount;
+    LONG RecursionCount;
+    HANDLE OwningThread;
+    HANDLE LockSemaphore;
+    ULONG_PTR SpinCount;
+};
+
+// Texts and languages (windows_text.cpp).
+constexpr UINT CP_ACP = 0;
+constexpr DWORD MB_PRECOMPOSED = 1;
+constexpr DWORD MB_ERR_INVALID_CHARS = 8;
+constexpr DWORD WC_SEPCHARS = 0x20;
+constexpr DWORD WC_COMPOSITECHECK = 0x200;
+constexpr DWORD CT_CTYPE1 = 1;
+constexpr DWORD LCMAP_LOWERCASE = 0x100;
+constexpr DWORD LCMAP_UPPERCASE = 0x200;
+constexpr DWORD LCID_INSTALLED = 1;
+constexpr DWORD NORM_IGNORECASE = 1;
+constexpr int CSTR_LESS_THAN = 1;
+constexpr int CSTR_EQUAL = 2;
+constexpr int CSTR_GREATER_THAN = 3;
+constexpr LCTYPE LOCALE_IDEFAULTCODEPAGE = 0x0b;
+constexpr LCTYPE LOCALE_SDECIMAL = 0x0e;
+constexpr LCTYPE LOCALE_STHOUSAND = 0x0f;
+constexpr LCTYPE LOCALE_SGROUPING = 0x10;
+constexpr LCTYPE LOCALE_SSHORTDATE = 0x1f;
+constexpr LCTYPE LOCALE_SLONGDATE = 0x20;
+constexpr LCTYPE LOCALE_S1159 = 0x28;
+constexpr LCTYPE LOCALE_S2359 = 0x29;
+constexpr LCTYPE LOCALE_SDAYNAME1 = 0x2a;
+constexpr LCTYPE LOCALE_SABBREVDAYNAME1 = 0x31;
+constexpr LCTYPE LOCALE_SMONTHNAME1 = 0x38;
+constexpr LCTYPE LOCALE_SABBREVMONTHNAME1 = 0x44;
+constexpr LCTYPE LOCALE_SENGLANGUAGE = 0x1001;
+constexpr LCTYPE LOCALE_SENGCOUNTRY = 0x1002;
+constexpr LCTYPE LOCALE_STIMEFORMAT = 0x1003;
+constexpr LCTYPE LOCALE_IDEFAULTANSICODEPAGE = 0x1004;
+struct CPINFO {
+    UINT MaxCharSize;
+    BYTE DefaultChar[2];
+    BYTE LeadByte[12];
+};
+#define LANGIDFROMLCID(locale) (static_cast<WORD>(locale))
 
 struct SECURITY_ATTRIBUTES {
     DWORD nLength;
@@ -244,6 +352,10 @@ inline const HKEY HKEY_CLASSES_ROOT = reinterpret_cast<HKEY>(static_cast<LONG_PT
 inline const HKEY HKEY_CURRENT_USER = reinterpret_cast<HKEY>(static_cast<LONG_PTR>(static_cast<LONG>(0x80000001)));
 inline const HKEY HKEY_LOCAL_MACHINE = reinterpret_cast<HKEY>(static_cast<LONG_PTR>(static_cast<LONG>(0x80000002)));
 constexpr DWORD KEY_ALL_ACCESS = 0xf003f;
+constexpr DWORD REG_SZ = 1;
+constexpr DWORD REG_DWORD = 4;
+constexpr DWORD REG_CREATED_NEW_KEY = 1;
+constexpr DWORD REG_OPENED_EXISTING_KEY = 2;
 
 // Windows, messages and message boxes.
 constexpr UINT WM_CREATE = 0x0001;
@@ -351,6 +463,10 @@ struct OSVERSIONINFOA {
 };
 
 // Rectangles: the few functions the game links to.
+inline BOOL SetRect(RECT* rect, int left, int top, int right, int bottom) {
+    *rect = {left, top, right, bottom};
+    return TRUE;
+}
 inline BOOL IsRectEmpty(const RECT* rect) {
     return rect->left >= rect->right || rect->top >= rect->bottom;
 }
@@ -368,11 +484,167 @@ inline BOOL IntersectRect(RECT* result, const RECT* a, const RECT* b) {
     return TRUE;
 }
 
-// Functions (src/portable/windows.cpp).
-DWORD GetEnvironmentVariableA(LPCSTR name, LPSTR value, DWORD size);
+#define CONTAINING_RECORD(address, type, field) \
+    (reinterpret_cast<type*>(reinterpret_cast<char*>(address) - offsetof(type, field)))
+
+using LPTHREAD_START_ROUTINE = DWORD (*)(LPVOID parameter);
+
+// ---------------------------------------------------------------------------
+// Functions. Implemented in src/portable/windows_*.cpp with the C++ library;
+// those that need a screen, a mouse or sound are only named so far
+// (windows_not_provided.cpp: a call ends the program and says which).
+// ---------------------------------------------------------------------------
+
+// Errors, settings of the process, time, memory (windows_system.cpp).
 DWORD GetLastError();
 void SetLastError(DWORD error);
+UINT SetErrorMode(UINT mode);
+DWORD FormatMessageA(DWORD flags, LPCVOID source, DWORD id, DWORD language, LPSTR buffer, DWORD size, void* arguments);
+void* LocalFree(void* memory);
+void OutputDebugStringA(LPCSTR text);
+void DebugBreak();
+[[noreturn]] void ExitProcess(UINT code);
+BOOL TerminateProcess(HANDLE process, UINT code);
+HANDLE GetCurrentProcess();
+DWORD GetCurrentProcessId();
+LPSTR GetCommandLineA();
+LPSTR CharNextA(LPCSTR text);
+DWORD GetEnvironmentVariableA(LPCSTR name, LPSTR value, DWORD size);
+BOOL SetEnvironmentVariableA(LPCSTR name, LPCSTR value);
+BOOL GetUserNameA(LPSTR buffer, DWORD* size);
+BOOL GetVersionExA(OSVERSIONINFOA* info);
+void GetSystemInfo(SYSTEM_INFO* info);
+void GlobalMemoryStatus(void* status);
+HMODULE GetModuleHandleA(LPCSTR name);
+DWORD GetModuleFileNameA(HMODULE module, LPSTR buffer, DWORD size);
+// (There is no COM to start; its objects are the platform layer's.)
+inline HRESULT CoInitialize(void*) { return 0; }
+inline void CoUninitialize() {}
+HMODULE LoadLibraryA(LPCSTR name);
+BOOL FreeLibrary(HMODULE module);
+FARPROC GetProcAddress(HMODULE module, LPCSTR name);
 void Sleep(DWORD milliseconds);
 DWORD GetTickCount();
-DWORD GetCurrentThreadId();
+BOOL QueryPerformanceCounter(LONGLONG* value);
+BOOL QueryPerformanceFrequency(LONGLONG* value);
+void GetSystemTime(SYSTEMTIME* time);
+void GetLocalTime(SYSTEMTIME* time);
+void GetSystemTimeAsFileTime(FILETIME* time);
+BOOL FileTimeToLocalFileTime(const FILETIME* time, FILETIME* local);
+BOOL FileTimeToSystemTime(const FILETIME* time, SYSTEMTIME* system);
+BOOL FileTimeToDosDateTime(const FILETIME* time, WORD* date, WORD* timeOfDay);
+void* VirtualAlloc(void* address, SIZE_T bytes, DWORD type, DWORD protect);
+BOOL VirtualFree(void* address, SIZE_T bytes, DWORD type);
+BOOL VirtualProtect(void* address, SIZE_T bytes, DWORD protect, DWORD* old);
+SIZE_T VirtualQuery(LPCVOID address, MEMORY_BASIC_INFORMATION* info, SIZE_T bytes);
+HANDLE HeapCreate(DWORD options, SIZE_T initial, SIZE_T maximum);
+BOOL HeapDestroy(HANDLE heap);
+void* HeapAlloc(HANDLE heap, DWORD flags, SIZE_T bytes);
+BOOL HeapFree(HANDLE heap, DWORD flags, void* block);
+int lstrlenA(LPCSTR text);
+LPSTR lstrcpyA(LPSTR to, LPCSTR from);
+int wsprintfA(LPSTR buffer, LPCSTR format, ...);
+int wvsprintfA(LPSTR buffer, LPCSTR format, char* arguments);
+HRESULT CoCreateGuid(GUID* guid);
+
+// Events, locks and threads (windows_objects.cpp).
+BOOL CloseHandle(HANDLE handle);
+BOOL DuplicateHandle(HANDLE sourceProcess, HANDLE source, HANDLE targetProcess, HANDLE* target, DWORD access,
+                     BOOL inherit, DWORD options);
+HANDLE CreateEventA(SECURITY_ATTRIBUTES* security, BOOL manualReset, BOOL initialState, LPCSTR name);
+BOOL SetEvent(HANDLE event);
+BOOL ResetEvent(HANDLE event);
+BOOL PulseEvent(HANDLE event);
+HANDLE CreateSemaphoreA(SECURITY_ATTRIBUTES* security, LONG initial, LONG maximum, LPCSTR name);
 BOOL ReleaseSemaphore(HANDLE semaphore, LONG count, LONG* previous);
+HANDLE CreateMutexA(SECURITY_ATTRIBUTES* security, BOOL initialOwner, LPCSTR name);
+DWORD WaitForSingleObject(HANDLE handle, DWORD milliseconds);
+DWORD WaitForMultipleObjects(DWORD count, const HANDLE* handles, BOOL all, DWORD milliseconds);
+void InitializeCriticalSection(CRITICAL_SECTION* section);
+void DeleteCriticalSection(CRITICAL_SECTION* section);
+void EnterCriticalSection(CRITICAL_SECTION* section);
+void LeaveCriticalSection(CRITICAL_SECTION* section);
+HANDLE CreateThread(SECURITY_ATTRIBUTES* security, SIZE_T stack, LPTHREAD_START_ROUTINE start, void* parameter,
+                    DWORD flags, DWORD* id);
+[[noreturn]] void ExitThread(DWORD code);
+DWORD ResumeThread(HANDLE thread);
+BOOL SetThreadPriority(HANDLE thread, int priority);
+HANDLE GetCurrentThread();
+DWORD GetCurrentThreadId();
+DWORD TlsAlloc();
+void* TlsGetValue(DWORD slot);
+BOOL TlsSetValue(DWORD slot, void* value);
+inline LONG InterlockedExchange(volatile LONG* target, LONG value) {
+    return __atomic_exchange_n(target, value, __ATOMIC_SEQ_CST);
+}
+inline LONG64 InterlockedExchangeAdd64(volatile LONG64* target, LONG64 value) {
+    return __atomic_fetch_add(target, value, __ATOMIC_SEQ_CST);
+}
+inline void* InterlockedCompareExchangePointer(void* volatile* target, void* value, void* expected) {
+    __atomic_compare_exchange_n(target, &expected, value, false, __ATOMIC_SEQ_CST, __ATOMIC_SEQ_CST);
+    return expected;
+}
+
+// Files (windows_files.cpp). Paths as the game writes them: backslashes,
+// letters of any case, code page 1252.
+HANDLE CreateFileA(LPCSTR name, DWORD access, DWORD share, SECURITY_ATTRIBUTES* security, DWORD disposition,
+                   DWORD attributes, HANDLE pattern);
+BOOL ReadFile(HANDLE file, void* buffer, DWORD size, DWORD* done, void* overlapped);
+BOOL WriteFile(HANDLE file, LPCVOID buffer, DWORD size, DWORD* done, void* overlapped);
+DWORD SetFilePointer(HANDLE file, LONG low, LONG* high, DWORD from);
+DWORD GetFileSize(HANDLE file, DWORD* high);
+BOOL GetFileTime(HANDLE file, FILETIME* creation, FILETIME* access, FILETIME* write);
+HANDLE CreateFileMappingA(HANDLE file, SECURITY_ATTRIBUTES* security, DWORD protect, DWORD sizeHigh, DWORD sizeLow,
+                          LPCSTR name);
+void* MapViewOfFile(HANDLE mapping, DWORD access, DWORD offsetHigh, DWORD offsetLow, SIZE_T bytes);
+BOOL UnmapViewOfFile(LPCVOID view);
+HANDLE FindFirstFileA(LPCSTR pattern, WIN32_FIND_DATAA* data);
+BOOL FindNextFileA(HANDLE find, WIN32_FIND_DATAA* data);
+BOOL FindClose(HANDLE find);
+DWORD GetFileAttributesA(LPCSTR path);
+BOOL SetFileAttributesA(LPCSTR path, DWORD attributes);
+BOOL DeleteFileA(LPCSTR path);
+BOOL MoveFileA(LPCSTR from, LPCSTR to);
+BOOL CopyFileA(LPCSTR from, LPCSTR to, BOOL failIfExists);
+BOOL CreateDirectoryA(LPCSTR path, SECURITY_ATTRIBUTES* security);
+DWORD GetCurrentDirectoryA(DWORD size, LPSTR buffer);
+BOOL SetCurrentDirectoryA(LPCSTR path);
+UINT GetDriveTypeA(LPCSTR root);
+DWORD GetTempPathA(DWORD size, LPSTR buffer);
+UINT GetTempFileNameA(LPCSTR folder, LPCSTR prefix, UINT unique, LPSTR buffer);
+
+// Texts (windows_text.cpp): Western European, code page 1252, English names.
+int MultiByteToWideChar(UINT codePage, DWORD flags, LPCSTR text, int bytes, LPWSTR wide, int size);
+int WideCharToMultiByte(UINT codePage, DWORD flags, LPCWSTR wide, int count, LPSTR text, int size, LPCSTR unknown,
+                        BOOL* usedUnknown);
+BOOL GetStringTypeW(DWORD kind, LPCWSTR text, int count, WORD* types);
+int LCMapStringW(LCID locale, DWORD flags, LPCWSTR text, int count, LPWSTR mapped, int size);
+int CompareStringA(LCID locale, DWORD flags, LPCSTR a, int countA, LPCSTR b, int countB);
+int CompareStringW(LCID locale, DWORD flags, LPCWSTR a, int countA, LPCWSTR b, int countB);
+int GetLocaleInfoA(LCID locale, LCTYPE type, LPSTR buffer, int size);
+int GetLocaleInfoW(LCID locale, LCTYPE type, LPWSTR buffer, int size);
+BOOL GetCPInfo(UINT codePage, CPINFO* info);
+BOOL IsValidCodePage(UINT codePage);
+BOOL IsValidLocale(LCID locale, DWORD flags);
+LCID GetUserDefaultLCID();
+UINT GetACP();
+UINT GetOEMCP();
+
+// The registry (windows_registry.cpp): a text file.
+LONG RegOpenKeyExA(HKEY key, LPCSTR subKey, DWORD options, DWORD access, HKEY* result);
+LONG RegCreateKeyExA(HKEY key, LPCSTR subKey, DWORD reserved, LPCSTR keyClass, DWORD options, DWORD access,
+                     const SECURITY_ATTRIBUTES* security, HKEY* result, DWORD* disposition);
+LONG RegCloseKey(HKEY key);
+LONG RegDeleteKeyA(HKEY key, LPCSTR subKey);
+LONG RegQueryInfoKeyA(HKEY key, LPSTR keyClass, DWORD* classLength, DWORD* reserved, DWORD* subKeys,
+                      DWORD* longestSubKey, DWORD* longestClass, DWORD* values, DWORD* longestName,
+                      DWORD* longestValue, DWORD* security, FILETIME* written);
+LONG RegEnumKeyExA(HKEY key, DWORD index, LPSTR name, DWORD* nameLength, DWORD* reserved, LPSTR keyClass,
+                   DWORD* classLength, FILETIME* written);
+LONG RegEnumValueA(HKEY key, DWORD index, LPSTR name, DWORD* nameLength, DWORD* reserved, DWORD* type, BYTE* data,
+                   DWORD* size);
+LONG RegQueryValueExA(HKEY key, LPCSTR name, DWORD* reserved, DWORD* type, BYTE* data, DWORD* size);
+LONG RegSetValueExA(HKEY key, LPCSTR name, DWORD reserved, DWORD type, const BYTE* data, DWORD size);
+
+// Named only (windows_not_provided.cpp).
+#include "windows_not_provided.h"

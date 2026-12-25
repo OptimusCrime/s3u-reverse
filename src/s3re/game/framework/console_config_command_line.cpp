@@ -61,7 +61,7 @@ void __fastcall Host_Ofstream_Open(Ofstream* self, void*, const char* name, std:
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::host {
-void __cdecl HostExit(int code);  // ../host/host_mode.cpp
+void __cdecl HostExit(int code);  // ../host/game_start.cpp
 }  // namespace s3re::host
 
 namespace s3re::game {

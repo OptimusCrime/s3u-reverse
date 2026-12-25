@@ -1,0 +1,70 @@
+#pragma once
+
+// What a HANDLE of the portable Windows functions points to (windows_*.cpp).
+
+#include "windows.h"
+
+#include <cstdint>
+#include <cstdio>
+#include <filesystem>
+#include <string>
+
+namespace s3re::portable {
+
+// An object behind handles. DuplicateHandle gives the same pointer again.
+struct Object {
+    virtual ~Object() = default;
+    int handles = 1;
+
+    // For waiting (all under one lock, windows_objects.cpp): whether a wait
+    // for it ends now, and what the end of a wait changes.
+    virtual bool Signalled() { return false; }
+    virtual void Taken() {}
+};
+
+struct File : Object {
+    ~File() override;
+    std::FILE* stream = nullptr;
+    std::filesystem::path path;
+};
+
+// The object of a handle, or null (with ERROR_INVALID_HANDLE) if it is none
+// or of another kind.
+template <typename T>
+T* ObjectOf(HANDLE handle) {
+    T* const object = handle == nullptr || handle == INVALID_HANDLE_VALUE || handle == GetCurrentProcess() ||
+                              handle == GetCurrentThread()
+                          ? nullptr
+                          : dynamic_cast<T*>(static_cast<Object*>(handle));
+    if (object == nullptr) {
+        SetLastError(ERROR_INVALID_HANDLE);
+    }
+    return object;
+}
+
+// Texts: code page 1252 (the game's) and Unicode.
+char32_t WideOf(char c);
+std::string Utf8Of(const char* text);
+std::string FromUtf8(const std::string& text);
+bool SameLetters(const std::string& a, const std::string& b);  // whatever their case
+
+// A path of the game's as the file system has it: an existing file is found
+// whatever the case of its letters.
+std::filesystem::path FileOf(const char* path);
+std::string GamePath(const std::filesystem::path& path);
+
+// Windows' way to hand out a text: its length, or the size it needs.
+DWORD CopyOut(const std::string& text, char* buffer, DWORD size);
+
+FILETIME FileTimeOf(std::int64_t secondsSince1970);
+
+// S3RE_PORTABLE_TRACE=1: files opened, objects made and the game's debug texts
+// go into the log.
+bool Tracing();
+
+// What ExitProcess calls before the program ends.
+void SetExitHandler(void (*handler)());
+// GetCommandLineA's answer.
+void SetCommandLine(int count, char** arguments);
+
+}  // namespace s3re::portable

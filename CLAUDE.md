@@ -256,9 +256,10 @@ C++ code.
     no S3.EXE address: call originals with `S3RE_CALL`, take a function's address
     with `S3RE_CODE` (`game/call.h`), never a bare literal, and put tests
     in `#if S3RE_WITH_TESTS` or a `*_tests.cpp`.
-  - `src/portable/`: our own small `windows.h` for systems without Windows
-    (`docs/portable_plan.md`); a new Windows name the game uses goes in
-    there too (`tools/portable_headers.py` checks it).
+  - `src/portable/`: our own small `windows.h` and its functions, for systems
+    without Windows (`docs/portable_plan.md`, `tools/build_clang.py
+    --portable`); a new Windows name the game uses goes in there too
+    (`tools/portable_headers.py` checks it).
   - `src/s3re/test/`: the differential test harness (`difftest.h`).
   - `src/s3re/tooling/`: original-mode tooling (`--fast`, `--random-map`,
     `--load-save`), with `tooling/trace/` (determinism trace) and

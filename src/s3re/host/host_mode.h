@@ -47,6 +47,11 @@ const CodeAddress* CodeTargets(std::size_t* count);
 // Direct build: our function for the original one at `address`, or 0.
 std::uintptr_t CodeTarget(std::uintptr_t address);
 
+// Whether the host runs something at this address: one of our functions (the
+// direct build's tables name them), a jump or a dispatched start (otherwise
+// the code there is S3.EXE's, which the host doesn't run).
+bool Provided(std::uintptr_t address);
+
 // A C runtime function of S3.EXE (status `platform`: not reimplemented,
 // the injected build runs the original) that the host provides on top of
 // today's C runtime.

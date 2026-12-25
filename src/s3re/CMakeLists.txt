@@ -12,6 +12,7 @@ set(S3RE_SOURCES
     # docs/standalone_plan.md): jumps over int 3, start-up and exit, the
     # host's C runtime functions
     host/host_mode.cpp
+    host/game_start.cpp
     host/our_data.cpp
     host/game_constants.cpp
     host/game_imports.cpp
@@ -19,6 +20,10 @@ set(S3RE_SOURCES
     host/direct_play.cpp
     host/direct_play_tests.cpp
     host/display.cpp
+    host/sound_mixer.cpp
+    host/sound_mixer.h
+    host/sound_mixer_tests.cpp
+    host/sound_output.cpp
     host/game_texts.cpp
     host/game_variables.cpp
     host/data_relocation.cpp
@@ -971,6 +976,31 @@ set(S3RE_SOURCES
 # x86-direct preset turns it on and makes one ordinary program of it,
 # s3re.exe, with the host's main (src/host) linked in.
 option(S3RE_DIRECT_CALLS "s3re.exe: our functions called directly, no S3.EXE address" OFF)
+# Step 2 of docs/portable_plan.md: the direct build without Windows' headers and
+# functions (src/portable has the ones the game uses). So far the simulation
+# alone, built with clang (tools/build_clang.py --portable).
+option(S3RE_PORTABLE "s3re.exe: src/portable instead of Windows' headers" OFF)
+if(S3RE_PORTABLE)
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "(_tests\\.cpp|\\.asm|\\.def)$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
+    # Only for Windows, the injected build or checks with a window; what others
+    # ask of them is in portable/left_out.cpp.
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|hooks|log|pristine_code)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(host_mode|registry_view|direct_play|display|sound_output)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX
+        "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|input_script|lan_start|menu_script|registry_guard|screen_hash|windowed)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(thirdparty/exception_report|game/framework/windows_layouts)\\.cpp$")
+    file(GLOB portable_sources CONFIGURE_DEPENDS ../portable/*.cpp)
+    add_executable(s3re ${S3RE_SOURCES} ${portable_sources})
+    target_include_directories(s3re BEFORE PRIVATE ../portable)
+    target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 NOMINMAX)
+    if(WIN32)
+        target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
+        target_link_options(s3re PRIVATE /MAP /OPT:REF /OPT:NOICF)
+    endif()
+    return()
+endif()
 if(S3RE_DIRECT_CALLS)
     # No original code to compare with: the tests are left out. What is left
     # of them (helpers outside the S3RE_WITH_TESTS sections) is unused.

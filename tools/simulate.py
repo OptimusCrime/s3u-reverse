@@ -39,6 +39,16 @@ import game_lock  # noqa: E402
 import trace_cache  # noqa: E402
 
 
+# The settings of the portable program (tools/build_clang.py --portable), which
+# doesn't read the registry: src/portable/windows_registry.cpp. Those of the
+# installation the original's traces were made with; both add-ons are there.
+SETTINGS = "[HKEY_LOCAL_MACHINE\\SOFTWARE\\BlueByte\\Siedler3\\1.0\\General]\n" + "".join(
+    f'"{name}"=dword:{value:08x}\n' for name, value in {
+        "Mission": 1, "Plus": 1, "Gold": 1, "Tips&Tricks": 1, "Newbie": 0, "Language": 9, "Resolution": 0,
+        "FogSpeed": 1, "ScrollMode": 0, "ScrollSpeed": 5, "BuildHelp": 1, "SoundFormat": 1, "Intro": 1,
+        "VideoFormat": 1, "MessageLevel": 9, "NoAlpha": 0, "FontSize": 15}.items())
+
+
 def cache_folders():
     """This checkout's trace cache and, from a worktree, the main one's."""
     common = subprocess.run(["git", "rev-parse", "--path-format=absolute", "--git-common-dir"], cwd=ROOT,
@@ -89,6 +99,8 @@ def check(args, run):
     shutil.copyfile(args.program, os.path.join(folder, "s3re.exe"))
     launcher = os.path.join(folder, "s3re_launcher.exe")
     shutil.copyfile(os.path.join(build_dirs.original_bin_dir("x64/Release"), "s3re_launcher.exe"), launcher)
+    with open(os.path.join(folder, "s3re_settings.txt"), "w", encoding="ascii") as f:
+        f.write(SETTINGS)
     command = [launcher, "--host", "--exit-after-ticks", str(ticks), "--timeout", str(args.timeout), *arguments]
     started = time.time()
     code = subprocess.run(command, env=dict(os.environ, S3RE_SIMULATE="1"), capture_output=True, text=True).returncode

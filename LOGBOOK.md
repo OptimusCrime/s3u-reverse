@@ -18,8 +18,8 @@ into main per batch. Plan, rules and tools: `docs/64bit_plan.md`; progress: the 
 of `docs/progress.html` (`docs/x64_progress.json`). Only the direct build (`s3re.exe`)
 becomes 64-bit; the injected build, emulator specs and in-process tests stay 32-bit.
 It simulates and looks like the original, multiplayer included. **Now: the steps towards
-macOS** (`docs/portable_plan.md`; step 1, clang, done; step 2, the simulation alone, runs
-without a window but still uses Windows' functions).
+macOS** (`docs/portable_plan.md`; step 1, clang, and step 2, the simulation without
+Windows' functions, done on Windows; not yet tried on another system).
 
 **Done before it:** the direct build uses no S3.EXE address (stage 3, 2026-12-15,
 `docs/standalone_plan.md`); ordinary C++ (stage 4) is finished but for about 63 functions,
@@ -195,7 +195,22 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - Fixed on the way: a test broken by 06e25461 (`UiDialogSetters_MatchOriginal`; the code
   was right). All 2295 in-process tests pass.
 
-**Next:** `docs/portable_plan.md`, step 2: the simulation without Windows' functions.
+- **The portable program** (`tools/build_clang.py --portable`): the simulation compiled and
+  linked without any Windows header or function, `src/portable/*.cpp` instead (files,
+  threads, events, timers, settings in a text file). It reads S3.EXE as data itself. **12 of 12
+  identical at full length**, the whole game in 48 s.
+- `build_clang.py` had built without optimization (a misspelled CMake option); fixed, so the
+  clang results before this are of an unoptimized program.
+- **Our own DirectSound** (`host/sound_mixer.cpp`), for systems without one; on Windows only with
+  `S3RE_OWN_SOUND=1`. Every call's result compared with Windows' in a test.
+- The LAN start script took itself for ready before the session knew the computer (seen in the
+  original's run on a busy machine: it then waited forever); fixed.
+- **A crash at the end of a menu game** (64-bit, seen once): the command recorder's wrapper of
+  `MessageQueue::Push` read the logic thread's queue after the thread was freed. Our tooling, not
+  the game; it now keeps the queue's address.
+
+**Next:** `docs/portable_plan.md`: what another system's compiler needs, then step 3, the
+window, input and sound.
 
 ### 2026-12-24 (95): structures without packing (64-bit stage 4)
 

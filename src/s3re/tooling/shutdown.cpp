@@ -16,6 +16,7 @@ namespace {
 
 std::atomic<bool> g_requested{false};
 
+#ifndef S3RE_PORTABLE  // (no window there: SimulationOnly)
 BOOL CALLBACK CloseProcessWindow(HWND window, LPARAM) {
     DWORD pid = 0;
     GetWindowThreadProcessId(window, &pid);
@@ -32,6 +33,7 @@ DWORD WINAPI ShutdownWatchdog(LPVOID) {
     TerminateProcess(GetCurrentProcess(), 0);
     return 0;
 }
+#endif
 
 }  // namespace
 
@@ -42,10 +44,12 @@ void RequestShutdown() {
     if (SimulationOnly()) {
         return;
     }
+#ifndef S3RE_PORTABLE
     EnumWindows(CloseProcessWindow, 0);
     if (HANDLE thread = CreateThread(nullptr, 0, ShutdownWatchdog, nullptr, 0, nullptr)) {
         CloseHandle(thread);
     }
+#endif
 }
 
 }  // namespace s3re::tooling
