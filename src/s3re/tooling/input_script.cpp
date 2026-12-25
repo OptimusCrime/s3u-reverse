@@ -424,7 +424,7 @@ void ViewSettler(game::CGameData* world, const Line& line) {
     g_script.settler = 0;
     for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
         const game::layout::Settler& settler = world->settlers[n];
-        if (settler.owner != static_cast<std::uint32_t>(world->local_player) || settler.art != type) {
+        if (settler.owner != static_cast<std::uint32_t>(world->local_player) || game::Value(settler.art) != type) {
             continue;
         }
         using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);

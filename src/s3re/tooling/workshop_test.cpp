@@ -121,8 +121,8 @@ Ship g_ships[game::layout::kPlayers][kShipsWatched];
 
 bool IsShipyard(const Workshop& w) { return w.type == BuildingType::Shipyard; }
 
-BuildingType WorkshopOfRace(std::int32_t race) {
-    switch (static_cast<game::Race>(race)) {
+BuildingType WorkshopOfRace(game::Race race) {
+    switch (race) {
     case game::Race::Egyptian: return BuildingType::BallistaWorkshop;
     case game::Race::Asian: return BuildingType::CannonWorkshop;
     case game::Race::Amazon: return BuildingType::LargeGong;
@@ -143,11 +143,11 @@ void PushProduction(game::CLogicThread* self, U player, U building, U value) {
     PushCommand(self, message);
 }
 
-// LoadShip: player, ship (word).
-void PushLoadShip(game::CLogicThread* self, U player, U ship) {
+// LoadAmmunition: player, settler (word).
+void PushLoadAmmunition(game::CLogicThread* self, U player, U ship) {
     alignas(4) std::uint8_t message[kTestCommandBytes] = {};
     message[0] = Value(game::NetMessage::CommandRequest);
-    message[1] = Value(game::CommandId::LoadShip);
+    message[1] = Value(game::CommandId::LoadAmmunition);
     message[2] = kTestCommandBytes;
     message[4] = static_cast<std::uint8_t>(player);
     message[5] = static_cast<std::uint8_t>(ship >> 8);
@@ -312,7 +312,7 @@ void UpdateShip(game::CLogicThread* self, U player, const Ship& ship) {
     }
     const U age = game::g_gameTick - ship.since;
     if (age == kLoadDelay) {
-        PushLoadShip(self, player, ship.settler);
+        PushLoadAmmunition(self, player, ship.settler);
     }
     if (age >= kFirstHitDelay && age < kFirstHitDelay + kHits * kHitInterval &&
         (age - kFirstHitDelay) % kHitInterval == 0) {
