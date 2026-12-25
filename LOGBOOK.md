@@ -18,9 +18,13 @@ user's order, 2026-12-25; building for macOS and Linux comes after that). Follow
 "Windows code" (`tools/windows_code.py`; "parts" in `docs/windows_progress.json` by hand). Three pieces:
 1. **The system layer** (`src/platform/`): SDL 3, FreeType and the C++ library instead of Windows' functions, compared
    with them (`docs/portable_plan.md`, "SDL and FreeType against Windows").
-2. **The game code's headers and types** (`docs/windows_free_plan.md`, level 1).
-3. **The 157 Windows functions the game code calls by Windows' names** (level 2), after that `src/portable/windows.h`
-   and `host/` themselves.
+2. **The game code's headers, types and functions** (`docs/windows_free_plan.md`, levels 1 and 2): done, every system function
+   has a name and a declaration of our own in `src/s3re/system/`.
+3. **The portable program answers these functions itself** (level 3, in progress): texts, languages, settings, display, network
+   and CD music are done; threads, files, clock, program (branch `port/threads-files`) and drawing, windows (branch
+   `port/drawing-windows`) are being moved. Then `src/portable/windows.h` and the import table go there.
+**Rule:** after each step simulate with both programs (`tools/simulate.py` alone is the 64-bit Windows one, `--program
+build/portable/bin/s3re.exe` the portable one): one may break without the other.
 
 **Done before it:** the 64-bit build (`docs/64bit_plan.md`; only the direct build, `s3re.exe`, is 64-bit; the
 injected build, emulator specs and in-process tests stay 32-bit), multiplayer over our own network layer
@@ -104,6 +108,19 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-25 (101): the game code without Windows' names
+
+- **Level 1:** 1,193 files name no Windows header or type any more; records and numbers in `src/s3re/system/*.h`.
+- **Level 2:** the 159 Windows functions the game calls have names of our own; each is one line that calls the original's import
+  table, so the emulator (303 changed functions, 0 mismatches) and the in-process tests see the same call.
+- **Our C runtime** (`msvc6/host_crt_*`) uses the C++ library for locks, thread data and memory.
+- **Level 3 begun:** the portable program's texts, languages and settings (compared with Windows' again: 0 differences),
+  and our DirectDraw, DirectPlay and CD player (its output is the same as GOG's DLL's) without Windows' types.
+- **A mistake found late:** `ImageBase` read an environment variable with `getenv` that the program sets itself with Windows'
+  function, so the 64-bit Windows program crashed at its start, while the portable one ran. Hence the rule in
+  "Current focus".
+- Eight in-process tests fail with the *Release* DLL only, also before these changes (they pass in Debug): judge those there.
+
 ### 2026-12-25 (100): SDL and FreeType instead of Windows' functions
 
 - **The user's order:** all Windows code goes first, with the Windows build kept to compare; macOS and Linux builds after
@@ -137,38 +154,3 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   slot 1 in the ordinary one too.
 - **Pictures of the statistics** (`statistics_screens.txt`): 32 of 32 identical in both programs. Found on the way: the
   portable program wrote "0.8" where the original uses the user's decimal sign ("0,8"); now `platform::DecimalSign`.
-
-### 2026-12-25 (98): the films
-
-- **The 22 films play in the 64-bit and the portable program**, with our own Indeo 5 decoder and player
-  (`src/s3re/host/films`, `re/film_format.md`). `tools/check_films.py`: all 35,275 pictures and all the sound
-  the same as from the game's 32-bit codec, 23 s. Before, the 64-bit build could not play them.
-- The spoken briefings go through the same player in these programs. What is sent to the speakers was compared
-  with the film (13.8 s of the intro: every sample right).
-- `tools/indeo/player_probe.cpp` shows how Windows' own player treats the game's commands (notifications, size).
-- The portable program opens the manual with the user's browser (`platform::OpenDocument`).
-
-### 2026-12-25 (97): the game with a window, without Windows' functions
-
-- **`src/platform/`**: the system behind one small interface (window, events, pointer, sound
-  output, letter shapes, message box; `sockets.h`). Only Windows has an implementation so far.
-  Above it `src/portable/` has windows and message queues, GDI texts, DirectInput's mouse; the CD
-  music and DirectPlay are shared with the ordinary program (`docs/portable_plan.md`, step 3).
-- **261 of 261 in-game pictures identical to the original's** (`check_screens.py --portable`: buildings
-  of slots 1 to 3, `screens`, `panels`, `resolutions`), main menu and savegame dialog too, and a
-  savegame loaded through the menus simulates identically.
-- `tools/simulate.py --window` (new): every cached trace of the original against the whole running
-  game: 12 of 12 identical at 3,000 ticks, the recorded whole game (138,402 ticks) too, in 40 s.
-- `DrawTextA` is written anew from measurements: `portable_drawing_check.exe` compares it with GDI
-  (9 of 12,000 random cases differ). Learned: it spaces letter pairs in the font's own units,
-  scaled to the hinted letter size, and drops one space at a line's end.
-- **Not compared: anything behind the serial question** (single player, campaigns, LAN, lobby): the
-  portable program has its own settings file, which has no serial. Not worked around; the user's decision.
-- **No ties to Microsoft's C library or C++ ABI left in the game's code**, as far as this machine can tell:
-  `tools/portable_names.py` (names) and `tools/portable_abi.py` (828 of 828 files compile for the ABI
-  of macOS and Linux, nothing of ours unresolved). `portable_files_check.exe`: our file functions
-  against Microsoft's, 24,000 random cases, no difference. Seen on the way: Windows itself now and then leaves old text
-  in the gap of a file just written, emptied and written past its end.
-- Global objects copied from another file's global objects at the start (three places) worked only
-  by MSVC's order of files; now references.
-- clang's build of the ordinary program with optimization: 12 of 12 simulations identical.

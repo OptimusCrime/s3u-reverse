@@ -2883,7 +2883,7 @@
 2256 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="791.3" y="414.6" width="32.3" height="31" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::HandleBlockMessages @ 0x006079d0
 1712 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="823.6" y="373.7" width="27" height="20.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::SendMessage @ 0x00606ff0
+<rect x="823.6" y="373.7" width="27" height="20.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::SendProtocolMessage @ 0x00606ff0
 928 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="850.6" y="373.7" width="22.4" height="20.1" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CLobbyProtocol::OnOpenConnection @ 0x00609600
 768 bytes — Verified, and identical in a whole-game check</title></rect>
@@ -3873,7 +3873,7 @@
 32 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
 </g>
 <g><title>CScreenGroup: 19 functions</title><rect x="737.1" y="519.3" width="56.2" height="53.3" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
-<rect x="737.6" y="519.8" width="21" height="25.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenGroup::DispatchMessage @ 0x00417130
+<rect x="737.6" y="519.8" width="21" height="25.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenGroup::RouteMessage @ 0x00417130
 816 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="737.6" y="545.7" width="21" height="14.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenGroup::Draw @ 0x00417480
 464 bytes — Verified, and identical in a whole-game check</title></rect>
@@ -4059,7 +4059,7 @@
 944 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1140.9" y="519.8" width="23.9" height="25" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenElement::GetLineHeight @ 0x004168d0
 896 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1115.8" y="544.7" width="15.2" height="20.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenElement::DispatchMessage @ 0x004158d0
+<rect x="1115.8" y="544.7" width="15.2" height="20.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenElement::RouteMessage @ 0x004158d0
 464 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1115.8" y="565.1" width="15.2" height="7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenElement::SetRect @ 0x004156e0
 160 bytes — Verified, and identical in a whole-game check</title></rect>
@@ -4073,7 +4073,7 @@
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1139.5" y="544.7" width="7" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenElement::ReleaseDC @ 0x00416080
 80 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1146.5" y="544.7" width="7" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenElement::PostMessage @ 0x004160f0
+<rect x="1146.5" y="544.7" width="7" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenElement::QueueMessage @ 0x004160f0
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1153.5" y="544.7" width="5.6" height="7.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreenElement::OnMessage @ 0x00415850
 64 bytes — Verified, and identical in a whole-game check</title></rect>
@@ -4355,7 +4355,7 @@
 80 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="930.5" y="610" width="6.5" height="4.9" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CSocketAddress::CopySockAddr @ 0x005ed1d0
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="930.5" y="614.9" width="6.5" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CSocketAddress::SetPort @ 0x005ecec0
+<rect x="930.5" y="614.9" width="6.5" height="3.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CSocketAddress::SetPortNumber @ 0x005ecec0
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="937" y="610" width="2.6" height="4" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Lobby::CSocketAddress::GetSockAddr @ 0x005ed200
 16 bytes — Verified, and identical in a whole-game check</title></rect>
@@ -5427,7 +5427,7 @@
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="949.7" y="744.3" width="5.5" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::OnMouseLeave @ 0x00429f90
 48 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="955.2" y="744.3" width="3.7" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::DispatchMessage @ 0x00429e10
+<rect x="955.2" y="744.3" width="3.7" height="5.7" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::RouteMessage @ 0x00429e10
 32 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="944.2" y="750" width="4.5" height="4.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CGroupControl::FillBackground @ 0x00429e50
 32 bytes — Verified, and identical in a whole-game check</title></rect>
@@ -5511,7 +5511,7 @@
 <g><title>Win32::CWindowBase: 6 functions</title><rect x="1107.4" y="729.7" width="29.1" height="30" fill="#5b616b" stroke="#2b2f36" stroke-width="0.6"/>
 <rect x="1107.9" y="730.2" width="14.3" height="26.8" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowBase::Destroy @ 0x0060fbf0
 592 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1122.1" y="730.2" width="13.9" height="26.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowBase::PostMessage @ 0x0060f9b0
+<rect x="1122.1" y="730.2" width="13.9" height="26.8" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowBase::QueueMessage @ 0x0060f9b0
 576 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1107.9" y="757" width="9.4" height="2.2" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>Win32::CWindowBase::CWindowBase @ 0x0060f960
 32 bytes — Verified, and identical in a whole-game check</title></rect>
@@ -6147,11 +6147,11 @@
 192 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1075.4" y="822.1" width="7.7" height="10.6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreen::ProcessQueuedMessage @ 0x00417df0
 128 bytes — Verified, and identical in a whole-game check</title></rect>
-<rect x="1083.1" y="822.1" width="7.7" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreen::PostMessage @ 0x00417fa0
+<rect x="1083.1" y="822.1" width="7.7" height="5.3" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreen::QueueMessage @ 0x00417fa0
 64 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1083.1" y="827.4" width="7.7" height="5.3" fill="#4f8fc0" stroke="#ffffff" stroke-width="0.3"><title>CScreen::scalar_deleting_destructor @ 0x0042a710
 64 bytes — Verified by tests only (never called in a whole-game check)</title></rect>
-<rect x="1090.7" y="822.1" width="6.7" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreen::DispatchMessage @ 0x00417f60
+<rect x="1090.7" y="822.1" width="6.7" height="4.5" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreen::RouteMessage @ 0x00417f60
 48 bytes — Verified, and identical in a whole-game check</title></rect>
 <rect x="1090.7" y="826.6" width="3.4" height="6" fill="#3d9a50" stroke="#ffffff" stroke-width="0.3"><title>CScreen::InitDialogs @ 0x00417f30
 32 bytes — Verified, and identical in a whole-game check</title></rect>
