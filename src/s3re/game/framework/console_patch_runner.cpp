@@ -69,6 +69,9 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "system/handles.h"
+#include "system/registry.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -80,9 +83,10 @@
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
-
 #include <intrin.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -137,7 +141,7 @@ constexpr std::uintptr_t kSprintf = 0x0061f27e;        // sprintf (CRT)
 constexpr std::uintptr_t kExecl = 0x0061f2fe;          // _execl (CRT)
 constexpr std::uintptr_t kExit = 0x0061f097;           // exit (CRT)
 
-constexpr std::uint32_t kKeyAllAccess = KEY_ALL_ACCESS;
+constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
 constexpr std::uint32_t kNoIndex = 0xFFFFFFFFu;        // lastIndex before a pending patch is found
 constexpr std::int32_t kMaxConvertRuns = 3;
 constexpr std::uint32_t kBoxYesNoWarning = 0x34;       // MB_YESNO | MB_ICONEXCLAMATION
@@ -379,7 +383,7 @@ void InheritableProcessHandle(char* number, std::uint32_t line) {
     void* const source = current();
     void* const sourceProcess = current();
     void* handle;  // written by DuplicateHandle
-    if (g_importDuplicateHandle.get()(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, TRUE, 0) ==
+    if (g_importDuplicateHandle.get()(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, 1, 0) ==
         0) {
         ThrowVerifyFailed(line);
     }
@@ -452,7 +456,7 @@ const char* BuildQuotedPath(QuotedPath* path, const String* folder, const String
     msvc6::Join(&patchesFolder, &r->folder, texts::kPatchesFolder.c_str());
     String source{};
     msvc6::Join(&source, &patchesFolder, &r->fileName);
-    g_importCopyFileA.get()(CStr(&source), CStr(&target), FALSE);
+    g_importCopyFileA.get()(CStr(&source), CStr(&target), 0);
     EraseAndFree(&source);
     EraseAndFree(&patchesFolder);
     EraseAndFree(&target);
@@ -489,7 +493,7 @@ void RunWithLocals(Runner* r) {
     if (g_optionNoPatch.get() != 0) {
         return;
     }
-    r->patches->Create(HKEY_LOCAL_MACHINE, CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+    r->patches->Create(LocalMachineKey(), CStr(&g_patchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
     TryCHResult([r] { ReadPatchSettings(r); });
     if (r->inPatch != 0 && !TryCHResult([r] { OpenCurrentPatch(r); })) {
         r->inPatch = 0;
@@ -630,8 +634,8 @@ std::uint32_t TextHash(const char* text) {
 
 // A fake key handle from a hash, and a handle's bits for the log (the fakes
 // never pass these handles to Windows).
-HKEY MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<HKEY>(static_cast<std::uintptr_t>(bits)); }
-std::uint32_t KeyBits(HKEY key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
+RegistryKeyHandle MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<RegistryKeyHandle>(static_cast<std::uintptr_t>(bits)); }
+std::uint32_t KeyBits(RegistryKeyHandle key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
 std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
 std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
 

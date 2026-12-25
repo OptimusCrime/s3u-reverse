@@ -24,11 +24,14 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/windowing.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/call.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -40,8 +43,8 @@ namespace s3re::game {
 // Our replacements called here (S3RE_CALL, game/call.h).
 void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::int32_t line, std::uint32_t error,
                                       const msvc6::String* location);  // framework/win32_throwers.cpp
-LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, UINT message, WPARAM wParam,
-                                                    LPARAM lParam);  // framework/win32_cdaudio_proc.cpp
+std::intptr_t __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam,
+                                                    std::intptr_t lParam);  // framework/win32_cdaudio_proc.cpp
 
 namespace {
 
@@ -90,20 +93,20 @@ S3RE_HOOK(0x006157c0, Win32_CCDAudio_CreateCallbackWindow, CreateCallbackWindowF
 // Purpose: creates the hidden window the CD music player's commands and
 // notifications go through.
 void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
-    WNDCLASSEXA windowClass;
-    windowClass.cbSize = sizeof(WNDCLASSEXA);
+    SizedWindowClass windowClass;
+    windowClass.bytes = sizeof(SizedWindowClass);
     windowClass.style = 0;
-    windowClass.lpfnWndProc =
-        reinterpret_cast<WNDPROC>(S3RE_CALL(0x00615bd0, Win32_CCDAudio_CallbackWindowProc));
-    windowClass.cbClsExtra = 0;
-    windowClass.cbWndExtra = 0;
-    windowClass.hInstance = static_cast<HINSTANCE>(self->instance);
-    windowClass.hIcon = nullptr;
-    windowClass.hCursor = nullptr;
-    windowClass.hbrBackground = nullptr;
-    windowClass.lpszMenuName = nullptr;
-    windowClass.lpszClassName = texts::kCDAudioWindowClass.c_str();
-    windowClass.hIconSm = nullptr;
+    windowClass.procedure =
+        reinterpret_cast<std::uintptr_t>(S3RE_CALL(0x00615bd0, Win32_CCDAudio_CallbackWindowProc));
+    windowClass.class_extra_bytes = 0;
+    windowClass.window_extra_bytes = 0;
+    windowClass.program = self->instance;
+    windowClass.icon = nullptr;
+    windowClass.cursor = nullptr;
+    windowClass.background = nullptr;
+    windowClass.menu_name = nullptr;
+    windowClass.name = texts::kCDAudioWindowClass.c_str();
+    windowClass.small_icon = nullptr;
     const std::uint8_t allocator = 0;
     if (g_importRegisterClassExA.get()(&windowClass) == 0) {
         String location;
@@ -113,7 +116,7 @@ void __fastcall Win32_CCDAudio_CreateCallbackWindow(CCDAudio* self, void*) {
         framework::EraseAndFree(&location);  // not reached: ThrowWin32Error throws
     }
     self->window = g_importCreateWindowExA.get()(0, texts::kCDAudioWindowClass.c_str(), texts::kCDAudioTitle.c_str(),
-                                                 0, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT, CW_USEDEFAULT,
+                                                 0, kAnyPlace, kAnyPlace, kAnyPlace, kAnyPlace,
                                                  nullptr, nullptr, self->instance, self);
     if (self->window == nullptr) {
         String location;
@@ -151,12 +154,12 @@ std::uint32_t TextHash(const char* text) {
 }
 
 std::uint16_t __stdcall FakeRegisterClassEx(const void* windowClass) {
-    const auto* wc = static_cast<const WNDCLASSEXA*>(windowClass);
+    const auto* wc = static_cast<const SizedWindowClass*>(windowClass);
     std::uint32_t words[12];
     std::memcpy(words, wc, sizeof(words));
     g_windowScript->log.push_back(0x5e6u);
     g_windowScript->log.insert(g_windowScript->log.end(), words, words + 10);
-    g_windowScript->log.push_back(TextHash(wc->lpszClassName));
+    g_windowScript->log.push_back(TextHash(wc->name));
     g_windowScript->log.push_back(words[11]);
     return g_windowScript->rng.Chance(1, 4) ? 0 : static_cast<std::uint16_t>(0xc000 + g_windowScript->rng.Below(99));
 }

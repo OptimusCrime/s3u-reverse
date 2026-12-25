@@ -26,12 +26,15 @@
 #include "game/framework/win32_api_idioms.h"
 #include "game/globals.h"
 #include "hooks.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
 #include "watcom/skip_list.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -77,15 +80,15 @@ framework::CCDAudio* AudioOf(WindowHandle hwnd) {
 // Purpose: Handles the messages of the hidden CD-audio window: the play /
 // stop requests that CCDAudio::Play and Stop post from other threads, and
 // the MCI's "finished" notification, which it passes on to the game window.
-LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+std::intptr_t __stdcall Win32_CCDAudio_CallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam, std::intptr_t lParam) {
     switch (message) {
-    case WM_CREATE: {
+    case kWindowCreated: {
         void* const key = hwnd;
         void* const audio = *framework::MessagePointer<void* const>(static_cast<std::uintptr_t>(lParam));
         S3RE_CALL(kDictInsert, watcom::SkipDictInsert_6160b0)(watcom::SkipListOf(&g_cdAudioWindows.get()), nullptr, &key, &audio);
         return 0;
     }
-    case WM_DESTROY:
+    case kWindowDestroyed:
         g_cdAudioWindowKey = hwnd;
         watcom::SkipListOf(&g_cdAudioWindows.get())->BaseRemove(&g_cdAudioWindowKey);
         return 0;
@@ -282,7 +285,7 @@ int CompareWindowProc(test::Context& ctx, WindowProcFn candidate, int cases) {
 }
 
 // Wrong: posts the notification with wParam and lParam in their usual order.
-LRESULT __stdcall WrongCallbackWindowProc(WindowHandle hwnd, UINT message, WPARAM wParam, LPARAM lParam) {
+std::intptr_t __stdcall WrongCallbackWindowProc(WindowHandle hwnd, std::uint32_t message, std::uintptr_t wParam, std::intptr_t lParam) {
     if (message == kMciNotify) {
         return Win32_CCDAudio_CallbackWindowProc(hwnd, message, static_cast<WPARAM>(lParam), static_cast<LPARAM>(wParam));
     }

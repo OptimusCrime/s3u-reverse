@@ -37,6 +37,7 @@
 #include "game/globals.h"
 #include "log.h"
 #include "msvc6/string.h"
+#include "system/registry.h"
 
 #include <windows.h>
 
@@ -173,9 +174,9 @@ void* __stdcall RedirectGetProcAddress(void* module, const char* name) {
     return result;
 }
 
-std::int32_t __stdcall RedirectRegCreateKey(HKEY key, const char* subKey, std::uint32_t reserved,
+std::int32_t __stdcall RedirectRegCreateKey(RegistryKeyHandle key, const char* subKey, std::uint32_t reserved,
                                             const char* keyClass, std::uint32_t options, std::uint32_t sam,
-                                            const void* security, HKEY* result,
+                                            const void* security, RegistryKeyHandle* result,
                                             std::uint32_t* disposition) {
     const LONG patchThread = g_patchThread;
     if (patchThread != 0 && static_cast<DWORD>(patchThread) == GetCurrentThreadId() && subKey != nullptr) {

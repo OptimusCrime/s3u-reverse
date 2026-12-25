@@ -34,16 +34,13 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/value_vectors.h"
-
-#include <windows.h>
-
-#include <intrin.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -88,7 +85,6 @@ constexpr std::uint32_t kFindExact = 0;
 constexpr std::uint32_t kFindIndex = 1;
 constexpr std::uint32_t kFindInsertPosition = 3;
 constexpr std::uintptr_t kFromBelowReturnSlot = 0x64;  // the original's `from` local: return slot - 0x64
-
 
 #if S3RE_WITH_TESTS
 void* Ptr(std::uint32_t p) {

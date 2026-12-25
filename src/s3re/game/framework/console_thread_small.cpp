@@ -132,6 +132,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/handles.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -197,7 +198,7 @@ std::uint32_t __fastcall DirectX_CGameAppDraw_Initialize(s3re::game::framework::
 MessageQueue* __fastcall CEventQueue_Construct(MessageQueue* self, void*,
                                                std::uint32_t capacity);  // logic/message_queue_lifetime.cpp
 s3re::game::framework::CSemaphore* __fastcall Win32_CSemaphore_Construct(s3re::game::framework::CSemaphore* self, void* /*edx*/);          // framework/win32_app_members.cpp
-void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
                                                  std::uint32_t initial, std::uint32_t maximum,
                                                  const char* name);            // framework/win32_synchronize.cpp
 s3re::game::net::BounceThread* __fastcall CNetBounceThread_Construct(s3re::game::net::BounceThread* self, void*);  // net/net_bounce_thread.cpp

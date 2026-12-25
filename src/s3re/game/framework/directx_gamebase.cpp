@@ -38,6 +38,7 @@
 #include "game/framework/directx_game_app_layout.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/thread_layout.h"
+#include "system/windowing.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -61,7 +62,7 @@ constexpr std::uint32_t kWmSetCursor = 0x20;
 constexpr std::uint32_t kWmSysCommand = 0x112;
 constexpr std::uint32_t kScMask = 0xfff0;
 constexpr std::uint32_t kScKeyMenu = 0xf100;
-constexpr std::uint32_t kPaintStructBytes = sizeof(PAINTSTRUCT);  // 0x40
+constexpr std::uint32_t kPaintStructBytes = sizeof(WindowPainting);  // 0x40
 
 using ThisFn = std::uint32_t(__fastcall*)(void* self, void* edx);
 using Arg1Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32_t a);

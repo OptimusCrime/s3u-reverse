@@ -70,6 +70,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/value_vector.h"

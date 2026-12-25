@@ -4,7 +4,7 @@
 // also for overlapping blocks; written with the intrinsics because the
 // compiler would turn a plain loop into its own memcpy.
 
-#include <intrin.h>
+#include "system/compiler.h"
 
 #include <cstdint>
 

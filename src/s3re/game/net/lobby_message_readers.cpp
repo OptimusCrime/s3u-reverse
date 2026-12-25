@@ -47,12 +47,10 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/compiler.h"
 #include "test/difftest.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
-
-#include <intrin.h>
-#include <windows.h>
 
 #include <cstdint>
 #include <cstring>

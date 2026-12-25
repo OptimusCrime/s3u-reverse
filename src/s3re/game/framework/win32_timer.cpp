@@ -57,6 +57,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/windowing.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/call.h"
@@ -67,7 +68,9 @@
 #include "msvc6/try_finally.h"
 #include "msvc6/virtual_class.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -329,20 +332,20 @@ std::uint32_t __fastcall Win32_CTimer_Stop(CTimer* self, void*) {
 // Purpose: waits for the thread's next Windows message and handles it;
 // returns 1 when the quit message came.
 std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framework::CMessageQueue* self, void*, std::uint32_t* quitCode) {
-    MSG message;
+    QueuedMessage message;
     const int result = g_importGetMessageA.get()(&message, self->window, 0, 0);
     if (result == -1) {
         ThrowLastError(texts::kVerifyGetMessage, kLineGetMessage);
     }
     if (result == 0) {
         if (quitCode != nullptr) {
-            *quitCode = static_cast<std::uint32_t>(message.wParam);  // x64-ok: a number, no address
+            *quitCode = static_cast<std::uint32_t>(message.w);  // x64-ok: a number, no address
         }
         return 1;
     }
     g_importTranslateMessage.get()(&message);
-    if (message.hwnd == nullptr) {
-        self->OnThreadMessage(message.message, message.wParam, static_cast<std::uintptr_t>(message.lParam));
+    if (message.window == nullptr) {
+        self->OnThreadMessage(message.message, message.w, static_cast<std::uintptr_t>(message.l));
     }
     g_importDispatchMessageA.get()(&message);
     return 0;
@@ -416,23 +419,23 @@ std::uint32_t __stdcall FakeGetLastError() {
 }
 int __stdcall FakeGetMessage(void* message, void* window, std::uint32_t first, std::uint32_t last) {
     g_script->log.insert(g_script->log.end(), {0x6e7u, AddressOf(window), first, last});
-    auto* msg = static_cast<MSG*>(message);
-    msg->hwnd = g_script->rng.Chance(1, 2) ? nullptr : reinterpret_cast<HWND>(0x1234);
+    auto* msg = static_cast<QueuedMessage*>(message);
+    msg->window = g_script->rng.Chance(1, 2) ? nullptr : reinterpret_cast<WindowHandle>(0x1234);
     msg->message = g_script->rng.Next32();
-    msg->wParam = g_script->rng.Next32();
-    msg->lParam = static_cast<LPARAM>(g_script->rng.Next32());
+    msg->w = g_script->rng.Next32();
+    msg->l = static_cast<LPARAM>(g_script->rng.Next32());
     const std::uint32_t r = g_script->rng.Below(8);
     return r == 0 ? -1 : (r == 1 ? 0 : static_cast<int>(r));
 }
 std::int32_t __stdcall FakeTranslate(const void* message) {
-    const auto* msg = static_cast<const MSG*>(message);
-    g_script->log.insert(g_script->log.end(), {0x7a5u, AddressOf(msg->hwnd), msg->message});
+    const auto* msg = static_cast<const QueuedMessage*>(message);
+    g_script->log.insert(g_script->log.end(), {0x7a5u, AddressOf(msg->window), msg->message});
     return 1;
 }
 std::int32_t __stdcall FakeDispatch(const void* message) {
-    const auto* msg = static_cast<const MSG*>(message);
-    g_script->log.insert(g_script->log.end(), {0xd15u, AddressOf(msg->hwnd), msg->message,
-                                               static_cast<std::uint32_t>(msg->wParam)});
+    const auto* msg = static_cast<const QueuedMessage*>(message);
+    g_script->log.insert(g_script->log.end(), {0xd15u, AddressOf(msg->window), msg->message,
+                                               static_cast<std::uint32_t>(msg->w)});
     return 1;
 }
 std::uint32_t __stdcall FakeSetWaitable(std::uint32_t handle, const std::int64_t* due, std::uint32_t period,
@@ -677,14 +680,14 @@ std::uint32_t __fastcall WrongStart(CTimer* self, void* edx, const std::int64_t*
 
 // Wrong: thread messages aren't passed to the queue.
 std::uint32_t __fastcall WrongProcess(void* self, void*, std::uint32_t* quitCode) {
-    MSG message;
+    QueuedMessage message;
     const int result = g_importGetMessageA.get()(&message, PointerAt<void>(static_cast<std::uint32_t*>(self)[1]), 0, 0);
     if (result == -1) {
         ThrowLastError(texts::kVerifyGetMessage, kLineGetMessage);
     }
     if (result == 0) {
         if (quitCode != nullptr) {
-            *quitCode = static_cast<std::uint32_t>(message.wParam);
+            *quitCode = static_cast<std::uint32_t>(message.w);
         }
         return 1;
     }

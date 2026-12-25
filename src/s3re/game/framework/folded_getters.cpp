@@ -45,6 +45,7 @@
 #include "game/net/net_help_layout.h"
 #include "game/ui/game_settings_layout.h"
 #include "hooks.h"
+#include "system/handles.h"
 #include "test/difftest.h"
 
 #include <cstdint>
@@ -133,7 +134,7 @@ framework::Win32Handle __fastcall CWin32Handle_GetHandle(const framework::CWin32
 S3RE_FOLDED(0x00618250, Folded_GetMember4, CWin32Handle_GetHandle);
 
 // Purpose: The open registry key (null: none).
-HKEY __fastcall CRegistryKey_GetHandle(const framework::CRegistryKey* self, void*) {
+RegistryKeyHandle __fastcall CRegistryKey_GetHandle(const framework::CRegistryKey* self, void*) {
     return self->key;
 }
 S3RE_FOLDED(0x00618250, Folded_GetMember4, CRegistryKey_GetHandle);

@@ -9,6 +9,7 @@
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "msvc6/string.h"
+#include "system/handles.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/framework/thread_layout.h"
@@ -30,7 +31,7 @@ namespace s3re::game {
 s3re::game::framework::CThread* __fastcall Win32_CThread_Construct(s3re::game::framework::CThread* self, void* edx, std::uint32_t a,
                                                  std::uint32_t b);           // framework/framework_helpers.cpp
 s3re::game::framework::CEvent* __fastcall Win32_CEvent_Construct(s3re::game::framework::CEvent* self, void* edx);      // framework/framework_small.cpp
-void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
+void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, SecurityAttributes* security, std::uint32_t manualReset,
                                              std::uint32_t initialState,
                                              const char* name);            // framework/win32_synchronize.cpp
 void __fastcall Win32_CThread_Destroy(s3re::game::framework::CWin32Handle* self, void* edx);       // framework/win32_thread_destructors.cpp

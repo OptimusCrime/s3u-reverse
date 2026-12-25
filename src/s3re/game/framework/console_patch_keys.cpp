@@ -43,6 +43,7 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "system/handles.h"
 #include "test/difftest.h"
 #include "test/callee_stub.h"
 #include "test/scene.h"
@@ -346,8 +347,8 @@ std::uint32_t Step(std::initializer_list<std::uint32_t> words) {
 
 // A fake key handle from a hash, and a handle's bits for the log (the fakes
 // never pass these handles to Windows).
-HKEY MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<HKEY>(static_cast<std::uintptr_t>(bits)); }
-std::uint32_t KeyBits(HKEY key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
+RegistryKeyHandle MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<RegistryKeyHandle>(static_cast<std::uintptr_t>(bits)); }
+std::uint32_t KeyBits(RegistryKeyHandle key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
 framework::CRegistryKey* KeyOf(void* p) { return static_cast<framework::CRegistryKey*>(p); }
 
 void* __fastcall FakeConstruct(void* self, void*) {

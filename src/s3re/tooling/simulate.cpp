@@ -55,7 +55,7 @@ menus::CDrawThread* __fastcall MenusDrawThread_Construct(menus::CDrawThread* sel
                                                          std::uint32_t mostDerived);  // ui/menu_draw_thread_lifetime.cpp
 std::uint32_t __stdcall Render_SetScreenLayout(std::uint32_t mode);  // graphics/screen_layout.cpp
 void __fastcall DrawData_Destroy(DrawDataView* self, void*);  // framework/console_thread_members.cpp
-void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void*, _SECURITY_ATTRIBUTES* security,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void*, SecurityAttributes* security,
                                          std::uint32_t initial, std::uint32_t maximum,
                                          const char* name);  // framework/win32_synchronize.cpp
 }  // namespace s3re::game

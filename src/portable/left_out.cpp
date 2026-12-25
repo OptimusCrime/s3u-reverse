@@ -3,6 +3,7 @@
 // that belongs to the injected build.
 
 #include "objects.h"
+#include "system/exceptions.h"
 
 #include "game/call.h"
 #include "game/debug_log.h"
@@ -75,5 +76,5 @@ S3RE_EXPORT_CODE(0x00428720, &Hooked_DebugLog);
 
 // The report of a crash (thirdparty/exception_report.cpp): none is written.
 namespace s3re::thirdparty {
-int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS*, const char*) { return EXCEPTION_CONTINUE_SEARCH; }
+int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers*, const char*) { return EXCEPTION_CONTINUE_SEARCH; }
 }  // namespace s3re::thirdparty

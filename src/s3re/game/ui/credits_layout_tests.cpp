@@ -10,6 +10,7 @@
 #include "game/ui/credits_text.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "system/files.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -411,7 +412,7 @@ void CompareLoading(test::Context& ctx, FileDataConstructFn fileData, LoadFn loa
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
         const std::string text = RandomCreditsText(rng);
-        HANDLE file = CreateFileA(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+        HANDLE file = CreateFileA(path.c_str(), kFileWriteAccess, 0, nullptr, kFileCreateAlways, kFileNormal, nullptr);
         DWORD written = 0;
         WriteFile(file, text.data(), static_cast<DWORD>(text.size()), &written, nullptr);
         CloseHandle(file);

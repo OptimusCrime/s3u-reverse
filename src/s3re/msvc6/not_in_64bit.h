@@ -8,8 +8,7 @@
 // of these bodies: it ends the program and says which, never returns.
 
 #include "log.h"
-
-#include <intrin.h>
+#include "system/compiler.h"
 
 namespace s3re::msvc6 {
 

@@ -39,14 +39,13 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/compiler.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/call.h"
 #include "game/debug_log.h"
 #include "game/replacements.h"
-
-#include <intrin.h>
 
 #include <cstdarg>
 #include <cstdint>

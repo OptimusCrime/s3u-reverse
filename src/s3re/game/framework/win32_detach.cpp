@@ -36,11 +36,10 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "system/memory.h"
 #include "test/difftest.h"
 #include "msvc6/string.h"
 #include "game/call.h"
-
-#include <windows.h>
 
 #include <cstdint>
 #include <cstring>
@@ -84,6 +83,12 @@ void ThrowUnexpected(std::uint32_t line) {
                                                                     kUnexpected, &message);
 }
 
+// A section's characteristics in the program file (IMAGE_SCN_MEM_*).
+constexpr std::uint32_t kSectionDiscardable = 0x02000000;
+constexpr std::uint32_t kSectionCode = 0x20000000;
+constexpr std::uint32_t kSectionReadable = 0x40000000;
+constexpr std::uint32_t kSectionWritable = 0x80000000;
+
 // One read and write per page: a copy-on-write page becomes private.
 void TouchPages(std::uint8_t* begin, const std::uint8_t* end) {
     for (std::uint8_t* page = begin; page < end; page += g_detachPageSize.get()) {
@@ -105,39 +110,39 @@ S3RE_HOOK(0x0061ab60, Win32_DetachMemory, DetachMemoryFn, Original_Win32_DetachM
 // and sound loaders).
 std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size) {
     if (g_detachPageSize.get() == 0) {
-        SYSTEM_INFO info;
+        SystemProperties info;
         g_importGetSystemInfo.get()(&info);
-        g_detachPageSize.get() = info.dwPageSize;
+        g_detachPageSize.get() = info.page_bytes;
     }
     std::uint8_t* address = static_cast<std::uint8_t*>(start);
     std::uint8_t* const end = address + size;
     while (address < end) {
-        MEMORY_BASIC_INFORMATION region;
+        MemoryRegion region;
         if (g_importVirtualQuery.get()(address, &region, sizeof(region)) !=
             sizeof(region)) {
             ThrowUnexpected(kLineQuery);
             return 0;
         }
-        std::uint8_t* const base = static_cast<std::uint8_t*>(region.BaseAddress);
-        std::uint8_t* regionEnd = base + region.RegionSize;
+        std::uint8_t* const base = static_cast<std::uint8_t*>(region.start);
+        std::uint8_t* regionEnd = base + region.bytes;
         if (regionEnd > end) {
             regionEnd = end;
         }
-        if (region.State != MEM_COMMIT) {
+        if (region.state != kPagesInUse) {
             continue;  // (original bug: the walk doesn't advance)
         }
-        const std::uint32_t protect = region.Protect;
-        if ((protect & PAGE_GUARD) == 0 && protect != PAGE_NOACCESS) {
-            const bool copyOnWrite = protect == PAGE_WRITECOPY || protect == PAGE_EXECUTE_WRITECOPY;
+        const std::uint32_t protect = region.protection;
+        if ((protect & kPageGuard) == 0 && protect != kPageNoAccess) {
+            const bool copyOnWrite = protect == kPagePrivateCopy || protect == kPageCodePrivateCopy;
             if (!copyOnWrite) {
                 std::uint32_t old = 0;
-                if (g_importVirtualProtect.get()(region.BaseAddress, static_cast<std::uint32_t>(regionEnd - base), PAGE_EXECUTE_READWRITE,
+                if (g_importVirtualProtect.get()(region.start, static_cast<std::uint32_t>(regionEnd - base), kPageCodeReadWrite,
                                                  &old) == 0) {
                     ThrowWin32Error(kLineProtect);
                     return 0;
                 }
-                if (old != region.Protect) {
-                    g_importVirtualProtect.get()(region.BaseAddress, static_cast<std::uint32_t>(regionEnd - base), old, &old);
+                if (old != region.protection) {
+                    g_importVirtualProtect.get()(region.start, static_cast<std::uint32_t>(regionEnd - base), old, &old);
                     ThrowUnexpected(kLineProtectChanged);
                     return 0;
                 }
@@ -145,7 +150,7 @@ std::uint32_t __fastcall Win32_DetachMemory(void* start, std::uint32_t size) {
             TouchPages(base, regionEnd);
             if (!copyOnWrite) {
                 std::uint32_t old = 0;
-                if (g_importVirtualProtect.get()(region.BaseAddress, static_cast<std::uint32_t>(regionEnd - base), region.Protect, &old) ==
+                if (g_importVirtualProtect.get()(region.start, static_cast<std::uint32_t>(regionEnd - base), region.protection, &old) ==
                     0) {
                     ThrowWin32Error(kLineRestore);
                     return 0;
@@ -180,19 +185,19 @@ std::uint32_t ReadDword(const std::uint8_t* p, std::uint32_t offset) {
 // (code, resources, writable or read-only data, or left alone).
 std::uint32_t __fastcall Win32_GetSectionDetachFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
     const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
-    if ((flags & IMAGE_SCN_MEM_EXECUTE) != 0) {
+    if ((flags & kSectionCode) != 0) {
         return kDetachExecutable;
     }
     if (ReadDword(ntHeaders, kResourceDirectoryAddress) == ReadDword(section, kSectionVirtualAddress)) {
         return kDetachResources;
     }
-    if ((flags & IMAGE_SCN_MEM_DISCARDABLE) != 0) {
+    if ((flags & kSectionDiscardable) != 0) {
         return kDetachSkip;
     }
-    if ((flags & IMAGE_SCN_MEM_WRITE) != 0) {
+    if ((flags & kSectionWritable) != 0) {
         return kDetachWritable;
     }
-    return (flags & IMAGE_SCN_MEM_READ) != 0 ? kDetachReadOnly : kDetachSkip;
+    return (flags & kSectionReadable) != 0 ? kDetachReadOnly : kDetachSkip;
 }
 
 using SectionFlagFn = decltype(&Win32_GetSectionDetachFlag);
@@ -213,7 +218,7 @@ int CompareSectionFlags(test::Context& ctx, SectionFlagFn candidate, int cases) 
         ctx.rng().Fill(nt, sizeof(nt));
         std::uint32_t flags = ctx.rng().Chance(1, 4) ? ctx.rng().Next32() : (ctx.rng().Below(16) << 28);
         if (ctx.rng().Chance(1, 4)) {
-            flags |= IMAGE_SCN_MEM_DISCARDABLE;
+            flags |= kSectionDiscardable;
         }
         std::memcpy(section + kSectionCharacteristics, &flags, 4);
         if (ctx.rng().Chance(1, 3)) {
@@ -233,7 +238,7 @@ int CompareSectionFlags(test::Context& ctx, SectionFlagFn candidate, int cases) 
 // Wrong: tests writable before discardable.
 std::uint32_t __fastcall WrongSectionFlag(const std::uint8_t* section, const std::uint8_t* ntHeaders) {
     const std::uint32_t flags = ReadDword(section, kSectionCharacteristics);
-    if ((flags & IMAGE_SCN_MEM_EXECUTE) == 0 && (flags & IMAGE_SCN_MEM_WRITE) != 0 &&
+    if ((flags & kSectionCode) == 0 && (flags & kSectionWritable) != 0 &&
         ReadDword(ntHeaders, kResourceDirectoryAddress) != ReadDword(section, kSectionVirtualAddress)) {
         return kDetachWritable;
     }

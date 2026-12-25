@@ -33,6 +33,7 @@
 #include "game/debug_log.h"
 #include "game/logic/events/process_events.h"
 #include "game/net/event_file_methods.h"
+#include "system/threads.h"
 
 #include "game/globals.h"
 #include "game/settlers/settler_groups.h"
@@ -41,8 +42,6 @@
 #include "msvc6/string.h"
 #include "msvc6/wstring.h"
 #include "msvc6/format.h"
-
-#include <windows.h>
 
 #include <cstring>
 
@@ -235,7 +234,7 @@ void SwitchDisplayMode(std::int32_t mode) {
     }
     S3RE_CALL(kSetDisplayMode, GameConfig_SetScreenLayout)(&g_config.get(), nullptr, static_cast<std::uint32_t>(mode - 1));
     const auto handle = g_graphicsDataLock.get()->handle;
-    if (ReleaseSemaphore(handle, 1, nullptr) == 0) {
+    if (!RaiseSemaphore(handle)) {
         String message;
         message.FromChars(texts::kEmpty.c_str(), kWholeString);
         const std::uint32_t error = g_importGetLastError.get()();

@@ -90,11 +90,9 @@
 #include "game/framework/framework_layout.h"
 #include "game/framework/surface_copy.h"
 #include "msvc6/leftover_register.h"
-
-#include <windows.h>
+#include "system/compiler.h"
 
 #ifndef S3RE_PORTABLE
-#include <intrin.h>
 #include <mmintrin.h>
 #elif defined(__x86_64__) || defined(__i386__)
 #include <cpuid.h>

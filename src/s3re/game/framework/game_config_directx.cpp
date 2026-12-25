@@ -41,7 +41,9 @@
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -55,7 +57,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* /*edx*/,
-                                                           const GUID* guid);            // framework/directx_input.cpp
+                                                           const framework::Guid* guid);            // framework/directx_input.cpp
 
 namespace {
 

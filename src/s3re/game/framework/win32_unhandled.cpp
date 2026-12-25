@@ -53,8 +53,7 @@
 #include "game/call.h"
 #include "msvc6/host_crt_iostream.h"
 #include "game/framework/win32_api_idioms.h"
-
-#include <windows.h>
+#include "system/windowing.h"
 
 #include <cstdint>
 #include <type_traits>
@@ -98,7 +97,7 @@ enum ExceptionKind : std::uint32_t {
 };
 
 constexpr std::uint32_t kMessageUnhandledException = 0x600;  // posted to the parent thread
-constexpr std::uint32_t kErrorBoxStyle = MB_ICONHAND | MB_SYSTEMMODAL;  // 0x1010
+constexpr std::uint32_t kErrorBoxStyle = kBoxError | kBoxInFrontOfAll;  // 0x1010
 constexpr int kExitCode = -1;
 
 // exception->Describe(&result) (slot 1); returns the string it filled.

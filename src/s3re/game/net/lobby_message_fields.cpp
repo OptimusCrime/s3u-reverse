@@ -84,13 +84,15 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/compiler.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "watcom/vector_base.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
-
-#include <intrin.h>
+#endif
 
 #include <algorithm>
 #include <cstdint>

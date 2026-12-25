@@ -31,6 +31,7 @@
 
 #include "game/globals.h"
 #include "log.h"
+#include "system/handles.h"
 
 namespace s3re::host {
 
@@ -292,18 +293,28 @@ std::int32_t __stdcall QueryInfo(HKEY key, char* keyClass, std::uint32_t* classL
     return ERROR_SUCCESS;
 }
 
+// The game's name of a parameter's type (system/handles.h), so that a wrong function is still refused.
+template <typename T> struct AsTheGame { using type = T; };
+template <> struct AsTheGame<HKEY> { using type = RegistryKeyHandle; };
+template <> struct AsTheGame<HKEY*> { using type = RegistryKeyHandle*; };
+
+template <typename Slot, typename Result, typename... Parameters>
+void Serve(const Slot& slot, Result(__stdcall* function)(Parameters...)) {
+    slot = reinterpret_cast<Result(__stdcall*)(typename AsTheGame<Parameters>::type...)>(function);
+}
+
 }  // namespace
 
 void InstallRegistryView() {
-    game::g_importRegOpenKeyExA = &OpenKey;
-    game::g_importRegCreateKeyExA = &CreateKey;
-    game::g_importRegCloseKey = &CloseKey;
-    game::g_importRegDeleteKeyA = &DeleteKey;
-    game::g_importRegSetValueExA = &SetValue;
-    game::g_importRegQueryValueExA = &QueryValue;
-    game::g_importRegEnumKeyExA = &EnumKey;
-    game::g_importRegEnumValueA = &EnumValue;
-    game::g_importRegQueryInfoKeyA = &QueryInfo;
+    Serve(game::g_importRegOpenKeyExA, &OpenKey);
+    Serve(game::g_importRegCreateKeyExA, &CreateKey);
+    Serve(game::g_importRegCloseKey, &CloseKey);
+    Serve(game::g_importRegDeleteKeyA, &DeleteKey);
+    Serve(game::g_importRegSetValueExA, &SetValue);
+    Serve(game::g_importRegQueryValueExA, &QueryValue);
+    Serve(game::g_importRegEnumKeyExA, &EnumKey);
+    Serve(game::g_importRegEnumValueA, &EnumValue);
+    Serve(game::g_importRegQueryInfoKeyA, &QueryInfo);
     S3RE_LOG("host: the registry as 32-bit programs see it (SOFTWARE\\WOW6432Node and the user's copy)");
 }
 

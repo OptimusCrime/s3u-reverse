@@ -56,13 +56,16 @@
 #include "msvc6/exception_data.h"
 #include "msvc6/game_heap.h"
 #include "test/callee_stub.h"
+#include "system/files.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/paintlib_layout.h"
 #include "msvc6/throw.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -139,7 +142,7 @@ constexpr std::uint32_t kOpenExisting = 3;
 constexpr std::uint32_t kNormalSequential = 0x08000080;  // FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL
 constexpr std::uint32_t kPageReadonly = 2;
 constexpr std::uint32_t kFileMapRead = 4;
-const HANDLE kInvalidHandle = INVALID_HANDLE_VALUE;
+void* const kInvalidHandle = NoFile();
 constexpr std::uint32_t kErrorPathNotFound = 3;
 constexpr std::uint32_t kErrorAccessDenied = 5;
 constexpr std::uint32_t kErrorSharingViolation = 32;

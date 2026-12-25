@@ -30,6 +30,7 @@ WINDOWS_INCLUDE = re.compile(
     r"|ddraw|dsound|dinput|detours|commctrl|uxtheme|dwmapi|tlhelp32|process|io|share)\.h>", re.M)
 # Folders of src/s3re that stay as they are, and the DLL's own files.
 STAYS = ("host", "test", "tooling")
+LAYOUT_CHECKS = "game/framework/windows_layouts.cpp"  # compares ours with Windows' own
 # Finished folders: --check keeps them so.
 FREE: tuple[str, ...] = ("game/ui",)
 
@@ -135,7 +136,8 @@ def survey() -> list[File]:
     files = []
     for path in sorted(glob.glob(os.path.join(SOURCE, "**", "*"), recursive=True)):
         relative = os.path.relpath(path, SOURCE).replace("\\", "/")
-        if not path.endswith((".cpp", ".h")) or path.endswith("_tests.cpp") or relative.split("/")[0] in STAYS:
+        if not path.endswith((".cpp", ".h")) or path.endswith("_tests.cpp") or relative.split("/")[0] in STAYS \
+                or relative == LAYOUT_CHECKS:
             continue
         if "/" not in relative:
             continue

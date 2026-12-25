@@ -28,6 +28,7 @@
 #include "msvc6/dynamic_cast.h"
 #include "msvc6/exception_data.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -111,7 +112,7 @@ void __fastcall Win32_CHResult_Destroy(framework::CHResult* self, void* edx);
 extern decltype(&Win32_CHResult_Destroy) Original_Win32_CHResult_Destroy;
 String* __fastcall Win32_CHResult_Describe(framework::CHResult* self, void* edx, String* result);
 extern decltype(&Win32_CHResult_Describe) Original_Win32_CHResult_Describe;
-framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived);
+framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(framework::CStructuredException* self, void* edx, std::uint32_t code, const ExceptionPointers* pointers, std::uint32_t mostDerived);
 extern decltype(&Win32_CStructuredException_Construct) Original_Win32_CStructuredException_Construct;
 framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(framework::CStructuredException* self, void* edx, const framework::CStructuredException* other, std::uint32_t mostDerived);
 extern decltype(&Win32_CStructuredException_CopyConstruct) Original_Win32_CStructuredException_CopyConstruct;
@@ -133,7 +134,7 @@ void __fastcall Win32_ThrowOutOfMemory(const char* text, const char* file, std::
 extern PlaceThrower Original_Win32_ThrowOutOfMemory;
 void __fastcall Win32_ThrowAssertmentFailed(const char* text, const char* file, std::int32_t line);
 extern PlaceThrower Original_Win32_ThrowAssertmentFailed;
-void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_POINTERS* pointers);
+void __cdecl Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
 extern decltype(&Win32_TranslateStructuredException) Original_Win32_TranslateStructuredException;
 std::uint32_t __fastcall Win32_CThread_Execute(framework::CThread* self, void* edx);
 extern decltype(&Win32_CThread_Execute) Original_Win32_CThread_Execute;
@@ -204,8 +205,8 @@ struct Case {
     std::int32_t line;
     std::uint32_t code;
     String* location;
-    EXCEPTION_RECORD record;
-    CONTEXT context;
+    ExceptionRecord record;
+    ProcessorState context;
 };
 
 const Case* g_case = nullptr;
@@ -305,7 +306,7 @@ void Throw() {
         case 5: Pick<PlaceThrower>(Original_Win32_ThrowOutOfMemory, &Win32_ThrowOutOfMemory)(c.text, c.file, c.line); break;
         case 6: Pick<PlaceThrower>(Original_Win32_ThrowAssertmentFailed, &Win32_ThrowAssertmentFailed)(c.text, c.file, c.line); break;
         default: {
-            EXCEPTION_POINTERS pointers{const_cast<EXCEPTION_RECORD*>(&c.record), const_cast<CONTEXT*>(&c.context)};
+            ExceptionPointers pointers{&c.record, &c.context};
             Pick(Original_Win32_TranslateStructuredException, &Win32_TranslateStructuredException)(c.code, &pointers);
         }
     }
@@ -350,7 +351,7 @@ const void* const g_vtable[9] = {
     reinterpret_cast<const void*>(&SlotHandleUnhandled),
 };
 
-int __cdecl NoReport(const EXCEPTION_POINTERS*, const char*) { return 0; }
+int __cdecl NoReport(const ExceptionPointers*, const char*) { return 0; }
 int __cdecl NoAtExit(std::uint32_t) { return 0; }
 
 // ~CObject, the last destructor of every exception.
@@ -512,10 +513,10 @@ S3RE_TEST(ExceptionsThrownAndCaught_OwnClauses) {
         S3RE_EXPECT(std::strcmp(msvc6::detail::CStr(&e.message), "our own message") == 0);
     }
     try {
-        EXCEPTION_RECORD record{};
-        CONTEXT context{};
-        record.ExceptionCode = EXCEPTION_INT_DIVIDE_BY_ZERO;
-        const EXCEPTION_POINTERS pointers{&record, &context};
+        ExceptionRecord record{};
+        ProcessorState context{};
+        record.code = EXCEPTION_INT_DIVIDE_BY_ZERO;
+        const ExceptionPointers pointers{&record, &context};
         test::ScopedJump report(0x0061b990, reinterpret_cast<const void*>(&NoReport));
         const CStructuredException first(EXCEPTION_INT_DIVIDE_BY_ZERO, &pointers);
         throw first;
@@ -524,7 +525,7 @@ S3RE_TEST(ExceptionsThrownAndCaught_OwnClauses) {
         if (S3RE_EXPECT(isA(&e, ClassDescriptor(9)))) {
             const auto* const structured = static_cast<const CStructuredException*>(&e);
             S3RE_EXPECT_EQ(structured->code, static_cast<std::uint32_t>(EXCEPTION_INT_DIVIDE_BY_ZERO));
-            S3RE_EXPECT_EQ(structured->record.ExceptionCode, static_cast<DWORD>(EXCEPTION_INT_DIVIDE_BY_ZERO));
+            S3RE_EXPECT_EQ(structured->record.code, static_cast<std::uint32_t>(EXCEPTION_INT_DIVIDE_BY_ZERO));
             S3RE_EXPECT(std::strcmp(msvc6::detail::CStr(&structured->message), texts::kCouldNotBeSpecified.c_str()) == 0);
         }
     }

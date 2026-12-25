@@ -60,6 +60,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
 #include "test/difftest.h"
 #include "game/call.h"
 #include "msvc6/throw.h"

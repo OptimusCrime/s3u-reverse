@@ -34,11 +34,10 @@
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "system/compiler.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/value_vectors.h"
-
-#include <intrin.h>
 
 #include <cstdint>
 #include <cstring>

@@ -52,6 +52,8 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "system/exceptions.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -60,7 +62,9 @@
 #include "msvc6/crt_thread_data.h"
 #include "msvc6/throw.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -77,7 +81,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 std::uint64_t __fastcall Win32_ChecksumModuleCode(const void* module);  // framework/win32_checksum.cpp
-void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_POINTERS* pointers);  // framework/win32_structured_exception.cpp
+void __cdecl Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);  // framework/win32_structured_exception.cpp
 
 namespace {
 
@@ -95,7 +99,7 @@ const msvc6::ThrowInfo* const kThrowChar = throw_info::kChar;
 
 constexpr std::uint32_t kThreadExceptionMessage = 0x600;  // posted when a thread caught an exception
 constexpr std::uint32_t kPeekNoRemove = 0;  // PM_NOREMOVE
-constexpr std::size_t kMessageBytes = sizeof(MSG);  // 0x1c
+constexpr std::size_t kMessageBytes = sizeof(QueuedMessage);  // 0x1c
 constexpr std::uint32_t kExceptionKindInt = 2;
 constexpr std::uint32_t kExceptionKindChar = 3;
 constexpr char kThrownChar = 'a';

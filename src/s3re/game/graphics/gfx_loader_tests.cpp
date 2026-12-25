@@ -35,6 +35,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/virtual_class.h"
+#include "system/memory.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 
@@ -358,7 +359,7 @@ bool CompareFind(test::Context& ctx, const Functions& ours) {
 
 bool CompareDetach(test::Context& ctx, const Functions& ours) {
     test::Rng& rng = ctx.rng();
-    static void* const area = VirtualAlloc(nullptr, 0x40000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    static void* const area = VirtualAlloc(nullptr, 0x40000, kPagesInUse | MEM_RESERVE, PAGE_READWRITE);
     const std::uint32_t low = reinterpret_cast<std::uint32_t>(area);
     static msvc6::ObjectBytes<CGraphicsData> a;
     static msvc6::ObjectBytes<CGraphicsData> b;

@@ -108,8 +108,6 @@
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
-#include <windows.h>
-
 #include <cstddef>
 #include <cstdint>
 #include <cstring>
@@ -172,7 +170,6 @@ constexpr std::uint32_t kOffsetY = 4;
 constexpr std::uint32_t kOffsetWheel = 8;
 constexpr std::uint32_t kOffsetButton0 = 12;
 constexpr std::uint32_t kOffsetButton3 = 15;
-
 
 #if S3RE_WITH_TESTS
 std::uint32_t AddressOf(const void* p) {
@@ -433,9 +430,9 @@ void __fastcall CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindowFields* sel
 
 // Purpose: One record of the DirectInput mouse's buffered data: the X and
 // Y movements are collected, the wheel and the buttons ignored.
-void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*, const DIDEVICEOBJECTDATA* data) {
-    const std::uint32_t offset = data->dwOfs;
-    const std::uint32_t value = data->dwData;
+void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*, const framework::DirectInputEvent* data) {
+    const std::uint32_t offset = data->offset;
+    const std::uint32_t value = data->value;
     if (offset == kOffsetX) {
         self->PostMouseDelta(value, 0, 0);
     } else if (offset == kOffsetY) {
@@ -684,9 +681,9 @@ int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int case
         fields->mouse_surface = rng.Chance(1, 2) ? nullptr : reinterpret_cast<gfx::CMouseSurface*>(0x1234560);
         fields->mouse_dx = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(5)) - 2;
         fields->mouse_dy = rng.Chance(1, 3) ? 0 : static_cast<std::int32_t>(rng.Below(5)) - 2;
-        DIDEVICEOBJECTDATA data{};  // OnMouseData reads only dwOfs and dwData
-        data.dwOfs = rng.Chance(3, 4) ? rng.Below(17) : rng.Next32();
-        data.dwData = rng.Next32();
+        framework::DirectInputEvent data{};  // OnMouseData reads only dwOfs and dwData
+        data.offset = rng.Chance(3, 4) ? rng.Below(17) : rng.Next32();
+        data.value = rng.Next32();
         const std::uint32_t a[5] = {rng.Next32(), rng.Chance(1, 2) ? rng.Below(2) : rng.Next32(), rng.Next32(),
                                     rng.Next32(), rng.Next32()};
         SystemWindow* const window = reinterpret_cast<SystemWindow*>(static_cast<std::uintptr_t>(a[0]));

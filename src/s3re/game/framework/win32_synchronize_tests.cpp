@@ -16,6 +16,8 @@
 #include "game/vtables.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
+#include "system/handles.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -40,11 +42,11 @@ std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
 void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
-void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
+void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, SecurityAttributes* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, SecurityAttributes* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
-void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
+void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, SecurityAttributes* security,
                                              std::uint32_t initialOwner, const char* name);
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);

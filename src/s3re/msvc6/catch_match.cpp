@@ -18,7 +18,11 @@
 #include <type_traits>
 #include <typeinfo>
 #else
-#include <windows.h>  // the exception record: compared with the original's frames
+
+#ifndef _WIN64
+#include <windows.h>
+#endif
+
 #endif
 
 namespace s3re::msvc6 {

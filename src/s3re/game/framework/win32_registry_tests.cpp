@@ -20,6 +20,8 @@
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
+#include "system/handles.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -49,9 +51,9 @@ using Member10Fn = std::uint32_t(__fastcall*)(void* self, void* edx, std::uint32
                                               std::uint32_t a7, std::uint32_t a8, std::uint32_t a9,
                                               std::uint32_t a10);
 
-std::uint32_t* __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey*, void*, HKEY, const char*, const char*, std::uint32_t, std::uint32_t, const void*, std::uint32_t*);
+std::uint32_t* __fastcall Win32_CRegistryKey_Create(framework::CRegistryKey*, void*, RegistryKeyHandle, const char*, const char*, std::uint32_t, std::uint32_t, const void*, std::uint32_t*);
 std::uint32_t __fastcall Win32_CRegistryKey_DeleteSubKey(framework::CRegistryKey*, void*, const char*);
-std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey*, void*, HKEY, const char*, std::uint32_t);
+std::uint32_t __fastcall Win32_CRegistryKey_Open(framework::CRegistryKey*, void*, RegistryKeyHandle, const char*, std::uint32_t);
 std::uint32_t __fastcall Win32_CRegistryKey_Close(framework::CRegistryKey*, void*);
 std::uint32_t __fastcall Win32_CRegistryKey_QueryInfo(framework::CRegistryKey*, void*, char*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, std::uint32_t*, void*);
 std::uint32_t __fastcall Win32_CRegistryKey_EnumKey(framework::CRegistryKey*, void*, std::uint32_t, char*, std::uint32_t*, char*, std::uint32_t*, void*);

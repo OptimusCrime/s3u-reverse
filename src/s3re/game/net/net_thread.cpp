@@ -24,10 +24,8 @@
 #include "game/globals.h"
 #include "hooks.h"
 #include "log.h"
-
-#include <windows.h>
-
-#include <intrin.h>
+#include "system/compiler.h"
+#include "system/environment.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -71,7 +69,7 @@ static_assert(sizeof(AnnounceHeader) == 12);
 static_assert(offsetof(AnnounceHeader, executeStep) == 6);
 
 bool LogCommands() {
-    static const bool value = GetEnvironmentVariableA("S3RE_LOG_COMMANDS", nullptr, 0) > 0;
+    static const bool value = HasLauncherOption("S3RE_LOG_COMMANDS");
     return value;
 }
 

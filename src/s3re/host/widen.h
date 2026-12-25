@@ -89,18 +89,18 @@ struct Widened<msvc6::Msvc6File>
                     &msvc6::Msvc6File::file, &msvc6::Msvc6File::charbuf, &msvc6::Msvc6File::bufsiz,
                     &msvc6::Msvc6File::tmpfname> {};
 template <>
-struct Widened<::_DIOBJECTDATAFORMAT>
-    : WidenedFields<::_DIOBJECTDATAFORMAT, &::_DIOBJECTDATAFORMAT::pguid, &::_DIOBJECTDATAFORMAT::dwOfs, &::_DIOBJECTDATAFORMAT::dwType,
-                    &::_DIOBJECTDATAFORMAT::dwFlags> {};
+struct Widened<game::framework::DirectInputObjectFormat>
+    : WidenedFields<game::framework::DirectInputObjectFormat, &game::framework::DirectInputObjectFormat::id, &game::framework::DirectInputObjectFormat::offset, &game::framework::DirectInputObjectFormat::type,
+                    &game::framework::DirectInputObjectFormat::flags> {};
 // DirectInput's own sizes in it are those of its 64-bit structs.
 template <>
-struct Widened<::_DIDATAFORMAT>
-    : WidenedFields<::_DIDATAFORMAT, &::_DIDATAFORMAT::dwSize, &::_DIDATAFORMAT::dwObjSize, &::_DIDATAFORMAT::dwFlags,
-                    &::_DIDATAFORMAT::dwDataSize, &::_DIDATAFORMAT::dwNumObjs, &::_DIDATAFORMAT::rgodf> {
-    static void Read(::_DIDATAFORMAT& to, const std::uint8_t*& from) {
+struct Widened<game::framework::DirectInputDataFormat>
+    : WidenedFields<game::framework::DirectInputDataFormat, &game::framework::DirectInputDataFormat::bytes, &game::framework::DirectInputDataFormat::object_bytes, &game::framework::DirectInputDataFormat::flags,
+                    &game::framework::DirectInputDataFormat::data_bytes, &game::framework::DirectInputDataFormat::object_count, &game::framework::DirectInputDataFormat::objects> {
+    static void Read(game::framework::DirectInputDataFormat& to, const std::uint8_t*& from) {
         WidenedFields::Read(to, from);
-        to.dwSize = sizeof(::_DIDATAFORMAT);
-        to.dwObjSize = sizeof(::_DIOBJECTDATAFORMAT);
+        to.bytes = sizeof(game::framework::DirectInputDataFormat);
+        to.object_bytes = sizeof(game::framework::DirectInputObjectFormat);
     }
 };
 

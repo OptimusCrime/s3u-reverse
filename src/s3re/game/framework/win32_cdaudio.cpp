@@ -53,15 +53,17 @@
 #include "game/texts.h"
 #include "game/vtables.h"
 #include "hooks.h"
+#include "system/cd_audio.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
 #include "msvc6/catch_match.h"
 #include "game/call.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
-
-#include <mmsystem.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -115,38 +117,6 @@ void CheckMci(std::uint32_t error, std::uint32_t line) {
     }
 }
 
-// The MCI commands' parameter blocks (MCI_OPEN_PARMS, ...; Windows declares
-// them packed).
-#pragma pack(push, 1)  // as Windows declares them
-struct OpenParameters {
-    void* callback;  // the window told of the command's end
-    std::uint32_t device;
-    const char* deviceType;
-    const char* elementName;
-    const char* alias;
-};
-struct PlayParameters {
-    void* callback;
-    std::uint32_t from;
-    std::uint32_t to;
-};
-struct SetParameters {
-    void* callback;
-    std::uint32_t timeFormat;
-    std::uint32_t audio;
-};
-struct StatusParameters {
-    void* callback;
-    std::uintptr_t result;
-    std::uint32_t item;
-    std::uint32_t track;
-};
-#pragma pack(pop)
-static_assert(sizeof(OpenParameters) == sizeof(MCI_OPEN_PARMSA) && offsetof(OpenParameters, alias) == offsetof(MCI_OPEN_PARMSA, lpstrAlias));
-static_assert(sizeof(PlayParameters) == sizeof(MCI_PLAY_PARMS) && offsetof(PlayParameters, to) == offsetof(MCI_PLAY_PARMS, dwTo));
-static_assert(sizeof(SetParameters) == sizeof(MCI_SET_PARMS) && offsetof(SetParameters, audio) == offsetof(MCI_SET_PARMS, dwAudio));
-static_assert(sizeof(StatusParameters) == sizeof(MCI_STATUS_PARMS) && offsetof(StatusParameters, item) == offsetof(MCI_STATUS_PARMS, dwItem));
-
 CCDAudio* AsCD(framework::CCDAudio* self) {
     return self;
 }
@@ -197,7 +167,7 @@ S3RE_HOOK(0x00615e60, Win32_CCDAudio_SetTimeFormatTMSF, decltype(&Win32_CCDAudio
 // Purpose: makes the device count in tracks (track/minute/second/frame), so
 // that Play takes track numbers.
 std::uint32_t __fastcall Win32_CCDAudio_SetTimeFormatTMSF(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
-    SetParameters parameters{nullptr, kFormatTmsf, 0};
+    cd_audio::SetParameters parameters{nullptr, kFormatTmsf, 0};
     const std::uint32_t error = SendCommand(self->device, kMciSet, kMciSetTimeFormat, &parameters);
     if (error != 0) {
         return LogError(texts::kCDSetTimeFormatError, error);
@@ -252,7 +222,7 @@ std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCD
     if (device == 0) {
         return 0;
     }
-    StatusParameters parameters{nullptr, 0, kStatusNumberOfTracks, 0};
+    cd_audio::StatusParameters parameters{nullptr, 0, kStatusNumberOfTracks, 0};
     const std::uint32_t error = SendCommand(device, kMciStatus, kMciStatusItem, &parameters);
     if (error == kUnsupportedFunction) {
         return 0;
@@ -269,7 +239,7 @@ S3RE_HOOK(0x00615740, Win32_CCDAudio_Open, decltype(&Win32_CCDAudio_Open), Origi
 // Purpose: opens the CD audio device (on GOG: _INMM.dll's track files);
 // MCI notifications go to the hidden callback window.
 std::uint32_t __fastcall Win32_CCDAudio_Open(s3re::game::framework::CCDAudio* self, void* /*edx*/) {
-    OpenParameters parameters{self->window, 0, texts::kCDAudioDevice.c_str(), nullptr, nullptr};
+    cd_audio::OpenParameters parameters{self->window, 0, texts::kCDAudioDevice.c_str(), nullptr, nullptr};
     const std::uint32_t error = SendCommand(0, kMciOpen, kOpenTypeShareable, &parameters);
     CheckMci(error, kLineOpen);
     self->device = parameters.device;
@@ -295,7 +265,7 @@ void __fastcall Win32_CCDAudio_DoPlay(s3re::game::framework::CCDAudio* self, voi
     if (cd->device == 0) {
         return;
     }
-    PlayParameters parameters{cd->window, from & kTrackMask, (to + 1) & kTrackMask};
+    cd_audio::PlayParameters parameters{cd->window, from & kTrackMask, (to + 1) & kTrackMask};
     std::uint32_t flags = cd->window != nullptr ? kMciNotify : 0;
     if (from != kNoTrack) {
         flags |= kMciFrom;
@@ -518,7 +488,7 @@ std::uint32_t __fastcall WrongTrackCount(void* self, void*) {
     if (device == 0) {
         return 0;
     }
-    StatusParameters parameters{nullptr, 0, kStatusNumberOfTracks, 0};
+    cd_audio::StatusParameters parameters{nullptr, 0, kStatusNumberOfTracks, 0};
     const std::uint32_t error = SendCommand(device, kMciStatus, kMciStatusItem, &parameters);
     if (error != 0) {
         GameDebugLog(texts::kCDGetTrackCountError, error);

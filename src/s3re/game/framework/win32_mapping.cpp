@@ -76,6 +76,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "game/call.h"
+#include "system/files.h"
 #include "watcom/ptr_vector.h"
 #include "game/framework/thread_layout.h"
 #include "msvc6/throw.h"
@@ -84,7 +85,6 @@
 
 #include <cstdint>
 
-#include <windows.h>
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::msvc6 {
@@ -253,7 +253,7 @@ void* __fastcall Win32_CFile_Open(s3re::game::framework::CFile* self, void* /*ed
                                           std::uint32_t share, void* security, std::uint32_t disposition,
                                           std::uint32_t flags, void* templateFile) {
     void* const handle = g_importCreateFileA.get()(name, access, share, security, disposition, flags, templateFile);
-    if (handle == INVALID_HANDLE_VALUE) {
+    if (handle == NoFile()) {
         if (g_importGetLastError.get()() == kErrorFileNotFound ||
             g_importGetLastError.get()() == kErrorPathNotFound) {
             ThrowFileNotFound(name);
@@ -388,7 +388,7 @@ void* __fastcall Win32_CFileMapping_Create(framework::CFileMapping* self, void* 
     CFileMapping* const mapping = self;
     mapping->file = file;
     // The file's handle (Folded_GetMember4 0x618250), or the paging file.
-    void* const fileHandle = file != nullptr ? file->handle : INVALID_HANDLE_VALUE;
+    void* const fileHandle = file != nullptr ? file->handle : NoFile();
     void* const object = g_importCreateFileMappingA.get()(fileHandle, security, protect, sizeHigh, sizeLow, name);
     if (object == nullptr) {
         ThrowWin32Error(texts::kMappingNotNull, kLineCreateMapping, 0);

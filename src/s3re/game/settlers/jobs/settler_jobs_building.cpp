@@ -34,14 +34,12 @@
 #include "game/settlers/jobs/settler_jobs_test.h"
 #include "game/typed_fields.h"
 #include "game/world.h"
+#include "system/threads.h"
 #include "test/callee_stub.h"
-
-#include <windows.h>
 
 #include <cstdint>
 
 namespace s3re::game::settler_jobs {
-
 
 namespace {
 
@@ -200,7 +198,7 @@ JobResult DiggerDig(SettlerContext& ctx) {
             const std::uint32_t site = SettlerAt(world, ctx.number).building;
             GameDebugLog(texts::kDiggerTrouble, site, static_cast<std::uint32_t>(BuildingAt(world, site).levelling_slot));
             for (;;) {
-                Sleep(1000);
+                PauseThread(1000);
             }
         }
         world->SetSettlerTarget(ctx.number, tx, ty);

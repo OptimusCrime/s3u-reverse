@@ -63,7 +63,9 @@
 #include "game/framework/main_window_layout.h"
 #include "msvc6/throw.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -79,7 +81,7 @@ namespace s3re::game {
 void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
                                                      void*);  // framework/main_window_input.cpp
 void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*,
-                                               const DIDEVICEOBJECTDATA* data);  // framework/main_window.cpp
+                                               const framework::DirectInputEvent* data);  // framework/main_window.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
 namespace {
@@ -106,7 +108,7 @@ constexpr std::uint32_t kWaitArgument = 0xff;
 constexpr char kCDirectInputExceptionPointerName[] = ".PAVCDirectInputException@DirectX@@";
 
 // One buffered mouse event (16 bytes in DirectInput 3, direct_input.h).
-using MouseEvent = DIDEVICEOBJECTDATA;
+using MouseEvent = framework::DirectInputEvent;
 
 // The virtual base Win32::CMessageQueue: the vbptr at the thread's +4,
 // its entry [2] the displacement from there.
@@ -337,16 +339,16 @@ std::uint32_t __fastcall FakeReadBufferedData(void* self, void*, MouseEvent* eve
     const std::uint32_t h = MainStep({3, N(self), N(events), count, flags});
     const std::uint32_t n = h % 3;
     for (std::uint32_t i = 0; i < n; ++i) {
-        events[i].dwOfs = MainHash(h + i * 4);
-        events[i].dwData = MainHash(h + i * 4 + 1);
-        events[i].dwTimeStamp = MainHash(h + i * 4 + 2);
-        events[i].dwSequence = MainHash(h + i * 4 + 3);
+        events[i].offset = MainHash(h + i * 4);
+        events[i].value = MainHash(h + i * 4 + 1);
+        events[i].time = MainHash(h + i * 4 + 2);
+        events[i].sequence = MainHash(h + i * 4 + 3);
     }
     return n;
 }
 std::uint32_t __fastcall FakeOnMouseData(void* self, void*, const MouseEvent* event) {
     const std::uint32_t h = MainStep(
-        {4, N(self), event->dwOfs, event->dwData, event->dwTimeStamp, event->dwSequence});
+        {4, N(self), event->offset, event->value, event->time, event->sequence});
     return h;
 }
 std::uint32_t __fastcall FakeFlushMouseDelta(void* self, void*) { return MainStep({5, N(self)}); }

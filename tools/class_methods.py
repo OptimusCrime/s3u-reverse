@@ -370,15 +370,17 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "Group": "s3re::game::lobby::Group", "ChatMessageVector": "s3re::game::lobby::ChatMessageVector",
          "GroupVector": "s3re::game::lobby::GroupVector", "StatusMessage": "s3re::game::lobby::StatusMessage", "CLobbyManager": "s3re::game::CLobbyManager", "CListBox": "s3re::game::ui::CListBox", "CListView": "s3re::game::ui::CListView", "PlayerVector": "s3re::game::lobby::PlayerVector", "PrivateChatVector": "s3re::game::lobby::PrivateChatVector", "LobbyClient": "s3re::game::lobby::LobbyClient", "GroupRecord": "s3re::game::lobby::GroupRecord", "PixelRect": "s3re::PixelRect",
          # DirectInput 3 (game/framework/direct_input.h, included by the class's header).
-         "GUID": "GUID", "REFGUID": "REFGUID", "WindowHandle": "s3re::WindowHandle", "HKEY": "HKEY", "HANDLE": "HANDLE", "DWORD": "DWORD",
-         "DIDEVICEOBJECTDATA": "DIDEVICEOBJECTDATA", "DIDATAFORMAT": "DIDATAFORMAT", "DIPROPHEADER": "DIPROPHEADER",
+         "WindowHandle": "s3re::WindowHandle", "RegistryKeyHandle": "s3re::RegistryKeyHandle", 
+         "PropertyId": "s3re::game::framework::PropertyId",
+         "DirectInputEvent": "s3re::game::framework::DirectInputEvent", "DirectInputDataFormat": "s3re::game::framework::DirectInputDataFormat",
+         "DirectInputPropertyHeader": "s3re::game::framework::DirectInputPropertyHeader",
          "CDialog": "s3re::game::ui::CDialog", "Message": "s3re::game::ui::Message",
          "MessageQueue": "s3re::game::MessageQueue",
          "BlackBoardAgent": "s3re::game::ai::BlackBoardAgent",
          "BlackBoardNote": "s3re::game::ai::BlackBoardNote",
          "Surface": "s3re::game::ddraw::Surface",
          "DeviceContext": "s3re::game::ddraw::DeviceContext",
-         "_SECURITY_ATTRIBUTES": "_SECURITY_ATTRIBUTES",
+         "SecurityAttributes": "s3re::SecurityAttributes",
          "CDirectDraw": "s3re::game::framework::CDirectDraw",
          "CDirectPlay": "s3re::game::framework::CDirectPlay",
          "CDirectSoundBuffer": "s3re::game::framework::CDirectSoundBuffer",
@@ -458,7 +460,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "CMainWindow": "s3re::game::framework::CMainWindow",
          "CDirectXMainWindow": "s3re::game::framework::CDirectXMainWindow",
          "CGameMainWindow": "s3re::game::framework::CGameMainWindow",
-         "SystemWindow": "s3re::SystemWindow", "WNDCLASSA": "WNDCLASSA",
+         "SystemWindow": "s3re::SystemWindow", "WindowClass": "s3re::WindowClass",
          "PtrSListIter": "s3re::game::framework::PtrSListIter",
          "CDrawThread": "s3re::game::gfx::CDrawThread",
          "HelperThread": "s3re::game::lobby::HelperThread",
@@ -541,7 +543,7 @@ TYPES = {"menus::CNetThread": "s3re::game::menus::CNetThread", "CGameThread": "s
          "AiGridCell": "s3re::game::ai::AiGridCell",
          "Building": "s3re::game::layout::Building"}
 # Structs our functions take by value.
-BY_VALUE = {"std::uint32_t", "s3re::PixelRect", "s3re::game::ddraw::DeviceContext", "s3re::game::framework::Win32Handle", "REFGUID", "s3re::WindowHandle", "HKEY", "HANDLE", "DWORD", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::gfx::GfxDword", "s3re::game::ui::Message", "Message"}
+BY_VALUE = {"std::uint32_t", "s3re::PixelRect", "s3re::game::ddraw::DeviceContext", "s3re::game::framework::Win32Handle", "s3re::WindowHandle", "s3re::RegistryKeyHandle", "s3re::game::framework::PropertyId", "s3re::game::gfx::ClipRect", "s3re::game::gfx::Point16", "s3re::game::gfx::GfxDword", "s3re::game::ui::Message", "Message"}
 BEGIN = "    // <generated methods: python tools/class_methods.py gen>\n"
 END = "    // </generated methods>\n"
 

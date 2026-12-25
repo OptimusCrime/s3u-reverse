@@ -6,6 +6,7 @@
 // console queue; the constructor 0x45aca0 sets the defaults noted here.
 // Members in main_window.cpp.
 
+#include "system/windowing.h"
 #include "watcom/skip_list_nodes.h"
 
 #include "game/framework/framework_layout.h"
@@ -16,7 +17,7 @@
 #include <cstdint>
 
 // One buffered DirectInput event (complete in game/framework/direct_input.h).
-struct DIDEVICEOBJECTDATA;
+namespace s3re::game::framework { struct DirectInputEvent; }
 
 namespace s3re::game {
 
@@ -26,7 +27,7 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     CSiedlerMainWindowFields(ConsoleThreadFields* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
     ~CSiedlerMainWindowFields() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40
     void Create(const msvc6::String* title) override;                        // slot 1: 0x45ade0
-    WNDCLASSA* GetWindowClass(WNDCLASSA* result) override;                   // slot 2: 0x45aeb0
+    WindowClass* GetWindowClass(WindowClass* result) override;                   // slot 2: 0x45aeb0
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x45c820
     std::uint32_t OnDestroy(SystemWindow* hwnd) override;                          // slot 4: 0x45c300
     std::uint32_t OnActivateApp(SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) override;  // slot 5: 0x45c780
@@ -85,7 +86,7 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     // <generated methods: python tools/class_methods.py gen>
     void ClipCursorToPoint();
     void FlushMouseDelta();
-    void OnMouseData(const DIDEVICEOBJECTDATA* data);
+    void OnMouseData(const s3re::game::framework::DirectInputEvent* data);
     void PostMouseDelta(std::int32_t dx, std::int32_t dy, std::uint32_t post);
     void ReleaseCursorClip();
     std::uint32_t SetActiveMode(std::uint32_t mode, std::uint32_t active);

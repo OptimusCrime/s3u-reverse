@@ -13,6 +13,7 @@ struct SystemRegistryKey;
 struct SystemModule;
 struct SystemFont;
 struct SystemIcon;
+struct SecurityAttributes;  // who may use an object: never set by the game
 
 using WindowHandle = SystemWindow*;
 using DeviceContext = SystemDeviceContext*;  // what texts are drawn on

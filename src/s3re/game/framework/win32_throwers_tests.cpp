@@ -19,6 +19,7 @@
 #include "game/vtables.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"

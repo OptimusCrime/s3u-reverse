@@ -37,6 +37,7 @@
 #include "msvc6/crt_thread_data.h"
 #include "msvc6/exception_data.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/stack_fill.h"
@@ -178,8 +179,8 @@ void MakeStructured(CStructuredException* e, std::uint32_t code) {
 }
 
 // The SE translator in the game CRT's thread data (cdecl (code, pointers)).
-void __cdecl TestTranslator(std::uint32_t code, EXCEPTION_POINTERS* pointers) {
-    Log({kTagTranslator, code, pointers->ExceptionRecord->ExceptionCode});
+void __cdecl TestTranslator(std::uint32_t code, ExceptionPointers* pointers) {
+    Log({kTagTranslator, code, pointers->record->code});
     ThrowStructured(code ^ 0x100);
 }
 
@@ -244,7 +245,7 @@ void __fastcall SlotHandleUnhandled(FakeThread* self, void*, std::uint32_t kind,
                                                                                                     : address});
     if (address == g_caughtStructuredException.address()) {
         const CStructuredException& e = *g_caughtStructuredException.get();
-        Log({msvc6::VtableWord(&e), framework::VbtableWord(&e), e.code, e.record.ExceptionCode, e.context.Eip});
+        Log({msvc6::VtableWord(&e), framework::VbtableWord(&e), e.code, e.record.code, reinterpret_cast<const CONTEXT&>(e.context).Eip});
         LogText(msvc6::detail::CStr(&e.message));
     }
     if (plan.handlerThrows) {

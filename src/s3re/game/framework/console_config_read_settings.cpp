@@ -59,6 +59,7 @@
 // none of them leaves the function (assign does not copy it).
 
 #include "game/framework/game_config_registry.h"
+#include "system/registry.h"
 
 #include "game/framework/exception_strings.h"
 #include "game/framework/framework_layout.h"
@@ -74,8 +75,6 @@
 #include "game/framework/exceptions.h"
 #include "msvc6/try_finally.h"
 #include "watcom/ptr_vector.h"
-
-#include <windows.h>
 
 #include <cstdint>
 #include <initializer_list>
@@ -245,7 +244,7 @@ void ReadUserName(GameConfig* self) {
 // 2. (0x40d7b5..0x40f2ff), inside try block 1.
 void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
     using N = NameStart;
-    key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+    key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
     self->ReadSerial();
     ReadString(key, g_playerNameValueName.get(), N::Tidy, &self->player_name);
     ReadFlag(key, g_clanFlagValueName.get(), N::Tidy, &self->clan_flag);
@@ -353,7 +352,7 @@ void ReadValues(GameConfig* self, framework::CRegistryKey* key) {
 
 // 4. (0x40f39d..0x40f402), inside try block 2.
 void ReadIndexServerValues(framework::CRegistryKey* key, watcom::VectorBase* servers) {
-    key->Open(HKEY_LOCAL_MACHINE, CStr(g_indexServerKeyPath.get()), kKeyAllAccess);
+    key->Open(LocalMachineKey(), CStr(g_indexServerKeyPath.get()), kKeyAllAccess);
     const auto count =
         static_cast<std::int32_t>(key->GetValueCount());
     for (std::int32_t i = 0; i < count; ++i) {

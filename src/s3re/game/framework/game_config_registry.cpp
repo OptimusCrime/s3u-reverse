@@ -118,6 +118,7 @@
 // key's destructor closes it, which the tests see).
 
 #include "game/framework/game_config_registry.h"
+#include "system/registry.h"
 
 #include "game/framework/exception_strings.h"
 #include "game/globals.h"
@@ -135,8 +136,6 @@
 #include "watcom/ptr_vector.h"
 #include "watcom/value_vectors.h"
 #include "watcom/error_hook.h"
-
-#include <windows.h>
 
 #include <cstdint>
 #include <cstring>
@@ -222,7 +221,7 @@ void TryReadText(framework::CRegistryKey* key, String* raw) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         S3RE_TRY {
-            key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+            key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_serialValueName.get())) {
                 MakeName(&name, CStr(g_serialValueName.get()));
                 nameLive = true;
@@ -251,7 +250,7 @@ void TryReadSeed(framework::CRegistryKey* key, bool* found, std::uint32_t* seed)
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         S3RE_TRY {
-            key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
+            key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
                 *found = true;
                 MakeName(&name, CStr(g_seedValueName.get()));
@@ -368,7 +367,7 @@ void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
                 keystream *= kKeystreamMultiplier;
             }
 
-            key->Create(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+            key->Create(LocalMachineKey(), CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
             MakeName(&name, CStr(g_serialValueName.get()));
             nameLive = true;
             String value;  // the by-value argument; SetString frees it
@@ -380,7 +379,7 @@ void __fastcall GameConfig_WriteSerial(GameConfig* self, void*) {
             framework::CallEraseAndFree(&name);
             key->Close();
 
-            key->Create(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+            key->Create(ClassesRootKey(), CStr(g_clsidKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
             MakeName(&name, CStr(g_seedValueName.get()));
             nameLive = true;
             key->SetDword(&name, seed);
@@ -419,7 +418,7 @@ struct CampaignValue {
 void TryReadCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus, bool* found) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
-        key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+        key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         if (ValueExists(key, g_campaignsValueName.get())) {
             key->QueryValue(CStr(g_campaignsValueName.get()), &campaigns->type, campaigns->bytes, &campaigns->size);
             *found = true;
@@ -441,7 +440,7 @@ void TryReadCampaignSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         S3RE_TRY {
-            key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
+            key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
                 framework::MakeEmpty(&name, kFrameAllocator);
                 nameLive = true;
@@ -621,7 +620,7 @@ bool TryReadWriteSeed(framework::CRegistryKey* key, std::uint32_t* seed) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         S3RE_TRY {
-            key->Open(HKEY_CLASSES_ROOT, CStr(g_clsidKeyPath.get()), kKeyAllAccess);
+            key->Open(ClassesRootKey(), CStr(g_clsidKeyPath.get()), kKeyAllAccess);
             if (ValueExists(key, g_seedValueName.get())) {
                 const char* text = CStr(g_seedValueName.get());
                 framework::MakeEmpty(&name, kFrameAllocator);
@@ -692,7 +691,7 @@ void EncodeMissionBits(watcom::VectorBase* ids, CampaignValue* value, std::int32
 void TryWriteCampaignValues(framework::CRegistryKey* key, CampaignValue* campaigns, CampaignValue* plus) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
-        key->Open(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), kKeyAllAccess);
+        key->Open(LocalMachineKey(), CStr(g_settingsKeyPath.get()), kKeyAllAccess);
         key->SetValue(CStr(g_campaignsValueName.get()), kRegBinary, campaigns->bytes, kCampaignBufferBytes);
         key->SetValue(CStr(g_campaignsPlusValueName.get()), kRegBinary, plus->bytes, kCampaignBufferBytes);
     } S3RE_CATCH(CatchCHResult(S3RE_THROWN, &caught)) {
@@ -784,7 +783,7 @@ void __fastcall GameConfig_WriteSettings(GameConfig* self, void*) {
     String name{};
     bool nameLive = false;
     S3RE_TRY {
-        key->Create(HKEY_LOCAL_MACHINE, CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
+        key->Create(LocalMachineKey(), CStr(g_settingsKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr, nullptr);
         self->WriteSerial();
 
         MakeName(&name, CStr(g_playerNameValueName.get()));

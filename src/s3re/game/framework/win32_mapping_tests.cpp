@@ -22,6 +22,8 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "system/files.h"
+#include "system/memory.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
 #include "game/framework/thread_layout.h"
@@ -477,7 +479,7 @@ bool CompareMappingSequence(test::Context& ctx, const Functions& ours) {
 // DetachMemory on a scripted walk over a private buffer.
 bool CompareDetachScripted(test::Context& ctx, const Functions& ours) {
     test::Rng& rng = ctx.rng();
-    static void* const area = VirtualAlloc(nullptr, 0x20000, MEM_COMMIT | MEM_RESERVE, PAGE_READWRITE);
+    static void* const area = VirtualAlloc(nullptr, 0x20000, kPagesInUse | MEM_RESERVE, PAGE_READWRITE);
     const std::uint32_t low = reinterpret_cast<std::uint32_t>(area);
     FakeWin32Config config;
     config.regionLow = low;
@@ -539,8 +541,8 @@ std::string TempPath(const char* name) {
 }
 
 void WriteWholeFile(const std::string& path, const std::vector<std::uint8_t>& bytes) {
-    HANDLE file = CreateFileA(path.c_str(), GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
-                              CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
+    HANDLE file = CreateFileA(path.c_str(), kFileWriteAccess, kFileShareRead | FILE_SHARE_WRITE, nullptr,
+                              kFileCreateAlways, kFileNormal, nullptr);
     DWORD done = 0;
     WriteFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &done, nullptr);
     CloseHandle(file);
@@ -571,10 +573,10 @@ RealRun RunReal(const Functions& f, const std::string& path, std::uint32_t prote
     open.op = Op::Open;
     open.self = file;
     open.name = path.c_str();
-    open.a = GENERIC_READ;
-    open.b = FILE_SHARE_READ;
-    open.c = OPEN_EXISTING;
-    open.d = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    open.a = kFileReadAccess;
+    open.b = kFileShareRead;
+    open.c = kFileOpenExisting;
+    open.d = kFileNormal | kFileSequentialRead;
     run.open = Run(&f, &open);
     if (run.open.caught.threw) {
         msvc6::GameOperatorDelete(file);
@@ -600,7 +602,7 @@ RealRun RunReal(const Functions& f, const std::string& path, std::uint32_t prote
     read.a = 64;
     read.q = &run.readDone;
     run.read = Run(&f, &read);
-    run.seek = f.seek(static_cast<s3re::game::framework::CFile*>(file), nullptr, 3, nullptr, FILE_BEGIN);
+    run.seek = f.seek(static_cast<s3re::game::framework::CFile*>(file), nullptr, 3, nullptr, kSeekFromStart);
     auto* mapping = static_cast<CFileMapping*>(msvc6::GameOperatorNew(sizeof(CFileMapping)));
     f.construct(mapping, nullptr);
     f.create(mapping, nullptr, test::AnyPointer(file), nullptr, protect, 0, 0, nullptr);
@@ -643,7 +645,7 @@ void CompareRealFiles(test::Context& ctx, const Functions& ours) {
         std::uint32_t protect;
         std::uint32_t access;
     };
-    const Mode modes[] = {{PAGE_READONLY, FILE_MAP_READ}, {PAGE_WRITECOPY, FILE_MAP_COPY}};
+    const Mode modes[] = {{kPageReadOnly, kViewRead}, {kPagePrivateCopy, kViewPrivateCopy}};
     for (const Mode& mode : modes) {
         const RealRun a = RunReal(originals, path, mode.protect, mode.access, 0x5321);
         const RealRun b = RunReal(ours, path, mode.protect, mode.access, 0x5321);
@@ -658,8 +660,8 @@ void CompareRealFiles(test::Context& ctx, const Functions& ours) {
     char folder[MAX_PATH];
     GetTempPathA(MAX_PATH, folder);
     for (const char* name : {missing.c_str(), static_cast<const char*>(folder)}) {
-        const RealRun a = RunReal(originals, name, PAGE_READONLY, FILE_MAP_READ, 0);
-        const RealRun b = RunReal(ours, name, PAGE_READONLY, FILE_MAP_READ, 0);
+        const RealRun a = RunReal(originals, name, kPageReadOnly, kViewRead, 0);
+        const RealRun b = RunReal(ours, name, kPageReadOnly, kViewRead, 0);
         S3RE_EXPECT(a.open.caught.threw);
         SameReal(ctx, a, b);
     }
@@ -672,12 +674,12 @@ void CompareRealDetach(test::Context& ctx, const Functions& ours) {
     std::vector<std::uint8_t> bytes(0x6000);
     ctx.rng().Fill(bytes.data(), bytes.size());
     WriteWholeFile(path, bytes);
-    HANDLE file = CreateFileA(path.c_str(), GENERIC_READ | GENERIC_WRITE, FILE_SHARE_READ | FILE_SHARE_WRITE,
-                              nullptr, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    HANDLE mapping = CreateFileMappingA(file, nullptr, PAGE_WRITECOPY, 0, 0, nullptr);
-    auto* viewA = static_cast<std::uint8_t*>(MapViewOfFile(mapping, FILE_MAP_COPY, 0, 0, 0));
-    auto* viewB = static_cast<std::uint8_t*>(MapViewOfFile(mapping, FILE_MAP_COPY, 0, 0, 0));
-    auto* viewC = static_cast<std::uint8_t*>(MapViewOfFile(mapping, FILE_MAP_COPY, 0, 0, 0));
+    HANDLE file = CreateFileA(path.c_str(), kFileReadAccess | kFileWriteAccess, kFileShareRead | FILE_SHARE_WRITE,
+                              nullptr, kFileOpenExisting, kFileNormal, nullptr);
+    HANDLE mapping = CreateFileMappingA(file, nullptr, kPagePrivateCopy, 0, 0, nullptr);
+    auto* viewA = static_cast<std::uint8_t*>(MapViewOfFile(mapping, kViewPrivateCopy, 0, 0, 0));
+    auto* viewB = static_cast<std::uint8_t*>(MapViewOfFile(mapping, kViewPrivateCopy, 0, 0, 0));
+    auto* viewC = static_cast<std::uint8_t*>(MapViewOfFile(mapping, kViewPrivateCopy, 0, 0, 0));
     const std::uint32_t savedPageSize = g_detachPageSize.get();
     g_detachPageSize.get() = 0;
     const std::uint32_t ra = Original_Win32_DetachMemory(viewA, 0x6000);
@@ -697,7 +699,7 @@ void CompareRealDetach(test::Context& ctx, const Functions& ours) {
     // Rewrite the file: the detached views keep their copies.
     std::vector<std::uint8_t> other(bytes.size(), 0x5a);
     DWORD done = 0;
-    SetFilePointer(file, 0, nullptr, FILE_BEGIN);
+    SetFilePointer(file, 0, nullptr, kSeekFromStart);
     WriteFile(file, other.data(), static_cast<DWORD>(other.size()), &done, nullptr);
     FlushFileBuffers(file);
     S3RE_EXPECT(std::memcmp(viewA, bytes.data(), bytes.size()) == 0);
@@ -732,10 +734,10 @@ std::uint32_t __fastcall WrongUnmapView(void* /*self*/, void* /*edx*/, std::uint
 
 // Wrong: DetachMemory skips copy-on-write regions.
 std::uint32_t __fastcall WrongDetach(void* start, std::uint32_t size) {
-    MEMORY_BASIC_INFORMATION region;
+    MemoryRegion region;
     if (size != 0 && g_importVirtualQuery.get()(start, &region, sizeof(region)) ==
                          sizeof(region) &&
-        region.Protect == PAGE_WRITECOPY) {
+        region.protection == kPagePrivateCopy) {
         return 0;
     }
     return Win32_DetachMemory(start, size);

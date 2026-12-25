@@ -192,10 +192,10 @@ S3RE_HOOK(0x0044c450, Lobby_ScaleBy4_44c450, ScaleFn, Original_Lobby_ScaleBy4_44
 // finer units for the menus).
 PixelRect* __stdcall Lobby_ScaleBy4_44c450(PixelRect* out, std::uint32_t a, std::uint32_t b, std::uint32_t c,
                                               std::uint32_t d) {
-    out->left = static_cast<LONG>(a * 4);
-    out->top = static_cast<LONG>(b * 4);
-    out->right = static_cast<LONG>(c * 4);
-    out->bottom = static_cast<LONG>(d * 4);
+    out->left = static_cast<std::int32_t>(a * 4);
+    out->top = static_cast<std::int32_t>(b * 4);
+    out->right = static_cast<std::int32_t>(c * 4);
+    out->bottom = static_cast<std::int32_t>(d * 4);
     return out;
 }
 

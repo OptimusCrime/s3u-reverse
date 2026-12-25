@@ -41,7 +41,9 @@
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -64,7 +66,7 @@ namespace {
 
 constexpr std::uintptr_t kArrayUnwind = 0x0061f20a;
 const auto CrtTerminate = S3RE_CALL(0x006244ac, HostCrt_Terminate);  // terminate
-constexpr DWORD kCppException = 0xE06D7363;
+constexpr std::uint32_t kCppException = 0xE06D7363;
 
 int UnwindFilter([[maybe_unused]] Thrown thrown) {
 #ifndef _WIN64  // (there only C++ exceptions come here)

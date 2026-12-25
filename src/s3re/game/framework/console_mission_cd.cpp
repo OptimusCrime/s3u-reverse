@@ -60,6 +60,8 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "system/files.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -71,9 +73,10 @@
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
-
 #include <intrin.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -168,7 +171,7 @@ bool MissionFileExists() {
     std::uint8_t data[kFindDataBytes];
     void* const find = g_importFindFirstFileA.get()(CStr(&path), data);
     EraseAndFree(&path);
-    if (find == INVALID_HANDLE_VALUE) {
+    if (find == NoFile()) {
         return false;
     }
     if (g_importFindClose.get()(find) == 0) {
@@ -202,7 +205,7 @@ void CopyMissionFile() {
             String source{};
             msvc6::Join(&source, &drive, texts::kMissionCDUpdateFile.c_str());
             S3RE_TRY {
-                if (g_importCopyFileA.get()(CStr(&source), targetText, FALSE) == 0) {
+                if (g_importCopyFileA.get()(CStr(&source), targetText, 0) == 0) {
                     ThrowVerifyFailed(texts::kVerifyCopyMissionFile, kLineCopyFile);
                 }
             } S3RE_FINALLY {
@@ -246,7 +249,7 @@ int CatchCHResult(msvc6::Thrown record, CaughtHResult* caught) {
 // The catch block 0x409a0e.
 void HandleCopyError(const CaughtHResult& caught) {
     if (caught.object->GetCode() == kPathNotFound) {
-        g_importMessageBoxA.get()(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, MB_OK);
+        g_importMessageBoxA.get()(nullptr, texts::kInstallationCorrupt, texts::kTheSettlers3, kBoxOk);
         msvc6::DeleteCaughtException(caught.object);
         Exit(kExitFailure);
     }
@@ -308,7 +311,7 @@ void DestroyQuotedPath(QuotedPath* path) {
     void* const source = current();
     void* const sourceProcess = current();
     void* handle;  // written by DuplicateHandle
-    if (g_importDuplicateHandle.get()(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, TRUE, 0) ==
+    if (g_importDuplicateHandle.get()(sourceProcess, source, targetProcess, &handle, kProcessAllAccess, 1, 0) ==
         0) {
         ThrowVerifyFailed(texts::kVerifyDuplicateHandle, kLineDuplicateHandle);
     }

@@ -7,7 +7,7 @@
 //
 // CSiedlerMainWindow::OnDestroy (0x0045c300; slot 4, WM_DESTROY): (hwnd)
 //   ret 4: the software cursor is dropped (+0x40 = 0), a hidden Windows
-//   cursor shown again (ShowCursor(TRUE), +0x44 = 0), then
+//   cursor shown again (ShowCursor(1), +0x44 = 0), then
 //   Win32::CMainWindow::OnDestroy 0x6100d0 (EAX: its). Was vf04.
 // CSiedlerMainWindow::OnActivateApp (0x0045c780; slot 5): (hwnd, active,
 //   threadId) ret 0xc: DebugLog "WM_ACTIVATEAPP %i"; the modifiers are
@@ -57,7 +57,7 @@
 //   (OnMouseMove_tail). EAX not used. Was vf18.
 // CSiedlerMainWindow::SetSoftwareCursor (0x0045c700; slot 29): (hwnd,
 //   surface) ret 8: a surface: +0x40 = it, the Windows cursor hidden once
-//   (ShowCursor(FALSE), +0x44 = 1), +0x2c = 0 and SetCursor(0); null: +0x40
+//   (ShowCursor(0), +0x44 = 1), +0x2c = 0 and SetCursor(0); null: +0x40
 //   = 0, a hidden cursor shown again, then slot 28 (hwnd, +0x28). Both
 //   signal Dirk::Globals::lpMouseTypeChanged (CEvent::Set; EAX: its). Was
 //   vf29.
@@ -100,7 +100,9 @@
 #include "msvc6/throw.h"
 #include "msvc6/virtual_class.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -193,7 +195,6 @@ constexpr std::uint32_t kLineGetCursorPos = 974;
 constexpr std::uint32_t kLineClipCursor = 980;
 constexpr std::uint32_t kLineUnclipCursor = 994;
 
-
 #if S3RE_WITH_TESTS
 std::uint32_t AddressOf(const void* p) {
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(p));
@@ -220,7 +221,7 @@ void PushScreenPoint(const CSiedlerMainWindowFields* self, std::uint8_t type, Sy
                      std::uint32_t y, std::uint32_t line) {
     InputMessage message{};
     message.type = type;
-    POINT point{static_cast<LONG>(x), static_cast<LONG>(y)};
+    PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (g_importClientToScreen.get()(hwnd, &point) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
@@ -307,7 +308,7 @@ void HandleKey(CSiedlerMainWindowFields* self, std::uint32_t vk, std::uint32_t d
 
 void ShowWindowsCursor(CSiedlerMainWindowFields* self) {
     if (self->cursor_hidden != 0) {
-        g_importShowCursor.get()(TRUE);
+        g_importShowCursor.get()(1);
         self->cursor_hidden = 0;
     }
 }
@@ -457,7 +458,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(CSiedlerMainWindow
         self->mouse_surface = surface;
         if (self->cursor_hidden == 0) {
             self->cursor_hidden = 1;
-            g_importShowCursor.get()(FALSE);
+            g_importShowCursor.get()(0);
         }
         self->cursor = 0;
         g_importSetCursor.get()(nullptr);
@@ -473,7 +474,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_SetSoftwareCursor(CSiedlerMainWindow
 // posts a mouse-move message (in screen coordinates).
 void __fastcall CSiedlerMainWindow_OnMouseMove(CSiedlerMainWindowFields* self, void*, SystemWindow* hwnd, std::uint32_t x,
                                                std::uint32_t y, std::uint32_t) {
-    POINT point{static_cast<LONG>(x), static_cast<LONG>(y)};
+    PixelPoint point{static_cast<std::int32_t>(x), static_cast<std::int32_t>(y)};
     if (g_importClientToScreen.get()(hwnd, &point) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);
@@ -500,7 +501,7 @@ void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* s
         return;
     }
     self->unk30 = 1;
-    POINT point;
+    PixelPoint point;
     if (g_importGetCursorPos.get()(&point) == 0) {
         String location;
         framework::MakeEmpty(&location, 0);

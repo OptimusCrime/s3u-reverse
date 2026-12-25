@@ -17,7 +17,7 @@
 //   (GetSystemMetrics 0 and 1); style +0x18; the title's characters (or
 //   ""); dwExStyle WS_EX_TOPMOST. hInstance and lpszClass are left to
 //   CreateEx (uninitialized here). With -demo (g_optionDemo) the system
-//   cursor is hidden (ShowCursor(FALSE)). EAX: CreateEx's with AL replaced
+//   cursor is hidden (ShowCursor(0)). EAX: CreateEx's with AL replaced
 //   by the -demo flag, or ShowCursor's.
 // GetWindowClass (0x0045aeb0; slot 2): thiscall (WNDCLASS* result) ret 4.
 //   +0x2c = LoadCursorA(0, IDC_ARROW), VERIFY("hCursor != NULL", line 118:
@@ -38,6 +38,7 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -46,7 +47,9 @@
 #include "watcom/skip_list.h"
 #include "watcom/dictionary_lifetime.h"
 
-#include <windows.h>
+#if S3RE_WITH_TESTS
+#include <excpt.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -136,27 +139,27 @@ CSiedlerMainWindowFields::~CSiedlerMainWindowFields() noexcept(false) {
 // Purpose: Creates the game's window: a topmost popup over the whole
 // screen with the given title.
 void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindowFields* self, void*, const String* title) {
-    CREATESTRUCTA create;  // hInstance, lpszClass: left to CreateEx (uninitialized in the original)
-    create.dwExStyle = kExStyleTopmost;
-    create.lpszName = msvc6::detail::CStr(title);  // "" (0x6553a0) without a buffer
-    create.style = static_cast<LONG>(self->unk18);
+    WindowCreation create;  // program, class_name: left to CreateEx (uninitialized in the original)
+    create.extended_style = kExStyleTopmost;
+    create.title = msvc6::detail::CStr(title);  // "" (0x6553a0) without a buffer
+    create.style = self->unk18;
     create.x = 0;
     create.y = 0;
-    create.cx = g_importGetSystemMetrics.get()(SM_CXSCREEN);
-    create.cy = g_importGetSystemMetrics.get()(SM_CYSCREEN);
-    create.hwndParent = nullptr;
-    create.hMenu = nullptr;
-    create.lpCreateParams = nullptr;
+    create.width = g_importGetSystemMetrics.get()(kScreenWidthMetric);
+    create.height = g_importGetSystemMetrics.get()(kScreenHeightMetric);
+    create.parent = nullptr;
+    create.menu = nullptr;
+    create.parameter = nullptr;
     S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, &create);
     if (g_optionDemo.get() != 0) {
-        g_importShowCursor.get()(FALSE);
+        g_importShowCursor.get()(0);
     }
 }
 
 // Purpose: Describes the game's window class (double clicks, no
 // background brush, the arrow cursor, the game's icon).
-WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindowFields* self, void*, WNDCLASSA* result) {
-    self->cursor = g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kArrowCursor));
+WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindowFields* self, void*, WindowClass* result) {
+    self->cursor = g_importLoadCursorA.get()(nullptr, ResourceName(kArrowCursor));
     if (self->cursor == nullptr) {
         String location;
         framework::MakeEmpty(&location, msvc6::AllocatorByteFrom(result));
@@ -169,16 +172,15 @@ WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindowFields
                 &location);
         });
     }
-    WNDCLASSA windowClass;
+    WindowClass windowClass;
     const auto* base =
         self->CWindow::GetWindowClass(&windowClass);
     std::memcpy(&windowClass, base, sizeof(windowClass));
-    windowClass.lpszClassName = texts::kWindowClassName.c_str();
+    windowClass.name = texts::kWindowClassName.c_str();
     windowClass.style |= kStyleDoubleClicks;
-    windowClass.hbrBackground = static_cast<HBRUSH>(g_importGetStockObject.get()(kNullBrush));
-    windowClass.hCursor = static_cast<HCURSOR>(self->cursor);
-    windowClass.hIcon = static_cast<HICON>(g_importLoadIconA.get()(
-        g_app.get()->instance, kIconId));
+    windowClass.background = g_importGetStockObject.get()(kNullBrush);
+    windowClass.cursor = self->cursor;
+    windowClass.icon = g_importLoadIconA.get()(g_app.get()->instance, kIconId);
     std::memcpy(result, &windowClass, sizeof(windowClass));
     return result;
 }
@@ -219,14 +221,14 @@ constexpr std::size_t kCaught = 0x380;
 constexpr std::size_t kFakeApp = 0x3a0;
 constexpr std::uint32_t kImportId = 0xa0000000u;
 
-std::uint32_t __fastcall FakeCreateEx(std::uintptr_t self, void*, const CREATESTRUCTA* cs) {
+std::uint32_t __fastcall FakeCreateEx(std::uintptr_t self, void*, const WindowCreation* cs) {
     const std::uint32_t fields[] = {
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->lpCreateParams)),
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->hMenu)),
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->hwndParent)),
-        static_cast<std::uint32_t>(cs->cy), static_cast<std::uint32_t>(cs->cx), static_cast<std::uint32_t>(cs->y),
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->parameter)),
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->menu)),
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->parent)),
+        static_cast<std::uint32_t>(cs->height), static_cast<std::uint32_t>(cs->width), static_cast<std::uint32_t>(cs->y),
         static_cast<std::uint32_t>(cs->x), static_cast<std::uint32_t>(cs->style),
-        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->lpszName)), cs->dwExStyle,
+        static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(cs->title)), cs->extended_style,
     };
     return kit::Record(kCreateEx, static_cast<std::uint32_t>(self), fields, 8, false) ^
            kit::Record(kCreateEx + 1, 0, fields + 8, 2, false);
@@ -290,10 +292,10 @@ void ClassSetup(test::Rng&, std::uint8_t* b) {
     g_app.get() = test::AnyPointer(b + kFakeApp);
 }
 
-WNDCLASSA* RunWindowClass(WindowClassFn fn, std::uintptr_t base) {
+WindowClass* RunWindowClass(WindowClassFn fn, std::uintptr_t base) {
     auto* caught = reinterpret_cast<test::CaughtException*>(base + kCaught);
     __try {
-        return fn(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<WNDCLASSA*>(base + kResult));
+        return fn(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<WindowClass*>(base + kResult));
     } __except (test::CatchGameException(GetExceptionInformation(), caught)) {
         return nullptr;
     }
@@ -380,7 +382,7 @@ void __fastcall WrongCreate(Self* self, void* edx, const String* title) {
     g_optionDemo.get() = 0;  // the cursor never hidden
     CSiedlerMainWindow_Create(self, edx, title);
 }
-WNDCLASSA* __fastcall WrongWindowClass(Self* self, void* edx, WNDCLASSA* result) {
+WindowClass* __fastcall WrongWindowClass(Self* self, void* edx, WindowClass* result) {
     CSiedlerMainWindow_GetWindowClass(self, edx, result);
     result->style &= ~kStyleDoubleClicks;
     return result;
