@@ -346,6 +346,20 @@ written anew (`lobby/`), without the test commands. Nothing is deployed yet.
    systems, operator's guide.
 6. **Load test:** some hundred simulated players over 127.0.0.1.
 
+Built 2026-12-25 (all six; how to run it: `tools/lobby_server/OPERATING.md`). Checks with real
+clients: `tools/check_s3lobby.py` (logon and chat), `check_multiplayer.py --lobby --s3lobby`
+(a game made and joined in a channel) and `--relay`. Left:
+
+- hosting it: domain, ports, who may register, what to tell the players about clear-text
+  passwords (the user's decisions);
+- `go test -race` (needs a C compiler; none here) and a run of the Linux build, the systemd unit
+  and the Dockerfile;
+- the game's whisper with chat through the server (`/tell` replaces it); a chat line shows up only
+  for clients in the channel, server answers only there too;
+- a setting for the relay and the lobby server in the game's own menus or the launcher;
+- a relay address given out by the lobby, so that players don't type it;
+- ladder and statistics (GameStatus is answered, not kept), clans, the message board.
+
 ## Decisions (user, 2026-12-09)
 
 - **Server language: Go** (the user's choice over Python). Go 1.27 is

@@ -124,3 +124,6 @@ DirectPlay lobby program (`DPERR_NOTLOBBIED` always).
   `--lobby` through our lobby server, `--players 3`), or `--build x86-direct/Release
   --own-network` for the 32-bit build; `--against-original` compares with two originals
   over Windows' DirectPlay.
+- The relay: `go test ./relay` in `tools/lobby_server`; `python tools/check_relay.py` (the
+  in-process script once directly and once through a relay: the same 162 lines);
+  `check_multiplayer.py ... --relay` (whole games).
