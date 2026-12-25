@@ -90,5 +90,6 @@ spells:Map\SINGLE\Goldrush.map seed 1234,1200,155f0e9,2026-12-11,--spell-test 30
 "spells:asian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you asian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:egyptian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you egyptian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:egyptian vs egyptian random 384,0 seed 1234",1200,f286287,2026-12-11,"--spell-test 300, you Egyptian vs an Egyptian computer: the computer's own spell casts; trace and commands identical to the original"
+spells:priest-page,300,b95d881,2026-12-25,
 "spells:roman random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you roman, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:roman vs roman random 384,0 seed 1234",1200,f286287,2026-12-11,"--spell-test 300, you Roman vs a Roman computer: the computer's own spell casts; trace and commands identical to the original"
