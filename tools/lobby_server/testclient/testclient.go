@@ -6,9 +6,11 @@
 package testclient
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
+	"slices"
 	"time"
 
 	"s3re/lobbyserver/messages"
@@ -21,6 +23,20 @@ type Client struct {
 	conns map[netip.AddrPort]*Conn
 	// Timeout bounds every wait.
 	Timeout time.Duration
+	// Resend makes the client send its blocks again until they are
+	// acknowledged, and wait for blocks of the server that are missing, as
+	// the game does (without it, a lost datagram ends in an error).
+	Resend bool
+	// Lose, for tests with Resend, says which datagrams get lost on the way
+	// (both directions).
+	Lose func() bool
+}
+
+const resendAfter = 750 * time.Millisecond
+
+type sentBlock struct {
+	data []byte
+	at   time.Time
 }
 
 // New opens a socket on an ephemeral loopback port.
@@ -46,6 +62,31 @@ type Conn struct {
 	inbox     []protocol.Message
 	Open      bool // the server's open arrived
 	Closed    bool // the server's close arrived
+	unacked   map[uint32]*sentBlock
+	held      map[uint32][]protocol.Message // the server's blocks, until their turn
+}
+
+func (cn *Conn) write(data []byte) error {
+	if cn.c.Lose != nil && cn.c.Lose() {
+		return nil
+	}
+	_, err := cn.c.conn.WriteToUDPAddrPort(data, cn.addr)
+	return err
+}
+
+// resend sends what the server has not acknowledged in time again.
+func (cn *Conn) resend(now time.Time) error {
+	for id, b := range cn.unacked {
+		if id <= cn.ackedUpTo {
+			delete(cn.unacked, id)
+		} else if now.Sub(b.at) >= resendAfter {
+			b.at = now
+			if err := cn.write(b.data); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // Open sends block 1: MessageId(1), OpenConnection(nonce), msgs, then
@@ -63,8 +104,14 @@ func (c *Client) Open(addr netip.AddrPort, nonce uint32, msgs ...protocol.Messag
 func (cn *Conn) Send(msgs ...protocol.Message) error {
 	cn.lastSent++
 	block := append([]protocol.Message{protocol.DwordMessage(protocol.IDMessageID, cn.lastSent)}, msgs...)
-	_, err := cn.c.conn.WriteToUDPAddrPort(protocol.EncodeBlock(block), cn.addr)
-	return err
+	data := protocol.EncodeBlock(block)
+	if cn.c.Resend {
+		if cn.unacked == nil {
+			cn.unacked = map[uint32]*sentBlock{}
+		}
+		cn.unacked[cn.lastSent] = &sentBlock{data, time.Now()}
+	}
+	return cn.write(data)
 }
 
 // SendAcks sends an ack block like SendAcknowledgements 0x604e70.
@@ -75,17 +122,35 @@ func (cn *Conn) SendAcks() error {
 	}
 	block := []protocol.Message{protocol.DwordMessage(protocol.IDMessageID, cn.lastSent),
 		{ID: protocol.IDAcknowledge, Payload: payload}, protocol.DwordMessage(protocol.IDMinMissingAck, cn.ackedUpTo+1)}
-	_, err := cn.c.conn.WriteToUDPAddrPort(protocol.EncodeBlock(block), cn.addr)
-	return err
+	return cn.write(protocol.EncodeBlock(block))
 }
 
 // pump reads one datagram (or times out) and handles it.
 func (c *Client) pump(deadline time.Time) error {
 	buf := make([]byte, 65536)
-	_ = c.conn.SetReadDeadline(deadline)
+	until := deadline
+	if c.Resend {
+		now := time.Now()
+		for _, cn := range c.conns {
+			if err := cn.resend(now); err != nil {
+				return err
+			}
+		}
+		if t := now.Add(100 * time.Millisecond); t.Before(until) {
+			until = t
+		}
+	}
+	_ = c.conn.SetReadDeadline(until)
 	n, from, err := c.conn.ReadFromUDPAddrPort(buf)
 	if err != nil {
+		var ne net.Error
+		if errors.As(err, &ne) && ne.Timeout() && time.Now().Before(deadline) {
+			return nil
+		}
 		return err
+	}
+	if c.Lose != nil && c.Lose() {
+		return nil
 	}
 	from = netip.AddrPortFrom(from.Addr().Unmap(), from.Port())
 	cn := c.conns[from]
@@ -103,9 +168,16 @@ func (c *Client) pump(deadline time.Time) error {
 	onlyAcks := protocol.OnlyAcks(msgs)
 	deliver := false
 	if !onlyAcks && seq != 0 {
-		if seq == cn.lastTaken+1 {
-			cn.lastTaken = seq
-			cn.toAck = append(cn.toAck, seq)
+		if seq == cn.lastTaken+1 || c.Resend {
+			if !slices.Contains(cn.toAck, seq) {
+				cn.toAck = append(cn.toAck, seq)
+			}
+			if seq > cn.lastTaken {
+				if cn.held == nil {
+					cn.held = map[uint32][]protocol.Message{}
+				}
+				cn.held[seq] = msgs
+			}
 			deliver = true
 		} else if seq > cn.lastTaken+1 {
 			return fmt.Errorf("server block %d out of order (have %d)", seq, cn.lastTaken)
@@ -123,6 +195,12 @@ func (c *Client) pump(deadline time.Time) error {
 				if id == cn.ackedUpTo+1 {
 					cn.ackedUpTo = id
 				}
+				delete(cn.unacked, id)
+			}
+			if c.Resend {
+				for cn.ackedUpTo < cn.lastSent && cn.unacked[cn.ackedUpTo+1] == nil {
+					cn.ackedUpTo++
+				}
 			}
 		case m.ID == protocol.IDMinMissingAck:
 			v, err := m.Dword()
@@ -136,13 +214,32 @@ func (c *Client) pump(deadline time.Time) error {
 				}
 			}
 			cn.toAck = keep
-		case !deliver:
-		case m.ID == protocol.IDOpen:
+		}
+	}
+	if !deliver {
+		return nil
+	}
+	for msgs := cn.held[cn.lastTaken+1]; msgs != nil; msgs = cn.held[cn.lastTaken+1] {
+		cn.lastTaken++
+		delete(cn.held, cn.lastTaken)
+		if err := cn.take(cn.lastTaken, msgs); err != nil {
+			return err
+		}
+	}
+	return cn.SendAcks()
+}
+
+// take handles the messages of the next block in order.
+func (cn *Conn) take(seq uint32, msgs []protocol.Message) error {
+	for _, m := range msgs {
+		switch m.ID {
+		case protocol.IDMessageID, protocol.IDAcknowledge, protocol.IDMinMissingAck:
+		case protocol.IDOpen:
 			if seq != 1 {
 				return fmt.Errorf("server open in block %d", seq)
 			}
 			cn.Open = true
-		case m.ID == protocol.IDClose:
+		case protocol.IDClose:
 			cn.Closed = true
 		default:
 			if !cn.Open {
@@ -151,11 +248,15 @@ func (c *Client) pump(deadline time.Time) error {
 			cn.inbox = append(cn.inbox, m)
 		}
 	}
-	if deliver {
-		return cn.SendAcks()
-	}
 	return nil
 }
+
+func (cn *Conn) String() string {
+	return fmt.Sprintf("sent %d, acknowledged %d, taken %d, held %d, closed %v", cn.lastSent, cn.ackedUpTo, cn.lastTaken, len(cn.held), cn.Closed)
+}
+
+// Pending says that the server has not acknowledged everything yet.
+func (cn *Conn) Pending() bool { return cn.ackedUpTo < cn.lastSent }
 
 // Next waits for the next lobby message from this server.
 func (cn *Conn) Next() (protocol.Message, error) {
