@@ -28,6 +28,7 @@ import shutil
 import struct
 import subprocess
 import sys
+import zlib
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -146,6 +147,43 @@ def verdict(label, ours, originals):
     return False, f"DIFFERENT, {count} pixels in {box}"
 
 
+def side_by_side(label, count_box, ours, originals, name):
+    """An enlarged picture of the differing place: ours, then each run of the original
+    (build/screens-failed/<name>-<label>.png)."""
+    files = [os.path.join(ours[0], label + ".bmp")] + [os.path.join(o[0], label + ".bmp") for o in originals]
+    data = [open(f, "rb").read() for f in files]
+    width, height = struct.unpack_from("<ii", data[0], 18)
+    height = abs(height)
+    if any(struct.unpack_from("<ii", d, 18) != struct.unpack_from("<ii", data[0], 18) for d in data):
+        return None
+    bottom_up = struct.unpack_from("<i", data[0], 22)[0] > 0
+    x0, y0, x1, y1 = count_box
+    margin, zoom = 16, 6
+    x0, y0, x1, y1 = max(0, x0 - margin), max(0, y0 - margin), min(width, x1 + margin), min(height, y1 + margin)
+    if (x1 - x0) * len(data) * zoom > 4000:
+        zoom = max(1, 4000 // ((x1 - x0) * len(data)))
+    stride, start = (width * 3 + 3) & ~3, struct.unpack_from("<I", data[0], 10)[0]
+    rows = []
+    for y in range(y0, y1):
+        row = b""
+        for d in data:
+            at = start + (height - 1 - y if bottom_up else y) * stride
+            row += b"".join(d[at + 3 * x:at + 3 * x + 3][::-1] * zoom for x in range(x0, x1)) + b"\xff\x00\xff" * 4
+        rows += [row] * zoom
+    folder = os.path.join(ROOT, "build", "screens-failed")
+    os.makedirs(folder, exist_ok=True)
+    out = os.path.join(folder, f"{name}-{label}.png")
+
+    def chunk(kind, body):
+        return struct.pack(">I", len(body)) + kind + body + struct.pack(">I", zlib.crc32(kind + body))
+
+    header = struct.pack(">IIBBBBB", ((x1 - x0) * zoom + 4) * len(data), len(rows), 8, 2, 0, 0, 0)
+    with open(out, "wb") as f:
+        f.write(b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", header) + chunk(b"IDAT", zlib.compress(b"".join(b"\0" + r for r in rows)))
+                + chunk(b"IEND", b""))
+    return out
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--build", default="Release")
@@ -193,6 +231,13 @@ def main():
                     ok = False
                     break
                 originals.append(more)
+            for label in failed:
+                count, box, _ = difference(os.path.join(mine[0], label + ".bmp"),
+                                           [os.path.join(o[0], label + ".bmp") for o in originals], (0, 0, 0)) \
+                    if mine[1][label] != "unavailable" else (0, None, None)
+                if count:
+                    name = f"{args.build.replace('/', '-')}-{os.path.splitext(args.save or os.path.basename(args.map))[0]}"
+                    side_by_side(label, box, mine, originals, name.replace(" ", ""))
             open_labels = failed
             if not failed or not ok:
                 break
