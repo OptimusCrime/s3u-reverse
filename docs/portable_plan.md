@@ -43,6 +43,7 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
 | exception records, return addresses | 56 files | mostly the original's crash report: leave out |
 | `wchar_t` of 2 bytes, `L""` | 60 files | `-fshort-wchar` or `char16_t` |
 | Microsoft's RTTI structures | `msvc6/class_data.cpp` | only names are used there: `typeid` |
+| signed plain `char` | everywhere | on ARM `-fsigned-char`; `src/portable/program.cpp` asserts it |
 | `long` of 4 bytes | none that matters (2026-12-25, `portable_abi.py --long`) | done |
 
 ## What is left of Windows, measured

@@ -108,6 +108,12 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 
 ## Session log (recent sessions; older ones in docs/history/)
 
+### 2026-12-25 (102): nothing depends on Windows' sizes of types
+
+- `S3RE_64BIT()` (`src/common/word_size.h`) instead of `_WIN64`; records and containers without `long` (8 bytes on macOS
+  and Linux). `tools/portable_abi.py --long` reads all files with a `long` of 8 bytes and without `_WIN32`: 0 errors.
+- Build `release` before the emulator tests: `emutest/run.py` doesn't always rebuild that DLL.
+
 ### 2026-12-25 (101): the game code without Windows' names
 
 - **Level 1:** 1,193 files name no Windows header or type any more; records and numbers in `src/s3re/system/*.h`.

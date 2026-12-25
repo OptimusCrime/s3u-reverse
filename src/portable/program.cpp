@@ -37,7 +37,10 @@
 
 namespace {
 
-using namespace s3re::portable;
+using // (On ARM a plain char is unsigned unless the compiler is told otherwise: -fsigned-char.)
+static_assert(static_cast<char>(-1) < 0, "the original's char is signed");
+
+namespace s3re::portable;
 
 constexpr std::size_t kImageBytes = 0x003ed000;  // raw-ok: S3.EXE's SizeOfImage
 
