@@ -5,21 +5,20 @@
 
 #include "game/ui/controls_layout.h"
 #include "game/ui/ui_control_fields.h"
-
-#include <windows.h>
+#include "tooling/input_codes.h"
 
 #include <cstdint>
 
 namespace s3re::tooling {
 
 bool InjectChar(unsigned ch) {
-    return InjectMessage(WM_CHAR, ch, 1);
+    return InjectMessage(kCharacterMessage, ch, 1);
 }
 
 void InjectClick(int x, int y, bool right) {
-    InjectMouse(WM_MOUSEMOVE, 0, x, y);
-    InjectMouse(right ? WM_RBUTTONDOWN : WM_LBUTTONDOWN, right ? MK_RBUTTON : MK_LBUTTON, x, y);
-    InjectMouse(right ? WM_RBUTTONUP : WM_LBUTTONUP, 0, x, y);
+    InjectMouse(kMouseMoveMessage, 0, x, y);
+    InjectMouse(right ? kRightDownMessage : kLeftDownMessage, right ? kRightHeld : kLeftHeld, x, y);
+    InjectMouse(right ? kRightUpMessage : kLeftUpMessage, 0, x, y);
 }
 
 namespace {
@@ -34,9 +33,8 @@ const game::ui::CScreenElement* ElementOf(std::uintptr_t object) {
 
 }  // namespace
 
-RECT ControlRect(std::uintptr_t object) {
-    const PixelRect& r = ElementOf(object)->rect;
-    return {r.left, r.top, r.right, r.bottom};
+PixelRect ControlRect(std::uintptr_t object) {
+    return ElementOf(object)->rect;
 }
 
 bool ListViewCellCenter(std::uintptr_t view, std::uint32_t line, std::uint32_t column, int* x, int* y) {

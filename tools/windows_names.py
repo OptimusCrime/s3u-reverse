@@ -24,7 +24,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "src", "s3re")
 PORTABLE = os.path.join(ROOT, "src", "portable")
-HEADERS = ("windows.h", "windows_not_provided.h", "mmsystem.h", "dinput.h", "shellapi.h")
+HEADERS = ("windows.h", "windows_not_provided.h", "mmsystem.h", "shellapi.h")
 WINDOWS_INCLUDE = re.compile(
     r"^\s*#\s*include\s*<(windows|windowsx|mmsystem|excpt|eh|intrin|objbase|unknwn|rpc|shellapi|winsock2|ws2tcpip"
     r"|ddraw|dsound|dinput|detours|commctrl|uxtheme|dwmapi|tlhelp32|process|io|share)\.h>", re.M)

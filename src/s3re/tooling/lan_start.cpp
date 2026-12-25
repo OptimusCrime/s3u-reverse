@@ -732,7 +732,7 @@ void DriveConnectionDialog(LanState& s, game::CConnectionDialog* dialog) {
 
 template <typename Control>
 void ClickControlMiddle(const char* what, const Control& control) {
-    const RECT r = ControlRect(reinterpret_cast<std::uintptr_t>(&control));
+    const PixelRect r = ControlRect(reinterpret_cast<std::uintptr_t>(&control));
     const int x = (r.left + r.right) / 2;
     const int y = (r.top + r.bottom) / 2;
     S3RE_LOG("lan: host: setup teams: %s at %d,%d", what, x, y);

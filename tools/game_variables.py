@@ -211,6 +211,19 @@ OUR_IMPORTS = {
 SMALL_INITIAL = ("Lstr", "Mci", "Time", "Wsprintf", "Wvsprintf")
 
 
+# The functions these files call by the table: the portable program has its own in their place
+# (src/portable/system; geometry.cpp calculates in every direct build), so its table goes without.
+ANSWERED_IN_PORTABLE = ("drawing", "windowing", "geometry")
+
+
+def answered_in_portable():
+    names = set()
+    for subject in ANSWERED_IN_PORTABLE:
+        with open(os.path.join(ROOT, "src", "s3re", "system", f"{subject}.cpp"), encoding="utf-8") as f:
+            names |= set(re.findall(r"\bg_import(\w+)", f.read()))
+    return names
+
+
 def windows_name(name):
     return name[0].lower() + name[1:] if name.startswith(SMALL_INITIAL) else name
 
@@ -253,10 +266,13 @@ def generate_imports():
             "",
             "// Purpose: Puts the Windows functions into the variables the game calls them by.",
             "void FillGameImports() {"]
-    for name, _, kind, namespace in rows:
+    answered = answered_in_portable()
+    for name, _, kind, namespace in sorted(rows, key=lambda row: row[0] in answered):
         function = OUR_IMPORTS.get(name, windows_name(name))
+        if name in answered and "#ifndef S3RE_PORTABLE" not in out:
+            out += ["#ifndef S3RE_PORTABLE", "    // The portable program answers these itself (src/portable/system)."]
         out.append(f"    {namespace}::g_import{name} = ImportAs<{qualified_type(kind, namespace)}>(&::{function});")
-    out += ["}", "", "}  // namespace s3re::host", "", "#endif", ""]
+    out += ["#endif", "}", "", "}  // namespace s3re::host", "", "#endif", ""]
     return "\n".join(out)
 
 

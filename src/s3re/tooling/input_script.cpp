@@ -93,10 +93,13 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "log.h"
+#include "system/clock.h"
+#include "system/environment.h"
+#include "system/threads.h"
+#include "tooling/input_codes.h"
 #include "tooling/input_inject.h"
 #include "tooling/screen_hash.h"
 
-#include <windows.h>
 
 #include <cctype>
 #include <cstdint>
@@ -148,8 +151,8 @@ std::string Lower(std::string s) {
 
 void Load(ScriptState& s) {
     s.initialized = true;
-    char path[MAX_PATH] = {};
-    const DWORD length = GetEnvironmentVariableA("S3RE_INPUT_SCRIPT", path, sizeof(path));
+    char path[260] = {};
+    const std::uint32_t length = LauncherOption("S3RE_INPUT_SCRIPT", path, sizeof(path));
     if (length == 0 || length >= sizeof(path)) {
         return;
     }
@@ -240,13 +243,13 @@ bool ParseKey(const std::string& text, Key* key) {
     std::string name = Lower(text);
     key->modifier = 0;
     if (name.rfind("ctrl+", 0) == 0) {
-        key->modifier = VK_CONTROL;
+        key->modifier = kControlKey;
         name = name.substr(5);
     } else if (name.rfind("shift+", 0) == 0) {
-        key->modifier = VK_SHIFT;
+        key->modifier = kShiftKey;
         name = name.substr(6);
     } else if (name.rfind("alt+", 0) == 0) {
-        key->modifier = VK_MENU;
+        key->modifier = kAltKey;
         name = name.substr(4);
     }
     struct Named {
@@ -254,11 +257,11 @@ bool ParseKey(const std::string& text, Key* key) {
         unsigned vk;
     };
     static const Named kNames[] = {
-        {"enter", VK_RETURN}, {"esc", VK_ESCAPE},   {"tab", VK_TAB},      {"space", VK_SPACE},
-        {"back", VK_BACK},    {"delete", VK_DELETE}, {"home", VK_HOME},    {"end", VK_END},
-        {"left", VK_LEFT},    {"right", VK_RIGHT},   {"up", VK_UP},        {"down", VK_DOWN},
-        {"add", VK_ADD},      {"subtract", VK_SUBTRACT}, {"shift", VK_SHIFT}, {"ctrl", VK_CONTROL},
-        {"alt", VK_MENU},
+        {"enter", kEnterKey}, {"esc", kEscapeKey},   {"tab", kTabKey},      {"space", kSpaceKey},
+        {"back", kBackspaceKey},    {"delete", kDeleteKey}, {"home", kHomeKey},    {"end", kEndKey},
+        {"left", kLeftKey},    {"right", kRightKey},   {"up", kUpKey},        {"down", kDownKey},
+        {"add", kAddKey},      {"subtract", kSubtractKey}, {"shift", kShiftKey}, {"ctrl", kControlKey},
+        {"alt", kAltKey},
     };
     for (const Named& n : kNames) {
         if (name == n.name) {
@@ -269,7 +272,7 @@ bool ParseKey(const std::string& text, Key* key) {
     if (name.size() >= 2 && name[0] == 'f' && std::isdigit(static_cast<unsigned char>(name[1]))) {
         const int number = std::atoi(name.c_str() + 1);
         if (number >= 1 && number <= 12) {
-            key->vk = VK_F1 + static_cast<unsigned>(number - 1);
+            key->vk = kF1Key + static_cast<unsigned>(number - 1);
             return true;
         }
     }
@@ -303,31 +306,31 @@ void LogGeometry() {
 }
 
 S3RE_CODE_CONSTANT std::uintptr_t kPrepareDrawData = S3RE_CODE(0x0051f110, CLogicThread_PrepareDrawData);  // CLogicThread::PrepareDrawData(bool force)
-constexpr DWORD kSyncTimeoutMs = 2000;
+constexpr std::uint32_t kSyncTimeoutMs = 2000;
 
 void SyncDrawThread(game::CLogicThread* thread) {
     using PrepareFn = void(__fastcall*)(game::CLogicThread* self, void* edx, std::uint32_t force);
     auto* const slot = static_cast<void* volatile*>(thread->draw_slot);
-    const DWORD start = GetTickCount();
+    const std::uint32_t start = MillisecondsSinceStart();
     // Only when the draw thread asks for data (force = 0), as in the game:
     // data published over data that was not drawn yet would lose what is in
     // one frame only (the panel's redraw flag and values, the tooltip's text
     // number), which the game never does.
     const auto* const before = thread->draw_data;
-    while (thread->draw_data == before && GetTickCount() - start < kSyncTimeoutMs) {
+    while (thread->draw_data == before && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
         reinterpret_cast<PrepareFn>(kPrepareDrawData)(thread, nullptr, 0);
         if (thread->draw_data == before) {
-            Sleep(1);
+            PauseThread(1);
         }
     }
     void* const published = slot != nullptr ? *slot : nullptr;
-    while (slot != nullptr && *slot == published && GetTickCount() - start < kSyncTimeoutMs) {
-        Sleep(1);
+    while (slot != nullptr && *slot == published && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
+        PauseThread(1);
     }
     const bool taken = slot != nullptr && *slot != published;
     const std::int32_t half = game::g_hitAreaReadHalf;
-    while (taken && game::g_hitAreaReadHalf == half && GetTickCount() - start < kSyncTimeoutMs) {
-        Sleep(1);
+    while (taken && game::g_hitAreaReadHalf == half && MillisecondsSinceStart() - start < kSyncTimeoutMs) {
+        PauseThread(1);
     }
     const bool drawn = taken && game::g_hitAreaReadHalf != half;
     if (!drawn) {
@@ -493,8 +496,8 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         // The frame's picture is finished a little after its hit areas; the
         // draw thread then waits for new draw data, which only this (the
         // logic) thread makes.
-        constexpr DWORD kFrameEndMs = 150;
-        Sleep(kFrameEndMs);
+        constexpr std::uint32_t kFrameEndMs = 150;
+        PauseThread(kFrameEndMs);
         LogGameScreen(line.args.empty() ? "game" : line.args[0].c_str());
         return;
     }
@@ -509,9 +512,9 @@ void Perform(game::CLogicThread* thread, const Line& line) {
             return;
         }
         if (!ParsePoint("panel:20,25", &x, &y)) return;
-        InjectMouse(WM_MOUSEMOVE, 0, x, y);
-        InjectMouse(WM_LBUTTONDOWN, MK_LBUTTON, x, y);
-        InjectMouse(WM_LBUTTONUP, 0, x, y);
+        InjectMouse(kMouseMoveMessage, 0, x, y);
+        InjectMouse(kLeftDownMessage, kLeftHeld, x, y);
+        InjectMouse(kLeftUpMessage, 0, x, y);
         return;
     }
     if (a == "buildings") {
@@ -531,47 +534,47 @@ void Perform(game::CLogicThread* thread, const Line& line) {
             return;
         }
         S3RE_LOG("input-script: click building %u at %d,%d", g_script.target, x, y);
-        InjectMouse(WM_MOUSEMOVE, 0, x, y);
-        InjectMouse(WM_LBUTTONDOWN, MK_LBUTTON, x, y);
-        InjectMouse(WM_LBUTTONUP, 0, x, y);
+        InjectMouse(kMouseMoveMessage, 0, x, y);
+        InjectMouse(kLeftDownMessage, kLeftHeld, x, y);
+        InjectMouse(kLeftUpMessage, 0, x, y);
         return;
     }
     if (a == "move") {
-        if (point(0)) InjectMouse(WM_MOUSEMOVE, 0, x, y);
+        if (point(0)) InjectMouse(kMouseMoveMessage, 0, x, y);
     } else if (a == "click" || a == "dclick") {
         if (!point(0)) return;
-        InjectMouse(WM_MOUSEMOVE, 0, x, y);
-        InjectMouse(WM_LBUTTONDOWN, MK_LBUTTON, x, y);
-        InjectMouse(WM_LBUTTONUP, 0, x, y);
+        InjectMouse(kMouseMoveMessage, 0, x, y);
+        InjectMouse(kLeftDownMessage, kLeftHeld, x, y);
+        InjectMouse(kLeftUpMessage, 0, x, y);
         if (a == "dclick") {
-            InjectMouse(WM_LBUTTONDBLCLK, MK_LBUTTON, x, y);
-            InjectMouse(WM_LBUTTONUP, 0, x, y);
+            InjectMouse(kLeftDoubleMessage, kLeftHeld, x, y);
+            InjectMouse(kLeftUpMessage, 0, x, y);
         }
     } else if (a == "ldown" || a == "lup" || a == "rdown" || a == "rup") {
         if (!point(0)) return;
-        InjectMouse(WM_MOUSEMOVE, 0, x, y);
-        const unsigned message = a == "ldown"   ? WM_LBUTTONDOWN
-                                 : a == "lup"   ? WM_LBUTTONUP
-                                 : a == "rdown" ? WM_RBUTTONDOWN
-                                                : WM_RBUTTONUP;
-        const std::uint32_t keys = a == "ldown" ? MK_LBUTTON : a == "rdown" ? MK_RBUTTON : 0;
+        InjectMouse(kMouseMoveMessage, 0, x, y);
+        const unsigned message = a == "ldown"   ? kLeftDownMessage
+                                 : a == "lup"   ? kLeftUpMessage
+                                 : a == "rdown" ? kRightDownMessage
+                                                : kRightUpMessage;
+        const std::uint32_t keys = a == "ldown" ? kLeftHeld : a == "rdown" ? kRightHeld : 0;
         InjectMouse(message, keys, x, y);
     } else if (a == "rclick") {
         if (!point(0)) return;
-        InjectMouse(WM_MOUSEMOVE, 0, x, y);
-        InjectMouse(WM_RBUTTONDOWN, MK_RBUTTON, x, y);
-        InjectMouse(WM_RBUTTONUP, 0, x, y);
+        InjectMouse(kMouseMoveMessage, 0, x, y);
+        InjectMouse(kRightDownMessage, kRightHeld, x, y);
+        InjectMouse(kRightUpMessage, 0, x, y);
     } else if (a == "drag") {
         if (!point(0)) return;
         const int x1 = x;
         const int y1 = y;
         if (!point(1)) return;
-        InjectMouse(WM_MOUSEMOVE, 0, x1, y1);
-        InjectMouse(WM_LBUTTONDOWN, MK_LBUTTON, x1, y1);
+        InjectMouse(kMouseMoveMessage, 0, x1, y1);
+        InjectMouse(kLeftDownMessage, kLeftHeld, x1, y1);
         for (int i = 1; i <= 4; ++i) {
-            InjectMouse(WM_MOUSEMOVE, MK_LBUTTON, x1 + (x - x1) * i / 4, y1 + (y - y1) * i / 4);
+            InjectMouse(kMouseMoveMessage, kLeftHeld, x1 + (x - x1) * i / 4, y1 + (y - y1) * i / 4);
         }
-        InjectMouse(WM_LBUTTONUP, 0, x, y);
+        InjectMouse(kLeftUpMessage, 0, x, y);
     } else if (a == "key" || a == "keydown" || a == "keyup") {
         if (line.args.empty()) {
             Bad(line, "expected a key");

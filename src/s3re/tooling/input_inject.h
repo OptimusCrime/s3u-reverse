@@ -6,7 +6,7 @@
 // SendInput, no mouse_event, no SetCursorPos); the user's mouse and
 // keyboard stay theirs. Tooling: works the same with --original.
 
-#include <windows.h>
+#include "system/geometry.h"
 
 #include <cstdint>
 
@@ -37,7 +37,7 @@ void InjectClick(int x, int y, bool right);
 
 // The screen rect of a UI object (a control or group of the CScreenElement
 // family).
-RECT ControlRect(std::uintptr_t object);
+PixelRect ControlRect(std::uintptr_t object);
 
 // The middle of cell (line, column) of a CListView (screen coordinates).
 // False when there is no such cell.

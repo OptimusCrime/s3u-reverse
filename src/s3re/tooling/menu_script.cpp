@@ -94,6 +94,7 @@
 #include "msvc6/virtual_class.h"
 #include "test/difftest.h"
 #include "tooling/dialog_class.h"
+#include "tooling/input_codes.h"
 #include "tooling/input_inject.h"
 #include "tooling/menu_controls.h"
 #include "tooling/screen_hash.h"
@@ -577,7 +578,7 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
 // --- real input ------------------------------------------------------------
 
 void MouseClickControl(std::uintptr_t control, bool right) {
-    const RECT r = ControlRect(control);
+    const PixelRect r = ControlRect(control);
     const int x = (r.left + r.right) / 2;
     const int y = (r.top + r.bottom) / 2;
     S3RE_LOG("menu-script: %s click at %d,%d (rect %ld,%ld,%ld,%ld)", right ? "right" : "left", x, y, r.left, r.top,
@@ -599,7 +600,7 @@ void ClickListViewLine(std::uintptr_t view, std::uint32_t line) {
     int x = 0;
     int y = 0;
     if (!ListViewCellCenter(view, line, 0, &x, &y)) {
-        const RECT r = ControlRect(view);
+        const PixelRect r = ControlRect(view);
         x = (r.left + r.right) / 2;
         y = (r.top + r.bottom) / 2;
         S3RE_LOG("menu-script: list view has no line %u; its middle %d,%d", line, x, y);
@@ -624,19 +625,19 @@ void PressKeys(const char* text) {
         unsigned modifier = 0;
         std::string name = word;
         if (name.rfind("shift+", 0) == 0) {
-            modifier = VK_SHIFT;
+            modifier = kShiftKey;
             name = name.substr(6);
         } else if (name.rfind("ctrl+", 0) == 0) {
-            modifier = VK_CONTROL;
+            modifier = kControlKey;
             name = name.substr(5);
         }
         struct Named {
             const char* name;
             unsigned vk;
         };
-        static const Named kNames[] = {{"end", VK_END},     {"home", VK_HOME},   {"left", VK_LEFT},
-                                       {"right", VK_RIGHT}, {"back", VK_BACK},   {"delete", VK_DELETE},
-                                       {"tab", VK_TAB},     {"up", VK_UP},       {"down", VK_DOWN}};
+        static const Named kNames[] = {{"end", kEndKey},     {"home", kHomeKey},   {"left", kLeftKey},
+                                       {"right", kRightKey}, {"back", kBackspaceKey},   {"delete", kDeleteKey},
+                                       {"tab", kTabKey},     {"up", kUpKey},       {"down", kDownKey}};
         unsigned vk = 0;
         for (const Named& n : kNames) {
             if (name == n.name) vk = n.vk;

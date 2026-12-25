@@ -1,7 +1,7 @@
 // LoadLibrary, GetProcAddress and CoCreateInstance: the parts of DirectX the game looks up
 // by name are our own; every other library "isn't installed", which the game copes with.
 
-#include "dinput.h"
+#include "direct_input.h"
 #include "objects.h"
 
 #include "host/sound_mixer.h"
@@ -66,7 +66,7 @@ FARPROC GetProcAddress(HMODULE, LPCSTR name) {
         return reinterpret_cast<FARPROC>(&EnumerateDisplays);
     }
     if (std::strcmp(name, "DirectInputCreateA") == 0) {
-        return reinterpret_cast<FARPROC>(&DirectInputCreateA);
+        return reinterpret_cast<FARPROC>(&CreateMouseInput);
     }
     if (std::strcmp(name, "DirectSoundCreate") == 0) {
         return reinterpret_cast<FARPROC>(&CreateDirectSound);

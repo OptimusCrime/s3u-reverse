@@ -5,6 +5,9 @@
 #include "crash_log.h"
 #include "log.h"
 #include "tooling/simulate.h"
+#ifdef S3RE_PORTABLE
+#include "portable/system/window_events.h"
+#endif
 
 #include <windows.h>
 
@@ -16,6 +19,7 @@ namespace {
 
 std::atomic<bool> g_requested{false};
 
+#ifndef S3RE_PORTABLE
 BOOL CALLBACK CloseProcessWindow(HWND window, LPARAM) {
     DWORD pid = 0;
     GetWindowThreadProcessId(window, &pid);
@@ -24,6 +28,7 @@ BOOL CALLBACK CloseProcessWindow(HWND window, LPARAM) {
     }
     return TRUE;
 }
+#endif
 
 DWORD WINAPI ShutdownWatchdog(LPVOID) {
     Sleep(15000);
@@ -42,7 +47,11 @@ void RequestShutdown() {
     if (SimulationOnly()) {
         return;
     }
+#ifdef S3RE_PORTABLE
+    portable::CloseAllWindows();
+#else
     EnumWindows(CloseProcessWindow, 0);
+#endif
     if (HANDLE thread = CreateThread(nullptr, 0, ShutdownWatchdog, nullptr, 0, nullptr)) {
         CloseHandle(thread);
     }

@@ -3,21 +3,24 @@
 
 #include "tooling/input_inject.h"
 
-#include "objects.h"
+#include "system/environment.h"
+#include "system/window_events.h"
+#include "tooling/input_codes.h"
 
 #include <atomic>
+#include <cstdint>
 
 namespace s3re::tooling {
 namespace {
 
-std::atomic<LONG> g_pointX{0};
-std::atomic<LONG> g_pointY{0};
+std::atomic<std::int32_t> g_pointX{0};
+std::atomic<std::int32_t> g_pointY{0};
 
 }  // namespace
 
 void InstallInputInjection() {
     for (const char* const name : {"S3RE_INPUT_SCRIPT", "S3RE_MENU_SCRIPT"}) {
-        if (GetEnvironmentVariableA(name, nullptr, 0) > 0) {
+        if (HasLauncherOption(name)) {
             portable::DropRealInput();
         }
     }
@@ -30,11 +33,11 @@ bool InjectMessage(unsigned message, std::uintptr_t wParam, std::intptr_t lParam
 bool InjectMouse(unsigned message, std::uint32_t keys, int x, int y) {
     g_pointX = x;
     g_pointY = y;
-    return InjectMessage(message, keys, static_cast<LONG>((y & 0xffff) << 16 | (x & 0xffff)));
+    return InjectMessage(message, keys, static_cast<std::int32_t>((y & 0xffff) << 16 | (x & 0xffff)));
 }
 
 bool InjectKey(unsigned vk, bool down) {
-    return InjectMessage(down ? WM_KEYDOWN : WM_KEYUP, vk, static_cast<LONG>(down ? 1 : 0xc0000001));
+    return InjectMessage(down ? kKeyDownMessage : kKeyUpMessage, vk, static_cast<std::int32_t>(down ? 1 : 0xc0000001));
 }
 
 void LastInjectedPoint(int* x, int* y) {

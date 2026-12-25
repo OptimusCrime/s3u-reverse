@@ -31,6 +31,7 @@ edited by hand), src/portable the stand-in for Windows' functions until they are
 import argparse
 import collections
 import datetime
+import glob
 import json
 import os
 import re
@@ -172,6 +173,9 @@ def left_out():
     patterns = re.findall(r'EXCLUDE REGEX\s+"([^"]+)"', block)
     if not patterns:
         raise SystemExit("tools/windows_code.py: no EXCLUDE REGEX for S3RE_PORTABLE in src/s3re/CMakeLists.txt")
+    # (and what portable/system/<subject>.cpp answers instead)
+    answered = glob.glob(os.path.join(ROOT, "src", "portable", "system", "*.cpp"))
+    patterns += [f"^system/{re.escape(os.path.basename(path))}$" for path in answered]
     return [re.compile(p.replace("\\\\", "\\")) for p in patterns]
 
 

@@ -19,7 +19,7 @@ import x64_survey
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 PORTABLE = os.path.join(ROOT, "src", "portable")
-HEADERS = ("windows.h", "mmsystem.h", "dinput.h", "shellapi.h")
+HEADERS = ("windows.h", "mmsystem.h", "shellapi.h")
 OPAQUE = {"_CONTEXT"}  # only passed on: not the real layout
 
 

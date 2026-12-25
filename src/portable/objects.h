@@ -33,20 +33,6 @@ std::condition_variable& Changed();
 DWORD WaitForObjectsOr(DWORD count, const HANDLE* handles, BOOL all, DWORD milliseconds,
                        const std::function<bool()>& other);
 
-// Runs `work` on the thread that has the window and waits for it (windows_window.cpp).
-void OnWindowThread(const std::function<void()>& work);
-// The size of the game's screen (the picture in the window), and a new one.
-SIZE GameScreen();
-void SetGameScreen(int width, int height);
-// For scripts: a message for the game's window as if the mouse was at `at`, and no more
-// messages from the real mouse and keyboard. False without a window.
-bool GiveToWindow(UINT message, WPARAM wParam, LPARAM lParam, POINT at);
-void DropRealInput();
-// The movement of the mouse, for DirectInput (direct_input.cpp).
-void SetMouseMovement(std::function<void(int x, int y)> moved);
-// A resource of S3.EXE: its bytes, or null.
-const std::uint8_t* ResourceOf(unsigned type, unsigned name, std::size_t* bytes);
-
 struct File : Object {
     ~File() override;
     int number = -1;  // open()'s; no FILE*, whose buffer has no use here
