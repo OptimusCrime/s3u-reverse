@@ -1,6 +1,6 @@
 {
   "_comment": "The project's milestones, edited by hand. tools/progress.py copies them into docs/progress-data.js (the Roadmap section of docs/progress.html) and into README.md between the roadmap markers. status: done, current, next or planned. tab (optional): the tab of docs/progress.html that belongs to the milestone (overview, reversing, ordinary, x64, history); the page opens on the last current milestone's tab. Keep each summary to one or two sentences; details belong in LOGBOOK.md and docs/todo/.",
-  "updated": "2026-12-24",
+  "updated": "2026-12-25",
   "phases": [
     {
       "title": "Phase 1: Windows, inside the original game",
@@ -65,7 +65,7 @@
           "title": "64-bit build",
           "status": "current",
           "tab": "x64",
-          "summary": "The standalone executable as a 64-bit program, checked against the original with the same whole-game checks (docs/64bit_plan.md). The main work now. LAN and lobby games wait for our own network layer: 64-bit Windows has no DirectPlay."
+          "summary": "The standalone executable as a 64-bit program, checked against the original with the same whole-game checks (docs/64bit_plan.md). It simulates and looks like the original; multiplayer runs on our own network layer, because 64-bit Windows has no DirectPlay (docs/network_layer.md)."
         }
       ]
     },
@@ -75,7 +75,7 @@
         {
           "title": "Cross-platform layer",
           "status": "planned",
-          "summary": "DirectDraw, DirectSound, DirectInput, DirectPlay and WinSock replaced by a portable layer (for example SDL)."
+          "summary": "The Windows functions the game calls, all in one table, replaced by a portable layer (for example SDL); DirectPlay already is. Survey and order: docs/portable_plan.md."
         },
         {
           "title": "macOS port",
