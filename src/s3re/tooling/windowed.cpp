@@ -38,7 +38,7 @@
 //     application stays active when the other instance gets the focus
 //     (DirectX::CApplication's active flag, the draw threads' pause); if
 //     the window is not in front when DirectDraw is set up, one
-//     WM_ACTIVATEAPP "active" is posted. ClipCursor does nothing.
+//     WM_ACTIVATEAPP "active" is sent (before the game creates its mouse). ClipCursor does nothing.
 //     DirectInput is left alone: in the background the mouse is not
 //     acquired, which the console thread's loop handles (DIERR_NOTACQUIRED,
 //     console_main_loop.cpp).
@@ -259,8 +259,11 @@ void SubclassWindow(HWND window) {
         SetWindowTextA(window, g_windowTitle);
     }
     if (GetForegroundWindow() != window) {
-        S3RE_LOG("windowed: the window is not in front; posting WM_ACTIVATEAPP 1");
-        PostMessageA(window, WM_ACTIVATEAPP, TRUE, 0);
+        // Sent, not posted: the game has no mouse yet, which it would acquire at this message. Behind another
+        // window that fails, and the game shows its error box (the menus go on behind it, but the message
+        // that starts the game is lost in the box's own message loop).
+        S3RE_LOG("windowed: the window is not in front; sending WM_ACTIVATEAPP 1");
+        SendMessageA(window, WM_ACTIVATEAPP, TRUE, 0);
     }
 }
 

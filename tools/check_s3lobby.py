@@ -1,6 +1,6 @@
 """One real client on our server for real players (tools/lobby_server/cmd/s3lobby): it logs on with its
 password, goes to the first channel and writes a line; a simulated player there (cmd/partner) must
-read it and answer. Opens the game's window once, for about a minute.
+read it and answer. Opens the game's window once, for about two minutes.
 
 Usage: python tools/check_s3lobby.py [--build Release] [--original] [--seconds N]
 """
@@ -23,7 +23,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--build", default="Release")
     parser.add_argument("--original", action="store_true")
-    parser.add_argument("--seconds", type=int, default=60)
+    parser.add_argument("--seconds", type=int, default=100)
     args = parser.parse_args()
     folder = build_dirs.bin_dir(args.build)
     out = os.path.join(ROOT, "build", "s3lobby-check")

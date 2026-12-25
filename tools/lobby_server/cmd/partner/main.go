@@ -44,15 +44,25 @@ func run(index, password string, wait time.Duration) error {
 		return err
 	}
 	defer p.Close()
-	p.Timeout = wait
 	const channel = 1000
 	if err := p.Join(channel, ""); err != nil {
 		return err
 	}
 	fmt.Println("partner: in the channel")
-	m, err := p.Wait("a line", func(m protocol.Message) bool { return m.ID == messages.IDChatMessage2 })
-	if err != nil {
-		return err
+	// (The server gives up a player it doesn't hear from for a minute.)
+	p.Timeout = 5 * time.Second
+	var m protocol.Message
+	for end := time.Now().Add(wait); ; {
+		m, err = p.Wait("a line", func(m protocol.Message) bool { return m.ID == messages.IDChatMessage2 })
+		if err == nil {
+			break
+		}
+		if time.Now().After(end) {
+			return err
+		}
+		if err := p.Lobby.SendAcks(); err != nil {
+			return err
+		}
 	}
 	line, err := messages.UnpackChatMessage2(m.Payload)
 	if err != nil {
