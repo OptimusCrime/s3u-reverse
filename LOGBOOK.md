@@ -191,6 +191,11 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   scaled to the hinted letter size, and drops one space at a line's end.
 - **Not compared: anything behind the serial question** (single player, campaigns, LAN, lobby): the
   portable program has its own settings file, which has no serial. Not worked around; the user's decision.
+- **No ties to Microsoft's C library or C++ ABI left in the game's code**, as far as this machine can tell:
+  `tools/portable_names.py` (names) and `tools/portable_abi.py` (828 of 828 files compile for the ABI
+  of macOS and Linux, nothing of ours unresolved). `portable_files_check.exe`: our file functions
+  against Microsoft's, 24,000 random cases, no difference. Seen on the way: Windows itself now and then leaves old text
+  in the gap of a file just written, emptied and written past its end.
 - Global objects copied from another file's global objects at the start (three places) worked only
   by MSVC's order of files; now references.
 - clang's build of the ordinary program with optimization: 12 of 12 simulations identical.

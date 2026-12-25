@@ -623,6 +623,29 @@ std::string UserFormat(LCTYPE type) {
 std::string DatePattern() { return UserFormat(LOCALE_SSHORTDATE); }
 std::string TimePattern() { return UserFormat(LOCALE_STIMEFORMAT); }
 
+Zone LocalZone() {
+    _tzset();
+    Zone zone{};
+    int daylight = 0;
+    _get_timezone(&zone.secondsWest);
+    _get_daylight(&daylight);
+    _get_dstbias(&zone.daylightBias);
+    zone.hasDaylight = daylight != 0;
+    for (int k = 0; k < 2; ++k) {
+        char name[64] = {};
+        std::size_t size = 0;
+        if (_get_tzname(&size, name, sizeof(name), k) == 0) {
+            zone.names[k] = name;
+        }
+    }
+    return zone;
+}
+
+bool LocalTime(std::int64_t seconds, std::tm* fields) {
+    const __time64_t time = seconds;
+    return _localtime64_s(fields, &time) == 0;
+}
+
 bool Message(const std::string& title, const std::string& text, bool question) {
     return MessageBoxW(g_window, Wide(text).c_str(), Wide(title).c_str(), question ? MB_YESNO : MB_OK) != IDNO;
 }

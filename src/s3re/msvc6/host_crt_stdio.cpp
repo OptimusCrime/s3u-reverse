@@ -34,6 +34,7 @@
 #include "log.h"
 #include "msvc6/crt_file.h"
 #include "msvc6/host_crt.h"
+#include "msvc6/system_c.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -68,7 +69,7 @@ constexpr std::int32_t kEndOfFile = -1;        // EOF
 constexpr std::int32_t kBufferSize = 0x1000;   // _INTERNAL_BUFSIZ
 
 struct HostFile : Msvc6File {
-    std::FILE* stream;
+    system_c::Stream* stream;
 };
 
 std::mutex g_filesLock;
@@ -79,12 +80,12 @@ std::unordered_set<Msvc6File*>& OpenFiles() {
 
 // The today's stream behind a FILE: a HostFile's, or stdout / stderr for
 // &_iob[1] / &_iob[2]; null for anything else.
-std::FILE* StreamOf(Msvc6File* file) {
+system_c::Stream* StreamOf(Msvc6File* file) {
     if (file == &game::g_crtStdout) {
-        return stdout;
+        return system_c::StandardOutput();
     }
     if (file == &game::g_crtStderr) {
-        return stderr;
+        return system_c::StandardError();
     }
     std::lock_guard<std::mutex> guard(g_filesLock);
     if (OpenFiles().count(file) == 0) {
@@ -94,12 +95,12 @@ std::FILE* StreamOf(Msvc6File* file) {
 }
 
 // _IOEOF / _IOERR of the header from today's stream.
-void SyncFlags(Msvc6File* file, std::FILE* stream) {
+void SyncFlags(Msvc6File* file, system_c::Stream* stream) {
     file->flag &= ~(kEof | kError);
-    if (std::feof(stream)) {
+    if (system_c::AtEnd(stream)) {
         file->flag |= kEof;
     }
-    if (std::ferror(stream)) {
+    if (system_c::Failed(stream)) {
         file->flag |= kError;
     }
 }
@@ -190,15 +191,15 @@ Msvc6File* __cdecl HostCrt_Fopen(const char* name, const char* mode) {
         today += '+';
     }
     today += extra;
-    std::FILE* stream = nullptr;
-    const errno_t error = fopen_s(&stream, name, today.c_str());
-    if (error != 0 || stream == nullptr) {
+    int error = 0;
+    system_c::Stream* const stream = system_c::OpenStream(name, today.c_str(), &error);
+    if (stream == nullptr) {
         host_crt::SetErrno(error);
         return nullptr;
     }
     auto* file = new HostFile{};
     file->flag = streamFlag;
-    file->file = _fileno(stream);
+    file->file = system_c::NumberOf(stream);
     file->stream = stream;
     std::lock_guard<std::mutex> guard(g_filesLock);
     OpenFiles().insert(file);
@@ -211,7 +212,7 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file) {
         file->flag = 0;
         return kEndOfFile;
     }
-    std::FILE* stream = nullptr;
+    system_c::Stream* stream = nullptr;
     {
         std::lock_guard<std::mutex> guard(g_filesLock);
         if (OpenFiles().erase(file) != 0) {
@@ -222,28 +223,28 @@ std::int32_t __cdecl HostCrt_Fclose(Msvc6File* file) {
         file->flag = 0;
         return kEndOfFile;
     }
-    const std::int32_t result = std::fclose(stream) == 0 ? 0 : kEndOfFile;
+    const std::int32_t result = system_c::CloseStream(stream) == 0 ? 0 : kEndOfFile;
     delete static_cast<HostFile*>(file);
     return result;
 }
 
 // Purpose: fread: reads items from a stream.
 std::uint32_t __cdecl HostCrt_Fread(void* buffer, std::uint32_t size, std::uint32_t count, Msvc6File* file) {
-    std::FILE* stream = StreamOf(file);
+    system_c::Stream* stream = StreamOf(file);
     if (size == 0 || count == 0 || stream == nullptr) {
         return 0;
     }
     if ((file->flag & kReadWrite) != 0) {
         file->flag |= kRead;
     }
-    const std::size_t read = std::fread(buffer, size, count, stream);
+    const std::size_t read = system_c::ReadItems(buffer, size, count, stream);
     SyncFlags(file, stream);
     return static_cast<std::uint32_t>(read);
 }
 
 // Purpose: fseek: moves a stream's position (the credits text's size).
 std::int32_t __cdecl HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::int32_t origin) {
-    std::FILE* stream = StreamOf(file);
+    system_c::Stream* stream = StreamOf(file);
     if ((file->flag & (kRead | kWrite | kReadWrite)) == 0 || origin < SEEK_SET || origin > SEEK_END ||
         stream == nullptr) {
         host_crt::SetErrno(host_crt::kErrnoInvalid);
@@ -253,8 +254,9 @@ std::int32_t __cdecl HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::in
     if ((file->flag & kReadWrite) != 0) {
         file->flag &= ~(kRead | kWrite);
     }
-    if (std::fseek(stream, offset, origin) != 0) {
-        host_crt::SetErrno(errno);
+    int error = 0;
+    if (system_c::SeekStream(stream, offset, origin, &error) != 0) {
+        host_crt::SetErrno(error);
         return -1;
     }
     return 0;
@@ -262,14 +264,15 @@ std::int32_t __cdecl HostCrt_Fseek(Msvc6File* file, std::int32_t offset, std::in
 
 // Purpose: ftell: a stream's position.
 std::int32_t __cdecl HostCrt_Ftell(Msvc6File* file) {
-    std::FILE* stream = StreamOf(file);
+    system_c::Stream* stream = StreamOf(file);
     if (stream == nullptr) {
         host_crt::SetErrno(host_crt::kErrnoInvalid);
         return -1;
     }
-    const long position = std::ftell(stream);
+    int error = 0;
+    const long position = system_c::PlaceOf(stream, &error);
     if (position < 0) {
-        host_crt::SetErrno(errno);
+        host_crt::SetErrno(error);
     }
     return position;
 }
@@ -289,7 +292,7 @@ constexpr std::uint32_t kFirstFormatSize = 512;
 // Purpose: fprintf: formatted text to a stream (the sync dump, PaintLib's
 // trace, libpng's messages on stderr).
 std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...) {
-    std::FILE* stream = StreamOf(file);
+    system_c::Stream* stream = StreamOf(file);
     if (stream == nullptr) {
         return -1;
     }
@@ -314,15 +317,15 @@ std::int32_t __cdecl HostCrt_Fprintf(Msvc6File* file, const char* format, ...) {
     if ((file->flag & kReadWrite) != 0) {
         file->flag |= kWrite;
     }
-    const std::size_t written = std::fwrite(text.data(), 1, static_cast<std::size_t>(length), stream);
+    const std::size_t written = system_c::WriteItems(text.data(), 1, static_cast<std::size_t>(length), stream);
     SyncFlags(file, stream);
     return written == static_cast<std::size_t>(length) ? length : -1;
 }
 
 namespace {
 
-std::int32_t PutThrough(std::uint32_t character, Msvc6File* file, std::FILE* stream) {
-    const int result = std::fputc(static_cast<int>(character & 0xff), stream);
+std::int32_t PutThrough(std::uint32_t character, Msvc6File* file, system_c::Stream* stream) {
+    const int result = system_c::WriteCharacter(static_cast<int>(character & 0xff), stream);
     SyncFlags(file, stream);
     return result == EOF ? kEndOfFile : static_cast<std::int32_t>(character & 0xff);
 }
@@ -349,7 +352,7 @@ std::int32_t __cdecl HostCrt_Flsbuf(std::uint32_t character, Msvc6File* file) {
     }
     file->cnt = 0;
     file->flag = (file->flag & ~kEof) | kWrite;
-    std::FILE* stream = StreamOf(file);
+    system_c::Stream* stream = StreamOf(file);
     if (stream == nullptr) {
         file->flag |= kError;
         return kEndOfFile;
@@ -368,13 +371,13 @@ std::int32_t __cdecl HostCrt_Filbuf(Msvc6File* file) {
         return kEndOfFile;
     }
     file->flag = flag | kRead;
-    std::FILE* stream = StreamOf(file);
+    system_c::Stream* stream = StreamOf(file);
     if (stream == nullptr) {
         file->cnt = 0;
         file->flag |= kError;
         return kEndOfFile;
     }
-    const int c = std::fgetc(stream);
+    const int c = system_c::ReadCharacter(stream);
     file->cnt = 0;
     SyncFlags(file, stream);
     return c == EOF ? kEndOfFile : c;
@@ -411,8 +414,8 @@ std::int32_t __cdecl HostCrt_UngetcLocked(std::int32_t character, Msvc6File* fil
     if ((flag & kRead) == 0 && ((flag & kReadWrite) == 0 || (flag & kWrite) != 0)) {
         return kEndOfFile;
     }
-    if (std::FILE* stream = StreamOf(file); stream != nullptr && (flag & kString) == 0) {
-        const int result = std::ungetc(character & 0xff, stream);
+    if (system_c::Stream* stream = StreamOf(file); stream != nullptr && (flag & kString) == 0) {
+        const int result = system_c::PutBack(character & 0xff, stream);
         if (result == EOF) {
             return kEndOfFile;
         }

@@ -91,9 +91,14 @@
 #include "game/framework/surface_copy.h"
 #include "msvc6/leftover_register.h"
 
+#include <windows.h>
+
+#ifndef S3RE_PORTABLE
 #include <intrin.h>
 #include <mmintrin.h>
-#include <windows.h>
+#elif defined(__x86_64__) || defined(__i386__)
+#include <cpuid.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -357,20 +362,44 @@ std::uint32_t __fastcall SurfaceCopy_BltFast(framework::CSimpleSurface* src, fra
 void __fastcall SurfaceCopy_MeasureTime(framework::SurfaceCopyFn routine, framework::CSimpleSurface* src, framework::CSimpleSurface* dst, double* out);
 framework::SurfaceCopyFn __fastcall SurfaceCopy_SelectFastest(framework::CSimpleSurface* src, framework::CSimpleSurface* dst);
 
+namespace {
+
+struct Cpuid {
+    std::uint32_t eax, ecx, edx;
+};
+
+// The cpuid instruction's feature numbers; false (nothing written) when the CPU has no such
+// instruction: the original catches the fault. Every x86 today has it, others don't.
+bool ReadCpuid(Cpuid* out) {
+#if defined(S3RE_PORTABLE) && (defined(__x86_64__) || defined(__i386__))
+    std::uint32_t ebx = 0;
+    return __get_cpuid(kCpuidFeatures, &out->eax, &ebx, &out->ecx, &out->edx) != 0;
+#elif defined(S3RE_PORTABLE)
+    (void)out;
+    return false;
+#else
+    __try {
+        int registers[4];
+        __cpuid(registers, kCpuidFeatures);
+        out->eax = static_cast<std::uint32_t>(registers[0]);
+        out->ecx = static_cast<std::uint32_t>(registers[2]);
+        out->edx = static_cast<std::uint32_t>(registers[3]);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+#endif
+}
+
+}  // namespace
+
 S3RE_HOOK(0x005c3900, Cpu_GetSignature, decltype(&Cpu_GetSignature), Original_Cpu_GetSignature, Cpu_GetSignature);
 
 // Purpose: the CPU's family / model / stepping (0 without cpuid), for the
 // CPU name and the copy benchmark.
 std::uint32_t __cdecl Cpu_GetSignature() {
-    std::uint32_t signature = 0;
-    __try {
-        int registers[4];
-        __cpuid(registers, kCpuidFeatures);
-        signature = static_cast<std::uint32_t>(registers[0]) & kSignatureMask;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        signature = 0;
-    }
-    return signature;
+    Cpuid cpu;
+    return ReadCpuid(&cpu) ? cpu.eax & kSignatureMask : 0;
 }
 
 S3RE_HOOK(0x005c3970, Cpu_HasMmx, decltype(&Cpu_HasMmx), Original_Cpu_HasMmx, Cpu_HasMmx);
@@ -378,23 +407,14 @@ S3RE_HOOK(0x005c3970, Cpu_HasMmx, decltype(&Cpu_HasMmx), Original_Cpu_HasMmx, Cp
 // Purpose: whether the CPU has MMX (and emms runs), so that the benchmark
 // may try the MMX copy.
 std::uint32_t __cdecl Cpu_HasMmx() {
-    std::uint32_t succeeded = 1;
-    std::uint32_t ecxAfter = 0;  // ECX after the cpuid block: cpuid's ECX, or 0 after a fault
-    std::uint32_t features = 0;
-    __try {
-        int registers[4];
-        __cpuid(registers, kCpuidFeatures);
-        features = static_cast<std::uint32_t>(registers[3]);
-        ecxAfter = static_cast<std::uint32_t>(registers[2]);
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
-        ecxAfter = 0;
-        succeeded = 0;
-    }
+    Cpuid cpu{};  // ecx stays 0 after a fault
+    std::uint32_t succeeded = ReadCpuid(&cpu) ? 1 : 0;
+    const std::uint32_t ecxAfter = cpu.ecx;
     if (succeeded == ecxAfter) {
         g_cpuidUsable.get() = ecxAfter;
         return 0;
     }
-    if ((features & kMmxBit) == 0) {
+    if ((cpu.edx & kMmxBit) == 0) {
         return 0;
     }
 #ifndef _WIN64  // (64-bit code has no MMX; every such processor passes)

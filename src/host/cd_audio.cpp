@@ -32,6 +32,7 @@
 #include "host/cd_audio.h"
 
 #include "host/cd_audio_tracks.h"
+#include "msvc6/system_c.h"
 
 #include <atomic>
 #include <cstdarg>
@@ -277,7 +278,7 @@ MCIERROR WINAPI CdAudioSendCommand(MCIDEVICEID device, UINT message, DWORD_PTR f
     if (message == MCI_OPEN) {
         auto* p = reinterpret_cast<MCI_OPEN_PARMSA*>(parameters);
         const bool byName = (flags & MCI_OPEN_TYPE) != 0 && (flags & MCI_OPEN_TYPE_ID) == 0;
-        if (p != nullptr && byName && p->lpstrDeviceType != nullptr && _stricmp(p->lpstrDeviceType, "cdaudio") == 0) {
+        if (p != nullptr && byName && p->lpstrDeviceType != nullptr && s3re::system_c::CompareIgnoringCase(p->lpstrDeviceType, "cdaudio") == 0) {
             return Open(flags, p);
         }
         return OtherDevice(device, message, flags, parameters);

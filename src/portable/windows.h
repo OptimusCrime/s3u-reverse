@@ -11,7 +11,9 @@
 #include <cstddef>
 #include <cstdint>
 
+#ifndef S3RE_PORTABLE
 #define S3RE_PORTABLE 1  // for the few places that need another way without Windows
+#endif
 
 #ifndef __fastcall
 #define __fastcall
@@ -195,6 +197,7 @@ constexpr DWORD CREATE_NEW = 1;
 constexpr DWORD CREATE_ALWAYS = 2;
 constexpr DWORD OPEN_EXISTING = 3;
 constexpr DWORD OPEN_ALWAYS = 4;
+constexpr DWORD TRUNCATE_EXISTING = 5;
 constexpr DWORD FILE_ATTRIBUTE_READONLY = 1;
 constexpr DWORD FILE_ATTRIBUTE_NORMAL = 0x80;
 constexpr DWORD INVALID_FILE_ATTRIBUTES = 0xffffffff;

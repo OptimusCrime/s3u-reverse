@@ -87,13 +87,29 @@ one that can leave Windows: it uses none of S3.EXE's addresses or code.
    On Windows the ordinary program uses the same sound mixer with `S3RE_OWN_SOUND=1`
    (`S3RE_SOUND_DUMP=file.wav` also writes what it plays); `OwnDirectSound_MatchesWindows` compares
    every call's result with Windows' DirectSound.
-   **What still ties the portable program to Microsoft's compiler or C library** (counted
-   2026-12-25, 824 files): `__declspec` (36 files) and `__assume` (26), which a macro can answer;
-   `_AddressOfReturnAddress` / `_ReturnAddress` (14, mostly for the 32-bit frames); `__try` (6);
-   file functions in `msvc6/host_crt_stdio.cpp`, `host_crt_streambuf.cpp`, `host_crt_files.cpp`
-   (`fopen_s` with backslashes and text mode, `_read`/`_write`, `_spawnv`) and `_beginthreadex` in
-   `host_crt_threads.cpp`; single uses of `localtime_s`, `sscanf_s`, `_stat64`, `__cpuid`.
-4. **macOS:** compiler and packaging; needs a Mac.
+4. **No ties to Microsoft's C library, compiler or C++ ABI** (2026-12-25, done as far as it can be
+   checked here). Two tools, both need nothing but Visual Studio:
+   - `python tools/portable_names.py`: every use of a name only Microsoft's C library or
+     compiler has (`src/portable/only_standard.h` lists them). None left outside `src/platform`
+     and `#ifdef _WIN32` branches in `src/portable`.
+   - `python tools/portable_abi.py`: compiles everything for the C++ ABI macOS and Linux use
+     (virtual bases, vtables, names, exceptions; three minutes). 828 of 828 files compile, and the only names
+     missing are those of `src/platform` and the C/C++ libraries.
 
-Steps 1 to 3 can be done and checked on the Windows machine. For step 2 on another system
-without a Mac: WSL (Linux) would do, not installed at the moment.
+   How: the file functions behind the game's own C runtime (text mode, append, paths with
+   backslashes) are in `msvc6/system_c.h`, with Microsoft's library in the ordinary program and
+   `portable/system_c.cpp` here; `portable_files_check.exe` compares the two with random calls
+   (24,000 cases, no difference). `dynamic_cast` and `typeid` are the compiler's own in 64 bits.
+   `portable/intrin.h` has the few compiler functions other systems lack.
+
+   **Compiler options another system needs:** clang with `-fms-extensions` (`__declspec`, `__assume`,
+   `_ReturnAddress`, calling conventions), `-fshort-wchar` (the wide texts in S3.EXE's data
+   have 16 bits a letter), `-D_WIN64` (the code's word for "64-bit").
+   **Known, not done:** `Crt_Output` takes its arguments as a `char*`, which is what a `va_list` is on
+   Windows and on Apple's processors, but not on an Intel Mac or Linux.
+5. **Another system:** its file in `src/platform` (window, sound, fonts; `sockets.cpp` has an
+   untried part for it), CMake without Windows' options. On the Windows machine
+   this takes WSL (Linux) or a toolchain with that ABI (llvm-mingw), neither is installed; macOS
+   itself takes a Mac.
+
+Steps 1 to 4 were done and checked on the Windows machine.

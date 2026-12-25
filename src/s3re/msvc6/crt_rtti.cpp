@@ -48,6 +48,9 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/exception.h"
+#ifdef _WIN64
+#include "msvc6/not_in_64bit.h"
+#endif
 #include "msvc6/rtti.h"
 #include "msvc6/throw.h"
 #include "test/difftest.h"
@@ -57,13 +60,6 @@
 #include <cstdint>
 #include <cstring>
 #include <typeinfo>
-
-#ifdef _WIN64
-// vcruntime's helpers behind dynamic_cast and typeid.
-extern "C" void* __cdecl __RTDynamicCast(void* inptr, long vfDelta, void* srcType, void* targetType,
-                                         int isReference) noexcept(false);
-extern "C" void* __cdecl __RTtypeid(void* inptr) noexcept(false);
-#endif
 
 namespace s3re::msvc6 {
 
@@ -331,25 +327,9 @@ const BaseClassDescriptor* __cdecl Rtti_FindVITargetTypeInstance(const std::uint
 // Purpose: dynamic_cast: the pointer to the target type's subobject of the
 // object, null (or bad_cast for a reference) if there is none.
 #ifdef _WIN64
-// (In 64 bits today's C++ runtime reads the type information the compiler
-// wrote; its errors are thrown on as the game's.)
-void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
-                               const TypeDescriptor* targetType, std::int32_t isReference) {
-    void* result = nullptr;
-    bool unreadable = false;
-    try {
-        result = __RTDynamicCast(inptr, vfDelta, const_cast<TypeDescriptor*>(srcType),
-                                 const_cast<TypeDescriptor*>(targetType), 0);
-    } catch (const std::__non_rtti_object&) {
-        unreadable = true;
-    }
-    if (unreadable) {
-        ThrowNonRttiObject(game::texts::kAccessViolationNoRtti.c_str());
-    }
-    if (result == nullptr && inptr != nullptr && isReference != 0) {
-        ThrowBadCast();
-    }
-    return result;
+// (In 64 bits the callers use the compiler's own dynamic_cast and typeid: msvc6/dynamic_cast.h.)
+void* __cdecl Rtti_DynamicCast(void*, std::int32_t, const TypeDescriptor*, const TypeDescriptor*, std::int32_t) {
+    msvc6::NotIn64Bit("__RTDynamicCast");
 }
 #else
 void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDescriptor* srcType,
@@ -369,19 +349,8 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const TypeDesc
 
 // Purpose: typeid of a polymorphic object: its type descriptor.
 #ifdef _WIN64
-const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr) {
-    if (inptr == nullptr) {
-        ThrowBadTypeid();
-    }
-    const TypeDescriptor* type = nullptr;
-    try {
-        type = static_cast<const TypeDescriptor*>(__RTtypeid(const_cast<void*>(inptr)));
-    } catch (const std::__non_rtti_object&) {
-    }
-    if (type == nullptr) {
-        ThrowNonRttiObject(game::texts::kAccessViolationNoRtti.c_str());
-    }
-    return type;
+const TypeDescriptor* __cdecl Rtti_Typeid(const void*) {
+    msvc6::NotIn64Bit("__RTtypeid");
 }
 #else
 const TypeDescriptor* __cdecl Rtti_Typeid(const void* inptr) {

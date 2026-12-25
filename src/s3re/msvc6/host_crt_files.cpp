@@ -37,6 +37,7 @@
 #include "msvc6/crt_api_idioms.h"
 #include "msvc6/host_crt.h"
 #include "msvc6/host_crt_files.h"
+#include "msvc6/system_c.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -48,7 +49,6 @@
 #include <cstring>
 #include <ctime>
 #include <mutex>
-#include <process.h>
 #include <string>
 #include <vector>
 
@@ -130,21 +130,14 @@ std::int32_t TimeFromFileTime(const FILETIME& file) {
     // standard time or as daylight time, it falls into daylight time (the
     // skipped spring hour and the repeated autumn hour count as daylight
     // time).
-    static std::once_flag zoneRead;
-    std::call_once(zoneRead, [] { _tzset(); });
-    long timezone = 0;
-    long dstBias = 0;
-    int daylight = 0;
-    _get_timezone(&timezone);
-    _get_dstbias(&dstBias);
-    _get_daylight(&daylight);
-    const __time64_t standard = _mkgmtime64(&fields) + timezone;
-    const __time64_t summer = standard + dstBias;
-    const auto inDaylight = [](__time64_t t) {
+    const system_c::Zone& zone = system_c::LocalZone();
+    const std::int64_t standard = system_c::SecondsOf(fields) + zone.secondsWest;
+    const std::int64_t summer = standard + zone.daylightBias;
+    const auto inDaylight = [](std::int64_t t) {
         std::tm local{};
-        return _localtime64_s(&local, &t) == 0 && local.tm_isdst > 0;
+        return system_c::LocalTime(t, &local) && local.tm_isdst > 0;
     };
-    if (daylight != 0 && (inDaylight(standard) || inDaylight(summer))) {
+    if (zone.hasDaylight && (inDaylight(standard) || inDaylight(summer))) {
         return static_cast<std::int32_t>(summer);
     }
     return static_cast<std::int32_t>(standard);
@@ -209,6 +202,7 @@ std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle) {
 namespace {
 
 constexpr std::int32_t kWait = 0;     // _P_WAIT
+constexpr std::int32_t kNoWait = 1;   // _P_NOWAIT
 constexpr std::int32_t kOverlay = 2;  // _P_OVERLAY
 constexpr std::int32_t kDetach = 4;   // _P_DETACH
 
@@ -219,12 +213,11 @@ std::intptr_t Spawn(std::int32_t mode, const char* path, const char* const* argu
         host_crt::SetErrno(host_crt::kErrnoInvalid);
         return kFailed;
     }
-    const int todayMode = mode == kOverlay ? _P_NOWAIT : mode;
-    errno = 0;
-    const std::intptr_t result = _spawnv(todayMode, path, arguments);
+    const int todayMode = mode == kOverlay ? kNoWait : mode;
+    int error = 0;
+    const std::intptr_t result = system_c::Spawn(todayMode, path, arguments, &error);
     if (result == -1) {
-        host_crt::SetErrno(errno);
-        _doserrno = 0;
+        host_crt::SetErrno(error);
         return kFailed;
     }
     if (mode == kOverlay) {
@@ -234,17 +227,34 @@ std::intptr_t Spawn(std::int32_t mode, const char* path, const char* const* argu
     return result;
 }
 
+// The arguments after `first`, up to and with the null that ends them.
+std::vector<const char*> ArgumentsFrom(const char* first, va_list rest) {
+    std::vector<const char*> arguments{first};
+    while (arguments.back() != nullptr) {
+        arguments.push_back(va_arg(rest, const char*));
+    }
+    return arguments;
+}
+
 }  // namespace
 
 // Purpose: _spawnl: starts a program (the help viewer).
 std::intptr_t __cdecl HostCrt_Spawnl(std::int32_t mode, const char* path, const char* arg0, ...) {
-    return Spawn(mode, path, &arg0);
+    va_list rest;
+    va_start(rest, arg0);
+    const std::vector<const char*> arguments = ArgumentsFrom(arg0, rest);
+    va_end(rest);
+    return Spawn(mode, path, arguments.data());
 }
 
 // Purpose: _execl: replaces the game by a program (the patch runner, the
 // mission CD's FileConvert); returns only on failure.
 std::intptr_t __cdecl HostCrt_Execl(const char* path, const char* arg0, ...) {
-    return Spawn(kOverlay, path, &arg0);
+    va_list rest;
+    va_start(rest, arg0);
+    const std::vector<const char*> arguments = ArgumentsFrom(arg0, rest);
+    va_end(rest);
+    return Spawn(kOverlay, path, arguments.data());
 }
 
 // Purpose: fflush of the old iostreams' stdout and stderr, only called for

@@ -22,6 +22,7 @@
 #include "game/graphics/drawer_layout.h"
 #include "game/ui/menus_layout.h"
 #include "log.h"
+#include "msvc6/system_c.h"
 
 #include <windows.h>
 #include <ddraw.h>
@@ -40,8 +41,8 @@ constexpr std::uint64_t kFnvOffset = 0xcbf29ce484222325ull;
 constexpr std::uint64_t kFnvPrime = 0x100000001b3ull;
 
 void WriteBmp(const char* path, const std::uint8_t* pixels, LONG pitch, DWORD width, DWORD height, DWORD bits) {
-    FILE* file = nullptr;
-    if (fopen_s(&file, path, "wb") != 0 || file == nullptr) {
+    std::FILE* const file = system_c::OpenFile(path, "wb");
+    if (file == nullptr) {
         return;
     }
     const DWORD rowBytes = (width * 3 + 3) & ~3u;

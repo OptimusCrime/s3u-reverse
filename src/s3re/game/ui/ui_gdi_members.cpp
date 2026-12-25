@@ -220,9 +220,13 @@ std::uint32_t __fastcall CListBox_FillBackground(ui::ElementThis<ui::CListBox>* 
     const ui::CScreenElement* const element = list->Element();
     bool inDropdown = false;
     if (element->parent != 0) {
+#ifdef _WIN64
+        inDropdown = typeid(*element->parent) == typeid(CDropdown);
+#else
         const msvc6::rtti::TypeDescriptor* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(element->parent);
         inDropdown = S3RE_CALL(kTypeInfoEqual, msvc6::TypeInfo_Equals)(
                          type, nullptr, type_descriptor::kCDropdown) != 0;
+#endif
     }
     if (!inDropdown && element->flag1f != 0) {
         return static_cast<std::uint32_t>(ui::Vbtable(list)[1]);  // (EAX left over)

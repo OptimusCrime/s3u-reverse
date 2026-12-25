@@ -14,16 +14,25 @@
 #include <string>
 #include <vector>
 
+#include <fcntl.h>
 #include <sys/stat.h>
+#ifdef _WIN32
+#include <io.h>
+#include <share.h>
+#else
+#include <unistd.h>
+#endif
 
 namespace fs = std::filesystem;
 
 namespace s3re::portable {
 
+namespace {
+void CloseFile(int number);
+}
+
 File::~File() {
-    if (stream != nullptr) {
-        std::fclose(stream);
-    }
+    CloseFile(number);
 }
 
 namespace {
@@ -101,20 +110,71 @@ FILETIME WrittenAt(const fs::path& path) {
     return FileTimeOf(status.st_mtime);
 }
 
-std::FILE* Open(const fs::path& path, const char* mode) {
+// A file by number; -1: failed.
+int OpenFile(const fs::path& path, bool writes, bool makeEmpty) {
 #ifdef _WIN32
-    const std::wstring wide(mode, mode + std::strlen(mode));
-    return _wfsopen(path.c_str(), wide.c_str(), 0x40);  // _SH_DENYNO
+    int number = -1;
+    _wsopen_s(&number, path.c_str(), _O_BINARY | _O_NOINHERIT | (writes ? _O_RDWR : _O_RDONLY) | (makeEmpty ? _O_CREAT | _O_TRUNC : 0),
+              _SH_DENYNO, _S_IREAD | _S_IWRITE);
+    return number;
 #else
-    return std::fopen(path.c_str(), mode);
+    return open(path.c_str(), O_CLOEXEC | (writes ? O_RDWR : O_RDONLY) | (makeEmpty ? O_CREAT | O_TRUNC : 0), 0666);
 #endif
 }
 
-long long Seek(std::FILE* stream, long long offset, int from) {
+void CloseFile(int number) {
+    if (number >= 0) {
 #ifdef _WIN32
-    return _fseeki64(stream, offset, from) == 0 ? _ftelli64(stream) : -1;
+        _close(number);
 #else
-    return fseeko(stream, offset, from) == 0 ? ftello(stream) : -1;
+        close(number);
+#endif
+    }
+}
+
+// The bytes read or written, less than `size` only at the file's end or on a full disk; -1: failed.
+long long ReadFrom(int number, void* buffer, std::size_t size) {
+    std::size_t done = 0;
+    while (done < size) {
+        const std::size_t part = (std::min)(size - done, static_cast<std::size_t>(1) << 30);
+#ifdef _WIN32
+        const long long read = _read(number, static_cast<char*>(buffer) + done, static_cast<unsigned>(part));
+#else
+        const long long read = ::read(number, static_cast<char*>(buffer) + done, part);
+#endif
+        if (read < 0) {
+            return -1;
+        }
+        if (read == 0) {
+            break;
+        }
+        done += static_cast<std::size_t>(read);
+    }
+    return static_cast<long long>(done);
+}
+
+long long WriteTo(int number, const void* buffer, std::size_t size) {
+    std::size_t done = 0;
+    while (done < size) {
+        const std::size_t part = (std::min)(size - done, static_cast<std::size_t>(1) << 30);
+#ifdef _WIN32
+        const long long written = _write(number, static_cast<const char*>(buffer) + done, static_cast<unsigned>(part));
+#else
+        const long long written = ::write(number, static_cast<const char*>(buffer) + done, part);
+#endif
+        if (written <= 0) {
+            return done != 0 ? static_cast<long long>(done) : -1;
+        }
+        done += static_cast<std::size_t>(written);
+    }
+    return static_cast<long long>(done);
+}
+
+long long Seek(int number, long long offset, int from) {
+#ifdef _WIN32
+    return _lseeki64(number, offset, from);
+#else
+    return lseek(number, offset, from);
 #endif
 }
 
@@ -173,19 +233,19 @@ HANDLE CreateFileA(LPCSTR name, DWORD access, DWORD, SECURITY_ATTRIBUTES*, DWORD
         SetLastError(ERROR_FILE_EXISTS);
         return INVALID_HANDLE_VALUE;
     }
-    if (!exists && disposition == OPEN_EXISTING) {
+    if (!exists && (disposition == OPEN_EXISTING || disposition == TRUNCATE_EXISTING)) {
         SetLastError(path.has_parent_path() && !fs::exists(path.parent_path(), error) ? ERROR_PATH_NOT_FOUND
                                                                                      : ERROR_FILE_NOT_FOUND);
         return INVALID_HANDLE_VALUE;
     }
-    const bool make = !exists || disposition == CREATE_ALWAYS;
-    std::FILE* const stream = Open(path, make ? "wb+" : (access & GENERIC_WRITE) != 0 ? "rb+" : "rb");
-    if (stream == nullptr) {
+    const bool make = !exists || disposition == CREATE_ALWAYS || disposition == TRUNCATE_EXISTING;
+    const int number = OpenFile(path, make || (access & GENERIC_WRITE) != 0, make);
+    if (number < 0) {
         SetLastError(ERROR_ACCESS_DENIED);
         return INVALID_HANDLE_VALUE;
     }
     auto* const file = new File;
-    file->stream = stream;
+    file->number = number;
     file->path = path;
     SetLastError(exists && (disposition == CREATE_ALWAYS || disposition == OPEN_ALWAYS) ? ERROR_ALREADY_EXISTS
                                                                                        : ERROR_SUCCESS);
@@ -197,13 +257,11 @@ BOOL ReadFile(HANDLE handle, void* buffer, DWORD size, DWORD* done, void*) {
     if (file == nullptr) {
         return FALSE;
     }
-    Seek(file->stream, 0, SEEK_CUR);  // (between a write and a read)
-    const std::size_t read = std::fread(buffer, 1, size, file->stream);
+    const long long read = ReadFrom(file->number, buffer, size);
     if (done != nullptr) {
-        *done = static_cast<DWORD>(read);
+        *done = read < 0 ? 0 : static_cast<DWORD>(read);
     }
-    if (read < size && std::ferror(file->stream) != 0) {
-        std::clearerr(file->stream);
+    if (read < 0) {
         SetLastError(ERROR_ACCESS_DENIED);
         return FALSE;
     }
@@ -215,12 +273,11 @@ BOOL WriteFile(HANDLE handle, LPCVOID buffer, DWORD size, DWORD* done, void*) {
     if (file == nullptr) {
         return FALSE;
     }
-    Seek(file->stream, 0, SEEK_CUR);
-    const std::size_t written = std::fwrite(buffer, 1, size, file->stream);
+    const long long written = WriteTo(file->number, buffer, size);
     if (done != nullptr) {
-        *done = static_cast<DWORD>(written);
+        *done = written < 0 ? 0 : static_cast<DWORD>(written);
     }
-    if (written != size || std::fflush(file->stream) != 0) {  // (other handles of the file see it at once)
+    if (written != static_cast<long long>(size)) {
         SetLastError(ERROR_ACCESS_DENIED);
         return FALSE;
     }
@@ -235,7 +292,7 @@ DWORD SetFilePointer(HANDLE handle, LONG low, LONG* high, DWORD from) {
     }
     const long long offset =
         high == nullptr ? low : static_cast<long long>(static_cast<unsigned long long>(*high) << 32 | static_cast<DWORD>(low));
-    const long long place = Seek(file->stream, offset, from == FILE_BEGIN ? SEEK_SET : from == FILE_CURRENT ? SEEK_CUR : SEEK_END);
+    const long long place = Seek(file->number, offset, from == FILE_BEGIN ? SEEK_SET : from == FILE_CURRENT ? SEEK_CUR : SEEK_END);
     if (place < 0) {
         SetLastError(131);  // ERROR_NEGATIVE_SEEK
         return kFailed;
@@ -252,9 +309,9 @@ DWORD GetFileSize(HANDLE handle, DWORD* high) {
     if (file == nullptr) {
         return 0xffffffff;
     }
-    const long long place = Seek(file->stream, 0, SEEK_CUR);
-    const long long size = Seek(file->stream, 0, SEEK_END);
-    Seek(file->stream, place, SEEK_SET);
+    const long long place = Seek(file->number, 0, SEEK_CUR);
+    const long long size = Seek(file->number, 0, SEEK_END);
+    Seek(file->number, place, SEEK_SET);
     if (high != nullptr) {
         *high = static_cast<DWORD>(size >> 32);
     }
@@ -314,15 +371,15 @@ void* MapViewOfFile(HANDLE handle, DWORD access, DWORD, DWORD offset, SIZE_T byt
     const std::size_t size = bytes != 0 ? bytes : mapping->bytes - offset;
     auto view = std::make_unique<std::uint64_t[]>(size / sizeof(std::uint64_t) + 1);
     if (!mapping->path.empty()) {
-        std::FILE* const stream = Open(mapping->path, "rb");
-        if (stream == nullptr) {
+        const int number = OpenFile(mapping->path, false, false);
+        if (number < 0) {
             SetLastError(ERROR_ACCESS_DENIED);
             return nullptr;
         }
-        Seek(stream, offset, SEEK_SET);
-        const std::size_t read = std::fread(view.get(), 1, size, stream);
-        std::fclose(stream);
-        if (read < (std::min)(size, mapping->bytes - offset)) {
+        Seek(number, offset, SEEK_SET);
+        const long long read = ReadFrom(number, view.get(), size);
+        CloseFile(number);
+        if (read < static_cast<long long>((std::min)(size, mapping->bytes - offset))) {
             SetLastError(ERROR_ACCESS_DENIED);
             return nullptr;
         }

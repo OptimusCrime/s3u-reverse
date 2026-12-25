@@ -4,6 +4,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "game/world.h"
 #include "log.h"
+#include "msvc6/system_c.h"
 #include "msvc6/vtable_tables.h"
 #include "tooling/shutdown.h"
 
@@ -84,7 +85,8 @@ bool OpenFile() {
     std::snprintf(slash + 1, MAX_PATH - (slash + 1 - path),
                   "determinism-%04u%02u%02u-%02u%02u%02u.tsv", now.wYear, now.wMonth, now.wDay,
                   now.wHour, now.wMinute, now.wSecond);
-    if (fopen_s(&g_file, path, "w") != 0 || g_file == nullptr) {
+    g_file = system_c::OpenFile(path, "w");
+    if (g_file == nullptr) {
         g_failed = true;
         S3RE_LOG("determinism trace: could not create %s", path);
         return false;
@@ -224,11 +226,12 @@ void WriteWorldBytes(const std::uint8_t* world, std::size_t size, FILE* file) {
 }
 
 void AppendHeader(const std::uint8_t* world, std::uint32_t tick) {
-    if (g_headerFile == nullptr) {
+        if (g_headerFile == nullptr) {
         char path[MAX_PATH + 32];
         std::snprintf(path, sizeof(path), "%.*s-headers.bin",
                       static_cast<int>(std::strlen(g_path) - 4), g_path);
-        if (fopen_s(&g_headerFile, path, "wb") != 0 || g_headerFile == nullptr) {
+        g_headerFile = system_c::OpenFile(path, "wb");
+        if (g_headerFile == nullptr) {
             g_headerFile = nullptr;
             return;
         }
@@ -245,8 +248,8 @@ void DumpWorld(const std::uint8_t* world, std::uint32_t tick) {
     char path[MAX_PATH + 32];
     std::snprintf(path, sizeof(path), "%.*s-world-%u.bin",
                   static_cast<int>(std::strlen(g_path) - 4), g_path, tick);
-    FILE* file = nullptr;
-    if (fopen_s(&file, path, "wb") != 0 || file == nullptr) {
+    std::FILE* const file = system_c::OpenFile(path, "wb");
+    if (file == nullptr) {
         S3RE_LOG("determinism trace: could not create %s", path);
         return;
     }
@@ -516,7 +519,10 @@ std::uint64_t HashRest(std::uint64_t hash, const std::uint8_t* world, std::size_
 template <std::size_t H, std::size_t R>
 bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out,
                      const SkipList<H>& headerSkips, const SkipList<R>& restSkips, bool localView) {
-    __try {
+#ifndef S3RE_PORTABLE  // (no such faults to catch there: the world's memory is one block)
+    __try
+#endif
+    {
         // The first word through WorldVtable: the same hash as of the bytes
         // themselves (Hash takes 4-byte words), and no header skip starts at 0.
         const std::size_t headerBytes = ReadableLength(world, kTilesBegin);
@@ -542,9 +548,12 @@ bool HashRegionsWith(const std::uint8_t* world, std::uint32_t mapSize, RegionHas
         out->restBytes = ReadableLength(world + restBegin, kWorldBytes - restBegin);
         out->rest = HashRest(kHashSeed, world, restBegin, restBegin + out->restBytes, restSkips, localView);
         return true;
-    } __except (EXCEPTION_EXECUTE_HANDLER) {
+    }
+#ifndef S3RE_PORTABLE
+    __except (EXCEPTION_EXECUTE_HANDLER) {
         return false;
     }
+#endif
 }
 
 bool HashRegions(const std::uint8_t* world, std::uint32_t mapSize, RegionHashes* out) {

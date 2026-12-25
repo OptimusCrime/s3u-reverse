@@ -191,12 +191,12 @@ std::uintptr_t ImageBase() {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     static const std::uintptr_t base = [] {
         char text[24] = {};
-        unsigned long long value = 0;
         const DWORD length = GetEnvironmentVariableA("S3RE_HOST_BLOCK", text, sizeof(text));
-        if (length == 0 || length >= sizeof(text) || sscanf_s(text, "%llx", &value) != 1) {
+        if (length == 0 || length >= sizeof(text)) {
             return kPreferredBase;
         }
-        return static_cast<std::uintptr_t>(value);
+        const unsigned long long value = std::strtoull(text, nullptr, 16);
+        return value != 0 ? static_cast<std::uintptr_t>(value) : kPreferredBase;
     }();
     return base;
 #else

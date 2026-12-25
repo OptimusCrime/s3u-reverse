@@ -78,6 +78,7 @@
 // highlighted under it.
 
 #include "game/call.h"
+#include "msvc6/system_c.h"
 #include "tooling/menu_script.h"
 
 #include "game/ui/list_box_methods.h"
@@ -523,7 +524,7 @@ void ChooseSave(game::CLoadGameDialog* dialog) {
     for (std::uint32_t i = 0; i < names->length; ++i) {
         const std::string name = TextOf(entries[i]);
         S3RE_LOG("menu-script: savegame list entry %u: '%s'", i, name.c_str());
-        if (index < 0 && _stricmp(name.c_str(), wanted.c_str()) == 0) {
+        if (index < 0 && system_c::CompareIgnoringCase(name.c_str(), wanted.c_str()) == 0) {
             index = static_cast<int>(i);
         }
     }
@@ -559,7 +560,7 @@ void ChooseMap(game::CMapSelectDialog* dialog) {
         S3RE_LOG("menu-script: map list entry %u: '%s'", i, name.c_str());
         const std::size_t dot = name.rfind('.');
         const std::string stem = dot == std::string::npos ? name : name.substr(0, dot);
-        if (index < 0 && (_stricmp(name.c_str(), wanted.c_str()) == 0 || _stricmp(stem.c_str(), wanted.c_str()) == 0)) {
+        if (index < 0 && (system_c::CompareIgnoringCase(name.c_str(), wanted.c_str()) == 0 || system_c::CompareIgnoringCase(stem.c_str(), wanted.c_str()) == 0)) {
             index = static_cast<int>(i);
         }
     }

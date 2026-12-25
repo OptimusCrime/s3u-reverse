@@ -49,7 +49,7 @@ const std::uint8_t* ResourceOf(unsigned type, unsigned name, std::size_t* bytes)
 
 struct File : Object {
     ~File() override;
-    std::FILE* stream = nullptr;
+    int number = -1;  // open()'s; no FILE*, whose buffer has no use here
     std::filesystem::path path;
 };
 

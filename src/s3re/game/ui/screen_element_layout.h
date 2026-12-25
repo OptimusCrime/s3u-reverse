@@ -430,7 +430,11 @@ Object* ObjectFromElement(ElementThis<Object>* self) {
 // found by its place, as the compiler does there, not through the vbtable.
 template <typename Object>
 CScreenElement& CompleteElement(Object& object) {
+#ifdef S3RE_PORTABLE  // (other compilers may lay it out otherwise)
+    return object;
+#else
     return *reinterpret_cast<CScreenElement*>(ElementPlace(&object));
+#endif
 }
 
 // The vbtable pointer of a control or group: what the original's functions
@@ -438,7 +442,13 @@ CScreenElement& CompleteElement(Object& object) {
 // (entry 1). For CGroupControl and below, the control part's.
 template <typename Object>
 const std::int32_t* Vbtable(const Object* object) {
+#ifdef S3RE_PORTABLE  // (nobody reads what is left in EAX, and other compilers have no such table)
+    static constexpr std::int32_t kNoTable[2] = {};
+    static_cast<void>(object);
+    return kNoTable;
+#else
     return RawAt<const std::int32_t*>(object, kVbptrOffset);
+#endif
 }
 
 // The displacement the compiler stores in front of the element (a virtual

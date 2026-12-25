@@ -8,6 +8,7 @@
 #include "game/world/random.h"
 #include "hooks.h"
 #include "log.h"
+#include "msvc6/system_c.h"
 #include "test/difftest.h"
 #include "tooling/random_map_start.h"
 
@@ -81,8 +82,7 @@ std::uint32_t g_lastStepCountdown = 0;  // record: g_stepCountdown at the last s
 unsigned long g_fastForwards = 0;       // record: F12 fast-forwards seen
 
 FILE* OpenFile(const char* path, const char* mode) {
-    FILE* file = nullptr;
-    return fopen_s(&file, path, mode) == 0 ? file : nullptr;
+    return system_c::OpenFile(path, mode);
 }
 
 std::string Env(const char* name) {
@@ -111,7 +111,7 @@ std::string MapArgument() {
                 token += *p;
             }
         }
-        if (_stricmp(previous.c_str(), "-map") == 0) {
+        if (system_c::CompareIgnoringCase(previous.c_str(), "-map") == 0) {
             return token;
         }
         previous = token;
@@ -149,7 +149,7 @@ bool MatchesCurrentGame(const recording::Header& recorded) {
                  current.settings);
         ok = false;
     }
-    if (_stricmp(recorded.map.c_str(), current.map.c_str()) != 0) {
+    if (system_c::CompareIgnoringCase(recorded.map.c_str(), current.map.c_str()) != 0) {
         S3RE_LOG("replay: recorded on map '%s', this game runs '%s'", recorded.map.c_str(),
                  current.map.c_str());
         ok = false;

@@ -10,6 +10,7 @@
 
 #include <cstddef>
 #include <cstdint>
+#include <ctime>
 #include <functional>
 #include <string>
 #include <vector>
@@ -121,6 +122,17 @@ Font* OpenFont(const FontWish& wish);
 // How this user writes a date and a time, as "dd/MM/yyyy" and "HH:mm:ss".
 std::string DatePattern();
 std::string TimePattern();
+
+// The time here. Winter time is `secondsWest` behind UTC; `daylightBias` is added to that
+// in summer (-3600). names: winter's and summer's, empty when unknown.
+struct Zone {
+    long secondsWest;
+    long daylightBias;
+    bool hasDaylight;
+    std::string names[2];
+};
+Zone LocalZone();
+bool LocalTime(std::int64_t seconds, std::tm* fields);
 
 // A message the user has to answer; `question`: with yes and no (true: yes).
 bool Message(const std::string& title, const std::string& text, bool question);

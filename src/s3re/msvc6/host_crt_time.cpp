@@ -37,6 +37,7 @@
 #include "log.h"
 #include "msvc6/crt_tm.h"
 #include "msvc6/host_crt.h"
+#include "msvc6/system_c.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -79,7 +80,7 @@ bool IsLeadByte(char c) {
 // Purpose: time: the current time in seconds since 1970 (the game's
 // random seeds and timestamps).
 std::int32_t __cdecl HostCrt_Time(std::int32_t* timer) {
-    const std::int32_t now = static_cast<std::int32_t>(_time32(nullptr));
+    const std::int32_t now = static_cast<std::int32_t>(std::time(nullptr));
     if (timer != nullptr) {
         *timer = now;
     }
@@ -108,9 +109,8 @@ Msvc6Tm* __cdecl HostCrt_Localtime(const std::int32_t* timer) {
             result = &g_staticTm;
         }
     }
-    const __time64_t time = *timer;
     std::tm converted{};
-    if (_localtime64_s(&converted, &time) != 0) {
+    if (!system_c::LocalTime(*timer, &converted)) {
         return nullptr;
     }
     std::memcpy(result, &converted, sizeof(Msvc6Tm));
@@ -171,26 +171,14 @@ constexpr std::size_t kTzNameSize = 64;
 void TzSet() {
     static std::once_flag once;
     std::call_once(once, [] {
-        _tzset();
-        long timezone = 0;
-        int daylight = 0;
-        long dstBias = 0;
-        _get_timezone(&timezone);
-        _get_daylight(&daylight);
-        _get_dstbias(&dstBias);
-        game::g_crtTimezone = timezone;
-        game::g_crtDaylight = daylight;
-        game::g_crtDstBias = dstBias;
+        const system_c::Zone& zone = system_c::LocalZone();
+        game::g_crtTimezone = zone.secondsWest;
+        game::g_crtDaylight = zone.hasDaylight ? 1 : 0;
+        game::g_crtDstBias = zone.daylightBias;
         for (int k = 0; k < 2; ++k) {
-            char name[kTzNameSize] = {};
-            std::size_t size = 0;
             char* target = game::g_crtTzName[k];
-            if (_get_tzname(&size, name, sizeof(name), k) == 0) {
-                std::memcpy(target, name, kTzNameSize - 1);
-                target[kTzNameSize - 1] = '\0';
-            } else {
-                target[0] = '\0';
-            }
+            const std::size_t length = zone.names[k].copy(target, kTzNameSize - 1);
+            target[length] = '\0';
         }
     });
 }

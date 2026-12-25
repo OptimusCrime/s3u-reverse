@@ -84,6 +84,8 @@ set(S3RE_SOURCES
     msvc6/host_crt_stdio.cpp
     msvc6/host_crt_threads.cpp
     msvc6/host_crt_time.cpp
+    msvc6/system_c.cpp
+    msvc6/system_c.h
     msvc6/crt_setjmp.cpp
     msvc6/crt_strings.cpp
     msvc6/crt_support.cpp
@@ -988,7 +990,7 @@ if(S3RE_PORTABLE)
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^test/")
     # Only for Windows, the injected build or checks with a window; what others
     # ask of them is in portable/left_out.cpp.
-    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|hooks|log|pristine_code)\\.cpp$")
+    list(FILTER S3RE_SOURCES EXCLUDE REGEX "^(crash_log|debug_log|dllmain|hooks|log|pristine_code|msvc6/system_c)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX "^host/(host_mode|registry_view|display_screen_windows|sound_output)\\.cpp$")
     list(FILTER S3RE_SOURCES EXCLUDE REGEX
         "^tooling/(exit_timer|fault_inject|ftp_redirect|input_inject|registry_guard|windowed)\\.cpp$")
@@ -1015,8 +1017,18 @@ if(S3RE_PORTABLE)
     target_include_directories(portable_drawing_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
     target_compile_definitions(portable_drawing_check PRIVATE NOMINMAX)
     target_link_libraries(portable_drawing_check PRIVATE s3re_platform)
+    # Our files against Microsoft's C library's (platform/files_check.cpp).
+    add_library(files_check_microsoft OBJECT ../platform/files_check_microsoft.cpp)
+    target_include_directories(files_check_microsoft PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+    add_executable(portable_files_check ../platform/files_check.cpp ../portable/system_c.cpp
+        ../portable/windows_files.cpp ../portable/windows_objects.cpp ../portable/windows_system.cpp
+        ../portable/windows_text.cpp ../portable/log.cpp $<TARGET_OBJECTS:files_check_microsoft>)
+    target_include_directories(portable_files_check BEFORE PRIVATE ../portable)
+    target_include_directories(portable_files_check PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
+    target_compile_definitions(portable_files_check PRIVATE NOMINMAX)
+    target_link_libraries(portable_files_check PRIVATE s3re_platform)
     target_include_directories(s3re PRIVATE ${CMAKE_CURRENT_SOURCE_DIR} ${CMAKE_CURRENT_SOURCE_DIR}/..)
-    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 NOMINMAX)
+    target_compile_definitions(s3re PRIVATE S3RE_DIRECT_CALLS=1 S3RE_WITH_TESTS=0 S3RE_PORTABLE=1 NOMINMAX)
     if(WIN32)
         target_compile_options(s3re PRIVATE /utf-8 /Gw /Gy)
         target_link_options(s3re PRIVATE /MAP /OPT:REF /OPT:NOICF)

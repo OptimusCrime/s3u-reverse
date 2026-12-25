@@ -31,14 +31,11 @@
 #include "game/vtables.h"
 #include "host/host_mode.h"
 #include "msvc6/game_heap.h"
+#include "msvc6/system_c.h"
 
 #include <windows.h>
 
-#include <fcntl.h>
-#include <io.h>
-#include <share.h>
-#include <sys/stat.h>
-
+#include <cstdio>
 #include <cstring>
 
 namespace s3re::msvc6 {
@@ -61,18 +58,7 @@ namespace {
 static_assert(sizeof(CRITICAL_SECTION) == kCriticalSectionSize);
 
 constexpr std::int32_t kDefaultBufferSize = 0x200;  // streambuf::doallocate's and filebuf::open's buffer (x64-ok)
-constexpr std::int32_t kFileMode = _S_IREAD | _S_IWRITE;  // 0x180: filebuf::open's pmode (prot is not used)
 
-// MSVC 6 _open flags (the same values today).
-constexpr int kOpenReadOnly = _O_RDONLY;
-constexpr int kOpenWriteOnly = _O_WRONLY;
-constexpr int kOpenReadWrite = _O_RDWR;
-constexpr int kOpenAppend = _O_APPEND;
-constexpr int kOpenCreate = _O_CREAT;
-constexpr int kOpenTruncate = _O_TRUNC;
-constexpr int kOpenExclusive = _O_EXCL;
-constexpr int kOpenText = _O_TEXT;
-constexpr int kOpenBinary = _O_BINARY;
 
 // filebuf::open's share modes in prot (the values of filebuf::sh_none /
 // sh_read / sh_write, 0x65da50..0x65da58), compared as constants.
@@ -83,16 +69,6 @@ constexpr std::int32_t kShareReadWrite = 0xe00;  // sh_read | sh_write
 
 std::int32_t Unsigned(char c) {
     return static_cast<std::uint8_t>(c);
-}
-
-// Today's C runtime: whether a descriptor is in text mode.
-bool DescriptorIsText(int fd) {
-    const int previous = _setmode(fd, _O_BINARY);
-    if (previous == -1) {
-        return false;
-    }
-    _setmode(fd, previous);
-    return previous == _O_TEXT;
 }
 
 }  // namespace
@@ -533,7 +509,7 @@ Filebuf* Filebuf::Close() {
     }
     Lock();
     const std::int32_t synced = Sync();
-    if (_close(fd) != -1 && synced != kEof) {
+    if (system_c::Close(fd) != -1 && synced != kEof) {
         fd = -1;
         Unlock();
         return this;
@@ -566,7 +542,7 @@ std::int32_t Filebuf::Overflow(std::int32_t c) {
             Sputc(c);
         } else {
             const char character = static_cast<char>(c);
-            if (_write(fd, &character, 1) != 1) {
+            if (system_c::Write(fd, &character, 1) != 1) {
                 return kEof;
             }
         }
@@ -593,12 +569,12 @@ std::int32_t Filebuf::Underflow() {
     }
     if (unbuffered != 0) {
         char character;
-        if (_read(fd, &character, 1) <= 0) {
+        if (system_c::Read(fd, &character, 1) <= 0) {
             return kEof;
         }
         return Unsigned(character);
     }
-    const int read = _read(fd, base, static_cast<unsigned>(BufferLength()));
+    const int read = system_c::Read(fd, base, static_cast<unsigned>(BufferLength()));
     if (read <= 0) {
         return kEof;
     }
@@ -626,7 +602,7 @@ std::int32_t Filebuf::Seekoff(std::int32_t offset, std::int32_t direction, std::
     if (Filebuf::Sync() == kEof) {
         return kEof;
     }
-    const long position = _lseek(fd, offset, origin);
+    const long position = system_c::Seek(fd, offset, origin);
     return position == -1 ? kEof : position;
 }
 
@@ -646,7 +622,7 @@ std::int32_t Filebuf::Sync() {
     const std::int32_t pending =
         pptr >= pbase ? static_cast<std::int32_t>(pptr - pbase) : 0;
     if (pending != 0) {
-        const int written = _write(fd, pbase, static_cast<unsigned>(pending));
+        const int written = system_c::Write(fd, pbase, static_cast<unsigned>(pending));
         if (written != pending) {
             if (written > 0) {
                 // 0x61d0a5: keep what was not written at the front of the put area.
@@ -664,14 +640,14 @@ std::int32_t Filebuf::Sync() {
     epptr = nullptr;
     std::int32_t unread = InAvail();
     if (unread > 0) {
-        if (DescriptorIsText(fd)) {  // FTEXT of the original's _osfile (FEOFLAG: see the file comment)
+        if (system_c::IsText(fd)) {  // FTEXT of the original's _osfile (FEOFLAG: see the file comment)
             for (const char* p = gptr; p < egptr; ++p) {
                 if (*p == '\n') {
                     ++unread;
                 }
             }
         }
-        if (_lseek(fd, -unread, SEEK_CUR) == -1) {
+        if (system_c::Seek(fd, -unread, SEEK_CUR) == -1) {
             return kEof;
         }
     }
@@ -712,45 +688,43 @@ Filebuf* Filebuf::Open(const char* name, std::int32_t mode, std::int32_t prot) {
     if (fd != -1) {
         return nullptr;
     }
-    int flags = (mode & kModeBinary) != 0 ? kOpenBinary : kOpenText;
+    int flags = (mode & kModeBinary) != 0 ? system_c::kBinary : system_c::kText;
     if ((mode & kModeNocreate) == 0) {
-        flags |= kOpenCreate;
+        flags |= system_c::kCreate;
     }
     if ((mode & kModeNoreplace) != 0) {
-        flags |= kOpenExclusive;
+        flags |= system_c::kExclusive;
     }
     if ((mode & kModeApp) != 0) {
         mode |= kModeOut;
-        flags |= kOpenAppend;
+        flags |= system_c::kAppend;
     }
     if ((mode & kModeTrunc) != 0) {
         mode |= kModeOut;
-        flags |= kOpenTruncate;
+        flags |= system_c::kTruncate;
     }
     if ((mode & kModeOut) != 0) {
-        flags |= (mode & kModeIn) != 0 ? kOpenReadWrite : kOpenWriteOnly;
+        flags |= (mode & kModeIn) != 0 ? system_c::kReadWrite : system_c::kWriteOnly;
         if ((mode & (kModeIn | kModeAte | kModeApp | kModeNoreplace)) == 0) {
             mode |= kModeTrunc;  // output only: truncate
-            flags |= kOpenTruncate;
+            flags |= system_c::kTruncate;
         }
     } else if ((mode & kModeIn) == 0) {
         return nullptr;
     } else {
-        flags |= kOpenReadOnly;
+        flags |= system_c::kReadOnly;
     }
-    int share = _SH_DENYNO;
+    int share = system_c::kDenyNone;
     const std::int32_t shareMask = game::g_filebufShNone.get() | game::g_filebufShWrite.get() |
                                    game::g_filebufShRead.get();
     switch (prot & shareMask) {
-    case kShareNone: share = _SH_DENYRW; break;
-    case kShareRead: share = _SH_DENYWR; break;
-    case kShareWrite: share = _SH_DENYRD; break;
-    case kShareReadWrite: share = _SH_DENYNO; break;
+    case kShareNone: share = system_c::kDenyReadWrite; break;
+    case kShareRead: share = system_c::kDenyWrite; break;
+    case kShareWrite: share = system_c::kDenyRead; break;
+    case kShareReadWrite: share = system_c::kDenyNone; break;
     default: break;
     }
-    int descriptor = -1;
-    _sopen_s(&descriptor, name, flags, share, kFileMode);
-    fd = descriptor;
+    fd = system_c::Open(name, flags, share);  // (for reading and writing: prot is not used, 0x180)
     if (fd == -1) {
         return nullptr;
     }

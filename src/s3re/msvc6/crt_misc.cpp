@@ -154,7 +154,7 @@ std::int32_t __fastcall TypeInfo_Equals(const rtti::TypeDescriptor* self, void* 
 // into C++ exceptions for the calling thread (C runtime _set_se_translator;
 // Win32::CThread::OnStart).
 SeTranslatorFn __cdecl Crt_set_se_translator(SeTranslatorFn translator) {
-#ifdef _WIN64
+#if defined(_WIN64) && !defined(S3RE_PORTABLE)  // (without Windows there are no structured exceptions)
     // The 64-bit CThread::Execute is a real try / catch, handled by today's C++
     // runtime, which has its own setting. (C4535: only that function,
     // compiled with /EHa, translates; in 32 bits host_crt_eh.cpp hands

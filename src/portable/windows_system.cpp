@@ -2,6 +2,7 @@
 // (docs/portable_plan.md).
 
 #include "objects.h"
+#include "platform/platform.h"
 
 #include <chrono>
 #include <cstdarg>
@@ -36,11 +37,7 @@ FILETIME TimeOfUnits(std::int64_t units) {
 
 std::tm LocalFields(std::time_t seconds) {
     std::tm fields{};
-#ifdef _WIN32
-    localtime_s(&fields, &seconds);
-#else
-    localtime_r(&seconds, &fields);
-#endif
+    s3re::platform::LocalTime(seconds, &fields);
     return fields;
 }
 
