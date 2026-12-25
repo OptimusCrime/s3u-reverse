@@ -137,6 +137,7 @@ const std::vector<FontFile>& Fonts() {
 constexpr std::pair<std::string_view, std::string_view> kSubstitutes[] = {
     {"ms shell dlg", "microsoft sans serif"}, {"ms shell dlg 2", "tahoma"}, {"helv", "ms sans serif"},
     {"helvetica", "arial"},                   {"tms rmn", "ms serif"},      {"times", "times new roman"}};
+constexpr std::string_view kNextPictures[] = {"ms sans serif", "small fonts"};
 constexpr std::string_view kNext[] = {"arial", "microsoft sans serif", "helvetica", "liberation sans", "dejavu sans"};
 
 // How often each pixel of a font of pictures is drawn to come nearest to the wish.
@@ -176,6 +177,15 @@ const FontFile* FindFont(const FontWish& wish) {
     if (const FontFile* const found = FindFont(family, wish)) {
         return found;
     }
+    // For a name that isn't there Windows takes a font of pictures if one has exactly the
+    // height (none is bold), else Arial.
+    for (const std::string_view next : kNextPictures) {
+        const FontFile* const found = wish.bold || wish.italic ? nullptr : FindFont(next, wish);
+        if (found != nullptr && TimesFor(*found, wish) == 1 &&
+            std::abs(wish.height) == (wish.height < 0 ? found->pixelSize : found->pixelHeight)) {
+            return found;
+        }
+    }
     for (const std::string_view next : kNext) {
         if (const FontFile* const found = FindFont(next, wish)) {
             return found;
@@ -194,7 +204,7 @@ constexpr std::array<std::uint16_t, 32> kFrom0x80 = {
     0x2039, 0x0152, 0x008d, 0x017d, 0x008f, 0x0090, 0x2018, 0x2019, 0x201c, 0x201d, 0x2022,  // raw-ok: Unicode
     0x2013, 0x2014, 0x02dc, 0x2122, 0x0161, 0x203a, 0x0153, 0x009d, 0x017e, 0x0178};         // raw-ok: Unicode
 
-int Scaled(long units, int size, int unitsPerEm) {
+int Scaled(long units, int size, long unitsPerEm) {
     return static_cast<int>(std::lround(static_cast<double>(units) * size / unitsPerEm));
 }
 
@@ -231,7 +241,9 @@ std::vector<Rows> RowsOfSizes(FT_Face face) {
         const int across = table[ratio + 1];
         const int first = table[ratio + 2];
         const int last = table[ratio + 3];
-        if (across != 0 && (first > across || last < across)) {
+        // (Tahoma's table is marked as for all kinds of letters; Windows doesn't use such a one.)
+        const bool isForWindows = table[ratio] != 0;
+        if (!isForWindows || (across != 0 && (first > across || last < across))) {
             continue;
         }
         const std::size_t group = Word(table, 6 + ratios * 4 + k * 2);
@@ -318,10 +330,14 @@ public:
         return it->second;
     }
 
-    // From the font's own units, scaled to the size; none next to typographic quotes.
+    // From the font's own units, scaled to the size; none between a typographic quote and a letter.
     int PairSpace(unsigned char first, unsigned char second) const override {
         const auto isQuote = [](unsigned char letter) { return letter >= 0x91 && letter <= 0x94; };  // raw-ok
-        if (size_ == 0 || !FT_HAS_KERNING(sharp_) || isQuote(first) || isQuote(second)) {
+        const auto isLetter = [&](unsigned char letter) {
+            return letter != ' ' && letter != 0xa0 && !isQuote(letter);  // raw-ok
+        };
+        const bool atQuote = (isQuote(first) && isLetter(second)) || (isLetter(first) && isQuote(second));
+        if (size_ == 0 || atQuote || !FT_HAS_KERNING(sharp_)) {
             return 0;
         }
         const std::lock_guard guard(Lock());
@@ -340,21 +356,18 @@ private:
         times_ = TimesFor(*file_, wish);
         const int height = header.pixel_height * times_;
         const int ascent = header.ascent * times_;
-        constexpr int kThickFrom = 24;
-        const int line = height < kThickFrom ? 1 : 2;
+        const int line = (std::max)(1, header.pixel_height / 12);
+        const int lineGap = (std::min)(line, 2);
+        const int bold = madeBold_ ? 1 : 0;  // (each letter is wider by one pixel of the picture)
         metrics_ = {height,
                     ascent,
                     height - ascent,
                     header.external_leading * times_,
-                    header.avg_width * times_,
-                    header.max_width * times_,
-                    ascent + line,
-                    line,
-                    madeBold_ ? 1 : 0};
-        if (madeBold_) {
-            ++metrics_.averageWidth;
-            ++metrics_.widestWidth;
-        }
+                    (header.avg_width + bold) * times_,
+                    (header.max_width + bold) * times_,
+                    ascent + lineGap * times_,
+                    line * times_,
+                    bold};
     }
 
     void UseOutlines(const FontWish& wish) {
@@ -365,7 +378,11 @@ private:
         const long above = os2 != nullptr ? os2->usWinAscent : sharp_->ascender;
         const long below = os2 != nullptr ? os2->usWinDescent : -sharp_->descender;
         const std::vector<Rows> rows = RowsOfSizes(sharp_);
+        Rows low;  // instead of the rows of its size
         const auto rowsAt = [&](int size) {
+            if (low.size != 0 && low.size == size) {
+                return low;
+            }
             for (const Rows& row : rows) {
                 if (row.size == size) {
                     return row;
@@ -375,15 +392,23 @@ private:
         };
         constexpr int kDefaultSize = 11;  // (the dialogs' font: 8 points)
         size_ = wish.systemDefault ? kDefaultSize : -wish.height;
-        if (size_ <= 0) {  // the first with lines of this height, else the last below it
+        // The first with lines of this height, else the last below it. (A larger size can have lower lines.)
+        if (size_ <= 0) {
             const int height = wish.height == 0 ? 16 : wish.height;
             size_ = 1;
-            for (int size = 2; size <= 2 * height; ++size) {
+            const bool inTable = std::any_of(rows.begin(), rows.end(), [&](const Rows& row) {
+                return row.above + row.below <= height;
+            });
+            if (!inTable) {  // no table, or lines lower than its sizes have: exactly as high as asked for
+                size_ = rows.empty() ? (std::max)(1, Scaled(units, height, above + below))
+                                     : std::clamp(static_cast<int>(height * units / (above + below)), 1, rows.front().size - 1);
+                low = {size_, Scaled(above, height, above + below), Scaled(below, height, above + below)};
+            }
+            for (int size = 2; inTable && size <= 2 * height; ++size) {
                 const Rows row = rowsAt(size);
-                if (row.above + row.below > height) {
-                    break;
+                if (row.above + row.below <= height) {
+                    size_ = size;
                 }
-                size_ = size;
                 if (row.above + row.below == height) {
                     break;
                 }
@@ -406,6 +431,10 @@ private:
                     row.above + 1,
                     1,
                     0};
+        if (madeBold_) {
+            ++metrics_.averageWidth;
+            ++metrics_.widestWidth;
+        }
         if (line != nullptr) {
             metrics_.underlineTop = row.above - Scaled(line->underlinePosition, size_, units);
             metrics_.underlineHeight = (std::max)(1, Scaled(line->underlineThickness, size_, units));
@@ -419,7 +448,8 @@ private:
         return FT_Get_Char_Index(sharp_, code);
     }
 
-    // The set pixels, twice a pixel apart when the font has to be made bold.
+    // The set pixels, twice a pixel apart when the font has to be made bold. Windows cuts off
+    // what is above or below the line (accents on capitals in small sizes).
     void KeepShape(const PixelShape& shape, Glyph* glyph) const {
         const int bold = madeBold_ ? 1 : 0;
         int left = shape.width + bold;
@@ -430,7 +460,8 @@ private:
             const int row = shape.height - 1 - y;
             return shape.At(x, row) || (bold != 0 && shape.At(x - 1, row));
         };
-        for (int y = 0; y < shape.height; ++y) {
+        const int lineTop = metrics_.ascent - (shape.bottom + shape.height);  // of the shape's first row
+        for (int y = (std::max)(0, -lineTop); y < (std::min)(shape.height, metrics_.height - lineTop); ++y) {
             for (int x = 0; x < shape.width + bold; ++x) {
                 if (isSet(x, y)) {
                     left = (std::min)(left, x);
@@ -444,7 +475,7 @@ private:
             return;
         }
         glyph->left = shape.left + left;
-        glyph->top = metrics_.ascent - (shape.bottom + shape.height) + top;
+        glyph->top = lineTop + top;
         glyph->width = right - left;
         glyph->height = bottom - top;
         for (int y = top; y < bottom; ++y) {

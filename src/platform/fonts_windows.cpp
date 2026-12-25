@@ -11,7 +11,6 @@
 #include <map>
 #include <mutex>
 #include <utility>
-#include <vector>
 
 namespace s3re::platform {
 
@@ -40,7 +39,6 @@ public:
         metrics_ = {metrics.tmHeight, metrics.tmAscent, metrics.tmDescent, metrics.tmExternalLeading,
                     metrics.tmAveCharWidth, metrics.tmMaxCharWidth, metrics.tmAscent + 1, 1, metrics.tmOverhang};
         FindUnderline();
-        FindPairs(metrics.tmHeight - metrics.tmInternalLeading);
     }
     ~WindowsFont() override {
         DeleteDC(dc_);
@@ -49,9 +47,20 @@ public:
 
     const FontMetrics& Metrics() const override { return metrics_; }
 
+    // What DrawTextA makes of the two (GetKerningPairsA scales to the size asked for, up to a
+    // pixel off in small fonts, and lists pairs of other alphabets under similar letters).
     int PairSpace(unsigned char first, unsigned char second) const override {
-        const auto found = pairs_.find({first, second});
-        return found == pairs_.end() ? 0 : found->second;
+        const std::lock_guard guard(lock_);
+        const auto [it, added] = pairs_.try_emplace({first, second});
+        if (added) {
+            const char text[] = {static_cast<char>(first), static_cast<char>(second)};
+            SIZE apart{};
+            GetTextExtentPoint32A(dc_, text, 2, &apart);
+            RECT together{};
+            DrawTextA(dc_, text, 2, &together, DT_CALCRECT | DT_SINGLELINE | DT_NOPREFIX);
+            it->second = static_cast<int>(together.right - apart.cx) - metrics_.overhang;
+        }
+        return it->second;
     }
     const Glyph& Shape(unsigned char character, bool smooth) override {
         const std::lock_guard guard(lock_);
@@ -63,36 +72,6 @@ public:
     }
 
 private:
-    std::map<std::pair<WORD, WORD>, int> pairs_;
-
-    // The spacing of letter pairs as DrawTextA has it: from the font's own units, scaled to
-    // the real size of the letters (GetKerningPairsA at this size scales to the size asked
-    // for: up to a pixel off in small fonts), and none next to typographic quotes.
-    void FindPairs(int size) {
-        OUTLINETEXTMETRICA outline{};
-        if (GetOutlineTextMetricsA(dc_, sizeof(outline), &outline) == 0 || outline.otmEMSquare == 0) {
-            return;
-        }
-        const int units = static_cast<int>(outline.otmEMSquare);
-        LOGFONTA font{};
-        GetObjectA(font_, sizeof(font), &font);
-        font.lfHeight = -units;
-        font.lfWidth = 0;
-        const HFONT full = CreateFontIndirectA(&font);
-        const HGDIOBJ before = SelectObject(dc_, full);
-        std::vector<KERNINGPAIR> pairs(GetKerningPairsA(dc_, 0, nullptr));
-        const DWORD count = pairs.empty() ? 0 : GetKerningPairsA(dc_, static_cast<DWORD>(pairs.size()), pairs.data());
-        SelectObject(dc_, before);
-        DeleteObject(full);
-        const auto isQuote = [](WORD letter) { return letter >= 0x91 && letter <= 0x94; };  // raw-ok: code page 1252
-        for (DWORD k = 0; k < count; ++k) {
-            if (!isQuote(pairs[k].wFirst) && !isQuote(pairs[k].wSecond)) {
-                pairs_[{pairs[k].wFirst, pairs[k].wSecond}] =
-                    static_cast<int>(std::lround(static_cast<double>(pairs[k].iKernAmount) * size / units));
-            }
-        }
-    }
-
     // Where the font's underline is: by drawing an underlined space.
     void FindUnderline() {
         LOGFONTA font{};
@@ -131,7 +110,7 @@ private:
         glyph->advance = size.cx;
         const int margin = metrics_.height;
         const int width = size.cx + 2 * margin;
-        const int height = metrics_.height;
+        const int height = metrics_.height + 2 * margin;  // (accents may be higher than a line)
         struct {
             BITMAPINFOHEADER header;
             RGBQUAD colours[2];
@@ -149,7 +128,7 @@ private:
         SetTextColor(dc_, RGB(255, 255, 255));
         SetBkColor(dc_, RGB(0, 0, 0));
         SetBkMode(dc_, TRANSPARENT);
-        TextOutA(dc_, margin, 0, &text, 1);
+        TextOutA(dc_, margin, margin, &text, 1);
         GdiFlush();
         const auto* const bytes = static_cast<const std::uint8_t*>(memory);
         const auto covered = [&](int x, int y) -> int {
@@ -175,7 +154,7 @@ private:
         }
         if (left < right) {
             glyph->left = left - margin;
-            glyph->top = top;
+            glyph->top = top - margin;
             glyph->width = right - left;
             glyph->height = bottom - top;
             for (int y = top; y < bottom; ++y) {
@@ -191,7 +170,8 @@ private:
     HFONT font_ = nullptr;
     HDC dc_ = nullptr;
     FontMetrics metrics_{};
-    std::mutex lock_;
+    mutable std::mutex lock_;
+    mutable std::map<std::pair<unsigned char, unsigned char>, int> pairs_;
     std::map<unsigned char, Glyph> shapes_[2];
 };
 

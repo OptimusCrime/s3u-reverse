@@ -159,6 +159,7 @@ Result Run(const Case& c, bool ours) {
 
 }  // namespace
 
+// Arguments: how many cases (3000), how many of the different ones to print (30).
 int main(int count, char** arguments) {
     const int cases = count > 1 ? std::atoi(arguments[1]) : 3000;
     std::mt19937 random(20261225);
@@ -241,7 +242,8 @@ int main(int count, char** arguments) {
         }
     }
     std::sort(shown.begin(), shown.end());  // the simplest first
-    for (std::size_t k = 0; k < shown.size() && k < 30; ++k) {
+    const std::size_t most = count > 2 ? static_cast<std::size_t>(std::atoi(arguments[2])) : 30;
+    for (std::size_t k = 0; k < shown.size() && k < most; ++k) {
         std::fputs(shown[k].second.c_str(), stdout);
     }
     std::printf("%d of %d cases differ (DrawText %d, TextOut %d, extents %d)\n", failures, cases, failed[0], failed[1],
