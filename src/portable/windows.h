@@ -675,38 +675,5 @@ UINT GetDriveTypeA(LPCSTR root);
 DWORD GetTempPathA(DWORD size, LPSTR buffer);
 UINT GetTempFileNameA(LPCSTR folder, LPCSTR prefix, UINT unique, LPSTR buffer);
 
-// Texts (windows_text.cpp): Western European, code page 1252, English names.
-int MultiByteToWideChar(UINT codePage, DWORD flags, LPCSTR text, int bytes, LPWSTR wide, int size);
-int WideCharToMultiByte(UINT codePage, DWORD flags, LPCWSTR wide, int count, LPSTR text, int size, LPCSTR unknown,
-                        BOOL* usedUnknown);
-BOOL GetStringTypeW(DWORD kind, LPCWSTR text, int count, WORD* types);
-int LCMapStringW(LCID locale, DWORD flags, LPCWSTR text, int count, LPWSTR mapped, int size);
-int CompareStringA(LCID locale, DWORD flags, LPCSTR a, int countA, LPCSTR b, int countB);
-int CompareStringW(LCID locale, DWORD flags, LPCWSTR a, int countA, LPCWSTR b, int countB);
-int GetLocaleInfoA(LCID locale, LCTYPE type, LPSTR buffer, int size);
-int GetLocaleInfoW(LCID locale, LCTYPE type, LPWSTR buffer, int size);
-BOOL GetCPInfo(UINT codePage, CPINFO* info);
-BOOL IsValidCodePage(UINT codePage);
-BOOL IsValidLocale(LCID locale, DWORD flags);
-LCID GetUserDefaultLCID();
-UINT GetACP();
-UINT GetOEMCP();
-
-// The registry (windows_registry.cpp): a text file.
-LONG RegOpenKeyExA(HKEY key, LPCSTR subKey, DWORD options, DWORD access, HKEY* result);
-LONG RegCreateKeyExA(HKEY key, LPCSTR subKey, DWORD reserved, LPCSTR keyClass, DWORD options, DWORD access,
-                     const SECURITY_ATTRIBUTES* security, HKEY* result, DWORD* disposition);
-LONG RegCloseKey(HKEY key);
-LONG RegDeleteKeyA(HKEY key, LPCSTR subKey);
-LONG RegQueryInfoKeyA(HKEY key, LPSTR keyClass, DWORD* classLength, DWORD* reserved, DWORD* subKeys,
-                      DWORD* longestSubKey, DWORD* longestClass, DWORD* values, DWORD* longestName,
-                      DWORD* longestValue, DWORD* security, FILETIME* written);
-LONG RegEnumKeyExA(HKEY key, DWORD index, LPSTR name, DWORD* nameLength, DWORD* reserved, LPSTR keyClass,
-                   DWORD* classLength, FILETIME* written);
-LONG RegEnumValueA(HKEY key, DWORD index, LPSTR name, DWORD* nameLength, DWORD* reserved, DWORD* type, BYTE* data,
-                   DWORD* size);
-LONG RegQueryValueExA(HKEY key, LPCSTR name, DWORD* reserved, DWORD* type, BYTE* data, DWORD* size);
-LONG RegSetValueExA(HKEY key, LPCSTR name, DWORD reserved, DWORD type, const BYTE* data, DWORD size);
-
 // Named only (windows_not_provided.cpp).
 #include "windows_not_provided.h"

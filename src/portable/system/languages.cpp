@@ -1,9 +1,12 @@
-// The text functions of <windows.h>: code page 1252 (Western European, the
+// Texts and languages (system/languages.h): code page 1252 (Western European, the
 // game's) and English names, whatever the system's language is
 // (docs/portable_plan.md).
 
+#include "system/languages.h"
+
 #include "objects.h"
 #include "platform/platform.h"
+#include "system/program.h"
 
 #include <algorithm>
 #include <array>
@@ -13,11 +16,17 @@
 #include <utility>
 #include <vector>
 
-namespace s3re::portable {
+namespace s3re {
+namespace portable {
 namespace {
 
-constexpr UINT kCodePage = 1252;
-constexpr UINT kOemCodePage = 850;
+constexpr std::uint32_t kIgnoreCase = 1;  // of CompareTexts
+constexpr std::uint32_t kErrorInvalidParameter = 87;
+constexpr std::uint32_t kErrorTooSmall = 122;
+constexpr std::uint32_t kErrorInvalidFlags = 1004;
+
+constexpr std::uint32_t kCodePage = 1252;
+constexpr std::uint32_t kOemCodePage = 850;
 
 // Code page 1252 from 0x80 to 0x9f; the rest is Latin-1. (The five unused
 // ones stand for themselves, as in Windows.)
@@ -61,11 +70,11 @@ char32_t Upper(char32_t c) {
     }
 }
 
-// CT_CTYPE1 of a character.
-WORD KindOf(char32_t c) {
-    constexpr WORD kUpper = 1, kLower = 2, kDigit = 4, kSpace = 8, kPunctuation = 0x10, kControl = 0x20, kBlank = 0x40,
+// CharacterKinds of one.
+std::uint16_t KindOf(char32_t c) {
+    constexpr std::uint16_t kUpper = 1, kLower = 2, kDigit = 4, kSpace = 8, kPunctuation = 0x10, kControl = 0x20, kBlank = 0x40,
                    kHex = 0x80, kLetter = 0x100, kDefined = 0x200;
-    WORD kind = kDefined;
+    std::uint16_t kind = kDefined;
     if (c == 0x20ac || c == 0x2c6 || c == 0x2dc || c == 0x2122) {
         return kind;  // (signs newer than this function)
     }
@@ -176,7 +185,7 @@ std::array<Weight, 256> MakeWeights() {
 
 // A letter code page 1252 doesn't have comes after all others, by its number.
 template <typename Get>
-int Compare(DWORD flags, int countA, int countB, Get get) {
+int Compare(std::uint32_t flags, int countA, int countB, Get get) {
     static const std::array<Weight, 256> kWeights = MakeWeights();
     struct Side {
         std::vector<std::uint32_t> letters;
@@ -208,7 +217,7 @@ int Compare(DWORD flags, int countA, int countB, Get get) {
                 }
             }
         }
-        if ((flags & NORM_IGNORECASE) != 0) {
+        if ((flags & kIgnoreCase) != 0) {
             std::replace(own.forms.begin(), own.forms.end(), std::uint8_t{1}, std::uint8_t{0});
         }
     }
@@ -217,59 +226,62 @@ int Compare(DWORD flags, int countA, int countB, Get get) {
     result = result != 0 ? result : order(sides[0].accents, sides[1].accents);
     result = result != 0 ? result : order(sides[0].forms, sides[1].forms);
     result = result != 0 ? result : order(sides[0].ignored, sides[1].ignored);
-    return result < 0 ? CSTR_LESS_THAN : result > 0 ? CSTR_GREATER_THAN : CSTR_EQUAL;
+    return result < 0 ? kTextComesFirst : result > 0 ? kTextComesLater : kTextsEqual;
 }
 
-const char* LocaleText(LCTYPE type) {
+const char* TextOf(LanguageItem item) {
+    const auto after = [item](LanguageItem first) {  // how many places behind it
+        return static_cast<std::uint32_t>(item) - static_cast<std::uint32_t>(first);
+    };
     static const char* const kDays[] = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"};
     static const char* const kShortDays[] = {"Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"};
     static const char* const kMonths[] = {"January", "February", "March",     "April",   "May",      "June",
                                           "July",    "August",   "September", "October", "November", "December"};
     static const char* const kShortMonths[] = {"Jan", "Feb", "Mar", "Apr", "May", "Jun",
                                                "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
-    if (type >= LOCALE_SDAYNAME1 && type < LOCALE_SDAYNAME1 + 7) {
-        return kDays[type - LOCALE_SDAYNAME1];
+    if (after(LanguageItem::FirstDay) < 7) {
+        return kDays[after(LanguageItem::FirstDay)];
     }
-    if (type >= LOCALE_SABBREVDAYNAME1 && type < LOCALE_SABBREVDAYNAME1 + 7) {
-        return kShortDays[type - LOCALE_SABBREVDAYNAME1];
+    if (after(LanguageItem::FirstShortDay) < 7) {
+        return kShortDays[after(LanguageItem::FirstShortDay)];
     }
-    if (type >= LOCALE_SMONTHNAME1 && type < LOCALE_SMONTHNAME1 + 12) {
-        return kMonths[type - LOCALE_SMONTHNAME1];
+    if (after(LanguageItem::FirstMonth) < 12) {
+        return kMonths[after(LanguageItem::FirstMonth)];
     }
-    if (type >= LOCALE_SABBREVMONTHNAME1 && type < LOCALE_SABBREVMONTHNAME1 + 12) {
-        return kShortMonths[type - LOCALE_SABBREVMONTHNAME1];
+    if (after(LanguageItem::FirstShortMonth) < 12) {
+        return kShortMonths[after(LanguageItem::FirstShortMonth)];
     }
-    switch (type) {
-    case LOCALE_IDEFAULTANSICODEPAGE: return "1252";
-    case LOCALE_IDEFAULTCODEPAGE: return "850";
-    case LOCALE_SDECIMAL: {
+    switch (item) {
+    case LanguageItem::WindowsCodePage: return "1252";
+    case LanguageItem::DosCodePage: return "850";
+    case LanguageItem::Decimal: {
         static const std::string sign = platform::DecimalSign();
         return sign.c_str();
     }
-    case LOCALE_STHOUSAND: return ",";
-    case LOCALE_SGROUPING: return "3;0";
-    case LOCALE_S1159: return "AM";
-    case LOCALE_S2359: return "PM";
-    case LOCALE_SSHORTDATE: {
+    case LanguageItem::Thousands: return ",";
+    case LanguageItem::Grouping: return "3;0";
+    case LanguageItem::Morning: return "AM";
+    case LanguageItem::Afternoon: return "PM";
+    case LanguageItem::ShortDate: {
         static const std::string pattern = platform::DatePattern();
         return pattern.c_str();
     }
-    case LOCALE_SLONGDATE: return "dd MMMM yyyy";
-    case LOCALE_STIMEFORMAT: {
+    case LanguageItem::LongDate: return "dd MMMM yyyy";
+    case LanguageItem::TimeFormat: {
         static const std::string pattern = platform::TimePattern();
         return pattern.c_str();
     }
-    case LOCALE_SENGLANGUAGE: return "English";
-    case LOCALE_SENGCOUNTRY: return "United Kingdom";
+    case LanguageItem::EnglishLanguage: return "English";
+    case LanguageItem::EnglishCountry: return "United Kingdom";
     default: return nullptr;
     }
 }
 
 template <typename Char>
-int GiveLocaleText(LCTYPE type, Char* buffer, int size) {
-    const char* const text = LocaleText(type);
+int GiveText(LanguageItem item, Char* buffer, int size) {
+    const char* const text = TextOf(item);
     if (text == nullptr) {
-        SetLastError(1004);  // ERROR_INVALID_FLAGS
+        SetLastSystemError(kErrorInvalidFlags);
         return 0;
     }
     const int length = LengthWithEnd(text);
@@ -277,7 +289,7 @@ int GiveLocaleText(LCTYPE type, Char* buffer, int size) {
         return length;
     }
     if (size < length) {
-        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        SetLastSystemError(kErrorTooSmall);
         return 0;
     }
     std::copy(text, text + length, buffer);
@@ -330,104 +342,96 @@ bool SameLetters(const std::string& a, const std::string& b) {
                       [](char x, char y) { return Lower(WideOf(x)) == Lower(WideOf(y)); });
 }
 
-}  // namespace s3re::portable
+}  // namespace portable
 
-using namespace s3re::portable;
+using namespace portable;
 
-int MultiByteToWideChar(UINT, DWORD, LPCSTR text, int bytes, LPWSTR wide, int size) {
+int BytesToWide(std::uint32_t, bool, const char* text, int bytes, wchar_t* wide, int size) {
     const int count = bytes < 0 ? LengthWithEnd(text) : bytes;
     if (count == 0) {
-        SetLastError(ERROR_INVALID_PARAMETER);
+        SetLastSystemError(kErrorInvalidParameter);
         return 0;
     }
     if (size == 0) {
         return count;
     }
     if (size < count) {
-        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        SetLastSystemError(kErrorTooSmall);
         return 0;
     }
     std::transform(text, text + count, wide, [](char c) { return static_cast<wchar_t>(WideOf(c)); });
     return count;
 }
 
-int WideCharToMultiByte(UINT, DWORD, LPCWSTR wide, int count, LPSTR text, int size, LPCSTR unknown, BOOL* usedUnknown) {
+int WideToBytes(std::uint32_t, bool, const wchar_t* wide, int count, char* text, int size, bool* replaced) {
     const int length = count < 0 ? LengthWithEnd(wide) : count;
-    if (usedUnknown != nullptr) {
-        *usedUnknown = FALSE;
+    if (replaced != nullptr) {
+        *replaced = false;
     }
     if (length == 0) {
-        SetLastError(ERROR_INVALID_PARAMETER);
+        SetLastSystemError(kErrorInvalidParameter);
         return 0;
     }
     if (size == 0) {
         return length;
     }
     if (size < length) {
-        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        SetLastSystemError(kErrorTooSmall);
         return 0;
     }
     for (int k = 0; k < length; ++k) {
         const int c = NarrowOf(static_cast<char32_t>(wide[k]));
-        if (c < 0 && usedUnknown != nullptr) {
-            *usedUnknown = TRUE;
+        if (c < 0 && replaced != nullptr) {
+            *replaced = true;
         }
-        text[k] = c >= 0 ? static_cast<char>(c) : unknown != nullptr ? *unknown : '?';
+        text[k] = c >= 0 ? static_cast<char>(c) : '?';
     }
     return length;
 }
 
-BOOL GetStringTypeW(DWORD kind, LPCWSTR text, int count, WORD* types) {
-    if (kind != CT_CTYPE1) {
-        SetLastError(ERROR_INVALID_PARAMETER);
-        return FALSE;
-    }
+bool LastTextWasTooLong() { return LastSystemError() == kErrorTooSmall; }
+
+bool CharacterKinds(const wchar_t* text, int count, std::uint16_t* kinds) {
     const int length = count < 0 ? LengthWithEnd(text) : count;
-    std::transform(text, text + length, types, [](wchar_t c) { return KindOf(static_cast<char32_t>(c)); });
-    return TRUE;
+    std::transform(text, text + length, kinds, [](wchar_t c) { return KindOf(static_cast<char32_t>(c)); });
+    return true;
 }
 
-int LCMapStringW(LCID, DWORD flags, LPCWSTR text, int count, LPWSTR mapped, int size) {
+int ChangeCase(std::uint32_t, LetterCase to, const wchar_t* text, int count, wchar_t* changed, int size) {
     const int length = count < 0 ? LengthWithEnd(text) : count;
     if (size == 0) {
         return length;
     }
     if (size < length) {
-        SetLastError(ERROR_INSUFFICIENT_BUFFER);
+        SetLastSystemError(kErrorTooSmall);
         return 0;
     }
-    std::transform(text, text + length, mapped, [flags](wchar_t c) {
+    std::transform(text, text + length, changed, [to](wchar_t c) {
         const auto wide = static_cast<char32_t>(c);
-        return static_cast<wchar_t>((flags & LCMAP_UPPERCASE) != 0   ? Upper(wide)
-                                    : (flags & LCMAP_LOWERCASE) != 0 ? Lower(wide)
-                                                                     : wide);
+        return static_cast<wchar_t>(to == LetterCase::Upper ? Upper(wide) : Lower(wide));
     });
     return length;
 }
 
-int CompareStringA(LCID, DWORD flags, LPCSTR a, int countA, LPCSTR b, int countB) {
-    const int lengthA = countA < 0 ? LengthWithEnd(a) - 1 : countA;
-    const int lengthB = countB < 0 ? LengthWithEnd(b) - 1 : countB;
-    return Compare(flags, lengthA, lengthB, [&](int side, int k) { return WideOf(side == 0 ? a[k] : b[k]); });
-}
-
-int CompareStringW(LCID, DWORD flags, LPCWSTR a, int countA, LPCWSTR b, int countB) {
+int CompareTexts(std::uint32_t, std::uint32_t flags, const wchar_t* a, int countA, const wchar_t* b, int countB) {
     const int lengthA = countA < 0 ? LengthWithEnd(a) - 1 : countA;
     const int lengthB = countB < 0 ? LengthWithEnd(b) - 1 : countB;
     return Compare(flags, lengthA, lengthB,
                    [&](int side, int k) { return static_cast<char32_t>(side == 0 ? a[k] : b[k]); });
 }
 
-int GetLocaleInfoA(LCID, LCTYPE type, LPSTR buffer, int size) { return GiveLocaleText(type, buffer, size); }
-int GetLocaleInfoW(LCID, LCTYPE type, LPWSTR buffer, int size) { return GiveLocaleText(type, buffer, size); }
+int LanguageText(std::uint32_t, LanguageItem item, char* text, int size) { return GiveText(item, text, size); }
+int LanguageText(std::uint32_t, LanguageItem item, wchar_t* wide, int size) { return GiveText(item, wide, size); }
 
-BOOL GetCPInfo(UINT, CPINFO* info) {
-    *info = {1, {'?', 0}, {}};
-    return TRUE;
+bool DescribeCodePage(std::uint32_t, CodePage* page) {
+    *page = {1, {}};
+    return true;
 }
 
-BOOL IsValidCodePage(UINT codePage) { return codePage == kCodePage || codePage == kOemCodePage; }
-BOOL IsValidLocale(LCID, DWORD) { return TRUE; }
-LCID GetUserDefaultLCID() { return 0x809; }  // English (United Kingdom)
-UINT GetACP() { return kCodePage; }
-UINT GetOEMCP() { return kOemCodePage; }
+bool IsCodePageKnown(std::uint32_t number) { return number == kCodePage || number == kOemCodePage; }
+bool IsLanguageInstalled(std::uint32_t) { return true; }
+std::uint32_t UserLanguage() { return 0x809; }  // English (United Kingdom)
+std::uint32_t WindowsCodePage() { return kCodePage; }
+std::uint32_t DosCodePage() { return kOemCodePage; }
+
+}  // namespace s3re

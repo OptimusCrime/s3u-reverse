@@ -1,4 +1,4 @@
-// The registry of <windows.h> as a tree in memory, kept in a text file
+// The settings (system/registry.h) as a tree in memory, kept in a text file
 // (docs/portable_plan.md): S3RE_SETTINGS, or s3re_settings.txt next to the
 // program. The file looks like Windows' own .reg files:
 //
@@ -9,7 +9,11 @@
 // Without one the game finds no settings, as where it was never installed: its
 // own defaults, and no add-ons.
 
+#include "system/registry.h"
+
 #include "objects.h"
+#include "system/c_library.h"
+#include "system/clock.h"
 
 #include "log.h"
 
@@ -26,30 +30,44 @@
 
 namespace fs = std::filesystem;
 
-namespace s3re::portable {
+namespace s3re {
+namespace portable {
 namespace {
+
+// Kinds of values and answers, in Windows' numbers.
+constexpr std::uint32_t kSettingText = 1;
+constexpr std::uint32_t kSettingNumber = 4;
+constexpr std::int32_t kDone = 0;
+constexpr std::int32_t kNotFound = 2;
+constexpr std::int32_t kAccessDenied = 5;
+constexpr std::int32_t kInvalidHandle = 6;
+constexpr std::int32_t kInvalidParameter = 87;
+constexpr std::int32_t kMoreData = 234;
+constexpr std::int32_t kNoMoreItems = 259;
+constexpr std::uint32_t kMade = 1;
+constexpr std::uint32_t kWasThere = 2;
 
 struct Value {
     std::string name;
-    DWORD type = 0;
-    std::vector<BYTE> data;
+    std::uint32_t type = 0;
+    std::vector<std::uint8_t> data;
 };
 
 struct Key {
     std::string name;
     std::vector<std::shared_ptr<Key>> keys;
     std::vector<Value> values;
-    DWORD longestKey = 0;  // of all keys and values it ever had, as Windows counts
-    DWORD longestName = 0;
-    DWORD longestValue = 0;
+    std::uint32_t longestKey = 0;  // of all keys and values it ever had, as Windows counts
+    std::uint32_t longestName = 0;
+    std::uint32_t longestValue = 0;
 
     std::shared_ptr<Key> Find(const std::string& wanted) const {
         const auto it = std::find_if(keys.begin(), keys.end(), [&](const auto& k) { return SameLetters(k->name, wanted); });
         return it == keys.end() ? nullptr : *it;
     }
     void Count(const Value& value) {
-        longestName = (std::max)(longestName, static_cast<DWORD>(value.name.size()));
-        longestValue = (std::max)(longestValue, static_cast<DWORD>(value.data.size() * (value.type == REG_SZ ? 2 : 1)));
+        longestName = (std::max)(longestName, static_cast<std::uint32_t>(value.name.size()));
+        longestValue = (std::max)(longestValue, static_cast<std::uint32_t>(value.data.size() * (value.type == kSettingText ? 2 : 1)));
     }  // (texts are kept with 16 bits a letter)
     Value* FindValue(const std::string& wanted) {
         const auto it = std::find_if(values.begin(), values.end(), [&](const Value& v) { return SameLetters(v.name, wanted); });
@@ -74,8 +92,8 @@ fs::path SettingsFile() {
     if (const char* const named = std::getenv("S3RE_SETTINGS")) {
         return FileOf(named);
     }
-    char program[MAX_PATH * 4] = {};
-    GetModuleFileNameA(nullptr, program, sizeof(program));
+    char program[1040] = {};
+    ProgramPath(program, sizeof(program));  // (not FileOfLibrary: that tells the game S3.EXE's)
     return FileOf(program).parent_path() / "s3re_settings.txt";
 }
 
@@ -109,21 +127,21 @@ std::string Unquoted(const std::string& line, std::size_t* at) {
 // The part of a value's line behind the "=".
 std::string Written(const Value& value) {
     char text[16];
-    if (value.type == REG_DWORD && value.data.size() == 4) {
-        DWORD number;
+    if (value.type == kSettingNumber && value.data.size() == 4) {
+        std::uint32_t number;
         std::memcpy(&number, value.data.data(), 4);
         std::snprintf(text, sizeof(text), "dword:%08x", number);
         return text;
     }
-    const auto end = std::find(value.data.begin(), value.data.end(), BYTE{0});
-    const bool plain = value.type == REG_SZ && !value.data.empty() && end == value.data.end() - 1 &&
-                       std::none_of(value.data.begin(), end, [](BYTE c) { return c < 0x20; });
+    const auto end = std::find(value.data.begin(), value.data.end(), std::uint8_t{0});
+    const bool plain = value.type == kSettingText && !value.data.empty() && end == value.data.end() - 1 &&
+                       std::none_of(value.data.begin(), end, [](std::uint8_t c) { return c < 0x20; });
     if (plain) {
         return Quoted(std::string(value.data.begin(), end));
     }
     std::snprintf(text, sizeof(text), "hex(%x):", value.type);
     std::string out = text;
-    for (const BYTE byte : value.data) {
+    for (const std::uint8_t byte : value.data) {
         std::snprintf(text, sizeof(text), "%02x,", byte);
         out += text;
     }
@@ -132,36 +150,36 @@ std::string Written(const Value& value) {
 
 void ReadValue(const std::string& text, Value* value) {
     if (text.starts_with("dword:")) {
-        const auto number = static_cast<DWORD>(std::strtoul(text.c_str() + 6, nullptr, 16));
-        value->type = REG_DWORD;
+        const auto number = static_cast<std::uint32_t>(std::strtoul(text.c_str() + 6, nullptr, 16));
+        value->type = kSettingNumber;
         value->data.resize(4);
         std::memcpy(value->data.data(), &number, 4);
     } else if (text.starts_with("hex(")) {
         char* p = nullptr;
-        value->type = static_cast<DWORD>(std::strtoul(text.c_str() + 4, &p, 16));
+        value->type = static_cast<std::uint32_t>(std::strtoul(text.c_str() + 4, &p, 16));
         for (p += 2; p < text.c_str() + text.size() && *p != '\0'; p += 3) {
-            value->data.push_back(static_cast<BYTE>(std::strtoul(std::string(p, 2).c_str(), nullptr, 16)));
+            value->data.push_back(static_cast<std::uint8_t>(std::strtoul(std::string(p, 2).c_str(), nullptr, 16)));
         }
     } else if (text.starts_with('"')) {
         std::size_t at = 0;
         const std::string plain = Unquoted(text, &at);
-        value->type = REG_SZ;
+        value->type = kSettingText;
         value->data.assign(plain.begin(), plain.end());
         value->data.push_back(0);
     }
 }
 
 struct Root {
-    HKEY handle;
+    RegistryKeyHandle handle;
     std::shared_ptr<Key> key;
 };
 
 std::vector<Root>& Roots() {
     static std::vector<Root> roots = [] {
         std::vector<Root> made;
-        for (const auto& [handle, name] : {std::pair{HKEY_CLASSES_ROOT, "HKEY_CLASSES_ROOT"},
-                                           {HKEY_CURRENT_USER, "HKEY_CURRENT_USER"},
-                                           {HKEY_LOCAL_MACHINE, "HKEY_LOCAL_MACHINE"}}) {
+        for (const auto& [handle, name] : {std::pair{ClassesRootKey(), "HKEY_CLASSES_ROOT"},
+                                           {RegistryRoot(0x80000001), "HKEY_CURRENT_USER"},
+                                           {LocalMachineKey(), "HKEY_LOCAL_MACHINE"}}) {
             made.push_back({handle, std::make_shared<Key>()});
             made.back().key->name = name;
         }
@@ -228,7 +246,7 @@ void Save() {
     fs::rename(fresh, path, error);
 }
 
-std::shared_ptr<Key> KeyOf(HKEY handle) {
+std::shared_ptr<Key> KeyOf(RegistryKeyHandle handle) {
     for (const Root& root : Roots()) {
         if (handle == root.handle) {
             return root.key;
@@ -238,9 +256,9 @@ std::shared_ptr<Key> KeyOf(HKEY handle) {
     return std::find(g_open.begin(), g_open.end(), open) == g_open.end() ? nullptr : *open;
 }
 
-HKEY Open(std::shared_ptr<Key> key) {
+RegistryKeyHandle Open(std::shared_ptr<Key> key) {
     g_open.push_back(new std::shared_ptr<Key>(std::move(key)));
-    return reinterpret_cast<HKEY>(g_open.back());
+    return reinterpret_cast<RegistryKeyHandle>(g_open.back());
 }
 
 // The key `path` below `key`; `made`: missing ones are made, and whether the
@@ -256,7 +274,7 @@ std::shared_ptr<Key> Walk(std::shared_ptr<Key> key, const std::string& text, boo
                 if (next == nullptr) {
                     next = std::make_shared<Key>();
                     next->name = name;
-                    key->longestKey = (std::max)(key->longestKey, static_cast<DWORD>(name.size()));
+                    key->longestKey = (std::max)(key->longestKey, static_cast<std::uint32_t>(name.size()));
                     // (in the alphabet's order, as Windows counts them)
                     const auto before = [](const auto& a, const auto& b) { return Capitals(a->name) < Capitals(b->name); };
                     key->keys.insert(std::upper_bound(key->keys.begin(), key->keys.end(), next, before), next);
@@ -269,81 +287,81 @@ std::shared_ptr<Key> Walk(std::shared_ptr<Key> key, const std::string& text, boo
     return key;
 }
 
-LONG GiveName(const std::string& text, char* name, DWORD* length) {
+std::int32_t GiveName(const std::string& text, char* name, std::uint32_t* length) {
     if (text.size() >= *length) {
-        return ERROR_MORE_DATA;
+        return kMoreData;
     }
     std::memcpy(name, text.c_str(), text.size() + 1);
-    *length = static_cast<DWORD>(text.size());
-    return ERROR_SUCCESS;
+    *length = static_cast<std::uint32_t>(text.size());
+    return kDone;
 }
 
-LONG GiveData(const Value& value, DWORD* type, BYTE* data, DWORD* size) {
+std::int32_t GiveData(const Value& value, std::uint32_t* type, std::uint8_t* data, std::uint32_t* size) {
     if (type != nullptr) {
         *type = value.type;
     }
     if (size == nullptr) {
-        return data == nullptr ? ERROR_SUCCESS : ERROR_INVALID_PARAMETER;
+        return data == nullptr ? kDone : kInvalidParameter;
     }
-    const DWORD room = *size;
-    *size = static_cast<DWORD>(value.data.size());
+    const std::uint32_t room = *size;
+    *size = static_cast<std::uint32_t>(value.data.size());
     if (data == nullptr) {
-        return ERROR_SUCCESS;
+        return kDone;
     }
     if (room < value.data.size()) {
-        return ERROR_MORE_DATA;
+        return kMoreData;
     }
     std::copy(value.data.begin(), value.data.end(), data);
-    return ERROR_SUCCESS;
+    return kDone;
 }
 
 }  // namespace
-}  // namespace s3re::portable
+}  // namespace portable
 
-using namespace s3re::portable;
+using namespace portable;
 
-LONG RegOpenKeyExA(HKEY key, LPCSTR subKey, DWORD, DWORD, HKEY* result) {
+std::int32_t OpenSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t, std::uint32_t, RegistryKeyHandle* result) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = Walk(KeyOf(key), subKey == nullptr ? "" : subKey, nullptr);
     if (found == nullptr) {
-        return ERROR_FILE_NOT_FOUND;
+        return kNotFound;
     }
     *result = Open(found);
-    return ERROR_SUCCESS;
+    return kDone;
 }
 
-LONG RegCreateKeyExA(HKEY key, LPCSTR subKey, DWORD, LPCSTR, DWORD, DWORD, const SECURITY_ATTRIBUTES*, HKEY* result,
-                     DWORD* disposition) {
+std::int32_t MakeSettingsKey(RegistryKeyHandle key, const char* subKey, std::uint32_t, const char*, std::uint32_t, std::uint32_t, const void*, RegistryKeyHandle* result,
+                     std::uint32_t* disposition) {
     std::lock_guard lock(g_lock);
     bool made = false;
     const std::shared_ptr<Key> found = Walk(KeyOf(key), subKey == nullptr ? "" : subKey, &made);
     if (found == nullptr) {
-        return ERROR_INVALID_HANDLE;
+        return kInvalidHandle;
     }
     g_changed = g_changed || made;
     *result = Open(found);
     if (disposition != nullptr) {
-        *disposition = made ? REG_CREATED_NEW_KEY : REG_OPENED_EXISTING_KEY;
+        *disposition = made ? kMade : kWasThere;
     }
-    return ERROR_SUCCESS;
+    return kDone;
 }
 
-LONG RegCloseKey(HKEY key) {
+std::int32_t CloseSettingsKey(RegistryKeyHandle key) {
     std::lock_guard lock(g_lock);
     auto* const open = reinterpret_cast<std::shared_ptr<Key>*>(key);
     const auto it = std::find(g_open.begin(), g_open.end(), open);
     if (it == g_open.end()) {
-        return KeyOf(key) != nullptr ? ERROR_SUCCESS : ERROR_INVALID_HANDLE;
+        return KeyOf(key) != nullptr ? kDone : kInvalidHandle;
     }
     g_open.erase(it);
     delete open;
     if (g_changed) {
         Save();
     }
-    return ERROR_SUCCESS;
+    return kDone;
 }
 
-LONG RegDeleteKeyA(HKEY key, LPCSTR subKey) {
+std::int32_t RemoveSettingsKey(RegistryKeyHandle key, const char* subKey) {
     std::lock_guard lock(g_lock);
     const std::string path = subKey;
     const std::size_t slash = path.rfind('\\');
@@ -352,25 +370,25 @@ LONG RegDeleteKeyA(HKEY key, LPCSTR subKey) {
     const std::shared_ptr<Key> found =
         parent == nullptr ? nullptr : parent->Find(slash == std::string::npos ? path : path.substr(slash + 1));
     if (found == nullptr) {
-        return ERROR_FILE_NOT_FOUND;
+        return kNotFound;
     }
     if (!found->keys.empty()) {
-        return ERROR_ACCESS_DENIED;  // (Windows deletes only keys without sub keys)
+        return kAccessDenied;  // (Windows deletes only keys without sub keys)
     }
     std::erase(parent->keys, found);
     g_changed = true;
-    return ERROR_SUCCESS;
+    return kDone;
 }
 
-LONG RegQueryInfoKeyA(HKEY key, LPSTR keyClass, DWORD* classLength, DWORD*, DWORD* subKeys, DWORD* longestSubKey,
-                      DWORD* longestClass, DWORD* values, DWORD* longestName, DWORD* longestValue, DWORD* security,
-                      FILETIME* written) {
+std::int32_t DescribeSettingsKey(RegistryKeyHandle key, char* keyClass, std::uint32_t* classLength, std::uint32_t*, std::uint32_t* subKeys, std::uint32_t* longestSubKey,
+                      std::uint32_t* longestClass, std::uint32_t* values, std::uint32_t* longestName, std::uint32_t* longestValue, std::uint32_t* security,
+                      void* written) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
-        return ERROR_INVALID_HANDLE;
+        return kInvalidHandle;
     }
-    const auto give = [](DWORD* out, DWORD value) {
+    const auto give = [](std::uint32_t* out, std::uint32_t value) {
         if (out != nullptr) {
             *out = value;
         }
@@ -379,60 +397,61 @@ LONG RegQueryInfoKeyA(HKEY key, LPSTR keyClass, DWORD* classLength, DWORD*, DWOR
         *keyClass = '\0';
     }
     give(classLength, 0);
-    give(subKeys, static_cast<DWORD>(found->keys.size()));
+    give(subKeys, static_cast<std::uint32_t>(found->keys.size()));
     give(longestSubKey, found->longestKey);
     give(longestClass, 0);
-    give(values, static_cast<DWORD>(found->values.size()));
+    give(values, static_cast<std::uint32_t>(found->values.size()));
     give(longestName, found->longestName);
     give(longestValue, found->longestValue);
     give(security, 0);
     if (written != nullptr) {
-        *written = {};
+        *static_cast<FileTime*>(written) = {};  // (not kept)
     }
-    return ERROR_SUCCESS;
+    return kDone;
 }
 
-LONG RegEnumKeyExA(HKEY key, DWORD index, LPSTR name, DWORD* nameLength, DWORD*, LPSTR, DWORD*, FILETIME*) {
+std::int32_t NameOfSubkey(RegistryKeyHandle key, std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t*, char*, std::uint32_t*, void*) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
-        return ERROR_INVALID_HANDLE;
+        return kInvalidHandle;
     }
-    return index >= found->keys.size() ? ERROR_NO_MORE_ITEMS : GiveName(found->keys[index]->name, name, nameLength);
+    return index >= found->keys.size() ? kNoMoreItems : GiveName(found->keys[index]->name, name, nameLength);
 }
 
-LONG RegEnumValueA(HKEY key, DWORD index, LPSTR name, DWORD* nameLength, DWORD*, DWORD* type, BYTE* data, DWORD* size) {
+std::int32_t SettingByNumber(RegistryKeyHandle key, std::uint32_t index, char* name, std::uint32_t* nameLength, std::uint32_t*, std::uint32_t* type, void* data, std::uint32_t* size) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
-        return ERROR_INVALID_HANDLE;
+        return kInvalidHandle;
     }
     if (index >= found->values.size()) {
-        return ERROR_NO_MORE_ITEMS;
+        return kNoMoreItems;
     }
-    const LONG result = GiveName(found->values[index].name, name, nameLength);
-    return result != ERROR_SUCCESS ? result : GiveData(found->values[index], type, data, size);
+    const std::int32_t result = GiveName(found->values[index].name, name, nameLength);
+    return result != kDone ? result : GiveData(found->values[index], type, static_cast<std::uint8_t*>(data), size);
 }
 
-LONG RegQueryValueExA(HKEY key, LPCSTR name, DWORD*, DWORD* type, BYTE* data, DWORD* size) {
+std::int32_t ReadSetting(RegistryKeyHandle key, const char* name, std::uint32_t*, std::uint32_t* type, void* data, std::uint32_t* size) {
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
-        return ERROR_INVALID_HANDLE;
+        return kInvalidHandle;
     }
     const Value* const value = found->FindValue(name == nullptr ? "" : name);
     if (Tracing()) {
-        S3RE_LOG("RegQueryValueExA(%s, %s): %s", found->name.c_str(), name == nullptr ? "" : name,
+        S3RE_LOG("ReadSetting(%s, %s): %s", found->name.c_str(), name == nullptr ? "" : name,
                  value == nullptr ? "none" : "found");
     }
-    return value == nullptr ? ERROR_FILE_NOT_FOUND : GiveData(*value, type, data, size);
+    return value == nullptr ? kNotFound : GiveData(*value, type, static_cast<std::uint8_t*>(data), size);
 }
 
-LONG RegSetValueExA(HKEY key, LPCSTR name, DWORD, DWORD type, const BYTE* data, DWORD size) {
+std::int32_t WriteSetting(RegistryKeyHandle key, const char* name, std::uint32_t, std::uint32_t type, const void* data, std::uint32_t size) {
+    const auto* const bytes = static_cast<const std::uint8_t*>(data);
     std::lock_guard lock(g_lock);
     const std::shared_ptr<Key> found = KeyOf(key);
     if (found == nullptr) {
-        return ERROR_INVALID_HANDLE;
+        return kInvalidHandle;
     }
     const std::string text = name == nullptr ? "" : name;
     Value* value = found->FindValue(text);
@@ -441,8 +460,10 @@ LONG RegSetValueExA(HKEY key, LPCSTR name, DWORD, DWORD type, const BYTE* data, 
         value->name = text;
     }
     value->type = type;
-    value->data.assign(data, data + size);
+    value->data.assign(bytes, bytes + size);
     found->Count(*value);
     g_changed = true;
-    return ERROR_SUCCESS;
+    return kDone;
 }
+
+}  // namespace s3re

@@ -13,6 +13,7 @@
 #include "host/our_data.h"
 #include "log.h"
 #include "platform/platform.h"
+#include "system/languages.h"
 
 #include <algorithm>
 #include <atomic>
@@ -316,7 +317,7 @@ void OnEvent(const platform::Event& event) {
         case platform::EventKind::Character: {
             const wchar_t wide = static_cast<wchar_t>(event.code);
             char narrow = 0;
-            if (WideCharToMultiByte(CP_ACP, 0, &wide, 1, &narrow, 1, nullptr, nullptr) == 1) {
+            if (s3re::WideToBytes(1252, false, &wide, 1, &narrow, 1, nullptr) == 1) {
                 Post(GetCurrentThreadId(), MessageAt(window, kWmChar, static_cast<unsigned char>(narrow), 1));
             }
             break;

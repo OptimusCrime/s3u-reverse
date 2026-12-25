@@ -27,11 +27,6 @@
 #include "msvc6/system_c.h"
 #undef system_c
 
-// (portable/log.cpp asks for the program's name to put its log next to it: no log here.)
-DWORD GetModuleFileNameA(HMODULE, LPSTR, DWORD) {
-    return 0;
-}
-
 namespace ours = s3re::system_c;
 namespace theirs = s3re::microsoft;
 

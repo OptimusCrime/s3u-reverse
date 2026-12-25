@@ -215,6 +215,10 @@ def windows_name(name):
     return name[0].lower() + name[1:] if name.startswith(SMALL_INITIAL) else name
 
 
+# What the portable program answers itself (src/portable/system), not through the import table.
+ANSWERED_THERE = re.compile(r"^Reg(?!isterClass)")
+
+
 def generate_imports():
     rows = []
     for header in ("globals.h", "tables.h"):
@@ -255,7 +259,8 @@ def generate_imports():
             "void FillGameImports() {"]
     for name, _, kind, namespace in rows:
         function = OUR_IMPORTS.get(name, windows_name(name))
-        out.append(f"    {namespace}::g_import{name} = ImportAs<{qualified_type(kind, namespace)}>(&::{function});")
+        line = f"    {namespace}::g_import{name} = ImportAs<{qualified_type(kind, namespace)}>(&::{function});"
+        out += ["#ifndef S3RE_PORTABLE", line, "#endif"] if ANSWERED_THERE.match(name) else [line]
     out += ["}", "", "}  // namespace s3re::host", "", "#endif", ""]
     return "\n".join(out)
 

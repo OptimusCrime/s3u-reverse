@@ -302,15 +302,33 @@ void FillGameImports() {
     s3re::game::g_importQueryPerformanceFrequency = ImportAs<s3re::game::QueryPerformanceImport>(&::QueryPerformanceFrequency);
     s3re::game::g_importRaiseException = ImportAs<s3re::game::RaiseExceptionImport>(&::RaiseException);
     s3re::game::g_importReadFile = ImportAs<s3re::game::ReadFileImport>(&::ReadFile);
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegCloseKey = ImportAs<s3re::game::RegCloseKeyImport>(&::RegCloseKey);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegCreateKeyExA = ImportAs<s3re::game::RegCreateKeyExAImport>(&::RegCreateKeyExA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegDeleteKeyA = ImportAs<s3re::game::RegDeleteKeyAImport>(&::RegDeleteKeyA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegEnumKeyExA = ImportAs<s3re::game::RegEnumKeyExAImport>(&::RegEnumKeyExA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegEnumValueA = ImportAs<s3re::game::RegEnumValueAImport>(&::RegEnumValueA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegOpenKeyExA = ImportAs<s3re::game::RegOpenKeyExAImport>(&::RegOpenKeyExA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegQueryInfoKeyA = ImportAs<s3re::game::RegQueryInfoKeyAImport>(&::RegQueryInfoKeyA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegQueryValueExA = ImportAs<s3re::game::RegQueryValueExAImport>(&::RegQueryValueExA);
+#endif
+#ifndef S3RE_PORTABLE
     s3re::game::g_importRegSetValueExA = ImportAs<s3re::game::RegSetValueExAImport>(&::RegSetValueExA);
+#endif
     s3re::game::g_importRegisterClassA = ImportAs<s3re::game::RegisterClassAImport>(&::RegisterClassA);
     s3re::game::g_importRegisterClassExA = ImportAs<s3re::game::RegisterClassExAImport>(&::RegisterClassExA);
     s3re::game::g_importReleaseDC = ImportAs<s3re::game::ReleaseDCImport>(&::ReleaseDC);

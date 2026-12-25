@@ -3,6 +3,7 @@
 #include "log.h"
 
 #include "objects.h"
+#include "system/c_library.h"
 
 #include <cstdarg>
 #include <cstdio>
@@ -18,8 +19,8 @@ std::mutex g_lock;
 }  // namespace
 
 void Open(HMODULE) {
-    char program[MAX_PATH * 4] = {};
-    GetModuleFileNameA(nullptr, program, sizeof(program));
+    char program[1040] = {};
+    ProgramPath(program, sizeof(program));
     const auto path = portable::FileOf(program).parent_path() / "s3re.log";
     g_file = std::fopen(path.string().c_str(), "w");
 }
