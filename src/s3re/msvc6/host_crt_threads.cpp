@@ -26,20 +26,24 @@
 //              0x7e9340); EAX = this.
 //   0x0061e77f std::_Lockit::~_Lockit (thiscall): leaves it.
 //
-// The host keeps its blocks in a TLS slot of its own; the lock is a
-// critical section of its own (recursive, as the original's).
+// The host's blocks and lock are the C++ library's: a thread_local pointer
+// and a std::recursive_mutex (the original's is recursive too).
 
 #include "game/tables.h"
 #include "host/host_mode.h"
 #include "msvc6/crt_api_idioms.h"
 #include "msvc6/host_crt.h"
 #include "msvc6/lockit.h"
+#include "system/c_library.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
+#include <mutex>
 
 namespace s3re::msvc6 {
 
@@ -47,12 +51,9 @@ namespace {
 
 constexpr std::uint32_t kUnknownHandle = 0xffffffffu;
 constexpr std::uint32_t kInitialHoldrand = 1;
-constexpr DWORD kNoThreadError = 0;
+constexpr std::uint32_t kNoThreadError = 0;
 
-DWORD TlsSlot() {
-    static const DWORD slot = TlsAlloc();
-    return slot;
-}
+thread_local ThreadData* t_threadData = nullptr;
 
 // _initptd 0x622927.
 void InitThreadData(ThreadData* data) {
@@ -75,42 +76,27 @@ void FreeThreadData(ThreadData* data) {
 }
 
 // _threadstartex 0x622805's guarded call: _XcptFilter with the default
-// signal actions leaves the decision to UnhandledExceptionFilter; an
-// executed handler ends the process with the exception code.
-std::uint32_t RunThreadBody(ThreadData* data) {
-#ifdef S3RE_PORTABLE  // (a fault ends the program by itself there)
-    return data->startAddress(data->startArgument);
-#else
-    __try {
-        return data->startAddress(data->startArgument);
-    } __except (UnhandledExceptionFilter(GetExceptionInformation())) {
-        host_crt::QuickExit(static_cast<std::int32_t>(GetExceptionCode()));
-    }
-#endif
+// signal actions leaves the decision to the system (UnhandledExceptionFilter); a fault
+// ends the process with its code.
+void EndByFault(std::uint32_t code) {
+    host_crt::QuickExit(static_cast<std::int32_t>(code));
 }
 
 // _threadstartex 0x622805 and _endthreadex 0x6228a1.
-DWORD WINAPI ThreadStart(void* parameter) {
+std::uint32_t __stdcall ThreadStart(void* parameter) {
     auto* data = static_cast<ThreadData*>(parameter);
-    if (!TlsSetValue(TlsSlot(), data)) {
-        host_crt::RuntimeErrorExit(host_crt::kRuntimeErrorThread);
-    }
-    data->threadId = GetCurrentThreadId();
+    t_threadData = data;
+    data->threadId = CurrentThreadNumber();
     // The per-thread FP hook (0x7a577c -> 0x61cb23) is a bare `ret`.
-    const std::uint32_t result = RunThreadBody(data);
+    const std::uint32_t result = RunThreadBody(data->startAddress, data->startArgument, &EndByFault);
     FreeThreadData(data);
-    TlsSetValue(TlsSlot(), nullptr);
-    ExitThread(result);
+    t_threadData = nullptr;
+    return result;
 }
 
-struct LockitSection {
-    CRITICAL_SECTION section;
-    LockitSection() { InitializeCriticalSection(&section); }
-};
-
-CRITICAL_SECTION& Lockit() {
-    static LockitSection lock;
-    return lock.section;
+std::recursive_mutex& Lockit() {
+    static std::recursive_mutex lock;
+    return lock;
 }
 
 }  // namespace
@@ -118,18 +104,19 @@ CRITICAL_SECTION& Lockit() {
 // Purpose: The C runtime's per-thread data (rand's seed, errno, the
 // time functions' buffers, the SE translator), made on a thread's first use.
 ThreadData* __cdecl HostCrt_GetPtd() {
-    const DWORD lastError = GetLastError();
-    auto* data = static_cast<ThreadData*>(TlsGetValue(TlsSlot()));
+    const std::uint32_t lastError = LastSystemError();
+    ThreadData* data = t_threadData;
     if (data == nullptr) {
         data = static_cast<ThreadData*>(host_crt::AllocateZeroed(1, sizeof(ThreadData)));
-        if (data == nullptr || !TlsSetValue(TlsSlot(), data)) {
+        if (data == nullptr) {
             host_crt::RuntimeErrorExit(host_crt::kRuntimeErrorThread);
         }
+        t_threadData = data;
         InitThreadData(data);
-        data->threadId = GetCurrentThreadId();
+        data->threadId = CurrentThreadNumber();
         data->threadHandle = kUnknownHandle;
     }
-    SetLastError(lastError);
+    SetLastSystemError(lastError);
     return data;
 }
 
@@ -137,23 +124,19 @@ ThreadData* __cdecl HostCrt_GetPtd() {
 // threads: logic, drawing, network).
 std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stackSize, ThreadFunction start, void* argument,
                                              std::uint32_t flags, std::uint32_t* threadId) {
-    DWORD error = kNoThreadError;
-    DWORD newThreadId = 0;
+    std::uint32_t error = kNoThreadError;
     auto* data = static_cast<ThreadData*>(host_crt::AllocateZeroed(1, sizeof(ThreadData)));
     if (data != nullptr) {
         InitThreadData(data);
         data->threadHandle = kUnknownHandle;
         data->startAddress = start;
         data->startArgument = argument;
-        HANDLE thread = CreateThread(static_cast<SECURITY_ATTRIBUTES*>(security), stackSize, &ThreadStart, data,
-                                     flags, &newThreadId);
+        // (a started thread may run before its number is told: the game's start suspended)
+        void* const thread = StartThread(security, stackSize, &ThreadStart, data, flags, threadId);
         if (thread != nullptr) {
-            if (threadId != nullptr) {
-                *threadId = newThreadId;  // (a started thread may run before: the game's start suspended)
-            }
             return static_cast<std::uintptr_t>(CrtHandleNumber(thread));
         }
-        error = GetLastError();
+        error = LastSystemError();
     }
     host_crt::Release(data);
     if (error != kNoThreadError) {
@@ -165,13 +148,13 @@ std::uintptr_t __cdecl HostCrt_BeginThreadEx(void* security, std::uint32_t stack
 // Purpose: std::_Lockit's constructor: takes the one lock of the C++
 // library (the shared nodes of every std::map / std::set).
 GameLockit* __fastcall HostCrt_LockitEnter(GameLockit* self, void* /*edx*/) {
-    EnterCriticalSection(&Lockit());
+    Lockit().lock();
     return self;
 }
 
 // Purpose: std::_Lockit's destructor: gives the library lock back.
 void __fastcall HostCrt_LockitLeave(void* /*self*/, void* /*edx*/) {
-    LeaveCriticalSection(&Lockit());
+    Lockit().unlock();
 }
 
 S3RE_HOST_CRT(0x0062293a, _getptd, HostCrt_GetPtd);

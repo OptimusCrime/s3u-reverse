@@ -56,7 +56,11 @@
 #include "msvc6/host_crt.h"
 #include "test/difftest.h"
 
+#include "system/languages.h"
+
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstdlib>
@@ -103,8 +107,6 @@ constexpr std::uint8_t kMbLead = 0x04;        // _M1 in _mbctype
 constexpr std::uint8_t kMbTrail = 0x08;       // _M2
 constexpr std::uint8_t kMbSingleUpper = 0x10; // _SBUP
 constexpr std::uint8_t kMbSingleLower = 0x20; // _SBLOW
-constexpr DWORD kStrictMbFlags = MB_PRECOMPOSED | MB_ERR_INVALID_CHARS;  // 9
-constexpr DWORD kWcFlags = WC_COMPOSITECHECK | WC_SEPCHARS;              // 0x220
 constexpr std::uint32_t kByteValues = 256;
 constexpr std::uint32_t kLargestByte = 0xff;
 constexpr std::uint16_t kWideEof = 0xffff;    // WEOF
@@ -121,22 +123,26 @@ constexpr std::size_t kMaxCountry = 64;      // MAX_CTRY_LEN
 // ---------------------------------------------------------------------------
 // The C runtime's Windows wrappers (their Windows NT paths).
 
+// The item `steps` after another one: the days and months.
+LanguageItem ItemAfter(LanguageItem first, int steps) {
+    return static_cast<LanguageItem>(static_cast<std::uint32_t>(first) + static_cast<std::uint32_t>(steps));
+}
+
 // __crtGetStringTypeA 0x62bd7a.
-bool CrtGetStringTypeA(DWORD infoType, const char* source, int count, WORD* types, UINT codePage, bool strict) {
+bool CrtGetStringTypeA(const char* source, int count, std::uint16_t* types, std::uint32_t codePage, bool strict) {
     if (codePage == 0) {
         codePage = g_crtCodePage;
     }
-    const int wideCount = MultiByteToWideChar(codePage, strict ? kStrictMbFlags : MB_PRECOMPOSED, source, count,
-                                              nullptr, 0);
+    const int wideCount = BytesToWide(codePage, strict, source, count, nullptr, 0);
     if (wideCount == 0) {
         return false;
     }
     std::vector<wchar_t> wide(static_cast<std::size_t>(wideCount));
-    const int converted = MultiByteToWideChar(codePage, MB_PRECOMPOSED, source, count, wide.data(), wideCount);
+    const int converted = BytesToWide(codePage, false, source, count, wide.data(), wideCount);
     if (converted == 0) {
         return false;
     }
-    return GetStringTypeW(infoType, wide.data(), converted, types) != FALSE;
+    return CharacterKinds(wide.data(), converted, types);
 }
 
 // strncnt 0x62ec4b: the length of `text` within `count` bytes. (The original looks at the byte after
@@ -150,59 +156,57 @@ int StrNCount(const char* text, int count) {
 }
 
 // __crtLCMapStringA 0x62648b (case mappings; no sort keys).
-int CrtLCMapStringA(LCID locale, DWORD flags, const char* source, int count, char* destination, int destinationCount,
-                    UINT codePage, bool strict) {
+int CrtLCMapStringA(std::uint32_t locale, LetterCase to, const char* source, int count, char* destination, int destinationCount,
+                    std::uint32_t codePage, bool strict) {
     if (count > 0) {
         count = StrNCount(source, count);
     }
     if (codePage == 0) {
         codePage = g_crtCodePage;
     }
-    const int inCount = MultiByteToWideChar(codePage, strict ? kStrictMbFlags : MB_PRECOMPOSED, source, count,
-                                            nullptr, 0);
+    const int inCount = BytesToWide(codePage, strict, source, count, nullptr, 0);
     if (inCount == 0) {
         return 0;
     }
     std::vector<wchar_t> in(static_cast<std::size_t>(inCount));
-    if (MultiByteToWideChar(codePage, MB_PRECOMPOSED, source, count, in.data(), inCount) == 0) {
+    if (BytesToWide(codePage, false, source, count, in.data(), inCount) == 0) {
         return 0;
     }
-    const int outCount = LCMapStringW(locale, flags, in.data(), inCount, nullptr, 0);
+    const int outCount = ChangeCase(locale, to, in.data(), inCount, nullptr, 0);
     if (outCount == 0) {
         return 0;
     }
     std::vector<wchar_t> out(static_cast<std::size_t>(outCount));
-    if (LCMapStringW(locale, flags, in.data(), inCount, out.data(), outCount) == 0) {
+    if (ChangeCase(locale, to, in.data(), inCount, out.data(), outCount) == 0) {
         return 0;
     }
-    return WideCharToMultiByte(codePage, kWcFlags, out.data(), outCount, destinationCount != 0 ? destination : nullptr,
-                               destinationCount, nullptr, nullptr);
+    return WideToBytes(codePage, true, out.data(), outCount, destinationCount != 0 ? destination : nullptr,
+                               destinationCount, nullptr);
 }
 
 // __crtGetLocaleInfoA 0x62e08c.
-int CrtGetLocaleInfoA(LCID locale, LCTYPE type, char* buffer, int size) {
-    const int wideSize = GetLocaleInfoW(locale, type, nullptr, 0);
+int CrtGetLocaleInfoA(std::uint32_t locale, LanguageItem type, char* buffer, int size) {
+    const int wideSize = LanguageText(locale, type, static_cast<wchar_t*>(nullptr), 0);
     if (wideSize == 0) {
         return 0;
     }
     std::vector<wchar_t> wide(static_cast<std::size_t>(wideSize));
-    if (GetLocaleInfoW(locale, type, wide.data(), wideSize) == 0) {
+    if (LanguageText(locale, type, wide.data(), wideSize) == 0) {
         return 0;
     }
-    return WideCharToMultiByte(g_crtCodePage, kWcFlags, wide.data(), -1, size != 0 ? buffer : nullptr, size,
-                               nullptr, nullptr);
+    return WideToBytes(g_crtCodePage, true, wide.data(), -1, size != 0 ? buffer : nullptr, size, nullptr);
 }
 
 // __getlocaleinfo(LC_STR_TYPE, ...) 0x62bf40: a copy on the host heap,
 // null when Windows has no answer.
-char* LocaleString(LCID locale, LCTYPE type) {
+char* LocaleString(std::uint32_t locale, LanguageItem type) {
     constexpr int kStaticBuffer = 128;
     char buffer[kStaticBuffer];
     int size = CrtGetLocaleInfoA(locale, type, buffer, kStaticBuffer);
     std::vector<char> large;
     const char* text = buffer;
     if (size == 0) {
-        if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
+        if (!LastTextWasTooLong()) {
             return nullptr;
         }
         size = CrtGetLocaleInfoA(locale, type, nullptr, 0);
@@ -240,8 +244,8 @@ void ReleaseTables(std::uint16_t*& ctype, std::uint16_t*& wideCtype) {
 
 // Lead-byte ranges of a code page: pairs [first, last] until a zero.
 template <typename Visit>
-void ForEachLeadByte(const CPINFO& info, Visit visit) {
-    for (const BYTE* pair = info.LeadByte; pair[0] != 0 && pair[1] != 0; pair += 2) {
+void ForEachLeadByte(const CodePage& info, Visit visit) {
+    for (const std::uint8_t* pair = info.leadBytes; pair[0] != 0 && pair[1] != 0; pair += 2) {
         for (std::uint32_t c = pair[0]; c <= pair[1]; ++c) {
             visit(c);
         }
@@ -263,7 +267,7 @@ std::int32_t __cdecl HostCrt_InitCtype() {
         // __getlocaleinfo(LC_INT_TYPE, ...): the digits of the default ANSI
         // code page, stored as a byte (as in the original).
         wchar_t digits[4] = {};
-        if (GetLocaleInfoW(g_crtLcId[kLcCtype].language, LOCALE_IDEFAULTANSICODEPAGE, digits, 4) == 0) {
+        if (LanguageText(g_crtLcId[kLcCtype].language, LanguageItem::WindowsCodePage, digits, 4) == 0) {
             return 1;
         }
         std::uint8_t value = 0;
@@ -286,16 +290,16 @@ std::int32_t __cdecl HostCrt_InitCtype() {
     for (std::uint32_t c = 0; c < kByteValues; ++c) {
         bytes[c] = static_cast<char>(c);
     }
-    CPINFO info{};
-    if (!GetCPInfo(g_crtCodePage, &info) || info.MaxCharSize > kLargestMbCharSize) {
+    CodePage info{};
+    if (!DescribeCodePage(g_crtCodePage, &info) || info.largestCharacter > kLargestMbCharSize) {
         ReleaseTables(ctype, wideCtype);
         return 1;
     }
-    g_mbCurMax = static_cast<std::int32_t>(info.MaxCharSize);
+    g_mbCurMax = static_cast<std::int32_t>(info.largestCharacter);
     if (g_mbCurMax > 1) {
         ForEachLeadByte(info, [&](std::uint32_t c) { bytes[c] = 0; });
     }
-    if (!CrtGetStringTypeA(CT_CTYPE1, bytes, kByteValues, ctype + 1, 0, false)) {
+    if (!CrtGetStringTypeA(bytes, kByteValues, ctype + 1, 0, false)) {
         ReleaseTables(ctype, wideCtype);
         return 1;
     }
@@ -304,7 +308,7 @@ std::int32_t __cdecl HostCrt_InitCtype() {
     for (std::uint32_t c = 0; c < kByteValues; ++c) {
         wide[c] = static_cast<wchar_t>(c);
     }
-    if (!GetStringTypeW(CT_CTYPE1, wide, kByteValues, wideCtype + 1)) {
+    if (!CharacterKinds(wide, kByteValues, wideCtype + 1)) {
         ReleaseTables(ctype, wideCtype);
         return 1;
     }
@@ -362,10 +366,10 @@ std::int32_t InitNumeric() {
     constexpr std::int32_t kFailed = -1;
     NumericNames names;
     if (g_crtLcHandle[kLcNumeric] != 0) {
-        const LCID locale = g_crtLcId[kLcNumeric].country;
-        names.decimalPoint = LocaleString(locale, LOCALE_SDECIMAL);
-        names.thousandsSeparator = LocaleString(locale, LOCALE_STHOUSAND);
-        names.grouping = LocaleString(locale, LOCALE_SGROUPING);
+        const std::uint32_t locale = g_crtLcId[kLcNumeric].country;
+        names.decimalPoint = LocaleString(locale, LanguageItem::Decimal);
+        names.thousandsSeparator = LocaleString(locale, LanguageItem::Thousands);
+        names.grouping = LocaleString(locale, LanguageItem::Grouping);
         if (names.decimalPoint == nullptr || names.thousandsSeparator == nullptr || names.grouping == nullptr) {
             ReleaseNumeric(names);
             return kFailed;
@@ -405,40 +409,40 @@ void ReleaseTimeNames(TimeNames* names) {
     host_crt::Release(names);
 }
 
-// _get_lc_time 0x626740: day names Sunday first (LOCALE_S...DAYNAME7 is
+// _get_lc_time 0x626740: day names Sunday first (Windows' seventh day is
 // Sunday), months, AM / PM in the language; the date and time formats in
 // the country.
 bool ReadTimeNames(TimeNames* names) {
     constexpr int kAbbreviatedDays = 0, kDays = 7, kAbbreviatedMonths = 14, kMonths = 26, kAmPm = 38;
     constexpr int kShortDate = 40, kLongDate = 41, kTimeFormat = 42;
-    const LCID language = g_crtLcId[kLcTime].language;
-    const LCID country = g_crtLcId[kLcTime].country;
+    const std::uint32_t language = g_crtLcId[kLcTime].language;
+    const std::uint32_t country = g_crtLcId[kLcTime].country;
     struct Field {
         int index;
-        LCID locale;
-        LCTYPE type;
+        std::uint32_t locale;
+        LanguageItem type;
     };
     std::vector<Field> fields;
     for (int day = 0; day < 7; ++day) {
-        const int windowsDay = day == 0 ? 6 : day - 1;  // Monday is LOCALE_SDAYNAME1
-        fields.push_back({kAbbreviatedDays + day, language, static_cast<LCTYPE>(LOCALE_SABBREVDAYNAME1 + windowsDay)});
+        const int windowsDay = day == 0 ? 6 : day - 1;  // Monday is the first
+        fields.push_back({kAbbreviatedDays + day, language, ItemAfter(LanguageItem::FirstShortDay, windowsDay)});
     }
     for (int day = 0; day < 7; ++day) {
         const int windowsDay = day == 0 ? 6 : day - 1;
-        fields.push_back({kDays + day, language, static_cast<LCTYPE>(LOCALE_SDAYNAME1 + windowsDay)});
+        fields.push_back({kDays + day, language, ItemAfter(LanguageItem::FirstDay, windowsDay)});
     }
     for (int month = 0; month < 12; ++month) {
         fields.push_back({kAbbreviatedMonths + month, language,
-                          static_cast<LCTYPE>(LOCALE_SABBREVMONTHNAME1 + month)});
+                          ItemAfter(LanguageItem::FirstShortMonth, month)});
     }
     for (int month = 0; month < 12; ++month) {
-        fields.push_back({kMonths + month, language, static_cast<LCTYPE>(LOCALE_SMONTHNAME1 + month)});
+        fields.push_back({kMonths + month, language, ItemAfter(LanguageItem::FirstMonth, month)});
     }
-    fields.push_back({kAmPm, language, LOCALE_S1159});
-    fields.push_back({kAmPm + 1, language, LOCALE_S2359});
-    fields.push_back({kShortDate, country, LOCALE_SSHORTDATE});
-    fields.push_back({kLongDate, country, LOCALE_SLONGDATE});
-    fields.push_back({kTimeFormat, country, LOCALE_STIMEFORMAT});
+    fields.push_back({kAmPm, language, LanguageItem::Morning});
+    fields.push_back({kAmPm + 1, language, LanguageItem::Afternoon});
+    fields.push_back({kShortDate, country, LanguageItem::ShortDate});
+    fields.push_back({kLongDate, country, LanguageItem::LongDate});
+    fields.push_back({kTimeFormat, country, LanguageItem::TimeFormat});
     bool ok = true;
     for (const Field& field : fields) {
         names->text[field.index] = LocaleString(field.locale, field.type);
@@ -529,37 +533,37 @@ bool QualifyLocale(const LocaleNames& in, CrtLocaleId* id, LocaleNames* out) {
                  in.language.c_str(), in.country.c_str());
         return false;
     }
-    const LCID locale = GetUserDefaultLCID();
+    const std::uint32_t locale = UserLanguage();
     char digits[8];
     const char* codePageText = in.codePage.c_str();
     if (in.codePage.empty() || in.codePage == "ACP") {
-        if (GetLocaleInfoA(locale, LOCALE_IDEFAULTANSICODEPAGE, digits, sizeof(digits)) == 0) {
+        if (LanguageText(locale, LanguageItem::WindowsCodePage, digits, sizeof(digits)) == 0) {
             return false;
         }
         codePageText = digits;
     } else if (in.codePage == "OCP") {
-        if (GetLocaleInfoA(locale, LOCALE_IDEFAULTCODEPAGE, digits, sizeof(digits)) == 0) {
+        if (LanguageText(locale, LanguageItem::DosCodePage, digits, sizeof(digits)) == 0) {
             return false;
         }
         codePageText = digits;
     }
     const long codePage = std::atol(codePageText);
-    if (codePage == 0 || !IsValidCodePage(static_cast<WORD>(codePage))) {
+    if (codePage == 0 || !IsCodePageKnown(static_cast<std::uint16_t>(codePage))) {
         return false;
     }
-    if (!IsValidLocale(locale, LCID_INSTALLED)) {
+    if (!IsLanguageInstalled(locale)) {
         return false;
     }
     if (id != nullptr) {
-        id->language = LANGIDFROMLCID(locale);
-        id->country = LANGIDFROMLCID(locale);
+        id->language = static_cast<std::uint16_t>(locale);
+        id->country = static_cast<std::uint16_t>(locale);
         id->codePage = static_cast<std::uint16_t>(codePage);
     }
     if (out != nullptr) {
         char language[kMaxLanguage];
         char country[kMaxCountry];
-        if (GetLocaleInfoA(locale, LOCALE_SENGLANGUAGE, language, sizeof(language)) == 0 ||
-            GetLocaleInfoA(locale, LOCALE_SENGCOUNTRY, country, sizeof(country)) == 0) {
+        if (LanguageText(locale, LanguageItem::EnglishLanguage, language, sizeof(language)) == 0 ||
+            LanguageText(locale, LanguageItem::EnglishCountry, country, sizeof(country)) == 0) {
             return false;
         }
         out->language = language;
@@ -741,11 +745,11 @@ int SystemCodePage(int codePage) {
     g_systemCodePageAsked = false;
     if (codePage == kSetMbcpOem) {
         g_systemCodePageAsked = true;
-        return static_cast<int>(GetOEMCP());
+        return static_cast<int>(DosCodePage());
     }
     if (codePage == kSetMbcpAnsi) {
         g_systemCodePageAsked = true;
-        return static_cast<int>(GetACP());
+        return static_cast<int>(WindowsCodePage());
     }
     if (codePage == kSetMbcpLocale) {
         g_systemCodePageAsked = true;
@@ -777,25 +781,25 @@ void SetSingleByte() {
 // setSBUpLow 0x626125: the case bits and the case map of single bytes.
 void SetSingleByteCases() {
     std::uint8_t* const ctype = &g_crtMbCtype[1];
-    CPINFO info{};
-    if (GetCPInfo(g_crtMbCodePage, &info) == TRUE) {
+    CodePage info{};
+    if (DescribeCodePage(g_crtMbCodePage, &info)) {
         char bytes[kByteValues];
         for (std::uint32_t c = 0; c < kByteValues; ++c) {
             bytes[c] = static_cast<char>(c);
         }
         bytes[0] = ' ';
-        for (const BYTE* pair = info.LeadByte; pair[0] != 0; pair += 2) {
+        for (const std::uint8_t* pair = info.leadBytes; pair[0] != 0; pair += 2) {
             if (pair[0] <= pair[1]) {
                 std::memset(bytes + pair[0], ' ', pair[1] - pair[0] + 1u);
             }
         }
-        WORD types[kByteValues] = {};
+        std::uint16_t types[kByteValues] = {};
         char lower[kByteValues] = {};
         char upper[kByteValues] = {};
-        CrtGetStringTypeA(CT_CTYPE1, bytes, kByteValues, types, g_crtMbCodePage, false);
-        CrtLCMapStringA(g_crtMbLocaleId, LCMAP_LOWERCASE, bytes, kByteValues, lower, kByteValues, g_crtMbCodePage,
+        CrtGetStringTypeA(bytes, kByteValues, types, g_crtMbCodePage, false);
+        CrtLCMapStringA(g_crtMbLocaleId, LetterCase::Lower, bytes, kByteValues, lower, kByteValues, g_crtMbCodePage,
                         false);
-        CrtLCMapStringA(g_crtMbLocaleId, LCMAP_UPPERCASE, bytes, kByteValues, upper, kByteValues, g_crtMbCodePage,
+        CrtLCMapStringA(g_crtMbLocaleId, LetterCase::Upper, bytes, kByteValues, upper, kByteValues, g_crtMbCodePage,
                         false);
         for (std::uint32_t c = 0; c < kByteValues; ++c) {
             if ((types[c] & kUpper) != 0) {
@@ -850,12 +854,12 @@ std::int32_t SetMultiByteCodePage(int requested) {
             SetSingleByteCases();
             return 0;
         }
-        CPINFO info{};
-        if (GetCPInfo(codePage, &info) == TRUE) {
+        CodePage info{};
+        if (DescribeCodePage(codePage, &info)) {
             g_crtMbLocaleId = 0;
             std::memset(&g_crtMbCtype, 0, sizeof(g_crtMbCtype.get()));
             g_crtMbCodePage = codePage;
-            if (info.MaxCharSize > 1) {
+            if (info.largestCharacter > 1) {
                 ForEachLeadByte(info, [&](std::uint32_t c) { ctype[c] |= kMbLead; });
                 for (std::uint32_t c = 1; c < kLargestByte; ++c) {
                     ctype[c] |= kMbTrail;
@@ -921,12 +925,12 @@ std::int32_t __cdecl HostCrt_Mblen(const char* text, std::uint32_t count) {
     const std::int32_t largest = g_mbCurMax;
     if (IsLeadByte(static_cast<std::uint8_t>(*text))) {
         if (largest <= 1 || static_cast<std::int32_t>(count) < largest ||
-            MultiByteToWideChar(g_crtCodePage, kStrictMbFlags, text, largest, nullptr, 0) == 0) {
+            BytesToWide(g_crtCodePage, true, text, largest, nullptr, 0) == 0) {
             return -1;
         }
         return g_mbCurMax;
     }
-    return MultiByteToWideChar(g_crtCodePage, kStrictMbFlags, text, 1, nullptr, 0) != 0 ? 1 : -1;
+    return BytesToWide(g_crtCodePage, true, text, 1, nullptr, 0) != 0 ? 1 : -1;
 }
 
 // Purpose: mbtowc: one multi-byte character as a wide character (the
@@ -950,7 +954,7 @@ std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text, std::uint32
     if (IsLeadByte(static_cast<std::uint8_t>(*text))) {
         const std::int32_t largest = g_mbCurMax;
         if (largest > 1 && static_cast<std::int32_t>(count) >= largest &&
-            MultiByteToWideChar(g_crtCodePage, kStrictMbFlags, text, largest, wide, wide != nullptr ? 1 : 0) != 0) {
+            BytesToWide(g_crtCodePage, true, text, largest, wide, wide != nullptr ? 1 : 0) != 0) {
             return g_mbCurMax;
         }
         // The original's check after a failed conversion: enough bytes and
@@ -961,7 +965,7 @@ std::int32_t __cdecl HostCrt_Mbtowc(wchar_t* wide, const char* text, std::uint32
         host_crt::SetErrno(host_crt::kErrnoIllegalSequence);
         return -1;
     }
-    if (MultiByteToWideChar(g_crtCodePage, kStrictMbFlags, text, 1, wide, wide != nullptr ? 1 : 0) != 0) {
+    if (BytesToWide(g_crtCodePage, true, text, 1, wide, wide != nullptr ? 1 : 0) != 0) {
         return 1;
     }
     host_crt::SetErrno(host_crt::kErrnoIllegalSequence);
@@ -982,9 +986,8 @@ std::int32_t __cdecl HostCrt_Wctomb(char* text, std::uint32_t wide) {
         *text = static_cast<char>(character);
         return 1;
     }
-    BOOL defaultUsed = FALSE;
-    const int size = WideCharToMultiByte(g_crtCodePage, kWcFlags, &character, 1, text, g_mbCurMax, nullptr,
-                                         &defaultUsed);
+    bool defaultUsed = false;
+    const int size = WideToBytes(g_crtCodePage, true, &character, 1, text, g_mbCurMax, &defaultUsed);
     if (size == 0 || defaultUsed) {
         host_crt::SetErrno(host_crt::kErrnoIllegalSequence);
         return -1;
@@ -1026,8 +1029,8 @@ std::int32_t __cdecl HostCrt_Wcstombs(char* text, const wchar_t* wide, std::uint
         if (g_crtLcHandle[kLcCtype] == 0) {
             return static_cast<std::int32_t>(std::wcslen(wide));
         }
-        BOOL defaultUsed = FALSE;
-        const int size = WideCharToMultiByte(g_crtCodePage, kWcFlags, wide, -1, nullptr, 0, nullptr, &defaultUsed);
+        bool defaultUsed = false;
+        const int size = WideToBytes(g_crtCodePage, true, wide, -1, nullptr, 0, &defaultUsed);
         if (size == 0 || defaultUsed) {
             return failed();
         }
@@ -1050,32 +1053,31 @@ std::int32_t __cdecl HostCrt_Wcstombs(char* text, const wchar_t* wide, std::uint
         }
         return static_cast<std::int32_t>(stored);
     }
-    BOOL defaultUsed = FALSE;
+    bool defaultUsed = false;
     if (g_mbCurMax == 1) {
         const std::uint32_t characters = WideNCount(wide, count);
-        const int size = WideCharToMultiByte(g_crtCodePage, kWcFlags, wide, static_cast<int>(characters), text,
-                                             static_cast<int>(characters), nullptr, &defaultUsed);
+        const int size = WideToBytes(g_crtCodePage, true, wide, static_cast<int>(characters), text,
+                                             static_cast<int>(characters), &defaultUsed);
         if (size == 0 || defaultUsed) {
             return failed();
         }
         return text[size - 1] == '\0' ? size - 1 : size;
     }
-    const int size = WideCharToMultiByte(g_crtCodePage, kWcFlags, wide, -1, text, static_cast<int>(count), nullptr,
-                                         &defaultUsed);
+    const int size = WideToBytes(g_crtCodePage, true, wide, -1, text, static_cast<int>(count), &defaultUsed);
     if (size != 0) {
         if (defaultUsed) {
             return failed();
         }
         return size - 1;
     }
-    if (defaultUsed || GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
+    if (defaultUsed || !LastTextWasTooLong()) {
         return failed();
     }
     // The buffer is too small: character by character while they fit.
     std::uint32_t stored = 0;
     while (stored < count) {
         char bytes[4];
-        const int one = WideCharToMultiByte(g_crtCodePage, 0, wide, 1, bytes, g_mbCurMax, nullptr, &defaultUsed);
+        const int one = WideToBytes(g_crtCodePage, false, wide, 1, bytes, g_mbCurMax, &defaultUsed);
         if (one == 0 || defaultUsed) {
             return failed();
         }
@@ -1104,7 +1106,7 @@ std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text, std::uint
         if (g_crtLcHandle[kLcCtype] == 0) {
             return static_cast<std::int32_t>(std::strlen(text));
         }
-        const int size = MultiByteToWideChar(g_crtCodePage, kStrictMbFlags, text, -1, nullptr, 0);
+        const int size = BytesToWide(g_crtCodePage, true, text, -1, nullptr, 0);
         return size == 0 ? failed() : size - 1;
     }
     if (count == 0) {
@@ -1121,11 +1123,11 @@ std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text, std::uint
         }
         return static_cast<std::int32_t>(stored);
     }
-    const int size = MultiByteToWideChar(g_crtCodePage, kStrictMbFlags, text, -1, wide, static_cast<int>(count));
+    const int size = BytesToWide(g_crtCodePage, true, text, -1, wide, static_cast<int>(count));
     if (size != 0) {
         return size - 1;
     }
-    if (GetLastError() != ERROR_INSUFFICIENT_BUFFER) {
+    if (!LastTextWasTooLong()) {
         return failed();
     }
     // The buffer is too small: the bytes of `count` characters.
@@ -1136,7 +1138,7 @@ std::int32_t __cdecl HostCrt_Mbstowcs(wchar_t* wide, const char* text, std::uint
         }
         ++p;
     }
-    const int converted = MultiByteToWideChar(g_crtCodePage, MB_PRECOMPOSED, text, static_cast<int>(p - text), wide,
+    const int converted = BytesToWide(g_crtCodePage, false, text, static_cast<int>(p - text), wide,
                                               static_cast<int>(count));
     return converted == 0 ? failed() : converted;
 }
@@ -1205,7 +1207,7 @@ unsigned char* __cdecl HostCrt_Mbsupr(unsigned char* text) {
             const char bytes[2] = {static_cast<char>(p[0]), static_cast<char>(p[1])};
             char upper[2];
             const int size =
-                CrtLCMapStringA(g_crtMbLocaleId, LCMAP_UPPERCASE, bytes, 2, upper, 2, g_crtMbCodePage, true);
+                CrtLCMapStringA(g_crtMbLocaleId, LetterCase::Upper, bytes, 2, upper, 2, g_crtMbCodePage, true);
             if (size == 0) {
                 return nullptr;
             }
@@ -1232,12 +1234,12 @@ std::int32_t __cdecl HostCrt_Iswctype(std::uint32_t wide, std::uint32_t mask) {
     if (character == kWideEof) {
         return 0;
     }
-    WORD type;
+    std::uint16_t type;
     if (character < kByteValues) {
         type = g_crtPwctype[character];
     } else {
         const wchar_t text = static_cast<wchar_t>(character);
-        if (!GetStringTypeW(CT_CTYPE1, &text, 1, &type)) {
+        if (!CharacterKinds(&text, 1, &type)) {
             return 0;
         }
     }
@@ -1262,8 +1264,8 @@ std::int32_t __cdecl HostCrt_Isctype(std::int32_t c, std::int32_t mask) {
         bytes[1] = 0;
         length = 1;
     }
-    WORD type[2] = {};
-    if (!CrtGetStringTypeA(CT_CTYPE1, bytes, length, type, 0, true)) {
+    std::uint16_t type[2] = {};
+    if (!CrtGetStringTypeA(bytes, length, type, 0, true)) {
         return 0;
     }
     return type[0] & mask;
@@ -1523,6 +1525,7 @@ struct MbGlobals {
 
     static MbGlobals Save() {
         MbGlobals saved;
+        std::memset(&saved, 0, sizeof(saved));  // (compared byte by byte, with the gap after caseMap)
         std::memcpy(saved.ctype, &g_crtMbCtype, sizeof(saved.ctype));
         std::memcpy(saved.caseMap, &g_crtMbCaseMap, sizeof(saved.caseMap));
         saved.codePage = g_crtMbCodePage;

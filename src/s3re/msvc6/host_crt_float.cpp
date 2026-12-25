@@ -62,7 +62,11 @@
 #include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
 
+#include "system/languages.h"
+
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cmath>
 #include <cstdint>
@@ -1231,11 +1235,6 @@ std::int32_t __cdecl HostAtoflt(void* result, const char* text) {
 
 namespace {
 
-constexpr int kUseW = 1;
-constexpr int kUseA = 2;
-constexpr DWORD kPrecomposed = MB_PRECOMPOSED;
-constexpr DWORD kPrecomposedStrict = MB_PRECOMPOSED | MB_ERR_INVALID_CHARS;
-
 // strncnt 0x62ec4b: the length up to a terminator, at most count.
 std::int32_t CountUpTo(const char* text, std::int32_t count) {
     const char* p = text;
@@ -1247,8 +1246,8 @@ std::int32_t CountUpTo(const char* text, std::int32_t count) {
 }
 
 // Whether a byte lies in one of the code page's lead-byte ranges.
-bool InLeadByteRange(const CPINFO& info, std::uint8_t c) {
-    for (const BYTE* range = info.LeadByte; range[0] != 0 && range[1] != 0; range += 2) {
+bool InLeadByteRange(const CodePage& info, std::uint8_t c) {
+    for (const std::uint8_t* range = info.leadBytes; range[0] != 0 && range[1] != 0; range += 2) {
         if (c >= range[0] && c <= range[1]) {
             return true;
         }
@@ -1263,77 +1262,59 @@ bool InLeadByteRange(const CPINFO& info, std::uint8_t c) {
 std::int32_t __cdecl HostCrtCompareStringA(std::uint32_t locale, std::uint32_t flags, const char* a,
                                            std::int32_t lengthA, const char* b, std::int32_t lengthB,
                                            std::uint32_t codePage) {
-    static int use = 0;  // which API works (the original's f_use)
-    if (use == 0) {
-        static const wchar_t kWide[1] = {0};
-        static const char kNarrow[1] = {0};
-        if (CompareStringW(0, 0, kWide, 1, kWide, 1) != 0) {
-            use = kUseW;
-        } else if (CompareStringA(0, 0, kNarrow, 1, kNarrow, 1) != 0) {
-            use = kUseA;
-        } else {
-            return 0;
-        }
-    }
     if (lengthA > 0) {
         lengthA = CountUpTo(a, lengthA);
     }
     if (lengthB > 0) {
         lengthB = CountUpTo(b, lengthB);
     }
-    if (use == kUseA) {
-        return CompareStringA(locale, flags, a, lengthA, b, lengthB);
-    }
-    if (use != kUseW) {
-        return 0;
-    }
     if (codePage == 0) {
         codePage = game::g_crtCodePage;
     }
     if (lengthA == 0 || lengthB == 0) {
         if (lengthA == lengthB) {
-            return CSTR_EQUAL;
+            return kTextsEqual;
         }
         if (lengthB > 1) {
-            return CSTR_LESS_THAN;
+            return kTextComesFirst;
         }
         if (lengthA > 1) {
-            return CSTR_GREATER_THAN;
+            return kTextComesLater;
         }
-        CPINFO info;
-        if (GetCPInfo(codePage, &info) == 0) {
+        CodePage info;
+        if (!DescribeCodePage(codePage, &info)) {
             return 0;
         }
         if (lengthA > 0) {
-            if (info.MaxCharSize < 2) {
-                return CSTR_GREATER_THAN;
+            if (info.largestCharacter < 2) {
+                return kTextComesLater;
             }
-            return InLeadByteRange(info, static_cast<std::uint8_t>(*a)) ? CSTR_EQUAL : CSTR_GREATER_THAN;
+            return InLeadByteRange(info, static_cast<std::uint8_t>(*a)) ? kTextsEqual : kTextComesLater;
         }
         if (lengthB > 0) {
-            if (info.MaxCharSize < 2) {
-                return CSTR_LESS_THAN;
+            if (info.largestCharacter < 2) {
+                return kTextComesFirst;
             }
-            return InLeadByteRange(info, static_cast<std::uint8_t>(*b)) ? CSTR_EQUAL : CSTR_LESS_THAN;
+            return InLeadByteRange(info, static_cast<std::uint8_t>(*b)) ? kTextsEqual : kTextComesFirst;
         }
     }
-    const int sizeA = MultiByteToWideChar(codePage, kPrecomposedStrict, a, lengthA, nullptr, 0);
+    const int sizeA = BytesToWide(codePage, true, a, lengthA, nullptr, 0);
     if (sizeA == 0) {
         return 0;
     }
     std::vector<wchar_t> wideA(static_cast<std::size_t>(sizeA));
-    if (MultiByteToWideChar(codePage, kPrecomposed, a, lengthA, wideA.data(), sizeA) == 0) {
+    if (BytesToWide(codePage, false, a, lengthA, wideA.data(), sizeA) == 0) {
         return 0;
     }
-    const int sizeB = MultiByteToWideChar(codePage, kPrecomposedStrict, b, lengthB, nullptr, 0);
+    const int sizeB = BytesToWide(codePage, true, b, lengthB, nullptr, 0);
     if (sizeB == 0) {
         return 0;
     }
     std::vector<wchar_t> wideB(static_cast<std::size_t>(sizeB));
-    if (MultiByteToWideChar(codePage, kPrecomposed, b, lengthB, wideB.data(), sizeB) == 0) {
+    if (BytesToWide(codePage, false, b, lengthB, wideB.data(), sizeB) == 0) {
         return 0;
     }
-    return CompareStringW(locale, flags, wideA.data(), sizeA, wideB.data(), sizeB);
+    return CompareTexts(locale, flags, wideA.data(), sizeA, wideB.data(), sizeB);
 }
 
 namespace {
@@ -1342,7 +1323,6 @@ S3RE_CODE_CONSTANT std::uintptr_t kCfltcvt = S3RE_CODE(0x0062498c, Crt_cfltcvt);
 
 constexpr std::uint16_t kKeptControlBits = 0x1C3F;   // exception masks, rounding, infinity control
 constexpr std::uint16_t kPrecision53 = 0x0200;       // precision control: 53 bits
-constexpr DWORD kFloatingPointErrata = 0;            // PF_FLOATING_POINT_PRECISION_ERRATA
 
 // The Pentium FDIV test 0x624575: 1 when 4195835 / 3145727 is computed wrong.
 std::int32_t HasFdivBug() {
@@ -1352,17 +1332,9 @@ std::int32_t HasFdivBug() {
     return remainder > 1.0 ? 1 : 0;
 }
 
-// _ms_p5_mp_test_fdiv 0x6245b3.
+// _ms_p5_mp_test_fdiv 0x6245b3 asks Windows whether a processor has the fault (none since 1995) and tests
+// it itself on a system that can't tell; here always by the test.
 std::int32_t AdjustFdiv() {
-    const HMODULE kernel = GetModuleHandleA("KERNEL32");
-    if (kernel != nullptr) {
-        using IsFeaturePresentFn = BOOL(WINAPI*)(DWORD);
-        const auto isPresent = game::framework::ProcedureAs<IsFeaturePresentFn>(
-            GetProcAddress(kernel, "IsProcessorFeaturePresent"));
-        if (isPresent != nullptr) {
-            return isPresent(kFloatingPointErrata);
-        }
-    }
     return HasFdivBug();
 }
 

@@ -38,9 +38,12 @@
 #include "msvc6/host_crt.h"
 #include "msvc6/host_crt_files.h"
 #include "msvc6/system_c.h"
+#include "system/c_library.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cerrno>
 #include <cstdarg>
@@ -60,14 +63,14 @@ constexpr std::int32_t kFailed = -1;
 constexpr std::uint32_t kAccessWrite = 2;  // _access mode bit: write permission
 
 void FailWithOsError() {
-    host_crt::MapOsError(GetLastError());
+    host_crt::MapOsError(LastSystemError());
 }
 
 }  // namespace
 
 // Purpose: rename: renames a file (the console's map renaming).
 std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName) {
-    if (!MoveFileA(oldName, newName)) {
+    if (!RenameFile(oldName, newName)) {
         FailWithOsError();
         return kFailed;
     }
@@ -77,14 +80,14 @@ std::int32_t __cdecl HostCrt_Rename(const char* oldName, const char* newName) {
 // Purpose: _access: whether a file exists and may be written (the game
 // configuration's CD checks).
 std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode) {
-    const DWORD attributes = GetFileAttributesA(path);
-    if (attributes == INVALID_FILE_ATTRIBUTES) {
+    const std::uint32_t attributes = FileAttributes(path);
+    if (attributes == kNoAttributes) {
         FailWithOsError();
         return kFailed;
     }
-    if ((attributes & FILE_ATTRIBUTE_READONLY) != 0 && (mode & kAccessWrite) != 0) {
+    if ((attributes & kFileReadOnly) != 0 && (mode & kAccessWrite) != 0) {
         host_crt::SetErrno(host_crt::kErrnoAccess);
-        host_crt::CurrentThreadData()->osErrno = ERROR_ACCESS_DENIED;
+        host_crt::CurrentThreadData()->osErrno = kErrorAccessDenied;
         return kFailed;
     }
     return 0;
@@ -92,7 +95,7 @@ std::int32_t __cdecl HostCrt_Access(const char* path, std::uint32_t mode) {
 
 // Purpose: _mkdir: creates a folder (the savegame folder).
 std::int32_t __cdecl HostCrt_Mkdir(const char* path) {
-    if (!CreateDirectoryA(path, nullptr)) {
+    if (!MakeFolder(path)) {
         FailWithOsError();
         return kFailed;
     }
@@ -106,25 +109,24 @@ constexpr int kFirstYear = 1970;
 constexpr int kLastYear = 2038;
 
 // ___timet_from_ft 0x621293.
-std::int32_t TimeFromFileTime(const FILETIME& file) {
-    if (file.dwLowDateTime == 0 && file.dwHighDateTime == 0) {
+std::int32_t TimeFromFileTime(const FileTime& file) {
+    if (file.low == 0 && file.high == 0) {
         return kFailed;
     }
-    FILETIME local;
-    SYSTEMTIME system;
-    if (!FileTimeToLocalFileTime(&file, &local) || !FileTimeToSystemTime(&local, &system)) {
+    CalendarTime system;
+    if (!WallClockTime(file, &system)) {
         return kFailed;
     }
-    if (system.wYear < kFirstYear || system.wYear > kLastYear) {
+    if (system.year < kFirstYear || system.year > kLastYear) {
         return kFailed;
     }
     std::tm fields{};
-    fields.tm_year = system.wYear - 1900;
-    fields.tm_mon = system.wMonth - 1;
-    fields.tm_mday = system.wDay;
-    fields.tm_hour = system.wHour;
-    fields.tm_min = system.wMinute;
-    fields.tm_sec = system.wSecond;
+    fields.tm_year = system.year - 1900;
+    fields.tm_mon = system.month - 1;
+    fields.tm_mday = system.day;
+    fields.tm_hour = system.hour;
+    fields.tm_min = system.minute;
+    fields.tm_sec = system.second;
     // __loctotime_t: the local seconds plus _timezone, plus _dstbias when
     // _isindst says the wall time is daylight time: here when, read as
     // standard time or as daylight time, it falls into daylight time (the
@@ -143,23 +145,23 @@ std::int32_t TimeFromFileTime(const FILETIME& file) {
     return static_cast<std::int32_t>(standard);
 }
 
-void FillFindData(Msvc6FindData* data, const WIN32_FIND_DATAA& found) {
-    data->attrib = found.dwFileAttributes == FILE_ATTRIBUTE_NORMAL ? 0 : found.dwFileAttributes;
-    data->timeCreate = TimeFromFileTime(found.ftCreationTime);
-    data->timeAccess = TimeFromFileTime(found.ftLastAccessTime);
-    data->timeWrite = TimeFromFileTime(found.ftLastWriteTime);
-    data->size = found.nFileSizeLow;
-    std::strcpy(data->name, found.cFileName);
+void FillFindData(Msvc6FindData* data, const FoundFile& found) {
+    data->attrib = found.attributes == kFileNormal ? 0 : found.attributes;
+    data->timeCreate = TimeFromFileTime(found.created);
+    data->timeAccess = TimeFromFileTime(found.last_read);
+    data->timeWrite = TimeFromFileTime(found.last_written);
+    data->size = found.size_low;
+    std::strcpy(data->name, found.name);
 }
 
 // The find functions' own error mapping.
 void FailFind() {
-    const DWORD error = GetLastError();
+    const std::uint32_t error = LastSystemError();
     switch (error) {
-    case ERROR_FILE_NOT_FOUND:
-    case ERROR_PATH_NOT_FOUND:
-    case ERROR_NO_MORE_FILES: host_crt::SetErrno(host_crt::kErrnoNoEntry); break;
-    case ERROR_NOT_ENOUGH_MEMORY: host_crt::SetErrno(host_crt::kErrnoNoMemory); break;
+    case kErrorFileNotFound:
+    case kErrorPathNotFound:
+    case kErrorNoMoreFiles: host_crt::SetErrno(host_crt::kErrnoNoEntry); break;
+    case kErrorNotEnoughMemory: host_crt::SetErrno(host_crt::kErrnoNoMemory); break;
     default: host_crt::SetErrno(host_crt::kErrnoInvalid); break;
     }
 }
@@ -169,9 +171,9 @@ void FailFind() {
 // Purpose: _findfirst: the first file matching a pattern (the savegame and
 // map lists).
 std::intptr_t __cdecl HostCrt_FindFirst(const char* pattern, Msvc6FindData* data) {
-    WIN32_FIND_DATAA found;
-    const HANDLE handle = FindFirstFileA(pattern, &found);
-    if (handle == INVALID_HANDLE_VALUE) {
+    FoundFile found;
+    void* const handle = FindFirstFileLike(pattern, &found);
+    if (handle == NoFile()) {
         FailFind();
         return kFailed;
     }
@@ -181,8 +183,8 @@ std::intptr_t __cdecl HostCrt_FindFirst(const char* pattern, Msvc6FindData* data
 
 // Purpose: _findnext: the next matching file.
 std::int32_t __cdecl HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data) {
-    WIN32_FIND_DATAA found;
-    if (!FindNextFileA(HandleOfCrtNumber(handle), &found)) {
+    FoundFile found;
+    if (!FindNextFileLike(HandleOfCrtNumber(handle), &found)) {
         FailFind();
         return kFailed;
     }
@@ -192,7 +194,7 @@ std::int32_t __cdecl HostCrt_FindNext(std::intptr_t handle, Msvc6FindData* data)
 
 // Purpose: _findclose: ends a search.
 std::int32_t __cdecl HostCrt_FindClose(std::intptr_t handle) {
-    if (!FindClose(HandleOfCrtNumber(handle))) {
+    if (!EndFileSearch(HandleOfCrtNumber(handle))) {
         host_crt::SetErrno(host_crt::kErrnoInvalid);
         return kFailed;
     }
@@ -221,7 +223,7 @@ std::intptr_t Spawn(std::int32_t mode, const char* path, const char* const* argu
         return kFailed;
     }
     if (mode == kOverlay) {
-        CloseHandle(HandleOfCrtNumber(result));
+        CloseSystemHandle(HandleOfCrtNumber(result));
         host_crt::QuickExit(0);
     }
     return result;

@@ -376,6 +376,22 @@ std::uint32_t WordAt(const std::vector<std::uint8_t>& bytes, std::size_t offset)
     return word;
 }
 
+// Whether the original has a free CRITICAL_SECTION here (Windows writes -1, -1, 0, 0, 0 and a
+// spin count) where the host has the pointer to its own lock (StreamLock).
+bool AreFreeLocks(const std::vector<std::uint8_t>& original, const std::vector<std::uint8_t>& host, std::size_t offset) {
+    constexpr std::uint32_t kFree = 0xffffffff;
+    if (offset + kCriticalSectionSize > original.size() || WordAt(original, offset) != kFree ||
+        WordAt(original, offset + 4) != kFree || WordAt(host, offset) == 0) {
+        return false;
+    }
+    for (std::size_t word = 8; word < 20; word += 4) {
+        if (WordAt(original, offset + word) != 0 || WordAt(host, offset + word) != 0) {
+            return false;
+        }
+    }
+    return true;
+}
+
 // Compares the two runs; returns the number of differing steps reported.
 int Compare(test::Context& ctx, const Scenario& scenario, const RunResult& a, const RunResult& b) {
     std::set<std::size_t> fds = a.fdOffsets;
@@ -402,6 +418,10 @@ int Compare(test::Context& ctx, const Scenario& scenario, const RunResult& a, co
                 }
                 continue;
             }
+            if (wa != wb && AreFreeLocks(x.arena, y.arena, offset)) {
+                offset += kCriticalSectionSize - 4;
+                continue;
+            }
             if (!SameWord(wa, wb, a.base, b.base)) {
                 ctx.Fail(__FILE__, __LINE__, "%s/%s: arena +0x%x: 0x%08x vs host 0x%08x", scenario.name, name,
                          static_cast<unsigned>(offset), wa, wb);
@@ -424,6 +444,10 @@ int Compare(test::Context& ctx, const Scenario& scenario, const RunResult& a, co
             for (std::size_t offset = 0; offset + 4 <= x.extra.size() && same; offset += 4) {
                 const std::uint32_t wa = WordAt(x.extra, offset);
                 const std::uint32_t wb = WordAt(y.extra, offset);
+                if (wa != wb && AreFreeLocks(x.extra, y.extra, offset)) {
+                    offset += kCriticalSectionSize - 4;
+                    continue;
+                }
                 if (!SameWord(wa, wb, a.base, b.base)) {
                     ctx.Fail(__FILE__, __LINE__, "%s/%s: statics +0x%x: 0x%08x vs host 0x%08x", scenario.name, name,
                              static_cast<unsigned>(offset), wa, wb);

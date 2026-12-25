@@ -29,10 +29,13 @@
 #include "host/host_mode.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/host_crt.h"
+#include "system/c_library.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -52,17 +55,12 @@ constexpr std::size_t kMessageBufferSize = 160;
 constexpr std::size_t kLongestShownPath = 60;     // with its terminator
 constexpr std::size_t kShownPathTail = 59;        // "..." + the last 56 characters
 constexpr std::size_t kEllipsisLength = 3;
-constexpr UINT kMessageBoxStyle = MB_OK | MB_ICONHAND | MB_SETFOREGROUND | MB_TASKMODAL;  // 0x12010
 constexpr std::int32_t kAbortExitCode = 3;
 constexpr std::int32_t kRuntimeErrorExitCode = 255;
 
 // __crtMessageBoxA 0x62c25f.
 int __cdecl ShowMessageBox(const char* text, const char* caption, std::uint32_t style) {
-    HWND owner = GetActiveWindow();
-    if (owner != nullptr) {
-        owner = GetLastActivePopup(owner);
-    }
-    return MessageBoxA(owner, text, caption, style);
+    return ShowErrorBox(text, caption, style);
 }
 
 // What the tests replace: the message box, the report of _amsg_exit and
@@ -134,20 +132,14 @@ void ReportRuntimeError(std::int32_t code) {
     }
     const std::int32_t appType = game::g_crtAppType;
     if (appType == kConsoleApp || (appType == kUnknownApp && game::g_crtErrorMode == kErrorToStderr)) {
-#ifdef S3RE_PORTABLE
-        std::fputs(entry->text, stderr);
-#else
-        DWORD written = 0;
-        WriteFile(GetStdHandle(STD_ERROR_HANDLE), entry->text, static_cast<DWORD>(std::strlen(entry->text)), &written,
-                  nullptr);
-#endif
+        WriteToErrorOutput(entry->text);
         return;
     }
     if (code == kNoMessageBoxCode) {
         return;
     }
     char program[kProgramBufferSize];
-    if (GetModuleFileNameA(nullptr, program, static_cast<DWORD>(kProgramBufferSize)) == 0) {
+    if (!ProgramPath(program, kProgramBufferSize)) {
         std::strcpy(program, texts::kCrtUnknownProgram);
     }
     char* shown = program;
@@ -161,7 +153,7 @@ void ReportRuntimeError(std::int32_t code) {
     std::strcat(message, shown);
     std::strcat(message, texts::kCrtBlankLine);
     std::strcat(message, entry->text);
-    g_messageBox(message, texts::kCrtRuntimeLibrary, kMessageBoxStyle);
+    g_messageBox(message, texts::kCrtRuntimeLibrary, kErrorBoxStyle);
 }
 
 void RuntimeErrorExit(std::int32_t code) {
@@ -332,7 +324,7 @@ void CompareTerminate(test::Context& ctx, VoidFn hostTerminate) {
 // Deliberately wrong versions.
 void WrongReport(std::int32_t code) {
     if (code == host_crt::kRuntimeErrorPureVirtual) {
-        g_messageBox(texts::kCrtRuntimeError, texts::kCrtRuntimeLibrary, kMessageBoxStyle);
+        g_messageBox(texts::kCrtRuntimeError, texts::kCrtRuntimeLibrary, kErrorBoxStyle);
         return;
     }
     host_crt::ReportRuntimeError(code);

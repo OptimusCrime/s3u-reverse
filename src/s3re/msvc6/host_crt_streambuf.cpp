@@ -33,10 +33,9 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/system_c.h"
 
-#include <windows.h>
-
 #include <cstdio>
 #include <cstring>
+#include <mutex>
 
 namespace s3re::msvc6 {
 // Our replacements called here (S3RE_CALL, game/call.h; msvc6/crt_strings.cpp).
@@ -55,7 +54,7 @@ std::vector<HostEntry>& HostEntries() {
 
 namespace {
 
-static_assert(sizeof(CRITICAL_SECTION) == kCriticalSectionSize);
+static_assert(kCriticalSectionSize >= sizeof(void*));  // (StreamLock)
 
 constexpr std::int32_t kDefaultBufferSize = 0x200;  // streambuf::doallocate's and filebuf::open's buffer (x64-ok)
 
@@ -77,24 +76,31 @@ std::int32_t Unsigned(char c) {
 // The C runtime's lock wrappers
 // ---------------------------------------------------------------------------
 
+// The place a stream has for the original's lock holds a pointer to ours.
+std::recursive_mutex*& StreamLock(void* lock) {
+    return *static_cast<std::recursive_mutex**>(lock);
+}
+
 // Purpose: Old iostream: creates a stream's lock (_mtlockinit).
 void __cdecl Host_MtLockInit(void* lock) {
-    InitializeCriticalSection(static_cast<CRITICAL_SECTION*>(lock));
+    std::memset(lock, 0, kCriticalSectionSize);
+    StreamLock(lock) = new std::recursive_mutex;
 }
 
 // Purpose: Old iostream: destroys a stream's lock (_mtlockterm).
 void __cdecl Host_MtLockTerm(void* lock) {
-    DeleteCriticalSection(static_cast<CRITICAL_SECTION*>(lock));
+    delete StreamLock(lock);
+    StreamLock(lock) = nullptr;
 }
 
 // Purpose: Old iostream: locks a stream (_mtlock).
 void __cdecl Host_MtLock(void* lock) {
-    EnterCriticalSection(static_cast<CRITICAL_SECTION*>(lock));
+    StreamLock(lock)->lock();
 }
 
 // Purpose: Old iostream: unlocks a stream (_mtunlock).
 void __cdecl Host_MtUnlock(void* lock) {
-    LeaveCriticalSection(static_cast<CRITICAL_SECTION*>(lock));
+    StreamLock(lock)->unlock();
 }
 
 S3RE_HOST_IOS(0x0061d19f, mtlockinit, Host_MtLockInit);

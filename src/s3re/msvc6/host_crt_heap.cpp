@@ -19,29 +19,26 @@
 //              zero-filled; the new handler as above when _newmode
 //              0x7e95cc is set. cdecl.
 //
-// The blocks come from a heap of their own, as the original's: _heap_init
-// 0x628496 makes _crtheap 0x7e9740 with HeapCreate(0, 0x1000, 0) (flags 0
-// for the multithreaded runtime) and _heap_alloc takes its large blocks
-// from it with HeapAlloc. Not the process heap: our DLL, the logging,
-// DirectX and Winsock allocate there, so a game block could get memory they
-// freed. The game reads some fields it never writes (the lobby dialog's
-// private chat slot flags +0x5e7c and move mask +0x5e34,
-// game/ui/lobby_dialog_layout.h),
-// which are zero in the original's fresh heap; on the shared process heap
-// they held other code's text after unrelated changes (2026-12-19). Not
-// the Debug C runtime's malloc either, which reports requests near 4 GB in
-// a dialog. The original's size rules apply (0 -> 1 byte); the addresses
-// and the 8- vs 16-byte rounding are the heap's own (the original's
+// The blocks are the C++ library's, always zero-filled: the game reads some
+// fields it never writes (the lobby dialog's private chat slot flags +0x5e7c
+// and move mask +0x5e34, game/ui/lobby_dialog_layout.h), which are zero in the
+// original's fresh heap; a block with other code's text in it changed what the game did
+// (2026-12-19). The original's size rules apply (0 -> 1 byte); the addresses
+// and the 8- vs 16-byte rounding are the library's own (the original's
 // small-block heap for blocks up to 1016 bytes is not reproduced).
 
 #include "game/globals.h"
 #include "host/host_mode.h"
+#include "host/guard_heap.h"
 #include "msvc6/host_crt.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
+#include <cstdlib>
 #include <cstring>
 
 namespace s3re::msvc6 {
@@ -60,87 +57,17 @@ bool CallNewHandler(std::uint32_t size) {
     return handler != nullptr && handler(size) != 0;
 }
 
-// _crtheap 0x7e9740: the C runtime's heap, made on first use as _heap_init
-// 0x628496 makes it (HeapCreate(0, 0x1000, 0)); a thread that loses the
-// race to make it gives its own back.
-HANDLE CrtHeap() {
-    static HANDLE s_heap = nullptr;
-    HANDLE heap = static_cast<HANDLE>(InterlockedCompareExchangePointer(&s_heap, nullptr, nullptr));
-    if (heap == nullptr) {
-        HANDLE const made = HeapCreate(0, 0x1000, 0);
-        heap = static_cast<HANDLE>(InterlockedCompareExchangePointer(&s_heap, made, nullptr));
-        if (heap == nullptr) {
-            heap = made;
-        } else {
-            HeapDestroy(made);
-        }
+// _heap_alloc 0x6217c2: at least one byte, zero-filled. Null above 2 GB: a 32-bit
+// program has no such block, and the Debug library reports the request in a window.
+void* HeapAllocate(std::uint32_t size) {
+    constexpr std::uint32_t kLargestBlock = 0x7fffffff;
+    if (size > kLargestBlock) {
+        return nullptr;
     }
-    return heap;
-}
-
-#ifdef _WIN64
-// S3RE_GUARD_HEAP=1, to find overruns and uses after free in the 64-bit build
-// (a size that was right for 32-bit pointers only): every block ends at a page
-// nobody may touch, and a freed block's pages are never used again, so the
-// faulting instruction is the bug. One gigabyte of addresses; when they are
-// used up, the ordinary heap again.
-class GuardHeap {
-public:
-    GuardHeap() {
-        char value[4] = {};
-        if (GetEnvironmentVariableA("S3RE_GUARD_HEAP", value, sizeof(value)) == 1 && value[0] == '1') {
-            base_ = static_cast<std::uint8_t*>(VirtualAlloc(nullptr, kBytes, MEM_RESERVE, PAGE_NOACCESS));
-        }
-    }
-    void* Allocate(std::uint32_t size) {
-        if (base_ == nullptr) return nullptr;
-        const std::uint32_t used = (size + kAlignment - 1) & ~(kAlignment - 1);
-        const LONG64 pages = (used + kPage - 1) / kPage;
-        const LONG64 first = InterlockedExchangeAdd64(&next_, (pages + 1) * kPage);
-        if (first + (pages + 1) * kPage > kBytes) return nullptr;
-        if (VirtualAlloc(base_ + first, pages * kPage, MEM_COMMIT, PAGE_READWRITE) == nullptr) return nullptr;
-        std::uint8_t* const block = base_ + first + pages * kPage - used;
-        std::memset(block, kFresh, used);
+    if (void* const block = host::GuardedBlock(size)) {
         return block;
     }
-    bool Release(void* block) {
-        auto* const byte = static_cast<std::uint8_t*>(block);
-        if (base_ == nullptr || byte < base_ || byte >= base_ + kBytes) return false;
-        MEMORY_BASIC_INFORMATION region;
-        VirtualQuery(byte, &region, sizeof(region));
-        if (region.State != MEM_COMMIT) DebugBreak();  // freed twice
-        VirtualFree(region.BaseAddress, region.RegionSize, MEM_DECOMMIT);
-        return true;
-    }
-
-private:
-    static constexpr LONG64 kBytes = 1024 * 1024 * 1024;
-    static constexpr std::uint32_t kPage = 4096;
-    static constexpr std::uint32_t kAlignment = 8;
-    static constexpr int kFresh = 0xcd;
-    std::uint8_t* base_ = nullptr;
-    LONG64 next_ = 0;
-};
-
-GuardHeap& Guarded() {
-    static GuardHeap s_guarded;
-    return s_guarded;
-}
-#endif
-
-// _heap_alloc 0x6217c2 on the C runtime's heap: at least one byte.
-void* HeapAllocate(std::uint32_t size, DWORD flags) {
-#ifdef _WIN64
-    if (void* const block = Guarded().Allocate(size == 0 ? 1 : size)) {
-        if ((flags & HEAP_ZERO_MEMORY) != 0) std::memset(block, 0, size);
-        return block;
-    }
-    // The game reads some fields it never writes (above), which are zero in the
-    // original's fresh heap. Here the blocks have other sizes and places, so
-    // that is no longer likely by itself.
-    flags |= HEAP_ZERO_MEMORY;
-#endif
-    return HeapAlloc(CrtHeap(), flags, size == 0 ? 1 : size);
+    return std::calloc(1, size == 0 ? 1 : size);
 }
 
 }  // namespace
@@ -153,7 +80,7 @@ void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode) {
         return nullptr;
     }
     for (;;) {
-        void* block = HeapAllocate(size, 0);
+        void* block = HeapAllocate(size);
         if (block != nullptr || newMode == 0) {
             return block;
         }
@@ -165,10 +92,9 @@ void* __cdecl HostCrt_NhMalloc(std::uint32_t size, std::int32_t newMode) {
 
 // free's work for a real block.
 void __cdecl HostCrt_FreeBlock(void* block) {
-#ifdef _WIN64
-    if (Guarded().Release(block)) return;
-#endif
-    HeapFree(CrtHeap(), 0, block);
+    if (!host::ReleaseGuardedBlock(block)) {
+        std::free(block);
+    }
 }
 
 // Purpose: The C runtime's free: gives a block back to the heap; a null
@@ -205,7 +131,7 @@ void* __cdecl HostCrt_Calloc(std::uint32_t count, std::uint32_t size) {
     }
     for (;;) {
         if (request <= kLargestRequest) {
-            if (void* block = HeapAllocate(total, HEAP_ZERO_MEMORY)) {
+            if (void* block = HeapAllocate(total)) {
                 return block;
             }
         }
@@ -364,6 +290,7 @@ void* __cdecl WrongCalloc(std::uint32_t count, std::uint32_t size) {
 
 void __cdecl WrongFree(void* block) {
     HostCrt_FreeBlock(block);
+    __asm xor eax, eax
 }
 
 }  // namespace
