@@ -64,6 +64,9 @@
 //                   settler or other building area (the click selects
 //                   settlers first), searched around the hit area; logged
 //                   with the point, skipped when there is none
+//   view-settler T  the camera on the local player's first settler of type T
+//                   (decimal or 0x..), which becomes the target
+//   click-settler   the same click for the target settler
 // Mouse actions on the map are matched against the draw thread's hit areas
 // (g_hitAreas, filled while it draws a frame). Before the first mouse
 // action of a tick the script syncs with the draw thread: the logic thread
@@ -133,6 +136,7 @@ struct ScriptState {
     std::uint32_t base = 0;
     bool loggedGeometry = false;
     std::uint32_t target = 0;  // view-building: the building click-building selects
+    std::uint32_t settler = 0;  // view-settler: the settler click-settler selects
 };
 
 ScriptState g_script;  // only touched by the logic thread
@@ -414,15 +418,34 @@ bool Selectable(std::uint16_t kind) {
     return (kind >= 1 && kind <= 29) || kind == 40 || kind == 50 || kind == 51 || kind == kHitBuilding;
 }
 
-// click-building: a click point that selects the target building.
-bool FindBuildingClick(std::uint32_t building, int* x, int* y) {
+// view-settler: the camera on the player's first settler of a type.
+void ViewSettler(game::CGameData* world, const Line& line) {
+    const auto type = static_cast<std::uint32_t>(line.args.empty() ? 0 : std::strtoul(line.args[0].c_str(), nullptr, 0));
+    g_script.settler = 0;
+    for (std::uint32_t n = 1; n <= world->settler_high_water; ++n) {
+        const game::layout::Settler& settler = world->settlers[n];
+        if (settler.owner != static_cast<std::uint32_t>(world->local_player) || settler.art != type) {
+            continue;
+        }
+        using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);
+        reinterpret_cast<CenterFn>(kCenterCameraOnTile)(world, nullptr, settler.x, settler.y);
+        g_script.settler = n;
+        S3RE_LOG("input-script: view settler %u (type %u) at %u,%u", n, type, settler.x, settler.y);
+        return;
+    }
+    S3RE_LOG("input-script: line %d: no settler of type %u", line.number, type);
+}
+
+// click-building / click-settler: a click point that selects the target.
+bool FindTargetClick(const char* what, std::uint32_t number, int* x, int* y) {
+    const bool building = std::strcmp(what, "building") == 0;
     const std::int32_t half = game::g_hitAreaReadHalf;
     const std::int32_t count = game::g_hitAreaReadCount;
     const game::HitArea* areas = game::g_hitAreas.get();
     auto at = [&](std::int32_t k) -> const game::HitArea& { return areas[half + 2 * k]; };
     for (std::int32_t k = 0; k < count; ++k) {
         const game::HitArea& target = at(k);
-        if (target.kind != kHitBuilding || target.value1 != building) continue;
+        if (!Selectable(target.kind) || (target.kind == kHitBuilding) != building || target.value1 != number) continue;
         // Nearest points first: the hit area's own point, then rings around it.
         for (int ring = 0; ring <= 32; ++ring) {
             for (int dy = -ring; dy <= ring; ++dy) {
@@ -446,11 +469,11 @@ bool FindBuildingClick(std::uint32_t building, int* x, int* y) {
                 }
             }
         }
-        S3RE_LOG("input-script: building %u: hit area at %d,%d, but no click point without other objects", building,
+        S3RE_LOG("input-script: %s %u: hit area at %d,%d, but no click point without other objects", what, number,
                  target.x, target.y);
         return false;
     }
-    S3RE_LOG("input-script: building %u has no hit area (%d areas)", building, count);
+    S3RE_LOG("input-script: %s %u has no hit area (%d areas)", what, number, count);
     return false;
 }
 
@@ -526,15 +549,21 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         if (world != nullptr) ViewBuilding(world, line, a == "view-site");
         return;
     }
-    if (a == "click-building") {
-        if (g_script.target == 0) {
-            Bad(line, "no target building (view-building)");
+    if (a == "view-settler") {
+        if (world != nullptr) ViewSettler(world, line);
+        return;
+    }
+    if (a == "click-building" || a == "click-settler") {
+        const char* const what = a == "click-building" ? "building" : "settler";
+        const std::uint32_t target = a == "click-building" ? g_script.target : g_script.settler;
+        if (target == 0) {
+            Bad(line, "no target (view-building, view-settler)");
             return;
         }
-        if (!FindBuildingClick(g_script.target, &x, &y)) {
+        if (!FindTargetClick(what, target, &x, &y)) {
             return;
         }
-        S3RE_LOG("input-script: click building %u at %d,%d", g_script.target, x, y);
+        S3RE_LOG("input-script: click %s %u at %d,%d", what, target, x, y);
         InjectMouse(kMouseMoveMessage, 0, x, y);
         InjectMouse(kLeftDownMessage, kLeftHeld, x, y);
         InjectMouse(kLeftUpMessage, 0, x, y);

@@ -57,6 +57,17 @@
 //              finished (--give-up-at, --finish-at): the statistics, then
 //              the campaign dialog again (a mission not won) or the main
 //              menu, quit.
+//   leftovers  what the other scripts leave out, no game: the map list's
+//              scroll bar with the mouse (its buttons, the track below and
+//              above the thumb: CVScrollBar::OnLButtonDown 0x41e470 /
+//              OnButtonClicked / ScrollBy), the game setup's type buttons
+//              (the goods objective asks for its minutes in a message box
+//              with an edit field: ShowMessageBox3 0x496f20), the screen
+//              after a campaign's last mission (CCampaignEndDialog
+//              0x476d60, shown with SetActualScreen as OnGameEnded does
+//              after every eighth mission of the Mission CD), the credits
+//              with the end of their music (MM_MCINOTIFY to the game
+//              window: CCreditsDialog::OnMessage20 0x492750), quit.
 //   game-end   for a game started with `-map` and --give-up-at: when the
 //              game is over the menus open with the statistics
 //              (CGameStatsDialog, state 14 or 15): screen, its button +0x6c4
@@ -132,6 +143,7 @@ constexpr std::uint32_t kStateGameEndedCampaign = 15;
 constexpr std::uint32_t kStateCampaign = 16;
 constexpr std::uint32_t kStateNationSelect = 17;
 constexpr std::uint32_t kStateLoadGame = 18;
+constexpr std::uint32_t kStateCampaignEnd = 22;
 constexpr std::uint32_t kStateCredits = 19;
 constexpr int kAnyState = -1;
 constexpr int kGameEndedStates = -2;  // 14 or 15
@@ -196,9 +208,13 @@ enum class Op {
     ChooseSave,  // OnEntryChosen for the savegame S3RE_MENU_SAVE
     ChooseMap,   // the map selection's OnMapSelected for the map S3RE_MENU_MAP
     ChooseMission,  // the campaign dialog of mission S3RE_MENU_MISSION
+    CampaignEnd,    // the screen after the last mission of campaign arg (0..8)
+    MusicEnds,      // MM_MCINOTIFY to the game window
     // Real input (window messages to the game window, input_inject.cpp); the
     // control is the screen (or modal dialog) + arg:
     MouseClick,     // a left click in the middle of the control (+ arg2: a member control's offset in it)
+    MouseLow,       // a left click in the lower part of the control (a scroll bar's track below the thumb)
+    MouseHigh,      // a left click in its upper part
     MouseRight,     // a right click in the middle of the control
     ListBoxLine,    // a left click on visible line arg2 of the CListBox
     ListViewLine,   // a left click on line arg2 of the CListView (first column), then a right click there
@@ -229,6 +245,7 @@ constexpr Wait kModal = Wait::Modal;
 
 constexpr const char* kCBriefingDialog = "CBriefingDialog";
 constexpr const char* kCCampaignDialog = "CCampaignDialog";
+constexpr const char* kCCampaignEndDialog = "CCampaignEndDialog";
 constexpr const char* kCGameLaunchDialog = "CGameLaunchDialog";
 constexpr const char* kCGameSetupDialog = "CGameSetupDialog";
 constexpr const char* kCCreditsDialog = "CCreditsDialog";
@@ -415,6 +432,58 @@ const std::vector<Step> kInputSinglePlayerScript = {
     {"briefing: start (mouse)", kBriefing, kCBriefingDialog, kIdle, Op::MouseClick, kBriefingStart},
 };
 
+constexpr std::uint32_t kMapListBar = kMapSelectList + offsetof(game::ui::CListBox, scroll_bar);
+constexpr std::uint32_t kMapListUp = kMapListBar + offsetof(game::CVScrollBar, buttons[0]);
+constexpr std::uint32_t kMapListDown = kMapListBar + offsetof(game::CVScrollBar, buttons[1]);
+constexpr std::uint32_t kSetupFixed = offsetof(game::CGameSetupDialog, fixed_setup_button);
+constexpr std::uint32_t kSetupDuel = offsetof(game::CGameSetupDialog, duel_button);
+constexpr std::uint32_t kSetupGoodsObjective = offsetof(game::CGameSetupDialog, goods_objective_button);
+constexpr std::uint32_t kCampaignEndButton = offsetof(game::CCampaignEndDialog, close_button);
+constexpr int kCampaignEnd = static_cast<int>(kStateCampaignEnd);
+constexpr std::uint32_t kMissionCDCampaign = 3;  // the first campaign whose end shows the screen
+
+const std::vector<Step> kLeftoversScript = {
+    {"main-menu", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"single player", kMain, kCMainMenu, kIdle, Op::Click, kMainSinglePlayer},
+    {"map-list", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map list: down", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapListDown},
+    {"map list: down again", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapListDown},
+    {"map-list-down", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map list: up", kSetup, kCGameSetupDialog, kModal, Op::MouseClick, kMapListUp},
+    {"map-list-up", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map list: page down", kSetup, kCGameSetupDialog, kModal, Op::MouseLow, kMapListBar},
+    {"map-list-page-down", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map list: line 2", kSetup, kCGameSetupDialog, kModal, Op::ListBoxLine, kMapSelectList, 2},
+    {"map-list-line", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"map list: page up", kSetup, kCGameSetupDialog, kModal, Op::MouseHigh, kMapListBar},
+    {"map-list-page-up", kSetup, kCGameSetupDialog, kModal, Op::Screen, 0},
+    {"single maps tab", kSetup, kCGameSetupDialog, kModal, Op::Click, kMapSelectSingleTab},
+    {"choose the map", kSetup, kCGameSetupDialog, kModal, Op::ChooseMap, 0},
+    {"map selection: OK", kSetup, kCGameSetupDialog, kModal, Op::Click, kMapSelectOk},
+    {"game-setup", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"goods objective", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupGoodsObjective},
+    {"goods-objective-box", kSetup, 0, kBox, Op::Screen, 0},
+    {"goods objective: OK", kSetup, 0, kBox, Op::BoxOk, 0},
+    {"game-setup-goods", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"duel", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupDuel},
+    {"game-setup-duel", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"fixed setup", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupFixed},
+    {"game-setup-fixed", kSetup, kCGameSetupDialog, kIdle, Op::Screen, 0},
+    {"game setup: Cancel", kSetup, kCGameSetupDialog, kIdle, Op::Click, kSetupCancel},
+    {"campaign's end", kMain, kCMainMenu, kIdle, Op::CampaignEnd, kMissionCDCampaign},
+    {"campaign-end", kCampaignEnd, kCCampaignEndDialog, kIdle, Op::Screen, 0},
+    {"campaign's end: close", kCampaignEnd, kCCampaignEndDialog, kIdle, Op::MouseClick, kCampaignEndButton},
+    {"main-menu-after-campaign", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"another campaign's end", kMain, kCMainMenu, kIdle, Op::CampaignEnd, kMissionCDCampaign + 2},
+    {"campaign-end-asian", kCampaignEnd, kCCampaignEndDialog, kIdle, Op::Screen, 0},
+    {"another campaign's end: close", kCampaignEnd, kCCampaignEndDialog, kIdle, Op::Click, kCampaignEndButton},
+    {"open credits", kMain, kCMainMenu, kIdle, Op::Click, kMainCredits},
+    {"credits: the music ends", kCredits, kCCreditsDialog, kIdle, Op::MusicEnds, 0},
+    {"credits: close", kCredits, kCCreditsDialog, kIdle, Op::Click, kCreditsButton},
+    {"main-menu-last", kMain, kCMainMenu, kIdle, Op::Screen, 0},
+    {"quit", kMain, kCMainMenu, kIdle, Op::Click, kMainQuit},
+};
+
 const std::vector<Step> kGameEndScript = {
     {"game-stats", kGameEndedStates, kCGameStatsDialog, kIdle, Op::Screen, 0},
     {"statistics: close", kGameEndedStates, kCGameStatsDialog, kIdle, Op::Click, kStatsButton},
@@ -512,6 +581,7 @@ const std::vector<Step>* ScriptNamed(const std::string& name) {
     if (name == "single-player-end") return &kSinglePlayerEndScript;
     if (name == "input-single-player") return &kInputSinglePlayerScript;
     if (name == "cancels") return &kCancelsScript;
+    if (name == "leftovers") return &kLeftoversScript;
     return nullptr;
 }
 
@@ -591,6 +661,16 @@ void MouseClickControl(std::uintptr_t control, bool right) {
     S3RE_LOG("menu-script: %s click at %d,%d (rect %d,%d,%d,%d)", right ? "right" : "left", x, y, r.left, r.top,
              r.right, r.bottom);
     InjectClick(x, y, right);
+}
+
+// A left click a quarter of the control's height from its top or bottom.
+void MouseClickPart(std::uintptr_t control, bool low) {
+    const PixelRect r = ControlRect(control);
+    const int x = (r.left + r.right) / 2;
+    const int quarter = (r.bottom - r.top) / 4;
+    const int y = low ? r.bottom - quarter : r.top + quarter;
+    S3RE_LOG("menu-script: left click at %d,%d (rect %d,%d,%d,%d)", x, y, r.left, r.top, r.right, r.bottom);
+    InjectClick(x, y, false);
 }
 
 void ClickListBoxLine(std::uintptr_t listBox, std::uint32_t line) {
@@ -686,6 +766,24 @@ void ChooseMission(game::menus::CDrawThread* thread) {
              thread->menuState);
 }
 
+// The screen after the last mission of a campaign (0..8, eight missions
+// each), as OnGameEnded shows it: the mission index already at the next one.
+void ShowCampaignEnd(game::menus::CDrawThread* thread, std::uint32_t campaign) {
+    constexpr std::int32_t kMissionsPerCampaign = 8;
+    thread->unk144 = static_cast<std::int32_t>(campaign + 1) * kMissionsPerCampaign;
+    thread->SetActualScreen(kStateCampaignEnd, nullptr);
+    S3RE_LOG("menu-script: the end of campaign %u (menu state %u)", campaign, thread->menuState);
+}
+
+// The CD player's MM_MCINOTIFY (a track ended) to the game window.
+void EndMusic() {
+    constexpr unsigned kMciNotifyMessage = 0x3b9;
+    constexpr std::uintptr_t kNotifySuccessful = 1;
+    constexpr std::intptr_t kDevice = 1;
+    S3RE_LOG("menu-script: MM_MCINOTIFY %s",
+             InjectMessage(kMciNotifyMessage, kNotifySuccessful, kDevice) ? "delivered" : "not delivered");
+}
+
 void Act(game::menus::CDrawThread* thread, const Step& step) {
     // The dialog the step is for: the map selection run over the current screen, or that.
     void* const screen = step.wait == Wait::Modal ? static_cast<void*>(ModalMapSelect(thread))
@@ -715,6 +813,16 @@ void Act(game::menus::CDrawThread* thread, const Step& step) {
         break;
     case Op::ChooseMission:
         ChooseMission(thread);
+        break;
+    case Op::CampaignEnd:
+        ShowCampaignEnd(thread, step.arg);
+        break;
+    case Op::MusicEnds:
+        EndMusic();
+        break;
+    case Op::MouseLow:
+    case Op::MouseHigh:
+        MouseClickPart(control, step.op == Op::MouseLow);
         break;
     case Op::MouseClick:
     case Op::MouseRight:

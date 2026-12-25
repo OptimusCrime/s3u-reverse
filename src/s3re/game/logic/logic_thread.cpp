@@ -29,6 +29,7 @@
 #include "tooling/save_at.h"
 #include "tooling/spell_test.h"
 #include "tooling/trade_test.h"
+#include "tooling/workshop_test.h"
 #include "tooling/tutorial_walk.h"
 #include "tooling/replay/command_log.h"
 #include "tooling/trace/determinism.h"
@@ -150,6 +151,7 @@ void __fastcall Hooked_CLogicThread_Step(CLogicThread* self, void* edx) {
     tooling::SpellTestIfDue(self);
     tooling::TutorialWalkIfDue(self);
     tooling::TradeTestIfDue(self);
+    tooling::WorkshopTestIfDue(self);
     tooling::FocusLossIfDue();
     tooling::SaveIfDue(self);
     trace::OnLogicStep(self);

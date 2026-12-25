@@ -89,6 +89,14 @@ SCRIPTS = {
     "cancels": (["--menu-script", "cancels"], False,
                 ["main-menu", "map-select", "main-menu-after-map-cancel", "map-select-chosen", "game-setup",
                  "main-menu-after-setup-cancel", "game-launch", "after-launch-cancel"]),
+    # what the other scripts leave out: the map list's scroll bar with the mouse, the game setup's
+    # type buttons (the goods objective's question), the screen after a campaign's last mission,
+    # the credits at the end of their music; no game runs.
+    "leftovers": (["--menu-script", "leftovers"], False,
+                  ["main-menu", "map-list", "map-list-down", "map-list-up", "map-list-page-down",
+                   "map-list-line", "map-list-page-up", "game-setup", "goods-objective-box",
+                   "game-setup-goods", "game-setup-duel", "game-setup-fixed", "campaign-end",
+                   "main-menu-after-campaign", "campaign-end-asian", "main-menu-last"]),
     # single-player with real input (window messages, src/s3re/tooling/input_inject.cpp): mouse
     # clicks on the buttons, keys and characters in the edits, list box / list view / up-down /
     # dropdown clicks; then the game with tools/input_scripts/single_player.txt (clicks,
@@ -126,7 +134,7 @@ def command(launcher, name, mode, args, screen_dir):
     cmd += extra
     if name == "load-save":
         cmd += ["--menu-save", args.save]
-    if name.startswith("single-player") or name == "input-single-player":
+    if name.startswith("single-player") or name in ("input-single-player", "leftovers"):
         cmd += ["--menu-map", args.map]
     if screen_dir:
         cmd += ["--screen-dump", screen_dir]

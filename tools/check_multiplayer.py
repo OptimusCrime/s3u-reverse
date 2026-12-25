@@ -200,6 +200,10 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         host += ["--lan-cells"]
     if args.warp:
         host += ["--lan-warp"]
+    if args.kick:
+        host += ["--lan-kick"]
+    if args.clan:
+        host += ["--lan-clan", "--lan-open-slot"]
     if args.host_input_script:
         host += ["--input-script", os.path.abspath(args.host_input_script)]
     if args.players > 2:
@@ -313,6 +317,27 @@ def compare(label, a, b, args):
     return True
 
 
+def kick_lines(log):
+    """What the host's log says about the kick (--kick), the times left out."""
+    with open(log, encoding="utf-8", errors="replace") as f:
+        lines = [line.split("] ", 1)[-1].rstrip() for line in f]
+    return [line for line in lines if line.startswith("lan: host: kick") or " the kick: " in line]
+
+
+def compare_kicks(results):
+    """No game starts with --kick: the slots before and after must be the same in every pair."""
+    found = {mode: kick_lines(result["host"][0]) for mode, result in results.items()}
+    ok = True
+    for mode, lines in found.items():
+        print(f"check_multiplayer: {mode}: the kick:")
+        for line in lines:
+            print(f"  {line}")
+        ok &= any("clicking Cancel" in line for line in lines)
+    ok &= len({tuple(lines) for lines in found.values()}) == 1
+    print(f"check_multiplayer: the kick: {'PASS' if ok else 'FAIL'}")
+    return ok
+
+
 def record_calls(logs, args):
     """Our pair's call counts (host and guest merged) into re/whole_game_calls.csv."""
     calls = {}
@@ -380,6 +405,13 @@ def main():
     parser.add_argument("--warp", action="store_true",
                         help="with --lobby: the host clicks the waiting room's warp button once "
                              "(launcher --lan-warp; CLobbyManager::StartGame)")
+    parser.add_argument("--clan", action="store_true",
+                        help="with --kick: the host's setup gives out teams by clan (launcher --lan-clan, "
+                             "--lan-open-slot)")
+    parser.add_argument("--kick", action="store_true",
+                        help="the host kicks the first guest and closes the waiting room with Cancel (launcher "
+                             "--lan-kick); no game starts, the host's slots before and after are compared; use a "
+                             "short --seconds, which ends both instances")
     parser.add_argument("--coverage-log", metavar="SOURCE",
                         help="when the check passes, copy our instances' s3re.log files to "
                              "build/coverage-logs/SOURCE-<role>.log")
@@ -432,10 +464,12 @@ def main():
             results[mode] = run_pair(mode, host_dirs[mode], guest_dirs[mode], out_dir, args)
 
     ok = True
-    for mode in modes:
+    if args.kick:
+        ok = compare_kicks(results)
+    for mode in modes if not args.kick else []:
         for role in guest_roles(args):
             ok &= compare(f"{mode}: host vs {role}", results[mode]["host"][1], results[mode][role][1], args)
-    if args.against_original:
+    if args.against_original and not args.kick:
         same = compare("ours vs original (host)", results["ours"]["host"][1], results["original"]["host"][1], args)
         if args.computers and not args.fixed_delay:
             # Commands (the computer players') are announced over the network with an execute step

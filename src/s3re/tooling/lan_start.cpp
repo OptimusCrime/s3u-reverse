@@ -191,6 +191,10 @@ struct LanState {
     bool cellsDone = false;
     bool warp = false;        // --lan-warp (host): the waiting room's warp button once
     bool warpDone = false;
+    bool clan = false;        // --lan-clan (host): the setup's clan button before OK
+    bool kick = false;        // --lan-kick (host): kick the guest, then Cancel
+    int kickStage = 0;
+    bool inKick = false;      // the kick's question is open (confirmed)
     bool inCells = false;     // ClickCells is running (its reports are confirmed)
     int cellBoxFrames = 0;
     int frames = 0;
@@ -529,6 +533,44 @@ bool GuestTeamSwitch(LanState& s, game::CGameLaunchDialog* dialog) {
     return true;
 }
 
+// --lan-kick (host, S3RE_LAN_KICK=1; no game starts): once a guest is in the
+// waiting room and synchronized, the host uses the remove-player cell of its
+// row (OnRemovePlayerCell 0x48c8b0: CNetSession::KillPlayer 0x471810 ->
+// SendKillPlayer 0x471800), logs the slots a few rounds later and closes the
+// waiting room with Cancel (OnCancel 0x48c550 ->
+// CMenuSharedData::RequestLeaveSession 0x4672e0: back to the connection
+// dialog). True until then.
+bool HostKick(LanState& s, game::CGameLaunchDialog* dialog) {
+    constexpr int kRoundsAfter = 4;
+    if (s.kickStage == 0) {
+        const std::vector<LanPlayerState> players = PlayerStates();
+        const int own = LocalPlayerRow(dialog);
+        for (std::uint32_t row = 0; row < kLaunchRows; ++row) {
+            const std::int32_t player = dialog->PlayerIdForRow(row);
+            if (player == kNoPlayer || static_cast<int>(row) == own || players[player].filled == 0 ||
+                players[player].value58 != 0) {
+                continue;
+            }
+            LogSlotTypes(dialog, "before the kick");
+            S3RE_LOG("lan: host: kick: remove player on row %u", row);
+            s.inKick = true;
+            dialog->OnRemovePlayerCell(0, row, 0);
+            s.inKick = false;
+            s.kickStage = 1;
+            break;
+        }
+        return true;
+    }
+    if (s.kickStage++ < kRoundsAfter) {
+        return true;
+    }
+    LogSlotTypes(dialog, "after the kick");
+    S3RE_LOG("lan: host: kick: clicking Cancel");
+    s.step = Step::Done;
+    Click(&dialog->cancel_button);
+    return true;
+}
+
 // Steps 4 and 5 in the waiting room.
 void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
     const char* role = s.role == Role::Host ? "host" : "join";
@@ -541,6 +583,10 @@ void DriveWaitingRoom(LanState& s, game::CGameLaunchDialog* dialog) {
         S3RE_LOG("lan: host: clicking the warp button");
         Click(&dialog->warp_button);
         S3RE_LOG("lan: host: the warp click returned");
+        return;
+    }
+    if (s.kick && s.role == Role::Host) {
+        HostKick(s, dialog);
         return;
     }
     if (s.cells && !s.cellsDone && s.role == Role::Host) {
@@ -820,6 +866,8 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         s.openSlot = EnvironmentText("S3RE_LAN_OPEN_SLOT") == "1";
         s.setupTeams = EnvironmentText("S3RE_LAN_SETUP_TEAMS") == "1";
         s.warp = EnvironmentText("S3RE_LAN_WARP") == "1";
+        s.kick = EnvironmentText("S3RE_LAN_KICK") == "1";
+        s.clan = EnvironmentText("S3RE_LAN_CLAN") == "1";
     }
     if (s.role == Role::Off) {
         return;
@@ -840,6 +888,16 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         return;
     }
     const bool messageBox = thread->unk134 != 0 && thread->message_box != 0;
+    if (messageBox && s.inKick) {
+        // "Really kick this player?": yes.
+        const game::CMessageBox* const box = thread->message_box;
+        if (box->ok_button != nullptr && ++s.cellBoxFrames >= kSettleFrames) {
+            s.cellBoxFrames = 0;
+            S3RE_LOG("lan: host: kick: message box \"%s\"; clicking its first button", MessageBoxText(box).c_str());
+            Click(box->ok_button);
+        }
+        return;
+    }
     if (messageBox && s.inCells) {
         // A report of a cell (a lobby ladder game refuses to close or fill
         // slots: text 0x90138, one OK button): confirmed, as a person
@@ -922,6 +980,12 @@ void DriveLanGame(game::menus::CDrawThread* thread) {
         }
         if (s.humansWanted > 2) {
             AddHumanPlayers(s, setup);
+        }
+        if (s.clan) {
+            // The players get their teams by clan (FindTeamForClan 0x433a90): without
+            // the lobby every clan is 0, so the guest needs an open slot in team 0.
+            S3RE_LOG("lan: host: game setup dialog: the clan button");
+            Click(&setup->clan_button);
         }
         S3RE_LOG("lan: host: game setup dialog: clicking OK (its default map)");
         s.step = Step::Waiting;

@@ -1,0 +1,12 @@
+# The spell page of the side panel (menu 5, page 1: CDrawer::DrawSoldiers with its eight mana
+# bars, Render::DrawValueBar) for one selected priest. With --spell-test 100, whose priests the
+# local player gets at tick 100. Ticks are absolute; tries more than once, as a priest near other
+# settlers has no click point of its own.
+104 view-settler 36
+106 click-settler
+108 move map:0,60
+118 screen priest
+122 view-settler 36
+124 click-settler
+126 move map:0,60
+136 screen priest-again
