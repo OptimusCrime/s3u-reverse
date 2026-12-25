@@ -17,6 +17,7 @@ import (
 	"s3re/lobbyserver/lobby"
 	"s3re/lobbyserver/messages"
 	"s3re/lobbyserver/protocol"
+	"s3re/lobbyserver/relay"
 )
 
 const tickInterval = 50 * time.Millisecond
@@ -34,6 +35,7 @@ type Service struct {
 	wg      sync.WaitGroup // the roles
 	saver   sync.WaitGroup
 	stopRun chan struct{}
+	relay   *relay.Relay
 	http    *http.Server
 }
 
@@ -92,6 +94,16 @@ func Start(cfg Config, log *slog.Logger) (s *Service, err error) {
 		if err := s.startLobby(); err != nil {
 			return nil, err
 		}
+	}
+	if cfg.Relay != "" {
+		l := cfg.Limits
+		s.relay, err = relay.Start(cfg.Relay, relay.Config{Key: cfg.RelayKey, MaxConnections: l.RelayConnections,
+			MaxPerIP: l.RelayPerIP, MaxSessions: l.RelaySessions, BytesPerSecond: l.RelayBytesPerSecond}, log)
+		if err != nil {
+			return nil, fmt.Errorf("relay: %w", err)
+		}
+		s.closers = append(s.closers, s.relay.Close)
+		s.RelayAddr = s.relay.Addr()
 	}
 	if cfg.Status != "" {
 		if err := s.startStatus(); err != nil {
@@ -275,6 +287,11 @@ func (s *Service) startStatus() error {
 			if m := r.stats.Load(); m != nil {
 				out[r.name] = *m
 			}
+		}
+		if s.relay != nil {
+			c := s.relay.Counts()
+			out["relay"] = map[string]any{"connections": c.Connections, "computers": c.Computers, "sessions": c.Sessions,
+				"pipes": c.Pipes, "refused": c.Refused, "bytes": c.Bytes, "opened": c.Opened}
 		}
 		w.Header().Set("Content-Type", "application/json")
 		e := json.NewEncoder(w)

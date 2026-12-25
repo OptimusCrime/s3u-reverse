@@ -88,7 +88,7 @@ func DefaultConfig() Config {
 		Accounts: "accounts.json", Bans: "bans.txt", MinPassword: 6, LogLevel: "info", StopSeconds: 5,
 		Limits: Limits{Players: 500, PlayersPerChannel: 60, Accounts: 50000, ChatGroups: 100, Games: 200,
 			ConnectionsPerIP: 16, PacketsPerSecond: 200, FailedLogons: 20, NewAccounts: 5, PasswordChecks: 2,
-			RelaySessions: 200, RelayConnections: 1000, RelayPerIP: 32, RelayBytesPerSecond: 512 << 10},
+			RelaySessions: 200, RelayConnections: 4000, RelayPerIP: 64, RelayBytesPerSecond: 512 << 10},
 	}
 }
 

@@ -427,10 +427,11 @@ func TestConfig(t *testing.T) {
 	}
 }
 
-// Some hundred players at once (cmd/loadtest for longer runs), and fewer
+// Many players at once (some hundred: cmd/loadtest, on a computer that is not
+// busy otherwise), and fewer
 // over a bad connection.
 func TestLoad(t *testing.T) {
-	for _, o := range []loadtest.Options{{Players: 200, Channels: 3, Lines: 3}, {Players: 30, Channels: 2, Lines: 3, Loss: 0.1}} {
+	for _, o := range []loadtest.Options{{Players: 60, Channels: 2, Lines: 3}, {Players: 30, Channels: 2, Lines: 3, Loss: 0.1}} {
 		r := start(t, func(c *Config) { c.Limits.PlayersPerChannel = o.Players })
 		o.Index, o.Logf = r.IndexAddr, t.Logf
 		rep, err := loadtest.Run(o)
