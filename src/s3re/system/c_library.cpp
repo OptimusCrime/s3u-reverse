@@ -6,6 +6,7 @@
 #include <windows.h>
 
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 
 namespace s3re {
@@ -31,6 +32,22 @@ bool FindNextFileLike(void* search, FoundFile* found) {
     return FindNextFileA(search, reinterpret_cast<WIN32_FIND_DATAA*>(found)) != 0;
 }
 bool EndFileSearch(void* search) { return FindClose(search) != 0; }
+
+std::vector<std::uint8_t> ReadWholeFile(const std::string& path) {
+    std::vector<std::uint8_t> bytes;
+    const HANDLE file = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
+    if (file == INVALID_HANDLE_VALUE) {
+        return bytes;
+    }
+    bytes.resize(GetFileSize(file, nullptr));
+    DWORD read = 0;
+    if (ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr) == 0) {
+        read = 0;
+    }
+    bytes.resize(read);
+    CloseHandle(file);
+    return bytes;
+}
 
 bool WallClockTime(const FileTime& time, CalendarTime* calendar) {
     const FILETIME universal{time.low, time.high};
@@ -70,6 +87,23 @@ std::uint32_t RunThreadBody(ThreadBody body, void* argument, [[maybe_unused]] vo
     }
     return 0;
 #endif
+}
+
+char* ProgramCommandLine() { return GetCommandLineA(); }
+int FirstWindowShow() {
+#ifndef S3RE_PORTABLE
+    STARTUPINFOA startup{};
+    GetStartupInfoA(&startup);
+    if ((startup.dwFlags & STARTF_USESHOWWINDOW) != 0) {
+        return startup.wShowWindow;
+    }
+#endif
+    return SW_SHOWDEFAULT;
+}
+void EndProgram(std::uint32_t code) { ExitProcess(code); }
+void KillProgram(std::uint32_t code) {
+    TerminateProcess(GetCurrentProcess(), code);
+    std::abort();  // (not reached)
 }
 
 bool ProgramPath(char* path, std::uint32_t bytes) { return GetModuleFileNameA(nullptr, path, bytes) != 0; }

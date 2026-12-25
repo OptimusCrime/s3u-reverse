@@ -10,12 +10,14 @@
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 
+#include "game/globals.h"
 #include "host/display_screen.h"
 #include "host/films/avi_file.h"
 #include "host/films/film_picture.h"
 #include "host/films/indeo5.h"
 #include "host/sound_mixer.h"
 #include "log.h"
+#include "system/c_library.h"
 
 #include <algorithm>
 #include <atomic>
@@ -33,31 +35,15 @@
 namespace s3re::films {
 namespace {
 
-constexpr UINT kMciNotify = 0x3b9;  // MM_MCINOTIFY
-constexpr WPARAM kSuccessful = 1;   // MCI_NOTIFY_SUCCESSFUL
-constexpr WPARAM kAborted = 4;      // MCI_NOTIFY_ABORTED
-constexpr LPARAM kDevice = 1;
-constexpr DWORD kUnknownDevice = 263;     // MCIERR_INVALID_DEVICE_NAME
-constexpr DWORD kUnknownCommand = 261;    // MCIERR_UNRECOGNIZED_COMMAND
-constexpr DWORD kFileNotFound = 275;      // MCIERR_FILE_NOT_FOUND
-constexpr DWORD kFileNotUsable = 296;     // MCIERR_INVALID_FILE
-constexpr DWORD kNoSuchValue = 274;       // MCIERR_UNSUPPORTED_FUNCTION
-
-std::vector<std::uint8_t> ReadWhole(const std::string& path) {
-    std::vector<std::uint8_t> bytes;
-    const HANDLE file = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ, nullptr, OPEN_EXISTING, 0, nullptr);
-    if (file == INVALID_HANDLE_VALUE) {
-        return bytes;
-    }
-    bytes.resize(GetFileSize(file, nullptr));
-    DWORD read = 0;
-    if (ReadFile(file, bytes.data(), static_cast<DWORD>(bytes.size()), &read, nullptr) == 0) {
-        read = 0;
-    }
-    bytes.resize(read);
-    CloseHandle(file);
-    return bytes;
-}
+constexpr std::uint32_t kMciNotify = 0x3b9;  // MM_MCINOTIFY
+constexpr std::uint32_t kSuccessful = 1;   // MCI_NOTIFY_SUCCESSFUL
+constexpr std::uint32_t kAborted = 4;      // MCI_NOTIFY_ABORTED
+constexpr std::int32_t kDevice = 1;
+constexpr std::uint32_t kUnknownDevice = 263;     // MCIERR_INVALID_DEVICE_NAME
+constexpr std::uint32_t kUnknownCommand = 261;    // MCIERR_UNRECOGNIZED_COMMAND
+constexpr std::uint32_t kFileNotFound = 275;      // MCIERR_FILE_NOT_FOUND
+constexpr std::uint32_t kFileNotUsable = 296;     // MCIERR_INVALID_FILE
+constexpr std::uint32_t kNoSuchValue = 274;       // MCIERR_UNSUPPORTED_FUNCTION
 
 // Sound at the output's rate, between the file's samples in a straight line.
 class SoundPlayer {
@@ -103,13 +89,13 @@ public:
     Media(const Media&) = delete;
     Media& operator=(const Media&) = delete;
 
-    void Play(HWND notify) {
+    void Play(void* notify) {
         Stop();
         stop_ = false;
         thread_ = std::thread([this, notify] {
             const bool ended = Run();
             if (notify != nullptr) {
-                PostMessageA(notify, kMciNotify, ended ? kSuccessful : kAborted, kDevice);
+                game::g_importPostMessageA.get()(notify, kMciNotify, ended ? kSuccessful : kAborted, kDevice);
             }
         });
     }
@@ -188,7 +174,7 @@ auto& OpenMedia() {
 }
 
 // "open AVIVideo!<file> alias <name>" or "open <file> alias <name>"; a file name may have blanks.
-DWORD Open(std::string_view rest) {
+std::uint32_t Open(std::string_view rest) {
     constexpr std::string_view kFilm = "AVIVideo!";
     constexpr std::string_view kAlias = " alias ";
     const std::size_t alias = rest.rfind(kAlias);
@@ -198,7 +184,7 @@ DWORD Open(std::string_view rest) {
     const std::string name(rest.substr(alias + kAlias.size()));
     const bool isFilm = rest.starts_with(kFilm);
     const std::string path(rest.substr(0, alias).substr(isFilm ? kFilm.size() : 0));
-    std::vector<std::uint8_t> file = ReadWhole(path);
+    std::vector<std::uint8_t> file = ReadWholeFile(path);
     if (file.empty()) {
         S3RE_LOG("film: no file %s", path.c_str());
         return kFileNotFound;
@@ -233,7 +219,7 @@ std::string_view NextWord(std::string_view& rest) {
 
 }  // namespace
 
-DWORD __stdcall SendStringA(const char* command, char* answer, UINT size, HWND window) {
+std::uint32_t __stdcall SendStringA(const char* command, char* answer, std::uint32_t size, void* window) {
     if (answer != nullptr && size != 0) {
         answer[0] = '\0';
     }
@@ -261,18 +247,18 @@ DWORD __stdcall SendStringA(const char* command, char* answer, UINT size, HWND w
     return 0;
 }
 
-BOOL __stdcall GetErrorStringA(DWORD error, char* text, UINT size) {
+int __stdcall GetErrorStringA(std::uint32_t error, char* text, std::uint32_t size) {
     const char* const said = error == kFileNotFound    ? "The film or sound file was not found."
                              : error == kFileNotUsable ? "The film or sound file cannot be played."
                                                        : "The film or sound cannot be played.";
     std::snprintf(text, size, "%s", said);
-    return TRUE;
+    return 1;
 }
 
 bool UseOwnFilms() {
-    char wish[8] = "";
-    GetEnvironmentVariableA("S3RE_OWN_FILMS", wish, sizeof(wish));
-    return sizeof(void*) == 8 ? wish[0] != '0' : wish[0] == '1';
+    const char* const given = std::getenv("S3RE_OWN_FILMS");
+    const std::string_view wish = given != nullptr ? given : "";
+    return sizeof(void*) == 8 ? !wish.starts_with('0') : wish.starts_with('1');
 }
 
 }  // namespace s3re::films

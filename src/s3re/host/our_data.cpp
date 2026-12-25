@@ -11,11 +11,11 @@
 
 #include "game/global_access.h"
 #include "log.h"
-
-#include <windows.h>
+#include "system/c_library.h"
 
 #include <algorithm>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <deque>
 #include <string>
@@ -95,7 +95,7 @@ std::uintptr_t VariableAddress(std::uintptr_t address) {
         S3RE_LOG("host: 0x%08x is inside a variable with pointers (0x%08x), which has another layout in 64 bits",
                  static_cast<unsigned>(address), static_cast<unsigned>(place->address));
         s3re::log::Close();
-        TerminateProcess(GetCurrentProcess(), 0xC4);
+        KillProgram(0xC4);
     }
 #endif
     return place != nullptr ? place->storage + (address - place->address) : address;
@@ -190,9 +190,8 @@ bool WidenRow(const Row& row, std::uint8_t* to) {
 std::uintptr_t ImageBase() {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     static const std::uintptr_t base = [] {
-        char text[24] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_HOST_BLOCK", text, sizeof(text));
-        if (length == 0 || length >= sizeof(text)) {
+        const char* const text = std::getenv("S3RE_HOST_BLOCK");
+        if (text == nullptr) {
             return kPreferredBase;
         }
         const unsigned long long value = std::strtoull(text, nullptr, 16);

@@ -22,9 +22,8 @@
 #include "log.h"
 #include "msvc6/host_crt.h"
 #include "msvc6/static_stubs.h"
+#include "system/c_library.h"
 #include "tooling/simulate.h"
-
-#include <windows.h>
 
 #include <algorithm>
 #include <cstdint>
@@ -49,7 +48,7 @@ std::uintptr_t CodeTarget(std::uintptr_t address) {
 namespace {
 
 using InitFn = void(__cdecl*)();
-using WinMainFn = int(__stdcall*)(HINSTANCE, HINSTANCE, LPSTR, int);
+using WinMainFn = int(__stdcall*)(void*, void*, char*, int);
 using s3re::game::g_crtCInitializers;
 using s3re::game::g_crtFpInit;
 using s3re::game::g_crtPreTerminators;
@@ -133,7 +132,7 @@ void __cdecl HostExit(int code) {
     {
         std::lock_guard<std::mutex> lock(g_onexitLock);
         if (g_exiting) {
-            ExitProcess(code);
+            s3re::EndProgram(code);
         }
         g_exiting = true;
     }
@@ -150,7 +149,7 @@ void __cdecl HostExit(int code) {
     }
     InitTerm(g_crtPreTerminators.get(), "pre-terminators");
     InitTerm(g_crtTerminators.get(), "terminators");
-    ExitProcess(code);
+    s3re::EndProgram(code);
 }
 
 }  // namespace s3re::host
@@ -164,7 +163,7 @@ using s3re::msvc6::HostOnexit;
 [[noreturn]] void __cdecl HostQuickExit(int code) {
     S3RE_LOG("host: _exit(%d)", code);
     InitTerm(g_crtTerminators.get(), "terminators");
-    ExitProcess(code);
+    s3re::EndProgram(code);
 }
 
 // The bare `ret` at 0x61e6e2 (no inventory row: it sits right after
@@ -179,11 +178,11 @@ S3RE_HOST_CRT(0x0061f0a8, __exit, HostQuickExit);
 
 // _wincmdln 0x629c3a: the command line after the program name.
 char* CommandLineAfterProgram() {
-    char* p = GetCommandLineA();
+    char* p = s3re::ProgramCommandLine();
     if (*p == '"') {
         ++p;
         while (*p != '\0' && *p != '"') {
-            p = CharNextA(p);  // the original steps over double-byte characters (_ismbblead)
+            ++p;  // (the original steps over double-byte characters; a quotation mark is never half of one)
         }
         if (*p == '"') {
             ++p;
@@ -222,20 +221,14 @@ extern "C" int __cdecl HostRun() {
     InitTerm(g_crtCInitializers.get(), "C initializers");
     RunCppInitializers();
 
-#ifdef S3RE_PORTABLE
-    const int show = SW_SHOWDEFAULT;
-#else
-    STARTUPINFOA startup{};
-    GetStartupInfoA(&startup);
-    const int show = (startup.dwFlags & STARTF_USESHOWWINDOW) != 0 ? startup.wShowWindow : SW_SHOWDEFAULT;
-#endif
+    const int show = s3re::FirstWindowShow();
     char* commandLine = CommandLineAfterProgram();
     if (s3re::tooling::SimulationOnly()) {
         return s3re::tooling::RunSimulation(s3re::game::g_importGetModuleHandleA.get()(nullptr), commandLine);
     }
     S3RE_LOG("host: WinMain('%s', %d)", commandLine, show);
     const int code = reinterpret_cast<WinMainFn>(kWinMain)(
-        reinterpret_cast<HINSTANCE>(s3re::game::g_importGetModuleHandleA.get()(nullptr)), nullptr, commandLine, show);
+        s3re::game::g_importGetModuleHandleA.get()(nullptr), nullptr, commandLine, show);
     s3re::host::HostExit(code);
     return code;
 }
