@@ -117,8 +117,11 @@ def main():
                         help="with clang (still for Windows): what the compiler macOS uses refuses; "
                              "the list goes to build/clang-survey.txt")
     parser.add_argument("--record", action="store_true", help="write the counts into docs/x64_progress.json")
+    parser.add_argument("--no-windows", action="store_true",
+                        help="with clang and src/portable instead of the Windows headers: "
+                             "what a file still takes from Windows; the list goes to build/no-windows-survey.txt")
     args = parser.parse_args()
-    if args.record and args.clang:
+    if args.record and (args.clang or args.no_windows):
         parser.error("--record is for the Microsoft compiler")
     if args.record and args.filters:
         parser.error("--record needs the whole survey, no filter")
@@ -134,12 +137,15 @@ def main():
               if os.path.isfile(os.path.join(p, "cl.exe")))
 
     flags, report = FLAGS, "x64-survey"
-    if args.clang:
+    if args.clang or args.no_windows:
         cl, report = CLANG, "clang-survey"
+        if args.no_windows:
+            report = "no-windows-survey"
+            includes.insert(0, "/I" + os.path.join(ROOT, "src", "portable"))
         flags = [f for f in FLAGS if not f.startswith(("/w", "/W"))] + CLANG_FLAGS
     cache = os.path.join(ROOT, "build", report + "-cache.json")
     results = Results(hashlib.sha1(repr((flags, includes, cl)).encode()).hexdigest(), not args.all, cache)
-    sources = os.path.normcase(SOURCES)
+    sources = os.path.normcase(os.path.join(ROOT, "src"))
 
     def compile_one(name):
         known = results.get(name)
