@@ -1,6 +1,6 @@
 """One real client on our server for real players (tools/lobby_server/cmd/s3lobby): it logs on with its
 password, goes to the first channel and writes a line; a simulated player there (cmd/partner) must
-read it and answer. Opens the game's window once, for about two minutes.
+read it, and answers (that the client shows the answer is not checked). Opens the game's window once, for about two minutes.
 
 Usage: python tools/check_s3lobby.py [--build Release] [--original] [--seconds N]
 """
