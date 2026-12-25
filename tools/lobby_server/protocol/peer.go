@@ -109,6 +109,7 @@ type Peer struct {
 	// Receiving side.
 	lastTaken     uint32               // +0x194: the peer's blocks taken in sequence
 	held          map[uint32][]Message // +0x1a4: blocks received out of order
+	heldBytes     int                  // their size
 	toAck         []uint32             // +0x178: ids to acknowledge, sorted
 	peerConfirmed uint32               // +0x19c: the peer's last MinMissingAck value
 
@@ -117,7 +118,9 @@ type Peer struct {
 	ackDirty       bool
 	sentMinMissing uint32 // the MinMissingAck value of our last ack
 	timeout        time.Duration
-	contact        int // the order of first contact (for diffable logs)
+	opened         time.Time
+	stateSince     time.Time // with Limits: when we saw the connection closing
+	contact        int       // the order of first contact (for diffable logs)
 }
 
 func newPeer(addr netip.AddrPort, now time.Time, contact int) *Peer {
@@ -137,9 +140,12 @@ func (p *Peer) reset(now time.Time) {
 	p.ackedOut = map[uint32]bool{}
 	p.lastTaken = 0
 	p.held = map[uint32][]Message{}
+	p.heldBytes = 0
 	p.toAck = nil
 	p.peerConfirmed = 0
 	p.lastRecv = now
+	p.opened = now
+	p.stateSince = time.Time{}
 	p.lastAckSent = now
 	p.ackDirty = false
 	p.sentMinMissing = 0
