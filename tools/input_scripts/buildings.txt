@@ -1,0 +1,243 @@
+# In-game pictures for tools/check_screens.py --save: every type of building the local
+# player has (the camera on it, its window open) and some construction sites. A type the
+# player does not have leaves the picture as it was.
++10 buildings
++10 view-building 1
++14 click-building
++16 move map:0,60
++24 screen building-1
++26 view-site 1
++30 move map:0,60
++38 screen site-1
++40 view-building 2
++44 click-building
++46 move map:0,60
++54 screen building-2
++56 view-building 3
++60 click-building
++62 move map:0,60
++70 screen building-3
++72 view-building 4
++76 click-building
++78 move map:0,60
++86 screen building-4
++88 view-site 4
++92 move map:0,60
++100 screen site-4
++102 view-building 5
++106 click-building
++108 move map:0,60
++116 screen building-5
++118 view-building 6
++122 click-building
++124 move map:0,60
++132 screen building-6
++134 view-building 7
++138 click-building
++140 move map:0,60
++148 screen building-7
++150 view-building 8
++154 click-building
++156 move map:0,60
++164 screen building-8
++166 view-building 9
++170 click-building
++172 move map:0,60
++180 screen building-9
++182 view-building 10
++186 click-building
++188 move map:0,60
++196 screen building-10
++198 view-building 11
++202 click-building
++204 move map:0,60
++212 screen building-11
++214 view-building 12
++218 click-building
++220 move map:0,60
++228 screen building-12
++230 view-building 13
++234 click-building
++236 move map:0,60
++244 screen building-13
++246 view-building 14
++250 click-building
++252 move map:0,60
++260 screen building-14
++262 view-building 15
++266 click-building
++268 move map:0,60
++276 screen building-15
++278 view-building 16
++282 click-building
++284 move map:0,60
++292 screen building-16
++294 view-site 16
++298 move map:0,60
++306 screen site-16
++308 view-building 17
++312 click-building
++314 move map:0,60
++322 screen building-17
++324 view-building 18
++328 click-building
++330 move map:0,60
++338 screen building-18
++340 view-site 18
++344 move map:0,60
++352 screen site-18
++354 view-building 19
++358 click-building
++360 move map:0,60
++368 screen building-19
++370 view-building 20
++374 click-building
++376 move map:0,60
++384 screen building-20
++386 view-building 21
++390 click-building
++392 move map:0,60
++400 screen building-21
++402 view-building 22
++406 click-building
++408 move map:0,60
++416 screen building-22
++418 view-building 23
++422 click-building
++424 move map:0,60
++432 screen building-23
++434 view-building 24
++438 click-building
++440 move map:0,60
++448 screen building-24
++450 view-building 25
++454 click-building
++456 move map:0,60
++464 screen building-25
++466 view-building 26
++470 click-building
++472 move map:0,60
++480 screen building-26
++482 view-building 27
++486 click-building
++488 move map:0,60
++496 screen building-27
++498 view-building 28
++502 click-building
++504 move map:0,60
++512 screen building-28
++514 view-site 28
++518 move map:0,60
++526 screen site-28
++528 view-building 29
++532 click-building
++534 move map:0,60
++542 screen building-29
++544 view-building 30
++548 click-building
++550 move map:0,60
++558 screen building-30
++560 view-building 31
++564 click-building
++566 move map:0,60
++574 screen building-31
++576 view-building 32
++580 click-building
++582 move map:0,60
++590 screen building-32
++592 view-building 33
++596 click-building
++598 move map:0,60
++606 screen building-33
++608 view-building 34
++612 click-building
++614 move map:0,60
++622 screen building-34
++624 view-building 35
++628 click-building
++630 move map:0,60
++638 screen building-35
++640 view-building 36
++644 click-building
++646 move map:0,60
++654 screen building-36
++656 view-building 37
++660 click-building
++662 move map:0,60
++670 screen building-37
++672 view-building 38
++676 click-building
++678 move map:0,60
++686 screen building-38
++688 view-building 39
++692 click-building
++694 move map:0,60
++702 screen building-39
++704 view-building 40
++708 click-building
++710 move map:0,60
++718 screen building-40
++720 view-building 41
++724 click-building
++726 move map:0,60
++734 screen building-41
++736 view-building 42
++740 click-building
++742 move map:0,60
++750 screen building-42
++752 view-building 43
++756 click-building
++758 move map:0,60
++766 screen building-43
++768 view-building 44
++772 click-building
++774 move map:0,60
++782 screen building-44
++784 view-building 45
++788 click-building
++790 move map:0,60
++798 screen building-45
++800 view-building 46
++804 click-building
++806 move map:0,60
++814 screen building-46
++816 view-building 47
++820 click-building
++822 move map:0,60
++830 screen building-47
++832 view-building 48
++836 click-building
++838 move map:0,60
++846 screen building-48
++848 view-building 49
++852 click-building
++854 move map:0,60
++862 screen building-49
++864 view-building 50
++868 click-building
++870 move map:0,60
++878 screen building-50
++880 view-building 51
++884 click-building
++886 move map:0,60
++894 screen building-51
++896 view-building 52
++900 click-building
++902 move map:0,60
++910 screen building-52
++912 view-building 53
++916 click-building
++918 move map:0,60
++926 screen building-53
++928 view-building 54
++932 click-building
++934 move map:0,60
++942 screen building-54
++944 view-building 55
++948 click-building
++950 move map:0,60
++958 screen building-55
++960 view-building 56
++964 click-building
++966 move map:0,60
++974 screen building-56

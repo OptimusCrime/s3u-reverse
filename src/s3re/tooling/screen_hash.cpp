@@ -160,6 +160,9 @@ void LogGameScreen(const char* label) {
         surface = drawer->draw_surface->surface;
     }
     LogSurface(surface, label);
+    // Where the minimap is (tools/check_screens.py).
+    S3RE_LOG("minimap: %s %d,%d %d", label, static_cast<int>(game::g_minimapLeft), static_cast<int>(game::g_minimapTop),
+             static_cast<int>(game::g_minimapWidth));
 }
 
 }  // namespace s3re::tooling

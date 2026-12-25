@@ -683,11 +683,20 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   --coverage-log lan:host-leaves-540` PASS (our guest = the original's
   over 540 ticks, with the leave and OnNetNewHost on the guest).
 - **Pictures of a running game** (2026-12-24): `python tools/check_screens.py [--host]
-  [--build x64/Release] [--script FILE] [--ticks N]` runs an input script with the
+  [--build x64/Release] [--map M | --save "slot 1.sav"] [--script FILE] [--ticks N]
+  [--runs N]` runs an input script with the
   original and with ours and compares the pictures its `screen LABEL` lines take
   (hash in the log, BMP in `<bin>/screens-<side>/`); `--original-twice` shows what
-  depends on the real time. Scripts: `tools/input_scripts/screens.txt` (default) and
-  `panels.txt` (every page of the side panel, `--ticks 480`). Move the mouse off the panel
+  depends on the real time. The original's pictures are kept in `build/screen_cache`
+  (`--no-cache` makes them again). Scripts: `tools/input_scripts/screens.txt` (default),
+  `panels.txt` (every page of the side panel, `--ticks 480`), `resolutions.txt` (all three
+  resolutions, `--ticks 760`) and `buildings.txt` (the window of every building type and
+  construction sites, `--ticks 1000 --save "slot N.sav" --runs 3`).
+  **Two runs of the original differ too** (2026-12-25, `buildings.txt`: 3 of 61 pictures):
+  water and plants move with the clock and only parts of the picture are redrawn, so it
+  matters which frames were drawn. `--runs N` therefore compares with up to N runs of the
+  original (a pixel must be as in one of them) and repeats ours for the pictures that
+  still differ; a real difference shows in every run. Move the mouse off the panel
   in the tick of a click: when a tooltip appears depends on the real time.
 - **Menu script `cancels`** (`check_menus.py --scripts cancels --seconds
   120`; coverage round 2026-12-14): the single-player dialogs' Cancel

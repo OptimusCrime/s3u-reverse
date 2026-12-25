@@ -1,17 +1,29 @@
 #!/usr/bin/env python3
 """Compares in-game pictures of our program with the original's, pixel by pixel.
 
-    python tools/check_screens.py [--build x64/Release] [--host] [--map MAP] [--seed N]
-        [--ticks N] [--script tools/input_scripts/screens.txt] [--original-twice]
+    python tools/check_screens.py [--build x64/Release] [--host] [--map MAP | --save "slot 1.sav"] [--seed N]
+        [--ticks N] [--script tools/input_scripts/screens.txt] [--runs N] [--original-twice]
 
 One game per side, windowed, with the same map, seed and input script; the script's
 `screen LABEL` lines (src/s3re/tooling/input_script.cpp) log the hash of the drawn picture
 and write it as BMP. --original-twice runs the original against itself: what
-differs there depends on the real time, not on our code. Pictures stay in
-<bin>/screens-<side>/. Exit code 0: every picture identical and no crash.
+differs there depends on the real time, not on our code.
+
+--runs N, for scripts with such pictures: a picture that differs is compared with up to N
+runs of the original, and passes when every pixel is as in one of them; pictures that still
+differ get up to N runs of ours. (Water and plants move with the clock, and only parts of
+the picture are redrawn, so what is seen depends on which frames were drawn. A real
+difference shows in every run.)
+
+Pictures stay in <bin>/screens-<side>/, the original's also in build/screen_cache (one
+folder per script, game, tooling version and run). Exit code 0: every picture passed and
+no crash.
 """
 import argparse
+import hashlib
+import json
 import os
+import re
 import shutil
 import struct
 import subprocess
@@ -24,24 +36,44 @@ import build_dirs  # noqa: E402
 import crash_lines  # noqa: E402
 import game_lock  # noqa: E402
 import screen_lines  # noqa: E402
+import trace_cache  # noqa: E402
 
-# Each tick refreshes one in 64 of the minimap's pixels (CopyDirtyMinimapSlices,
-# frame_drawer.cpp), and the side panel's frame is drawn over the minimap's edge when the
-# panel is redrawn: which edge pixels were refreshed since then depends on how many frames
-# were drawn, so on the real time. At 640x480 the minimap ends before x, y = 140.
-MINIMAP_CORNER = 140
-MINIMAP_EDGE_PIXELS = 8
+# Each tick refreshes one in 64 of the minimap's pixels, the same place in every 8 x 8
+# cell (CopyDirtyMinimapSlices, frame_drawer.cpp), and the side panel's frame is drawn over
+# the minimap's edge when the panel is redrawn. Which of these slices were refreshed since
+# then depends on how many frames were drawn, so on the real time. So pixels of the minimap
+# may differ when they all belong to at most this many slices.
+MINIMAP_SLICES = 3
+MINIMAP = re.compile(r"\] minimap: (\S+) (-?\d+),(-?\d+) (\d+)")
+CACHE = os.path.join(ROOT, "build", "screen_cache")
 
 
-def run(side, launcher, bin_dir, args, original):
+def cache_folder(args, bin_dir, number):
+    """Where the pictures of the original's run `number` (from 1) are kept."""
+    with open(args.script, encoding="utf-8") as f:
+        script = [line.split("#")[0].strip() for line in f if line.split("#")[0].strip()]
+    save = trace_cache.sha256(os.path.join(ROOT, "Settlers3Ultimate", "Save", args.save)) if args.save else ""
+    key = [script, args.map, args.save, save, args.seed, args.ticks, trace_cache.dll_versions(bin_dir)]
+    name = hashlib.sha256(json.dumps(key, default=str).encode()).hexdigest()[:20]
+    return os.path.join(CACHE, name if number == 1 else f"{name}-{number}")
+
+
+def run(side, launcher, bin_dir, args, original, number=1):
     folder = os.path.join(bin_dir, f"screens-{side}")
+    kept = cache_folder(args, bin_dir, number) if original else None
+    if kept and os.path.isdir(kept) and not args.no_cache:
+        with open(os.path.join(kept, "s3re.log"), encoding="utf-8", errors="replace") as f:
+            screens = screen_lines.parse(f.read())
+        print(f"  {side}: {len(screens)} pictures kept from an earlier run")
+        return kept, screens, 0
     shutil.rmtree(folder, ignore_errors=True)
     os.makedirs(folder)
     command = [launcher, "--windowed", "--window-pos", "0,0", "--fast", "--seed", str(args.seed),
                "--input-script", os.path.abspath(args.script), "--screen-dump", folder,
-               "--exit-after-ticks", str(args.ticks), "--timeout", "150"]
+               "--exit-after-ticks", str(args.ticks), "--timeout", "300"]
     command += ["--original"] if original else ["--host"] if args.host else []
-    result = subprocess.run(command + ["--", "-map", args.map], capture_output=True, text=True)
+    command += ["--load-save", args.save] if args.save else ["--", "-map", args.map]
+    result = subprocess.run(command, capture_output=True, text=True)
     with open(os.path.join(bin_dir, "s3re.log"), encoding="utf-8", errors="replace") as f:
         log = f.read()
     shutil.copyfile(os.path.join(bin_dir, "s3re.log"), os.path.join(folder, "s3re.log"))
@@ -50,27 +82,68 @@ def run(side, launcher, bin_dir, args, original):
             print("   ", line)
     if not original:
         crash_lines.stop_on_crash(log)
+    if result.returncode != 0:
+        print("   ", "\n    ".join((result.stdout + result.stderr).strip().splitlines()[-4:]))
     screens = screen_lines.parse(log)
     print(f"  {side}: exit code {result.returncode}, {len(screens)} pictures", flush=True)
+    if kept and result.returncode == 0 and screens:
+        shutil.rmtree(kept, ignore_errors=True)
+        shutil.copytree(folder, kept)
     return folder, screens, result.returncode
 
 
-def difference(a, b):
-    """(pixels that differ, their bounding box) of two BMP files of the same size."""
-    pictures = [open(path, "rb").read() for path in (a, b)]
-    width, height = struct.unpack_from("<ii", pictures[0], 18)
+def read_picture(path):
+    with open(path, "rb") as f:
+        data = f.read()
+    width, height = struct.unpack_from("<ii", data, 18)
+    return width, height, data[54:]
+
+
+def difference(ours, originals, minimap):
+    """(pixels of `ours` that are in none of `originals`, their bounding box, the minimap
+    slices they are in or None when one is outside the minimap); BMP files of one size."""
+    width, height, pixels = read_picture(ours)
+    others = [read_picture(path)[2] for path in originals]
     row = (width * 3 + 3) & ~3
-    count, box = 0, [width, height, -1, -1]
+    count, box, slices = 0, [width, height, -1, -1], set()
     for line in range(height):
-        first, second = (p[54 + line * row:54 + line * row + width * 3] for p in pictures)
-        if first == second:
+        first = pixels[line * row:line * row + width * 3]
+        seconds = [other[line * row:line * row + width * 3] for other in others]
+        if first in seconds:
             continue
+        y = height - 1 - line
         for x in range(width):
-            if first[3 * x:3 * x + 3] != second[3 * x:3 * x + 3]:
-                y = height - 1 - line
-                count += 1
-                box = [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
-    return count, box
+            if any(first[3 * x:3 * x + 3] == second[3 * x:3 * x + 3] for second in seconds):
+                continue
+            count += 1
+            box = [min(box[0], x), min(box[1], y), max(box[2], x), max(box[3], y)]
+            left, top, size = minimap
+            r = y - top
+            c = x - left - (size - 1 - r) // 2  # row r of the rhombus (MinimapIndex)
+            if slices is not None and 0 <= r < size and 0 <= c < size:
+                slices.add((r % 8, c % 8))
+            else:
+                slices = None
+    return count, box, slices
+
+
+def verdict(label, ours, originals):
+    """(passed, text) for one picture of a run of ours against runs of the original."""
+    folder, screens, minimaps = ours
+    value = screens[label]
+    if value != "unavailable" and any(value == other[1].get(label) for other in originals):
+        return True, f"identical ({value.split()[1]})"
+    sizes = {other[1][label].split()[-1] for other in originals}
+    if sizes != {value.split()[-1]}:
+        return False, f"DIFFERENT ({value} / {originals[0][1][label]})"
+    count, box, slices = difference(os.path.join(folder, label + ".bmp"),
+                                    [os.path.join(other[0], label + ".bmp") for other in originals],
+                                    minimaps.get(label, (0, 0, 0)))
+    if count == 0:
+        return True, f"every pixel as in one of {len(originals)} runs of the original"
+    if slices is not None and len(slices) <= MINIMAP_SLICES:
+        return True, f"the same but for {count} pixels in {len(slices)} of the minimap's 64 slices"
+    return False, f"DIFFERENT, {count} pixels in {box}"
 
 
 def main():
@@ -78,32 +151,56 @@ def main():
     parser.add_argument("--build", default="Release")
     parser.add_argument("--host", action="store_true")
     parser.add_argument("--map", default="Map\\MULTI\\384-2-Lakes.map")
+    parser.add_argument("--save", help='a savegame instead of a new game ("slot 1.sav")')
     parser.add_argument("--seed", type=int, default=4321)
     parser.add_argument("--ticks", type=int, default=320)
     parser.add_argument("--script", default=os.path.join(ROOT, "tools", "input_scripts", "screens.txt"))
     parser.add_argument("--original-twice", action="store_true")
+    parser.add_argument("--runs", type=int, default=1, help="runs of each side to compare, at most (default 1)")
+    parser.add_argument("--no-cache", action="store_true", help="run the original even when its pictures are kept")
     args = parser.parse_args()
     ours, original = build_dirs.launchers(args.build)
+    originals, open_labels, ok, notes = [], None, True, {}
+
+    def add(side, launcher, original, number):
+        """One run: (folder, {label: hash}, {label: the minimap's place}), or None."""
+        folder, screens, code = run(side, *launcher, args, original, number)
+        if code != 0 or not screens:
+            return None
+        with open(os.path.join(folder, "s3re.log"), encoding="utf-8", errors="replace") as f:
+            minimaps = {m[1]: tuple(map(int, m.groups()[1:])) for m in MINIMAP.finditer(f.read())}
+        return folder, dict(screens), minimaps
+
     with game_lock.held("check_screens"):
-        a = run("original", *original, args, True)
-        b = run("original2", *original, args, True) if args.original_twice else run("ours", *ours, args, False)
-    ok = bool(a[1]) and a[2] == b[2] == 0 and [label for label, _ in a[1]] == [label for label, _ in b[1]]
-    if not ok:
-        print("  a run failed, or the two made different pictures")
-    for (label, value), (_, other) in zip(a[1], b[1]):
-        if value == other and value != "unavailable":
-            print(f"  {label}: identical ({value.split()[1]})")
-            continue
-        if value.split()[-1] != other.split()[-1]:
-            ok = False
-            print(f"  {label}: DIFFERENT ({value} / {other})")
-            continue
-        count, box = difference(*(os.path.join(folder, label + ".bmp") for folder in (a[0], b[0])))
-        if count <= MINIMAP_EDGE_PIXELS and box[2] < MINIMAP_CORNER and box[3] < MINIMAP_CORNER:
-            print(f"  {label}: the same but for {count} pixels of the minimap's edge {box}")
-            continue
-        ok = False
-        print(f"  {label}: DIFFERENT, {count} pixels in {box}")
+        originals.append(add("original", original, True, 1))
+        for number in range(1, args.runs + 1):
+            mine = add("original2", original, True, 2) if args.original_twice else add("ours", ours, False, 1)
+            if mine is None or originals[0] is None or list(mine[1]) != list(originals[0][1]):
+                print("  a run failed, or the two made different pictures")
+                ok = False
+                break
+            open_labels = list(mine[1]) if open_labels is None else open_labels
+            while True:
+                results = {label: verdict(label, mine, originals) for label in open_labels}
+                notes.update({label: text for label, (_, text) in results.items()})
+                failed = [label for label, (passed, _) in results.items() if not passed]
+                if not failed or len(originals) >= args.runs:
+                    break
+                print(f"  {len(failed)} pictures differ: the original once more")
+                more = add(f"original{len(originals) + 1}", original, True, len(originals) + 1)
+                if more is None or list(more[1]) != list(originals[0][1]):
+                    print("  a run of the original failed")
+                    ok = False
+                    break
+                originals.append(more)
+            open_labels = failed
+            if not failed or not ok:
+                break
+            if number < args.runs:
+                print(f"  {len(failed)} pictures differ: ours once more")
+    for label, text in notes.items():
+        print(f"  {label}: {text}")
+    ok = ok and open_labels == []
     print("SCREEN CHECK " + ("PASS" if ok else "FAILED"))
     return 0 if ok else 1
 

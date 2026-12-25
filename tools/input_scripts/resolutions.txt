@@ -1,0 +1,126 @@
+# In-game pictures for tools/check_screens.py: the three resolutions (F1..F3) with some
+# menus, a selection and scrolling. Ends in the resolution it began with (640x480), which
+# the game stores in its settings.
++10 key f1
++30 key home
++32 move map:0,60
++44 screen 640-home
++46 key x
++46 move map:0,60
++56 screen 640-menu-x
++58 key y
++58 move map:0,60
++68 screen 640-menu-y
++70 key c
++70 move map:0,60
++80 screen 640-menu-c
++82 key v
++82 move map:0,60
++92 screen 640-menu-v
++94 click panel:6,12
++94 move map:0,60
++104 screen 640-tab1
++106 click panel:18,12
++106 move map:0,60
++116 screen 640-tab2
++118 click panel:30,12
++118 move map:0,60
++128 screen 640-tab3
++130 drag map:-100,-60 map:100,60
++130 move map:0,60
++140 screen 640-selection
++142 key left left left
++142 move map:0,60
++152 screen 640-left
++154 key up up up
++154 move map:0,60
++164 screen 640-up
++166 key right right right
++166 move map:0,60
++176 screen 640-right
++178 key down down down
++178 move map:0,60
++188 screen 640-down
++190 key f2
++210 key home
++212 move map:0,60
++224 screen 800-home
++226 key x
++226 move map:0,60
++236 screen 800-menu-x
++238 key y
++238 move map:0,60
++248 screen 800-menu-y
++250 key c
++250 move map:0,60
++260 screen 800-menu-c
++262 key v
++262 move map:0,60
++272 screen 800-menu-v
++274 click panel:6,12
++274 move map:0,60
++284 screen 800-tab1
++286 click panel:18,12
++286 move map:0,60
++296 screen 800-tab2
++298 click panel:30,12
++298 move map:0,60
++308 screen 800-tab3
++310 drag map:-100,-60 map:100,60
++310 move map:0,60
++320 screen 800-selection
++322 key left left left
++322 move map:0,60
++332 screen 800-left
++334 key up up up
++334 move map:0,60
++344 screen 800-up
++346 key right right right
++346 move map:0,60
++356 screen 800-right
++358 key down down down
++358 move map:0,60
++368 screen 800-down
++370 key f3
++390 key home
++392 move map:0,60
++404 screen 1024-home
++406 key x
++406 move map:0,60
++416 screen 1024-menu-x
++418 key y
++418 move map:0,60
++428 screen 1024-menu-y
++430 key c
++430 move map:0,60
++440 screen 1024-menu-c
++442 key v
++442 move map:0,60
++452 screen 1024-menu-v
++454 click panel:6,12
++454 move map:0,60
++464 screen 1024-tab1
++466 click panel:18,12
++466 move map:0,60
++476 screen 1024-tab2
++478 click panel:30,12
++478 move map:0,60
++488 screen 1024-tab3
++490 drag map:-100,-60 map:100,60
++490 move map:0,60
++500 screen 1024-selection
++502 key left left left
++502 move map:0,60
++512 screen 1024-left
++514 key up up up
++514 move map:0,60
++524 screen 1024-up
++526 key right right right
++526 move map:0,60
++536 screen 1024-right
++538 key down down down
++538 move map:0,60
++548 screen 1024-down
++550 key f1
++570 move map:0,60
++580 screen back-640
