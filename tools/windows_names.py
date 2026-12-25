@@ -24,6 +24,7 @@ import sys
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SOURCE = os.path.join(ROOT, "src", "s3re")
 PORTABLE = os.path.join(ROOT, "src", "portable")
+GONE = os.path.join(ROOT, "tools", "windows_names_gone.txt")
 HEADERS = ("windows.h", "windows_not_provided.h", "mmsystem.h", "shellapi.h")
 WINDOWS_INCLUDE = re.compile(
     r"^\s*#\s*include\s*<(windows|windowsx|mmsystem|excpt|eh|intrin|objbase|unknwn|rpc|shellapi|winsock2|ws2tcpip"
@@ -62,7 +63,7 @@ GROUPS = (
 
 
 def declared() -> set[str]:
-    """The names src/portable's headers declare at the top level."""
+    """The names src/portable's headers declare at the top level, or did once."""
     names = {"_SECURITY_ATTRIBUTES", "tagMSG"}
     for header in HEADERS:
         text = re.sub(r"//.*", "", open(os.path.join(PORTABLE, header), encoding="utf-8").read())
@@ -73,6 +74,9 @@ def declared() -> set[str]:
         for handle in re.findall(r"^S3RE_DECLARE_HANDLE\((\w+)\)", text, re.M):
             names |= {handle, handle + "__"}
         names |= set(re.findall(r"^(?:\[\[noreturn\]\] )?(?:inline )?[\w]+\*? (\w+)\(", text, re.M))
+    # and those they had before the portable program answered them by our own names
+    with open(GONE, encoding="utf-8") as f:
+        names |= set(re.findall(r"^\w+$", f.read(), re.M))
     return {n for n in names if not n.startswith(("S3RE", "__"))}
 
 

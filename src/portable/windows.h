@@ -23,7 +23,6 @@
 #endif
 #define WINAPI __stdcall
 #define CALLBACK __stdcall
-#define APIENTRY __stdcall
 
 using BYTE = std::uint8_t;
 using WORD = std::uint16_t;
@@ -33,9 +32,7 @@ using INT = std::int32_t;
 using LONG = std::int32_t;
 using ULONG = std::uint32_t;
 using BOOL = std::int32_t;
-using ATOM = std::uint16_t;
 using HRESULT = std::int32_t;
-using COLORREF = std::uint32_t;
 using LONGLONG = std::int64_t;
 using LONG64 = std::int64_t;
 using ULONGLONG = std::uint64_t;
@@ -47,7 +44,6 @@ using DWORD_PTR = std::uintptr_t;
 using SIZE_T = std::size_t;
 using LPARAM = LONG_PTR;
 using WPARAM = UINT_PTR;
-using LRESULT = LONG_PTR;
 using LPVOID = void*;
 using LPCVOID = const void*;
 using LPSTR = char*;
@@ -72,14 +68,8 @@ S3RE_DECLARE_HANDLE(HWND);
 S3RE_DECLARE_HANDLE(HINSTANCE);
 S3RE_DECLARE_HANDLE(HKEY);
 S3RE_DECLARE_HANDLE(HDC);
-S3RE_DECLARE_HANDLE(HICON);
-S3RE_DECLARE_HANDLE(HBRUSH);
-S3RE_DECLARE_HANDLE(HMENU);
-S3RE_DECLARE_HANDLE(HFONT);
 S3RE_DECLARE_HANDLE(HBITMAP);
-S3RE_DECLARE_HANDLE(HRGN);
 #undef S3RE_DECLARE_HANDLE
-using HCURSOR = HICON;
 using HMODULE = HINSTANCE;
 using HGDIOBJ = void*;
 
@@ -90,18 +80,6 @@ struct tagRECT {
     LONG bottom;
 };
 using RECT = tagRECT;  // (our code uses the tags of the real header in declarations)
-using LPRECT = RECT*;
-using LPCRECT = const RECT*;
-
-struct POINT {
-    LONG x;
-    LONG y;
-};
-
-struct SIZE {
-    LONG cx;
-    LONG cy;
-};
 
 struct _GUID {
     std::uint32_t Data1;
@@ -128,29 +106,6 @@ struct SYSTEMTIME {
     WORD wMinute;
     WORD wSecond;
     WORD wMilliseconds;
-};
-
-struct MSG {
-    HWND hwnd;
-    UINT message;
-    WPARAM wParam;
-    LPARAM lParam;
-    DWORD time;
-    POINT pt;
-};
-
-using WNDPROC = LRESULT(CALLBACK*)(HWND window, UINT message, WPARAM wParam, LPARAM lParam);
-struct WNDCLASSA {
-    UINT style;
-    WNDPROC lpfnWndProc;
-    int cbClsExtra;
-    int cbWndExtra;
-    HINSTANCE hInstance;
-    HICON hIcon;
-    HCURSOR hCursor;
-    HBRUSH hbrBackground;
-    LPCSTR lpszMenuName;
-    LPCSTR lpszClassName;
 };
 
 // The C++ base of Microsoft's interfaces.
@@ -361,88 +316,11 @@ constexpr DWORD REG_CREATED_NEW_KEY = 1;
 constexpr DWORD REG_OPENED_EXISTING_KEY = 2;
 
 // Windows, messages and message boxes.
-constexpr UINT WM_CREATE = 0x0001;
-constexpr UINT WM_DESTROY = 0x0002;
-constexpr UINT WM_CLOSE = 0x0010;
-constexpr UINT WM_KEYDOWN = 0x0100;
-constexpr UINT WM_KEYUP = 0x0101;
-constexpr UINT WM_CHAR = 0x0102;
-constexpr UINT WM_MOUSEMOVE = 0x0200;
-constexpr UINT WM_LBUTTONDOWN = 0x0201;
-constexpr UINT WM_LBUTTONUP = 0x0202;
-constexpr UINT WM_LBUTTONDBLCLK = 0x0203;
-constexpr UINT WM_RBUTTONDOWN = 0x0204;
-constexpr UINT WM_RBUTTONUP = 0x0205;
-constexpr UINT MK_LBUTTON = 1;
-constexpr UINT MK_RBUTTON = 2;
-constexpr int VK_BACK = 8;
-constexpr int VK_TAB = 9;
-constexpr int VK_RETURN = 13;
-constexpr int VK_SHIFT = 16;
-constexpr int VK_CONTROL = 17;
-constexpr int VK_MENU = 18;
-constexpr int VK_ESCAPE = 27;
-constexpr int VK_SPACE = 32;
-constexpr int VK_END = 35;
-constexpr int VK_HOME = 36;
-constexpr int VK_LEFT = 37;
-constexpr int VK_UP = 38;
-constexpr int VK_RIGHT = 39;
-constexpr int VK_DOWN = 40;
-constexpr int VK_DELETE = 46;
-constexpr int VK_ADD = 107;
-constexpr int VK_SUBTRACT = 109;
-constexpr int VK_F1 = 112;
-constexpr UINT PM_NOREMOVE = 0;
 constexpr UINT MB_OK = 0;
 constexpr UINT MB_ICONHAND = 0x10;
-constexpr UINT MB_SYSTEMMODAL = 0x1000;
 constexpr UINT MB_TASKMODAL = 0x2000;
 constexpr UINT MB_SETFOREGROUND = 0x10000;
-constexpr UINT SMTO_BLOCK = 1;
-constexpr UINT SMTO_ABORTIFHUNG = 2;
-constexpr int SM_CXSCREEN = 0;
-constexpr int SM_CYSCREEN = 1;
 constexpr int SW_SHOWDEFAULT = 10;
-constexpr int CW_USEDEFAULT = static_cast<int>(0x80000000);
-#define MAKEINTRESOURCEA(id) (reinterpret_cast<LPSTR>(static_cast<ULONG_PTR>(static_cast<WORD>(id))))
-
-struct WNDCLASSEXA {
-    UINT cbSize;
-    UINT style;
-    WNDPROC lpfnWndProc;
-    int cbClsExtra;
-    int cbWndExtra;
-    HINSTANCE hInstance;
-    HICON hIcon;
-    HCURSOR hCursor;
-    HBRUSH hbrBackground;
-    LPCSTR lpszMenuName;
-    LPCSTR lpszClassName;
-    HICON hIconSm;
-};
-struct CREATESTRUCTA {
-    LPVOID lpCreateParams;
-    HINSTANCE hInstance;
-    HMENU hMenu;
-    HWND hwndParent;
-    int cy;
-    int cx;
-    int y;
-    int x;
-    LONG style;
-    LPCSTR lpszName;
-    LPCSTR lpszClass;
-    DWORD dwExStyle;
-};
-struct PAINTSTRUCT {
-    HDC hdc;
-    BOOL fErase;
-    RECT rcPaint;
-    BOOL fRestore;
-    BOOL fIncUpdate;
-    BYTE rgbReserved[32];
-};
 
 // Bitmaps.
 constexpr UINT DIB_RGB_COLORS = 0;
@@ -474,47 +352,6 @@ struct BITMAPINFO {
     DWORD bmiColors[1];
 };
 
-// Drawing texts (GDI).
-constexpr int PS_SOLID = 0;
-struct LOGFONTA {
-    LONG lfHeight;
-    LONG lfWidth;
-    LONG lfEscapement;
-    LONG lfOrientation;
-    LONG lfWeight;
-    BYTE lfItalic;
-    BYTE lfUnderline;
-    BYTE lfStrikeOut;
-    BYTE lfCharSet;
-    BYTE lfOutPrecision;
-    BYTE lfClipPrecision;
-    BYTE lfQuality;
-    BYTE lfPitchAndFamily;
-    char lfFaceName[32];
-};
-struct TEXTMETRICA {
-    LONG tmHeight;
-    LONG tmAscent;
-    LONG tmDescent;
-    LONG tmInternalLeading;
-    LONG tmExternalLeading;
-    LONG tmAveCharWidth;
-    LONG tmMaxCharWidth;
-    LONG tmWeight;
-    LONG tmOverhang;
-    LONG tmDigitizedAspectX;
-    LONG tmDigitizedAspectY;
-    BYTE tmFirstChar;
-    BYTE tmLastChar;
-    BYTE tmDefaultChar;
-    BYTE tmBreakChar;
-    BYTE tmItalic;
-    BYTE tmUnderlined;
-    BYTE tmStruckOut;
-    BYTE tmPitchAndFamily;
-    BYTE tmCharSet;
-};
-
 struct OSVERSIONINFOA {
     DWORD dwOSVersionInfoSize;
     DWORD dwMajorVersion;
@@ -523,28 +360,6 @@ struct OSVERSIONINFOA {
     DWORD dwPlatformId;
     char szCSDVersion[128];
 };
-
-// Rectangles: the few functions the game links to.
-inline BOOL SetRect(RECT* rect, int left, int top, int right, int bottom) {
-    *rect = {left, top, right, bottom};
-    return TRUE;
-}
-inline BOOL IsRectEmpty(const RECT* rect) {
-    return rect->left >= rect->right || rect->top >= rect->bottom;
-}
-inline BOOL PtInRect(const RECT* rect, POINT point) {
-    return point.x >= rect->left && point.x < rect->right && point.y >= rect->top && point.y < rect->bottom;
-}
-inline BOOL IntersectRect(RECT* result, const RECT* a, const RECT* b) {
-    const RECT common{a->left > b->left ? a->left : b->left, a->top > b->top ? a->top : b->top,
-                      a->right < b->right ? a->right : b->right, a->bottom < b->bottom ? a->bottom : b->bottom};
-    if (IsRectEmpty(a) || IsRectEmpty(b) || IsRectEmpty(&common)) {
-        *result = {};
-        return FALSE;
-    }
-    *result = common;
-    return TRUE;
-}
 
 #define CONTAINING_RECORD(address, type, field) \
     (reinterpret_cast<type*>(reinterpret_cast<char*>(address) - offsetof(type, field)))
