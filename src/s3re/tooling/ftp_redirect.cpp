@@ -28,6 +28,9 @@
 // error, and the download dialog reports it. Nothing downloaded is ever
 // registered or run.
 //
+// The world's debug dumps d:\*.dmp (CGameData::DumpTableToFile 0x4ff6d0, the
+// C runtime's fopen -> CreateFileA) go to DIR\*.dmp (--desync-test).
+//
 // Every redirected call is logged as "ftp-redirect: ..." with the path
 // relative to the redirected folder (the same text for the original and
 // ours, whatever DIR is).
@@ -35,6 +38,7 @@
 #include "tooling/ftp_redirect.h"
 
 #include "game/globals.h"
+#include "host/host_mode.h"
 #include "log.h"
 #include "msvc6/string.h"
 #include "system/registry.h"
@@ -86,6 +90,13 @@ std::string Redirected(const char* path, std::string* relative) {
     if (path == nullptr || g_dir.empty()) {
         return {};
     }
+    constexpr std::size_t kDriveLength = 3, kDumpExtensionLength = 4;
+    const std::size_t length = std::strlen(path);
+    if (length > kDriveLength + kDumpExtensionLength && _strnicmp(path, "d:\\", kDriveLength) == 0 &&
+        _stricmp(path + length - kDumpExtensionLength, ".dmp") == 0 && std::strchr(path + kDriveLength, '\\') == nullptr) {
+        *relative = path + kDriveLength;
+        return RedirectedDump(*relative);
+    }
     const std::string game = GameFolder();
     if (game.empty() || !StartsWithNoCase(path, game)) {
         return {};
@@ -100,6 +111,16 @@ std::string Redirected(const char* path, std::string* relative) {
     }
     return {};
 }
+
+}  // namespace
+
+// Without S3.EXE's code (host mode, the direct build) the C runtime's fopen is
+// the system's and does not come through the import table.
+bool RedirectsDumps() { return g_realCreateFile != nullptr && !host::Active(); }
+
+std::string RedirectedDump(const std::string& name) { return g_dir + "\\" + name; }
+
+namespace {
 
 HANDLE __stdcall RedirectCreateFile(const char* name, std::uint32_t access, std::uint32_t share, void* security,
                                     std::uint32_t disposition, std::uint32_t flags, void* templateFile) {

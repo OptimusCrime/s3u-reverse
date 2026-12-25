@@ -67,6 +67,11 @@
 // --trade-test <tick> makes every player place a marketplace at that tick
 // and, once it is built, set its trade route and orders with the commands
 // of the trade pages (src/s3re/tooling/trade_test.cpp).
+// --desync-test <tick> (needs --ftp-dir) lets two players' checksums disagree:
+// the game's DESYNC messages and dumps (src/s3re/tooling/desync_test.cpp).
+// --workshop-test <tick> makes every player build a war machine workshop and
+// a shipyard and order, stop and finish their products; the ships are shot at
+// until they sink (src/s3re/tooling/workshop_test.cpp).
 // --tutorial-walk <ticks> ends a tutorial step the player has not reached
 // within that many ticks with the game's own AdvanceTutorialStep, so every
 // step's goal check runs (src/s3re/tooling/tutorial_walk.cpp).
@@ -137,6 +142,9 @@
 // --lan-computers <n> (host): team 0 of the game setup gets n computer
 // players. --lan-humans <n> (host, 2..8): n human players in all (team 1
 // gets the ones beyond the first guest), for games with more guests.
+// --lan-clan (host): the game setup's clan button before OK: teams by clan.
+// --lan-kick (host): kicks the guest from the waiting room and closes it with
+// Cancel; no game starts (src/s3re/tooling/lan_start.cpp).
 // --lan-warp (host, lobby games): in the waiting room, once, the warp
 // button (CGameLaunchDialog::OnWarp: the game goes into its lobby option
 // group).
@@ -615,6 +623,8 @@ int wmain(int argc, wchar_t** argv) {
     std::wstring spellTest;
     std::wstring tutorialWalk;  // --tutorial-walk
     std::wstring tradeTest;     // --trade-test
+    std::wstring desyncTest;    // --desync-test
+    std::wstring workshopTest;  // --workshop-test
     std::wstring ngo;           // --ngo
     std::wstring computerRace;  // --computer-race
     std::wstring menuMission;   // --menu-mission
@@ -641,6 +651,8 @@ int wmain(int argc, wchar_t** argv) {
     bool lanTeamSwitch = false;  // --lan-team-switch (guest)
     bool lanOpenSlot = false;    // --lan-open-slot (host)
     bool lanWarp = false;     // --lan-warp
+    bool lanKick = false;     // --lan-kick
+    bool lanClan = false;     // --lan-clan
     bool registryGuard = false;  // --registry-guard
     std::wstring lobbyLogonPlan;  // --lobby-logon-plan
     std::wstring screenDump;  // --screen-dump
@@ -782,6 +794,16 @@ int wmain(int argc, wchar_t** argv) {
             if (wcstoul(tradeTest.c_str(), nullptr, 10) == 0) {
                 return Fail(L"--trade-test expects a positive tick, got '%s'", tradeTest);
             }
+        } else if (arg == L"--desync-test" && i + 1 < argc) {
+            desyncTest = argv[++i];
+            if (wcstoul(desyncTest.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--desync-test expects a positive tick, got '%s'", desyncTest);
+            }
+        } else if (arg == L"--workshop-test" && i + 1 < argc) {
+            workshopTest = argv[++i];
+            if (wcstoul(workshopTest.c_str(), nullptr, 10) == 0) {
+                return Fail(L"--workshop-test expects a positive tick, got '%s'", workshopTest);
+            }
         } else if (arg == L"--tutorial-walk" && i + 1 < argc) {
             tutorialWalk = argv[++i];
             if (wcstoul(tutorialWalk.c_str(), nullptr, 10) == 0) {
@@ -821,6 +843,10 @@ int wmain(int argc, wchar_t** argv) {
             lobbyLogonPlan = argv[++i];
         } else if (arg == L"--registry-guard") {
             registryGuard = true;
+        } else if (arg == L"--lan-clan") {
+            lanClan = true;
+        } else if (arg == L"--lan-kick") {
+            lanKick = true;
         } else if (arg == L"--lan-warp") {
             lanWarp = true;
         } else if (arg == L"--ftp-dir" && i + 1 < argc) {
@@ -901,8 +927,8 @@ int wmain(int argc, wchar_t** argv) {
         } else if (arg == L"--help" || arg == L"-h") {
             wprintf(L"Usage: s3re_launcher [--game-dir <path>] [--test [filter]] "
                     L"[--trace-determinism] [--log-commands] [--record-commands <file>] "
-                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--trade-test <tick>] [--tutorial-walk <ticks>] [--ngo <minutes>] [--computer-race <race>] [--save-at <tick> --save-dir <folder>] "
-                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] [--lan-open-slot] | --lan-join <name> [--lan-address <ip>] [--lan-cells] [--lan-team-switch]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|mission|tutorial|load-save|single-player|input-single-player|game-end [--menu-save <name>] [--menu-map <name>] [--menu-mission <n>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--host] [--unverified] [-- <S3.EXE arguments>]\n");
+                    L"[--replay-commands <file>] [--seed <n>] [--exit-after-ticks <n>] [--give-up-at <tick>] [--finish-at <tick>] [--spell-test <tick>] [--trade-test <tick>] [--workshop-test <tick>] [--desync-test <tick>] [--tutorial-walk <ticks>] [--ngo <minutes>] [--computer-race <race>] [--save-at <tick> --save-dir <folder>] "
+                    L"[--timeout <seconds>] [--dump-tick <n>] [--dump-headers] [--load-save <file>] [--random-map <size>[,<symmetry>[,<field0c>]]] [--goods low|medium|high] [--computers <n>] [--race roman|egyptian|asian|amazon] [--skip-hooks <names>] [--lobby-server <host:port>] [--lobby-logon <name>] [--lobby-password <text>] [--lobby-chat <text>] [--lobby-script <file>] [--lobby-host | --lobby-join] [--lobby-patch] [--lobby-logon-plan <list>] [--registry-guard] [--ftp-dir <dir>] [--fault <kinds>] [--focus-loss <tick>[,<ms>]] [--net-fixed-delay <steps>] [--lan-host <name> [--lan-computers <n>] [--lan-humans <n>] [--lan-cells] [--lan-setup-teams] [--lan-warp] [--lan-kick] [--lan-clan] [--lan-open-slot] | --lan-join <name> [--lan-address <ip>] [--lan-cells] [--lan-team-switch]] [--stay-active] [--windowed [--window-pos <x>,<y>] [--window-title <text>]] [--trace-skip-local-view] [--exit-after-seconds <n>] [--menu-script menus|campaign|mission|tutorial|load-save|single-player|input-single-player|leftovers|game-end [--menu-save <name>] [--menu-map <name>] [--menu-mission <n>]] [--screen-dump <dir>] [--input-script <file>] [--fast] [--original] [--host] [--unverified] [-- <S3.EXE arguments>]\n");
             return 0;
         } else {
             return Fail(L"unknown argument '%s' (try --help)", arg);
@@ -1105,6 +1131,8 @@ int wmain(int argc, wchar_t** argv) {
     }
     SetEnvironmentVariableW(L"S3RE_SPELL_TEST", spellTest.empty() ? nullptr : spellTest.c_str());
     SetEnvironmentVariableW(L"S3RE_TRADE_TEST", tradeTest.empty() ? nullptr : tradeTest.c_str());
+    SetEnvironmentVariableW(L"S3RE_DESYNC_TEST", desyncTest.empty() ? nullptr : desyncTest.c_str());
+    SetEnvironmentVariableW(L"S3RE_WORKSHOP_TEST", workshopTest.empty() ? nullptr : workshopTest.c_str());
     SetEnvironmentVariableW(L"S3RE_TUTORIAL_WALK", tutorialWalk.empty() ? nullptr : tutorialWalk.c_str());
     SetEnvironmentVariableW(L"S3RE_NGO", ngo.empty() ? nullptr : ngo.c_str());
     SetEnvironmentVariableW(L"S3RE_COMPUTER_RACE", computerRace.empty() ? nullptr : computerRace.c_str());
@@ -1168,6 +1196,8 @@ int wmain(int argc, wchar_t** argv) {
     SetEnvironmentVariableW(L"S3RE_LAN_TEAM_SWITCH", lanTeamSwitch ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LAN_OPEN_SLOT", lanOpenSlot ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LAN_WARP", lanWarp ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_LAN_KICK", lanKick ? L"1" : nullptr);
+    SetEnvironmentVariableW(L"S3RE_LAN_CLAN", lanClan ? L"1" : nullptr);
     SetEnvironmentVariableW(L"S3RE_LAN_HUMANS", lanHumans.empty() ? nullptr : lanHumans.c_str());
 
     STARTUPINFOW startup = {};

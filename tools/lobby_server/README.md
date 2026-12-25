@@ -190,10 +190,12 @@ address, which for the server's member is the lobby connection, so the
 connection is reopened and the server forgets the logon (seen
 2026-12-11); private chats go to the bot.
 
-With `-features`: the index answers `CheckFileVersion` with a
+With `-features`: the server page (group 1) has two texts (ids 0x91, 0x92);
+the status a game reports at its start is followed by a line from the
+server ("The game is stored", `ChatCommandResponse`); the index answers `CheckFileVersion` with a
 `PatchInfo` (18) that offers nothing (dword 0, two URLs, two files)
 instead of `Result(9)`; the logon is answered with `ClanLogon` (36:
-player, clan 42, "BB") instead of `OwnPlayer` (14); the message board
+player, clan 42 for the first, 43 for the second, "BB") instead of `OwnPlayer` (14); the message board
 (group 4) has the theme groups the client looks for, "MessageThemesEnglish"
 (4001; topics 4101 "Topic one" and 4102 "Topic two") and
 "MessageThemesGerman" (4002; topic 4201 "Thema"): the client joins the

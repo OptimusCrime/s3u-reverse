@@ -1,0 +1,9 @@
+# The server page (group 1) with texts of its own (tools/lobby_server, option -features:
+# ids 0x91 and 0x92): CLobbyManager::Update 0x4532f0 fetches the text of the
+# player's language and keeps it with its lines (LobbyKeyedText 0x458060).
+click menu1
+pause 4000
+click menu2
+pause 2000
+click menu1
+pause 3000

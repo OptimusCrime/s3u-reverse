@@ -48,6 +48,7 @@
 #include "log.h"
 #include "system/environment_variables.h"
 #include "tooling/spell_test.h"
+#include "tooling/test_commands.h"
 
 #include <cstdint>
 #include <cstdlib>
@@ -58,12 +59,6 @@ namespace {
 
 using game::Value;
 using U = std::uint32_t;
-
-S3RE_CODE_CONSTANT std::uintptr_t kPush = S3RE_CODE(0x004309c0, Hooked_MessageQueue_Push);              // MessageQueue::Push
-S3RE_CODE_CONSTANT std::uintptr_t kCheckBuildingSite = S3RE_CODE(0x004d99e0, CGameData_CheckBuildingSite);  // CGameData::CheckBuildingSite(x, y, type, player, mode)
-constexpr U kCheckOnly = 0;
-constexpr std::uint8_t kCommandBytes = 12;
-constexpr U kSignal = 1;
 
 constexpr U kSearchOffsets = 3000;
 constexpr std::int32_t kSiteMinDistance = 6;
@@ -86,7 +81,6 @@ constexpr U kDestroyDelay = 2000;  // ticks from the route to the destroy comman
 constexpr std::int32_t kHarbourMaxDistance = 30;
 constexpr std::int32_t kHarbourEndMin = 25, kHarbourEndMax = 45;
 constexpr U kCoastOffsets = 61;  // ring offsets up to distance 4
-constexpr U kDockOffsets = 1300;  // ring offsets up to distance 20
 constexpr U kLogDelay = 10;       // ticks after the route commands: the trade record
 
 // S3RE_TRADE_TEST, or 0 if unset.
@@ -123,38 +117,13 @@ const char* Name(const Trader& trader) {
     return trader.type == game::BuildingType::Harbour ? "harbour" : "marketplace";
 }
 
-bool OnMap(const game::CGameData* world, std::int32_t x, std::int32_t y) {
-    const auto size = static_cast<std::int32_t>(world->map_size);
-    return x >= 0 && y >= 0 && x < size && y < size;
-}
-
-void Push(game::CLogicThread* self, const std::uint8_t (&message)[kCommandBytes]) {
-    using Fn = void(__fastcall*)(void* queue, void* edx, const std::uint8_t* dwords, U count, U signal);
-    reinterpret_cast<Fn>(kPush)(self->toNet, nullptr, message, kCommandBytes / 4, kSignal);
-}
-
-void PushPlaceBuilding(game::CLogicThread* self, U player, U x, U y, game::BuildingType type) {
-    alignas(4) std::uint8_t message[kCommandBytes] = {};
-    message[0] = Value(game::NetMessage::CommandRequest);
-    message[1] = Value(game::CommandId::PlaceBuilding);
-    message[2] = kCommandBytes;
-    message[4] = static_cast<std::uint8_t>(x >> 8);
-    message[5] = static_cast<std::uint8_t>(x);
-    message[6] = static_cast<std::uint8_t>(y >> 8);
-    message[7] = static_cast<std::uint8_t>(y);
-    message[8] = 0;
-    message[9] = static_cast<std::uint8_t>(Value(type));
-    message[10] = static_cast<std::uint8_t>(player);
-    Push(self, message);
-}
-
 // SetTradeRoute: player, kind, building (word), then a word pair (x, y) or
 // the bytes (line, amount).
 void PushTradeRoute(game::CLogicThread* self, U player, U kind, U building, U a, U b) {
-    alignas(4) std::uint8_t message[kCommandBytes] = {};
+    alignas(4) std::uint8_t message[kTestCommandBytes] = {};
     message[0] = Value(game::NetMessage::CommandRequest);
     message[1] = Value(game::CommandId::SetTradeRoute);
-    message[2] = kCommandBytes;
+    message[2] = kTestCommandBytes;
     message[4] = static_cast<std::uint8_t>(player);
     message[5] = static_cast<std::uint8_t>(kind);
     message[6] = static_cast<std::uint8_t>(building >> 8);
@@ -163,55 +132,25 @@ void PushTradeRoute(game::CLogicThread* self, U player, U kind, U building, U a,
     message[9] = static_cast<std::uint8_t>(a);
     message[10] = static_cast<std::uint8_t>(b >> 8);
     message[11] = static_cast<std::uint8_t>(b);
-    Push(self, message);
+    PushCommand(self, message);
 }
 
-// The next tile from the trader's search position where a marketplace may go
+// The next tile from the trader's search position where its building may go
 // now; pushes PlaceBuilding for it. False when there is none.
 bool PlaceSite(game::CLogicThread* self, U player, Trader& trader) {
-    game::CGameData* world = self->world;
-    using CheckFn = U(__fastcall*)(game::CGameData*, void*, U, U, U, U, U);
-    for (U i = trader.nextOffset; i < kSearchOffsets; ++i) {
-        const game::layout::MapOffset& offset = world->offsets[i];
-        const std::int32_t maxDistance =
-            trader.type == game::BuildingType::Harbour ? kHarbourMaxDistance : kSiteMaxDistance;
-        if (offset.distance < kSiteMinDistance || offset.distance > maxDistance) {
-            continue;
-        }
-        const std::int32_t x = static_cast<std::int32_t>(trader.homeX) + offset.dx;
-        const std::int32_t y = static_cast<std::int32_t>(trader.homeY) + offset.dy;
-        if (!OnMap(world, x, y)) {
-            continue;
-        }
-        const U size = reinterpret_cast<CheckFn>(kCheckBuildingSite)(world, nullptr, static_cast<U>(x),
-                                                                       static_cast<U>(y),
-                                                                       Value(trader.type), player, kCheckOnly) &
-                       0xff;
-        if (size == 0) {
-            continue;
-        }
-        trader.nextOffset = i + 1;
-        trader.siteX = static_cast<U>(x);
-        trader.siteY = static_cast<U>(y);
-        trader.placedTick = game::g_gameTick;
-        trader.phase = Phase::Placed;
-        ++trader.attempts;
-        PushPlaceBuilding(self, player, trader.siteX, trader.siteY, trader.type);
-        S3RE_LOG("trade-test: tick %u: player %u places a %s at %u,%u (home %u,%u, earth class %u)",
-                 game::g_gameTick.get(), player, Name(trader), trader.siteX, trader.siteY, trader.homeX,
-                 trader.homeY, size);
-        return true;
+    const std::int32_t maxDistance =
+        trader.type == game::BuildingType::Harbour ? kHarbourMaxDistance : kSiteMaxDistance;
+    if (!FindSite(self->world, player, trader.type, trader.homeX, trader.homeY, kSiteMinDistance, maxDistance,
+                  trader.nextOffset, trader.siteX, trader.siteY)) {
+        return false;
     }
-    return false;
-}
-
-// The building on the trader's site tile, 0 if none.
-U SiteBuilding(const game::CGameData* world, const Trader& trader) {
-    const game::layout::Tile& tile = world->tiles[trader.siteX][trader.siteY];
-    if ((tile.flags & game::layout::kTileHasBuilding) == 0) {
-        return 0;
-    }
-    return tile.object_number;
+    trader.placedTick = game::g_gameTick;
+    trader.phase = Phase::Placed;
+    ++trader.attempts;
+    PushPlaceBuilding(self, player, trader.siteX, trader.siteY, trader.type);
+    S3RE_LOG("trade-test: tick %u: player %u places a %s at %u,%u (home %u,%u)", game::g_gameTick.get(), player,
+             Name(trader), trader.siteX, trader.siteY, trader.homeX, trader.homeY);
+    return true;
 }
 
 // The first land tile minDistance..maxDistance from the home in walk region
@@ -270,21 +209,6 @@ bool FindCoastTile(const game::CGameData* world, U x0, U y0, U& foundX, U& found
     return false;
 }
 
-void PushHarbourDock(game::CLogicThread* self, U player, U building, U x, U y) {
-    alignas(4) std::uint8_t message[kCommandBytes] = {};
-    message[0] = Value(game::NetMessage::CommandRequest);
-    message[1] = Value(game::CommandId::SetHarbourDock);
-    message[2] = kCommandBytes;
-    message[4] = static_cast<std::uint8_t>(x >> 8);
-    message[5] = static_cast<std::uint8_t>(x);
-    message[6] = static_cast<std::uint8_t>(y >> 8);
-    message[7] = static_cast<std::uint8_t>(y);
-    message[8] = static_cast<std::uint8_t>(building >> 8);
-    message[9] = static_cast<std::uint8_t>(building);
-    message[10] = static_cast<std::uint8_t>(player);
-    Push(self, message);
-}
-
 void ConfigureHarbour(game::CLogicThread* self, U player, U building) {
     const game::CGameData* world = self->world;
     const game::layout::Building& record = world->buildings[building];
@@ -293,18 +217,9 @@ void ConfigureHarbour(game::CLogicThread* self, U player, U building) {
     // 20 tiles; the commands of one step run in order, so the route
     // commands below find the landing direction set.
     U waterX = 0, waterY = 0;
-    bool water = false;
-    for (U i = 0; i < kDockOffsets && !water; ++i) {
-        const std::int32_t x = static_cast<std::int32_t>(record.x) + world->offsets[i].dx;
-        const std::int32_t y = static_cast<std::int32_t>(record.y) + world->offsets[i].dy;
-        if (OnMap(world, x, y) && world->tiles[x][y].terrain == game::kTerrainWater5) {
-            waterX = static_cast<U>(x);
-            waterY = static_cast<U>(y);
-            water = true;
-        }
-    }
+    const bool water = FindOpenWater(world, record.x, record.y, waterX, waterY);
     if (water) {
-        PushHarbourDock(self, player, building, waterX, waterY);
+        PushDock(self, game::CommandId::SetHarbourDock, player, building, waterX, waterY);
     }
     S3RE_LOG("trade-test: tick %u: player %u: harbour dock %s %u,%u", game::g_gameTick.get(), player,
              water ? "towards" : "none", waterX, waterY);
@@ -320,17 +235,6 @@ void ConfigureHarbour(game::CLogicThread* self, U player, U building) {
     for (U line = 0; line < kOrderedLines; ++line) {
         PushTradeRoute(self, player, kOrderFull, building, line << 8, 0);
     }
-}
-
-void PushDestroy(game::CLogicThread* self, U player, U building) {
-    alignas(4) std::uint8_t message[kCommandBytes] = {};
-    message[0] = Value(game::NetMessage::CommandRequest);
-    message[1] = Value(game::CommandId::DestroyBuilding);
-    message[2] = kCommandBytes;
-    message[4] = static_cast<std::uint8_t>(building >> 8);
-    message[5] = static_cast<std::uint8_t>(building);
-    message[6] = static_cast<std::uint8_t>(player);
-    Push(self, message);
 }
 
 // After the route commands ran (kLogDelay ticks after they were pushed):
@@ -407,7 +311,7 @@ void Update(game::CLogicThread* self, U p, Trader& trader, U tick) {
         } else if (tick - trader.configuredTick >= kDestroyDelay) {
             LogTrade(world, p, trader);
             S3RE_LOG("trade-test: tick %u: player %u destroys its %s %u", tick, p, Name(trader), trader.building);
-            PushDestroy(self, p, trader.building);
+            PushDestroyBuilding(self, p, trader.building);
             trader.phase = Phase::Destroyed;
         }
         return;
@@ -415,10 +319,8 @@ void Update(game::CLogicThread* self, U p, Trader& trader, U tick) {
     if (trader.phase != Phase::Placed) {
         return;
     }
-    const U building = SiteBuilding(world, trader);
-    const bool ours = building != 0 && world->buildings[building].art == trader.type &&
-                      world->buildings[building].owner == p;
-    if (!ours) {
+    const U building = SiteBuilding(world, p, trader.type, trader.siteX, trader.siteY);
+    if (building == 0) {
         if (tick - trader.placedTick < kSiteWait) {
             return;
         }

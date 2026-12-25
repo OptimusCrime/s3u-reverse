@@ -4,6 +4,8 @@ lan:cells-guest,1500,05b92f1,2026-12-11,"LAN guest clicking its own team cell an
 lan:cells-host,1500,05b92f1,2026-12-11,"host side of the LAN cells run with real input on the guest; host, guest and original identical"
 lan:chat,400,f286287,2026-12-11,"LAN game with in-game chat typed by input script on the host (after the ChatEnter fix); host = guest, ours = original"
 lan:host-leaves-540,540,1f985ac,2026-12-14,"coverage round 2026-12-14 (cov-net, round 2); guest compared exactly over 540 ticks (--compare-guests), host log merged too; the host's leave is timing-dependent, a rerun could fail"
+lan:kick-clan-guest,0,2fa3ce9,2026-12-25,the host kicks the guest in the waiting room; no game is played
+lan:kick-clan-host,0,2fa3ce9,2026-12-25,the host kicks the guest in the waiting room; no game is played
 lan:setup-teams,0,9b8e9dc,2026-12-11,"LAN host setup dialog team controls clicked with real input (team count 2-3-4-3, team setup); 8 screen hashes identical to the original"
 lan:tcpip-2p,1500,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lan:tcpip-2p-2c,3000,f36dcdf,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
@@ -17,6 +19,7 @@ lobby:holdback,0,e53f575,2026-12-14,coverage round 2026-12-14 (cov-lobby)
 lobby:logon-chat,0,9032aad,2026-12-11,"75 s lobby run, server logs identical to the original"
 lobby:logon-errors,0,66e97ef,2026-12-11,"logon plan (rejected char, cancel, status cancel, server errors, version, no servers, refusals, create player) and a vanishing server; server logs and dumps identical to the original, registry unchanged"
 lobby:patch,0,197e290,2026-12-11,"patch offer accepted, FTP download into a redirected Patches folder, CDownloadDialog, the refused registry key shown as the game's error box; identical to the original"
+lobby:server-page,0,0332099,2026-12-25,
 lobby:tcpip-2p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lobby:tcpip-2p-giveup,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lobby:tcpip-3p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
@@ -26,6 +29,7 @@ menu:campaign-end,601,8ee2fa9,2026-12-11,"Roman mission 1 finished at 600, stati
 menu:cancels,0,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 menu:game-end,601,8ee2fa9,2026-12-11,"384-2-Lakes with 1 computer, give-up 300, finish 600, statistics; identical to the original"
 menu:input-single-player,400,05b92f1,2026-12-11,"single-player menus and game driven by real window messages (input_inject, tools/input_scripts/single_player.txt), seed 4321, Beginner I; 12 screen hashes and trace identical to the original"
+menu:leftovers,0,748261a,2026-12-25,
 menu:load-save,1000,8ee2fa9,2026-12-11,slot 1.sav chosen in the load-game dialog; screens and trace identical to the original
 menu:menus,0,8ee2fa9,2026-12-11,"menu script: load-game dialog, campaign, nation select, credits, option boxes, help; 10 screen hashes and trace identical to the original"
 menu:single-player-end,601,8ee2fa9,2026-12-11,"Beginner I via map select, setup, launch dialog, briefing; give-up 300, finish 600, statistics; identical to the original"
@@ -61,6 +65,7 @@ save:slot 1.sav,2000,e164ce1,2026-12-11,
 save:slot 2.sav,2000,e164ce1,2026-12-11,
 save:slot 3.sav,2000,e164ce1,2026-12-11,
 scripted:asian-ai-448,20000,f286287,2026-12-11,"random 448,0 seed 777, you Roman vs 3 Asian computers, 20,000 ticks; traces identical to the original"
+scripted:desync,1500,2ea4cbb,2026-12-25,
 scripted:evt-play,550,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 scripted:evt-record,600,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 scripted:fault-co-create-guid,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
@@ -81,10 +86,13 @@ scripted:save-list,150,1f985ac,2026-12-14,"coverage round 2026-12-14 (cov-net, r
 scripted:statistics-slot1,400,f286287,2026-12-11,slot 1.sav with the in-game statistics window driven by input script; traces identical to the original
 scripted:trade-test,6000,f286287,2026-12-11,"--trade-test 100 on random 384,0 seed 1234 (marketplace and trade route built through the game's own code), route overlay by input script; traces identical to the original"
 scripted:window-messages,200,eee5877,2026-12-14,"coverage round 2026-12-14 (cov-errors, round 2)"
+scripted:workshops-asian,12000,0332099,2026-12-25,
+scripted:workshops-roman,12000,0332099,2026-12-25,
 spells:Map\SINGLE\Goldrush.map seed 1234,1200,155f0e9,2026-12-11,--spell-test 300: every player (the map's own players on Map\SINGLE\Goldrush.map) gets mana and two priests and casts its race's 8 spells; original = ours (trace and commands)
 "spells:amazon random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you amazon, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:asian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you asian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:egyptian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you egyptian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:egyptian vs egyptian random 384,0 seed 1234",1200,f286287,2026-12-11,"--spell-test 300, you Egyptian vs an Egyptian computer: the computer's own spell casts; trace and commands identical to the original"
+spells:priest-page,300,b95d881,2026-12-25,
 "spells:roman random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you roman, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:roman vs roman random 384,0 seed 1234",1200,f286287,2026-12-11,"--spell-test 300, you Roman vs a Roman computer: the computer's own spell casts; trace and commands identical to the original"

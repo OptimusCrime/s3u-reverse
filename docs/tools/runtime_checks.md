@@ -452,7 +452,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
     level, no mode switch (the window is resized, WM_DISPLAYCHANGE sent),
     the primary surface an RGB 565 system-memory surface shown with GDI
     on Flip / Blt / Unlock, WM_ACTIVATEAPP 0 swallowed, ClipCursor off.
-    `--window-pos X,Y`, `--window-title T`.
+    Behind another
+    window DirectInput refuses the mouse (DIERR_OTHERAPPHASPRIO: an error
+    box before the game starts), so the game is told that it is active
+    before it creates its mouse. `--window-pos X,Y`, `--window-title T`.
   - **`--trace-skip-local-view`**: each instance keeps its own player's
     view in the world: the local player +0x2d2d4, command_attempts
     +0x2d2d8 (counts the waits for the network), tile bytes +0x09 (fog
@@ -616,6 +619,11 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   guest and ours = original over 300 ticks.)
   `check_multiplayer.py --coverage-log SOURCE` copies our instances' logs
   to `build/coverage-logs/SOURCE-<role>.log` on a pass.
+  **`--lan-kick`** (host): kicks the first synchronized guest with its
+  remove-player cell, then closes the waiting room with Cancel
+  (`check_multiplayer.py --against-original --kick --clan --seconds 90`; `--clan`:
+  **`--lan-clan`**, the game setup's clan button, so the guest's team is
+  found by its clan).
   **`--lan-cells`** (host of a LAN game, tooling/lan_start.cpp;
   `check_multiplayer.py --cells`): once, in the waiting room, the host
   clicks the Romans race button and, on the first open slot, the
@@ -716,6 +724,10 @@ that opens the game window, take the game lock (`docs/tools/game_lock.md`).
   dialog's; the script ends after the last one, `--exit-after-seconds`
   ends the run (so
   always pass `--seconds`: it idles in the main menu until then).
+- **Menu script `leftovers`** (`check_menus.py --scripts leftovers`): the
+  map list's scroll bar with the mouse, the game setup's type buttons, the
+  screen after a campaign's last mission, the credits with the end of
+  their music (`src/s3re/tooling/menu_script.cpp`); no game runs.
 - **The game's `-record` / `-play` (event file, coverage round
   2026-12-14):** `check_scripted.py NAME -- <launcher args> -- -record`
   writes `siedler3.evt` into the game folder (the working directory;
@@ -1115,6 +1127,30 @@ so that the original and our code can be compared on it.
   --input-script tools/input_scripts/trade_overlays.txt --random-map 384,0
   --computers 1 --race roman --goods high --fast --seed 1234
   --trace-skip-local-view --exit-after-ticks 6000`.
+- **`--workshop-test TICK`** (S3RE_WORKSHOP_TEST,
+  `src/s3re/tooling/workshop_test.cpp`, tooling version 43; also
+  `--original`): every active player builds its race's war machine workshop
+  and a shipyard; each product is ordered, stopped or finished, the
+  building is destroyed at work, and the ships are shot at until they
+  sink. "workshop-test:" lines.
+- **`--desync-test TICK`** (`src/s3re/tooling/desync_test.cpp`, needs
+  `--ftp-dir DIR`): two SyncCheck commands with different checksums; the
+  game's dumps d:\*.dmp go to DIR, their hashes to the log
+  ("desync-test:" lines).
+- **`tools/input_scripts/priest.txt`** with `--spell-test 100`: one priest
+  selected (`view-settler` / `click-settler`), the spell page with its bars.
+- **`check_lobby.py --script tools/lobby_scripts/server_page.txt`** opens the
+  lobby's server page with the texts the Go server sends (0x91/0x92);
+  **`check_multiplayer.py --lobby --clan --server-features ...`** gives every
+  player a clan, so the server also announces the stored game.
+- **Many maps, original against ours: `python tools/check_maps.py`** runs
+  only the original on the game folder's maps and some random maps (setup
+  from the map's name) into the trace cache; then `python
+  tools/simulate.py` plays them in our 64-bit program and compares.
+  `--computers N` with `-map` gives at most one computer player per party of
+  the map's own team setup (tooling version 45): for more, NewGame reads
+  behind the map's start positions, in the original and ours alike, and the
+  race is whatever lies in memory (2026-12-25: 3 of 29 maps differed so).
 - **`--ngo MINUTES`** and **`--computer-race R`** (random_map_start.cpp,
   S3RE_NGO / S3RE_COMPUTER_RACE, tooling version 30; also `--original`; at
   the -map start's NewGame call, also on a plain -map game): `--ngo` passes

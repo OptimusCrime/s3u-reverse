@@ -278,7 +278,8 @@ func (lb *Lobby) logon(p *protocol.Peer, m protocol.Message) {
 	p.Send(messages.Result{Code: messages.ResultLogonOK}.Pack())
 	if lb.ClanLogon {
 		// OnClanLogon 0x5d7830: the own player with a clan id and text.
-		p.Send(messages.ClanLogon{Player: player.ID, Clan: TestClanID, Text: TestClanText}.Pack())
+		// Every player has a clan of its own: 42, 43, ...
+		p.Send(messages.ClanLogon{Player: player.ID, Clan: TestClanID + player.ID - 1, Text: TestClanText}.Pack())
 	} else {
 		p.Send(messages.OwnPlayer{PlayerID: player.ID}.Pack())
 	}
@@ -499,6 +500,10 @@ func (lb *Lobby) gameStatus(p *protocol.Peer, m protocol.Message) {
 		return
 	}
 	p.Send(messages.Result{Code: messages.ResultGameStatusStored, Value: 0}.Pack())
+	if lb.ClanLogon && g.Tick == 0 {
+		// A line from the server during the game (CLogicThread::PollLobbyChat 0x540f40).
+		p.Send(messages.ChatCommandResponse{Group: g.Group, Texts: []string{"The game is stored"}}.Pack())
+	}
 	lb.note(p, "player %d: status of game %d at tick %d (flags %d, winner %d, %d players)", pl.ID, g.Group, g.Tick, g.Flags,
 		int32(g.Winner), len(g.Players))
 }
