@@ -135,6 +135,11 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
   ProcessEvents with group -1 reads the word before the group counts, which the spec filled with 0..2 and the game only
   ever has as 0 (ours has counted on that since b5e7d60d). `lobby` failed once: the *original's* run hung from script
   step 9 on (its steps didn't return, as with an open message box; cause unknown, it runs full screen); rerun identical.
+  In the end all 16,636 emulator specs passed in full, and the five network checks.
+- Pictures, portable program against the original with the new letters: all 183 identical (`build/sdlpics.sh`). The
+  `place-*` pictures of `player_actions.txt` differ between two runs of the original too (4 of 60): timing.
+- **Next:** the new picture scripts with the portable program (list in `docs/todo/ui.md`); after the user's restart of
+  the computer Ubuntu in WSL and the first Linux build (`cmake --preset linux`).
 
 ### 2026-12-25 (102): nothing depends on Windows' compiler
 

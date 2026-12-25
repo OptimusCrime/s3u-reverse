@@ -42,8 +42,5 @@ All verified (CLobbyDialog::OnIdle 0x4465e0 in t7).
 
 ## Pictures still to compare (2026-12-25)
 
-- `player_actions.txt`: `place-2-0`, `place-2-3`, `place-2-4` differ in the marks for good building places. Probably
-  timing (`MarkBuildingSite` works out a sixteenth of the marks per drawn frame), not shown: run it with
-  `check_screens.py --original-twice`; if the original differs from itself, it is.
 - Written, never compared: `race_egyptian`, `race_asian`, `trade_routes`, units and spells of the other races, missions
   other than 1, `race_*` with the portable program. Some Egyptian buildings find no room with seed 4321.
