@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // Scripted GDI functions for differential tests of the UI text code
 // (CControl::ShowTooltip, later CStaticText and friends). FakeGdi points
@@ -64,4 +66,4 @@ public:
 
 }  // namespace s3re::test
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

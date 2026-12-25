@@ -25,6 +25,7 @@
 // Every hook needs a row in re/functions.csv with a matching hook column;
 // `python tools/inventory.py check` enforces this.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 
@@ -95,7 +96,7 @@ inline void CountCall(CallStats& stats) {
     }
 }
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // Installed in place of the replacement: counts the call, then calls it.
 // One specialization per calling convention; the thunk has exactly the
 // replacement's signature, so registers and stack are passed through.
@@ -145,7 +146,7 @@ struct Counting<R(__cdecl*)(A..., ...), Target> {
         return Target(args..., v0, v1, v2, v3, v4, v5, v6, v7, v8, v9, v10, v11, v12, v13, v14, v15);
     }
 };
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()
 
 }  // namespace detail
 
@@ -194,7 +195,7 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
 #define S3RE_DETAIL_ORIGINAL_ONLY(FnType, address) reinterpret_cast<FnType>(address)
 #endif
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // The 64-bit build has no original code to hook and registers nothing: each of
 // these only defines the variables that say which function stands for S3.EXE's
 // address (S3RE_CODE, and host/code_targets.cpp for the function pointers in the
@@ -239,7 +240,7 @@ bool FindHook(const char* name, std::uintptr_t* address, const void** original);
         #name, address, kind, reinterpret_cast<void**>(&original),                  \
         reinterpret_cast<void*>(installed), &s3re_hook_stats_##name,                \
         ::s3re::hooks::Counted::Stub}
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 // Declares `original` as a pointer to the original function at `address` and
 // registers our `replacement` to run instead of it, behind a counting thunk

@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include "common/word_size.h"
+
 #include <cstdint>
 #include <typeinfo>
 
@@ -11,7 +13,7 @@
 // (for the type descriptor of a real C++ virtual class the compiler's: its
 // g_class_0x... is a pointer to the type_info, tools/class_data.py). In the 64-bit
 // build the compiler's type_info or throw info of the C++ type.
-#if defined(_WIN64)
+#if S3RE_64BIT()
 #define S3RE_CLASS_DATA(address) (::s3re::game::ClassData_##address())
 
 namespace s3re::game {

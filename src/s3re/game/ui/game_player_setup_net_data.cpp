@@ -31,6 +31,7 @@
 // then ReadNetPlayerData. EAX: ReadNetPlayerData's, without a network
 // player SendSetup's.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/tables.h"
@@ -43,7 +44,7 @@
 #include "test/difftest.h"
 #include "test/scene.h"
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 #include <intrin.h>
 #endif
 
@@ -154,7 +155,7 @@ void ReadInto(DirkPlayer* setup) {
 // Purpose: copies a network player's data (sent by the lobby: flags,
 // party, race, clan, name text) into the player setup.
 void __fastcall DirkPlayer_ReadNetPlayerData(DirkPlayer* self, void*) {
-#ifndef _WIN64
+#if !S3RE_64BIT()
     __readfsdword(0);
 #endif
     auto* const setup = self;

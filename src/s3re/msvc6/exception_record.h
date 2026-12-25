@@ -6,6 +6,8 @@
 // its throw info), and the registers of a CONTEXT are numbers, also those
 // that hold an address. Each helper does one conversion and nothing else; tools/idiomatic.py counts their calls as "documented exception".
 
+#include "common/word_size.h"
+
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -24,7 +26,7 @@ __forceinline std::uintptr_t ExceptionParameterOf(const void* pointer) noexcept 
 // A C++ exception's parameters (_CxxThrowException): the magic number, the
 // thrown object, its throw info and, in 64 bits, where the program that threw
 // is loaded.
-#ifdef _WIN64
+#if S3RE_64BIT()
 inline constexpr std::uint32_t kCxxParameterCount = 4;
 #else
 inline constexpr std::uint32_t kCxxParameterCount = 3;
@@ -35,7 +37,7 @@ inline constexpr std::uint32_t kCxxParameterCount = 3;
 // 0 in 32 bits, where the throw info holds plain pointers.
 template <typename Parameter>
 __forceinline std::uintptr_t ThrowImageBase([[maybe_unused]] const Parameter* parameters) noexcept {
-#ifdef _WIN64
+#if S3RE_64BIT()
     return parameters[3];
 #else
     return 0;

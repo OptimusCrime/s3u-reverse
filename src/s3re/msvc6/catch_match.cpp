@@ -1,3 +1,4 @@
+#include "common/word_size.h"
 #include "game/framework/exceptions.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/exception_data.h"
@@ -5,7 +6,7 @@
 
 #include <cstring>
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 #include "game/framework/directx_input_layout.h"
 #include "game/framework/directx_sound_layout.h"
 #include "game/framework/framework_layout.h"
@@ -19,7 +20,7 @@
 #include <typeinfo>
 #else
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 #include <windows.h>
 #endif
 
@@ -27,7 +28,7 @@
 
 namespace s3re::msvc6 {
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 
 namespace {
 

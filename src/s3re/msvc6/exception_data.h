@@ -7,6 +7,7 @@
 // 64 bits a pointer between them is an offset from the start of the program
 // (or DLL) that threw, which the exception carries as its fourth parameter.
 
+#include "common/word_size.h"
 #include "msvc6/rtti.h"
 
 #include <cstddef>
@@ -18,7 +19,7 @@ namespace s3re::msvc6 {
 // points at (`imageBase`: ThrowImageBase of the exception's record).
 template <typename T>
 struct TablePointer {
-#ifdef _WIN64
+#if S3RE_64BIT()
     std::int32_t offset;  // 0: null
     const T* At(std::uintptr_t imageBase) const {
         return offset != 0 ? reinterpret_cast<const T*>(imageBase + static_cast<std::uint32_t>(offset)) : nullptr;
@@ -42,7 +43,7 @@ struct CatchableTypeArray {
     std::int32_t count;                    // +0x00
     TablePointer<CatchableType> types[1];  // +0x04
 };
-#ifdef _WIN64
+#if S3RE_64BIT()
 // What a throw needs in standard C++: a function that throws the object at
 // `object` as its own type (msvc6/class_data.cpp; ThrowObject calls it).
 struct ThrowInfo {

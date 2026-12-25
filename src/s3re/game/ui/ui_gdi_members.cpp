@@ -51,6 +51,7 @@
 //   screen (group slot 0). EAX = AddChild's; an existing tooltip: EAX = it;
 //   an empty text: 0.
 
+#include "common/word_size.h"
 #include "game/framework/surface_access.h"
 #include "msvc6/leftover_register.h"
 #include "game/ui/controls_layout.h"
@@ -219,7 +220,7 @@ std::uint32_t __fastcall CListBox_FillBackground(ui::ElementThis<ui::CListBox>* 
     const ui::CScreenElement* const element = list->Element();
     bool inDropdown = false;
     if (element->parent != 0) {
-#ifdef _WIN64
+#if S3RE_64BIT()
         inDropdown = typeid(*element->parent) == typeid(CDropdown);
 #else
         const msvc6::rtti::TypeDescriptor* type = S3RE_CALL(kRtTypeid, msvc6::Rtti_Typeid)(element->parent);

@@ -24,8 +24,8 @@ import subprocess
 import sys
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "s3re")
-OFF = re.compile(r"#\s*if\s+S3RE_WITH_TESTS\b|#\s*ifndef\s+(_WIN64|S3RE_DIRECT_CALLS)\b|#\s*if\s+!\s*defined\(_WIN64\)|#\s*ifdef\s+S3RE_WITH_TESTS\b")
-ON = re.compile(r"#\s*ifdef\s+(_WIN64|S3RE_DIRECT_CALLS)\b")
+OFF = re.compile(r"#\s*if\s+S3RE_WITH_TESTS\b|#\s*ifndef\s+S3RE_DIRECT_CALLS\b|#\s*if\s+!\s*S3RE_64BIT\(\)|#\s*ifdef\s+S3RE_WITH_TESTS\b")
+ON = re.compile(r"#\s*ifdef\s+S3RE_DIRECT_CALLS\b|#\s*if\s+S3RE_64BIT\(\)")
 CUTS = [
     re.compile(r"static_cast<(?:std::)?u?int32_t>\(\s*(?:reinterpret_cast<std::uintptr_t>|std::uintptr_t)"),
     re.compile(r"reinterpret_cast<(?:std::)?u?int32_t>\("),

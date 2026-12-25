@@ -31,6 +31,7 @@
 //              b, n, __mbcodepage) - 2 (CSTR_LESS_THAN .. CSTR_GREATER_THAN
 //              to -1 .. 1), or 0x7fffffff (_NLSCMPERROR) when it fails.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
@@ -119,7 +120,7 @@ void* __cdecl Crt_fassign(std::int32_t isDouble, void* target, char* text) {
 }
 
 // Purpose: Rounds a value to an integer (the C runtime's pow helpers).
-#ifdef _WIN64
+#if S3RE_64BIT()
 double __cdecl Crt_frnd(double value) {
     return std::nearbyint(value);
 }
@@ -149,7 +150,7 @@ std::int32_t __cdecl Crt_add_12(std::uint32_t* x, const std::uint32_t* y) {
 
 // Purpose: Loads pow's argument onto the x87 stack, an infinity or NaN as
 // an 80-bit value that keeps its payload (C runtime's math helpers).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void Crt_fload_withFB() {
     NotIn64Bit("Crt_fload_withFB");
 }

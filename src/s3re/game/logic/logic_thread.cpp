@@ -15,6 +15,7 @@
 // original Step in original mode and ours (CLogicThread_Step_Impl,
 // logic_step.cpp, wip/logic-r8) otherwise.
 
+#include "common/word_size.h"
 #include "crash_log.h"
 #include "game/globals.h"
 #include "game/logic/logic_step.h"
@@ -84,7 +85,7 @@ std::uint32_t ExitTickBase(std::uint32_t tick) {
 // step and whenever it changes, in original mode too. The 64-bit build
 // calculates with SSE2, always at 53 bits: there it is MXCSR's control bits
 // (0x1f80: round to nearest, all exceptions masked).
-#ifdef _WIN64
+#if S3RE_64BIT()
 #define S3RE_CONTROL_WORD "SSE"
 std::uint16_t X87ControlWord() {
     constexpr unsigned kStatusFlags = 0x3f;  // (set by calculations)

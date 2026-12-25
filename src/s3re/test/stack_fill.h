@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // Zeroes the stack below the caller's frame, so that a function called right
 // afterwards finds zeros in the parts of its own frame it never initializes.
@@ -22,4 +24,4 @@ __declspec(noinline) inline void ZeroStackBelow() {
 
 }  // namespace s3re::test
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

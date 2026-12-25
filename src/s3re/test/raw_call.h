@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // Calls a function at the register level, for differential tests of tiny
 // functions whose whole behaviour is a register result and a `ret N`
@@ -122,4 +124,4 @@ bool CompareForwarder(Context& ctx, const char* name, const void* original, cons
 
 }  // namespace s3re::test
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

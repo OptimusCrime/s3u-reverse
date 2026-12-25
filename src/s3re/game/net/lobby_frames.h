@@ -33,6 +33,7 @@
 // (docs/reimplementation_notes.md, "Uninitialized stack data"); each
 // function says where such a byte can be seen.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/class_types.h"
 #include "game/framework/memory_block_methods.h"
@@ -292,7 +293,7 @@ inline void AssertFailed(const AssertSite& site, std::uint8_t allocator = 0) {
 // In 64 bits there is no original frame to mirror: the replacement is an
 // ordinary function that gives the body a frame of zeros (RunInFrame), so
 // every byte the original reads without having written it is 0.
-#ifdef _WIN64
+#if S3RE_64BIT()
 template <std::size_t kFrameBytes = 0, class R, class Self, class Frame, class Args>
 R RunInFrame(R(__fastcall* body)(Self*, Frame*, const Args*), Self* self, std::type_identity_t<Args> args) {
     static_assert(sizeof(Frame) > 1 || kFrameBytes > 1, "a frame of bytes: say how many");

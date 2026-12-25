@@ -5,6 +5,7 @@
 // code runs. Installs the hooks that redirect original functions to our
 // reimplementations.
 
+#include "common/word_size.h"
 #include "crash_log.h"
 #include "hooks.h"
 #include "host/host_mode.h"
@@ -118,7 +119,7 @@ extern "C" void NTAPI S3reOnProcessEnd(void*, DWORD reason, void*) {
         Shutdown();
     }
 }
-#ifdef _WIN64  // (C names have no underscore in front there)
+#if S3RE_64BIT()  // (C names have no underscore in front there)
 #pragma comment(linker, "/INCLUDE:_tls_used")
 #pragma comment(linker, "/INCLUDE:s3re_tls_callback")
 #else

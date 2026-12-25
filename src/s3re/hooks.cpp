@@ -1,5 +1,6 @@
 #include "hooks.h"
 
+#include "common/word_size.h"
 #include "host/host_mode.h"
 #include "log.h"
 
@@ -86,7 +87,7 @@ bool Installed(const Hook& hook) {
              SkippedByName(hook.name));
 }
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // Hooks on a `jmp dword ptr [slot]` (FF 25, 6 bytes: the linker's import
 // thunks, e.g. 0x5b8fb0 jmp [CoUninitialize]). DetourAttach can't take
 // them: it follows such a jump when the slot is in an import table
@@ -310,7 +311,7 @@ void CountDirectCalls(const std::vector<Hook>& hooks) {
     S3RE_LOG("direct-call stubs: %u made, %u left out (shared bodies), %u failed", made, shared, failed);
 #endif
 }
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()
 
 }  // namespace
 
@@ -385,7 +386,7 @@ bool IsInstalled(HookKind kind) {
     }
 }
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // The 64-bit program has no original code to hook: only the host's start.
 bool InstallAll() {
     g_installed = host::InstallJumps({});

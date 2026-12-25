@@ -6,6 +6,7 @@
 // threads derive from these. Free of <windows.h>, so the simulation's
 // headers can include it. Every struct is packed and checked.
 
+#include "common/word_size.h"
 #include "msvc6/virtual_base.h"
 #include "msvc6/virtual_class.h"
 #include "system/handles.h"
@@ -51,7 +52,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CFile) == 0xc);
 
 // Win32::CCriticalSection: a Windows CRITICAL_SECTION.
 struct CCriticalSection {
-#ifdef _WIN64
+#if S3RE_64BIT()
     alignas(void*) std::uint8_t section[0x28];  // (Windows wants it aligned)
 #else
     std::uint8_t section[0x18];  // +0x00

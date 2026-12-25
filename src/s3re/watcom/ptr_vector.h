@@ -31,6 +31,7 @@
 //     inlined in many loops (see screen_element.cpp); all copies behave
 //     like this one.
 
+#include "common/word_size.h"
 #include "game/class_types.h"
 #include <cstdint>
 
@@ -48,7 +49,7 @@ struct VectorVirtuals;
 struct PtrVector {
     std::uintptr_t vtable;
     std::uint32_t unk04;
-#ifdef _WIN64
+#if S3RE_64BIT()
     std::uint32_t pad0c;
 #endif
     void* data;  // the element block (null: none)

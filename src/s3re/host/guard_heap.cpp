@@ -1,8 +1,9 @@
 // S3RE_GUARD_HEAP=1 (host/guard_heap.h): a tool of the 64-bit Windows build.
 
 #include "host/guard_heap.h"
+#include "common/word_size.h"
 
-#if defined(_WIN64) && !defined(S3RE_PORTABLE)
+#if S3RE_64BIT() && !defined(S3RE_PORTABLE)
 
 #include <windows.h>
 

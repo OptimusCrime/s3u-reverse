@@ -39,6 +39,7 @@
 // takes the top byte of its own address as allocator byte in the original
 // (Init_5ebfb0); it is only assigned from, so nothing keeps it.
 
+#include "common/word_size.h"
 #include "game/framework/surface_access.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
@@ -136,7 +137,7 @@ int CopyTextException(msvc6::Thrown record, CaughtText* out) {
         msvc6::MatchPointerCatch(record, type_descriptor::kCTextException, kTextExceptionName);
     if (match.matched && !out->matched) {
         out->matched = true;
-#ifdef _WIN64
+#if S3RE_64BIT()
         const auto* const text = record->text;
 #else
         const auto* const text =

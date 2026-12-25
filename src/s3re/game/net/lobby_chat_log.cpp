@@ -52,6 +52,7 @@
 // lines), so ToggleChatLog reads those two (+0x15, +0x12) from its mirrored
 // frame (S3RE_FRAME_THUNK); everywhere else ours use 0.
 
+#include "common/word_size.h"
 #include "game/framework/old_stream.h"
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
@@ -482,7 +483,7 @@ struct ToggleChatLogArgs {
 
 void __fastcall ToggleChatLogBody(LobbySession* self, std::uint8_t* frame, const ToggleChatLogArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* self, void*, const lobby::Group* group) {
     RunInFrame<kToggleFrameBelow>(&ToggleChatLogBody, self, ToggleChatLogArgs{group});
     return 0;  // (left over in the original, no caller reads it)
@@ -491,7 +492,7 @@ std::uint32_t __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* s
 __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbySession_ToggleChatLog(LobbySession* /*self*/, void* /*edx*/,
                                                                                  const lobby::Group* /*group*/)
     S3RE_FRAME_THUNK(ToggleChatLogBody, 0xbbc, 4)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using ToggleChatLogFn = decltype(&LobbyClient_CLobbySession_ToggleChatLog);
 S3RE_HOOK_NAKED(0x005c8e50, LobbyClient_CLobbySession_ToggleChatLog, ToggleChatLogFn,

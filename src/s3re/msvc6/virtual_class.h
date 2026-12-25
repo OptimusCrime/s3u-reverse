@@ -26,11 +26,12 @@
 //   exception through a destructor; a noexcept one would get a terminate
 //   frame (an SEH registration at fs:0) the original doesn't have.
 
+#include "common/word_size.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/try_finally.h"
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 #include <excpt.h>
 #endif
 
@@ -65,7 +66,7 @@ inline void StoreVtableWord(void* memory, std::uint32_t vtable) {
 // (CStructuredException holds a CONTEXT, which is copied in 16-byte steps).
 template <typename T>
 struct ObjectBytes {
-#ifdef _WIN64
+#if S3RE_64BIT()
     alignas(alignof(T) > 4 ? alignof(T) : 4) std::uint8_t bytes[sizeof(T)];
 #else
     alignas(4) std::uint8_t bytes[sizeof(T)];
@@ -139,10 +140,10 @@ void ConstructKeepingVtableWordUntilStored(void* memory, std::uint32_t original,
 // C++ exception the compiler's own frame destroys the base).
 template <typename Body, typename DestroyBase>
 void DestroyingBaseOnFault(Body body, [[maybe_unused]] DestroyBase destroyBase) {
-#ifdef _WIN64  // standard C++: an access violation ends the program without unwinding
+#if S3RE_64BIT()  // standard C++: an access violation ends the program without unwinding
     body();
 #else
-    constexpr unsigned long kCppException = 0xe06d7363;  // MSVC's exception code, the same in both compilers
+    constexpr std::uint32_t kCppException = 0xe06d7363;  // MSVC's exception code, the same in both compilers
     bool fault = false;
     S3RE_TRY {
         __try {

@@ -7,6 +7,7 @@
 // function the game reaches has a host version (S3RE_HOST_CRT) on top of
 // today's C runtime.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "host/host_mode.h"
 #include "host/data_relocation.h"
@@ -87,7 +88,7 @@ void LogException(const EXCEPTION_RECORD* record) {
     constexpr std::size_t kCatchableTypeDescriptor = 4;  // CatchableType: properties, type descriptor
     [[maybe_unused]] constexpr std::size_t kTypeDescriptorName = 8;  // TypeDescriptor: vtable, spare, name
     const char* type = "";
-#ifdef _WIN64
+#if S3RE_64BIT()
     if (record->ExceptionCode == kCppException && record->NumberParameters >= 4 && record->ExceptionInformation[2] != 0) {
         // The records hold offsets from the module's base (the fourth parameter).
         const std::uintptr_t base = record->ExceptionInformation[3];
@@ -111,7 +112,7 @@ void LogException(const EXCEPTION_RECORD* record) {
         S3RE_LOG("host:   %s 0x%08llx (s3re.dll at %p)", record->ExceptionInformation[0] == 0 ? "reading" : "writing",
                  static_cast<unsigned long long>(record->ExceptionInformation[1]), OwnModule());
     }
-#ifndef _WIN64  // (the objects' 32-bit layouts)
+#if !S3RE_64BIT()  // (the objects' 32-bit layouts)
     if (*type != '\0') {
         const auto* object = reinterpret_cast<const std::uint32_t*>(record->ExceptionInformation[1]);
         S3RE_LOG("host:   thrown object %08x %08x %08x %08x (s3re.dll at %p)", object[0], object[1], object[2],
@@ -140,7 +141,7 @@ void LogException(const EXCEPTION_RECORD* record) {
 #endif
 }
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uintptr_t StackPointer(const CONTEXT& context) { return context.Rsp; }
 void SetInstructionPointer(CONTEXT& context, void* target) { context.Rip = reinterpret_cast<std::uintptr_t>(target); }
 #else
@@ -167,7 +168,7 @@ LONG CALLBACK OnBreakpoint(EXCEPTION_POINTERS* info) {
             S3RE_LOG("host:   the caller's return address: %p", reinterpret_cast<const void*>(stack[0]));
             TerminateProcess(GetCurrentProcess(), record->ExceptionCode);  // nothing can go on from here
         }
-#ifdef _WIN64
+#if S3RE_64BIT()
         // The callers, as addresses in s3re.map.
         void* frames[40] = {};
         const unsigned count = CaptureStackBackTrace(0, 40, frames, nullptr);
@@ -436,7 +437,7 @@ CrtRegistrar::CrtRegistrar(const char* name, std::uintptr_t address, void* funct
     CrtRegistry().push_back({name, address, function});
 }
 
-#ifndef _WIN64  // (64-bit: host/game_start.cpp)
+#if !S3RE_64BIT()  // (64-bit: host/game_start.cpp)
 std::uintptr_t CodeTarget(std::uintptr_t address) {
     const auto it = std::lower_bound(g_functions.begin(), g_functions.end(), address,
                                      [](const Jump& jump, std::uintptr_t a) { return jump.address < a; });

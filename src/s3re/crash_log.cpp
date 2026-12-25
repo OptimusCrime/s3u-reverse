@@ -13,6 +13,7 @@
 
 #include "crash_log.h"
 
+#include "common/word_size.h"
 #include "log.h"
 
 #include <windows.h>
@@ -30,25 +31,25 @@ namespace s3re::crash {
 namespace {
 
 // The printf format of an address.
-#ifdef _WIN64
+#if S3RE_64BIT()
 #define S3RE_ADDRESS "%016llx"
 #else
 #define S3RE_ADDRESS "%08x"
 #endif
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 constexpr std::uintptr_t kGameCodeBegin = 0x00401000;
 constexpr std::uintptr_t kGameCodeEnd = 0x0063a000;  // end of .text (approx.); raw-ok: section bound
 #endif
 constexpr int kMaxLogged = 8;  // the game might use access violations on purpose
-#ifndef _WIN64
+#if !S3RE_64BIT()
 constexpr int kStackDwords = 256;
 #endif
 
 std::atomic<int> g_logged{0};
 std::atomic<int> g_runtimeCheckFailures{0};
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 bool InGameCode(std::uintptr_t address) {
     return address >= kGameCodeBegin && address < kGameCodeEnd;
 }
@@ -66,7 +67,7 @@ bool Readable(std::uintptr_t address, std::size_t size) {
            (info.Protect & PAGE_GUARD) == 0 && address + size <= end;
 }
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 void LogRegion(const char* what, std::uintptr_t address) {
     MEMORY_BASIC_INFORMATION info{};
     if (VirtualQuery(reinterpret_cast<const void*>(address), &info, sizeof(info)) == 0) {
@@ -128,7 +129,7 @@ bool AfterCall(std::uintptr_t address) {
            (b[4] == 0xFF && (b[5] & 0x38) == 0x10) || (b[3] == 0xFF && (b[4] & 0x38) == 0x10);
 }
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // The calls that led to `context`, innermost first, from the compiler's
 // unwind tables.
 void LogCallStack(CONTEXT context) {
@@ -293,7 +294,7 @@ void LogAllThreadStacks(const char* why) {
             if (GetThreadContext(thread, &c)) {
                 Stack& stack = stacks[stackCount++];
                 stack.id = entry.th32ThreadID;
-#ifdef _WIN64
+#if S3RE_64BIT()
                 stack.eip = c.Rip;
                 stack.esp = c.Rsp;
 #else

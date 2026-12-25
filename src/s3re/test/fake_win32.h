@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // Scripted Windows functions for differential tests of code that calls
 // S3.EXE's imports (CFile, CFileMapping, DetachMemory, the graphics
@@ -104,4 +106,4 @@ int CatchGameException(const EXCEPTION_POINTERS* info, CaughtException* out);
 
 }  // namespace s3re::test
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

@@ -975,15 +975,15 @@ def generate():
     header = title + [
         "// The direct build's copies of the class data the original's compiler made (RTTI,",
         "// virtual-base tables, throw infos; standalone stage 3, step 11), by original address.", "",
-        "#pragma once", "", "#include <cstdint>", "#include <typeinfo>", "",
+        "#pragma once", "", '#include "common/word_size.h"', "", "#include <cstdint>", "#include <typeinfo>", "",
         "// The address of the class data at `address`: S3.EXE's, or in the direct build ours",
         "// (for the type descriptor of a real C++ virtual class the compiler's: its",
         "// g_class_0x... is a pointer to the type_info, tools/class_data.py). In the 64-bit",
         "// build the compiler's type_info or throw info of the C++ type.",
-        "#if defined(_WIN64)",
+        "#if S3RE_64BIT()",
         "#define S3RE_CLASS_DATA(address) (::s3re::game::ClassData_##address())",
         "", "namespace s3re::game {"]
-    wide = ["#if defined(_WIN64)", ""]
+    wide = ["#if S3RE_64BIT()", ""]
     records = {address: namespace for namespace, _, address in entries
                if namespace in ("type_descriptor", "throw_info")}
     names = {a: build.descriptor_name(a if records[a] == "type_descriptor"
@@ -1016,7 +1016,7 @@ def generate():
         "#elif defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS",
         "#define S3RE_CLASS_DATA(address) (reinterpret_cast<std::uintptr_t>(&::s3re::game::g_class_##address[0]))",
         "", "namespace s3re::game {"]
-    source = title + ["", '#include "msvc6/class_data.h"', ""] + wide + [
+    source = title + ["", '#include "msvc6/class_data.h"', '#include "common/word_size.h"', ""] + wide + [
                       "#elif defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS", "",
                       '#include "game/call.h"', '#include "game/vtables.h"', '#include "msvc6/class_callees.h"']
     source += sorted({f'#include "{header}"' for _, (_, header) in build.converted.items()})

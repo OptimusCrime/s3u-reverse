@@ -16,6 +16,7 @@
 // (The class data our vtables and exceptions use is msvc6/class_data.cpp.)
 
 #include "host/data_relocation.h"
+#include "common/word_size.h"
 #include "host/host_mode.h"
 
 #include "game/global_access.h"
@@ -91,7 +92,7 @@ std::uintptr_t RelocatedPointer(std::uint32_t value) {
 
 bool RelocateOurData() {
     bool ok = true;
-#ifdef _WIN64
+#if S3RE_64BIT()
     // Every table with pointers is converted; a pointer in what was copied as it
     // is sits in a 32-bit field of ours.
     ok = WidenOurData();

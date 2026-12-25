@@ -28,6 +28,7 @@
 // NoOp (0x0059f200): ret: the empty virtual function without arguments,
 //   shared by 9 vtable slots.
 
+#include "common/word_size.h"
 #include "hooks.h"
 #include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
@@ -39,7 +40,7 @@ namespace s3re::game {
 
 // Purpose: A computer-player helper that does nothing (probably an empty
 // hook of the ground evaluation, Cevaland.cpp).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void AI_sub_55bfe0() {}
 #else
 __declspec(naked) void AI_sub_55bfe0() {
@@ -49,7 +50,7 @@ __declspec(naked) void AI_sub_55bfe0() {
 
 // Purpose: Whether a computer-player agent is busy (then it skips working
 // on notes this time): the base agent never is.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void BLACK_BOARD_AGENT_IsBusy() {
     msvc6::NotIn64Bit("BLACK_BOARD_AGENT_IsBusy");
 }
@@ -64,7 +65,7 @@ __declspec(naked) void BLACK_BOARD_AGENT_IsBusy() {
 
 // Purpose: A note an agent made reports back its result (parent, note,
 // result, value): the base agent ignores it.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void BLACK_BOARD_AGENT_NoteReported() {}
 #else
 __declspec(naked) void BLACK_BOARD_AGENT_NoteReported() {
@@ -74,7 +75,7 @@ __declspec(naked) void BLACK_BOARD_AGENT_NoteReported() {
 
 // Purpose: The base agent's note slots: handles no note types and does
 // nothing with a note (AX = 0).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void BLACK_BOARD_AGENT_DefaultNoteSlot() {
     msvc6::NotIn64Bit("BLACK_BOARD_AGENT_DefaultNoteSlot");
 }
@@ -89,7 +90,7 @@ __declspec(naked) void BLACK_BOARD_AGENT_DefaultNoteSlot() {
 
 // Purpose: A computer-player virtual function that always answers 1
 // (meaning not known yet).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void BLACK_BOARD_AGENT_AlwaysWantsToRun() {
     msvc6::NotIn64Bit("BLACK_BOARD_AGENT_AlwaysWantsToRun");
 }
@@ -104,7 +105,7 @@ __declspec(naked) void BLACK_BOARD_AGENT_AlwaysWantsToRun() {
 
 // Purpose: The empty virtual function with one argument that many classes
 // share (agents, the settler jobs without work).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void NoOp_ret4() {}
 #else
 __declspec(naked) void NoOp_ret4() {
@@ -114,7 +115,7 @@ __declspec(naked) void NoOp_ret4() {
 
 // Purpose: The empty virtual function without arguments that several
 // classes share.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void NoOp() {}
 #else
 __declspec(naked) void NoOp() {

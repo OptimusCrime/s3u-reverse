@@ -328,7 +328,7 @@ def generate_code_targets(pointers):
            "// Our functions for the code addresses in S3.EXE's variables and tables, for the 64-bit",
            "// build (host::CodeTarget): the program registers no hooks, so the linker leaves out",
            "// every function nothing uses. The variables are the registrations' (game/call.h).",
-           "", "#ifdef _WIN64", "", '#include "host/host_mode.h"', "", "#include <cstddef>", "#include <cstdint>", "",
+           "", '#include "common/word_size.h"', "", "#if S3RE_64BIT()", "", '#include "host/host_mode.h"', "", "#include <cstddef>", "#include <cstdint>", "",
            'extern "C" {']
     out += [f"extern const std::uintptr_t s3re_code_0x{a:08x};" for a in addresses]
     out += ['}  // extern "C"', "", "namespace s3re::host {", "", "namespace {", "",
@@ -337,7 +337,7 @@ def generate_code_targets(pointers):
     out += ["};", "", "}  // namespace", "",
             "const CodeAddress* CodeTargets(std::size_t* count) {",
             "    *count = sizeof(kCodeTargets) / sizeof(kCodeTargets[0]);",
-            "    return kCodeTargets;", "}", "", "}  // namespace s3re::host", "", "#endif  // _WIN64", ""]
+            "    return kCodeTargets;", "}", "", "}  // namespace s3re::host", "", "#endif  // S3RE_64BIT()", ""]
     return "\n".join(out), len(addresses), len(values)
 
 

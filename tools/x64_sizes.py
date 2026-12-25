@@ -29,7 +29,7 @@ def compiled(path):
         for number, line in enumerate(source, 1):
             text = line.strip()
             if re.match(r"#\s*if", text):
-                stack.append(not re.match(r"#\s*(if\s+S3RE_WITH_TESTS|ifndef\s+_WIN64)\b", text))
+                stack.append(not re.match(r"#\s*if\s+(S3RE_WITH_TESTS\b|!S3RE_64BIT\(\))", text))
             elif re.match(r"#\s*else", text) and stack:
                 stack[-1] = not stack[-1]
             elif re.match(r"#\s*endif", text) and stack:

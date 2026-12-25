@@ -6,12 +6,14 @@
 // every parameter and result must have the same size. (In 32-bit the original's
 // stack layout already checks that.)
 
+#include "common/word_size.h"
+
 #include <cstddef>
 #include <type_traits>
 
 namespace s3re::host {
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 template <typename A, typename B>
 constexpr bool SameSize() {
     // (a reference is passed as a pointer)
@@ -47,7 +49,7 @@ struct SameShape<void*, Real> : std::true_type {};  // only its address is used
 
 template <typename Ours, typename Real>
 Ours ImportAs(Real* function) {
-#ifdef _WIN64
+#if S3RE_64BIT()
     static_assert(SameShape<Ours, Real*>::value, "a parameter or the result has another size in Windows");
 #endif
     return reinterpret_cast<Ours>(function);

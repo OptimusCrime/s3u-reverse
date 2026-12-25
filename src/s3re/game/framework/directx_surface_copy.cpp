@@ -80,6 +80,7 @@
 //   the earlier; the x87 compare is false for NaN). EAX = the chosen
 //   routine's address (BltFast if none, which can't happen).
 
+#include "common/word_size.h"
 #include "game/framework/surface_access.h"
 #include "game/globals.h"
 #include "game/texts.h"
@@ -176,7 +177,7 @@ void LockWhole(framework::CSimpleSurface* surface, ddraw::SurfaceDesc* desc, std
 // rep movsd + rep movsb (forward, as the original; the intrinsics are the
 // same instructions, so overlapping buffers behave alike).
 void CopyBytes(std::uint8_t*& dst, const std::uint8_t*& src, std::uint32_t bytes) {
-    __movsd(reinterpret_cast<unsigned long*>(dst), reinterpret_cast<const unsigned long*>(src), bytes >> 2);
+    MoveDwords(dst, src, bytes >> 2);
     dst += bytes & ~3u;
     src += bytes & ~3u;
     __movsb(dst, src, bytes & 3);
@@ -417,7 +418,7 @@ std::uint32_t __cdecl Cpu_HasMmx() {
     if ((cpu.edx & kMmxBit) == 0) {
         return 0;
     }
-#ifndef _WIN64  // (64-bit code has no MMX; every such processor passes)
+#if !S3RE_64BIT()  // (64-bit code has no MMX; every such processor passes)
     __try {
         _mm_empty();
     } __except (msvc6::kCaught) {
@@ -500,7 +501,7 @@ std::uint32_t __fastcall SurfaceCopy_CopyRectsMmx(std::uint8_t* srcBits, std::in
                                                   const PixelRect* srcRects, const PixelRect* dstRects) {
     const std::uint32_t result =
         CopyRects(srcBits, srcPitch, dstBits, dstPitch, bytesPerPixel, count, srcRects, dstRects, kMmxBlock);
-#ifndef _WIN64
+#if !S3RE_64BIT()
     _mm_empty();
 #endif
     return result;

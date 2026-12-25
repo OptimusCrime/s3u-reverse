@@ -18,7 +18,9 @@
 // first block (use S3RE_LEAVE, never return / break / continue, to leave it),
 // and an access violation passes without running the second block.
 
-#ifdef _WIN64
+#include "common/word_size.h"
+
+#if S3RE_64BIT()
 
 namespace s3re::msvc6 {
 

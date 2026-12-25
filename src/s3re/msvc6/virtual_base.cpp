@@ -1,6 +1,8 @@
 // The 64-bit build's side of msvc6/virtual_base.h.
 
-#ifdef _WIN64
+#include "common/word_size.h"
+
+#if S3RE_64BIT()
 
 #include "msvc6/virtual_base.h"
 
@@ -22,4 +24,4 @@ void OwnPartDestroyed(const char* part) {
 
 }  // namespace s3re::msvc6
 
-#endif  // _WIN64
+#endif  // S3RE_64BIT()

@@ -23,6 +23,7 @@
 // lies in a whole object of their class (IosPlaceOf), and destroy only the
 // class's own part.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "msvc6/virtual_base.h"
 #include "msvc6/virtual_class.h"
@@ -274,7 +275,7 @@ Ios* IosOfWhole(Stream* stream) {
 template <typename Stream, typename DestroyPart, typename DestroyIos>
 __forceinline void DestroyWholeStream(Stream* stream, [[maybe_unused]] DestroyPart destroyPart,
                                       [[maybe_unused]] DestroyIos destroyIos) {
-#ifdef _WIN64
+#if S3RE_64BIT()
     stream->Stream::~Stream();
 #else
     destroyPart(IosPlace(stream), nullptr);

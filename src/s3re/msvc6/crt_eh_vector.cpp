@@ -32,6 +32,7 @@
 //              frames); no emulator spec: the emulator can't set EBP for a
 //              call.
 
+#include "common/word_size.h"
 #include "msvc6/catch_match.h"
 #include "game/call.h"
 #include "hooks.h"
@@ -69,7 +70,7 @@ const auto CrtTerminate = S3RE_CALL(0x006244ac, HostCrt_Terminate);  // terminat
 constexpr std::uint32_t kCppException = 0xE06D7363;
 
 int UnwindFilter([[maybe_unused]] Thrown thrown) {
-#ifndef _WIN64  // (there only C++ exceptions come here)
+#if !S3RE_64BIT()  // (there only C++ exceptions come here)
     if (thrown->ExceptionCode == kCppException)
 #endif
     {
@@ -143,7 +144,7 @@ void __stdcall EhVector_ArrayUnwind(char* ptr, std::uint32_t size, std::int32_t 
     } S3RE_CATCH_END
 }
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 namespace {
 
 // The constructor iterator's frame as its __finally reads it, from EBP - 0x20.
@@ -187,7 +188,7 @@ void __stdcall FinishDestroy(const DestroyIteratorFrame* frame) {
 
 // Purpose: The end of building an array: if a constructor threw, destroys
 // the elements already built (EBP = the iterator's frame).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void EhVector_ConstructFinally() {
     NotIn64Bit("EhVector_ConstructFinally");
 }
@@ -204,7 +205,7 @@ __declspec(naked) void EhVector_ConstructFinally() {
 
 // Purpose: The end of destroying an array: if a destructor threw, destroys
 // the elements before it (EBP = the iterator's frame).
-#ifdef _WIN64
+#if S3RE_64BIT()
 void EhVector_DestroyFinally() {
     NotIn64Bit("EhVector_DestroyFinally");
 }

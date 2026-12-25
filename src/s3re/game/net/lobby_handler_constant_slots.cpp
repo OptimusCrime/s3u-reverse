@@ -10,6 +10,7 @@
 // Lobby::CLMMessageHandler::vf01 (0x005eec30): mov al, 1; ret 4.
 // Lobby::CLMMessageHandler::vf02 (0x005eec40): mov al, 1; ret 8.
 
+#include "common/word_size.h"
 #include "hooks.h"
 #include "msvc6/not_in_64bit.h"
 #include "test/difftest.h"
@@ -21,7 +22,7 @@ namespace s3re::game {
 
 // Purpose: A lobby message handler slot with one argument that the base
 // class answers with true (probably "message handled / accepted").
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CLMMessageHandler_vf01() {
     msvc6::NotIn64Bit("CLMMessageHandler_vf01");
 }
@@ -36,7 +37,7 @@ __declspec(naked) void CLMMessageHandler_vf01() {
 
 // Purpose: A lobby message handler slot with two arguments that the base
 // class answers with true (probably "message handled / accepted").
-#ifdef _WIN64
+#if S3RE_64BIT()
 void CLMMessageHandler_vf02() {
     msvc6::NotIn64Bit("CLMMessageHandler_vf02");
 }

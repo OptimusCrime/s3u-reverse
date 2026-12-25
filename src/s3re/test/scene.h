@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // A deterministic scene for in-process differential tests of members that
 // allocate, call COM interfaces and throw (session-r15).
@@ -227,4 +229,4 @@ void PutText(Rng& rng, std::size_t offset);
 
 }  // namespace s3re::test::scene
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

@@ -17,6 +17,7 @@
 // fields are never read for string streams and are left uninitialized as
 // in the original.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "hooks.h"
 #include "msvc6/argument_list.h"
@@ -91,7 +92,7 @@ std::int32_t __cdecl Crt_vsscanf(const char* text, const char* format, va_list a
 // Purpose: Formats text into a buffer (C runtime sprintf: names, numbers and
 // paths all over the game). The thunk hands the caller's arguments to
 // Crt_vsprintf.
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::int32_t __cdecl Crt_sprintf(char* buffer, const char* format, ...) {
     va_list args;
     va_start(args, format);
@@ -116,7 +117,7 @@ __declspec(naked) std::int32_t __cdecl Crt_sprintf(char* /*buffer*/, const char*
 // Purpose: Reads values from a text by a format (C runtime sscanf; the
 // credits text's tags). The thunk hands the caller's arguments to
 // Crt_vsscanf.
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::int32_t __cdecl Crt_sscanf(const char* text, const char* format, ...) {
     va_list args;
     va_start(args, format);

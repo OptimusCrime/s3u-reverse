@@ -28,6 +28,7 @@
 // the copy into the list (CSocketAddress_copy 0x5ecd50) takes the copied
 // host string's allocator byte from the low byte of the local's address.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
 #include "game/framework/framework_layout.h"
@@ -172,7 +173,7 @@ static_assert(sizeof(void*) != 4 || sizeof(LogonToServerArgs) == 0xc);
 
 std::uint32_t __fastcall LogonToServerBody(LobbyClient* self, LogonToServerFrame* frame, const LogonToServerArgs* args);
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServer(LobbyClient* self, void*, const String* server,
                                                                 std::uint32_t a, std::uint32_t b) {
     return RunInFrame(&LogonToServerBody, self, LogonToServerArgs{server, a, b});
@@ -182,7 +183,7 @@ __declspec(naked) std::uint32_t __fastcall LobbyClient_CLobbyClient_LogonToServe
                                                                                 const String* /*server*/,
                                                                                 std::uint32_t /*a*/, std::uint32_t /*b*/)
     S3RE_FRAME_THUNK(LogonToServerBody, 0x4c, 0xc)
-#endif  // _WIN64
+#endif  // S3RE_64BIT()
 
 using LogonToServerFn = decltype(&LobbyClient_CLobbyClient_LogonToServer);
 S3RE_HOOK_NAKED(0x005dd090, LobbyClient_CLobbyClient_LogonToServer, LogonToServerFn,

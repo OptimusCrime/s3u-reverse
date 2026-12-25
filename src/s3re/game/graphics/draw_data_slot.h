@@ -1,5 +1,6 @@
 #pragma once
 
+#include "common/word_size.h"
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
 #include "system/compiler.h"
@@ -16,7 +17,7 @@ namespace s3re::game {
 // Purpose: puts `next` into the shared slot in one step and returns the draw
 // data that was there.
 __forceinline DrawDataView* ExchangeDrawData(DrawDataView** slot, DrawDataView* next) noexcept {
-#ifdef _WIN64
+#if S3RE_64BIT()
     return static_cast<DrawDataView*>(
         _InterlockedExchangePointer(reinterpret_cast<void* volatile*>(slot), next));
 #else

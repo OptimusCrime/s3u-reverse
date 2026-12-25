@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // A stand-in for the game's graphics object (game::gfx::CGraphicsData, the
 // pointer g_gfxData), for tests of simulation code that reads animation
@@ -83,4 +85,4 @@ private:
 
 }  // namespace s3re::test
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

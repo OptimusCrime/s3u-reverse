@@ -28,6 +28,7 @@
 // leftovers themselves come from the callers' frames, which differ
 // wherever a caller up the chain is ours (docs/todo/known-differences.md).
 
+#include "common/word_size.h"
 #include "game/ai/ai_layout.h"
 #include "game/call.h"
 #include "game/logic/message_queue.h"
@@ -107,7 +108,7 @@ void __fastcall SendPrioritizeSiteBody(const std::uint32_t* building, const std:
 // bytes are 0, what the original's messages held in the games observed
 // (docs/todo/known-differences.md). So the command names player 0 and does
 // nothing for another player's site.
-#ifdef _WIN64
+#if S3RE_64BIT()
 void __fastcall AI_SendPrioritizeSite(const std::uint32_t* building, const std::uint8_t* player) {
     const std::uint8_t leftovers[kMessageBytes] = {};
     SendPrioritizeSiteBody(building, player, leftovers);

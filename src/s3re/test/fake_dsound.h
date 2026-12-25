@@ -1,6 +1,8 @@
 #pragma once
 
-#ifndef _WIN64
+#include "common/word_size.h"
+
+#if !S3RE_64BIT()
 
 // Scripted DirectSound for differential tests of the sound code
 // (directx_sound.cpp, the sound loader): fake COM objects (IDirectSound,
@@ -91,4 +93,4 @@ std::uint32_t DSoundLogPointer(const void* p);
 
 }  // namespace s3re::test
 
-#endif  // !_WIN64
+#endif  // !S3RE_64BIT()

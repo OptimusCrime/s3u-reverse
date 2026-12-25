@@ -52,6 +52,7 @@
 //   allocator byte is an uninitialized byte of the original's frame (ours
 //   0; docs/reimplementation_notes.md); the test leaves it out.
 
+#include "common/word_size.h"
 #include "game/framework/thread_layout.h"
 #include "game/net/lobby_errors_layout.h"
 #include "game/call.h"
@@ -71,7 +72,7 @@
 #include "game/raw.h"
 #include "msvc6/try_finally.h"
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 #include <intrin.h>
 #endif
 #if S3RE_WITH_TESTS
@@ -129,7 +130,7 @@ constexpr std::uintptr_t kAddressAssign = 0x005ed590;  // the address record's o
 S3RE_CODE_CONSTANT std::uintptr_t kObjectDestroy = S3RE_CODE(0x00610330, Win32_CObject_Destroy);          // Win32::CObject::~CObject
 constexpr std::uintptr_t kDescribe = 0x005d9cc0;               // CLobbyClientError::Describe
 constexpr std::uint32_t kDescribeBytes = 0x400;
-#ifndef _WIN64
+#if !S3RE_64BIT()
 // The full constructor's by-value address: after the return address, id,
 // unk08, name and text.
 constexpr std::uintptr_t kAddressArgumentAboveReturn = 4 + 4 * 4;
@@ -354,7 +355,7 @@ s3re::game::lobby::Player* __fastcall LobbyClient_CPlayer_ConstructFull(s3re::ga
                                                           const String* text,
                                                           [[maybe_unused]] msvc6::ObjectBytes<SocketAddress> addressArgument,
                                                           std::uint32_t unk50) {
-#ifdef _WIN64
+#if S3RE_64BIT()
     SocketAddress* const address = addressArgument.get();
 #else
     // The by-value address is used in its argument slot (the original copies

@@ -18,6 +18,7 @@
 // 0x59f200 (`ret`) in this build, and the destructors call it before
 // freeing a block; we leave that call out.
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "msvc6/game_heap.h"
 #include "watcom/ptr_vector.h"
@@ -59,7 +60,7 @@ std::uint32_t __fastcall WordVectorInsertAt(VectorBase* self, void*, std::int32_
 std::uint32_t __fastcall DwordVector_Assign(VectorBase* self, void*, const VectorBase* from);
 void __fastcall VectorBaseCopy_4732f0(VectorBase* self, void* edx, const VectorBase* from);  // watcom/skiplist_nodes2.cpp
 
-#ifdef _WIN64
+#if S3RE_64BIT()
 // What the original does with the functions of a vector of dwords, for
 // elements of a pointer's size (watcom/vector_insert.cpp, vector_copies.cpp).
 std::uint32_t __fastcall ResizePointers(PtrVector* self, void*, std::uint32_t n);
@@ -72,7 +73,7 @@ std::uint32_t PointerIndex(VectorBase* self, std::int32_t index);
 // The bare resize of a vector of pointers, for code that takes it as a
 // function.
 inline PtrVectorResizeFn PointerVectorResize() {
-#ifdef _WIN64
+#if S3RE_64BIT()
     return &ResizePointers;
 #else
     return S3RE_CALL(0x00429a00, PtrVector_Resize);
@@ -93,7 +94,7 @@ struct PointerVector : VectorBase {
     }
     void Words() const = delete;  // (Elements)
 
-#ifdef _WIN64
+#if S3RE_64BIT()
     std::uint32_t Resize(std::uint32_t n) { return ResizePointers(this, nullptr, n); }
     std::uint32_t ResizeClampLength(std::uint32_t n) {
         const std::uint32_t done = ResizePointers(this, nullptr, n);

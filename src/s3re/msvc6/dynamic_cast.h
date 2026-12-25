@@ -4,6 +4,7 @@
 // __RTDynamicCast (msvc6/crt_rtti.cpp) with the type descriptors of the
 // two classes (game::type_descriptor, game/vtables.h).
 
+#include "common/word_size.h"
 #include "game/call.h"
 
 #include <cstdint>
@@ -24,7 +25,7 @@ void* __cdecl Rtti_DynamicCast(void* inptr, std::int32_t vfDelta, const rtti::Ty
 template <typename T, typename Source>
 T* DynamicCast(Source* object, [[maybe_unused]] const rtti::TypeDescriptor* source,
                [[maybe_unused]] const rtti::TypeDescriptor* target) {
-#ifdef _WIN64
+#if S3RE_64BIT()
     return dynamic_cast<T*>(const_cast<std::remove_const_t<Source>*>(object));
 #else
     return static_cast<T*>(S3RE_CALL(0x0061f9f0, Rtti_DynamicCast)(

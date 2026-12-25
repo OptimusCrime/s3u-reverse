@@ -45,6 +45,7 @@
 //   without a network player the SEH chain head read at entry, not attached
 //   that value with its low byte replaced by the flag byte (0).
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/framework/framework_layout.h"
 #include "game/sound/sound_layout.h"
@@ -60,7 +61,7 @@
 #include "test/scene.h"
 #include "watcom/vector_base.h"
 
-#ifndef _WIN64
+#if !S3RE_64BIT()
 #include <intrin.h>
 #endif
 
@@ -292,7 +293,7 @@ VectorBase* __fastcall DirkPlayer_TakeTypedKeys(DirkPlayer* self, void*, VectorB
 // Purpose: Sends the player's setup (race, party, team request, clan and
 // name) to the others as the network player's DirectPlay data.
 void __fastcall DirkPlayer_SendSetup(DirkPlayer* self, void*) {
-#ifndef _WIN64
+#if !S3RE_64BIT()
     __readfsdword(0);
 #endif
     DirkPlayer* const setup = self;

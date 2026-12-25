@@ -18,6 +18,8 @@
 // idiom and lists where it is used; tools/idiomatic.py counts its calls as
 // "documented exception".
 
+#include "common/word_size.h"
+
 #include <cstdint>
 
 namespace s3re::msvc6 {
@@ -26,7 +28,7 @@ namespace s3re::msvc6 {
 // bits the low half without its top bit: in the original's address space
 // (2 GB) such a number is never negative, and a few places compare it.
 __forceinline std::uint32_t AddressBits(const void* address) noexcept {
-#ifdef _WIN64
+#if S3RE_64BIT()
     // x64-ok: a number, never made a pointer again
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address)) & 0x7fffffffu;  // x64-ok: only its low bits, a register
 #else

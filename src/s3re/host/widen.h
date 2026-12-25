@@ -9,6 +9,7 @@
 // The structs are listed here field by field. One that is missing has no
 // WidenOf; if its data in S3.EXE is not all zero, the program stops at start.
 
+#include "common/word_size.h"
 #include "game/framework/direct_input.h"
 #include "game/globals.h"
 #include "game/tables.h"
@@ -131,7 +132,7 @@ using host::WidenOf;  // (the generated rows)
 }
 
 // Tables are byte storage; the ones with pointers need their alignment.
-#ifdef _WIN64
+#if S3RE_64BIT()
 #define S3RE_TABLE_ALIGNMENT alignas(16)
 #else
 #define S3RE_TABLE_ALIGNMENT

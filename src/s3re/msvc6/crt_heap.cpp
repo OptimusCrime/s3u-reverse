@@ -13,6 +13,7 @@
 //              can't keep EAX, so this one is a naked thunk
 //              (S3RE_HOOK_NAKED).
 
+#include "common/word_size.h"
 #include "game/call.h"
 #include "game/globals.h"
 #include "hooks.h"
@@ -32,7 +33,7 @@ void __cdecl HostCrt_Free(void* block);
 namespace {
 
 constexpr std::uintptr_t kNhMalloc = 0x00621796;
-#ifndef _WIN64
+#if !S3RE_64BIT()
 S3RE_CODE_CONSTANT std::uintptr_t kFree = S3RE_CODE(0x00621b7e, HostCrt_Free);
 
 // free's address for the naked thunk (constant-initialized data).
@@ -74,7 +75,7 @@ void* __cdecl Crt_Malloc(std::uint32_t size) {
 
 // Purpose: The game's operator delete: gives the block back to the heap
 // (free), EAX as free leaves it.
-#ifdef _WIN64
+#if S3RE_64BIT()
 // (No 64-bit code reads the left-over EAX: 0.)
 std::uint32_t __cdecl Crt_OperatorDelete(void* block) {
     HostCrt_Free(block);
