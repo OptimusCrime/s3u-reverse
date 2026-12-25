@@ -4,6 +4,7 @@
 // S3.EXE's image data file into a block of memory; variables and tables are
 // filled from it (CopyOurData) before any of our code reads or writes them.
 
+#include "host/direct_play.h"
 #include "host/display.h"
 #include "host/registry_view.h"
 #include "host/our_data.h"
@@ -210,6 +211,7 @@ bool CopyOurData() {
     host::InstallRegistryView();
 #endif
     host::InstallOwnDisplay();
+    host::InstallOwnDirectPlay();
     // The variables get their initial values.
     std::size_t count = 0;
     const game::GameVariableRow* const rows = game::GameVariables(&count);

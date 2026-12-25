@@ -40,7 +40,7 @@ lan:<name> (not with --original or --no-record).
 
 While the instances run, the visible S3.EXE windows other than the game
 window (message boxes, e.g. DirectPlay errors) are printed. At the end the
-"lan:" / "stay-active:" / "NET:" lines of each log are printed.
+"lan:" / "stay-active:" / "network:" / "NET:" lines of each log are printed.
 
 With --lobby the same game is set up through our lobby server
 (tools/lobby_server, started per pair on free ports, its log copied to
@@ -60,7 +60,8 @@ compared with the host's.
 Usage: python tools/check_multiplayer.py [--against-original | --original] [--lobby] [--players N]
        [--ticks N] [--seed S] [--seconds T] [--join-delay N] [--fullscreen] [--guest-x X]
        [--dump-tick N[,N...]] [--computers N]
-       [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build Debug|Release]
+       [--min-ticks N] [--name NAME] [--no-record] [--warp] [--coverage-log SOURCE] [--build Debug|Release|x86-direct/Release|x64/Release]
+       [--standalone] [--own-network]
 """
 
 import argparse
@@ -84,7 +85,7 @@ import game_lock  # noqa: E402
 import whole_game  # noqa: E402
 
 COPIED = ("s3re_launcher.exe", "s3re.dll", "s3re.map", "s3re_host.exe", "s3re.exe")  # the host for --standalone
-LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|NET:|determinism trace:|exit-after)")
+LOG_LINE = re.compile(r"give-up:|SendGameStatus|\] (lan:|lobby-[a-z]+:|net-schedule:|stay-active:|menu-hang:|network:|host: our own DirectPlay|NET:|determinism trace:|exit-after)")
 
 
 def game_pids():
@@ -158,6 +159,13 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
         common += ["--dump-tick", args.dump_tick]
     if args.fixed_delay:
         common += ["--net-fixed-delay", str(args.fixed_delay)]
+    # Our own network layer (host/direct_play.cpp; always in the 64-bit build): everything on
+    # this computer, so that Windows' firewall has nothing to ask about.
+    environment = dict(os.environ)
+    if mode == "ours":
+        environment["S3RE_NETWORK_LOOPBACK"] = "1"
+        if args.own_network:
+            environment["S3RE_OWN_NETWORK"] = "1"
     server = None
     if args.lobby:
         # Both log on to our lobby server; the host creates the game in the
@@ -218,7 +226,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
     before = {role: traces(folder) for role, folder in folders.items()}
     host_log = os.path.join(host_dir, "s3re.log")
     print(f"check_multiplayer: {mode}: host {' '.join(host[1:])}", flush=True)
-    procs = [subprocess.Popen(host)]
+    procs = [subprocess.Popen(host, env=environment)]
     started = time.time()
     last_start = None
     seen = set()
@@ -235,7 +243,7 @@ def run_pair(mode, host_dir, guest_dirs, out_dir, args):
             role = roles[len(procs) - 1]
             run = guests[len(procs) - 1] + ["--exit-after-seconds", str(max(60, int(args.seconds - elapsed)))]
             print(f"check_multiplayer: {mode}: {role} after {elapsed:.0f} s: {' '.join(run[1:])}", flush=True)
-            procs.append(subprocess.Popen(run))
+            procs.append(subprocess.Popen(run, env=environment))
             last_start = time.time()
         for window in game_windows():
             key = repr(window)
@@ -396,6 +404,9 @@ def main():
     parser.add_argument("--standalone", action="store_true",
                         help="our instances in s3re_host.exe (s3re_launcher --host: none of S3.EXE's code; "
                              "docs/standalone_plan.md); no call counts are merged")
+    parser.add_argument("--own-network", action="store_true",
+                        help="our instances use our own DirectPlay (host/direct_play.cpp) in a 32-bit direct build "
+                             "too (the 64-bit build has no other)")
     parser.add_argument("--build", default="Debug")
     args = parser.parse_args()
     if args.lobby and not args.no_go_build:

@@ -33,6 +33,7 @@ it.
 | `docs/recording_a_game.md` | the user's guide to recording a game |
 | `docs/source_layout_plan.md` | history and plan of the source tree layout |
 | `docs/standalone_plan.md` | the standalone executable: stages (image host, data file, delinking), measured by `tools/standalone_deps.py`; stage 4 (ordinary C++) by `tools/idiomatic.py`, shown on `docs/progress.html` |
+| `docs/network_layer.md` | our own DirectPlay (`host/direct_play.cpp`), used by the 64-bit build |
 | `docs/64bit_plan.md` | the 64-bit build (`x64` preset): stages, rules, checks, `tools/x64_survey.py` |
 | `re/*.md`, `re/*.csv` | findings: world layout and structs, enums, file formats, subsystems, `re/commands_lockstep.md`, `re/functions.csv` (the inventory) |
 

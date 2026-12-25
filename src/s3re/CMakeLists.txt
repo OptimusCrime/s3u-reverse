@@ -16,6 +16,8 @@ set(S3RE_SOURCES
     host/game_constants.cpp
     host/game_imports.cpp
     host/registry_view.cpp
+    host/direct_play.cpp
+    host/direct_play_tests.cpp
     host/display.cpp
     host/game_texts.cpp
     host/game_variables.cpp
