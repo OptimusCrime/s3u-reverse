@@ -4,8 +4,8 @@
 // S3.EXE's image data file into a block of memory; variables and tables are
 // filled from it (CopyOurData) before any of our code reads or writes them.
 
-#include "host/direct_play.h"
-#include "host/display.h"
+#include "host/components.h"
+#include "system/environment.h"
 #include "host/registry_view.h"
 #include "host/our_data.h"
 
@@ -190,8 +190,9 @@ bool WidenRow(const Row& row, std::uint8_t* to) {
 std::uintptr_t ImageBase() {
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
     static const std::uintptr_t base = [] {
-        const char* const text = std::getenv("S3RE_HOST_BLOCK");
-        if (text == nullptr) {
+        // (Set by this program itself: getenv would not see it on Windows.)
+        char text[24] = {};
+        if (LauncherOption("S3RE_HOST_BLOCK", text, sizeof(text)) == 0) {
             return kPreferredBase;
         }
         const unsigned long long value = std::strtoull(text, nullptr, 16);
@@ -209,8 +210,7 @@ bool CopyOurData() {
 #ifdef _WIN64
     host::InstallRegistryView();
 #endif
-    host::InstallOwnDisplay();
-    host::InstallOwnDirectPlay();
+    host::InstallOwnObjects();
     // The variables get their initial values.
     std::size_t count = 0;
     const game::GameVariableRow* const rows = game::GameVariables(&count);

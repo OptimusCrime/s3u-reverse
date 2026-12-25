@@ -14,10 +14,9 @@
 // with MCI_NOTIFY to its window, MCI_STOP, MCI_CLOSE) and passes every
 // other device to winmm.
 
-#include <windows.h>
+#include "system/compiler.h"
 
-#include <mmsystem.h>
-
+#include <cstdint>
 #include <string>
 
 namespace s3re::host_exe {
@@ -28,14 +27,14 @@ using LogFn = void (*)(const char* format, ...);
 void CdAudioSetup(const std::wstring& gameDir, LogFn log);
 
 // mciSendCommandA with the emulated cdaudio device.
-MCIERROR WINAPI CdAudioSendCommand(MCIDEVICEID device, UINT message, DWORD_PTR flags, DWORD_PTR parameters);
+std::uint32_t __stdcall CdAudioSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters);
 
 // A logging wrapper around `target` (ours or GOG's mciSendCommandA): every
 // call with its parameters and result goes to the host's log as
 // "mci: ...", so that runs with GOG's DLL (S3RE_GOG_INMM=1) and with ours
 // can be compared.
-using SendCommandFn = MCIERROR(WINAPI*)(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR);
+using SendCommandFn = std::uint32_t(__stdcall*)(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t);
 void CdAudioSetLoggedTarget(SendCommandFn target);
-MCIERROR WINAPI CdAudioLoggedSendCommand(MCIDEVICEID device, UINT message, DWORD_PTR flags, DWORD_PTR parameters);
+std::uint32_t __stdcall CdAudioLoggedSendCommand(std::uint32_t device, std::uint32_t message, std::uintptr_t flags, std::uintptr_t parameters);
 
 }  // namespace s3re::host_exe

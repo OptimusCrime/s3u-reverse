@@ -4,6 +4,7 @@
 #include "dinput.h"
 #include "objects.h"
 
+#include "host/components.h"
 #include "host/sound_mixer.h"
 #include "log.h"
 #include "platform/platform.h"
@@ -75,8 +76,10 @@ FARPROC GetProcAddress(HMODULE, LPCSTR name) {
     return nullptr;
 }
 
-// (DirectDraw's answer comes before this one: host/display.cpp.)
-HRESULT CoCreateInstance(REFGUID, IUnknown*, DWORD, REFIID, void** object) {
+HRESULT CoCreateInstance(REFGUID classId, IUnknown*, DWORD, REFIID, void** object) {
+    if (s3re::host::NewOwnObject(&classId, object)) {
+        return 0;
+    }
     *object = nullptr;
     return static_cast<HRESULT>(0x80040154);  // REGDB_E_CLASSNOTREG
 }

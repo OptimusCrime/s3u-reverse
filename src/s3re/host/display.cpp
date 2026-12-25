@@ -30,8 +30,6 @@
 
 #if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS
 
-#include <windows.h>
-
 #include <algorithm>
 #include <atomic>
 #include <chrono>
@@ -41,12 +39,13 @@
 #include <mutex>
 #include <vector>
 
-#include <unknwn.h>
-
-#include "game/globals.h"
+#include "game/framework/direct_play.h"
+#include "game/framework/guid.h"
 #include "game/graphics/direct_draw.h"
 #include "host/display_screen.h"
 #include "log.h"
+#include "system/drawing.h"
+#include "system/geometry.h"
 #include "tooling/windowed.h"
 
 namespace s3re::host {
@@ -55,7 +54,8 @@ namespace {
 
 namespace ddraw = game::ddraw;
 
-constexpr GUID kClsidDirectDraw = {0xd7b70ee0, 0x4340, 0x11cf, {0xb0, 0x63, 0x00, 0x20, 0xaf, 0xc2, 0xcd, 0x35}};
+using game::framework::Guid;
+constexpr Guid kClsidDirectDraw = {{0xd7b70ee0, 0x11cf4340, 0x200063b0, 0x35cdc2af}};
 
 // DirectDraw's results (HRESULTs).
 constexpr std::int32_t kInvalidRect = static_cast<std::int32_t>(0x88760096);    // DDERR_INVALIDRECT
@@ -119,51 +119,53 @@ void LogOnce(const char* what, std::uint32_t value) {
 // Pixels
 // ---------------------------------------------------------------------------
 
+// What NewDrawingPicture is told (a BITMAPINFO).
 struct BitmapInfo {
-    BITMAPINFOHEADER header;
-    std::uint32_t masks[3];
+    std::uint32_t size = 40;  // up to the masks
+    std::int32_t width = 0;
+    std::int32_t height = 0;
+    std::uint16_t planes = 1;
+    std::uint16_t bits = kGameBits;
+    std::uint32_t compression = 3;  // BI_BITFIELDS: the masks say where the colours are
+    std::uint32_t imageBytes = 0;
+    std::int32_t pixelsPerMetre[2] = {};
+    std::uint32_t colours[2] = {};
+    std::uint32_t masks[3] = {kRedMask, kGreenMask, kBlueMask};
 };
+static_assert(sizeof(BitmapInfo) == 52);
 
 BitmapInfo InfoOf(std::uint32_t width, std::uint32_t height) {
     BitmapInfo info{};
-    info.header.biSize = sizeof(info.header);
-    info.header.biWidth = static_cast<LONG>(width);
-    info.header.biHeight = -static_cast<LONG>(height);  // the top row first
-    info.header.biPlanes = 1;
-    info.header.biBitCount = kGameBits;
-    info.header.biCompression = BI_BITFIELDS;
-    info.masks[0] = kRedMask;
-    info.masks[1] = kGreenMask;
-    info.masks[2] = kBlueMask;
+    info.width = static_cast<std::int32_t>(width);
+    info.height = -static_cast<std::int32_t>(height);  // the top row first
     return info;
 }
 
 struct Pixels {
-    HBITMAP bitmap = nullptr;
-    HDC dc = nullptr;  // made by the first GetDC
-    HGDIOBJ previous = nullptr;
+    void* bitmap = nullptr;
+    void* dc = nullptr;  // made by the first GetDC
+    void* previous = nullptr;
     std::uint8_t* bytes = nullptr;
 
     bool Create(std::uint32_t width, std::uint32_t height) {
         const BitmapInfo info = InfoOf(width, height);
         void* memory = nullptr;
-        bitmap = CreateDIBSection(nullptr, reinterpret_cast<const BITMAPINFO*>(&info), DIB_RGB_COLORS, &memory,
-                                  nullptr, 0);
+        bitmap = NewDrawingPicture(nullptr, &info, 0, &memory, nullptr, 0);
         bytes = static_cast<std::uint8_t*>(memory);
         return bitmap != nullptr;
     }
     void Free() {
         if (dc != nullptr) {
-            SelectObject(dc, previous);
-            DeleteDC(dc);
+            UseForDrawing(dc, previous);
+            DropDeviceContext(dc);
         }
-        if (bitmap != nullptr) DeleteObject(bitmap);
+        if (bitmap != nullptr) DropDrawingObject(bitmap);
         *this = Pixels{};
     }
-    HDC DeviceContext() {
+    void* DeviceContext() {
         if (dc == nullptr) {
-            dc = CreateCompatibleDC(nullptr);
-            previous = SelectObject(dc, bitmap);
+            dc = NewDeviceContext(nullptr);
+            previous = UseForDrawing(dc, bitmap);
         }
         return dc;
     }
@@ -217,7 +219,7 @@ public:
                                void* effects) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         const auto* const fx = static_cast<const ddraw::BltFx*>(effects);
-        RECT target;
+        PixelRect target;
         if (!TakeRect(to, &target)) return kInvalidRect;
         if ((flags & kBltColourFill) != 0) {
             if (fx == nullptr) return kInvalidParams;
@@ -233,7 +235,7 @@ public:
         if ((flags & kBltDdfx) != 0 && fx != nullptr && (fx->ddfx & ~8u) != 0) LogOnce("a blit effect", fx->ddfx);
         auto* const source = static_cast<Surface*>(from);
         if (source == nullptr) return kInvalidParams;
-        RECT area;
+        PixelRect area;
         if (!source->TakeRect(fromRect, &area)) return kInvalidRect;
         const ddraw::ColorKey* key = nullptr;
         if ((flags & kBltSourceKeyGiven) != 0 && fx != nullptr) {
@@ -250,13 +252,13 @@ public:
                                    std::uint32_t flags) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         auto* const source = static_cast<Surface*>(from);
-        RECT area;
+        PixelRect area;
         if (source == nullptr) return kInvalidParams;
         if (!source->TakeRect(fromRect, &area)) return kInvalidRect;
-        const RECT wanted = {static_cast<LONG>(x), static_cast<LONG>(y),
-                             static_cast<LONG>(x) + area.right - area.left,
-                             static_cast<LONG>(y) + area.bottom - area.top};
-        RECT target;
+        const PixelRect wanted = {static_cast<std::int32_t>(x), static_cast<std::int32_t>(y),
+                             static_cast<std::int32_t>(x) + area.right - area.left,
+                             static_cast<std::int32_t>(y) + area.bottom - area.top};
+        PixelRect target;
         if (!TakeRect(&wanted, &target)) return kInvalidRect;
         if ((flags & kBltFastDestKey) != 0) LogOnce("a destination key (BltFast)", flags);
         Copy(target, *source, area, (flags & kBltFastSourceKey) != 0 ? &source->sourceKey_ : nullptr);
@@ -287,9 +289,9 @@ public:
 
     std::int32_t __stdcall Lock(const void* rect, ddraw::SurfaceDesc* desc, std::uint32_t /*flags*/,
                                 void* /*event*/) override {
-        RECT area;
+        PixelRect area;
         if (!TakeRect(rect, &area)) return kInvalidRect;
-        if (pixels_.dc != nullptr) GdiFlush();
+        if (pixels_.dc != nullptr) FinishDrawing();
         Describe(desc);
         desc->flags |= kHasSurface;
         desc->surface = Row(area.top) + 2 * static_cast<std::ptrdiff_t>(area.left);
@@ -308,7 +310,7 @@ public:
     }
     std::int32_t __stdcall ReleaseDC(void* /*dc*/) override {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
-        GdiFlush();
+        FinishDrawing();
         ShowIfFront();
         return ddraw::kOk;
     }
@@ -368,7 +370,7 @@ public:
     virtual std::int32_t __stdcall PageLock(std::uint32_t) { return ddraw::kOk; }
     virtual std::int32_t __stdcall PageUnlock(std::uint32_t) { return ddraw::kOk; }
     virtual std::int32_t __stdcall SetSurfaceDesc(ddraw::SurfaceDesc*, std::uint32_t) { return No("SetSurfaceDesc"); }
-    virtual std::int32_t __stdcall SetPrivateData(const GUID& tag, void* data, std::uint32_t size,
+    virtual std::int32_t __stdcall SetPrivateData(const Guid& tag, void* data, std::uint32_t size,
                                                   std::uint32_t flags) {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         Data entry;
@@ -376,7 +378,7 @@ public:
         if (entry.isObject) {
             entry.bytes.resize(sizeof(void*));
             std::memcpy(entry.bytes.data(), &data, sizeof(void*));
-            static_cast<IUnknown*>(data)->AddRef();
+            static_cast<game::framework::IUnknownVirtuals*>(data)->AddRef();
         } else {
             entry.bytes.assign(static_cast<const std::uint8_t*>(data), static_cast<const std::uint8_t*>(data) + size);
         }
@@ -385,7 +387,7 @@ public:
         data_[tag] = std::move(entry);
         return ddraw::kOk;
     }
-    virtual std::int32_t __stdcall GetPrivateData(const GUID& tag, void* data, std::uint32_t* size) {
+    virtual std::int32_t __stdcall GetPrivateData(const Guid& tag, void* data, std::uint32_t* size) {
         const std::lock_guard<std::recursive_mutex> guard(g_lock);
         const auto it = data_.find(tag);
         if (it == data_.end() || *size < it->second.bytes.size()) return kNotFound;
@@ -400,13 +402,13 @@ private:
         bool isObject = false;
         void Drop() const {
             if (!isObject) return;
-            IUnknown* object = nullptr;
+            game::framework::IUnknownVirtuals* object = nullptr;
             std::memcpy(&object, bytes.data(), sizeof(object));
             object->Release();
         }
     };
     struct GuidLess {
-        bool operator()(const GUID& a, const GUID& b) const { return std::memcmp(&a, &b, sizeof(a)) < 0; }
+        bool operator()(const Guid& a, const Guid& b) const { return std::memcmp(&a, &b, sizeof(a)) < 0; }
     };
 
     static std::int32_t No(const char* method) {
@@ -415,7 +417,7 @@ private:
     }
 
     std::uint32_t Pitch() const { return (width_ * 2 + 3) & ~3u; }  // a DIB's rows are whole dwords
-    std::uint8_t* Row(LONG y) const { return pixels_.bytes + static_cast<std::ptrdiff_t>(y) * Pitch(); }
+    std::uint8_t* Row(std::int32_t y) const { return pixels_.bytes + static_cast<std::ptrdiff_t>(y) * Pitch(); }
 
     void Describe(ddraw::SurfaceDesc* desc) const {
         ClearDesc(desc);
@@ -433,17 +435,17 @@ private:
     }
 
     // The rectangle, or the whole surface; false when it is empty or reaches outside.
-    bool TakeRect(const void* rect, RECT* out) const {
-        *out = {0, 0, static_cast<LONG>(width_), static_cast<LONG>(height_)};
+    bool TakeRect(const void* rect, PixelRect* out) const {
+        *out = {0, 0, static_cast<std::int32_t>(width_), static_cast<std::int32_t>(height_)};
         if (rect == nullptr) return true;
-        const RECT whole = *out;
-        *out = *static_cast<const RECT*>(rect);
+        const PixelRect whole = *out;
+        *out = *static_cast<const PixelRect*>(rect);
         return out->left >= 0 && out->top >= 0 && out->left < out->right && out->top < out->bottom &&
                out->right <= whole.right && out->bottom <= whole.bottom;
     }
 
-    void Fill(const RECT& target, std::uint16_t colour) {
-        for (LONG y = target.top; y < target.bottom; ++y) {
+    void Fill(const PixelRect& target, std::uint16_t colour) {
+        for (std::int32_t y = target.top; y < target.bottom; ++y) {
             auto* const row = reinterpret_cast<std::uint16_t*>(Row(y));
             std::fill(row + target.left, row + target.right, colour);
         }
@@ -451,27 +453,27 @@ private:
 
     // Copies `area` of `source` onto `target` (scaled by taking the nearest
     // pixel when the sizes differ), without the pixels in `key`'s range.
-    void Copy(const RECT& target, const Surface& source, const RECT& area, const ddraw::ColorKey* key) {
-        const LONG width = target.right - target.left;
-        const LONG height = target.bottom - target.top;
-        const LONG sourceWidth = area.right - area.left;
-        const LONG sourceHeight = area.bottom - area.top;
+    void Copy(const PixelRect& target, const Surface& source, const PixelRect& area, const ddraw::ColorKey* key) {
+        const std::int32_t width = target.right - target.left;
+        const std::int32_t height = target.bottom - target.top;
+        const std::int32_t sourceWidth = area.right - area.left;
+        const std::int32_t sourceHeight = area.bottom - area.top;
         const bool scaled = width != sourceWidth || height != sourceHeight;
         const bool upwards = &source == this && target.top > area.top;  // (overlapping: the last row first)
         std::vector<std::uint16_t> line(static_cast<std::size_t>(width));
-        for (LONG k = 0; k < height; ++k) {
-            const LONG y = upwards ? height - 1 - k : k;
-            const LONG fromY = scaled ? static_cast<LONG>(static_cast<std::int64_t>(y) * sourceHeight / height) : y;
+        for (std::int32_t k = 0; k < height; ++k) {
+            const std::int32_t y = upwards ? height - 1 - k : k;
+            const std::int32_t fromY = scaled ? static_cast<std::int32_t>(static_cast<std::int64_t>(y) * sourceHeight / height) : y;
             const auto* const from = reinterpret_cast<const std::uint16_t*>(source.Row(area.top + fromY)) + area.left;
             auto* const to = reinterpret_cast<std::uint16_t*>(Row(target.top + y)) + target.left;
             if (!scaled && key == nullptr) {
                 std::memmove(to, from, static_cast<std::size_t>(width) * 2);
                 continue;
             }
-            for (LONG x = 0; x < width; ++x) {
+            for (std::int32_t x = 0; x < width; ++x) {
                 line[x] = from[scaled ? static_cast<std::int64_t>(x) * sourceWidth / width : x];
             }
-            for (LONG x = 0; x < width; ++x) {
+            for (std::int32_t x = 0; x < width; ++x) {
                 if (key == nullptr || line[x] < (key->low & 0xffff) || line[x] > (key->high & 0xffff)) to[x] = line[x];
             }
         }
@@ -482,7 +484,7 @@ private:
     }
 
     void Show() {
-        GdiFlush();
+        FinishDrawing();
         screen::Show(pixels_.bytes, {width_, height_});
     }
 
@@ -494,7 +496,7 @@ private:
     Pixels pixels_;
     Surface* back_ = nullptr;  // the front surface's back buffer
     std::chrono::steady_clock::time_point lastFlip_{};
-    std::map<GUID, Data, GuidLess> data_;
+    std::map<Guid, Data, GuidLess> data_;
 };
 
 // ---------------------------------------------------------------------------
@@ -683,39 +685,19 @@ private:
     std::atomic<std::uint32_t> references_{1};
 };
 
-game::CoCreateInstanceImport g_windowsCoCreateInstance = nullptr;
+}  // namespace
 
-std::int32_t __stdcall CreateInstance(const void* clsid, void* outer, std::uint32_t context, const void* iid,
-                                      void** out) {
-    if (std::memcmp(clsid, &kClsidDirectDraw, sizeof(GUID)) != 0) {
-        return g_windowsCoCreateInstance(clsid, outer, context, iid, out);
+void PrepareOwnDisplay() { screen::Prepare(); }
+
+bool NewOwnDisplay(const void* classId, void** object) {
+    if (std::memcmp(classId, &kClsidDirectDraw, sizeof(Guid)) != 0) {
+        return false;
     }
     auto* const directDraw = new DirectDraw();
     tooling::PatchDirectDraw(directDraw);  // --windowed
-    *out = directDraw;
-    return ddraw::kOk;
+    *object = directDraw;
+    return true;
 }
-
-}  // namespace
-
-void InstallOwnDisplay() {
-    if (sizeof(void*) == 4) {
-        char value[4] = {};
-        if (GetEnvironmentVariableA("S3RE_OWN_DISPLAY", value, sizeof(value)) != 1 || value[0] != '1') return;
-    }
-    screen::Prepare();
-    g_windowsCoCreateInstance = game::g_importCoCreateInstance.get();
-    game::g_importCoCreateInstance = &CreateInstance;
-    S3RE_LOG("host: our own DirectDraw");
-}
-
-}  // namespace s3re::host
-
-#else
-
-namespace s3re::host {
-
-void InstallOwnDisplay() {}
 
 }  // namespace s3re::host
 

@@ -3,8 +3,10 @@
 
 namespace s3re::host {
 
-// Gives the game our DirectDraw instead of Windows': always in the 64-bit
-// build, in the 32-bit direct build with S3RE_OWN_DISPLAY=1.
-void InstallOwnDisplay();
+// Before the game asks for the display.
+void PrepareOwnDisplay();
+
+// A new DirectDraw in *object if that is what `classId` (16 bytes) names.
+bool NewOwnDisplay(const void* classId, void** object);
 
 }  // namespace s3re::host

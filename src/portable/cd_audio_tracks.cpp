@@ -5,6 +5,8 @@
 
 #include "objects.h"
 #include "platform/platform.h"
+#include "system/cd_audio.h"
+#include "system/windowing.h"
 
 #define STB_VORBIS_HEADER_ONLY
 #include <stb_vorbis.c>
@@ -42,7 +44,11 @@ bool TrackExists(int track) {
     return std::filesystem::exists(TrackPath(track), error);
 }
 
-MCIERROR OtherDevice(MCIDEVICEID, UINT, DWORD_PTR, DWORD_PTR) { return MCIERR_UNSUPPORTED_FUNCTION; }
+std::uint32_t OtherDevice(std::uint32_t, std::uint32_t, std::uintptr_t, std::uintptr_t) { return cd_audio::kUnsupportedFunction; }
+
+void TellWindow(void* window, std::uint32_t message, std::uintptr_t how, std::uintptr_t device) {
+    PostToWindow(window, message, how, device);
+}
 
 bool PlayTrack(int track, const std::atomic<bool>& stop) {
     std::ifstream stream(TrackPath(track), std::ios::binary);

@@ -8,12 +8,10 @@ struct DirectPlayLobby3;
 
 namespace s3re::host {
 
-// Gives the game our DirectPlay instead of Windows': always in the 64-bit
-// build (64-bit Windows has none), in the 32-bit direct build with
-// S3RE_OWN_NETWORK=1.
-void InstallOwnDirectPlay();
+// A new DirectPlay or lobby object in *object if that is what `classId` (16 bytes) names.
+bool NewOwnNetwork(const void* classId, void** object);
 
-// New objects with one reference, as CoCreateInstance would return them.
+// The same, with one reference each.
 // `loopbackOnly`: listen and search on this computer only.
 game::framework::DirectPlay4* CreateOwnDirectPlay(bool loopbackOnly);
 game::framework::DirectPlayLobby3* CreateOwnDirectPlayLobby();

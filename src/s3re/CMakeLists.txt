@@ -19,6 +19,8 @@ set(S3RE_SOURCES
     host/registry_view.cpp
     host/direct_play.cpp
     host/direct_play_tests.cpp
+    host/components.cpp
+    host/components.h
     host/display.cpp
     host/display_screen.h
     host/display_screen_windows.cpp
