@@ -120,6 +120,10 @@ Backlog: `TODO.md` and `docs/todo/*.md`.
 - All in-process tests pass in Release for the first time (`tools/all_tests.py`); one of the failures was ours: the
   32-bit Release build's PNG gamma tables (the game uses none).
 
+- Runs that stalled until their time limit (menu scripts, original and ours alike): our `--windowed` posted "you are
+  active" to a game whose window was not in front; it then failed to acquire the mouse and showed its error box. Now
+  sent before the mouse exists (tooling version 43).
+
 ### 2026-12-25 (102): nothing depends on Windows' compiler
 
 - **Wide texts are `char16_t`**, Microsoft's compiler words are in `system/compiler.h`, the calling conventions can be
