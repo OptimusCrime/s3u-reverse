@@ -51,12 +51,47 @@ MINIMAP = re.compile(r"\] minimap: (\S+) (-?\d+),(-?\d+) (\d+)")
 CACHE = os.path.join(ROOT, "build", "screen_cache")
 
 
+RACES = ["roman", "egyptian", "asian", "amazon"]
+GOODS = ["low", "medium", "high"]
+
+
+def game_options(args):
+    """The launcher's options for the kind of game."""
+    options = [["--random-map", args.random_map], ["--race", args.race], ["--computer-race", args.computer_race],
+               ["--goods", args.goods], ["--computers", args.computers and str(args.computers)],
+               ["--spell-test", args.spell_test and str(args.spell_test)],
+               ["--trade-test", args.trade_test and str(args.trade_test)],
+               ["--menu-mission", args.mission and str(args.mission)]]
+    return [word for option in options if option[1] for word in option]
+
+
+def game_environment(args):
+    """The same for the portable program (src/launcher/launcher.cpp makes these variables)."""
+    env = {}
+    if args.random_map or args.race or args.goods or args.computers:
+        place = (args.random_map or "0").split(",") + ["0", "0"]
+        env["S3RE_RANDOM_MAP"] = ",".join(map(str, [
+            *place[:3], args.seed if args.random_map else 0, GOODS.index(args.goods) + 1 if args.goods else 0,
+            RACES.index(args.race) if args.race else 255, args.computers or 0, 1 if args.random_map else 2]))
+    if args.computer_race:
+        env["S3RE_COMPUTER_RACE"] = str(RACES.index(args.computer_race))
+    if args.spell_test:
+        env["S3RE_SPELL_TEST"] = str(args.spell_test)
+    if args.trade_test:
+        env["S3RE_TRADE_TEST"] = str(args.trade_test)
+    if args.mission:
+        env.update(S3RE_MENU_SCRIPT="mission", S3RE_MENU_MISSION=str(args.mission))
+    return env
+
+
 def cache_folder(args, bin_dir, number):
     """Where the pictures of the original's run `number` (from 1) are kept."""
     with open(args.script, encoding="utf-8") as f:
         script = [line.split("#")[0].strip() for line in f if line.split("#")[0].strip()]
     save = trace_cache.sha256(os.path.join(ROOT, "Settlers3Ultimate", "Save", args.save)) if args.save else ""
     key = [script, args.map, args.save, save, args.seed, args.ticks, trace_cache.dll_versions(bin_dir)]
+    if game_options(args):
+        key.append(game_options(args))
     name = hashlib.sha256(json.dumps(key, default=str).encode()).hexdigest()[:20]
     return os.path.join(CACHE, name if number == 1 else f"{name}-{number}")
 
@@ -69,11 +104,12 @@ def run_portable(program, folder, args):
     env = dict(os.environ, S3RE_WINDOWED="1", S3RE_FAST="1", S3RE_SEED=str(args.seed), S3RE_SETTINGS=settings,
                S3RE_INPUT_SCRIPT=os.path.abspath(args.script), S3RE_SCREEN_DUMP=folder,
                S3RE_EXIT_AFTER_TICKS=str(args.ticks), S3RE_EXIT_AFTER_SECONDS=str(args.seconds))
+    env.update(game_environment(args))
     start = args.map
     if args.save:  # a copy, given as the map too, as s3re_launcher does
         start = env["S3RE_LOAD_SAVE"] = os.path.join(folder, "loaded.sav")
         shutil.copyfile(os.path.join(game_lock.game_dir(), "Save", args.save), start)
-    command = [program, "-map", start]
+    command = [program] if args.mission else [program, "-map", start]
     return subprocess.run(command, cwd=game_lock.game_dir(), env=env, capture_output=True, text=True)
 
 
@@ -92,7 +128,11 @@ def run(side, launcher, bin_dir, args, original, number=1):
                "--exit-after-ticks", str(args.ticks),
                "--timeout", str(args.seconds)]
     command += ["--original"] if original else ["--host"] if args.host else []
-    command += ["--load-save", args.save] if args.save else ["--", "-map", args.map]
+    command += game_options(args)
+    if args.mission:
+        command += ["--menu-script", "mission"]
+    else:
+        command += ["--load-save", args.save] if args.save else ["--", "-map", args.map]
     if args.portable and not original:
         bin_dir = os.path.dirname(launcher)
         result = run_portable(launcher, folder, args)
@@ -216,12 +256,22 @@ def main():
                         help="ours is the portable program (default: build/portable/bin/s3re.exe)")
     parser.add_argument("--map", default="Map\\MULTI\\384-2-Lakes.map")
     parser.add_argument("--save", help='a savegame instead of a new game ("slot 1.sav")')
+    parser.add_argument("--random-map", metavar="SIZE,SYMMETRY", help="a random map instead of --map's landscape")
+    parser.add_argument("--race", choices=RACES, help="your race (not with --save)")
+    parser.add_argument("--computer-race", choices=RACES, help="every computer player's race")
+    parser.add_argument("--goods", choices=GOODS, help="the start goods")
+    parser.add_argument("--computers", type=int, help="this many computer players instead of the map's")
+    parser.add_argument("--spell-test", type=int, metavar="TICK", help="every spell and a catapult fight from this tick")
+    parser.add_argument("--trade-test", type=int, metavar="TICK", help="a marketplace and a harbour with routes")
+    parser.add_argument("--mission", type=int, metavar="1..72",
+                        help="a campaign mission, started through the menus (their pictures are compared too)")
     parser.add_argument("--seed", type=int, default=4321)
     parser.add_argument("--ticks", type=int, default=320)
     parser.add_argument("--seconds", type=int, default=300, help="time-out per run (default 300)")
     parser.add_argument("--script", default=os.path.join(ROOT, "tools", "input_scripts", "screens.txt"))
     parser.add_argument("--original-twice", action="store_true")
     parser.add_argument("--runs", type=int, default=1, help="runs of each side to compare, at most (default 1)")
+    parser.add_argument("--only-original", action="store_true", help="only make (and keep) the original's pictures")
     parser.add_argument("--no-cache", action="store_true", help="run the original even when its pictures are kept")
     args = parser.parse_args()
     ours, original = build_dirs.launchers(args.build)
@@ -240,6 +290,8 @@ def main():
 
     with game_lock.held("check_screens"):
         originals.append(add("original", original, True, 1))
+        if args.only_original:
+            return 0 if originals[0] else 1
         for number in range(1, args.runs + 1):
             mine = add("original2", original, True, 2) if args.original_twice else add("ours", ours, False, 1)
             if mine is None or originals[0] is None or list(mine[1]) != list(originals[0][1]):

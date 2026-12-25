@@ -1,0 +1,26 @@
+# In-game pictures for tools/check_screens.py --mission N: a campaign mission's start, objectives
+# and surroundings, all of its map shown at the end. Ticks are relative.
++10 survey
++10 move map:0,60
++26 screen start
++28 key g
++36 screen objectives
++38 key x
++106 screen later
++108 reveal 1
++108 view-unit 0,5,8,15,30,31,32,33,34,35,41 0
++116 screen unit-0
++118 view-unit 0,5,8,15,30,31,32,33,34,35,41 37
++126 screen unit-1
++128 view-unit 0,5,8,15,30,31,32,33,34,35,41 74
++136 screen unit-2
++138 view-unit 0,5,8,15,30,31,32,33,34,35,41 111
++146 screen unit-3
++148 view-terrain 32 1
++156 screen terrain-32
++158 view-terrain 64 1
++166 screen terrain-64
++168 view-terrain 80 1
++176 screen terrain-80
++178 view-terrain 128 1
++186 screen terrain-128

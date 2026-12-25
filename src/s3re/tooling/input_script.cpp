@@ -67,6 +67,20 @@
 //   view-settler T  the camera on the local player's first settler of type T
 //                   (decimal or 0x..), which becomes the target
 //   click-settler   the same click for the target settler
+//   play-as P       the local player becomes player P (0..19) or the first active
+//                   player of the race P (roman egyptian asian amazon): its panel,
+//                   pictures, view and buildings (this changes what commands do)
+//   reveal 0|1      the whole map shown (g_revealMap), as spell 31 does
+//   view-tile X,Y   the camera on a map tile
+//   view-unit T[,T...] [N]   on the N-th settler, of any player, of these types
+//   view-job J[,J...] [N]    on the N-th settler, of any player, with these jobs
+//   view-effect [N]          on the N-th running map effect (shots, spells, smoke)
+//   view-terrain T[,T...] [N]  on the N-th place (of every 16th tile) of these terrains
+//   make-building T [STAGE]  a building of the local player near its home, which becomes
+//                   the target and is looked at: finished, or a site (1 being levelled,
+//                   2 levelled, more: per cent built; showroom.cpp)
+//   make-unit T [N]          N (default 1) settlers of a type near the place last looked at
+//   survey          logs the players, the settler types, jobs' and terrains' counts
 // Mouse actions on the map are matched against the draw thread's hit areas
 // (g_hitAreas, filled while it draws a frame). Before the first mouse
 // action of a tick the script syncs with the draw thread: the logic thread
@@ -92,6 +106,7 @@
 #include "system/environment_variables.h"
 #include "tooling/input_script.h"
 
+#include "game/enums/races.h"
 #include "game/globals.h"
 #include "game/layout.h"
 #include "game/logic/logic_thread_layout.h"
@@ -103,6 +118,7 @@
 #include "tooling/input_codes.h"
 #include "tooling/input_inject.h"
 #include "tooling/screen_hash.h"
+#include "tooling/showroom.h"
 
 
 #include <cctype>
@@ -110,6 +126,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <iterator>
 #include <string>
 #include <vector>
 
@@ -135,6 +152,8 @@ struct ScriptState {
     bool haveBase = false;
     std::uint32_t base = 0;
     bool loggedGeometry = false;
+    std::uint32_t viewX = 0;   // the tile a view- action last looked at
+    std::uint32_t viewY = 0;
     std::uint32_t target = 0;  // view-building: the building click-building selects
     std::uint32_t settler = 0;  // view-settler: the settler click-settler selects
 };
@@ -397,6 +416,8 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
             using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);
             reinterpret_cast<CenterFn>(kCenterCameraOnTile)(world, nullptr, b.x, b.y);
             g_script.target = n;
+            g_script.viewX = b.x;
+            g_script.viewY = b.y;
             S3RE_LOG("input-script: view building %u (type 0x%02x, %s) at %u,%u; camera %d,%d", n, type,
                      site ? "site" : "finished", b.x, b.y, world->camera_x, world->camera_y);
             return;
@@ -407,6 +428,128 @@ void ViewBuilding(game::CGameData* world, const Line& line, bool site) {
     g_script.target = 0;
     S3RE_LOG("input-script: line %d: no %s building of the types %s (#%d)", line.number, site ? "site" : "finished",
              list.c_str(), wanted);
+}
+
+// ---- any player's: play-as, view-tile, view-unit, view-job, view-effect, view-terrain, survey
+
+constexpr const char* kRaceNames[] = {"roman", "egyptian", "asian", "amazon"};
+constexpr std::uint32_t kPlayerSlots = 20;
+constexpr std::uint32_t kSurveyStep = 16;  // tiles between the places view-terrain looks at
+
+void CenterOn(game::CGameData* world, std::uint32_t x, std::uint32_t y, const Line& line, std::uint32_t what) {
+    using CenterFn = void(__fastcall*)(game::CGameData*, void*, std::int32_t, std::int32_t);
+    reinterpret_cast<CenterFn>(kCenterCameraOnTile)(world, nullptr, static_cast<std::int32_t>(x),
+                                                    static_cast<std::int32_t>(y));
+    g_script.viewX = x;
+    g_script.viewY = y;
+    S3RE_LOG("input-script: %s %s: %u at %u,%u; camera %d,%d", line.action.c_str(), line.rest.c_str(), what, x, y,
+             world->camera_x, world->camera_y);
+}
+
+// Whether `value` is in the list "1,2,0x30".
+bool InList(const std::string& list, std::uint32_t value) {
+    std::size_t start = 0;
+    while (start < list.size()) {
+        if (std::strtoul(list.c_str() + start, nullptr, 0) == value) return true;
+        const std::size_t comma = list.find(',', start);
+        if (comma == std::string::npos) return false;
+        start = comma + 1;
+    }
+    return false;
+}
+
+void PlayAs(game::CGameData* world, const Line& line) {
+    const std::string wanted = line.args.empty() ? std::string() : Lower(line.args[0]);
+    std::uint32_t player = kPlayerSlots;
+    if (!wanted.empty() && std::isdigit(static_cast<unsigned char>(wanted[0]))) {
+        player = static_cast<std::uint32_t>(std::strtoul(wanted.c_str(), nullptr, 10));
+    } else {
+        for (std::uint32_t n = kPlayerSlots; n-- > 0;) {
+            const game::layout::Player& p = world->players[n];
+            const std::uint32_t race = static_cast<std::uint32_t>(p.race);  // -1: no race
+            if (p.active != 0 && race < game::kRaces && wanted == kRaceNames[race]) player = n;
+        }
+    }
+    if (player >= kPlayerSlots || world->players[player].active == 0) {
+        Bad(line, "no such player");
+        return;
+    }
+    world->local_player = static_cast<std::int32_t>(player);
+    S3RE_LOG("input-script: the local player is now %u", player);
+}
+
+// view-unit, view-job, view-effect, view-terrain: the N-th that matches.
+void ViewAny(game::CGameData* world, const Line& line) {
+    const bool effects = line.action == "view-effect";
+    const std::size_t numberAt = effects ? 0 : 1;
+    if (line.args.size() < numberAt) {
+        Bad(line, "expected a list");
+        return;
+    }
+    int skip = line.args.size() > numberAt ? std::atoi(line.args[numberAt].c_str()) : 0;
+    if (effects) {
+        const std::int32_t used = world->map_effects.slots_used;
+        for (std::int32_t n = 1; n <= used && n < 5000; ++n) {
+            const game::layout::MapEffect& effect = world->map_effects.records[n];
+            if (effect.start_tick == 0 || skip-- > 0) continue;
+            CenterOn(world, effect.end_tile_x, effect.end_tile_y, line, effect.graphic);
+            return;
+        }
+    } else if (line.action == "view-terrain") {
+        for (std::uint32_t x = kSurveyStep; x < world->map_size; x += kSurveyStep) {
+            for (std::uint32_t y = kSurveyStep; y < world->map_size; y += kSurveyStep) {
+                const std::uint32_t terrain = world->tiles[x][y].terrain;
+                if (!InList(line.args[0], terrain) || skip-- > 0) continue;
+                CenterOn(world, x, y, line, terrain);
+                return;
+            }
+        }
+    } else {
+        for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
+            const game::layout::Settler& settler = world->settlers[n];
+            const std::uint32_t value =
+                line.action == "view-job" ? static_cast<std::uint32_t>(settler.job) : settler.art;
+            if (settler.owner >= kPlayerSlots || !InList(line.args[0], value) || skip-- > 0) continue;
+            CenterOn(world, settler.x, settler.y, line, n);
+            return;
+        }
+    }
+    S3RE_LOG("input-script: line %d: nothing for %s %s", line.number, line.action.c_str(), line.rest.c_str());
+}
+
+template <typename Counts>
+void LogCounts(const char* what, const Counts& counts) {
+    std::string text;
+    for (std::size_t n = 0; n < std::size(counts); ++n) {
+        if (counts[n] != 0) text += " " + std::to_string(n) + ":" + std::to_string(counts[n]);
+    }
+    S3RE_LOG("input-script: %s:%s", what, text.c_str());
+}
+
+void Survey(const game::CGameData* world) {
+    for (std::uint32_t n = 0; n < kPlayerSlots; ++n) {
+        const game::layout::Player& p = world->players[n];
+        if (p.active == 0) continue;
+        S3RE_LOG("input-script: player %u: race %d, team %d, start %d,%d%s", n, p.race, p.team, p.start_x, p.start_y,
+                 static_cast<std::int32_t>(n) == world->local_player ? ", local" : "");
+    }
+    std::uint32_t types[256] = {};
+    std::uint32_t jobs[512] = {};
+    std::uint32_t terrains[256] = {};
+    for (std::uint32_t n = 1; n < std::size(world->settlers); ++n) {
+        const game::layout::Settler& settler = world->settlers[n];
+        if (settler.owner >= kPlayerSlots) continue;
+        ++types[settler.art];
+        ++jobs[static_cast<std::uint32_t>(settler.job) % 512];
+    }
+    for (std::uint32_t x = kSurveyStep; x < world->map_size; x += kSurveyStep) {
+        for (std::uint32_t y = kSurveyStep; y < world->map_size; y += kSurveyStep) {
+            ++terrains[world->tiles[x][y].terrain];
+        }
+    }
+    LogCounts("settler types", types);
+    LogCounts("jobs", jobs);
+    LogCounts("terrains", terrains);
 }
 
 bool InClickBox(const game::HitArea& area, int px, int py) {
@@ -549,6 +692,50 @@ void Perform(game::CLogicThread* thread, const Line& line) {
         if (world != nullptr) ViewBuilding(world, line, a == "view-site");
         return;
     }
+    if (world != nullptr && a == "play-as") {
+        PlayAs(world, line);
+        return;
+    }
+    if (world != nullptr && (a == "make-building" || a == "make-unit")) {
+        const auto number = [&](std::size_t index, std::uint32_t otherwise) {
+            return index < line.args.size()
+                       ? static_cast<std::uint32_t>(std::strtoul(line.args[index].c_str(), nullptr, 0))
+                       : otherwise;
+        };
+        if (a == "make-unit") {
+            S3RE_LOG("input-script: made %u settlers of type %u",
+                     MakeUnits(world, number(0, 0), number(1, 1), g_script.viewX, g_script.viewY), number(0, 0));
+            return;
+        }
+        g_script.target = MakeBuilding(world, number(0, 0), number(1, 0));
+        if (g_script.target == 0) {
+            Bad(line, "no place for the building");
+            return;
+        }
+        const game::layout::Building& building = world->buildings[g_script.target];
+        CenterOn(world, building.x, building.y, line, g_script.target);
+        return;
+    }
+    if (world != nullptr && a == "survey") {
+        Survey(world);
+        return;
+    }
+    if (a == "reveal") {
+        game::g_revealMap = line.args.empty() || line.args[0] != "0" ? 1 : 0;
+        return;
+    }
+    if (world != nullptr && a == "view-tile") {
+        if (line.args.empty() || !ParsePair(line.args[0], &x, &y)) {
+            Bad(line, "expected X,Y");
+            return;
+        }
+        CenterOn(world, static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y), line, 0);
+        return;
+    }
+    if (world != nullptr && (a == "view-unit" || a == "view-job" || a == "view-effect" || a == "view-terrain")) {
+        ViewAny(world, line);
+        return;
+    }
     if (a == "view-settler") {
         if (world != nullptr) ViewSettler(world, line);
         return;
@@ -671,7 +858,9 @@ void InjectScriptedInput(game::CLogicThread* self) {
         }
         ++s.next;
         const bool mouse = line.action != "note" && line.action != "type" && line.action.rfind("key", 0) != 0 &&
-                           line.action != "buildings" && line.action.rfind("view-", 0) != 0;
+                           line.action != "buildings" && line.action.rfind("view-", 0) != 0 &&
+                           line.action != "play-as" && line.action != "reveal" && line.action != "survey" &&
+                           line.action.rfind("make-", 0) != 0;
         if (mouse && !synced) {
             synced = true;
             SyncDrawThread(self);

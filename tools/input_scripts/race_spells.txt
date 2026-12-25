@@ -1,0 +1,155 @@
+# In-game pictures for tools/check_screens.py --random-map 384,0 --computers 1 --goods high --race R
+# --spell-test 300: every spell of the race with its effects (the tooling casts one in 30 ticks,
+# src/s3re/tooling/spell_test.cpp), then the catapults' fight. Ticks are absolute.
+10 key home
+12 reveal 1
+313 view-effect 0
+313 move map:0,60
+316 screen spell-0-0
+318 view-effect 1
+318 move map:0,60
+321 screen spell-0-1
+324 key home
+324 move map:0,60
+327 screen spell-0-2
+331 view-effect 2
+331 move map:0,60
+334 screen spell-0-3
+343 view-effect 0
+343 move map:0,60
+346 screen spell-1-0
+348 view-effect 1
+348 move map:0,60
+351 screen spell-1-1
+354 key home
+354 move map:0,60
+357 screen spell-1-2
+361 view-effect 2
+361 move map:0,60
+364 screen spell-1-3
+373 view-effect 0
+373 move map:0,60
+376 screen spell-2-0
+378 view-effect 1
+378 move map:0,60
+381 screen spell-2-1
+384 key home
+384 move map:0,60
+387 screen spell-2-2
+391 view-effect 2
+391 move map:0,60
+394 screen spell-2-3
+403 view-effect 0
+403 move map:0,60
+406 screen spell-3-0
+408 view-effect 1
+408 move map:0,60
+411 screen spell-3-1
+414 key home
+414 move map:0,60
+417 screen spell-3-2
+421 view-effect 2
+421 move map:0,60
+424 screen spell-3-3
+433 view-effect 0
+433 move map:0,60
+436 screen spell-4-0
+438 view-effect 1
+438 move map:0,60
+441 screen spell-4-1
+444 key home
+444 move map:0,60
+447 screen spell-4-2
+451 view-effect 2
+451 move map:0,60
+454 screen spell-4-3
+463 view-effect 0
+463 move map:0,60
+466 screen spell-5-0
+468 view-effect 1
+468 move map:0,60
+471 screen spell-5-1
+474 key home
+474 move map:0,60
+477 screen spell-5-2
+481 view-effect 2
+481 move map:0,60
+484 screen spell-5-3
+493 view-effect 0
+493 move map:0,60
+496 screen spell-6-0
+498 view-effect 1
+498 move map:0,60
+501 screen spell-6-1
+504 key home
+504 move map:0,60
+507 screen spell-6-2
+511 view-effect 2
+511 move map:0,60
+514 screen spell-6-3
+523 view-effect 0
+523 move map:0,60
+526 screen spell-7-0
+528 view-effect 1
+528 move map:0,60
+531 screen spell-7-1
+534 key home
+534 move map:0,60
+537 screen spell-7-2
+541 view-effect 2
+541 move map:0,60
+544 screen spell-7-3
+562 view-unit 41 0
+562 move map:0,60
+565 screen catapults-0
+576 view-effect 0
+576 move map:0,60
+579 screen catapults-1
+590 view-unit 41 1
+590 move map:0,60
+593 screen catapults-2
+604 view-unit 41 0
+604 move map:0,60
+607 screen catapults-3
+618 view-effect 0
+618 move map:0,60
+621 screen catapults-4
+632 view-unit 41 1
+632 move map:0,60
+635 screen catapults-5
+646 view-unit 41 0
+646 move map:0,60
+649 screen catapults-6
+660 view-effect 0
+660 move map:0,60
+663 screen catapults-7
+674 view-unit 41 1
+674 move map:0,60
+677 screen catapults-8
+688 view-unit 41 0
+688 move map:0,60
+691 screen catapults-9
+702 view-effect 0
+702 move map:0,60
+705 screen catapults-10
+716 view-unit 41 1
+716 move map:0,60
+719 screen catapults-11
+730 view-unit 41 0
+730 move map:0,60
+733 screen catapults-12
+744 view-effect 0
+744 move map:0,60
+747 screen catapults-13
+758 view-unit 41 1
+758 move map:0,60
+761 screen catapults-14
+772 view-unit 41 0
+772 move map:0,60
+775 screen catapults-15
+786 view-effect 0
+786 move map:0,60
+789 screen catapults-16
+800 view-unit 41 1
+800 move map:0,60
+803 screen catapults-17

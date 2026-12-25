@@ -1,0 +1,21 @@
+# In-game pictures for tools/check_screens.py --random-map 384,0 --computers 1 --race roman --goods high
+# --seed 1234 --trade-test 100: a harbour's and a marketplace's routes (as trade_overlays.txt).
+# Ticks are absolute.
+2100 view-building 33
+2102 click-building
+2102 move map:0,60
+2110 screen harbour-route
+2112 key home
+2400 view-building 34
+2402 click-building
+2402 move map:0,60
+2410 screen market-route
+2420 key left left left left
+2428 screen market-route-left
+2430 view-unit 39
+2430 key x
+2440 screen donkeys
+2600 view-unit 39 3
+2608 screen donkeys-later
+2610 view-unit 43
+2618 screen ship

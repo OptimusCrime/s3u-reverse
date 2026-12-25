@@ -1,0 +1,155 @@
+# In-game pictures for tools/check_screens.py --random-map 384,0 --computers 1 --goods high --race R:
+# the settlers of every type all races have (made by the tooling, make-unit), selected units and their panels, a
+# battle between the two players, catapults, ships, the fog's edge. Ticks are relative.
++10 view-building 15
++10 move map:0,60
++12 survey
++12 make-unit 0 1
++12 make-unit 1 1
++12 make-unit 2 1
++12 make-unit 3 1
++12 make-unit 4 1
++12 make-unit 5 1
++12 make-unit 6 1
++12 make-unit 7 1
++12 make-unit 8 1
++12 make-unit 9 1
++12 make-unit 10 1
++20 screen types-0
++58 screen types-0-later
++60 make-unit 11 1
++60 make-unit 12 1
++60 make-unit 13 1
++60 make-unit 14 1
++60 make-unit 15 1
++60 make-unit 16 1
++60 make-unit 17 1
++60 make-unit 18 1
++60 make-unit 19 1
++60 make-unit 21 1
++60 make-unit 22 1
++68 screen types-1
++106 screen types-1-later
++108 make-unit 23 1
++108 make-unit 28 1
++108 make-unit 30 1
++108 make-unit 31 1
++108 make-unit 32 1
++108 make-unit 33 1
++108 make-unit 34 1
++108 make-unit 35 1
++108 make-unit 36 1
++108 make-unit 39 1
++108 make-unit 40 1
++116 screen types-2
++154 screen types-2-later
++156 drag map:-200,-200 map:200,200
++156 move map:0,60
++164 screen selected
++166 key x
++168 make-unit 36 2
++170 view-unit 36
++172 drag map:-30,-40 map:30,30
++172 move map:0,60
++180 screen priest
++182 key x
++184 make-unit 41 1
++186 view-unit 41
++194 screen catapult
++196 drag map:-40,-40 map:40,40
++196 move map:0,60
++204 screen catapult-selected
++206 rclick map:120,60
++206 move map:0,60
++232 screen catapult-moves
++234 key x
++236 make-unit 43 1
++236 make-unit 44 1
++238 view-unit 43
++246 screen ship
++248 drag map:-60,-60 map:60,60
++248 move map:0,60
++256 screen ship-selected
++258 key x
++260 view-unit 44
++268 screen ferry
++270 drag map:-60,-60 map:60,60
++270 move map:0,60
++278 screen ferry-selected
++280 key x
++282 key home
++284 view-building 15
++285 play-as 1
++285 make-unit 5 2
++285 play-as 0
++285 make-unit 5 2
++285 play-as 1
++285 make-unit 8 2
++285 play-as 0
++285 make-unit 8 2
++285 play-as 1
++285 make-unit 15 2
++285 play-as 0
++285 make-unit 15 2
++285 play-as 1
++285 make-unit 32 2
++285 play-as 0
++285 make-unit 32 2
++285 play-as 1
++285 make-unit 30 2
++285 play-as 0
++285 make-unit 30 2
++285 play-as 1
++285 make-unit 31 2
++285 play-as 0
++285 make-unit 31 2
++285 play-as 1
++285 make-unit 35 2
++285 play-as 0
++285 make-unit 35 2
++285 play-as 1
++285 make-unit 33 2
++285 play-as 0
++285 make-unit 33 2
++285 play-as 1
++285 make-unit 34 2
++285 play-as 0
++285 make-unit 34 2
++293 screen battle-0
++311 screen battle-1
++329 screen battle-2
++347 screen battle-3
++365 screen battle-4
++383 screen battle-5
++401 screen battle-6
++419 screen battle-7
++437 screen battle-8
++455 screen battle-9
++473 screen battle-10
++491 screen battle-11
++509 screen battle-12
++511 view-job 142
++519 screen fight
++521 view-job 337
++529 screen shoot
++531 view-effect
++539 screen effect
++541 play-as 1
++542 key home
++608 screen other-player
++610 key left left left left left left
++618 screen fog-left
++620 key up up up up up up up up
++628 screen fog-up
++630 key right right right right right right right right right right right right
++638 screen fog-right
++640 key down down down down down down down down down down down down down down
++648 screen fog-down
++650 play-as 0
++651 key home
++711 key left left left left left left
++719 screen own-fog-left
++721 reveal 1
++729 screen revealed
++731 key home
++739 screen end
