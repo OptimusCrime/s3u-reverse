@@ -526,7 +526,7 @@ order.
 
 CMessagedThread, Win32's CApplication and CWindowedApp, DirectX's CApplication
 (`CDirectXApplication`), CGameApp, CGameAppDraw (all in `thread_layout.h`, with
-CMessageQueue moved there), CConsoleThread (`ConsoleThreadFields`),
+CMessageQueue moved there), CConsoleThread,
 CHelperThread and CFTPThread. One batch: they share the header, and the places
 below depend on each class being whole.
 

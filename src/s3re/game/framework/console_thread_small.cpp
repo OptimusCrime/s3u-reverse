@@ -162,7 +162,7 @@
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::game {
-struct CSiedlerMainWindowFields;
+struct CSiedlerMainWindow;
 }  // namespace s3re::game
 
 namespace s3re::game::ui {
@@ -221,14 +221,14 @@ constexpr std::uint32_t kStateOne = 1;
 
 // Purpose: A console-thread virtual returning a value of the thread and a
 // "false" flag (meaning unknown).
-CSiedlerMainWindowFields* __fastcall CConsoleThread_vf06(const ConsoleThreadFields* self, void*, std::uint8_t* out) {
+CSiedlerMainWindow* __fastcall CConsoleThread_vf06(const CConsoleThread* self, void*, std::uint8_t* out) {
     *out = 0;
     return self->main_window;
 }
 
 // Purpose: A console-thread virtual returning one of two values by the
 // thread's state (meaning unknown).
-s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const ConsoleThreadFields* self, void*) {
+s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const CConsoleThread* self, void*) {
     switch (self->game_state) {
     case kStateZero:
         return self->menu_draw_thread;
@@ -243,8 +243,8 @@ s3re::game::framework::CGameDrawThread* __fastcall CConsoleThread_vf07(const Con
     }
 }
 
-framework::CWindow* ConsoleThreadFields::CreateMainWindow(std::uint8_t* owns) { return vf06(owns); }
-framework::CGameDrawThread* ConsoleThreadFields::GetDrawThread() { return vf07(); }
+framework::CWindow* CConsoleThread::CreateMainWindow(std::uint8_t* owns) { return vf06(owns); }
+framework::CGameDrawThread* CConsoleThread::GetDrawThread() { return vf07(); }
 
 // Purpose: Where a string's text keeps the count of its other users: the
 // byte just before it.
@@ -298,7 +298,7 @@ void DeleteWaitable(framework::CWin32Waitable* object) {
 
 // Purpose: Counts the startup steps the other threads report; after four
 // the main window is told the game is ready (probably).
-std::uint32_t __fastcall CConsoleThread_CountStartupStep(ConsoleThreadFields* self, void*, std::uint32_t value) {
+std::uint32_t __fastcall CConsoleThread_CountStartupStep(CConsoleThread* self, void*, std::uint32_t value) {
     if (self->game_state != kStateOne || value != self->step_key_b8) {
         return 1;
     }
@@ -313,7 +313,7 @@ std::uint32_t __fastcall CConsoleThread_CountStartupStep(ConsoleThreadFields* se
 
 // Purpose: Switches the console thread between its states (0 and 1 are
 // probably the menus and the game; 2 closes the window).
-std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, void*, std::uint32_t state,
+std::uint32_t __fastcall CConsoleThread_SetGameState(CConsoleThread* self, void*, std::uint32_t state,
                                                      std::uint32_t flag) {
     if (state == kStateClosing) {
         return self->main_window->QueueMessage(kWmClose, 0, 0);
@@ -329,12 +329,12 @@ std::uint32_t __fastcall CConsoleThread_SetGameState(ConsoleThreadFields* self, 
 
 // Purpose: The console thread's handler of its thread messages (startup
 // steps and state changes; the rest goes to the application base class).
-std::uint32_t __fastcall CConsoleThread_OnThreadMessage(framework::QueueOverrideThis<ConsoleThreadFields>* target,
+std::uint32_t __fastcall CConsoleThread_OnThreadMessage(framework::QueueOverrideThis<CConsoleThread>* target,
                                                         void*, std::uint32_t message, std::uintptr_t wParam,
                                                         std::uintptr_t lParam) {
     [[maybe_unused]] constexpr std::uintptr_t kCountStartupStep = 0x00405d90;  // ours, through its hook
     [[maybe_unused]] constexpr std::uintptr_t kSetGameState = 0x00405de0;      // ours, through its hook
-    ConsoleThreadFields* const thread = framework::ObjectFromQueue(target);
+    CConsoleThread* const thread = framework::ObjectFromQueue(target);
     if (message == kMessageStartupStep) {
         return thread->CountStartupStep(static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
     }
@@ -348,14 +348,14 @@ std::uint32_t __fastcall CConsoleThread_OnThreadMessage(framework::QueueOverride
         framework::QueueOverridePlace<framework::CWindowedApp>(thread), nullptr, message, wParam, lParam);
 }
 
-std::uint32_t ConsoleThreadFields::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
+std::uint32_t CConsoleThread::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return CConsoleThread_OnThreadMessage(framework::QueueOverridePlace(this), nullptr, message, wParam, lParam);
 }
 
 // Purpose: Tears down what a running game needed when the console thread
 // leaves the game (threads, graphics lock, game objects; resets the game
 // setup of a single-player game).
-void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
+void __fastcall CConsoleThread_LeaveGame(CConsoleThread* self, void*) {
     self->ready_b0 = 0;
     self->main_window->SetActiveMode(self->game_state, 0);
     S3RE_CALL(kAppShutdown, DirectX_CGameAppDraw_Shutdown)(self, nullptr);
@@ -390,7 +390,7 @@ void __fastcall CConsoleThread_LeaveGame(ConsoleThreadFields* self, void*) {
 }
 
 // Purpose: Tears down the menus when the console thread leaves them.
-void __fastcall CConsoleThread_LeaveMenus(ConsoleThreadFields* self, void*) {
+void __fastcall CConsoleThread_LeaveMenus(CConsoleThread* self, void*) {
     S3RE_CALL(kAppShutdown, DirectX_CGameAppDraw_Shutdown)(self, nullptr);
     if (self->menu_shared != nullptr) {
         self->menu_shared->Destroy();
@@ -445,7 +445,7 @@ auto NewConstructed(std::uint32_t bytes, Construct construct) -> decltype(constr
 // Purpose: Builds the menus when the console thread enters them: the menus'
 // shared data, the menu draw thread and, in a network session, the menu
 // net thread.
-void __fastcall CConsoleThread_EnterMenus(ConsoleThreadFields* self, void*, std::uint32_t flag) {
+void __fastcall CConsoleThread_EnterMenus(CConsoleThread* self, void*, std::uint32_t flag) {
     if (self->network_b2 != 0 && (flag & 0xff) != 0) {
         self->net_session->ReadConnectionSettings();
     }
@@ -518,7 +518,7 @@ auto NewObject(std::uint32_t bytes, Construct construct) -> decltype(construct(s
     return block != nullptr ? construct(block) : nullptr;
 }
 
-void StartAndAdd(ConsoleThreadFields* self, framework::CGameThread* thread) {
+void StartAndAdd(CConsoleThread* self, framework::CGameThread* thread) {
     thread->Start();
     S3RE_CALL(kAppAddThread, DirectX_CGameApp_AddThread)(self, nullptr, thread);
 }
@@ -528,7 +528,7 @@ void StartAndAdd(ConsoleThreadFields* self, framework::CGameThread* thread) {
 // Purpose: Builds the threads of a game when the console thread enters it:
 // the network queues, the events, the graphics lock, the network (or
 // single-player echo) thread, the draw thread and the logic thread.
-void __fastcall CConsoleThread_EnterGame(ConsoleThreadFields* self, void*) {
+void __fastcall CConsoleThread_EnterGame(CConsoleThread* self, void*) {
     self->steps_b4 = 1;
     ++self->step_key_b8;
     const auto makeQueue = [](MessageQueue* block) {
@@ -618,8 +618,8 @@ constexpr std::uintptr_t kThreadDestroy = 0x0060dff0;         // Win32::CThread:
 
 // Purpose: The console thread's exit: stops the application, saves the
 // configuration (probably) and frees the mouse event.
-void __fastcall CConsoleThread_OnExit(framework::ThreadOverrideThis<ConsoleThreadFields>* part, void*) {
-    ConsoleThreadFields* const self = framework::ObjectFromThread(part);
+void __fastcall CConsoleThread_OnExit(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+    CConsoleThread* const self = framework::ObjectFromThread(part);
     self->exiting_b1 = 1;
     S3RE_CALL(kGameAppOnExit, DirectX_CGameApp_OnExit)(framework::ThreadOverridePlace<framework::CGameApp>(self), nullptr);
     g_config.get().WriteSettings();
@@ -631,7 +631,7 @@ void __fastcall CConsoleThread_OnExit(framework::ThreadOverrideThis<ConsoleThrea
     self->RunPatches();
 }
 
-void ConsoleThreadFields::OnExit() { CConsoleThread_OnExit(framework::ThreadOverridePlace(this), nullptr); }
+void CConsoleThread::OnExit() { CConsoleThread_OnExit(framework::ThreadOverridePlace(this), nullptr); }
 
 // Purpose: Passes an exception nobody caught in a windowed application's
 // thread on to the application's handler.
@@ -647,7 +647,7 @@ void framework::CWindowedApp::HandleUnhandledException(std::uint32_t kind, void*
 }
 
 // (Its mutex and events and the application base go by themselves.)
-ConsoleThreadFields::~ConsoleThreadFields() noexcept(false) { S3RE_PART_FUNCTION(ConsoleThread_DestroyPart, 4); }
+CConsoleThread::~CConsoleThread() noexcept(false) { S3RE_PART_FUNCTION(ConsoleThread_DestroyPart, 4); }
 
 // The destructor under its second name (S3RE_PART_FUNCTION): it gets the
 // CThread, the hooked function its CWin32Handle part.
@@ -655,14 +655,14 @@ S3RE_DESTROY_PART(framework::CThread, ConsoleThread_DestroyPart);
 
 // Purpose: Destroys the console thread's members (the events and the
 // application base).
-void __fastcall CConsoleThread_DestroyMembers(framework::ThreadThis<ConsoleThreadFields>* part, void*) {
+void __fastcall CConsoleThread_DestroyMembers(framework::ThreadThis<CConsoleThread>* part, void*) {
     ConsoleThread_DestroyPart(framework::ObjectOfHandle<framework::CThread>(part));
 }
 
 // Purpose: Destroys the console thread and frees it when asked.
-ConsoleThreadFields* __fastcall CConsoleThread_ScalarDeletingDestructor(
-    framework::ThreadThis<ConsoleThreadFields>* part, void*, std::uint32_t flags) {
-    ConsoleThreadFields* const self = framework::ObjectFromThread(part);
+CConsoleThread* __fastcall CConsoleThread_ScalarDeletingDestructor(
+    framework::ThreadThis<CConsoleThread>* part, void*, std::uint32_t flags) {
+    CConsoleThread* const self = framework::ObjectFromThread(part);
     S3RE_CALL(0x0040a860, CConsoleThread_DestroyMembers)(part, nullptr);
     S3RE_CALL(kMessageTargetDestroy, Win32_CObject_Destroy)(framework::QueueOverridePlace(self), nullptr);
     S3RE_CALL(kThreadDestroy, Win32_CThread_Destroy)(part, nullptr);
@@ -685,7 +685,7 @@ using EnterMenusFn = decltype(&CConsoleThread_EnterMenus);
 S3RE_HOOK(0x00405450, CConsoleThread_EnterMenus, EnterMenusFn, Original_CConsoleThread_EnterMenus,
           CConsoleThread_EnterMenus);
 
-using LeaveFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx);
+using LeaveFn = void(__fastcall*)(CConsoleThread* self, void* edx);
 using CountStepHookFn = decltype(&CConsoleThread_CountStartupStep);
 S3RE_HOOK(0x00405d90, CConsoleThread_CountStartupStep, CountStepHookFn, Original_CConsoleThread_CountStartupStep,
           CConsoleThread_CountStartupStep);
@@ -804,7 +804,7 @@ int CountEqualsDifferences(test::Context& ctx, EqualsFn candidate, int cases) {
 
 S3RE_TEST(ConsoleThreadSmall_MatchOriginal) {
     for (int i = 0; i < 500; ++i) {
-        msvc6::ObjectBytes<ConsoleThreadFields> fields;
+        msvc6::ObjectBytes<CConsoleThread> fields;
         ctx.rng().Fill(fields.get(), sizeof(fields));
         fields->game_state = ctx.rng().Below(2);
         std::uint8_t outA = 0x5a;
@@ -890,7 +890,7 @@ void ThrowTestException() {
 
 // EnterMenus with a game C++ exception caught (EAX 0x7e57 then, else 0);
 // the frees of its unwinding are in the state log.
-std::uint32_t CallEnterMenusGuarded(EnterMenusFn fn, ConsoleThreadFields* thread, std::uint32_t flag) {
+std::uint32_t CallEnterMenusGuarded(EnterMenusFn fn, CConsoleThread* thread, std::uint32_t flag) {
     __try {
         fn(thread, nullptr, flag);
         return 0;
@@ -913,7 +913,7 @@ void MakeDestroyable(std::uint8_t* image) {
     const auto put = [image](std::size_t at, std::uint32_t value) { std::memcpy(image + at, &value, sizeof(value)); };
     put(4, vbtables::kCConsoleThread);
     put(0xc, vbtables::kCConsoleThread_messaged);
-    auto* const thread = reinterpret_cast<ConsoleThreadFields*>(image);
+    auto* const thread = reinterpret_cast<CConsoleThread*>(image);
     thread->startedEvent = nullptr;
     thread->threads.allocator = nullptr;
     thread->threads.last = nullptr;
@@ -1124,7 +1124,7 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
         const std::uint32_t multiplayer = ctx.rng().Below(2) * (ctx.rng().Chance(1, 2) ? 1 : 0x301);
         auto run = [&](const StateFunctions& f) {
             return RunState(start, multiplayer, [&](std::uint8_t* image, bool) -> std::uint32_t {
-                auto* thread = reinterpret_cast<ConsoleThreadFields*>(image);
+                auto* thread = reinterpret_cast<CConsoleThread*>(image);
                 switch (which) {
                 case 0:
                     return f.countStep(thread, nullptr, a);
@@ -1193,7 +1193,7 @@ void CompareState(test::Context& ctx, const StateFunctions& candidate, int cases
 }
 
 // Wrong: counts one step too few before the window is told.
-std::uint32_t __fastcall WrongCountStartupStep(ConsoleThreadFields* self, void* edx, std::uint32_t value) {
+std::uint32_t __fastcall WrongCountStartupStep(CConsoleThread* self, void* edx, std::uint32_t value) {
     if (self->game_state == kStateOne && value == self->step_key_b8 && self->steps_b4 == 2) {
         self->steps_b4 = 3;
     }

@@ -73,7 +73,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 namespace {
 
 using msvc6::String;
-using Self = CSiedlerMainWindowFields;
+using Self = CSiedlerMainWindow;
 
 constexpr std::uint32_t kSkipListClear = 0x0060bd80;      // WCSkipNonTempBase::clear
 constexpr std::uint32_t kCreateEx = 0x0060ff00;           // Win32::CWindow::CreateEx
@@ -95,12 +95,12 @@ constexpr std::uint32_t kExStyleTopmost = 8;     // WS_EX_TOPMOST
 
 // Purpose: Constructs the game's main window object (before the window
 // itself exists).
-Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::ConsoleThreadFields* consoleThread,
+Self* __fastcall CSiedlerMainWindow_Construct(Self* self, void*, s3re::game::CConsoleThread* consoleThread,
                                               s3re::game::MessageQueue* consoleQueue) {
     return ::new (self) Self(consoleThread, consoleQueue);
 }
 
-CSiedlerMainWindowFields::CSiedlerMainWindowFields(ConsoleThreadFields* consoleThread, MessageQueue* consoleQueue) {
+CSiedlerMainWindow::CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue) {
     S3RE_ORIGINAL_VTABLE(this, kCSiedlerMainWindow);
     console_thread = consoleThread;
     console_queue = consoleQueue;
@@ -122,7 +122,7 @@ CSiedlerMainWindowFields::CSiedlerMainWindowFields(ConsoleThreadFields* consoleT
 
 // Purpose: Gives the window the DirectInput mouse, which it acquires while
 // the game is active.
-void __fastcall CSiedlerMainWindow_SetMouse(CSiedlerMainWindowFields* self, void*, framework::CDIMouse* mouse) {
+void __fastcall CSiedlerMainWindow_SetMouse(CSiedlerMainWindow* self, void*, framework::CDIMouse* mouse) {
     self->mouse = mouse;
 }
 S3RE_FOLDED(0x004276a0, CColumn_SetTooltipTextId, CSiedlerMainWindow_SetMouse);
@@ -130,17 +130,17 @@ S3RE_FOLDED(0x004276a0, CColumn_SetTooltipTextId, CSiedlerMainWindow_SetMouse);
 // Purpose: Destroys the main window object: its cursor cache, then the
 // base window.
 void __fastcall CSiedlerMainWindow_Destroy(Self* self, void*) {
-    self->CSiedlerMainWindowFields::~CSiedlerMainWindowFields();
+    self->CSiedlerMainWindow::~CSiedlerMainWindow();
 }
 
-CSiedlerMainWindowFields::~CSiedlerMainWindowFields() noexcept(false) {
+CSiedlerMainWindow::~CSiedlerMainWindow() noexcept(false) {
     S3RE_ORIGINAL_VTABLE(this, kCSiedlerMainWindow);
     watcom::DestroyDictionaryOf<int, SystemIcon*>(&cursor_cache);
 }
 
 // Purpose: Creates the game's window: a topmost popup over the whole
 // screen with the given title.
-void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindowFields* self, void*, const String* title) {
+void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindow* self, void*, const String* title) {
     WindowCreation create;  // program, class_name: left to CreateEx (uninitialized in the original)
     create.extended_style = kExStyleTopmost;
     create.title = msvc6::detail::CStr(title);  // "" (0x6553a0) without a buffer
@@ -160,7 +160,7 @@ void __fastcall CSiedlerMainWindow_Create(CSiedlerMainWindowFields* self, void*,
 
 // Purpose: Describes the game's window class (double clicks, no
 // background brush, the arrow cursor, the game's icon).
-WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindowFields* self, void*, WindowClass* result) {
+WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(CSiedlerMainWindow* self, void*, WindowClass* result) {
     self->cursor = LoadPointerPicture(nullptr, ResourceName(kArrowCursor));
     if (self->cursor == nullptr) {
         String location;
@@ -325,12 +325,12 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32();
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                Original_CSiedlerMainWindow_Construct(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<ConsoleThreadFields*>(a), reinterpret_cast<MessageQueue*>(r.Next32()))));
+                Original_CSiedlerMainWindow_Construct(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<CConsoleThread*>(a), reinterpret_cast<MessageQueue*>(r.Next32()))));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t a = r.Next32();
             return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(
-                ours.construct(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<ConsoleThreadFields*>(a), reinterpret_cast<MessageQueue*>(r.Next32()))));
+                ours.construct(reinterpret_cast<Self*>(base + kThis), nullptr, reinterpret_cast<CConsoleThread*>(a), reinterpret_cast<MessageQueue*>(r.Next32()))));
         },
         0xffffffffu, &Effect);
     kit::Compare(
@@ -375,7 +375,7 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
 }
 
 // Wrong implementations.
-Self* __fastcall WrongConstruct(Self* self, void* edx, ConsoleThreadFields* thread, MessageQueue* queue) {
+Self* __fastcall WrongConstruct(Self* self, void* edx, CConsoleThread* thread, MessageQueue* queue) {
     CSiedlerMainWindow_Construct(self, edx, thread, queue);
     self->signal_queue = 0;
     return self;

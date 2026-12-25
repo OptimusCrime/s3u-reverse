@@ -172,7 +172,7 @@ bool ChooseGame(const char* commandLine) {
 }  // namespace
 
 int RunSimulation(void* instance, char* commandLine) {
-    ConsoleThreadFields application(instance, commandLine, 0);
+    CConsoleThread application(instance, commandLine, 0);
     ReadSettings();
     SetScreen();
     OpenGraphicsData();

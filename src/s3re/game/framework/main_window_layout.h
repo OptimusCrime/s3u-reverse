@@ -23,9 +23,9 @@ namespace s3re::game {
 
 // A DirectX::CGameMainWindow (+0x00 the vtable 0x657238, +0x04 the window handle,
 // Folded_GetMember4).
-struct CSiedlerMainWindowFields : framework::CGameMainWindow {
-    CSiedlerMainWindowFields(ConsoleThreadFields* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
-    ~CSiedlerMainWindowFields() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40
+struct CSiedlerMainWindow : framework::CGameMainWindow {
+    CSiedlerMainWindow(CConsoleThread* consoleThread, MessageQueue* consoleQueue);  // 0x45aca0
+    ~CSiedlerMainWindow() noexcept(false) override;                    // 0x45ad60; slot 0: 0x45ad40
     void Create(const msvc6::String* title) override;                        // slot 1: 0x45ade0
     WindowClass* GetWindowClass(WindowClass* result) override;                   // slot 2: 0x45aeb0
     std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) override;  // slot 3: 0x45c820
@@ -54,7 +54,7 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     virtual std::uint32_t SetSoftwareCursor(SystemWindow* hwnd, gfx::CMouseSurface* surface);  // slot 29: 0x45c700
     virtual std::uintptr_t OnMessage(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 30: 0x45c860
 
-    ConsoleThreadFields* console_thread;  // +0x08 the CConsoleThread (constructor argument 1)
+    CConsoleThread* console_thread;  // +0x08 the CConsoleThread (constructor argument 1)
     MessageQueue* console_queue;  // +0x0c the console queue the input messages go to (MessageQueue::Push;
                                   //       constructor argument 2)
     framework::CDIMouse* mouse;   // +0x10 the DirectInput mouse (acquired / unacquired by OnActivateApp); 0 at first
@@ -93,18 +93,18 @@ struct CSiedlerMainWindowFields : framework::CGameMainWindow {
     std::uint32_t IsRightButtonHeld() const;
     // </generated methods>
 };
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, console_queue) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, modifiers) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, active) == 0x1c);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_mode) == 0x20);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, signal_queue) == 0x25);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor) == 0x2c);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_dx) == 0x34);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, lead_byte_waits) == 0x3c);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, mouse_surface) == 0x40);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor_hidden) == 0x44);
-static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindowFields, cursor_cache) == 0x48);
-static_assert(sizeof(void*) != 4 || sizeof(CSiedlerMainWindowFields) == 0xc8);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, console_queue) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, modifiers) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, active) == 0x1c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, mouse_mode) == 0x20);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, signal_queue) == 0x25);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, cursor) == 0x2c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, mouse_dx) == 0x34);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, lead_byte_waits) == 0x3c);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, mouse_surface) == 0x40);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, cursor_hidden) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(CSiedlerMainWindow, cursor_cache) == 0x48);
+static_assert(sizeof(void*) != 4 || sizeof(CSiedlerMainWindow) == 0xc8);
 
 // The input message the window posts to the console queue (5 dwords; only
 // the bytes named here are written, the rest are the original's stack

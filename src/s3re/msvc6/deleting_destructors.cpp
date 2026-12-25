@@ -651,7 +651,7 @@ s3re::watcom::SkipListDict<s3re::watcom::VectorBase>* __fastcall ScalarDeletingD
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_457e80(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x00457cb0, watcom::SkipListDestructor_457cb0), self, flags);  // WCSkipListBase_WCSkipListDictKeyVal_unsigned_int_WCValOrderedVector_String
 }
-s3re::game::CSiedlerMainWindowFields* __fastcall ScalarDeletingDestructor_45ad40(s3re::game::CSiedlerMainWindowFields* self, void*, std::uint32_t flags) {
+s3re::game::CSiedlerMainWindow* __fastcall ScalarDeletingDestructor_45ad40(s3re::game::CSiedlerMainWindow* self, void*, std::uint32_t flags) {
     return DeletingDestructor(S3RE_CALL(0x0045ad60, game::CSiedlerMainWindow_Destroy), self, flags);  // CSiedlerMainWindow
 }
 s3re::watcom::SkipNonTempBase* __fastcall ScalarDeletingDestructor_45d4e0(s3re::watcom::SkipNonTempBase* self, void*, std::uint32_t flags) {

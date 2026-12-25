@@ -92,7 +92,7 @@ lobby_protocol::LobbyProtocol* __fastcall Lobby_CLobbyProtocol_Construct(lobby_p
                                                                          lobby::CLMMessageHandler* a,
                                                                          lobby::SocketAddress* b,
                                                                          std::uint32_t c);  // game/net/protocol_lifetime.cpp
-lobby::HelperThread* __fastcall LobbyClient_CHelperThread_Construct(lobby::HelperThread* thread, void*,
+lobby::CHelperThread* __fastcall LobbyClient_CHelperThread_Construct(lobby::CHelperThread* thread, void*,
                                                                     lobby_protocol::LobbyProtocol* protocol,
                                                                     lobby::LobbySession* session,
                                                                     framework::CCriticalSection* lock,
@@ -137,7 +137,7 @@ constexpr std::uint32_t kHelperArg = 1;
 constexpr std::uint32_t kOfstreamArg = 1;
 constexpr std::uint32_t kGuardBytes = sizeof(framework::CCriticalSection);  // 0x18
 constexpr std::uint32_t kProtocolBytes = sizeof(lobby_protocol::LobbyProtocol) + 4;  // 0x858 (its last dword is unknown)
-constexpr std::uint32_t kHelperBytes = sizeof(lobby::HelperThread);  // 0x4c
+constexpr std::uint32_t kHelperBytes = sizeof(lobby::CHelperThread);  // 0x4c
 constexpr std::int32_t kGuardLine = 263;
 constexpr std::int32_t kProtocolLine = 296;
 constexpr std::int32_t kHelperLine = 300;

@@ -76,7 +76,7 @@ void __fastcall Win32_ThrowWin32Error(const char* text, const char* file, std::i
 namespace {
 
 using msvc6::String;
-using Self = CSiedlerMainWindowFields;
+using Self = CSiedlerMainWindow;
 
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;
 constexpr std::uintptr_t kDebugLog = 0x00428720;
@@ -116,7 +116,7 @@ void AssignThroughAssignAndCopy(String* target, const char* text, std::uint8_t a
 
 }  // namespace
 
-void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* self, void* edx, SystemWindow* hwnd,
+void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindow* self, void* edx, SystemWindow* hwnd,
                                                             std::uint32_t bits, std::uint32_t width,
                                                             std::uint32_t height);
 using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
@@ -124,7 +124,7 @@ using OnDisplayChangeFn = decltype(&CSiedlerMainWindow_OnDisplayChange);
 S3RE_HOOK(0x0045b0d0, CSiedlerMainWindow_OnDisplayChange, OnDisplayChangeFn,
           Original_CSiedlerMainWindow_OnDisplayChange, CSiedlerMainWindow_OnDisplayChange);
 
-void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self, void* edx, SystemWindow* hwnd,
+void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindow* self, void* edx, SystemWindow* hwnd,
                                                           std::uint32_t id);
 using SetGameCursorFn = decltype(&CSiedlerMainWindow_SetGameCursor);
 
@@ -133,7 +133,7 @@ S3RE_HOOK(0x0045c3a0, CSiedlerMainWindow_SetGameCursor, SetGameCursorFn, Origina
 
 // Purpose: the screen mode changed (e.g. the game switched to full screen):
 // loads the Windows cursor again and sets it, unless the game draws its own.
-void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* self, void*, SystemWindow*, std::uint32_t bits,
+void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t bits,
                                                             std::uint32_t width, std::uint32_t height) {
     GameDebugLog(texts::kDisplayChangeLog, width, height, bits);
     const auto allocator = static_cast<std::uint8_t>(bits);
@@ -166,7 +166,7 @@ void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* se
 // Purpose: switches the mouse pointer to one of the game's cursor shapes
 // (loaded once and cached), or hides it; with the game's own drawn cursor it
 // only remembers the shape.
-void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self, void*, SystemWindow*, std::uint32_t id) {
+void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t id) {
     if (self->mouse_surface != nullptr) {
         self->unk28 = id;
         return;

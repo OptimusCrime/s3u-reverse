@@ -39,10 +39,10 @@ std::uint32_t __fastcall Win32_CThread_SetPriority(
 namespace s3re::game {
 
 
-using lobby::HelperThread;
+using lobby::CHelperThread;
 
-void __fastcall LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<HelperThread>* self, void* edx);
-std::uint32_t __fastcall LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<HelperThread>* self, void* edx);
+void __fastcall LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* edx);
+std::uint32_t __fastcall LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self, void* edx);
 
 namespace {
 
@@ -58,26 +58,26 @@ S3RE_HOOK(0x005c44f0, LobbyClient_CHelperThread_OnStart, decltype(&LobbyClient_C
 
 // Purpose: start-up of the lobby client's worker thread: the messaged
 // thread's start-up, then a high thread priority.
-void __fastcall LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<HelperThread>* self, void* /*edx*/) {
-    HelperThread* const thread = framework::ObjectFromThread(self);
+void __fastcall LobbyClient_CHelperThread_OnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* /*edx*/) {
+    CHelperThread* const thread = framework::ObjectFromThread(self);
     S3RE_CALL(0x0060f430, Win32_CMessagedThread_OnStart)(
         framework::ThreadOverridePlace<framework::CMessagedThread>(thread), nullptr);
     thread->SetPriority(kHelperPriority);
 }
 
-void HelperThread::OnStart() { LobbyClient_CHelperThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
+void CHelperThread::OnStart() { LobbyClient_CHelperThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
 
 using HelperThreadFn = decltype(&LobbyClient_CHelperThread_Main);
 S3RE_HOOK(0x005c4510, LobbyClient_CHelperThread_Main, HelperThreadFn, Original_LobbyClient_CHelperThread_Main,
           LobbyClient_CHelperThread_Main);
 
 // Purpose: the worker thread's body: the message loop of its queue.
-std::uint32_t __fastcall LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<HelperThread>* self,
+std::uint32_t __fastcall LobbyClient_CHelperThread_Main(framework::ThreadOverrideThis<CHelperThread>* self,
                                                         void* /*edx*/) {
     return framework::ObjectFromThread(self)->RunWithIdle();
 }
 
-std::uint32_t HelperThread::Main() {
+std::uint32_t CHelperThread::Main() {
     return LobbyClient_CHelperThread_Main(framework::ThreadOverridePlace(this), nullptr);
 }
 
@@ -117,7 +117,7 @@ Run RunOne(HelperThreadFn fn, const std::uint8_t* start, const std::int32_t* vbt
         stubs.Install<0, kRunWithIdle>([](CGameData*, std::uint32_t, const std::uint32_t*) {
             return g_results[0] ^ g_results[1];
         });
-        run.eax = fn(test::AnyPointer(run.object + framework::kThreadPlace<HelperThread>), nullptr);
+        run.eax = fn(test::AnyPointer(run.object + framework::kThreadPlace<CHelperThread>), nullptr);
         run.calls = stubs.Take();
     }
     return run;
@@ -147,8 +147,8 @@ void Compare(test::Context& ctx, HelperThreadFn original, HelperThreadFn ours, i
 }
 
 // Wrong: the priority goes to the CMessageQueue base.
-std::uint32_t __fastcall WrongOnStart(framework::ThreadOverrideThis<HelperThread>* self, void* /*edx*/) {
-    HelperThread* const thread = framework::ObjectFromThread(self);
+std::uint32_t __fastcall WrongOnStart(framework::ThreadOverrideThis<CHelperThread>* self, void* /*edx*/) {
+    CHelperThread* const thread = framework::ObjectFromThread(self);
     S3RE_CALL(kMessagedThreadOnStart, Win32_CMessagedThread_OnStart)(
         framework::ThreadOverridePlace<framework::CMessagedThread>(thread), nullptr);
     framework::CMessageQueue* const queue = thread;

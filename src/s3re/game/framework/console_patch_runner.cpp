@@ -232,7 +232,7 @@ void ReadString(framework::CRegistryKey* key, const String& name, String* target
 }
 
 struct Runner {
-    ConsoleThreadFields* self;
+    CConsoleThread* self;
     String fileName;      // the patch's file (in the game folder)
     msvc6::ObjectBytes<framework::CRegistryKey> patches;  // the patches' key
     msvc6::ObjectBytes<framework::CRegistryKey> patch;    // one patch's sub key
@@ -549,7 +549,7 @@ void RunWithStrings(Runner* r) {
 // Update.exe, or FileConvert.exe when the registry asks for a graphics
 // conversion, and handles an update that failed; the game ends when one
 // is started.
-void __fastcall CConsoleThread_RunPatches(s3re::game::ConsoleThreadFields* self, void*) {
+void __fastcall CConsoleThread_RunPatches(s3re::game::CConsoleThread* self, void*) {
     Runner r{};
     r.self = self;
     const std::uint8_t allocator = 0;  // the original's: an uninitialized frame byte
@@ -891,7 +891,7 @@ void PatchRunnerCompare(test::Context& ctx, RunPatchesFn ours, int cases) {
                 g_exited = false;
                 noPatch = caseNoPatch;
                 std::memcpy(&folder, scene::ScenePtr(kFolderOffset), sizeof(String));
-                fn(static_cast<s3re::game::ConsoleThreadFields*>(self), nullptr);
+                fn(static_cast<s3re::game::CConsoleThread*>(self), nullptr);
                 return 0u;
             });
         };
@@ -911,7 +911,7 @@ void PatchRunnerCompare(test::Context& ctx, RunPatchesFn ours, int cases) {
 }
 
 // Wrong: one more DebugLog line after a normal return.
-void __fastcall WrongRunPatches(s3re::game::ConsoleThreadFields* self, void* edx) {
+void __fastcall WrongRunPatches(s3re::game::CConsoleThread* self, void* edx) {
     CConsoleThread_RunPatches(self, edx);
     GameDebugLog(texts::kPatchRunLog, 4);
 }

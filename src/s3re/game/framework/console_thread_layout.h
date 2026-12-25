@@ -14,7 +14,7 @@
 #include <cstddef>
 #include <cstdint>
 
-namespace s3re::game { struct CSiedlerMainWindowFields; }
+namespace s3re::game { struct CSiedlerMainWindow; }
 
 namespace s3re::game {
 struct CLogicThread;
@@ -31,9 +31,9 @@ namespace s3re::game {
 
 // CConsoleThread, the game's application: a DirectX::CGameAppDraw (+0x08 the
 // instance, +0x14 the command line, +0x3c its main window).
-struct ConsoleThreadFields : framework::CGameAppDraw {
-    ConsoleThreadFields(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x4043d0
-    virtual ~ConsoleThreadFields() noexcept(false);     // 0x40a860; slot 0: 0x40a820
+struct CConsoleThread : framework::CGameAppDraw {
+    CConsoleThread(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x4043d0
+    virtual ~CConsoleThread() noexcept(false);     // 0x40a860; slot 0: 0x40a820
     std::uint32_t Initialize() override;                // own slot 4: 0x404b60 (EnterState)
     std::uint32_t Shutdown() override;                  // own slot 5: 0x405380 (LeaveState)
     framework::CWindow* CreateMainWindow(std::uint8_t* owns) override;  // own slot 6: 0x405b00
@@ -50,7 +50,7 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     MessageQueue* object4c;        // +0x4c the queue to the network thread (EnterGame; deleted by LeaveGame
                                   //       through its +4 subobject's vtable)
     MessageQueue* object50;        // +0x50 the queue from the network thread (the same)
-    CSiedlerMainWindowFields* main_window;    // +0x54 "lpMainWindow": the CSiedlerMainWindow (0xc8 bytes, vf04 0x404c53;
+    CSiedlerMainWindow* main_window;    // +0x54 "lpMainWindow": the CSiedlerMainWindow (0xc8 bytes, vf04 0x404c53;
                                   //       vf06 returns it; Lobby_sub_45ae60, PostMessage)
     framework::CDirectDraw* direct_draw;    // +0x58 the DirectX::CDirectDraw (0xc bytes, vf04 0x404de2; its +4 the
                                   //       IDirectDraw); passed to the menu draw thread (EnterMenus)
@@ -98,35 +98,35 @@ struct ConsoleThreadFields : framework::CGameAppDraw {
     void RunPatches();
     std::uint32_t SetDisplayMode(std::uint32_t mode);
     std::uint32_t SetGameState(std::uint32_t state, std::uint32_t flag);
-    s3re::game::CSiedlerMainWindowFields* vf06(std::uint8_t* out) const;
+    s3re::game::CSiedlerMainWindow* vf06(std::uint8_t* out) const;
     s3re::game::framework::CGameDrawThread* vf07() const;
     // </generated methods>
 };
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, game_state) == 0x44);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, console_queue) == 0x48);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, object4c) == 0x4c);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, main_window) == 0x54);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, direct_draw) == 0x58);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, mouse) == 0x5c);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, object60) == 0x60);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, event64) == 0x64);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, event78) == 0x78);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, draw_thread) == 0x8c);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, logic_90) == 0x90);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, menu_draw_thread) == 0x94);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, menu_net) == 0x98);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, net_session) == 0x9c);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, net_thread) == 0xa0);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, menu_shared) == 0xa4);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, lobby_manager) == 0xac);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, ready_b0) == 0xb0);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, network_b2) == 0xb2);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, value_bc) == 0xbc);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, commandLine) == 0x14);
-static_assert(sizeof(void*) != 4 || offsetof(ConsoleThreadFields, mutex_c0) == 0xc0);
-static_assert(sizeof(void*) != 4 || sizeof(ConsoleThreadFields) == 0x10c);
-static_assert(sizeof(void*) != 4 || framework::kThreadPlace<ConsoleThreadFields> == 0xd8);
-static_assert(sizeof(void*) != 4 || framework::kQueuePlace<ConsoleThreadFields> == 0x104);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, game_state) == 0x44);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, console_queue) == 0x48);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, object4c) == 0x4c);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, main_window) == 0x54);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, direct_draw) == 0x58);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, mouse) == 0x5c);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, object60) == 0x60);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, event64) == 0x64);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, event78) == 0x78);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, draw_thread) == 0x8c);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, logic_90) == 0x90);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, menu_draw_thread) == 0x94);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, menu_net) == 0x98);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, net_session) == 0x9c);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, net_thread) == 0xa0);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, menu_shared) == 0xa4);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, lobby_manager) == 0xac);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, ready_b0) == 0xb0);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, network_b2) == 0xb2);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, value_bc) == 0xbc);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, commandLine) == 0x14);
+static_assert(sizeof(void*) != 4 || offsetof(CConsoleThread, mutex_c0) == 0xc0);
+static_assert(sizeof(void*) != 4 || sizeof(CConsoleThread) == 0x10c);
+static_assert(sizeof(void*) != 4 || framework::kThreadPlace<CConsoleThread> == 0xd8);
+static_assert(sizeof(void*) != 4 || framework::kQueuePlace<CConsoleThread> == 0x104);
 
 }  // namespace s3re::game
 

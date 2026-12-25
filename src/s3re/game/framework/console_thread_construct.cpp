@@ -115,9 +115,9 @@ void AssignThroughCopies(String* target, const char* text) {
 char g_consoleLeftover[kLeftoverBytes + 1];
 static_assert(kLeftoverBytes == 200 && kLeftoverBelowEntry == 0xd4, "the thunk's literals");
 
-void* __fastcall CConsoleThread_ConstructBody(ConsoleThreadFields* self, void* edx, void* instance, const char* cmdLine,
+void* __fastcall CConsoleThread_ConstructBody(CConsoleThread* self, void* edx, void* instance, const char* cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived);
-void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void* edx, void* instance, const char* cmdLine,
+void* __fastcall CConsoleThread_Construct(CConsoleThread* self, void* edx, void* instance, const char* cmdLine,
                                           std::uint32_t showCmd, std::uint32_t mostDerived);
 using ConsoleThreadConstructFn = decltype(&CConsoleThread_Construct);
 
@@ -129,12 +129,12 @@ S3RE_HOOK(0x004043d0, CConsoleThread_Construct, ConsoleThreadConstructFn,
 // In 64 bits there is no such leftover: the text stays empty, what it is in
 // practice.
 #if S3RE_64BIT()
-void* __fastcall CConsoleThread_Construct(ConsoleThreadFields* self, void*, void* instance, const char* cmdLine,
+void* __fastcall CConsoleThread_Construct(CConsoleThread* self, void*, void* instance, const char* cmdLine,
                                           std::uint32_t showCmd, std::uint32_t mostDerived) {
     return CConsoleThread_ConstructBody(self, nullptr, instance, cmdLine, showCmd, mostDerived);
 }
 #else
-__declspec(naked) void* __fastcall CConsoleThread_Construct(ConsoleThreadFields*, void*, void*, const char*,
+__declspec(naked) void* __fastcall CConsoleThread_Construct(CConsoleThread*, void*, void*, const char*,
                                                             std::uint32_t, std::uint32_t) {
     __asm {
         push esi
@@ -179,7 +179,7 @@ static void SetGameFolder() {
     DestroyString(&first);
 }
 
-ConsoleThreadFields::ConsoleThreadFields(void* programInstance, const char* programCommandLine, std::uint32_t show)
+CConsoleThread::CConsoleThread(void* programInstance, const char* programCommandLine, std::uint32_t show)
     : CThread(0, 0,
               (S3RE_ORIGINAL_VBTABLE(this, 4, kCConsoleThread),
                S3RE_ORIGINAL_VBTABLE(static_cast<CMessagedThread*>(this), 0, kCConsoleThread_messaged))),
@@ -217,12 +217,12 @@ ConsoleThreadFields::ConsoleThreadFields(void* programInstance, const char* prog
 
 // The constructor under its second name (S3RE_PART_FUNCTION), with the hidden
 // last argument.
-S3RE_CONSTRUCT_PART(ConsoleThreadFields, ConsoleThread_ConstructPart, void* instance, const char* cmdLine,
+S3RE_CONSTRUCT_PART(CConsoleThread, ConsoleThread_ConstructPart, void* instance, const char* cmdLine,
                     std::uint32_t showCmd, std::uint32_t mostDerived);
 
 // Purpose: constructor of the application object (CConsoleThread): the
 // framework bases, its events, mutex and state, and the game folder.
-void* __fastcall CConsoleThread_ConstructBody(ConsoleThreadFields* self, void*, void* instance, const char* cmdLine,
+void* __fastcall CConsoleThread_ConstructBody(CConsoleThread* self, void*, void* instance, const char* cmdLine,
                                               std::uint32_t showCmd, std::uint32_t mostDerived) {
     return ConsoleThread_ConstructPart(self, S3RE_PART_EDX(nullptr) instance, cmdLine, showCmd, mostDerived);
 }
@@ -264,7 +264,7 @@ __declspec(noinline) void FillStackBelow() {
 __declspec(noinline) std::uint32_t RunPrimed(ConsoleThreadConstructFn fn, std::uint32_t mostDerived) {
     FillStackBelow();
     return static_cast<std::uint32_t>(
-        reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<ConsoleThreadFields*>(g_arena + 0x40), nullptr, reinterpret_cast<void*>(0x11110000), reinterpret_cast<const char*>(0x22220000), 5, mostDerived)));
+        reinterpret_cast<std::uintptr_t>(fn(reinterpret_cast<CConsoleThread*>(g_arena + 0x40), nullptr, reinterpret_cast<void*>(0x11110000), reinterpret_cast<const char*>(0x22220000), 5, mostDerived)));
 }
 
 Outcome RunOnce(ConsoleThreadConstructFn fn, const std::uint8_t* arena, std::uint32_t mostDerived) {
@@ -315,7 +315,7 @@ void Compare(test::Context& ctx, ConsoleThreadConstructFn ours, int cases) {
 }
 
 // Wrong: the folder keeps the whole leftover text (no 150 limit).
-void* __fastcall WrongConstruct(ConsoleThreadFields* self, void* edx, void* instance, const char* cmdLine,
+void* __fastcall WrongConstruct(CConsoleThread* self, void* edx, void* instance, const char* cmdLine,
                                 std::uint32_t showCmd, std::uint32_t mostDerived) {
     void* const result = CConsoleThread_Construct(self, edx, instance, cmdLine, showCmd, mostDerived);
     Call(kStringAssign, &g_gameFolder, reinterpret_cast<std::uintptr_t>(Arg(&g_gameFolder)), 0u, msvc6::detail::Npos());

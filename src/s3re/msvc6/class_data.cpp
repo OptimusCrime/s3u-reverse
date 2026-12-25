@@ -592,15 +592,15 @@ extern const std::uintptr_t g_class_0x65db48[] = {  // virtual-base table
     0x0, 0xc,
 };
 extern const std::uintptr_t g_class_0x65eb50[] = {  // complete object locator
-    0, 0x104, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ConsoleThreadFields)),
+    0, 0x104, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConsoleThread)),
     S3RE_CLASS_DATA(0x65ed38),
 };
 extern const std::uintptr_t g_class_0x65eb68[] = {  // complete object locator
-    0, 0xdc, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ConsoleThreadFields)),
+    0, 0xdc, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConsoleThread)),
     S3RE_CLASS_DATA(0x65ed38),
 };
 extern const std::uintptr_t g_class_0x65eb80[] = {  // complete object locator
-    0, 0xd8, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ConsoleThreadFields)),
+    0, 0xd8, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConsoleThread)),
     S3RE_CLASS_DATA(0x65ed38),
 };
 extern const std::uintptr_t g_class_0x65eb98[] = {  // base class
@@ -651,8 +651,7 @@ extern const std::uintptr_t g_class_0x65ecb8[] = {  // base class
     0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x65ecd0[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ConsoleThreadFields)), 0x12, 0x0, 0xffffffff, 0x0,
-    0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConsoleThread)), 0x12, 0x0, 0xffffffff, 0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x65ece8[] = {  // base classes
     S3RE_CLASS_DATA(0x65ecd0), S3RE_CLASS_DATA(0x65ecb8), S3RE_CLASS_DATA(0x65eca0),
@@ -667,7 +666,7 @@ extern const std::uintptr_t g_class_0x65ed38[] = {  // class hierarchy
     0, 7, 19, S3RE_CLASS_DATA(0x65ece8),
 };
 extern const std::uintptr_t g_class_0x65ed48[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::ConsoleThreadFields)),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CConsoleThread)),
     S3RE_CLASS_DATA(0x65ed38),
 };
 extern const std::uintptr_t g_class_0x65ed60[] = {  // base classes
@@ -2867,8 +2866,8 @@ extern const std::uintptr_t g_class_0x661f98[] = {  // base class
     0x0, 0x0,
 };
 extern const std::uintptr_t g_class_0x661fb0[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CSiedlerMainWindowFields)), 0x6, 0x0, 0xffffffff,
-    0x0, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CSiedlerMainWindow)), 0x6, 0x0, 0xffffffff, 0x0,
+    0x0,
 };
 extern const std::uintptr_t g_class_0x661fc8[] = {  // base classes
     S3RE_CLASS_DATA(0x661fb0), S3RE_CLASS_DATA(0x661f98), S3RE_CLASS_DATA(0x661f80),
@@ -2879,7 +2878,7 @@ extern const std::uintptr_t g_class_0x661fe8[] = {  // class hierarchy
     0, 0, 7, S3RE_CLASS_DATA(0x661fc8),
 };
 extern const std::uintptr_t g_class_0x661ff8[] = {  // complete object locator
-    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CSiedlerMainWindowFields)),
+    0, 0x0, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::CSiedlerMainWindow)),
     S3RE_CLASS_DATA(0x661fe8),
 };
 extern const std::uintptr_t g_class_0x662010[] = {  // base classes
@@ -6445,15 +6444,15 @@ extern const std::uintptr_t g_class_0x667178[] = {  // complete object locator
     S3RE_CLASS_DATA(0x667168),
 };
 extern const std::uintptr_t g_class_0x667190[] = {  // complete object locator
-    0, 0x44, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::HelperThread)),
+    0, 0x44, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CHelperThread)),
     S3RE_CLASS_DATA(0x667200),
 };
 extern const std::uintptr_t g_class_0x6671a8[] = {  // complete object locator
-    0, 0x1c, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::HelperThread)),
+    0, 0x1c, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CHelperThread)),
     S3RE_CLASS_DATA(0x667200),
 };
 extern const std::uintptr_t g_class_0x6671c0[] = {  // base class
-    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::HelperThread)), 0x8, 0x0, 0xffffffff, 0x0,
+    reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CHelperThread)), 0x8, 0x0, 0xffffffff, 0x0,
     0x0,
 };
 extern const std::uintptr_t g_class_0x6671d8[] = {  // base classes
@@ -6465,7 +6464,7 @@ extern const std::uintptr_t g_class_0x667200[] = {  // class hierarchy
     0, 7, 9, S3RE_CLASS_DATA(0x6671d8),
 };
 extern const std::uintptr_t g_class_0x667210[] = {  // complete object locator
-    0, 0x18, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::HelperThread)),
+    0, 0x18, 0x0, reinterpret_cast<std::uintptr_t>(&typeid(::s3re::game::lobby::CHelperThread)),
     S3RE_CLASS_DATA(0x667200),
 };
 extern const std::uintptr_t g_class_0x667228[] = {  // base class

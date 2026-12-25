@@ -80,9 +80,9 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
+void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
                                                      void*);  // framework/main_window_input.cpp
-void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*,
+void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*,
                                                const framework::DirectInputEvent* data);  // framework/main_window.cpp
 std::uint32_t __fastcall DirectX_CApplication_IsActive(const s3re::game::framework::CDirectXApplication* self, void* /*edx*/);  // framework/directx_com_start.cpp
 
@@ -114,7 +114,7 @@ using MouseEvent = framework::DirectInputEvent;
 
 // The virtual base Win32::CMessageQueue: the vbptr at the thread's +4,
 // its entry [2] the displacement from there.
-framework::CMessageQueue* QueueOf(ConsoleThreadFields* thread) {
+framework::CMessageQueue* QueueOf(CConsoleThread* thread) {
     return thread;
 }
 
@@ -149,7 +149,7 @@ int CatchInputException(msvc6::Thrown record, CaughtInput* caught) {
 
 // 0x40495b..0x404982 (and 0x404a9c..): the mouse acquired again; its own
 // CDirectInputException is deleted and forgotten.
-void TryAcquire(ConsoleThreadFields* thread) {
+void TryAcquire(CConsoleThread* thread) {
     CaughtInput caught;
     S3RE_TRY_CATCH {
         thread->mouse->DIAcquire();
@@ -159,7 +159,7 @@ void TryAcquire(ConsoleThreadFields* thread) {
 }
 
 // The catch blocks 0x404909 / 0x404a4e.
-void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
+void HandleInputError(CConsoleThread* thread, const CaughtInput& caught) {
     auto* const exception = caught.object;
     if (exception->GetCode() == kInputLost) {
         msvc6::DeleteCaughtException(caught.object);
@@ -175,7 +175,7 @@ void HandleInputError(ConsoleThreadFields* thread, const CaughtInput& caught) {
 }
 
 // 0x4048b6..0x404907: the buffered mouse events to the window.
-void FeedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
+void FeedMouseEvents(CConsoleThread* thread, MouseEvent* events) {
     while (AlOf(thread->mouse->HasBufferedData())) {
         const std::int32_t count =
             static_cast<std::int32_t>(thread->mouse->ReadBufferedData(events, kEventsAsked, 0));
@@ -188,13 +188,13 @@ void FeedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
 
 // 0x404a29..0x404a4c: the buffered mouse events read and dropped (the
 // window is not active).
-void DropMouseEvents(ConsoleThreadFields* thread, MouseEvent* events) {
+void DropMouseEvents(CConsoleThread* thread, MouseEvent* events) {
     while (AlOf(thread->mouse->HasBufferedData())) {
         thread->mouse->ReadBufferedData(events, kEventsAsked, 0);
     }
 }
 
-void GuardedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events, bool feed) {
+void GuardedMouseEvents(CConsoleThread* thread, MouseEvent* events, bool feed) {
     CaughtInput caught;
     S3RE_TRY_CATCH {
         if (feed) {
@@ -208,7 +208,7 @@ void GuardedMouseEvents(ConsoleThreadFields* thread, MouseEvent* events, bool fe
 }
 
 // 0x40489c..0x4048ac: until the mouse has new data or the thread a message.
-void WaitForMouse(ConsoleThreadFields* thread) {
+void WaitForMouse(CConsoleThread* thread) {
     thread->mouse->MsgWaitFor(kWaitForever, kWaitArgument);
 }
 
@@ -218,8 +218,8 @@ void WaitForMouse(ConsoleThreadFields* thread) {
 // passes the buffered DirectInput mouse events to the window and handles
 // the window messages; otherwise it empties the mouse buffer and waits for
 // the next message. Returns the WM_QUIT exit code.
-std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<ConsoleThreadFields>* part, void*) {
-    ConsoleThreadFields* const thread = framework::ObjectFromThread(part);
+std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+    CConsoleThread* const thread = framework::ObjectFromThread(part);
     MouseEvent events[kEventSlots];  // uninitialized, as in the original
     std::uint32_t code;              // written by ProcessMessage when it returns 1
     for (;;) {
@@ -248,7 +248,7 @@ std::uint32_t __fastcall CConsoleThread_Main(framework::ThreadOverrideThis<Conso
 using MainFn = decltype(&CConsoleThread_Main);
 S3RE_HOOK(0x00404860, CConsoleThread_Main, MainFn, Original_CConsoleThread_Main, CConsoleThread_Main);
 
-std::uint32_t ConsoleThreadFields::Main() {
+std::uint32_t CConsoleThread::Main() {
     return CConsoleThread_Main(framework::ThreadOverridePlace(this), nullptr);
 }
 
@@ -416,7 +416,7 @@ void MainCompare(test::Context& ctx, MainFn ours, int cases) {
             g_mainCase.foreign[which] = fill.Chance(1, 10);
         }
         auto* const part =
-            framework::ThreadOverridePlace<ConsoleThreadFields>(test::AnyPointer(scene::ScenePtr(kThreadOffset)));
+            framework::ThreadOverridePlace<CConsoleThread>(test::AnyPointer(scene::ScenePtr(kThreadOffset)));
         scene::RunOptions options;
         options.seed = fill.Next64();
         const scene::Result a = scene::Run(initial, options, [&] {
@@ -435,7 +435,7 @@ void MainCompare(test::Context& ctx, MainFn ours, int cases) {
 }
 
 // Wrong: a lost input does not release the cursor clip.
-std::uint32_t __fastcall WrongMain(framework::ThreadOverrideThis<ConsoleThreadFields>* part, void* edx) {
+std::uint32_t __fastcall WrongMain(framework::ThreadOverrideThis<CConsoleThread>* part, void* edx) {
     const std::uint32_t saved = g_mainCase.throwCode[0];
     if (g_mainCase.throwCode[0] == kInputLost && g_mainCase.throwAt[0] != 0 && !g_mainCase.foreign[0]) {
         g_mainCase.throwCode[0] = kNotAcquired;

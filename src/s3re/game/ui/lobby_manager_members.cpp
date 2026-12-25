@@ -129,8 +129,8 @@
 
 // The functions called here.
 namespace s3re::game {
-struct CSiedlerMainWindowFields;
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindowFields* self, void*);  // 0x45d2a0
+struct CSiedlerMainWindow;
+void __fastcall CSiedlerMainWindow_ReleaseCursorClip(s3re::game::CSiedlerMainWindow* self, void*);  // 0x45d2a0
 void __cdecl NoOp();  // 0x59f200
 std::uint32_t __fastcall DirectX_CGameMainWindow_OnClose(s3re::game::framework::CGameMainWindow*, void*, SystemWindow* window);  // 0x5b5dc0
 }  // namespace s3re::game
@@ -661,7 +661,7 @@ void __fastcall CLobbyDialog_CloseDownloadDialog(CLobbyDialog* self, void*) {
 // Purpose: The main window's activation: releases the cursor clip, stores
 // the mode and the active flag, closes the window when asked to on
 // activation, and marks it inactive unless the mode is 1.
-std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindowFields* self, void*, std::uint32_t mode,
+std::uint32_t __fastcall CSiedlerMainWindow_SetActiveMode(CSiedlerMainWindow* self, void*, std::uint32_t mode,
                                                           std::uint32_t active) {
     S3RE_CALL(callee::kReleaseCursorClip, CSiedlerMainWindow_ReleaseCursorClip)(self, nullptr);
     const auto activeByte = static_cast<std::uint8_t>(active);
@@ -1254,11 +1254,11 @@ void CompareAll(test::Context& ctx, const Members& ours, int cases) {
         "SetActiveMode", MainWindowSetup,
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t mode = r.Below(3);
-            return Original_CSiedlerMainWindow_SetActiveMode(reinterpret_cast<CSiedlerMainWindowFields*>(base + kThis), nullptr, mode, Arg(r));
+            return Original_CSiedlerMainWindow_SetActiveMode(reinterpret_cast<CSiedlerMainWindow*>(base + kThis), nullptr, mode, Arg(r));
         },
         [&](std::uintptr_t base, test::Rng& r) {
             const std::uint32_t mode = r.Below(3);
-            return CSiedlerMainWindow_SetActiveMode(reinterpret_cast<CSiedlerMainWindowFields*>(base + kThis), nullptr, mode, Arg(r));
+            return CSiedlerMainWindow_SetActiveMode(reinterpret_cast<CSiedlerMainWindow*>(base + kThis), nullptr, mode, Arg(r));
         });
     test::UnpatchJump(callee::kChatCopyPart);
 }

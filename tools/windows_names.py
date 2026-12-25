@@ -162,7 +162,8 @@ def long_in_headers(files) -> list[str]:
     (tools/portable_abi.py --long finds what a layout check sees)."""
     bad = []
     for file in files:
-        if not file.path.endswith(".h") or file.path == "watcom/except.h":  # (watcom::Long is defined there)
+        # (watcom::Long is defined in the first; the second names an intrinsic of Microsoft's compiler)
+        if not file.path.endswith(".h") or file.path in ("watcom/except.h", "system/compiler.h"):
             continue
         code = without_tests(without_comments(open(os.path.join(SOURCE, file.path), encoding="utf-8").read()))
         code = re.sub(r"\blong\s+(long|double)\b|\b\w+_cast<[^<>()]*>", "", code)

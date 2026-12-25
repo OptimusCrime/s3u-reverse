@@ -88,7 +88,7 @@ void __fastcall WString_Destroy(WString* self, void* edx);  // msvc6/wstring.cpp
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self,
+void __fastcall CConsoleThread_ReleaseDirectDraw(CConsoleThread* self,
                                                  void*);        // framework/console_thread_members.cpp
 std::uint32_t __stdcall DirectX_ThrowIfDDFailed(std::int32_t hr, const char* where);  // graphics/directx_surface.cpp
 s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
@@ -181,8 +181,8 @@ void DestroyArray(T (&elements)[count], Destructor destructor) {
 // game) before it changes to another; when the program is exiting, also
 // destroys the window, DirectDraw, the mouse, the lobby and the network
 // session objects.
-void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
-    ConsoleThreadFields* const thread = self;
+void __fastcall CConsoleThread_LeaveState(CConsoleThread* self, void*) {
+    CConsoleThread* const thread = self;
     switch (self->game_state) {
     case kStateMenus:
         thread->LeaveMenus();
@@ -229,14 +229,14 @@ void __fastcall CConsoleThread_LeaveState(ConsoleThreadFields* self, void*) {
     self->net_session = 0;
 }
 
-std::uint32_t ConsoleThreadFields::Shutdown() {
+std::uint32_t CConsoleThread::Shutdown() {
     LeaveState();
     return 0;  // (nobody uses the original's EAX)
 }
 
 // Purpose: Gives the screen back to Windows (the desktop's display mode
 // and normal cooperation) and destroys the DirectDraw object.
-void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void*) {
+void __fastcall CConsoleThread_ReleaseDirectDraw(CConsoleThread* self, void*) {
     WindowHandle window = nullptr;
     if (self->main_window != 0) {
         window = self->main_window->GetHandle();
@@ -253,7 +253,7 @@ void __fastcall CConsoleThread_ReleaseDirectDraw(ConsoleThreadFields* self, void
 
 // Purpose: Switches the screen to the resolution of a screen layout (0:
 // 640x480, 1: 800x600, 2: 1024x768, 16-bit colour).
-std::uint32_t __fastcall CConsoleThread_SetDisplayMode(ConsoleThreadFields* self, void*, std::uint32_t mode) {
+std::uint32_t __fastcall CConsoleThread_SetDisplayMode(CConsoleThread* self, void*, std::uint32_t mode) {
     if (mode >= sizeof(kDisplayModes) / sizeof(kDisplayModes[0])) {
         return (mode - 2) & 0xffffff00u | 1;
     }
@@ -280,7 +280,7 @@ void __fastcall DrawData_Destroy(DrawDataView* self, void*) {
     });
 }
 
-using MemberFn = void(__fastcall*)(ConsoleThreadFields* self, void* edx);
+using MemberFn = void(__fastcall*)(CConsoleThread* self, void* edx);
 
 S3RE_HOOK(0x00405380, CConsoleThread_LeaveState, decltype(&CConsoleThread_LeaveState), Original_CConsoleThread_LeaveState,
           CConsoleThread_LeaveState);
@@ -361,11 +361,11 @@ struct MemberOutcome {
     std::vector<test::StubCall> calls;
 };
 
-using MemberCall = std::function<std::uint32_t(ConsoleThreadFields* thread)>;
+using MemberCall = std::function<std::uint32_t(CConsoleThread* thread)>;
 
 // A failed SetCooperativeLevel / SetDisplayMode throws a real
 // CDirectDrawException out of the function (ThrowIfDDFailed runs).
-bool RunGuarded(const MemberCall* call, ConsoleThreadFields* thread, std::uint32_t* eax) {
+bool RunGuarded(const MemberCall* call, CConsoleThread* thread, std::uint32_t* eax) {
     __try {
         *eax = (*call)(thread);
         return false;
@@ -412,7 +412,7 @@ MemberOutcome RunMember(const std::vector<std::uint8_t>& start, bool throwInRest
             }
             return 0u;
         });
-        out.threw = RunGuarded(&call, reinterpret_cast<ConsoleThreadFields*>(image), &out.eax);
+        out.threw = RunGuarded(&call, reinterpret_cast<CConsoleThread*>(image), &out.eax);
         out.calls = stubs.Take();
     }
     for (test::StubCall& c : out.calls) {
@@ -462,7 +462,7 @@ int CompareMembers(test::Context& ctx, const MemberFunctions& candidate, int cas
         g_hresults[0] = ctx.rng().Chance(2, 3) ? 0 : static_cast<std::int32_t>(0x80000000u | ctx.rng().Next32());
         g_hresults[1] = ctx.rng().Chance(2, 3) ? 0 : static_cast<std::int32_t>(0x80000000u | ctx.rng().Next32());
         auto run = [&](const MemberFunctions& f) {
-            return RunMember(start, throwInRestore, [&](ConsoleThreadFields* thread) -> std::uint32_t {
+            return RunMember(start, throwInRestore, [&](CConsoleThread* thread) -> std::uint32_t {
                 switch (which) {
                 case 0:
                     f.leaveState(thread, nullptr);
@@ -496,7 +496,7 @@ int CompareMembers(test::Context& ctx, const MemberFunctions& candidate, int cas
 }
 
 // Wrong: leaves the lobby manager pointer set.
-void __fastcall WrongLeaveState(ConsoleThreadFields* self, void* edx) {
+void __fastcall WrongLeaveState(CConsoleThread* self, void* edx) {
     const std::uint32_t manager = reinterpret_cast<std::uintptr_t>(self->lobby_manager);
     CConsoleThread_LeaveState(self, edx);
     if (self->exiting_b1 != 0) {
@@ -505,7 +505,7 @@ void __fastcall WrongLeaveState(ConsoleThreadFields* self, void* edx) {
 }
 
 // Wrong: 800x600 for mode 2 as well.
-std::uint32_t __fastcall WrongSetDisplayMode(ConsoleThreadFields* self, void* edx, std::uint32_t mode) {
+std::uint32_t __fastcall WrongSetDisplayMode(CConsoleThread* self, void* edx, std::uint32_t mode) {
     return CConsoleThread_SetDisplayMode(self, edx, mode == 2 ? 1 : mode);
 }
 

@@ -184,7 +184,7 @@ void AssignUnwinding(String* target, const char* text) {
 }
 
 // 1.-3. (0x40b40f..0x40b4ac)
-void CreateSynchronization(ConsoleThreadFields* thread) {
+void CreateSynchronization(CConsoleThread* thread) {
     const std::uint64_t checksum =
         S3RE_CALL(kChecksumCode, Win32_CApplication_ChecksumCode)(thread, nullptr);
     g_buildInfo[0] = static_cast<std::uint32_t>(checksum);
@@ -242,7 +242,7 @@ void SetGameFolder() {
 }
 
 // 6. (0x40b623..0x40b705)
-void ParseCommandLines(ConsoleThreadFields* thread) {
+void ParseCommandLines(CConsoleThread* thread) {
     thread->ParseCommandLine();
     const char* commandLine = thread->commandLine;
     String line;
@@ -316,8 +316,8 @@ void LogVersion() {
 // finds the game folder, logs the version, raises the thread priority,
 // runs the console's own setup steps, detaches from the CD if configured,
 // then starts the DirectX application.
-void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<ConsoleThreadFields>* part, void*) {
-    ConsoleThreadFields* const thread = framework::ObjectFromThread(part);
+void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<CConsoleThread>* part, void*) {
+    CConsoleThread* const thread = framework::ObjectFromThread(part);
     CreateSynchronization(thread);
     S3RE_CALL_TOOLED(0x0040d700, GameConfig_ReadSettingsWithTooling, decltype(&config_registry::GameConfig_ReadSettings))
     (&g_config.get(), nullptr);
@@ -343,7 +343,7 @@ void __fastcall CConsoleThread_OnStart(framework::ThreadOverrideThis<ConsoleThre
 using OnStartFn = std::uint32_t(__fastcall*)(std::uint8_t* base, void* edx);
 S3RE_HOOK(0x0040b3f0, CConsoleThread_OnStart, decltype(&CConsoleThread_OnStart), Original_CConsoleThread_OnStart, CConsoleThread_OnStart);
 
-void ConsoleThreadFields::OnStart() { CConsoleThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
+void CConsoleThread::OnStart() { CConsoleThread_OnStart(framework::ThreadOverridePlace(this), nullptr); }
 
 #if S3RE_WITH_TESTS
 // ---------------------------------------------------------------------------

@@ -130,9 +130,9 @@ namespace s3re::msvc6 {
 namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
-void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindowFields* self,
+void __fastcall CSiedlerMainWindow_ClipCursorToPoint(CSiedlerMainWindow* self,
                                                      void*);  // framework/main_window_input.cpp
-void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindowFields* self,
+void __fastcall CSiedlerMainWindow_ReleaseCursorClip(CSiedlerMainWindow* self,
                                                      void*);  // framework/main_window_input.cpp
 s3re::game::framework::CDirectDrawException* __fastcall DirectX_CDirectDrawException_Construct(s3re::game::framework::CDirectDrawException* self, void* /*edx*/, std::int32_t hr, const char* where,
                                                         std::uint32_t mostDerived);  // framework/directx_input.cpp
@@ -178,14 +178,14 @@ std::uint32_t AddressOf(const void* p) {
 #endif  // S3RE_WITH_TESTS
 
 // Posts an input message to the console queue (when the window is active).
-void Post(const CSiedlerMainWindowFields* self, InputMessage& message) {
+void Post(const CSiedlerMainWindow* self, InputMessage& message) {
     message.modifiers = self->modifiers;
     S3RE_CALL(kMessageQueuePush, replay::Hooked_MessageQueue_Push)(
         self->console_queue, nullptr, &message, kMessageDwords,
         static_cast<std::int32_t>(self->signal_queue));
 }
 
-void PostAt(const CSiedlerMainWindowFields* self, std::uint8_t type, std::uint32_t x, std::uint32_t y) {
+void PostAt(const CSiedlerMainWindow* self, std::uint8_t type, std::uint32_t x, std::uint32_t y) {
     InputMessage message{};
     message.type = type;
     message.x = static_cast<std::int16_t>(x);
@@ -204,7 +204,7 @@ int DirectDrawExceptionFilter(msvc6::Thrown record, framework::CException** caug
 }
 
 // 0x45c22d..0x45c267: try { SetPosition(x, y) } catch (CDirectDrawException* e) { delete e; SetSoftwareCursor(hwnd, null) }
-void MoveSoftwareCursor(CSiedlerMainWindowFields* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
+void MoveSoftwareCursor(CSiedlerMainWindow* self, SystemWindow* hwnd, std::uint32_t x, std::uint32_t y) {
     framework::CException* caught = nullptr;
     S3RE_TRY_CATCH {
         self->mouse_surface->SetPosition(x, y);
@@ -218,7 +218,7 @@ void MoveSoftwareCursor(CSiedlerMainWindowFields* self, SystemWindow* hwnd, std:
 
 // Purpose: The main window's window procedure: notes the message and the
 // nesting depth for the time the message switch handles it.
-std::uintptr_t __fastcall CSiedlerMainWindow_WindowProc(CSiedlerMainWindowFields* self, void*, SystemWindow* hwnd,
+std::uintptr_t __fastcall CSiedlerMainWindow_WindowProc(CSiedlerMainWindow* self, void*, SystemWindow* hwnd,
                                                        std::uint32_t message, std::uintptr_t wParam,
                                                        std::uintptr_t lParam) {
     const std::uint32_t depth = g_windowProcDepth.get() + 1;
@@ -272,7 +272,7 @@ std::uint32_t SignedWord(std::uint32_t value) {
 // Purpose: The main window's message switch: hands each window message the
 // game handles to its handler with the arguments unpacked, the others to the
 // framework's window procedure.
-std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields* self, void*, SystemWindow* hwnd,
+std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindow* self, void*, SystemWindow* hwnd,
                                                       std::uint32_t message, std::uintptr_t wParam,
                                                       std::uintptr_t lParam) {
     // The numbers a message carries are 32 bits (also a window or device
@@ -323,7 +323,7 @@ std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields*
 // Purpose: Closing the main window: shuts the game's display down and
 // closes, unless the window is inactive with the clipped mouse (then it
 // only notes the request).
-std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindowFields* self, void*, SystemWindow* hwnd) {
+std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindow* self, void*, SystemWindow* hwnd) {
     if (self->mouse_mode == kMouseModeClip && self->active == 0) {
         self->close_pending = 1;
         return 1;
@@ -335,7 +335,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnClose(CSiedlerMainWindowFields* se
 
 // Purpose: The mouse moved over the window's frame: moves the software
 // cursor and posts a mouse-move input message.
-void __fastcall CSiedlerMainWindow_OnNcMouseMove(CSiedlerMainWindowFields* self, void*, SystemWindow* hwnd,
+void __fastcall CSiedlerMainWindow_OnNcMouseMove(CSiedlerMainWindow* self, void*, SystemWindow* hwnd,
                                                  std::uint32_t x, std::uint32_t y, std::uint32_t) {
     if (self->mouse_surface != nullptr) {
         MoveSoftwareCursor(self, hwnd, x, y);
@@ -347,7 +347,7 @@ void __fastcall CSiedlerMainWindow_OnNcMouseMove(CSiedlerMainWindowFields* self,
 
 // Purpose: The left mouse button went down (or double-clicked) over the
 // window's frame: posts the input message.
-void __fastcall CSiedlerMainWindow_OnNcLButtonDown(CSiedlerMainWindowFields* self, void*, SystemWindow*,
+void __fastcall CSiedlerMainWindow_OnNcLButtonDown(CSiedlerMainWindow* self, void*, SystemWindow*,
                                                    std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
                                                    std::uint32_t) {
     if (self->active != 0) {
@@ -356,7 +356,7 @@ void __fastcall CSiedlerMainWindow_OnNcLButtonDown(CSiedlerMainWindowFields* sel
 }
 
 // Purpose: The left mouse button went up over the window's frame.
-void __fastcall CSiedlerMainWindow_OnNcLButtonUp(CSiedlerMainWindowFields* self, void*, SystemWindow*, std::uint32_t x,
+void __fastcall CSiedlerMainWindow_OnNcLButtonUp(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t x,
                                                  std::uint32_t y, std::uint32_t) {
     if (self->active != 0) {
         PostAt(self, input::kLeftUp, x, y);
@@ -365,7 +365,7 @@ void __fastcall CSiedlerMainWindow_OnNcLButtonUp(CSiedlerMainWindowFields* self,
 
 // Purpose: The right mouse button went down (or double-clicked) over the
 // window's frame; with the clipped mouse also the clipping code.
-void __fastcall CSiedlerMainWindow_OnNcRButtonDown(CSiedlerMainWindowFields* self, void*, SystemWindow*,
+void __fastcall CSiedlerMainWindow_OnNcRButtonDown(CSiedlerMainWindow* self, void*, SystemWindow*,
                                                    std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y,
                                                    std::uint32_t) {
     if (self->active == 0) {
@@ -379,7 +379,7 @@ void __fastcall CSiedlerMainWindow_OnNcRButtonDown(CSiedlerMainWindowFields* sel
 
 // Purpose: The right mouse button went up over the window's frame; with the
 // clipped mouse also the clipping code.
-void __fastcall CSiedlerMainWindow_OnNcRButtonUp(CSiedlerMainWindowFields* self, void*, SystemWindow*, std::uint32_t x,
+void __fastcall CSiedlerMainWindow_OnNcRButtonUp(CSiedlerMainWindow* self, void*, SystemWindow*, std::uint32_t x,
                                                  std::uint32_t y, std::uint32_t) {
     if (self->active == 0) {
         return;
@@ -392,7 +392,7 @@ void __fastcall CSiedlerMainWindow_OnNcRButtonUp(CSiedlerMainWindowFields* self,
 
 // Purpose: An MCI notification (probably the CD music track ended): posts
 // it as an input message.
-void __fastcall CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindowFields* self, void*, SystemWindow*,
+void __fastcall CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindow* self, void*, SystemWindow*,
                                                std::uint32_t flags, std::uint32_t) {
     if (self->active == 0) {
         return;
@@ -407,7 +407,7 @@ void __fastcall CSiedlerMainWindow_OnMciNotify(CSiedlerMainWindowFields* self, v
 
 // Purpose: Collects the DirectInput mouse movement and, when asked, posts
 // what was collected as one input message.
-void __fastcall CSiedlerMainWindow_PostMouseDelta(CSiedlerMainWindowFields* self, void*, std::int32_t dx,
+void __fastcall CSiedlerMainWindow_PostMouseDelta(CSiedlerMainWindow* self, void*, std::int32_t dx,
                                                   std::int32_t dy, std::uint32_t post) {
     if (self->active == 0) {
         return;
@@ -424,13 +424,13 @@ void __fastcall CSiedlerMainWindow_PostMouseDelta(CSiedlerMainWindowFields* self
 }
 
 // Purpose: Posts the mouse movement collected so far.
-void __fastcall CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindowFields* self, void*) {
+void __fastcall CSiedlerMainWindow_FlushMouseDelta(CSiedlerMainWindow* self, void*) {
     self->PostMouseDelta(0, 0, 1);
 }
 
 // Purpose: One record of the DirectInput mouse's buffered data: the X and
 // Y movements are collected, the wheel and the buttons ignored.
-void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, void*, const framework::DirectInputEvent* data) {
+void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindow* self, void*, const framework::DirectInputEvent* data) {
     const std::uint32_t offset = data->offset;
     const std::uint32_t value = data->value;
     if (offset == kOffsetX) {
@@ -445,11 +445,11 @@ void __fastcall CSiedlerMainWindow_OnMouseData(CSiedlerMainWindowFields* self, v
     }
 }
 
-using WindowProcFn = std::uint32_t(__fastcall*)(CSiedlerMainWindowFields*, void*, SystemWindow*, std::uint32_t,
+using WindowProcFn = std::uint32_t(__fastcall*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t,
                                                 std::uint32_t, std::uint32_t);
-using Handler4Fn = void(__fastcall*)(CSiedlerMainWindowFields*, void*, SystemWindow*, std::uint32_t, std::uint32_t,
+using Handler4Fn = void(__fastcall*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t, std::uint32_t,
                                      std::uint32_t);
-using Handler5Fn = void(__fastcall*)(CSiedlerMainWindowFields*, void*, SystemWindow*, std::uint32_t, std::uint32_t,
+using Handler5Fn = void(__fastcall*)(CSiedlerMainWindow*, void*, SystemWindow*, std::uint32_t, std::uint32_t,
                                      std::uint32_t, std::uint32_t);
 
 S3RE_HOOK(0x0045c820, CSiedlerMainWindow_WindowProc, decltype(&CSiedlerMainWindow_WindowProc), Original_CSiedlerMainWindow_WindowProc,
@@ -553,7 +553,7 @@ struct WindowOutcome {
     std::uint32_t message = 0;
 };
 
-using WindowCall = std::function<std::uint32_t(CSiedlerMainWindowFields* window)>;
+using WindowCall = std::function<std::uint32_t(CSiedlerMainWindow* window)>;
 
 WindowOutcome RunWindow(const std::vector<std::uint8_t>& start, bool throwInSetPosition, bool stubDelta,
                         const WindowCall& call) {
@@ -565,9 +565,9 @@ WindowOutcome RunWindow(const std::vector<std::uint8_t>& start, bool throwInSetP
     g_fakeWindowVtable[slot::kMessage803] = reinterpret_cast<std::uintptr_t>(&FakeCursorOff);
     g_fakeWindowVtable[slot::kDispatch] = reinterpret_cast<std::uintptr_t>(&FakeDispatch);
     g_fakeThreadVtable[3] = reinterpret_cast<std::uintptr_t>(&FakeThreadSlot3);
-    auto* window = reinterpret_cast<CSiedlerMainWindowFields*>(image);
+    auto* window = reinterpret_cast<CSiedlerMainWindow*>(image);
     msvc6::StoreVtableWord(window, AddressOf(g_fakeWindowVtable));
-    window->console_thread = reinterpret_cast<ConsoleThreadFields*>(g_windowBase + kThreadObject);
+    window->console_thread = reinterpret_cast<CConsoleThread*>(g_windowBase + kThreadObject);
     const std::uint32_t threadVtable = AddressOf(g_fakeThreadVtable);
     std::memcpy(image + kThreadObject, &threadVtable, 4);
     const std::uint32_t savedDepth = g_windowProcDepth.get();
@@ -675,7 +675,7 @@ int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int case
         for (std::size_t at = 3; at < kWindowBytes; at += 4) {
             start[at] |= 0x80;  // no random dword looks like a pointer into either buffer
         }
-        auto* fields = reinterpret_cast<CSiedlerMainWindowFields*>(start.data());
+        auto* fields = reinterpret_cast<CSiedlerMainWindow*>(start.data());
         fields->active = static_cast<std::uint8_t>(rng.Chance(1, 4) ? 0 : rng.Chance(1, 8) ? 0x80 : 1);
         fields->mouse_mode = rng.Chance(1, 2) ? 1 : rng.Below(3);
         fields->mouse_surface = rng.Chance(1, 2) ? nullptr : reinterpret_cast<gfx::CMouseSurface*>(0x1234560);
@@ -693,7 +693,7 @@ int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int case
         const bool throwInSetPosition = rng.Chance(1, 3);
         auto run = [&](const WindowFunctions& f) {
             return RunWindow(start, throwInSetPosition, which >= 9,
-                             [&](CSiedlerMainWindowFields* w) -> std::uint32_t {
+                             [&](CSiedlerMainWindow* w) -> std::uint32_t {
                                  switch (which) {
                                  case 0:
                                      return f.windowProc(w, nullptr, window, a[1], a[2], a[3]);
@@ -748,13 +748,13 @@ int CompareWindow(test::Context& ctx, const WindowFunctions& candidate, int case
 }
 
 // Wrong: the right button's double click posts 0x13 too.
-void __fastcall WrongNcRButtonDown(CSiedlerMainWindowFields* self, void* edx, SystemWindow* hwnd, std::uint32_t,
+void __fastcall WrongNcRButtonDown(CSiedlerMainWindow* self, void* edx, SystemWindow* hwnd, std::uint32_t,
                                    std::uint32_t x, std::uint32_t y, std::uintptr_t wParam) {
     CSiedlerMainWindow_OnNcRButtonDown(self, edx, hwnd, 0, x, y, wParam);
 }
 
 // Wrong: keeps the collected movement after posting it.
-void __fastcall WrongPostMouseDelta(CSiedlerMainWindowFields* self, void* edx, std::int32_t dx, std::int32_t dy,
+void __fastcall WrongPostMouseDelta(CSiedlerMainWindow* self, void* edx, std::int32_t dx, std::int32_t dy,
                                     std::uint32_t post) {
     const std::int32_t keepX = self->mouse_dx + dx;
     CSiedlerMainWindow_PostMouseDelta(self, edx, dx, dy, post);
@@ -852,7 +852,7 @@ struct MessageOutcome {
     std::vector<test::StubCall> calls;
 };
 
-MessageOutcome RunMessage(WindowProcFn fn, CSiedlerMainWindowFields* window, const std::uint32_t* a,
+MessageOutcome RunMessage(WindowProcFn fn, CSiedlerMainWindow* window, const std::uint32_t* a,
                           std::uint32_t stubResult) {
     MessageOutcome out;
     g_messageLog = &out.log;
@@ -872,8 +872,8 @@ MessageOutcome RunMessage(WindowProcFn fn, CSiedlerMainWindowFields* window, con
 
 int CompareMessage(test::Context& ctx, WindowProcFn fn, int cases) {
     FillMessageVtable();
-    std::vector<std::uint8_t> bytes(sizeof(CSiedlerMainWindowFields));
-    auto* window = reinterpret_cast<CSiedlerMainWindowFields*>(bytes.data());
+    std::vector<std::uint8_t> bytes(sizeof(CSiedlerMainWindow));
+    auto* window = reinterpret_cast<CSiedlerMainWindow*>(bytes.data());
     int failures = 0;
     for (int i = 0; i < cases; ++i) {
         test::Rng& rng = ctx.rng();
@@ -900,7 +900,7 @@ int CompareMessage(test::Context& ctx, WindowProcFn fn, int cases) {
 }
 
 // Wrong: the right button's double click passed as a single click.
-std::uint32_t __fastcall WrongOnMessage(CSiedlerMainWindowFields* self, void* edx, SystemWindow* hwnd,
+std::uint32_t __fastcall WrongOnMessage(CSiedlerMainWindow* self, void* edx, SystemWindow* hwnd,
                                         std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return CSiedlerMainWindow_OnMessage(self, edx, hwnd, message == wm::kRButtonDblClk ? wm::kRButtonDown : message,
                                         wParam, lParam);

@@ -471,7 +471,7 @@ Run RunOne(void* fn, bool destroy, const std::vector<std::uint8_t>& start, bool 
     // The helper thread: its vbtable, the vtables at its CThread base and 4
     // bytes after it (slot 0 of each: ours).
     if (session->helperThread != nullptr) {
-        session->helperThread = reinterpret_cast<lobby::HelperThread*>(base + kThreadAt);
+        session->helperThread = reinterpret_cast<lobby::CHelperThread*>(base + kThreadAt);
         At(base + kThreadAt, 0) = Word(base + kThreadVbtableAt);
         framework::CThread* const threadBase = session->helperThread;
         At(threadBase, 0) = Word(base + kVtableAt);

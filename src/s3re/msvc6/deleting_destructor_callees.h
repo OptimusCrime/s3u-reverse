@@ -32,7 +32,7 @@ struct CMainMenu;
 struct CMapSelectDialog;
 struct CMessageBox;
 struct CNationSelectDialog;
-struct CSiedlerMainWindowFields;
+struct CSiedlerMainWindow;
 struct CTeam;
 struct CTextSurface;
 struct CUpDown;
@@ -205,7 +205,7 @@ void __fastcall CVScrollBar_Destroy(s3re::game::ui::ElementThis<s3re::game::CVSc
 void __fastcall CDrawer_Destroy(s3re::game::CDrawer* self, void*);  // 0x42ca00 game/graphics/drawer_lifetime.cpp
 void __fastcall CEventQueueOverflow_Destroy(s3re::game::CEventQueueOverflow* self, void*);  // 0x430460 game/logic/event_queue_overflow.cpp
 void __fastcall CEventQueue_Destroy(s3re::game::framework::CWin32Handle* part, void*);  // 0x4308e0 game/logic/message_queue_lifetime.cpp
-void __fastcall CSiedlerMainWindow_Destroy(s3re::game::CSiedlerMainWindowFields* self, void*);  // 0x45ad60 game/framework/main_window_members.cpp
+void __fastcall CSiedlerMainWindow_Destroy(s3re::game::CSiedlerMainWindow* self, void*);  // 0x45ad60 game/framework/main_window_members.cpp
 void __fastcall Win32_CWin32WaitableBag_Waitable_Destructor(s3re::game::framework::CWin32WaitableBag<s3re::game::framework::CWin32Waitable>* self, void*);  // 0x463020 game/framework/win32_app_destructors.cpp
 void __fastcall CMouseSurface_Destroy(s3re::game::gfx::CMouseSurface* self, void*);  // 0x469070 game/graphics/mouse_surface.cpp
 void __fastcall CCampaignEndDialog_Destroy(s3re::game::ui::ElementThis<s3re::game::CCampaignEndDialog>* self, void*);  // 0x49a1d0 game/ui/menu_dialog_destructors.cpp

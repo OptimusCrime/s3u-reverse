@@ -33,7 +33,7 @@ struct CCriticalSection;
 }
 namespace s3re::game::lobby {
 struct LobbySession;
-struct HelperThread;
+struct CHelperThread;
 }
 namespace s3re::game::lobby_protocol {
 struct LobbyProtocol;
@@ -468,7 +468,7 @@ struct LobbySession : CUDPSession, CLMMessageHandler {
     void OnMessage28(SocketAddress* sender, framework::CLMGeneric* message) override;  // 0x5d4e50
 
     s3re::game::framework::CCriticalSection* lock;           // +0x4c the critical section the members lock (Win32::CLock 0x60da00)
-    s3re::game::lobby::HelperThread* helperThread;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
+    s3re::game::lobby::CHelperThread* helperThread;  // +0x50 its LobbyClient::priv::CHelperThread (constructor 0x5c4930)
     s3re::game::lobby_protocol::LobbyProtocol* connection;     // +0x54 the server connection (0x6091c0 is called on it)
     SocketAddress* server;        // +0x58 lpServer: the server's address (a sender of the UDP session; 0: none),
                                   //       the key of its player in the protocol
@@ -576,10 +576,10 @@ inline watcom::VectorBase* VectorOf(watcom::VectorBase* bytes) { return bytes; }
 
 // LobbyClient::priv::CHelperThread: the thread that serves the session's
 // socket.
-struct HelperThread : framework::CMessagedThread {
-    HelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
+struct CHelperThread : framework::CMessagedThread {
+    CHelperThread(lobby_protocol::LobbyProtocol* frameHandler, LobbySession* servedSession,
                  framework::CCriticalSection* sessionLock);  // 0x5c43c0
-    virtual ~HelperThread() noexcept(false);                 // 0x5c44a0; slot 0: 0x5e1690
+    virtual ~CHelperThread() noexcept(false);                 // 0x5c44a0; slot 0: 0x5e1690
     void OnStart() override;                                 // slot 4: 0x5c44f0
     std::uint32_t Main() override;                           // slot 5: 0x5c4510
     void OnExit() override {}                                // slot 6: 0x59f200 (folded: empty)
@@ -589,10 +589,10 @@ struct HelperThread : framework::CMessagedThread {
     LobbySession* session;                    // +0x0c the LobbyClient::priv::CLobbySession whose socket it serves
     framework::CCriticalSection* lock;        // +0x10 the session's critical section (Win32::CLock)
 };
-static_assert(sizeof(void*) != 4 || offsetof(HelperThread, session) == 0x0c);
-static_assert(sizeof(void*) != 4 || offsetof(HelperThread, lock) == 0x10);
-static_assert(sizeof(void*) != 4 || sizeof(HelperThread) == 0x4c);
-static_assert(sizeof(void*) != 4 || (framework::kThreadPlace<HelperThread> == 0x18 && framework::kQueuePlace<HelperThread> == 0x44));
+static_assert(sizeof(void*) != 4 || offsetof(CHelperThread, session) == 0x0c);
+static_assert(sizeof(void*) != 4 || offsetof(CHelperThread, lock) == 0x10);
+static_assert(sizeof(void*) != 4 || sizeof(CHelperThread) == 0x4c);
+static_assert(sizeof(void*) != 4 || (framework::kThreadPlace<CHelperThread> == 0x18 && framework::kQueuePlace<CHelperThread> == 0x44));
 
 }  // namespace s3re::game::lobby
 

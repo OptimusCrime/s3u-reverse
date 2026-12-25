@@ -143,10 +143,10 @@ std::uint32_t __fastcall GameConfig_HasDirectDraw(const GameConfig* self, void*)
 }
 
 // The same function (0x4120d0) under the main window's type (S3RE_FOLDED,
-// game/call.h; the method CSiedlerMainWindowFields::IsRightButtonHeld):
+// game/call.h; the method CSiedlerMainWindow::IsRightButtonHeld):
 // Purpose: Whether the right mouse button is held with the cursor clipped
 // (+0x30).
-std::uint32_t __fastcall CSiedlerMainWindow_IsRightButtonHeld(const CSiedlerMainWindowFields* self, void*) {
+std::uint32_t __fastcall CSiedlerMainWindow_IsRightButtonHeld(const CSiedlerMainWindow* self, void*) {
     return self->unk30;
 }
 S3RE_FOLDED(0x004120d0, GameConfig_HasDirectDraw, CSiedlerMainWindow_IsRightButtonHeld);

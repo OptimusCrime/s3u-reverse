@@ -110,7 +110,7 @@ int __stdcall S3_WinMain(void* instance, void* /*previous*/, char* commandLine, 
         s3re::host::HostExit(-1);
     }
     msvc6::HostCrt_Setlocale(LC_ALL, texts::kLocaleAnsiCodePage.c_str());
-    ConsoleThreadFields application(instance, commandLine, static_cast<std::uint32_t>(showCommand));
+    CConsoleThread application(instance, commandLine, static_cast<std::uint32_t>(showCommand));
     return static_cast<int>(application.Execute());
 }
 #else
