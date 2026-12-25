@@ -91,8 +91,8 @@ S3RE_HOOK(0x005c46b0, LobbyClient_CLobbyServer_Construct, LobbyServerCtorFn,
 // Purpose: constructor of an empty lobby server record.
 void* __fastcall LobbyClient_CLobbyServer_Construct(s3re::game::framework::CLobbyServer* self, void* /*edx*/) {
     const auto allocator = msvc6::AllocatorByteFrom(self, msvc6::LeftoverByte::High);
-    MakeEmpty(&self->first, allocator);
-    MakeEmpty(&self->second, allocator);
+    MakeEmpty(&self->name, allocator);
+    MakeEmpty(&self->address, allocator);
     return self;
 }
 
@@ -105,10 +105,10 @@ framework::CLobbyServer* __fastcall LobbyClient_CLobbyServer_ConstructFrom(s3re:
                                                         const String* second) {
     CLobbyServer* const server = self;
     const auto allocator = msvc6::AllocatorByteFrom(first);
-    MakeEmpty(&server->first, allocator);
-    msvc6::String_AssignSubstr(&server->first, nullptr, first, 0, kWhole);
-    MakeEmpty(&server->second, allocator);
-    msvc6::String_AssignSubstr(&server->second, nullptr, second, 0, kWhole);
+    MakeEmpty(&server->name, allocator);
+    msvc6::String_AssignSubstr(&server->name, nullptr, first, 0, kWhole);
+    MakeEmpty(&server->address, allocator);
+    msvc6::String_AssignSubstr(&server->address, nullptr, second, 0, kWhole);
     return self;
 }
 
@@ -117,7 +117,7 @@ S3RE_HOOK(0x005c4820, LobbyClient_CLobbyServer_GetSecond, decltype(&LobbyClient_
 
 // Purpose: the record's sort key (the string at +0x10).
 msvc6::String* __fastcall LobbyClient_CLobbyServer_GetSecond(framework::CLobbyServer* self, void* /*edx*/) {
-    return &self->second;
+    return &self->address;
 }
 
 S3RE_HOOK(0x005c4830, LobbyClient_CLobbyServer_Less, decltype(&LobbyClient_CLobbyServer_Less), Original_LobbyClient_CLobbyServer_Less,
@@ -128,13 +128,13 @@ S3RE_HOOK(0x005c4830, LobbyClient_CLobbyServer_Less, decltype(&LobbyClient_CLobb
 std::uint32_t __fastcall LobbyClient_CLobbyServer_Less(framework::CLobbyServer* self, void* /*edx*/, const s3re::game::framework::CLobbyServer* other) {
     const CLobbyServer* const mine = self;
     const CLobbyServer* const theirs = other;
-    if (CompareStrings(mine->second, theirs->second) < 0) {
+    if (CompareStrings(mine->address, theirs->address) < 0) {
         return 1;
     }
-    if (CompareStrings(mine->second, theirs->second) != 0) {
+    if (CompareStrings(mine->address, theirs->address) != 0) {
         return 0;
     }
-    return CompareStrings(mine->first, theirs->first) < 0 ? 1 : 0;
+    return CompareStrings(mine->name, theirs->name) < 0 ? 1 : 0;
 }
 
 namespace {
@@ -155,18 +155,18 @@ S3RE_HOOK(0x005c5a70, LobbyClient_CLobbyServer_Destroy, decltype(&LobbyClient_CL
 void __fastcall LobbyClient_CLobbyServer_Destroy(s3re::game::framework::CLobbyServer* self, void* /*edx*/) {
     CLobbyServer* const server = self;
     __try {
-        EraseAndFree(&server->second);
+        EraseAndFree(&server->address);
     } __finally {
         if (AbnormalTermination()) {
-            msvc6::String_TidyFree(&server->second, nullptr);
-            msvc6::String_Destroy(&server->first, nullptr);
+            msvc6::String_TidyFree(&server->address, nullptr);
+            msvc6::String_Destroy(&server->name, nullptr);
         }
     }
     __try {
-        EraseAndFree(&server->first);
+        EraseAndFree(&server->name);
     } __finally {
         if (AbnormalTermination()) {
-            msvc6::String_TidyFree(&server->first, nullptr);
+            msvc6::String_TidyFree(&server->name, nullptr);
         }
     }
 }
@@ -285,7 +285,7 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
                 same &= S3RE_EXPECT(originals.construct(sa, nullptr) == sa && ours.construct(sb, nullptr) == sb);
                 // The allocator bytes: the top byte of `this` (the same
                 // stack page here, so equal).
-                same &= S3RE_EXPECT_EQ(sa->first.allocator, sb->first.allocator);
+                same &= S3RE_EXPECT_EQ(sa->name.allocator, sb->name.allocator);
                 same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
                 break;
             }
@@ -293,21 +293,21 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
                 String firstA = Build(specs[0]), secondA = Build(specs[1]);
                 String firstB = Build(specs[0]), secondB = Build(specs[1]);
                 const bool aliased = rng.Chance(1, 8);  // `second` is the target's own +0x10
-                framework::CLobbyServer* ra = originals.constructFrom(sa, nullptr, &firstA, aliased ? &sa->second : &secondA);
-                framework::CLobbyServer* rb = ours.constructFrom(sb, nullptr, &firstB, aliased ? &sb->second : &secondB);
+                framework::CLobbyServer* ra = originals.constructFrom(sa, nullptr, &firstA, aliased ? &sa->address : &secondA);
+                framework::CLobbyServer* rb = ours.constructFrom(sb, nullptr, &firstB, aliased ? &sb->address : &secondB);
                 same &= S3RE_EXPECT(ra == sa && rb == sb);
                 // The allocator byte: the low byte of the `first` pointer
                 // (different stack slots here): compared against it.
-                same &= S3RE_EXPECT_EQ(sa->first.allocator, static_cast<std::uint8_t>(Word(&firstA)));
-                same &= S3RE_EXPECT_EQ(sb->first.allocator, static_cast<std::uint8_t>(Word(&firstB)));
-                same &= S3RE_EXPECT_EQ(sa->second.allocator, sa->first.allocator);
-                same &= S3RE_EXPECT_EQ(sb->second.allocator, sb->first.allocator);
-                sa->first.allocator = sa->second.allocator = sb->first.allocator = sb->second.allocator = 0;
-                same &= S3RE_EXPECT(Contents(sa->first) == Contents(sb->first));
-                same &= S3RE_EXPECT(Contents(sa->second) == Contents(sb->second));
+                same &= S3RE_EXPECT_EQ(sa->name.allocator, static_cast<std::uint8_t>(Word(&firstA)));
+                same &= S3RE_EXPECT_EQ(sb->name.allocator, static_cast<std::uint8_t>(Word(&firstB)));
+                same &= S3RE_EXPECT_EQ(sa->address.allocator, sa->name.allocator);
+                same &= S3RE_EXPECT_EQ(sb->address.allocator, sb->name.allocator);
+                sa->name.allocator = sa->address.allocator = sb->name.allocator = sb->address.allocator = 0;
+                same &= S3RE_EXPECT(Contents(sa->name) == Contents(sb->name));
+                same &= S3RE_EXPECT(Contents(sa->address) == Contents(sb->address));
                 same &= S3RE_EXPECT(Contents(firstA) == Contents(firstB));
                 same &= S3RE_EXPECT(Contents(secondA) == Contents(secondB));
-                sa->first.ptr = sa->second.ptr = sb->first.ptr = sb->second.ptr = nullptr;
+                sa->name.ptr = sa->address.ptr = sb->name.ptr = sb->address.ptr = nullptr;
                 same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
                 Free(&firstA);
                 Free(&secondA);
@@ -316,14 +316,14 @@ void Compare(test::Context& ctx, const Functions& ours, int cases) {
                 break;
             }
             case 2: {
-                same &= S3RE_EXPECT_EQ(originals.getSecond(sa, nullptr), Word(&sa->second));
-                same &= S3RE_EXPECT_EQ(ours.getSecond(sb, nullptr), Word(&sb->second));
+                same &= S3RE_EXPECT_EQ(originals.getSecond(sa, nullptr), Word(&sa->address));
+                same &= S3RE_EXPECT_EQ(ours.getSecond(sb, nullptr), Word(&sb->address));
                 same &= S3RE_EXPECT_MEM_EQ(a, b, sizeof(a));
                 break;
             }
             default: {
-                String* const strings[2][4] = {{&sa->second, &sa->first, &oa->second, &oa->first},
-                                               {&sb->second, &sb->first, &ob->second, &ob->first}};
+                String* const strings[2][4] = {{&sa->address, &sa->name, &oa->address, &oa->name},
+                                               {&sb->address, &sb->name, &ob->address, &ob->name}};
                 for (int side = 0; side < 2; ++side) {
                     for (int k = 0; k < 4; ++k) {
                         *strings[side][k] = Build(specs[k]);
@@ -361,15 +361,15 @@ bool CompareDestroy(test::Context& ctx, LobbyServerGetFn ours, int cases) {
         std::memcpy(b, a, sizeof(a));
         auto* const sa = reinterpret_cast<CLobbyServer*>(a + kGuard);
         auto* const sb = reinterpret_cast<CLobbyServer*>(b + kGuard);
-        sa->first = Build(specs[0]);
-        sa->second = Build(specs[1]);
-        sb->first = Build(specs[0]);
-        sb->second = Build(specs[1]);
+        sa->name = Build(specs[0]);
+        sa->address = Build(specs[1]);
+        sb->name = Build(specs[0]);
+        sb->address = Build(specs[1]);
         // The blocks that survive (shared ones keep a count).
         const auto survivors = [&](CLobbyServer* s) {
             std::vector<String> kept;
             for (const Spec* spec : {&specs[0], &specs[1]}) {
-                String* const member = spec == &specs[0] ? &s->first : &s->second;
+                String* const member = spec == &specs[0] ? &s->name : &s->address;
                 if (member->ptr != nullptr && spec->count != 0 && spec->count != 0xff) {
                     kept.push_back(*member);
                 }
@@ -403,10 +403,10 @@ bool CompareDestroy(test::Context& ctx, LobbyServerGetFn ours, int cases) {
 // byte.
 std::uint32_t __fastcall WrongDestroy(framework::CLobbyServer* self, void* /*edx*/) {
     CLobbyServer* const server = AsServer(self);
-    EraseAndFree(&server->first);
-    const std::uint8_t allocator = server->second.allocator;
-    EraseAndFree(&server->second);
-    server->second.allocator = static_cast<std::uint8_t>(allocator + 1);
+    EraseAndFree(&server->name);
+    const std::uint8_t allocator = server->address.allocator;
+    EraseAndFree(&server->address);
+    server->address.allocator = static_cast<std::uint8_t>(allocator + 1);
     return 0;
 }
 
@@ -414,11 +414,11 @@ std::uint32_t __fastcall WrongDestroy(framework::CLobbyServer* self, void* /*edx
 std::uint32_t __fastcall WrongLess(framework::CLobbyServer* self, void* /*edx*/, const void* other) {
     const CLobbyServer* const mine = AsServer(self);
     const CLobbyServer* const theirs = static_cast<const CLobbyServer*>(other);
-    const int first = CompareStrings(mine->first, theirs->first);
+    const int first = CompareStrings(mine->name, theirs->name);
     if (first != 0) {
         return first < 0 ? 1 : 0;
     }
-    return CompareStrings(mine->second, theirs->second) < 0 ? 1 : 0;
+    return CompareStrings(mine->address, theirs->address) < 0 ? 1 : 0;
 }
 
 }  // namespace

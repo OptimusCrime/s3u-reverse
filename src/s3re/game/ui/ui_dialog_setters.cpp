@@ -499,9 +499,9 @@ std::int32_t __fastcall CScreenElement_ReleaseDC(ui::CScreenElement* /*self*/, v
 std::uint32_t __fastcall CScreenElement_PostMessage(ui::CScreenElement* self, void*, Message message) {
     const auto* const parent = self->parent;
     if (parent == nullptr) {
-        using AssertFn = std::uint32_t(__fastcall*)(const char* expression, const char* file, std::int32_t line);
-        return S3RE_CALL_AS(kThrowAssert, Win32_ThrowAssertmentFailed, AssertFn)(texts::kNotConnectedToScreen,
-                                                                                 texts::kDialogFile, kPostMessageLine);
+        S3RE_CALL(kThrowAssert, Win32_ThrowAssertmentFailed)(texts::kNotConnectedToScreen, texts::kDialogFile,
+                                                            kPostMessageLine);
+        return 0;  // (not reached: it throws)
     }
     return parent->Element()->PostMessage(message);
 }

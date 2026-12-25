@@ -194,8 +194,8 @@ void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* fra
     }
     LobbyServerVector* const list = frame->list.get();
     framework::CLobbyServer* const built = &frame->server;
-    String* const server = &built->first;
-    String* const second = &built->second;
+    String* const server = &built->name;
+    String* const second = &built->address;
     for (std::uint32_t i = 0; i < servers->length; ++i) {
         const lobby::ServerData* const a = &(*servers)[S3RE_CALL(
             kServersCheckIndex, watcom::LobbyVector_CheckIndex_5df6b0)(servers->Plain(), nullptr, i)];
@@ -208,10 +208,9 @@ void CollectServers(Cleanups& c, LobbySession* session, GetLobbyServerFrame* fra
         if (list->length != 0) {
             list->Find(made, watcom::FindMode::AfterLast, &place);
         }
-        // (made: the constructor's EAX, the server built in the frame; a
-        // CLobbyServer has CServerData's layout, two strings.)
+        // (made: the constructor's EAX, the server built in the frame.)
         S3RE_CALL(kListInsertAt, watcom::LobbyPairVector_InsertAt2)(
-            list->Plain(), nullptr, place, reinterpret_cast<const lobby::ServerData*>(made));
+            list->Plain(), nullptr, place, made);
         c.Pop();
         c.Push(S3RE_CALL(kStringDestroy, msvc6::String_Destroy), server);
         c.Push(S3RE_CALL(kStringTidyFree, msvc6::String_TidyFree), second);

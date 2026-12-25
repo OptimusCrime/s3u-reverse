@@ -191,18 +191,6 @@ struct ImageDescription {
 };
 static_assert(sizeof(void*) != 4 || sizeof(ImageDescription) == 0x18);
 
-// CLMLobbyServerList::CServerData: a lobby server the list offers
-// (GetServers 0x5e1710 fills a vector of them). LobbyClient::CLobbyServer,
-// the element of a second vector (0x5e0cc0, 0x5e1460, 0x5e0ea0; made from
-// two strings by 0x5c46e0 in GetLobbyServer), has the same layout and the
-// vectors' code is byte-identical, so our shared code uses this struct for
-// both.
-struct ServerData {
-    msvc6::String name;     // +0x00 (probably the server's name)
-    msvc6::String address;  // +0x10 (probably its address)
-};
-static_assert(sizeof(void*) != 4 || sizeof(ServerData) == 0x20);
-
 // The lobby's lists of these records.
 using ImageVector = watcom::WCValOrderedVector<ImageDescription>;
 using ServerDataVector = watcom::WCValOrderedVector<ServerData>;

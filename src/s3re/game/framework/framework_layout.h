@@ -669,13 +669,31 @@ static_assert(sizeof(void*) != 4 || sizeof(CPlayer) == 0x2c);
 static_assert(sizeof(void*) != 4 || offsetof(CPlayer, name0c) == 0x0c);
 static_assert(sizeof(void*) != 4 || offsetof(CPlayer, name1c) == 0x1c);
 
+}  // namespace s3re::game::framework
+
+namespace s3re::game::lobby {
+
+// CLMLobbyServerList::CServerData: a lobby server the list offers
+// (GetServers 0x5e1710 fills a vector of them). LobbyClient::CLobbyServer,
+// the element of a second vector (0x5e0cc0, 0x5e1460, 0x5e0ea0; made from
+// two strings by 0x5c46e0 in GetLobbyServer), has the same layout and the
+// vectors' code is byte-identical, so our shared code uses this struct for
+// both.
+struct ServerData {
+    msvc6::String name;     // +0x00 (probably the server's name)
+    msvc6::String address;  // +0x10 (probably its address)
+};
+static_assert(sizeof(void*) != 4 || sizeof(ServerData) == 0x20);
+
+}  // namespace s3re::game::lobby
+
+namespace s3re::game::framework {
+
 // LobbyClient::priv::CLobbyServer (0x20 bytes, no vtable; RTTI name from
 // the Watcom container it sits in): two strings, ordered by +0x10 first
 // (operator< 0x5c4830). What they hold is not known yet.
-struct CLobbyServer {
-    msvc6::String first;   // +0x00
-    msvc6::String second;  // +0x10 the sort key (GetSecond 0x5c4820)
-
+// (A CServerData sorted by its address: GetSecond 0x5c4820.)
+struct CLobbyServer : lobby::ServerData {
     // <generated methods: python tools/class_methods.py gen>
     void* Construct();
     s3re::game::framework::CLobbyServer* ConstructFrom(const s3re::msvc6::String* first, const s3re::msvc6::String* second);

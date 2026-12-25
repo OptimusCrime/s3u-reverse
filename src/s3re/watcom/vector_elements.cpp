@@ -373,7 +373,7 @@ void ClassElement<game::framework::CLobbyServer>::Construct(game::framework::CLo
 }
 template <>
 void ClassElement<game::framework::CLobbyServer>::Destroy(game::framework::CLobbyServer* element) {
-    DestroyStrings(element->second, element->first);
+    DestroyStrings(element->address, element->name);
 }
 template <>
 std::uint32_t ClassElement<game::framework::CLobbyServer>::Equal(const game::framework::CLobbyServer* a,
