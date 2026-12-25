@@ -62,6 +62,7 @@ save:slot 1.sav,2000,e164ce1,2026-12-11,
 save:slot 2.sav,2000,e164ce1,2026-12-11,
 save:slot 3.sav,2000,e164ce1,2026-12-11,
 scripted:asian-ai-448,20000,f286287,2026-12-11,"random 448,0 seed 777, you Roman vs 3 Asian computers, 20,000 ticks; traces identical to the original"
+scripted:desync,1500,2ea4cbb,2026-12-25,
 scripted:evt-play,550,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 scripted:evt-record,600,a4219e9,2026-12-14,coverage round 2026-12-14 (cov-net)
 scripted:fault-co-create-guid,0,f6a644f,2026-12-14,coverage round 2026-12-14 (cov-errors)
