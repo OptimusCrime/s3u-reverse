@@ -112,6 +112,10 @@ TAIL_MOST = 8192
 # Tables whose last entries are the next table's first ones, as the original
 # reads them (constants: our two storages hold the same bytes).
 SHARES_WITH_NEXT = {"g_growingTreeAnimations", "g_buildingWorkerSprites"}
+# Names of their own for a part of a table without a length: the table goes on after them. (g_raceRankAnimations is
+# slot 401 of g_raceAnimations, which has 446: cut there, the slots from 418 on (Amazon temples, beekeeper, mead
+# maker, alchemist, the small temples' cup) were other tables' bytes, and drawing a small temple crashed.)
+PARTS_OF_TABLES = {"g_raceAnimations": {"g_raceRankAnimations"}}
 
 
 def generate_constants():
@@ -129,8 +133,10 @@ def generate_constants():
             "#if defined(S3RE_DIRECT_CALLS) && S3RE_DIRECT_CALLS", ""]
     sizes = {}
     by_namespace = {}
+    addresses = {row[1]: row[0] for row in rows}
     for address, name, kind, namespace in rows:
-        after = [start for start in starts if start > address]
+        parts = {addresses[part] for part in PARTS_OF_TABLES.get(name, ())}
+        after = [start for start in starts if start > address and start not in parts]
         room = after[0] - address
         open_ended = "[]" in kind
         size = str(room) if open_ended else f"sizeof(decltype({name}.get()))"

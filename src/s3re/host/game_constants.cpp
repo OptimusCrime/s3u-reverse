@@ -251,7 +251,7 @@ S3RE_TABLE_ALIGNMENT std::uint8_t g_treeAnimations_storage[kConstantMargin + siz
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_treeAnimations.get())) <= 112, "g_treeAnimations overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_growingTreeAnimations_storage[kConstantMargin + sizeof(decltype(g_growingTreeAnimations.get())) + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_cellObjectAnimations_storage[kConstantMargin + 1152 + 256];
-S3RE_TABLE_ALIGNMENT std::uint8_t g_raceAnimations_storage[kConstantMargin + 6416 + 256];
+S3RE_TABLE_ALIGNMENT std::uint8_t g_raceAnimations_storage[kConstantMargin + 7136 + 256];
 S3RE_TABLE_ALIGNMENT std::uint8_t g_raceRankAnimations_storage[kConstantMargin + sizeof(decltype(g_raceRankAnimations.get())) + 720];
 static_assert(sizeof(void*) != 4 || sizeof(decltype(g_raceRankAnimations.get())) <= 720, "g_raceRankAnimations overlaps what follows it");
 S3RE_TABLE_ALIGNMENT std::uint8_t g_goodsGridImages_storage[kConstantMargin + sizeof(decltype(g_goodsGridImages.get())) + 256];
@@ -541,7 +541,7 @@ const GameConstantRow* GameConstants(std::size_t* count) {
         {g_treeAnimations.original(), g_treeAnimations_storage, sizeof(decltype(g_treeAnimations.get())), sizeof(g_treeAnimations_storage), sizeof(decltype(g_treeAnimations.get())), nullptr},
         {g_growingTreeAnimations.original(), g_growingTreeAnimations_storage, 56, sizeof(g_growingTreeAnimations_storage), 56, nullptr},
         {g_cellObjectAnimations.original(), g_cellObjectAnimations_storage, 1152, sizeof(g_cellObjectAnimations_storage), 1152, nullptr},
-        {g_raceAnimations.original(), g_raceAnimations_storage, 6416, sizeof(g_raceAnimations_storage), 6416, nullptr},
+        {g_raceAnimations.original(), g_raceAnimations_storage, 7136, sizeof(g_raceAnimations_storage), 7136, nullptr},
         {g_raceRankAnimations.original(), g_raceRankAnimations_storage, sizeof(decltype(g_raceRankAnimations.get())), sizeof(g_raceRankAnimations_storage), sizeof(decltype(g_raceRankAnimations.get())), nullptr},
         {g_goodsGridImages.original(), g_goodsGridImages_storage, sizeof(decltype(g_goodsGridImages.get())), sizeof(g_goodsGridImages_storage), sizeof(decltype(g_goodsGridImages.get())), nullptr},
         {g_buildingInputGoods.original(), g_buildingInputGoods_storage, 684, sizeof(g_buildingInputGoods_storage), 684, nullptr},
