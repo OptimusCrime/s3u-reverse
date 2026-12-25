@@ -1139,6 +1139,10 @@ so that the original and our code can be compared on it.
   ("desync-test:" lines).
 - **`tools/input_scripts/priest.txt`** with `--spell-test 100`: one priest
   selected (`view-settler` / `click-settler`), the spell page with its bars.
+- **`check_lobby.py --script tools/lobby_scripts/server_page.txt`** opens the
+  lobby's server page with the texts the Go server sends (0x91/0x92);
+  **`check_multiplayer.py --lobby --clan --server-features ...`** gives every
+  player a clan, so the server also announces the stored game.
 - **Many maps, original against ours: `python tools/check_maps.py`** runs
   only the original on the game folder's maps and some random maps (setup
   from the map's name) into the trace cache; then `python

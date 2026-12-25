@@ -162,14 +162,15 @@ LOGBOOK session entry).
   compare the prefix it reaches). (Session 45 found and fixed one schedule
   dependence: stale translated code after a spec's stub over FindPath;
   `--self-test` now checks split runs.)
-- **186 verified functions have only test evidence** (never called
-  in a whole-game check; see the progress page's tests-only list). Done
-  so far: random maps (session 40) and an 8-player recording
-  (fun8-seed2024-input31.bin). Still missing: longer games (10,000+ ticks,
-  needs faster runs), a human-race variety, the user's late-game savegame
-  (promised for later). 41 of them may run uncounted (called directly
-  by our own replacements); `--skip-hooks CALLER` counts them (the
-  original caller then calls our callee through the thunk).
+- **Verified functions that no whole-game check has called**
+  (`python tools/whole_game.py`; grouped 2026-12-25). Not reachable in the
+  game: ProtectCD_RunEmbeddedCheck, libpng's gamma / background / dither,
+  the lobby's base message handlers, unused destructors (mostly Watcom),
+  exception copies, the launch by a DirectPlay lobby. Reachable, but no way
+  found yet: ShadeSpan16_Level01..08 (very low brightness),
+  CGameData::FloodFillTileByte10, AI::FieldMap::erase, the overlay mouse,
+  CDownloadDialog's cancel button, CDirectSound::RestoreIfActive (needs a
+  lost sound buffer), host migration in DirectPlay.
 - **Integration play:** the user hasn't played a normal game with all
   hooks active yet (CLAUDE.md workflow step 8).
 

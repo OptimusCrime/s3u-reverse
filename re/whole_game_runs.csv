@@ -17,6 +17,7 @@ lobby:holdback,0,e53f575,2026-12-14,coverage round 2026-12-14 (cov-lobby)
 lobby:logon-chat,0,9032aad,2026-12-11,"75 s lobby run, server logs identical to the original"
 lobby:logon-errors,0,66e97ef,2026-12-11,"logon plan (rejected char, cancel, status cancel, server errors, version, no servers, refusals, create player) and a vanishing server; server logs and dumps identical to the original, registry unchanged"
 lobby:patch,0,197e290,2026-12-11,"patch offer accepted, FTP download into a redirected Patches folder, CDownloadDialog, the refused registry key shown as the game's error box; identical to the original"
+lobby:server-page,0,0332099,2026-12-25,
 lobby:tcpip-2p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lobby:tcpip-2p-giveup,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
 lobby:tcpip-3p,1500,9032aad,2026-12-11,"two-instance LAN game, seed 127, host and guest traces identical"
@@ -81,6 +82,8 @@ scripted:save-list,150,1f985ac,2026-12-14,"coverage round 2026-12-14 (cov-net, r
 scripted:statistics-slot1,400,f286287,2026-12-11,slot 1.sav with the in-game statistics window driven by input script; traces identical to the original
 scripted:trade-test,6000,f286287,2026-12-11,"--trade-test 100 on random 384,0 seed 1234 (marketplace and trade route built through the game's own code), route overlay by input script; traces identical to the original"
 scripted:window-messages,200,eee5877,2026-12-14,"coverage round 2026-12-14 (cov-errors, round 2)"
+scripted:workshops-asian,12000,0332099,2026-12-25,
+scripted:workshops-roman,12000,0332099,2026-12-25,
 spells:Map\SINGLE\Goldrush.map seed 1234,1200,155f0e9,2026-12-11,--spell-test 300: every player (the map's own players on Map\SINGLE\Goldrush.map) gets mana and two priests and casts its race's 8 spells; original = ours (trace and commands)
 "spells:amazon random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you amazon, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
 "spells:asian random 384,0 seed 1234",1200,155f0e9,2026-12-11,"--spell-test 300: every player (you asian, 1 computer(s), high goods) gets mana and two priests and casts its race's 8 spells, then a catapult battle; original = ours (trace and commands)"
