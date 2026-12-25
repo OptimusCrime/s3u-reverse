@@ -28,7 +28,7 @@ namespace s3re::msvc6 {
 __forceinline std::uint32_t AddressBits(const void* address) noexcept {
 #ifdef _WIN64
     // x64-ok: a number, never made a pointer again
-    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address)) & 0x7fffffffu;
+    return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address)) & 0x7fffffffu;  // x64-ok: only its low bits, a register
 #else
     return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(address));
 #endif

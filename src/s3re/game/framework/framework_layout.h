@@ -833,8 +833,8 @@ static_assert(sizeof(void*) != 4 || sizeof(CLMMessageBlock) == 0x24);
 // copies the id, two strings, a byte +0x28, a dword +0x2c and a container
 // at +0x9c (0x451120 calls all three on the same object).
 struct LobbyIdObject {
-    std::uint32_t unk00;   // +0x00 probably the vtable
-    std::uint32_t id;      // +0x04
+    std::uintptr_t unk00;  // +0x00 the vtable pointer
+    std::uint32_t id;      // +0x04 after it
     msvc6::String unk08;   // +0x08
     msvc6::String unk18;   // +0x18
 
@@ -842,7 +842,7 @@ struct LobbyIdObject {
     std::uint32_t GetId() const;
     // </generated methods>
 };
-static_assert(offsetof(LobbyIdObject, id) == 0x04);
+static_assert(offsetof(LobbyIdObject, id) == sizeof(void*));
 static_assert(sizeof(void*) != 4 || offsetof(LobbyIdObject, unk18) == 0x18);
 
 // Win32::CTimer (0x30 bytes, Win32\Synchronize.cpp; console-r10,

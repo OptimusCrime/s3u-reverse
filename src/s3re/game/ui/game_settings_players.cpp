@@ -491,7 +491,7 @@ using SetupConstructIdFn = DirkPlayer*(__fastcall*)(DirkPlayer* self, void* edx,
 // The vector's virtual find (slot 3) for a temporary setup with network id
 // `id` (destroyed again before returning); false on an empty vector.
 bool FindSetupById(PlayerSetupVector* vector, std::uint32_t id, watcom::FindMode mode, std::int32_t* index) {
-    alignas(4) DirkPlayer keyBytes;
+    alignas(void*) DirkPlayer keyBytes;
     auto* key =
         S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(&keyBytes, nullptr, id);
     bool found = false;
@@ -526,7 +526,7 @@ std::uint32_t __fastcall GameSettings_HasPlayerId(GameSettings* self, void* /*ed
 // id, the start goods and the other options) into a savegame.
 void __fastcall GameSettings_SaveSetup(GameSettings* self, void* /*edx*/, CMapFile* file, std::uint32_t tick,
                                        std::uint32_t seed) {
-    alignas(4) DirkPlayer localBytes;
+    alignas(void*) DirkPlayer localBytes;
     DirkPlayer* local =
         localBytes.Construct();
 

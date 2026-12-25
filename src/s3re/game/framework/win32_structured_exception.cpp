@@ -314,7 +314,7 @@ String* DescribeStructured(const CStructuredException* self, String* result, [[m
         SetHex(s, write);
         msvc6::old_ios::Ostream* const failed = S3RE_CALL(kOstreamPutLong, msvc6::old_ios::Host_Ostream_PutUnsignedLong)(
             s, nullptr,
-            static_cast<std::uint32_t>(exception->record.ExceptionInformation[1]));
+            static_cast<std::uint32_t>(exception->record.ExceptionInformation[1]));  // x64-ok: a number, no address
         PutText(failed, texts::kFailedPeriod.c_str());
     } else if (const char* const text = CodeText(exception->code); text != nullptr) {
         PutText(out, text);

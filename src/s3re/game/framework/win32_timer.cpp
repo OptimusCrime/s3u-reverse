@@ -335,14 +335,13 @@ std::uint32_t __fastcall Win32_CMessageQueue_ProcessMessage(s3re::game::framewor
     }
     if (result == 0) {
         if (quitCode != nullptr) {
-            *quitCode = static_cast<std::uint32_t>(message.wParam);
+            *quitCode = static_cast<std::uint32_t>(message.wParam);  // x64-ok: a number, no address
         }
         return 1;
     }
     g_importTranslateMessage.get()(&message);
     if (message.hwnd == nullptr) {
-        self->OnThreadMessage(message.message, static_cast<std::uint32_t>(message.wParam),
-                              static_cast<std::uint32_t>(message.lParam));
+        self->OnThreadMessage(message.message, message.wParam, static_cast<std::uintptr_t>(message.lParam));
     }
     g_importDispatchMessageA.get()(&message);
     return 0;

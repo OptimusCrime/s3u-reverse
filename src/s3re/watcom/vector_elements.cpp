@@ -82,16 +82,14 @@ namespace s3re::watcom {
 
 namespace {
 
-// A slot function's argument: an element's address, for some of them as a
-// pointer to another class with the same first fields.
-template <typename Argument>
-Argument AddressAs(const void* element) {
-    return static_cast<Argument>(const_cast<void*>(element));
-}
-
-template <typename A, typename B>
-std::uint32_t Compare(std::uint32_t(__stdcall* slot)(A, B), const void* a, const void* b) {
-    return slot(AddressAs<A>(a), AddressAs<B>(b));
+// The original's comparison function of the element type (some take the left
+// one as not const). Where the linker gave a class the equal code of another
+// one's (0x427fc0, 0x44c4a0, 0x44c4c0: the first field, or the one after the
+// vtable pointer), the comparison is written out: in 64-bit that field is
+// somewhere else, or 8 bytes long.
+template <typename A, typename B, typename Element>
+std::uint32_t Compare(std::uint32_t(__stdcall* slot)(A, B), const Element* a, const Element* b) {
+    return slot(const_cast<Element*>(a), const_cast<Element*>(b));
 }
 
 // Through the element's own vtable (slot 0, the scalar deleting destructor),
@@ -139,7 +137,7 @@ void ClassElement<game::CTeam>::Destroy(game::CTeam* element) {
 }
 template <>
 std::uint32_t ClassElement<game::CTeam>::Equal(const game::CTeam* a, const game::CTeam* b) {
-    return Compare(S3RE_CALL(0x00427fc0, game::CColumnVector_BaseEquivalent), a, b);
+    return a->id == b->id ? 1 : 0;
 }
 template <>
 std::uint32_t ClassElement<game::CTeam>::Less(const game::CTeam* a, const game::CTeam* b) {
@@ -171,7 +169,7 @@ void ClassElement<game::ListLine>::Destroy(game::ListLine* element) {
 }
 template <>
 std::uint32_t ClassElement<game::ListLine>::Equal(const game::ListLine* a, const game::ListLine* b) {
-    return Compare(S3RE_CALL(0x00427fc0, game::CColumnVector_BaseEquivalent), a, b);
+    return a->index == b->index ? 1 : 0;
 }
 
 // GameChunkDescription
@@ -274,7 +272,7 @@ void ClassElement<game::framework::SessionPlayerIndex>::Copy(game::framework::Se
 template <>
 std::uint32_t ClassElement<game::framework::SessionPlayerIndex>::Equal(const game::framework::SessionPlayerIndex* a,
     const game::framework::SessionPlayerIndex* b) {
-    return Compare(S3RE_CALL(0x00427fc0, game::CColumnVector_BaseEquivalent), a, b);
+    return a->id == b->id ? 1 : 0;
 }
 template <>
 std::uint32_t ClassElement<game::framework::SessionPlayerIndex>::Less(const game::framework::SessionPlayerIndex* a,
@@ -293,11 +291,11 @@ void ClassElement<game::lobby::Player>::Destroy(game::lobby::Player* element) {
 }
 template <>
 std::uint32_t ClassElement<game::lobby::Player>::Equal(const game::lobby::Player* a, const game::lobby::Player* b) {
-    return Compare(S3RE_CALL(0x0044c4a0, LobbyVectorEquivalent), a, b);
+    return a->id == b->id ? 1 : 0;
 }
 template <>
 std::uint32_t ClassElement<game::lobby::Player>::Less(const game::lobby::Player* a, const game::lobby::Player* b) {
-    return Compare(S3RE_CALL(0x0044c4c0, LobbyGroupLess), a, b);
+    return a->id < b->id ? 1 : 0;
 }
 
 // LobbyClient::CGroup
@@ -311,7 +309,7 @@ void ClassElement<game::lobby::Group>::Destroy(game::lobby::Group* element) {
 }
 template <>
 std::uint32_t ClassElement<game::lobby::Group>::Equal(const game::lobby::Group* a, const game::lobby::Group* b) {
-    return Compare(S3RE_CALL(0x0044c4a0, LobbyVectorEquivalent), a, b);
+    return a->id == b->id ? 1 : 0;
 }
 template <>
 std::uint32_t ClassElement<game::lobby::Group>::Less(const game::lobby::Group* a, const game::lobby::Group* b) {
@@ -499,7 +497,7 @@ void ClassElement<game::lobby_protocol::PlayerIndex>::Destroy(game::lobby_protoc
 template <>
 std::uint32_t ClassElement<game::lobby_protocol::PlayerIndex>::Equal(const game::lobby_protocol::PlayerIndex* a,
                                                                      const game::lobby_protocol::PlayerIndex* b) {
-    return Compare(S3RE_CALL(0x0044c4a0, LobbyVectorEquivalent), a, b);
+    return a->key == b->key ? 1 : 0;
 }
 
 // String

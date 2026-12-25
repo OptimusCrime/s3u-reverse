@@ -93,14 +93,14 @@ std::uint32_t RaceOf(CGameLaunchDialog* self, std::uintptr_t sender) {
         lock.Unlock();
     }
     if (self->in_lobby == 0 && state != kStateSetup && state != kStateSetupToo) {
-        return static_cast<std::uint32_t>(sender);
+        return static_cast<std::uint32_t>(sender);  // x64-ok: a number, no address
     }
     for (const RaceButton& button : RaceButtons(self)) {
         if (sender == static_cast<std::uintptr_t>(framework::MessageParameterOf(button.button->Element()))) {
             return button.race;
         }
     }
-    return static_cast<std::uint32_t>(sender);
+    return static_cast<std::uint32_t>(sender);  // x64-ok: a number, no address
 }
 
 // The message 0x900ac (0x48df94..0x48e148).

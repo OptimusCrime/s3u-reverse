@@ -399,7 +399,7 @@ std::uint32_t __fastcall CSiedlerMainWindow_OnSysKey(CSiedlerMainWindowFields* s
                                                      std::uint32_t down, std::uint32_t repeat, std::uint32_t flags) {
     HandleKey(self, vk, down);
     const std::uintptr_t lParam = (flags & 0xffff) << 16 | (repeat & 0xffff);
-    return static_cast<std::uint32_t>(
+    return static_cast<std::uint32_t>(  // x64-ok: a number, no address
         self->CGameMainWindow::WindowProc(hwnd, down != 0 ? kWmSysKeyDown : kWmSysKeyUp, vk, lParam));
 }
 

@@ -335,13 +335,13 @@ std::uint32_t __fastcall CConsoleThread_OnThreadMessage(framework::QueueOverride
     [[maybe_unused]] constexpr std::uintptr_t kSetGameState = 0x00405de0;      // ours, through its hook
     ConsoleThreadFields* const thread = framework::ObjectFromQueue(target);
     if (message == kMessageStartupStep) {
-        return thread->CountStartupStep(static_cast<std::uint32_t>(wParam));
+        return thread->CountStartupStep(static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
     }
     if (message == kMessageSetGameState) {
         // 0x405c49: `setne dl` on the loaded lParam, then the whole EDX is
         // pushed (the callee reads only the low byte).
-        const std::uint32_t flag = (static_cast<std::uint32_t>(lParam) & 0xffffff00u) | (lParam != 0 ? 1u : 0u);
-        return thread->SetGameState(static_cast<std::uint32_t>(wParam), flag);
+        const std::uint32_t flag = (static_cast<std::uint32_t>(lParam) & 0xffffff00u) | (lParam != 0 ? 1u : 0u);  // x64-ok: a number, no address
+        return thread->SetGameState(static_cast<std::uint32_t>(wParam), flag);  // x64-ok: a number, no address
     }
     return S3RE_CALL(kAppOnThreadMessage, Win32_CWindowedApp_OnThreadMessage)(
         framework::QueueOverridePlace<framework::CWindowedApp>(thread), nullptr, message, wParam, lParam);

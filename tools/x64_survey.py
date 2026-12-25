@@ -38,9 +38,10 @@ FLAGS = ["/nologo", "/Zs", "/std:c++20", "/permissive-", "/EHsc", "/W4", "/utf-8
          "/DS3RE_DIRECT_CALLS=1", "/DS3RE_WITH_TESTS=0", "/DUNICODE", "/D_UNICODE", "/DWIN32_LEAN_AND_MEAN",
          "/DNOMINMAX", "/DNDEBUG", '/DS3RE_DEFAULT_GAME_DIR=L""']
 INCLUDE = "Note: including file:"
-CACHE = os.path.join(ROOT, "build", "x64-survey-cache.json")
 RECORD = os.path.join(ROOT, "docs", "x64_progress.json")
-MESSAGE = re.compile(r"^(.*?)\((\d+)(?:,\d+)?\)\s*: (?:fatal )?(error|warning) (C\d+): (.*)$")
+MESSAGE = re.compile(r"^(.*?)\((\d+)(?:,\d+)?\)\s*: (?:fatal )?(error|warning)(?: (C\d+))?\s*: (.*)$")
+CLANG = (r"C:\Program Files\Microsoft Visual Studio\18\Community\VC\Tools\Llvm\bin\clang-cl.exe")
+CLANG_FLAGS = ["-m64", "-w", "-ferror-limit=0"]  # only what clang refuses
 
 
 def environment():
@@ -60,11 +61,11 @@ def direct_sources():
 class Results:
     """What each file's last compile said, valid while its inputs are the same."""
 
-    def __init__(self, key, use):
-        self.key, self.hashes, self.files = key, {}, {}
+    def __init__(self, key, use, cache):
+        self.key, self.hashes, self.files, self.cache = key, {}, {}, cache
         if use:
             with contextlib.suppress(OSError, ValueError):
-                stored = json.load(open(CACHE, encoding="utf-8"))
+                stored = json.load(open(self.cache, encoding="utf-8"))
                 if stored["key"] == key:
                     self.files = stored["files"]
 
@@ -86,7 +87,7 @@ class Results:
         self.files[name] = {"code": code, "output": output, "inputs": {path: self.hash(path) for path in inputs}}
 
     def save(self):
-        with open(CACHE, "w", encoding="utf-8") as out:
+        with open(self.cache, "w", encoding="utf-8") as out:
             json.dump({"key": self.key, "files": self.files}, out)
 
 
@@ -112,8 +113,13 @@ def main():
     parser.add_argument("--jobs", type=int, default=8)
     parser.add_argument("--top", type=int, default=30)
     parser.add_argument("--all", action="store_true", help="compile every file, also those that did not change")
+    parser.add_argument("--clang", action="store_true",
+                        help="with clang (still for Windows): what the compiler macOS uses refuses; "
+                             "the list goes to build/clang-survey.txt")
     parser.add_argument("--record", action="store_true", help="write the counts into docs/x64_progress.json")
     args = parser.parse_args()
+    if args.record and args.clang:
+        parser.error("--record is for the Microsoft compiler")
     if args.record and args.filters:
         parser.error("--record needs the whole survey, no filter")
     names = [n for n in direct_sources() if not args.filters or any(f in n for f in args.filters)]
@@ -127,14 +133,19 @@ def main():
     cl = next(os.path.join(p, "cl.exe") for p in env.get("PATH", env.get("Path", "")).split(";")
               if os.path.isfile(os.path.join(p, "cl.exe")))
 
-    results = Results(hashlib.sha1(repr((FLAGS, includes, cl)).encode()).hexdigest(), not args.all)
+    flags, report = FLAGS, "x64-survey"
+    if args.clang:
+        cl, report = CLANG, "clang-survey"
+        flags = [f for f in FLAGS if not f.startswith(("/w", "/W"))] + CLANG_FLAGS
+    cache = os.path.join(ROOT, "build", report + "-cache.json")
+    results = Results(hashlib.sha1(repr((flags, includes, cl)).encode()).hexdigest(), not args.all, cache)
     sources = os.path.normcase(SOURCES)
 
     def compile_one(name):
         known = results.get(name)
         if known:
             return name, *known
-        run = subprocess.run([cl, *FLAGS, "/showIncludes", *includes, os.path.join(SOURCES, name)], env=env, capture_output=True,
+        run = subprocess.run([cl, *flags, "/showIncludes", *includes, os.path.join(SOURCES, name)], env=env, capture_output=True,
                              text=True, errors="replace")
         path = os.path.join(SOURCES, name)
         inputs, output = {path}, []
@@ -167,7 +178,7 @@ def main():
                     if m[3] == "error":
                         where[path] += 1
     results.save()
-    with open(os.path.join(ROOT, "build", "x64-survey.txt"), "w", encoding="utf-8") as out:
+    with open(os.path.join(ROOT, "build", report + ".txt"), "w", encoding="utf-8") as out:
         for (path, line, code, text), kind in sorted(seen.items()):
             out.write(f"{path}({line}): {kind} {code}: {text}\n")
     for (kind, code), count in codes.most_common(args.top):

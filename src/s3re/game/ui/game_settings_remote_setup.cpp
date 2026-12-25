@@ -433,7 +433,7 @@ std::uint8_t __fastcall GameSettings_RemoteSetup(
 
             // Step 4 (0x432a20..0x432a63).
             for (auto n = static_cast<std::int32_t>(playerCount); n > 0; --n) {
-                alignas(4) DirkPlayer setup;
+                alignas(void*) DirkPlayer setup;
                 DirkPlayer* const constructed =
                     setup.Construct();  // (EAX = the setup)
                 framework::UndoOnUnwind(                                // state 20

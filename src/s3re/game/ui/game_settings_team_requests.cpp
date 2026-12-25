@@ -288,7 +288,7 @@ bool Resolver::MovePlayer(std::uint32_t player, std::uint32_t party, std::uint32
         }
     } else {
         // No free slot: the player waits in the team.
-        alignas(4) DirkPlayer waiting;
+        alignas(void*) DirkPlayer waiting;
         waiting.Construct();
         framework::UndoOnUnwind(  // state 6
             [&] {
@@ -363,7 +363,7 @@ void Resolver::PlaceWaitingPlayers() {
 
 // Steps 1 to 6, with a setup that is made and destroyed but never used.
 void Resolver::Run() {
-    alignas(4) DirkPlayer unused;
+    alignas(void*) DirkPlayer unused;
     unused.Construct();
     framework::UndoOnUnwind(  // state 4
         [&] {

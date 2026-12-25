@@ -62,6 +62,7 @@ struct SurfaceDesc;
 
 namespace s3re::game::fileformats {
 struct CMapFile;
+struct SaveHeaderChunk;
 }  // namespace s3re::game::fileformats
 
 namespace s3re::game::framework {
@@ -258,7 +259,6 @@ struct CTextException;
 }  // namespace s3re::thirdparty
 
 namespace s3re::watcom {
-struct GameChunkDescription;
 struct IsvSList;
 template <typename Value>
 struct KeyValue;
@@ -283,7 +283,7 @@ std::uint32_t __fastcall Win32_CWin32Waitable_Wait(s3re::game::framework::CWin32
 s3re::game::framework::CWin32Waitable* __fastcall Win32_CWin32Waitable_WaitForDispatchingMessages(s3re::game::framework::CWin32Waitable* self, void*, s3re::game::framework::CMessageQueue* queue, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c2c0 game/framework/win32_waitable_wait.cpp
 std::uint32_t __fastcall Win32_CWin32Waitable_MsgWaitFor(s3re::game::framework::CWin32Waitable* self, void*, std::uint32_t timeout, std::uint32_t wakeMask);  // 0x60c3e0 game/framework/win32_waitable_wait.cpp
 void __fastcall Win32_CWindowedApp_Start(s3re::game::framework::CWindowedApp* self, void*);  // 0x60f860 game/framework/win32_app_members.cpp
-std::uint32_t __fastcall Win32_CWindowedApp_OnException(s3re::game::framework::CWindowedApp*, void*, std::uint32_t kind, std::uint32_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
+std::uint32_t __fastcall Win32_CWindowedApp_OnException(s3re::game::framework::CWindowedApp*, void*, std::uint32_t kind, std::uintptr_t exception);  // 0x60f8b0 game/framework/win32_app_start.cpp
 std::uint32_t __fastcall DirectX_CGameApp_SetActive(s3re::game::framework::CGameApp* self, void*, std::uint32_t active);  // 0x5b5620 game/framework/directx_game_app.cpp
 std::uint32_t __fastcall DirectX_CGameApp_StopThreads(s3re::game::framework::CGameApp* self, void*);  // 0x5b5730 game/framework/directx_game_app.cpp
 void __fastcall CConsoleThread_EnterState(s3re::game::ConsoleThreadFields* self, void*);  // 0x404b60 game/framework/console_enter_state.cpp
@@ -1627,7 +1627,7 @@ std::uint32_t __stdcall SkipDictKeyLess_4723e0(const s3re::watcom::SkipLinks* no
 s3re::watcom::SkipLinks* __fastcall SkipNewNode_472e60(s3re::watcom::SkipNonTempBase* self, std::uint32_t edx, const s3re::watcom::KeyValue<s3re::game::net::SyncInfo>* pair, std::int32_t level);  // 0x472e60 watcom/skiplist_nodes2.cpp
 std::uint32_t __fastcall SkipDestroyNode_472eb0(s3re::watcom::SkipNonTempBase* self, void*, s3re::watcom::SkipLinks* node, std::uint32_t level);  // 0x472eb0 watcom/skiplist_nodes.cpp
 std::uint32_t __fastcall SkipInsert_472400(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::SkipLinks* node);  // 0x472400 watcom/skiplist_base.cpp
-std::uint32_t __stdcall ChunkDescriptionEquivalent(const s3re::watcom::GameChunkDescription* left, const s3re::watcom::GameChunkDescription* right);  // 0x499050 watcom/vector_callbacks.cpp
+std::uint32_t __stdcall ChunkDescriptionEquivalent(const s3re::game::fileformats::SaveHeaderChunk* left, const s3re::game::fileformats::SaveHeaderChunk* right);  // 0x499050 watcom/vector_callbacks.cpp
 std::uint32_t __fastcall OrderedFind_499b30(s3re::watcom::VectorBase* self, void*, const void* element, std::int32_t mode, std::int32_t* index);  // 0x499b30 watcom/sorted_find.cpp
 std::uint32_t __stdcall SkipDictKeyLess_5c33c0(const s3re::watcom::SkipLinks* node, const std::int32_t* key);  // 0x5c33c0 watcom/vector_callbacks.cpp
 s3re::watcom::SkipLinks* __fastcall SkipNewNode_499b90(s3re::watcom::SkipNonTempBase* self, void*, const s3re::watcom::StringKeyVal* pair, std::int32_t level);  // 0x499b90 watcom/skiplist_nodes.cpp

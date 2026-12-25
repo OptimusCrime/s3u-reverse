@@ -280,8 +280,8 @@ std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(CSiedlerMainWindowFields*
                                                       std::uintptr_t lParam) {
     // The numbers a message carries are 32 bits (also a window or device
     // context handle's); only 0x803 passes a pointer.
-    const auto value = static_cast<std::uint32_t>(wParam);
-    const auto packed = static_cast<std::uint32_t>(lParam);
+    const auto value = static_cast<std::uint32_t>(wParam);  // x64-ok: a number, no address
+    const auto packed = static_cast<std::uint32_t>(lParam);  // x64-ok: a number, no address
     const std::uint32_t lo = packed & 0xffff;
     const std::uint32_t hi = packed >> 16;
     const std::uint32_t x = SignedWord(packed);

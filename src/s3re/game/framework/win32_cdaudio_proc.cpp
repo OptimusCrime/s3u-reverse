@@ -90,13 +90,13 @@ LRESULT __stdcall Win32_CCDAudio_CallbackWindowProc(HWND hwnd, UINT message, WPA
         watcom::SkipListOf(&g_cdAudioWindows.get())->BaseRemove(&g_cdAudioWindowKey);
         return 0;
     case kMciNotify:
-        AudioOf(hwnd)->notified = static_cast<std::uint32_t>(wParam);
+        AudioOf(hwnd)->notified = static_cast<std::uint32_t>(wParam);  // x64-ok: a number, no address
         if (AudioOf(hwnd)->notifyWindow != nullptr) {
             g_importPostMessageA.get()(static_cast<HWND>(AudioOf(hwnd)->notifyWindow), kMciNotify, lParam, wParam);
         }
         return 0;
     case kPlayMessage: {
-        AudioOf(hwnd)->DoPlay(lParam & 0xFFFF, static_cast<std::uint32_t>(lParam) >> 16);
+        AudioOf(hwnd)->DoPlay(lParam & 0xFFFF, static_cast<std::uint32_t>(lParam) >> 16);  // x64-ok: a number, no address
         return 0;
     }
     case kStopMessage:

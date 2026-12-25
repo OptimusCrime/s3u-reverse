@@ -332,7 +332,7 @@ std::uintptr_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::fram
                                                                std::uint32_t message, std::uintptr_t wParam,
                                                                std::uintptr_t lParam) {
     if (message == kWmActivateApp) {
-        self->OnActivateApp(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));
+        self->OnActivateApp(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));  // x64-ok: a number, no address
         return 0;
     }
     return self->CMainWindow::WindowProc(hwnd, message, wParam, lParam);
@@ -363,14 +363,14 @@ std::uintptr_t __fastcall DirectX_CGameMainWindow_WindowProc(s3re::game::framewo
             self->OnClose(hwnd);
             return 0;
         case kWmEraseBackground:
-            return self->OnEraseBackground(hwnd, static_cast<std::uint32_t>(wParam));
+            return self->OnEraseBackground(hwnd, static_cast<std::uint32_t>(wParam));  // x64-ok: a number, no address
         case kWmSetCursor:
-            return self->OnSetCursor(hwnd, static_cast<std::uint32_t>(wParam), lParam & 0xFFFF,
-                                     static_cast<std::uint32_t>(lParam) >> 16);
+            return self->OnSetCursor(hwnd, static_cast<std::uint32_t>(wParam), lParam & 0xFFFF,  // x64-ok: a number, no address
+                                     static_cast<std::uint32_t>(lParam) >> 16);  // x64-ok: a number, no address
         case kWmSysCommand: {
             const auto x = static_cast<std::int16_t>(lParam & 0xFFFF);
             const auto y = static_cast<std::int16_t>(lParam >> 16);
-            self->OnSysCommand(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));
+            self->OnSysCommand(hwnd, static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y));  // x64-ok: a number, no address
             return 0;
         }
         default:

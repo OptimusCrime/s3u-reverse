@@ -131,7 +131,7 @@ void __fastcall Win32_CMessagedThread_OnStart(framework::ThreadOverrideThis<fram
 std::uint32_t __fastcall Win32_CMessagedThread_Main(framework::ThreadOverrideThis<framework::CMessagedThread>* self, void* edx);
 void __fastcall Win32_CWindowedApp_OnStart(framework::ThreadOverrideThis<framework::CWindowedApp>* self, void* edx);
 std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CWindowedApp* self, void* edx, std::uint32_t kind,
-                                                        std::uint32_t exception);
+                                                        std::uintptr_t exception);
 std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOverrideThis<framework::CWindowedApp>* self, void* edx,
                                                             std::uint32_t message, std::uintptr_t wParam,
                                                             std::uintptr_t lParam);
@@ -213,12 +213,12 @@ void framework::CWindowedApp::OnStart() { Win32_CWindowedApp_OnStart(ThreadOverr
 // application thread is thrown again here, so it reaches the application's
 // error report.
 std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CWindowedApp* /*self*/, void* /*edx*/, std::uint32_t kind,
-                                                        std::uint32_t exception) {
+                                                        std::uintptr_t exception) {
     GameDebugLog(texts::kWindowedAppOnException);
     switch (kind) {
         case 0:
         case 1: {
-            std::uint32_t thrown = exception;  // a Win32::CException*
+            std::uintptr_t thrown = exception;  // a Win32::CException*
             Throw(&thrown, kThrowExceptionPointer);
         }
         case kExceptionKindInt: {
@@ -227,7 +227,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CWindowedApp*
         }
         case kExceptionKindChar: {
             // (the original reuses the argument's slot: only its low byte is the char)
-            std::uint32_t thrown = (exception & 0xFFFFFF00u) | static_cast<std::uint8_t>(kThrownChar);
+            std::uintptr_t thrown = (exception & ~std::uintptr_t{0xFF}) | static_cast<std::uint8_t>(kThrownChar);
             Throw(&thrown, kThrowChar);
         }
         default:
@@ -235,7 +235,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnException(framework::CWindowedApp*
     }
 }
 
-std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uint32_t exception) {
+std::uint32_t framework::CWindowedApp::OnException(std::uint32_t kind, std::uintptr_t exception) {
     return Win32_CWindowedApp_OnException(this, nullptr, kind, exception);
 }
 
@@ -247,7 +247,7 @@ std::uint32_t __fastcall Win32_CWindowedApp_OnThreadMessage(framework::QueueOver
     if (message != kThreadExceptionMessage) {
         return 0;  // the original leaves the caller's EAX (ignored)
     }
-    return framework::ObjectFromQueue(self)->OnException(static_cast<std::uint32_t>(wParam), static_cast<std::uint32_t>(lParam));
+    return framework::ObjectFromQueue(self)->OnException(static_cast<std::uint32_t>(wParam), lParam);  // x64-ok: a number, no address
 }
 
 std::uint32_t framework::CWindowedApp::OnThreadMessage(std::uint32_t message, std::uintptr_t wParam,
@@ -513,7 +513,7 @@ std::uint32_t __fastcall WrongMessagedOnStart(framework::ThreadOverrideThis<fram
     return started != nullptr ? CallAt<ThisFn>(kEventSet)(started, edx) : 0;
 }
 
-std::uint32_t __fastcall WrongOnException(framework::CWindowedApp* self, void* edx, std::uint32_t kind, std::uint32_t exception) {
+std::uint32_t __fastcall WrongOnException(framework::CWindowedApp* self, void* edx, std::uint32_t kind, std::uintptr_t exception) {
     return Win32_CWindowedApp_OnException(self, edx, kind == 3 ? 2 : kind, exception);  // wrong: char as int
 }
 

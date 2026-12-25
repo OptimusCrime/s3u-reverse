@@ -86,7 +86,7 @@ PlayerSetupVector* Setups(GameSettings* self) { return self->player_setups.get()
 void JoinTeam(GameSettings* self, std::uint32_t party, std::uint32_t slot) {
     TeamVector* teams = Teams(self);
     while (party >= teams->length) {
-        alignas(4) CTeam team;
+        alignas(void*) CTeam team;
         S3RE_CALL(kTeamConstruct, CTeam_ConstructId)(&team, nullptr,
                                                      static_cast<std::int32_t>(teams->length));
         std::int32_t index = 0;

@@ -328,7 +328,8 @@ void __fastcall CMapFile_WriteChunkWithTail(CMapFile* self, void* /*edx*/, std::
 // the computer players' state are saved this way).
 void __fastcall CMapFile_WriteChunkData(CMapFile* self, void* /*edx*/, std::uint32_t type, std::uint32_t subIndex,
                                         std::uint32_t size, const std::uint8_t* data) {
-    const ChunkHeader header{fileformats::ChunkKey(type, subIndex), size + sizeof(ChunkHeader)};
+    const ChunkHeader header{fileformats::ChunkKey(type, subIndex),
+                             size + static_cast<std::uint32_t>(sizeof(ChunkHeader))};
     StreamSeek(&self->stream, 0, FILE_END);
     StreamWrite(&self->stream, &header.key, 4);
     StreamWrite(&self->stream, &header.size, 4);

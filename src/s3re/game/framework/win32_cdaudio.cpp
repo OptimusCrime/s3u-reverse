@@ -261,7 +261,7 @@ std::uint32_t __fastcall Win32_CCDAudio_GetTrackCount(s3re::game::framework::CCD
         GameDebugLog(texts::kCDGetTrackCountError, error);
         return 0;
     }
-    return static_cast<std::uint32_t>(parameters.result);
+    return static_cast<std::uint32_t>(parameters.result);  // x64-ok: a number, no address
 }
 
 S3RE_HOOK(0x00615740, Win32_CCDAudio_Open, decltype(&Win32_CCDAudio_Open), Original_Win32_CCDAudio_Open, Win32_CCDAudio_Open);

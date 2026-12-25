@@ -67,6 +67,7 @@
 //              (thiscall; a forwarder to 0x618250)
 
 #include "game/call.h"
+#include "game/fileformats/savegame_chunks.h"
 #include "game/framework/framework_layout.h"
 #include "game/framework/netsession_layout.h"
 #include "game/net/lobby_client_layout.h"
@@ -259,17 +260,6 @@ namespace {
 constexpr std::uintptr_t kStrncmp = 0x006213d0;  // the CRT's strncmp
 }  // namespace
 
-struct GameChunkDescription {  // 0x120 bytes (only the compared fields named)
-    std::uint16_t word00;
-    std::uint16_t word02;
-    std::uint32_t dword04;
-    std::uint8_t unk08[0x14 - 0x08];
-    std::uint32_t dword14;
-    std::uint8_t unk18[4];
-    std::uint32_t dword1c;
-    char name[0x100];  // +0x20
-};
-static_assert(sizeof(GameChunkDescription) == 0x120);
 
 // Purpose: Equality callback of a vector of 16-bit values.
 std::uint32_t __stdcall UShortVectorEquivalent(const std::uint16_t* a, const std::uint16_t* b) {
@@ -292,11 +282,11 @@ std::uint32_t __stdcall StringVectorLessThan(const s3re::msvc6::String* left, co
 }
 
 // Purpose: Equality callback of the map file's vector of chunk descriptions.
-std::uint32_t __stdcall ChunkDescriptionEquivalent(const s3re::watcom::GameChunkDescription* left,
-                                                   const s3re::watcom::GameChunkDescription* right) {
-    const bool same = left->dword14 == right->dword14 && left->dword1c == right->dword1c &&
-                      S3RE_CALL(kStrncmp, msvc6::Crt_strncmp)(left->name, right->name, sizeof(left->name)) == 0 &&
-                      left->word00 == right->word00 && left->word02 == right->word02 && left->dword04 == right->dword04;
+std::uint32_t __stdcall ChunkDescriptionEquivalent(const s3re::game::fileformats::SaveHeaderChunk* left,
+                                                   const s3re::game::fileformats::SaveHeaderChunk* right) {
+    const bool same = left->mission_minus_one == right->mission_minus_one && left->save_time == right->save_time &&
+                      S3RE_CALL(kStrncmp, msvc6::Crt_strncmp)(left->map_name, right->map_name, sizeof(left->map_name)) == 0 &&
+                      left->key == right->key && left->size == right->size;
     return same ? 1 : 0;
 }
 

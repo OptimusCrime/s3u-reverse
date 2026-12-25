@@ -151,7 +151,6 @@ constexpr std::size_t kSetupNgoTimeout = 0x13a;
 void __fastcall NetSession_EmptyHook(const net::NetSession* /*self*/, void* /*edx*/) {}
 S3RE_FOLDED(0x0059f200, NoOp, NetSession_EmptyHook);
 
-std::uint32_t Settings() { return static_cast<std::uint32_t>(g_gameSettings.address()); }
 bool Flag(std::uint32_t eax) { return (eax & 0xff) != 0; }
 std::uint32_t Send(const net::NetSession* session, framework::CPlayer* to, std::uint32_t flags, const void* data,
                    std::uint32_t size) {

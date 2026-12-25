@@ -106,7 +106,6 @@ s3re::game::lobby::GroupVector* __fastcall LobbyClient_CLobbySession_GetMember11
 std::uint32_t __fastcall LobbyClient_CLobbySession_IsConnectionLost(lobby::LobbySession* self, void* edx);
 msvc6::old_ios::Filebuf* __fastcall Ofstream_Rdbuf(msvc6::old_ios::Ofstream* self, void* edx);
 // The shared functions of the getters below.
-std::uint32_t __fastcall GetMemberDword14(void* self, void* edx);  // game/framework/folded_getters.cpp
 void __cdecl Lobby_GetMemberOfPartAt4();  // game/framework/forwarding_thunks.cpp (naked)
 framework::Guid* __fastcall DirectX_CConnectionShortcut_GetServiceProvider(framework::CConnectionShortcut* self, void* edx);  // game/net/net_player_setup.cpp
 std::uint32_t __fastcall Lobby_HasField4_5da3a0(framework::LobbyIdObject* self, void* edx);  // game/framework/framework_small.cpp

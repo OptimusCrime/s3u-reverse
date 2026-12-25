@@ -354,7 +354,7 @@ struct CWindowedApp : CApplication, CMessagedThread {
     CWindowedApp(void* instance, const char* programCommandLine, std::uint32_t show);  // 0x60f6b0
     virtual ~CWindowedApp() noexcept(false);  // 0x60f7c0; slot 0: 0x6102b0
     void Start() override;                    // own slot 0: 0x60f860
-    virtual std::uint32_t OnException(std::uint32_t kind, std::uint32_t exception);  // own slot 1: 0x60f8b0
+    virtual std::uint32_t OnException(std::uint32_t kind, std::uintptr_t exception);  // own slot 1: 0x60f8b0
     void OnStart() override;                                                    // slot 4: 0x60f880
     std::uint32_t Main() override { return CMessagedThread::Main(); }           // slot 5: 0x5b8710
     std::uint32_t Execute() override { return CApplication::Execute(); }        // slot 7: 0x40a7d0

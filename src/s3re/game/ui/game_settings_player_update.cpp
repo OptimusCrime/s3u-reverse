@@ -195,7 +195,7 @@ DirkPlayer* SetupAddress(GameSettings* self, std::int32_t index) {
 // The index of the setup made for `id`, found through the vector's slot 3
 // (-1: none or an empty vector); the local setup destroyed.
 std::int32_t FindSetup(GameSettings* self, std::uint32_t id) {
-    alignas(4) DirkPlayer local;
+    alignas(void*) DirkPlayer local;
     S3RE_CALL(0x0049e9f0, DirkPlayer_ConstructId)(&local, nullptr, id);
     std::int32_t found = 0;
     std::int32_t index = kNotFound;
