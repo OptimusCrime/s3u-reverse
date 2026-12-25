@@ -8,6 +8,7 @@
 
 #include "msvc6/virtual_base.h"
 #include "msvc6/virtual_class.h"
+#include "system/handles.h"
 #include "watcom/value_slist.h"
 #include "game/framework/object.h"
 #include "game/class_types.h"
@@ -161,7 +162,7 @@ struct CEvent : CWin32Waitable {
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CEvent* Construct();
-    void Create(_SECURITY_ATTRIBUTES* security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
+    void Create(s3re::SecurityAttributes* security, std::uint32_t manualReset, std::uint32_t initialState, const char* name);
     void Pulse();
     std::uint32_t Reset();
     std::uint32_t Set();

@@ -93,7 +93,9 @@
 #include "game/net/lobby_client_layout.h"
 #include "msvc6/try_finally.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -212,7 +214,7 @@ constexpr std::uint32_t kLineInvalidState = 0x190;
 constexpr std::uint32_t kComSetCooperativeLevel = 20;  // IDirectDraw (offset 0x50)
 constexpr std::uint32_t kComSetDisplayMode = 21;       // IDirectDraw (offset 0x54)
 constexpr std::uint32_t kDDSCLFullscreenExclusive = 0x13;  // DDSCL_FULLSCREEN | DDSCL_ALLOWREBOOT | DDSCL_EXCLUSIVE
-constexpr DWORD kMouseBufferEvents = 128;  // DIPROP_BUFFERSIZE
+constexpr std::uint32_t kMouseBufferEvents = 128;  // DIPROP_BUFFERSIZE
 constexpr std::uint32_t kStateMenus = 0;
 constexpr std::uint32_t kStateGame = 1;
 constexpr std::uint32_t kBoxError = 0x10;  // MB_ICONHAND
@@ -376,7 +378,7 @@ void CreateMouse(ConsoleThreadFields* self) {
     if (self->mouse != 0) {
         return;
     }
-    DIPROPDWORD bufferSize{{sizeof(DIPROPDWORD), sizeof(DIPROPHEADER), 0, DIPH_DEVICE}, kMouseBufferEvents};
+    framework::DirectInputNumber bufferSize{{sizeof(framework::DirectInputNumber), sizeof(framework::DirectInputPropertyHeader), 0, framework::kPropertyOfWholeDevice}, kMouseBufferEvents};
     self->mouse =
         NewObject<framework::CDIMouse>(kMouseBytes, [](framework::CDIMouse* block) { return block->Construct(); });
     if (self->mouse == 0) {
@@ -384,8 +386,8 @@ void CreateMouse(ConsoleThreadFields* self) {
     }
     self->mouse->Initialize();
     const WindowHandle window = self->main_window->GetHandle();
-    self->mouse->DISetCooperativeLevel(window, DISCL_NONEXCLUSIVE | DISCL_FOREGROUND);
-    self->mouse->DISetProperty(DIPROP_BUFFERSIZE, &bufferSize.diph);
+    self->mouse->DISetCooperativeLevel(window, framework::kShareDevice | framework::kOnlyInForeground);
+    self->mouse->DISetProperty(framework::BufferSizeProperty(), &bufferSize.header);
     TryAcquire(self);
     S3RE_CALL(kWindowSetMouse, CSiedlerMainWindow_SetMouse)(self->main_window, nullptr, self->mouse);
 }
@@ -621,9 +623,9 @@ std::uint32_t __fastcall FakeDirectDrawException(std::uint32_t self, void*, std:
     *static_cast<std::uint32_t*>(Ptr(self)) = scene::ThisVtableAddress();
     return self;
 }
-std::uint32_t __fastcall FakeSetProperty(std::uint32_t self, void*, std::uint32_t property, const DIPROPDWORD* value) {
-    return StateStep({22, N(self), property, value->diph.dwSize, value->diph.dwHeaderSize, value->diph.dwObj,
-                      value->diph.dwHow, value->dwData});
+std::uint32_t __fastcall FakeSetProperty(std::uint32_t self, void*, std::uint32_t property, const framework::DirectInputNumber* value) {
+    return StateStep({22, N(self), property, value->header.bytes, value->header.header_bytes, value->header.object,
+                      value->header.object_kind, value->value});
 }
 std::uint32_t __fastcall FakeLobbyClient(std::uint32_t self, void*, VectorBase list, std::uint32_t guid) {
     std::uint32_t words[sizeof(VectorBase) / 4];

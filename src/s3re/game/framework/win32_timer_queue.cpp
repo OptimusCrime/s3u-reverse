@@ -21,6 +21,8 @@
 
 #include "game/globals.h"
 #include "hooks.h"
+#include "system/handles.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -29,7 +31,9 @@
 #include "game/framework/thread_layout.h"
 #include "msvc6/leftover_register.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -80,8 +84,8 @@ std::uint32_t __fastcall Win32_CMessageQueue_Run(s3re::game::framework::CMessage
 std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::CMessageQueue* self, void*) {
     std::uint32_t result = 0;
     for (;;) {
-        MSG message;
-        if (g_importPeekMessageA.get()(&message, nullptr, 0, 0, PM_NOREMOVE) != 0) {
+        QueuedMessage message;
+        if (g_importPeekMessageA.get()(&message, nullptr, 0, 0, kLeaveInQueue) != 0) {
             if (self->ProcessMessage(&result) == kQuit) {
                 return result;
             }
@@ -93,7 +97,7 @@ std::uint32_t __fastcall Win32_CMessageQueue_RunWithIdle(s3re::game::framework::
 
 // Purpose: Creates the timer's Windows object: through its creator callback
 // if it has one, else as its event.
-void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, _SECURITY_ATTRIBUTES* security,
+void* __fastcall Win32_CTimer_Create(s3re::game::framework::CTimer* self, void*, SecurityAttributes* security,
                                              std::uint32_t manualReset, char* name) {
     framework::CWin32Handle* const handlePart = self;
     if (self->create_waitable_timer != nullptr) {
@@ -313,7 +317,7 @@ std::uint32_t __fastcall WrongStartPeriodic(framework::CTimer* self, void*, std:
 }
 
 // Wrong: Set's last argument always 1.
-void* __fastcall WrongCreate(framework::CTimer* self, void* edx, _SECURITY_ATTRIBUTES* a, std::uint32_t b, char* c) {
+void* __fastcall WrongCreate(framework::CTimer* self, void* edx, SecurityAttributes* a, std::uint32_t b, char* c) {
     if (self->create_waitable_timer != nullptr) {
         return Win32_CTimer_Create(self, edx, a, b, c);
     }

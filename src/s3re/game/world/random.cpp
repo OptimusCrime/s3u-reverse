@@ -49,10 +49,9 @@
 #include "game/world.h"
 #include "hooks.h"
 #include "log.h"
+#include "system/compiler.h"
+#include "system/environment.h"
 #include "test/difftest.h"
-
-#include <intrin.h>
-#include <windows.h>
 
 #include <atomic>
 #include <cstdlib>
@@ -123,7 +122,7 @@ namespace {
 long SeedOverride() {
     static const long value = [] {
         char text[32] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_SEED", text, sizeof(text));
+        const std::uint32_t length = LauncherOption("S3RE_SEED", text, sizeof(text));
         if (length == 0 || length >= sizeof(text)) {
             return -1L;
         }

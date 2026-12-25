@@ -30,15 +30,13 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
+#include "system/compiler.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
 #include "watcom/error_hook.h"
 #include "watcom/vector_lifetime.h"
-
-#include <intrin.h>
-#include <windows.h>
 
 #include <cstdint>
 #include <cstring>

@@ -66,6 +66,7 @@
 #include "game/framework/framework_layout.h"
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "system/files.h"
 
 #include "game/debug_log.h"
 #include "game/texts.h"
@@ -74,8 +75,6 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
 #include "watcom/skip_list.h"
-
-#include <windows.h>
 
 #include <cstring>
 #include <new>
@@ -166,7 +165,7 @@ void SetStreamError(CMapFileStream* stream, std::uint32_t error) {
 // to the start afterwards. `buffer` holds kChecksumBlock bytes.
 std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
     const std::int32_t size = StreamGetSize(stream);
-    StreamSeek(stream, static_cast<std::int32_t>(kChecksumStart), FILE_BEGIN);
+    StreamSeek(stream, static_cast<std::int32_t>(kChecksumStart), kSeekFromStart);
     std::uint32_t checksum = 0;
     for (std::int32_t position = kChecksumStart; position < size;) {
         std::uint32_t block = static_cast<std::uint32_t>(size - position);
@@ -179,7 +178,7 @@ std::uint32_t ChecksumFile(CMapFileStream* stream, std::uint32_t* buffer) {
             checksum = fileformats::ChecksumStep(checksum, buffer[i]);
         }
     }
-    StreamSeek(stream, 0, FILE_BEGIN);
+    StreamSeek(stream, 0, kSeekFromStart);
     return checksum;
 }
 
@@ -303,7 +302,7 @@ void __fastcall CMapFile_WriteChunk(CMapFile* self, void* /*edx*/, std::uint32_t
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkLine);
     std::memcpy(buffer, chunk, size);
     fileformats::EncodeChunkData(buffer, sizeof(ChunkHeader), size, static_cast<std::uint8_t>(type), kEncodeCounter);
-    StreamSeek(&self->stream, 0, FILE_END);
+    StreamSeek(&self->stream, 0, kSeekFromEnd);
     StreamWrite(&self->stream, buffer, size);
     msvc6::GameOperatorDelete(buffer);
 }
@@ -314,7 +313,7 @@ void __fastcall CMapFile_WriteChunkWithTail(CMapFile* self, void* /*edx*/, std::
                                             std::uint32_t /*subIndex*/, const ChunkHeader* chunk,
                                             std::uint32_t tailSize, const std::uint8_t* tail) {
     const std::uint32_t size = chunk->size;
-    StreamSeek(&self->stream, 0, FILE_END);
+    StreamSeek(&self->stream, 0, kSeekFromEnd);
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkWithTailLine);
     const std::uint32_t head = size - tailSize;
     std::memcpy(buffer, chunk, head);
@@ -330,7 +329,7 @@ void __fastcall CMapFile_WriteChunkData(CMapFile* self, void* /*edx*/, std::uint
                                         std::uint32_t size, const std::uint8_t* data) {
     const ChunkHeader header{fileformats::ChunkKey(type, subIndex),
                              size + static_cast<std::uint32_t>(sizeof(ChunkHeader))};
-    StreamSeek(&self->stream, 0, FILE_END);
+    StreamSeek(&self->stream, 0, kSeekFromEnd);
     StreamWrite(&self->stream, &header.key, 4);
     StreamWrite(&self->stream, &header.size, 4);
     std::uint8_t* buffer = NewTempBuffer(size, kWriteChunkDataLine);

@@ -45,6 +45,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/fake_win32.h"
@@ -52,7 +53,9 @@
 #include "game/debug_log.h"
 #include "watcom/skip_list.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdarg>
 #include <cstdint>
@@ -134,7 +137,7 @@ void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* se
     GameDebugLog(texts::kDisplayChangeLog, width, height, bits);
     const auto allocator = static_cast<std::uint8_t>(bits);
     if (self->mouse_surface == nullptr) {
-        self->cursor = g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kArrowCursor));
+        self->cursor = g_importLoadCursorA.get()(nullptr, ResourceName(kArrowCursor));
         if (self->cursor == nullptr) {
             String location;
             framework::MakeEmpty(&location, allocator);
@@ -145,7 +148,7 @@ void* __fastcall CSiedlerMainWindow_OnDisplayChange(CSiedlerMainWindowFields* se
         g_importSetCursor.get()(self->cursor);
         if (self->unk28 != kNoCursorResource) {
             void* const instance = g_app.get()->instance;
-            const char* const resource = MAKEINTRESOURCEA(self->unk28);
+            const char* const resource = ResourceName(self->unk28);
             self->cursor = g_importLoadCursorA.get()(instance, resource);
             if (self->cursor == nullptr) {
                 String location;
@@ -168,7 +171,7 @@ void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self,
         return;
     }
     const auto allocator = static_cast<std::uint8_t>(id);
-    self->cursor = g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kArrowCursor));
+    self->cursor = g_importLoadCursorA.get()(nullptr, ResourceName(kArrowCursor));
     if (self->cursor == nullptr) {
         String location;
         framework::MakeEmpty(&location, allocator);
@@ -189,7 +192,7 @@ void __fastcall CSiedlerMainWindow_SetGameCursor(CSiedlerMainWindowFields* self,
     if (self->cursor_cache.BaseFind(&self->cursor_cache.last) == nullptr) {
         // 0x45c521..0x45c693: load the cursor and cache it.
         void* const instance = g_app.get()->instance;
-        const char* const resource = MAKEINTRESOURCEA(id);
+        const char* const resource = ResourceName(id);
         const watcom::KeyValue<void*> pair{id, g_importLoadCursorA.get()(instance, resource)};
         self->cursor_cache.BaseInsert(&pair);
         if (*framework::ValueOf(&self->cursor_cache, id) == nullptr) {

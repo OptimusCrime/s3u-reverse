@@ -41,10 +41,14 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "log.h"
+#include "system/clock.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <clocale>
 #include <cstdint>
@@ -96,12 +100,12 @@ const std::uintptr_t kLocaleName = texts::kLocaleAnsiCodePage.address();
 // compiled from; leaving the block destroys the application's parts in the
 // order given above.
 #ifdef _WIN64
-int WINAPI S3_WinMain(HINSTANCE instance, HINSTANCE /*previous*/, LPSTR commandLine, int showCommand) {
-    constexpr WORD kLastYearPlusOne = 2038;
-    SYSTEMTIME now;
+int __stdcall S3_WinMain(void* instance, void* /*previous*/, char* commandLine, int showCommand) {
+    constexpr std::uint16_t kLastYearPlusOne = 2038;
+    CalendarTime now;
     g_importGetSystemTime.get()(&now);
-    if (now.wYear >= kLastYearPlusOne) {
-        g_importMessageBoxA.get()(nullptr, texts::kYear2038Refusal.c_str(), texts::kTheSettlers3.c_str(), MB_OK);
+    if (now.year >= kLastYearPlusOne) {
+        g_importMessageBoxA.get()(nullptr, texts::kYear2038Refusal.c_str(), texts::kTheSettlers3.c_str(), kBoxOk);
         s3re::host::HostExit(-1);
     }
     msvc6::HostCrt_Setlocale(LC_ALL, texts::kLocaleAnsiCodePage.c_str());
@@ -109,7 +113,7 @@ int WINAPI S3_WinMain(HINSTANCE instance, HINSTANCE /*previous*/, LPSTR commandL
     return static_cast<int>(application.Execute());
 }
 #else
-__declspec(naked) int WINAPI S3_WinMain(HINSTANCE /*instance*/, HINSTANCE /*previous*/, LPSTR /*commandLine*/,
+__declspec(naked) int __stdcall S3_WinMain(void* /*instance*/, void* /*previous*/, char* /*commandLine*/,
                                         int /*showCommand*/) {
     __asm {
         sub esp, 0x11c
@@ -117,7 +121,7 @@ __declspec(naked) int WINAPI S3_WinMain(HINSTANCE /*instance*/, HINSTANCE /*prev
         push eax                      // GetSystemTime(&now)
         mov eax, kGetSystemTimeImport
         call dword ptr [eax]
-        cmp word ptr [esp], 2038      // now.wYear
+        cmp word ptr [esp], 2038      // now.year
         jb started
         push 0                        // MB_OK
         push kRefusalCaption
@@ -167,13 +171,13 @@ __declspec(naked) int WINAPI S3_WinMain(HINSTANCE /*instance*/, HINSTANCE /*prev
 
 namespace {
 
-using WinMainFn = int(WINAPI*)(HINSTANCE, HINSTANCE, LPSTR, int);
+using WinMainFn = int(__stdcall*)(void*, void*, char*, int);
 
-int WINAPI Hooked_WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, int showCommand);
+int __stdcall Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand);
 
 S3RE_HOOK_ALWAYS(0x0045a120, WinMain, WinMainFn, Original_WinMain, Hooked_WinMain);
 
-int WINAPI Hooked_WinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, int showCommand) {
+int __stdcall Hooked_WinMain(void* instance, void* previous, char* commandLine, int showCommand) {
     S3RE_LOG("WinMain(instance=%p, previous=%p, commandLine=\"%s\", showCommand=%d)", instance, previous,
              commandLine != nullptr ? commandLine : "(null)", showCommand);
 
@@ -236,11 +240,11 @@ void Append(std::initializer_list<std::uint32_t> values) {
 std::uint8_t g_constructLeftover[kLeftoverBytes];
 
 void __stdcall FakeGetSystemTime(void* systemTime) {
-    auto* now = static_cast<SYSTEMTIME*>(systemTime);
+    auto* now = static_cast<CalendarTime*>(systemTime);
     std::memset(now, 0, sizeof(*now));
-    now->wYear = g_winMainScript->year;
-    now->wMonth = 12;
-    now->wDay = 9;
+    now->year = g_winMainScript->year;
+    now->month = 12;
+    now->day = 9;
     Append({1, g_winMainScript->year});
 }
 
@@ -323,9 +327,9 @@ struct WinMainCase {
 __declspec(noinline) bool InvokeWinMain(WinMainFn fn, const WinMainCase& c, std::uint32_t* eax) {
     PaintStack(c.pattern);
     __try {
-        *eax = static_cast<std::uint32_t>(fn(reinterpret_cast<HINSTANCE>(c.args[0]),
-                                             reinterpret_cast<HINSTANCE>(c.args[1]),
-                                             reinterpret_cast<LPSTR>(c.args[2]), static_cast<int>(c.args[3])));
+        *eax = static_cast<std::uint32_t>(fn(reinterpret_cast<void*>(c.args[0]),
+                                             reinterpret_cast<void*>(c.args[1]),
+                                             reinterpret_cast<char*>(c.args[2]), static_cast<int>(c.args[3])));
         return false;
     } __except (GetExceptionCode() == kExitException ? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH) {
         return true;
@@ -402,15 +406,15 @@ int CompareWinMain(test::Context& ctx, WinMainFn ours, int cases) {
 
 // Wrong: a C++ frame between the caller and ours (moves every stack
 // address) and another show command.
-int WINAPI WrongWinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, int showCommand) {
+int __stdcall WrongWinMain(void* instance, void* previous, char* commandLine, int showCommand) {
     return S3_WinMain(instance, previous, commandLine, showCommand ^ 1);
 }
 
 // Wrong: refuses from 2037 on.
-int WINAPI WrongYearWinMain(HINSTANCE instance, HINSTANCE previous, LPSTR commandLine, int showCommand) {
-    SYSTEMTIME now{};
+int __stdcall WrongYearWinMain(void* instance, void* previous, char* commandLine, int showCommand) {
+    CalendarTime now{};
     reinterpret_cast<GetSystemTimeImport>(*reinterpret_cast<void* const*>(kGetSystemTimeImport))(&now);
-    if (now.wYear == 2037) {
+    if (now.year == 2037) {
         S3RE_CALL(kExit, host::HostExit)(-1);
     }
     return S3_WinMain(instance, previous, commandLine, showCommand);

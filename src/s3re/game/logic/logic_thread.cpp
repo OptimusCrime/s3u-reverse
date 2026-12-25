@@ -21,6 +21,7 @@
 #include "game/logic/logic_thread_layout.h"
 #include "hooks.h"
 #include "log.h"
+#include "system/environment.h"
 #include "tooling/shutdown.h"
 #include "tooling/give_up.h"
 #include "tooling/input_script.h"
@@ -31,9 +32,6 @@
 #include "tooling/replay/command_log.h"
 #include "tooling/trace/determinism.h"
 #include "tooling/windowed.h"
-
-#include <intrin.h>
-#include <windows.h>
 
 #include <atomic>
 #include <cstdint>
@@ -60,7 +58,7 @@ std::atomic<bool> g_loggedFirstStep{false};
 unsigned long ExitAfterTicks() {
     static const unsigned long value = [] {
         char text[32] = {};
-        const DWORD length = GetEnvironmentVariableA("S3RE_EXIT_AFTER_TICKS", text, sizeof(text));
+        const std::uint32_t length = LauncherOption("S3RE_EXIT_AFTER_TICKS", text, sizeof(text));
         return (length > 0 && length < sizeof(text)) ? std::strtoul(text, nullptr, 10) : 0UL;
     }();
     return value;
@@ -73,8 +71,8 @@ bool g_exitRequested = false;  // only touched by the logic thread
 // menu script (S3RE_MENU_SCRIPT; e.g. a savegame loaded through the
 // load-game dialog).
 std::uint32_t ExitTickBase(std::uint32_t tick) {
-    static const std::uint32_t base = GetEnvironmentVariableA("S3RE_LOAD_SAVE", nullptr, 0) > 0 ||
-                                              GetEnvironmentVariableA("S3RE_MENU_SCRIPT", nullptr, 0) > 0
+    static const std::uint32_t base = HasLauncherOption("S3RE_LOAD_SAVE") ||
+                                              HasLauncherOption("S3RE_MENU_SCRIPT")
                                           ? tick
                                           : 0;
     return base;

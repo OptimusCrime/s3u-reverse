@@ -47,6 +47,7 @@
 #include "msvc6/crt_eh_vector.h"
 #include "msvc6/game_heap.h"
 #include "game/framework/thread_test_parts.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "msvc6/throw.h"
@@ -54,7 +55,7 @@
 #include "msvc6/virtual_class.h"
 
 #if S3RE_WITH_TESTS
-#include <windows.h>
+#include <excpt.h>
 #endif
 
 #include <cstddef>

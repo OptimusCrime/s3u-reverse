@@ -58,6 +58,7 @@
 #include "msvc6/exception_record.h"
 #include "msvc6/string.h"
 #include "msvc6/try_finally.h"
+#include "system/exceptions.h"
 
 #include <cstdint>
 
@@ -223,10 +224,11 @@ int NoteCmyException(msvc6::Thrown record, CaughtNote* note) {
         note->object = record->credits;
     }
 #else
-    if (record->ExceptionCode == kCppException && record->NumberParameters >= 3 &&
-        msvc6::ExceptionPointer<const msvc6::ThrowInfo>(record->ExceptionInformation[2]) == throw_info::kCmyException) {
+    const auto* raised = reinterpret_cast<const ExceptionRecord*>(record);
+    if (raised->code == kCppException && raised->details_used >= 3 &&
+        msvc6::ExceptionPointer<const msvc6::ThrowInfo>(raised->details[2]) == throw_info::kCmyException) {
         note->cmy = true;
-        note->object = msvc6::ExceptionPointer<void>(record->ExceptionInformation[1]);
+        note->object = msvc6::ExceptionPointer<void>(raised->details[1]);
     }
 #endif
     return msvc6::kNotCaught;

@@ -2,10 +2,9 @@
 
 #include "game/globals.h"
 #include "game/graphics/draw_data_layout.h"
+#include "system/compiler.h"
 
 #include <cstdint>
-
-#include <intrin.h>
 
 namespace s3re::game {
 

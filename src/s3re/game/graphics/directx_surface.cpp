@@ -48,6 +48,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/game_heap.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"

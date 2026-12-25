@@ -43,14 +43,13 @@
 #include "game/fileformats/map_file.h"
 #include "game/framework/exceptions.h"
 #include "game/framework/thread_layout.h"
+#include "system/files.h"
 
 #include "game/tables.h"
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "game/framework/framework_layout.h"
-
-#include <windows.h>
 
 #include <cstring>
 
@@ -166,7 +165,7 @@ bool GuardedOpen(FilterState* state, const char* name, std::uint32_t access, std
                  std::uint32_t creation) {
     S3RE_TRY_CATCH {
         S3RE_CALL(kFileOpen, Win32_CFile_Open)(state->stream->file.get(), nullptr, name, access, share, nullptr, creation,
-                                               FILE_ATTRIBUTE_NORMAL, nullptr);
+                                               kFileNormal, nullptr);
         return true;
     } S3RE_CATCH(StreamFilter(S3RE_THROWN, state)) {
         return false;
@@ -254,13 +253,13 @@ std::uint32_t __fastcall CMapFileStream_Open(CMapFileStream* self, void* /*edx*/
         std::uint32_t creation = 0;
         std::uint32_t share = 0;
         if ((mode & kOpenRead) != 0) {
-            access = GENERIC_READ;
-            creation = OPEN_EXISTING;
-            share = FILE_SHARE_READ;
+            access = kFileReadAccess;
+            creation = kFileOpenExisting;
+            share = kFileShareRead;
         }
         if ((mode & kOpenWrite) != 0) {
-            access |= GENERIC_WRITE;
-            creation = CREATE_ALWAYS;
+            access |= kFileWriteAccess;
+            creation = kFileCreateAlways;
             share = 0;
         }
         const char* name = path->ptr != nullptr ? path->ptr : static_cast<const char*>(g_stringNullBuffer);

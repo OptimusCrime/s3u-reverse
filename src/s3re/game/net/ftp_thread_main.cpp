@@ -78,6 +78,8 @@
 #include "hooks.h"
 #include "msvc6/catch_match.h"
 #include "msvc6/string.h"
+#include "system/handles.h"
+#include "system/registry.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
@@ -87,9 +89,10 @@
 #include "msvc6/format.h"
 #include "msvc6/try_finally.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
-
 #include <intrin.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -157,7 +160,7 @@ constexpr std::uintptr_t kExceptionMessage = 0x00613910;  // GetMemberString1c (
 constexpr std::uintptr_t kThrowWin32Error = 0x00610de0;  // Win32::ThrowWin32Error (fastcall)
 constexpr std::uintptr_t kCStr = 0x00411fc0;           // std::string::c_str
 
-constexpr std::uint32_t kKeyAllAccess = KEY_ALL_ACCESS;
+constexpr std::uint32_t kKeyAllAccess = kRegistryAllAccess;
 constexpr std::uint32_t kThreadPriorityAboveNormal = 1;
 constexpr std::uint32_t kFtpPort = 21;
 constexpr std::uint32_t kOpenPreconfig = 1;            // the access type passed to Open
@@ -437,7 +440,7 @@ std::int32_t ReadPatchId(Frame& f) {
 
 // 0x465dcf..0x465f09: a downloaded patch recorded in the registry.
 void RegisterPatch(Frame& f, std::uint32_t index) {
-    f.patches->Create(HKEY_LOCAL_MACHINE, CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr,
+    f.patches->Create(LocalMachineKey(), CStr(&g_ftpPatchesKeyPath.get()), nullptr, 0, kKeyAllAccess, nullptr,
                       nullptr);
     std::int32_t id = ReadPatchId(f);
     const std::int32_t count =
@@ -719,8 +722,8 @@ std::uint32_t TextHash(const char* text) {
 
 // A fake key handle from a hash, and a handle's bits for the log (the fakes
 // never pass these handles to Windows).
-HKEY MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<HKEY>(static_cast<std::uintptr_t>(bits)); }
-std::uint32_t KeyBits(HKEY key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
+RegistryKeyHandle MakeFakeKey(std::uint32_t bits) { return reinterpret_cast<RegistryKeyHandle>(static_cast<std::uintptr_t>(bits)); }
+std::uint32_t KeyBits(RegistryKeyHandle key) { return static_cast<std::uint32_t>(reinterpret_cast<std::uintptr_t>(key)); }
 std::uint32_t N(std::uint32_t value) { return scene::Norm(value); }
 std::uint32_t N(const void* p) { return scene::Norm(Word(p)); }
 

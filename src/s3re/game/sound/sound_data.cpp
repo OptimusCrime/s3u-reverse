@@ -104,6 +104,8 @@
 #include "game/framework/virtuals.h"
 #include "game/sound/sound_layout.h"
 #include "game/framework/thread_layout.h"
+#include "system/files.h"
+#include "system/memory.h"
 
 #include "game/debug_log.h"
 #include "game/framework/directx_sound.h"
@@ -130,8 +132,6 @@
 #include "watcom/error_hook.h"
 #include "msvc6/throw.h"
 #include "watcom/vector_lifetime.h"
-
-#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -219,7 +219,7 @@ constexpr std::uint32_t kLineDetach = 377;
 
 constexpr std::uint32_t kDetachAlways = 2;
 constexpr std::uint32_t kDetachIfRemovable = 3;
-constexpr std::uint32_t kFileFlags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+constexpr std::uint32_t kFileFlags = kFileNormal | kFileSequentialRead;
 
 // DirectSound values.
 constexpr std::int32_t kDSErrAllocated = static_cast<std::int32_t>(0x8878000a);
@@ -711,9 +711,9 @@ String* __fastcall CSoundData_FindDirectoryContainingFile(void* /*self*/, void* 
             ThrowWin32Error(texts::kBResult, kLineRestoreDirectory);
         }
         if (g_importSetCurrentDirectoryA.get()(CStr(folders->At(index))) != 0) {
-            WIN32_FIND_DATAA data;
+            FoundFile data;
             void* const search = g_importFindFirstFileA.get()(CStr(file), &data);
-            if (search != INVALID_HANDLE_VALUE) {
+            if (search != NoFile()) {
                 char current[kPathBuffer];
                 if (g_importGetCurrentDirectoryA.get()(kPathBuffer, current) == 0) {
                     ThrowWin32Error(texts::kDwResultNotZero, kLineFoundDirectory);
@@ -813,13 +813,13 @@ void __fastcall CSoundData_Open(sound::CSoundData* self, void* /*edx*/, WindowHa
         SndFileName(&file, &names[index]);
         String path;
         msvc6::String_ConcatString(&path, &sound->folder, &file);
-        S3RE_CALL(kCFileOpen, Win32_CFile_Open)(fileObject, nullptr, CStr(&path), static_cast<std::uint32_t>(GENERIC_READ), static_cast<std::uint32_t>(FILE_SHARE_READ), nullptr, static_cast<std::uint32_t>(OPEN_EXISTING), kFileFlags, nullptr);
+        S3RE_CALL(kCFileOpen, Win32_CFile_Open)(fileObject, nullptr, CStr(&path), static_cast<std::uint32_t>(kFileReadAccess), static_cast<std::uint32_t>(kFileShareRead), nullptr, static_cast<std::uint32_t>(kFileOpenExisting), kFileFlags, nullptr);
         msvc6::String_Destroy(&path, nullptr);
         sound->fileSizes[index] =
             S3RE_CALL(kCFileGetSize, Win32_CFile_GetSize)(fileObject, nullptr, nullptr);
         framework::CFileMapping* const mapping = sound->mappings[index];
-        mapping->Create(fileObject, nullptr, detach ? PAGE_WRITECOPY : PAGE_READONLY, 0, 0, nullptr);
-        std::uint8_t* const view = mapping->MapView(detach ? FILE_MAP_COPY : FILE_MAP_READ, 0, 0, 0);
+        mapping->Create(fileObject, nullptr, detach ? kPagePrivateCopy : kPageReadOnly, 0, 0, nullptr);
+        std::uint8_t* const view = mapping->MapView(detach ? kViewPrivateCopy : kViewRead, 0, 0, 0);
         sound->views[index] = view;
         const auto* const header = AtFileOffset<SndFileHeader>(view, 0);
         if (header->unk14 != kNoValue && sound->unk148 == kNoValue) {

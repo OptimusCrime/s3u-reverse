@@ -14,7 +14,7 @@ s3re::game::framework::CDIMouse* __fastcall DirectX_CDIMouse_Construct(s3re::gam
 void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, DIDEVICEOBJECTDATA* data, DWORD count, DWORD flags);
+std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, s3re::game::framework::DirectInputEvent* data, std::uint32_t count, std::uint32_t flags);
 
 }  // namespace s3re::game
 
@@ -32,7 +32,7 @@ __forceinline std::uint32_t CDIMouse::HasBufferedData() {
 __forceinline std::uint32_t CDIMouse::Initialize() {
     return S3RE_CALL(0x005ba230, s3re::game::DirectX_CDIMouse_Initialize)(this, nullptr);
 }
-__forceinline std::uint32_t CDIMouse::ReadBufferedData(DIDEVICEOBJECTDATA* data, DWORD count, DWORD flags) {
+__forceinline std::uint32_t CDIMouse::ReadBufferedData(s3re::game::framework::DirectInputEvent* data, std::uint32_t count, std::uint32_t flags) {
     return S3RE_CALL(0x005ba290, s3re::game::DirectX_CDIMouse_ReadBufferedData)(this, nullptr, data, count, flags);
 }
 

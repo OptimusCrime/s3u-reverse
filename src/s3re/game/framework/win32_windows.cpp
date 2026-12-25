@@ -74,6 +74,7 @@
 #include "game/vtables.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/windowing.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -92,39 +93,6 @@ SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* 
 s3re::game::framework::CApplication* __cdecl DirectX_GetApplication();                             // framework/directx_gamebase.cpp
 
 namespace {
-
-// Win32 CREATESTRUCTA (as the framework fills it on the stack).
-struct CreateStruct {
-    void* param;            // +0x00 lpCreateParams
-    void* instance;         // +0x04 hInstance (not read by CreateEx)
-    void* menu;             // +0x08
-    void* parent;           // +0x0c
-    std::int32_t cy;        // +0x10
-    std::int32_t cx;        // +0x14
-    std::int32_t y;         // +0x18
-    std::int32_t x;         // +0x1c
-    std::uint32_t style;    // +0x20
-    const char* name;       // +0x24
-    const char* className;  // +0x28 (not read by CreateEx)
-    std::uint32_t exStyle;  // +0x2c
-};
-// Win32 WNDCLASSA (Windows' own alignment, passed to RegisterClassA).
-struct WindowClass {
-    std::uint32_t style;      // +0x00
-    std::uintptr_t procedure;  // +0x04
-    std::int32_t classExtra;  // +0x08
-    std::int32_t windowExtra;  // +0x0c
-    void* instance;           // +0x10
-    void* icon;               // +0x14
-    void* cursor;             // +0x18
-    std::uintptr_t background;  // +0x1c
-    const char* menuName;     // +0x20
-    const char* className;    // +0x24
-};
-static_assert(sizeof(WindowClass) == sizeof(WNDCLASSA));
-static_assert(sizeof(CreateStruct) == sizeof(CREATESTRUCTA) && offsetof(CreateStruct, exStyle) == offsetof(CREATESTRUCTA, dwExStyle));
-static_assert(sizeof(void*) != 4 || sizeof(CreateStruct) == 0x30);
-static_assert(sizeof(void*) != 4 || sizeof(WindowClass) == 0x28);
 
 constexpr std::uintptr_t kCreateEx = 0x0060ff00;
 S3RE_CODE_CONSTANT std::uintptr_t kStaticWindowProc = S3RE_CODE(0x00610040, Win32_CWindow_StaticWindowProc);
@@ -172,7 +140,7 @@ const char* TitleText(const msvc6::String* title) {
     return msvc6::detail::CStr(title);
 }
 
-void CallCreateEx(framework::CWindow* self, const CreateStruct* cs) {
+void CallCreateEx(framework::CWindow* self, const WindowCreation* cs) {
     S3RE_CALL(kCreateEx, Win32_CWindow_CreateEx)(self, nullptr, cs);
 }
 
@@ -182,7 +150,7 @@ using WindowDestroyFn = std::uint32_t(__fastcall*)(framework::CGameMainWindow* s
 
 void __fastcall Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* edx, const msvc6::String* title);
 SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* edx, const void* cs);
-WNDCLASSA* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* self, void* edx, WNDCLASSA* out);
+WindowClass* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* self, void* edx, WindowClass* out);
 std::uintptr_t __fastcall Win32_CWindow_WindowProc(s3re::game::framework::CWindow* self, void* edx, SystemWindow* hwnd, std::uint32_t message,
                                                   std::uintptr_t wParam, std::uintptr_t lParam);
 std::uintptr_t __stdcall Win32_CWindow_StaticWindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam,
@@ -238,41 +206,41 @@ S3RE_HOOK(0x005b5d30, DirectX_CGameMainWindow_Destructor, decltype(&DirectX_CGam
 // Purpose: creates an ordinary overlapped window with the given title
 // (default position and size).
 void __fastcall Win32_CWindow_Create(s3re::game::framework::CWindow* self, void* /*edx*/, const msvc6::String* title) {
-    CreateStruct cs{};
-    cs.cy = cs.cx = cs.y = cs.x = kUseDefault;
+    WindowCreation cs{};
+    cs.height = cs.width = cs.y = cs.x = kUseDefault;
     cs.style = kOverlappedWindow;
-    cs.name = TitleText(title);
+    cs.title = TitleText(title);
     CallCreateEx(self, &cs);
 }
 
 // Purpose: registers the window's class (with the framework's window
 // procedure) and creates the window for this object.
 SystemWindow* __fastcall Win32_CWindow_CreateEx(s3re::game::framework::CWindow* self, void* /*edx*/, const void* createStruct) {
-    const auto* cs = static_cast<const CreateStruct*>(createStruct);
-    WNDCLASSA result;  // (returned by value in the original)
+    const auto* cs = static_cast<const WindowCreation*>(createStruct);
+    WindowClass result;  // (returned by value in the original)
     WindowClass windowClass;
     std::memcpy(&windowClass, self->GetWindowClass(&result), sizeof(windowClass));
-    g_windowObjectOffset = windowClass.windowExtra;
+    g_windowObjectOffset = windowClass.window_extra_bytes;
     windowClass.procedure = kStaticWindowProc;
-    windowClass.windowExtra += kObjectPointerBytes;
+    windowClass.window_extra_bytes += kObjectPointerBytes;
     g_importRegisterClassA.get()(&windowClass);
     g_windowBeingCreated = self;
     const framework::CApplication* app = g_app.get();
-    return static_cast<SystemWindow*>(g_importCreateWindowExA.get()(cs->exStyle, windowClass.className, cs->name, cs->style,
-                                                                    cs->x, cs->y, cs->cx, cs->cy, cs->parent, cs->menu,
-                                                                    app->instance, cs->param));
+    return static_cast<SystemWindow*>(g_importCreateWindowExA.get()(cs->extended_style, windowClass.name, cs->title, cs->style,
+                                                                    cs->x, cs->y, cs->width, cs->height, cs->parent, cs->menu,
+                                                                    app->instance, cs->parameter));
 }
 
 // Purpose: the window class of a plain framework window ("CWindow": the
 // standard icon and arrow cursor, the window colour as background).
-WNDCLASSA* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, WNDCLASSA* out) {
+WindowClass* __fastcall Win32_CWindow_GetWindowClass(s3re::game::framework::CWindow* /*self*/, void* /*edx*/, WindowClass* out) {
     WindowClass windowClass{};
     windowClass.procedure = kStaticWindowProc;
-    windowClass.instance = g_app.get()->instance;
+    windowClass.program = g_app.get()->instance;
     windowClass.icon = g_importLoadIconA.get()(nullptr, kStandardResource);
-    windowClass.cursor = g_importLoadCursorA.get()(nullptr, MAKEINTRESOURCEA(kStandardResource));
-    windowClass.background = kWindowBackground;
-    windowClass.className = texts::kCWindowClassName.c_str();
+    windowClass.cursor = g_importLoadCursorA.get()(nullptr, ResourceName(kStandardResource));
+    windowClass.background = reinterpret_cast<void*>(kWindowBackground);
+    windowClass.name = texts::kCWindowClassName.c_str();
     std::memcpy(out, &windowClass, sizeof(windowClass));
     return out;
 }
@@ -340,12 +308,12 @@ std::uintptr_t __fastcall DirectX_CDirectXMainWindow_WindowProc(s3re::game::fram
 
 // Purpose: creates the game's window: a topmost popup covering the screen.
 void __fastcall DirectX_CGameMainWindow_Create(s3re::game::framework::CGameMainWindow* self, void* /*edx*/, const msvc6::String* title) {
-    CreateStruct cs{};
-    cs.exStyle = kExTopmost;
-    cs.name = TitleText(title);
+    WindowCreation cs{};
+    cs.extended_style = kExTopmost;
+    cs.title = TitleText(title);
     cs.style = kFullScreenPopup;
-    cs.cx = g_importGetSystemMetrics.get()(kScreenWidth);
-    cs.cy = g_importGetSystemMetrics.get()(kScreenHeight);
+    cs.width = g_importGetSystemMetrics.get()(kScreenWidth);
+    cs.height = g_importGetSystemMetrics.get()(kScreenHeight);
     CallCreateEx(self, &cs);
 }
 
@@ -502,10 +470,10 @@ std::uint32_t __stdcall FakeDefWindowProc(void* w, std::uint32_t m, std::uint32_
 }
 std::uint16_t __stdcall FakeRegisterClass(const WindowClass* wc) {
     const auto* c = wc;
-    Log(kLogImport + 2, {c->style, static_cast<std::uint32_t>(c->procedure), static_cast<std::uint32_t>(c->classExtra),
-                         static_cast<std::uint32_t>(c->windowExtra), Pointer(c->instance), Pointer(c->icon),
-                         Pointer(c->cursor), static_cast<std::uint32_t>(c->background), Pointer(c->menuName),
-                         TextHash(c->className)});
+    Log(kLogImport + 2, {c->style, static_cast<std::uint32_t>(c->procedure), static_cast<std::uint32_t>(c->class_extra_bytes),
+                         static_cast<std::uint32_t>(c->window_extra_bytes), Pointer(c->program), Pointer(c->icon),
+                         Pointer(c->cursor), Pointer(c->background), Pointer(c->menu_name),
+                         TextHash(c->name)});
     return static_cast<std::uint16_t>(Answer());
 }
 void* __stdcall FakeCreateWindowEx(std::uint32_t exStyle, const char* className, const char* title,
@@ -692,10 +660,10 @@ Outcome RunCase(const Functions& f, const CaseInput& in) {
         title.len = static_cast<std::uint32_t>(std::strlen(titleText));
         title.res = title.len;
     }
-    CreateStruct cs{};
+    WindowCreation cs{};
     std::memcpy(&cs, in.objectBytes, sizeof(in.objectBytes));  // random fields
     cs.style = in.args[1];
-    cs.name = in.titleNone ? nullptr : titleText;
+    cs.title = in.titleNone ? nullptr : titleText;
     std::memset(out.out, 0xcc, sizeof(out.out));
     SystemWindow* const window = reinterpret_cast<SystemWindow*>(static_cast<std::uintptr_t>(in.args[0]));
     {
@@ -755,8 +723,8 @@ bool CompareOnce(test::Context& ctx, const Functions& ours, int index) {
         in.title[k] = static_cast<char>(1 + rng.Below(255));
     }
     rng.Fill(&in.slotClass, sizeof(in.slotClass));
-    in.slotClass.className = rng.Chance(1, 4) ? nullptr : texts::kCWindowClassName.c_str();
-    in.slotClass.menuName = nullptr;
+    in.slotClass.name = rng.Chance(1, 4) ? nullptr : texts::kCWindowClassName.c_str();
+    in.slotClass.menu_name = nullptr;
     in.objectOffset = rng.Chance(1, 2) ? static_cast<std::int32_t>(rng.Below(64)) : static_cast<std::int32_t>(rng.Next32());
     in.attached = rng.Chance(1, 2);
     rng.Fill(in.objectBytes, sizeof(in.objectBytes));

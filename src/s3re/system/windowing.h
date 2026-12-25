@@ -49,7 +49,7 @@ struct WindowCreation {
     std::int32_t width;
     std::int32_t y;
     std::int32_t x;
-    std::int32_t style;
+    std::uint32_t style;
     const char* title;
     const char* class_name;
     std::uint32_t extended_style;

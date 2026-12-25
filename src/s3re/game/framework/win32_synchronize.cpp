@@ -58,8 +58,8 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/thread_layout.h"
-
-#include <windows.h>
+#include "system/handles.h"
+#include "system/windowing.h"
 
 #include <cstddef>
 #include <cstdint>
@@ -156,11 +156,11 @@ std::uint32_t __fastcall Win32_CEvent_Set(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CEvent_Reset(framework::CEvent* self, void* edx);
 void __fastcall Win32_CEvent_Pulse(framework::CEvent* self, void* edx);
 std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* self, void* edx, std::uint32_t count);
-void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
+void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* edx, SecurityAttributes* security, std::uint32_t manualReset,
                                              std::uint32_t initialState, const char* name);
-void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security, std::uint32_t initial,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* edx, SecurityAttributes* security, std::uint32_t initial,
                                                  std::uint32_t maximum, const char* name);
-void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, _SECURITY_ATTRIBUTES* security,
+void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* edx, SecurityAttributes* security,
                                              std::uint32_t initialOwner, const char* name);
 std::uint32_t __fastcall Win32_CWin32Waitable_Wait(framework::CWin32Waitable* self, void* edx, std::uint32_t timeout,
                                                    std::uint32_t throwOnTimeout);
@@ -210,7 +210,7 @@ std::uint32_t __fastcall Win32_CSemaphore_Release(framework::CWin32Waitable* sel
 S3RE_HOOK(0x0060c530, Win32_CEvent_Create,decltype(&Win32_CEvent_Create), Original_Win32_CEvent_Create, Win32_CEvent_Create);
 
 // Purpose: creates the Windows event of a CEvent.
-void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+void __fastcall Win32_CEvent_Create(framework::CEvent* self, void* /*edx*/, SecurityAttributes* security,
                                              std::uint32_t manualReset, std::uint32_t initialState,
                                              const char* name) {
     void* const handle = g_importCreateEventA.get()(security, manualReset, initialState,
@@ -223,7 +223,7 @@ S3RE_HOOK(0x0060c7a0, Win32_CSemaphore_Create, Member4Fn, Original_Win32_CSemaph
           Win32_CSemaphore_Create);
 
 // Purpose: creates the Windows semaphore of a CSemaphore.
-void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
                                                  std::uint32_t initial, std::uint32_t maximum, const char* name) {
     void* const handle = g_importCreateSemaphoreA.get()(security,
                                                          static_cast<std::int32_t>(initial),
@@ -235,7 +235,7 @@ void* __fastcall Win32_CSemaphore_Create(framework::CWin32Waitable* self, void* 
 S3RE_HOOK(0x0060ca30, Win32_CMutex_Create,decltype(&Win32_CMutex_Create), Original_Win32_CMutex_Create, Win32_CMutex_Create);
 
 // Purpose: creates the Windows mutex of a CMutex.
-void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, _SECURITY_ATTRIBUTES* security,
+void __fastcall Win32_CMutex_Create(framework::CWin32Waitable* self, void* /*edx*/, SecurityAttributes* security,
                                              std::uint32_t initialOwner, const char* name) {
     void* const handle = g_importCreateMutexA.get()(security, initialOwner,
                                                      name);
@@ -389,14 +389,13 @@ void __fastcall Win32_CWindowBase_Show(s3re::game::framework::CWindowBase* self,
 // Purpose: whether the calling thread has a Windows message waiting (the
 // message stays in the queue).
 std::uint32_t __fastcall Win32_CMessageQueue_HasPendingMessage(const framework::CMessageQueue* /*self*/, void* /*edx*/) {
-    MSG message;
-    const auto result = static_cast<std::uint32_t>(g_importPeekMessageA.get()(&message, nullptr, 0, 0, PM_NOREMOVE));
+    QueuedMessage message;
+    const auto result = static_cast<std::uint32_t>(g_importPeekMessageA.get()(&message, nullptr, 0, 0, kLeaveInQueue));
     return (result & 0xFFFFFF00u) | (result != 0 ? 1u : 0u);
 }
 
 // Purpose: constructor of the framework's critical section wrapper.
 void* __fastcall Win32_CCriticalSection_Construct(s3re::game::framework::CCriticalSection* self, void* /*edx*/) {
-    static_assert(sizeof(*self) == sizeof(CRITICAL_SECTION));
     g_importInitializeCriticalSection.get()(self);
     return self;
 }

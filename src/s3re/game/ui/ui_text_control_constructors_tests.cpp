@@ -17,6 +17,7 @@
 #include "game/ui/ui_dialog_gdi.h"
 #include "game/vtables.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
 #include "test/difftest.h"
 #include "test/fake_gdi.h"
 #include "test/fake_win32.h"

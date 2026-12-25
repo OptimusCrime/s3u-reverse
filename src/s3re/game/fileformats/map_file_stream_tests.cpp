@@ -5,6 +5,7 @@
 
 #include "game/fileformats/map_file.h"
 #include "msvc6/virtual_class.h"
+#include "system/files.h"
 
 #include "msvc6/string.h"
 #include "test/difftest.h"
@@ -124,8 +125,8 @@ std::string TempFolder() {
 }
 
 void WriteWholeFile(const std::string& path, const std::vector<std::uint8_t>& bytes) {
-    HANDLE handle = CreateFileA(path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) {
+    HANDLE handle = CreateFileA(path.c_str(), kFileWriteAccess, 0, nullptr, kFileCreateAlways, kFileNormal, nullptr);
+    if (handle == NoFile()) {
         return;
     }
     DWORD written = 0;
@@ -137,9 +138,9 @@ void WriteWholeFile(const std::string& path, const std::vector<std::uint8_t>& by
 
 std::vector<std::uint8_t> ReadWholeFile(const std::string& path) {
     std::vector<std::uint8_t> bytes;
-    HANDLE handle = CreateFileA(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE, nullptr,
-                                OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
-    if (handle == INVALID_HANDLE_VALUE) {
+    HANDLE handle = CreateFileA(path.c_str(), kFileReadAccess, kFileShareRead | FILE_SHARE_WRITE, nullptr,
+                                kFileOpenExisting, kFileNormal, nullptr);
+    if (handle == NoFile()) {
         return bytes;
     }
     bytes.resize(GetFileSize(handle, nullptr));
@@ -158,7 +159,7 @@ bool FileExists(const std::string& path) {
 
 std::uint32_t Position(const CMapFileStream& stream) {
     return SetFilePointer(stream.file->handle, 0, nullptr,
-                          FILE_CURRENT);
+                          kSeekFromHere);
 }
 
 void CompareStreams(test::Context& ctx, const CMapFileStream& a, const CMapFileStream& b) {
@@ -196,8 +197,8 @@ void CompareStreamRound(test::Context& ctx, const StreamFunctions& ours, const F
     WriteWholeFile(files.lockedB, content);
     DeleteFileA(files.missingA.c_str());
     DeleteFileA(files.missingB.c_str());
-    HANDLE lockA = CreateFileA(files.lockedA.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
-    HANDLE lockB = CreateFileA(files.lockedB.c_str(), GENERIC_READ, 0, nullptr, OPEN_EXISTING, 0, nullptr);
+    HANDLE lockA = CreateFileA(files.lockedA.c_str(), kFileReadAccess, 0, nullptr, kFileOpenExisting, 0, nullptr);
+    HANDLE lockB = CreateFileA(files.lockedB.c_str(), kFileReadAccess, 0, nullptr, kFileOpenExisting, 0, nullptr);
 
     const std::uint32_t rethrow = rng.Chance(1, 4) ? 1 : 0;
     CMapFileStream a;

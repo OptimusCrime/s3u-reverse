@@ -13,7 +13,7 @@ namespace s3re::game {
 void __fastcall CSiedlerMainWindow_ClipCursorToPoint(s3re::game::CSiedlerMainWindowFields* self, void* edx);
 void __fastcall CSiedlerMainWindow_Create(s3re::game::CSiedlerMainWindowFields* self, void* edx, const s3re::msvc6::String* title);
 void __fastcall CSiedlerMainWindow_FlushMouseDelta(s3re::game::CSiedlerMainWindowFields* self, void* edx);
-WNDCLASSA* __fastcall CSiedlerMainWindow_GetWindowClass(s3re::game::CSiedlerMainWindowFields* self, void* edx, WNDCLASSA* result);
+s3re::WindowClass* __fastcall CSiedlerMainWindow_GetWindowClass(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::WindowClass* result);
 std::uint32_t __fastcall CSiedlerMainWindow_OnActivateApp(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId);
 void __fastcall CSiedlerMainWindow_OnChar(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t ch, std::uint32_t arg4);
 std::uint32_t __fastcall CSiedlerMainWindow_OnClose(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* hwnd);
@@ -24,7 +24,7 @@ void __fastcall CSiedlerMainWindow_OnLButtonDown(s3re::game::CSiedlerMainWindowF
 void __fastcall CSiedlerMainWindow_OnLButtonUp(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
 void __fastcall CSiedlerMainWindow_OnMciNotify(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t flags, std::uint32_t arg4);
 std::uintptr_t __fastcall CSiedlerMainWindow_OnMessage(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);
-void __fastcall CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindowFields* self, void* edx, const DIDEVICEOBJECTDATA* data);
+void __fastcall CSiedlerMainWindow_OnMouseData(s3re::game::CSiedlerMainWindowFields* self, void* edx, const s3re::game::framework::DirectInputEvent* data);
 void __fastcall CSiedlerMainWindow_OnMouseMove(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
 void __fastcall CSiedlerMainWindow_OnNcLButtonDown(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t doubleClick, std::uint32_t x, std::uint32_t y, std::uint32_t arg6);
 void __fastcall CSiedlerMainWindow_OnNcLButtonUp(s3re::game::CSiedlerMainWindowFields* self, void* edx, s3re::SystemWindow* arg2, std::uint32_t x, std::uint32_t y, std::uint32_t arg5);
@@ -61,7 +61,7 @@ __forceinline void CSiedlerMainWindowFields::Create(const s3re::msvc6::String* t
 __forceinline void CSiedlerMainWindowFields::FlushMouseDelta() {
     return S3RE_CALL(0x0045ce90, CSiedlerMainWindow_FlushMouseDelta)(this, nullptr);
 }
-__forceinline WNDCLASSA* CSiedlerMainWindowFields::GetWindowClass(WNDCLASSA* result) {
+__forceinline WindowClass* CSiedlerMainWindowFields::GetWindowClass(s3re::WindowClass* result) {
     return S3RE_CALL(0x0045aeb0, CSiedlerMainWindow_GetWindowClass)(this, nullptr, result);
 }
 __forceinline std::uint32_t CSiedlerMainWindowFields::OnActivateApp(s3re::SystemWindow* hwnd, std::uint32_t activate, std::uint32_t threadId) {
@@ -94,7 +94,7 @@ __forceinline void CSiedlerMainWindowFields::OnMciNotify(s3re::SystemWindow* arg
 __forceinline std::uintptr_t CSiedlerMainWindowFields::OnMessage(s3re::SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam) {
     return S3RE_CALL(0x0045c860, CSiedlerMainWindow_OnMessage)(this, nullptr, hwnd, message, wParam, lParam);
 }
-__forceinline void CSiedlerMainWindowFields::OnMouseData(const DIDEVICEOBJECTDATA* data) {
+__forceinline void CSiedlerMainWindowFields::OnMouseData(const s3re::game::framework::DirectInputEvent* data) {
     return S3RE_CALL(0x0045ce10, CSiedlerMainWindow_OnMouseData)(this, nullptr, data);
 }
 __forceinline void CSiedlerMainWindowFields::OnMouseMove(s3re::SystemWindow* hwnd, std::uint32_t x, std::uint32_t y, std::uint32_t arg5) {

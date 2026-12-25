@@ -9,7 +9,6 @@
 #include <cstdint>
 
 // SECURITY_ATTRIBUTES (<windows.h>'s struct tag).
-struct _SECURITY_ATTRIBUTES;
 
 namespace s3re::msvc6 {
 struct String;

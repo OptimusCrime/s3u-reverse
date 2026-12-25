@@ -19,6 +19,7 @@
 #include "game/globals.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 
@@ -577,25 +578,25 @@ void CompareDevices(test::Context& ctx, const DeviceFunctions& candidate, int ca
 // Declared here, defined in directx_input.cpp.
 s3re::game::framework::CDirectInputDevice* __fastcall DirectX_CDirectInputDevice_Construct(s3re::game::framework::CDirectInputDevice* self, void* edx);
 void __fastcall DirectX_CDirectInputDevice_Destroy(s3re::game::framework::CDirectInputDevice* self, void* edx);
-std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* edx, const GUID* guid);
+std::uint32_t __fastcall DirectX_CDirectInputDevice_Create(s3re::game::framework::CDirectInputDevice* self, void* edx, const framework::Guid* guid);
 std::uint32_t __fastcall DirectX_CDirectInputDevice_Release(s3re::game::framework::CDirectInputDevice* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIAcquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DIUnacquire(s3re::game::framework::CDirectInputDevice* self, void* edx);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* edx, DWORD size,
-                                                                   DIDEVICEOBJECTDATA* data, DWORD* count, DWORD flags);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DIGetDeviceData(s3re::game::framework::CDirectInputDevice* self, void* edx, std::uint32_t size,
+                                                                   framework::DirectInputEvent* data, std::uint32_t* count, std::uint32_t flags);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetCooperativeLevel(s3re::game::framework::CDirectInputDevice* self, void* edx, WindowHandle window,
-                                                                         DWORD flags);
-std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* edx, const DIDATAFORMAT* format);
+                                                                         std::uint32_t flags);
+std::int32_t __fastcall DirectX_CDirectInputFormat_DISetDataFormat(s3re::game::framework::CDirectInputDevice* self, void* edx, const framework::DirectInputDataFormat* format);
 std::int32_t __fastcall DirectX_CDirectInputDevice_DISetEventNotification(s3re::game::framework::CDirectInputDevice* self, void* edx,
-                                                                          HANDLE event);
-std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* edx, REFGUID property,
-                                                                 const DIPROPHEADER* header);
+                                                                          void* event);
+std::int32_t __fastcall DirectX_CDirectInputDevice_DISetProperty(s3re::game::framework::CDirectInputDevice* self, void* edx, framework::PropertyId property,
+                                                                 const framework::DirectInputPropertyHeader* header);
 s3re::game::framework::CDIMouse* __fastcall DirectX_CDIMouse_Construct(s3re::game::framework::CDIMouse* self, void* edx);
 void __fastcall DirectX_CDIMouse_Destroy(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_Initialize(s3re::game::framework::CDIMouse* self, void* edx);
 std::uint32_t __fastcall DirectX_CDIMouse_HasBufferedData(s3re::game::framework::CDIMouse* self, void* edx);
-std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, DIDEVICEOBJECTDATA* data,
-                                                           DWORD count, DWORD flags);
+std::uint32_t __fastcall DirectX_CDIMouse_ReadBufferedData(s3re::game::framework::CDIMouse* self, void* edx, framework::DirectInputEvent* data,
+                                                           std::uint32_t count, std::uint32_t flags);
 
 using DIStatusFn = std::int32_t(__fastcall*)(void* self, void* edx);
 extern decltype(&DirectX_CDirectInputDevice_Construct) Original_DirectX_CDirectInputDevice_Construct;

@@ -37,6 +37,7 @@
 
 #include "game/call.h"
 #include "game/fileformats/map_file.h"
+#include "system/files.h"
 
 #include "game/debug_log.h"
 #include "game/texts.h"
@@ -44,8 +45,6 @@
 #include "msvc6/game_heap.h"
 #include "watcom/skip_list.h"
 #include "msvc6/leftover_register.h"
-
-#include <windows.h>
 
 #include <cstring>
 
@@ -126,19 +125,19 @@ constexpr std::int32_t kAddChunkLine = 465;  // 0x1d1
 // came up short.
 ChunkHeader* ReadChunkFromFile(CMapFileStream* stream, std::uint32_t key) {
     constexpr std::int32_t kFirstChunk = 8;  // after the checksum and the file type
-    StreamSeek(stream, kFirstChunk, FILE_BEGIN);
+    StreamSeek(stream, kFirstChunk, kSeekFromStart);
     void* buffer = nullptr;
     ChunkHeader header;
     std::int32_t headerBytes = 0;
     do {
         headerBytes = StreamRead(stream, &header.key, 4);
         headerBytes += StreamRead(stream, &header.size, 4);
-        StreamSeek(stream, -headerBytes, FILE_CURRENT);
+        StreamSeek(stream, -headerBytes, kSeekFromHere);
         if (headerBytes != sizeof(ChunkHeader)) {
             continue;  // the loop condition ends the scan
         }
         if (header.key != key) {
-            StreamSeek(stream, static_cast<std::int32_t>(header.size), FILE_CURRENT);
+            StreamSeek(stream, static_cast<std::int32_t>(header.size), kSeekFromHere);
             continue;
         }
         buffer = msvc6::GameOperatorNew(header.size);

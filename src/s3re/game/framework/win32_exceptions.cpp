@@ -54,6 +54,7 @@
 #include "hooks.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "game/call.h"

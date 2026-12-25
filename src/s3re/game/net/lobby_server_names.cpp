@@ -35,13 +35,12 @@
 #include "msvc6/allocator_byte.h"
 #include "hooks.h"
 #include "msvc6/string.h"
+#include "system/compiler.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "test/scene.h"
 #include "watcom/ptr_vector.h"
 #include "watcom/vector_base.h"
-
-#include <intrin.h>
 
 #include <cstddef>
 #include <cstdint>

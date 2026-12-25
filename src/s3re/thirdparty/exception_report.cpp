@@ -33,6 +33,7 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "msvc6/catch_match.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "msvc6/exception_record.h"
 #include "test/difftest.h"
@@ -64,7 +65,7 @@ void __fastcall Win32_PrintTime(char* output, void* edx, FILETIME time);
 void __fastcall Win32_ShowModuleInfo(void* file, const std::uint8_t* module);
 void __fastcall Win32_RecordModuleList(void* file);
 void __fastcall Win32_RecordSystemInformation(void* file);
-int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char* message);
+int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message);
 
 using HprintfFn = decltype(&Win32_hprintf);
 S3RE_HOOK(0x0061be90, Win32_hprintf, HprintfFn, Original_Win32_hprintf, Win32_hprintf);
@@ -384,7 +385,7 @@ void __fastcall Win32_RecordSystemInformation(void* file) {
 // Purpose: Writes the crash report errorlog.txt next to the game's
 // executable for the first exception that reaches the game's structured
 // exception handler; the exception goes on to the next handler.
-int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char* message) {
+int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data, const char* message) {
     if (g_crashReportWritten.get() != 0) {
         return msvc6::kNotCaught;
     }
@@ -413,8 +414,8 @@ int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data, const char
     g_importSetFilePointer.get()(file, 0, nullptr, FILE_END);
     Win32_hprintf(file, t::kCrashSeparator.c_str());
 
-    const EXCEPTION_RECORD* const exception = data->ExceptionRecord;
-    const CONTEXT* const context = data->ContextRecord;
+    const auto* const exception = reinterpret_cast<const EXCEPTION_RECORD*>(data->record);
+    const auto* const context = reinterpret_cast<const CONTEXT*>(data->state);
     char crashModulePath[kPathSize];
     const char* const crashModule = CrashModuleName(context, crashModulePath);
     Win32_hprintf(file, t::kCrashCaused.c_str(), fileName,
@@ -743,7 +744,7 @@ ReportOutcome RunReport(const ReportOps& ops, int op, std::uint64_t seed, std::u
         if (exception->dumped) {
             std::memcpy(reinterpret_cast<void*>(exception->context.Esp), exception->stack, sizeof(exception->stack));
         }
-        out.eax = static_cast<std::uint32_t>(ops.exceptionInfo(&exception->pointers, a % 2 ? "CLogicThread" : ""));
+        out.eax = static_cast<std::uint32_t>(ops.exceptionInfo(reinterpret_cast<const ExceptionPointers*>(&exception->pointers), a % 2 ? "CLogicThread" : ""));
         out.written = g_crashReportWritten.get();
         break;
     }

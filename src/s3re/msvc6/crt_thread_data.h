@@ -11,7 +11,7 @@
 #include <cstddef>
 #include <cstdint>
 
-struct _EXCEPTION_POINTERS;
+namespace s3re { struct ExceptionPointers; }  // system/exceptions.h
 namespace s3re::msvc6 { struct Msvc6Tm; }
 
 namespace s3re::msvc6 {
@@ -20,7 +20,7 @@ namespace s3re::msvc6 {
 // A thread's function, as _beginthreadex takes it.
 using ThreadFunction = std::uint32_t(__stdcall*)(void* argument);
 
-using SeTranslatorFn = void(__cdecl*)(std::uint32_t code, _EXCEPTION_POINTERS* pointers);
+using SeTranslatorFn = void(__cdecl*)(std::uint32_t code, ExceptionPointers* pointers);
 
 struct ThreadData {
     std::uint32_t threadId;          // +0x00 _tid

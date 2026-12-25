@@ -11,6 +11,7 @@
 #include "log.h"
 #include "msvc6/game_heap.h"
 #include "msvc6/string.h"
+#include "system/files.h"
 #include "test/difftest.h"
 
 #include <windows.h>
@@ -315,7 +316,7 @@ void __fastcall WrongWriteChunkData(CMapFile* self, void* /*edx*/, std::uint32_t
     std::vector<std::uint8_t> encoded(data, data + size);
     fileformats::EncodeChunkData(encoded.data(), 0, size, static_cast<std::uint8_t>(subIndex + 1), 0x18a);
     const ChunkHeader header{fileformats::ChunkKey(type, subIndex), size + 8};
-    self->stream.Seek(0, FILE_END);
+    self->stream.Seek(0, kSeekFromEnd);
     self->stream.Write(&header, 8);
     self->stream.Write(encoded.data(), size);
 }

@@ -19,10 +19,10 @@
 #include "msvc6/string.h"
 #include "msvc6/virtual_base.h"
 #include "msvc6/virtual_class.h"
+#include "system/handles.h"
+#include "system/windowing.h"
 #include "watcom/value_vector.h"
 #include "watcom/vector_base.h"
-
-#include <windows.h>
 
 #include <cstddef>
 #include <cstdint>
@@ -93,7 +93,7 @@ struct CWindow : CWindowBase {
     CWindow();                            // 0x60fe50
     ~CWindow() noexcept(false) override;  // 0x60fe90; slot 0: 0x60fe70
     virtual void Create(const msvc6::String* title);             // slot 1: 0x60fea0 (EAX, the window, is not used)
-    virtual WNDCLASSA* GetWindowClass(WNDCLASSA* result);        // slot 2: 0x60ffa0
+    virtual WindowClass* GetWindowClass(WindowClass* result);        // slot 2: 0x60ffa0
     virtual std::uintptr_t WindowProc(SystemWindow* hwnd, std::uint32_t message, std::uintptr_t wParam, std::uintptr_t lParam);  // slot 3: 0x610020
 
     // <generated methods: python tools/class_methods.py gen>
@@ -156,14 +156,14 @@ struct CRegistryKey {
     S3RE_GAME_HEAP_OPERATORS
 
     // (the vptr)          // +0x00
-    HKEY key;              // +0x04 the HKEY (null: none open)
+    RegistryKeyHandle key;              // +0x04 the HKEY (null: none open)
 
     // <generated methods: python tools/class_methods.py gen>
     s3re::game::framework::CRegistryKey* Assign(const s3re::game::framework::CRegistryKey* other);
     std::uint32_t Close();
     s3re::game::framework::CRegistryKey* Construct();
     s3re::game::framework::CRegistryKey* Copy(const s3re::game::framework::CRegistryKey* other);
-    std::uint32_t* Create(HKEY parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
+    std::uint32_t* Create(s3re::RegistryKeyHandle parent, const char* subKey, const char* keyClass, std::uint32_t options, std::uint32_t sam, const void* security, std::uint32_t* disposition);
     std::uint32_t DeleteSubKey(const char* subKey);
     void Destroy();
     std::uint32_t EnumKey(std::uint32_t index, char* name, std::uint32_t* nameLength, char* keyClass, std::uint32_t* classLength, void* lastWrite);
@@ -172,7 +172,7 @@ struct CRegistryKey {
     std::uint32_t GetSubKeyCount();
     std::uint32_t GetValueCount();
     s3re::game::framework::CRegistryValueInfo* GetValueInfo(s3re::game::framework::CRegistryValueInfo* result, std::uint32_t index);
-    std::uint32_t Open(HKEY parent, const char* subKey, std::uint32_t sam);
+    std::uint32_t Open(s3re::RegistryKeyHandle parent, const char* subKey, std::uint32_t sam);
     std::uint32_t QueryDword(const s3re::msvc6::String* name);
     std::uint32_t QueryInfo(char* keyClass, std::uint32_t* classLength, std::uint32_t* subKeys, std::uint32_t* maxSubKeyLength, std::uint32_t* maxClassLength, std::uint32_t* values, std::uint32_t* maxValueNameLength, std::uint32_t* maxValueLength, std::uint32_t* securityDescriptorSize, void* lastWrite);
     s3re::msvc6::String* QueryString(s3re::msvc6::String* result, const s3re::msvc6::String* name);
@@ -180,7 +180,7 @@ struct CRegistryKey {
     std::uint32_t SetDword(const s3re::msvc6::String* name, std::uint32_t value);
     std::uint32_t SetValue(const char* name, std::uint32_t type, const void* data, std::uint32_t size);
     std::uint32_t ValueExists(const char* name);
-    HKEY GetHandle() const;
+    s3re::RegistryKeyHandle GetHandle() const;
     // </generated methods>
 };
 
@@ -857,7 +857,7 @@ struct CTimer : CWin32Waitable {
     ~CTimer() noexcept(false) override;         // 0x60cfa0; the handle part's slot 0: 0x60cf70
 
     // Kernel32's waitable timer functions (GetProcAddress by name).
-    using CreateWaitableTimerFn = void*(__stdcall*)(_SECURITY_ATTRIBUTES* security, std::uint32_t manualReset,
+    using CreateWaitableTimerFn = void*(__stdcall*)(SecurityAttributes* security, std::uint32_t manualReset,
                                                     const char* name);
     using OpenWaitableTimerFn = void*(__stdcall*)(std::uint32_t access, std::uint32_t inherit, const char* name);
     using SetWaitableTimerFn = std::uint32_t(__stdcall*)(void* timer, const std::int64_t* due, std::uint32_t period,

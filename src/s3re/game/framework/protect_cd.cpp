@@ -46,11 +46,15 @@
 #include "game/globals.h"
 #include "game/texts.h"
 #include "hooks.h"
+#include "system/clock.h"
+#include "system/version.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/framework/win32_api_idioms.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstdint>
 #include <cstring>
@@ -106,18 +110,18 @@ std::int32_t __stdcall ProtectCD_RunEmbeddedCheck(const char* marker, std::uint3
     std::memset(folder, kFolderFill, sizeof(folder));
     std::memset(name, 0, sizeof(name));
 
-    OSVERSIONINFOA version{};
-    version.dwOSVersionInfoSize = sizeof(version);
+    SystemVersion version{};
+    version.bytes = sizeof(version);
     g_importGetVersionExA.get()(&version);
-    g_isWindowsNT.get() = version.dwPlatformId == kPlatformNt ? 1 : 0;
+    g_isWindowsNT.get() = version.platform == kPlatformNt ? 1 : 0;
 
     Filler(13);
     g_importGetTempPathA.get()(kPathBytes, folder);
     Filler(13);
     if (g_protectCdCookie.get() < 0) {
-        SYSTEMTIME now;
+        CalendarTime now;
         g_importGetSystemTime.get()(&now);
-        g_protectCdCookie.get() = (static_cast<std::int32_t>(now.wDayOfWeek) + 1) * kCookieFactor;
+        g_protectCdCookie.get() = (static_cast<std::int32_t>(now.weekday) + 1) * kCookieFactor;
     }
     g_importGetTempFileNameA.get()(folder, texts::kProtectCdTempPrefix.c_str(), 0, name);
     void* const file =
@@ -252,11 +256,11 @@ std::uint32_t __stdcall FakeGetTempPathA(std::uint32_t size, char* buffer) {
     return length;
 }
 
-void __stdcall FakeGetSystemTime(SYSTEMTIME* now) {
+void __stdcall FakeGetSystemTime(CalendarTime* now) {
     g_protect->tags += 'S';
     g_protect->log.push_back(5);
     std::memset(now, 0, sizeof(*now));
-    now->wDayOfWeek = static_cast<WORD>(g_protect->rng.Chance(1, 4) ? g_protect->rng.Next32() : g_protect->rng.Below(7));
+    now->weekday = static_cast<WORD>(g_protect->rng.Chance(1, 4) ? g_protect->rng.Next32() : g_protect->rng.Below(7));
 }
 
 std::uint32_t __stdcall FakeGetTempFileNameA(const char* folder, const char* prefix, std::uint32_t unique,

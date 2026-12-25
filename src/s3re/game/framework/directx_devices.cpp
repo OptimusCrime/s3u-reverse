@@ -55,9 +55,8 @@
 #include "msvc6/string.h"
 #include "game/call.h"
 #include "game/framework/directx_drawer.h"
+#include "system/compiler.h"
 #include "watcom/error_hook.h"
-
-#include <intrin.h>
 
 #include <cstddef>
 #include <cstdint>

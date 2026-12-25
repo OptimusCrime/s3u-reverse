@@ -72,6 +72,7 @@
 #include "msvc6/game_heap.h"
 #include "msvc6/not_in_64bit.h"
 #include "msvc6/rtti.h"
+#include "system/exceptions.h"
 
 #include <windows.h>
 
@@ -110,7 +111,7 @@ extern "C" void __cdecl HostEh_SyncSeTranslator() {
     // (C4535 asks for /EHa: the translator runs for the original's frames,
     // whose tables are handled by __CxxFrameHandler whatever /EH says.)
 #pragma warning(suppress : 4535)
-    _set_se_translator(CrtGetPtd()->translator);
+    _set_se_translator(reinterpret_cast<_se_translator_function>(CrtGetPtd()->translator));
 }
 
 // Purpose: The C++ exception handler of frames laid out by MSVC 6.0 (catch
@@ -135,8 +136,7 @@ std::int32_t __stdcall HostIsReadable(const std::uint32_t* pointer) {
     __try {
         static_cast<void>(*static_cast<const volatile std::uint32_t*>(pointer));
         return 1;
-    } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? kCaught
-                                                                     : kNotCaught) {
+    } __except (GetExceptionCode() == fault::kAccessViolation ? kCaught : kNotCaught) {
         return 0;
     }
 #endif

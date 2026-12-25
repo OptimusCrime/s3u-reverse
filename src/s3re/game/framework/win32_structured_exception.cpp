@@ -5,10 +5,10 @@
 // turn into the error report.
 //
 // Layout: structured_exception.h (0x338 bytes: CRunTimeError, +0x18 code,
-// +0x1c EXCEPTION_RECORD, +0x6c CONTEXT).
+// +0x1c ExceptionRecord, +0x6c CONTEXT).
 //
 // Win32::TranslateStructuredException (0x00610380): the _set_se_translator
-//   callback, cdecl (code, EXCEPTION_POINTERS*), installed per thread by
+//   callback, cdecl (code, ExceptionPointers*), installed per thread by
 //   CThread::OnStart 0x610370: constructs CStructuredException(code,
 //   pointers, 1) on its stack and throws it by value (throw info 0x68e880).
 //   Never returns.
@@ -64,6 +64,7 @@
 #include "hooks.h"
 #include "msvc6/allocator_byte.h"
 #include "msvc6/string.h"
+#include "system/exceptions.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "game/call.h"
@@ -71,7 +72,9 @@
 #include "msvc6/throw.h"
 #include "msvc6/virtual_base.h"
 
+#if S3RE_WITH_TESTS
 #include <windows.h>
+#endif
 
 #include <cstddef>
 #include <cstdint>
@@ -101,7 +104,7 @@ void __fastcall Host_Ios_Dtor(Ios* self, void*);                        // ../ms
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 namespace s3re::thirdparty {
-int __cdecl Win32_RecordExceptionInfo(const EXCEPTION_POINTERS* data,
+int __cdecl Win32_RecordExceptionInfo(const ExceptionPointers* data,
                                       const char* message);  // ../thirdparty/exception_report.cpp
 }  // namespace s3re::thirdparty
 
@@ -112,7 +115,7 @@ namespace s3re::game {
 
 // Our replacements called here (S3RE_CALL, game/call.h).
 framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(
-    s3re::game::framework::CStructuredException* self, void* /*edx*/, std::uint32_t code, const EXCEPTION_POINTERS* pointers,
+    s3re::game::framework::CStructuredException* self, void* /*edx*/, std::uint32_t code, const ExceptionPointers* pointers,
     std::uint32_t mostDerived);  // framework/win32_structured_exception.cpp
 msvc6::String* __fastcall Win32_CStructuredException_Describe(
     s3re::game::framework::CStructuredException* self, void* /*edx*/, msvc6::String* result);  // framework/win32_structured_exception.cpp
@@ -177,15 +180,15 @@ using msvc6::old_ios::PutText;
 // The texts of the other exception codes (0x614a49..0x614ac5).
 const char* CodeText(std::uint32_t code) {
     switch (code) {
-    case EXCEPTION_INT_DIVIDE_BY_ZERO: return texts::kIntegerDivisionByZero.c_str();
-    case EXCEPTION_STACK_OVERFLOW: return texts::kStackOverflow.c_str();
-    case EXCEPTION_FLT_DIVIDE_BY_ZERO: return texts::kFloatDivisionByZero.c_str();
-    case EXCEPTION_FLT_DENORMAL_OPERAND: return texts::kFloatDenormalOperand.c_str();
-    case EXCEPTION_FLT_INVALID_OPERATION: return texts::kFloatInvalidOperation.c_str();
-    case EXCEPTION_FLT_OVERFLOW: return texts::kFloatOverflow.c_str();
-    case EXCEPTION_FLT_STACK_CHECK: return texts::kFloatStackCheck.c_str();
-    case EXCEPTION_FLT_UNDERFLOW: return texts::kFloatUnderflow.c_str();
-    case EXCEPTION_FLT_INEXACT_RESULT: return texts::kFloatInexactResult.c_str();
+    case fault::kIntegerDivisionByZero: return texts::kIntegerDivisionByZero.c_str();
+    case fault::kStackOverflow: return texts::kStackOverflow.c_str();
+    case fault::kFloatDivisionByZero: return texts::kFloatDivisionByZero.c_str();
+    case fault::kFloatDenormalOperand: return texts::kFloatDenormalOperand.c_str();
+    case fault::kFloatInvalidOperation: return texts::kFloatInvalidOperation.c_str();
+    case fault::kFloatOverflow: return texts::kFloatOverflow.c_str();
+    case fault::kFloatStackCheck: return texts::kFloatStackCheck.c_str();
+    case fault::kFloatUnderflow: return texts::kFloatUnderflow.c_str();
+    case fault::kFloatInexactResult: return texts::kFloatInexactResult.c_str();
     default: return nullptr;
     }
 }
@@ -200,9 +203,9 @@ struct DescribeFrame {
 
 }  // namespace
 
-void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_POINTERS* pointers);
+void __cdecl Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers);
 framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code,
-                                                      const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived);
+                                                      const ExceptionPointers* pointers, std::uint32_t mostDerived);
 framework::CStructuredException* __fastcall Win32_CStructuredException_CopyConstruct(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other,
                                                           std::uint32_t mostDerived);
 String* __fastcall Win32_CStructuredException_Describe(s3re::game::framework::CStructuredException* self, void* edx, String* result);
@@ -224,7 +227,7 @@ using TrivialCopyFn = void*(__fastcall*)(void* self, void* edx, const void* othe
 // (S3RE_PART_FUNCTION).
 extern "C" {
 S3RE_CONSTRUCT_PART(framework::CStructuredException, Win32_CStructuredException_ConstructPart, std::uint32_t code,
-                    const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived);
+                    const ExceptionPointers* pointers, std::uint32_t mostDerived);
 S3RE_CONSTRUCT_PART(framework::CStructuredException, Win32_CStructuredException_CopyConstructPart,
                     const framework::CStructuredException* other, std::uint32_t mostDerived);
 }
@@ -246,7 +249,7 @@ S3RE_HOOK(0x006103b0, CTrace_CopyConstruct, decltype(&CTrace_CopyConstruct), Ori
 // Purpose: the framework threads' translator of Windows structured
 // exceptions: throws them as a C++ CStructuredException (with the record and
 // the context), which the thread's catch blocks report.
-void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_POINTERS* pointers) {
+void __cdecl Win32_TranslateStructuredException(std::uint32_t code, ExceptionPointers* pointers) {
     msvc6::ObjectBytes<framework::CStructuredException> object;
     S3RE_CALL(kCStructuredExceptionConstruct, Win32_CStructuredException_Construct)(object.get(), nullptr, code, pointers, 1);
     using ThrowFn = void(__stdcall*)(void* object, std::uintptr_t throwInfo);
@@ -256,13 +259,13 @@ void __cdecl Win32_TranslateStructuredException(std::uint32_t code, EXCEPTION_PO
 // Purpose: builds the exception object for a structured exception: message
 // "could not be specified", the code, copies of the record and the context;
 // also writes the crash report (errorlog.txt).
-framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers, std::uint32_t mostDerived) {
+framework::CStructuredException* __fastcall Win32_CStructuredException_Construct(framework::CStructuredException* self, void* edx, std::uint32_t code, const ExceptionPointers* pointers, std::uint32_t mostDerived) {
     return Win32_CStructuredException_ConstructPart(self, S3RE_PART_EDX(edx) code, pointers, mostDerived);
 }
 
-framework::CStructuredException::CStructuredException(std::uint32_t code_, const EXCEPTION_POINTERS* pointers)
+framework::CStructuredException::CStructuredException(std::uint32_t code_, const ExceptionPointers* pointers)
     : CTrace(S3RE_ORIGINAL_VBTABLE(this, 4, kCStructuredException)), CRunTimeError(framework::TextMessage(texts::kCouldNotBeSpecified.c_str()).get()),
-      code(code_), record(*pointers->ExceptionRecord), context(*pointers->ContextRecord) {
+      code(code_), record(*pointers->record), context(*pointers->state) {
     S3RE_PART_FUNCTION(Win32_CStructuredException_ConstructPart, 20);
     S3RE_ORIGINAL_VTABLE(this, kCStructuredException);
     S3RE_CALL(kRecordExceptionInfo, thirdparty::Win32_RecordExceptionInfo)(pointers, texts::kStructuredExceptionTitle.c_str());
@@ -307,16 +310,16 @@ String* DescribeStructured(const CStructuredException* self, String* result, [[m
     s = PutText(s, texts::kOccurredAt.c_str());
     SetHex(s, false);
     msvc6::old_ios::Ostream* const atAddress = S3RE_CALL(kOstreamPutPointer, msvc6::old_ios::Host_Ostream_PutPointer)(
-        s, nullptr, exception->record.ExceptionAddress);
+        s, nullptr, exception->record.address);
     PutText(atAddress, texts::kPeriodSpace.c_str());
 
-    if (exception->code == EXCEPTION_ACCESS_VIOLATION) {
-        const bool write = exception->record.ExceptionInformation[0] != 0;
+    if (exception->code == fault::kAccessViolation) {
+        const bool write = exception->record.details[0] != 0;
         s = PutText(out, write ? texts::kWriteTo.c_str() : texts::kReadFrom.c_str());
         SetHex(s, write);
         msvc6::old_ios::Ostream* const failed = S3RE_CALL(kOstreamPutLong, msvc6::old_ios::Host_Ostream_PutUnsignedLong)(
             s, nullptr,
-            static_cast<std::uint32_t>(exception->record.ExceptionInformation[1]));  // x64-ok: a number, no address
+            static_cast<std::uint32_t>(exception->record.details[1]));  // x64-ok: a number, no address
         PutText(failed, texts::kFailedPeriod.c_str());
     } else if (const char* const text = CodeText(exception->code); text != nullptr) {
         PutText(out, text);
@@ -404,10 +407,10 @@ framework::CTrace* __fastcall CTrace_CopyConstruct(framework::CTrace* self, void
 namespace {
 
 constexpr std::uint32_t kInterestingCodes[] = {
-    EXCEPTION_ACCESS_VIOLATION,     EXCEPTION_ACCESS_VIOLATION,      EXCEPTION_INT_DIVIDE_BY_ZERO,
-    EXCEPTION_STACK_OVERFLOW,       EXCEPTION_FLT_DIVIDE_BY_ZERO,    EXCEPTION_FLT_DENORMAL_OPERAND,
-    EXCEPTION_FLT_INVALID_OPERATION, EXCEPTION_FLT_OVERFLOW,         EXCEPTION_FLT_STACK_CHECK,
-    EXCEPTION_FLT_UNDERFLOW,        EXCEPTION_FLT_INEXACT_RESULT,    EXCEPTION_BREAKPOINT,
+    fault::kAccessViolation,     fault::kAccessViolation,      fault::kIntegerDivisionByZero,
+    fault::kStackOverflow,       fault::kFloatDivisionByZero,    fault::kFloatDenormalOperand,
+    fault::kFloatInvalidOperation, fault::kFloatOverflow,         fault::kFloatStackCheck,
+    fault::kFloatUnderflow,        fault::kFloatInexactResult,    0x80000003,
     0xe06d7363,                     0,
 };
 
@@ -419,20 +422,20 @@ std::uint32_t RandomCode(test::Rng& rng) {
 }
 
 struct ExceptionInput {
-    EXCEPTION_RECORD record;
-    CONTEXT context;
-    EXCEPTION_POINTERS pointers;
+    ExceptionRecord record;
+    ProcessorState context;
+    ExceptionPointers pointers;
 };
 
 void FillInput(test::Rng& rng, ExceptionInput* input) {
     rng.Fill(&input->record, sizeof(input->record));
     rng.Fill(&input->context, sizeof(input->context));
-    input->record.ExceptionCode = RandomCode(rng);
+    input->record.code = RandomCode(rng);
     if (rng.Chance(1, 2)) {
-        input->record.ExceptionInformation[0] = rng.Chance(1, 2) ? 0 : 1;
+        input->record.details[0] = rng.Chance(1, 2) ? 0 : 1;
     }
-    input->pointers.ExceptionRecord = &input->record;
-    input->pointers.ContextRecord = &input->context;
+    input->pointers.record = &input->record;
+    input->pointers.state = &input->context;
 }
 
 // The string's text and count byte (none: -1).
@@ -459,7 +462,7 @@ StringState StateOf(const String& s) {
 
 // RecordExceptionInfo replaced by a recorder (cdecl: the caller pops).
 std::vector<std::uint32_t>* g_reports = nullptr;
-void __cdecl RecordReportStub(const EXCEPTION_POINTERS* pointers, const char* title) {
+void __cdecl RecordReportStub(const ExceptionPointers* pointers, const char* title) {
     if (g_reports != nullptr) {
         g_reports->push_back(Word(pointers));
         g_reports->push_back(std::strcmp(title, texts::kStructuredExceptionTitle.c_str()) == 0 ? 1u : 0u);
@@ -514,7 +517,7 @@ ObjectState RunConstruct(StructuredCtorFn fn, const std::uint8_t* start, const E
     std::uint32_t eax = 0;
     {
         ReportStub stub(&reports);
-        eax = Word(fn(test::AnyPointer(object), nullptr, input.record.ExceptionCode, &input.pointers, mostDerived));
+        eax = Word(fn(test::AnyPointer(object), nullptr, input.record.code, &input.pointers, mostDerived));
     }
     ObjectState state = Capture(object, sizeof(CStructuredException));
     state.eax = eax - Word(object);
@@ -534,7 +537,7 @@ int CompareConstruct(test::Context& ctx, StructuredCtorFn candidate, int cases) 
         const ObjectState expected = RunConstruct(Original_Win32_CStructuredException_Construct, start, input, mostDerived);
         const ObjectState actual = RunConstruct(candidate, start, input, mostDerived);
         if (!S3RE_EXPECT(expected == actual)) {
-            ctx.Fail(__FILE__, __LINE__, "  case %d: code 0x%08x", i, static_cast<unsigned>(input.record.ExceptionCode));
+            ctx.Fail(__FILE__, __LINE__, "  case %d: code 0x%08x", i, static_cast<unsigned>(input.record.code));
             if (++failures > 3) {
                 return failures;
             }
@@ -544,7 +547,7 @@ int CompareConstruct(test::Context& ctx, StructuredCtorFn candidate, int cases) 
 }
 
 // Wrong: the message's allocator byte from the code instead of mostDerived.
-framework::CStructuredException* __fastcall WrongStructuredConstruct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code, const EXCEPTION_POINTERS* pointers,
+framework::CStructuredException* __fastcall WrongStructuredConstruct(s3re::game::framework::CStructuredException* self, void* edx, std::uint32_t code, const ExceptionPointers* pointers,
                                           std::uint32_t mostDerived) {
     Win32_CStructuredException_Construct(self, edx, code, pointers, mostDerived);
     self->message.allocator = static_cast<std::uint8_t>(code ^ 1);
@@ -610,9 +613,9 @@ int CompareCopy(test::Context& ctx, StructuredCopyFn candidate, int cases) {
 
 // Wrong: the record copied, the context not.
 framework::CStructuredException* __fastcall WrongStructuredCopy(s3re::game::framework::CStructuredException* self, void* edx, const s3re::game::framework::CStructuredException* other, std::uint32_t mostDerived) {
-    const std::uint8_t saved = self->context.SegCs & 0xff;
+    const std::uint8_t saved = reinterpret_cast<CONTEXT&>(self->context).SegCs & 0xff;
     Win32_CStructuredException_CopyConstruct(self, edx, other, mostDerived);
-    self->context.SegCs = (self->context.SegCs & ~0xffu) | saved;
+    reinterpret_cast<CONTEXT&>(self->context).SegCs = (reinterpret_cast<CONTEXT&>(self->context).SegCs & ~0xffu) | saved;
     return self;
 }
 
@@ -643,10 +646,10 @@ int CompareDescribe(test::Context& ctx, StructuredDescribeFn candidate, int case
         CStructuredException* const exception = object.get();
         exception->code = RandomCode(ctx.rng());
         if (ctx.rng().Chance(1, 2)) {
-            exception->record.ExceptionInformation[0] = ctx.rng().Chance(1, 2) ? 0 : 1;
+            exception->record.details[0] = ctx.rng().Chance(1, 2) ? 0 : 1;
         }
         if (ctx.rng().Chance(1, 8)) {
-            exception->record.ExceptionAddress = nullptr;
+            exception->record.address = nullptr;
         }
         const DescribeState expected = RunDescribe(Original_Win32_CStructuredException_Describe, object.get());
         const DescribeState actual = RunDescribe(candidate, object.get());
@@ -663,9 +666,9 @@ int CompareDescribe(test::Context& ctx, StructuredDescribeFn candidate, int case
 // Wrong: "Read from " and "Write to " swapped (a different text).
 String* __fastcall WrongStructuredDescribe(s3re::game::framework::CStructuredException* self, void* edx, String* result) {
     CStructuredException* const exception = self;
-    exception->record.ExceptionInformation[0] = exception->record.ExceptionInformation[0] == 0 ? 1 : 0;
+    exception->record.details[0] = exception->record.details[0] == 0 ? 1 : 0;
     String* const r = Win32_CStructuredException_Describe(self, edx, result);
-    exception->record.ExceptionInformation[0] = exception->record.ExceptionInformation[0] == 0 ? 1 : 0;
+    exception->record.details[0] = exception->record.details[0] == 0 ? 1 : 0;
     return r;
 }
 
@@ -680,12 +683,12 @@ struct ThrowState {
 
 ThrowState* g_throwState = nullptr;
 
-int CaptureThrow(const EXCEPTION_RECORD* record) {
+int CaptureThrow(const ExceptionRecord* record) {
     ThrowState* const state = g_throwState;
-    if (record->ExceptionCode == 0xe06d7363 && record->NumberParameters >= 3) {
+    if (record->code == 0xe06d7363 && record->details_used >= 3) {
         state->threw = true;
-        state->throwInfo = record->ExceptionInformation[2];
-        const auto* object = reinterpret_cast<const std::uint8_t*>(record->ExceptionInformation[1]);
+        state->throwInfo = record->details[2];
+        const auto* object = reinterpret_cast<const std::uint8_t*>(record->details[1]);
         state->object = Capture(object, sizeof(CStructuredException) - kGuard);  // (no guard bytes: a stack object)
         state->object.bytes.resize(sizeof(CStructuredException));
         FreeMessage(const_cast<std::uint8_t*>(object));
@@ -695,8 +698,8 @@ int CaptureThrow(const EXCEPTION_RECORD* record) {
 
 void RunGuardedTranslate(TranslatorFn fn, const ExceptionInput& input) {
     __try {
-        fn(input.record.ExceptionCode, const_cast<EXCEPTION_POINTERS*>(&input.pointers));
-    } __except (CaptureThrow(GetExceptionInformation()->ExceptionRecord)) {
+        fn(input.record.code, const_cast<ExceptionPointers*>(&input.pointers));
+    } __except (CaptureThrow(reinterpret_cast<const ExceptionRecord*>(GetExceptionInformation()->ExceptionRecord))) {
     }
 }
 
@@ -733,7 +736,7 @@ int CompareTranslate(test::Context& ctx, TranslatorFn candidate, int cases) {
 }
 
 // Wrong: the object constructed as not most derived (no vbtable pointer).
-void __cdecl WrongTranslateStructured(std::uint32_t code, EXCEPTION_POINTERS* pointers) {
+void __cdecl WrongTranslateStructured(std::uint32_t code, ExceptionPointers* pointers) {
     alignas(4) std::uint8_t object[sizeof(CStructuredException)] = {};
     S3RE_CALL(kCStructuredExceptionConstruct, Win32_CStructuredException_Construct)(
         test::AnyPointer(object), nullptr, code, pointers, 0);

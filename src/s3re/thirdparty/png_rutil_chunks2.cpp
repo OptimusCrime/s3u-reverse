@@ -37,15 +37,16 @@
 #include "game/texts.h"
 #include "hooks.h"
 #include "log.h"
+#include "system/compiler.h"
 #include "test/callee_stub.h"
 #include "test/difftest.h"
 #include "thirdparty/png_calls.h"
 #include "thirdparty/png_struct.h"
 #include "msvc6/format.h"
 
+#if S3RE_WITH_TESTS
 #include <excpt.h>
-
-#include <intrin.h>
+#endif
 
 #include <algorithm>
 #include <cmath>
