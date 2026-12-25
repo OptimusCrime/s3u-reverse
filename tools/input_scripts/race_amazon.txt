@@ -1,0 +1,340 @@
+# In-game pictures for tools/check_screens.py --random-map 384,0 --computers 1 --goods high --race amazon:
+# every building of the race with its window open, sites in all stages, the side panel's
+# pages. The buildings are made by the tooling (make-building, src/s3re/tooling/showroom.cpp).
+# Ticks are relative.
++10 key home
++10 move map:0,60
++18 screen start
++20 make-building 18
++22 make-building 18
++24 make-building 18
++26 make-building 18
++28 make-building 18
++30 click-building
++30 move map:0,60
++38 screen building-18
++40 key x
++41 make-building 56
++43 click-building
++43 move map:0,60
++51 screen building-56
++53 key x
++54 make-building 37
++56 click-building
++56 move map:0,60
++64 screen building-37
++66 key x
++67 make-building 51
++69 click-building
++69 move map:0,60
++77 screen building-51
++79 key x
++80 make-building 52
++82 click-building
++82 move map:0,60
++90 screen building-52
++92 key x
++93 make-building 50
++95 click-building
++95 move map:0,60
++103 screen building-50
++105 key x
++106 make-building 54
++108 click-building
++108 move map:0,60
++116 screen building-54
++118 key x
++119 make-building 53
++121 click-building
++121 move map:0,60
++129 screen building-53
++131 key x
++132 make-building 55
++134 click-building
++134 move map:0,60
++142 screen building-55
++144 key x
++145 make-building 2
++147 click-building
++147 move map:0,60
++155 screen building-2
++157 key x
++158 make-building 4
++160 click-building
++160 move map:0,60
++168 screen building-4
++170 key x
++171 make-building 3
++173 click-building
++173 move map:0,60
++181 screen building-3
++183 key x
++184 make-building 5
++186 click-building
++186 move map:0,60
++194 screen building-5
++196 key x
++197 make-building 9
++199 click-building
++199 move map:0,60
++207 screen building-9
++209 key x
++210 make-building 11
++212 click-building
++212 move map:0,60
++220 screen building-11
++222 key x
++223 make-building 8
++225 click-building
++225 move map:0,60
++233 screen building-8
++235 key x
++236 make-building 10
++238 click-building
++238 move map:0,60
++246 screen building-10
++248 key x
++249 make-building 7
++251 click-building
++251 move map:0,60
++259 screen building-7
++261 key x
++262 make-building 12
++264 click-building
++264 move map:0,60
++272 screen building-12
++274 key x
++275 make-building 25
++277 click-building
++277 move map:0,60
++285 screen building-25
++287 key x
++288 make-building 24
++290 click-building
++290 move map:0,60
++298 screen building-24
++300 key x
++301 make-building 23
++303 click-building
++303 move map:0,60
++311 screen building-23
++313 key x
++314 make-building 17
++316 click-building
++316 move map:0,60
++324 screen building-17
++326 key x
++327 make-building 21
++329 click-building
++329 move map:0,60
++337 screen building-21
++339 key x
++340 make-building 20
++342 click-building
++342 move map:0,60
++350 screen building-20
++352 key x
++353 make-building 30
++355 click-building
++355 move map:0,60
++363 screen building-30
++365 key x
++366 make-building 49
++368 click-building
++368 move map:0,60
++376 screen building-49
++378 key x
++379 make-building 15
++381 click-building
++381 move map:0,60
++389 screen building-15
++391 key x
++392 make-building 16
++394 click-building
++394 move map:0,60
++402 screen building-16
++404 key x
++405 make-building 6
++407 click-building
++407 move map:0,60
++415 screen building-6
++417 key x
++418 make-building 13
++420 click-building
++420 move map:0,60
++428 screen building-13
++430 key x
++431 make-building 19
++433 click-building
++433 move map:0,60
++441 screen building-19
++443 key x
++444 make-building 32
++446 click-building
++446 move map:0,60
++454 screen building-32
++456 key x
++457 make-building 35
++459 click-building
++459 move map:0,60
++467 screen building-35
++469 key x
++470 make-building 26
++472 click-building
++472 move map:0,60
++480 screen building-26
++482 key x
++483 make-building 27
++485 click-building
++485 move map:0,60
++493 screen building-27
++495 key x
++496 make-building 28
++498 click-building
++498 move map:0,60
++506 screen building-28
++508 key x
++509 make-building 1
++511 click-building
++511 move map:0,60
++519 screen building-1
++521 key x
++522 make-building 34
++524 click-building
++524 move map:0,60
++532 screen building-34
++534 key x
++535 make-building 33
++537 click-building
++537 move map:0,60
++545 screen building-33
++547 key x
++548 make-building 18 1
++550 click-building
++550 move map:0,60
++556 screen site-18
++558 key x
++559 make-building 56 20
++565 screen site-56
++567 key x
++568 make-building 37 45
++574 screen site-37
++576 key x
++577 make-building 51 2
++583 screen site-51
++585 key x
++586 make-building 52 70
++592 screen site-52
++594 key x
++595 make-building 50 95
++601 screen site-50
++603 key x
++604 make-building 54 10
++606 click-building
++606 move map:0,60
++612 screen site-54
++614 key x
++615 make-building 53 1
++621 screen site-53
++623 key x
++624 make-building 55 20
++630 screen site-55
++632 key x
++633 make-building 2 45
++639 screen site-2
++641 key x
++642 make-building 3 2
++648 screen site-3
++650 key x
++651 make-building 9 70
++657 screen site-9
++659 key x
++660 make-building 8 95
++662 click-building
++662 move map:0,60
++668 screen site-8
++670 key x
++671 make-building 7 10
++677 screen site-7
++679 key x
++680 make-building 25 1
++686 screen site-25
++688 key x
++689 make-building 23 20
++695 screen site-23
++697 key x
++698 make-building 21 45
++704 screen site-21
++706 key x
++707 make-building 30 2
++713 screen site-30
++715 key x
++716 make-building 15 70
++718 click-building
++718 move map:0,60
++724 screen site-15
++726 key x
++727 make-building 6 95
++733 screen site-6
++735 key x
++736 make-building 19 10
++742 screen site-19
++744 key x
++745 make-building 35 1
++751 screen site-35
++753 key x
++754 make-building 27 20
++760 screen site-27
++762 key x
++763 make-building 1 45
++769 screen site-1
++771 key x
++772 make-building 33 2
++774 click-building
++774 move map:0,60
++780 screen site-33
++782 key x
++783 key home
++785 key q
++793 screen menu-q
++795 key w
++803 screen menu-w
++805 key e
++813 screen menu-e
++815 key r
++823 screen menu-r
++825 key a
++833 screen menu-a
++835 key d
++843 screen menu-d
++845 key s
++853 screen menu-s
++855 key f
++863 screen menu-f
++865 key y
++873 screen menu-y
++875 key x
++883 screen menu-x
++885 key c
++893 screen menu-c
++895 key v
++903 screen menu-v
++905 key g
++913 screen menu-g
++915 key x
++916 key home
++964 screen town-0
++1012 screen town-1
++1060 screen town-2
++1108 screen town-3
++1110 view-building 27
++1112 click-building
++1114 click panel:36,25
++1114 move map:0,60
++1122 screen destroy-question
++1124 click panel:10,89
++1124 move map:0,60
++1137 screen destroyed-0
++1150 screen destroyed-1
++1163 screen destroyed-2
++1176 screen destroyed-3

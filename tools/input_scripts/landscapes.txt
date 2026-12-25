@@ -1,0 +1,116 @@
+# In-game pictures for tools/check_screens.py, any map: its landscapes. The whole map shown
+# (reveal), then two places of each terrain (src/s3re/game/enums/terrain.h). Ticks are relative.
++10 survey
++10 reveal 1
++12 key home
++12 move map:0,60
++20 screen start
++22 view-terrain 0 0
++28 screen terrain-0-0
++30 view-terrain 0 3
++36 screen terrain-0-3
++38 view-terrain 1 0
++44 screen terrain-1-0
++46 view-terrain 1 3
++52 screen terrain-1-3
++54 view-terrain 4 0
++60 screen terrain-4-0
++62 view-terrain 4 3
++68 screen terrain-4-3
++70 view-terrain 7 0
++76 screen terrain-7-0
++78 view-terrain 7 3
++84 screen terrain-7-3
++86 view-terrain 16 0
++92 screen terrain-16-0
++94 view-terrain 16 3
++100 screen terrain-16-3
++102 view-terrain 18 0
++108 screen terrain-18-0
++110 view-terrain 18 3
++116 screen terrain-18-3
++118 view-terrain 20 0
++124 screen terrain-20-0
++126 view-terrain 20 3
++132 screen terrain-20-3
++134 view-terrain 21 0
++140 screen terrain-21-0
++142 view-terrain 21 3
++148 screen terrain-21-3
++150 view-terrain 23 0
++156 screen terrain-23-0
++158 view-terrain 23 3
++164 screen terrain-23-3
++166 view-terrain 24 0
++172 screen terrain-24-0
++174 view-terrain 24 3
++180 screen terrain-24-3
++182 view-terrain 32 0
++188 screen terrain-32-0
++190 view-terrain 32 3
++196 screen terrain-32-3
++198 view-terrain 33 0
++204 screen terrain-33-0
++206 view-terrain 33 3
++212 screen terrain-33-3
++214 view-terrain 35 0
++220 screen terrain-35-0
++222 view-terrain 35 3
++228 screen terrain-35-3
++230 view-terrain 48 0
++236 screen terrain-48-0
++238 view-terrain 48 3
++244 screen terrain-48-3
++246 view-terrain 64 0
++252 screen terrain-64-0
++254 view-terrain 64 3
++260 screen terrain-64-3
++262 view-terrain 65 0
++268 screen terrain-65-0
++270 view-terrain 65 3
++276 screen terrain-65-3
++278 view-terrain 80 0
++284 screen terrain-80-0
++286 view-terrain 80 3
++292 screen terrain-80-3
++294 view-terrain 81 0
++300 screen terrain-81-0
++302 view-terrain 81 3
++308 screen terrain-81-3
++310 view-terrain 96 0
++316 screen terrain-96-0
++318 view-terrain 96 3
++324 screen terrain-96-3
++326 view-terrain 97 0
++332 screen terrain-97-0
++334 view-terrain 97 3
++340 screen terrain-97-3
++342 view-terrain 98 0
++348 screen terrain-98-0
++350 view-terrain 98 3
++356 screen terrain-98-3
++358 view-terrain 99 0
++364 screen terrain-99-0
++366 view-terrain 99 3
++372 screen terrain-99-3
++374 view-terrain 128 0
++380 screen terrain-128-0
++382 view-terrain 128 3
++388 screen terrain-128-3
++390 view-terrain 129 0
++396 screen terrain-129-0
++398 view-terrain 129 3
++404 screen terrain-129-3
++406 view-terrain 144 0
++412 screen terrain-144-0
++414 view-terrain 144 3
++420 screen terrain-144-3
++422 view-terrain 145 0
++428 screen terrain-145-0
++430 view-terrain 145 3
++436 screen terrain-145-3
++438 view-tile 6,6
++446 screen corner
++448 key home
++450 reveal 0
++458 screen fog

@@ -228,6 +228,8 @@ set(S3RE_SOURCES
     tooling/input_script.h
     tooling/save_at.cpp
     tooling/save_at.h
+    tooling/showroom.cpp
+    tooling/showroom.h
     tooling/shutdown.cpp
     tooling/simulate.cpp
     tooling/simulate.h
